@@ -10589,10 +10589,10 @@ function renderSignin() {
   app.innerHTML = `
   <section class="entry-stage entry-signin" aria-label="Sign in to Magpie">
     <div class="entry-birds" aria-hidden="true">
-      <div class="entry-bird eb1"><div class="eb-glide"><img src="/assets/magpie-popart-up.webp" alt=""></div></div>
-      <div class="entry-bird eb2"><div class="eb-glide"><img class="eb-flip" src="/assets/magpie-popart-down.webp" alt=""></div></div>
-      <div class="entry-bird eb3"><div class="eb-glide"><img src="/assets/magpie-popart-down.webp" alt=""></div></div>
-      <div class="entry-bird eb4"><div class="eb-glide"><img class="eb-flip" src="/assets/magpie-popart-up.webp" alt=""></div></div>
+      <div class="entry-bird eb1"><div class="eb-flap"><img class="eb-pose eb-pose-up" src="/assets/magpie-popart-up.webp" alt=""><img class="eb-pose eb-pose-down" src="/assets/magpie-popart-down.webp" alt=""></div></div>
+      <div class="entry-bird eb2"><div class="eb-flap eb-flip"><img class="eb-pose eb-pose-up" src="/assets/magpie-popart-up.webp" alt=""><img class="eb-pose eb-pose-down" src="/assets/magpie-popart-down.webp" alt=""></div></div>
+      <div class="entry-bird eb3"><div class="eb-flap"><img class="eb-pose eb-pose-up" src="/assets/magpie-popart-up.webp" alt=""><img class="eb-pose eb-pose-down" src="/assets/magpie-popart-down.webp" alt=""></div></div>
+      <div class="entry-bird eb4"><div class="eb-flap eb-flip"><img class="eb-pose eb-pose-up" src="/assets/magpie-popart-up.webp" alt=""><img class="eb-pose eb-pose-down" src="/assets/magpie-popart-down.webp" alt=""></div></div>
     </div>
     <div class="entry-ui">
       <img class="entry-logo" src="/assets/logo.png" alt="Magpie">

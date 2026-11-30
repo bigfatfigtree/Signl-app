@@ -92,12 +92,17 @@
   background: linear-gradient(180deg, rgba(255,255,255,0.86) 0%, rgba(255,255,255,0.80) 45%, rgba(255,255,255,0.92) 100%);
 }
 
-/* Pop art magpies (Jeff's order, 2026-11-30): the film frame and
-   wash are gone from the sign-in surface. The page is clean white
-   and four pop art magpies fly loops around the form; their white
-   art melts into the page via multiply. The form (.entry-ui,
-   z-index 2) stays above them and fully readable. Pointer reactions
-   are layered on by entryBirdsStart in app.js. */
+/* Pop art magpies (Jeff's order, 2026-11-30; flight rework same
+   day): the film frame and wash are gone from the sign-in surface.
+   The page is clean white and four pop art magpies FLY ACROSS it
+   on arced crossings, wings flapping (the up and down poses swap
+   twice a second over a small body bob). The art carries real
+   transparency, so birds pass over each other and the scrollbar
+   with no white box. Crossings occupy about 60% of each cycle;
+   the bird rests off-screen for the remainder, so passes feel
+   like visits, not a screensaver. The form (.entry-ui, z-index 2)
+   stays above them and fully readable. Pointer reactions are
+   layered on by entryBirdsStart in app.js. */
 .entry-birds {
   position: fixed;
   inset: 0;
@@ -106,38 +111,46 @@
   pointer-events: none;
 }
 .entry-bird { position: absolute; will-change: transform; }
-.entry-bird img {
-  display: block;
-  width: 100%;
-  height: auto;
-  mix-blend-mode: multiply;
-}
-.entry-bird .eb-flip { transform: scaleX(-1); }
-.eb-glide { animation: eb-glide 2.8s ease-in-out infinite alternate; }
-@keyframes eb-glide {
-  from { transform: rotate(-2.2deg) translateY(-4px); }
-  to { transform: rotate(2.2deg) translateY(5px); }
+.eb-flap { position: relative; animation: eb-bob 0.46s ease-in-out infinite; }
+.eb-flap.eb-flip { transform: scaleX(-1); }
+.eb-pose { display: block; width: 100%; height: auto; }
+.eb-pose-down { position: absolute; left: 0; top: 6%; }
+.eb-pose-up { animation: eb-flap-up 0.46s steps(1, end) infinite; }
+.eb-pose-down { animation: eb-flap-down 0.46s steps(1, end) infinite; }
+@keyframes eb-flap-up { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes eb-flap-down { 0%, 49.9% { opacity: 0; } 50%, 100% { opacity: 1; } }
+@keyframes eb-bob {
+  0%, 100% { margin-top: 0; }
+  50% { margin-top: 5px; }
 }
 .eb1 { width: clamp(150px, 26vw, 250px); animation: eb-path1 19s linear infinite; }
-.eb2 { width: clamp(120px, 20vw, 200px); animation: eb-path2 25s linear infinite; animation-delay: -9s; }
-.eb3 { width: clamp(96px, 15vw, 150px); animation: eb-path3 22s linear infinite; animation-delay: -15s; }
-.eb4 { width: clamp(76px, 11vw, 110px); animation: eb-path1 29s linear infinite; animation-delay: -21s; }
+.eb2 { width: clamp(120px, 20vw, 200px); animation: eb-path2 26s linear infinite; animation-delay: -11s; }
+.eb3 { width: clamp(96px, 15vw, 150px); animation: eb-path3 23s linear infinite; animation-delay: -16s; }
+.eb4 { width: clamp(76px, 11vw, 110px); animation: eb-path1 29s linear infinite; animation-delay: -23s; }
 @keyframes eb-path1 {
-  0% { left: -22%; top: 9%; } 25% { left: 24%; top: 3%; }
-  50% { left: 58%; top: 11%; } 75% { left: 84%; top: 4%; }
-  100% { left: 104%; top: 10%; }
+  0% { left: -26%; top: 12%; transform: rotate(2deg); }
+  15% { left: 8%; top: 5%; transform: rotate(-2deg); }
+  30% { left: 42%; top: 10%; transform: rotate(1deg); }
+  45% { left: 76%; top: 4%; transform: rotate(-2deg); }
+  60%, 100% { left: 106%; top: 9%; transform: rotate(0deg); }
 }
 @keyframes eb-path2 {
-  0% { left: 104%; top: 62%; } 30% { left: 62%; top: 74%; }
-  55% { left: 34%; top: 60%; } 80% { left: 8%; top: 72%; }
-  100% { left: -20%; top: 64%; }
+  0% { left: 106%; top: 66%; transform: rotate(-2deg); }
+  15% { left: 72%; top: 59%; transform: rotate(2deg); }
+  30% { left: 38%; top: 67%; transform: rotate(-1deg); }
+  45% { left: 6%; top: 60%; transform: rotate(1deg); }
+  60%, 100% { left: -24%; top: 65%; transform: rotate(0deg); }
 }
 @keyframes eb-path3 {
-  0% { left: -18%; top: 82%; } 35% { left: 30%; top: 88%; }
-  65% { left: 64%; top: 79%; } 100% { left: 104%; top: 85%; }
+  0% { left: -22%; top: 84%; transform: rotate(2deg); }
+  18% { left: 16%; top: 78%; transform: rotate(-2deg); }
+  36% { left: 52%; top: 85%; transform: rotate(1deg); }
+  52% { left: 84%; top: 79%; transform: rotate(-1deg); }
+  62%, 100% { left: 106%; top: 83%; transform: rotate(0deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .entry-bird, .eb-glide { animation: none; }
+  .entry-bird, .eb-flap, .eb-pose-up, .eb-pose-down { animation: none; }
+  .eb-pose-down { opacity: 0; }
   .eb1 { left: 4%; top: 8%; }
   .eb2 { left: 74%; top: 58%; }
   .eb3 { left: 6%; top: 76%; }
