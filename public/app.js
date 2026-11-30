@@ -10564,6 +10564,11 @@ function getAppBlockHtml260() {
 }
 
 function renderSignin() {
+  // UPDATE 2026-11-30 (Jeff's order): the settled film frame and
+  // wash below are REPLACED by clean white with four pop art
+  // magpies flying around the form (see entryBirdsStart). The F2
+  // layout itself (borderless fields, gradient pill, join lines)
+  // is unchanged.
   // Build -219a (F2 entry, locked by Jeff 2026-11-20): the sign-in
   // view IS the F2 surface — the real logo over the settled film
   // frame under a pale wash, footage faintly visible. The frame is
@@ -10583,8 +10588,12 @@ function renderSignin() {
   state.googleNotice = "";
   app.innerHTML = `
   <section class="entry-stage entry-signin" aria-label="Sign in to Magpie">
-    <img class="entry-bg" src="/assets/intro/intro-signin-bg.jpg" alt="" onerror="this.style.display='none'">
-    <div class="entry-wash"></div>
+    <div class="entry-birds" aria-hidden="true">
+      <div class="entry-bird eb1"><div class="eb-glide"><img src="/assets/magpie-popart-up.webp" alt=""></div></div>
+      <div class="entry-bird eb2"><div class="eb-glide"><img class="eb-flip" src="/assets/magpie-popart-down.webp" alt=""></div></div>
+      <div class="entry-bird eb3"><div class="eb-glide"><img src="/assets/magpie-popart-down.webp" alt=""></div></div>
+      <div class="entry-bird eb4"><div class="eb-glide"><img class="eb-flip" src="/assets/magpie-popart-up.webp" alt=""></div></div>
+    </div>
     <div class="entry-ui">
       <img class="entry-logo" src="/assets/logo.png" alt="Magpie">
       <div id="form-error">${gNotice ? `<div class="error-box">${esc(gNotice)}</div>` : ""}</div>
@@ -10613,6 +10622,41 @@ function renderSignin() {
       </div>
     </div>
   </section>`;
+  entryBirdsStart();
+}
+
+// Pop art magpies on the sign-in surface (Jeff's order, 2026-11-30):
+// the settled film frame and its wash are gone; the page is clean
+// white and four pop art magpies fly loops around the form (flight
+// paths in intro.css). They veer away from the pointer or a tap.
+// The loop stops itself when the sign-in stage leaves the DOM, so
+// no cleanup wiring is needed.
+function entryBirdsStart() {
+  const layer = document.querySelector(".entry-birds");
+  if (!layer || !layer.parentElement) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const stage = layer.parentElement;
+  const birds = Array.from(layer.querySelectorAll(".entry-bird")).map(el => ({ el, nx: 0, ny: 0, vx: 0, vy: 0 }));
+  let px = -9999, py = -9999, kickUntil = 0;
+  stage.addEventListener("pointermove", e => { const r = layer.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; }, { passive: true });
+  stage.addEventListener("pointerdown", e => { const r = layer.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; kickUntil = performance.now() + 450; }, { passive: true });
+  stage.addEventListener("pointerleave", () => { px = -9999; py = -9999; });
+  const tick = () => {
+    if (!layer.isConnected) return;
+    const kick = performance.now() < kickUntil;
+    const sr = layer.getBoundingClientRect();
+    birds.forEach(b => {
+      const r = b.el.getBoundingClientRect();
+      const cx = r.left - sr.left + r.width / 2, cy = r.top - sr.top + r.height / 2;
+      const dx = cx - px, dy = cy - py, d = Math.hypot(dx, dy);
+      const R = kick ? 210 : 120;
+      if (d < R && d > 0.01) { const f = (R - d) / R * (kick ? 26 : 9); b.vx += dx / d * f * 0.16; b.vy += dy / d * f * 0.16; }
+      b.vx *= 0.90; b.vy *= 0.90; b.nx += b.vx; b.ny += b.vy; b.nx *= 0.96; b.ny *= 0.96;
+      b.el.style.translate = b.nx.toFixed(1) + "px " + b.ny.toFixed(1) + "px";
+    });
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 // Build -238: email deep links (/?open=profile, /?open=status,
