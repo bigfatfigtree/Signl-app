@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-11-29T18:59:29.209Z",
+  "generatedAt": "2026-11-30T19:01:52.735Z",
   "totals": {
     "searchPages": 24,
-    "sitePages": 521,
+    "sitePages": 535,
     "lastUpdated": "2026-11-19"
   },
-  "nextUp": "Business-type Tranche 3 (39 types), a few pages per run.",
+  "nextUp": "Business-type Tranche 3 remainder (33 types): fitness rest (CrossFit/HIIT, barre, spin, boxing/martial arts, climbing gym, dance studio, personal training, indoor golf), health (dental, massage therapy, wellness clinic), retail (clothing boutique, sneaker/streetwear, vintage/thrift, jewelry, flower shop, pet boutique/groomer, bookstore, gift shop), experiences (escape room, bowling, museum/aquarium, food tour, cooking class, event venue), visual services (tattoo/piercing, photographer, videographer, wedding venue/planner, auto detailing, real estate showcase, home cleaning/organizing, landscaping), a few pages per run.",
   "queue": [
-    "Business-type Tranche 3 (39 types), a few pages per run.",
+    "Business-type Tranche 3 remainder (33 types): fitness rest (CrossFit/HIIT, barre, spin, boxing/martial arts, climbing gym, dance studio, personal training, indoor golf), health (dental, massage therapy, wellness clinic), retail (clothing boutique, sneaker/streetwear, vintage/thrift, jewelry, flower shop, pet boutique/groomer, bookstore, gift shop), experiences (escape room, bowling, museum/aquarium, food tour, cooking class, event venue), visual services (tattoo/piercing, photographer, videographer, wedding venue/planner, auto detailing, real estate showcase, home cleaning/organizing, landscaping), a few pages per run.",
     "Storytime gap pages in phrase-map order.",
     "Magpie vs TryNearby, on trigger only.",
     "Salons x Austin + tier-2.",
@@ -209,7 +209,7 @@
     }
   ],
   "inventory": {
-    "total": 521,
+    "total": 535,
     "groups": [
       {
         "name": "Main pages",
@@ -330,6 +330,21 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Barbershops",
+            "url": "https://magpielocal.com/for-barbershops.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Barre Studios",
+            "url": "https://magpielocal.com/for-barre-studio.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Bars, Breweries and Nightlife",
+            "url": "https://magpielocal.com/for-bars-breweries.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Bars, Breweries and Nightlife",
             "url": "https://magpielocal.com/for-nightlife.html",
             "date": null
@@ -355,6 +370,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Boxing Gyms",
+            "url": "https://magpielocal.com/for-boxing-martial-arts.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Brunch Restaurants",
             "url": "https://magpielocal.com/for-brunch-spot.html",
             "date": null
@@ -375,8 +395,23 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Climbing Gyms",
+            "url": "https://magpielocal.com/for-climbing-gym.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Coffee Shops",
             "url": "https://magpielocal.com/for-coffee-shop-roastery.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for CrossFit Gyms",
+            "url": "https://magpielocal.com/for-crossfit-hiit-studio.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Dance Studios",
+            "url": "https://magpielocal.com/for-dance-studio.html",
             "date": null
           },
           {
@@ -420,6 +455,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Hotels and Boutique Stays",
+            "url": "https://magpielocal.com/for-hotels.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Ice Cream Shops",
             "url": "https://magpielocal.com/for-ice-cream-gelato.html",
             "date": null
@@ -457,6 +497,16 @@
           {
             "title": "Influencer Marketing for Mexican Restaurants",
             "url": "https://magpielocal.com/for-tacos-mexican.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Nail Salons",
+            "url": "https://magpielocal.com/for-nail-salons.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Pet Services and Pet Stores",
+            "url": "https://magpielocal.com/for-pet-services.html",
             "date": null
           },
           {
@@ -515,6 +565,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Spin Studios",
+            "url": "https://magpielocal.com/for-spin-studio.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Spray Tan Studios",
             "url": "https://magpielocal.com/for-spray-tan-studio.html",
             "date": null
@@ -527,6 +582,11 @@
           {
             "title": "Influencer Marketing for Sushi Restaurants",
             "url": "https://magpielocal.com/for-sushi-omakase.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Tattoo and Piercing Studios",
+            "url": "https://magpielocal.com/for-tattoo-piercing.html",
             "date": null
           },
           {
@@ -1320,6 +1380,11 @@
             "date": "2026-11-19"
           },
           {
+            "title": "Group Visits and Plus Ones: The Etiquette Creators Get Wrong",
+            "url": "https://magpielocal.com/learn/what-creators-get-wrong-about-group-visits-and-plus-ones.html",
+            "date": "2026-11-30"
+          },
+          {
             "title": "Hampton Roads Restaurants: The Best Way to Work With Local Creators",
             "url": "https://magpielocal.com/learn/hampton-roads-restaurants-best-way-to-work-with-local-creators.html",
             "date": "2026-11-27"
@@ -2100,6 +2165,11 @@
             "date": "2026-11-15"
           },
           {
+            "title": "How to Hire UGC Creators for a Local Business",
+            "url": "https://magpielocal.com/learn/ugc-for-local-businesses.html",
+            "date": "2026-11-05"
+          },
+          {
             "title": "How to Negotiate a Brand Deal Without an Agent",
             "url": "https://magpielocal.com/learn/how-to-negotiate-a-brand-deal-without-an-agent.html",
             "date": "2026-11-13"
@@ -2560,6 +2630,11 @@
             "date": "2026-11-22"
           },
           {
+            "title": "Miami Gyms and Fitness Studios: Working With Local Creators",
+            "url": "https://magpielocal.com/learn/miami-gyms-and-fitness-studios-working-with-local-creators.html",
+            "date": "2026-11-30"
+          },
+          {
             "title": "Micro Influencers vs. Big Influencers for Local Businesses",
             "url": "https://magpielocal.com/learn/micro-influencers-vs-big-influencers-for-local-businesses.html",
             "date": "2026-11-15"
@@ -2648,11 +2723,6 @@
             "title": "Turn One Creator Visit Into a Regulars Habit",
             "url": "https://magpielocal.com/learn/turn-one-creator-visit-into-a-regulars-habit.html",
             "date": "2026-11-04"
-          },
-          {
-            "title": "UGC for Local Businesses: What It Is, What It Costs, and Why Local Posts Beat Generic UGC",
-            "url": "https://magpielocal.com/learn/ugc-for-local-businesses.html",
-            "date": "2026-11-05"
           },
           {
             "title": "UGC vs. Influencer Posts for Local Businesses: Which Do You Actually Need?",
