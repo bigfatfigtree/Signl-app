@@ -38248,8 +38248,10 @@ function previewDashboardHtml(d) {
             state.claimHook = hr.hook;
             if (hr.hook.variant === "personal") {
               const stillOnDoor = state.view === "join-creator" && state.joinMode !== "full" && (state.claimStep === 0 || state.claimStep === 1);
-              state.claimStep = 0;
-              if (stillOnDoor) render();
+              if (stillOnDoor) {
+                state.claimStep = 0;
+                render();
+              }
             }
           }
         } catch (e) { /* the generic flow is the fallback */ }
