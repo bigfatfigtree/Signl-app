@@ -81,6 +81,18 @@
 // as the Palm Beach town: the two-market tie is the designed
 // outcome there, the same shape as bare "London" tying
 // Columbus and London, and the New Zealand hint resolves it.
+// Build -265 (Jeff, 2026-12-01): Fayetteville, NC and
+// Milwaukee, WI join the roster as founding markets under
+// Jeff's standing new-city rule (a decent-size city a signup
+// lands from becomes its own market) — Fayetteville ruled on
+// 2026-11-29 after Holworks signed up under "Not listed yet",
+// Milwaukee ordered by Jeff on 2026-12-01 after augieray
+// signed up under "Not listed" (his own profile states
+// Milwaukee, WI). Each carries its genuine metro-area city
+// list below, and the Build -265 refile pass in router.js
+// files the two stranded records. The roster is 58 markets;
+// the country set is unchanged, and both markets start NOT
+// live like every unlaunched market.
 
 const MARKETS = [
   {
@@ -117,6 +129,27 @@ const MARKETS = [
     label: "Charlotte, North Carolina",
     country: "United States",
     cities: ["Charlotte", "Concord", "Gastonia", "Rock Hill", "Fort Mill", "Huntersville", "Cornelius", "Davidson", "Mooresville", "Matthews", "Mint Hill", "Pineville", "Indian Trail", "Monroe", "Waxhaw", "Harrisburg", "Kannapolis", "Belmont", "Mount Holly", "Lake Wylie"],
+  },
+  {
+    // Fayetteville (Jeff, 2026-11-29): a founding market under
+    // Jeff's standing new-city rule after Holworks signed up
+    // there under "Not listed yet" — Fayetteville is its own
+    // established metro (Cumberland and Hoke counties, over half
+    // a million people), an hour from Raleigh, so it stands as
+    // its OWN market and does not roll into Raleigh. Build -265
+    // adds the entry (Jeff's go-ahead, 2026-12-01); the -265
+    // refile pass in router.js files the stranded record (see
+    // maybeRefileNewMarkets265). ONE market containing
+    // Fayetteville plus its metro towns — the -52 rule: a
+    // sign-up typing a place inside the area files into this
+    // market. Like every unlaunched market Fayetteville starts
+    // NOT live (the live-flag default lives in router.js): it
+    // files and counts, it does not launch itself.
+    id: "fayetteville",
+    name: "Fayetteville",
+    label: "Fayetteville, North Carolina",
+    country: "United States",
+    cities: ["Fayetteville", "Fort Bragg", "Fort Liberty", "Spring Lake", "Hope Mills", "Raeford", "Eastover", "Stedman", "Wade", "Godwin", "Linden", "Falcon", "Parkton"],
   },
   {
     id: "baltimore",
@@ -159,6 +192,34 @@ const MARKETS = [
     label: "Chicago, Illinois",
     country: "United States",
     cities: ["Chicago", "Evanston", "Skokie", "Oak Park", "Cicero", "Naperville", "Aurora", "Joliet", "Schaumburg", "Wheaton", "Downers Grove", "Elmhurst", "Oak Lawn", "Tinley Park", "Orland Park", "Bolingbrook", "Hoffman Estates", "Palatine", "Arlington Heights", "Waukegan", "Elgin", "Glenview", "Des Plaines", "Highland Park", "Gary", "Hammond"],
+  },
+  {
+    // Milwaukee (Jeff, 2026-12-01): a founding market under
+    // Jeff's standing new-city rule after augieray (Augie Ray)
+    // signed up under "Not listed" — his own profile states
+    // Milwaukee, WI, and the metro is well over a million
+    // people, so it stands as its OWN market. Jeff's order the
+    // same day ("Go for it", then "Go ahead and add them")
+    // puts it on the roster in Build -265 alongside
+    // Fayetteville; the -265 refile pass in router.js files
+    // the stranded record (see maybeRefileNewMarkets265). ONE
+    // market containing Milwaukee plus its metro towns (the
+    // Milwaukee-Waukesha metro and Racine) — the -52 rule: a
+    // sign-up typing a place inside the area files into this
+    // market. Two names are shared with other metros on
+    // purpose (Franklin with Nashville, Glendale with Los
+    // Angeles): the resolver's state hint (WI) breaks the tie
+    // at intake, the same pinned shape as the other shared
+    // names documented above. Like every unlaunched market
+    // Milwaukee starts NOT live (the live-flag default lives
+    // in router.js): it files and counts, it does not launch
+    // itself. The roster is 58 markets; the country set is
+    // unchanged.
+    id: "milwaukee",
+    name: "Milwaukee",
+    label: "Milwaukee, Wisconsin",
+    country: "United States",
+    cities: ["Milwaukee", "Waukesha", "Wauwatosa", "West Allis", "Brookfield", "New Berlin", "Oak Creek", "Menomonee Falls", "Mequon", "Franklin", "Greenfield", "South Milwaukee", "Cudahy", "Greendale", "Hales Corners", "Shorewood", "Whitefish Bay", "Glendale", "Brown Deer", "Pewaukee", "Muskego", "Racine", "Germantown", "West Bend"],
   },
   {
     id: "los-angeles",
@@ -1448,12 +1509,14 @@ const MARKET_STATES = {
   "washington-dc": ["DC", "MD", "VA"],
   raleigh: ["NC"],
   charlotte: ["NC", "SC"],
+  fayetteville: ["NC"],
   baltimore: ["MD"],
   atlanta: ["GA"],
   nashville: ["TN"],
   austin: ["TX"],
   dallas: ["TX"],
   chicago: ["IL", "IN"],
+  milwaukee: ["WI"],
   "los-angeles": ["CA"],
   "new-york-city": ["NY", "NJ"],
   boston: ["MA"],
