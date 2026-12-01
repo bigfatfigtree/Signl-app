@@ -324,6 +324,15 @@
 }
 .splash-first-paint img { width: 200px; max-width: 56vw; height: auto; }
 
+/* Claim-arrival first paint (2026-12-01): same rules as the
+   inline copy in index.html — a claim link opens on a light,
+   branded loading state ("Your invite is on its way"), never
+   the black splash. Keyed to the html.claim-arrival class the
+   index.html head script sets from the URL's claim params;
+   every other arrival is untouched. */
+html.claim-arrival .splash-first-paint { background: #ffffff; flex-direction: column; gap: 20px; }
+html.claim-arrival .splash-first-paint::after { content: "Your invite is on its way"; font: 500 16px/1.4 Inter, system-ui, -apple-system, sans-serif; color: #3c4043; }
+
 /* The splash is exempt from theme-v2's #app > * rise animation:
    it must be at full opacity, solid, from the very first frame,
    never a grey fade-in (reviewer catch, Build -227). The ID +

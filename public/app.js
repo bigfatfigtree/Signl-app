@@ -38228,16 +38228,29 @@ function previewDashboardHtml(d) {
       // visitor lands on the sign-up, pre-filled. Signed-in visitors
       // keep their normal landing, and nothing ever auto-submits.
       if (!state.user) state.view = "join-creator";
-      // Build -156: the local followers hook resolves BEFORE the
-      // first paint, so a creator with checked numbers lands on
-      // her own count (claimStep 0), never on a form first. Any
-      // failure leaves the plain flow exactly as it was.
+      // Claim first paint (2026-12-01): the invite paints NOW,
+      // from the link's own params, before the claim-hook round
+      // trip below. Build -156 waited for the hook so a creator
+      // with checked numbers landed on her own count — but the
+      // wait held the whole invite behind bootstrap + session +
+      // hook (seconds of black splash on a cold function), and
+      // creators bailed before the invite ever appeared. The
+      // generic invite (handle + market from the link itself) is
+      // a complete first paint; when the hook resolves personal,
+      // the screen upgrades in place to her count (claimStep 0),
+      // but only while she is still on the claim door — a tap
+      // already taken into the flow is never yanked back.
+      if (!state.user) render();
       if (!state.user && (claim.handle || claim.market)) {
         try {
           const hr = await api("GET", `/claim-hook?handle=${encodeURIComponent(claim.handle || "")}&market=${encodeURIComponent(claim.market || "")}`);
           if (hr && hr.hook) {
             state.claimHook = hr.hook;
-            if (hr.hook.variant === "personal") state.claimStep = 0;
+            if (hr.hook.variant === "personal") {
+              const stillOnDoor = state.view === "join-creator" && state.joinMode !== "full" && (state.claimStep === 0 || state.claimStep === 1);
+              state.claimStep = 0;
+              if (stillOnDoor) render();
+            }
           }
         } catch (e) { /* the generic flow is the fallback */ }
       }
