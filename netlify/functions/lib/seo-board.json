@@ -1,13 +1,14 @@
 {
-  "generatedAt": "2026-12-01T19:10:55.592Z",
+  "generatedAt": "2026-12-02T19:00:11.503Z",
   "totals": {
     "searchPages": 24,
-    "sitePages": 543,
+    "sitePages": 551,
     "lastUpdated": "2026-11-19"
   },
-  "nextUp": "Business-type Tranche 3 remainder (21 types): retail rest (sneaker / streetwear shop, vintage / thrift store, jewelry store, flower shop, pet boutique / groomer, bookstore, gift shop), experiences (escape room, bowling, museum / aquarium, food tour, cooking class, event venue), visual services (tattoo / piercing studio, photographer, videographer, wedding venue / planner, auto detailing / ceramic coating, real estate listing showcase, home cleaning / organizing, landscaping), a few pages per run.",
+  "nextUp": "Business-type Tranche 3 remainder (15 types): retail rest (gift shop), experiences (escape room, bowling, museum / aquarium, food tour, cooking class, event venue), visual services (tattoo / piercing studio, photographer, videographer, wedding venue / planner, auto detailing / ceramic coating, real estate listing showcase, home cleaning / organizing, landscaping), a few pages per run.",
   "queue": [
-    "Business-type Tranche 3 remainder (21 types): retail rest (sneaker / streetwear shop, vintage / thrift store, jewelry store, flower shop, pet boutique / groomer, bookstore, gift shop), experiences (escape room, bowling, museum / aquarium, food tour, cooking class, event venue), visual services (tattoo / piercing studio, photographer, videographer, wedding venue / planner, auto detailing / ceramic coating, real estate listing showcase, home cleaning / organizing, landscaping), a few pages per run.",
+    "Business-type Tranche 3 remainder (15 types): retail rest (gift shop), experiences (escape room, bowling, museum / aquarium, food tour, cooking class, event venue), visual services (tattoo / piercing studio, photographer, videographer, wedding venue / planner, auto detailing / ceramic coating, real estate listing showcase, home cleaning / organizing, landscaping), a few pages per run.",
+    "Business-type Tranche 4 (45 types, long tail).",
     "Storytime gap pages in phrase-map order.",
     "Magpie vs TryNearby, on trigger only.",
     "Salons x Austin + tier-2.",
@@ -209,7 +210,7 @@
     }
   ],
   "inventory": {
-    "total": 543,
+    "total": 551,
     "groups": [
       {
         "name": "Main pages",
@@ -237,6 +238,11 @@
           {
             "title": "Book Local Influencers for a Grand Opening",
             "url": "https://magpielocal.com/for-grand-opening.html",
+            "date": null
+          },
+          {
+            "title": "Bookstore Marketing with Local Creators",
+            "url": "https://magpielocal.com/for-bookstore.html",
             "date": null
           },
           {
@@ -455,6 +461,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Florists",
+            "url": "https://magpielocal.com/for-flower-shop.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Golf Simulator Lounges",
             "url": "https://magpielocal.com/for-indoor-golf-golf-simulator.html",
             "date": null
@@ -482,6 +493,11 @@
           {
             "title": "Influencer Marketing for Inns and B&Bs",
             "url": "https://magpielocal.com/for-inn-bed-and-breakfast.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Jewelry Stores",
+            "url": "https://magpielocal.com/for-jewelry-store.html",
             "date": null
           },
           {
@@ -580,6 +596,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Sneaker Stores",
+            "url": "https://magpielocal.com/for-sneaker-streetwear-shop.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Spas, Massage Therapists and Wellness Studios",
             "url": "https://magpielocal.com/for-spas.html",
             "date": null
@@ -607,6 +628,11 @@
           {
             "title": "Influencer Marketing for Tattoo and Piercing Studios",
             "url": "https://magpielocal.com/for-tattoo-piercing.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Thrift Stores",
+            "url": "https://magpielocal.com/for-vintage-thrift-store.html",
             "date": null
           },
           {
@@ -692,6 +718,11 @@
           {
             "title": "Nail Salon Marketing with Local Influencers",
             "url": "https://magpielocal.com/for-nail-salon.html",
+            "date": null
+          },
+          {
+            "title": "Pet Services Marketing",
+            "url": "https://magpielocal.com/for-pet-boutique-groomer.html",
             "date": null
           },
           {
@@ -1615,6 +1646,11 @@
             "date": "2026-10-26"
           },
           {
+            "title": "How Repeat Bookings Work: Becoming a Business's Regular Creator",
+            "url": "https://magpielocal.com/learn/repeat-bookings-work-becoming-a-regular-creator.html",
+            "date": "2026-12-02"
+          },
+          {
             "title": "How Restaurants Get More Google Reviews Without Begging",
             "url": "https://magpielocal.com/learn/how-restaurants-get-more-google-reviews.html",
             "date": "2026-10-21"
@@ -1883,6 +1919,11 @@
             "title": "How to Find Micro Influencers in Hampton Roads",
             "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-hampton-roads.html",
             "date": "2026-11-25"
+          },
+          {
+            "title": "How to Find Micro Influencers in Los Angeles",
+            "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-los-angeles.html",
+            "date": "2026-12-02"
           },
           {
             "title": "How to Find Micro Influencers in Miami",
