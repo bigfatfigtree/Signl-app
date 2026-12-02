@@ -17155,6 +17155,7 @@ async function loadFoundingDashboard() {
     const pctSet = !(p.localAudiencePct === null || p.localAudiencePct === undefined);
     const localReach = pctSet ? Math.round((totalAud * Number(p.localAudiencePct)) / 100) : null;
     const momPts = (u.momentum || {}).points || 0;
+    const momNext = [100, 300, 750].find((x) => momPts < x);
     // Sig's queue (V3): the real waiting items on this home,
     // computed from the records on screen.
     const queueItems = [];
@@ -17214,7 +17215,7 @@ async function loadFoundingDashboard() {
     ${pinnedVisit226Html(fBk.bookings || [])}
     ${promptSlotHtml()}
     ${highlights137Html([
-      { label: "Momentum", sub: standingLevelName(momPts), value: `${fmtNum(momPts)} pts` },
+      { label: "Momentum", sub: `Your score for showing up and posting on time. Businesses see it when they pick a creator. ${momNext ? `${standingLevelName(momPts)} \u00b7 ${fmtNum(momNext - momPts)} pts to ${standingLevelName(momNext)}` : `${standingLevelName(momPts)} \u00b7 top level`}`, value: `${fmtNum(momPts)} pts` },
       { label: "Your local reach", sub: pctSet ? `${p.localAudiencePct}% of your audience is local` : "Add your local % on your profile", value: localReach === null ? "Not set" : fmtNum(localReach) },
       { label: "Visits completed", sub: "Visits you showed up for", value: String(fVisitsDone) },
       { label: "Wallet", sub: walletCopy202(fMoney).sub, value: walletCopy202(fMoney).value, tab: "Earnings" },
