@@ -2861,7 +2861,7 @@ function moreRowsFor() {
       { icon: "person", label: "My profile", sub: "What businesses see, your rate, your links.", tab: "Profile" },
       { icon: "bars", label: "Stats", sub: "What your posts and visits did.", tab: "Numbers" },
       { icon: "bolt", label: "Momentum", sub: "You reply fast and show up. Businesses see it before followers.", tab: "Momentum" },
-      { icon: "users", label: "Bench", sub: "Creators in your market.", tab: "Bench" },
+      { icon: "users", label: "Bench", sub: "The other creators in your market, and who you can bring as a +1 on a visit.", tab: "Bench" },
       { icon: "bubble", label: "Messages", sub: "Talk to a business about a visit or an offer.", tab: "Messages", badge: b.messages || 0 },
       { icon: "sliders", label: "Settings", sub: "Account and notifications.", tab: "Settings" },
       { icon: "help", label: "Help", sub: "How Magpie works, in plain words.", tab: "Help" },
@@ -3029,7 +3029,7 @@ function everythingGroups125() {
       { title: "Grow", rows: [
         R("bars", "Your numbers", "What your posts did", "Numbers"),
         R("bolt", "Momentum", "", "Momentum", { status: lvl }),
-        R("users", "Bench", "Creators in your market", "Bench"),
+        R("users", "Bench", "The other creators in your market, and who you can bring as a +1", "Bench"),
       ] },
       { title: "You", rows: [
         R("person", "My profile", "Photo · bio · rate · links", "Profile"),
@@ -3193,7 +3193,7 @@ function hamburgerGroups137() {
         R("sig", "Maggie", "Your numbers and next moves, in plain sentences", "Sig"),
         R("bars", "Stats", "What your posts and visits did", "Numbers"),
         R("bolt", "Momentum", "", "Momentum", { status: lvl }),
-        R("users", "Bench", "Creators in your market", "Bench", { status: "Your market" }),
+        R("users", "Bench", "The other creators in your market, and who you can bring as a +1", "Bench", { status: "Creators you can bring as a +1" }),
       ] },
       { title: "Account", rows: [
         ...(founding ? [R("status", "Founding status", "Where your enrollment stands", "Status", { tag: "Founding only" })] : []),
@@ -3927,6 +3927,7 @@ function openAddSide180(role) {
         <div class="field"><label>Your country</label><input id="as180-custom-country" placeholder="For example: United States"></div>
         <div class="field"><label>Your state or province (optional)</label><input id="as180-custom-state"></div>
       </div>
+      ${isCreator ? `<div class="field"><label class="ckrow"><input type="checkbox" class="ckbox" id="as180-ftc"><span>I agree to disclose every comped or paid post, as the FTC requires (for example, starting the caption with #ad).</span></label></div>` : ""}
       <div class="field"><label class="ckrow"><input type="checkbox" class="ckbox" id="as180-terms"><span>${termsLine}</span></label></div>
       <button class="btn" type="submit" style="width:100%">${isCreator ? "Add my creator side" : "Add my business side"}</button>
     </form>
@@ -3941,11 +3942,12 @@ async function submitAddSide180(e, role) {
   e.preventDefault();
   const errBox = (msg) => { document.getElementById("as180-error").innerHTML = `<div class="error-box">${esc(msg)}</div>`; };
   if (!document.getElementById("as180-terms").checked) { errBox("Please agree to the Terms of Service and Privacy Policy so we can set this side up."); return false; }
+  if (role === "creator" && !document.getElementById("as180-ftc").checked) { errBox("Please agree to the FTC disclosure agreement: you will disclose every comped or paid post."); return false; }
   const form = e.target;
   if (!submitBusy(form, true)) return false;
   const marketVal = document.getElementById("as180-market").value;
   const isUnlisted = marketVal === unlistedLabel();
-  const body = { role, market: marketVal, agreedTerms: true, agreedPostCompliance: true };
+  const body = { role, market: marketVal, agreedTerms: true, agreedPostCompliance: true, agreedFtcDisclosure: role === "creator" ? true : undefined };
   if (isUnlisted) {
     body.customCity = document.getElementById("as180-custom-city").value.trim();
     body.customCountry = document.getElementById("as180-custom-country").value.trim();
@@ -5825,11 +5827,24 @@ function dueDayWords(iso) {
   if (days <= 6) return "by " + dayName(iso);
   return "by " + d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
-// "Post due by Thursday; the week runs out Sunday" (spec §5.4).
+// The ONE rendering of a booking's post deadline (launch fix,
+// 2026-12-02): the server timeline formats b.postDeadline in
+// America/New_York with an ET suffix (milestoneDeadlineText),
+// while the card's other spots used the viewer's local time, so
+// one card showed two different times for the same instant, and
+// postDueLine added a second, different day ("the week runs
+// out") computed from a compliance field the server never sends.
+// Every rendering on the card now goes through this helper:
+// same stored value (b.postDeadline), same format.
+function postDueText(iso) {
+  if (!iso) return "";
+  try {
+    return new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
+  } catch (e) { return String(iso || ""); }
+}
 function postDueLine(b) {
   if (!b.postDeadline) return "";
-  const hard = (b.compliance && b.compliance.deadline) || new Date(Date.parse(b.postDeadline) + 5 * 86400000).toISOString();
-  return `Post due by ${dayName(b.postDeadline)}; the week runs out ${dayName(hard)}.`;
+  return `Post due by ${postDueText(b.postDeadline)}.`;
 }
 
 // The standard post nudge (spec §5.4): one tap, standard
@@ -8422,13 +8437,13 @@ function mentionCodeLine226(b) {
   let code = (b.audienceCode && b.audienceCode.code) || b.creatorCode || "";
   let biz = b.businessName || "";
   let pct = null;
-  const useM = raw.match(/^Use code (\S+) at (.+?) for (\d+)% off/);
-  const menM = raw.match(/^Mention code (\S+) at (.+?) so this visit counts\.?$/);
+  const useM = raw.match(/^Followers: use code (\S+) at (.+?) for (\d+)% off/) || raw.match(/^Use code (\S+) at (.+?) for (\d+)% off/);
+  const menM = raw.match(/^Followers: mention code (\S+) at (.+?) so their visit counts back to this post\.?$/) || raw.match(/^Mention code (\S+) at (.+?) so this visit counts\.?$/);
   if (useM) { code = code || useM[1]; biz = biz || useM[2]; pct = useM[3]; }
   else if (menM) { code = code || menM[1]; biz = biz || menM[2]; }
   if (!code) return raw;
-  if (pct != null) return J226(`Use code ${code} at ${biz} for ${pct}% off. It counts for both of us.`, `Usa el código ${code} en ${biz} para un ${pct}% de descuento. Cuenta para los dos.`);
-  return J226(`Mention code ${code} at ${biz} so this visit counts.`, `Menciona el código ${code} en ${biz} para que esta visita cuente.`);
+  if (pct != null) return J226(`Followers: use code ${code} at ${biz} for ${pct}% off. Every use counts back to this visit.`, `Seguidores: usen el código ${code} en ${biz} para un ${pct}% de descuento. Cada uso cuenta para esta visita.`);
+  return J226(`Followers: mention code ${code} at ${biz} so their visit counts back to this post.`, `Seguidores: mencionen el código ${code} en ${biz} para que su visita cuente para esta publicación.`);
 }
 /* Post walkthrough (reference 15): three steps in one surface. */
 function walkthrough226Html(b) {
@@ -14537,6 +14552,7 @@ function renderClaimAccount() {
         <div class="field"><label>${T("Email (how we reach you)", "Correo electrónico (así te contactamos)")}</label><input type="email" id="c85-email" required autocomplete="email" value="${esc(gp ? gp.email : "")}"></div>
         <div class="field"><label>${T("Password (10+ characters)", "Contraseña (10 o más caracteres)")}</label><input type="password" id="c85-password" required minlength="10" autocomplete="new-password"></div>
         <div class="field"><label class="ckrow"><input type="checkbox" class="ckbox" id="c85-agree-post" required><span>${T("I agree to the post agreement: I will follow the terms of each offer I accept on Magpie. Every offer shows its own terms (what to post, when to post it, and how long it stays up) before I accept it.", "Acepto el acuerdo de publicación: seguiré los términos de cada oferta que acepte en Magpie. Cada oferta muestra sus propios términos (qué publicar, cuándo publicarlo y cuánto tiempo queda publicado) antes de aceptarla.")}</span></label></div>
+        <div class="field"><label class="ckrow"><input type="checkbox" class="ckbox" id="c85-agree-ftc" required><span>${T("I agree to disclose every comped or paid post, as the FTC requires (for example, starting the caption with #ad).", "Acepto revelar cada publicación por cortesía o pagada, como exige la FTC (por ejemplo, empezando el texto con #ad).")}</span></label></div>
         <div class="field"><label class="ckrow"><input type="checkbox" class="ckbox" id="c85-agree-terms" required><span>${T("I agree to the", "Acepto los")} <a href="https://magpielocal.com/terms.html" target="_blank" rel="noopener">${T("Terms of Service", "Términos de Servicio")}</a> ${T("and", "y la")} <a href="https://magpielocal.com/privacy.html" target="_blank" rel="noopener">${T("Privacy Policy", "Política de Privacidad")}</a>${T(", including keeping bookings that start on Magpie on Magpie, and I agree Magpie can email me about my account, launch updates and offers. I can unsubscribe from marketing emails at any time.", ", incluyendo mantener en Magpie las reservas que empiezan en Magpie, y acepto que Magpie me escriba sobre mi cuenta, novedades del lanzamiento y ofertas. Puedo cancelar los correos de marketing cuando quiera.")}</span></label></div>
         <button class="btn" type="submit" style="width:100%">${T("Finish — join the founding roster", "Terminar: únete a la lista de fundadores")}</button>
       </form>
@@ -14555,6 +14571,7 @@ async function doQuickClaim(e) {
   };
   if (!document.getElementById("c85-agree-terms").checked) { errBox(T("Please agree to the Terms of Service and email consent so we can reach you at launch.", "Acepta los Términos de Servicio y el consentimiento de correo para poder contactarte al lanzar, por favor.")); return false; }
   if (!document.getElementById("c85-agree-post").checked) { errBox(T("Please agree to the post agreement: follow the terms of each offer you accept.", "Acepta el acuerdo de publicación: sigue los términos de cada oferta que aceptes, por favor.")); return false; }
+  if (!document.getElementById("c85-agree-ftc").checked) { errBox(T("Please agree to the FTC disclosure agreement: you will disclose every comped or paid post.", "Acepta el acuerdo de revelación de la FTC: revelarás cada publicación por cortesía o pagada, por favor.")); return false; }
   const qcHandle = normalizeHandleClient(d.handle || "");
   if (!qcHandle) { state.claimStep = 1; render(); return false; }
   d.handle = qcHandle;
@@ -14584,7 +14601,7 @@ async function doQuickClaim(e) {
       followerCount: (d.stack && d.stack[d.platform || "instagram"]) || undefined,
       localAudiencePct: d.localTouched && d.localPct !== null && d.localPct !== undefined ? d.localPct : undefined,
       categories: d.cats && d.cats.length ? d.cats.slice() : undefined,
-      agreedTerms: true, agreedPostCompliance: true,
+      agreedTerms: true, agreedPostCompliance: true, agreedFtcDisclosure: true,
       referredBy: storedRef() || undefined,
       goldenTicket: storedTicket() || undefined,
       signupSource: storedSrc() || undefined,
@@ -14998,6 +15015,7 @@ function renderJoinCreator() {
         </ul>
       </div>
       <div class="field"><label class="ckrow"><input type="checkbox" class="ckbox" id="jc-agree-compliance" required><span>${T("I agree to the post agreement: I will follow the terms of each offer I accept on Magpie. Every offer shows its own terms (what to post, when to post it, and how long it stays up) before I accept it.", "Acepto el acuerdo de publicación: seguiré los términos de cada oferta que acepte en Magpie. Cada oferta muestra sus propios términos (qué publicar, cuándo publicarlo y cuánto tiempo queda publicado) antes de aceptarla.")}</span></label></div>
+      <div class="field"><label class="ckrow"><input type="checkbox" class="ckbox" id="jc-agree-ftc" required><span>${T("I agree to disclose every comped or paid post, as the FTC requires (for example, starting the caption with #ad).", "Acepto revelar cada publicación por cortesía o pagada, como exige la FTC (por ejemplo, empezando el texto con #ad).")}</span></label></div>
       <div class="field"><label class="ckrow"><input type="checkbox" class="ckbox" id="jc-agree-terms" required><span>${T("I agree to the", "Acepto los")} <a href="https://magpielocal.com/terms.html" target="_blank" rel="noopener">${T("Terms of Service", "Términos de Servicio")}</a> ${T("and", "y la")} <a href="https://magpielocal.com/privacy.html" target="_blank" rel="noopener">${T("Privacy Policy", "Política de Privacidad")}</a>${T(", including keeping bookings that start on Magpie on Magpie, and I agree Magpie can email me about my account, launch updates and offers. I can unsubscribe from marketing emails at any time.", ", incluyendo mantener en Magpie las reservas que empiezan en Magpie, y acepto que Magpie me escriba sobre mi cuenta, novedades del lanzamiento y ofertas. Puedo cancelar los correos de marketing cuando quiera.")}</span></label></div>
       <div id="jc-save-warn"></div>
       <button class="btn" type="submit" style="width:100%">${T("Create my profile", "Crear mi perfil")}</button>
@@ -15138,6 +15156,7 @@ async function doRegisterCreator(e) {
   }
   if (!document.getElementById("jc-agree-terms").checked) { errBox(T("Please agree to the Terms of Service and email consent so we can reach you at launch.", "Acepta los Términos de Servicio y el consentimiento de correo para poder contactarte al lanzar, por favor.")); return false; }
   if (!document.getElementById("jc-agree-compliance").checked) { errBox(T("Please agree to the post agreement: follow the terms of each offer you accept.", "Acepta el acuerdo de publicación: sigue los términos de cada oferta que aceptes, por favor.")); return false; }
+  if (!document.getElementById("jc-agree-ftc").checked) { errBox(T("Please agree to the FTC disclosure agreement: you will disclose every comped or paid post.", "Acepta el acuerdo de revelación de la FTC: revelarás cada publicación por cortesía o pagada, por favor.")); return false; }
   // The primary social link is required (Jeff, 2026-10-26): it is
   // how businesses and our team view and verify the creator's
   // page. A pasted profile link normalizes to the clean handle.
@@ -15199,7 +15218,7 @@ async function doRegisterCreator(e) {
       categories: cats,
       compCategories: comps,
       bio: document.getElementById("jc-bio").value,
-      agreedTerms: true, agreedPostCompliance: true,
+      agreedTerms: true, agreedPostCompliance: true, agreedFtcDisclosure: true,
       referredBy: storedRef() || undefined,
       goldenTicket: storedTicket() || undefined,
       signupSource: storedSrc() || undefined,
@@ -17152,6 +17171,7 @@ async function loadFoundingDashboard() {
     const pctSet = !(p.localAudiencePct === null || p.localAudiencePct === undefined);
     const localReach = pctSet ? Math.round((totalAud * Number(p.localAudiencePct)) / 100) : null;
     const momPts = (u.momentum || {}).points || 0;
+    const momNext = [100, 300, 750].find((x) => momPts < x);
     // Sig's queue (V3): the real waiting items on this home,
     // computed from the records on screen.
     const queueItems = [];
@@ -17211,7 +17231,7 @@ async function loadFoundingDashboard() {
     ${pinnedVisit226Html(fBk.bookings || [])}
     ${promptSlotHtml()}
     ${highlights137Html([
-      { label: "Momentum", sub: standingLevelName(momPts), value: `${fmtNum(momPts)} pts` },
+      { label: "Momentum", sub: `Your score for showing up and posting on time. Businesses see it when they pick a creator. ${momNext ? `${standingLevelName(momPts)} \u00b7 ${fmtNum(momNext - momPts)} pts to ${standingLevelName(momNext)}` : `${standingLevelName(momPts)} \u00b7 top level`}`, value: `${fmtNum(momPts)} pts` },
       { label: "Your local reach", sub: pctSet ? `${p.localAudiencePct}% of your audience is local` : "Add your local % on your profile", value: localReach === null ? "Not set" : fmtNum(localReach) },
       { label: "Visits completed", sub: "Visits you showed up for", value: String(fVisitsDone) },
       { label: "Wallet", sub: walletCopy202(fMoney).sub, value: walletCopy202(fMoney).value, tab: "Earnings" },
@@ -17999,7 +18019,7 @@ function dealCardHtml(b, role) {
     const signlGets = Math.round((lane.rate - lane.creatorNet) * 100) / 100;
     money = `Creator gets $${fmtMoney(lane.creatorNet)}. Magpie gets $${fmtMoney(signlGets)}. That is the whole fee. `
       + (role === "creator"
-        ? (lane.escrowState === "held" ? `Money's in. Post by ${b.postDeadline ? fmtDate(b.postDeadline) : "the deadline on this card"}, paid within 48 hours after you complete the booking.` : lane.escrowState === "released" ? `Paid out: payment landed within 48 hours after you completed the booking.` : `This booking was refunded to the business.`)
+        ? (lane.escrowState === "held" ? `Money's in. Post by ${b.postDeadline ? postDueText(b.postDeadline) : "the deadline on this card"}, paid within 48 hours after you complete the booking.` : lane.escrowState === "released" ? `Paid out: payment landed within 48 hours after you completed the booking.` : `This booking was refunded to the business.`)
         : `Money is held by Magpie now, and the creator is paid within 48 hours after they complete the booking.`);
   } else if (b.kind === "coupon") {
     money = `The coupon: ${esc(couponSummaryClient(b.coupon, b.businessName))}${b.coupon && b.coupon.expiresAt ? `, expires ${esc(fmtDay(b.coupon.expiresAt))}` : ""}. That coupon is the payment for this post. No cash changes hands on a coupon deal.`;
@@ -18015,7 +18035,7 @@ function dealCardHtml(b, role) {
   return `<div class="wcard" style="margin:12px 0 0">
     <p style="margin:0"><strong>The deal, in plain words</strong></p>
     <div style="margin-top:4px">
-      <div class="lrow"><span>Posts</span><strong>${dv84.posts} post${dv84.posts === 1 ? "" : "s"}${dv84.story ? " + 1 story" : ""}${b.postDeadline ? `, by ${fmtDate(b.postDeadline)}` : `, within ${windowPhraseClient(dv84.windowHours)} of the visit`}</strong></div>
+      <div class="lrow"><span>Posts</span><strong>${dv84.posts} post${dv84.posts === 1 ? "" : "s"}${dv84.story ? " + 1 story" : ""}${b.postDeadline ? `, by ${postDueText(b.postDeadline)}` : `, within ${windowPhraseClient(dv84.windowHours)} of the visit`}</strong></div>
       <div class="lrow"><span>Edits</span><strong>One round of small fixes if something factual is off. Nobody can require a positive post.</strong></div>
       <div class="lrow"><span>Rights</span><strong>${rights}</strong></div>
       <div class="lrow"><span>Money</span><strong>${money}</strong></div>
@@ -18416,7 +18436,7 @@ function benchRender() {
   if (!el || !data) return;
   const marketName = marketDisplayName(data.market);
   if (data.state !== "bench") {
-    el.innerHTML = `${wsHead("Bench", { sub: "The creators in your market, and the ones you visit with.", subKey: "cr-bench" })}
+    el.innerHTML = `${wsHead("Bench", { sub: "The other creators in your market. You can bring one as a +1: a guest who joins your visit and posts about it too.", subKey: "cr-bench" })}
     ${benchVisibilityHtml(data)}
     <div class="wcard">
       <h3 style="margin-top:0">The Bench opens when ${esc(marketName)} launches</h3>
@@ -18430,7 +18450,7 @@ function benchRender() {
   const filter = state.benchFilter || "";
   const cats = data.categories || [];
   const list = (data.creators || []).filter((c) => !filter || (c.categories || []).includes(filter));
-  el.innerHTML = `${wsHead("Bench", { sub: "The creators in your market. Bring one as a +1 on any visit.", subKey: "cr-bench" })}
+  el.innerHTML = `${wsHead("Bench", { sub: "The other creators in your market. You can bring one as a +1: a guest who joins your visit and posts about it too.", subKey: "cr-bench" })}
   ${benchVisibilityHtml(data)}
   ${data.introduction ? benchIntroCardHtml(data.introduction) : ""}
   ${cats.length ? `<div class="chiprow" style="margin-bottom:12px"><button type="button" class="rchip${!filter ? " on" : ""}" onclick="return benchFilter('')">All</button>${cats.map((cat) => `<button type="button" class="rchip${filter === cat.name ? " on" : ""}" onclick="return benchFilter('${esc(cat.name)}')">${esc(cat.name)}</button>`).join("")}</div>` : ""}
@@ -20314,7 +20334,7 @@ async function loadCreatorHome() {
     const momentumCard = `<div class="wcard mom-card">
       <div class="flex-between"><div><div class="kpi-label">Momentum</div><div class="kpi-num" style="font-size:2.6rem">${fmtNum(m.points || 0)}</div></div>${tier ? `<span class="badge tier" style="font-size:1rem;padding:6px 14px">${esc(tier)}</span>` : ""}</div>
       <div class="kpi-sub">${m.points ? (nextEarn ? `Next: ${esc(nextEarn.label)} (+${nextEarn.points}).` : "Every way to earn is done. Keep the streak going.") : "Your Momentum starts with your first visit. Post on time and it climbs."}</div>
-      <p class="small" style="margin:8px 0 0">${POINTS_WHY_SHORT}</p>
+      <p class="small" style="margin:8px 0 0">Momentum is your score for showing up and posting on time. ${POINTS_WHY_SHORT}</p>
       ${tier ? `<p class="small muted" style="margin:6px 0 0">${esc(tier)} is your size band, set automatically from your total audience across platforms.</p>` : ""}
       <p style="margin:10px 0 0"><button class="btn small-btn ws-outline" onclick="return go('dashboard','Momentum')">See Momentum</button></p>
     </div>`;
@@ -20370,7 +20390,7 @@ async function loadCreatorHome() {
     ${sigHero137Html(brief137)}
     ${promptSlotHtml()}
     ${highlights137Html([
-      { label: "Momentum", sub: momNext ? `${standingLevelName(momPts)} \u00b7 ${fmtNum(momNext - momPts)} pts to ${standingLevelName(momNext)}` : `${standingLevelName(momPts)} \u00b7 top level`, value: `${fmtNum(momPts)} pts` },
+      { label: "Momentum", sub: `Your score for showing up and posting on time. Businesses see it when they pick a creator. ${momNext ? `${standingLevelName(momPts)} \u00b7 ${fmtNum(momNext - momPts)} pts to ${standingLevelName(momNext)}` : `${standingLevelName(momPts)} \u00b7 top level`}`, value: `${fmtNum(momPts)} pts` },
       { label: "Visits completed", sub: "Visits you showed up for", value: String(crVisitsDone) },
       { label: "Posts on time", sub: "Posts live inside the goal window", value: crPosts.length ? `${crOnTime} of ${crPosts.length}` : "0" },
       { label: "Wallet", sub: walletCopy202(money).sub, value: walletCopy202(money).value, tab: "Earnings" },
@@ -21013,13 +21033,19 @@ async function loadCreatorOffers() {
     return;
   }
   try { localStorage.setItem("signl-offers-seen", String(Date.now())); } catch (e) { /* private mode */ }
+  // Launch fix (2026-12-02): remember whether the creator has
+  // actually picked a segment. When they have not, the landing
+  // segment is chosen after the counts load (below), so My
+  // offers opens on the segment that reflects their activity
+  // instead of an empty New.
+  const segWasDefault = !state.crOffersSeg;
   if (!state.crOffersSeg) state.crOffersSeg = "foryou";
   // Build -119: the design's segments — New / Applied / Booked /
   // Done. Legacy values keep working everywhere they are set
   // (queue items, Sig, deep links): foryou and invited both
   // land on New, waiting lands on Booked. state.crOffersSeg
   // itself is never rewritten here.
-  const seg = ({ foryou: "new", invited: "new", waiting: "booked" })[state.crOffersSeg] || state.crOffersSeg;
+  let seg = ({ foryou: "new", invited: "new", waiting: "booked" })[state.crOffersSeg] || state.crOffersSeg;
   el.innerHTML = `
     ${wsHead("My offers", { sub: "Invites sent to you, and every deal you are working on.", subKey: "cr-offers" })}
     <div id="cr-offers-segs"></div>
@@ -21042,6 +21068,14 @@ async function loadCreatorOffers() {
     state.waitCounts = state.waitCounts || {};
     state.waitCounts.crInvites = directCount;
   } catch (e) { /* counts are an enhancement */ }
+  // Launch fix (2026-12-02): with no segment picked by the
+  // creator, land where their activity is: New when invites are
+  // waiting, otherwise Applied, then Booked, then Done. A
+  // segment the creator picked (here or anywhere else) is
+  // never overridden.
+  if (segWasDefault) {
+    seg = directCount > 0 ? "new" : appliedCount > 0 ? "applied" : bookedCount > 0 ? "booked" : doneCount > 0 ? "done" : "new";
+  }
   const segHost = document.getElementById("cr-offers-segs");
   if (!segHost) return;
   segHost.innerHTML = wsTabs([
@@ -22267,7 +22301,7 @@ function complianceBadge(b) {
   switch (c.status) {
     case "posted_on_time": return `<span class="badge ok">Posted on time</span>`;
     case "posted_late": return `<span class="badge warn">Posted late (delivered)</span>`;
-    case "post_due": return `<span class="badge warn">Post due by ${esc(when(c.deadline))}</span>`;
+    case "post_due": return `<span class="badge warn">Post due by ${esc(postDueText(c.postDeadline))}</span>`;
     case "overdue": return `<span class="badge warn">Post late</span>`;
     case "paused": return `<span class="badge bad">Creator paused: a post is past due</span>`;
     case "missed": return `<span class="badge bad">Missed: no post delivered</span>`;
@@ -22323,7 +22357,7 @@ function visitCard(b, role) {
       <div class="grid cols-2">
         <div>
           <div class="code-display code-grad250">${esc(b.code)}</div>
-          <p class="small" style="margin:8px 0 0">Show this code at the visit. Staff redeem it in the app, and your post clock starts.</p>
+          <p class="small" style="margin:8px 0 0">Show this code at the counter when you arrive for your visit. Staff redeem it in the app, the visit counts, and your post clock starts. This is the only code you show in person.</p>
           ${b.redeemBy ? `<p class="small muted" style="margin:4px 0 0">Use by <strong>${esc(fmtDate(b.redeemBy))}</strong>. No appointment needed.</p>` : ""}
           ${b.checkinAt ? `<p class="small" style="margin:8px 0 0">You checked in at ${fmtDate(b.checkinAt)}. Waiting for the business to confirm.</p>` : `<p style="margin:10px 0 0"><button class="btn small-btn ghost" onclick="checkIn('${b.id}')">I am here (check in)</button></p>`}
         </div>
@@ -22370,7 +22404,7 @@ function visitCard(b, role) {
     // from the visit code hero above it, one short line about
     // what the code does, then the counted facts and controls.
     const audLine250 = role === "creator"
-      ? (pct > 0 ? `Share it in your post: your audience gets ${pct}% off at ${esc(b.businessName)}, and every use counts for this visit.` : `Share it in your post: every use is counted back to this visit. No discount rides on this code.`)
+      ? (pct > 0 ? `This code is for your followers, not for your visit: share it in your post, your audience gets ${pct}% off at ${esc(b.businessName)} when they use it at the register, and every use counts back to this visit. Never show this code at the counter for your own visit; that is the visit code above.` : `This code is for your followers, not for your visit: share it in your post, and when followers use it at the register their spend counts back to this visit. No discount rides on this code. Never show this code at the counter for your own visit; that is the visit code above.`)
       : (pct > 0 ? `Your chosen code discount: ${pct}% off for customers who use it, rung up at your own register.` : `A counting code only: no percentage off rides on it. It is rung up at your own register.`);
     html += `<div class="j250-audsec">
       <p class="ui-kicker" style="margin:0 0 8px">For your audience</p>
@@ -22436,7 +22470,7 @@ function visitCard(b, role) {
     <button class="btn small-btn" onclick="confirmVisit('${b.id}')">Confirm visit</button> <span class="small muted">Starts the post clock.</span>`;
   }
   if (b.redeemedAt) {
-    html += `<p class="small muted">Redeemed ${fmtDate(b.redeemedAt)} (${b.redeemMethod === "business_confirm" ? "business confirmed" : "code at counter"}). Post deadline: <strong>${fmtDate(b.postDeadline)}</strong>.</p>`;
+    html += `<p class="small muted">Redeemed ${fmtDate(b.redeemedAt)} (${b.redeemMethod === "business_confirm" ? "business confirmed" : "code at counter"}). Post deadline: <strong>${postDueText(b.postDeadline)}</strong>.</p>`;
     // Phase C: a paid visit card states its agreed posting
     // terms, the same line the creator accepted.
     if (b.kind === "paid" || b.paidLane) html += `<p class="small"><strong>${esc(postingTermsLineClient(b))}</strong> Paid visits follow the terms agreed on the booking.</p>`;
@@ -26710,9 +26744,9 @@ function renderFindOffers() {
       <span class="sr-q"><input type="search" id="fo-q" placeholder="Search a business, an offer, a category" value="${esc(state.foQ || "")}" oninput="foQInput(this)"></span>
       <button type="button" class="btn small-btn sr-filters" id="fo-rail-btn" onclick="state.foRailOpen=!state.foRailOpen; renderFindOffers()">Filters${foActiveCount() ? ` (${foActiveCount()})` : ""}</button>
     </div>
-    <p class="fo-count"><strong>${list.length}</strong> open visit${list.length === 1 ? "" : "s"} near you</p>
+    <p class="fo-count"><strong>${list.length}</strong> open visit${list.length === 1 ? "" : "s"} near you${applied.length ? ` &middot; <strong>${applied.length}</strong> you applied to, below` : ""}</p>
     ${ea && ea.opensAt ? `<p class="small" style="margin:0 0 10px">A new offer just posted in your market. Charter creators, the founding class (creators approved before their market launched), see new offers first; this one opens to everyone ${esc(fmtDay(ea.opensAt))}.</p>` : ""}
-    ${list.length ? uxGrid203(list.map((o, i) => mirrorOfferCardHtml(o, i === 0 ? { lead: true } : undefined)), 9, "mirror-grid") : `<div class="empty-state"><h3>No open visits match</h3><p>${(state.user && state.user.founding && !state.user.founding.marketLive) ? "Your market has not opened yet, so no business can post here yet. Offers land here the day your market opens, and we email you the moment it does." : "Loosen the filters, or check back soon: new offers land here the moment a business posts one in your markets."}</p></div>`}
+    ${list.length ? uxGrid203(list.map((o, i) => mirrorOfferCardHtml(o, i === 0 ? { lead: true } : undefined)), 9, "mirror-grid") : applied.length ? `<div class="empty-state"><h3>No other open visits right now</h3><p>${(state.user && state.user.founding && !state.user.founding.marketLive) ? "Your market has not opened yet, so no business can post here yet. Offers land here the day your market opens, and we email you the moment it does." : "The visit you applied to is under You applied below. New offers land here the moment a business posts one in your markets."}</p></div>` : `<div class="empty-state"><h3>No open visits match</h3><p>${(state.user && state.user.founding && !state.user.founding.marketLive) ? "Your market has not opened yet, so no business can post here yet. Offers land here the day your market opens, and we email you the moment it does." : "Loosen the filters, or check back soon: new offers land here the moment a business posts one in your markets."}</p></div>`}
     ${applied.length ? `<h3 style="margin:22px 0 10px">You applied</h3>${uxGrid203(applied.map((o) => mirrorOfferCardHtml(o)), 9, "mirror-grid")}` : ""}
     <div id="cr-national-lane"></div>
     ${q.parked.length ? `<h3 style="margin:22px 0 10px">Saved for later</h3>${uxGrid203(q.parked.filter((o) => !o.myApplication).map((o) => mirrorOfferCardHtml(o, { parked: true })), 9, "mirror-grid")}` : ""}
@@ -37632,7 +37666,7 @@ function pvBookingCard(b) {
     </div>`;
   }
   if (b.redeemedAt) {
-    html += `<p class="small muted">Redeemed ${esc(fmtDate(b.redeemedAt))} (${esc(methodLabel)}). Code ${esc(b.code)} is burned. Post deadline: <strong>${esc(fmtDate(b.postDeadline))}</strong>.</p>`;
+    html += `<p class="small muted">Redeemed ${esc(fmtDate(b.redeemedAt))} (${esc(methodLabel)}). Code ${esc(b.code)} is burned. Post deadline: <strong>${esc(postDueText(b.postDeadline))}</strong>.</p>`;
   }
   if (b.state === "post_due") {
     html += `<p class="small">Post clock: <span class="countdown pv-tick" data-kind="left" data-target="${esc(b.postDeadline)}"></span> of the 48 hours. The creator sees the same countdown in My Visits.</p>`;
