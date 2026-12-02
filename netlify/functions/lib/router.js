@@ -12993,21 +12993,24 @@ async function findPublicProfileUser(handleKey) {
 // full book-me page above stays exactly as gated as Build -31
 // made it (approved + profile-complete + page on). This second
 // lookup resolves everyone the claim itself turned a page on for
-// who is not full-page eligible yet: a pending claim, or an
-// approved creator still finishing. The page shows only what is
+// who is not full-page eligible yet: an approved creator still
+// finishing. The page shows only what is
 // actually true at that point (see claimPagePayload): the handle,
 // the market, any categories on the record, and the rate card.
 // No audience numbers, no local %, no proof, no reviews: none of
 // that exists yet, and the page never invents it.
 // Still down, exactly like the full page: rejected claims,
 // banned creators, testers, and anyone who turned their page off
-// from Profile. Discovery, offers, and bookings keep their own
+// from Profile. Launch fix (2026-12-02, Jeff's ruling): a
+// creator's public profile stays dark until approval, so PENDING
+// creators no longer resolve here either; their own signed-in
+// views never read this lookup. Discovery, offers, and bookings keep their own
 // gates (approval + finished profile); this page changes none of
 // them. It is one creator's own link, never a listing.
 async function findClaimPageUser(handleKey) {
   if (!handleKey) return null;
   const matches = (await allUsers())
-    .filter((u) => u.role === "creator" && !isTester(u) && u.status !== "rejected" && standingState(u) !== "banned" && u.creator && u.creator.publicPage === true && !(isRosterCreator(u) && profileCompleteOf(u)) && String(u.creator.handle || "").toLowerCase() === handleKey)
+    .filter((u) => u.role === "creator" && !isTester(u) && u.status === "approved" && standingState(u) !== "banned" && u.creator && u.creator.publicPage === true && !(isRosterCreator(u) && profileCompleteOf(u)) && String(u.creator.handle || "").toLowerCase() === handleKey)
     .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
   return matches[0] || null;
 }
@@ -20272,6 +20275,9 @@ async function handleRegister(event, linkCtx) {
   // creator's first offer acceptance (see visitRulesGate).
   // Build -230 (signup compliance): a creator registration must
   // carry the post-compliance agreement (agreedPostCompliance).
+  // Launch fix (2026-12-02): the FTC disclosure agreement
+  // (agreedFtcDisclosure) is required at registration too; both
+  // refusals sit at the same place in this handler.
   // The signup forms show it as its own unchecked checkbox in
   // plain words; the refusal itself sits just below the
   // duplicate-email checks (so a repeat signup still gets the
@@ -20422,6 +20428,18 @@ async function handleRegister(event, linkCtx) {
   // exists. See the note at the top of this handler.
   if (role === "creator" && b.agreedPostCompliance !== true) {
     return err(400, "Please agree to the post agreement: follow the terms of each offer you accept on Magpie.");
+  }
+
+  // Launch fix (2026-12-02, Jeff's ruling): the FTC disclosure
+  // agreement gates creator registration the same way, refused
+  // here before any record exists. Only this flag joins the
+  // -230 gate; agreedHonestPosts keeps its existing semantics
+  // (recorded as given, confirmed with the other visit rules at
+  // first offer acceptance), and the all-three completeness
+  // check elsewhere (visitRulesAttested) stays as backstop.
+  // Business registration is untouched.
+  if (role === "creator" && b.agreedFtcDisclosure !== true) {
+    return err(400, "Please agree to the FTC disclosure agreement: you will disclose every comped or paid post, as the FTC requires.");
   }
 
   const { salt, hash } = linkPrimary
@@ -28877,7 +28895,12 @@ async function route(event) {
     const cors = foundingApplicationCors(event);
     const b = parseBody(event);
     const email = typeof b.email === "string" ? b.email.trim().toLowerCase().slice(0, 200) : "";
-    const flow = b.flow === "business" ? "business" : (b.flow === "creator" ? "creator" : "");
+    // Launch fix (2026-12-02): the client sends the flow names
+    // "business_signup" / "creator_signup"; the stored record and
+    // the register link-up key on the canonical "business" /
+    // "creator", so map the client's names onto the canonical
+    // values here. Anything else is still refused.
+    const flow = b.flow === "business" || b.flow === "business_signup" ? "business" : (b.flow === "creator" || b.flow === "creator_signup" ? "creator" : "");
     if (!isEmail(email) || !flow) return json(400, { error: "A valid email and a flow (creator or business) are required." }, cors);
     const key = `signupstart:${flow}:${email}`;
     const existing = await store.get(key);

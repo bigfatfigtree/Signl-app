@@ -197,7 +197,7 @@ const creator = makeClient();
 const rC = await creator("POST", "/api/auth/register", {
   role: "creator", name: "Casey Creator", email: `c266-${uniq()}@fixtures.dev`, password: "LongEnough1!",
   market: "Hampton Roads", city: "Norfolk", handle: `c266_${uniq()}`, categories: ["Food & Drink"],
-  followerCount: 3000, localAudiencePct: 60, agreedTerms: true, agreedPostCompliance: true,
+  followerCount: 3000, localAudiencePct: 60, agreedTerms: true, agreedPostCompliance: true, agreedFtcDisclosure: true,
 });
 check("creator registers", rC.status === 201, JSON.stringify(rC.data).slice(0, 200));
 const creatorId = rC.data.user.id;
