@@ -169,7 +169,7 @@ check("sort: plain labels, no Most people here option anywhere",
 check("wording: local followers in the lineup panel, similar shelf, and Maggie's lineup answer",
   appJs.includes("local followers · ") && fs.readFileSync(path.join(root, "netlify/functions/lib/sigdata.js"), "utf8").includes("potential local followers"));
 check("pay copy (app): canonical timing on the deal panel, wallet, and Maggie payout answer",
-  (appJs.match(/live and verified, within 48 hours, once/g) || []).length >= 3 && !appJs.includes("releases it when your post is live"));
+  (appJs.match(/within 48 hours after you complete the booking/g) || []).length >= 3 && !appJs.includes("post is live and verified"));
 check("site proof: the real-app claim is gone and examples are labeled",
   !siteIndex.includes("This is the real app") && siteIndex.includes("An example of the app")
   && siteBiz.includes("An example of how reporting looks in the app") && siteCreators.includes("An example of how your track record looks in the app")
@@ -178,7 +178,7 @@ check("site proof: no invented counted-visit results remain on the three pages",
   !siteBiz.includes("186 counted visits") && !siteCreators.includes("186 counted visits") && !siteBiz.includes("94 counted visits"));
 check("pay copy (site): no moment-of-post payment promise remains on the three pages",
   !/moment (your|the|her) post is live/i.test(siteIndex + siteBiz + siteCreators)
-  && siteCreators.includes("live and verified, within 48 hours, once your payout details are set up"));
+  && siteCreators.includes("payment lands within 48 hours after you complete the booking, once your payout details are set up"));
 
 part("live: signup compliance gate");
 startServer();

@@ -1,7 +1,7 @@
 // verify-build237.mjs — Build -237: the last pay-copy
 // holdouts found by the Build -236 sweep join the canonical
 // payout timing. Canonical meaning, everywhere: a creator is
-// paid after their post is live and verified, within 48
+// payment lands within 48 hours after they complete the booking, once
 // hours, once their payout details are set up. No serving
 // surface may say payouts run outside the app, that setup or
 // the app promises no payout date, or any variant denial.
@@ -80,8 +80,9 @@ function check(name, cond, extra) {
 }
 const count = (src, needle) => src.split(needle).length - 1;
 
-const EN_CANON = "paid after your post is live and verified, within 48 hours, once your payout details are set up";
-const ES_CANON = "Te pagan después de que tu publicación esté activa y verificada, dentro de 48 horas, una vez que tus datos de pago estén configurados.";
+const EN_CANON = "payment lands within 48 hours after you complete the booking, once your payout details are set up";
+const EN_CANON_CAP = "Payment lands within 48 hours after you complete the booking, once your payout details are set up";
+const ES_CANON = "El pago llega dentro de 48 horas después de que completes la reserva, una vez que tus datos de pago estén configurados.";
 const BANNED = ["no payout date", "promises no payout", "does not promise a payout date", "paid outside the app", "payouts run outside the app", "never promises a payout date", "until your post is live, then releases", "release the money only when the post is live", "settled with help until the payout rail fully opens"];
 
 // --- A: source pins ------------------------------------------
@@ -90,18 +91,18 @@ const appSrc = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
 const sigdataSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/sigdata.js"), "utf8");
 const sigaiSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/sigai.js"), "utf8");
 check("group 1: Settings payout panel carries the canonical timing",
-  appSrc.includes(`booked at your rate, you keep 97%. You are ${EN_CANON}.`), "");
+  appSrc.includes(`booked at your rate, you keep 97%. ${EN_CANON_CAP}.`), "");
 check("group 2: client payout-setup explainer (UK + US) ends on the canonical timing",
-  count(appSrc, `Paid bookings are recorded in the app, and you are ${EN_CANON}.`) === 2,
-  `count=${count(appSrc, `Paid bookings are recorded in the app, and you are ${EN_CANON}.`)}`);
+  count(appSrc, `Paid bookings are recorded in the app, and ${EN_CANON}.`) === 2,
+  `count=${count(appSrc, `Paid bookings are recorded in the app, and ${EN_CANON}.`)}`);
 check("group 3: payout explainer HTML (all three spots) carries the canonical timing",
-  count(appSrc, `Paid bookings are recorded in the app. You are ${EN_CANON}.`) === 3,
-  `count=${count(appSrc, `Paid bookings are recorded in the app. You are ${EN_CANON}.`)}`);
+  count(appSrc, `Paid bookings are recorded in the app. ${EN_CANON_CAP}.`) === 3,
+  `count=${count(appSrc, `Paid bookings are recorded in the app. ${EN_CANON_CAP}.`)}`);
 check("group 4: sigdata not-set-up fact line carries the canonical timing (third person)",
-  sigdataSrc.includes(`Paid bookings are recorded in the app, and a creator is paid after their post is live and verified, within 48 hours, once their payout details are set up.`), "");
+  sigdataSrc.includes(`Paid bookings are recorded in the app, and a creator's payment lands within 48 hours after they complete the booking, once their payout details are set up.`), "");
 check("group 5: sigdata payout-setup answers (UK + US) end on the canonical timing",
-  count(sigdataSrc, `Paid bookings are recorded in the app, and you are ${EN_CANON}.`) === 2,
-  `count=${count(sigdataSrc, `Paid bookings are recorded in the app, and you are ${EN_CANON}.`)}`);
+  count(sigdataSrc, `Paid bookings are recorded in the app, and ${EN_CANON}.`) === 2,
+  `count=${count(sigdataSrc, `Paid bookings are recorded in the app, and ${EN_CANON}.`)}`);
 check("group 6: partner commission denial sentence is deleted",
   !appSrc.includes("No payout date is promised."), "");
 check("group 6: the rest of the commission line is intact",
@@ -118,7 +119,7 @@ check("ES canonical sentence still pinned in sigdata (ES branch) and the client 
 // the stamp moves with every build; what this suite owns is
 // that the two homes never disagree.
 check("build stamp: both homes agree, >= 237 (relaxed by Build -238)",
-  (() => { const n = (s) => { const m = String(s).match(/2026\.11\.21-(\d+)/); return m ? Number(m[1]) : 0; };
+  (() => { const n = (s) => { const m = String(s).match(/2026\.\d{2}\.\d{2}-(\d+)/); return m ? Number(m[1]) : 0; };
     const a = n(fs.readFileSync(path.join(root, "public/index.html"), "utf8"));
     const b = n(fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"), "utf8"));
     return a >= 237 && a === b; })(), "");
@@ -172,7 +173,7 @@ const creator = makeClient();
   check("EN: Maggie earnings ask returns a data answer", askEn.status === 200 && askEn.data.source === "data",
     `${askEn.status} ${JSON.stringify(askEn.data).slice(0, 200)}`);
   const textEn = (askEn.data && askEn.data.text) || "";
-  check("EN: Maggie earnings answer carries the canonical timing", textEn.includes(`For paid bookings, you are ${EN_CANON}.`), textEn.slice(0, 260));
+  check("EN: Maggie earnings answer carries the canonical timing", textEn.includes(`For paid bookings, ${EN_CANON}.`), textEn.slice(0, 260));
   check("EN: Maggie earnings answer has no banned phrasing", !BANNED.some((b) => textEn.toLowerCase().includes(b)), textEn.slice(0, 260));
 
   const lang = await creator("PATCH", "/api/me/profile", { lang: "es" });

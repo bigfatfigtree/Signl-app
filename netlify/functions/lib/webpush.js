@@ -17,9 +17,10 @@
 // Until all three land, webPushConfigured() is false and dispatch
 // is a recorded no-op; the in-app note remains the guaranteed
 // record. Generate a keypair with:
-//   node -e "const c=require('crypto');const k=c.generateKeyPairSync('ec',{namedCurve:'P-256'});const j=k.privateKey.export({format:'jwk'});console.log('public', Buffer.from(j.x+j.y?'':'').toString());"
-// (see the punch list in the Build -266 report for the exact
-// one-liner that prints both keys in base64url form.)
+//   node -e "const c=require('crypto');const b=s=>Buffer.from(s.replace(/-/g,'+').replace(/_/g,'/'),'base64');const u=buf=>buf.toString('base64').replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');const k=c.generateKeyPairSync('ec',{namedCurve:'P-256'});const j=k.privateKey.export({format:'jwk'});console.log('WEBPUSH_VAPID_PUBLIC_KEY='+u(Buffer.concat([Buffer.from([4]),b(j.x),b(j.y)])));console.log('WEBPUSH_VAPID_PRIVATE_KEY='+j.d);"
+// (prints both keys in base64url form: the public key is the
+// 65-byte uncompressed P-256 point, the private key is the JWK
+// scalar; verified working 2026-12-01.)
 //
 // Subscriptions are stored by the /api/me/push/subscriptions route
 // as webpush:{userId}:{endpointHash} records carrying the raw

@@ -382,7 +382,7 @@ function profileBodyHtml(p, place) {
       <div class="tint-block" style="margin-top:0">
         ${rateRows || `<p class="small muted" style="margin:0">This creator takes bookings through Magpie; rates are set on their dashboard.</p>`}
         <p class="small" style="margin:10px 0 0"><strong>Businesses:</strong> <a class="tlink" href="/">sign in</a> to book on Magpie.</p>
-        <p class="small muted">Bookings through Magpie carry the Visit Guarantee and payment protection: payment is held until the post is live. Deals arranged outside Magpie carry neither.</p>
+        <p class="small muted">Bookings through Magpie carry the Visit Guarantee and payment protection: payment is held by Magpie, and payment lands within 48 hours after you complete the booking. Deals arranged outside Magpie carry neither.</p>
         <p class="small muted">Bookings that start on Magpie stay on Magpie.</p>
       </div>
       <div class="bookme-locked">

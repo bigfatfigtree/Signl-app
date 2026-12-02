@@ -1,6 +1,6 @@
 // verify-build235.mjs — Build -235: every payout-timing
 // statement says the canonical thing, in English and Spanish:
-// a creator is paid after their post is live and verified,
+// a creator's payment lands within 48 hours after they complete the booking,
 // within 48 hours, once their payout details are set up.
 // The wrong claims it replaces: payouts "run outside the app",
 // the app "never promises a payout date" (sigdata earnings
@@ -55,8 +55,9 @@ function check(name, cond, extra) {
   else { failed += 1; failures.push(name); console.log(`  FAIL  ${name}${extra ? " :: " + String(extra).slice(0, 300) : ""}`); }
 }
 
-const EN_CANON = "paid after your post is live and verified, within 48 hours, once your payout details are set up";
-const ES_CANON = "Te pagan después de que tu publicación esté activa y verificada, dentro de 48 horas, una vez que tus datos de pago estén configurados.";
+const EN_CANON = "payment lands within 48 hours after you complete the booking, once your payout details are set up";
+const EN_CANON_CAP = "Payment lands within 48 hours after you complete the booking, once your payout details are set up";
+const ES_CANON = "El pago llega dentro de 48 horas después de que completes la reserva, una vez que tus datos de pago estén configurados.";
 const BANNED = ["until your post is live, then releases", "release the money only when the post is live", "never promises a payout date", "payouts run outside the app", "Payouts for paid bookings run outside the app"];
 
 // --- A: source pins ------------------------------------------
@@ -69,24 +70,24 @@ for (const [label, src] of [["sigdata.js", sigdataSrc], ["sigai.js", sigaiSrc], 
     BANNED.filter((b) => src.includes(b)).join(" | "));
 }
 check("sigdata earnings answer carries the canonical timing",
-  sigdataSrc.includes(`For paid bookings, you are ${EN_CANON}.`), "");
+  sigdataSrc.includes(`For paid bookings, ${EN_CANON}.`), "");
 check("sigai canon carries the canonical timing",
-  sigaiSrc.includes("a creator is paid after their post is live and verified, within 48 hours, once their payout details are set up."), "");
-check("client Help QA carries the canonical EN timing", appSrc.includes(`You are ${EN_CANON}.`), "");
+  sigaiSrc.includes("a creator's payment lands within 48 hours after they complete the booking, once their payout details are set up."), "");
+check("client Help QA carries the canonical EN timing", appSrc.includes(`${EN_CANON_CAP}.`), "");
 check("client Help QA carries the ES twin (ST pattern)", appSrc.includes(ES_CANON), "");
 check("Sig bank payout answer carries the canonical EN timing",
-  appSrc.includes(`You are ${EN_CANON}. Your Wallet keeps the record`), "");
+  appSrc.includes(`${EN_CANON_CAP}. Your Wallet keeps the record`), "");
 check("Sig bank payout answer carries the ES twin (ST pattern)",
   appSrc.includes(ES_CANON) && appSrc.includes("Tu Billetera guarda el registro"), "");
 check("earn-more line carries the canonical timing in EN and ES",
-  appSrc.includes(`For paid bookings, you are ${EN_CANON}.`) && appSrc.includes("En las reservas pagadas, te pagan después de que tu publicación esté activa y verificada, dentro de 48 horas"), "");
+  appSrc.includes(`For paid bookings, ${EN_CANON}.`) && appSrc.includes("En las reservas pagadas, el pago llega dentro de 48 horas después de que completes la reserva"), "");
 check("Sig bank payout topic matches the Spanish ask", appSrc.includes('"cuando me pagan"'), "");
 // Build -236: the exact -235 pin is relaxed to "both homes
 // agree, >= 235" (same pattern -235 applied to -234's pin):
 // the stamp moves with every build; what this suite owns is
 // that the two homes never disagree.
 check("build stamp: both homes agree, >= 235 (relaxed by Build -236)",
-  (() => { const n = (s) => { const m = String(s).match(/2026\.11\.21-(\d+)/); return m ? Number(m[1]) : 0; };
+  (() => { const n = (s) => { const m = String(s).match(/2026\.\d{2}\.\d{2}-(\d+)/); return m ? Number(m[1]) : 0; };
     const a = n(fs.readFileSync(path.join(root, "public/index.html"), "utf8"));
     const b = n(fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"), "utf8"));
     return a >= 235 && a === b; })(), "");
@@ -111,7 +112,7 @@ console.log("== B: Sig bank fixture (EN + ES payout answers) ==");
   check("EN ask resolves to the payout topic", !!enMatch.topic && enMatch.topic.id === "payout",
     enMatch.topic ? enMatch.topic.id : "FALLBACK");
   const enAnswer = enMatch.topic ? (typeof enMatch.topic.a === "function" ? enMatch.topic.a(ctx) : enMatch.topic.a) : "";
-  check("EN payout answer carries the canonical timing", enAnswer.includes(`You are ${EN_CANON}.`), enAnswer.slice(0, 200));
+  check("EN payout answer carries the canonical timing", enAnswer.includes(`${EN_CANON_CAP}.`), enAnswer.slice(0, 200));
   check("EN payout answer has no banned phrasing", !BANNED.some((b) => enAnswer.includes(b)), "");
 
   langState.es = true;
@@ -172,7 +173,7 @@ const creator = makeClient();
   check("Maggie earnings ask returns a data answer", ask.status === 200 && ask.data.source === "data",
     `${ask.status} ${JSON.stringify(ask.data).slice(0, 200)}`);
   const text = (ask.data && ask.data.text) || "";
-  check("Maggie earnings answer carries the canonical timing", text.includes(`For paid bookings, you are ${EN_CANON}.`), text.slice(0, 260));
+  check("Maggie earnings answer carries the canonical timing", text.includes(`For paid bookings, ${EN_CANON}.`), text.slice(0, 260));
   check("Maggie earnings answer has no banned phrasing", !BANNED.some((b) => text.includes(b)), text.slice(0, 260));
 }
 

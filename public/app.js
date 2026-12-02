@@ -570,7 +570,7 @@ function clearShareShell() {
 // The ONLY booking action routes inside Magpie. Nothing on this
 // page links to the creator's off-platform profiles except the
 // Tier 2 channel rows, which are the paid unlock itself.
-const BOOKME_GUARANTEE_LINE = "Bookings through Magpie carry the Visit Guarantee and payment protection: payment is held until the post is live. Deals arranged outside Magpie carry neither.";
+const BOOKME_GUARANTEE_LINE = "Bookings through Magpie carry the Visit Guarantee and payment protection: payment is held by Magpie, and payment lands within 48 hours after you complete the booking. Deals arranged outside Magpie carry neither.";
 const BOOKME_STAYS_LINE = "Bookings that start on Magpie stay on Magpie.";
 const BOOKME_LOCKED_LINE = "Paying businesses can message this creator right here on Magpie.";
 const BOOKING_STARTED_LINE = "This booking started on Magpie, so it runs through Magpie, where the Visit Guarantee and payment protection apply.";
@@ -973,7 +973,7 @@ function renderClaimedProfile(p) {
       <div class="tint-block" style="margin-top:14px">
         <p class="small" style="margin-top:0">${p.compOpen === false ? `<span class="badge warn">Paid visits only</span>` : `<span class="badge info">Open to comp visits</span>`}${p.paidRate ? ` <span class="badge tier">Paid bookings: ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}</span>` : ""}</p>
         <p class="small muted" style="margin:6px 0 0">${p.compOpen === false ? "Paid bookings only." : "Comped visits: a meal, a service, or an experience, for an honest post."}</p>
-        ${p.paidRate ? `<p class="small muted">Paid bookings at ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)} &middot; creator keeps 97% &middot; payment held until the post is live.</p>` : ""}
+        ${p.paidRate ? `<p class="small muted">Paid bookings at ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)} &middot; creator keeps 97% &middot; payment held by Magpie, paid within 48 hours after you complete the booking.</p>` : ""}
         ${p.licensingFee ? `<p class="small muted">Run my post as an ad for 90 days: ${currencySymbolForMarket(p.market)}${fmtPrice(p.licensingFee)} &middot; I approve each use &middot; I keep 97%.</p>` : ""}
       </div>
       <p class="small muted">Booking opens when ${placeLabel} launches on Magpie. Founding creators get the first look at offers.</p>
@@ -1842,7 +1842,7 @@ function primaryUrlOf(p) {
 // Build -202: one shared wallet state to copy mapping for Home (both blocks) and Wallet.
 function walletCopy202(money) {
   const held = (money && money.held) || 0; const released = (money && money.released) || 0;
-  if (held > 0) return { value: `$${fmtMoney(released)}`, sub: `$${fmtMoney(held)} held until the post is live` };
+  if (held > 0) return { value: `$${fmtMoney(released)}`, sub: `$${fmtMoney(held)} held by Magpie, paid within 48 hours after you complete the booking` };
   if (released > 0) return { value: `$${fmtMoney(released)}`, sub: "Ready to pay out" };
   return { value: "No cash yet", sub: "Paid bookings pay out here, in cash" };
 }
@@ -2119,7 +2119,7 @@ function dealPlainWordsHtml(o) {
   return `<details class="deal-details"><summary>${T("The deal, in plain words", "El trato, en palabras simples")}</summary><div class="dd-body">
     <div class="showcase-block">
       ${o.kind === "paid"
-        ? `<p class="small"><strong>You get paid:</strong> $${fmtPrice(o.cashRate)} for this paid booking. You keep $${o.paidMath ? fmtMoney(o.paidMath.creatorNet) : ""} (97% of the rate); Magpie holds the payment. You are paid after your post is live and verified, within 48 hours, once your payout details are set up.</p>`
+        ? `<p class="small"><strong>You get paid:</strong> $${fmtPrice(o.cashRate)} for this paid booking. You keep $${o.paidMath ? fmtMoney(o.paidMath.creatorNet) : ""} (97% of the rate); Magpie holds the payment. Payment lands within 48 hours after you complete the booking, once your payout details are set up.</p>`
         : o.kind === "coupon"
           ? `<p class="small"><strong>You'd get:</strong> ${esc(o.couponSummary || couponSummaryClient(o.coupon, o.businessName))}${o.coupon && o.coupon.expiresAt ? `, expires ${esc(fmtDay(o.coupon.expiresAt))}` : ""}. The coupon is your payment for this post. No cash changes hands.</p>`
           : `<p class="small"><strong>You get:</strong> ${esc(o.whatComped)} (comp cap $${fmtMoney(o.dollarCap)}) &middot; ${coversLine(o)}</p>`}
@@ -5356,7 +5356,7 @@ async function loadBizWalletBookings125() {
     const coupons = bookings.filter((b) => b.kind === "coupon");
     const stWord = (b) => b.paidLane.escrowState === "released" ? "Paid out" : b.paidLane.escrowState === "refunded" ? "Refunded" : b.post ? "Post live — held" : "Booked — held";
     host.innerHTML = `
-  ${paid.length ? `<div class="wcard" style="padding-top:8px;padding-bottom:8px">${paid.map((b) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(b.title)}</div><div class="lib-meta">${esc(b.creatorName || "")} · rate ${ownCurrencySymbol()}${fmtPrice(b.paidLane.rate)} · charged ${ownCurrencySymbol()}${fmtMoney(b.paidLane.businessTotal)} · ${esc(stWord(b))}</div></div></div>`).join("")}</div>` : `<div class="empty-card"><div class="ec-t">No paid bookings yet</div><div class="ec-s">When you book a creator paid — at their rate, charged to your card on file and held until their post is live — it shows up here, cost and all.</div></div>`}
+  ${paid.length ? `<div class="wcard" style="padding-top:8px;padding-bottom:8px">${paid.map((b) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(b.title)}</div><div class="lib-meta">${esc(b.creatorName || "")} · rate ${ownCurrencySymbol()}${fmtPrice(b.paidLane.rate)} · charged ${ownCurrencySymbol()}${fmtMoney(b.paidLane.businessTotal)} · ${esc(stWord(b))}</div></div></div>`).join("")}</div>` : `<div class="empty-card"><div class="ec-t">No paid bookings yet</div><div class="ec-s">When you book a creator paid — at their rate, charged to your card on file and held by Magpie, paid within 48 hours after the creator completes the booking — it shows up here, cost and all.</div></div>`}
   ${coupons.length ? `<h3 style="margin:22px 0 0">Coupon deals</h3>
   <p class="small muted" style="margin:8px 2px 0">Visits you paid with a coupon instead of cash. The value is store value at your business, and it counts as spent only when the creator spends it — the spend code on the visit card is how it gets recorded.</p>
   <div class="wcard" style="padding-top:8px;padding-bottom:8px">${coupons.map((b) => { const cs = b.couponSpend || {}; return `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(b.title)}</div><div class="lib-meta">${esc(b.creatorName || "")} &middot; ${esc(couponSummaryClient(b.coupon, b.businessName))}${cs.face ? ` &middot; <strong>$${fmtMoney(cs.spent || 0)} spent</strong> of $${fmtMoney(cs.face)}` : ""}${cs.status === "expired" || cs.status === "closed" ? " &middot; closed at expiry" : ""}</div></div><span class="badge ${cs.status === "spent" ? "ok" : cs.status === "expired" || cs.status === "closed" ? "warn" : b.post ? "ok" : "info"}">${cs.status === "spent" ? "Fully spent" : cs.status === "expired" || cs.status === "closed" ? "Closed" : cs.status === "partly_spent" ? "Partly spent" : b.post ? "Post live" : "Booked"}</span></div>`; }).join("")}</div>` : ""}`;
@@ -5864,7 +5864,7 @@ function renderSettingsTab() {
   ${notificationPrefsHtml(u)}
   <div class="panel mt">
     <h3>Payout details</h3>
-    <p class="small muted">Paid bookings record your rate in the app: booked at your rate, you keep 97%. You are paid after your post is live and verified, within 48 hours, once your payout details are set up.</p>
+    <p class="small muted">Paid bookings record your rate in the app: booked at your rate, you keep 97%. Payment lands within 48 hours after you complete the booking, once your payout details are set up.</p>
   </div>
   ${accountHtml(u)}`;
     loadAlertPrefs();
@@ -5890,7 +5890,7 @@ function renderSettingsTab() {
     <button class="btn" onclick="saveMyReviewLinks()">Save review pages</button> <span id="rl-ok" class="saved"></span>
     ${u.business.plan === "managed" ? `
     <h3 class="mt">Monthly creator talent budget</h3>
-    <p class="small muted">Your coordinator spends this on paid creator bookings for you. It is a spending cap and an authorization, not a deposit: each booking escrows on its own, and Magpie holds each payment until the post is live.</p>
+    <p class="small muted">Your coordinator spends this on paid creator bookings for you. It is a spending cap and an authorization, not a deposit: each booking escrows on its own, and Magpie holds each payment, and each creator is paid within 48 hours after they complete the booking.</p>
     <div class="field"><label>Budget per month ($)</label><input type="number" id="me-talent-budget" min="0" step="1" value="${esc(String(u.business.monthlyTalentBudget == null ? 500 : u.business.monthlyTalentBudget))}"></div>
     <button class="btn" onclick="saveTalentBudget()">Save budget</button> <span id="tb-ok" class="saved"></span>` : ""}
   </div>
@@ -6139,7 +6139,7 @@ function renderHelpTab() {
     ${qa("What is local reach?", "The share of your audience that actually lives here, times your audience size. Businesses rank creators by local reach, not follower count.")}
     ${qa("How does Momentum work?", "Points for doing the work well: +20 for an on-time post, +25 when a business runs your post as an ad, +3 when someone joins from your invite link, +10 when a creator you invited is approved. Late posts and no-shows cost points.")}
     ${qa("What is a license request?", "A business asks to repost your post and run it as an ad for 90 days, at your listed licensing fee. The 90 days start the day you approve. You approve each use and keep 97%. It lives in your Wallet.")}
-    ${qa(ST("When do I get paid?", "¿Cuándo me pagan?"), ST("Paid bookings record your rate in the app: booked at your rate, you keep 97%. You are paid after your post is live and verified, within 48 hours, once your payout details are set up.", "Las reservas pagadas registran tu tarifa en la app: reservadas a tu tarifa, te quedas con el 97%. Te pagan después de que tu publicación esté activa y verificada, dentro de 48 horas, una vez que tus datos de pago estén configurados."))}
+    ${qa(ST("When do I get paid?", "¿Cuándo me pagan?"), ST("Paid bookings record your rate in the app: booked at your rate, you keep 97%. Payment lands within 48 hours after you complete the booking, once your payout details are set up.", "Las reservas pagadas registran tu tarifa en la app: reservadas a tu tarifa, te quedas con el 97%. El pago llega dentro de 48 horas después de que completes la reserva, una vez que tus datos de pago estén configurados."))}
     ${qa("What will payout setup ask me?", isUkUser() ? "Stripe will ask for identity details, your address, and a UK bank account (sort code and account number), each for a plain reason. The full version is right below, under Payout setup, in plain words. It also covers sole trader or limited company setup, and why a first payout can be held briefly while identity checks clear." : "Stripe will ask for identity details, your address, your bank account, and tax information, each for a plain reason. The full version is right below, under Payout setup, in plain words. It also covers Form 1099-K and why a first payout can be held briefly while identity checks clear.")}
     ${isUkUser() ? qa("I'm in the UK. How is my data handled?", ukPrivacyText()) : ""}
   `}
@@ -6454,7 +6454,7 @@ function moneyTopHtml213(m) {
   ${m.marketLive ? "" : `<div class="empty-card" style="margin-bottom:14px"><div class="ec-t">Paid bookings start when ${esc(m.market || "your market")} opens</div><div class="ec-s">Everything you set up now counts from day one. Your next move below is the fastest way to be ready.</div></div>`}
   <div class="kpi-grid c3">
     ${kpiCard("Made", `$${fmtMoney(m.made || 0)}`, { sub: "Paid bookings, plus what businesses paid to reuse your posts" })}
-    ${kpiCard("On its way", `$${fmtMoney(m.onItsWay || 0)}`, { sub: "Booked at your rate. Paid after the post is live and verified, within 48 hours, once payout details are set up" })}
+    ${kpiCard("On its way", `$${fmtMoney(m.onItsWay || 0)}`, { sub: "Booked at your rate. Paid within 48 hours after you complete the booking, once payout details are set up" })}
     ${kpiCard("Paid out", `$${fmtMoney(m.paidOut || 0)}`, { sub: "Sent to your payout account" })}
   </div>
   <div class="money-next">
@@ -6545,14 +6545,14 @@ async function renderEarningsTab() {
   <div class="kpi-grid c3">
     ${kpiCard("Total earned", `$${fmtMoney(total)}`, { sub: "Paid bookings released, plus licenses you approved" })}
     ${kpiCard("This month", `$${fmtMoney(monthEarned)}`, { sub: "Earned in " + nowD.toLocaleDateString(undefined, { month: "long" }) })}
-    ${kpiCard("On its way", `$${fmtMoney(money.held || 0)}`, { sub: "Booked at your rate, held until the post is live" })}
+    ${kpiCard("On its way", `$${fmtMoney(money.held || 0)}`, { sub: "Booked at your rate, paid within 48 hours after you complete the booking" })}
   </div>` : `
   <div class="empty-card"><div class="ec-t">No cash yet</div><div class="ec-s">Paid bookings you complete pay out here, in cash. Comped visits land under Comps instead — they build your Momentum and your record.</div><div class="mt">${(state.user.creator || {}).paidRate ? `<button type="button" class="btn small-btn ws-primary" onclick="return go('dashboard','Offers')">See offers</button>` : `<button type="button" class="btn small-btn ws-primary" onclick="return go('dashboard','Profile')">Set your paid rate</button>`}</div></div>`}
   <p class="small muted" style="margin:14px 2px 0">Paid bookings pay your listed rate. You keep 97%.</p>
   ${pending.length ? `<h3 style="margin:18px 0 0">Waiting on you</h3>
   <div class="wcard" style="padding-top:8px;padding-bottom:8px">${uxCap203(pending.map((l) => licRow(l, true)), 8)}</div>` : ""}
   <h3 style="margin:22px 0 0">On its way</h3>
-  ${pendingBk.length ? `<div class="wcard" style="padding-top:8px;padding-bottom:8px">${uxCap203(pendingBk.map(bkRow119), 8)}</div>` : `<p class="small muted" style="margin:8px 2px 0">Nothing is being held right now. A paid booking holds its money here until your post is live.</p>`}
+  ${pendingBk.length ? `<div class="wcard" style="padding-top:8px;padding-bottom:8px">${uxCap203(pendingBk.map(bkRow119), 8)}</div>` : `<p class="small muted" style="margin:8px 2px 0">Nothing is being held right now. A paid booking holds its money here, and payment lands within 48 hours after you complete the booking.</p>`}
   <h3 style="margin:22px 0 0">Paid bookings</h3>
   ${releasedBk.length ? `<div class="wcard" style="padding-top:8px;padding-bottom:8px">${uxCap203(releasedBk.map(bkRow119), 8)}</div>` : `<p class="small muted" style="margin:8px 2px 0">${(state.user.creator || {}).paidRate ? `No paid bookings have paid out yet. Your rate is set at ${ownCurrencySymbol()}${fmtPrice(state.user.creator.paidRate)}; when a business books you paid and the post lands, it pays out here.` : "No paid bookings yet. Set your rate on your profile and businesses can book you paid."}</p>`}
   <h3 style="margin:22px 0 0">License requests</h3>
@@ -7121,7 +7121,7 @@ function sigBankFor(biz) {
       a: (c) => sigNextStepsText218(c) || (c.live ? "Nothing is open on your account: your profile is finished and your market is open. The next step is yours to pick: check new offers, or your Momentum." : "Nothing else is open on your account: your profile is finished. Bookings start the day your market opens, and finished founding profiles are first in line."),
       flow: (c) => !c.profileComplete ? "Finish my profile" : (c.live ? "See my wallet" : "Check my Momentum") },
     { id: "payout", q: "When and how do I get paid?", ph: ["when do i get paid", "paid out", "payout", "pay out", "when do i get", "how do i get paid", "payment timing", "cuando me pagan", "cuando cobro", "como me pagan", "cuando recibo mi pago"], g: [["paid", "pay", "payout", "payment"], ["when", "how", "long", "timing", "arrive", "receive"]], s: ["payout"],
-      a: (c) => (typeof ST === "function" ? ST("For a paid booking, the rate you set is the rate the business books at, and you keep 97% of it. Payout setup runs on Stripe's secure pages: Stripe asks for identity details, your address, your bank account, and tax information, and a first payout can be held briefly while identity checks clear. You are paid after your post is live and verified, within 48 hours, once your payout details are set up. Your Wallet keeps the record of every booking and license, so it is always there to check.", "Para una reserva pagada, la tarifa que fijas es la tarifa a la que reserva el negocio, y te quedas con el 97% de ella. La configuración de pagos se hace en las páginas seguras de Stripe: Stripe pide datos de identidad, tu dirección, tu cuenta bancaria e información fiscal, y un primer pago puede retenerse brevemente mientras se completan las verificaciones de identidad. Te pagan después de que tu publicación esté activa y verificada, dentro de 48 horas, una vez que tus datos de pago estén configurados. Tu Billetera guarda el registro de cada reserva y licencia, para que siempre puedas consultarlo.") : "For a paid booking, the rate you set is the rate the business books at, and you keep 97% of it. Payout setup runs on Stripe's secure pages: Stripe asks for identity details, your address, your bank account, and tax information, and a first payout can be held briefly while identity checks clear. You are paid after your post is live and verified, within 48 hours, once your payout details are set up. Your Wallet keeps the record of every booking and license, so it is always there to check."), flow: (c) => c.live ? "See my wallet" : null },
+      a: (c) => (typeof ST === "function" ? ST("For a paid booking, the rate you set is the rate the business books at, and you keep 97% of it. Payout setup runs on Stripe's secure pages: Stripe asks for identity details, your address, your bank account, and tax information, and a first payout can be held briefly while identity checks clear. Payment lands within 48 hours after you complete the booking, once your payout details are set up. Your Wallet keeps the record of every booking and license, so it is always there to check.", "Para una reserva pagada, la tarifa que fijas es la tarifa a la que reserva el negocio, y te quedas con el 97% de ella. La configuración de pagos se hace en las páginas seguras de Stripe: Stripe pide datos de identidad, tu dirección, tu cuenta bancaria e información fiscal, y un primer pago puede retenerse brevemente mientras se completan las verificaciones de identidad. El pago llega dentro de 48 horas después de que completes la reserva, una vez que tus datos de pago estén configurados. Tu Billetera guarda el registro de cada reserva y licencia, para que siempre puedas consultarlo.") : "For a paid booking, the rate you set is the rate the business books at, and you keep 97% of it. Payout setup runs on Stripe's secure pages: Stripe asks for identity details, your address, your bank account, and tax information, and a first payout can be held briefly while identity checks clear. Payment lands within 48 hours after you complete the booking, once your payout details are set up. Your Wallet keeps the record of every booking and license, so it is always there to check."), flow: (c) => c.live ? "See my wallet" : null },
     { id: "terms98", q: "Where are the creator terms in plain words?", ph: ["creator terms", "terms in plain words", "my terms", "the terms"], g: [["terms", "term"], ["creator", "plain", "where", "read", "my"]], s: ["terms"],
       a: "Creator terms in plain words: https://magpielocal.com/creator-terms.html. The short version: a comped visit is one post plus one story, native share only. A paid booking pays your listed rate, you keep 97%, and it includes one standard licence for 90 days, never longer." },
     { id: "money", q: "How do I make money on Magpie?", ph: ["make money", "earn money", "making money", "how do i earn", "can i make money", "make some money", "earn cash"], g: [["money", "earn", "earning", "income", "cash", "paid", "pay"], ["how", "can", "do i", "ways", "make", "get"]], s: ["money"],
@@ -11530,13 +11530,13 @@ function sigC98Payout() {
   const c = (state.user && state.user.creator) || {};
   const ready = !!(c.payouts && c.payouts.ready);
   if (isUkUser()) {
-    sigOpSay(`Payout setup runs on Stripe's secure pages, from the paid lane on your Profile. Stripe will ask for identity details, because payment companies have to check who money is going to. It will ask for your address, as part of that check, and a UK bank account, your sort code and account number, so money can go to your bank by Faster Payments; bank details go to Stripe, never to Magpie. Whether you sign up as a sole trader or through a limited company changes what Stripe asks for: a sole trader uses their own identity details; a limited company also gives the company's details and a director's. You are responsible for your own UK tax position, and Magpie does not withhold tax from your earnings. Your first payout can be held briefly while identity checks clear. Paid bookings are recorded in the app, and you are paid after your post is live and verified, within 48 hours, once your payout details are set up. ${ready ? "Your payouts are ready on your record." : "Your payouts are not set up yet on your record."}`, [
+    sigOpSay(`Payout setup runs on Stripe's secure pages, from the paid lane on your Profile. Stripe will ask for identity details, because payment companies have to check who money is going to. It will ask for your address, as part of that check, and a UK bank account, your sort code and account number, so money can go to your bank by Faster Payments; bank details go to Stripe, never to Magpie. Whether you sign up as a sole trader or through a limited company changes what Stripe asks for: a sole trader uses their own identity details; a limited company also gives the company's details and a director's. You are responsible for your own UK tax position, and Magpie does not withhold tax from your earnings. Your first payout can be held briefly while identity checks clear. Paid bookings are recorded in the app, and payment lands within 48 hours after you complete the booking, once your payout details are set up. ${ready ? "Your payouts are ready on your record." : "Your payouts are not set up yet on your record."}`, [
       { label: ST("Open payout setup on my Profile", "Abrir los pagos en mi perfil"), primary: true, run: async () => go("dashboard", "Profile") },
       { label: ST("Read it in Help", "Leerlo en Ayuda"), run: async () => go("dashboard", "Help") },
     ]);
     return;
   }
-  sigOpSay(`Payout setup runs on Stripe's secure pages, from the paid lane on your Profile. Stripe will ask for identity details, because payment companies have to check who money is going to. It will ask for your address, as part of that check, and your bank account, so money can go to your bank; bank details go to Stripe, never to Magpie. It will ask for tax information, so paid earnings can be reported the right way. If your paid earnings pass the reporting threshold for a tax year, you may get a Form 1099-K for that year; it is a tax record, not a bill. Your first payout can be held briefly while identity checks clear. Paid bookings are recorded in the app, and you are paid after your post is live and verified, within 48 hours, once your payout details are set up. ${ready ? "Your payouts are ready on your record." : "Your payouts are not set up yet on your record."}`, [
+  sigOpSay(`Payout setup runs on Stripe's secure pages, from the paid lane on your Profile. Stripe will ask for identity details, because payment companies have to check who money is going to. It will ask for your address, as part of that check, and your bank account, so money can go to your bank; bank details go to Stripe, never to Magpie. It will ask for tax information, so paid earnings can be reported the right way. If your paid earnings pass the reporting threshold for a tax year, you may get a Form 1099-K for that year; it is a tax record, not a bill. Your first payout can be held briefly while identity checks clear. Paid bookings are recorded in the app, and payment lands within 48 hours after you complete the booking, once your payout details are set up. ${ready ? "Your payouts are ready on your record." : "Your payouts are not set up yet on your record."}`, [
     { label: ST("Open payout setup on my Profile", "Abrir los pagos en mi perfil"), primary: true, run: async () => go("dashboard", "Profile") },
     { label: ST("Read it in Help", "Leerlo en Ayuda"), run: async () => go("dashboard", "Help") },
   ]);
@@ -13574,7 +13574,7 @@ async function sigC5Run() {
   try { const lr = await api("GET", "/license-requests"); pendingLic = (lr.licenseRequests || []).filter((l) => l.status === "pending").length; } catch (e) { /* the readout line still stands */ }
   const o = (ro && ro.overall) || {};
   const lines = [];
-  lines.push(ST(`Your earnings on record: ${o.paidBookings || 0} paid ${o.paidBookings === 1 ? "booking" : "bookings"}, ${ownCurrencySymbol()}${fmtMoney(o.paidRecordedNet || 0)} recorded as yours. Recorded means the bookings in the app. For paid bookings, you are paid after your post is live and verified, within 48 hours, once your payout details are set up.`, `Tus ganancias en registro: ${o.paidBookings || 0} reservas pagadas, ${ownCurrencySymbol()}${fmtMoney(o.paidRecordedNet || 0)} registrado como tuyo. Registrado significa las reservas en la app. En las reservas pagadas, te pagan después de que tu publicación esté activa y verificada, dentro de 48 horas, una vez que tus datos de pago estén configurados.`));
+  lines.push(ST(`Your earnings on record: ${o.paidBookings || 0} paid ${o.paidBookings === 1 ? "booking" : "bookings"}, ${ownCurrencySymbol()}${fmtMoney(o.paidRecordedNet || 0)} recorded as yours. Recorded means the bookings in the app. For paid bookings, payment lands within 48 hours after you complete the booking, once your payout details are set up.`, `Tus ganancias en registro: ${o.paidBookings || 0} reservas pagadas, ${ownCurrencySymbol()}${fmtMoney(o.paidRecordedNet || 0)} registrado como tuyo. Registrado significa las reservas en la app. En las reservas pagadas, el pago llega dentro de 48 horas después de que completes la reserva, una vez que tus datos de pago estén configurados.`));
   if (pendingLic) lines.push(ST(`${pendingLic} license ${pendingLic === 1 ? "request is" : "requests are"} waiting on your answer in your Wallet. Each one you approve pays you 97% of your licensing fee, and the business gets 90 days of repost and ad use from the day you approve.`, `${pendingLic} solicitud${pendingLic === 1 ? "" : "es"} de licencia esperando tu respuesta en tu Billetera. Cada una que apruebas te paga el 97% de tu tarifa de licencia, y el negocio obtiene tres meses de republicación y uso en anuncios desde el día en que apruebas.`));
   const licFee = c.licensingFee || c.licenseFee || null;
   if (!c.paidRate) lines.push(ST("No paid rate on your profile yet. Without one, businesses can only book you for comped visits.", "Aún no tienes tarifa pagada en tu perfil. Sin ella, los negocios solo pueden reservarte visitas de cortesía."));
@@ -16035,7 +16035,7 @@ function foundingBenefitsHtml(u) {
   const bizName = (u.business && u.business.businessName) || "your business";
   const items = [
     ["Ranked by local reach", "Every creator is ranked by the share of their audience that actually lives here, ranked over follower count. A smaller creator whose crowd is made of local followers beats a big account whose crowd is somewhere else."],
-    ["Booked in two taps, both lanes", "Comp a creator a meal, a service, or an experience, or book them paid at their own listed rate. On paid bookings, Magpie holds the payment until the post is live, and the creator keeps 97%."],
+    ["Booked in two taps, both lanes", "Comp a creator a meal, a service, or an experience, or book them paid at their own listed rate. On paid bookings, Magpie holds the payment, the creator is paid within 48 hours after they complete the booking, and the creator keeps 97%."],
     ["Proof at your register", "Every visit carries a redemption code your staff scans or keys in at the register. Your point of sale is never touched. Each redemption is a sale your staff rang up, and your dashboard adds up exactly those counted dollars."],
     ["Results on day 7, 14, and 30", "Reach, engagement, and redemptions land on one page on a set rhythm after every visit, so you can see what a visit did instead of guessing."],
     ["The Visit Guarantee", "If a creator no-shows or never posts, the visit does not count against your plan and is replaced. No-shows are tracked with strikes."],
@@ -16104,7 +16104,7 @@ function claimPayoffHtml(u) {
         ? `<p class="small" style="margin:10px 0 0">${T(`Your paid rate is ${curSym}${fmtPrice(c.paidRate)}, and it is on your page. Change it any time on your profile.`, `Tu tarifa pagada es ${curSym}${fmtPrice(c.paidRate)}, y ya está en tu página. Cámbiala cuando quieras en tu perfil.`)}</p>`
         : `<div style="margin-top:12px">
             <p class="small" style="margin:0"><strong>${T("Set your paid rate (optional, 20 seconds)", "Pon tu tarifa pagada (opcional, 20 segundos)")}</strong></p>
-            <p class="small muted" style="margin:4px 0 0">${T(`It shows on your page. Businesses book at your rate, you keep 97%, and payment is held until your post is live. Minimum ${curSym}${curFloor}. Comped visits work without it.`, `Aparece en tu página. Los negocios reservan a tu tarifa, te quedas con el 97%, y el pago se retiene hasta que tu publicación esté en vivo. Mínimo ${curSym}${curFloor}. Las visitas de cortesía funcionan sin esto.`)}</p>
+            <p class="small muted" style="margin:4px 0 0">${T(`It shows on your page. Businesses book at your rate, you keep 97%, and payment is held by Magpie, and payment lands within 48 hours after you complete the booking. Minimum ${curSym}${curFloor}. Comped visits work without it.`, `Aparece en tu página. Los negocios reservan a tu tarifa, te quedas con el 97%, y el pago lo retiene Magpie, y el pago llega dentro de 48 horas después de que completes la reserva. Mínimo ${curSym}${curFloor}. Las visitas de cortesía funcionan sin esto.`)}</p>
             <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
               <span>${curSym}</span><input id="claim-rate" type="number" min="${curFloor}" step="1" inputmode="numeric" placeholder="150" style="width:110px">
               <button class="btn small-btn" onclick="return saveClaimRate()">${T("Put it on my page", "Ponla en mi página")}</button>
@@ -16517,9 +16517,9 @@ function bookPaidVisit(creatorId) {
     ${includedLicenceLineHtml()}
     ${paymentsLive()
       ? (cardOnFileView()
-        ? `<p class="small muted">Your ${esc(brandName(cardOnFileView().brand))} &middot;&middot;&middot;&middot;${esc(cardOnFileView().last4)} is charged $${fmtMoney(total)} when you book. Magpie holds it and releases the creator's share after the post is live and the 48 hour hold passes.</p>`
-        : `<p class="small muted">Paid bookings charge a card on file, held by Magpie until the post is live. Add yours once and every paid booking confirms in one tap.</p>`)
-      : `<p class="small muted">No card is charged in the app yet. This records the booking and holds the amount in the app ledger. It is released after the post is live and the 48 hour hold passes.</p>`}
+        ? `<p class="small muted">Your ${esc(brandName(cardOnFileView().brand))} &middot;&middot;&middot;&middot;${esc(cardOnFileView().last4)} is charged $${fmtMoney(total)} when you book. Magpie holds it, and the creator's share is paid within 48 hours after the creator completes the booking.</p>`
+        : `<p class="small muted">Paid bookings charge a card on file, held by Magpie, and the creator is paid within 48 hours after they complete the booking. Add yours once and every paid booking confirms in one tap.</p>`)
+      : `<p class="small muted">No card is charged in the app yet. This records the booking and holds the amount in the app ledger. The creator is paid within 48 hours after they complete the booking.</p>`}
     ${growthNudgeHtml()}
     <div class="field"><label>Key points for the creator (optional)</label><textarea id="paid-brief" rows="3" maxlength="500" placeholder="What to feature, names, dates"></textarea><p class="small muted">${PAID_BRIEF_GUIDANCE}</p></div>
     ${postingTermsControlHtml("paid-sheet", null)}
@@ -16583,7 +16583,7 @@ async function previewPaidBooking(creatorId) {
       <div class="flex-between"><span class="small">Creator keeps (97% of their rate)</span><strong>$${fmtMoney(bk.creatorNet)}</strong></div>
       <div class="flex-between"><span class="small">Magpie fee, split evenly</span><strong>$${fmtMoney(bk.platformFee)}</strong></div>
     </div>
-    <p class="small" style="margin:10px 0 0">Held by Magpie until the post is live.</p>
+    <p class="small" style="margin:10px 0 0">Held by Magpie, paid within 48 hours after the creator completes the booking.</p>
     ${includedLicenceLineHtml()}
     ${state.preview && state.preview.planId === "self-service" ? `<p class="small muted">Growth is built for paid work and reuse: every license and renewal tracked in one library, and priority access to the creators you license.</p>` : ""}
     ${bk.paymentNote ? `<p class="small muted">${esc(bk.paymentNote)}</p>` : ""}
@@ -16948,7 +16948,7 @@ function creatorProfileDetailHtml(c, preview, opts) {
     <div id="deal-sheet-host"></div>
     <div class="pdp-bar-spacer" aria-hidden="true"></div>
     <div class="pdp-actionbar"><button type="button" class="btn" onclick="startOffer('${c.userId}')">Book ${esc(firstName)}</button><button type="button" class="btn ghost" id="pdp-save-bar" onclick="return pdpSaveToggle('${c.userId}')">${c.isFavorite ? "Saved" : "Save"}</button></div>`}
-    ${p.paidRate ? `<p class="small muted">Paid bookings: ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)} &middot; you pay rate + 3% &middot; they keep 97% &middot; held until the post is live.</p>` : ""}
+    ${p.paidRate ? `<p class="small muted">Paid bookings: ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)} &middot; you pay rate + 3% &middot; they keep 97% &middot; held by Magpie, paid within 48 hours after the creator completes the booking.</p>` : ""}
     ${preview ? `<p class="small muted">Preview: an offer sent from here is a simulation. It never reaches ${esc(c.name)} and nothing is saved.</p>` : ""}
     ${preview && c.trackRecord && c.trackRecord.postsDelivered > 0 ? `
     <div class="showcase-block"><h4>Ad use (preview)</h4>
@@ -17983,8 +17983,8 @@ function dealCardHtml(b, role) {
     const signlGets = Math.round((lane.rate - lane.creatorNet) * 100) / 100;
     money = `Creator gets $${fmtMoney(lane.creatorNet)}. Magpie gets $${fmtMoney(signlGets)}. That is the whole fee. `
       + (role === "creator"
-        ? (lane.escrowState === "held" ? `Money's in. Post by ${b.postDeadline ? fmtDate(b.postDeadline) : "the deadline on this card"}, paid the day it goes live.` : lane.escrowState === "released" ? `Paid out: the post went live and the money moved.` : `This booking was refunded to the business.`)
-        : `Money is held by Magpie now and paid to the creator the day the post goes live.`);
+        ? (lane.escrowState === "held" ? `Money's in. Post by ${b.postDeadline ? fmtDate(b.postDeadline) : "the deadline on this card"}, paid within 48 hours after you complete the booking.` : lane.escrowState === "released" ? `Paid out: payment landed within 48 hours after you completed the booking.` : `This booking was refunded to the business.`)
+        : `Money is held by Magpie now, and the creator is paid within 48 hours after they complete the booking.`);
   } else if (b.kind === "coupon") {
     money = `The coupon: ${esc(couponSummaryClient(b.coupon, b.businessName))}${b.coupon && b.coupon.expiresAt ? `, expires ${esc(fmtDay(b.coupon.expiresAt))}` : ""}. That coupon is the payment for this post. No cash changes hands on a coupon deal.`;
   } else {
@@ -18991,9 +18991,8 @@ function homeActiveVisitHtml(b) {
     clockBlock = `
     <p class="small" style="margin-top:12px">Window closes <strong>${esc(fmtDate(b.redeemBy))}</strong> (<span class="countdown home-tick" data-target="${esc(b.redeemBy || "")}">${esc(homeDurCore(Date.parse(b.redeemBy || "") - Date.now()))}</span> left). Walk in any time. Your 48h clock starts at redemption.</p>`;
   } else if (b.post && lane && lane.escrowState === "held") {
-    const releaseTxt = lane.proofAt ? fmtDate(new Date(Date.parse(lane.proofAt) + 48 * 3600 * 1000).toISOString()) : "48 hours after your post proof lands";
     clockBlock = `
-    <p class="small" style="margin-top:12px"><strong>Post is in.</strong> Held money releases ${esc(releaseTxt)}.</p>`;
+    <p class="small" style="margin-top:12px"><strong>Post is in.</strong> Payment lands within 48 hours after you complete the booking.</p>`;
   }
   const codeBlock = b.codeStatus === "issued" ? `
     <div class="home-visit-grid">
@@ -19498,7 +19497,7 @@ function laneControlsHtml(c) {
       <label for="lane-rate">Your paid rate (min ${ownCurrencySymbol()}${ownPaidFloor()})</label>
       <div class="lane-rate-flex"><input type="number" id="lane-rate" min="${ownPaidFloor()}" step="1" inputmode="numeric" placeholder="150" value="${rateShown}" onchange="laneRateAuto()"><button type="button" class="btn small-btn" onclick="return laneRateSave()">Save rate</button></div>
       <p class="small muted" id="lane-rate-note">${rate ? `Businesses pay your listed rate of ${ownCurrencySymbol()}${fmtMoney(rate)}. You keep ${ownCurrencySymbol()}${fmtMoney(Math.round(rate * 0.97 * 100) / 100)} (97%). A paid booking includes the standard license: 90 days of repost and ad use.` : "A starting point, filled in because your rate was blank. You keep 97%. A paid booking includes the standard license: 90 days of repost and ad use."}</p>
-      <details class="deal-details"><summary class="small muted">How the rate and license work</summary><p class="small muted" style="margin:6px 0 0">${rate ? `Magpie holds the payment until your post is live. The standard license lets the business repost your post and run it as an ad for 90 days from the post date, never longer, and never edited.` : "Change the rate to whatever you charge, then save. You keep 97%, and Magpie holds the payment until your post is live. Paid bookings turn on when a rate is saved. The standard license lets the business repost your post and run it as an ad for 90 days from the post date, never longer, and never edited."}</p></details>
+      <details class="deal-details"><summary class="small muted">How the rate and license work</summary><p class="small muted" style="margin:6px 0 0">${rate ? `Magpie holds the payment, and payment lands within 48 hours after you complete the booking. The standard license lets the business repost your post and run it as an ad for 90 days from the post date, never longer, and never edited.` : "Change the rate to whatever you charge, then save. You keep 97%, and Magpie holds the payment, and payment lands within 48 hours after you complete the booking. Paid bookings turn on when a rate is saved. The standard license lets the business repost your post and run it as an ad for 90 days from the post date, never longer, and never edited."}</p></details>
       <p class="small" id="lane-range-line"></p>
     </div>
     <div class="lrow lane-row"><div><span class="lname">Run my post as an ad</span> <span class="lline" id="lane-fee-line">— ${esc(laneFeeLine(c || {}))}</span></div></div>
@@ -19746,7 +19745,7 @@ function payoutExplainerUkHtml(lastMargin) {
     <p class="small" style="margin:0 0 6px">Whether you sign up as a sole trader or through a limited company changes what Stripe asks for: a sole trader uses their own identity details; a limited company also gives the company's details and a director's.</p>
     <p class="small" style="margin:0 0 6px">Taxes, in plain words: you are responsible for your own UK tax position, and Magpie does not withhold tax from your earnings.</p>
     <p class="small" style="margin:0 0 6px">Your first payout can be held briefly while identity checks clear. That is a check finishing, not money lost.</p>
-    <p class="small" style="margin:0${lastMargin ? " 0 8px" : ""}">Paid bookings are recorded in the app. You are paid after your post is live and verified, within 48 hours, once your payout details are set up.</p>`;
+    <p class="small" style="margin:0${lastMargin ? " 0 8px" : ""}">Paid bookings are recorded in the app. Payment lands within 48 hours after you complete the booking, once your payout details are set up.</p>`;
 }
 
 // Build -98 (11h): the payout-paperwork explainer copy, shared
@@ -19759,7 +19758,7 @@ function payoutExplainerHtml() {
     <p class="small" style="margin:0 0 6px">Stripe runs payout setup on its own secure pages. Stripe will ask for identity details, like your name and date of birth, because payment companies have to check who money is going to. It will ask for your address, as part of that same identity check. It will ask for your bank account, so money can go to your bank; your bank details go to Stripe, never to Magpie. And it will ask for tax information, so paid earnings can be reported the right way.</p>
     <p class="small" style="margin:0 0 6px">Taxes, in plain words: if your paid earnings pass the reporting threshold for a tax year, you may get a Form 1099-K for that year. It is a tax record of money paid to you, not a bill. Keep it for your taxes.</p>
     <p class="small" style="margin:0 0 6px">Your first payout can be held briefly while identity checks clear. That is a check finishing, not money lost.</p>
-    <p class="small" style="margin:0">Paid bookings are recorded in the app. You are paid after your post is live and verified, within 48 hours, once your payout details are set up.</p>
+    <p class="small" style="margin:0">Paid bookings are recorded in the app. Payment lands within 48 hours after you complete the booking, once your payout details are set up.</p>
   </div>`;
 }
 function payoutsStepHtml(c) {
@@ -19787,7 +19786,7 @@ function payoutsStepHtml(c) {
       <p class="small" style="margin:0 0 6px">Stripe runs payout setup on its own secure pages. Stripe will ask for identity details, like your name and date of birth, because payment companies have to check who money is going to. It will ask for your address, as part of that same identity check. It will ask for your bank account, so money can go to your bank; your bank details go to Stripe, never to Magpie. And it will ask for tax information, so paid earnings can be reported the right way.</p>
       <p class="small" style="margin:0 0 6px">Taxes, in plain words: if your paid earnings pass the reporting threshold for a tax year, you may get a Form 1099-K for that year. It is a tax record of money paid to you, not a bill. Keep it for your taxes.</p>
       <p class="small" style="margin:0 0 6px">Your first payout can be held briefly while identity checks clear. That is a check finishing, not money lost.</p>
-      <p class="small" style="margin:0 0 8px">Paid bookings are recorded in the app. You are paid after your post is live and verified, within 48 hours, once your payout details are set up.</p>
+      <p class="small" style="margin:0 0 8px">Paid bookings are recorded in the app. Payment lands within 48 hours after you complete the booking, once your payout details are set up.</p>
       <button type="button" class="btn small-btn ghost" onclick="return ackPayoutExplainer()">Got it</button>
     </div>`;
   }
@@ -19795,7 +19794,7 @@ function payoutsStepHtml(c) {
     return `<div class="lane-payouts"><div class="lrow lane-row"><div><span class="lname">Payouts</span><span class="lline"> — setup opens when the paid lane goes live. Comp visits never need it.</span></div></div>${explainer98}</div>`;
   }
   if (p.ready) {
-    return `<div class="lane-payouts"><div class="lrow lane-row"><div><span class="lname">Payouts</span><span class="lline"> — <span class="badge ok">Payouts ready</span></span></div></div><p class="small muted">Paid bookings pay out to your bank after your post is live.</p></div>`;
+    return `<div class="lane-payouts"><div class="lrow lane-row"><div><span class="lname">Payouts</span><span class="lline"> — <span class="badge ok">Payouts ready</span></span></div></div><p class="small muted">Paid bookings pay out to your bank within 48 hours after you complete the booking.</p></div>`;
   }
   if (p.status === "pending" || p.status === "restricted") {
     const missing = (p.missing || []).length ? ` Stripe still needs: ${esc(p.missing.join(", "))}.` : "";
@@ -19828,9 +19827,9 @@ async function addBusinessCard() {
 function cardOnFileSectionHtml() {
   const card = cardOnFileView();
   if (card) {
-    return `<div class="mt"><p><span class="badge ok">Card on file</span> <strong>${esc(brandName(card.brand))} &middot;&middot;&middot;&middot;${esc(card.last4)}</strong></p><p class="small muted">Paid bookings charge this card when you book. Magpie holds the money until the creator's post is live.</p><button class="btn ghost small-btn" onclick="return addBusinessCard()">Update card</button></div>`;
+    return `<div class="mt"><p><span class="badge ok">Card on file</span> <strong>${esc(brandName(card.brand))} &middot;&middot;&middot;&middot;${esc(card.last4)}</strong></p><p class="small muted">Paid bookings charge this card when you book. Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</p><button class="btn ghost small-btn" onclick="return addBusinessCard()">Update card</button></div>`;
   }
-  return `<div class="mt"><p><strong>No card on file.</strong></p><p class="small muted">Paid bookings need a card: it is charged when you book, Magpie holds the money until the creator's post is live, and the creator is paid from it.</p><button class="btn small-btn" onclick="return addBusinessCard()">Add a card</button></div>`;
+  return `<div class="mt"><p><strong>No card on file.</strong></p><p class="small muted">Paid bookings need a card: it is charged when you book, Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</p><button class="btn small-btn" onclick="return addBusinessCard()">Add a card</button></div>`;
 }
 // Held / released money status on a booking card (Stripe
 // Connect, 2026-10-26). Renders nothing unless real funds ride
@@ -19843,12 +19842,12 @@ function fundsStatusHtml(lane, role) {
     if (f.state === "refunded") return `<br><span class="muted">Refunded to the business in full.</span>`;
     if (f.state === "needs_card" || f.state === "charge_failed") return `<br><span class="muted">Magpie is sorting out the business's card with the business.</span>`;
     if (f.blockedReason === "payouts_not_ready") return `<br><span class="muted">Held · finish payout setup under Profile to release it.</span>`;
-    return `<br><span class="muted">Held · releases when your post is live.</span>`;
+    return `<br><span class="muted">Held · paid within 48 hours after you complete the booking.</span>`;
   }
   if (f.state === "released") return `<br><span class="muted">Paid · released to the creator.</span>`;
   if (f.state === "refunded") return `<br><span class="muted">Paid · refunded in full.</span>`;
   if (f.state === "needs_card" || f.state === "charge_failed") return `<br><span class="muted">Add a card under Plan to complete this booking's payment.</span>`;
-  return `<br><span class="muted">Paid · held until the post is live.</span>`;
+  return `<br><span class="muted">Paid · held by Magpie, paid within 48 hours after the creator completes the booking.</span>`;
 }
 function rerenderLaneControls() {
   const host = document.getElementById("lane-controls");
@@ -19994,7 +19993,7 @@ function homePaidLaneHtml(creator, footerHtml) {
     ${laneControlsHtml(creator || {})}
     ${proximityPanelHtml(creator || {})}
     ${bookMePanelHtml(creator || {})}
-    <p class="small muted">${paymentsLive() ? "Charged to the business's card at booking. Held until your post is live — released 48h after proof." : "Recorded in the app, no card charged. Held until your post is live — released 48h after proof."}</p>
+    <p class="small muted">${paymentsLive() ? "Charged to the business's card at booking. Held by Magpie — paid within 48 hours after you complete the booking." : "Recorded in the app, no card charged. Held by Magpie — paid within 48 hours after you complete the booking."}</p>
     ${footerHtml || ""}
   </section>`;
 }
@@ -20006,7 +20005,7 @@ function homeMoneyHtml(money) {
     <h3 class="home-h">Cash and comps, kept separate</h3>
     <div class="home-money">
       <div class="hm-pile"><div class="hm-num">$${fmtMoney(money.released)}</div><div class="hm-lbl">Paid cash released</div></div>
-      <div class="hm-pile"><div class="hm-num">$${fmtMoney(money.held)}</div><div class="hm-lbl">Held — releases 48h after proof</div></div>
+      <div class="hm-pile"><div class="hm-num">$${fmtMoney(money.held)}</div><div class="hm-lbl">Held — paid within 48 hours after you complete the booking</div></div>
       <div class="hm-pile"><div class="hm-num">$${fmtMoney(money.compValue)}</div><div class="hm-lbl">Comp value (not cash)</div></div>
     </div>
     ${money.refunded ? `<p class="small muted">$${fmtMoney(money.refunded)} went back to businesses from paid visits that resolved without delivery.</p>` : ""}
@@ -20026,7 +20025,7 @@ function homeComingUpHtml(bookings) {
       items.push({ at: b.post.performanceRequestedAt, label: `Post numbers requested by ${b.businessName}`, detail: "Reporting them earns +5 Momentum" });
     }
     if (b.paidLane && b.paidLane.escrowState === "held" && b.paidLane.proofAt) {
-      items.push({ at: new Date(Date.parse(b.paidLane.proofAt) + 48 * 3600 * 1000).toISOString(), label: `Paid money releases from ${b.businessName}`, detail: `$${fmtMoney(b.paidLane.creatorNet)} when the 48 hour hold passes` });
+      items.push({ at: new Date(Date.parse(b.paidLane.proofAt) + 48 * 3600 * 1000).toISOString(), label: `Paid money releases from ${b.businessName}`, detail: `$${fmtMoney(b.paidLane.creatorNet)} — paid within 48 hours after you complete the booking` });
     }
   }
   items.sort((a, b) => (String(a.at || "") < String(b.at || "") ? -1 : 1));
@@ -20222,7 +20221,7 @@ async function loadCreatorHome() {
       try { introDismissed = !!localStorage.getItem(`benchintro:${intro.creator.userId}`); } catch (e) { /* storage unavailable: show it */ }
       if (!introDismissed) items.push({ cls: 3, at: now, text: `${benchMeetLine(intro)} I think you two would make a strong +1 pair: visit together, and you each post your own post and story.`, short: `Meet ${intro.creator.name}`, btn: "Meet them", act: () => go("dashboard", "Bench"), dismissKey: `benchintro:${intro.creator.userId}`, onDismiss: () => benchDismissIntro(intro.creator.userId) });
     }
-    if ((money.held || 0) > 0) add(3, now, `A paid booking is earning: $${fmtMoney(money.held)} held until the post is live.`, "See wallet", () => go("dashboard", "Earnings"), `$${fmtMoney(money.held)} held on a paid booking`);
+    if ((money.held || 0) > 0) add(3, now, `A paid booking is earning: $${fmtMoney(money.held)} held by Magpie, paid within 48 hours after you complete the booking.`, "See wallet", () => go("dashboard", "Earnings"), `$${fmtMoney(money.held)} held on a paid booking`);
     if (pc && !pc.complete) add(4, now, `Your profile is missing essentials (${pc.requiredDone} of ${pc.requiredTotal} done). Businesses cannot find you yet.`, "Finish profile", () => goFinishProfile(), `Profile: ${pc.requiredDone} of ${pc.requiredTotal} done`);
     // Build -102: being on a public roster page is real state
     // (the same predicate the page itself uses rides the /me
@@ -21114,7 +21113,7 @@ function dealProposalCardHtml(deal, role) {
     ${t.includes ? `<div class="lrow"><span>Included</span><strong>${esc(t.includes)}</strong></div>` : ""}
     ${t.note ? `<div class="lrow"><span>Note</span><strong>${esc(t.note)}</strong></div>` : ""}
     <div class="lrow"><span>Rights</span><strong>${t.kind === "paid" || t.kind === "mix" ? "One standard licence included: 90 days of repost + ad use. Fixed — never longer." : "Native share only. Licensing this post is a separate request at the creator's fee, approved per use."}</strong></div>
-    <div class="lrow"><span>Money</span><strong>${t.kind === "paid" || t.kind === "mix" ? "Magpie holds the payment when the deal is accepted and releases it when the post is live." : "No money moves on this deal."}</strong></div>`;
+    <div class="lrow"><span>Money</span><strong>${t.kind === "paid" || t.kind === "mix" ? "Magpie holds the payment when the deal is accepted, and the creator is paid within 48 hours after they complete the booking." : "No money moves on this deal."}</strong></div>`;
   let actions = "";
   if (deal.status === "accepted") {
     actions = `<p class="small" style="margin:10px 0 0"><span class="badge ok">Booked</span> The visit is booked at exactly these terms — the code and clock are in ${role === "creator" ? "My Visits" : "Visits"}.</p>
@@ -22328,7 +22327,7 @@ function visitCard(b, role) {
         ? `<span class="badge warn">Payment refunded</span>`
         : `<span class="badge info">Payment held by Magpie</span>`;
     html += role === "creator"
-      ? `<p class="small"><span class="badge tier">Paid visit</span> Your rate $${fmtPrice(lane.rate)}: you receive $${fmtMoney(lane.creatorNet)} (97% of your rate). ${escrowBadge}<br><span class="muted">${esc(lane.paymentNote)}${lane.escrowState === "held" && lane.proofAt ? " Your post is in; the escrow releases 48 hours after proof." : ""}${lane.escrowState === "refunded" ? " This visit resolved without delivery, so the business was refunded." : ""} This booking includes the standard license: the business may repost your post and run it as an ad for 90 days from the post date, never longer, and never edited.</span>${fundsStatusHtml(lane, "creator")}</p>`
+      ? `<p class="small"><span class="badge tier">Paid visit</span> Your rate $${fmtPrice(lane.rate)}: you receive $${fmtMoney(lane.creatorNet)} (97% of your rate). ${escrowBadge}<br><span class="muted">${esc(lane.paymentNote)}${lane.escrowState === "held" && lane.proofAt ? " Your post is in; payment lands within 48 hours after you complete the booking." : ""}${lane.escrowState === "refunded" ? " This visit resolved without delivery, so the business was refunded." : ""} This booking includes the standard license: the business may repost your post and run it as an ad for 90 days from the post date, never longer, and never edited.</span>${fundsStatusHtml(lane, "creator")}</p>`
       : `<p class="small"><span class="badge tier">Paid visit</span> Creator rate $${fmtPrice(lane.rate)} &middot; you pay $${fmtMoney(lane.businessTotal)} (rate + 3%) &middot; the creator receives $${fmtMoney(lane.creatorNet)}. ${escrowBadge}<br><span class="muted">${esc(lane.paymentNote)} This booking includes the standard license: repost and ad use for 90 days from the post date, never longer.</span>${fundsStatusHtml(lane, "business")}</p>`;
   }
   if (role === "creator") html += referralProgramBlockHtml(b.businessReferralProgram);
@@ -26496,7 +26495,7 @@ function buyBoxHtml(c) {
   const first = (c.name || "this creator").trim().split(" ")[0] || "this creator";
   return `<div class="pdp-buy" id="pdp-buy">
     <div class="pdp-buy-h"><span>Book ${esc(first)}</span>${acceptanceHtml(c)}</div>
-    ${p.paidRate ? `<label class="pdp-lane"><input type="radio" name="pdp-lane" value="paid" checked><span><strong>Paid booking — ${sym}${fmtPrice(p.paidRate)}</strong><small>You pay the rate + 3% (card and transfer fees). They keep 97%. Magpie holds the money until the post is live.</small></span></label>` : ""}
+    ${p.paidRate ? `<label class="pdp-lane"><input type="radio" name="pdp-lane" value="paid" checked><span><strong>Paid booking — ${sym}${fmtPrice(p.paidRate)}</strong><small>You pay the rate + 3% (card and transfer fees). They keep 97%. Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</small></span></label>` : ""}
     ${p.compOpen !== false ? `<label class="pdp-lane"><input type="radio" name="pdp-lane" value="comp"${p.paidRate ? "" : " checked"}><span><strong>Comped visit — ${sym}0</strong><small>The experience is the payment: 1 post + 1 story on their own page only.</small></span></label>` : ""}
     <div class="pdp-days"><span class="pdp-days-l">When should the visit happen?</span>${timingPickerHtml("pdp", "week")}</div>
     <details class="pdp-propose" id="pdp-propose">
@@ -26506,7 +26505,7 @@ function buyBoxHtml(c) {
       <p class="small muted" style="margin:6px 0 0">Your terms open the deal instead of the listed ones. The creator can accept, counter once, or decline. Nothing is charged until you both agree, and their rate floor still applies.</p>
     </details>
     <button type="button" class="btn pdp-send" onclick="pdpSendOffer('${c.userId}')">Send offer</button>
-    <p class="small muted" style="margin:8px 0 0">You pay after their post is live and verified, within 48 hours, once their payout details are set up. Your offer opens with these terms filled in; the creator can accept, counter once, or decline with a reason.</p>
+    <p class="small muted" style="margin:8px 0 0">The creator is paid within 48 hours after they complete the booking, once their payout details are set up. Your offer opens with these terms filled in; the creator can accept, counter once, or decline with a reason.</p>
   </div>`;
 }
 function pdpPickDay(btn) {
@@ -27663,7 +27662,7 @@ function openBookingFlow(creatorId) {
     </div>
     <div class="panel" style="margin-top:14px">
       <h3 style="margin-top:0">Step 1 — comped or paid?</h3>
-      ${p.paidRate ? `<label class="pdp-lane"><input type="radio" name="bk-lane" value="paid"${lane0 === "paid" ? " checked" : ""}><span><strong>Paid booking — ${sym}${fmtPrice(p.paidRate)}</strong><small>You pay the rate + 3% (card and transfer fees). They keep 97%. Magpie holds the money until the post is live.</small></span></label>` : ""}
+      ${p.paidRate ? `<label class="pdp-lane"><input type="radio" name="bk-lane" value="paid"${lane0 === "paid" ? " checked" : ""}><span><strong>Paid booking — ${sym}${fmtPrice(p.paidRate)}</strong><small>You pay the rate + 3% (card and transfer fees). They keep 97%. Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</small></span></label>` : ""}
       ${p.compOpen !== false ? `<label class="pdp-lane"><input type="radio" name="bk-lane" value="comp"${lane0 === "comp" ? " checked" : ""}><span><strong>Comped visit — ${sym}0</strong><small>The experience is the payment: 1 post + 1 story on their own page only.</small></span></label>` : ""}
       <div class="pdp-days"><span class="pdp-days-l">When should the visit happen?</span>${timingPickerHtml("bk", preset && preset.timingWindow ? preset.timingWindow : "week", preset && preset.visitDate ? preset.visitDate : "")}</div>
       <p style="margin:12px 0 0"><button type="button" class="btn" onclick="return bookingContinue()">Continue</button></p>
@@ -28270,7 +28269,7 @@ function offerCoachUpdate() {
     if (kind === "paid") {
       const total = Math.round(rate * 1.03 * 100) / 100;
       const net = Math.round(rate * 0.97 * 100) / 100;
-      html = rate > 0 ? `<p class="small muted">At $${fmtPrice(rate)}: you pay $${fmtMoney(total)} (rate + 3%), the creator keeps $${fmtMoney(net)} (97%), and Magpie holds the payment until the post is live. Below $${fmtPrice(g.paidFloor)} a cash offer cannot run.</p>` : "";
+      html = rate > 0 ? `<p class="small muted">At $${fmtPrice(rate)}: you pay $${fmtMoney(total)} (rate + 3%), the creator keeps $${fmtMoney(net)} (97%), and Magpie holds the payment, and the creator is paid within 48 hours after they complete the booking. Below $${fmtPrice(g.paidFloor)} a cash offer cannot run.</p>` : "";
     }
     warn.innerHTML = html;
   }
@@ -29897,7 +29896,7 @@ function renderPlanTab() {
     <p class="muted">${esc(u.business.billingStatus)}</p>
     <p class="small"><strong>${VISIT_GUARANTEE_LINE}</strong></p>
     ${paymentsLive()
-      ? `<p class="small">The card below is for paid creator bookings: saved once, charged when you book, held until the post is live.${billingLive() ? " Your plan subscription starts through Stripe's secure checkout below." : " Your plan itself still starts by hand at activation."}</p>${cardOnFileSectionHtml()}`
+      ? `<p class="small">The card below is for paid creator bookings: saved once, charged when you book, held by Magpie, and the creator is paid within 48 hours after they complete the booking.${billingLive() ? " Your plan subscription starts through Stripe's secure checkout below." : " Your plan itself still starts by hand at activation."}</p>${cardOnFileSectionHtml()}`
       : `<p class="small">Payment stays concierge: when billing starts, Jeff, Magpie's founder, sends the payment step by hand. Nothing is charged before then, and Magpie never takes a card in the app.</p>`}
     <div class="plan-cards">${plans}</div>
     <input type="hidden" id="me-plan" value="${esc(u.business.plan)}">
@@ -37997,7 +37996,7 @@ function previewWalletHtml(d) {
   <section class="panel">
     <h3 style="margin-top:0">Bookings — the paid lane</h3>
     ${budget ? `
-    <p class="small muted" style="margin-top:0">The managed-plan example — ${esc(mv.business.name)}: paid bookings escrow on their own and Magpie holds each one until the post is live. ${esc(budget.note || "")}</p>
+    <p class="small muted" style="margin-top:0">The managed-plan example — ${esc(mv.business.name)}: paid bookings escrow on their own and Magpie holds each one, and each creator is paid within 48 hours after they complete the booking. ${esc(budget.note || "")}</p>
     <div class="stat-band">
       <div class="stat-cell"><div class="stat-num">$${fmtMoney(budget.monthlyTalentBudget)}</div><div class="stat-lbl">Monthly talent budget (a cap, not a deposit)</div></div>
       <div class="stat-cell"><div class="stat-num">$${fmtMoney(budget.spentThisMonth)}</div><div class="stat-lbl">Booked this month</div></div>

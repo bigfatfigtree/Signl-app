@@ -362,7 +362,7 @@ try {
   const lane = pb.data.booking.paidLane || {};
   check("math to the cent: rate 100, business 103, creator 97, platform 6", lane.rate === 100 && lane.businessTotal === 103 && lane.creatorNet === 97 && lane.platformFee === 6, JSON.stringify(lane));
   check("funds are HELD at booking", !!lane.funds && lane.funds.state === "held" && !!lane.funds.paymentIntentId, JSON.stringify(lane.funds));
-  check("the held note replaces the recorded note (a card WAS charged)", lane.paymentNote === "Magpie is holding this payment. It lands within 48 hours after the post is live and verified, once your payout details are set up.", lane.paymentNote);
+  check("the held note replaces the recorded note (a card WAS charged)", lane.paymentNote === "Magpie is holding this payment. Payment lands within 48 hours after you complete the booking, once your payout details are set up.", lane.paymentNote);
   const piCreates = fakeCalls("POST", /^\/v1\/payment_intents$/);
   check("one authorization was created", piCreates.length === 1, `${piCreates.length}`);
   const piForm = piCreates[0] && piCreates[0].form;
@@ -507,7 +507,7 @@ try {
   check("first-payout verification line ships", appJs.includes("Your first payout can take longer while Stripe verifies you."), "");
   check("gate-off payout caption ships (setup opens when the paid lane goes live)", appJs.includes("setup opens when the paid lane goes live"), "");
   check("business card surfaces ship", appJs.includes("Card on file") && appJs.includes("Add a card") && appJs.includes("Add a card to book"), "");
-  check("booking funds status lines ship for both sides", appJs.includes("Held · releases when your post is live") && appJs.includes("Released · on its way to your bank") && appJs.includes("Paid · held until the post is live") && appJs.includes("Paid · released to the creator") && appJs.includes("Paid · refunded in full"), "");
+  check("booking funds status lines ship for both sides", appJs.includes("Held · paid within 48 hours after you complete the booking") && appJs.includes("Released · on its way to your bank") && appJs.includes("Paid · held by Magpie, paid within 48 hours after the creator completes the booking") && appJs.includes("Paid · released to the creator") && appJs.includes("Paid · refunded in full"), "");
   check("return-landing handling ships", appJs.includes('params.get("payouts")') && appJs.includes('params.get("card")'), "");
   // Build -51 (fresh-eyes A-18): the concierge line now names
   // Jeff as SIGNL's founder in the same breath, so a stranger
@@ -533,9 +533,9 @@ try {
     check("renderer: live + pending shows Finish payout setup with the plain missing list", stepOn({ paidRate: 100, payouts: { status: "pending", ready: false, missing: ["your bank account", "your ID number"] } }).includes("Finish payout setup") && stepOn({ paidRate: 100, payouts: { status: "pending", ready: false, missing: ["your bank account", "your ID number"] } }).includes("Stripe still needs: your bank account, your ID number."), "");
     check("renderer: live + ready shows the Payouts ready badge", stepOn({ paidRate: 100, payouts: { status: "ready", ready: true, missing: [] } }).includes("Payouts ready"), "");
     const fundsFn = new Function(`${grab(/function fundsStatusHtml\(lane, role\) \{[\s\S]*?\n\}/)}\nreturn fundsStatusHtml;`)();
-    check("renderer: funds lines render per side and state, empty without funds", fundsFn({ funds: { state: "held" } }, "creator").includes("Held · releases when your post is live")
+    check("renderer: funds lines render per side and state, empty without funds", fundsFn({ funds: { state: "held" } }, "creator").includes("Held · paid within 48 hours after you complete the booking")
       && fundsFn({ funds: { state: "released" } }, "creator").includes("Released · on its way to your bank")
-      && fundsFn({ funds: { state: "held" } }, "business").includes("Paid · held until the post is live")
+      && fundsFn({ funds: { state: "held" } }, "business").includes("Paid · held by Magpie, paid within 48 hours after the creator completes the booking")
       && fundsFn({ funds: { state: "held", blockedReason: "payouts_not_ready" } }, "creator").includes("finish payout setup")
       && fundsFn({}, "creator") === "" && fundsFn({ funds: null }, "business") === "", "");
     const cardFn = new Function("esc", "state", `${grab(/function cardOnFileView\(\) \{[\s\S]*?\n\}/)}\n${grab(/function brandName\(brand\) \{[\s\S]*?\n\}/)}\n${grab(/function cardOnFileSectionHtml\(\) \{[\s\S]*?\n\}/)}\nreturn cardOnFileSectionHtml;`);

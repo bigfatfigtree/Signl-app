@@ -3404,7 +3404,7 @@ const PAID_LANE = {
   creatorFeePct: 3,
   minRate: 50,
   escrowHoldHoursAfterProof: 48,
-  paymentNote: "Paid visit recorded, no card charged. Magpie holds the payment, and it lands within 48 hours after the post is live and verified, once your payout details are set up.",
+  paymentNote: "Paid visit recorded, no card charged. Magpie holds the payment, and payment lands within 48 hours after you complete the booking, once your payout details are set up.",
 };
 function paidMath(rate) {
   const r = Math.round(Number(rate) * 100) / 100;
@@ -11693,7 +11693,7 @@ function rateCardFor(c) {
   if (!c || typeof c !== "object") return out;
   if (c.compOpen !== false) out.push({ kind: "comp", label: "Comped visit", price: null, detail: "A meal, service, or experience, for one post plus one story" });
   if (c.couponOpen !== false) out.push({ kind: "coupon", label: "Coupon / store credit", price: null, detail: "A coupon or store credit with real spendable value, for one post plus one story" });
-  if (typeof c.paidRate === "number" && c.paidRate > 0) out.push({ kind: "paid", label: "Paid booking", price: c.paidRate, detail: "Booked at my listed rate: I keep 97%, payment held, then paid within 48 hours after the post is live and verified, one 90-day license included" });
+  if (typeof c.paidRate === "number" && c.paidRate > 0) out.push({ kind: "paid", label: "Paid booking", price: c.paidRate, detail: "Booked at my listed rate: I keep 97%, payment held, then paid within 48 hours after you complete the booking, one 90-day license included" });
   if (typeof c.licensingFee === "number" && c.licensingFee > 0) out.push({ kind: "license", label: "License a post for ads", price: c.licensingFee, detail: "90 days of repost and ad use, I approve each use, I keep 97%" });
   return out;
 }
@@ -17174,7 +17174,7 @@ function crossoverEmail(recipient) {
     "",
     `Here is what that layer looks like in ${market}. Local businesses comp you a meal, a service, or an experience, and you post honestly about it within 48 hours. No script, no required praise, full disclosure. Every visit is tracked, and your delivered posts build a public track record that businesses near you can see.`,
     "",
-    "There is local money in it too, two ways. First, you can set a paid rate on your Magpie profile for direct local bookings: you keep 97 percent of your rate, the business covers another 3 percent on their side, and Magpie holds the payment. You are paid after your post is live and verified, within 48 hours, once your payout details are set up. Second, creators with 15k+ followers are first in line for paid cash campaigns when local businesses run them.",
+    "There is local money in it too, two ways. First, you can set a paid rate on your Magpie profile for direct local bookings: you keep 97 percent of your rate, the business covers another 3 percent on their side, and Magpie holds the payment. Payment lands within 48 hours after you complete the booking, once your payout details are set up. Second, creators with 15k+ followers are first in line for paid cash campaigns when local businesses run them.",
     "",
     "Why local pays differently: the followers who live near you are the customers local businesses actually want, and a national platform cannot tell a business what share of a creator's audience lives in its market. Magpie leads with exactly that number.",
     "",
@@ -18279,7 +18279,7 @@ async function previewDashboard() {
       spentThisMonth: managedSpent,
       remaining: Math.round((MANAGED_TALENT_BUDGET_DEFAULT - managedSpent) * 100) / 100,
       paidBookings: managedPaid,
-      note: "A spending cap and authorization, not a held deposit: each paid booking escrows on its own, held by Magpie, then paid within 48 hours after the post is live and verified.",
+      note: "A spending cap and authorization, not a held deposit: each paid booking escrows on its own, held by Magpie, then paid within 48 hours after the creator completes the booking.",
     },
   };
   // Business Home (dashboard concept merge, Jeff 2026-10-20): the
@@ -21691,7 +21691,7 @@ async function handleSigninLinkConsume(event) {
 // held and the creator is prompted; nothing strands at Stripe.
 // With no Stripe keys, none of this runs: bookings carry no
 // funds object and the recorded-ledger behavior is untouched.
-const FUNDS_HELD_NOTE = "Magpie is holding this payment. It lands within 48 hours after the post is live and verified, once your payout details are set up.";
+const FUNDS_HELD_NOTE = "Magpie is holding this payment. Payment lands within 48 hours after you complete the booking, once your payout details are set up.";
 
 function storedPayouts(user) {
   const p = (user && user.creator && user.creator.payouts) || null;
@@ -21862,7 +21862,7 @@ async function promptCreatorPayoutSetup(booking, creator) {
   await notifyMilestone(creator.id, "payout_setup_needed",
     `${booking.businessName || "A business"} booked you at your listed rate of $${fmtPriceS(lane.rate || 0)}. Set up payouts under Profile so your $${fmtMoneyS(lane.creatorNet || 0)} can reach your bank when your post is live.`,
     `Paid booking: set up payouts so your money can reach you`,
-    [`${booking.businessName || "A business"} booked you at your listed rate of $${fmtPriceS(lane.rate || 0)}. Your share is $${fmtMoneyS(lane.creatorNet || 0)}.`, "", "Paid bookings pay out to your bank after your post is live, and that needs payout setup first: a couple of minutes under Profile, in the Paid bookings section. Stripe holds the bank details; Magpie never sees them. Comp visits never need this.", "", "Open your profile: https://app.magpielocal.com/?open=profile", "", "Jeff", "Founder, Magpie"].join("\n"),
+    [`${booking.businessName || "A business"} booked you at your listed rate of $${fmtPriceS(lane.rate || 0)}. Your share is $${fmtMoneyS(lane.creatorNet || 0)}.`, "", "Paid bookings pay out to your bank within 48 hours after you complete the booking, and that needs payout setup first: a couple of minutes under Profile, in the Paid bookings section. Stripe holds the bank details; Magpie never sees them. Comp visits never need this.", "", "Open your profile: https://app.magpielocal.com/?open=profile", "", "Jeff", "Founder, Magpie"].join("\n"),
     { bookingId: booking.id });
 }
 
@@ -26032,13 +26032,13 @@ function ccHeldState(P, b) {
   }
   const post = P.postByBooking.get(b.id);
   const postLive = !!(post && post.submittedAt);
-  if (!postLive) return { state: "waiting", code: "post_not_live", blocker: "Waiting for the post — money releases after the post is live." };
+  if (!postLive) return { state: "waiting", code: "post_not_live", blocker: "Waiting for the post — payment lands within 48 hours after you complete the booking." };
   // Build -89: a London post does not count as delivered until
   // its ad label is verified, so its money stays held behind
   // this named blocker, beside "post not live".
   if (isLondonMarket(b.market) && !adLabelVerifiedFor(post, b.market)) return { state: "blocked", code: "ad_label_missing", blocker: "Ad label missing: the London post is live but its #ad label is not verified, so the visit does not count as delivered yet." };
   const holdUntil = Date.parse(post.submittedAt) + PAID_LANE.escrowHoldHoursAfterProof * 3600000;
-  if (Date.now() < holdUntil) return { state: "waiting", code: "in_hold", blocker: "The post is live; the money releases when the 48-hour hold passes.", releasesAt: new Date(holdUntil).toISOString() };
+  if (Date.now() < holdUntil) return { state: "waiting", code: "in_hold", blocker: "Payment lands within 48 hours after you complete the booking.", releasesAt: new Date(holdUntil).toISOString() };
   return { state: "ready", code: "ready", blocker: "Ready to release — the post is live and the hold has passed." };
 }
 
@@ -36980,7 +36980,7 @@ async function route(event) {
         if (!Number.isFinite(cashRate) || cashRate < paidFloorForMarket(user.market)) return err(400, `A cash offer starts at ${currencySymbolForMarket(user.market)}${fmtPriceS(paidFloorForMarket(user.market))}. Below that, the payment processing and support cost more than the booking is worth.`);
         dollarCap = Math.round(cashRate);
         if (connect.connectConfigured() && !businessCardOnFile(user)) {
-          return err(400, "Add a card before posting a paid offer. When you pick a creator, the booking charges your card on file and Magpie holds the money, and the creator is paid within 48 hours after the post is live and verified. Add your card in the Plan tab, under Your plan.");
+          return err(400, "Add a card before posting a paid offer. When you pick a creator, the booking charges your card on file and Magpie holds the money, and the creator is paid within 48 hours after they complete the booking. Add your card in the Plan tab, under Your plan.");
         }
       } else if (!dollarCap || dollarCap <= 0) {
         return err(400, "Dollar cap must be a positive number");
@@ -37494,7 +37494,7 @@ async function route(event) {
         // paid offer charges the card on file, so the card comes
         // before the offer exists. Rail off: no gate, as before.
         if (connect.connectConfigured() && !businessCardOnFile(user)) {
-          return err(400, "Add a card before posting a paid offer. When you pick a creator, the booking charges your card on file and Magpie holds the money, and the creator is paid within 48 hours after the post is live and verified. Add your card in the Plan tab, under Your plan.");
+          return err(400, "Add a card before posting a paid offer. When you pick a creator, the booking charges your card on file and Magpie holds the money, and the creator is paid within 48 hours after they complete the booking. Add your card in the Plan tab, under Your plan.");
         }
       } else if (kind === "coupon") {
         // Coupon deal (Build -84): the coupon IS the payment.
@@ -38517,7 +38517,7 @@ async function route(event) {
         terms = checked.terms;
       }
       if ((terms.kind === "paid" || terms.kind === "mix") && connect.connectConfigured() && !businessCardOnFile(user)) {
-        return err(400, "Add a card before sending a paid deal. When the creator accepts, the booking charges your card on file and Magpie holds the money, and the creator is paid within 48 hours after the post is live and verified. Add your card in the Plan tab, under Your plan.");
+        return err(400, "Add a card before sending a paid deal. When the creator accepts, the booking charges your card on file and Magpie holds the money, and the creator is paid within 48 hours after they complete the booking. Add your card in the Plan tab, under Your plan.");
       }
       const hours = b.expiresInHours === 24 ? 24 : 48;
       const ts = nowIso();
@@ -39526,7 +39526,7 @@ async function route(event) {
     // the card comes first. With the rail off this gate does not
     // exist and the recorded flow is exactly as before.
     if (connect.connectConfigured() && !businessCardOnFile(user)) {
-      return err(400, "Add a card before booking paid visits. Paid bookings charge your card on file when you book, and Magpie holds the money until the creator's post is live. Add your card in the Plan tab, under Your plan.");
+      return err(400, "Add a card before booking paid visits. Paid bookings charge your card on file when you book, and Magpie holds the money, and the creator is paid within 48 hours after they complete the booking. Add your card in the Plan tab, under Your plan.");
     }
     const allBk = await allBookings();
     const cap = maxVisitsPerWeekOf(creator);
@@ -39639,7 +39639,7 @@ async function route(event) {
     }
     await logEvent({ type: "paid_booking_created", actorId: user.id, actorRole: "business", subjectId: booking.id, market: booking.market, data: { creatorId: creator.id, rate: math.rate, businessTotal: math.businessTotal, creatorNet: math.creatorNet, platformFee: math.platformFee, escrowState: "held", hasBrief: !!booking.paidBrief } });
     await notifyMilestone(creator.id, "paid_booking_received",
-      `${booking.businessName || "A business"} booked you at your listed rate of $${fmtPriceS(math.rate)}. $${fmtMoneyS(math.creatorNet)} is recorded as held by Magpie until your post is live. ${booking.postingTermsLine} Visit code ${code}.`,
+      `${booking.businessName || "A business"} booked you at your listed rate of $${fmtPriceS(math.rate)}. $${fmtMoneyS(math.creatorNet)} is recorded as held by Magpie, and payment lands within 48 hours after you complete the booking. ${booking.postingTermsLine} Visit code ${code}.`,
       `Paid booking: ${booking.businessName || "a business"} booked you at $${fmtPriceS(math.rate)}`,
       [`${booking.businessName || "A business"} booked you at your listed rate of $${fmtPriceS(math.rate)}.`, "", `${booking.paidLane.paymentNote} Your share is $${fmtMoneyS(math.creatorNet)} of the $${fmtPriceS(math.rate)} rate.`, "", `${booking.postingTermsLine} These are the posting terms agreed on this booking.`, "", `Your visit code is ${code}: show it at the counter when you visit. The visit window is 7 days from booking.`, "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Jeff", "Founder, Magpie"].join("\n"),
       { bookingId: booking.id });

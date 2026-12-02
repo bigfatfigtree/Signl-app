@@ -16,7 +16,7 @@
 //   3. Market flip mechanics: admin toggle flips a fixture
 //      market's flag on and back off (no production market is
 //      touched; this runs on a throwaway local store).
-//   4. Static pins: pay-copy canon (48 hours, live and verified)
+//   4. Static pins: pay-copy canon (48 hours after you complete the booking)
 //      on the escrow notes, the stamp, the service worker push
 //      handlers, and the site-proof labels.
 //
@@ -159,9 +159,9 @@ const swJs = fs.readFileSync(path.join(root, "public/sw.js"), "utf8");
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 check("stamp is 2026.12.01-266", indexHtml.includes("/app.js?v=2026.12.01-266"));
 check("pay copy: held note carries the canonical 48-hour line",
-  routerJs.includes("Magpie is holding this payment. It lands within 48 hours after the post is live and verified, once your payout details are set up."));
+  routerJs.includes("Magpie is holding this payment. Payment lands within 48 hours after you complete the booking, once your payout details are set up."));
 check("pay copy: recorded-lane note carries the canonical 48-hour line",
-  routerJs.includes("Magpie holds the payment, and it lands within 48 hours after the post is live and verified"));
+  routerJs.includes("Magpie holds the payment, and payment lands within 48 hours after you complete the booking"));
 check("pay copy: no promise of payment at the moment of posting survives in router notes",
   !routerJs.includes("until the post is live.\",") && !routerJs.includes("holds the payment until the post is live."));
 check("sw: push + notificationclick handlers exist",

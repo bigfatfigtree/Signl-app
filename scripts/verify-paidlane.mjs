@@ -198,8 +198,8 @@ try {
   check("client ships the lane control comp lines", appJs.text.includes("on. Businesses can offer you a comped meal, service, or experience instead of cash.") && appJs.text.includes("off. You're paid-only — always fine."), "");
   check("client ships the lane control paid lines", appJs.text.includes("not set. Flip the switch and set a rate (min $50).") && appJs.text.includes("Business pays $"), "");
   check("client ships the review pages block and the paid badges", appJs.text.includes("Their review pages") && appJs.text.includes("Paid bookings:") && appJs.text.includes("Book paid visit"), "");
-  check("client ships the creator home paid lane panel with the honest hold copy (no card charged, releases 48 hours after proof)", appJs.text.includes("homePaidLaneHtml") && appJs.text.includes("no card charged") && appJs.text.includes("released 48h after proof"), "");
-  check("creator home keeps paid cash and comp value in separate piles", appJs.text.includes("Held — releases 48h after proof") && appJs.text.includes("Comp value (not cash)") && appJs.text.includes("homeMoneyHtml"), "");
+  check("client ships the creator home paid lane panel with the honest hold copy (no card charged, paid within 48 hours after you complete the booking)", appJs.text.includes("homePaidLaneHtml") && appJs.text.includes("no card charged") && appJs.text.includes("Held by Magpie — paid within 48 hours after you complete the booking"), "");
+  check("creator home keeps paid cash and comp value in separate piles", appJs.text.includes("Held — paid within 48 hours after you complete the booking") && appJs.text.includes("Comp value (not cash)") && appJs.text.includes("homeMoneyHtml"), "");
   // V5 money discipline (Jeff, 2026-10-25): the shipped formatters
   // behave (computed = two decimals + separators; prices = whole,
   // falling back to two decimals when a value carries cents), and
