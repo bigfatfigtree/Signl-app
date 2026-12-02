@@ -200,7 +200,7 @@ console.log("== Sig: the bank answers the business questions ==");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "signl-build68-"));
 const DB = path.join(tmp, "db.json");
 console.log("== Behavior: founding gate, drafts by law, demo fence, view-as ==");
-const server = startServer(DB, PORT);
+let server = startServer(DB, PORT);
 process.on("exit", () => { try { server.kill("SIGKILL"); } catch (e) { /* already gone */ } });
 await waitUp(BASE);
 const admin = new Client(BASE);
@@ -220,6 +220,29 @@ const chelsea = await registerBusiness("chelsea68@fixtures.dev", "Chelsea Friday
 const chelseaId = chelsea.r.data.user.id;
 const maple = await registerBusiness("maple68@fixtures.dev", "Maple Street Coffee", "Nashville", "growth", "Coffee & Bakery");
 const pendingBiz = await registerBusiness("pending68@fixtures.dev", "Pending Pizza", "Nashville", "self-service", "Restaurant");
+// Business auto-approval (Jeff, 2026-12-02): registration itself
+// now lands approved + active — pinned here — and the three
+// records are then forced back to the LEGACY shapes this suite
+// exists to test (pending, and approved-but-founding), because
+// every pre-change business record still lives behind the
+// founding gate and the admin approve / activate actions.
+check("a new business now registers approved + active at once (auto-approval)", chelsea.r.status === 201 && chelsea.r.data.user.status === "approved" && chelsea.r.data.user.business.accessState === "active", `status=${chelsea.r.status}`);
+server.kill("SIGTERM");
+await new Promise((r) => setTimeout(r, 400));
+{
+  const db = JSON.parse(fs.readFileSync(DB, "utf8"));
+  for (const [id, status] of [[chelseaId, "pending"], [maple.r.data.user.id, "pending"], [pendingBiz.r.data.user.id, "pending"]]) {
+    const rec = db[`user:${id}`];
+    if (rec) { rec.status = status; if (rec.business) { rec.business.accessState = "founding"; rec.business.activatedAt = null; rec.business.activatedBy = null; } }
+  }
+  fs.writeFileSync(DB, JSON.stringify(db, null, 1));
+}
+server = startServer(DB, PORT);
+await waitUp(BASE);
+{
+  const r = await admin.req("POST", "/api/auth/login", { email: ADMIN_EMAIL, password: ADMIN_PASSWORD });
+  check("admin re-login after the legacy-shape restart", r.status === 200, `status=${r.status}`);
+}
 for (const [label, id] of [["Chelsea", chelseaId], ["Maple", maple.r.data.user.id]]) {
   const r = await admin.req("POST", "/api/admin/review", { userId: id, decision: "approve" });
   check(`admin approves ${label} (founding)`, r.status === 200 && r.data.user.status === "approved", `status=${r.status}`);

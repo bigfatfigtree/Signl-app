@@ -1,7 +1,12 @@
 // Business-side verification (Jeff, 2026-10-20): founding-list
 // intake and the admin activation gate (registration lands in
 // founding state; an admin activates the business by hand;
-// publishing stays behind activation). Build -68 (2026-11-01)
+// publishing stays behind activation). Business auto-approval
+// (Jeff, 2026-12-02): a NEW local business now registers
+// approved + active and can act at once; the founding /
+// activation flow below is exercised on a record forced back
+// to the legacy founding shape, because pre-change records
+// still live behind those admin actions. Build -68 (2026-11-01)
 // re-aimed the gate: APPROVED founding businesses browse,
 // favorite, and hold drafts (server force-drafts); Business
 // Home, bookings, and messages still refuse until activation.
@@ -112,47 +117,45 @@ try {
     password: "business-pass-123", market: "Richmond", city: "Richmond", category: "Restaurant", planId: "growth",
     neighborhood: "Carytown", about: "Counter service, loud room.", agreedTerms: true, agreedPostCompliance: true,
   });
-  check("business registers as a real account (201, pending)", bizReg.status === 201 && bizReg.data.user.status === "pending", JSON.stringify(bizReg.data).slice(0, 160));
-  check("registration lands in founding state with plan interest recorded and NO payment link", bizReg.data.user.business.accessState === "founding" && bizReg.data.user.business.plan === "growth" && !("paymentLink" in bizReg.data.user.business), JSON.stringify(bizReg.data.user.business));
+  check("business registers as a real account (201, approved at once: no manual approval queue, Jeff 2026-12-02)", bizReg.status === 201 && bizReg.data.user.status === "approved", JSON.stringify(bizReg.data).slice(0, 160));
+  check("registration lands ACTIVE with plan interest recorded and NO payment link (auto-approval, Jeff 2026-12-02)", bizReg.data.user.business.accessState === "active" && !!bizReg.data.user.business.activatedAt && bizReg.data.user.business.plan === "growth" && !("paymentLink" in bizReg.data.user.business), JSON.stringify(bizReg.data.user.business));
   const bizId = bizReg.data.user.id;
   const appsBefore = await admin("GET", "/api/admin/applications");
   const pendingBizRow = (appsBefore.data.pending || []).find((u) => u.id === bizId);
-  check("admin list surfaces the business state: Founding list", !!pendingBizRow && pendingBizRow.business.accessState === "founding", JSON.stringify(pendingBizRow && pendingBizRow.business));
-  const approveBizRes = await admin("POST", "/api/admin/review", { userId: bizId, decision: "approve" });
-  check("admin approval alone leaves the business in founding state", approveBizRes.status === 200 && approveBizRes.data.user.status === "approved" && approveBizRes.data.user.business.accessState === "founding", JSON.stringify(approveBizRes.data.user && approveBizRes.data.user.business));
+  const decidedBizRow = (appsBefore.data.decided || []).find((u) => u.id === bizId);
+  check("admin still SEES the new business: in the applications list as decided/approved, never in the pending queue", !pendingBizRow && !!decidedBizRow && decidedBizRow.status === "approved" && decidedBizRow.business.accessState === "active", JSON.stringify(decidedBizRow && decidedBizRow.business));
   const bizMe = await biz("GET", "/api/auth/me");
-  check("approved founding business signs in with plan + profile intact", bizMe.data.user.business.plan === "growth" && bizMe.data.user.business.neighborhood === "Carytown" && bizMe.data.user.business.accessState === "founding", JSON.stringify(bizMe.data.user.business));
+  check("new business signs in with plan + profile intact, already active", bizMe.data.user.business.plan === "growth" && bizMe.data.user.business.neighborhood === "Carytown" && bizMe.data.user.business.accessState === "active", JSON.stringify(bizMe.data.user.business));
 
-  // ---------- the founding gate ----------
-  // Build -68 (2026-11-01): approved founding businesses get
-  // the real product: browse, favorites, and DRAFT offers
-  // (the server force-drafts everything until activation).
-  // Bookings and messages below stay refused. Business Home data
-  // loads since Build -80 (it backs the founding business page).
+  // ---------- the pre-launch gate (market not live yet) ----------
+  // The business is active from birth, but Richmond has not
+  // launched: browse, favorites, and DRAFT offers are open
+  // (Build -68 allowances, now reached without any admin step);
+  // bookings and messages stay refused behind the market gate.
   const gateBrowse = await biz("GET", "/api/discover?market=Richmond");
-  check("founding business CAN browse the roster (Build -68)", gateBrowse.status === 200 && Array.isArray(gateBrowse.data.creators), JSON.stringify(gateBrowse.data).slice(0, 160));
+  check("new business CAN browse the roster at once (no approval wait)", gateBrowse.status === 200 && Array.isArray(gateBrowse.data.creators), JSON.stringify(gateBrowse.data).slice(0, 160));
   const gateFavs = await biz("GET", "/api/favorites");
-  check("founding business CAN read favorites (Build -68)", gateFavs.status === 200, String(gateFavs.status));
+  check("new business CAN read favorites at once", gateFavs.status === 200, String(gateFavs.status));
   const gateFavWrite = await biz("POST", "/api/favorites", { creatorId: cB.id });
-  check("founding business CAN favorite a creator (Build -68)", gateFavWrite.status === 200 && gateFavWrite.data.isFavorite === true, JSON.stringify(gateFavWrite.data));
+  check("new business CAN favorite a creator at once", gateFavWrite.status === 200 && gateFavWrite.data.isFavorite === true, JSON.stringify(gateFavWrite.data));
   await biz("POST", "/api/favorites", { creatorId: cB.id });
   const gateOffers = await biz("GET", "/api/offers");
-  check("founding business CAN read its own offers (Build -68)", gateOffers.status === 200, String(gateOffers.status));
-  const gateDraft = await biz("POST", "/api/offers", { title: "Founding draft attempt", whatComped: "Dinner for two", dollarCap: 80, spots: 1 });
-  check("founding business creates a DRAFT offer, never live (Build -68)", gateDraft.status === 201 && gateDraft.data.offer && gateDraft.data.offer.status === "draft", JSON.stringify(gateDraft.data).slice(0, 160));
+  check("new business CAN read its own offers at once", gateOffers.status === 200, String(gateOffers.status));
+  const gateDraft = await biz("POST", "/api/offers", { title: "First draft attempt", whatComped: "Dinner for two", dollarCap: 80, spots: 1 });
+  check("new business creates its first offer at once: a DRAFT while the market is pre-launch, never live", gateDraft.status === 201 && gateDraft.data.offer && gateDraft.data.offer.status === "draft", JSON.stringify(gateDraft.data).slice(0, 160));
   const gateHome = await biz("GET", "/api/me/business-home");
-  // Build -80 (Jeff): Business Home data now LOADS for a founding
-  // business (it backs her Your business page: card, editor,
-  // preview). Bookings and messages below stay refused.
-  check("Business Home data loads for a founding business (Build -80)", gateHome.status === 200 && !!gateHome.data.business && gateHome.data.business.accessState === "founding", JSON.stringify(gateHome.data).slice(0, 160));
+  // Build -80 (Jeff): Business Home data loads for the business
+  // (it backs her Your business page: card, editor, preview).
+  // Bookings and messages below stay refused pre-launch.
+  check("Business Home data loads for the new business (Build -80)", gateHome.status === 200 && !!gateHome.data.business && gateHome.data.business.accessState === "active", JSON.stringify(gateHome.data).slice(0, 160));
   const gateBookings = await biz("GET", "/api/bookings");
-  check("founding business cannot read bookings (403)", gateBookings.status === 403, String(gateBookings.status));
+  check("pre-launch business cannot read bookings (403, market gate)", gateBookings.status === 403, String(gateBookings.status));
   const gateMessages = await biz("GET", "/api/messages");
-  check("founding business cannot read messages (403)", gateMessages.status === 403, String(gateMessages.status));
+  check("pre-launch business cannot read messages (403, market gate)", gateMessages.status === 403, String(gateMessages.status));
 
-  // ---------- admin activation (by hand, per business) ----------
+  // ---------- admin activation on a born-active business ----------
   const activate = await admin("POST", "/api/admin/businesses/activate", { userId: bizId });
-  check("admin Activate business flips the business to active", activate.status === 200 && activate.data.user.business.accessState === "active" && !!activate.data.user.business.activatedAt, JSON.stringify(activate.data.user && activate.data.user.business));
+  check("admin Activate on an already-active business is a no-op (alreadyActive)", activate.status === 200 && activate.data.alreadyActive === true && activate.data.user.business.accessState === "active", JSON.stringify(activate.data.user && activate.data.user.business));
   const browsePre = await biz("GET", "/api/discover?market=Richmond");
   check("activated business can browse the roster before the market goes live", browsePre.status === 200 && (browsePre.data.creators || []).some((c) => c.userId === cA.id), String(browsePre.status));
   const favPre = await biz("POST", "/api/favorites", { creatorId: cA.id });
@@ -168,24 +171,43 @@ try {
   check("Business Home answers for an activated business pre-launch", homePre.status === 200 && homePre.data.marketLive === false, JSON.stringify(homePre.data).slice(0, 160));
 
   // ---------- bulk activation + no silent activation ----------
+  // bizTwo registers born active like every new business; the
+  // record is then forced back to the LEGACY founding shape
+  // (the shape every pre-2026-12-02 business record carries) so
+  // the founding allowances and the admin activation actions
+  // stay covered for the records that still live behind them.
   const bizTwo = client();
   const bizTwoReg = await bizTwo("POST", "/api/auth/register", {
     role: "business", name: "Second Owner", businessName: "Second Stack", email: "secondstack@fixtures.dev",
     password: "business-pass-123", market: "Richmond", city: "Richmond", category: "Restaurant", planId: "self-service", agreedTerms: true, agreedPostCompliance: true,
   });
-  await admin("POST", "/api/admin/review", { userId: bizTwoReg.data.user.id, decision: "approve" });
-  const marketsBeforeToggle = await admin("GET", "/api/admin/markets");
+  check("second business also registers approved + active at once", bizTwoReg.status === 201 && bizTwoReg.data.user.status === "approved" && bizTwoReg.data.user.business.accessState === "active", JSON.stringify(bizTwoReg.data).slice(0, 160));
+  const bizTwoId = bizTwoReg.data.user.id;
+  await stopServer();
+  editDb((db) => {
+    const rec = db[`user:${bizTwoId}`];
+    if (rec && rec.business) { rec.business.accessState = "founding"; rec.business.activatedAt = null; rec.business.activatedBy = null; }
+  });
+  startServer();
+  check("server restarts with the legacy founding record in place", await waitUp());
+  const adminLegacy = client();
+  await adminLegacy("POST", "/api/auth/login", { email: ADMIN_EMAIL, password: ADMIN_PASSWORD });
+  const bizTwoLegacy = await bizTwo("GET", "/api/auth/me");
+  check("legacy record reads founding again (approved, awaiting activation)", bizTwoLegacy.data.user.status === "approved" && bizTwoLegacy.data.user.business.accessState === "founding", JSON.stringify(bizTwoLegacy.data.user && bizTwoLegacy.data.user.business));
+  const marketsBeforeToggle = await adminLegacy("GET", "/api/admin/markets");
   const richmondRow = (marketsBeforeToggle.data.markets || []).find((m) => m.name === "Richmond");
   check("admin markets list counts founding vs active businesses", !!richmondRow && richmondRow.businessesFounding === 1 && richmondRow.businessesActive === 1, JSON.stringify(richmondRow));
 
   // Market goes live through the real admin flag.
-  const toggle = await admin("POST", "/api/admin/markets/toggle", { market: "Richmond", live: true });
+  const toggle = await adminLegacy("POST", "/api/admin/markets/toggle", { market: "Richmond", live: true });
   check("admin activates Richmond", toggle.status === 200 && toggle.data.live === true);
   const bizTwoMeAfterToggle = await bizTwo("GET", "/api/auth/me");
   check("flipping the market live does NOT silently activate founding businesses", bizTwoMeAfterToggle.data.user.business.accessState === "founding", JSON.stringify(bizTwoMeAfterToggle.data.user.business));
   const bizTwoBrowse = await bizTwo("GET", "/api/discover?market=Richmond");
   check("a founding business in a LIVE market CAN browse (Build -68: activation gates going live, not browsing)", bizTwoBrowse.status === 200, String(bizTwoBrowse.status));
-  const bulk = await admin("POST", "/api/admin/businesses/activate-market", { market: "Richmond" });
+  const bizTwoDraft = await bizTwo("POST", "/api/offers", { title: "Legacy founding draft", whatComped: "Dinner for two", dollarCap: 80, spots: 1 });
+  check("a founding business in a LIVE market is still force-drafted (Build -68: activation, not the live flag, publishes)", bizTwoDraft.status === 201 && bizTwoDraft.data.offer && bizTwoDraft.data.offer.status === "draft", JSON.stringify(bizTwoDraft.data).slice(0, 160));
+  const bulk = await adminLegacy("POST", "/api/admin/businesses/activate-market", { market: "Richmond" });
   check("bulk activation activates the market's founding businesses", bulk.status === 200 && bulk.data.activatedCount === 1, JSON.stringify(bulk.data).slice(0, 200));
   const bizTwoBrowseAfter = await bizTwo("GET", "/api/discover?market=Richmond");
   check("bulk-activated business can browse", bizTwoBrowseAfter.status === 200, String(bizTwoBrowseAfter.status));
@@ -388,6 +410,11 @@ try {
   const appJsRes = await fetch(BASE + "/app.js");
   const appJs = await appJsRes.text();
   check("client ships business sign-up, composer v2, board, applications, favorites, home", appJs.includes("Join founding list") && appJs.includes("applyToOffer") && appJs.includes("My applications") && appJs.includes("dignity floor") && appJs.includes("Invite again") && appJs.includes("loadBusinessHome") && appJs.includes("viewApplicants"), "");
+  check("client join page: local copy says the account is active at sign-up and the button reads Create your account; the by-hand lines are gone; national keeps its hand-verification framing (auto-approval follow-up)",
+    appJs.includes("Your account is active as soon as you sign up.") && appJs.includes("Create your account")
+    && !appJs.includes("We turn your account on by hand when your city opens.")
+    && !appJs.includes("We review every application by hand.")
+    && appJs.includes("We verify every national brand by hand before creators can see it."), "");
   check("client ships the founding business status page and the admin Activate business action, with no Stripe payment link anywhere", appJs.includes("renderBusinessFoundingStatus") && appJs.includes("Founding business list,") && appJs.includes("Activate business") && appJs.includes("activateMarketBusinesses") && !appJs.includes("buy.stripe.com") && !appJs.includes("paymentLink"), "");
   check("client bottom nav carries the business Home/Favorites tabs", appJs.includes("Favorites") && appJs.includes("bnIcon"), "");
 

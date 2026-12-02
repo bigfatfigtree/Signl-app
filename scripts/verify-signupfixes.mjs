@@ -174,7 +174,7 @@ try {
   const biz = client();
   const bizReg = await biz("POST", "/api/auth/register", { role: "business", name: "Fix Owner", businessName: "Market Fix Cafe", email: "fixbiz@fixtures.dev", password: "business-" + "pass-123", market: "Hampton Roads", city: "Norfolk", category: "Restaurant", planId: "growth", agreedTerms: true });
   const bizId = bizReg.data.user && bizReg.data.user.id;
-  check("business registers pending", bizReg.status === 201 && bizReg.data.user.status === "pending", JSON.stringify(bizReg.data));
+  check("business registers approved at once (auto-approval, Jeff 2026-12-02)", bizReg.status === 201 && bizReg.data.user.status === "approved", JSON.stringify(bizReg.data));
   const bizMove = await biz("POST", "/api/me/market", { market: "Raleigh", city: "Raleigh" });
   check("business market change is refused (403, creators only)", bizMove.status === 403, String(bizMove.status));
 

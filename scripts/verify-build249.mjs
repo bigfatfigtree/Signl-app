@@ -381,6 +381,23 @@ await runSignupFanout249();
 check("full-form: profile_completed fired exactly once, in the drain", (await eventsFor(fullId, "profile_completed")).length === 1, "");
 check("full-form: exactly one confirmation email", (await sentFor(fullId, "signup_confirmation")).length === 1, "");
 check("business: exactly one confirmation email, in the drain", (await sentFor(bizId, "signup_confirmation")).length === 1, "");
+{
+  const bizMail = await sentFor(bizId, "signup_confirmation");
+  check("business: the confirmation is the welcome-active email, not the review queue (auto-approval follow-up)",
+    bizMail.length === 1 && bizMail[0].data && bizMail[0].data.subject === "Your Magpie business account is active",
+    bizMail[0] && bizMail[0].data && bizMail[0].data.subject);
+}
+const nat249 = makeClient();
+const natReg249 = await nat249("POST", "/api/auth/register", { role: "business", scope: "national", name: "Nat 249", email: "nat249@fixtures.dev", password: "nat249-pass-123", businessName: "Nat Brand 249", brandName: "NatBrand249", website: "https://nat249.example.com", agreedTerms: true });
+const natId249 = natReg249.data && natReg249.data.user && natReg249.data.user.id;
+check("national: registers 201 and stays pending (brand verification gate untouched)", natReg249.status === 201 && !!natId249 && natReg249.data.user.status === "pending", `${natReg249.status}`);
+await runSignupFanout249();
+{
+  const natMail = await sentFor(natId249, "signup_confirmation");
+  check("national: the confirmation keeps the founding review-queue subject, word for word as before",
+    natMail.length === 1 && natMail[0].data && natMail[0].data.subject === "Your Magpie founding business application is in",
+    natMail[0] && natMail[0].data && natMail[0].data.subject);
+}
 
 console.log("== F: failure handling + the gates that must not move ==");
 const fxF = await claimCreator("fail249f", "stubfail249f@fixtures.dev");

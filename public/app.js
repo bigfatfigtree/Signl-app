@@ -15248,11 +15248,11 @@ function renderForBusinesses() {
   app.innerHTML = `
   <section class="panel form-panel" style="max-width:680px;margin:10px auto">
     <div class="form-head">
-    <h2>For Businesses: join the founding list</h2>
-    <p><strong>Free to join. No card taken. We turn your account on by hand when your city opens.</strong></p>
+    <h2 id="jb-headline">For Businesses: create your account</h2>
+    <p><strong id="jb-active-line">Free to join. No card taken. Your account is active as soon as you sign up.</strong></p>
     <p><strong>Your first campaign is free.</strong> You still pay or comp your creator as normal, we just take nothing.</p>
-    <p>Join the founding business list. We hold your place while your market's roster is built. Founding pricing is locked while you stay subscribed, and activation runs in application order.</p>
-    <p class="small">How this works: one short form, about 2 minutes. First tell us where you operate, then a few facts about your business, then you are done. After you join, you land on a page that explains exactly what happens next. We review every application by hand.</p>
+    <p id="jb-intro-line">Your account is active right away, and you can build your first campaign now. It opens to creators when your market launches. Founding pricing is locked while you stay subscribed.</p>
+    <p class="small">How this works: one short form, about 2 minutes. First tell us where you operate, then a few facts about your business, then you are done. After you join, you land on a page that explains exactly what happens next.<span id="jb-review-line"> Local business accounts are active right away, with no review wait.</span></p>
     </div>
     <div class="form-body">
     <div id="jb-prefill"></div>
@@ -15295,7 +15295,7 @@ function renderForBusinesses() {
         <div class="field"><label>Neighborhood / area (optional)</label><input id="jb-neighborhood" placeholder="For example: Oceanfront, Ghent"></div>
         <div class="field"><label>Business ZIP (optional)</label><input id="jb-zip" inputmode="numeric" maxlength="5" placeholder="For example: 23452"><p class="small muted">Used to group nearby creators by distance bands. Bands only, never an exact distance.</p></div>
       </div>
-        <div class="field"><label>About your business (optional)</label><textarea id="jb-about" rows="3" placeholder="What you serve, what the visit feels like, anything Magpie should know when reviewing your application"></textarea></div>
+        <div class="field"><label>About your business (optional)</label><textarea id="jb-about" rows="3" placeholder="What you serve, what the visit feels like, anything Magpie should know"></textarea></div>
         <div class="field"><label>What do you use at the register? (optional)</label>${chipSelectHtml("jb-pos", [{ value: "", label: "Skip for now" }, { value: "square", label: "Square" }, { value: "clover", label: "Clover" }, { value: "toast", label: "Toast" }, { value: "lightspeed", label: "Lightspeed" }, { value: "other", label: "Another system" }, { value: "none", label: "No register system" }], "", null, false)}<input id="jb-pos-other" placeholder="If another system, which one?" style="margin-top:6px"><p class="small muted">You can skip this; it only changes how visits get counted later. Visit codes count at every till today.</p></div>
       </div>
       ${igAssistCardHtml("jb", "business")}
@@ -15306,11 +15306,11 @@ function renderForBusinesses() {
         <div class="plan-cards">${plans}</div>
       </div>
       <div class="field"><label class="ckrow"><input type="checkbox" class="ckbox" id="jb-terms" required><span>I agree to the Terms of Service and Privacy Policy, and to account and marketing emails from Magpie. I also agree that booking a creator I met on Magpie off the platform breaks this agreement.</span></label></div>
-      <button class="btn mt" type="submit" style="width:100%">Join founding list</button>
+      <button class="btn mt" type="submit" style="width:100%" id="jb-submit">Create your account</button>
     </form>
     <p class="small muted" style="margin-top:16px">Rather talk it through? <a class="tlink" href="#" id="jb-convo-start" onclick="jbConvoStart(); return false">Apply by conversation</a>: Maggie asks one question at a time and files the same founding application this form files.</p>
     <div id="jb-convo"></div>
-    <p class="small muted mt">Reviewed by a person. Decision within 2 business days. Once you join, your status page previews your first drafted offer and exactly how Magpie works; booking itself opens at activation. Creators join separately: <a href="#" onclick="return go('join-creator')">become a founding creator</a>.</p>
+    <p class="small muted mt" id="jb-foot-line">Your account is active as soon as you join. You can build your first campaign right away, and it opens to creators when your market launches. Creators join separately: <a href="#" onclick="return go('join-creator')">become a founding creator</a>.</p>
     </div>
   </section>`;
   bizCityOptions();
@@ -15530,6 +15530,22 @@ function jbScopeSync181() {
   const scopeEl = document.getElementById("jb-scope");
   const national = !!scopeEl && scopeEl.value === "national";
   const set = (id, show) => { const el = document.getElementById(id); if (el) el.style.display = show ? "" : "none"; };
+  // Auto-approval copy (2026-12-02): the head copy and the
+  // submit label follow the scope the visitor picked. A local
+  // business account is active at sign-up, so the local wording
+  // says so; a national brand is still verified by hand before
+  // creators can see it, so the national wording keeps the
+  // review framing. Neither wording promises a live market.
+  const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  setText("jb-headline", national ? "For Businesses: join the founding list" : "For Businesses: create your account");
+  setText("jb-active-line", national ? "Free to join. No card taken. We verify every national brand by hand before creators can see it." : "Free to join. No card taken. Your account is active as soon as you sign up.");
+  setText("jb-intro-line", national ? "Join the founding business list. We hold your place while your market's roster is built. Founding pricing is locked while you stay subscribed, and activation runs in application order." : "Your account is active right away, and you can build your first campaign now. It opens to creators when your market launches. Founding pricing is locked while you stay subscribed.");
+  setText("jb-review-line", national ? " We review every national brand by hand before creators can see it." : " Local business accounts are active right away, with no review wait.");
+  setText("jb-submit", national ? "Join founding list" : "Create your account");
+  const foot = document.getElementById("jb-foot-line");
+  if (foot) foot.innerHTML = national
+    ? `Reviewed by a person. Decision within 2 business days. Once you join, your status page previews your first drafted offer and exactly how Magpie works; booking itself opens at activation. Creators join separately: <a href="#" onclick="return go('join-creator')">become a founding creator</a>.`
+    : `Your account is active as soon as you join. You can build your first campaign right away, and it opens to creators when your market launches. Creators join separately: <a href="#" onclick="return go('join-creator')">become a founding creator</a>.`;
   set("jb-plans", !national);
   set("jb-market-field", !national);
   set("jb-national-fields", national);
@@ -28725,6 +28741,13 @@ function bizGuideStartersHtml() {
 // on screen, a plain progress line, Back and Keep going. The
 // draft syncs on every move, so leaving mid step loses
 // nothing the fields had already captured.
+// Fix (2026-12-02): every step's name is itself a tap target in
+// the bar, so any group (The value, The brief) is one tap away
+// from any step instead of reachable only by stepping through
+// in order; the reveal runs even if the draft sync throws, so
+// a tap can never be swallowed; and campaignShowStep lets a
+// failed save jump straight to the group that needs attention.
+let campaignShowStep = null;
 function campaignStepsInit() {
   const comp = document.getElementById("offer-composer");
   if (!comp) return;
@@ -28735,15 +28758,34 @@ function campaignStepsInit() {
   let bar = document.getElementById("camp-stepbar");
   if (!bar) { bar = document.createElement("div"); bar.id = "camp-stepbar"; form.parentNode.insertBefore(bar, form); }
   const cta = form.querySelector(".cta-row");
+  const kickerOf = (g) => (g.querySelector(".fg-kicker") || {}).textContent || "";
   const show = (i) => {
     state.campaignStep = i;
     groups.forEach((g, j) => { g.style.display = j === i ? "" : "none"; });
     if (cta) cta.style.display = i === groups.length - 1 ? "" : "none";
-    const kicker = (groups[i].querySelector(".fg-kicker") || {}).textContent || "";
-    bar.innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px"><strong style="color:#006AFC">Step ${i + 1} of ${groups.length}: ${esc(kicker)}</strong><span class="small muted">One part at a time. What you type is kept as you go.</span><span style="margin-left:auto;display:flex;gap:8px">${i > 0 ? `<button type="button" class="btn ghost small-btn" data-cstep="${i - 1}">Back</button>` : ""}${i < groups.length - 1 ? `<button type="button" class="btn small-btn" data-cstep="${i + 1}">Keep going</button>` : ""}</span></div>`;
-    bar.querySelectorAll("[data-cstep]").forEach((btn) => { btn.onclick = () => { offerDraftSync(); show(Number(btn.getAttribute("data-cstep"))); comp.scrollIntoView({ behavior: "smooth" }); }; });
+    const kicker = kickerOf(groups[i]);
+    const stepBtns = groups.map((g, j) => `<button type="button" class="btn ${j === i ? "" : "ghost "}small-btn" data-cstep="${j}">${esc(kickerOf(g))}</button>`).join("");
+    bar.innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px"><strong style="color:#006AFC">Step ${i + 1} of ${groups.length}: ${esc(kicker)}</strong><span class="small muted">One part at a time. What you type is kept as you go.</span><span style="margin-left:auto;display:flex;gap:8px">${i > 0 ? `<button type="button" class="btn ghost small-btn" data-cstep="${i - 1}">Back</button>` : ""}${i < groups.length - 1 ? `<button type="button" class="btn small-btn" data-cstep="${i + 1}">Keep going</button>` : ""}</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px">${stepBtns}</div>`;
+    bar.querySelectorAll("[data-cstep]").forEach((btn) => { btn.onclick = () => { try { offerDraftSync(); } catch (e) { /* a sync error must never block the reveal */ } show(Number(btn.getAttribute("data-cstep"))); comp.scrollIntoView({ behavior: "smooth" }); }; });
   };
+  campaignShowStep = show;
   show(Math.min(state.campaignStep || 0, groups.length - 1));
+}
+
+// Reveal the step group that holds a field and scroll to the
+// field, so a save that fails validation lands the business on
+// the exact field that needs attention even when its group was
+// hidden behind the step flow.
+function campaignRevealField(elId) {
+  const comp = document.getElementById("offer-composer");
+  const el = document.getElementById(elId);
+  if (!comp || !el || !campaignShowStep) return;
+  const groups = [...comp.querySelectorAll(".fgroup")];
+  const g = el.closest ? el.closest(".fgroup") : null;
+  const i = g ? groups.indexOf(g) : -1;
+  if (i < 0) return;
+  campaignShowStep(i);
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 // ---------- Build -97: Your campaigns prompts ----------
@@ -29172,7 +29214,9 @@ async function createOfferV2(e, draft) {
   // fields (Build -84).
   const requiredKeys = kind === "coupon" ? ["title", "spots"] : ["title", "comped", kind === "paid" ? "rate" : "cap", "spots"];
   let valid = true;
-  for (const key of requiredKeys) { if (!offerValidateField(key)) valid = false; }
+  const failedKeys = [];
+  for (const key of requiredKeys) { if (!offerValidateField(key)) { valid = false; failedKeys.push(key); } }
+  let revealId = failedKeys.length ? "err-o2-" + failedKeys[0] : null;
   if (kind === "coupon") {
     const t = d.ctype || "store_credit";
     const vOk = t === "percent_off" ? Number(d.cpercent) >= 1 && Number(d.cpercent) <= 100 : Number(d.camount) >= 1;
@@ -29180,9 +29224,22 @@ async function createOfferV2(e, draft) {
       const fe = document.getElementById("form-error");
       if (fe) fe.innerHTML = `<div class="error-box">Say what the coupon is worth and what it is good for.</div>`;
       valid = false;
+      if (!revealId) revealId = "o2-capplies";
     }
   }
-  if (!valid) return false;
+  if (!valid) {
+    // Never fail in silence (2026-12-02): the failing fields can
+    // sit in a step group that is currently hidden, so the save
+    // also names what is missing in the always-visible error box
+    // AND reveals the group holding the first failing field.
+    if (failedKeys.length) {
+      const labels = { title: "the offer title", comped: "exactly what is comped", cap: "the comp value / dollar cap", rate: "the cash rate", spots: "spots" };
+      const fe = document.getElementById("form-error");
+      if (fe) fe.innerHTML = `<div class="error-box">Not saved yet. Still needed: ${failedKeys.map((k) => labels[k] || k).join(", ")}. We took you to the first one.</div>`;
+    }
+    if (revealId) campaignRevealField(revealId);
+    return false;
+  }
   // Clean-start fields left empty take the defaults their
   // placeholders show (spots 1, apply days 3, window days 7).
   const payload = {

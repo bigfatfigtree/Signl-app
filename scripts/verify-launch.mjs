@@ -136,10 +136,10 @@ try {
     password: "business-pass-123", market: "Hampton Roads", city: "Norfolk", category: "Restaurant", planId: "managed",
     neighborhood: "Ghent", about: "Neighborhood spot, chef counter.", agreedTerms: true, agreedPostCompliance: true,
   });
-  check("business registration succeeds (201) as a pending founding account", bizAttempt.status === 201 && bizAttempt.data.user && bizAttempt.data.user.status === "pending", JSON.stringify(bizAttempt.data).slice(0, 200));
+  check("business registration succeeds (201) approved + active at once (auto-approval, Jeff 2026-12-02)", bizAttempt.status === 201 && bizAttempt.data.user && bizAttempt.data.user.status === "approved", JSON.stringify(bizAttempt.data).slice(0, 200));
   const hopefulBizId = bizAttempt.data.user && bizAttempt.data.user.id;
   check("business plan recorded honestly (Managed $699, founding billing, no charge)", bizAttempt.data.user.business.plan === "managed" && bizAttempt.data.user.business.planPriceMonthly === 699 && /no card charged/.test(bizAttempt.data.user.business.billingStatus), JSON.stringify(bizAttempt.data.user.business));
-  check("business record is founding-state with profile fields and NO payment link (payment stays concierge)", bizAttempt.data.user.business.accessState === "founding" && !("paymentLink" in bizAttempt.data.user.business) && bizAttempt.data.user.business.neighborhood === "Ghent" && /chef counter/.test(bizAttempt.data.user.business.about), JSON.stringify(bizAttempt.data.user.business));
+  check("business record is active-state with profile fields and NO payment link (payment stays concierge)", bizAttempt.data.user.business.accessState === "active" && !!bizAttempt.data.user.business.activatedAt && !("paymentLink" in bizAttempt.data.user.business) && bizAttempt.data.user.business.neighborhood === "Ghent" && /chef counter/.test(bizAttempt.data.user.business.about), JSON.stringify(bizAttempt.data.user.business));
   const bizNoTerms = await client()("POST", "/api/auth/register", {
     role: "business", name: "No Terms", businessName: "No Terms Table", email: "noterms@fixtures.dev",
     password: "business-pass-123", market: "Hampton Roads", city: "Norfolk", category: "Restaurant", planId: "growth",
@@ -152,12 +152,12 @@ try {
   // UX audit fix (2026-10-22): an unlisted-market business no
   // longer dead-ends at registration. It joins the founding list
   // for its typed city, exactly like a creator, and stays gated.
-  check("business registration in an unlisted market joins the founding list (201), pending", bizUnlisted.status === 201 && bizUnlisted.data.user && bizUnlisted.data.user.status === "pending", JSON.stringify(bizUnlisted.data).slice(0, 200));
-  check("unlisted business record keeps its typed city and stays founding-gated", !!bizUnlisted.data.user && bizUnlisted.data.user.city === "Nowhere" && bizUnlisted.data.user.business.accessState === "founding", JSON.stringify(bizUnlisted.data.user || {}).slice(0, 200));
+  check("business registration in an unlisted market succeeds (201), approved at once", bizUnlisted.status === 201 && bizUnlisted.data.user && bizUnlisted.data.user.status === "approved", JSON.stringify(bizUnlisted.data).slice(0, 200));
+  check("unlisted business record keeps its typed city and is born active (its unlisted market itself stays unlaunched)", !!bizUnlisted.data.user && bizUnlisted.data.user.city === "Nowhere" && bizUnlisted.data.user.business.accessState === "active", JSON.stringify(bizUnlisted.data.user || {}).slice(0, 200));
   const bizUnlistedWrite = await client()("POST", "/api/auth/login", { email: "unlisted-biz@fixtures.dev", password: "business-pass-123" });
-  check("the unlisted business can sign back in to its founding status", bizUnlistedWrite.status === 200, String(bizUnlistedWrite.status));
-  const bizPendingWrite = await hopefulBiz("POST", "/api/favorites", { creatorId: "nobody" });
-  check("a business still in review cannot write marketplace state (403)", bizPendingWrite.status === 403, String(bizPendingWrite.status));
+  check("the unlisted business can sign back in", bizUnlistedWrite.status === 200, String(bizUnlistedWrite.status));
+  const bizPendingWrite = await hopefulBiz("GET", "/api/bookings");
+  check("a business in a market that has not launched still cannot touch bookings (403, market gate)", bizPendingWrite.status === 403, String(bizPendingWrite.status));
 
   // --- full-profile creator: ALL SIX social fields filled ---
   const creatorA = client();
@@ -217,30 +217,30 @@ try {
   check("admin approves creator A", approveA.status === 200 && approveA.data.user.status === "approved");
 
   // --- the founding business, approved, in a NOT-live market ---
-  // Build -68 (2026-11-01): approval opens the product for
-  // getting ready: browse, favorites, and DRAFT offers are
-  // real pre-launch (the server force-drafts everything a
-  // founding business creates). Bookings and publishing stay
-  // refused until an admin activates the business by hand;
-  // after activation, publishing and bookings stay
-  // market-gated. (Business Home data itself opened to founding
-  // businesses in Build -80: it backs the Your business page.)
-  const approveBiz = await admin("POST", "/api/admin/review", { userId: hopefulBizId, decision: "approve" });
-  check("admin approves the founding business (approval is not activation)", approveBiz.status === 200 && approveBiz.data.user.status === "approved" && approveBiz.data.user.business.accessState === "founding");
+  // Build -68 (2026-11-01) opened the product pre-launch:
+  // browse, favorites, and DRAFT offers are real before the
+  // market opens (the server force-drafts everything created
+  // pre-launch). Since business auto-approval (Jeff,
+  // 2026-12-02) a new business reaches all of that with NO
+  // admin step at all; bookings and publishing stay refused
+  // until the market opens. (Business Home data itself opened
+  // in Build -80: it backs the Your business page.)
+  const bizSelfMe = await hopefulBiz("GET", "/api/auth/me");
+  check("no admin approval or activation was needed: the business is approved + active from registration", bizSelfMe.data.user.status === "approved" && bizSelfMe.data.user.business.accessState === "active", JSON.stringify(bizSelfMe.data.user && bizSelfMe.data.user.business));
   const bizHomeGate = await hopefulBiz("GET", "/api/me/business-home");
-  // Build -80 (Jeff): Business Home data LOADS for a founding
-  // business (it backs her Your business page). The transactional
-  // gates around it are unchanged.
-  check("Business Home loads for a founding business (Build -80)", bizHomeGate.status === 200 && !!bizHomeGate.data.business && bizHomeGate.data.business.accessState === "founding", JSON.stringify(bizHomeGate.data).slice(0, 160));
+  // Build -80 (Jeff): Business Home data LOADS for the business
+  // (it backs her Your business page). The transactional gates
+  // around it are unchanged.
+  check("Business Home loads for the new business (Build -80)", bizHomeGate.status === 200 && !!bizHomeGate.data.business && bizHomeGate.data.business.accessState === "active", JSON.stringify(bizHomeGate.data).slice(0, 160));
   const bizBrowseGate = await hopefulBiz("GET", "/api/discover?market=Hampton%20Roads");
-  check("browse answers for an approved founding business (Build -68)", bizBrowseGate.status === 200 && (bizBrowseGate.data.creators || []).some((c) => c.userId === creatorAId), String(bizBrowseGate.status));
+  check("browse answers for the new business at once (Build -68 allowances)", bizBrowseGate.status === 200 && (bizBrowseGate.data.creators || []).some((c) => c.userId === creatorAId), String(bizBrowseGate.status));
   const bizFavGate = await hopefulBiz("POST", "/api/favorites", { creatorId: creatorAId });
-  check("a founding business CAN favorite a creator (Build -68)", bizFavGate.status === 200 && bizFavGate.data.isFavorite === true, JSON.stringify(bizFavGate.data));
-  await hopefulBiz("POST", "/api/favorites", { creatorId: creatorAId }); // toggle back off; the activated flow below re-adds it
+  check("the new business CAN favorite a creator at once", bizFavGate.status === 200 && bizFavGate.data.isFavorite === true, JSON.stringify(bizFavGate.data));
+  await hopefulBiz("POST", "/api/favorites", { creatorId: creatorAId }); // toggle back off; the flow below re-adds it
   const bizDraftGate = await hopefulBiz("POST", "/api/offers", { title: "Launch week dinner for two", whatComped: "Two entrees and two drinks", dollarCap: 100, spots: 2, visitWindow: "Evenings" });
-  check("a founding business's offer lands as a DRAFT, never open (Build -68)", bizDraftGate.status === 201 && bizDraftGate.data.offer && bizDraftGate.data.offer.status === "draft", JSON.stringify(bizDraftGate.data).slice(0, 160));
+  check("the new business's first offer lands as a DRAFT pre-launch, never open (market gate)", bizDraftGate.status === 201 && bizDraftGate.data.offer && bizDraftGate.data.offer.status === "draft", JSON.stringify(bizDraftGate.data).slice(0, 160));
   const activateBiz = await admin("POST", "/api/admin/businesses/activate", { userId: hopefulBizId });
-  check("admin Activate business flips the founding business to active", activateBiz.status === 200 && activateBiz.data.user.business.accessState === "active", JSON.stringify(activateBiz.data.user && activateBiz.data.user.business));
+  check("admin Activate on the born-active business is a no-op (alreadyActive)", activateBiz.status === 200 && activateBiz.data.alreadyActive === true && activateBiz.data.user.business.accessState === "active", JSON.stringify(activateBiz.data.user && activateBiz.data.user.business));
   const bizHomePre = await hopefulBiz("GET", "/api/me/business-home");
   check("business home answers pre-launch with marketLive false", bizHomePre.status === 200 && bizHomePre.data.marketLive === false && bizHomePre.data.home && typeof bizHomePre.data.home.visitsUsed === "number", JSON.stringify(bizHomePre.data).slice(0, 200));
   const bizBrowsePre = await hopefulBiz("GET", "/api/discover?market=Hampton%20Roads");
@@ -401,12 +401,15 @@ try {
     role: "business", name: "Late Owner", businessName: "Late Table", email: "late@fixtures.dev",
     password: "business-pass-123", market: "Hampton Roads", city: "Norfolk", category: "Restaurant", planId: "managed", agreedTerms: true, agreedPostCompliance: true,
   });
-  check("business registration works the same in a live market (201): founding intake, the live flag does not change sign-up", bizAfter.status === 201 && bizAfter.data.user.status === "pending" && bizAfter.data.user.business.accessState === "founding", String(bizAfter.status));
-  await admin("POST", "/api/admin/review", { userId: bizAfter.data.user.id, decision: "approve" });
+  check("business registration works the same in a live market (201): approved + active at once, the live flag does not change sign-up", bizAfter.status === 201 && bizAfter.data.user.status === "approved" && bizAfter.data.user.business.accessState === "active", String(bizAfter.status));
   const lateMe = await lateBiz("GET", "/api/auth/me");
-  check("a live market does NOT silently activate a founding business (record still founding after approval)", lateMe.data.user.business.accessState === "founding", JSON.stringify(lateMe.data.user.business));
+  check("the live-market business is active with no admin step (auto-approval)", lateMe.data.user.status === "approved" && lateMe.data.user.business.accessState === "active", JSON.stringify(lateMe.data.user.business));
   const lateBrowse = await lateBiz("GET", "/api/discover?market=Hampton%20Roads");
-  check("but browsing is open to it (Build -68: activation gates going live, not getting ready)", lateBrowse.status === 200, String(lateBrowse.status));
+  check("browsing is open to it at once", lateBrowse.status === 200, String(lateBrowse.status));
+  // (Its first offer publishing open in the live market is
+  // pinned in verify-business.mjs, whose born-active business
+  // publishes with no admin step; an open offer created here
+  // would leak into the preview-offer checks below.)
 
   // --- admin Business Preview: same discovery, simulated offers ---
   // This is the server-side proof of the preview path (the suite signs
