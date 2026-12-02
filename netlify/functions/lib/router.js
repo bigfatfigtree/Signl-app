@@ -20904,11 +20904,15 @@ async function handleRegister(event, linkCtx) {
       planMinMonths: plan.minMonths,
       billingStatus: "Founding billing: plan recorded, no card charged. Billing starts at launch.",
       planSelectedAt: ts,
-      // Founding-list access state: no product access until an
-      // admin activates this business by hand. No payment link is
-      // stored or shown; payment is concierge at activation.
-      accessState: "founding",
-      activatedAt: null,
+      // Business auto-approval (Jeff, 2026-12-02): a local
+      // business is ACTIVE from sign-up — no manual approval and
+      // no manual activation stand between sign-up and its first
+      // campaign/offer. activatedBy stays null (no admin acted);
+      // the admin activate routes remain for records born before
+      // this change, which still read founding. No payment link
+      // is stored or shown; billing stays as recorded above.
+      accessState: "active",
+      activatedAt: ts,
       activatedBy: null,
       // Public review-page links (Google, Yelp, TripAdvisor,
       // Facebook): empty at sign-up, set from the Plan tab or by an
@@ -20936,6 +20940,19 @@ async function handleRegister(event, linkCtx) {
       // freeFirstCreditOf for the lifecycle.
       freeFirstCampaign: { state: "available", grantedAt: ts, offerId: null, bookingId: null, completedAt: null },
     };
+    // Business auto-approval (Jeff, 2026-12-02): the local
+    // business record is born APPROVED, paired with the active
+    // accessState stamped on the business record above, so a new
+    // business can act (browse, build and, in a live market,
+    // publish its first campaign/offer) the moment it signs up.
+    // The record itself is written exactly as before, so admin
+    // still sees every new business in the business lists and in
+    // the applications list (under decided, not pending).
+    // Creators do NOT pass through here: they stay pending until
+    // a human approves them, exactly as before. National
+    // self-serve sign-ups (the branch above) are also unchanged:
+    // their brand verification gate is a separate feature.
+    user.status = "approved";
   }
 
   if (role === "creator") {
@@ -21002,7 +21019,7 @@ async function handleRegister(event, linkCtx) {
     data:
       role === "creator"
         ? { quickClaim: !!quickClaim, profileComplete: user.creator.profileComplete === true, handle: user.creator.handle, primaryPlatform: primaryPlatformOf(user.creator), city: user.city, neighborhood: user.creator.neighborhood, area: creatorAreaOf(user.creator), university: user.creator.university, state: user.state, country: user.country, unlisted: user.market === UNLISTED, followerCount: user.creator.followerCount, audienceStack: user.creator.audienceStack, totalAudience: user.creator.totalAudience, tierBand: normalizeTierBand(user.creator.tierBand), suggestedTier: normalizeTierBand(user.creator.suggestedTier), localAudiencePct: user.creator.localAudiencePct, localAudienceSource: user.creator.localAudienceSource, categories: user.creator.categories, compCategories: user.creator.compCategories, openToPaidCampaigns: user.creator.openToPaidCampaigns, profession: user.creator.profession || "", agreedPostCompliance: user.creator.agreedPostCompliance === true, postAgreementVersion: user.creator.postAgreementVersion || null, termsVersion: TERMS_VERSION, marketingEmailConsent: true, ...(user.referredBy ? { referredBy: user.referredBy } : {}), ...(user.signupSource ? { signupSource: user.signupSource } : {}) }
-        : { businessName: user.business.businessName, category: user.business.category, plan: user.business.plan, planPriceMonthly: user.business.planPriceMonthly, ...(user.referredBy ? { referredBy: user.referredBy } : {}), ...(user.signupSource ? { signupSource: user.signupSource } : {}) },
+        : { businessName: user.business.businessName, category: user.business.category, plan: user.business.plan, planPriceMonthly: user.business.planPriceMonthly, autoApproved: user.status === "approved", ...(user.referredBy ? { referredBy: user.referredBy } : {}), ...(user.signupSource ? { signupSource: user.signupSource } : {}) },
   });
   if (role === "business") {
     await logEvent({

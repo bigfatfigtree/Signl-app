@@ -26,7 +26,8 @@
 //     join-business landing, applyBizPrefill with the pre-built
 //     notice, and registerBusiness sending signupSource; a
 //     business registered with signupSource "business-wave" is
-//     stored with that source and stays founding-gated.
+//     stored with that source and (since Jeff's 2026-12-02
+//     auto-approval) lands approved + active at once.
 //
 // Run: node scripts/verify-businesswave.mjs
 
@@ -157,7 +158,7 @@ try {
     planId: "self-service", agreedTerms: true, agreedPostCompliance: true, signupSource: "business-wave",
   });
   check("business-wave registration stores the source", (reg.status === 200 || reg.status === 201) && reg.data.user.signupSource === "business-wave", JSON.stringify(reg.data).slice(0, 250));
-  check("business-wave registration stays founding-gated", reg.data.user.business.accessState === "founding", JSON.stringify(reg.data.user.business));
+  check("business-wave registration lands approved + active at once (auto-approval, Jeff 2026-12-02)", reg.data.user.status === "approved" && reg.data.user.business.accessState === "active", JSON.stringify(reg.data.user.business));
 } finally {
   await stopServer();
 }

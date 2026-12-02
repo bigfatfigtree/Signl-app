@@ -232,11 +232,10 @@ try {
   const businessId = regB.data.user.id;
 
   const apps2 = await admin("GET", "/api/admin/applications");
-  check("admin sees the pending business application", (apps2.data.pending || []).some((u) => u.id === businessId));
-  const approve2 = await admin("POST", "/api/admin/review", { userId: businessId, decision: "approve" });
-  check("admin approves business (still founding until activated)", approve2.status === 200 && approve2.data.user.status === "approved" && approve2.data.user.business.accessState === "founding");
+  check("admin still sees the new business application: in the decided list as approved, never pending (auto-approval, Jeff 2026-12-02)", !(apps2.data.pending || []).some((u) => u.id === businessId) && (apps2.data.decided || []).some((u) => u.id === businessId && u.status === "approved"));
+  check("the business needed no admin approval: approved + active from registration", regB.data.user.status === "approved" && regB.data.user.business.accessState === "active");
   const activate2 = await admin("POST", "/api/admin/businesses/activate", { userId: businessId });
-  check("admin activates the business for the marketplace flow", activate2.status === 200 && activate2.data.user.business.accessState === "active");
+  check("admin Activate on the born-active business is a no-op for the marketplace flow (alreadyActive)", activate2.status === 200 && activate2.data.alreadyActive === true && activate2.data.user.business.accessState === "active");
 
   // --- discovery, favorite, offer ---
   const disc = await business("GET", "/api/discover?market=Hampton%20Roads");
@@ -385,7 +384,8 @@ try {
   ];
   for (const t of required) check(`event log contains ${t}`, count(t) >= 1, `count=${count(t)}`);
   check("two applications submitted", count("application_submitted") >= 2);
-  check("two approvals recorded", count("application_approved") >= 2);
+  check("one approval recorded (the creator's; the business was auto-approved at registration, no approval event)", count("application_approved") === 1 && !(events.data.events || []).some((e) => e.type === "application_approved" && e.subjectId === businessId), `count=${count("application_approved")}`);
+  check("the business signup event carries the autoApproved flag", (events.data.events || []).some((e) => e.type === "application_submitted" && e.subjectId === businessId && e.data && e.data.autoApproved === true));
   check("two messages logged", count("message_sent") >= 2);
   const redeemEvent = (events.data.events || []).find((e) => e.type === "code_redeemed");
   // Fixtures register with the legacy name "Hampton Roads"; the 2026-10-23 rename normalizes it, so events carry the canonical market.
