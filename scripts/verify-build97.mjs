@@ -227,6 +227,10 @@ console.log("== Source checks ==");
     appJs.includes("function campaignStepsInit()") && appJs.includes("Step ${i + 1} of ${groups.length}:") && appJs.includes("This is the name creators see first. Name the experience, not the deal.")
     && appJs.includes("How many creators you will pick. Each pick uses one visit from your plan.")
     && appJs.includes("When creators can come. Your standing hours fill this in until you change it for this campaign."));
+  check("manual builder: every step name is a tap target, and a failed save names what is missing and reveals its group (2026-12-02 fix)",
+    appJs.includes('data-cstep="${j}"') && appJs.includes("function campaignRevealField(elId)")
+    && appJs.includes("Not saved yet. Still needed:") && appJs.includes("campaignRevealField(revealId)")
+    && appJs.includes("a sync error must never block the reveal"));
   check("manual builder: canon deliverables editor still ships with the Recommended badge and reset",
     appJs.includes("function deliverablesEditorHtml(") && appJs.includes("Back to the recommended standard") && appJs.includes("cannot be changed"));
   check("prompts: Sig home chips in sigdata, facts in the router, queues in both business Homes, prompt card in tracking",

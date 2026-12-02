@@ -410,6 +410,11 @@ try {
   const appJsRes = await fetch(BASE + "/app.js");
   const appJs = await appJsRes.text();
   check("client ships business sign-up, composer v2, board, applications, favorites, home", appJs.includes("Join founding list") && appJs.includes("applyToOffer") && appJs.includes("My applications") && appJs.includes("dignity floor") && appJs.includes("Invite again") && appJs.includes("loadBusinessHome") && appJs.includes("viewApplicants"), "");
+  check("client join page: local copy says the account is active at sign-up and the button reads Create your account; the by-hand lines are gone; national keeps its hand-verification framing (auto-approval follow-up)",
+    appJs.includes("Your account is active as soon as you sign up.") && appJs.includes("Create your account")
+    && !appJs.includes("We turn your account on by hand when your city opens.")
+    && !appJs.includes("We review every application by hand.")
+    && appJs.includes("We verify every national brand by hand before creators can see it."), "");
   check("client ships the founding business status page and the admin Activate business action, with no Stripe payment link anywhere", appJs.includes("renderBusinessFoundingStatus") && appJs.includes("Founding business list,") && appJs.includes("Activate business") && appJs.includes("activateMarketBusinesses") && !appJs.includes("buy.stripe.com") && !appJs.includes("paymentLink"), "");
   check("client bottom nav carries the business Home/Favorites tabs", appJs.includes("Favorites") && appJs.includes("bnIcon"), "");
 
