@@ -3193,7 +3193,7 @@ function hamburgerGroups137() {
         R("sig", "Maggie", "Your numbers and next moves, in plain sentences", "Sig"),
         R("bars", "Stats", "What your posts and visits did", "Numbers"),
         R("bolt", "Momentum", "", "Momentum", { status: lvl }),
-        R("users", "Bench", "The other creators in your market, and who you can bring as a +1", "Bench", { status: "Your market" }),
+        R("users", "Bench", "The other creators in your market, and who you can bring as a +1", "Bench", { status: "Creators you can bring as a +1" }),
       ] },
       { title: "Account", rows: [
         ...(founding ? [R("status", "Founding status", "Where your enrollment stands", "Status", { tag: "Founding only" })] : []),
@@ -8437,13 +8437,13 @@ function mentionCodeLine226(b) {
   let code = (b.audienceCode && b.audienceCode.code) || b.creatorCode || "";
   let biz = b.businessName || "";
   let pct = null;
-  const useM = raw.match(/^Use code (\S+) at (.+?) for (\d+)% off/);
-  const menM = raw.match(/^Mention code (\S+) at (.+?) so this visit counts\.?$/);
+  const useM = raw.match(/^Followers: use code (\S+) at (.+?) for (\d+)% off/) || raw.match(/^Use code (\S+) at (.+?) for (\d+)% off/);
+  const menM = raw.match(/^Followers: mention code (\S+) at (.+?) so their visit counts back to this post\.?$/) || raw.match(/^Mention code (\S+) at (.+?) so this visit counts\.?$/);
   if (useM) { code = code || useM[1]; biz = biz || useM[2]; pct = useM[3]; }
   else if (menM) { code = code || menM[1]; biz = biz || menM[2]; }
   if (!code) return raw;
-  if (pct != null) return J226(`Use code ${code} at ${biz} for ${pct}% off. It counts for both of us.`, `Usa el código ${code} en ${biz} para un ${pct}% de descuento. Cuenta para los dos.`);
-  return J226(`Mention code ${code} at ${biz} so this visit counts.`, `Menciona el código ${code} en ${biz} para que esta visita cuente.`);
+  if (pct != null) return J226(`Followers: use code ${code} at ${biz} for ${pct}% off. Every use counts back to this visit.`, `Seguidores: usen el código ${code} en ${biz} para un ${pct}% de descuento. Cada uso cuenta para esta visita.`);
+  return J226(`Followers: mention code ${code} at ${biz} so their visit counts back to this post.`, `Seguidores: mencionen el código ${code} en ${biz} para que su visita cuente para esta publicación.`);
 }
 /* Post walkthrough (reference 15): three steps in one surface. */
 function walkthrough226Html(b) {
@@ -18002,7 +18002,7 @@ function dealCardHtml(b, role) {
     const signlGets = Math.round((lane.rate - lane.creatorNet) * 100) / 100;
     money = `Creator gets $${fmtMoney(lane.creatorNet)}. Magpie gets $${fmtMoney(signlGets)}. That is the whole fee. `
       + (role === "creator"
-        ? (lane.escrowState === "held" ? `Money's in. Post by ${b.postDeadline ? fmtDate(b.postDeadline) : "the deadline on this card"}, paid within 48 hours after you complete the booking.` : lane.escrowState === "released" ? `Paid out: payment landed within 48 hours after you completed the booking.` : `This booking was refunded to the business.`)
+        ? (lane.escrowState === "held" ? `Money's in. Post by ${b.postDeadline ? postDueText(b.postDeadline) : "the deadline on this card"}, paid within 48 hours after you complete the booking.` : lane.escrowState === "released" ? `Paid out: payment landed within 48 hours after you completed the booking.` : `This booking was refunded to the business.`)
         : `Money is held by Magpie now, and the creator is paid within 48 hours after they complete the booking.`);
   } else if (b.kind === "coupon") {
     money = `The coupon: ${esc(couponSummaryClient(b.coupon, b.businessName))}${b.coupon && b.coupon.expiresAt ? `, expires ${esc(fmtDay(b.coupon.expiresAt))}` : ""}. That coupon is the payment for this post. No cash changes hands on a coupon deal.`;
@@ -18419,7 +18419,7 @@ function benchRender() {
   if (!el || !data) return;
   const marketName = marketDisplayName(data.market);
   if (data.state !== "bench") {
-    el.innerHTML = `${wsHead("Bench", { sub: "The creators in your market, and the ones you visit with.", subKey: "cr-bench" })}
+    el.innerHTML = `${wsHead("Bench", { sub: "The other creators in your market. You can bring one as a +1: a guest who joins your visit and posts about it too.", subKey: "cr-bench" })}
     ${benchVisibilityHtml(data)}
     <div class="wcard">
       <h3 style="margin-top:0">The Bench opens when ${esc(marketName)} launches</h3>
@@ -18433,7 +18433,7 @@ function benchRender() {
   const filter = state.benchFilter || "";
   const cats = data.categories || [];
   const list = (data.creators || []).filter((c) => !filter || (c.categories || []).includes(filter));
-  el.innerHTML = `${wsHead("Bench", { sub: "The creators in your market. Bring one as a +1 on any visit.", subKey: "cr-bench" })}
+  el.innerHTML = `${wsHead("Bench", { sub: "The other creators in your market. You can bring one as a +1: a guest who joins your visit and posts about it too.", subKey: "cr-bench" })}
   ${benchVisibilityHtml(data)}
   ${data.introduction ? benchIntroCardHtml(data.introduction) : ""}
   ${cats.length ? `<div class="chiprow" style="margin-bottom:12px"><button type="button" class="rchip${!filter ? " on" : ""}" onclick="return benchFilter('')">All</button>${cats.map((cat) => `<button type="button" class="rchip${filter === cat.name ? " on" : ""}" onclick="return benchFilter('${esc(cat.name)}')">${esc(cat.name)}</button>`).join("")}</div>` : ""}
@@ -20373,7 +20373,7 @@ async function loadCreatorHome() {
     ${sigHero137Html(brief137)}
     ${promptSlotHtml()}
     ${highlights137Html([
-      { label: "Momentum", sub: momNext ? `${standingLevelName(momPts)} \u00b7 ${fmtNum(momNext - momPts)} pts to ${standingLevelName(momNext)}` : `${standingLevelName(momPts)} \u00b7 top level`, value: `${fmtNum(momPts)} pts` },
+      { label: "Momentum", sub: `Your score for showing up and posting on time. Businesses see it when they pick a creator. ${momNext ? `${standingLevelName(momPts)} \u00b7 ${fmtNum(momNext - momPts)} pts to ${standingLevelName(momNext)}` : `${standingLevelName(momPts)} \u00b7 top level`}`, value: `${fmtNum(momPts)} pts` },
       { label: "Visits completed", sub: "Visits you showed up for", value: String(crVisitsDone) },
       { label: "Posts on time", sub: "Posts live inside the goal window", value: crPosts.length ? `${crOnTime} of ${crPosts.length}` : "0" },
       { label: "Wallet", sub: walletCopy202(money).sub, value: walletCopy202(money).value, tab: "Earnings" },
@@ -37608,7 +37608,7 @@ function pvBookingCard(b) {
     </div>`;
   }
   if (b.redeemedAt) {
-    html += `<p class="small muted">Redeemed ${esc(fmtDate(b.redeemedAt))} (${esc(methodLabel)}). Code ${esc(b.code)} is burned. Post deadline: <strong>${esc(fmtDate(b.postDeadline))}</strong>.</p>`;
+    html += `<p class="small muted">Redeemed ${esc(fmtDate(b.redeemedAt))} (${esc(methodLabel)}). Code ${esc(b.code)} is burned. Post deadline: <strong>${esc(postDueText(b.postDeadline))}</strong>.</p>`;
   }
   if (b.state === "post_due") {
     html += `<p class="small">Post clock: <span class="countdown pv-tick" data-kind="left" data-target="${esc(b.postDeadline)}"></span> of the 48 hours. The creator sees the same countdown in My Visits.</p>`;

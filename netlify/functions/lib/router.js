@@ -4224,11 +4224,11 @@ function audienceCodeLine(booking, langUser) {
   // answers in their language, using the client's own ES strings.
   return pct > 0
     ? msg226(langUser,
-      `Use code ${booking.creatorCode} at ${biz} for ${pct}% off. It counts for both of us.`,
-      `Usa el código ${booking.creatorCode} en ${biz} para un ${pct}% de descuento. Cuenta para los dos.`)
+      `Followers: use code ${booking.creatorCode} at ${biz} for ${pct}% off. Every use counts back to this visit.`,
+      `Seguidores: usen el código ${booking.creatorCode} en ${biz} para un ${pct}% de descuento. Cada uso cuenta para esta visita.`)
     : msg226(langUser,
-      `Mention code ${booking.creatorCode} at ${biz} so this visit counts.`,
-      `Menciona el código ${booking.creatorCode} en ${biz} para que esta visita cuente.`);
+      `Followers: mention code ${booking.creatorCode} at ${biz} so their visit counts back to this post.`,
+      `Seguidores: mencionen el código ${booking.creatorCode} en ${biz} para que su visita cuente para esta publicación.`);
 }
 function codeSafetyOf(booking) {
   const s = booking && booking.codeSafety && typeof booking.codeSafety === "object" ? booking.codeSafety : {};
@@ -11833,7 +11833,7 @@ async function createBookingForOffer({ offer, creator, via, applicationId = null
   // the business's saved default, removable with one tap.
   booking.audienceOffer = {
     title: (aoDefault && aoDefault.title) || "For the audience",
-    perk: (aoDefault && aoDefault.perk) || (booking.discountPct > 0 ? `${booking.discountPct}% off when you show this code` : "Show this code at the register so the visit counts"),
+    perk: (aoDefault && aoDefault.perk) || (booking.discountPct > 0 ? `${booking.discountPct}% off for followers who use this code` : "Followers mention this code so their visit counts back to this post"),
     attachedAt: ts,
     source: "booking_default",
   };
@@ -38806,7 +38806,7 @@ async function route(event) {
     return json(200, {
       code: booking.creatorCode,
       postLine: audienceCodeLine(booking),
-      perkLine: booking.audienceOffer ? booking.audienceOffer.perk : (pct > 0 ? `${pct}% off with this code` : "Mention the code so the visit counts"),
+      perkLine: booking.audienceOffer ? booking.audienceOffer.perk : (pct > 0 ? `${pct}% off with this code` : "Followers mention this code so their visit counts back to this post"),
       businessName: booking.businessName,
       creatorHandle: booking.creatorHandle || "",
       stackingRule: "One code per order. An audience code never stacks with a come-back pass on the same order.",
@@ -39612,7 +39612,7 @@ async function route(event) {
       // default too — same attach as offer bookings.
       audienceOffer: {
         title: (user.business.audienceOfferDefault && user.business.audienceOfferDefault.title) || "For the audience",
-        perk: (user.business.audienceOfferDefault && user.business.audienceOfferDefault.perk) || (discountPctForBooking(user.business) > 0 ? `${discountPctForBooking(user.business)}% off when you show this code` : "Show this code at the register so the visit counts"),
+        perk: (user.business.audienceOfferDefault && user.business.audienceOfferDefault.perk) || (discountPctForBooking(user.business) > 0 ? `${discountPctForBooking(user.business)}% off for followers who use this code` : "Followers mention this code so their visit counts back to this post"),
         attachedAt: ts,
         source: "booking_default",
       },

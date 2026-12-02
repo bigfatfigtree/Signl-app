@@ -360,14 +360,14 @@ check("ES doorway: step bodies Spanish", doneEs.includes("Tu opinión honesta, e
 esMode = false;
 
 // ---------- fix 4: mention-code line has a Spanish twin ----------
-const BKW = { ...BK, creatorCode: "PRIYAEATS-95N2", audienceCode: { code: "PRIYAEATS-95N2", line: "Mention code PRIYAEATS-95N2 at Juniper Table so this visit counts." } };
+const BKW = { ...BK, creatorCode: "PRIYAEATS-95N2", audienceCode: { code: "PRIYAEATS-95N2", line: "Followers: mention code PRIYAEATS-95N2 at Juniper Table so their visit counts back to this post." } };
 const walkCodeEn = M.walkthrough226Html(BKW);
-check("fix 4: EN walkthrough keeps the mention-code sentence", walkCodeEn.includes("Mention code PRIYAEATS-95N2 at Juniper Table so this visit counts."));
+check("fix 4: EN walkthrough keeps the mention-code sentence", walkCodeEn.includes("Followers: mention code PRIYAEATS-95N2 at Juniper Table so their visit counts back to this post."));
 esMode = true;
 const walkCodeEs = M.walkthrough226Html(BKW);
-check("fix 4: ES walkthrough shows the Spanish mention-code sentence, no English one", walkCodeEs.includes("Menciona el código PRIYAEATS-95N2 en Juniper Table para que esta visita cuente.") && !walkCodeEs.includes("Mention code"));
+check("fix 4: ES walkthrough shows the Spanish mention-code sentence, no English one", walkCodeEs.includes("Seguidores: mencionen el código PRIYAEATS-95N2 en Juniper Table para que su visita cuente para esta publicación.") && !walkCodeEs.includes("Followers: mention code"));
 const walkParseEs = M.walkthrough226Html({ ...BK, audienceCode: { line: "Mention code ABC-1 at Juniper Table so this visit counts." } });
-check("fix 4: server line alone still localizes (parsed fallback)", walkParseEs.includes("Menciona el código ABC-1 en Juniper Table"));
+check("fix 4: server line alone still localizes (parsed fallback)", walkParseEs.includes("Seguidores: mencionen el código ABC-1 en Juniper Table"));
 esMode = false;
 
 // ---------- reviewer fix 4: license ask cancel leaves state unchanged ----------
