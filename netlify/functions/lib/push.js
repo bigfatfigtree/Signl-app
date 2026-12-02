@@ -45,6 +45,7 @@
 
 const crypto = require("crypto");
 const store = require("./store");
+const webpush = require("./webpush");
 
 const PROJECT_ID = process.env.FIREBASE_PROJECT_ID || "magpielocal";
 const FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
@@ -156,16 +157,41 @@ function track(p) {
 // background and can never fail the caller's request.
 function dispatchPush(userId, note) {
   if (!userId || !note) return;
-  if (!pushConfigured()) return; // gated until the credential lands
+  if (!pushConfigured() && !webpush.webPushConfigured()) return; // gated until a credential lands
   const work = (async () => {
     try {
-      const rows = await store.list(`pushdevice:${userId}:`);
-      const devices = rows.map((r) => r.value).filter((d) => d && d.token);
-      if (!devices.length) return;
-      await Promise.all(devices.map((d) => sendToDevice(userId, d, note).catch(() => null)));
+      const sends = [];
+      if (pushConfigured()) {
+        const rows = await store.list(`pushdevice:${userId}:`);
+        const devices = rows.map((r) => r.value).filter((d) => d && d.token);
+        sends.push(...devices.map((d) => sendToDevice(userId, d, note).catch(() => null)));
+      }
+      if (webpush.webPushConfigured()) {
+        // Build -266: the web half. Browser/PWA subscriptions live
+        // under webpush:{userId}: (one bounded list, same rule).
+        const rows = await store.list(`webpush:${userId}:`);
+        const subs = rows.map((r) => r.value).filter((s) => s && s.endpoint);
+        const payload = JSON.stringify({
+          title: "Magpie",
+          body: String(note.text || "").slice(0, 240),
+          kind: String(note.kind || ""),
+          noteId: String(note.id || ""),
+          url: "/",
+        });
+        sends.push(...subs.map((s) => webpush.sendToSubscription(userId, s, payload).catch(() => null)));
+      }
+      if (!sends.length) return;
+      await Promise.all(sends);
     } catch (e) { /* best-effort: the in-app note is the record */ }
   })();
   track(work);
+}
+
+// Build -266: honest, public-safe push status (booleans only —
+// never a credential), so the bootstrap and the admin diagnostics
+// can say whether push can actually send on each transport.
+function pushStatus() {
+  return { fcm: pushConfigured(), web: webpush.webPushConfigured() };
 }
 
 // Test seam: resolves when every in-flight dispatch has settled.
@@ -173,4 +199,4 @@ async function flushPush() {
   while (pending.size) await Promise.allSettled([...pending]);
 }
 
-module.exports = { pushConfigured, dispatchPush, flushPush, tokenHash, PROJECT_ID };
+module.exports = { pushConfigured, dispatchPush, flushPush, tokenHash, PROJECT_ID, pushStatus };

@@ -5939,12 +5939,47 @@ function railHonestyHtml() {
   return `<p class="small" style="margin:0 0 10px"><span class="badge info">In-app only for now</span> Texts and emails start when Magpie switches delivery on — your switches below are saved and take effect the moment it does. Until then, everything lands here in the app.</p>`;
 }
 
+// Web Push (Build -266): the honest push row in Notifications.
+// The bootstrap carries push.web (the WEBPUSH_VAPID_* env trio is
+// set) and push.vapidPublicKey. When the rail is off, the row
+// says so plainly instead of offering a button that cannot work.
+// When it is on, one tap asks the browser for permission,
+// subscribes through the service worker, and posts the
+// subscription to /api/me/push/subscriptions.
+function pushRow266Html() {
+  const push = (state.boot && state.boot.push) || null;
+  if (!push || !push.vapidPublicKey) return `<p class="small" style="margin:0 0 10px"><span class="badge info">Phone push is not on yet</span> Push alerts start when Magpie switches them on. Until then, everything lands here in the app.</p>`;
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return `<p class="small" style="margin:0 0 10px"><span class="badge info">This browser cannot take push alerts</span> Everything still lands here in the app.</p>`;
+  return `<p class="small" style="margin:0 0 10px"><span class="badge ok">Phone push is available</span> Get Magpie alerts on this device, even when the app is closed. <button class="btn small-btn" type="button" onclick="return enableWebPush266()">Turn on push alerts</button> <span id="push266-out" class="small"></span></p>`;
+}
+function urlB64ToUint8Array266(b64) {
+  const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  const arr = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+  return arr;
+}
+async function enableWebPush266() {
+  const out = document.getElementById("push266-out");
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { if (out) out.textContent = "The browser said no. You can allow notifications in your browser settings any time."; return false; }
+    const reg = await navigator.serviceWorker.ready;
+    const key = state.boot && state.boot.push && state.boot.push.vapidPublicKey;
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array266(key) });
+    await api("POST", "/me/push/subscriptions", { subscription: sub.toJSON() });
+    if (out) out.textContent = "On. Push alerts will reach this device.";
+  } catch (err) { if (out) out.textContent = err.message || "Push could not be turned on here."; }
+  return false;
+}
+
 function notificationPrefsHtml(u) {
   const p = u.notifyPrefs || {};
   const on = (v) => (v === false ? "" : " checked");
   return `
   <div class="panel mt">
     <h3>Notifications</h3>
+    ${pushRow266Html()}
     ${railHonestyHtml()}
     <p class="small muted">One place for every alert. Everything lands in the app no matter what; these switches choose what also reaches your email and phone. Account emails (approval, password resets) and payment emails always send.</p>
     <div class="field"><label>Mobile number for text alerts</label><input id="np-phone" type="tel" autocomplete="tel" value="${esc(u.phone || "")}" placeholder="+1 555 123 4567"></div>
@@ -22182,6 +22217,8 @@ async function loadMyVisits(role) {
       bodyHtml = `<div class="vx-stagger">${uxCap203(rows.map((b) => visitsRowWrap(b, role, seg)), 8)}</div>`;
     }
     el.innerHTML = flash + codeWarn + head + bizTop + segTabs + bodyHtml;
+    // Build -266: case status rides each visit card that has one.
+    for (const b of rows) { if (document.getElementById(`dispute-status-${b.id}`)) loadDisputeStatus266(b.id); }
     if (state.visitFocus) {
       const target = document.getElementById("visit-" + state.visitFocus);
       state.visitFocus = null;
@@ -22611,6 +22648,7 @@ function visitCard(b, role) {
 // open; the copy says exactly that, in plain words.
 function disputeBlock230Html(b) {
   return `<div class="mt" id="dispute-${b.id}">
+    <div id="dispute-status-${b.id}"></div>
     <button class="btn small-btn ghost" type="button" onclick="return disputeToggle230('${b.id}')">${T("Report a problem", "Reportar un problema")}</button>
     <div id="dispute-form-${b.id}" style="display:none;margin-top:8px">
       <div class="field"><label>${T("What went wrong?", "¿Qué salió mal?")}</label>
@@ -22632,7 +22670,25 @@ function disputeBlock230Html(b) {
 function disputeToggle230(id) {
   const f = document.getElementById(`dispute-form-${id}`);
   if (f) f.style.display = f.style.display === "none" ? "" : "none";
+  loadDisputeStatus266(id);
   return false;
+}
+// Build -266: the reporter can SEE their case. The visit card
+// loads the case list for this booking on open and after filing:
+// open reads "the team is looking at it", resolved shows the
+// outcome note (and the Visit Guarantee line when the visit was
+// replaced). Before -266 the case vanished into Admin once sent.
+async function loadDisputeStatus266(id) {
+  const host = document.getElementById(`dispute-status-${id}`);
+  if (!host) return;
+  try {
+    const data = await api("GET", `/bookings/${id}/report-problem`);
+    const cases = (data && data.cases) || [];
+    if (!cases.length) { host.innerHTML = ""; return; }
+    host.innerHTML = cases.map((c) => c.status === "open"
+      ? `<p class="small"><span class="badge warn">${T("Case open", "Caso abierto")}</span> ${T("The Magpie team is looking at it. Nothing automatic happens to either account while it is open.", "El equipo de Magpie lo está revisando. Nada automático le pasa a ninguna cuenta mientras esté abierto.")}</p>`
+      : `<p class="small"><span class="badge ok">${T("Case resolved", "Caso resuelto")}</span> ${esc(c.resolutionNote || "")}${c.outcome === "visit_replaced" ? ` ${T("Under the Visit Guarantee, this visit does not count and is replaced.", "Con la Garantía de Visita, esta visita no cuenta y se reemplaza.")}` : ""}</p>`).join("");
+  } catch (e) { /* the form below still works; status is a read */ }
 }
 async function disputeSubmit230(id) {
   const out = document.getElementById(`dispute-note-out-${id}`);
@@ -22643,6 +22699,7 @@ async function disputeSubmit230(id) {
     await api("POST", `/bookings/${id}/report-problem`, { reason, note });
     if (out) out.textContent = T("Sent. Your case is open, and the Magpie team will write back in the app.", "Enviado. Tu caso está abierto, y el equipo de Magpie responderá en la app.");
     const ta = document.getElementById(`dispute-note-${id}`); if (ta) ta.value = "";
+    loadDisputeStatus266(id);
   } catch (err) { if (out) out.textContent = err.message; }
   return false;
 }
@@ -33666,15 +33723,16 @@ async function loadAdminCases230() {
         <p class="small muted">${esc((c.context && c.context.businessName) || "")} &middot; ${esc((c.context && c.context.creatorName) || "")} &middot; reported by ${esc(c.reporterRole || "")} &middot; ${c.createdAt ? esc(fmtDate(c.createdAt)) : ""}</p>
         <p class="small">Reason: ${esc(c.reason || "")}</p>
         <p class="small">&ldquo;${esc(c.note || "")}&rdquo;</p>
-        ${c.status === "open" ? `<div class="field"><label>Outcome note (both sides see this)</label><textarea id="case-note-${c.id}" rows="2"></textarea></div><button class="btn small-btn" onclick="resolveCase230('${c.id}')">Resolve case</button>` : `<p class="small">Outcome: ${esc(c.resolutionNote || "")}</p>`}
+        ${c.status === "open" ? `<div class="field"><label>Outcome note (both sides see this)</label><textarea id="case-note-${c.id}" rows="2"></textarea></div><div class="field"><label>Outcome</label><select id="case-outcome-${c.id}"><option value="note_only">Note only</option><option value="visit_replaced">Visit Guarantee: visit does not count, replaced</option><option value="creator_upheld">Creator upheld</option><option value="business_upheld">Business upheld</option></select></div><button class="btn small-btn" onclick="resolveCase230('${c.id}')">Resolve case</button>` : `<p class="small">Outcome: ${esc(c.resolutionNote || "")}${c.outcome ? ` <span class="muted">(${esc(c.outcome)})</span>` : ""}</p>`}
       </div>`).join("");
     host.innerHTML = `<h3 class="mt">Problem reports</h3><p class="small muted">While a case is open, no automatic strike or pause can come from that booking.</p>${rows || `<p class="muted">No cases yet.</p>`}`;
   } catch (e) { host.innerHTML = ""; }
 }
 async function resolveCase230(id) {
   const note = (document.getElementById(`case-note-${id}`) || {}).value || "";
+  const outcome = (document.getElementById(`case-outcome-${id}`) || {}).value || "note_only";
   if (!note.trim()) { alert("Add an outcome note, so both sides know what was decided."); return; }
-  try { await api("POST", `/admin/cases/${id}/resolve`, { note }); loadCompliance(); } catch (err) { alert(err.message); }
+  try { await api("POST", `/admin/cases/${id}/resolve`, { note, outcome }); loadCompliance(); } catch (err) { alert(err.message); }
 }
 
 async function runSweepNow() {

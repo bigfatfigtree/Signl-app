@@ -3404,7 +3404,7 @@ const PAID_LANE = {
   creatorFeePct: 3,
   minRate: 50,
   escrowHoldHoursAfterProof: 48,
-  paymentNote: "Paid visit recorded, no card charged. Magpie holds the payment until the post is live.",
+  paymentNote: "Paid visit recorded, no card charged. Magpie holds the payment, and it lands within 48 hours after the post is live and verified, once your payout details are set up.",
 };
 function paidMath(rate) {
   const r = Math.round(Number(rate) * 100) / 100;
@@ -6971,6 +6971,9 @@ function planAllowanceFor(bookings, plan, nowMs) {
   let earliest = null;
   for (const b of bookings || []) {
     if (!b || b.kind === "paid") continue;
+    // Visit Guarantee (Build -266): a visit an admin replaced
+    // after a dispute case does not count against the month.
+    if (b.visitReplaced) continue;
     const t = Date.parse(b.createdAt);
     if (!Number.isFinite(t)) continue;
     const d = new Date(t);
@@ -11690,7 +11693,7 @@ function rateCardFor(c) {
   if (!c || typeof c !== "object") return out;
   if (c.compOpen !== false) out.push({ kind: "comp", label: "Comped visit", price: null, detail: "A meal, service, or experience, for one post plus one story" });
   if (c.couponOpen !== false) out.push({ kind: "coupon", label: "Coupon / store credit", price: null, detail: "A coupon or store credit with real spendable value, for one post plus one story" });
-  if (typeof c.paidRate === "number" && c.paidRate > 0) out.push({ kind: "paid", label: "Paid booking", price: c.paidRate, detail: "Booked at my listed rate: I keep 97%, payment held until the post is live, one 90-day license included" });
+  if (typeof c.paidRate === "number" && c.paidRate > 0) out.push({ kind: "paid", label: "Paid booking", price: c.paidRate, detail: "Booked at my listed rate: I keep 97%, payment held, then paid within 48 hours after the post is live and verified, one 90-day license included" });
   if (typeof c.licensingFee === "number" && c.licensingFee > 0) out.push({ kind: "license", label: "License a post for ads", price: c.licensingFee, detail: "90 days of repost and ad use, I approve each use, I keep 97%" });
   return out;
 }
@@ -18276,7 +18279,7 @@ async function previewDashboard() {
       spentThisMonth: managedSpent,
       remaining: Math.round((MANAGED_TALENT_BUDGET_DEFAULT - managedSpent) * 100) / 100,
       paidBookings: managedPaid,
-      note: "A spending cap and authorization, not a held deposit: each paid booking escrows on its own, held by Magpie until the post is live.",
+      note: "A spending cap and authorization, not a held deposit: each paid booking escrows on its own, held by Magpie, then paid within 48 hours after the post is live and verified.",
     },
   };
   // Business Home (dashboard concept merge, Jeff 2026-10-20): the
@@ -21688,7 +21691,7 @@ async function handleSigninLinkConsume(event) {
 // held and the creator is prompted; nothing strands at Stripe.
 // With no Stripe keys, none of this runs: bookings carry no
 // funds object and the recorded-ledger behavior is untouched.
-const FUNDS_HELD_NOTE = "Magpie is holding this payment until the post is live.";
+const FUNDS_HELD_NOTE = "Magpie is holding this payment. It lands within 48 hours after the post is live and verified, once your payout details are set up.";
 
 function storedPayouts(user) {
   const p = (user && user.creator && user.creator.payouts) || null;
@@ -28804,6 +28807,14 @@ async function route(event) {
       // payout setup + card-on-file surfaces from this flag;
       // false keeps every money surface exactly as it was.
       payments: { connectLive: connect.connectConfigured(), billingLive: stripe.billingConfigured() },
+      // Push rail (Build -266): booleans only, plus the VAPID
+      // public key (public by design) so the browser client can
+      // create a Push API subscription. fcm flips with
+      // FIREBASE_SERVICE_ACCOUNT_JSON; web flips with the
+      // WEBPUSH_VAPID_* env trio. False on a transport means that
+      // transport cannot send yet, and the client says so honestly
+      // instead of pretending notifications are on.
+      push: { ...pushLib.pushStatus(), vapidPublicKey: process.env.WEBPUSH_VAPID_PUBLIC_KEY || null },
       // UK privacy (Build -109, item 20): Magpie's ICO
       // registration number renders in the UK privacy wording
       // only once Jeff has filed and set it; absent, the line
@@ -30273,6 +30284,41 @@ async function route(event) {
       const token = typeof (b && b.token) === "string" ? b.token.trim() : "";
       if (!token) return err(400, "A push token is required");
       await store.del(`pushdevice:${user.id}:${tokenHash218(token)}`);
+      return json(200, { ok: true, removed: true });
+    }
+  }
+
+  // Web push subscriptions (Build -266): the browser/PWA half of
+  // the push lane. The client (public/app.js) creates a Push API
+  // subscription with the VAPID public key from the bootstrap and
+  // posts it here; lib/webpush.js delivers to it. One record per
+  // (user, endpoint): webpush:{userId}:{endpointHash}. The public
+  // key itself is not a secret and rides the bootstrap so the
+  // client can subscribe; the private key never leaves the server
+  // env.
+  if (seg[0] === "me" && seg[1] === "push" && seg[2] === "subscriptions" && seg.length === 3) {
+    const webpushLib266 = require("./webpush");
+    if (method === "POST") {
+      const b = parseBody(event);
+      const sub = b && b.subscription ? b.subscription : b;
+      const endpoint = typeof (sub && sub.endpoint) === "string" ? sub.endpoint.trim() : "";
+      const p256dh = sub && sub.keys && typeof sub.keys.p256dh === "string" ? sub.keys.p256dh : "";
+      const auth = sub && sub.keys && typeof sub.keys.auth === "string" ? sub.keys.auth : "";
+      if (!endpoint.startsWith("https://") || endpoint.length > 2048 || !p256dh || !auth) {
+        return err(400, "A valid push subscription is required");
+      }
+      const key = `webpush:${user.id}:${webpushLib266.endpointHash(endpoint)}`;
+      const existing = await store.get(key);
+      const now = nowIso();
+      await store.set(key, { userId: user.id, endpoint, keys: { p256dh, auth }, createdAt: existing ? existing.createdAt || now : now, updatedAt: now, lastSeenAt: now });
+      if (!existing) await logEvent({ type: "webpush_subscription_registered", actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: {} });
+      return json(200, { ok: true, registered: true, webPushLive: webpushLib266.webPushConfigured() });
+    }
+    if (method === "DELETE") {
+      const b = parseBody(event);
+      const endpoint = typeof (b && b.endpoint) === "string" ? b.endpoint.trim() : "";
+      if (!endpoint) return err(400, "A subscription endpoint is required");
+      await store.del(`webpush:${user.id}:${webpushLib266.endpointHash(endpoint)}`);
       return json(200, { ok: true, removed: true });
     }
   }
@@ -32058,15 +32104,43 @@ async function route(event) {
       const b = parseBody(event);
       const outcome = typeof (b && b.note) === "string" ? b.note.trim().slice(0, 1000) : "";
       if (!outcome) return err(400, "Add an outcome note, so both sides know what was decided.");
+      // Build -266: a structured outcome rides the note. The
+      // Visit Guarantee outcome is the one with a money-side
+      // effect: visit_replaced stamps the booking so the visit
+      // does not count against the business's monthly visits
+      // (planAllowanceFor skips it) and, on the paid lane, the
+      // held escrow refunds through refundPaidEscrow. Credits,
+      // never cash, on the comp lane: the business simply gets
+      // the visit back. Strike consequences for a creator who
+      // never posted stay with the compliance sweep, which was
+      // held while the case was open and resumes on resolve.
+      const OUTCOMES_266 = ["note_only", "visit_replaced", "creator_upheld", "business_upheld"];
+      const outcomeKind = OUTCOMES_266.includes(b && b.outcome) ? b.outcome : "note_only";
       rec.status = "resolved";
       rec.resolutionNote = outcome;
+      rec.outcome = outcomeKind;
       rec.resolvedBy = user.id;
       rec.resolvedAt = nowIso();
       rec.updatedAt = rec.resolvedAt;
       await store.set(`case:${rec.id}`, rec);
-      await logEvent({ type: "dispute_case_resolved", actorId: user.id, actorRole: "admin", subjectId: rec.bookingId, market: (rec.context && rec.context.market) || null, data: { caseId: rec.id } });
-      const line = `Your case on "${(rec.context && rec.context.title) || "a booking"}" was resolved: ${outcome}`;
-      const lineEs = `Tu caso sobre "${(rec.context && rec.context.title) || "una reserva"}" se resolvió: ${outcome}`;
+      let replacedLine = "";
+      if (outcomeKind === "visit_replaced") {
+        const bk = await store.get(`booking:${rec.bookingId}`);
+        if (bk && !bk.visitReplaced) {
+          bk.visitReplaced = true;
+          bk.visitReplacedAt = rec.resolvedAt;
+          bk.visitReplacedCaseId = rec.id;
+          bk.updatedAt = rec.resolvedAt;
+          await store.set(`booking:${bk.id}`, bk);
+          if (bk.paidLane && bk.paidLane.escrowState === "held") {
+            await refundPaidEscrow(bk, "dispute_visit_replaced", null);
+          }
+          replacedLine = " Under the Visit Guarantee, this visit does not count and is replaced.";
+        }
+      }
+      await logEvent({ type: "dispute_case_resolved", actorId: user.id, actorRole: "admin", subjectId: rec.bookingId, market: (rec.context && rec.context.market) || null, data: { caseId: rec.id, outcome: outcomeKind } });
+      const line = `Your case on "${(rec.context && rec.context.title) || "a booking"}" was resolved: ${outcome}${replacedLine}`;
+      const lineEs = `Tu caso sobre "${(rec.context && rec.context.title) || "una reserva"}" se resolvió: ${outcome}${replacedLine ? " Con la Garantía de Visita, esta visita no cuenta y se reemplaza." : ""}`;
       await notifyBilingual226(rec.creatorId, "dispute_resolved", line, lineEs, { bookingId: rec.bookingId, caseId: rec.id });
       await notifyBilingual226(rec.businessId, "dispute_resolved", line, lineEs, { bookingId: rec.bookingId, caseId: rec.id });
       return json(200, { ok: true, case: rec });
@@ -36906,7 +36980,7 @@ async function route(event) {
         if (!Number.isFinite(cashRate) || cashRate < paidFloorForMarket(user.market)) return err(400, `A cash offer starts at ${currencySymbolForMarket(user.market)}${fmtPriceS(paidFloorForMarket(user.market))}. Below that, the payment processing and support cost more than the booking is worth.`);
         dollarCap = Math.round(cashRate);
         if (connect.connectConfigured() && !businessCardOnFile(user)) {
-          return err(400, "Add a card before posting a paid offer. When you pick a creator, the booking charges your card on file and Magpie holds the money until the post is live. Add your card in the Plan tab, under Your plan.");
+          return err(400, "Add a card before posting a paid offer. When you pick a creator, the booking charges your card on file and Magpie holds the money, and the creator is paid within 48 hours after the post is live and verified. Add your card in the Plan tab, under Your plan.");
         }
       } else if (!dollarCap || dollarCap <= 0) {
         return err(400, "Dollar cap must be a positive number");
@@ -37420,7 +37494,7 @@ async function route(event) {
         // paid offer charges the card on file, so the card comes
         // before the offer exists. Rail off: no gate, as before.
         if (connect.connectConfigured() && !businessCardOnFile(user)) {
-          return err(400, "Add a card before posting a paid offer. When you pick a creator, the booking charges your card on file and Magpie holds the money until the post is live. Add your card in the Plan tab, under Your plan.");
+          return err(400, "Add a card before posting a paid offer. When you pick a creator, the booking charges your card on file and Magpie holds the money, and the creator is paid within 48 hours after the post is live and verified. Add your card in the Plan tab, under Your plan.");
         }
       } else if (kind === "coupon") {
         // Coupon deal (Build -84): the coupon IS the payment.
@@ -38443,7 +38517,7 @@ async function route(event) {
         terms = checked.terms;
       }
       if ((terms.kind === "paid" || terms.kind === "mix") && connect.connectConfigured() && !businessCardOnFile(user)) {
-        return err(400, "Add a card before sending a paid deal. When the creator accepts, the booking charges your card on file and Magpie holds the money until the post is live. Add your card in the Plan tab, under Your plan.");
+        return err(400, "Add a card before sending a paid deal. When the creator accepts, the booking charges your card on file and Magpie holds the money, and the creator is paid within 48 hours after the post is live and verified. Add your card in the Plan tab, under Your plan.");
       }
       const hours = b.expiresInHours === 24 ? 24 : 48;
       const ts = nowIso();

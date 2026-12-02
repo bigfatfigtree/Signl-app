@@ -362,7 +362,7 @@ try {
   const lane = pb.data.booking.paidLane || {};
   check("math to the cent: rate 100, business 103, creator 97, platform 6", lane.rate === 100 && lane.businessTotal === 103 && lane.creatorNet === 97 && lane.platformFee === 6, JSON.stringify(lane));
   check("funds are HELD at booking", !!lane.funds && lane.funds.state === "held" && !!lane.funds.paymentIntentId, JSON.stringify(lane.funds));
-  check("the held note replaces the recorded note (a card WAS charged)", lane.paymentNote === "SIGNL is holding this payment until the post is live.", lane.paymentNote);
+  check("the held note replaces the recorded note (a card WAS charged)", lane.paymentNote === "Magpie is holding this payment. It lands within 48 hours after the post is live and verified, once your payout details are set up.", lane.paymentNote);
   const piCreates = fakeCalls("POST", /^\/v1\/payment_intents$/);
   check("one authorization was created", piCreates.length === 1, `${piCreates.length}`);
   const piForm = piCreates[0] && piCreates[0].form;
@@ -512,7 +512,7 @@ try {
   // Build -51 (fresh-eyes A-18): the concierge line now names
   // Jeff as SIGNL's founder in the same breath, so a stranger
   // reading the Plan screen knows who "Jeff" is.
-  check("concierge copy still ships for the gate-off world", appJs.includes("Payment stays concierge: when billing starts, Jeff, SIGNL's founder, sends the payment step by hand."), "");
+  check("concierge copy still ships for the gate-off world", appJs.includes("Payment stays concierge: when billing starts, Jeff, Magpie's founder, sends the payment step by hand."), "");
   check("Admin Campaigns no longer claims 40 sends per day", !appJs.includes("40 sends per day"), "");
   check("Admin Campaigns renders the true ceiling + warm-up figures from the server config", appJs.includes("One daily ceiling covers everything:") && appJs.includes("warm-up cap of") && appJs.includes("teamMailDailyCap"), "");
   const connectSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/connect.js"), "utf8");
