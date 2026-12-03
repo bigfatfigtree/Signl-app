@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-02T19:00:11.503Z",
+  "generatedAt": "2026-12-03T18:58:33.571Z",
   "totals": {
     "searchPages": 24,
-    "sitePages": 551,
+    "sitePages": 559,
     "lastUpdated": "2026-11-19"
   },
   "nextUp": "Business-type Tranche 3 remainder (15 types): retail rest (gift shop), experiences (escape room, bowling, museum / aquarium, food tour, cooking class, event venue), visual services (tattoo / piercing studio, photographer, videographer, wedding venue / planner, auto detailing / ceramic coating, real estate listing showcase, home cleaning / organizing, landscaping), a few pages per run.",
@@ -210,7 +210,7 @@
     }
   ],
   "inventory": {
-    "total": 551,
+    "total": 559,
     "groups": [
       {
         "name": "Main pages",
@@ -381,6 +381,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Bowling Centers",
+            "url": "https://magpielocal.com/for-bowling.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Boxing Gyms",
             "url": "https://magpielocal.com/for-boxing-martial-arts.html",
             "date": null
@@ -413,6 +418,11 @@
           {
             "title": "Influencer Marketing for Coffee Shops",
             "url": "https://magpielocal.com/for-coffee-shop-roastery.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Cooking Classes",
+            "url": "https://magpielocal.com/for-cooking-class.html",
             "date": null
           },
           {
@@ -451,6 +461,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Escape Rooms",
+            "url": "https://magpielocal.com/for-escape-room.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Experiences, Attractions, Hotels and Events",
             "url": "https://magpielocal.com/for-experiences.html",
             "date": null
@@ -463,6 +478,11 @@
           {
             "title": "Influencer Marketing for Florists",
             "url": "https://magpielocal.com/for-flower-shop.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Gift Shops",
+            "url": "https://magpielocal.com/for-gift-shop.html",
             "date": null
           },
           {
@@ -528,6 +548,11 @@
           {
             "title": "Influencer Marketing for Mexican Restaurants",
             "url": "https://magpielocal.com/for-tacos-mexican.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Museums and Aquariums",
+            "url": "https://magpielocal.com/for-museum-aquarium.html",
             "date": null
           },
           {
@@ -638,6 +663,11 @@
           {
             "title": "Influencer Marketing for Ticketed Events",
             "url": "https://magpielocal.com/for-ticketed-tasting-event.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Tour Operators",
+            "url": "https://magpielocal.com/for-food-tour.html",
             "date": null
           },
           {
@@ -1366,6 +1396,11 @@
             "date": "2026-11-23"
           },
           {
+            "title": "Creator Contracts in Plain English: The Clauses That Matter",
+            "url": "https://magpielocal.com/learn/what-creator-contracts-actually-say-plain-english.html",
+            "date": "2026-12-03"
+          },
+          {
             "title": "Creator Red Flags and Green Flags: What Gets You Booked in 2026",
             "url": "https://magpielocal.com/learn/creator-red-flags-and-green-flags.html",
             "date": "2026-10-22"
@@ -1914,6 +1949,11 @@
             "title": "How to Find Local Nightlife Influencers for Your Bar",
             "url": "https://magpielocal.com/learn/find-nightlife-influencers-for-a-bar.html",
             "date": "2026-11-16"
+          },
+          {
+            "title": "How to Find Micro Influencers in Atlanta",
+            "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-atlanta.html",
+            "date": "2026-12-03"
           },
           {
             "title": "How to Find Micro Influencers in Hampton Roads",
