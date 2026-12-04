@@ -710,6 +710,58 @@ const MARKETS = [
     country: "Japan",
     cities: ["Tokyo", "東京", "Yokohama", "Kawasaki", "Chiba", "Saitama", "Sagamihara", "Funabashi", "Kawaguchi", "Hachioji", "Machida", "Tachikawa", "Chofu", "Mitaka", "Musashino", "Ichikawa", "Matsudo", "Kashiwa", "Urayasu", "Yokosuka", "Fujisawa", "Chigasaki", "Yamato", "Atsugi", "Zama", "Nagareyama", "Kamakura"],
   },
+  {
+    // Build -270 (Jeff, 2026-12-04): Edmonton joins the
+    // roster as a founding market under Jeff's standing
+    // new-city rule, in the same shape as Build -268. The
+    // entry carries the genuine Edmonton capital-region
+    // city list (the city itself plus the commutable metro
+    // municipalities and counties), so a sign-up typing a
+    // metro town files into Edmonton the same way a
+    // Clarksville sign-up files into Nashville. One shared
+    // name is designed, not a bug: "Edmonton" is also a
+    // district in the London market's city list, so a bare
+    // typed "Edmonton" ties London/Edmonton and stays
+    // unlisted, while the Canada country hint (typed or on
+    // the record) resolves it uniquely to Edmonton — the
+    // standing resolver shape. No currency override: like
+    // the Build -268 markets, Edmonton prices from the
+    // default (USD) book, NOT the CAD book Vancouver,
+    // Calgary, Toronto and Montreal carry, until Jeff rules
+    // otherwise. Like every unlaunched market Edmonton
+    // starts NOT live (the live-flag default lives in
+    // router.js): it files and counts, it does not launch
+    // itself. Canada is already in the country set and in
+    // COUNTRY_ALIASES, so neither is duplicated here.
+    id: "edmonton",
+    name: "Edmonton",
+    label: "Edmonton, Canada",
+    country: "Canada",
+    cities: ["Edmonton", "St. Albert", "Sherwood Park", "Spruce Grove", "Stony Plain", "Leduc", "Beaumont", "Fort Saskatchewan", "Devon", "Morinville", "Strathcona County", "Parkland County", "Leduc County"],
+  },
+  {
+    // Build -270 (Jeff, 2026-12-04): Winnipeg joins the
+    // roster in the same deploy as Edmonton. The entry
+    // carries the genuine Winnipeg metro-area city list
+    // (the city itself plus the commutable capital-region
+    // municipalities), accented and unaccented spellings
+    // both for Taché and Île-des-Chênes, since the resolver
+    // does not fold diacritics. One shared name is designed:
+    // "Springfield" (the Manitoba rural municipality) is
+    // also a listed city for Washington DC and Nashville,
+    // so a bare typed "Springfield" stays ambiguous and
+    // unlisted, while the Canada country hint resolves it
+    // uniquely to Winnipeg. No currency override (default
+    // USD book, the Build -268 pattern, not the CAD book).
+    // Winnipeg starts NOT live like every unlaunched
+    // market: it files and counts, it does not launch
+    // itself. The roster is 63 markets.
+    id: "winnipeg",
+    name: "Winnipeg",
+    label: "Winnipeg, Canada",
+    country: "Canada",
+    cities: ["Winnipeg", "Headingley", "East St. Paul", "West St. Paul", "Oakbank", "Stonewall", "Niverville", "St. Andrews", "Springfield", "Macdonald", "Taché", "Tache", "Ritchot", "Île-des-Chênes", "Ile-des-Chenes", "Île des Chênes", "Ile des Chenes"],
+  },
   // Build -251 (Jeff, 2026-11-22: "Add them as city pages and
   // markets in the app. Not a real blocker if we do that"):
   // Sydney, Melbourne and Vancouver join the canonical roster

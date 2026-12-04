@@ -40,14 +40,14 @@ const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 
 console.log("== stamp -268 ==");
-check("BUILD_ID is 2026.12.04-268", buildJs.includes('exports.BUILD_ID = "2026.12.04-268"'));
-check("shell stamp is 2026.12.04-268 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.04-268"') && (indexHtml.match(/2026\.12\.04-268/g) || []).length >= 5);
-check("app.js stamp is 2026.12.04-268", indexHtml.includes("/app.js?v=2026.12.04-268"));
+check("BUILD_ID is 2026.12.04-270", buildJs.includes('exports.BUILD_ID = "2026.12.04-270"'));
+check("shell stamp is 2026.12.04-270 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.04-270"') && (indexHtml.match(/2026\.12\.04-270/g) || []).length >= 5);
+check("app.js stamp is 2026.12.04-270", indexHtml.includes("/app.js?v=2026.12.04-270"));
 
 console.log("== the three new markets ==");
 const { MARKETS, resolveTypedCity, normalizeMarketName, currencyForMarket } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 const { canonicalMarketName } = require(path.join(ROOT, "netlify/functions/lib/audience-markets.js"));
-check("roster is 61 markets", MARKETS.length === 61, String(MARKETS.length));
+check("roster is 63 markets (61 when -268 shipped; Edmonton and Winnipeg added in Build -270)", MARKETS.length === 63, String(MARKETS.length));
 const bp = MARKETS.find((m) => m.id === "budapest");
 check("Budapest market record exists", !!bp && bp.name === "Budapest" && bp.label === "Budapest, Hungary" && bp.country === "Hungary");
 check("Budapest city list carries the metro", !!bp && ["Budapest", "Budaörs", "Budakeszi", "Szentendre", "Dunakeszi", "Érd", "Erd", "Gödöllő", "Vác"].every((c) => bp.cities.includes(c)));
@@ -105,7 +105,7 @@ check("refile pass is narrowed to the three new markets only", routerJs.includes
 check("refile pass stamps the sweep's filing shape", routerJs.includes('target.marketResolvedFrom = "refile_loader268";') && routerJs.includes('via: "refile_loader268"'));
 check("refile pass only touches still-unlisted records", (routerJs.match(/target\.market !== UNLISTED\) continue;/g) || []).length >= 3);
 check("refile pass is invoked fire-and-forget in the preamble", routerJs.includes("await maybeRefileNewMarkets268(); } catch (e) { /* refile is best-effort off the request path */ }"));
-check("refile diagnostic rides /api/verify/counts", routerJs.includes("refile268 = await store.get(REFILE268_DIAG_KEY)") && routerJs.includes("refile207, refile265, refile268, byPlatform"));
+check("refile diagnostic rides /api/verify/counts", routerJs.includes("refile268 = await store.get(REFILE268_DIAG_KEY)") && routerJs.includes("refile207, refile265, refile268, refile270, byPlatform"));
 check("refile pass is exported for suites", routerJs.includes("maybeRefileNewMarkets268,"));
 
 // ---------- server level: claim intake + the refile itself ----------
@@ -191,8 +191,8 @@ try {
 
   const boot = await client()("GET", "/api/bootstrap");
   const bootNames = (boot.data.markets || []).map((m) => m.name);
-  check("bootstrap serves 61 markets including Budapest, Seoul and Tokyo",
-    bootNames.length === 61 && ["Budapest", "Seoul", "Tokyo"].every((n) => bootNames.includes(n)), String(bootNames.length));
+  check("bootstrap serves 63 markets including Budapest, Seoul and Tokyo",
+    bootNames.length === 63 && ["Budapest", "Seoul", "Tokyo"].every((n) => bootNames.includes(n)), String(bootNames.length));
 
   const quickClaim = async (email, handle, market) => {
     const c = client();
