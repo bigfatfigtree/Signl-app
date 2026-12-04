@@ -275,6 +275,27 @@
   "page": "https://en.wikipedia.org/wiki/Lisbon",
   "file": "Lisboa_-_Portugal_(52597836992).jpg"
  },
+ "budapest": {
+  "source": "https://commons.wikimedia.org/wiki/File:Budapest_Danube_panorama_1.jpg",
+  "license": "Public domain",
+  "artist": "Karelj",
+  "page": "https://en.wikipedia.org/wiki/Budapest",
+  "file": "Budapest Danube panorama 1.jpg"
+ },
+ "seoul": {
+  "source": "https://commons.wikimedia.org/wiki/File:Han_River_Seoul_skyline_Pixabay_1214950.jpg",
+  "license": "CC0",
+  "artist": "USAGI_POST",
+  "page": "https://en.wikipedia.org/wiki/Seoul",
+  "file": "Han River Seoul skyline Pixabay 1214950.jpg"
+ },
+ "tokyo": {
+  "source": "https://commons.wikimedia.org/wiki/File:Sky_view_of_Tokyo.jpg",
+  "license": "CC BY-SA 2.0",
+  "artist": "Koichi Oda",
+  "page": "https://en.wikipedia.org/wiki/Tokyo",
+  "file": "Sky view of Tokyo.jpg"
+ },
  "toronto": {
   "source": "https://commons.wikimedia.org/wiki/File:Toronto_Skyline_from_Snake_Island,_September_11_2026_(01).jpg",
   "license": "CC BY-SA 4.0",
