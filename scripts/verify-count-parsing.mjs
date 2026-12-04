@@ -19,7 +19,7 @@ import { createRequire } from "node:module";
 import vm from "node:vm";
 
 const require = createRequire(import.meta.url);
-const { parseHumanCount: serverParse, normalizeAudienceStack } = require("../netlify/functions/lib/router.js");
+const { parseHumanCount: serverParse, normalizeAudienceStack, audienceCorrectionPlan } = require("../netlify/functions/lib/router.js");
 
 let pass = 0, fail = 0;
 function check(name, cond) {
@@ -79,6 +79,29 @@ const stack = normalizeAudienceStack({ instagram: "32.6k", tiktok: "134k" });
 check("normalizeAudienceStack reads human stack values", stack.instagram === 32600 && stack.tiktok === 134000);
 check("normalizeAudienceStack still drops garbage", Object.keys(normalizeAudienceStack({ instagram: "garbage" })).length === 0);
 check("normalizeAudienceStack passes stored numbers through", normalizeAudienceStack({ instagram: 326 }).instagram === 326);
+
+// --- the admin correction plan (the repair path for records
+// the bug already shrank). Alessandra's live record, verified in
+// the admin console 2026-12-03: instagram 32, tiktok 134. ---
+check("audienceCorrectionPlan exported from router.js", typeof audienceCorrectionPlan === "function");
+const alessandra = { followerCount: 32, audienceStack: { instagram: 32, tiktok: 134 } };
+const plan = audienceCorrectionPlan(alessandra, { audienceStack: { instagram: "32.6k", tiktok: "134k" }, followerCount: "32.6k" });
+check("correction plan: human strings land at true counts", !plan.error && plan.stack.instagram === 32600 && plan.stack.tiktok === 134000);
+check("correction plan: followerCount follows the instagram row", plan.followerCount === 32600);
+check("correction plan: total is the stacked sum", plan.totalAudience === 166600);
+const partial = audienceCorrectionPlan(alessandra, { audienceStack: { tiktok: 134000 } });
+check("correction plan: unmentioned platforms keep stored values", !partial.error && partial.stack.instagram === 32 && partial.stack.tiktok === 134000);
+const fcOnly = audienceCorrectionPlan({ followerCount: 900, audienceStack: { tiktok: 5000 } }, { followerCount: "12k" });
+check("correction plan: followerCount-only patch sets the instagram row", !fcOnly.error && fcOnly.stack.instagram === 12000 && fcOnly.stack.tiktok === 5000 && fcOnly.totalAudience === 17000);
+const legacy = audienceCorrectionPlan({ followerCount: 8400 }, { audienceStack: { tiktok: "2k" } });
+check("correction plan: legacy followerCount-only record keeps its instagram count", !legacy.error && legacy.stack.instagram === 8400 && legacy.stack.tiktok === 2000);
+check("correction plan: unknown platform refused", !!audienceCorrectionPlan(alessandra, { audienceStack: { myspace: 100 } }).error);
+check("correction plan: garbage count refused", !!audienceCorrectionPlan(alessandra, { audienceStack: { instagram: "lots" } }).error);
+check("correction plan: zero count refused", !!audienceCorrectionPlan(alessandra, { followerCount: 0 }).error);
+check("correction plan: empty patch refused", !!audienceCorrectionPlan(alessandra, {}).error);
+const routerSrc = readFileSync(new URL("../netlify/functions/lib/router.js", import.meta.url), "utf8");
+check("route registered: POST admin/repairs/audience", routerSrc.includes('seg[1] === "repairs" && seg[2] === "audience"'));
+check("route is audit-logged", routerSrc.includes("admin_audience_correction"));
 
 // --- static guards: the shrink-prone reads stay gone ---
 check("add-side form no longer strips non-digits into a count", !appJs.includes('getElementById("as180-followers").value || "").replace(/[^0-9]/g, "")'));

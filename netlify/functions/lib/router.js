@@ -5542,6 +5542,53 @@ function normalizeAudienceStack(input) {
   return out;
 }
 
+// audienceCorrectionPlan — the admin-only audience correction
+// (2026-12-03). Until this build there was NO way to correct a
+// creator's stored counts: no admin endpoint, no console field,
+// and the counts a creator typed at sign-up were final — which
+// is how the count-parsing shrink above left records wrong with
+// no repair path. The plan is pure (record + patch in, plan or
+// error out) so it is testable without the store; the route
+// below applies it. Patch shape: { audienceStack: { <platform>:
+// <count, number or human string> }, followerCount: <count> }.
+// Provided stack platforms are SET (unmentioned platforms keep
+// their stored values); a provided followerCount sets the
+// Instagram row, its historical meaning. Every value runs
+// through parseHumanCount; an unreadable or non-positive value
+// is an error, never a silent write. Removal of a platform is
+// deliberately not supported here.
+function audienceCorrectionPlan(creator, b) {
+  const c = creator || {};
+  const stack = audienceStackOf(c);
+  let touched = false;
+  if (b && b.audienceStack !== undefined) {
+    if (!b.audienceStack || typeof b.audienceStack !== "object" || Array.isArray(b.audienceStack)) {
+      return { error: "audienceStack must be an object keyed by platform" };
+    }
+    const known = AUDIENCE_PLATFORMS.map((p) => p.id);
+    for (const [platform, raw] of Object.entries(b.audienceStack)) {
+      if (!known.includes(platform)) return { error: `Unknown platform in audienceStack: ${platform}` };
+      const n = parseHumanCount(raw);
+      if (!Number.isFinite(n) || n <= 0) return { error: `Count for ${platform} must be a positive number (got ${JSON.stringify(raw)})` };
+      stack[platform] = Math.min(AUDIENCE_COUNT_CAP, n);
+      touched = true;
+    }
+  }
+  if (b && b.followerCount !== undefined && b.followerCount !== null && b.followerCount !== "") {
+    const n = parseHumanCount(b.followerCount);
+    if (!Number.isFinite(n) || n <= 0) return { error: `followerCount must be a positive number (got ${JSON.stringify(b.followerCount)})` };
+    stack.instagram = Math.min(AUDIENCE_COUNT_CAP, n);
+    touched = true;
+  }
+  if (!touched) return { error: "Nothing to correct: send audienceStack and/or followerCount" };
+  const clean = normalizeAudienceStack(stack);
+  return {
+    stack: clean,
+    followerCount: clean.instagram || 0,
+    totalAudience: Object.values(clean).reduce((s, n) => s + n, 0),
+  };
+}
+
 // The stack stored on a creator record, with the legacy fallback:
 // no stack yet means followerCount IS the Instagram count.
 function audienceStackOf(creator) {
@@ -29682,6 +29729,65 @@ async function route(event) {
     return json(200, { ok: true, repair: audit });
   }
 
+  // Admin audience correction (2026-12-03): the ONLY way to fix
+  // a creator's stored follower counts — there is deliberately
+  // no creator-facing or console surface for this. Same auth and
+  // placement discipline as the handle repair above: the sweep
+  // token (so a one-time correction can run from a script right
+  // after a deploy) or an admin session. Body: { userId | email
+  // | handle, audienceStack: { platform: count }, followerCount,
+  // dryRun }. Values may be numbers or human strings ("32.6k");
+  // audienceCorrectionPlan parses them with parseHumanCount and
+  // refuses anything unreadable. The tier re-derives from the
+  // corrected total, exactly as on a profile save, the write is
+  // audit-logged, and the response reads the record back from
+  // the store so the caller sees what actually landed.
+  if (method === "POST" && seg[0] === "admin" && seg[1] === "repairs" && seg[2] === "audience") {
+    const token = process.env.SIGNL_SWEEP_TOKEN;
+    const tokenOk = !!token && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"]) === token;
+    if (!tokenOk && (!user || user.role !== "admin")) return err(403, "Admin only");
+    const b = parseBody(event);
+    let target = null;
+    if (b && b.userId) target = await store.get(`user:${b.userId}`);
+    if (!target && b && b.email) {
+      const idx = await store.get(`email:${String(b.email).toLowerCase()}`);
+      if (idx) target = await store.get(`user:${idx.userId}`);
+    }
+    if (!target && b && b.handle) {
+      const want = normalizeHandle(b.handle);
+      const matches = (await allUsers()).filter((u) => u && u.creator && normalizeHandle(u.creator.handle || "") === want);
+      if (matches.length > 1) return err(409, `Handle ${want} matches ${matches.length} records; correct by userId instead`);
+      target = matches[0] || null;
+    }
+    if (!target) return err(404, "Creator not found");
+    if (target.role === "admin" || !target.creator) return err(400, "Target is not a creator record");
+    const c = target.creator;
+    const before = { audienceStack: audienceStackOf(c), followerCount: c.followerCount || 0, totalAudience: audienceTotalOf(c) };
+    const plan = audienceCorrectionPlan(c, b || {});
+    if (plan.error) return err(400, plan.error);
+    const after = { audienceStack: plan.stack, followerCount: plan.followerCount, totalAudience: plan.totalAudience };
+    const dryRun = !!(b && b.dryRun === true);
+    if (!dryRun) {
+      c.audienceStack = plan.stack;
+      c.followerCount = plan.followerCount;
+      c.totalAudience = plan.totalAudience;
+      // Fully automatic band, same as a profile save: the tier
+      // always follows the stacked total.
+      c.computedTier = tierForFollowers(plan.totalAudience);
+      c.suggestedTier = c.computedTier;
+      c.tierBand = c.computedTier;
+      target.updatedAt = nowIso();
+      await store.set(`user:${target.id}`, target);
+      await logEvent({ type: "admin_audience_correction", actorId: user ? user.id : null, actorRole: "admin", subjectId: target.id, market: target.market || null, data: { handle: c.handle, before, after, via: tokenOk && !user ? "sweep_token" : "admin_session" } });
+    }
+    const saved = dryRun ? target : await store.get(`user:${target.id}`);
+    const sc = (saved && saved.creator) || c;
+    return json(200, {
+      ok: true, dryRun, userId: target.id, handle: sc.handle || null, before, after,
+      readBack: { audienceStack: audienceStackOf(sc), followerCount: sc.followerCount || 0, totalAudience: audienceTotalOf(sc) },
+    });
+  }
+
   // Outside-joins importer (Build -147). Same auth and placement
   // discipline as the sweeps above: the runner
   // (scripts/import-outside.mjs) POSTs normalized batches here
@@ -41938,4 +42044,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, passwordResetEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, parseHumanCount, audienceStackOf, audienceTotalOf, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail } };
+module.exports = { route, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, passwordResetEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail } };
