@@ -443,7 +443,8 @@ function parseClaimParams(params) {
   // clamped here; the draft seeds them as TOUCHED, real values,
   // and they ride the register payload end to end.
   const followersRaw = String(params.get("followers") || "").trim();
-  if (/^\d{1,9}$/.test(followersRaw)) out.followers = parseInt(followersRaw, 10);
+  const followersParsed = parseHumanCount(followersRaw);
+  if (Number.isFinite(followersParsed) && followersParsed > 0) out.followers = followersParsed;
   const localpctRaw = String(params.get("localpct") || "").trim();
   if (/^\d{1,3}$/.test(localpctRaw)) out.localpct = Math.max(0, Math.min(100, parseInt(localpctRaw, 10)));
   const cityRaw = String(params.get("city") || "").trim().slice(0, 60);
@@ -1440,6 +1441,30 @@ function fmtNum(n) {
   if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
   if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
   return String(n);
+}
+
+// parseHumanCount — THE parser for every follower/view count a
+// creator types (claim form, add-side form, profile audience
+// stack, neighbor stack add). Creators type counts the way the
+// platforms show them: "32.6k", "134K", "1.2m", "32,600". The old
+// per-field parseInt / strip-non-digits reads silently SHRANK
+// those ("32.6k" became 326 in the add-side form, 32 in the
+// profile editor — Alessandra Mayr, 2026-12-03). This parser
+// understands the human forms and rounds to the nearest whole
+// number; anything it cannot read returns NaN so the caller's
+// existing required/invalid error path fires — never a silent
+// wrong number. The server carries the identical parser in
+// netlify/functions/lib/router.js; keep the two in step.
+function parseHumanCount(raw) {
+  if (typeof raw === "number") return Number.isFinite(raw) ? Math.max(0, Math.round(raw)) : NaN;
+  if (raw === null || raw === undefined) return NaN;
+  const t = String(raw).trim().replace(/,/g, "").replace(/\s+/g, "");
+  if (!t) return NaN;
+  const m = t.match(/^(\d+(?:\.\d+)?)([kKmMbB])?$/);
+  if (!m) return NaN;
+  let n = parseFloat(m[1]);
+  if (m[2]) n *= { k: 1e3, m: 1e6, b: 1e9 }[m[2].toLowerCase()];
+  return Math.max(0, Math.round(n));
 }
 
 // Money at full precision (the ROAS surfaces): dollars and
@@ -3965,7 +3990,7 @@ async function submitAddSide180(e, role) {
     // Build -215 (Chelsea Moubarak's creator side, 2026-11-19)
     // and can only be refused by the -215 register gate after
     // it. The server validates and writes both on first create.
-    const fc = parseInt(String(document.getElementById("as180-followers").value || "").replace(/[^0-9]/g, ""), 10);
+    const fc = parseHumanCount(document.getElementById("as180-followers").value);
     if (!fc || fc <= 0) { submitBusy(form, false); errBox("Your follower count is required"); return false; }
     body.followerCount = fc;
     const lpRaw = String(document.getElementById("as180-localpct").value || "").trim();
@@ -11193,12 +11218,12 @@ function signupStackTotal() {
   // The main followers field IS the primary platform's count; a
   // stack row for that same platform would double it, so its row
   // is hidden by syncJcPlatform and skipped here.
-  let total = parseInt((document.getElementById("jc-followers") || {}).value, 10) || 0;
+  let total = parseHumanCount((document.getElementById("jc-followers") || {}).value) || 0;
   const primary = jcPrimary();
   for (const [id, platform] of JC_STACK_ROWS) {
     if (platform === primary) continue;
     const el = document.getElementById(id);
-    if (el) total += parseInt(el.value, 10) || 0;
+    if (el) total += parseHumanCount(el.value) || 0;
   }
   return total;
 }
@@ -11245,8 +11270,8 @@ function profileStackTotal() {
   // Build -140: every platform row counts — the Instagram
   // field plus every p-stack-* input the form carries (the six
   // legacy rows and any platform added from the picker).
-  let total = parseInt((document.getElementById("p-followers") || {}).value, 10) || 0;
-  document.querySelectorAll("input[id^='p-stack-']").forEach((el) => { total += parseInt(el.value, 10) || 0; });
+  let total = parseHumanCount((document.getElementById("p-followers") || {}).value) || 0;
+  document.querySelectorAll("input[id^='p-stack-']").forEach((el) => { total += parseHumanCount(el.value) || 0; });
   return total;
 }
 
@@ -14337,7 +14362,7 @@ function claimReadStack() {
   const stack = {};
   for (const p of CLAIM_STACK_PLATFORMS) {
     const el = document.getElementById(`c85-stack-${p.id}`);
-    const n = el ? Math.max(0, parseInt(el.value, 10) || 0) : 0;
+    const n = el ? Math.max(0, parseHumanCount(el.value) || 0) : 0;
     if (n > 0) stack[p.id] = n;
   }
   return stack;
@@ -14827,7 +14852,7 @@ async function neighborStackAdd() {
   const countEl = document.getElementById("nb-plat-count");
   const msg = document.getElementById("nb-stack-msg");
   const plat = platEl ? platEl.value : "";
-  const n = countEl ? Math.max(0, parseInt(countEl.value, 10) || 0) : 0;
+  const n = countEl ? Math.max(0, parseHumanCount(countEl.value) || 0) : 0;
   if (!plat || !(n > 0)) { if (msg) msg.textContent = T("Type the follower count first.", "Primero escribe el número de seguidores."); return false; }
   const oldCount = state.neighbor ? state.neighbor.neighborCount : 0;
   try {
@@ -15147,11 +15172,11 @@ async function doRegisterCreator(e) {
   if (!cats.length) { errBox(T("Pick at least one category you create in.", "Elige al menos una categoría en la que creas.")); return false; }
   const primaryPlatform = jcPrimary();
   const stackFromForm = {};
-  const primaryCount = parseInt(document.getElementById("jc-followers").value, 10) || 0;
+  const primaryCount = parseHumanCount(document.getElementById("jc-followers").value) || 0;
   if (primaryCount > 0) stackFromForm[primaryPlatform] = primaryCount;
   for (const [id, platform] of JC_STACK_ROWS) {
     if (platform === primaryPlatform) continue;
-    const v = parseInt(document.getElementById(id).value, 10) || 0;
+    const v = parseHumanCount(document.getElementById(id).value) || 0;
     if (v > 0) stackFromForm[platform] = v;
   }
   if (!document.getElementById("jc-agree-terms").checked) { errBox(T("Please agree to the Terms of Service and email consent so we can reach you at launch.", "Acepta los Términos de Servicio y el consentimiento de correo para poder contactarte al lanzar, por favor.")); return false; }
@@ -15210,9 +15235,9 @@ async function doRegisterCreator(e) {
       facebookUrl: document.getElementById("jc-facebook").value,
       xHandle: document.getElementById("jc-x").value,
       linkedinUrl: document.getElementById("jc-linkedin").value,
-      followerCount: parseInt(document.getElementById("jc-followers").value, 10) || 0,
+      followerCount: parseHumanCount(document.getElementById("jc-followers").value) || 0,
       audienceStack: stackFromForm,
-      avgViews: parseInt(document.getElementById("jc-avgviews").value, 10) || 0,
+      avgViews: parseHumanCount(document.getElementById("jc-avgviews").value) || 0,
       localAudiencePct: Number(document.getElementById("jc-localpct").value),
       topAudienceCities: topCities,
       categories: cats,
@@ -20882,18 +20907,18 @@ async function doUpdateCreator(e) {
       // compOpen/paidRate are deliberately NOT sent here: the lane
       // control (laneControlsHtml) owns them and saves each flip on
       // its own, so this form save can never clobber lane state.
-      followerCount: parseInt(document.getElementById("p-followers").value, 10) || 0,
+      followerCount: parseHumanCount(document.getElementById("p-followers").value) || 0,
       audienceStack: (() => {
-        const s = { instagram: parseInt(document.getElementById("p-followers").value, 10) || 0 };
+        const s = { instagram: parseHumanCount(document.getElementById("p-followers").value) || 0 };
         for (const [id, platform] of [["p-stack-tiktok", "tiktok"], ["p-stack-facebook", "facebook"], ["p-stack-x", "x"], ["p-stack-linkedin", "linkedin"], ["p-stack-youtube", "youtube"], ["p-stack-snapchat", "snapchat"]]) {
-          const v = parseInt(document.getElementById(id).value, 10) || 0;
+          const v = parseHumanCount(document.getElementById(id).value) || 0;
           if (v > 0) s[platform] = v;
         }
         // Build -140: platforms added from the picker ride the
         // same stack — every count accumulates into the total.
         document.querySelectorAll("input[id^='p-stack-']").forEach((el) => {
           const key = el.id.slice("p-stack-".length);
-          if (!(key in s)) { const v = parseInt(el.value, 10) || 0; if (v > 0) s[key] = v; }
+          if (!(key in s)) { const v = parseHumanCount(el.value) || 0; if (v > 0) s[key] = v; }
         });
         return s;
       })(),
@@ -20915,7 +20940,7 @@ async function doUpdateCreator(e) {
           return out;
         })(),
       } : {}),
-      avgViews: parseInt(document.getElementById("p-avgviews").value, 10) || 0,
+      avgViews: parseHumanCount(document.getElementById("p-avgviews").value) || 0,
       localAudiencePct: pctRaw === "" ? null : Number(pctRaw),
       // Multi-market shares (2026-11-01; dynamic rows, Build
       // -64): the rows under Your audience. Only sent when the
@@ -26782,13 +26807,13 @@ function creatorPreviewCard() {
   const u = state.user || {};
   const c0 = u.creator || {};
   const val = (id) => { const el = document.getElementById(id); return el ? el.value : undefined; };
-  const num = (id, fb) => { const v = parseFloat(val(id)); return Number.isFinite(v) ? v : fb; };
+  const num = (id, fb) => { const raw = val(id); if (raw === undefined || raw === "") return fb; const v = parseHumanCount(raw); return Number.isFinite(v) ? v : fb; };
   const stackIds = [["instagram", "p-followers"], ["tiktok", "p-stack-tiktok"], ["facebook", "p-stack-facebook"], ["x", "p-stack-x"], ["linkedin", "p-stack-linkedin"], ["youtube", "p-stack-youtube"], ["snapchat", "p-stack-snapchat"]];
   const stack = {};
   let total = 0;
   for (const [k, id] of stackIds) { const v = num(id, (c0.audienceStack || {})[k] || (k === "instagram" ? c0.followerCount || 0 : 0)) || 0; stack[k] = v; total += v; }
   // Build -140: picker-added platforms preview in the stack too.
-  document.querySelectorAll("input[id^='p-stack-']").forEach((el) => { const k = el.id.slice("p-stack-".length); if (!(k in stack)) { const v = parseFloat(el.value) || 0; stack[k] = v; total += v; } });
+  document.querySelectorAll("input[id^='p-stack-']").forEach((el) => { const k = el.id.slice("p-stack-".length); if (!(k in stack)) { const v = parseHumanCount(el.value) || 0; stack[k] = v; total += v; } });
   const pctRaw = val("p-localpct");
   const pct = pctRaw === undefined || pctRaw === "" ? (c0.localAudiencePct === undefined ? null : c0.localAudiencePct) : Number(pctRaw);
   const paidOn = document.getElementById("lane-paid");
