@@ -261,6 +261,13 @@
   "page": "https://en.wikipedia.org/wiki/Paris",
   "file": "La_Tour_Eiffel_vue_de_la_Tour_Saint-Jacques,_Paris_ao\u00fbt_2014_(2).jpg"
  },
+ "cote-dazur": {
+  "source": "https://commons.wikimedia.org/wiki/File:Nice,_Southern_France_(2860460178).jpg",
+  "license": "CC BY-SA 2.0",
+  "artist": "Michal Osmenda from Brussels, Belgium",
+  "page": "https://en.wikipedia.org/wiki/French_Riviera",
+  "file": "Nice, Southern France (2860460178).jpg"
+ },
  "barcelona": {
   "source": "https://commons.wikimedia.org/wiki/File:Evening_light_over_Barcelona.jpg",
   "license": "CC BY 2.0",

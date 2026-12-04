@@ -37,14 +37,14 @@ const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 
 console.log("== stamp -270 ==");
-check("BUILD_ID is 2026.12.04-269", buildJs.includes('exports.BUILD_ID = "2026.12.04-269"'));
-check("shell stamp is 2026.12.04-269 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.04-269"') && (indexHtml.match(/2026\.12\.04-269/g) || []).length >= 5);
-check("app.js stamp is 2026.12.04-269", indexHtml.includes("/app.js?v=2026.12.04-269"));
+check("BUILD_ID is 2026.12.04-271", buildJs.includes('exports.BUILD_ID = "2026.12.04-271"'));
+check("shell stamp is 2026.12.04-271 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.04-271"') && (indexHtml.match(/2026\.12\.04-271/g) || []).length >= 5);
+check("app.js stamp is 2026.12.04-271", indexHtml.includes("/app.js?v=2026.12.04-271"));
 
 console.log("== the two new markets ==");
 const { MARKETS, resolveTypedCity, normalizeMarketName, currencyForMarket } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 const { canonicalMarketName } = require(path.join(ROOT, "netlify/functions/lib/audience-markets.js"));
-check("roster is 63 markets", MARKETS.length === 63, String(MARKETS.length));
+check("roster is 64 markets (63 when -270 shipped; Côte d'Azur added in Build -271)", MARKETS.length === 64, String(MARKETS.length));
 const ed = MARKETS.find((m) => m.id === "edmonton");
 check("Edmonton market record exists", !!ed && ed.name === "Edmonton" && ed.label === "Edmonton, Canada" && ed.country === "Canada");
 check("Edmonton city list carries the capital region", !!ed && ["Edmonton", "St. Albert", "Sherwood Park", "Spruce Grove", "Stony Plain", "Leduc", "Beaumont", "Fort Saskatchewan", "Devon", "Morinville", "Strathcona County", "Parkland County", "Leduc County"].every((c) => ed.cities.includes(c)));
@@ -98,7 +98,7 @@ check("refile pass is narrowed to the two new markets only", routerJs.includes('
 check("refile pass stamps the sweep's filing shape", routerJs.includes('target.marketResolvedFrom = "refile_loader270";') && routerJs.includes('via: "refile_loader270"'));
 check("refile pass only touches still-unlisted records", (routerJs.match(/target\.market !== UNLISTED\) continue;/g) || []).length >= 4);
 check("refile pass is invoked fire-and-forget in the preamble", routerJs.includes("await maybeRefileNewMarkets270(); } catch (e) { /* refile is best-effort off the request path */ }"));
-check("refile diagnostic rides /api/verify/counts", routerJs.includes("refile270 = await store.get(REFILE270_DIAG_KEY)") && routerJs.includes("refile207, refile265, refile268, refile270, byPlatform"));
+check("refile diagnostic rides /api/verify/counts", routerJs.includes("refile270 = await store.get(REFILE270_DIAG_KEY)") && routerJs.includes("refile207, refile265, refile268, refile270, refile271, byPlatform"));
 check("refile pass is exported for suites", routerJs.includes("maybeRefileNewMarkets270,"));
 
 // ---------- server level: claim intake + the refile itself ----------
@@ -199,8 +199,8 @@ try {
 
   const boot = await client()("GET", "/api/bootstrap");
   const bootNames = (boot.data.markets || []).map((m) => m.name);
-  check("bootstrap serves 63 markets including Edmonton and Winnipeg",
-    bootNames.length === 63 && ["Edmonton", "Winnipeg"].every((n) => bootNames.includes(n)), String(bootNames.length));
+  check("bootstrap serves 64 markets including Edmonton and Winnipeg",
+    bootNames.length === 64 && ["Edmonton", "Winnipeg"].every((n) => bootNames.includes(n)), String(bootNames.length));
 
   const quickClaim = async (email, handle, market) => {
     const c = client();
