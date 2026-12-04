@@ -644,6 +644,72 @@ const MARKETS = [
     country: "Portugal",
     cities: ["Lisbon", "Amadora", "Oeiras", "Loures", "Cascais", "Sintra", "Almada", "Setúbal", "Barreiro", "Seixal", "Odivelas", "Vila Franca de Xira", "Mafra", "Montijo", "Palmela", "Sesimbra", "Moita", "Alcochete"],
   },
+  {
+    // Build -268 (Jeff, 2026-12-04: "Let's make it an official
+    // market now"): Budapest joins the roster as a founding
+    // market under Jeff's standing new-city rule. The first
+    // Budapest creator (ginatravellina) claimed her founding
+    // spot on 2026-12-02 under "Not listed yet"; the Build
+    // -268 refile pass in router.js files her record through
+    // the app's own data path (the -207/-265 shape, its
+    // market list widened to the three -268 markets). The
+    // entry carries the genuine Budapest metro-area city
+    // list (the city itself plus the commutable
+    // agglomeration towns, accented and unaccented spellings
+    // both, since the resolver does not fold diacritics), so
+    // a sign-up typing a metro town files into Budapest the
+    // same way a Clarksville sign-up files into Nashville.
+    // No currency override: like Barcelona and Lisbon,
+    // Budapest prices from the default book until Jeff rules
+    // on a forint book. Like every unlaunched market
+    // Budapest starts NOT live (the live-flag default lives
+    // in router.js): it files and counts, it does not launch
+    // itself. Hungary joins the country set.
+    id: "budapest",
+    name: "Budapest",
+    label: "Budapest, Hungary",
+    country: "Hungary",
+    cities: ["Budapest", "Budaörs", "Budaors", "Budakeszi", "Solymár", "Solymar", "Üröm", "Urom", "Pilisvörösvár", "Pilisvorosvar", "Pomáz", "Pomaz", "Szentendre", "Dunakeszi", "Fót", "Fot", "Göd", "God", "Dunaharaszti", "Szigetszentmiklós", "Szigetszentmiklos", "Halásztelek", "Halasztelek", "Diósd", "Diosd", "Érd", "Erd", "Törökbálint", "Torokbalint", "Biatorbágy", "Biatorbagy", "Vecsés", "Vecses", "Gyál", "Gyal", "Pécel", "Pecel", "Csömör", "Csomor", "Kistarcsa", "Gödöllő", "Godollo", "Százhalombatta", "Szazhalombatta", "Vác", "Vac"],
+  },
+  {
+    // Build -268 (Jeff, 2026-12-04): Seoul joins the roster
+    // in the same deploy as Budapest and Tokyo. The Seoul
+    // and Tokyo send wave's claim-link preflight failed on
+    // both cities (invite rendered with no market label, the
+    // facts picker read "Not listed yet" — the same failure
+    // recorded 2026-11-22, when the site's Seoul and Tokyo
+    // founding pages shipped without the app markets behind
+    // them). The entry carries the genuine Seoul Capital
+    // Area city list (the commutable 수도권 belt). Gwangju
+    // is deliberately NOT in the list: the name is shared
+    // with the southwestern metropolitan city, and a bare
+    // "Gwangju" must not mis-file its people into Seoul.
+    // No currency override (default book) until Jeff rules
+    // on a won book. Seoul starts NOT live like every
+    // unlaunched market: it files and counts, it does not
+    // launch itself. South Korea joins the country set.
+    id: "seoul",
+    name: "Seoul",
+    label: "Seoul, South Korea",
+    country: "South Korea",
+    cities: ["Seoul", "서울", "Incheon", "인천", "Suwon", "Seongnam", "Goyang", "Yongin", "Bucheon", "Ansan", "Anyang", "Namyangju", "Hwaseong", "Pyeongtaek", "Uijeongbu", "Siheung", "Paju", "Gimpo", "Gwangmyeong", "Hanam", "Osan", "Yangju", "Icheon", "Guri", "Anseong", "Pocheon", "Dongducheon", "Gwacheon", "Yeoju"],
+  },
+  {
+    // Build -268 (Jeff, 2026-12-04): Tokyo joins the roster
+    // in the same deploy as Budapest and Seoul (see the
+    // Seoul note above for the failed-preflight history).
+    // The entry carries the genuine Greater Tokyo commuter
+    // belt city list. No currency override (default book)
+    // until Jeff rules on a yen book. Tokyo starts NOT live
+    // like every unlaunched market: it files and counts, it
+    // does not launch itself. Japan joins the country set.
+    // The roster is 61 markets.
+    id: "tokyo",
+    name: "Tokyo",
+    label: "Tokyo, Japan",
+    country: "Japan",
+    cities: ["Tokyo", "東京", "Yokohama", "Kawasaki", "Chiba", "Saitama", "Sagamihara", "Funabashi", "Kawaguchi", "Hachioji", "Machida", "Tachikawa", "Chofu", "Mitaka", "Musashino", "Ichikawa", "Matsudo", "Kashiwa", "Urayasu", "Yokosuka", "Fujisawa", "Chigasaki", "Yamato", "Atsugi", "Zama", "Nagareyama", "Kamakura"],
+  },
   // Build -251 (Jeff, 2026-11-22: "Add them as city pages and
   // markets in the app. Not a real blocker if we do that"):
   // Sydney, Melbourne and Vancouver join the canonical roster
@@ -1571,6 +1637,15 @@ const COUNTRY_ALIASES = {
   "united arab emirates": "United Arab Emirates",
   uae: "United Arab Emirates",
   "puerto rico": "Puerto Rico",
+  // Build -268: the three new market countries, so a typed
+  // "Budapest, Hungary" / "Seoul, South Korea" / "Tokyo,
+  // Japan" parses its country hint (and a contradicting
+  // country vetoes the filing, the standing resolver shape).
+  hungary: "Hungary",
+  "south korea": "South Korea",
+  korea: "South Korea",
+  "republic of korea": "South Korea",
+  japan: "Japan",
 };
 
 function normalizeCityKey(s) {
