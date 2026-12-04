@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-03T18:58:33.571Z",
+  "generatedAt": "2026-12-04T19:01:04.784Z",
   "totals": {
     "searchPages": 24,
-    "sitePages": 559,
+    "sitePages": 597,
     "lastUpdated": "2026-11-19"
   },
-  "nextUp": "Business-type Tranche 3 remainder (15 types): retail rest (gift shop), experiences (escape room, bowling, museum / aquarium, food tour, cooking class, event venue), visual services (tattoo / piercing studio, photographer, videographer, wedding venue / planner, auto detailing / ceramic coating, real estate listing showcase, home cleaning / organizing, landscaping), a few pages per run.",
+  "nextUp": "Business-type Tranche 3 remainder (3 types): real estate listing showcase, home cleaning / organizing, landscaping.",
   "queue": [
-    "Business-type Tranche 3 remainder (15 types): retail rest (gift shop), experiences (escape room, bowling, museum / aquarium, food tour, cooking class, event venue), visual services (tattoo / piercing studio, photographer, videographer, wedding venue / planner, auto detailing / ceramic coating, real estate listing showcase, home cleaning / organizing, landscaping), a few pages per run.",
+    "Business-type Tranche 3 remainder (3 types): real estate listing showcase, home cleaning / organizing, landscaping.",
     "Business-type Tranche 4 (45 types, long tail).",
     "Storytime gap pages in phrase-map order.",
     "Magpie vs TryNearby, on trigger only.",
@@ -210,7 +210,7 @@
     }
   ],
   "inventory": {
-    "total": 559,
+    "total": 597,
     "groups": [
       {
         "name": "Main pages",
@@ -328,6 +328,11 @@
           {
             "title": "Influencer Marketing for a Product Launch",
             "url": "https://magpielocal.com/for-new-menu-product-launch.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Auto Detailing",
+            "url": "https://magpielocal.com/for-auto-detailing-ceramic-coating.html",
             "date": null
           },
           {
@@ -466,6 +471,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Event Venues",
+            "url": "https://magpielocal.com/for-event-venue.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Experiences, Attractions, Hotels and Events",
             "url": "https://magpielocal.com/for-experiences.html",
             "date": null
@@ -571,6 +581,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Photographers",
+            "url": "https://magpielocal.com/for-photographer.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Pilates Studios",
             "url": "https://magpielocal.com/for-pilates-studio.html",
             "date": null
@@ -653,6 +668,11 @@
           {
             "title": "Influencer Marketing for Tattoo and Piercing Studios",
             "url": "https://magpielocal.com/for-tattoo-piercing.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Tattoo Studios",
+            "url": "https://magpielocal.com/for-tattoo-piercing-studio.html",
             "date": null
           },
           {
@@ -781,6 +801,16 @@
             "date": "2026-10-22"
           },
           {
+            "title": "Wedding Influencer Marketing",
+            "url": "https://magpielocal.com/for-wedding-venue-planner.html",
+            "date": null
+          },
+          {
+            "title": "Wedding Videography Marketing",
+            "url": "https://magpielocal.com/for-videographer.html",
+            "date": null
+          },
+          {
             "title": "Wellness Marketing Ideas",
             "url": "https://magpielocal.com/for-wellness-clinic.html",
             "date": null
@@ -871,14 +901,39 @@
             "date": "2026-10-23"
           },
           {
+            "title": "Influencer Marketing in Belfast: Magpie Founding Roster",
+            "url": "https://magpielocal.com/belfast.html",
+            "date": "2026-12-04"
+          },
+          {
+            "title": "Influencer Marketing in Birmingham: Magpie Founding Roster",
+            "url": "https://magpielocal.com/birmingham.html",
+            "date": "2026-12-04"
+          },
+          {
             "title": "Influencer Marketing in Boston: Magpie Founding Roster",
             "url": "https://magpielocal.com/boston.html",
             "date": "2026-11-16"
           },
           {
+            "title": "Influencer Marketing in Budapest: Magpie Founding Roster",
+            "url": "https://magpielocal.com/budapest.html",
+            "date": "2026-12-04"
+          },
+          {
+            "title": "Influencer Marketing in Calgary: Magpie Founding Roster",
+            "url": "https://magpielocal.com/calgary.html",
+            "date": "2026-12-04"
+          },
+          {
             "title": "Influencer Marketing in Charlotte: Magpie Founding Roster",
             "url": "https://magpielocal.com/charlotte.html",
             "date": "2026-10-22"
+          },
+          {
+            "title": "Influencer Marketing in Charlottesville, Virginia: Magpie Founding Roster",
+            "url": "https://magpielocal.com/charlottesville.html",
+            "date": "2026-12-04"
           },
           {
             "title": "Influencer Marketing in Chicago: Magpie Founding Roster",
@@ -931,6 +986,21 @@
             "date": "2026-11-04"
           },
           {
+            "title": "Influencer Marketing in Edinburgh: Magpie Founding Roster",
+            "url": "https://magpielocal.com/edinburgh.html",
+            "date": "2026-12-04"
+          },
+          {
+            "title": "Influencer Marketing in Edmonton: Magpie Founding Roster",
+            "url": "https://magpielocal.com/edmonton.html",
+            "date": "2026-12-04"
+          },
+          {
+            "title": "Influencer Marketing in Fayetteville, North Carolina: Magpie Founding Roster",
+            "url": "https://magpielocal.com/fayetteville.html",
+            "date": "2026-12-04"
+          },
+          {
             "title": "Influencer Marketing in Hampton Roads: The Virginia Beach Founding Market",
             "url": "https://magpielocal.com/hampton-roads.html",
             "date": "2026-10-16"
@@ -966,6 +1036,11 @@
             "date": "2026-10-23"
           },
           {
+            "title": "Influencer Marketing in Melbourne: Magpie Founding Roster",
+            "url": "https://magpielocal.com/melbourne.html",
+            "date": "2026-12-04"
+          },
+          {
             "title": "Influencer Marketing in Mexico City: Magpie Founding Roster",
             "url": "https://magpielocal.com/mexico-city.html",
             "date": "2026-11-04"
@@ -974,6 +1049,11 @@
             "title": "Influencer Marketing in Miami: Magpie Founding Roster",
             "url": "https://magpielocal.com/miami.html",
             "date": "2026-10-28"
+          },
+          {
+            "title": "Influencer Marketing in Milwaukee, Wisconsin: Magpie Founding Roster",
+            "url": "https://magpielocal.com/milwaukee.html",
+            "date": "2026-12-04"
           },
           {
             "title": "Influencer Marketing in Minneapolis: Magpie Founding Roster",
@@ -1041,6 +1121,11 @@
             "date": "2026-10-22"
           },
           {
+            "title": "Influencer Marketing in San Francisco, California: Magpie Founding Roster",
+            "url": "https://magpielocal.com/san-francisco.html",
+            "date": "2026-12-04"
+          },
+          {
             "title": "Influencer Marketing in San Juan, Puerto Rico: Magpie Founding Roster",
             "url": "https://magpielocal.com/san-juan.html",
             "date": "2026-10-23"
@@ -1049,6 +1134,11 @@
             "title": "Influencer Marketing in Seattle: Magpie Founding Roster",
             "url": "https://magpielocal.com/seattle.html",
             "date": "2026-10-22"
+          },
+          {
+            "title": "Influencer Marketing in Sydney: Magpie Founding Roster",
+            "url": "https://magpielocal.com/sydney.html",
+            "date": "2026-12-04"
           },
           {
             "title": "Influencer Marketing in Tampa: Magpie Founding Roster",
@@ -1061,6 +1151,11 @@
             "date": "2026-10-23"
           },
           {
+            "title": "Influencer Marketing in Vancouver: Magpie Founding Roster",
+            "url": "https://magpielocal.com/vancouver.html",
+            "date": "2026-12-04"
+          },
+          {
             "title": "Influencer Marketing in Washington DC: Magpie Founding Roster",
             "url": "https://magpielocal.com/washington-dc.html",
             "date": "2026-10-22"
@@ -1069,6 +1164,16 @@
             "title": "Influencer Marketing in Wellington: Magpie Founding Roster",
             "url": "https://magpielocal.com/wellington.html",
             "date": "2026-11-04"
+          },
+          {
+            "title": "Influencer Marketing in Winnipeg: Magpie Founding Roster",
+            "url": "https://magpielocal.com/winnipeg.html",
+            "date": "2026-12-04"
+          },
+          {
+            "title": "Influencer Marketing on the Côte d'Azur: Magpie Founding Roster",
+            "url": "https://magpielocal.com/cote-dazur.html",
+            "date": "2026-12-04"
           },
           {
             "title": "Local Creator Marketing in Amsterdam",
@@ -1096,13 +1201,38 @@
             "date": null
           },
           {
+            "title": "Local Creator Marketing in Belfast",
+            "url": "https://magpielocal.com/markets/belfast.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing in Birmingham",
+            "url": "https://magpielocal.com/markets/birmingham.html",
+            "date": null
+          },
+          {
             "title": "Local Creator Marketing in Boston",
             "url": "https://magpielocal.com/markets/boston.html",
             "date": "2026-11-16"
           },
           {
+            "title": "Local Creator Marketing in Budapest",
+            "url": "https://magpielocal.com/markets/budapest.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing in Calgary",
+            "url": "https://magpielocal.com/markets/calgary.html",
+            "date": null
+          },
+          {
             "title": "Local Creator Marketing in Charlotte",
             "url": "https://magpielocal.com/markets/charlotte.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing in Charlottesville",
+            "url": "https://magpielocal.com/markets/charlottesville.html",
             "date": null
           },
           {
@@ -1156,6 +1286,21 @@
             "date": null
           },
           {
+            "title": "Local Creator Marketing in Edinburgh",
+            "url": "https://magpielocal.com/markets/edinburgh.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing in Edmonton",
+            "url": "https://magpielocal.com/markets/edmonton.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing in Fayetteville",
+            "url": "https://magpielocal.com/markets/fayetteville.html",
+            "date": null
+          },
+          {
             "title": "Local Creator Marketing in Houston",
             "url": "https://magpielocal.com/markets/houston.html",
             "date": null
@@ -1181,6 +1326,11 @@
             "date": null
           },
           {
+            "title": "Local Creator Marketing in Melbourne",
+            "url": "https://magpielocal.com/markets/melbourne.html",
+            "date": null
+          },
+          {
             "title": "Local Creator Marketing in Mexico City",
             "url": "https://magpielocal.com/markets/mexico-city.html",
             "date": null
@@ -1189,6 +1339,11 @@
             "title": "Local Creator Marketing in Miami",
             "url": "https://magpielocal.com/markets/miami.html",
             "date": "2026-10-28"
+          },
+          {
+            "title": "Local Creator Marketing in Milwaukee",
+            "url": "https://magpielocal.com/markets/milwaukee.html",
+            "date": null
           },
           {
             "title": "Local Creator Marketing in Minneapolis",
@@ -1276,6 +1431,11 @@
             "date": null
           },
           {
+            "title": "Local Creator Marketing in Sydney",
+            "url": "https://magpielocal.com/markets/sydney.html",
+            "date": null
+          },
+          {
             "title": "Local Creator Marketing in Tampa",
             "url": "https://magpielocal.com/markets/tampa.html",
             "date": null
@@ -1291,6 +1451,16 @@
             "date": null
           },
           {
+            "title": "Local Creator Marketing in Vancouver",
+            "url": "https://magpielocal.com/markets/vancouver.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing in Virginia Beach",
+            "url": "https://magpielocal.com/markets/virginia-beach.html",
+            "date": null
+          },
+          {
             "title": "Local Creator Marketing in Washington DC",
             "url": "https://magpielocal.com/markets/washington-dc.html",
             "date": null
@@ -1298,6 +1468,16 @@
           {
             "title": "Local Creator Marketing in Wellington",
             "url": "https://magpielocal.com/markets/wellington.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing in Winnipeg",
+            "url": "https://magpielocal.com/markets/winnipeg.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing on the Côte d'Azur",
+            "url": "https://magpielocal.com/markets/cote-dazur.html",
             "date": null
           },
           {
@@ -1624,6 +1804,11 @@
             "title": "How food creators get booked in Virginia Beach",
             "url": "https://magpielocal.com/learn/how-food-creators-get-booked-in-virginia-beach.html",
             "date": "2026-11-15"
+          },
+          {
+            "title": "How Local Businesses Budget for Creator Marketing",
+            "url": "https://magpielocal.com/learn/what-a-local-business-should-budget-for-creator-marketing.html",
+            "date": "2026-12-04"
           },
           {
             "title": "How Local Businesses Should Handle a Creator Running Late",
@@ -2679,6 +2864,11 @@
             "title": "Local reach vs. follower count: which one gets you booked?",
             "url": "https://magpielocal.com/learn/local-reach-vs-follower-count.html",
             "date": "2026-11-15"
+          },
+          {
+            "title": "Los Angeles Salons and Spas: Working With Local Creators",
+            "url": "https://magpielocal.com/learn/los-angeles-salons-and-spas-working-with-local-creators.html",
+            "date": "2026-12-04"
           },
           {
             "title": "Magpie Influencers: What the Term Means",
