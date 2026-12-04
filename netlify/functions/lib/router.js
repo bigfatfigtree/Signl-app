@@ -5529,15 +5529,206 @@ function parseHumanCount(raw) {
   return Math.max(0, Math.round(n));
 }
 
-function normalizeAudienceStack(input) {
-  const out = {};
-  if (!input || typeof input !== "object") return out;
-  for (const p of AUDIENCE_PLATFORMS) {
-    const raw = input[p.id];
-    if (raw === undefined || raw === null || raw === "") continue;
-    const n = parseHumanCount(raw);
+// ---------- Build -269: multi-account + custom platforms ----------
+// (Jeff, 2026-12-04) A creator's counts include ALL of their
+// accounts: multiple accounts on the SAME platform (two
+// Instagrams) and platforms Magpie does not list (a free-text
+// name + handle + count) stack into the same total the listed
+// platforms always have. The stored record keeps BOTH shapes:
+//   creator.audienceStack    — the totals map, one number per
+//     platform key, exactly as every reader since Build -140
+//     has known it, extended with "custom:<slug>" keys for
+//     unlisted platforms. Every total, market count and recount
+//     in the app reads this map, so nothing downstream changed.
+//   creator.audienceAccounts — the account detail behind the
+//     totals: [{ platform, label?, handle?, count }], one entry
+//     per account. Known platforms key by their platform id;
+//     unlisted ones key "custom:<slug of the typed name>" and
+//     carry the typed name as `label`.
+// audienceAccountsOf reconciles the two on read (backfill-on-
+// read, the legacy followerCount fallback's pattern): the
+// totals map is the truth for NUMBERS — any writer that moves
+// a platform total (a sync, a Sig write, an admin correction)
+// collapses that platform's detail to one entry carrying the
+// total, so the two shapes can never disagree on a number.
+const AUDIENCE_MAX_ACCOUNTS_PER_PLATFORM = 10;
+const AUDIENCE_MAX_CUSTOM_PLATFORMS = 10;
+const AUDIENCE_MAX_ACCOUNTS_TOTAL = 60;
+const CUSTOM_PLATFORM_PREFIX = "custom:";
+const CUSTOM_PLATFORM_LABEL_MAX = 40;
+const AUDIENCE_HANDLE_MAX = 80;
+const KNOWN_PLATFORM_IDS = new Set(AUDIENCE_PLATFORMS.map((p) => p.id));
+
+function sanitizeCustomPlatformLabel(raw) {
+  if (raw === null || raw === undefined) return "";
+  return String(raw).replace(/\s+/g, " ").trim().slice(0, CUSTOM_PLATFORM_LABEL_MAX);
+}
+
+function customPlatformKey(label) {
+  const slug = sanitizeCustomPlatformLabel(label).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/g, "");
+  return slug ? CUSTOM_PLATFORM_PREFIX + slug : null;
+}
+
+function isCustomPlatformKey(k) {
+  return typeof k === "string" && k.startsWith(CUSTOM_PLATFORM_PREFIX) && k.length > CUSTOM_PLATFORM_PREFIX.length;
+}
+
+// The display name for a custom platform key when no typed
+// label rides along: the slug, de-slugged. The typed label is
+// always preferred (it is stored on the account entries).
+function customPlatformLabelFromKey(key) {
+  const slug = String(key || "").slice(CUSTOM_PLATFORM_PREFIX.length);
+  return slug ? slug.replace(/-/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase()) : "Other platform";
+}
+
+function sanitizeAccountHandle(raw) {
+  if (raw === null || raw === undefined) return "";
+  return String(raw).replace(/\s+/g, "").slice(0, AUDIENCE_HANDLE_MAX);
+}
+
+// normalizeAudienceAccounts — THE normalizer for the Build
+// -269 stack shapes. Accepts every shape a writer can send:
+//   * the legacy totals map: { instagram: 32600 }
+//   * a totals map whose values are account entries or arrays
+//     of them: { instagram: [{ handle, count }, ...] }
+//   * an accounts array: [{ platform, label?, handle, count }]
+//     where platform is a known id, "custom" (label required),
+//     a "custom:<slug>" key, or an unlisted platform's typed
+//     name (which becomes a custom platform of that name)
+//   * a totals map with "custom:<slug>" keys, or a "custom"
+//     key holding an array of { label, handle, count }
+// Returns { accounts, stack }: the deduped, capped account
+// entries and the totals map summed from them. Every count
+// runs through parseHumanCount and the per-account cap;
+// unreadable or non-positive counts drop, never shrink.
+// Dedupe: same platform + same handle (case-insensitive)
+// keeps the larger count. Caps: 10 accounts per platform,
+// 10 custom platforms, 60 accounts total.
+function normalizeAudienceAccounts(input) {
+  const candidates = [];
+  const push = (key, label, handle, countRaw) => { candidates.push({ key, label: label || "", handle, countRaw }); };
+  if (Array.isArray(input)) {
+    for (const e of input) {
+      if (!e || typeof e !== "object") continue;
+      const countRaw = e.count !== undefined ? e.count : e.followers;
+      const plat = typeof e.platform === "string" ? e.platform.trim().toLowerCase() : "";
+      if (KNOWN_PLATFORM_IDS.has(plat)) push(plat, "", e.handle, countRaw);
+      else if (plat === "custom" || isCustomPlatformKey(plat)) {
+        const label = sanitizeCustomPlatformLabel(e.label);
+        const key = isCustomPlatformKey(plat) ? plat : customPlatformKey(label);
+        if (key) push(key, label || customPlatformLabelFromKey(key), e.handle, countRaw);
+      } else if (plat) {
+        const label = sanitizeCustomPlatformLabel(e.label || e.platform);
+        const key = customPlatformKey(label);
+        if (key) push(key, label, e.handle, countRaw);
+      }
+    }
+  } else if (input && typeof input === "object") {
+    for (const [k, v] of Object.entries(input)) {
+      if (k === "custom") {
+        if (Array.isArray(v)) for (const e of v) {
+          if (!e || typeof e !== "object") continue;
+          const label = sanitizeCustomPlatformLabel(e.label || e.platform);
+          const key = customPlatformKey(label);
+          if (key) push(key, label, e.handle, e.count !== undefined ? e.count : e.followers);
+        }
+        continue;
+      }
+      const known = KNOWN_PLATFORM_IDS.has(k);
+      const custom = isCustomPlatformKey(k);
+      if (!known && !custom) continue;
+      const pushVal = (label, handle, countRaw) => push(k, custom ? (sanitizeCustomPlatformLabel(label) || customPlatformLabelFromKey(k)) : "", handle, countRaw);
+      if (Array.isArray(v)) {
+        for (const e of v) {
+          if (e && typeof e === "object") pushVal(e.label, e.handle, e.count !== undefined ? e.count : e.followers);
+          else pushVal("", "", e);
+        }
+      } else if (v && typeof v === "object") pushVal(v.label, v.handle, v.count !== undefined ? v.count : v.followers);
+      else pushVal("", "", v);
+    }
+  }
+  const byDedupe = new Map();
+  const ordered = [];
+  for (const cand of candidates) {
+    const n = parseHumanCount(cand.countRaw);
     if (!Number.isFinite(n) || n <= 0) continue;
-    out[p.id] = Math.min(AUDIENCE_COUNT_CAP, n);
+    const count = Math.min(AUDIENCE_COUNT_CAP, n);
+    const handle = sanitizeAccountHandle(cand.handle);
+    const dkey = cand.key + "|" + handle.toLowerCase();
+    const prev = byDedupe.get(dkey);
+    if (prev) {
+      if (count > prev.count) prev.count = count;
+      if (!prev.label && cand.label) prev.label = cand.label;
+      continue;
+    }
+    const entry = { platform: cand.key, count };
+    if (cand.label) entry.label = cand.label;
+    if (handle) entry.handle = handle;
+    byDedupe.set(dkey, entry);
+    ordered.push(entry);
+  }
+  const perPlatform = new Map();
+  const customKeys = new Set();
+  const accounts = [];
+  for (const e of ordered) {
+    if (accounts.length >= AUDIENCE_MAX_ACCOUNTS_TOTAL) break;
+    if (isCustomPlatformKey(e.platform)) {
+      if (!customKeys.has(e.platform) && customKeys.size >= AUDIENCE_MAX_CUSTOM_PLATFORMS) continue;
+      customKeys.add(e.platform);
+    }
+    const n = (perPlatform.get(e.platform) || 0) + 1;
+    if (n > AUDIENCE_MAX_ACCOUNTS_PER_PLATFORM) continue;
+    perPlatform.set(e.platform, n);
+    accounts.push(e);
+  }
+  const stack = {};
+  for (const e of accounts) stack[e.platform] = (stack[e.platform] || 0) + e.count;
+  for (const k of Object.keys(stack)) stack[k] = Math.min(AUDIENCE_COUNT_CAP, stack[k]);
+  return { accounts, stack };
+}
+
+function normalizeAudienceStack(input) {
+  if (Array.isArray(input)) return normalizeAudienceAccounts(input).stack;
+  if (!input || typeof input !== "object") return {};
+  return normalizeAudienceAccounts(input).stack;
+}
+
+// The account detail behind a creator's totals, reconciled
+// against the totals map on every read: stored entries whose
+// counts sum to the platform total stand as written; a
+// platform whose total moved (or that never had detail)
+// reads as one entry carrying the total, its handle taken
+// from the stored entry or the platform's link. Legacy
+// records (no audienceAccounts at all) synthesize their
+// detail from the stack + links, so every surface can list
+// accounts for every creator, migrated or not.
+function audienceAccountsOf(creator) {
+  const c = creator || {};
+  const totals = audienceStackOf(c);
+  const stored = normalizeAudienceAccounts(Array.isArray(c.audienceAccounts) ? c.audienceAccounts : []).accounts;
+  const links = platformLinksOf(c);
+  const byKey = new Map();
+  for (const e of stored) {
+    if (!byKey.has(e.platform)) byKey.set(e.platform, []);
+    byKey.get(e.platform).push(e);
+  }
+  const keys = Object.keys(totals);
+  const orderedKeys = [
+    ...AUDIENCE_PLATFORMS.map((p) => p.id).filter((id) => keys.includes(id)),
+    ...keys.filter((k) => !KNOWN_PLATFORM_IDS.has(k)),
+  ];
+  const out = [];
+  for (const key of orderedKeys) {
+    const total = totals[key];
+    const group = byKey.get(key) || [];
+    const sum = group.reduce((s, e) => s + e.count, 0);
+    if (group.length && sum === total) { out.push(...group); continue; }
+    const first = group[0] || {};
+    const entry = { platform: key, count: total };
+    if (isCustomPlatformKey(key)) entry.label = first.label || customPlatformLabelFromKey(key);
+    const handle = first.handle || (!isCustomPlatformKey(key) && links[key] ? links[key].handle || "" : "");
+    if (handle) entry.handle = handle;
+    out.push(entry);
   }
   return out;
 }
@@ -5559,33 +5750,96 @@ function normalizeAudienceStack(input) {
 // deliberately not supported here.
 function audienceCorrectionPlan(creator, b) {
   const c = creator || {};
-  const stack = audienceStackOf(c);
+  let accounts = audienceAccountsOf(c);
   let touched = false;
+  // Replace one platform's account detail with a single entry
+  // carrying the given total (the first entry's handle/label
+  // survive: a total correction is not a handle correction).
+  const setPlatformTotal = (key, n) => {
+    const idx = accounts.findIndex((a) => a.platform === key);
+    const first = idx >= 0 ? accounts[idx] : null;
+    const entry = { platform: key, count: Math.min(AUDIENCE_COUNT_CAP, n) };
+    if (isCustomPlatformKey(key)) entry.label = (first && first.label) || customPlatformLabelFromKey(key);
+    if (first && first.handle) entry.handle = first.handle;
+    accounts = accounts.filter((a) => a.platform !== key);
+    accounts.splice(idx >= 0 ? idx : accounts.length, 0, entry);
+  };
+  // Replace one platform's detail with validated account
+  // entries (map values in entry/array form, Build -269).
+  const setPlatformAccounts = (key, rawEntries) => {
+    const list = Array.isArray(rawEntries) ? rawEntries : [rawEntries];
+    const cleaned = [];
+    for (const e of list) {
+      if (!e || typeof e !== "object") return `Count for ${key} must be a positive number (got ${JSON.stringify(e)})`;
+      const n = parseHumanCount(e.count !== undefined ? e.count : e.followers);
+      if (!Number.isFinite(n) || n <= 0) return `Count for ${key} must be a positive number (got ${JSON.stringify(e.count !== undefined ? e.count : e.followers)})`;
+      const entry = { platform: key, count: Math.min(AUDIENCE_COUNT_CAP, n) };
+      if (isCustomPlatformKey(key)) entry.label = sanitizeCustomPlatformLabel(e.label) || customPlatformLabelFromKey(key);
+      const handle = sanitizeAccountHandle(e.handle);
+      if (handle) entry.handle = handle;
+      cleaned.push(entry);
+    }
+    const idx = accounts.findIndex((a) => a.platform === key);
+    accounts = accounts.filter((a) => a.platform !== key);
+    accounts.splice(idx >= 0 ? idx : accounts.length, 0, ...cleaned);
+    return null;
+  };
+  if (b && b.audienceAccounts !== undefined) {
+    if (!Array.isArray(b.audienceAccounts)) return { error: "audienceAccounts must be an array of { platform, label, handle, count }" };
+    for (const e of b.audienceAccounts) {
+      if (!e || typeof e !== "object") return { error: "audienceAccounts entries must be objects" };
+      const plat = typeof e.platform === "string" ? e.platform.trim().toLowerCase() : "";
+      const isCustomEntry = plat === "custom" || isCustomPlatformKey(plat) || (plat && !KNOWN_PLATFORM_IDS.has(plat));
+      if (!plat || (!KNOWN_PLATFORM_IDS.has(plat) && !isCustomEntry)) return { error: `Unknown platform in audienceAccounts: ${JSON.stringify(e.platform)}` };
+      if (isCustomEntry && !isCustomPlatformKey(plat) && !sanitizeCustomPlatformLabel(e.label || (plat !== "custom" ? e.platform : ""))) return { error: "Custom platform entries need a label" };
+      const n = parseHumanCount(e.count !== undefined ? e.count : e.followers);
+      if (!Number.isFinite(n) || n <= 0) return { error: `Count for ${plat} must be a positive number (got ${JSON.stringify(e.count !== undefined ? e.count : e.followers)})` };
+    }
+    accounts = normalizeAudienceAccounts(b.audienceAccounts).accounts;
+    touched = true;
+  }
   if (b && b.audienceStack !== undefined) {
     if (!b.audienceStack || typeof b.audienceStack !== "object" || Array.isArray(b.audienceStack)) {
       return { error: "audienceStack must be an object keyed by platform" };
     }
-    const known = AUDIENCE_PLATFORMS.map((p) => p.id);
     for (const [platform, raw] of Object.entries(b.audienceStack)) {
-      if (!known.includes(platform)) return { error: `Unknown platform in audienceStack: ${platform}` };
-      const n = parseHumanCount(raw);
-      if (!Number.isFinite(n) || n <= 0) return { error: `Count for ${platform} must be a positive number (got ${JSON.stringify(raw)})` };
-      stack[platform] = Math.min(AUDIENCE_COUNT_CAP, n);
+      if (platform === "custom") {
+        if (!Array.isArray(raw)) return { error: "audienceStack.custom must be an array of { label, handle, count }" };
+        for (const e of raw) {
+          const label = e && typeof e === "object" ? sanitizeCustomPlatformLabel(e.label || e.platform) : "";
+          const key = customPlatformKey(label);
+          if (!key) return { error: "Custom platform entries need a label" };
+          const errText = setPlatformAccounts(key, e);
+          if (errText) return { error: errText };
+        }
+        touched = true;
+        continue;
+      }
+      if (!KNOWN_PLATFORM_IDS.has(platform) && !isCustomPlatformKey(platform)) return { error: `Unknown platform in audienceStack: ${platform}` };
+      if (Array.isArray(raw) || (raw && typeof raw === "object")) {
+        const errText = setPlatformAccounts(platform, raw);
+        if (errText) return { error: errText };
+      } else {
+        const n = parseHumanCount(raw);
+        if (!Number.isFinite(n) || n <= 0) return { error: `Count for ${platform} must be a positive number (got ${JSON.stringify(raw)})` };
+        setPlatformTotal(platform, n);
+      }
       touched = true;
     }
   }
   if (b && b.followerCount !== undefined && b.followerCount !== null && b.followerCount !== "") {
     const n = parseHumanCount(b.followerCount);
     if (!Number.isFinite(n) || n <= 0) return { error: `followerCount must be a positive number (got ${JSON.stringify(b.followerCount)})` };
-    stack.instagram = Math.min(AUDIENCE_COUNT_CAP, n);
+    setPlatformTotal("instagram", n);
     touched = true;
   }
   if (!touched) return { error: "Nothing to correct: send audienceStack and/or followerCount" };
-  const clean = normalizeAudienceStack(stack);
+  const clean = normalizeAudienceAccounts(accounts);
   return {
-    stack: clean,
-    followerCount: clean.instagram || 0,
-    totalAudience: Object.values(clean).reduce((s, n) => s + n, 0),
+    stack: clean.stack,
+    accounts: clean.accounts,
+    followerCount: clean.stack.instagram || 0,
+    totalAudience: Object.values(clean.stack).reduce((s, n) => s + n, 0),
   };
 }
 
@@ -6545,6 +6799,19 @@ function audienceView(creator) {
   // creator supplied one (the hero neighbor math reads it).
   const links = platformLinksOf(creator);
   const rates = normalizePlatformLocalPct((creator || {}).platformLocalPct);
+  // Build -269: the account detail rides every platform entry
+  // (accounts: [{ handle?, count }]) so profile surfaces can
+  // list each account, and unlisted platforms appear under
+  // their typed name with custom: true.
+  const accountsByKey = new Map();
+  for (const a of audienceAccountsOf(creator)) {
+    if (!accountsByKey.has(a.platform)) accountsByKey.set(a.platform, []);
+    accountsByKey.get(a.platform).push(a);
+  }
+  const accountList = (key) => (accountsByKey.get(key) || []).map((a) => ({
+    ...(a.handle ? { handle: a.handle } : {}),
+    count: a.count,
+  }));
   const platforms = AUDIENCE_PLATFORMS
     .filter((p) => stack[p.id])
     .map((p) => {
@@ -6556,9 +6823,27 @@ function audienceView(creator) {
       if (l && l.url) base.url = l.url;
       if (l && l.handle) base.handle = l.handle;
       base.localPct = rates[p.id] !== undefined ? rates[p.id] : null;
+      base.accounts = accountList(p.id);
+      // Build -269: with no platform link on file, the first
+      // account's own typed handle is the platform's handle.
+      if (!base.handle && base.accounts.length && base.accounts[0].handle) base.handle = base.accounts[0].handle;
       return base;
-    })
-    .sort((a, b) => b.count - a.count);
+    });
+  for (const key of Object.keys(stack)) {
+    if (KNOWN_PLATFORM_IDS.has(key) || !isCustomPlatformKey(key)) continue;
+    const group = accountsByKey.get(key) || [];
+    platforms.push({
+      platform: key,
+      label: (group[0] && group[0].label) || customPlatformLabelFromKey(key),
+      count: stack[key],
+      custom: true,
+      hasLink: false,
+      ...(group[0] && group[0].handle ? { handle: group[0].handle } : {}),
+      localPct: null,
+      accounts: accountList(key),
+    });
+  }
+  platforms.sort((a, b) => b.count - a.count);
   return { total: platforms.reduce((s, p) => s + p.count, 0), platforms };
 }
 
@@ -6583,6 +6868,7 @@ async function applySyncedAudienceCount(userId, conn, count) {
   if (Number.isFinite(clean) && clean > 0) stack[conn.platform] = Math.min(AUDIENCE_COUNT_CAP, clean);
   else delete stack[conn.platform];
   c.audienceStack = stack;
+  c.audienceAccounts = audienceAccountsOf(c);
   c.followerCount = stack.instagram || 0;
   c.totalAudience = Object.values(stack).reduce((s, n) => s + n, 0);
   c.computedTier = tierForFollowers(c.totalAudience);
@@ -13114,7 +13400,7 @@ function gateCreatorForBusiness(card, revealed) {
     card.profile = p;
   }
   if (Array.isArray(card.audienceStack)) {
-    card.audienceStack = card.audienceStack.map((e) => ({ ...e, url: undefined, handle: undefined }));
+    card.audienceStack = card.audienceStack.map((e) => ({ ...e, url: undefined, handle: undefined, ...(Array.isArray(e.accounts) ? { accounts: e.accounts.map((a) => ({ ...a, handle: undefined })) } : {}) }));
   }
   if (Array.isArray(card.channels)) {
     card.channels = card.channels.map((e) => ({ ...e, handle: null, url: null }));
@@ -14385,8 +14671,21 @@ function channelsFor226(creatorRec) {
   const c = (creatorRec && creatorRec.creator) || creatorRec || {};
   const view = audienceView(c);
   const byId = new Map();
+  const extraRows269 = [];
   for (const p of view.platforms || []) {
     byId.set(p.platform, { platform: p.platform, label: p.label, handle: p.handle || null, url: p.url || null, followers: p.count, localPct: p.localPct != null ? p.localPct : null });
+    // Build -269: a platform with several accounts lists each
+    // account as its own channel row (its own handle + count);
+    // the platform row above stays the first account's row and
+    // keeps the platform's link.
+    if (Array.isArray(p.accounts) && p.accounts.length > 1) {
+      const firstRow = byId.get(p.platform);
+      firstRow.followers = p.accounts[0].count;
+      if (p.accounts[0].handle) firstRow.handle = p.accounts[0].handle;
+      for (const a of p.accounts.slice(1)) {
+        extraRows269.push({ platform: p.platform, label: p.label, handle: a.handle || null, url: null, followers: a.count, localPct: p.localPct != null ? p.localPct : null });
+      }
+    }
   }
   const links = platformLinksOf(c);
   const rates = normalizePlatformLocalPct(c.platformLocalPct) || {};
@@ -14402,7 +14701,14 @@ function channelsFor226(creatorRec) {
       byId.set(id, { platform: id, label: (PLATFORM_LABELS || {})[id] || id, handle: l.handle || null, url: l.url || null, followers: null, localPct });
     }
   }
-  return [...byId.values()].sort((a, b) => (b.followers || 0) - (a.followers || 0) || String(a.label).localeCompare(String(b.label)));
+  // Build -269: the extra account rows share their platform's
+  // effective local % (resolved in the merge above), so the
+  // per-channel local math sums to the same figure the single
+  // platform row carried before accounts were split out.
+  for (const row of extraRows269) {
+    if (row.localPct == null) { const first = byId.get(row.platform); if (first && first.localPct != null) row.localPct = first.localPct; }
+  }
+  return [...byId.values(), ...extraRows269].sort((a, b) => (b.followers || 0) - (a.followers || 0) || String(a.label).localeCompare(String(b.label)));
 }
 // Businesses collect channels too (their own links on the
 // business record); the same row shape serves them, with
@@ -16809,6 +17115,7 @@ function applyConciergeWrites(rec, writes) {
       const stack = audienceStackOf(c);
       stack[w.platform] = Math.min(AUDIENCE_COUNT_CAP, w.count);
       c.audienceStack = stack;
+      c.audienceAccounts = audienceAccountsOf(c);
       c.followerCount = stack.instagram || 0;
       c.totalAudience = Object.values(stack).reduce((s, n) => s + n, 0);
       c.computedTier = tierForFollowers(c.totalAudience);
@@ -20297,6 +20604,10 @@ async function buildSigFacts(user, full) {
       // Build -131: the per-platform split behind the total,
       // for Sig's grounded audience answer.
       audienceStack: user.creator ? audienceStackOf(user.creator) : {},
+      // Build -269: the account detail behind the split (Sig's
+      // audience answer names each account and labels custom
+      // platforms by their typed name).
+      audienceAccounts: user.creator ? audienceAccountsOf(user.creator) : [],
       // Build -140: geography-breakdown state, from the one
       // definition the Momentum award also reads, so Sig's
       // prompt can name exactly what is missing.
@@ -20562,7 +20873,7 @@ async function handleRegister(event, linkCtx) {
   // computed facts are read by the quick-claim record builder.
   let quickFacts = null;
   if (quickClaim) {
-    const stack = normalizeAudienceStack(b.audienceStack);
+    const stack = normalizeAudienceStack(b.audienceAccounts !== undefined ? b.audienceAccounts : b.audienceStack);
     if (!stack[claimPlatform]) {
       if (b.followerCount === undefined || b.followerCount === null || b.followerCount === "") return err(400, "Your follower count is required");
       const followers = Math.max(0, parseHumanCount(b.followerCount) || 0);
@@ -20893,6 +21204,7 @@ async function handleRegister(event, linkCtx) {
       // only in a follow-up PATCH that might not fire.
       followerCount: quickFacts.followerCount,
       audienceStack: quickFacts.stack,
+      audienceAccounts: normalizeAudienceAccounts(b.audienceAccounts !== undefined ? b.audienceAccounts : (b.audienceStack !== undefined ? b.audienceStack : quickFacts.stack)).accounts,
       totalAudience: quickFacts.totalAudience,
       avgViews: 0,
       tierBand: tierForFollowers(quickFacts.totalAudience),
@@ -20985,7 +21297,7 @@ async function handleRegister(event, linkCtx) {
     // failing: the stack, not any single platform, carries the tier.
     // The stored followerCount keeps its historical meaning (the
     // Instagram count) for the surfaces that read it directly.
-    const stack = normalizeAudienceStack(b.audienceStack);
+    const stack = normalizeAudienceStack(b.audienceAccounts !== undefined ? b.audienceAccounts : b.audienceStack);
     if (!stack[primaryPlatform] && followers > 0) stack[primaryPlatform] = followers;
     const totalAudience = Object.values(stack).reduce((s, n) => s + n, 0);
     const suggestedTier = tierForFollowers(totalAudience);
@@ -21013,6 +21325,7 @@ async function handleRegister(event, linkCtx) {
       linkedinUrl: socials.linkedinUrl,
       followerCount: stack.instagram || 0,
       audienceStack: stack,
+      audienceAccounts: normalizeAudienceAccounts(b.audienceAccounts !== undefined ? b.audienceAccounts : (b.audienceStack !== undefined ? b.audienceStack : stack)).accounts,
       totalAudience,
       avgViews: Math.max(0, parseHumanCount(b.avgViews) || 0),
       tierBand: tier,
@@ -29912,10 +30225,11 @@ async function route(event) {
     const before = { audienceStack: audienceStackOf(c), followerCount: c.followerCount || 0, totalAudience: audienceTotalOf(c) };
     const plan = audienceCorrectionPlan(c, b || {});
     if (plan.error) return err(400, plan.error);
-    const after = { audienceStack: plan.stack, followerCount: plan.followerCount, totalAudience: plan.totalAudience };
+    const after = { audienceStack: plan.stack, audienceAccounts: plan.accounts, followerCount: plan.followerCount, totalAudience: plan.totalAudience };
     const dryRun = !!(b && b.dryRun === true);
     if (!dryRun) {
       c.audienceStack = plan.stack;
+      c.audienceAccounts = plan.accounts;
       c.followerCount = plan.followerCount;
       c.totalAudience = plan.totalAudience;
       // Fully automatic band, same as a profile save: the tier
@@ -29931,7 +30245,7 @@ async function route(event) {
     const sc = (saved && saved.creator) || c;
     return json(200, {
       ok: true, dryRun, userId: target.id, handle: sc.handle || null, before, after,
-      readBack: { audienceStack: audienceStackOf(sc), followerCount: sc.followerCount || 0, totalAudience: audienceTotalOf(sc) },
+      readBack: { audienceStack: audienceStackOf(sc), audienceAccounts: audienceAccountsOf(sc), followerCount: sc.followerCount || 0, totalAudience: audienceTotalOf(sc) },
     });
   }
 
@@ -31222,10 +31536,18 @@ async function route(event) {
       // always derives from the stacked TOTAL whenever the counts
       // change, exactly as at sign-up. A tierBand sent with a save is
       // ignored; nobody picks their own band anywhere.
-      const countsTouched = b.audienceStack !== undefined || b.followerCount !== undefined;
+      const countsTouched = b.audienceStack !== undefined || b.followerCount !== undefined || b.audienceAccounts !== undefined;
       if (countsTouched) {
         let stack;
-        if (b.audienceStack !== undefined) {
+        let sentAccounts = null;
+        if (b.audienceAccounts !== undefined) {
+          // Build -269: the account detail is the full truth of
+          // the save (multiple accounts per platform + custom
+          // platforms); the totals map derives from it.
+          const norm = normalizeAudienceAccounts(b.audienceAccounts);
+          sentAccounts = norm.accounts;
+          stack = norm.stack;
+        } else if (b.audienceStack !== undefined) {
           stack = normalizeAudienceStack(b.audienceStack);
         } else {
           stack = audienceStackOf(c);
@@ -31247,6 +31569,12 @@ async function route(event) {
         changes.followerCount = [c.followerCount, stack.instagram || 0];
         changes.totalAudience = [audienceTotalOf(c), Object.values(stack).reduce((s, n) => s + n, 0)];
         c.audienceStack = stack;
+        // Build -269: the stored account detail is reconciled
+        // against the final totals (a sync override above may
+        // have moved a platform total after the detail was
+        // read), so stored detail and stored totals never
+        // disagree on a number.
+        c.audienceAccounts = audienceAccountsOf({ ...c, audienceStack: stack, ...(sentAccounts ? { audienceAccounts: sentAccounts } : {}) });
         c.followerCount = stack.instagram || 0;
         c.totalAudience = changes.totalAudience[1];
         c.computedTier = tierForFollowers(c.totalAudience);
@@ -42191,4 +42519,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, passwordResetEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail } };
+module.exports = { route, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, passwordResetEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail } };

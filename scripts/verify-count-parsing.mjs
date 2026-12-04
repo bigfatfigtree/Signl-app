@@ -19,7 +19,7 @@ import { createRequire } from "node:module";
 import vm from "node:vm";
 
 const require = createRequire(import.meta.url);
-const { parseHumanCount: serverParse, normalizeAudienceStack, audienceCorrectionPlan } = require("../netlify/functions/lib/router.js");
+const { parseHumanCount: serverParse, normalizeAudienceStack, normalizeAudienceAccounts, audienceCorrectionPlan } = require("../netlify/functions/lib/router.js");
 
 let pass = 0, fail = 0;
 function check(name, cond) {
@@ -111,6 +111,25 @@ check("router no longer parseInts b.avgViews", !routerJs.includes("parseInt(b.av
 for (const id of ["jc-followers", "p-followers", "nb-plat-count", "c85-stack-"]) {
   check(`app.js still carries the ${id} field`, appJs.includes(id));
 }
+
+// --- Build -269: the multi-account + custom platform shapes ---
+// Every count in the new shapes runs through the same parser:
+// human strings in account entries land at their true counts.
+check("normalizeAudienceAccounts exported from router.js", typeof normalizeAudienceAccounts === "function");
+const multi = normalizeAudienceAccounts([
+  { platform: "instagram", handle: "@main", count: "32.6k" },
+  { platform: "instagram", handle: "@second", count: "2k" },
+  { platform: "custom", label: "Weibo", handle: "@wb", count: "1.2k" },
+]);
+check("multi-account: two Instagram accounts stack", multi.stack.instagram === 34600);
+check("multi-account: custom platform stacks under its key", multi.stack["custom:weibo"] === 1200);
+check("multi-account: entries keep handles and the typed label", multi.accounts.length === 3 && multi.accounts[2].label === "Weibo" && multi.accounts[0].handle === "@main");
+check("normalizeAudienceStack accepts the accounts array", normalizeAudienceStack([{ platform: "tiktok", count: "134k" }]).tiktok === 134000);
+check("normalizeAudienceStack sums entry-form map values", normalizeAudienceStack({ instagram: [{ handle: "a", count: "1k" }, { handle: "b", count: 500 }] }).instagram === 1500);
+check("correction plan: audienceAccounts patch lands", (() => { const p = audienceCorrectionPlan(alessandra, { audienceAccounts: [{ platform: "instagram", handle: "x", count: "32.6k" }, { platform: "custom", label: "Weibo", count: 500 }] }); return !p.error && p.stack.instagram === 32600 && p.stack["custom:weibo"] === 500 && p.totalAudience === 33100 && Array.isArray(p.accounts) && p.accounts.length === 2; })());
+check("correction plan: custom-key stack patch lands", (() => { const p = audienceCorrectionPlan(alessandra, { audienceStack: { "custom:weibo": "2k" } }); return !p.error && p.stack["custom:weibo"] === 2000 && p.stack.instagram === 32; })());
+check("correction plan: bad account count refused", !!audienceCorrectionPlan(alessandra, { audienceAccounts: [{ platform: "instagram", count: "lots" }] }).error);
+check("correction plan: custom entry without a label refused", !!audienceCorrectionPlan(alessandra, { audienceAccounts: [{ platform: "custom", count: 100 }] }).error);
 
 console.log(`\nverify-count-parsing: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

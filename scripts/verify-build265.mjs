@@ -26,7 +26,7 @@ const routerJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.j
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 
 console.log("== stamp -265 ==");
-check("app.js stamp is 2026.12.04-270", indexHtml.includes("/app.js?v=2026.12.04-270"));
+check("app.js stamp is 2026.12.04-269", indexHtml.includes("/app.js?v=2026.12.04-269"));
 
 console.log("== Fayetteville + Milwaukee markets ==");
 const { MARKETS, MARKET_STATES, resolveTypedCity, normalizeMarketName } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));

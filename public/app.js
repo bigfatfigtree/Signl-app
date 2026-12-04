@@ -1551,6 +1551,27 @@ function stackList(source) {
     localPct: e.localPct !== undefined ? e.localPct : (rates[e.platform] !== undefined ? rates[e.platform] : null),
   }));
   if (Array.isArray(source.audienceStack)) return finish(source.audienceStack.filter((p) => p && p.count > 0));
+  // Build -269: a raw record carrying account detail lists one
+  // entry per platform (its total) with every account inside
+  // it, so displays can name each account; custom platforms
+  // label by their typed name.
+  if (Array.isArray(rec.audienceAccounts) && rec.audienceAccounts.length && source.audienceStack && typeof source.audienceStack === "object") {
+    const syncMap = (source.profile && source.profile.platformSync) || source.platformSync || {};
+    const groups = new Map();
+    for (const a of rec.audienceAccounts) {
+      if (!a || !a.platform) continue;
+      if (!groups.has(a.platform)) groups.set(a.platform, []);
+      groups.get(a.platform).push(a);
+    }
+    const grouped = Object.entries(source.audienceStack)
+      .filter(([, n]) => Number(n) > 0)
+      .map(([platform, total]) => {
+        const group = groups.get(platform) || [];
+        return { platform, label: PLATFORM_LABELS_ALL[platform] || (group[0] && group[0].label) || platform, count: Number(total), accounts: group.map((a) => ({ handle: a.handle || "", count: Number(a.count) || 0 })), synced: !!(syncMap[platform] && syncMap[platform].verified === true) };
+      })
+      .sort((a, b) => b.count - a.count);
+    if (grouped.length) return finish(grouped);
+  }
   if (source.audienceStack && typeof source.audienceStack === "object") {
     const syncMap = (source.profile && source.profile.platformSync) || source.platformSync || {};
     return finish(Object.entries(source.audienceStack)
@@ -1559,6 +1580,47 @@ function stackList(source) {
       .sort((a, b) => b.count - a.count));
   }
   return [];
+}
+
+// ---------- Build -269: multi-account + custom platforms ----------
+// Client mirrors of the server's helpers in router.js
+// (normalizeAudienceAccounts / audienceAccountsOf): a creator
+// can list several accounts on one platform and platforms
+// Magpie does not list (free-text name + handle + count), and
+// every account stacks into the same total.
+function customPlatformKeyClient(label) {
+  const slug = String(label || "").replace(/\s+/g, " ").trim().slice(0, 40).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/g, "");
+  return slug ? "custom:" + slug : null;
+}
+
+// The record's account detail, reconciled against its totals
+// map exactly as the server reconciles it: stored accounts
+// whose counts sum to a platform's total stand; anything else
+// reads as one entry carrying the total.
+function clientAccountsList(c) {
+  const rec = c || {};
+  const totals = {};
+  const rawStack = (rec.audienceStack && typeof rec.audienceStack === "object" && !Array.isArray(rec.audienceStack)) ? rec.audienceStack : {};
+  for (const [k, v] of Object.entries(rawStack)) { const n = Number(v); if (Number.isFinite(n) && n > 0) totals[k] = n; }
+  if (!Object.keys(totals).length && Number(rec.followerCount) > 0) totals.instagram = Math.floor(Number(rec.followerCount)) || 0;
+  const links = clientPlatformLinks(rec);
+  const groups = new Map();
+  for (const a of (Array.isArray(rec.audienceAccounts) ? rec.audienceAccounts : [])) {
+    if (!a || !a.platform) continue;
+    if (!groups.has(a.platform)) groups.set(a.platform, []);
+    groups.get(a.platform).push({ platform: a.platform, label: a.label || "", handle: a.handle || "", count: Number(a.count) || 0 });
+  }
+  const out = [];
+  const keys = [...COUNT_PLATFORM_KEYS_CLIENT.filter((k) => k in totals), ...Object.keys(totals).filter((k) => !COUNT_PLATFORM_KEYS_CLIENT.includes(k))];
+  for (const key of keys) {
+    const total = totals[key];
+    const group = (groups.get(key) || []).filter((a) => a.count > 0);
+    const sum = group.reduce((s, a) => s + a.count, 0);
+    if (group.length && sum === total) { out.push(...group); continue; }
+    const first = group[0] || {};
+    out.push({ platform: key, label: first.label || "", handle: first.handle || (links[key] ? links[key].handle || "" : ""), count: total });
+  }
+  return out;
 }
 
 // ---------- primary platform (Jeff, 2026-10-22) ----------
@@ -9304,7 +9366,9 @@ function channelsOf226(profile) {
       url: ch.url || ch.profileUrl || "",
     }));
   } else {
-    try { list = stackList(profile).map((e) => ({ platform: e.platform, label: e.label || e.platform, handle: e.handle || "", followers: e.count, localPct: e.localPct, url: e.url || "" })); } catch (err) { list = []; }
+    try { list = stackList(profile).flatMap((e) => (Array.isArray(e.accounts) && e.accounts.length > 1)
+      ? e.accounts.map((a) => ({ platform: e.platform, label: e.label || e.platform, handle: a.handle || "", followers: a.count, localPct: e.localPct, url: "" }))
+      : [{ platform: e.platform, label: e.label || e.platform, handle: e.handle || "", followers: e.count, localPct: e.localPct, url: e.url || "" }]); } catch (err) { list = []; }
     if (!list.length && Array.isArray(rec.socialLinks)) {
       list = rec.socialLinks.map((s) => ({ platform: String(s.platform || s.label || "").toLowerCase(), label: s.label || s.platform || "", handle: s.handle || "", followers: s.followers != null ? s.followers : null, localPct: s.localPct != null ? s.localPct : null, url: s.url || "" }));
     }
@@ -11270,8 +11334,10 @@ function profileStackTotal() {
   // Build -140: every platform row counts — the Instagram
   // field plus every p-stack-* input the form carries (the six
   // legacy rows and any platform added from the picker).
+  // Build -269: every extra-account row counts too.
   let total = parseHumanCount((document.getElementById("p-followers") || {}).value) || 0;
   document.querySelectorAll("input[id^='p-stack-']").forEach((el) => { total += parseHumanCount(el.value) || 0; });
+  document.querySelectorAll("#p-accounts .acct-count").forEach((el) => { total += parseHumanCount(el.value) || 0; });
   return total;
 }
 
@@ -20470,7 +20536,90 @@ function extraStackRowHtml(key, val) {
 }
 function extraStackRowsHtml(c) {
   const present = pfPresentPlatforms(c);
-  return COUNT_PLATFORM_KEYS_CLIENT.filter((k) => !LEGACY_STACK_KEYS.includes(k) && present.has(k)).map((k) => extraStackRowHtml(k, (c.audienceStack || {})[k] || "")).join("");
+  const firsts = clientAccountsList(c);
+  const firstCount = (k) => { const a = firsts.find((x) => x.platform === k); return a ? a.count : ""; };
+  return COUNT_PLATFORM_KEYS_CLIENT.filter((k) => !LEGACY_STACK_KEYS.includes(k) && present.has(k)).map((k) => extraStackRowHtml(k, firstCount(k))).join("");
+}
+
+// Build -269: the extra-account rows under the stack grid.
+// The grid itself carries each listed platform's FIRST
+// account; every further account (a second Instagram, a
+// third TikTok) and every custom platform lives here as a
+// row of platform + handle + count, removable in one tap.
+function acctRowHtml(a) {
+  const key = String((a && a.platform) || "");
+  const custom = key.startsWith("custom");
+  const name = custom ? "" : (PLATFORM_LABELS_ALL[key] || key);
+  return `<div class="acct-row" data-acct-platform="${esc(key)}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:0 0 8px">
+    ${custom ? `<div class="field" style="margin:0;flex:1 1 130px"><label>Platform name</label><input class="acct-label" value="${esc(a.label || "")}" maxlength="40" placeholder="e.g. Weibo"></div>` : `<div class="field" style="margin:0;flex:1 1 130px"><label>${esc(name)} account</label><input class="acct-handle" value="${esc(a.handle || "")}" placeholder="@handle"></div>`}
+    ${custom ? `<div class="field" style="margin:0;flex:1 1 120px"><label>Handle</label><input class="acct-handle" value="${esc(a.handle || "")}" placeholder="@handle"></div>` : ""}
+    <div class="field" style="margin:0;flex:1 1 110px"><label>Followers</label><input class="acct-count" type="text" inputmode="numeric" value="${a.count || ""}" oninput="syncStackTotal()"></div>
+    <button type="button" class="btn small-btn ghost" onclick="return pfRemoveAccount(this)">Remove</button>
+  </div>`;
+}
+function profileAccountRowsHtml(c) {
+  const seen = {};
+  const extra = [];
+  for (const a of clientAccountsList(c)) {
+    if (String(a.platform).startsWith("custom")) { extra.push(a); continue; }
+    if (seen[a.platform]) extra.push(a);
+    else seen[a.platform] = true;
+  }
+  return extra.map(acctRowHtml).join("");
+}
+function accountPlatformOptions(c) {
+  const sync = (c && c.platformSync) || {};
+  const opts = COUNT_PLATFORM_KEYS_CLIENT.filter((k) => !(sync[k] && sync[k].verified === true)).map((k) => `<option value="${k}">${esc(PLATFORM_LABELS_ALL[k] || k)}</option>`).join("");
+  return opts + `<option value="__custom">Another platform (type its name)</option>`;
+}
+function pfAddAccount() {
+  const sel = document.getElementById("p-add-account-platform");
+  const host = document.getElementById("p-accounts");
+  if (!sel || !host) return false;
+  if (sel.value === "__custom") host.insertAdjacentHTML("beforeend", acctRowHtml({ platform: "custom:", label: "", handle: "", count: "" }));
+  else host.insertAdjacentHTML("beforeend", acctRowHtml({ platform: sel.value, handle: "", count: "" }));
+  syncStackTotal();
+  if (typeof creatorPreviewRefresh === "function") creatorPreviewRefresh();
+  return false;
+}
+function pfRemoveAccount(btn) {
+  const row = btn && btn.closest ? btn.closest(".acct-row") : null;
+  if (row) row.remove();
+  syncStackTotal();
+  if (typeof creatorPreviewRefresh === "function") creatorPreviewRefresh();
+  return false;
+}
+// The profile form's full account list, read off the DOM:
+// the grid's first account per platform (its handle rides
+// from the record's links, where the form keeps handles),
+// plus every extra-account row. Custom rows key by the slug
+// of their typed name, exactly as the server keys them.
+function collectProfileAccounts() {
+  const out = [];
+  const links = clientPlatformLinks((state.user && state.user.creator) || {});
+  const push = (platform, handle, raw) => { const v = parseHumanCount(raw) || 0; if (v > 0) out.push({ platform, ...(handle ? { handle: String(handle).trim() } : {}), count: v }); };
+  const ig = document.getElementById("p-followers");
+  if (ig) push("instagram", (links.instagram || {}).handle || "", ig.value);
+  for (const [id, platform] of [["p-stack-tiktok", "tiktok"], ["p-stack-facebook", "facebook"], ["p-stack-x", "x"], ["p-stack-linkedin", "linkedin"], ["p-stack-youtube", "youtube"], ["p-stack-snapchat", "snapchat"]]) {
+    const el = document.getElementById(id);
+    if (el) push(platform, (links[platform] || {}).handle || "", el.value);
+  }
+  document.querySelectorAll("input[id^='p-stack-']").forEach((el) => {
+    const key = el.id.slice("p-stack-".length);
+    if (!out.some((a) => a.platform === key)) push(key, (links[key] || {}).handle || "", el.value);
+  });
+  document.querySelectorAll("#p-accounts .acct-row").forEach((row) => {
+    const plat = row.getAttribute("data-acct-platform") || "";
+    const handle = ((row.querySelector(".acct-handle") || {}).value || "").trim();
+    const raw = (row.querySelector(".acct-count") || {}).value;
+    if (plat.startsWith("custom")) {
+      const label = ((row.querySelector(".acct-label") || {}).value || "").trim();
+      const key = customPlatformKeyClient(label);
+      const v = parseHumanCount(raw) || 0;
+      if (key && v > 0) out.push({ platform: key, label, ...(handle ? { handle } : {}), count: v });
+    } else if (plat) push(plat, handle, raw);
+  });
+  return out;
 }
 function addPlatformOptions(c) {
   const present = pfPresentPlatforms(c);
@@ -20532,7 +20681,10 @@ function creatorProfileHtml(u) {
   const allCompsOn = state.boot.compCategories.length > 0 && state.boot.compCategories.every((x) => (c.compCategories || []).includes(x));
   const cats = `<label class="catpick-row catpick-allrow"><input type="checkbox" id="p-cat-all" ${allCatsOn ? "checked" : ""} onchange="profileAllToggle('p-cat', this)"><span>${T("Select all", "Seleccionar todo")}</span></label>` + state.boot.creatorCategories.map((x) => `<label class="catpick-row"><input type="checkbox" name="p-cat" value="${esc(x)}" onchange="profileRowSync('p-cat');proHintSync('p')" ${c.categories && c.categories.includes(x) ? "checked" : ""}><span>${esc(x)}</span></label>`).join("");
   const comps = `<label><input type="checkbox" id="p-comp-all" ${allCompsOn ? "checked" : ""} onchange="profileAllToggle('p-comp', this)"> All</label>` + state.boot.compCategories.map((x) => `<label><input type="checkbox" name="p-comp" value="${esc(x)}" onchange="profileRowSync('p-comp')" ${c.compCategories && c.compCategories.includes(x) ? "checked" : ""}> ${esc(x)}</label>`).join("");
-  const stackVal = (id) => (c.audienceStack && c.audienceStack[id]) || (id === "instagram" ? c.followerCount || 0 : 0);
+  // Build -269: the grid carries each platform's FIRST
+  // account; further accounts render as rows below it.
+  const firstAccts269 = clientAccountsList(c);
+  const stackVal = (id) => { const a = firstAccts269.find((x) => x.platform === id); return a ? a.count : 0; };
   const stackRows = [
     ["instagram", "Instagram followers", "p-followers"],
     ["tiktok", "TikTok followers", "p-stack-tiktok"],
@@ -20638,6 +20790,9 @@ function creatorProfileHtml(u) {
           ${extraStackRowsHtml(c)}
         </div>
         <div class="pf-addrow"><select id="p-add-platform">${addPlatformOptions(c)}</select><button type="button" class="btn small-btn ghost" onclick="return pfAddPlatform()">Add platform</button></div>
+        <div id="p-accounts" style="margin-top:10px">${profileAccountRowsHtml(c)}</div>
+        <div class="pf-addrow"><select id="p-add-account-platform">${accountPlatformOptions(c)}</select><button type="button" class="btn small-btn ghost" onclick="return pfAddAccount()">Add another account</button></div>
+        <p class="small muted">A second account on a platform above, or a platform we do not list: add it here with its name, its handle and its followers. Every account counts toward your total.</p>
         <p class="small muted">Total audience: <strong id="p-stack-total">${fmtNum(totalAudienceOf(c))}</strong> across every platform you add (Pinterest, Twitch, your own website, any of them). Businesses see the total and the breakdown. <strong>Magpie starts at 500 total followers across your platforms</strong>; until your total reaches 500, businesses cannot see you yet.</p>
       </div>
       <div class="field"><label>${T("What you create in", "En qué categorías creas")} <span class="req-badge">${T("Required", "Obligatorio")}</span></label><div class="catpick">${cats}</div><p class="small muted" style="margin:6px 0 0">${T("More ticked categories means more kinds of businesses can find you. Most creators here are in almost all of them — your followers are people near you, and they'd watch you enjoy almost anything local.", "Más categorías marcadas significa que más tipos de negocios pueden encontrarte. La mayoría de los creadores aquí está en casi todas: tus seguidores son personas cerca de ti, y te verían disfrutar casi cualquier cosa local.")}</p></div>
@@ -20908,18 +21063,14 @@ async function doUpdateCreator(e) {
       // control (laneControlsHtml) owns them and saves each flip on
       // its own, so this form save can never clobber lane state.
       followerCount: parseHumanCount(document.getElementById("p-followers").value) || 0,
+      // Build -269: the save carries the full account detail
+      // (collectProfileAccounts reads the grid's first accounts
+      // plus every extra-account row); the totals map derives
+      // from the same list so the two can never disagree.
+      audienceAccounts: collectProfileAccounts(),
       audienceStack: (() => {
-        const s = { instagram: parseHumanCount(document.getElementById("p-followers").value) || 0 };
-        for (const [id, platform] of [["p-stack-tiktok", "tiktok"], ["p-stack-facebook", "facebook"], ["p-stack-x", "x"], ["p-stack-linkedin", "linkedin"], ["p-stack-youtube", "youtube"], ["p-stack-snapchat", "snapchat"]]) {
-          const v = parseHumanCount(document.getElementById(id).value) || 0;
-          if (v > 0) s[platform] = v;
-        }
-        // Build -140: platforms added from the picker ride the
-        // same stack — every count accumulates into the total.
-        document.querySelectorAll("input[id^='p-stack-']").forEach((el) => {
-          const key = el.id.slice("p-stack-".length);
-          if (!(key in s)) { const v = parseHumanCount(el.value) || 0; if (v > 0) s[key] = v; }
-        });
+        const s = {};
+        for (const a of collectProfileAccounts()) s[a.platform] = (s[a.platform] || 0) + a.count;
         return s;
       })(),
       // Build -140: the added platforms' handles + links, and
@@ -26411,7 +26562,14 @@ function audienceSpecsHtml(c) {
   const rows = [];
   const total = totalAudienceOf(c);
   if (total > 0) rows.push(`<div class="pdp-spec"><span>Total audience</span><strong>${fmtFull(total)} followers</strong></div>`);
-  for (const s of stackList(c)) rows.push(`<div class="pdp-spec"><span>${esc(s.label)}</span><strong>${fmtFull(s.count)}${s.synced ? " · synced" : ""}</strong></div>`);
+  for (const s of stackList(c)) {
+    // Build -269: a platform with several accounts lists each
+    // account on its own row; custom platforms show under
+    // their typed name (stackList already labels them so).
+    if (Array.isArray(s.accounts) && s.accounts.length > 1) {
+      for (const a of s.accounts) rows.push(`<div class="pdp-spec"><span>${esc(s.label)}${a.handle ? ` · ${esc(String(a.handle).startsWith("@") ? a.handle : "@" + a.handle)}` : ""}</span><strong>${fmtFull(a.count)}${s.synced ? " · synced" : ""}</strong></div>`);
+    } else rows.push(`<div class="pdp-spec"><span>${esc(s.label)}</span><strong>${fmtFull(s.count)}${s.synced ? " · synced" : ""}</strong></div>`);
+  }
   if (p.avgViews) rows.push(`<div class="pdp-spec"><span>Typical views</span><strong>about ${fmtFull(p.avgViews)} a post</strong></div>`);
   if (p.spanishAudiencePct !== null && p.spanishAudiencePct !== undefined) rows.push(`<div class="pdp-spec"><span>Spanish-speaking audience</span><strong>${p.spanishAudiencePct}%</strong></div>`);
   // Build -140 (Item E): the old "Top audience cities" line is
@@ -26811,9 +26969,30 @@ function creatorPreviewCard() {
   const stackIds = [["instagram", "p-followers"], ["tiktok", "p-stack-tiktok"], ["facebook", "p-stack-facebook"], ["x", "p-stack-x"], ["linkedin", "p-stack-linkedin"], ["youtube", "p-stack-youtube"], ["snapchat", "p-stack-snapchat"]];
   const stack = {};
   let total = 0;
-  for (const [k, id] of stackIds) { const v = num(id, (c0.audienceStack || {})[k] || (k === "instagram" ? c0.followerCount || 0 : 0)) || 0; stack[k] = v; total += v; }
+  // Build -269: the preview carries the account detail too, so
+  // the peek lists every account the saved profile will list.
+  const previewAccounts = [];
+  for (const [k, id] of stackIds) { const v = num(id, (c0.audienceStack || {})[k] || (k === "instagram" ? c0.followerCount || 0 : 0)) || 0; stack[k] = v; total += v; if (v > 0) previewAccounts.push({ platform: k, count: v }); }
   // Build -140: picker-added platforms preview in the stack too.
-  document.querySelectorAll("input[id^='p-stack-']").forEach((el) => { const k = el.id.slice("p-stack-".length); if (!(k in stack)) { const v = parseHumanCount(el.value) || 0; stack[k] = v; total += v; } });
+  document.querySelectorAll("input[id^='p-stack-']").forEach((el) => { const k = el.id.slice("p-stack-".length); if (!(k in stack)) { const v = parseHumanCount(el.value) || 0; stack[k] = v; total += v; if (v > 0) previewAccounts.push({ platform: k, count: v }); } });
+  // Build -269: extra-account rows (second accounts + custom
+  // platforms) preview in the stack and the account list.
+  document.querySelectorAll("#p-accounts .acct-row").forEach((row) => {
+    const cnt = parseHumanCount((row.querySelector(".acct-count") || {}).value) || 0;
+    if (!(cnt > 0)) return;
+    const plat = row.getAttribute("data-acct-platform") || "";
+    const handle = ((row.querySelector(".acct-handle") || {}).value || "").trim();
+    if (plat.startsWith("custom")) {
+      const label = ((row.querySelector(".acct-label") || {}).value || "").trim();
+      const key = customPlatformKeyClient(label);
+      if (!key) return;
+      stack[key] = (stack[key] || 0) + cnt; total += cnt;
+      previewAccounts.push({ platform: key, label, ...(handle ? { handle } : {}), count: cnt });
+    } else if (plat) {
+      stack[plat] = (stack[plat] || 0) + cnt; total += cnt;
+      previewAccounts.push({ platform: plat, ...(handle ? { handle } : {}), count: cnt });
+    }
+  });
   const pctRaw = val("p-localpct");
   const pct = pctRaw === undefined || pctRaw === "" ? (c0.localAudiencePct === undefined ? null : c0.localAudiencePct) : Number(pctRaw);
   const paidOn = document.getElementById("lane-paid");
@@ -26845,6 +27024,7 @@ function creatorPreviewCard() {
       tierBand: previewTierFor(total) || c0.tierBand || "",
       avgViews: num("p-avgviews", c0.avgViews || 0) || null,
       audienceStack: stack,
+      audienceAccounts: previewAccounts,
       followerCount: stack.instagram || 0,
       bio: val("p-bio") !== undefined ? val("p-bio") : (c0.bio || ""),
       topAudienceCities: topCities ? topCities.split(",").map((s) => s.trim()).filter(Boolean) : (c0.topAudienceCities || []),
