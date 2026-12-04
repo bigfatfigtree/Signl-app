@@ -26,12 +26,12 @@ const routerJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.j
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 
 console.log("== stamp -265 ==");
-check("app.js stamp is 2026.12.04-269", indexHtml.includes("/app.js?v=2026.12.04-269"));
+check("app.js stamp is 2026.12.04-271", indexHtml.includes("/app.js?v=2026.12.04-271"));
 
 console.log("== Fayetteville + Milwaukee markets ==");
 const { MARKETS, MARKET_STATES, resolveTypedCity, normalizeMarketName } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 const { canonicalMarketName } = require(path.join(ROOT, "netlify/functions/lib/audience-markets.js"));
-check("roster is 63 markets (58 when -265 shipped; Budapest, Seoul and Tokyo added in Build -268; Edmonton and Winnipeg added in Build -270)", MARKETS.length === 63, String(MARKETS.length));
+check("roster is 64 markets (58 when -265 shipped; Budapest, Seoul and Tokyo added in Build -268; Edmonton and Winnipeg added in Build -270; Côte d'Azur added in Build -271)", MARKETS.length === 64, String(MARKETS.length));
 const fv = MARKETS.find((m) => m.id === "fayetteville");
 check("Fayetteville market record exists", !!fv && fv.name === "Fayetteville" && fv.label === "Fayetteville, North Carolina" && fv.country === "United States");
 check("Fayetteville city list carries the metro", !!fv && ["Fayetteville", "Fort Bragg", "Spring Lake", "Hope Mills", "Raeford"].every((c) => fv.cities.includes(c)));
@@ -79,7 +79,7 @@ check("refile pass is narrowed to the two new markets only", routerJs.includes('
 check("refile pass stamps the sweep's filing shape", routerJs.includes('target.marketResolvedFrom = "refile_loader265";') && routerJs.includes('via: "refile_loader265"'));
 check("refile pass only touches still-unlisted records", routerJs.includes('target.market !== UNLISTED) continue;'));
 check("refile pass is invoked fire-and-forget in the preamble", routerJs.includes("await maybeRefileNewMarkets265(); } catch (e) { /* refile is best-effort off the request path */ }"));
-check("refile diagnostic rides /api/verify/counts", routerJs.includes("refile265 = await store.get(REFILE265_DIAG_KEY)") && routerJs.includes("refile207, refile265, refile268, refile270, byPlatform"));
+check("refile diagnostic rides /api/verify/counts", routerJs.includes("refile265 = await store.get(REFILE265_DIAG_KEY)") && routerJs.includes("refile207, refile265, refile268, refile270, refile271, byPlatform"));
 check("refile pass is exported for suites", routerJs.includes("maybeRefileNewMarkets265,"));
 
 console.log(`\nverify-build265: ${pass} passed, ${fail} failed`);

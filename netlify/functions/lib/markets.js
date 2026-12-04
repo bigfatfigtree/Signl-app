@@ -762,6 +762,34 @@ const MARKETS = [
     country: "Canada",
     cities: ["Winnipeg", "Headingley", "East St. Paul", "West St. Paul", "Oakbank", "Stonewall", "Niverville", "St. Andrews", "Springfield", "Macdonald", "Taché", "Tache", "Ritchot", "Île-des-Chênes", "Ile-des-Chenes", "Île des Chênes", "Ile des Chenes"],
   },
+  {
+    // Build -271 (Jeff, 2026-12-04): Côte d'Azur joins the
+    // roster as a founding market under Jeff's standing
+    // add-on-interest rule (a Paris creator showed interest
+    // in the Riviera, so the market is added). The entry
+    // carries the genuine French Riviera metro list: Nice
+    // as the hub plus the commutable coastal and inland
+    // towns, with accented and unaccented spellings both
+    // for the market name itself, Fréjus and Èze, since the
+    // resolver does not fold diacritics. No city name here
+    // is shared with another market's list, so every typed
+    // metro city resolves uniquely. Money book matches
+    // Paris exactly (Build -128): the EUR override, €45
+    // paid floor, EUR_PLANS founding book. France is
+    // already in the country set and in COUNTRY_ALIASES,
+    // so neither is duplicated here. Like every unlaunched
+    // market Côte d'Azur starts NOT live (the live-flag
+    // default lives in router.js): it files and counts, it
+    // does not launch itself. The roster is 64 markets.
+    id: "cote-dazur",
+    name: "Côte d'Azur",
+    label: "Côte d'Azur, France",
+    country: "France",
+    currency: "EUR",
+    currencySymbol: "€",
+    paidFloor: 45,
+    cities: ["Côte d'Azur", "Cote d'Azur", "Nice", "Cannes", "Antibes", "Juan-les-Pins", "Menton", "Grasse", "Cagnes-sur-Mer", "Saint-Laurent-du-Var", "Villeneuve-Loubet", "Vallauris", "Le Cannet", "Mandelieu-la-Napoule", "Fréjus", "Frejus", "Saint-Raphaël", "Saint-Raphael", "Sainte-Maxime", "Saint-Tropez", "Vence", "Mougins", "Valbonne", "Èze", "Eze", "Beaulieu-sur-Mer", "Villefranche-sur-Mer"],
+  },
   // Build -251 (Jeff, 2026-11-22: "Add them as city pages and
   // markets in the app. Not a real blocker if we do that"):
   // Sydney, Melbourne and Vancouver join the canonical roster
@@ -922,6 +950,7 @@ function normalizeMarketName(name) {
 // (Build -118): London + Manchester GBP £40; Toronto + Montreal
 // CAD $70; Auckland + Wellington + Christchurch NZD $90.
 // (Builds -127/-128): Dublin + Paris + Amsterdam EUR €45;
+// (Build -271): Côte d'Azur EUR €45, matching Paris.
 // Copenhagen DKK kr 300; Mexico City MXN $900.
 const DEFAULT_CURRENCY = { code: "USD", symbol: "$", paidFloor: 50 };
 function currencyForMarket(name) {
@@ -1355,7 +1384,7 @@ const CAD_PLANS = [
 //   floor -> EUR 45 (44.8 at rate); $100 credit -> EUR 85;
 //   tiers $199/$349/$699 -> EUR 179 / 309 / 619 (178.1 /
 //   312.4 / 625.6 at rate). First months: 94 / 224 / 534.
-//   Serves Dublin, Paris and Amsterdam.
+//   Serves Dublin, Paris, Amsterdam and Côte d'Azur.
 //   DKK — USD/DKK 6.685 (ECB reference, 2026-11-03):
 //   Denmark is NOT in the euro, so Copenhagen's proper local
 //   book is kroner: $50 floor -> kr 300 (334.3 at rate, the
