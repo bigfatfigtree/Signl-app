@@ -544,7 +544,13 @@ function buildCreatorFacts(d) {
     audienceTotal: d.audienceTotal != null ? d.audienceTotal : null,
     // Build -131: the per-platform split behind the total, so
     // the audience answer can show where the followers live.
-    audienceStack: Object.entries(d.audienceStack || {}).filter(([, n]) => Number(n) > 0).map(([id, n]) => ({ id, label: AUDIENCE_PLATFORM_LABELS[id] || id, count: Number(n) })).sort((a, b) => b.count - a.count),
+    audienceStack: Object.entries(d.audienceStack || {}).filter(([, n]) => Number(n) > 0).map(([id, n]) => {
+      // Build -269: custom platforms label by their typed name
+      // and every platform reports how many accounts feed it.
+      const accts = (d.audienceAccounts || []).filter((a) => a && a.platform === id);
+      const customLabel = accts.length && accts[0].label ? accts[0].label : null;
+      return { id, label: AUDIENCE_PLATFORM_LABELS[id] || customLabel || id, count: Number(n), accounts: accts.length || 1 };
+    }).sort((a, b) => b.count - a.count),
     localPct: c.localAudiencePct != null ? c.localAudiencePct : null,
     // Build -188 (PL-14): the public page's real switch, so the
     // "Profile live" chip can read the same fact the public
@@ -1381,7 +1387,7 @@ function answerCreator(f, q, t) {
     if (audWord && selfAsk && !conceptAsk && !growthAsk && !connectAsk && !verifiedAsk) {
       if (!f.audienceTotal) return linked("No audience counts are on your record yet, so there is no follower total to show. Add your counts platform by platform in the audience stack on your Profile and they stack into one total; that total and your local share are what businesses rank by.", "Add my audience numbers", "cr-profile");
       const parts = (f.audienceStack || []).filter((p) => p.count > 0);
-      const split = parts.length ? ` (${parts.map((p) => `${p.label} ${fmt(p.count)}`).join(", ")})` : "";
+      const split = parts.length ? ` (${parts.map((p) => `${p.label} ${fmt(p.count)}${p.accounts > 1 ? ` across ${p.accounts} accounts` : ""}`).join(", ")})` : "";
       let s = `You have ${fmt(f.audienceTotal)} followers counted across your platforms${split}.`;
       if (f.localPct != null) s += ` ${f.localPct}% of your audience is local to ${f.market || "your home market"}; that local share applied to your size is the number businesses rank by, not the follower count.`;
       else s += " You have not reported your local audience share yet; it is the number businesses rank by, and one of the four things a finished profile needs.";
