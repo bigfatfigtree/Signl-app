@@ -2885,7 +2885,7 @@ const { MARKETS, normalizeMarketName, resolveTypedCity, TIERS, CREATOR_CATEGORIE
 const { computeLocalImpactScore, summarizeHistory } = require("./score");
 const { computeFit, buildFitNote, CATEGORY_FIT } = require("./fit");
 const { computeMatchScore } = require("./match");
-const { emailEnabled, sendEmail, senderProfile, SENDER_PROFILE_NAMES, brandedEmailHtml, withAppFooter, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, APP_STORE_URL, GOOGLE_PLAY_URL } = require("./email");
+const { emailEnabled, sendEmail, senderProfile, SENDER_PROFILE_NAMES, brandedEmailHtml, withAppFooter, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, APP_STORE_URL, GOOGLE_PLAY_URL, designedEmailHtml, escapeHtml } = require("./email");
 const claimEvidence = require("./claim-evidence");
 const stripe = require("./stripe");
 const connect = require("./connect");
@@ -4720,24 +4720,77 @@ async function restoreAccount219c(target, actor) {
 // confirm screens and the new restore surface).
 function accountDeletionEmail() {
   const base = process.env.APP_URL || "https://app.magpielocal.com";
-  return {
-    subject: "Your Magpie account has been deleted",
-    text: [
-      "Your Magpie account has been deleted, along with your profile, your sign-in, your public page, your referral links and your notification settings.",
-      "",
+  const subject = "Your Magpie account has been deleted";
+  const text = [
+    "Your Magpie account has been deleted, along with your profile, your sign-in, your public page, your referral links and your notification settings.",
+    "",
+    "Anything still in flight was settled this way: pending applications withdrawn, open offers and deals closed, and bookings that had not happened yet cancelled.",
+    "",
+    "Thank you for being part of the Magpie community. We are sorry to see you go, and we mean that.",
+    "",
+    `If this was a mistake, or you change your mind, you are welcome back any time. Sign in or start fresh here: ${base}/`,
+    "",
+    "Your old account and its data are gone for good, so coming back means a new account. Nothing from the old one carries over.",
+    "",
+    "Magpie",
+  ].join("\n");
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "street-night.jpg",
+    heroAlt: "A quiet street at night",
+    kicker: "Account · Closed",
+    headline: "Your account is deleted.",
+    paras: [
+      "Your Magpie account has been deleted, along with your profile, your sign-in, your public page, your referral links, and your notification settings.",
       "Anything still in flight was settled this way: pending applications withdrawn, open offers and deals closed, and bookings that had not happened yet cancelled.",
-      "",
-      "Thank you for being part of the Magpie community. We are sorry to see you go, and we mean that.",
-      "",
-      `If this was a mistake, or you change your mind, you are welcome back any time. Sign in or start fresh here: ${base}/`,
-      "",
-      "Your old account and its data are gone for good, so coming back means a new account. Nothing from the old one carries over.",
-      "",
-      "Magpie",
-    ].join("\n"),
-  };
+      "<strong>Thank you for being part of the Magpie community.</strong> We are sorry to see you go, and we mean that.",
+    ],
+    cta: { label: "Start fresh any time", href: `${base}/` },
+    ctaSub: "Coming back means a new account. Nothing from the old one carries over.",
+    signoff: "magpie",
+    footer: "You're receiving this because your Magpie account was deleted, by you or by an admin.",
+  });
+  return { subject, text, html };
 }
 
+// Build -273: the admin team invite (and its fresh-copy resend),
+// in the approved design. Subject and text facts stay exactly as
+// the inline mails had them, tightened per the approved mockup
+// (no em dashes). signoff "team" per the mockup.
+function teamInviteEmail273(first, inviterName, link, fresh) {
+  const subject = fresh ? "Your Magpie admin invite link (fresh copy)" : "You're invited to the Magpie admin team";
+  const text = fresh
+    ? [`Hi ${first},`, "", "Here's a fresh copy of your Magpie admin invite link. The old one no longer works. It expires in 48 hours:", link, "", "The Magpie team", "hello@magpielocal.com"].join("\n")
+    : [
+      `Hi ${first},`,
+      "",
+      `${inviterName} added you to the Magpie admin team. Your role covers only the rooms and markets in your invite. Nothing else is in your account.`,
+      "",
+      "Set your password here (the link works once and expires in 48 hours):",
+      link,
+      "",
+      "Then sign in at app.magpielocal.com and you'll land on your home: Sig up top, your numbers, and your next steps. Anything you can't see isn't part of your role. If that ever looks wrong, ask Jeff.",
+      "",
+      "The Magpie team",
+      "hello@magpielocal.com",
+    ].join("\n");
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "stage-crowd-lights.jpg",
+    heroAlt: "Stage lights over a crowd",
+    kicker: "Admin Team · Invite",
+    headline: `You're on the admin team, ${first}.`,
+    paras: fresh
+      ? ["Here's a fresh copy of your Magpie admin invite link. The old one no longer works."]
+      : [
+        `${strong273(inviterName)} added you to the Magpie admin team. Your role covers only the rooms and markets in your invite. Nothing else is in your account.`,
+        "Set your password, sign in, and you'll land on your home: Sig up top, your numbers, and your next steps. Anything you can't see isn't part of your role. If that ever looks wrong, ask Jeff.",
+      ],
+    cta: { label: "Set my password", href: link },
+    ctaSub: "The link works once and expires in 48 hours.",
+    signoff: "team",
+    footer: "You're receiving this because you were invited to the Magpie admin team.",
+  });
+  return { subject, text, html };
+}
 // Records one coupon spend against a coupon-kind booking.
 // Shared by the owner route and the staff route. The spend is
 // keyed by the coupon's own SPEND code (booking.couponSpend),
@@ -8878,21 +8931,36 @@ function platformMessageEmail(creator, body, senderName) {
   // checks who actually sent from the team thread, so it could
   // misattribute (a Jeff send arriving as Maggie's). The line is
   // generic now; the message itself says who it is from.
-  return {
-    subject: "You have a new message on Magpie",
-    text: [
-      "You have a new message from Magpie.",
-      "",
-      `"${preview}"`,
-      "",
-      "Read and reply in Magpie:",
-      `${base}/?open=messages`,
-      "",
-      "This email is only a notification; the conversation lives in Magpie.",
-    ].join("\n"),
-  };
-}
-// Lifecycle-email dedupe (Jeff, 2026-11-13): one milestone, one
+  const first = greetingName(creator);
+  const subject = "You have a new message on Magpie";
+  const text = [
+    "You have a new message from Magpie.",
+    "",
+    `"${preview}"`,
+    "",
+    "Read and reply in Magpie:",
+    `${base}/?open=messages`,
+    "",
+    "This email is only a notification; the conversation lives in Magpie.",
+  ].join("\n");
+  // Build -273: the designed part carries the same excerpt the
+  // text part carries (the preview, never the whole conversation:
+  // the email stays a notification), in the design's quote slot,
+  // escaped because the message body is user content.
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "get-paid-post-cafe-phones.jpg",
+    heroAlt: "Creators with phones at a cafe",
+    kicker: "Messages · Magpie",
+    headline: `New message, ${first}.`,
+    paras: ["You have a new message from Magpie:"],
+    quote: `&ldquo;${escapeHtml(preview)}&rdquo;`,
+    cta: { label: "Read and reply in Magpie", href: `${base}/?open=messages` },
+    ctaSub: "This email is only a notification. The conversation lives in Magpie.",
+    signoff: "team",
+    footer: "You're receiving this because you have a Magpie account and a new platform message.",
+  });
+  return { subject, text, html };
+}// Lifecycle-email dedupe (Jeff, 2026-11-13): one milestone, one
 // email. A platform message's email ping is suppressed when a
 // lifecycle email (claim confirmation / signup confirmation,
 // approval, sign-in link, or a welcome) was SENT to the same
@@ -9564,6 +9632,7 @@ async function runSignupFanout249() {
       let sendFailed = false;
       try {
         const res = await deliverEmail("signup_confirmation", user, mail.subject, mail.text, mailBand, {
+          html: mail.html,
           listUnsubscribe: true,
           preSendCheck: async () => {
             const cur = await store.get(SIGNUP_FANOUT_PREFIX249 + job.userId);
@@ -9727,7 +9796,7 @@ async function sendPlatformMessage(adminUser, creator, body, meta = {}) {
         emailResult = { sent: false, suppressed: true, reason: "recent_lifecycle_email" };
       } else {
         const mail = platformMessageEmail(creator, body);
-        emailResult = await deliverEmail("platform_message", creator, mail.subject, mail.text, null);
+        emailResult = await deliverEmail("platform_message", creator, mail.subject, mail.text, null, { html: mail.html });
         if (!emailResult.sent) {
           console.error(`Magpie platform message email not sent: to=${creator.email} reason=${emailResult.reason || "unknown"}`);
         }
@@ -11002,62 +11071,59 @@ function paidCampaignLine(user) {
   return "One more thing, because you are in the Headliners tier (15k+ followers): you are also eligible for paid bookings. A paid booking is its own booking at your listed rate, and you keep 97% of it. A comped visit stays the experience itself, with no cash added to it. Headliners tier members are first in line for paid bookings when they open in your market.";
 }
 
+// ---------- Build -273: Router Group A emails, redesigned ----------
+// (Jeff, 2026-12-05): the joining, decision and account emails move
+// to the approved design system (see the -272 approval email):
+// builders return { subject, text, html }, the text carrying the
+// tightened approved copy in plain form (short paragraphs, no em
+// dashes, US spelling) and the html built by the shared
+// designedEmailHtml builder in ./email. Subjects are unchanged.
+// Every dynamic field from the old templates is mapped; where the
+// approved mockup copy and the old template's facts conflicted,
+// the old template's facts won (flagged in the build report).
+const EMAIL_PHOTO_BASE273 = "https://magpielocal.com/assets/photos/";
+const strong273 = (s) => `<strong>${escapeHtml(s)}</strong>`;
+
 function signupConfirmationEmail(user, band) {
   const first = greetingName(user);
   const paidLine = paidCampaignLine(user);
   const subject = "Your Magpie founding creator profile is in";
-  if (user.market === UNLISTED) {
-    const place = `${user.city}, ${user.country || user.state || ""}`;
-    const lines = [
-      `Hi ${first},`,
-      "",
-      `Your founding creator profile is built and in the review queue. Every application is reviewed by a person.`,
-      "Every founding application gets a decision or a clear status within 2 business days.",
-    ];
-    if (band) lines.push(`You are a founding creator in ${user.city}, and that founding standing never expires.`);
-    lines.push(
-      "",
-      `You're in, and you're early. ${user.city} isn't one of our launch markets yet; it's building right now. We're opening Magpie city by city, and sign-ups like yours are how we pick what's next: when ${user.city} gets close, founding creators there hear first and get first pick.`,
-      "",
-      "The deal, as agreed: businesses comp you a meal or service, the goal is to post your honest experience within 48 hours of the visit, and you disclose the comp in the post. Nobody can ever ask you for a positive post.",
-      "",
-      CREATOR_FREE_LINE,
-      "",
-      ...(paidLine ? [paidLine, ""] : []),
-      ...rosterBenefitsLines(user, user.city),
-      MIN_AUDIENCE_LINE,
-      "",
-      "Sign in any time to check your status: https://app.magpielocal.com/?open=status",
-      "",
-      "You agreed to Magpie's Terms of Service and Privacy Policy, and to receive account and marketing emails from Magpie. You can unsubscribe from marketing emails at any time.",
-      "",
-      "National platforms sell reach. We sell regulars.",
-      "Jeff",
-      "Founder, Magpie",
-      "hello@magpielocal.com",
-    );
-    return { subject, text: lines.join("\n") };
-  }
+  const unlisted = user.market === UNLISTED;
+  const place = unlisted ? user.city : user.market;
+  const talk = unlisted ? user.city : marketTalkName(user.market);
+  const placeFull = unlisted ? `${user.city}, ${user.country || user.state || ""}` : user.market;
+  const inviteUrl = inviteUrlForUser(user);
+  const deal = "The deal, as agreed: businesses comp you a meal, a service, or an experience. You post your honest experience within 48 hours of the visit and disclose the comp. Nobody can ever ask you for a positive post.";
+  const nextPara = unlisted
+    ? `You're in, and you're early. ${place} isn't one of our launch markets yet; it's building right now. We're opening Magpie city by city, and sign-ups like yours are how we pick what's next: when ${place} gets close, founding creators there hear first and get first pick.`
+    : `What happens next: when you are approved, we email you again and your founding status page opens at app.magpielocal.com. ${talk} is a founding market, and founding creators get first pick of offers when it opens to businesses.`;
+  const nextParaHtml = unlisted
+    ? `You're in, and you're early. ${strong273(place)} isn't one of our launch markets yet; it's building right now. We're opening Magpie city by city, and sign-ups like yours are how we pick what's next: when ${escapeHtml(place)} gets close, founding creators there hear first and get first pick.`
+    : `What happens next: when you are approved, we email you again and your founding status page opens at app.magpielocal.com. ${strong273(talk)} is a founding market, and founding creators get first pick of offers when it opens to businesses.`;
+  const perks = [
+    { b: "Free for creators. Always.", t: "Businesses pay the platform. You never pay to join, to list, or to get booked." },
+    { b: `First pick in ${talk}.`, t: `When ${talk} opens to businesses, founding creators with finished profiles choose first.` },
+    { b: "Ranked by local reach.", t: "Businesses see how much of your audience lives here, not your follower total." },
+  ];
   const lines = [
     `Hi ${first},`,
     "",
-    `Your founding creator profile for ${user.market} is built and in the review queue. Every application is reviewed by a person.`,
-    "Every founding application gets a decision or a clear status within 2 business days.",
-  ];
-  if (band) lines.push(`You are a founding creator in ${user.market}, and that founding standing never expires.`);
-  lines.push(
+    `Your founding creator profile for ${placeFull} is built and in the review queue. Every application is reviewed by a person. Every founding application gets a decision or a clear status within 2 business days.`,
+    ...(band ? ["", `You are a founding creator in ${place}, and that founding standing never expires.`] : []),
     "",
-    `What happens next: when you are approved, we email you again and your founding status page opens at app.magpielocal.com. ${marketTalkName(user.market)} is a founding market, and founding creators get first pick of offers when it opens to businesses.`,
+    nextPara,
     "",
-    "The deal, as agreed: businesses comp you a meal or service, the goal is to post your honest experience within 48 hours of the visit, and you disclose the comp in the post. Nobody can ever ask you for a positive post.",
+    deal,
     "",
     CREATOR_FREE_LINE,
-    "",
-    ...(paidLine ? [paidLine, ""] : []),
-    ...rosterBenefitsLines(user, user.market),
-    MIN_AUDIENCE_LINE,
+    ...(paidLine ? ["", paidLine] : []),
+    ...(inviteUrl ? rosterBenefitsLines(user, place) : []),
+    "1. Free for creators. Always. Businesses pay the platform. You never pay to join, to list, or to get booked.",
+    `2. First pick in ${talk}. When ${talk} opens to businesses, founding creators with finished profiles choose first.`,
+    "3. Ranked by local reach. Businesses see how much of your audience lives here, not your follower total.",
     "",
     "Sign in any time to check your status: https://app.magpielocal.com/?open=status",
+    MIN_AUDIENCE_LINE,
     "",
     "You agreed to Magpie's Terms of Service and Privacy Policy, and to receive account and marketing emails from Magpie. You can unsubscribe from marketing emails at any time.",
     "",
@@ -11065,10 +11131,28 @@ function signupConfirmationEmail(user, band) {
     "Jeff",
     "Founder, Magpie",
     "hello@magpielocal.com",
-  );
-  return { subject, text: lines.join("\n") };
+  ];
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "creator-first-30-days-planning.jpg",
+    heroAlt: "A creator planning her first month",
+    kicker: `Founding Creator · ${place}`,
+    headline: `Your profile is in, ${first}.`,
+    paras: [
+      `Your founding creator profile for ${strong273(placeFull)} is built and in the review queue. Every application is reviewed by a person. Every founding application gets a decision or a clear status <strong>within 2 business days</strong>.`,
+      ...(band ? [`You are a founding creator in ${escapeHtml(place)}, and that founding standing never expires.`] : []),
+      nextParaHtml,
+      `<strong>The deal, as agreed:</strong> businesses comp you a meal, a service, or an experience. You post your honest experience within 48 hours of the visit and disclose the comp. Nobody can ever ask you for a positive post.`,
+      ...(paidLine ? [escapeHtml(paidLine)] : []),
+    ],
+    cta: { label: "Check my status", href: "https://app.magpielocal.com/?open=status" },
+    ctaSub: MIN_AUDIENCE_LINE,
+    perks,
+    cards: inviteUrl ? [{ b: "Grow your founding circle", s: "Share your invite link. Creators who join through it are credited to you: +3 Momentum when they join, +10 when they are approved.", href: inviteUrl }] : null,
+    signoff: "jeff",
+    footer: "You're receiving this because you created a Magpie creator account. You agreed to Magpie's Terms of Service and Privacy Policy. You can unsubscribe from marketing emails at any time.",
+  });
+  return { subject, text: lines.join("\n"), html };
 }
-
 // The completion checklist as plain email lines, shared by the
 // approval email and the day-3 reminder. Points are the existing
 // Momentum profile values; the four gate items (home city,
@@ -11095,57 +11179,44 @@ function completionChecklistLines(user) {
 function claimConfirmationEmail(user, band) {
   const first = greetingName(user);
   const subject = "Your Magpie founding spot is claimed";
-  if (user.market === UNLISTED) {
-    const place = `${user.city}, ${user.country || user.state || ""}`;
-    const lines = [
-      `Hi ${first},`,
-      "",
-      `Your founding spot in ${user.city} is claimed, and your application is in the review queue. Every application is reviewed by a person.`,
-      "Every founding application gets a decision or a clear status within 2 business days.",
-    ];
-    if (band) lines.push(`You are a founding creator in ${user.city}, and that founding standing never expires.`);
-    if (user.creator && user.creator.handle) lines.push("", `Your booking page is already live: https://app.magpielocal.com/c/${user.creator.handle}`, "Put it in your bio. Anyone who taps it sees your page and your rate card.");
-    lines.push(
-      "",
-      `What happens next: when you are approved, we email you again, and that is when you finish your profile: your home city, your audience counts, your local audience percentage, your categories, and the rest of what businesses see. A finished profile is what makes you visible to businesses, so the approval email is the one to act on.`,
-      "",
-      `${user.city} is building right now, and you're early. Sign-ups and finished founding profiles are how we pick what opens next, and yours counts. When ${user.city} opens, founding sign-ups hear first, and first pick goes to completed founding profiles.`,
-      "",
-      "The deal, as agreed: businesses comp you a meal or service, the goal is to post your honest experience within 48 hours of the visit, and you disclose the comp in the post. Nobody can ever ask you for a positive post.",
-      "",
-      CREATOR_FREE_LINE,
-      "",
-      ...rosterBenefitsLines(user, user.city),
-      MIN_AUDIENCE_LINE,
-      "",
-      "Sign in any time to check your status: https://app.magpielocal.com/?open=status",
-      "",
-      "You agreed to Magpie's Terms of Service and Privacy Policy, and to receive account and marketing emails from Magpie. You can unsubscribe from marketing emails at any time.",
-      "",
-      "National platforms sell reach. We sell regulars.",
-      "Jeff",
-      "Founder, Magpie",
-      "hello@magpielocal.com",
-    );
-    return { subject, text: lines.join("\n") };
-  }
+  const unlisted = user.market === UNLISTED;
+  const place = unlisted ? user.city : user.market;
+  const talk = unlisted ? user.city : marketTalkName(user.market);
+  const handle = user.creator && user.creator.handle ? user.creator.handle : null;
+  const bookingUrl = handle ? `https://app.magpielocal.com/c/${handle}` : null;
+  const inviteUrl = inviteUrlForUser(user);
+  const deal = "The deal, as agreed: businesses comp you a meal, a service, or an experience. You post your honest experience within 48 hours of the visit and disclose the comp. Nobody can ever ask you for a positive post.";
+  const finishPara = "What happens next: when you are approved, we email you again, and that is when you finish your profile: your home city, your audience counts, your local audience percentage, your categories, and the rest of what businesses see. A finished profile is what makes you visible to businesses, so the approval email is the one to act on.";
+  const launchPara = unlisted
+    ? `${place} is building right now, and you're early. Sign-ups and finished founding profiles are how we pick what opens next, and yours counts. When ${place} opens, founding sign-ups hear first, and first pick goes to completed founding profiles.`
+    : `${talk} is a founding market, and founding creators with finished profiles get first pick of offers when it opens to businesses.`;
+  const launchParaHtml = unlisted
+    ? `${strong273(place)} is building right now, and you're early. Sign-ups and finished founding profiles are how we pick what opens next, and yours counts. When ${escapeHtml(place)} opens, founding sign-ups hear first, and first pick goes to completed founding profiles.`
+    : `${strong273(talk)} is a founding market, and founding creators with finished profiles get first pick of offers when it opens to businesses.`;
+  const perks = [
+    { b: "Free for creators. Always.", t: "Businesses pay the platform. You never pay to join, to list, or to get booked." },
+    { b: "Approval is the moment.", t: "When you are approved, we email you and you finish your profile. A finished profile is what businesses see." },
+    { b: `First pick in ${talk}.`, t: "Founding creators with finished profiles choose first when the market opens." },
+  ];
   const lines = [
     `Hi ${first},`,
     "",
-    `Your founding spot in ${user.market} is claimed, and your application is in the review queue. Every application is reviewed by a person.`,
-    "Every founding application gets a decision or a clear status within 2 business days.",
-  ];
-  if (band) lines.push(`You are a founding creator in ${user.market}, and that founding standing never expires.`);
-  if (user.creator && user.creator.handle) lines.push("", `Your booking page is already live: https://app.magpielocal.com/c/${user.creator.handle}`, "Put it in your bio. Anyone who taps it sees your page and your rate card.");
-  lines.push(
+    `Your founding spot in ${place} is claimed, and your application is in the review queue. A real person reviews every application. Every founding application gets a decision or a clear status within 2 business days.`,
+    ...(band ? ["", `You are a founding creator in ${place}, and that founding standing never expires.`] : []),
+    ...(handle ? ["", `Your booking page is already live: ${bookingUrl}`, "Put it in your bio. Anyone who taps it sees your page and your rate card."] : []),
     "",
-    `What happens next: when you are approved, we email you again, and that is when you finish your profile: your home city, your audience counts, your local audience percentage, your categories, and the rest of what businesses see. A finished profile is what makes you visible to businesses, so the approval email is the one to act on. ${marketTalkName(user.market)} is a founding market, and founding creators with finished profiles get first pick of offers when it opens to businesses.`,
+    finishPara,
     "",
-    "The deal, as agreed: businesses comp you a meal or service, the goal is to post your honest experience within 48 hours of the visit, and you disclose the comp in the post. Nobody can ever ask you for a positive post.",
+    launchPara,
+    "",
+    deal,
     "",
     CREATOR_FREE_LINE,
     "",
-    ...rosterBenefitsLines(user, user.market),
+    "1. Free for creators. Always. Businesses pay the platform. You never pay to join, to list, or to get booked.",
+    "2. Approval is the moment. When you are approved, we email you and you finish your profile. A finished profile is what businesses see.",
+    `3. First pick in ${talk}. Founding creators with finished profiles choose first when the market opens.`,
+    ...(inviteUrl ? ["", ...rosterBenefitsLines(user, place)] : []),
     MIN_AUDIENCE_LINE,
     "",
     "Sign in any time to check your status: https://app.magpielocal.com/?open=status",
@@ -11156,10 +11227,28 @@ function claimConfirmationEmail(user, band) {
     "Jeff",
     "Founder, Magpie",
     "hello@magpielocal.com",
-  );
-  return { subject, text: lines.join("\n") };
+  ];
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "grand-opening-ribbon-cutting.jpg",
+    heroAlt: "A grand opening ribbon cutting",
+    kicker: `Founding Creator · ${place}`,
+    headline: `Spot claimed, ${first}.`,
+    paras: [
+      `Your founding spot in ${strong273(place)} is claimed, and your application is in the review queue. A real person reviews every application. Every founding application gets a decision or a clear status <strong>within 2 business days</strong>.`,
+      ...(band ? [`You are a founding creator in ${escapeHtml(place)}, and that standing never expires.${handle ? " Your booking page is already live, so put it in your bio today." : ""}`] : []),
+      escapeHtml(finishPara),
+      launchParaHtml,
+      `<strong>The deal, as agreed:</strong> businesses comp you a meal, a service, or an experience. You post your honest experience within 48 hours and disclose the comp. Nobody can ever ask you for a positive post.`,
+    ],
+    cta: handle ? { label: "See my booking page", href: bookingUrl } : { label: "Check my status", href: "https://app.magpielocal.com/?open=status" },
+    ctaSub: handle ? `app.magpielocal.com/c/${handle} · anyone who taps it sees your page and your rate card` : MIN_AUDIENCE_LINE,
+    perks,
+    cards: inviteUrl ? [{ b: "Grow your founding circle", s: "Share your invite link. Creators who join through it are credited to you: +3 Momentum when they join, +10 when they are approved.", href: inviteUrl }] : null,
+    signoff: "jeff",
+    footer: "You're receiving this because you claimed your founding spot on Magpie. You agreed to Magpie's Terms of Service and Privacy Policy. You can unsubscribe from marketing emails at any time.",
+  });
+  return { subject, text: lines.join("\n"), html };
 }
-
 // The day-3 completion reminder (Jeff, 2026-10-20): shorter than
 // the approval email, same pitch. Sent once, by the sweep, only to
 // approved creators whose profile is still unfinished.
@@ -11178,89 +11267,149 @@ function profileCompletionReminderEmail(user) {
   const place = unlisted ? user.city : marketTalkName(user.market);
   const handle = user.creator && user.creator.handle ? user.creator.handle : null;
   const subject = "Finish your Magpie profile to be launch-ready";
+  const minApplies = completion.missing.includes("audience") && audienceMinimumApplies(user);
+  const launchLine = unlisted
+    ? `${user.city} is building right now, and finished founding profiles are one of the counts that moves a city toward opening. Finish yours and you're in the founding circle when it opens, and first pick goes to completed founding profiles.`
+    : `${place} is a founding market, and founding creators with finished profiles get first pick of every offer.`;
   const lines = [
     `Hi ${first},`,
     "",
     `You are approved as a Founding Creator in ${place}. One step is still open: finish your profile, so businesses can see you and send you offers.`,
     "",
     `Still to do: ${missing}.`,
-    ...(completion.missing.includes("audience") && audienceMinimumApplies(user) ? [MIN_AUDIENCE_LINE] : []),
+    ...(minApplies ? [MIN_AUDIENCE_LINE] : []),
     "Finish it here: https://app.magpielocal.com/?open=profile (a few minutes, start to finish).",
     ...(handle ? [`Your public booking page is already live: https://app.magpielocal.com/c/${handle}`] : []),
     "",
-    unlisted
-      ? `${user.city} is building right now, and finished founding profiles are one of the counts that moves a city toward opening. Finish yours and you're in the founding circle when it opens, and first pick goes to completed founding profiles.`
-      : `${marketTalkName(user.market)} is a founding market, and founding creators with finished profiles get first pick of every offer.`,
+    launchLine,
     "",
     "National platforms sell reach. We sell regulars.",
     "Jeff",
     "Founder, Magpie",
     "hello@magpielocal.com",
   ];
-  return { subject, text: lines.join("\n") };
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "creator-profile-phone-check.jpg",
+    heroAlt: "A creator checking her profile on her phone",
+    kicker: `Founding Creator · ${place}`,
+    headline: `One step left, ${first}.`,
+    paras: [
+      `You are approved as a Founding Creator in ${strong273(place)}. One step is still open: finish your profile so businesses can see you and send you offers.`,
+      handle ? "Your public booking page is already live. The finish line is a few minutes away." : "The finish line is a few minutes away.",
+    ],
+    cta: { label: "Finish my profile", href: "https://app.magpielocal.com/?open=profile" },
+    ctaSub: handle ? `Your booking page: app.magpielocal.com/c/${handle}` : null,
+    perks: [
+      { b: "Still to do:", t: `${missing}.${minApplies ? ` ${MIN_AUDIENCE_LINE}` : ""}` },
+      { b: "Why it matters:", t: launchLine },
+    ],
+    signoff: "jeff",
+    footer: "You're receiving this because you're an approved Magpie founding creator with an unfinished profile.",
+  });
+  return { subject, text: lines.join("\n"), html };
 }
-
 // Phase C (Jeff, 2026-11-03): the two terminal ladder emails.
 // Plain language, the fact, the consequence, the human route back.
 function silentRemovalEmail(creator) {
   const first = greetingName(creator);
-  return {
-    subject: "Your Magpie account has been removed",
-    text: [
-      `Hi ${first},`,
-      "",
+  const subject = "Your Magpie account has been removed";
+  const text = [
+    `Hi ${first},`,
+    "",
+    "A visit you redeemed ended with no post and no word from you, for the second time. Silence is the one thing Magpie cannot work with: the business gave you the visit, heard nothing, and got nothing.",
+    "",
+    "Your account is no longer active, so businesses cannot send you new offers. Visits already posted stay on your record.",
+    "",
+    "If something real kept you from those visits, reply to this email and tell us. A person reads every reply, and Magpie can reinstate an account when the story checks out.",
+    "",
+    "Jeff",
+    "Founder, Magpie",
+    "hello@magpielocal.com",
+  ].join("\n");
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "bar-toronto-moody.jpg",
+    heroAlt: "A moody, empty bar",
+    kicker: "Account · Removed",
+    headline: `Your account has been removed, ${first}.`,
+    paras: [
       "A visit you redeemed ended with no post and no word from you, for the second time. Silence is the one thing Magpie cannot work with: the business gave you the visit, heard nothing, and got nothing.",
-      "",
       "Your account is no longer active, so businesses cannot send you new offers. Visits already posted stay on your record.",
-      "",
-      "If something real kept you from those visits, reply to this email and tell us. A person reads every reply, and Magpie can reinstate an account when the story checks out.",
-      "",
-      "Jeff",
-      "Founder, Magpie",
-      "hello@magpielocal.com",
-    ].join("\n"),
-  };
+      "<strong>If something real kept you from those visits, reply to this email and tell us.</strong> A person reads every reply, and Magpie can reinstate an account when the story checks out.",
+    ],
+    cta: { label: "Reply and tell us what happened", href: "mailto:hello@magpielocal.com" },
+    signoff: "jeff",
+    footer: "You're receiving this because your Magpie account was removed after a second silent no-show.",
+  });
+  return { subject, text, html };
 }
 
 function consumedCompEmail(creator, booking) {
   const first = greetingName(creator);
   const biz = (booking && booking.businessName) || "your visit";
-  return {
-    subject: "Your Magpie account is no longer active",
-    text: [
-      `Hi ${first},`,
-      "",
-      `It has been a month since your visit to ${biz} was redeemed, and no post ever landed. The day-7 pause came first; a month with nothing is the final call.`,
-      "",
+  const subject = "Your Magpie account is no longer active";
+  const text = [
+    `Hi ${first},`,
+    "",
+    `It has been a month since your visit to ${biz} was redeemed, and no post ever landed. The day-7 pause came first; a month with nothing is the final call.`,
+    "",
+    "Your account is no longer active for further opportunities, so businesses cannot send you new offers. What you already posted stays on your record.",
+    "",
+    "If something went wrong, reply to this email and tell us. A person reads every reply, and Magpie can reinstate an account when the story checks out.",
+    "",
+    "Jeff",
+    "Founder, Magpie",
+    "hello@magpielocal.com",
+  ].join("\n");
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "kitchen-line-cta.jpg",
+    heroAlt: "A quiet kitchen line",
+    kicker: "Account · No Longer Active",
+    headline: `Your account is no longer active, ${first}.`,
+    paras: [
+      `It has been a month since your visit to ${strong273(biz)} was redeemed, and no post ever landed. The day-7 pause came first; a month with nothing is the final call.`,
       "Your account is no longer active for further opportunities, so businesses cannot send you new offers. What you already posted stays on your record.",
-      "",
-      "If something went wrong, reply to this email and tell us. A person reads every reply, and Magpie can reinstate an account when the story checks out.",
-      "",
-      "Jeff",
-      "Founder, Magpie",
-      "hello@magpielocal.com",
-    ].join("\n"),
-  };
+      "<strong>If something went wrong, reply to this email and tell us.</strong> A person reads every reply, and Magpie can reinstate an account when the story checks out.",
+    ],
+    cta: { label: "Reply and tell us what happened", href: "mailto:hello@magpielocal.com" },
+    signoff: "jeff",
+    footer: "You're receiving this because a redeemed comp never got its post within a month.",
+  });
+  return { subject, text, html };
 }
 
 function lateStreakPauseEmail(creator) {
   const first = greetingName(creator);
   const until = creator.lateStreakPauseUntil ? new Date(creator.lateStreakPauseUntil).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
-  return {
-    subject: "New offers are paused for two weeks",
-    text: [
-      `Hi ${first},`,
-      "",
+  const subject = "New offers are paused for two weeks";
+  const text = [
+    `Hi ${first},`,
+    "",
+    "Your last three comped posts in a row landed late. Late posts still count as delivered, but three in a row pauses new offers for 14 days so the pattern can reset.",
+    "",
+    `New offers are paused until ${until}. Visits you already have booked are not affected, and the pause lifts on its own on that date. An on-time post is what keeps this from happening: the goal is one post and one story within 48 hours of the visit.`,
+    "",
+    "The Magpie team",
+    "hello@magpielocal.com",
+  ].join("\n");
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "creator-media-kit-desk.jpg",
+    heroAlt: "A creator's media kit on a desk",
+    kicker: "Account · Offers Paused",
+    headline: `New offers paused for two weeks, ${first}.`,
+    paras: [
       "Your last three comped posts in a row landed late. Late posts still count as delivered, but three in a row pauses new offers for 14 days so the pattern can reset.",
-      "",
-      `New offers are paused until ${until}. Visits you already have booked are not affected, and the pause lifts on its own on that date. An on-time post is what keeps this from happening: the goal is one post and one story within 48 hours of the visit.`,
-      "",
-      "The Magpie team",
-      "hello@magpielocal.com",
-    ].join("\n"),
-  };
+    ],
+    bigfact: until ? { val: until, lab: "New offers are paused until this date. The pause lifts on its own that day." } : null,
+    cta: { label: "See my account", href: "https://app.magpielocal.com/?open=visits" },
+    perks: [
+      { b: "Booked visits are safe.", t: "Visits you already have booked are not affected." },
+      { b: "The fix is simple.", t: "An on-time post keeps this from happening: one post and one story within 48 hours of the visit." },
+    ],
+    signoff: "team",
+    footer: "You're receiving this because three comped posts in a row landed late on your Magpie account.",
+  });
+  return { subject, text, html };
 }
-
 // ---------- Build -272: the approval email, redesigned ----------
 // (Jeff, 2026-12-05): the old wall of text is replaced by the
 // visual design Jeff approved from a rendered mockup: dark shell,
@@ -11454,29 +11603,40 @@ function rejectionEmail(user, reason) {
   const subject = "Your founding application: not a fit for this round";
   const place = user.market === UNLISTED ? user.city : user.market;
   const reasonLine = REJECTION_REASONS.includes(reason) ? REJECTION_REASON_LINES[reason] : null;
+  const reasonPara = reasonLine
+    ? `The honest reason: ${reasonLine}.`
+    : "This round is small on purpose: we start with the creators closest to the businesses opening first. That is about fit for this round, not about the quality of your work.";
   const lines = [
     `Hi ${first},`,
     "",
     `Thank you for applying to be a Magpie Founding Creator in ${place}. Your application was reviewed by a person, and it is not a fit for this round.`,
-  ];
-  if (reasonLine) {
-    lines.push("", `The honest reason: ${reasonLine}.`);
-  } else {
-    lines.push("", "This round is small on purpose: we start with the creators closest to the businesses opening first. That is about fit for this round, not about the quality of your work.");
-  }
-  lines.push(
     "",
-    "Markets open in waves, and this is not a permanent no. You are welcome to apply again when your market expands, or sooner if your audience or your content changes.",
+    reasonPara,
+    "",
+    "This is not a permanent no. Markets open in waves. You are welcome to apply again when your market expands, or sooner if your audience or your content changes.",
     "Think we got it wrong? Reply to this email and a person will look again.",
     "",
     "National platforms sell reach. We sell regulars.",
     "Jeff",
     "Founder, Magpie",
     "hello@magpielocal.com",
-  );
-  return { subject, text: lines.join("\n") };
+  ];
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "creator-brief-reading-desk.jpg",
+    heroAlt: "A creator reading at a desk",
+    kicker: `Founding Application · ${place}`,
+    headline: `Not this round, ${first}.`,
+    paras: [
+      `Thank you for applying to be a Magpie Founding Creator in ${strong273(place)}. Your application was reviewed by a person, and it is <strong>not a fit for this round</strong>.`,
+      escapeHtml(reasonPara),
+      "<strong>This is not a permanent no.</strong> Markets open in waves. You are welcome to apply again when your market expands, or sooner if your audience or your content changes. Think we got it wrong? Reply to this email and a person will look again.",
+    ],
+    cta: { label: "Reply and ask us to look again", href: "mailto:hello@magpielocal.com" },
+    signoff: "jeff",
+    footer: "You're receiving this because you applied to be a Magpie founding creator.",
+  });
+  return { subject, text: lines.join("\n"), html };
 }
-
 // ---------- Build -239: business lifecycle emails ----------
 // Until this build a business applicant heard nothing at all:
 // the site safety-net form emailed only the team, an in-app
@@ -11493,13 +11653,12 @@ function businessApplicationConfirmationEmail(input) {
   const lines = [
     `Hi ${first},`,
     "",
-    `Thank you for applying. The founding business application for ${businessName} is in, and it is in the review queue. Every application is reviewed by a person.`,
-    "Every founding application gets a decision or a clear status within 2 business days.",
-  ];
-  if (placeLine) lines.push("", placeLine);
-  lines.push(
+    `The founding business application for ${businessName} is in and in the review queue. A real person reviews every application, and you will get a decision or a clear status within 2 business days.`,
+    ...(placeLine ? ["", placeLine] : []),
     "",
-    "Founding means no charge and nothing due until your market opens. If you pick a plan, it is recorded only, and billing starts at opening, never before.",
+    "Nothing due until opening. Founding means no charge and nothing due until your market opens. Pick a plan and it is recorded only. Billing starts at opening, never before.",
+    "",
+    "Your first campaign is free. You still pay or comp your creator as normal. Magpie takes nothing on the first one.",
     "",
     input && input.hasAccount
       ? "Sign in any time to check your status: https://app.magpielocal.com/?src=email"
@@ -11509,8 +11668,26 @@ function businessApplicationConfirmationEmail(input) {
     "Jeff",
     "Founder, Magpie",
     "hello@magpielocal.com",
-  );
-  return { subject, text: lines.join("\n") };
+  ];
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "business-owner-cafe-laptop-check.jpg",
+    heroAlt: "A business owner checking her laptop in her cafe",
+    kicker: "Founding Business",
+    headline: `Application in, ${first}.`,
+    paras: [
+      `The founding business application for ${strong273(businessName)} is in and in the review queue. A real person reviews every application, and you will get a decision or a clear status <strong>within 2 business days</strong>.`,
+      ...(placeLine ? [escapeHtml(placeLine)] : []),
+      ...(input && input.hasAccount ? [] : ["When you are approved, we email you again with your sign-in and your next steps."]),
+    ],
+    cta: input && input.hasAccount ? { label: "Check my status", href: "https://app.magpielocal.com/?src=email" } : null,
+    perks: [
+      { b: "Nothing due until opening.", t: "Founding means no charge and nothing due until your market opens. Pick a plan and it is recorded only. Billing starts at opening, never before." },
+      { b: "Your first campaign is free.", t: "You still pay or comp your creator as normal. Magpie takes nothing on the first one." },
+    ],
+    signoff: "jeff",
+    footer: "You're receiving this because you applied for a Magpie founding business account.",
+  });
+  return { subject, text: lines.join("\n"), html };
 }
 
 // Business auto-approval follow-up (2026-12-02): a LOCAL
@@ -11521,8 +11698,7 @@ function businessApplicationConfirmationEmail(input) {
 // first campaign. It never promises a market is live; building
 // the campaign is open now, publishing still waits for the
 // market's launch. National sign-ups and any business still in
-// the manual flow keep businessApplicationConfirmationEmail,
-// unchanged.
+// the manual flow keep businessApplicationConfirmationEmail.
 function businessWelcomeActiveEmail(input) {
   const first = (input && input.first) || "there";
   const businessName = (input && input.businessName) || "your business";
@@ -11531,25 +11707,41 @@ function businessWelcomeActiveEmail(input) {
   const lines = [
     `Hi ${first},`,
     "",
-    `Welcome to Magpie. ${businessName} is signed up, and your business account is active now. There is no review wait and nothing else to apply for.`,
-  ];
-  if (placeLine) lines.push("", placeLine);
-  lines.push(
+    `Welcome to Magpie. ${businessName} is signed up and your business account is active now. No review wait, nothing else to apply for.`,
+    ...(placeLine ? ["", placeLine] : []),
     "",
-    "Your first campaign is free. You still pay or comp your creator as normal, we just take nothing.",
-    "Create your first campaign: https://app.magpielocal.com/?open=offers",
-    "You can build it now and save it as a draft. It opens to creators when your market launches.",
+    "Build your first campaign today and save it as a draft. It opens to creators when your market launches.",
+    "Create my first campaign: https://app.magpielocal.com/?open=offers",
     "",
-    "Founding means no charge and nothing due until your market opens. If you pick a plan, it is recorded only, and billing starts at opening, never before.",
-    "",
-    "Sign in any time: https://app.magpielocal.com/?src=email",
+    "1. Your first campaign is free. You still pay or comp your creator as normal. Magpie takes nothing on the first one.",
+    "2. Nothing due until opening. Founding means no charge until your market opens. Billing starts at opening, never before.",
+    "3. Real local numbers first. See how many of a creator's followers actually live here before you choose anyone.",
     "",
     "National platforms sell reach. We sell regulars.",
     "Jeff",
     "Founder, Magpie",
     "hello@magpielocal.com",
-  );
-  return { subject, text: lines.join("\n") };
+  ];
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "grand-opening-ribbon-closeup.jpg",
+    heroAlt: "Cutting a grand opening ribbon",
+    kicker: "Founding Business",
+    headline: `You're live, ${first}.`,
+    paras: [
+      `Welcome to Magpie. ${strong273(businessName)} is signed up and your business account is <strong>active now</strong>. No review wait, nothing else to apply for.`,
+      ...(placeLine ? [escapeHtml(placeLine)] : []),
+      "Build your first campaign today and save it as a draft. It opens to creators when your market launches.",
+    ],
+    cta: { label: "Create my first campaign", href: "https://app.magpielocal.com/?open=offers" },
+    perks: [
+      { b: "Your first campaign is free.", t: "You still pay or comp your creator as normal. Magpie takes nothing on the first one." },
+      { b: "Nothing due until opening.", t: "Founding means no charge until your market opens. Billing starts at opening, never before." },
+      { b: "Real local numbers first.", t: "See how many of a creator's followers actually live here before you choose anyone." },
+    ],
+    signoff: "jeff",
+    footer: "You're receiving this because you signed up for a Magpie business account.",
+  });
+  return { subject, text: lines.join("\n"), html };
 }
 
 function businessApprovalEmail(user) {
@@ -11563,19 +11755,40 @@ function businessApprovalEmail(user) {
     "",
     `Good news: your application was reviewed and approved. ${bizName} is now a Magpie founding business in ${place}.`,
     "",
-    "Two steps make you ready for opening day:",
+    "Two quick steps and you are ready for opening day.",
     "Finish your business profile: https://app.magpielocal.com/?open=profile",
     "See your offers home: https://app.magpielocal.com/?open=offers",
     "",
-    "Nothing is charged until your market opens to bookings.",
+    "Nothing is charged until opening. Your plan starts when your market opens to bookings, never before.",
     "Founding creators get first pick of your offers when it does.",
+    "Every visit comes back on one receipt, so you see exactly what a creator brought in.",
     "",
     "National platforms sell reach. We sell regulars.",
     "Jeff",
     "Founder, Magpie",
     "hello@magpielocal.com",
   ];
-  return { subject, text: lines.join("\n") };
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "hero-restaurant-night.jpg",
+    heroAlt: "A restaurant glowing at night",
+    kicker: `Founding Business · ${place}`,
+    headline: `You're in, ${first}.`,
+    paras: [
+      `Good news: your application was reviewed and approved. ${strong273(bizName)} is now a Magpie founding business in ${strong273(place)}.`,
+      "Two quick steps and you are ready for opening day.",
+    ],
+    cta: { label: "Finish my business profile", href: "https://app.magpielocal.com/?open=profile" },
+    ctaSub: "Then see your offers home, where your campaigns will live.",
+    perks: [
+      { b: "Nothing charged until opening.", t: `Your plan starts when ${place} opens to bookings, never before.` },
+      { b: "Founders pick first.", t: "Founding creators get first pick of your offers when the market opens." },
+      { b: "Counted results.", t: "Every visit comes back on one receipt, so you see exactly what a creator brought in." },
+    ],
+    cards: [{ b: "See your offers home", s: "Where your campaigns live, ready for opening day.", href: "https://app.magpielocal.com/?open=offers" }],
+    signoff: "jeff",
+    footer: "You're receiving this because your Magpie business application was approved.",
+  });
+  return { subject, text: lines.join("\n"), html };
 }
 
 function businessRejectionEmail(user) {
@@ -11590,7 +11803,7 @@ function businessRejectionEmail(user) {
     "",
     "This round is small on purpose: we start with the businesses closest to the creators opening first. That is about fit for this round, not about the quality of your business.",
     "",
-    "Markets open in waves, and this is not a permanent no. You are welcome to apply again when your market expands.",
+    "This is not a permanent no. Markets open in waves, and you are welcome to apply again when your market expands.",
     "Think we got it wrong? Reply to this email and a person will look again.",
     "",
     "National platforms sell reach. We sell regulars.",
@@ -11598,9 +11811,22 @@ function businessRejectionEmail(user) {
     "Founder, Magpie",
     "hello@magpielocal.com",
   ];
-  return { subject, text: lines.join("\n") };
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "cafe-window-night.jpg",
+    heroAlt: "A quiet cafe window at night",
+    kicker: `Founding Business · ${place}`,
+    headline: `Not this round, ${first}.`,
+    paras: [
+      `Thank you for applying to be a Magpie founding business in ${strong273(place)}. Your application was reviewed by a person, and it is <strong>not a fit for this round</strong>.`,
+      "This round is small on purpose: we start with the businesses closest to the creators opening first. That is about fit for this round, not about the quality of your business.",
+      "<strong>This is not a permanent no.</strong> Markets open in waves, and you are welcome to apply again when your market expands. Think we got it wrong? Reply to this email and a person will look again.",
+    ],
+    cta: { label: "Reply and ask us to look again", href: "mailto:hello@magpielocal.com" },
+    signoff: "jeff",
+    footer: "You're receiving this because you applied for a Magpie founding business account.",
+  });
+  return { subject, text: lines.join("\n"), html };
 }
-
 // ---------- one-time recruiter kit email ----------
 // Jeff (2026-10-18): the recruiter ask goes BY EMAIL from the app,
 // never by Instagram DM. Every creator who is already approved when
@@ -11619,6 +11845,10 @@ function recruiterKitEmail(user) {
   const unlisted = user.market === UNLISTED;
   const place = unlisted ? user.city : marketTalkName(user.market);
   const subject = "Your Founding Creator badge is ready";
+  const inviteUrl = inviteUrlForUser(user);
+  const closing = unlisted
+    ? `${user.city} is building right now, and every creator who joins through you brings it closer to opening. When it opens, you hear from me first.`
+    : `${place} is a founding market. The moment it opens to businesses, you hear from me.`;
   const lines = [
     `Hi ${first},`,
     "",
@@ -11632,9 +11862,7 @@ function recruiterKitEmail(user) {
     `If you feel like spreading the word, post the badge to your story with your invite link, or share our short creator film: ${CREATOR_FILM_URL}`,
     "Only if you want to. There is no requirement and no follow-up nagging from me. You are a founding creator either way, and first pick of offers stays yours.",
     "",
-    unlisted
-      ? `${user.city} is building right now, and every creator who joins through you brings it closer to opening. When it opens, you hear from me first.`
-      : `${marketTalkName(user.market)} is a founding market. The moment it opens to businesses, you hear from me.`,
+    closing,
     "",
     "National platforms sell reach. We sell regulars.",
     "",
@@ -11642,9 +11870,31 @@ function recruiterKitEmail(user) {
     "Founder, Magpie",
     "hello@magpielocal.com",
   ];
-  return { subject, text: lines.join("\n") };
+  const perks = [];
+  if (inviteUrl) {
+    perks.push({ b: "Grow your founding circle.", t: "Share your invite link. Creators who join through it are credited to you: +3 Momentum when they join, +10 when they are approved." });
+    perks.push({ b: "Get seen first.", t: "A bigger circle moves you up. When businesses start choosing, your standing is part of the order they see." });
+  }
+  perks.push({ b: "Only if you want to.", t: "Post the badge with your invite link, or share our short creator film at magpielocal.com/creators.html. No requirement, no nagging. First pick of offers stays yours either way." });
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "magpie-bird.jpg",
+    heroAlt: "A magpie",
+    kicker: `Founding Creator · ${place}`,
+    headline: `Your badge is ready, ${first}.`,
+    paras: [
+      `Thank you for being first. You are a Magpie founding creator in ${strong273(place)}, approved before the market opens, and this platform gets built on creators who showed up early like you did.`,
+      "Your <strong>Founding Creator badge</strong> is ready. Save it and post it anywhere.",
+      escapeHtml(closing),
+    ],
+    cta: { label: "Get my badge", href: BADGE_SQUARE_URL },
+    ctaSub: "Portrait version for stories: magpielocal.com/assets/badges/magpie-founding-creator-badge-portrait.png",
+    perks,
+    cards: inviteUrl ? [{ b: "Your invite link", s: "Creators who join through it are credited to you.", href: inviteUrl }] : null,
+    signoff: "jeff",
+    footer: `You're receiving this because you're a Magpie founding creator. ${place} is a founding market: the moment it opens to businesses, you hear from us first.`,
+  });
+  return { subject, text: lines.join("\n"), html };
 }
-
 // Perf (2026-10-28): the route() preamble used to pay one store
 // round trip per check below on EVERY /api/* request, sequentially.
 // These module-level memos let a warm container skip the read once
@@ -11673,7 +11923,7 @@ async function maybeSendRecruiterKit() {
   for (const recipient of recipients) {
     try {
       const mail = recruiterKitEmail(recipient);
-      await deliverEmail("recruiter_kit", recipient, mail.subject, mail.text, null);
+      await deliverEmail("recruiter_kit", recipient, mail.subject, mail.text, null, { html: mail.html });
       sentTo.push(recipient.email);
     } catch (e) { /* one recipient must never block the rest */ }
   }
@@ -16380,7 +16630,7 @@ async function runComplianceSweep() {
         creator.updatedAt = nowIso();
         await store.set(`user:${creator.id}`, creator);
         const mail = silentRemovalEmail(creator);
-        await deliverEmail("silent_removal", creator, mail.subject, mail.text);
+        await deliverEmail("silent_removal", creator, mail.subject, mail.text, null, { html: mail.html });
         await logEvent({ type: "account_removed", actorId: null, actorRole: "system", subjectId: creator.id, market: booking.market, data: { bookingId: booking.id, businessId: booking.businessId, strikes, limit: SILENT_STRIKE_LIMIT, cause: "silent_strikes" } });
         summary.silentRemoved = (summary.silentRemoved || 0) + 1;
       }
@@ -16466,7 +16716,7 @@ async function runComplianceSweep() {
         if (comped) {
           await notifyUser(creator.id, "account_inactive", "A month has passed since a comped visit was redeemed and no post landed. Your Magpie account is no longer active for further opportunities. Reply to the email we sent if something went wrong.", { bookingId: booking.id });
           const mail = consumedCompEmail(creator, booking);
-          await deliverEmail("consumed_comp_inactive", creator, mail.subject, mail.text);
+          await deliverEmail("consumed_comp_inactive", creator, mail.subject, mail.text, null, { html: mail.html });
           summary.inactivated = (summary.inactivated || 0) + 1;
         }
         summary.banned += 1;
@@ -16854,7 +17104,7 @@ async function runProfileCompletionReminderSweep(opts = {}) {
     await logEvent({ type: "profile_completion_reminder_sent", actorId: null, actorRole: "system", subjectId: u.id, market: u.market, data: { handle: u.creator ? u.creator.handle : null, approvedAt: u.reviewedAt, missing: profileCompletionFor(u).missing } });
     try {
       const mail = profileCompletionReminderEmail(u);
-      await deliverEmail("profile_completion_reminder", u, mail.subject, mail.text, null);
+      await deliverEmail("profile_completion_reminder", u, mail.subject, mail.text, null, { html: mail.html });
     } catch (e) { /* email is best-effort; the sent stamp and the event are the record */ }
     summary.sent += 1;
   }
@@ -21970,7 +22220,21 @@ function passwordResetEmail(user, resetUrl) {
     "Founder, Magpie",
     "hello@magpielocal.com",
   ];
-  return { subject, text: lines.join("\n") };
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "part-time-creator-desk.jpg",
+    heroAlt: "A creator at her desk",
+    kicker: "Account · Security",
+    headline: `Reset your password, ${first}.`,
+    paras: [
+      "We got a request to reset the password on your Magpie account. Tap the button and set a new one.",
+      "<strong>Didn't ask for this?</strong> Ignore this email. Your password stays exactly as it is.",
+    ],
+    cta: { label: "Set a new password", href: resetUrl },
+    ctaSub: "The link works once and expires in one hour.",
+    signoff: "jeff",
+    footer: "You're receiving this because a password reset was requested for your Magpie account.",
+  });
+  return { subject, text: lines.join("\n"), html };
 }
 
 // Role welcome emails (2026-11-06, Jeff): a brand-new account's
@@ -21987,7 +22251,7 @@ function recruiterWelcomeEmail(user, link) {
   const lines = [
     `Hi ${first},`,
     "",
-    "Welcome to Magpie — you've been set up as a recruiter.",
+    "Welcome to Magpie. You've been set up as a recruiter.",
     "",
     "The short version: you get your own tracked link, and every creator and business who joins Magpie through it is credited to you.",
     "",
@@ -22001,15 +22265,30 @@ function recruiterWelcomeEmail(user, link) {
     "Founder, Magpie",
     "hello@magpielocal.com",
   ];
-  return { subject, text: lines.join("\n") };
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "bench-duo.jpg",
+    heroAlt: "Two people talking on a bench",
+    kicker: "Recruiter · Welcome",
+    headline: `You're a Magpie recruiter, ${first}.`,
+    paras: [
+      "Welcome to Magpie. You've been set up as a <strong>recruiter</strong>.",
+      "The short version: you get your own tracked link, and every creator and business who joins Magpie through it is credited to you.",
+    ],
+    cta: { label: "Set my password and start", href: link },
+    ctaSub: "The link works once and expires in one hour.",
+    signoff: "jeff",
+    footer: "You're receiving this because a Magpie recruiter account was created for you.",
+  });
+  return { subject, text: lines.join("\n"), html };
 }
+
 function partnerWelcomeEmail(user, link) {
   const first = greetingName(user);
   const subject = "You're a Magpie partner";
   const lines = [
     `Hi ${first},`,
     "",
-    "Welcome to Magpie — you've been set up as a partner.",
+    "Welcome to Magpie. You've been set up as a partner.",
     "",
     "The short version: you fund first visits for local businesses, Magpie lines up the creators and runs the visits, and you see exactly what came back.",
     "",
@@ -22023,15 +22302,31 @@ function partnerWelcomeEmail(user, link) {
     "Founder, Magpie",
     "hello@magpielocal.com",
   ];
-  return { subject, text: lines.join("\n") };
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "bar-friends.jpg",
+    heroAlt: "Friends gathered at a bar",
+    kicker: "Partner · Welcome",
+    headline: `You're a Magpie partner, ${first}.`,
+    paras: [
+      "Welcome to Magpie. You've been set up as a <strong>partner</strong>.",
+      "The short version: you fund first visits for local businesses, Magpie lines up the creators and runs the visits, and you see exactly what came back.",
+    ],
+    cta: { label: "Set my password and start", href: link },
+    ctaSub: "The link works once and expires in one hour.",
+    signoff: "jeff",
+    footer: "You're receiving this because a Magpie partner account was created for you.",
+  });
+  return { subject, text: lines.join("\n"), html };
 }
-function teamWelcomeEmail(user, link, rolePhrase) {
+
+function teamWelcomeEmail(user, link, rolePhrase, opts273) {
   const first = greetingName(user);
   const subject = "You've been invited to Magpie";
+  const partnerSeat = !!(opts273 && opts273.partnerSeat);
   const lines = [
     `Hi ${first},`,
     "",
-    `Welcome to Magpie — you've been set up ${rolePhrase || "as a team member"}.`,
+    `Welcome to Magpie. You've been set up ${rolePhrase || "as a team member"}.`,
     "",
     "Set your password and open your account here:",
     link,
@@ -22043,9 +22338,43 @@ function teamWelcomeEmail(user, link, rolePhrase) {
     "Founder, Magpie",
     "hello@magpielocal.com",
   ];
-  return { subject, text: lines.join("\n") };
+  // Build -273: a partner seat invite carries the partner-seat
+  // design (its own hero and wording, per the approved mockup);
+  // every other seat keeps the team welcome design. Who gets
+  // which email is unchanged: sendSeatInviteEmail picks the
+  // variant from the org's role, exactly as it already picked
+  // the role phrase.
+  const html = partnerSeat
+    ? designedEmailHtml({
+      hero: EMAIL_PHOTO_BASE273 + "cocktails-toast.jpg",
+      heroAlt: "A toast with cocktails",
+      kicker: "Partner Team · Welcome",
+      headline: `You've joined a partner team, ${first}.`,
+      paras: [
+        "Welcome to Magpie. You've been set up <strong>as a member of this partner's team</strong>.",
+        "Set your password and your account opens right up.",
+      ],
+      cta: { label: "Set my password and start", href: link },
+      ctaSub: "The link works once and expires in one hour.",
+      signoff: "jeff",
+      footer: "You're receiving this because a partner invited you to a seat on their Magpie team.",
+    })
+    : designedEmailHtml({
+      hero: EMAIL_PHOTO_BASE273 + "band-crowd-room.jpg",
+      heroAlt: "A crowd enjoying a live show",
+      kicker: "Team · Welcome",
+      headline: `Welcome to the team, ${first}.`,
+      paras: [
+        `Welcome to Magpie. You've been set up <strong>${escapeHtml(rolePhrase || "as a team member")}</strong>.`,
+        "Set your password and your account opens right up.",
+      ],
+      cta: { label: "Set my password and start", href: link },
+      ctaSub: "The link works once and expires in one hour.",
+      signoff: "jeff",
+      footer: "You're receiving this because a Magpie team seat was created for you.",
+    });
+  return { subject, text: lines.join("\n"), html };
 }
-
 
 // One reset-token issuance, shared by the public Forgot flow and
 // the admin "Send sign-in link" action (Build -67): the newest
@@ -22090,7 +22419,7 @@ async function handleForgot(event) {
       const token = await issuePasswordResetToken(user);
       const base = process.env.APP_URL || "https://app.magpielocal.com";
       const mail = passwordResetEmail(user, `${base}/?reset=${token}`);
-      await deliverEmail("password_reset", user, mail.subject, mail.text, null);
+      await deliverEmail("password_reset", user, mail.subject, mail.text, null, { html: mail.html });
       // Test hook, same trust boundary as SIGNL_TEST_ALLOW_BUSINESS
       // (never set in the deploy environment): the suites cannot
       // read the mailbox, so in TEST_MODE the response carries the
@@ -22357,9 +22686,22 @@ function signinLinkEmail(user, signinUrl) {
     "Founder, Magpie",
     "hello@magpielocal.com",
   ];
-  return { subject, text: lines.join("\n") };
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "table-phone-photo.jpg",
+    heroAlt: "A phone on a cafe table",
+    kicker: "Account · Sign In",
+    headline: `One tap and you're in, ${first}.`,
+    paras: [
+      "Tap the button to sign in to Magpie. <strong>No password needed.</strong>",
+      "Your password stays exactly as it is; this link is just another way in. Didn't ask for it? Ignore this email. Nobody can use the link once it expires, and asking for one changes nothing on your account.",
+    ],
+    cta: { label: "Sign in to Magpie", href: signinUrl },
+    ctaSub: "The link works once and expires in 30 minutes.",
+    signoff: "jeff",
+    footer: "You're receiving this because a sign-in link was requested for your Magpie account.",
+  });
+  return { subject, text: lines.join("\n"), html };
 }
-
 const signinLinkAttempts = new Map();
 async function handleSigninLinkRequest(event) {
   const b = parseBody(event);
@@ -22381,7 +22723,7 @@ async function handleSigninLinkRequest(event) {
       const token = await issueSigninLinkToken(user);
       const base = process.env.APP_URL || "https://app.magpielocal.com";
       const mail = signinLinkEmail(user, `${base}/?signinlink=${token}`);
-      await deliverEmail("signin_link", user, mail.subject, mail.text, null);
+      await deliverEmail("signin_link", user, mail.subject, mail.text, null, { html: mail.html });
       // Test hook, same trust boundary as the reset flow's:
       // never set in the deploy environment.
       if (TEST_MODE) payload.devSigninToken = token;
@@ -23134,7 +23476,7 @@ async function handleFoundingApplication(event) {
       placeLine: rec.city ? `${rec.city} is a founding market, and founding businesses are the first ones local creators see when it opens.` : "",
       hasAccount: false,
     });
-    const result = await sendEmail({ to: rec.email, subject: mail.subject, text: withAppFooter(mail.text), html: brandedEmailHtml(mail.text), listUnsubscribe: true });
+    const result = await sendEmail({ to: rec.email, subject: mail.subject, text: withAppFooter(mail.text), html: mail.html, listUnsubscribe: true });
     applicantEmailSent = !!(result && result.sent);
     applicantEmailReason = result && result.reason ? result.reason : null;
   } catch (e) {
@@ -24982,12 +25324,13 @@ function brandViewOf(brand) {
 // byte-identical to before.
 function partnerBrandedMail(brand, mail) {
   const b = brandViewOf(brand);
-  if (!b) return { subject: mail.subject, text: mail.text, fromName: null };
+  if (!b) return { subject: mail.subject, text: mail.text, html: mail.html, fromName: null };
   const name = b.emailFromName || b.displayName || "";
-  if (!name) return { subject: mail.subject, text: mail.text, fromName: null };
+  if (!name) return { subject: mail.subject, text: mail.text, html: mail.html, fromName: null };
   return {
     subject: `${name} + Magpie: ${mail.subject}`,
     text: `${name} works with Magpie. This email comes from Magpie on their behalf.\n\n${mail.text}`,
+    html: mail.html,
     fromName: name,
   };
 }
@@ -25436,10 +25779,10 @@ async function sendSeatInviteEmail(orgUser, seatUser, actorId, seatKind) {
   const base = process.env.APP_URL || "https://app.magpielocal.com";
   const link = `${base}/?reset=${token}`;
   const rolePhrase = seatKind === "recruiter" ? "as a Magpie recruiter" : orgUser && orgUser.role === "partner" ? "as a member of this partner's team" : "as a member of the Magpie team";
-  const rawMail = teamWelcomeEmail(seatUser, link, rolePhrase);
+  const rawMail = teamWelcomeEmail(seatUser, link, rolePhrase, { partnerSeat: !!(orgUser && orgUser.role === "partner") });
   const brand = orgUser.role === "partner" ? brandViewOf(orgUser.partner && orgUser.partner.brand) : null;
   const mail = brand ? partnerBrandedMail(brand, rawMail) : { ...rawMail, fromName: null };
-  const sent = await deliverEmail("team_welcome", seatUser, mail.subject, mail.text, null, mail.fromName ? { fromName: mail.fromName } : undefined);
+  const sent = await deliverEmail("team_welcome", seatUser, mail.subject, mail.text, null, { ...(mail.fromName ? { fromName: mail.fromName } : {}), html: mail.html });
   return { emailSent: !!(sent && sent.sent), token };
 }
 
@@ -32630,7 +32973,7 @@ async function route(event) {
     const who = { id: user.id, role: user.role, email: user.email, name: user.name, market: user.market };
     try {
       const mail = accountDeletionEmail();
-      await deliverEmail("account_deletion", who, mail.subject, mail.text, null);
+      await deliverEmail("account_deletion", who, mail.subject, mail.text, null, { html: mail.html });
     } catch (e) { /* the deletion proceeds even if the mail rail is down */ }
     await softDeleteAccount(user, "self");
     const secure = (event.headers["x-forwarded-proto"] || "").includes("https");
@@ -33598,23 +33941,8 @@ async function route(event) {
         await store.set(`pwreset-user:${id}`, { tokenHash: hash, createdAt: nowIso() });
         await store.set(`teaminvite:${hash}`, { userId: id, email, name, template: templateId, invitedBy: user.id, createdAt: nowIso(), expiresAt, usedAt: null });
         const base = (process.env.APP_URL || "https://app.magpielocal.com").replace(/\/+$/, "");
-        const mail = {
-          subject: "You're invited to the Magpie admin team",
-          text: [
-            `Hi ${name.split(/\s+/)[0]},`,
-            "",
-            `${user.name || "Jeff"} added you to the Magpie admin team. Your role covers only the rooms and markets in your invite — nothing else is in your account.`,
-            "",
-            "Set your password here (the link works once and expires in 48 hours):",
-            `${base}/?reset=${token}`,
-            "",
-            "Then sign in at app.magpielocal.com and you'll land on your home: Sig up top, your numbers, and your next steps. Anything you can't see isn't part of your role — if that ever looks wrong, ask Jeff.",
-            "",
-            "The Magpie team",
-            "hello@magpielocal.com",
-          ].join("\n"),
-        };
-        const emailResult = await deliverEmail("team_invite", member, mail.subject, mail.text, null);
+        const mail = teamInviteEmail273(name.split(/\s+/)[0], user.name || "Jeff", `${base}/?reset=${token}`, false);
+        const emailResult = await deliverEmail("team_invite", member, mail.subject, mail.text, null, { html: mail.html });
         await logEvent({ type: "team_invited", actorId: user.id, actorRole: "admin", subjectId: id, market: null, data: { email, template: templateId, emailSent: !!emailResult.sent } });
         return json(201, { ok: true, member: { id, name, email }, emailSent: !!emailResult.sent });
       }
@@ -33663,11 +33991,8 @@ async function route(event) {
           await store.set(`pwreset-user:${target.id}`, { tokenHash: hash, createdAt: nowIso() });
           await store.set(`teaminvite:${hash}`, { userId: target.id, email: target.email, name: target.name, template: target.adminPerms ? target.adminPerms.template : null, invitedBy: user.id, createdAt: nowIso(), expiresAt, usedAt: null });
           const base = (process.env.APP_URL || "https://app.magpielocal.com").replace(/\/+$/, "");
-          const mail = {
-            subject: "Your Magpie admin invite link (fresh copy)",
-            text: [`Hi ${(target.name || "").split(/\s+/)[0] || "there"},`, "", "Here's a fresh copy of your Magpie admin invite link — the old one no longer works. It expires in 48 hours:", `${base}/?reset=${token}`, "", "The Magpie team", "hello@magpielocal.com"].join("\n"),
-          };
-          const emailResult = await deliverEmail("team_invite", target, mail.subject, mail.text, null);
+          const mail = teamInviteEmail273((target.name || "").split(/\s+/)[0] || "there", "Jeff", `${base}/?reset=${token}`, true);
+          const emailResult = await deliverEmail("team_invite", target, mail.subject, mail.text, null, { html: mail.html });
           await logEvent({ type: "team_invite_resent", actorId: user.id, actorRole: "admin", subjectId: target.id, market: null, data: { emailSent: !!emailResult.sent } });
           return json(200, { ok: true, emailSent: !!emailResult.sent });
         }
@@ -34061,7 +34386,7 @@ async function route(event) {
       // names them, through the one helper. Everyone else's
       // mail is untouched.
       const mail = target.role === "partner" && target.partner ? partnerBrandedMail(target.partner.brand, rawMail) : { ...rawMail, fromName: null };
-      const sent = await deliverEmail("password_reset", target, mail.subject, mail.text, null, mail.fromName ? { fromName: mail.fromName } : undefined);
+      const sent = await deliverEmail("password_reset", target, mail.subject, mail.text, null, { ...(mail.fromName ? { fromName: mail.fromName } : {}), html: mail.html });
       await logEvent({ type: "admin_sent_signin_link", actorId: user.id, actorRole: "admin", subjectId: target.id, market: target.market || null, data: { role: target.role, email: target.email } });
       const out = { ok: true, email: target.email, role: target.role, emailSent: !!(sent && sent.sent) };
       // Test hook under the same trust boundary as the forgot
@@ -34156,7 +34481,7 @@ async function route(event) {
       const who = { id: target.id, role: target.role, email: target.email, name: target.name, market: target.market };
       try {
         const mail = accountDeletionEmail();
-        await deliverEmail("account_deletion", who, mail.subject, mail.text, null);
+        await deliverEmail("account_deletion", who, mail.subject, mail.text, null, { html: mail.html });
       } catch (e) { /* the deletion proceeds even if the mail rail is down */ }
       await softDeleteAccount(target, "admin");
       return json(200, { deleted: true, role: target.role });
@@ -35649,7 +35974,7 @@ async function route(event) {
         // exactly like the approval email.
         try {
           const mail = rejectionEmail(target, rejectionReason);
-          await deliverEmail("rejection", target, mail.subject, mail.text, null);
+          await deliverEmail("rejection", target, mail.subject, mail.text, null, { html: mail.html });
         } catch (e) { /* email is best-effort */ }
       }
       if (b.decision === "approve" && target.role === "creator") {
@@ -35675,7 +36000,7 @@ async function route(event) {
         // unchanged). Best-effort exactly like the creator's.
         try {
           const mail = businessRejectionEmail(target);
-          await deliverEmail("rejection", target, mail.subject, mail.text, null);
+          await deliverEmail("rejection", target, mail.subject, mail.text, null, { html: mail.html });
         } catch (e) { /* email is best-effort */ }
       }
       if (b.decision === "approve" && target.role === "business") {
@@ -40957,7 +41282,7 @@ async function route(event) {
           await logEvent({ type: "late_streak_pause", actorId: null, actorRole: "system", subjectId: user.id, market: booking.market, data: { bookingId: booking.id, streak: run, pausedUntil: user.lateStreakPauseUntil, days: LATE_STREAK_PAUSE_DAYS } });
           await notifyUser(user.id, "late_streak_pause", `Three late posts in a row: new offers are paused for 14 days, until ${new Date(user.lateStreakPauseUntil).toLocaleDateString("en-US", { month: "long", day: "numeric" })}. Visits already booked are not affected.`, { bookingId: booking.id, pausedUntil: user.lateStreakPauseUntil });
           const mail = lateStreakPauseEmail(user);
-          await deliverEmail("late_streak_pause", user, mail.subject, mail.text);
+          await deliverEmail("late_streak_pause", user, mail.subject, mail.text, null, { html: mail.html });
         } else {
           user.updatedAt = ts;
           await store.set(`user:${user.id}`, user);
