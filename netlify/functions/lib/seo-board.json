@@ -1,14 +1,13 @@
 {
-  "generatedAt": "2026-12-04T19:01:04.784Z",
+  "generatedAt": "2026-12-05T18:56:57.206Z",
   "totals": {
     "searchPages": 24,
-    "sitePages": 597,
+    "sitePages": 602,
     "lastUpdated": "2026-11-19"
   },
-  "nextUp": "Business-type Tranche 3 remainder (3 types): real estate listing showcase, home cleaning / organizing, landscaping.",
+  "nextUp": "Business-type Tranche 4 (45 types, long tail), a few pages per run.",
   "queue": [
-    "Business-type Tranche 3 remainder (3 types): real estate listing showcase, home cleaning / organizing, landscaping.",
-    "Business-type Tranche 4 (45 types, long tail).",
+    "Business-type Tranche 4 (45 types, long tail), a few pages per run.",
     "Storytime gap pages in phrase-map order.",
     "Magpie vs TryNearby, on trigger only.",
     "Salons x Austin + tier-2.",
@@ -210,7 +209,7 @@
     }
   ],
   "inventory": {
-    "total": 597,
+    "total": 602,
     "groups": [
       {
         "name": "Main pages",
@@ -506,6 +505,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Home Cleaning and Organizing",
+            "url": "https://magpielocal.com/for-home-cleaning-organizing.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Hotels",
             "url": "https://magpielocal.com/for-boutique-hotel.html",
             "date": null
@@ -528,6 +532,11 @@
           {
             "title": "Influencer Marketing for Jewelry Stores",
             "url": "https://magpielocal.com/for-jewelry-store.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Landscaping",
+            "url": "https://magpielocal.com/for-landscaping.html",
             "date": null
           },
           {
@@ -788,6 +797,11 @@
           {
             "title": "Promote Happy Hour with Local Influencers",
             "url": "https://magpielocal.com/for-happy-hour-relaunch.html",
+            "date": null
+          },
+          {
+            "title": "Real Estate Influencer Marketing",
+            "url": "https://magpielocal.com/for-real-estate-listing-showcase.html",
             "date": null
           },
           {
@@ -1646,6 +1660,11 @@
             "date": "2026-11-15"
           },
           {
+            "title": "First Post Flops: What a Business Should Do in Week One",
+            "url": "https://magpielocal.com/learn/what-to-do-when-your-first-influencer-post-flops.html",
+            "date": "2026-12-05"
+          },
+          {
             "title": "FTC Disclosure for Comped Posts",
             "url": "https://magpielocal.com/learn/ftc-disclosure-for-comped-posts.html",
             "date": "2026-10-22"
@@ -1824,6 +1843,11 @@
             "title": "How Many Revisions Should a Brand Get?",
             "url": "https://magpielocal.com/learn/how-many-revisions-should-a-brand-get.html",
             "date": "2026-11-09"
+          },
+          {
+            "title": "How Much Do Local Influencers Charge in Atlanta?",
+            "url": "https://magpielocal.com/learn/how-much-do-local-influencers-charge-in-atlanta.html",
+            "date": "2026-12-05"
           },
           {
             "title": "How Much Do Local Influencers Charge in Nashville?",
