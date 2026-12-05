@@ -74,11 +74,11 @@ const emStart = routerJs.indexOf("function rosterBenefitsLines");
 const emEnd = routerJs.indexOf("function sweepMemoFresh", routerJs.indexOf("function recruiterKitEmail"));
 const emailRegion = emStart >= 0 && emEnd > emStart ? routerJs.slice(emStart, emEnd) : "";
 check("email region slice found (benefits through recruiter kit, incl. approval + rejection)", emailRegion.length > 1000 && emailRegion.includes("function approvalEmail") && emailRegion.includes("function rejectionEmail") && emailRegion.includes("function recruiterKitEmail"), `len=${emailRegion.length}`);
-// Build -239 fold-in B (2026-11-21): the subject was deliberately changed to
-// "You are approved. Welcome to Magpie." (the Jess case); these pins follow.
-check("approval subject, verbatim", emailRegion.includes('const subject = "You are approved. Welcome to Magpie.";'));
-check("no em dash in the new email subject", !"You are approved. Welcome to Magpie.".includes("—") && !emailRegion.includes('const subject = "You are approved. Welcome to Magpie. —'));
-check("approval invite: founding circle + your standing", emailRegion.includes("Grow your founding circle in ${place}: your invite link is ${inviteUrl}. Creators who join through it are credited to you: +3 when a creator joins through your link, +10 when they are approved, and your standing is part of the order they see."));
+// Build -272 (Jeff, 2026-12-05): the approval email was redesigned to the
+// approved visual mockup; these pins follow the new subject and invite copy.
+check("approval subject, verbatim", emailRegion.includes('"You\'re in. Welcome to the founding class."'));
+check("no em dash in the new email subject", !"You're in. Welcome to the founding class.".includes("—"));
+check("approval invite: bring your people + boosts your standing (-272 copy)", emailRegion.includes("creator who joins through your link boosts your standing"));
 check("benefits: founding circle opener", emailRegion.includes("Grow your founding circle in ${place}, and get seen first:"));
 check("benefits: credited to you", emailRegion.includes("is credited to you, and you earn Momentum points"));
 check("benefits: bigger circle + your standing", emailRegion.includes("A bigger circle moves you up: when businesses in your market start choosing creators, your standing is part of the order they see."));

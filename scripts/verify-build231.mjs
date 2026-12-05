@@ -33,8 +33,8 @@ check("MOMENTUM_POINTS.communityJoin === 10 (source)", /communityJoin:\s*10/.tes
 check("card strings EN present", appJs.includes("Our brand new Facebook group for creators") && appJs.includes("Join the Magpie creator community") && appJs.includes("Join the group") && appJs.includes("I joined"));
 check("card strings ES present", appJs.includes("recién estrenado") && appJs.includes("Únete a la comunidad de creadores de Magpie"));
 check("joined line EN+ES present", appJs.includes("You're in · +10 Momentum") && appJs.includes("Ya estás dentro · +10 Momentum"));
-check("approvalEmail source includes community line", routerJs.includes("We just opened our brand new Facebook group"));
-check("no em dash in new email lines or card strings", (()=>{ const lines=[...routerJs.matchAll(/We just opened our brand new[^\n]*/g), ...routerJs.matchAll(/Once you are in, tap I joined[^\n]*/g)]; const card=[...appJs.matchAll(/Our brand new Facebook group[^\n]*/g), ...appJs.matchAll(/You're in · \+10 Momentum[^\n]*/g)]; return lines.length>=2 && card.length>=2 && [...lines,...card].every(m=>!m[0].includes("—")); })());
+check("approvalEmail source includes community line (-272: Meet the flock)", routerJs.includes("Meet the flock: join the Magpie creator community on Facebook."));
+check("no em dash in new email lines or card strings", (()=>{ const lines=[...routerJs.matchAll(/Meet the flock:[^\n]*/g), ...routerJs.matchAll(/Bring your people:[^\n]*/g)]; const card=[...appJs.matchAll(/Our brand new Facebook group[^\n]*/g), ...appJs.matchAll(/You're in · \+10 Momentum[^\n]*/g)]; return lines.length>=2 && card.length>=2 && [...lines,...card].every(m=>!m[0].includes("—")); })());
 check("card wired into both profile assemblies", (appJs.match(/communityCard231Html\(u\)/g)||[]).length>=2);
 // Pin relaxed at Build -232: the two stamp homes must AGREE with
 // each other and be at least the -231 stamp this suite shipped
@@ -51,11 +51,11 @@ const router = require231("../netlify/functions/lib/router.js");
 const fakeCreator = { id:"u231a", name:"Casey Creator", email:"c231@fixtures.dev", role:"creator", status:"approved", market:"Hampton Roads", city:"Norfolk", creator:{ handle:"c231", tierBand:"Locals", categories:["Food & Drink"], localAudiencePct:60, followerCount:3000 } };
 const mail = router.approvalEmail(fakeCreator, 100);
 check("approvalEmail text contains real group URL", mail.text.includes(REAL_URL), mail.text.slice(0,400));
-check("approvalEmail text contains brand new Facebook group", mail.text.includes("brand new Facebook group"));
+check("approvalEmail text contains the community line (-272: Meet the flock)", mail.text.includes("Meet the flock") && mail.text.includes("Magpie creator community"));
 check("approvalEmail text has no em dash", !mail.text.includes("—"));
 check("approvalEmail text has no old slug", !mail.text.includes(OLD_SLUG));
 const mailUnlisted = router.approvalEmail({ ...fakeCreator, market:"Not listed yet", city:"Tulsa", creator:{...fakeCreator.creator, handle:"tulsa231"} }, 100);
-check("approvalEmail (unlisted branch) also contains real URL + community line", mailUnlisted.text.includes(REAL_URL) && mailUnlisted.text.includes("brand new Facebook group") && !mailUnlisted.text.includes("—"));
+check("approvalEmail (unlisted branch) also contains real URL + community line", mailUnlisted.text.includes(REAL_URL) && mailUnlisted.text.includes("Meet the flock") && !mailUnlisted.text.includes("—"));
 // Momentum: summaryFor returns {signups, approved, points, campusCrew, campusLead} (no ledger); detailFor returns ledger.
 const stamped = { ...fakeCreator, id:"u231b", createdAt:"2026-11-01T00:00:00.000Z", updatedAt:"2026-11-01T00:00:00.000Z", creator:{ ...fakeCreator.creator, communityJoinedAt:"2026-11-21T12:00:00.000Z" } };
 const unstamped = { ...fakeCreator, id:"u231c", createdAt:"2026-11-01T00:00:00.000Z", updatedAt:"2026-11-01T00:00:00.000Z", creator:{ ...fakeCreator.creator } };

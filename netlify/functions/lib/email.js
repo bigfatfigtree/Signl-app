@@ -320,4 +320,4 @@ async function sendEmail({ to, subject, text, html, listUnsubscribe, profile, fr
   }
 }
 
-module.exports = { emailEnabled, sendEmail, listUnsubscribeHeader, UNSUBSCRIBE_ADDR, senderProfile, senderProfileAvailable, SENDER_PROFILE_NAMES, TEAM_REPLY_TO, brandedEmailHtml, EMAIL_LOGO_URL, withAppFooter, APP_STORE_URL, GOOGLE_PLAY_URL, EMAIL_APP_FOOTER_LINE };
+module.exports = { emailEnabled, sendEmail, listUnsubscribeHeader, UNSUBSCRIBE_ADDR, senderProfile, senderProfileAvailable, SENDER_PROFILE_NAMES, TEAM_REPLY_TO, brandedEmailHtml, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, withAppFooter, APP_STORE_URL, GOOGLE_PLAY_URL, EMAIL_APP_FOOTER_LINE };

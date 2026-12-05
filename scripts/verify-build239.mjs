@@ -316,8 +316,8 @@ check("the honeypot still stores nothing and emails nobody",
 
 // --- E: fold-ins (approval subject + guard, reply locks, -238 literals) ---
 console.log("== E: fold-ins ==");
-check("Fold-in B: the creator approval subject says approved again",
-  router.approvalEmail(fakeCreator, null).subject === "You are approved. Welcome to Magpie.",
+check("Fold-in B: the creator approval subject (Build -272 mockup subject)",
+  router.approvalEmail(fakeCreator, null).subject === "You're in. Welcome to the founding class.",
   router.approvalEmail(fakeCreator, null).subject);
 check("Fold-in B: the duplicate-approval guard exists and both approval routes consult it",
   routerSrc.includes("async function approvalEmailAlreadySent239(userId)")
@@ -346,8 +346,8 @@ const cId = creg.data && creg.data.user && creg.data.user.id;
 const approvalSends = async () => (await emailsSentTo(cId)).filter((e) => e.type === "approval_email_sent");
 const approve1 = await admin("POST", "/api/admin/review", { userId: cId, decision: "approve" });
 const sentAfter1 = await approvalSends();
-check("first approval sends exactly one approval email, with the restored subject",
-  approve1.status === 200 && sentAfter1.length === 1 && sentAfter1[0].data && sentAfter1[0].data.subject === "You are approved. Welcome to Magpie.",
+check("first approval sends exactly one approval email, with the -272 subject",
+  approve1.status === 200 && sentAfter1.length === 1 && sentAfter1[0].data && sentAfter1[0].data.subject === "You're in. Welcome to the founding class.",
   `${approve1.status} sends=${sentAfter1.length} subject=${sentAfter1[0] && sentAfter1[0].data && sentAfter1[0].data.subject}`);
 const approve2 = await admin("POST", "/api/admin/review", { userId: cId, decision: "approve" });
 const sentAfter2 = await approvalSends();

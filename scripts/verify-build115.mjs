@@ -53,11 +53,11 @@ const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 check("stamp is 2026.11.06-140", indexHtml.includes("2026.11.06-140") && fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"), "utf8").includes("2026.11.06-140"));
 
 const approvalSeg = seg(routerJs, "function approvalEmail(", "// ---------- rejection email");
-check("approval: one plain step, the four basics named", approvalSeg.includes("Four basics make you visible to businesses: your home city, your audience counts, at least one content category, and your local audience %."));
-check("approval: real links (profile, status, booking page)", approvalSeg.includes("Finish your profile: https://app.joinsignl.com/?open=profile") && approvalSeg.includes("Your founding status page: https://app.joinsignl.com/?open=status") && approvalSeg.includes("Your public booking page is already live: https://app.joinsignl.com/c/${handle}"));
-check("approval: one plain Momentum gloss", approvalSeg.includes("Momentum is the priority score that orders the list businesses see"));
+check("approval: one plain step (-272: the one move line; the four-basics checklist is gone by design)", approvalSeg.includes("One move and you're launch-ready.") && !approvalSeg.includes("Four basics make you visible"));
+check("approval: real links (-272: profile + booking page; the status link is gone by design)", approvalSeg.includes("Finish your profile: https://app.magpielocal.com/?open=profile") && approvalSeg.includes("Your booking page: https://app.magpielocal.com/c/${handle}") && !approvalSeg.includes("?open=status"));
+check("approval: no Momentum gloss (-272 design)", !approvalSeg.includes("Momentum is the priority score"));
 check("approval: the bracketed points checklist is gone", !approvalSeg.includes("completionChecklistLines") && !approvalSeg.includes("[needed to go live]") && !routerJs.includes("Sign in and open the Profile tab"));
-check("approval: invite compressed inline, rosterBenefitsLines untouched for claim/signup", approvalSeg.includes("Grow your founding circle in ${place}: your invite link is") && seg(routerJs, "function rosterBenefitsLines(", "async function foundingSummary").includes("+3 when a creator joins through your link"));
+check("approval: invite in the -272 standing line, rosterBenefitsLines untouched for claim/signup", approvalSeg.includes("boosts your standing") && seg(routerJs, "function rosterBenefitsLines(", "async function foundingSummary").includes("+3 when a creator joins through your link"));
 
 const reminderSeg = seg(routerJs, "function profileCompletionReminderEmail(", "function silentRemovalEmail");
 check("reminder: finish link + booking page link, checklist bulk dropped", reminderSeg.includes("Finish it here: https://app.joinsignl.com/?open=profile") && reminderSeg.includes("Your public booking page is already live: https://app.joinsignl.com/c/${handle}") && !reminderSeg.includes("completionChecklistLines"));
@@ -92,16 +92,13 @@ const { brandedEmailHtml } = require(path.join(root, "netlify/functions/lib/emai
 
 const listed = { name: "Quick Claim", email: "q@fixtures.dev", market: "Hampton Roads", city: "Norfolk", creator: { handle: "quickclaim757", tierBand: "Locals", categories: ["Food & Drink"], localAudiencePct: 55, audienceStack: { instagram: 3000 }, followerCount: 3000, totalAudience: 3000, bestWork: [], bio: "", hasPhoto: false, neighborhood: "" } };
 const aListed = router.approvalEmail(listed, 100);
-// Build -239 fold-in B (2026-11-21): the approval subject was deliberately
-// restored to say "approved" (the Jess case); this pin follows the change.
-check("approval (listed): subject unchanged", aListed.subject === "You are approved. Welcome to Magpie.", aListed.subject);
-check("approval (listed): lead sentence verbatim", aListed.text.includes("Good news: your application was reviewed and approved. You are now a Founding Creator in Hampton Roads"));
+// Build -272 (Jeff, 2026-12-05): the approval email was redesigned to the
+// approved visual mockup; these pins follow the new copy (the full -272
+// pin set lives in verify-build272.mjs).
+check("approval (listed): subject is the -272 mockup subject", aListed.subject === "You're in. Welcome to the founding class.", aListed.subject);
+check("approval (listed): lead sentence verbatim", aListed.text.includes("You made the cut. You're a Founding Creator in Hampton Roads"));
 check("approval (listed): shorter than the old 398 words", words(aListed.text) < 300, `${words(aListed.text)} words`);
-// Build -240 (Jeff, 2026-11-21): the approval email no longer states the
-// creator's founding number ("We don't say what number they are"), so the
-// prize element of this pin is now the approved-and-founding line itself,
-// and the number statement is asserted ABSENT.
-check("approval (listed): prize, step, gloss, hype, free line, invite all present", aListed.text.includes("You are now a Founding Creator in") && !aListed.text.includes("first 100 founding creators") && !aListed.text.includes("sign-up order") && aListed.text.includes("finish your profile to be launch-ready") && aListed.text.includes("Momentum is the priority score") && aListed.text.includes("founding creators get first pick of every offer") && aListed.text.includes(router.CREATOR_FREE_LINE) && aListed.text.includes("+3 when a creator joins through your link") && aListed.text.includes("+10 when they are approved") && aListed.text.includes("your standing is part of the order they see"), aListed.text);
+check("approval (listed): prize, step, hype, perks, invite all present in the -272 copy", aListed.text.includes("You made the cut") && aListed.text.includes("Founding Creator in Hampton Roads") && !aListed.text.includes("first 100 founding creators") && !aListed.text.includes("sign-up order") && aListed.text.includes("One move and you're launch-ready") && aListed.text.includes("Founding creators get first pick of every offer") && aListed.text.includes("Free for creators. Always. Businesses pay the platform.") && aListed.text.includes("boosts your standing") && aListed.text.includes("https://app.magpielocal.com/?ref=quickclaim757") && !aListed.text.includes("Momentum is the priority score") && !aListed.text.includes("+3 when a creator joins through your link"), aListed.text);
 check("approval (listed): no checklist bulk, no em dashes, no lock language", !aListed.text.includes("[needed to go live]") && !aListed.text.includes("—") && !/\block(ed|s|ing)?\b/i.test(aListed.text));
 
 const unlisted = { name: "Tulsa Creator", email: "t@fixtures.dev", market: "Not listed yet", city: "Tulsa", creator: { handle: "tulsaeats", tierBand: "Locals" } };
@@ -121,8 +118,9 @@ check("completion: publicpage row present, optional, not done without the flag",
 const completionOn = router.profileCompletionFor({ ...bare, creator: { ...bare.creator, publicPage: true } });
 check("completion: publicpage reads done once the page is on", ((completionOn.items || []).find((i) => i.id === "publicpage") || {}).done === true);
 
-const html = brandedEmailHtml(aListed.text);
-check("wrapper: the new approval text still renders branded (logo, card, tappable links)", html.includes("https://app.joinsignl.com/assets/logo.png") && html.includes("max-width:600px") && html.includes('<a href="https://app.joinsignl.com/?open=profile"') && html.includes('<a href="https://app.joinsignl.com/c/quickclaim757"'), html.slice(0, 200));
+const html = aListed.html;
+check("approval html (-272): the builder's own designed part (logo, hero, CTA, booking page)", typeof html === "string" && html.includes("https://app.magpielocal.com/assets/logo.png") && html.includes("https://magpielocal.com/assets/photos/creator-vlogging.jpg") && html.includes('href="https://app.magpielocal.com/?open=profile"') && html.includes("app.magpielocal.com/c/quickclaim757"), String(html).slice(0, 200));
+check("wrapper: the shared branded shell still renders other mail branded", brandedEmailHtml(aListed.text).includes("https://app.magpielocal.com/assets/logo.png") && brandedEmailHtml(aListed.text).includes("max-width:600px"));
 
 console.log(`\nBuild -115 verification: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

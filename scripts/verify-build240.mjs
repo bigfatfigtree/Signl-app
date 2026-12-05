@@ -46,16 +46,15 @@ for (const [label, fixture] of [["listed", listed], ["unlisted", unlisted]]) {
   check(`${label}: no shown-in-that-order statement`, !m.text.includes("shown to businesses in that order"), "");
   check(`${label}: the rest of the email is intact (links, free line, sign-off)`,
     m.text.includes("Finish your profile: https://app.magpielocal.com/?open=profile")
-    && m.text.includes("Your founding status page: https://app.magpielocal.com/?open=status")
-    && m.text.includes("Magpie is free for creators. Always.")
+    && m.text.includes("Free for creators. Always. Businesses pay the platform.")
     && m.text.includes("Jeff"), "");
 }
-check("listed: subject is the -239 restored subject",
-  router.approvalEmail(listed, 50).subject === "You are approved. Welcome to Magpie.", "");
+check("listed: subject is the -272 mockup subject",
+  router.approvalEmail(listed, 50).subject === "You're in. Welcome to the founding class.", "");
 check("unlisted: subject still names the city",
   router.approvalEmail(unlisted, 50).subject === "You are approved: founding creator for Tulsa", "");
-check("unlisted: first-in-line-for-offers line kept (it states no number)",
-  router.approvalEmail(unlisted, 50).text.includes("When Tulsa opens, founding sign-ups are first in line for offers."), "");
+check("unlisted: founding-first line kept in the -272 copy (it states no number)",
+  router.approvalEmail(unlisted, 50).text.includes("the moment Tulsa opens, we email you again, founding creators first"), "");
 
 const routerSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 const approvalAt = routerSrc.indexOf("function approvalEmail(");

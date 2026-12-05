@@ -2885,7 +2885,7 @@ const { MARKETS, normalizeMarketName, resolveTypedCity, TIERS, CREATOR_CATEGORIE
 const { computeLocalImpactScore, summarizeHistory } = require("./score");
 const { computeFit, buildFitNote, CATEGORY_FIT } = require("./fit");
 const { computeMatchScore } = require("./match");
-const { emailEnabled, sendEmail, senderProfile, SENDER_PROFILE_NAMES, brandedEmailHtml, withAppFooter } = require("./email");
+const { emailEnabled, sendEmail, senderProfile, SENDER_PROFILE_NAMES, brandedEmailHtml, withAppFooter, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, APP_STORE_URL, GOOGLE_PLAY_URL } = require("./email");
 const claimEvidence = require("./claim-evidence");
 const stripe = require("./stripe");
 const connect = require("./connect");
@@ -8697,7 +8697,13 @@ async function deliverEmail(kind, user, subject, text, band, opts) {
   // the compact app-store line (withAppFooter); the HTML part
   // renders the same text WITHOUT the line and gets the badge
   // row from brandedEmailHtml instead, so neither part doubles.
-  const result = await sendEmail({ to: user.email, subject, text: withAppFooter(text), html: brandedEmailHtml(text), listUnsubscribe: !!(opts && opts.listUnsubscribe), profile: opts && opts.profile, fromMailbox: opts && opts.fromMailbox, replyTo: opts && opts.replyTo, fromName: opts && opts.fromName });
+  // Build -272: a builder may supply its own HTML part (the
+  // redesigned approval email); it rides opts.html and replaces
+  // the generated shell for that send only. The text part is
+  // unchanged either way, and every other kind keeps
+  // brandedEmailHtml exactly as before.
+  const html = opts && typeof opts.html === "string" && opts.html ? opts.html : brandedEmailHtml(text);
+  const result = await sendEmail({ to: user.email, subject, text: withAppFooter(text), html, listUnsubscribe: !!(opts && opts.listUnsubscribe), profile: opts && opts.profile, fromMailbox: opts && opts.fromMailbox, replyTo: opts && opts.replyTo, fromName: opts && opts.fromName });
   if (result.sent) {
     await logEvent({ type: `${kind}_email_sent`, actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: base });
   } else {
@@ -9277,6 +9283,7 @@ async function runApprovalFanout246() {
           out.alreadySent += 1;
         } else {
           const res = await deliverEmail("approval", target, mail.subject, mail.text, band, {
+            html: mail && mail.html,
             preSendCheck: async () => {
               const j = await store.get(key).catch(() => null);
               return !!j && j.claimId === claimId && j.state === "sending";
@@ -11254,47 +11261,153 @@ function lateStreakPauseEmail(creator) {
   };
 }
 
+// ---------- Build -272: the approval email, redesigned ----------
+// (Jeff, 2026-12-05): the old wall of text is replaced by the
+// visual design Jeff approved from a rendered mockup: dark shell,
+// hero photo up top, one headline, one real button, three
+// numbered perks, two link cards, short copy throughout. This is
+// the first email under the standing comms design standard
+// (simple to read, short copy, real buttons, imagery up top,
+// clear sections, visual separation; no walls of text). The
+// builder returns { subject, text, html }: the text part carries
+// the same wording in plain form, and deliverEmail sends the
+// builder's html part when one is provided (opts.html), so every
+// other lifecycle email keeps the shared branded shell exactly
+// as before. Copy follows the approved mockup, adapted only for
+// the dynamic fields: first name, market (or city when the
+// creator's market is unlisted), handle (booking page + invite
+// link), and the Headliners paid line, kept whole. The old
+// status-page link, the four-basics checklist and the Momentum
+// gloss are gone by design: the approved mockup carries none of
+// them, and the profile link is the one call to action. The
+// app-store badges ride the footer (Build -260 parity), styled
+// for the dark shell. No em dashes anywhere. Signs as Jeff, per
+// the standing rule.
+const APPROVAL_HERO_URL = "https://magpielocal.com/assets/photos/creator-vlogging.jpg";
+const APPROVAL_GRADIENT = "linear-gradient(90deg,#2563EB 0%,#06B6D4 50%,#22C55E 100%)";
+
+function approvalEsc272(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// Email-safe rendering of the approved design: table layout,
+// inline styles only, no flexbox, no gradient text. Gradients
+// ride background-color fallbacks, exactly like the shared
+// branded shell, so a client that drops background-image still
+// shows a solid brand bar, button and number chips.
+function approvalEmailHtml272(v) {
+  const F = "font-family:Arial,Helvetica,sans-serif;";
+  const esc = approvalEsc272;
+  const perk = (n, title, body) => [
+    '<tr><td valign="top" width="44" style="padding:0 0 16px 0;">',
+    '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>',
+    `<td align="center" valign="middle" width="30" height="30" style="width:30px;height:30px;border-radius:50%;background-color:#06B6D4;background-image:linear-gradient(135deg,#2563EB,#22C55E);color:#FFFFFF;font-size:15px;font-weight:bold;${F}">${n}</td>`,
+    "</tr></table></td>",
+    `<td valign="top" style="padding:0 0 16px 0;${F}"><p style="margin:0 0 2px 0;font-size:16px;font-weight:bold;color:#FFFFFF;">${title}</p><p style="margin:0;font-size:15px;line-height:1.5;color:#D7DEE3;">${body}</p></td></tr>`,
+  ].join("");
+  const card = (href, title, sub) => [
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px 0;"><tr>',
+    `<td style="border:1px solid #2B3640;border-radius:14px;padding:15px 20px;${F}">`,
+    `<a href="${href}" style="display:block;text-decoration:none;"><span style="display:block;font-size:16px;font-weight:bold;color:#FFFFFF;">${title}</span><span style="display:block;font-size:13px;line-height:1.45;color:#8B98A3;">${sub}</span></a>`,
+    "</td></tr></table>",
+  ].join("");
+  const parts = [];
+  parts.push("<!DOCTYPE html>");
+  parts.push('<html lang="en"><head><meta charset="utf-8">');
+  parts.push('<meta name="viewport" content="width=device-width, initial-scale=1">');
+  parts.push(`<title>${esc(v.subject)}</title></head>`);
+  parts.push('<body style="margin:0;padding:0;background-color:#0B0E11;">');
+  parts.push('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#0B0E11;"><tr><td align="center">');
+  parts.push('<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#101418;">');
+  parts.push(`<tr><td style="height:8px;line-height:8px;font-size:0;background-color:#06B6D4;background-image:${APPROVAL_GRADIENT};">&nbsp;</td></tr>`);
+  parts.push(`<tr><td style="padding:30px 36px 6px 36px;"><img src="${EMAIL_LOGO_URL}" width="210" alt="Magpie" style="display:block;border:0;width:210px;max-width:70%;height:auto;"></td></tr>`);
+  parts.push(`<tr><td style="padding:18px 24px 0 24px;"><img src="${APPROVAL_HERO_URL}" width="552" alt="A creator filming content" style="display:block;border:0;width:100%;max-width:552px;height:auto;border-radius:18px;"></td></tr>`);
+  parts.push(`<tr><td style="padding:30px 36px 8px 36px;${F}">`);
+  parts.push(`<p style="margin:0 0 10px 0;font-size:13px;font-weight:bold;letter-spacing:2px;color:#34D399;">${esc(v.kicker)}</p>`);
+  parts.push(`<p style="margin:0 0 16px 0;font-size:42px;line-height:1.05;font-weight:800;color:#FFFFFF;">You're in, ${esc(v.first)}.</p>`);
+  parts.push(`<p style="margin:0 0 16px 0;font-size:17px;line-height:1.55;color:#D7DEE3;">${v.para1Html}</p>`);
+  parts.push(`<p style="margin:0;font-size:17px;line-height:1.55;color:#D7DEE3;">${v.para2Html}</p>`);
+  parts.push('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0 0;"><tr>');
+  parts.push(`<td align="center" style="border-radius:14px;background-color:#06B6D4;background-image:${APPROVAL_GRADIENT};"><a href="https://app.magpielocal.com/?open=profile" style="display:block;padding:17px 20px;font-size:18px;font-weight:bold;color:#FFFFFF;text-decoration:none;${F}">Finish my profile</a></td>`);
+  parts.push("</tr></table>");
+  if (v.handle) {
+    parts.push(`<p style="margin:8px 0 0 0;text-align:center;font-size:13px;color:#8B98A3;">Your booking page: <a href="https://app.magpielocal.com/c/${encodeURIComponent(v.handle)}" style="color:#8B98A3;text-decoration:none;">app.magpielocal.com/c/${esc(v.handle)}</a></p>`);
+  }
+  parts.push("</td></tr>");
+  parts.push(`<tr><td style="padding:26px 36px 0 36px;${F}">`);
+  parts.push('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="background-color:#161C21;border:1px solid #232C33;border-radius:16px;padding:22px 24px 6px 24px;">');
+  parts.push('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">');
+  parts.push(perk(1, "Free for creators. Always.", "Businesses pay the platform. You never pay to join, to list, or to get booked."));
+  parts.push(perk(2, "Your rate, your rules.", "Set your own price and keep 97% of every paid booking."));
+  parts.push(perk(3, "Local is your superpower.", "Businesses see your local audience first, not your follower total. That's the number that gets you picked."));
+  parts.push("</table></td></tr></table>");
+  parts.push("</td></tr>");
+  parts.push(`<tr><td style="padding:26px 36px 0 36px;${F}">`);
+  if (v.inviteUrl) {
+    parts.push(card(v.inviteUrl, "Bring your people", `Every ${esc(v.place)} creator who joins through your link boosts your standing.`));
+  }
+  parts.push(card(GROUP_URL, "Meet the flock", "Join the Magpie creator community on Facebook. Wins, questions, first dibs."));
+  parts.push("</td></tr>");
+  if (v.paidLine) {
+    parts.push(`<tr><td style="padding:14px 36px 0 36px;${F}"><p style="margin:0;font-size:15px;line-height:1.55;color:#D7DEE3;">${esc(v.paidLine)}</p></td></tr>`);
+  }
+  parts.push(`<tr><td style="padding:26px 36px 34px 36px;${F}">`);
+  parts.push('<p style="margin:0 0 14px 0;font-size:19px;line-height:1.4;font-weight:bold;color:#FFFFFF;">National platforms sell reach.<br>We sell regulars.</p>');
+  parts.push('<p style="margin:0;font-size:16px;line-height:1.5;color:#D7DEE3;">See you at launch,<br><strong style="color:#FFFFFF;">Jeff</strong><br>Founder, Magpie</p>');
+  parts.push("</td></tr>");
+  parts.push(`<tr><td style="padding:0 36px 22px 36px;${F}">`);
+  parts.push('<p style="margin:0 0 8px 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8B98A3;font-weight:bold;">Get the Magpie app</p>');
+  parts.push(`<a href="${APP_STORE_URL}" style="text-decoration:none;"><img src="${EMAIL_BADGE_APPLE_URL}" width="120" height="40" alt="Download on the App Store" style="border:0;width:120px;height:40px;"></a>`);
+  parts.push("&nbsp;&nbsp;");
+  parts.push(`<a href="${GOOGLE_PLAY_URL}" style="text-decoration:none;"><img src="${EMAIL_BADGE_PLAY_URL}" width="103" height="40" alt="Get it on Google Play" style="border:0;width:103px;height:40px;"></a>`);
+  parts.push("</td></tr>");
+  parts.push(`<tr><td style="padding:20px 36px 30px 36px;border-top:1px solid #1D242A;${F}"><p style="margin:0;font-size:12px;line-height:1.6;color:#68757F;">You're receiving this because your Magpie creator application was approved. Magpie is local creator marketing: get comped, get booked, get paid.</p></td></tr>`);
+  parts.push("</table>");
+  parts.push("</td></tr></table>");
+  parts.push("</body></html>");
+  return parts.join("\n");
+}
+
 function approvalEmail(user, band) {
   const first = greetingName(user);
   const paidLine = paidCampaignLine(user);
-  // Build -115 (Jeff, 2026-11-03): rewritten shorter and cleaner at
-  // Jeff's direction, roughly half the old length. The prize leads
-  // (approved, founding band and standing, the status page), then
-  // ONE step in plain words (the four basics make you visible; no
-  // bracketed points checklist), real links (profile, status, the
-  // public booking page), one plain Momentum gloss, the free line,
-  // the invite kept whole but tightened, and launch hype as the
-  // spine: the moment the market opens, founding creators hear
-  // first and pick first. The invite is compressed inline here
-  // (rosterBenefitsLines still serves the claim and sign-up
-  // emails at full length). Same facts and canon as the long
-  // version it replaces. Signs as Jeff, per the standing rule.
   const handle = user.creator && user.creator.handle ? user.creator.handle : null;
-  const stepLines = [
+  const inviteUrl = inviteUrlForUser(user);
+  const unlisted = user.market === UNLISTED;
+  const place = unlisted ? user.city : user.market;
+  const talk = unlisted ? user.city : marketTalkName(user.market);
+  const subject = unlisted ? `You are approved: founding creator for ${user.city}` : "You're in. Welcome to the founding class.";
+  const bookingSentence = handle ? " Your booking page is already live and ready to share." : "";
+  const para1 = unlisted
+    ? `You made the cut. You're a Founding Creator for ${place}, and that status is yours for good.${bookingSentence}`
+    : `You made the cut. You're a Founding Creator in ${place}, and that status is yours for good.${bookingSentence}`;
+  const para2 = unlisted
+    ? `One move and you're launch-ready. Finish your profile, it takes two minutes, and you lock your founding-circle place. ${place} isn't a launch market yet, it's building right now, and you're early, not late. No date promised, but the moment ${place} opens, we email you again, founding creators first, and first pick of businesses goes to completed founding profiles.`
+    : `One move and you're launch-ready. Finish your profile, it takes two minutes, and you'll be in front of local businesses the moment ${talk} opens. Founding creators get first pick of every offer.`;
+  const strong = (s) => `<strong style="color:#FFFFFF;">${s}</strong>`;
+  const para1Html = `You made the cut. You're a ${strong(`Founding Creator ${unlisted ? "for" : "in"} ${approvalEsc272(place)}`)}, and that status is yours for good.${bookingSentence}`;
+  const para2Html = unlisted
+    ? `${strong("One move and you're launch-ready.")} Finish your profile, it takes two minutes, and you lock your founding-circle place. ${approvalEsc272(place)} isn't a launch market yet, it's building right now, and you're early, not late. No date promised, but the moment ${approvalEsc272(place)} opens, we email you again, founding creators first, and first pick of businesses goes to completed founding profiles.`
+    : `${strong("One move and you're launch-ready.")} Finish your profile, it takes two minutes, and you'll be in front of local businesses the moment ${approvalEsc272(talk)} opens. Founding creators get first pick of every offer.`;
+  const lines = [
+    `Hi ${first},`,
     "",
-    "One step left: finish your profile to be launch-ready. Four basics make you visible to businesses: your home city, your audience counts, at least one content category, and your local audience %.",
-    MIN_AUDIENCE_LINE,
+    para1,
+    "",
+    para2,
     "Finish your profile: https://app.magpielocal.com/?open=profile",
-    "Your founding status page: https://app.magpielocal.com/?open=status",
-    ...(handle ? [`Your public booking page is already live: https://app.magpielocal.com/c/${handle}`] : []),
-    "Until the basics are done, businesses cannot see you and you cannot take offers. Momentum is the priority score that orders the list businesses see, and finishing your profile earns it.",
-  ];
-  const inviteLines = (place) => {
-    const inviteUrl = inviteUrlForUser(user);
-    if (!inviteUrl) return [];
-    return [
-      "",
-      `Grow your founding circle in ${place}: your invite link is ${inviteUrl}. Creators who join through it are credited to you: +3 when a creator joins through your link, +10 when they are approved, and your standing is part of the order they see.`,
-    ];
-  };
-  // Build -231: the brand new Facebook creator community, framed
-  // as founding. Plain text, no em dashes.
-  const communityLines = [
+    ...(handle ? [`Your booking page: https://app.magpielocal.com/c/${handle}`] : []),
     "",
-    `We just opened our brand new Facebook group, the Magpie creator community. It is a place to share wins, ask questions, and hear about opportunities first. Join here: ${GROUP_URL}`,
-    "Once you are in, tap I joined on the community card in your profile. That earns you +10 Momentum.",
-  ];
-  const tail = [
+    "1. Free for creators. Always. Businesses pay the platform. You never pay to join, to list, or to get booked.",
+    "2. Your rate, your rules. Set your own price and keep 97% of every paid booking.",
+    "3. Local is your superpower. Businesses see your local audience first, not your follower total. That's the number that gets you picked.",
+    ...(inviteUrl ? ["", `Bring your people: every ${place} creator who joins through your link boosts your standing: ${inviteUrl}`] : []),
+    "",
+    `Meet the flock: join the Magpie creator community on Facebook. Wins, questions, first dibs: ${GROUP_URL}`,
     ...(paidLine ? ["", paidLine] : []),
     "",
     "National platforms sell reach. We sell regulars.",
@@ -11302,49 +11415,18 @@ function approvalEmail(user, band) {
     "Founder, Magpie",
     "hello@magpielocal.com",
   ];
-  if (user.market === UNLISTED) {
-    const subject = `You are approved: founding creator for ${user.city}`;
-    const lines = [
-      `Hi ${first},`,
-      "",
-      `Good news: you're approved. You are a Founding Creator for ${user.city}, and your founding status page is live.`,
-    ];
-    // Build -240 (Jeff, 2026-11-21): the approval email never
-    // states the creator's founding number or position; the
-    // first-in-line-for-offers line stays, without the number.
-    lines.push(`When ${user.city} opens, founding sign-ups are first in line for offers.`);
-    lines.push(
-      ...stepLines,
-      "",
-      `${user.city} isn't a launch market yet. It's building right now, and you're early, not late. Finished founding profiles are one of the counts that moves a city toward opening, so finish yours now: you lock your founding-circle place, and you bring ${user.city}'s opening closer. No date promised, but the moment ${user.city} opens, we email you again, founding creators first, and first pick of businesses goes to completed founding profiles.`,
-      "",
-      CREATOR_FREE_LINE,
-      ...inviteLines(user.city),
-      ...communityLines,
-      ...tail,
-    );
-    return { subject, text: lines.join("\n") };
-  }
-  const subject = "You are approved. Welcome to Magpie.";
-  const lines = [
-    `Hi ${first},`,
-    "",
-    `Good news: your application was reviewed and approved. You are now a Founding Creator in ${user.market}, and your founding status page is live.`,
-  ];
-  // Build -240 (Jeff, 2026-11-21): no founding number or
-  // sign-up-order statement in the approval email. The band
-  // line carried only those two statements, so it is gone.
-  lines.push(
-    ...stepLines,
-    "",
-    `${marketTalkName(user.market)} is a founding market. The moment it opens to businesses, we email you again, and founding creators get first pick of every offer. Your local audience percentage is the number businesses look at first, so keep it honest and current.`,
-    "",
-    CREATOR_FREE_LINE,
-    ...inviteLines(user.market),
-    ...communityLines,
-    ...tail,
-  );
-  return { subject, text: lines.join("\n") };
+  const html = approvalEmailHtml272({
+    subject,
+    first,
+    place,
+    kicker: `FOUNDING CREATOR · ${String(place || "").toUpperCase()}`,
+    para1Html,
+    para2Html,
+    handle,
+    inviteUrl,
+    paidLine,
+  });
+  return { subject, text: lines.join("\n"), html };
 }
 
 // ---------- rejection email (audit F4, 2026-10-22) ----------
@@ -15844,7 +15926,7 @@ async function applyAutoDecision(u, users, evidence, opts = {}) {
     const band = foundingBand(approvedRank.get(u.id));
     const mail = approvalEmail(u, band);
     if (!(await approvalEmailAlreadySent239(u.id))) {
-      await deliverEmail("approval", u, mail.subject, mail.text, band);
+      await deliverEmail("approval", u, mail.subject, mail.text, band, { html: mail.html });
     }
   } catch (e) { /* email is best-effort, exactly as in manual review */ }
   return { action: "approved", rule };

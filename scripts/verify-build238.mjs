@@ -170,12 +170,15 @@ const fakeCreator = { id: "u238a", name: "Casey Creator", email: "c238@fixtures.
 const approval = router.approvalEmail(fakeCreator, 100);
 check("approval email still links ?open=profile",
   approval.text.includes("https://app.magpielocal.com/?open=profile"), approval.text.slice(0, 300));
-check("approval email still links ?open=status",
-  approval.text.includes("https://app.magpielocal.com/?open=status"), "");
-check("approval email still carries the -231 community join line (GROUP_URL)",
-  approval.text.includes("Join here: https://www.facebook.com/groups/1820148515703356"), "");
-check("approval email still carries the -231 +10 Momentum line",
-  approval.text.includes("That earns you +10 Momentum."), "");
+// Build -272 (Jeff, 2026-12-05): the redesigned approval email drops the
+// status link and the Momentum mechanics by design (the approved mockup
+// carries neither); the profile link is the one call to action.
+check("approval email: -272 design drops the ?open=status link (profile is the one CTA)",
+  !approval.text.includes("https://app.magpielocal.com/?open=status") && approval.html.includes('href="https://app.magpielocal.com/?open=profile"'), "");
+check("approval email still carries the community group (GROUP_URL, -272 Meet the flock line)",
+  approval.text.includes("Meet the flock") && approval.text.includes("https://www.facebook.com/groups/1820148515703356"), "");
+check("approval email: -272 design drops the +10 Momentum line for the standing line",
+  !approval.text.includes("That earns you +10 Momentum.") && approval.text.includes("boosts your standing"), "");
 const note = router.platformMessageEmail(fakeCreator, "A sample message from the Magpie team.");
 check("platform-message notification email still links ?open=messages",
   note.text.includes("https://app.magpielocal.com/?open=messages"), note.text.slice(0, 300));
