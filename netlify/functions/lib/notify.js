@@ -33,6 +33,7 @@
 const crypto = require("crypto");
 const store = require("./store");
 const { logEvent } = require("./events");
+const { designedEmailHtml, escapeHtml } = require("./email");
 
 // Build -239: every email this rail sends links at the surface
 // its own words name, through the app's ?open= deep-link stash
@@ -126,50 +127,91 @@ function phoneOf(user) {
 // ---------- rendering ----------
 // Plain words, no insider terms unexplained, short enough for an
 // SMS. payload may carry: businessName, offerTitle, title,
-// deadlineText, feeText, count, market, category.
+// creatorName, deadlineText, feeText, count, market, category,
+// endsOn, postTitle, amountText, expiresText, detail, text,
+// unspentText.
+//
+// Build -273: every known kind also returns `html`, built with
+// the shared designedEmailHtml builder (email.js) from the
+// approved mockup copy (kicker / headline / tightened paras / one
+// CTA, signoff "team", the rail footer for the recipient's role).
+// The plain `email` part carries the same tightened copy in plain
+// form. US spelling throughout: "license", never "licence", in
+// copy (the event-type keys and prefKeys below keep their stored
+// spellings — they are data keys, not copy). No em dashes in any
+// rendered email output.
+const RAIL_HERO_BASE = "https://magpielocal.com/assets/photos/";
+const RAIL_FOOTER_CREATOR = "You're receiving this because you have a Magpie creator account. Manage these notifications in Settings in the app.";
+const RAIL_FOOTER_BIZ = "You're receiving this because you have a Magpie business account. Manage these notifications in Settings in the app.";
+const railStrong = (s) => `<strong style="color:#FFFFFF;">${escapeHtml(s)}</strong>`;
+const railQuoted = (s) => railStrong(`“${s}”`);
+function railHtml({ hero, heroAlt, kicker, headline, paras, cta, business }) {
+  return designedEmailHtml({
+    hero: RAIL_HERO_BASE + hero,
+    heroAlt,
+    kicker,
+    headline,
+    paras,
+    quote: null,
+    cta,
+    ctaSub: null,
+    bigfact: null,
+    perks: null,
+    cards: null,
+    signoff: "team",
+    footer: business ? RAIL_FOOTER_BIZ : RAIL_FOOTER_CREATOR,
+    badges: true,
+  });
+}
+
 function render(eventType, payload = {}) {
   const biz = payload.businessName || "A local business";
   const title = payload.offerTitle || payload.title || "an offer";
   const deadline = payload.deadlineText ? ` Post by ${payload.deadlineText}.` : "";
+  const deadlineHtml = payload.deadlineText ? ` <strong style="color:#FFFFFF;">Post by ${escapeHtml(payload.deadlineText)}.</strong>` : "";
+  const creator = payload.creatorName || "A creator";
+  const amount = payload.amountText ? ` at ${payload.amountText}` : "";
+  const amountHtml = payload.amountText ? ` at ${escapeHtml(payload.amountText)}` : "";
+  const emailExpires = payload.expiresText || "in 48 hours";
   switch (eventType) {
     case "creator_offer_new":
-      return { subject: `New Magpie offer: ${title}`, sms: `Magpie: New offer from ${biz}: "${title}". Open Magpie to see it and apply.`, email: `You have a new offer on Magpie.\n\n${biz} posted: "${title}".\n\nOpen Magpie to see what is included and apply: ${openLink("offers")}` };
+      return { subject: `New Magpie offer: ${title}`, sms: `Magpie: New offer from ${biz}: "${title}". Open Magpie to see it and apply.`, email: `${biz} posted: "${title}".\n\nOpen Magpie to see what is included and apply: ${openLink("offers")}`, html: railHtml({ hero: "w2-nashville-comped.jpg", heroAlt: "A Nashville restaurant spread", kicker: `New Offer · ${biz}`, headline: "New offer for you.", paras: [`${railStrong(biz)} posted: ${railQuoted(title)}.`, "Open Magpie to see what is included and apply."], cta: { label: "See the offer", href: openLink("offers") } }) };
     case "creator_early_access":
-      return { subject: `Early access is open: ${title}`, sms: `Magpie: Your early-access window is open for "${title}" at ${biz}. Apply before it opens to everyone.`, email: `Your early-access window just opened on Magpie.\n\n"${title}" at ${biz} is open to you before it opens to everyone else.\n\nOpen Magpie to apply: ${openLink("offers")}` };
+      return { subject: `Early access is open: ${title}`, sms: `Magpie: Your early-access window is open for "${title}" at ${biz}. Apply before it opens to everyone.`, email: `Your early-access window just opened on Magpie.\n\n"${title}" at ${biz} is open to you before it opens to everyone else.\n\nOpen Magpie to apply: ${openLink("offers")}`, html: railHtml({ hero: "band-live-room.jpg", heroAlt: "A live band in a small room", kicker: `Early Access · ${biz}`, headline: "You're in early.", paras: [`Your early-access window just opened. ${railQuoted(title)} at ${railStrong(biz)} is open to you before it opens to everyone else.`], cta: { label: "Apply before everyone else", href: openLink("offers") } }) };
     case "creator_booked":
-      return { subject: `You were picked: ${title}`, sms: `Magpie: You were picked for "${title}" at ${biz}. Your visit code is in My Visits in Magpie.`, email: `You were picked on Magpie.\n\n"${title}" at ${biz} is booked for you. Your visit code is in My Visits; redeem it at the visit and post by the terms on the booking — on a comped visit the standard goal is within 48 hours.\n\nOpen Magpie: ${openLink("visits")}` };
+      return { subject: `You were picked: ${title}`, sms: `Magpie: You were picked for "${title}" at ${biz}. Your visit code is in My Visits in Magpie.`, email: `You were picked on Magpie.\n\n"${title}" at ${biz} is booked for you.\n\nYour visit code is in My Visits. Redeem it at the visit and post by the terms on the booking: on a comped visit, one post and one story within 48 hours.\n\nOpen Magpie: ${openLink("visits")}`, html: railHtml({ hero: "gelato-display-case.jpg", heroAlt: "A gelato display case", kicker: `You Were Picked · ${biz}`, headline: "You were picked.", paras: [`${railQuoted(title)} at ${railStrong(biz)} is booked for you.`, "Your visit code is in My Visits. Redeem it at the visit and post by the terms on the booking: on a comped visit, one post and one story within 48 hours."], cta: { label: "Open My Visits", href: openLink("visits") } }) };
     case "post_clock_started":
-      return { subject: `Your 48-hour post clock is running: ${biz}`, sms: `Magpie: Your visit to ${biz} is redeemed and your post clock is running.${deadline} Paste your post link in Magpie when it is up.`, email: `Your visit to ${biz} was redeemed, so your post clock is running.${deadline}\n\nPost honestly, disclose the comp, then paste the post link in Magpie under My Visits.\n\nOpen Magpie: ${openLink("visits")}` };
+      return { subject: `Your 48-hour post clock is running: ${biz}`, sms: `Magpie: Your visit to ${biz} is redeemed and your post clock is running.${deadline} Paste your post link in Magpie when it is up.`, email: `Your visit to ${biz} was redeemed, so your post clock is running.${deadline}\n\nPost honestly, disclose the comp, then paste the post link in Magpie under My Visits.\n\nOpen Magpie: ${openLink("visits")}`, html: railHtml({ hero: "creator-filming-home.jpg", heroAlt: "A creator filming at home", kicker: "Post Clock · Running", headline: "Clock's running.", paras: [`Your visit to ${railStrong(biz)} was redeemed, so your post clock is running.${deadlineHtml}`, "Post honestly, disclose the comp, then paste the post link in Magpie under My Visits."], cta: { label: "Open My Visits", href: openLink("visits") } }) };
     case "post_clock_12h":
-      return { subject: `About 12 hours left on your post clock: ${biz}`, sms: `Magpie: About 12 hours left to post about ${biz}.${deadline} Paste the link in Magpie as soon as it is up.`, email: `About 12 hours are left on your post clock for ${biz}.${deadline}\n\nA post inside the week still counts, but on time is what builds your track record. Paste the link in Magpie under My Visits.\n\nOpen Magpie: ${openLink("visits")}` };
+      return { subject: `About 12 hours left on your post clock: ${biz}`, sms: `Magpie: About 12 hours left to post about ${biz}.${deadline} Paste the link in Magpie as soon as it is up.`, email: `About 12 hours are left on your post clock for ${biz}.${deadline}\n\nA post inside the week still counts, but on time is what builds your track record. Paste the link in Magpie under My Visits.\n\nOpen Magpie: ${openLink("visits")}`, html: railHtml({ hero: "watch-food-tacos.jpg", heroAlt: "Tacos on a table", kicker: "Post Clock · 12 Hours Left", headline: "About 12 hours left.", paras: [`About 12 hours are left on your post clock for ${railStrong(biz)}.${deadlineHtml}`, "A post inside the week still counts, but on time is what builds your track record. Paste the link in Magpie under My Visits as soon as it is up."], cta: { label: "Open My Visits", href: openLink("visits") } }) };
     case "licence_waiting_creator":
-      return { subject: `A licence request is waiting on you`, sms: `Magpie: ${biz} wants to license your post for 90 days of repost and ad use${payload.feeText ? ` at your ${payload.feeText} fee` : ""}. It is waiting on your yes or no in Magpie.`, email: `A licence request is waiting on you in Magpie.\n\n${biz} wants to license your post from your visit for 90 days of reposting and ad use${payload.feeText ? `, at your ${payload.feeText} licensing fee (you keep 97%)` : ""}. Nothing is licensed unless you approve it.\n\nDecide in Magpie: ${openLink("licences")}` };
+      return { subject: `A license request is waiting on you`, sms: `Magpie: ${biz} wants to license your post for 90 days of repost and ad use${payload.feeText ? ` at your ${payload.feeText} fee` : ""}. It is waiting on your yes or no in Magpie.`, email: `A license request is waiting on you in Magpie.\n\n${biz} wants to license your post from your visit for 90 days of reposting and ad use${payload.feeText ? `, at your ${payload.feeText} licensing fee (you keep 97%)` : ""}.\n\nNothing is licensed unless you approve it. It is waiting on your yes or no in Magpie.\n\nDecide in Magpie: ${openLink("licences")}`, html: railHtml({ hero: "creator-cocktail-photo.jpg", heroAlt: "Photographing a cocktail", kicker: `License Request · ${biz}`, headline: "A license request is waiting.", paras: [`${railStrong(biz)} wants to license your post from your visit for ${railStrong("90 days")} of reposting and ad use${payload.feeText ? `, at your ${escapeHtml(payload.feeText)} licensing fee. You keep 97%` : ""}.`, `${railStrong("Nothing is licensed unless you approve it.")} It is waiting on your yes or no in Magpie.`], cta: { label: "Decide in Magpie", href: openLink("licences") } }) };
     case "business_applications_waiting":
-      return { subject: `Applications are waiting: ${title}`, sms: `Magpie: ${payload.creatorName || "A creator"} applied to "${title}". Applications are waiting in your stack in Magpie.`, email: `Applications are waiting on Magpie.\n\n${payload.creatorName || "A creator"} applied to "${title}". Picking inside the window keeps things moving; nobody should be left waiting without an answer.\n\nOpen your stack in Magpie: ${openLink("applications")}` };
+      return { subject: `Applications are waiting: ${title}`, sms: `Magpie: ${payload.creatorName || "A creator"} applied to "${title}". Applications are waiting in your stack in Magpie.`, email: `Applications are waiting on Magpie.\n\n${creator} applied to "${title}".\n\nPicking inside the window keeps things moving. Nobody should be left waiting without an answer.\n\nOpen your stack in Magpie: ${openLink("applications")}`, html: railHtml({ hero: "salon-nashville-mirror.jpg", heroAlt: "A salon mirror in Nashville", kicker: "Applications · Your Offer", headline: "Applications are waiting.", paras: [`${railStrong(creator)} applied to ${railQuoted(title)}.`, "Picking inside the window keeps things moving. Nobody should be left waiting without an answer."], cta: { label: "Open my stack", href: openLink("applications") }, business: true }) };
     case "business_licence_waiting":
-      return { subject: `Your licence request moved`, sms: `Magpie: The licence state you were waiting on has moved. Open Magpie to see where it stands.`, email: `The licence request you were waiting on has moved in Magpie.\n\n${payload.detail || "Open Magpie to see the current state."}\n\nOpen Magpie: ${openLink("licences")}` };
+      return { subject: `Your license request moved`, sms: `Magpie: The license state you were waiting on has moved. Open Magpie to see where it stands.`, email: `The license request you were waiting on has moved in Magpie.\n\n${payload.detail || "Open Magpie to see the current state."}\n\nOpen Magpie: ${openLink("licences")}`, html: railHtml({ hero: "watch-style.jpg", heroAlt: "A styled flat lay", kicker: "License · Update", headline: "Your license request moved.", paras: [payload.detail ? escapeHtml(payload.detail) : "The license request you were waiting on has moved in Magpie. Open it to see where it stands."], cta: { label: "Open Magpie", href: openLink("licences") }, business: true }) };
     case "licence_expiring":
-      return { subject: `A licence ends ${payload.endsOn || "soon"}: ${payload.creatorName || "a creator"}'s post`, sms: `Magpie: Your licence on ${payload.creatorName || "a creator"}'s post ends ${payload.endsOn || "soon"}. Ask to renew in Magpie: the creator approves a fresh 90 days at their listed fee. Nothing renews on its own.`, email: `A licence you hold is ending.\n\nYour licence on ${payload.creatorName || "a creator"}'s post (${payload.postTitle || "a visit post"}) ends ${payload.endsOn || "soon"}. After that day you can no longer repost it or run it as an ad.\n\nTo keep using it, ask to renew in Magpie: the request goes to the creator at their listed fee, and a fresh 90 days starts only if they approve. Nothing renews on its own, and no licence ever runs longer than 90 days.\n\nOpen Magpie: ${openLink("licences")}` };
+      return { subject: `A license ends ${payload.endsOn || "soon"}: ${payload.creatorName || "a creator"}'s post`, sms: `Magpie: Your license on ${payload.creatorName || "a creator"}'s post ends ${payload.endsOn || "soon"}. Ask to renew in Magpie: the creator approves a fresh 90 days at their listed fee. Nothing renews on its own.`, email: `A license you hold is ending.\n\nYour license on ${payload.creatorName || "a creator"}'s post (${payload.postTitle || "a visit post"}) ends ${payload.endsOn || "soon"}. After that day you can no longer repost it or run it as an ad.\n\nTo keep using it, ask to renew in Magpie: the request goes to the creator at their listed fee, and a fresh 90 days starts only if they approve. Nothing renews on its own, and no license ever runs longer than 90 days.\n\nOpen Magpie: ${openLink("licences")}`, html: railHtml({ hero: "watch-weddings-candles.jpg", heroAlt: "Candles at an event", kicker: "License · Ending Soon", headline: "A license is ending.", paras: [`Your license on ${railStrong(`${payload.creatorName || "a creator"}'s`)} post (${railQuoted(payload.postTitle || "a visit post")}) ends ${railStrong(payload.endsOn || "soon")}. After that day you can no longer repost it or run it as an ad.`, "To keep using it, ask to renew in Magpie: the request goes to the creator at their listed fee, and a fresh 90 days starts only if they approve. Nothing renews on its own, and no license ever runs longer than 90 days."], cta: { label: "Ask to renew", href: openLink("licences") }, business: true }) };
     case "roster_drop":
-      return { subject: `New creators finished in your market`, sms: `Magpie: ${payload.count ? `${payload.count} new creator${payload.count === 1 ? "" : "s"}` : "New creators"} finished their profiles${payload.market ? ` in ${payload.market}` : ""}. See them in Magpie.`, email: `New creators finished on Magpie.\n\n${payload.count ? `${payload.count} new creator${payload.count === 1 ? "" : "s"}` : "New creators"} finished their profiles${payload.market ? ` in ${payload.market}` : ""}${payload.category ? ` (${payload.category})` : ""}. They are ranked by local audience, not follower count.\n\nSee them in Magpie: ${openLink("discover")}` };
+      return { subject: `New creators finished in your market`, sms: `Magpie: ${payload.count ? `${payload.count} new creator${payload.count === 1 ? "" : "s"}` : "New creators"} finished their profiles${payload.market ? ` in ${payload.market}` : ""}. See them in Magpie.`, email: `New creators finished on Magpie.\n\n${payload.count ? `${payload.count} new creator${payload.count === 1 ? "" : "s"}` : "New creators"} finished their profiles${payload.market ? ` in ${payload.market}` : ""}${payload.category ? ` (${payload.category})` : ""}. They are ranked by local audience, not follower count.\n\nSee them in Magpie: ${openLink("discover")}`, html: railHtml({ hero: "w4-nashville-food-creator.jpg", heroAlt: "A Nashville food creator", kicker: payload.market ? `New Creators · ${payload.market}` : "New Creators", headline: "New creators just finished.", paras: [`${railStrong(payload.count ? `${payload.count} new creator${payload.count === 1 ? "" : "s"}` : "New creators")} finished their profiles${payload.market ? ` in ${railStrong(payload.market)}` : ""}${payload.category ? ` (${escapeHtml(payload.category)})` : ""}. They are ranked by local audience, not follower count.`], cta: { label: "See them in Magpie", href: openLink("discover") }, business: true }) };
     case "creator_deal_new":
-      return { subject: `A deal is waiting on you: ${title}`, sms: `Magpie: ${biz} sent you a deal: "${title}"${payload.amountText ? ` at ${payload.amountText}` : ""}. It expires ${payload.expiresText || "soon"}. Open Magpie to accept, counter, or decline.`, email: `A business sent you a structured deal on Magpie.\n\n${biz} sent: "${title}"${payload.amountText ? ` at ${payload.amountText}` : ""}. No messages needed: accept it, counter it once, or decline with a tap. It expires ${payload.expiresText || "in 48 hours"}, and expiring costs you nothing.\n\nOpen Magpie: ${openLink("deals")}` };
+      return { subject: `A deal is waiting on you: ${title}`, sms: `Magpie: ${biz} sent you a deal: "${title}"${amount}. It expires ${payload.expiresText || "soon"}. Open Magpie to accept, counter, or decline.`, email: `${biz} sent: "${title}"${amount}. It expires ${emailExpires}, and expiring costs you nothing.\n\nNo messages needed: accept it, counter it once, or decline with a tap.\n\nOpen Magpie: ${openLink("deals")}`, html: railHtml({ hero: "bar-nashville-live.jpg", heroAlt: "Live music at a Nashville bar", kicker: `New Deal · ${biz}`, headline: "A deal is waiting.", paras: [`${railStrong(biz)} sent: ${railQuoted(title)}${amountHtml}. It expires ${escapeHtml(emailExpires)}, and expiring costs you nothing.`, "No messages needed: accept it, counter it once, or decline with a tap."], cta: { label: "Answer the deal", href: openLink("deals") } }) };
     case "creator_deal_countered":
-      return { subject: `A counter is waiting on you: ${title}`, sms: `Magpie: ${biz} countered your deal: "${title}"${payload.amountText ? ` at ${payload.amountText}` : ""}. It expires ${payload.expiresText || "soon"}. Open Magpie to answer.`, email: `${biz} countered your deal on Magpie.\n\n"${title}"${payload.amountText ? ` now stands at ${payload.amountText}` : ""}. Accept it, counter back once, or decline with a tap. It expires ${payload.expiresText || "in 48 hours"}.\n\nOpen Magpie: ${openLink("deals")}` };
+      return { subject: `A counter is waiting on you: ${title}`, sms: `Magpie: ${biz} countered your deal: "${title}"${amount}. It expires ${payload.expiresText || "soon"}. Open Magpie to answer.`, email: `${biz} countered your deal: "${title}"${payload.amountText ? ` now stands at ${payload.amountText}` : ""}. It expires ${emailExpires}.\n\nAccept it, counter back once, or decline with a tap.\n\nOpen Magpie: ${openLink("deals")}`, html: railHtml({ hero: "creator-rate-raise-desk.jpg", heroAlt: "A creator at her desk working on rates", kicker: `Counter · ${biz}`, headline: "A counter is waiting.", paras: [`${railStrong(biz)} countered your deal. ${railQuoted(title)}${payload.amountText ? ` now stands at ${escapeHtml(payload.amountText)}` : ""}. It expires ${escapeHtml(emailExpires)}.`, "Accept it, counter back once, or decline with a tap."], cta: { label: "Answer the counter", href: openLink("deals") } }) };
     case "business_deal_countered":
-      return { subject: `A counter is waiting on you: ${title}`, sms: `Magpie: ${payload.creatorName || "The creator"} countered your deal: "${title}"${payload.amountText ? ` at ${payload.amountText}` : ""}. It expires ${payload.expiresText || "soon"}. Open Magpie to answer.`, email: `${payload.creatorName || "The creator"} countered your deal on Magpie.\n\n"${title}"${payload.amountText ? ` now stands at ${payload.amountText}` : ""}. Accept it, counter back once, or decline with a tap. It expires ${payload.expiresText || "in 48 hours"}.\n\nOpen Magpie: ${openLink("deals")}` };
+      return { subject: `A counter is waiting on you: ${title}`, sms: `Magpie: ${payload.creatorName || "The creator"} countered your deal: "${title}"${amount}. It expires ${payload.expiresText || "soon"}. Open Magpie to answer.`, email: `${payload.creatorName || "The creator"} countered your deal: "${title}"${payload.amountText ? ` now stands at ${payload.amountText}` : ""}. It expires ${emailExpires}.\n\nAccept it, counter back once, or decline with a tap.\n\nOpen Magpie: ${openLink("deals")}`, html: railHtml({ hero: "watch-lifestyle-cafe.jpg", heroAlt: "A lifestyle cafe scene", kicker: `Counter · ${payload.creatorName || "Creator"}`, headline: payload.creatorName ? `${payload.creatorName} countered.` : "A counter is waiting.", paras: [`${railStrong(payload.creatorName || "The creator")} countered your deal. ${railQuoted(title)}${payload.amountText ? ` now stands at ${escapeHtml(payload.amountText)}` : ""}. It expires ${escapeHtml(emailExpires)}.`, "Accept it, counter back once, or decline with a tap."], cta: { label: "Answer the counter", href: openLink("deals") }, business: true }) };
     case "creator_deal_resolved":
-      return { subject: `Your deal moved: ${title}`, sms: `Magpie: ${payload.text || `Your deal "${title}" with ${biz} moved.`} Open Magpie to see where it stands.`, email: `${payload.text || `Your deal "${title}" with ${biz} moved.`}\n\nOpen Magpie: ${openLink("deals")}` };
+      return { subject: `Your deal moved: ${title}`, sms: `Magpie: ${payload.text || `Your deal "${title}" with ${biz} moved.`} Open Magpie to see where it stands.`, email: `${payload.text || `Your deal "${title}" with ${biz} moved.`}\n\nOpen Magpie: ${openLink("deals")}`, html: railHtml({ hero: "bar-la-sleek.jpg", heroAlt: "A sleek bar interior", kicker: "Deal · Answered", headline: "Your deal moved.", paras: [escapeHtml(payload.text || `Your deal "${title}" with ${biz} moved.`), "Open Magpie to see where it stands and what happens next."], cta: { label: "Open Magpie", href: openLink("deals") } }) };
     case "business_deal_resolved":
-      return { subject: `Your deal moved: ${title}`, sms: `Magpie: ${payload.text || `Your deal "${title}" moved.`} Open Magpie to see where it stands.`, email: `${payload.text || `Your deal "${title}" moved.`}\n\nOpen Magpie: ${openLink("deals")}` };
+      return { subject: `Your deal moved: ${title}`, sms: `Magpie: ${payload.text || `Your deal "${title}" moved.`} Open Magpie to see where it stands.`, email: `${payload.text || `Your deal "${title}" moved.`}\n\nOpen Magpie: ${openLink("deals")}`, html: railHtml({ hero: "cafe-la-table.jpg", heroAlt: "A cafe table in Los Angeles", kicker: "Deal · Answered", headline: "Your deal moved.", paras: [escapeHtml(payload.text || `Your deal "${title}" moved.`), "Open Magpie to see where it stands and what happens next."], cta: { label: "Open Magpie", href: openLink("deals") }, business: true }) };
     case "creator_deal_expired":
-      return { subject: `A deal expired: ${title}`, sms: `Magpie: The deal "${title}" from ${biz} expired unanswered. Nothing is owed either way; their listed-rate booking is still there if you want it.`, email: `A deal expired on Magpie.\n\nThe deal "${title}" from ${biz} reached its deadline unanswered and closed on its own. Nothing is owed either way.\n\nOpen Magpie: ${openLink("deals")}` };
+      return { subject: `A deal expired: ${title}`, sms: `Magpie: The deal "${title}" from ${biz} expired unanswered. Nothing is owed either way; their listed-rate booking is still there if you want it.`, email: `A deal expired on Magpie.\n\nThe deal "${title}" from ${biz} reached its deadline unanswered and closed on its own.\n\nNothing is owed either way. Their listed-rate booking is still there if you want it.\n\nOpen Magpie: ${openLink("deals")}`, html: railHtml({ hero: "street-dining-night.jpg", heroAlt: "Street dining at night", kicker: "Deal · Expired", headline: "That deal expired.", paras: [`The deal ${railQuoted(title)} from ${railStrong(biz)} reached its deadline unanswered and closed on its own.`, `${railStrong("Nothing is owed either way.")} Their listed-rate booking is still there if you want it.`], cta: { label: "Open Magpie", href: openLink("deals") } }) };
     case "business_deal_expired":
-      return { subject: `A deal expired: ${title}`, sms: `Magpie: Your deal "${title}" expired unanswered and closed on its own. Nothing is owed either way.`, email: `A deal expired on Magpie.\n\nYour deal "${title}" reached its deadline unanswered and closed on its own. Nothing is owed either way; you can send a fresh deal or book at the listed rate any time.\n\nOpen Magpie: ${openLink("deals")}` };
+      return { subject: `A deal expired: ${title}`, sms: `Magpie: Your deal "${title}" expired unanswered and closed on its own. Nothing is owed either way.`, email: `A deal expired on Magpie.\n\nYour deal "${title}" reached its deadline unanswered and closed on its own. Nothing is owed either way; you can send a fresh deal or book at the listed rate any time.\n\nOpen Magpie: ${openLink("deals")}`, html: railHtml({ hero: "cafe-miami-alley.jpg", heroAlt: "A Miami alley cafe", kicker: "Deal · Expired", headline: "Your deal expired.", paras: [`Your deal ${railQuoted(title)} reached its deadline unanswered and closed on its own.`, `${railStrong("Nothing is owed either way.")} You can send a fresh deal or book at the listed rate any time.`], cta: { label: "Open Magpie", href: openLink("deals") }, business: true }) };
     case "creator_match_alert":
-      return { subject: `An open offer matches your alerts: ${title}`, sms: `Magpie: An open offer matches your alerts: "${title}" at ${biz}. Open Magpie to see it and apply.`, email: `An open offer matches the alerts you set.\n\n${biz} posted: "${title}". It matches your saved alert preferences (category, value, or rate). Open Magpie to see it and apply: ${openLink("offers")}` };
+      return { subject: `An open offer matches your alerts: ${title}`, sms: `Magpie: An open offer matches your alerts: "${title}" at ${biz}. Open Magpie to see it and apply.`, email: `An open offer matches the alerts you set.\n\n${biz} posted: "${title}". It matches your saved alert preferences: category, value, or rate.\n\nOpen Magpie to see it and apply: ${openLink("offers")}`, html: railHtml({ hero: "w2-austin-restaurants.jpg", heroAlt: "An Austin restaurant", kicker: `Match Alert · ${biz}`, headline: "This one matches you.", paras: [`An open offer matches the alerts you set. ${railStrong(biz)} posted: ${railQuoted(title)}.`, "It matches your saved alert preferences: category, value, or rate."], cta: { label: "See it and apply", href: openLink("offers") } }) };
     case "creator_coupon_expired":
-      return { subject: `A coupon reached its expiry: ${biz}`, sms: `Magpie: The coupon from ${biz} reached its expiry${payload.unspentText ? ` with ${payload.unspentText} unspent` : ""}. What you already spent stands; the rest is closed.`, email: `A coupon deal reached its expiry.\n\nThe coupon from ${biz} expired${payload.unspentText ? ` with ${payload.unspentText} of its value unspent` : ""}. Whatever you already spent stands; the unspent rest is closed, and both sides' wallets show exactly that.\n\nOpen Magpie: ${openLink("visits")}` };
+      return { subject: `A coupon reached its expiry: ${biz}`, sms: `Magpie: The coupon from ${biz} reached its expiry${payload.unspentText ? ` with ${payload.unspentText} unspent` : ""}. What you already spent stands; the rest is closed.`, email: `A coupon deal reached its expiry.\n\nThe coupon from ${biz} expired${payload.unspentText ? ` with ${payload.unspentText} of its value unspent` : ""}. Whatever you already spent stands; the unspent rest is closed, and both sides' wallets show exactly that.\n\nOpen Magpie: ${openLink("visits")}`, html: railHtml({ hero: "food-truck-gathering.jpg", heroAlt: "A food truck gathering", kicker: "Coupon · Expired", headline: "That coupon expired.", paras: [`The coupon from ${railStrong(biz)} expired${payload.unspentText ? ` with ${railStrong(`${payload.unspentText} of its value unspent`)}` : ""}.`, "Whatever you already spent stands; the unspent rest is closed, and both sides' wallets show exactly that."], cta: { label: "Open My Visits", href: openLink("visits") } }) };
     default:
       return { subject: "Magpie update", sms: `Magpie: ${payload.text || "You have an update in Magpie."}`, email: payload.text || "You have an update in Magpie." };
   }
@@ -213,7 +255,7 @@ async function transmitSms(to, text) {
   return data.sid || null;
 }
 
-async function transmitEmail(to, subject, text) {
+async function transmitEmail(to, subject, text, html) {
   const provider = emailProvider();
   const from = process.env.NOTIFY_EMAIL_FROM || "Magpie <hello@magpielocal.com>";
   if (provider === "resend") {
@@ -221,7 +263,7 @@ async function transmitEmail(to, subject, text) {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: from.includes("<") ? from : `Magpie <${fromAddr}>`, to: [to], subject, text }),
+      body: JSON.stringify({ from: from.includes("<") ? from : `Magpie <${fromAddr}>`, to: [to], subject, text, ...(html ? { html } : {}) }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(`resend_${res.status}`.slice(0, 200));
@@ -232,7 +274,7 @@ async function transmitEmail(to, subject, text) {
   const res = await fetch("https://api.postmarkapp.com/email", {
     method: "POST",
     headers: { "X-Postmark-Server-Token": process.env.POSTMARK_SERVER_TOKEN, "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ From: fromAddr, To: to, Subject: subject, TextBody: text }),
+    body: JSON.stringify({ From: fromAddr, To: to, Subject: subject, TextBody: text, ...(html ? { HtmlBody: html } : {}) }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`postmark_${res.status}:${(data && data.Message) || ""}`.slice(0, 200));
@@ -299,6 +341,11 @@ async function notify(user, eventType, payload = {}) {
           market: payload.market || (user && user.market) || "",
         };
         const body = templates.substitute(ov.text, values);
+        // Build -273: the override replaces the rendered wording
+        // wholesale, so the designed html is DROPPED with it (no
+        // `html` key on the replacement): an overridden send goes
+        // out as the admin's chosen text only, never dressed in
+        // the designed shell.
         rendered = { subject: ov.subject ? templates.substitute(ov.subject, values) : rendered.subject, sms: body, email: body };
       }
     }
@@ -325,7 +372,7 @@ async function notify(user, eventType, payload = {}) {
     entries.push(await recordOutbox(mk("email", user.email, { subject: rendered.subject, text: rendered.email, status: "sandbox", sandbox: true, transmitted: false })));
   } else {
     try {
-      const ref = await transmitEmail(user.email, rendered.subject, rendered.email);
+      const ref = await transmitEmail(user.email, rendered.subject, rendered.email, rendered.html);
       entries.push(await recordOutbox(mk("email", user.email, { subject: rendered.subject, text: rendered.email, status: "sent", sandbox: false, transmitted: true, providerRef: ref })));
     } catch (e) {
       entries.push(await recordOutbox(mk("email", user.email, { subject: rendered.subject, text: rendered.email, status: "failed", sandbox: false, transmitted: false, reason: String(e && e.message || e).slice(0, 200) })));

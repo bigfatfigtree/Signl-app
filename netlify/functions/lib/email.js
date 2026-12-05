@@ -172,6 +172,148 @@ function brandedEmailHtml(text) {
   ].join("\n");
 }
 
+// ---------- Build -273: the shared designed-email builder ----------
+// designedEmailHtml(v) is the generalization of the Build -272
+// approval email's shell (approvalEmailHtml272 in router.js) that
+// every Magpie app email is rebuilt on. Email-safe by the same
+// rules as -272: table layout, inline styles only, NO flexbox, NO
+// gradient text; gradients always ride a solid background-color
+// fallback so a client that drops background-image still shows a
+// solid brand bar, button and number chips.
+//
+// Contract (other builders code against this — do not deviate):
+//   v = {
+//     hero: "https://…jpg" | null, heroAlt: string,
+//     kicker: string (plain text, helper escapes),
+//     headline: string (plain text, helper escapes),
+//     paras: [string] (HTML snippets; the CALLER pre-escapes any
+//       dynamic values inside them with escapeHtml),
+//     quote: string (HTML) | null,
+//     cta: { label: string, href: string } | null,
+//     ctaSub: string | null (plain text),
+//     bigfact: { val: string, lab: string } | null (plain text),
+//     perks: [ { b: string, t: string } ] | null (plain text,
+//       rendered as numbered dots like the mockup),
+//     cards: [ { b: string, s: string, href: string } ] | null
+//       (plain text),
+//     signoff: "jeff" | "team" | "magpie" | "tony",
+//     footer: string (plain text),
+//     badges: boolean (default true: the dark app-store badge row,
+//       same shape as -272's footer)
+//   }
+const DESIGNED_GRADIENT = "linear-gradient(90deg,#2563EB 0%,#06B6D4 50%,#22C55E 100%)";
+const DESIGNED_TAGLINE = "National platforms sell reach.<br>We sell regulars.";
+
+function designedEmailHtml(v) {
+  const F = "font-family:Arial,Helvetica,sans-serif;";
+  const esc = escapeHtml;
+  const input = v || {};
+  const perk = (n, title, body) => [
+    '<tr><td valign="top" width="44" style="padding:0 0 16px 0;">',
+    '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>',
+    `<td align="center" valign="middle" width="30" height="30" style="width:30px;height:30px;border-radius:50%;background-color:#06B6D4;background-image:linear-gradient(135deg,#2563EB,#22C55E);color:#FFFFFF;font-size:15px;font-weight:bold;${F}">${n}</td>`,
+    "</tr></table></td>",
+    `<td valign="top" style="padding:0 0 16px 0;${F}"><p style="margin:0 0 2px 0;font-size:16px;font-weight:bold;color:#FFFFFF;">${esc(title)}</p><p style="margin:0;font-size:15px;line-height:1.5;color:#D7DEE3;">${esc(body)}</p></td></tr>`,
+  ].join("");
+  const card = (c) => [
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px 0;"><tr>',
+    `<td style="border:1px solid #2B3640;border-radius:14px;padding:15px 20px;${F}">`,
+    `<a href="${esc(c.href)}" style="display:block;text-decoration:none;"><span style="display:block;font-size:16px;font-weight:bold;color:#FFFFFF;">${esc(c.b)}</span><span style="display:block;font-size:13px;line-height:1.45;color:#8B98A3;">${esc(c.s)}</span></a>`,
+    "</td></tr></table>",
+  ].join("");
+  const parts = [];
+  parts.push("<!DOCTYPE html>");
+  parts.push('<html lang="en"><head><meta charset="utf-8">');
+  parts.push('<meta name="viewport" content="width=device-width, initial-scale=1">');
+  parts.push(`<title>${esc(input.headline || "Magpie")}</title></head>`);
+  parts.push('<body style="margin:0;padding:0;background-color:#0B0E11;">');
+  parts.push('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#0B0E11;"><tr><td align="center">');
+  parts.push('<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#101418;">');
+  parts.push(`<tr><td style="height:8px;line-height:8px;font-size:0;background-color:#006AFC;background-image:${EMAIL_GRADIENT};">&nbsp;</td></tr>`);
+  parts.push(`<tr><td style="padding:30px 36px 6px 36px;"><img src="${EMAIL_LOGO_URL}" width="210" alt="Magpie" style="display:block;border:0;width:210px;max-width:70%;height:auto;"></td></tr>`);
+  if (input.hero) {
+    parts.push(`<tr><td style="padding:18px 24px 0 24px;"><img src="${esc(input.hero)}" width="552" alt="${esc(input.heroAlt || "")}" style="display:block;border:0;width:100%;max-width:552px;height:auto;border-radius:18px;"></td></tr>`);
+  }
+  parts.push(`<tr><td style="padding:30px 36px 8px 36px;${F}">`);
+  if (input.kicker) {
+    parts.push(`<p style="margin:0 0 10px 0;font-size:13px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#34D399;">${esc(input.kicker)}</p>`);
+  }
+  if (input.headline) {
+    parts.push(`<p style="margin:0 0 16px 0;font-size:42px;line-height:1.05;font-weight:800;color:#FFFFFF;">${esc(input.headline)}</p>`);
+  }
+  for (const para of input.paras || []) {
+    parts.push(`<p style="margin:0 0 16px 0;font-size:17px;line-height:1.55;color:#D7DEE3;">${para}</p>`);
+  }
+  if (input.quote) {
+    parts.push('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px 0;"><tr>');
+    parts.push(`<td style="background-color:#161C21;border-left:4px solid #22C55E;border-radius:0 14px 14px 0;padding:18px 22px;font-size:16px;line-height:1.55;color:#E6EDF2;font-style:italic;${F}">${input.quote}</td>`);
+    parts.push("</tr></table>");
+  }
+  if (input.cta) {
+    parts.push('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0 0;"><tr>');
+    parts.push(`<td align="center" style="border-radius:14px;background-color:#006AFC;background-image:${DESIGNED_GRADIENT};"><a href="${esc(input.cta.href)}" style="display:block;padding:17px 20px;font-size:18px;font-weight:bold;color:#FFFFFF;text-decoration:none;${F}">${esc(input.cta.label)}</a></td>`);
+    parts.push("</tr></table>");
+    if (input.ctaSub) {
+      parts.push(`<p style="margin:8px 0 0 0;text-align:center;font-size:13px;line-height:1.45;color:#8B98A3;">${esc(input.ctaSub)}</p>`);
+    }
+  } else {
+    parts.push('<div style="margin:0 0 18px 0;font-size:0;line-height:0;">&nbsp;</div>');
+  }
+  parts.push("</td></tr>");
+  if (input.bigfact) {
+    parts.push(`<tr><td style="padding:10px 36px 0 36px;${F}">`);
+    parts.push('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="background-color:#161C21;border:1px solid #232C33;border-radius:16px;padding:24px;">');
+    parts.push(`<p style="margin:0 0 6px 0;font-size:40px;line-height:1.1;font-weight:800;letter-spacing:1px;color:#38BDF8;">${esc(input.bigfact.val)}</p>`);
+    parts.push(`<p style="margin:0;font-size:14px;line-height:1.5;color:#8B98A3;">${esc(input.bigfact.lab)}</p>`);
+    parts.push("</td></tr></table>");
+    parts.push("</td></tr>");
+  }
+  if (input.perks && input.perks.length) {
+    parts.push(`<tr><td style="padding:26px 36px 0 36px;${F}">`);
+    parts.push('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="background-color:#161C21;border:1px solid #232C33;border-radius:16px;padding:22px 24px 6px 24px;">');
+    parts.push('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">');
+    input.perks.forEach((p, i) => { parts.push(perk(i + 1, p.b, p.t)); });
+    parts.push("</table></td></tr></table>");
+    parts.push("</td></tr>");
+  }
+  if (input.cards && input.cards.length) {
+    parts.push(`<tr><td style="padding:26px 36px 0 36px;${F}">`);
+    for (const c of input.cards) parts.push(card(c));
+    parts.push("</td></tr>");
+  }
+  // Sign-off block: the approved mockups' four voices. Jeff and
+  // Team carry the tagline; Magpie and Tony are name-only.
+  const signoff = input.signoff || "jeff";
+  let sigHtml;
+  if (signoff === "team") {
+    sigHtml = `<p style="margin:0 0 14px 0;font-size:19px;line-height:1.4;font-weight:bold;color:#FFFFFF;">${DESIGNED_TAGLINE}</p>`
+      + '<p style="margin:0;font-size:16px;line-height:1.5;color:#D7DEE3;">The Magpie team</p>';
+  } else if (signoff === "magpie") {
+    sigHtml = '<p style="margin:0;font-size:16px;line-height:1.5;color:#D7DEE3;">Magpie</p>';
+  } else if (signoff === "tony") {
+    sigHtml = '<p style="margin:0;font-size:16px;line-height:1.5;color:#D7DEE3;">Tony Johnson<br>Magpie</p>';
+  } else {
+    sigHtml = `<p style="margin:0 0 14px 0;font-size:19px;line-height:1.4;font-weight:bold;color:#FFFFFF;">${DESIGNED_TAGLINE}</p>`
+      + '<p style="margin:0;font-size:16px;line-height:1.5;color:#D7DEE3;">See you soon,<br><strong style="color:#FFFFFF;">Jeff</strong><br>Founder, Magpie</p>';
+  }
+  parts.push(`<tr><td style="padding:26px 36px 34px 36px;${F}">${sigHtml}</td></tr>`);
+  if (input.badges !== false) {
+    parts.push(`<tr><td style="padding:0 36px 22px 36px;${F}">`);
+    parts.push('<p style="margin:0 0 8px 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8B98A3;font-weight:bold;">Get the Magpie app</p>');
+    parts.push(`<a href="${APP_STORE_URL}" style="text-decoration:none;"><img src="${EMAIL_BADGE_APPLE_URL}" width="120" height="40" alt="Download on the App Store" style="border:0;width:120px;height:40px;"></a>`);
+    parts.push("&nbsp;&nbsp;");
+    parts.push(`<a href="${GOOGLE_PLAY_URL}" style="text-decoration:none;"><img src="${EMAIL_BADGE_PLAY_URL}" width="103" height="40" alt="Get it on Google Play" style="border:0;width:103px;height:40px;"></a>`);
+    parts.push("</td></tr>");
+  }
+  if (input.footer) {
+    parts.push(`<tr><td style="padding:20px 36px 30px 36px;border-top:1px solid #1D242A;${F}"><p style="margin:0;font-size:12px;line-height:1.6;color:#68757F;">${esc(input.footer)}</p></td></tr>`);
+  }
+  parts.push("</table>");
+  parts.push("</td></tr></table>");
+  parts.push("</body></html>");
+  return parts.join("\n");
+}
+
 function smtpSend({ to, subject, text, html, listUnsubscribe, profile, replyTo, fromName }) {
   return new Promise((resolve, reject) => {
     const host = process.env.SIGNL_SMTP_HOST || "smtp.gmail.com";
@@ -320,4 +462,4 @@ async function sendEmail({ to, subject, text, html, listUnsubscribe, profile, fr
   }
 }
 
-module.exports = { emailEnabled, sendEmail, listUnsubscribeHeader, UNSUBSCRIBE_ADDR, senderProfile, senderProfileAvailable, SENDER_PROFILE_NAMES, TEAM_REPLY_TO, brandedEmailHtml, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, withAppFooter, APP_STORE_URL, GOOGLE_PLAY_URL, EMAIL_APP_FOOTER_LINE };
+module.exports = { emailEnabled, sendEmail, listUnsubscribeHeader, UNSUBSCRIBE_ADDR, senderProfile, senderProfileAvailable, SENDER_PROFILE_NAMES, TEAM_REPLY_TO, brandedEmailHtml, designedEmailHtml, escapeHtml, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, withAppFooter, APP_STORE_URL, GOOGLE_PLAY_URL, EMAIL_APP_FOOTER_LINE };
