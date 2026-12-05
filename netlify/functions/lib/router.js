@@ -2885,7 +2885,7 @@ const { MARKETS, normalizeMarketName, resolveTypedCity, TIERS, CREATOR_CATEGORIE
 const { computeLocalImpactScore, summarizeHistory } = require("./score");
 const { computeFit, buildFitNote, CATEGORY_FIT } = require("./fit");
 const { computeMatchScore } = require("./match");
-const { emailEnabled, sendEmail, senderProfile, SENDER_PROFILE_NAMES, brandedEmailHtml, withAppFooter, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, APP_STORE_URL, GOOGLE_PLAY_URL } = require("./email");
+const { emailEnabled, sendEmail, senderProfile, SENDER_PROFILE_NAMES, brandedEmailHtml, withAppFooter, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, APP_STORE_URL, GOOGLE_PLAY_URL, designedEmailHtml, escapeHtml } = require("./email");
 const claimEvidence = require("./claim-evidence");
 const stripe = require("./stripe");
 const connect = require("./connect");
@@ -5068,11 +5068,14 @@ function notifyEmailAllowed(u, kind) {
   return prefs.emailActivity !== false;
 }
 
-async function notifyMilestone(userId, kind, noteText, subject, mailText, data = {}) {
+async function notifyMilestone(userId, kind, noteText, subject, mailText, data = {}, design) {
   await notifyUser(userId, kind, noteText, data);
   try {
     const u = await store.get(`user:${userId}`);
-    if (u && u.email && notifyEmailAllowed(u, kind)) await deliverEmail(kind, u, subject, mailText, null);
+    // Build -273: an optional designed-email spec (the shared
+    // designedEmailHtml contract) rides as the HTML part for this
+    // send only; without one the send is byte-identical to before.
+    if (u && u.email && notifyEmailAllowed(u, kind)) await deliverEmail(kind, u, subject, mailText, null, design ? { html: designed273(design) } : undefined);
     // Build -87 rail: the two clock milestones with a milestone
     // email also fire the transactional rail (per-type prefs).
     const RAIL_MILESTONE = { clock_started: "post_clock_started", paid_booking_received: "creator_booked" };
@@ -11219,6 +11222,21 @@ function silentRemovalEmail(creator) {
       "Founder, Magpie",
       "hello@magpielocal.com",
     ].join("\n"),
+    // Build -273 sweep addition (trouble area): designed HTML per
+    // the approved silent-removal mockup.
+    html: designed273({
+      hero: hero273("bar-toronto-moody.jpg"), heroAlt: "A moody, empty bar",
+      kicker: "Account · Removed",
+      headline: `Your account has been removed, ${first}.`,
+      paras: [
+        "A visit you redeemed ended with no post and no word from you, for the second time. Silence is the one thing Magpie cannot work with: the business gave you the visit, heard nothing, and got nothing.",
+        "Your account is no longer active, so businesses cannot send you new offers. Visits already posted stay on your record.",
+        `<strong style="color:#FFFFFF;">If something real kept you from those visits, reply to this email and tell us.</strong> A person reads every reply, and Magpie can reinstate an account when the story checks out.`,
+      ],
+      cta: { label: "Reply and tell us what happened", href: "mailto:hello@magpielocal.com" },
+      signoff: "jeff",
+      footer: "You're receiving this because your Magpie account was removed after a second silent no-show.",
+    }),
   };
 }
 
@@ -11240,6 +11258,21 @@ function consumedCompEmail(creator, booking) {
       "Founder, Magpie",
       "hello@magpielocal.com",
     ].join("\n"),
+    // Build -273 sweep addition (trouble area): designed HTML per
+    // the approved consumed-comp-inactive mockup.
+    html: designed273({
+      hero: hero273("kitchen-line-cta.jpg"), heroAlt: "A quiet kitchen line",
+      kicker: "Account · No Longer Active",
+      headline: `Your account is no longer active, ${first}.`,
+      paras: [
+        `It has been a month since your visit to ${strong273(biz)} was redeemed, and no post ever landed. The day-7 pause came first; a month with nothing is the final call.`,
+        "Your account is no longer active for further opportunities, so businesses cannot send you new offers. What you already posted stays on your record.",
+        `<strong style="color:#FFFFFF;">If something went wrong, reply to this email and tell us.</strong> A person reads every reply, and Magpie can reinstate an account when the story checks out.`,
+      ],
+      cta: { label: "Reply and tell us what happened", href: "mailto:hello@magpielocal.com" },
+      signoff: "jeff",
+      footer: "You're receiving this because a redeemed comp never got its post within a month.",
+    }),
   };
 }
 
@@ -11258,6 +11291,25 @@ function lateStreakPauseEmail(creator) {
       "The Magpie team",
       "hello@magpielocal.com",
     ].join("\n"),
+    // Build -273 sweep addition (trouble area): designed HTML per
+    // the approved late-streak-pause mockup; the pause-until date
+    // is the big fact.
+    html: designed273({
+      hero: hero273("creator-media-kit-desk.jpg"), heroAlt: "A creator's media kit on a desk",
+      kicker: "Account · Offers Paused",
+      headline: `New offers paused for two weeks, ${first}.`,
+      paras: [
+        "Your last three comped posts in a row landed late. Late posts still count as delivered, but three in a row pauses new offers for 14 days so the pattern can reset.",
+      ],
+      bigfact: { val: until, lab: "New offers are paused until this date. The pause lifts on its own that day." },
+      cta: { label: "See my account", href: "https://app.magpielocal.com/?open=visits" },
+      perks: [
+        { b: "Booked visits are safe.", t: "Visits you already have booked are not affected." },
+        { b: "The fix is simple.", t: "An on-time post keeps this from happening: one post and one story within 48 hours of the visit." },
+      ],
+      signoff: "team",
+      footer: "You're receiving this because three comped posts in a row landed late on your Magpie account.",
+    }),
   };
 }
 
@@ -11292,6 +11344,64 @@ function approvalEsc272(s) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+// Build -273 (Router Group B): the shared designed-email builder
+// lives in lib/email.js (designedEmailHtml). These wrappers keep
+// every Group B builder null-safe: until the shared builder is on
+// the branch, designed273 returns null and deliverEmail falls back
+// to the branded shell for that send, exactly as before. Dynamics
+// inside HTML snippets are escaped with escapeHtml from ./email
+// (approvalEsc272 is the identical local fallback). Plain fields
+// (kicker, headline, ctaSub, bigfact, perks, cards) are passed raw:
+// the shared builder escapes them.
+function esc273(s) { return typeof escapeHtml === "function" ? escapeHtml(s) : approvalEsc272(s); }
+function designed273(v) { return typeof designedEmailHtml === "function" ? designedEmailHtml(v) : null; }
+function hero273(file) { return `https://magpielocal.com/assets/photos/${file}`; }
+function strong273(s) { return `<strong style="color:#FFFFFF;">${esc273(s)}</strong>`; }
+function firstNameOf273(name) {
+  const first = String(name || "").trim().split(/\s+/)[0] || "";
+  return !first || first.includes("@") ? "" : first;
+}
+
+// The clock_started design (Build -273 #11), shared by the two
+// redemption sites (counter redeem + business confirm). Comped
+// framing follows the approved clock-started mockup; the paid
+// variant keeps its agreed-terms copy in the same design, with the
+// posting-terms line preserved whole.
+function clockStartedDesign273(booking, paidVisit, clockH, via) {
+  const biz = booking.businessName || "the business";
+  const cn = firstNameOf273(booking.creatorName);
+  const deadline = milestoneDeadlineText(booking.postDeadline);
+  const happened = via === "confirmed" ? "was just confirmed" : "was just redeemed at the counter";
+  if (paidVisit) {
+    return {
+      hero: hero273("chef-flame.jpg"), heroAlt: "A chef working over flame",
+      kicker: "Post Clock · Running",
+      headline: cn ? `Clock's running, ${cn}.` : "Clock's running.",
+      paras: [
+        `Your visit to ${strong273(biz)} ${happened}.`,
+        `${esc273(postingTermsLine(booking.postingTerms))} Post by ${esc273(deadline)}, then paste the full Instagram post or reel link in the app as your proof. Paid visits follow the terms agreed on the booking.`,
+      ],
+      bigfact: { val: deadline, lab: "Your post is due under the agreed terms on this booking." },
+      cta: { label: "Open My Visits", href: "https://app.magpielocal.com/?open=visits" },
+      signoff: "jeff",
+      footer: "You're receiving this because your Magpie visit was redeemed and your post clock started. You can manage milestone emails in Settings.",
+    };
+  }
+  return {
+    hero: hero273("chef-flame.jpg"), heroAlt: "A chef working over flame",
+    kicker: "Post Clock · Running",
+    headline: cn ? `Clock's running, ${cn}.` : "Clock's running.",
+    paras: [
+      `Your visit to ${strong273(biz)} ${happened}, so your ${esc273(clockH)}-hour post clock is running.`,
+      "Post honestly, disclose the comp, then paste the full Instagram post or reel link in the app as your proof. A post inside the week still counts, as a late delivery.",
+    ],
+    bigfact: { val: deadline, lab: "Post by then for full credit." },
+    cta: { label: "Open My Visits", href: "https://app.magpielocal.com/?open=visits" },
+    signoff: "jeff",
+    footer: "You're receiving this because your Magpie visit was redeemed and your post clock started. You can manage milestone emails in Settings.",
+  };
 }
 
 // Email-safe rendering of the approved design: table layout,
@@ -16131,6 +16241,18 @@ function postPerformanceEmail(creator, booking) {
       "The Magpie team",
       "hello@magpielocal.com",
     ].join("\n"),
+    html: designed273({
+      hero: hero273("owner-reading-results-chart.jpg"), heroAlt: "Reading a results chart",
+      kicker: `Post Numbers · ${biz}`,
+      headline: `How did your post do, ${first}?`,
+      paras: [
+        `It has been a week since your post for ${strong273(biz)} went up. Two quick numbers help the business see what a visit is worth, and they build your own Magpie track record: <strong style="color:#FFFFFF;">your post's views and likes</strong>.`,
+        `Add them in the app: open My Visits, find the visit, and use Add post numbers. It takes ten seconds, and reporting earns you <strong style="color:#FFFFFF;">+5 Momentum points</strong>.`,
+      ],
+      cta: { label: "Add my post numbers", href: "https://app.magpielocal.com/?open=visits" },
+      signoff: "team",
+      footer: "You're receiving this because your Magpie post has been live for a week and its numbers aren't reported yet.",
+    }),
   };
 }
 
@@ -16160,6 +16282,18 @@ function postPerformanceUpdateEmail(creator, booking) {
       "The Magpie team",
       "hello@magpielocal.com",
     ].join("\n"),
+    html: designed273({
+      hero: hero273("creator-follow-up-desk.jpg"), heroAlt: "A creator updating her numbers at her desk",
+      kicker: `Post Numbers · ${biz}`,
+      headline: `Your post is still growing, ${first}.`,
+      paras: [
+        `Your post for ${strong273(biz)} is still collecting views, and the numbers on file are from a while back.`,
+        "Fresh numbers show the full picture: the business sees them on their results for your visit, and they build your own Magpie track record. Update your views, likes, comments, and shares in My Visits. It takes ten seconds.",
+      ],
+      cta: { label: "Update my numbers", href: "https://app.magpielocal.com/?open=visits" },
+      signoff: "team",
+      footer: "You're receiving this because your Magpie post is still growing and its reported numbers have gone stale.",
+    }),
   };
 }
 
@@ -16175,6 +16309,16 @@ function complianceReminderEmail(creator, booking, stage) {
     "The post must be your honest experience with the comp disclosed, as you agreed.",
   ];
   const consequence = "If a post never lands, the visit does not count, and repeated misses can pause your account.";
+  // Build -273: the designed HTML part, one design per stage from
+  // the approved post-reminder mockups. The how-to steps ride as
+  // numbered perks; the footer mirrors the text part's consequence
+  // and comped-only standards scope.
+  const howToPerks273 = [
+    { b: "Open My Visits.", t: "Find this visit in the app." },
+    { b: "Paste your post link.", t: "Put it under Post your proof. That link is your check-off, and we verify delivery from it." },
+    { b: "Post honestly, comp disclosed.", t: "Your real experience, with the comp disclosed, exactly as you agreed." },
+  ];
+  const reminderFooter273 = (waiting) => `You're receiving this because a redeemed Magpie visit is ${waiting} on its post. ${consequence}${standardsScope ? ` ${standardsScope}` : ""}`;
   // Phase C comped-only disclaimer (Jeff, 2026-11-03): one plain
   // sentence wherever the standard is stated. Paid visits never
   // run on this ladder, and this email never claims they do.
@@ -16199,6 +16343,20 @@ function complianceReminderEmail(creator, booking, stage) {
         "The Magpie team",
         "hello@magpielocal.com",
       ].join("\n"),
+      html: designed273({
+        hero: hero273("honest-review-restaurant-phone.jpg"), heroAlt: "Photographing a restaurant dish with a phone",
+        kicker: `Post Due · ${biz}`,
+        headline: `Your post is due, ${first}.`,
+        paras: [
+          `The 48 hours for your full-credit post about ${strong273(biz)} are up (it was due ${esc273(deadline)}), and we don't have your post link yet.`,
+          `<strong style="color:#FFFFFF;">No stress:</strong> a late post inside the catch-up window still counts. Here is the 20-second check-off.`,
+        ],
+        cta: { label: "Open My Visits", href: "https://app.magpielocal.com/?open=visits" },
+        perks: howToPerks273,
+        cards: [{ b: "Already posted?", s: "Then this email crossed with your check-off and you can ignore it.", href: "https://app.magpielocal.com/?open=visits" }],
+        signoff: "team",
+        footer: reminderFooter273("waiting"),
+      }),
     };
   }
   if (stage === 2) {
@@ -16221,6 +16379,19 @@ function complianceReminderEmail(creator, booking, stage) {
         "The Magpie team",
         "hello@magpielocal.com",
       ].join("\n"),
+      html: designed273({
+        hero: hero273("w5-creator-food-photo.jpg"), heroAlt: "A creator photographing food",
+        kicker: `Post Missing · ${biz}`,
+        headline: `Still missing your post, ${first}.`,
+        paras: [
+          `We are still missing the post link for your visit to ${strong273(biz)}. The visit was redeemed, the comp was real, and the only thing left is the post you agreed to.`,
+          "A late post inside the catch-up window still counts. If something went wrong with the visit itself, reply to this email and tell us. We would rather hear it than guess.",
+        ],
+        cta: { label: "Open My Visits", href: "https://app.magpielocal.com/?open=visits" },
+        perks: howToPerks273,
+        signoff: "team",
+        footer: reminderFooter273("still waiting"),
+      }),
     };
   }
   return {
@@ -16240,6 +16411,19 @@ function complianceReminderEmail(creator, booking, stage) {
       "The Magpie team",
       "hello@magpielocal.com",
     ].join("\n"),
+    html: designed273({
+      hero: hero273("cafe-counter-night.jpg"), heroAlt: "A cafe counter at night",
+      kicker: `Final Warning · ${biz}`,
+      headline: `Final warning, ${first}.`,
+      paras: [
+        `This is the final warning for your visit to ${strong273(biz)}: we still have no post link, and the catch-up window is closing.`,
+        "A late post inside the window still counts, so please get the link in now.",
+      ],
+      cta: { label: "Open My Visits", href: "https://app.magpielocal.com/?open=visits" },
+      perks: howToPerks273,
+      signoff: "team",
+      footer: reminderFooter273("still waiting"),
+    }),
   };
 }
 
@@ -16266,7 +16450,19 @@ function strikePauseEmail(creator) {
     "Founder, Magpie",
     "hello@magpielocal.com",
   ];
-  return { subject, text: lines.join("\n") };
+  return { subject, text: lines.join("\n"), html: designed273({
+    hero: hero273("creator-say-no-notebook.jpg"), heroAlt: "A notebook on a desk",
+    kicker: "Account · Paused",
+    headline: `Your account is paused, ${first}.`,
+    paras: [
+      esc273(`Booked visits on your account reached the end of their redemption windows without being used. ${strikeStatusLine(creator) || ""}`.trim()),
+      `Your account is <strong style="color:#FFFFFF;">paused while the Magpie team reviews it</strong>. While it is paused, businesses cannot send you new offers and you cannot take new ones. Visits you already redeemed are not affected.`,
+      `<strong style="color:#FFFFFF;">If something kept you from those visits, reply to this email and tell us what happened.</strong> Reviews are done by a person. If your account is reinstated, it restarts on probation, and another expired window can pause it again.`,
+    ],
+    cta: { label: "Reply and tell us what happened", href: "mailto:hello@magpielocal.com" },
+    signoff: "jeff",
+    footer: "You're receiving this because your Magpie account was paused for review.",
+  }) };
 }
 
 // The sweep: one pass over every redeemed-but-unposted booking,
@@ -16380,7 +16576,7 @@ async function runComplianceSweep() {
         creator.updatedAt = nowIso();
         await store.set(`user:${creator.id}`, creator);
         const mail = silentRemovalEmail(creator);
-        await deliverEmail("silent_removal", creator, mail.subject, mail.text);
+        await deliverEmail("silent_removal", creator, mail.subject, mail.text, null, { html: mail.html });
         await logEvent({ type: "account_removed", actorId: null, actorRole: "system", subjectId: creator.id, market: booking.market, data: { bookingId: booking.id, businessId: booking.businessId, strikes, limit: SILENT_STRIKE_LIMIT, cause: "silent_strikes" } });
         summary.silentRemoved = (summary.silentRemoved || 0) + 1;
       }
@@ -16394,7 +16590,7 @@ async function runComplianceSweep() {
       await logEvent({ type: `post_reminder_${stage}`, actorId: null, actorRole: "system", subjectId: booking.id, market: booking.market, data: { creatorId: booking.creatorId, businessId: booking.businessId, redeemedAt: booking.redeemedAt, postDeadline: booking.postDeadline, pauseAt: pauseAtFor(booking), banAt: booking.compliance.banAt } });
       try {
         const mail = complianceReminderEmail(creator, booking, stage);
-        await deliverEmail(`post_reminder_${stage}`, creator, mail.subject, mail.text, null);
+        await deliverEmail(`post_reminder_${stage}`, creator, mail.subject, mail.text, null, { html: mail.html });
       } catch (e) { /* email is best-effort; the reminder event is the record */ }
       summary[`reminder${stage}`] += 1;
     };
@@ -16466,7 +16662,7 @@ async function runComplianceSweep() {
         if (comped) {
           await notifyUser(creator.id, "account_inactive", "A month has passed since a comped visit was redeemed and no post landed. Your Magpie account is no longer active for further opportunities. Reply to the email we sent if something went wrong.", { bookingId: booking.id });
           const mail = consumedCompEmail(creator, booking);
-          await deliverEmail("consumed_comp_inactive", creator, mail.subject, mail.text);
+          await deliverEmail("consumed_comp_inactive", creator, mail.subject, mail.text, null, { html: mail.html });
           summary.inactivated = (summary.inactivated || 0) + 1;
         }
         summary.banned += 1;
@@ -16546,7 +16742,7 @@ async function runComplianceSweep() {
         await store.set(`user:${strikeCreator.id}`, strikeCreator);
         await notifyUser(strikeCreator.id, "account_paused_strikes", "Your Magpie account is paused for review: booked visit windows expired unused. Reply to the email we sent if something kept you from those visits.", { strikes, limit: STRIKE_LIMIT });
         const mail = strikePauseEmail(strikeCreator);
-        await deliverEmail("strike_pause", strikeCreator, mail.subject, mail.text);
+        await deliverEmail("strike_pause", strikeCreator, mail.subject, mail.text, null, { html: mail.html });
         await logEvent({ type: "account_paused_strikes", actorId: null, actorRole: "system", subjectId: strikeCreator.id, market: booking.market, data: { bookingId: booking.id, businessId: booking.businessId, strikes, limit: STRIKE_LIMIT } });
         summary.strikePaused = (summary.strikePaused || 0) + 1;
       }
@@ -16574,7 +16770,7 @@ async function runComplianceSweep() {
     await notifyUser(post.creatorId, "performance_ask", `How did your post for ${booking.businessName || "your visit"} do? Add its views and likes under My Visits: it takes ten seconds and builds your track record.`, { bookingId: booking.id, postId: post.id });
     try {
       const mail = postPerformanceEmail(creator, booking);
-      await deliverEmail("post_performance", creator, mail.subject, mail.text, null);
+      await deliverEmail("post_performance", creator, mail.subject, mail.text, null, { html: mail.html });
     } catch (e) { /* best-effort; the requested event is the record */ }
     summary.performance += 1;
   }
@@ -16605,7 +16801,7 @@ async function runComplianceSweep() {
       await notifyUser(post.creatorId, "performance_update_ask", `Your post for ${booking.businessName || "your visit"} is still growing. Update its numbers under My Visits so the business sees the full picture.`, { bookingId: booking.id, postId: post.id });
       try {
         const mail = postPerformanceUpdateEmail(creator, booking);
-        await deliverEmail("post_performance_update", creator, mail.subject, mail.text, null);
+        await deliverEmail("post_performance_update", creator, mail.subject, mail.text, null, { html: mail.html });
       } catch (e) { /* best-effort; the requested event is the record */ }
       summary.performanceUpdates += 1;
       break; // one refresh ask per post per sweep pass
@@ -16778,7 +16974,23 @@ async function runOfferSweep() {
             ``,
             `Jeff`,
             `Founder, Magpie`,
-          ].join("\n"), null);
+          ].join("\n"), null, { html: designed273({
+            hero: hero273("dining-room-busy.jpg"), heroAlt: "A busy dining room",
+            kicker: "Your Offer · 48 Hours In",
+            headline: `No applications yet, ${greetingName(biz)}.`,
+            paras: [
+              `Your Magpie offer ${strong273(`"${offer.title}"`)} has been open for 48 hours with no applications yet.`,
+              "That is fixable, and the two changes that move offers most are one tap each on the offer card under My Offers.",
+            ],
+            cta: { label: "Open my offer card", href: "https://app.magpielocal.com/?open=offers" },
+            ctaSub: "Your offer stays live while you decide.",
+            perks: [
+              { b: "Raise the comp value.", t: "Offers priced at or above the typical range for the tier fill first." },
+              { b: "Widen the redemption window.", t: "Longer windows give creators room to fit the visit in." },
+            ],
+            signoff: "jeff",
+            footer: "You're receiving this because your open Magpie offer has no applications after 48 hours. Creators apply with one tap, and you pick from the stack.",
+          }) });
         } catch (e) { /* email is best-effort; the nudge event and attention item are the record */ }
       }
     }
@@ -16915,7 +17127,23 @@ function winBackEmail(user) {
     "Founder, Magpie",
     "hello@magpielocal.com",
   ];
-  return { subject, text: lines.join("\n") };
+  return { subject, text: lines.join("\n"), html: designed273({
+    hero: hero273("cafe-interior-mirror.jpg"), heroAlt: "Inside a warm cafe",
+    kicker: isNat ? "Founding Business · National" : `Founding Business · ${place}`,
+    headline: `Your spot is still yours, ${first}.`,
+    paras: isNat
+      ? [
+        `It has been a couple of weeks since you signed in to Magpie, so a quick note from us: your <strong style="color:#FFFFFF;">national founding account is still held</strong>, and everything is right where you left it.`,
+        "When your brand is verified, local creators in every Magpie market can see your campaigns. If anything on your brand profile is still unfinished, finishing it now means you are ready the moment verification lands.",
+      ]
+      : [
+        `It has been a couple of weeks since you signed in to Magpie, so a quick note from us: your <strong style="color:#FFFFFF;">founding business spot in ${esc273(place)} is still held</strong>, and your account is right where you left it.`,
+        `When ${esc273(place)} opens, founding businesses are the first ones local creators see. If anything on your profile is still unfinished, finishing it now means you are ready on day one.`,
+      ],
+    cta: { label: "Pick up where I left off", href: "https://app.magpielocal.com/?open=profile" },
+    signoff: "jeff",
+    footer: "You're receiving this because you have a Magpie founding business account.",
+  }) };
 }
 async function runWinbackSweep(opts = {}) {
   const summary = { checked: 0, sentCreators: 0, sentBusinesses: 0, suppressed: 0, skippedActiveBooking: 0, skippedCap: 0 };
@@ -16970,7 +17198,7 @@ async function runWinbackSweep(opts = {}) {
         summary.sentCreators += 1;
       } else {
         const mail = winBackEmail(u);
-        const delivered = await deliverEmail("win_back", u, mail.subject, mail.text, null);
+        const delivered = await deliverEmail("win_back", u, mail.subject, mail.text, null, { html: mail.html });
         if (delivered && delivered.sent === false && !delivered.queued) {
           // Nothing was delivered or queued (transport failure
           // or the win_back automation is off): release the
@@ -17865,7 +18093,26 @@ function campaignEmail(recipient) {
     "hello@magpielocal.com | magpielocal.com",
     "National platforms sell reach. We sell regulars.",
   ];
-  return { subject, text: lines.join("\n") };
+  return { subject, text: lines.join("\n"), html: designed273({
+    hero: hero273("city-austin.jpg"), heroAlt: `${market} skyline`,
+    kicker: `Founding Creator · ${market}`,
+    headline: `A founding spot has your name on it, ${campaignFirstName(recipient.name)}.`,
+    paras: [
+      `I'm Jeff, founder of Magpie. I found you through ${esc273(String(recipient.opener || "").trim())}. You're exactly the kind of local voice we're building around.`,
+      `Local businesses book creators two ways on Magpie: they <strong style="color:#FFFFFF;">comp you a meal, a service, or an experience</strong> for an honest post, or they <strong style="color:#FFFFFF;">pay your own listed rate</strong>, and you keep 97%. Most founding creators do both. You post honestly within 48 hours. No script, no required praise, full disclosure. Businesses get real local posts, and your founding profile is live and shareable from day one.`,
+      `We don't rank you by followers. We rank you by <strong style="color:#FFFFFF;">how much of your audience actually lives here</strong>. That share is your local reach, and it is the number businesses look at first.`,
+      esc273(marketParagraph),
+    ],
+    cta: { label: "Claim my founding spot", href: `https://${campaignClaimLink(recipient)}` },
+    ctaSub: "Two minutes. Your spot is partly filled in already.",
+    perks: [
+      { b: "Free for creators. Always.", t: "Businesses pay the platform. You never pay to join, to list, or to get booked." },
+      { b: "A real answer, fast.", t: "Apply and you get a decision or a clear status within 2 business days." },
+      { b: "Momentum rewards showing up.", t: "Every post you deliver on time earns points that raise your visibility to businesses." },
+    ],
+    signoff: "jeff",
+    footer: `You're receiving this because we think you'd be a great founding creator in ${market}. If it's not for you, you won't hear from me again. Unsubscribe: hello@magpielocal.com.`,
+  }) };
 }
 
 // The crossover email (Jeff, 2026-10-19), for creators already
@@ -17904,7 +18151,28 @@ function crossoverEmail(recipient) {
     "hello@magpielocal.com | magpielocal.com",
     "National platforms sell reach. We sell regulars.",
   ];
-  return { subject, text: lines.join("\n") };
+  return { subject, text: lines.join("\n"), html: designed273({
+    hero: hero273("creator-between-deals-laptop.jpg"), heroAlt: "A creator working between deals on a laptop",
+    kicker: `For Creators · ${market}`,
+    headline: "Keep your national deals. Add your city.",
+    paras: [
+      `I'm Jeff, founder of Magpie. I found you through ${esc273(String(recipient.opener || "").trim())}.`,
+      `You already know how the national platforms work, platforms like Grin, Cohley, or Momfluence. Magpie is <strong style="color:#FFFFFF;">not asking you to leave any of them</strong>, and nothing here is exclusive. Keep every national deal you have. Magpie is the local layer on top: the work in your own city that national platforms cannot see.`,
+      `In ${esc273(market)}, local businesses comp you a meal, a service, or an experience, and you post honestly about it within 48 hours. No script, no required praise, full disclosure. Every visit is tracked, and your delivered posts build a public track record businesses near you can see.`,
+      esc273("There is local money in it too, two ways. First, you can set a paid rate on your Magpie profile for direct local bookings: you keep 97 percent of your rate, the business covers another 3 percent on their side, and Magpie holds the payment. Payment lands within 48 hours after you complete the booking, once your payout details are set up. Second, creators with 15k+ followers are first in line for paid cash campaigns when local businesses run them."),
+      esc273("Why local pays differently: the followers who live near you are the customers local businesses actually want, and a national platform cannot tell a business what share of a creator's audience lives in its market. Magpie leads with exactly that number."),
+      esc273(campaignMarketParagraph(market)),
+    ],
+    cta: { label: "Claim my founding profile", href: `https://${campaignClaimLink(recipient)}` },
+    ctaSub: "Free, about two minutes, and your founding standing never expires.",
+    perks: [
+      { b: "Local money, two ways.", t: "Set a paid rate for direct local bookings and keep 97% of it. Payment lands within 48 hours after you complete the booking, once your payout details are set up." },
+      { b: "First in line for cash campaigns.", t: "Creators with 15k+ followers are first in line when local businesses run paid campaigns." },
+      { b: "The number national platforms can't show.", t: "Magpie leads with the share of your audience that lives in your market. That is the number local businesses actually buy." },
+    ],
+    signoff: "jeff",
+    footer: "You're receiving this because we think Magpie's local layer fits alongside your national work. If it's not for you, no hard feelings, and you won't hear from me again.",
+  }) };
 }
 
 // The prebuilt founding signup link for a business recipient:
@@ -17937,7 +18205,7 @@ function businessWaveEmail(recipient) {
     "",
     "I'm Jeff, founder of Magpie. We connect local businesses in Hampton Roads with local creators: a creator visits, posts honestly about it, and we track what the post brings in.",
     "",
-    `We're opening Hampton Roads in November, and I've pre-built a founding spot for ${business}, my pick for the ${String(recipient.category || "business")} spot in ${String(recipient.neighborhood || "your neighborhood")}. Your registration is already filled in. One click claims it:`,
+    `I've pre-built a founding spot for ${business}, my pick for the ${String(recipient.category || "business")} spot in ${String(recipient.neighborhood || "your neighborhood")}. Your registration is already filled in. One click claims it:`,
     "",
     businessSignupLink(recipient),
     "",
@@ -17946,7 +18214,23 @@ function businessWaveEmail(recipient) {
     "Jeff",
     "Founder, Magpie",
   ];
-  return { subject, text: lines.join("\n") };
+  return { subject, text: lines.join("\n"), html: designed273({
+    hero: hero273("hampton-roads-restaurant-server-plates.jpg"), heroAlt: "A server carrying plates in a Hampton Roads restaurant",
+    kicker: "Founding Business · Hampton Roads",
+    headline: `Your founding spot is pre-built, ${String(recipient.greeting || "there")}.`,
+    paras: [
+      `I'm Jeff, founder of Magpie. We connect local businesses in <strong style="color:#FFFFFF;">Hampton Roads</strong> with local creators: a creator visits, posts honestly about it, and we track what the post brings in.`,
+      `I've pre-built a founding spot for ${strong273(business)}, my pick for the ${esc273(String(recipient.category || "business"))} spot in ${esc273(String(recipient.neighborhood || "your neighborhood"))}. Your registration is already filled in. One click claims it.`,
+    ],
+    cta: { label: "Claim my founding spot", href: businessSignupLink(recipient) },
+    perks: [
+      { b: "Costs nothing, commits you to nothing.", t: "Claiming puts you in early, ahead of the public launch, with updates from me as opening day gets close." },
+      { b: "Founding pricing, locked.", t: "$199, $349, or $699 a month depending on the creator visits you want, with $100 off your first month on any plan, if you activate when the market opens." },
+      { b: "Never activate? Fine too.", t: "The spot is yours either way." },
+    ],
+    signoff: "jeff",
+    footer: `You're receiving this because ${business} was picked as a founding business in Hampton Roads.`,
+  }) };
 }
 
 // Which template a campaign sends. Every campaign except the
@@ -18162,7 +18446,7 @@ async function runCampaignSweep(opts = {}) {
       // The default profile path passes no selector at all, so its
       // send call is byte-identical to before profiles existed; a
       // signlteam campaign sends explicitly as its own mailbox.
-      const result = await sendEmail({ to: recipient.email, subject: mail.subject, text: mail.text, listUnsubscribe: true, ...(fromMailbox !== "default" ? { profile: fromMailbox } : {}) });
+      const result = await sendEmail({ to: recipient.email, subject: mail.subject, text: mail.text, ...(mail.html ? { html: mail.html } : {}), listUnsubscribe: true, ...(fromMailbox !== "default" ? { profile: fromMailbox } : {}) });
       summary.attempted += 1;
       if (result.sent) {
         recipient.status = "sent";
@@ -18283,6 +18567,27 @@ function staffNoticeEmail(creator, booking, trigger) {
       "The Magpie team",
       "hello@magpielocal.com",
     ].join("\n"),
+    html: designed273({
+      hero: hero273("register-tap.jpg"), heroAlt: "A tap at the register",
+      kicker: "At Your Counter · Now",
+      headline: trigger === "checkin" ? `${creator.name} is here.` : `${creator.name} is redeeming.`,
+      paras: [
+        trigger === "checkin"
+          ? `${strong273(`${creator.name} (@${c.handle || ""})`)} just checked in at your business on Magpie.`
+          : `${strong273(`${creator.name} (@${c.handle || ""})`)} is redeeming their Magpie comp right now.`,
+      ],
+      bigfact: { val: booking.code, lab: "The booking code. The creator shows it, you redeem it in the app at the Counter tab, and their 48-hour post clock starts at that moment." },
+      cta: { label: "Open the Counter", href: "https://app.magpielocal.com/?open=counter" },
+      perks: [
+        { b: "The comp:", t: `${booking.whatComped} (cap $${fmtMoneyS(booking.dollarCap)})` },
+        { b: "The photo:", t: c.hasPhoto ? `The creator's photo is on the booking in the app, so your team can spot them. ${photo}` : "No photo on file yet." },
+        { b: "Your register stays yours.", t: "Ring the comp in your own system the way you normally do. Magpie never touches your register." },
+      ],
+      signoff: "team",
+      footer: trigger === "checkin"
+        ? "You're receiving this because a creator checked in at your business on Magpie."
+        : "You're receiving this because a creator is redeeming their Magpie comp at your business.",
+    }),
   };
 }
 
@@ -18297,7 +18602,7 @@ async function sendStaffNotice(booking, trigger) {
   await logEvent({ type: "staff_notice_sent", actorId: null, actorRole: "system", subjectId: booking.id, market: booking.market, data: { trigger, creatorId: booking.creatorId, businessId: booking.businessId, code: booking.code } });
   try {
     const mail = staffNoticeEmail(creator, booking, trigger);
-    await deliverEmail("staff_notice", bizUser, mail.subject, mail.text, null);
+    await deliverEmail("staff_notice", bizUser, mail.subject, mail.text, null, { html: mail.html });
   } catch (e) { /* best-effort; the event is the record */ }
 }
 
@@ -18382,7 +18687,7 @@ async function performCounterRedeem(booking, actor) {
       paidVisit
         ? [`Your visit to ${booking.businessName || "the business"} was just redeemed at the counter.`, "", `${postingTermsLine(booking.postingTerms)} Post by ${milestoneDeadlineText(booking.postDeadline)}, then paste the full Instagram post or reel link in the app as your proof. Paid visits follow the terms agreed on the booking.`, "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Jeff", "Founder, Magpie"].join("\n")
         : [`Your visit to ${booking.businessName || "the business"} was just redeemed at the counter, so your post clock is running.`, "", `Post within ${clockH} hours, by ${milestoneDeadlineText(booking.postDeadline)}, then paste the full Instagram post or reel link in the app as your proof. On time is what keeps your Momentum climbing, and a post inside the week still counts, as a late delivery.`, "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Jeff", "Founder, Magpie"].join("\n"),
-      { bookingId: booking.id });
+      { bookingId: booking.id }, clockStartedDesign273(booking, paidVisit, clockH, "counter"));
   }
   return booking;
 }
@@ -19410,6 +19715,18 @@ function wishlistAlertEmail(biz, creator, kind) {
         "Founder, Magpie",
         "hello@magpielocal.com",
       ].join("\n"),
+      html: designed273({
+        hero: hero273("boutique-nyc-racks.jpg"), heroAlt: "Clothing racks in a boutique",
+        kicker: "Your Wishlist · Ready",
+        headline: `${firstNameOf273(creator.name) || "Your creator"} is ready to invite, ${first}.`,
+        paras: [
+          `${strong273(`@${handle}`)} is on the creator wishlist at ${strong273(bizName)}, and they just finished their Magpie profile. They are ready to invite.`,
+          "Open Find creators and tap Invite on their wishlist row: the invite starts as a draft with their name on it, ready for opening day.",
+        ],
+        cta: { label: "Open Find creators", href: "https://app.magpielocal.com/?open=discover" },
+        signoff: "jeff",
+        footer: "You're receiving this because a creator on your Magpie wishlist finished their profile.",
+      }),
     };
   }
   return {
@@ -19427,6 +19744,18 @@ function wishlistAlertEmail(biz, creator, kind) {
       "Founder, Magpie",
       "hello@magpielocal.com",
     ].join("\n"),
+    html: designed273({
+      hero: hero273("creator-vlog-marketplace.jpg"), heroAlt: "A creator vlogging at a market",
+      kicker: "Your Wishlist · Claimed",
+      headline: `${firstNameOf273(creator.name) || "Your creator"} claimed their profile, ${first}.`,
+      paras: [
+        `${strong273(`@${handle}`)} is on the creator wishlist at ${strong273(bizName)}, and they just claimed their Magpie profile.`,
+        "Their profile isn't finished yet, so there is nothing to do today. We will email you again the moment it is finished and they are ready to invite.",
+      ],
+      cta: { label: "Open Find creators", href: "https://app.magpielocal.com/?open=discover" },
+      signoff: "jeff",
+      footer: "You're receiving this because a creator on your Magpie wishlist claimed their profile.",
+    }),
   };
 }
 
@@ -19456,7 +19785,7 @@ async function alertWishlistBusinesses(creator, kind) {
     await notifyUser(biz.id, kind === "ready" ? "wishlist_ready" : "wishlist_claimed", noteText, { creatorId: creator.id, handle: creator.creator.handle, wishlist: true });
     try {
       const mail = wishlistAlertEmail(biz, creator, kind);
-      await deliverEmail(kind === "ready" ? "wishlist_ready" : "wishlist_claimed", biz, mail.subject, mail.text, null);
+      await deliverEmail(kind === "ready" ? "wishlist_ready" : "wishlist_claimed", biz, mail.subject, mail.text, null, { html: mail.html });
     } catch (e) { /* email is best-effort; the note and the row stamp are the record */ }
     await logEvent({ type: kind === "ready" ? "wishlist_ready_alert" : "wishlist_claim_alert", actorId: null, actorRole: "system", subjectId: biz.id, market: creator.market, data: { creatorId: creator.id, handle: creator.creator.handle, businessId: biz.id } });
     sent += 1;
@@ -19530,7 +19859,19 @@ async function runRosterDigestSweep(opts = {}) {
       "Founder, Magpie",
       "hello@magpielocal.com",
     ].join("\n");
-    try { await deliverEmail("roster_digest", biz, subject, text, null); } catch (e) { /* best-effort; the note below is the in-app record */ }
+    try { await deliverEmail("roster_digest", biz, subject, text, null, { html: designed273({
+      hero: hero273("friends-restaurant.jpg"), heroAlt: "Friends enjoying a restaurant",
+      kicker: `Weekly · New In ${place}`,
+      headline: `${mine.length} new creator${mine.length === 1 ? "" : "s"} finished this week, ${greetingName(biz)}.`,
+      paras: [
+        `Fresh faces in ${strong273(place)}, profiles finished and ready${breakdown ? `: ${esc273(breakdown)}.` : "."}`,
+      ],
+      cta: { label: "Meet them in Find creators", href: "https://app.magpielocal.com/?open=discover" },
+      ctaSub: "Save the ones who fit, or invite one straight into a draft campaign.",
+      perks: mine.map((d) => ({ b: `@${d.handle}`, t: (d.categories || []).length ? d.categories.join(", ") : "Creator" })),
+      signoff: "jeff",
+      footer: "You're receiving this weekly because new creators finished their profiles in your market. Ranked by local audience, not follower count.",
+    }) }); } catch (e) { /* best-effort; the note below is the in-app record */ }
     await notifyUser(biz.id, "roster_digest", `${mine.length} new ${place} creator${mine.length === 1 ? "" : "s"} finished this week${breakdown ? ` (${breakdown})` : ""}. Save or invite them from Find creators.`, { count: mine.length, market: biz.market, creators: mine.map((d) => ({ creatorId: d.creatorId, handle: d.handle })) });
     state.sentDropIds = [...sentIds, ...mine.map((d) => d.creatorId)];
     state.lastSentAt = nowIso();
@@ -22548,7 +22889,19 @@ async function releasePaidFunds(booking) {
           `Your $${fmtMoneyS(lane.creatorNet)} from ${booking.businessName || "a paid visit"} is ready to release, but your payouts are not set up yet. Finish payout setup under Profile so it can reach your bank.`,
           `Your $${fmtMoneyS(lane.creatorNet)} is waiting: finish payout setup`,
           [`Your paid visit for ${booking.businessName || "a business"} delivered, and your share of ${currencySymbolForMarket(booking.market)}${fmtMoneyS(lane.creatorNet)} is ready to release.`, "", "It cannot reach your bank until payout setup is finished. It takes a couple of minutes, inside the app under Profile, in the Paid bookings section: Stripe holds the bank details, Magpie never sees them.", "", "Open your profile: https://app.magpielocal.com/?open=profile", "", "Jeff", "Founder, Magpie"].join("\n"),
-          { bookingId: booking.id });
+          { bookingId: booking.id }, {
+        hero: hero273("creator-contract-signing.jpg"), heroAlt: "Signing paperwork",
+        kicker: "Payouts · Action Needed",
+        headline: `$${fmtMoneyS(lane.creatorNet)} is waiting, ${greetingName(creator)}.`,
+        paras: [
+          `Your paid visit for ${strong273(booking.businessName || "a business")} delivered, and your share of ${strong273(`${currencySymbolForMarket(booking.market)}${fmtMoneyS(lane.creatorNet)}`)} is ready to release.`,
+          "It cannot reach your bank until payout setup is finished. It takes a couple of minutes, inside the app under Profile, in the Paid bookings section. Stripe holds the bank details; Magpie never sees them.",
+        ],
+        bigfact: { val: `${currencySymbolForMarket(booking.market)}${fmtMoneyS(lane.creatorNet)}`, lab: "Your share, ready to release once payout setup is finished." },
+        cta: { label: "Finish payout setup", href: "https://app.magpielocal.com/?open=profile" },
+        signoff: "jeff",
+        footer: "You're receiving this because you have paid Magpie work and your payouts aren't set up yet. You can manage milestone emails in Settings.",
+      });
       }
     }
     return false;
@@ -22613,7 +22966,19 @@ async function promptCreatorPayoutSetup(booking, creator) {
     `${booking.businessName || "A business"} booked you at your listed rate of $${fmtPriceS(lane.rate || 0)}. Set up payouts under Profile so your $${fmtMoneyS(lane.creatorNet || 0)} can reach your bank when your post is live.`,
     `Paid booking: set up payouts so your money can reach you`,
     [`${booking.businessName || "A business"} booked you at your listed rate of $${fmtPriceS(lane.rate || 0)}. Your share is $${fmtMoneyS(lane.creatorNet || 0)}.`, "", "Paid bookings pay out to your bank within 48 hours after you complete the booking, and that needs payout setup first: a couple of minutes under Profile, in the Paid bookings section. Stripe holds the bank details; Magpie never sees them. Comp visits never need this.", "", "Open your profile: https://app.magpielocal.com/?open=profile", "", "Jeff", "Founder, Magpie"].join("\n"),
-    { bookingId: booking.id });
+    { bookingId: booking.id }, {
+    hero: hero273("creator-contract-signing.jpg"), heroAlt: "Signing paperwork",
+    kicker: "Payouts · Action Needed",
+    headline: `$${fmtMoneyS(lane.creatorNet || 0)} is waiting, ${greetingName(creator)}.`,
+    paras: [
+      `${strong273(booking.businessName || "A business")} booked you at your listed rate of ${strong273(`$${fmtPriceS(lane.rate || 0)}`)}. Your share is ${strong273(`$${fmtMoneyS(lane.creatorNet || 0)}`)}.`,
+      "Paid bookings pay out to your bank within 48 hours after you complete the booking, and that needs payout setup first: a couple of minutes under Profile, in the Paid bookings section. Stripe holds the bank details; Magpie never sees them. Comp visits never need this.",
+    ],
+    bigfact: { val: `$${fmtMoneyS(lane.creatorNet || 0)}`, lab: "Your share of this booking, held safely until payout setup is finished." },
+    cta: { label: "Finish payout setup", href: "https://app.magpielocal.com/?open=profile" },
+    signoff: "jeff",
+    footer: "You're receiving this because you have paid Magpie work and your payouts aren't set up yet. You can manage milestone emails in Settings.",
+  });
 }
 
 // ---------- Stripe subscriptions (Jeff, 2026-10-23) ----------
@@ -23109,6 +23474,25 @@ async function handleFoundingApplication(event) {
         "",
         `Record: bizapp:${rec.id}`,
       ].join("\n"),
+      html: designed273({
+        hero: hero273("legit-cafe-owners.jpg"), heroAlt: "Two cafe owners at their counter",
+        kicker: "Internal · Team Notice",
+        headline: "New founding business application.",
+        paras: [
+          "A founding business application arrived through the site safety net. The primary form path failed for this visitor, so the site used the backup capture. The application is saved either way.",
+        ],
+        cta: { label: "Open the application record", href: "https://app.magpielocal.com/" },
+        ctaSub: `Record: bizapp:${rec.id} (saved in the store, this email is the heads-up only)`,
+        perks: [
+          { b: "Business:", t: `${rec.businessName} · ${rec.category || "(not given)"} · Type: ${rec.type || "(not given)"} · Contact: ${rec.contactName}` },
+          { b: "Where:", t: `${rec.city} · Tier interest: ${rec.tierInterest || "(not given)"}` },
+          { b: "Reach them:", t: `${rec.email} · ${rec.phone || "(not given)"}` },
+          ...(rec.lang === "es" ? [{ b: "Language:", t: "Spanish (application arrived via the Spanish page; answer in Spanish)" }] : []),
+        ],
+        signoff: "magpie",
+        footer: "Internal notice to the Magpie team inbox (hello@magpielocal.com). Not sent to the applicant; the applicant gets their own confirmation.",
+        badges: false,
+      }),
     });
     emailSent = !!(result && result.sent);
     emailReason = result && result.reason ? result.reason : null;
@@ -32779,7 +33163,23 @@ async function route(event) {
         await deliverTeamMessage152(side.user, { body: side.text });
         try {
           if (side.user.email && notifyEmailAllowed(side.user, "morning_after_note")) {
-            await deliverEmail("morning_after_note", side.user, side.subject, `${side.text}\n\nOpen Magpie: https://app.magpielocal.com/?open=visits`, null);
+            // Build -273 sweep addition: the morning-after email
+            // (both sides) rides the designed system too. The
+            // counted-followers number is the big fact when there
+            // is one; the count is counted redemptions only,
+            // exactly as the text part states.
+            const isBizSide = side.user === business;
+            await deliverEmail("morning_after_note", side.user, side.subject, `${side.text}\n\nOpen Magpie: https://app.magpielocal.com/?open=visits`, null, { html: designed273({
+              hero: hero273(isBizSide ? "cafe-tasting.jpg" : "get-paid-post-cafe-phones.jpg"),
+              heroAlt: isBizSide ? "A tasting at a cafe counter" : "Creators with phones at a cafe",
+              kicker: `Morning After · ${bizName}`,
+              headline: side.subject,
+              paras: [esc273(side.text)],
+              ...(n > 0 ? { bigfact: { val: String(n), lab: `local follower${n === 1 ? "" : "s"} counted in so far, from counted redemptions only.` } } : {}),
+              cta: { label: "Open Magpie", href: "https://app.magpielocal.com/?open=visits" },
+              signoff: "team",
+              footer: "You're receiving this because a Magpie post for a visit went live, and the morning-after count is in.",
+            }) });
           }
         } catch (e) { /* the in-app message is the guaranteed record */ }
         sentAny = true;
@@ -39211,7 +39611,19 @@ async function route(event) {
         `${user.name} (@${(user.creator && user.creator.handle) || "creator"}) accepted "${offer.title}". Visit code ${booking.code} is live: redeem it at the counter when they visit.${companion ? ` They are bringing a +1, ${companion.creatorName} (@${companion.creatorHandle}), who is booked on the same visit with their own code and posts their own post and story.` : ""}`,
         `Booked: ${user.name} accepted your Magpie offer`,
         [`Good news: ${user.name} (@${(user.creator && user.creator.handle) || "creator"}) accepted your offer "${offer.title}" and the visit is booked.`, "", `Their visit code is ${booking.code}. When they visit, redeem the code at the counter (the Counter tab, or staff mode with your PIN). Redemption starts their 48 hour post clock.`, "", "Open the Counter: https://app.magpielocal.com/?open=counter", "", "Magpie"].join("\n"),
-        { bookingId: booking.id, offerId: offer.id });
+        { bookingId: booking.id, offerId: offer.id }, {
+        hero: hero273("chef-flame-panel.jpg"), heroAlt: "A chef at work",
+        kicker: `Booked · ${booking.businessName || "Magpie"}`,
+        headline: "You're booked.",
+        paras: [
+          `Good news: ${strong273(`${user.name} (@${(user.creator && user.creator.handle) || "creator"})`)} accepted your offer ${strong273(offer.title)} and the visit is booked.${companion ? ` They are bringing a +1, ${esc273(companion.creatorName)} (@${esc273(companion.creatorHandle)}), who is booked on the same visit with their own code and posts their own post and story.` : ""}`,
+          "When they visit, redeem the code at the counter (the Counter tab, or staff mode with your PIN). Redemption starts their 48-hour post clock.",
+        ],
+        bigfact: { val: booking.code, lab: "The visit code, live now." },
+        cta: { label: "Open the Counter", href: "https://app.magpielocal.com/?open=counter" },
+        signoff: "magpie",
+        footer: "You're receiving this because a creator accepted one of your Magpie offers. You can manage milestone emails in Settings.",
+      });
       return json(201, { booking: await withPostState(booking) });
     }
     if (method === "POST" && seg.length === 3 && seg[2] === "decline") {
@@ -40491,7 +40903,19 @@ async function route(event) {
       `${booking.businessName || "A business"} booked you at your listed rate of $${fmtPriceS(math.rate)}. $${fmtMoneyS(math.creatorNet)} is recorded as held by Magpie, and payment lands within 48 hours after you complete the booking. ${booking.postingTermsLine} Visit code ${code}.`,
       `Paid booking: ${booking.businessName || "a business"} booked you at $${fmtPriceS(math.rate)}`,
       [`${booking.businessName || "A business"} booked you at your listed rate of $${fmtPriceS(math.rate)}.`, "", `${booking.paidLane.paymentNote} Your share is $${fmtMoneyS(math.creatorNet)} of the $${fmtPriceS(math.rate)} rate.`, "", `${booking.postingTermsLine} These are the posting terms agreed on this booking.`, "", `Your visit code is ${code}: show it at the counter when you visit. The visit window is 7 days from booking.`, "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Jeff", "Founder, Magpie"].join("\n"),
-      { bookingId: booking.id });
+      { bookingId: booking.id }, {
+      hero: hero273("creator-deliverable-signing.jpg"), heroAlt: "A creator signing off on a deliverable",
+      kicker: `Paid Booking · ${booking.businessName || "Magpie visit"}`,
+      headline: `You got booked, ${greetingName(creator)}.`,
+      paras: [
+        `${strong273(booking.businessName || "A business")} booked you at your listed rate of ${strong273(`$${fmtPriceS(math.rate)}`)}. ${esc273(booking.paidLane.paymentNote || "")} Your share is ${strong273(`$${fmtMoneyS(math.creatorNet)}`)} of the $${fmtPriceS(math.rate)} rate.`,
+        `${esc273(booking.postingTermsLine || "")} The visit window is 7 days from booking.`,
+      ],
+      bigfact: { val: `$${fmtPriceS(math.rate)}`, lab: `Your listed rate. Your share is $${fmtMoneyS(math.creatorNet)}, and payment lands within 48 hours after you complete the booking. Visit code ${code}: show it at the counter when you visit.` },
+      cta: { label: "Open My Visits", href: "https://app.magpielocal.com/?open=visits" },
+      signoff: "jeff",
+      footer: "You're receiving this because a business booked you at your listed paid rate on Magpie. You can manage milestone emails in Settings.",
+    });
     await promptCreatorPayoutSetup(booking, creator);
     await logEvent({ type: "booking_code_issued", actorId: user.id, actorRole: "business", subjectId: booking.id, market: booking.market, data: { code, offerId: null, businessId: user.id, dollarCap: booking.dollarCap, kind: "paid", hasBrief: !!booking.paidBrief } });
     return json(201, { booking: await withPostState(booking) });
@@ -40702,7 +41126,7 @@ async function route(event) {
       paidVisit
         ? [`Your visit to ${booking.businessName || "the business"} was just confirmed.`, "", `${postingTermsLine(booking.postingTerms)} Post by ${milestoneDeadlineText(booking.postDeadline)}, then paste the full Instagram post or reel link in the app as your proof. Paid visits follow the terms agreed on the booking.`, "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Jeff", "Founder, Magpie"].join("\n")
         : [`Your visit to ${booking.businessName || "the business"} was just confirmed, so your post clock is running.`, "", `Post within ${clockH} hours, by ${milestoneDeadlineText(booking.postDeadline)}, then paste the full Instagram post or reel link in the app as your proof. On time is what keeps your Momentum climbing, and a post inside the week still counts, as a late delivery.`, "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Jeff", "Founder, Magpie"].join("\n"),
-      { bookingId: booking.id });
+      { bookingId: booking.id }, clockStartedDesign273(booking, paidVisit, clockH, "confirmed"));
     return json(200, { booking: await withPostState(booking) });
   }
 
@@ -40957,7 +41381,7 @@ async function route(event) {
           await logEvent({ type: "late_streak_pause", actorId: null, actorRole: "system", subjectId: user.id, market: booking.market, data: { bookingId: booking.id, streak: run, pausedUntil: user.lateStreakPauseUntil, days: LATE_STREAK_PAUSE_DAYS } });
           await notifyUser(user.id, "late_streak_pause", `Three late posts in a row: new offers are paused for 14 days, until ${new Date(user.lateStreakPauseUntil).toLocaleDateString("en-US", { month: "long", day: "numeric" })}. Visits already booked are not affected.`, { bookingId: booking.id, pausedUntil: user.lateStreakPauseUntil });
           const mail = lateStreakPauseEmail(user);
-          await deliverEmail("late_streak_pause", user, mail.subject, mail.text);
+          await deliverEmail("late_streak_pause", user, mail.subject, mail.text, null, { html: mail.html });
         } else {
           user.updatedAt = ts;
           await store.set(`user:${user.id}`, user);
@@ -40977,7 +41401,19 @@ async function route(event) {
       `${user.name} posted for "${booking.title}"${post.onTime ? " (on time)" : " (late)"}. Open the link, confirm it is live under Posts, then report register tallies as they come in.`,
       `${user.name} posted for your Magpie visit`,
       [`${user.name} just submitted their post for "${booking.title}"${post.onTime ? ", on time" : ", late"}.`, "", `Post: ${url}`, "", "Open it, confirm it is live in the app under Posts, and report register tallies as customers use the creator's code: the tally is what builds this visit's modeled estimate.", "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Magpie"].join("\n"),
-      { bookingId: booking.id, postId: post.id });
+      { bookingId: booking.id, postId: post.id }, {
+        hero: hero273("sushi-bar-chef.jpg"), heroAlt: "A chef at a sushi bar",
+        kicker: `Proof In · ${booking.businessName || "Magpie visit"}`,
+        headline: `${firstNameOf273(user.name) || user.name} posted.`,
+        paras: [
+          `${strong273(user.name)} just submitted their post for ${strong273(booking.title)}${post.onTime ? ", on time" : ", late"}.`,
+          `Post: <a href="${esc273(url)}" style="color:#8B98A3;">${esc273(url)}</a>`,
+          "Open it, confirm it is live in the app under Posts, and report register tallies as customers use the creator's code. The tally is what builds this visit's modeled estimate.",
+        ],
+        cta: { label: "See the post", href: url },
+        signoff: "magpie",
+        footer: "You're receiving this because a creator submitted proof for one of your Magpie visits. You can manage milestone emails in Settings.",
+      });
     // A paused creator who delivers unpauses automatically; a banned
     // creator does not (reinstatement is a human decision).
     if (standingState(user) === "paused") {
@@ -41032,7 +41468,18 @@ async function route(event) {
         `${booking.businessName || "The business"} confirmed your post is live. This visit is complete.`,
         `Visit complete: ${booking.businessName || "the business"} confirmed your post`,
         [`${booking.businessName || "The business"} confirmed your post is live, so this visit is complete.`, "", "When the business rates the visit and your post numbers come in, they land on the same booking in the app.", "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Jeff", "Founder, Magpie"].join("\n"),
-        { bookingId: booking.id, postId: post.id });
+        { bookingId: booking.id, postId: post.id }, {
+        hero: hero273("bar-atlanta-toast.jpg"), heroAlt: "A toast at a bar",
+        kicker: `Visit Complete · ${booking.businessName || "Magpie visit"}`,
+        headline: firstNameOf273(booking.creatorName) ? `Visit complete, ${firstNameOf273(booking.creatorName)}.` : "Visit complete.",
+        paras: [
+          `${strong273(booking.businessName || "The business")} confirmed your post is live, so this visit is complete. Nice work.`,
+          "When the business rates the visit and your post numbers come in, they land on the same booking in the app.",
+        ],
+        cta: { label: "Open My Visits", href: "https://app.magpielocal.com/?open=visits" },
+        signoff: "jeff",
+        footer: "You're receiving this because your submitted Magpie post was checked and counted. You can manage milestone emails in Settings.",
+      });
     }
     return json(200, { post });
   }
@@ -41473,7 +41920,19 @@ async function route(event) {
       `${review.businessName} rated your visit ${stars} star${stars === 1 ? "" : "s"}${comment ? `: "${comment}"` : ""}.`,
       `${review.businessName} rated your visit ${stars} star${stars === 1 ? "" : "s"}`,
       [`${review.businessName} rated your visit to them ${stars} star${stars === 1 ? "" : "s"}.${comment ? ` Their note: "${comment}"` : ""}`, "", "Ratings count toward Magpie Elite once you have five of them, and they show on your public profile once you have three.", "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Jeff", "Founder, Magpie"].join("\n"),
-      { bookingId: booking.id });
+      { bookingId: booking.id }, {
+      hero: hero273("w5-restaurant-friends.jpg"), heroAlt: "Friends celebrating at a restaurant table",
+      kicker: `New Rating · ${review.businessName}`,
+      headline: `${stars === 1 ? "One star" : `${["One", "Two", "Three", "Four", "Five"][stars - 1]} stars`}${firstNameOf273(booking.creatorName) ? `, ${firstNameOf273(booking.creatorName)}` : ""}.`,
+      paras: [
+        `${strong273(review.businessName)} rated your visit to them ${strong273(`${stars} star${stars === 1 ? "" : "s"}`)}.`,
+        "Ratings count toward Magpie Elite once you have five of them, and they show on your public profile once you have three.",
+      ],
+      ...(comment ? { quote: `&ldquo;${esc273(comment)}&rdquo;` } : {}),
+      cta: { label: "See my rating", href: "https://app.magpielocal.com/?open=visits" },
+      signoff: "jeff",
+      footer: "You're receiving this because a business rated your Magpie visit. You can manage milestone emails in Settings.",
+    });
     return json(201, { review: reviewDisplay(review) });
   }
 
@@ -41592,7 +42051,25 @@ async function route(event) {
         `${user.name} reported their post numbers for "${booking.title}" (${post.views == null ? "no views figure" : `${post.views} views`}). Your results on this booking are updated.`,
         `${user.name} reported post numbers for your visit`,
         [`${user.name} reported the numbers on their post for "${booking.title}": ${post.views == null ? "views not reported" : `${post.views} views`}, ${post.likes == null ? "likes not reported" : `${post.likes} likes`}, ${post.comments == null ? "comments not reported" : `${post.comments} comments`}, ${post.shares == null ? "shares not reported" : `${post.shares} shares`}, ${post.saves == null ? "saves not reported" : `${post.saves} saves`}.`, "", "They feed the media-value side of this booking's modeled estimate. The register side is still yours to report under Bookings.", "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Magpie"].join("\n"),
-        { bookingId: booking.id, postId: post.id });
+        { bookingId: booking.id, postId: post.id }, {
+        hero: hero273("business-budget-planning-desk.jpg"), heroAlt: "Planning numbers at a desk",
+        kicker: `Results In · ${booking.businessName || "Magpie visit"}`,
+        headline: "The numbers are in.",
+        paras: [
+          `${strong273(user.name)} reported the numbers on their post for ${strong273(booking.title)}.`,
+          "They feed the media-value side of this booking's modeled estimate. The register side is still yours to report under Bookings.",
+        ],
+        perks: [
+          { b: "Views", t: post.views == null ? "Not reported" : Number(post.views).toLocaleString("en-US") },
+          { b: "Likes", t: post.likes == null ? "Not reported" : Number(post.likes).toLocaleString("en-US") },
+          { b: "Comments", t: post.comments == null ? "Not reported" : Number(post.comments).toLocaleString("en-US") },
+          { b: "Shares", t: post.shares == null ? "Not reported" : Number(post.shares).toLocaleString("en-US") },
+          { b: "Saves", t: post.saves == null ? "Not reported" : Number(post.saves).toLocaleString("en-US") },
+        ],
+        cta: { label: "See the results", href: "https://app.magpielocal.com/?open=visits" },
+        signoff: "magpie",
+        footer: "You're receiving this because a creator reported the numbers on their post for your visit. You can manage milestone emails in Settings.",
+      });
     } else {
       // Later snapshot updates are quieter: an in-app note for the
       // business, no email. The first report already carried the
@@ -41715,7 +42192,19 @@ async function route(event) {
         `${booking.businessName || "The business"} reports ${count} customer${count === 1 ? "" : "s"} used your code ${booking.creatorCode || ""} ($${fmtMoneyS(booking.redemptions.basketTotal)} rung up). That is tracked register spend from your post.`,
         `Your code drove $${fmtMoneyS(booking.redemptions.basketTotal)} at ${booking.businessName || "the register"}`,
         [`${booking.businessName || "The business"} just reported their register tally for your visit: ${count} customer${count === 1 ? "" : "s"} used your code ${booking.creatorCode || ""}, $${fmtMoneyS(booking.redemptions.basketTotal)} rung up in total.`, "", "That tracked register spend sits on your booking and your track record: it is the floor of what your post provably drove.", "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Jeff", "Founder, Magpie"].join("\n"),
-        { bookingId: booking.id });
+        { bookingId: booking.id }, {
+        hero: hero273("cafe-tasting.jpg"), heroAlt: "A tasting at a cafe counter",
+        kicker: `Register Tally · ${booking.businessName || "Magpie visit"}`,
+        headline: `Your code drove $${fmtMoneyS(booking.redemptions.basketTotal)}${firstNameOf273(booking.creatorName) ? `, ${firstNameOf273(booking.creatorName)}` : ""}.`,
+        paras: [
+          `${strong273(booking.businessName || "The business")} just reported their register tally for your visit.`,
+          "That tracked register spend sits on your booking and your track record: it is the floor of what your post provably drove.",
+        ],
+        bigfact: { val: `$${fmtMoneyS(booking.redemptions.basketTotal)}`, lab: `${count} customer${count === 1 ? "" : "s"} used your code ${booking.creatorCode || ""}, rung up in total.` },
+        cta: { label: "See my track record", href: "https://app.magpielocal.com/?open=visits" },
+        signoff: "jeff",
+        footer: "You're receiving this because a business reported a register tally for your Magpie visit. You can manage milestone emails in Settings.",
+      });
     }
     // Build -132: the tally is a labelled CORRECTION tool now —
     // the counter event stream is the system of record.
