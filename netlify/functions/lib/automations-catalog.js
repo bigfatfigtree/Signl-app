@@ -32,10 +32,10 @@
 //             from booking / call-site data across call sites.
 //
 // Groups are Jeff's mental model, never the code lane (Area 1 UX
-// lens): Joining / Account / Visits and posts / Deals and licences /
+// lens): Joining / Account / Visits and posts / Deals and licenses /
 // Trouble. GROUPS below is the display order.
 
-const GROUPS = ["Joining", "Account", "Visits and posts", "Deals and licences", "Trouble"];
+const GROUPS = ["Joining", "Account", "Visits and posts", "Deals and licenses", "Trouble"];
 
 const ENTRIES = [
   // ---------- Lane "smtp": lifecycle mail via deliverEmail ----------
@@ -554,7 +554,7 @@ const ENTRIES = [
   {
     id: "paid_booking_received",
     name: "You got a paid booking",
-    group: "Deals and licences",
+    group: "Deals and licenses",
     trigger: "A business books a creator at their listed paid rate",
     recipient: "The creator",
     lane: "smtp",
@@ -568,7 +568,7 @@ const ENTRIES = [
   {
     id: "payout_setup_needed",
     name: "Set up payouts to get paid",
-    group: "Deals and licences",
+    group: "Deals and licenses",
     trigger: "A creator has paid work but has not set up payouts yet",
     recipient: "The creator",
     lane: "smtp",
@@ -582,7 +582,7 @@ const ENTRIES = [
   {
     id: "booking_confirmed",
     name: "Booking confirmed",
-    group: "Deals and licences",
+    group: "Deals and licenses",
     trigger: "A booking is confirmed for both sides",
     recipient: "The business",
     lane: "smtp",
@@ -684,7 +684,7 @@ const ENTRIES = [
   {
     id: "creator_offer_new",
     name: "New offer for you",
-    group: "Deals and licences",
+    group: "Deals and licenses",
     trigger: "A business posts a new offer that a creator can apply to",
     recipient: "The creator",
     lane: "rail",
@@ -698,7 +698,7 @@ const ENTRIES = [
   {
     id: "creator_early_access",
     name: "Early access to an offer",
-    group: "Deals and licences",
+    group: "Deals and licenses",
     trigger: "An early-access window opens for an offer",
     recipient: "The creator",
     lane: "rail",
@@ -753,8 +753,8 @@ const ENTRIES = [
   },
   {
     id: "licence_waiting_creator",
-    name: "A licence request is waiting on you",
-    group: "Deals and licences",
+    name: "A license request is waiting on you",
+    group: "Deals and licenses",
     trigger: "A business asks to license a creator's post",
     recipient: "The creator",
     lane: "rail",
@@ -768,7 +768,7 @@ const ENTRIES = [
   {
     id: "business_applications_waiting",
     name: "Applications are waiting",
-    group: "Deals and licences",
+    group: "Deals and licenses",
     trigger: "A creator applies to a business's offer",
     recipient: "The business",
     lane: "rail",
@@ -781,9 +781,9 @@ const ENTRIES = [
   },
   {
     id: "business_licence_waiting",
-    name: "Your licence request moved",
-    group: "Deals and licences",
-    trigger: "A licence state a business was waiting on moves",
+    name: "Your license request moved",
+    group: "Deals and licenses",
+    trigger: "A license state a business was waiting on moves",
     recipient: "The business",
     lane: "rail",
     kind: "business_licence_waiting",
@@ -809,9 +809,9 @@ const ENTRIES = [
   },
   {
     id: "licence_expiring",
-    name: "A licence is ending",
-    group: "Deals and licences",
-    trigger: "A licence a business holds is 14 days — then 1 day — from ending",
+    name: "A license is ending",
+    group: "Deals and licenses",
+    trigger: "A license a business holds is 14 days — then 1 day — from ending",
     recipient: "The business",
     lane: "rail",
     kind: "licence_expiring",
@@ -824,7 +824,7 @@ const ENTRIES = [
   {
     id: "creator_deal_new",
     name: "A deal is waiting on you",
-    group: "Deals and licences",
+    group: "Deals and licenses",
     trigger: "A business sends a creator a deal at proposed terms",
     recipient: "The creator",
     lane: "rail",
@@ -838,7 +838,7 @@ const ENTRIES = [
   {
     id: "creator_deal_countered",
     name: "A counter is waiting on you",
-    group: "Deals and licences",
+    group: "Deals and licenses",
     trigger: "A business counters a creator's deal",
     recipient: "The creator",
     lane: "rail",
@@ -852,7 +852,7 @@ const ENTRIES = [
   {
     id: "creator_deal_resolved",
     name: "Your deal was answered",
-    group: "Deals and licences",
+    group: "Deals and licenses",
     trigger: "A creator's deal is accepted or declined",
     recipient: "The creator",
     lane: "rail",
@@ -866,7 +866,7 @@ const ENTRIES = [
   {
     id: "creator_deal_expired",
     name: "A deal expired unanswered",
-    group: "Deals and licences",
+    group: "Deals and licenses",
     trigger: "A deal sent to a creator reaches its deadline unanswered",
     recipient: "The creator",
     lane: "rail",
@@ -880,7 +880,7 @@ const ENTRIES = [
   {
     id: "business_deal_countered",
     name: "A creator countered your deal",
-    group: "Deals and licences",
+    group: "Deals and licenses",
     trigger: "A creator counters a business's deal",
     recipient: "The business",
     lane: "rail",
@@ -894,7 +894,7 @@ const ENTRIES = [
   {
     id: "business_deal_resolved",
     name: "Your deal was answered",
-    group: "Deals and licences",
+    group: "Deals and licenses",
     trigger: "A business's deal is accepted or declined",
     recipient: "The business",
     lane: "rail",
@@ -908,7 +908,7 @@ const ENTRIES = [
   {
     id: "business_deal_expired",
     name: "Your deal expired unanswered",
-    group: "Deals and licences",
+    group: "Deals and licenses",
     trigger: "A deal sent by a business reaches its deadline unanswered",
     recipient: "The business",
     lane: "rail",
@@ -922,7 +922,7 @@ const ENTRIES = [
   {
     id: "creator_match_alert",
     name: "An open offer matches your alerts",
-    group: "Deals and licences",
+    group: "Deals and licenses",
     trigger: "An open offer matches a creator's saved alert choices",
     recipient: "The creator",
     lane: "rail",
@@ -936,7 +936,7 @@ const ENTRIES = [
   {
     id: "creator_coupon_expired",
     name: "A coupon reached its expiry",
-    group: "Deals and licences",
+    group: "Deals and licenses",
     trigger: "A coupon deal's coupon reaches its expiry with value unspent",
     recipient: "The creator",
     lane: "rail",
