@@ -90,7 +90,7 @@ check("the dedupe guard still wraps both approval sends", (routerJs.match(/await
 console.log("== neighbours untouched ==");
 check("rejection email unchanged", router.rejectionEmail(ana, "Other").subject === "Your founding application: not a fit for this round");
 check("signup confirmation unchanged", router.signupConfirmationEmail(ana, null).subject === "Your Magpie founding creator profile is in");
-check("business approval email has no html part of its own", !("html" in (router.__buildersForTest239.businessApprovalEmail({ name: "Biz Owner", email: "b@fixtures.dev", market: "Nashville", city: "Nashville", business: { businessName: "Sample Bakery" } }) || {})));
+check("business approval email carries the designed html part (Build -273)", (() => { const m = router.__buildersForTest239.businessApprovalEmail({ name: "Biz Owner", email: "b@fixtures.dev", market: "Nashville", city: "Nashville", business: { businessName: "Sample Bakery" } }) || {}; return typeof m.html === "string" && m.html.includes("restaurant-night.jpg") && !m.html.includes("\u2014"); })());
 check("the shared branded shell is unchanged (light shell, gradient band)", emailLib.brandedEmailHtml("Hello there").includes("#F4F7F4") && emailLib.brandedEmailHtml("Hello there").includes("https://app.magpielocal.com/assets/logo.png"));
 check("email lib exports the badge urls for the dark footer", emailLib.EMAIL_BADGE_APPLE_URL === "https://magpielocal.com/assets/app-store-badge.png" && emailLib.EMAIL_BADGE_PLAY_URL === "https://magpielocal.com/assets/google-play-badge.png");
 

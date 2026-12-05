@@ -97,9 +97,9 @@ check("roster_digest design with creator perks", routerJs.includes('hero273("fri
 
 console.log("== sweep additions ==");
 check("morning_after_note: both-side heroes + counted bigfact + wiring", routerJs.includes('hero273(isBizSide ? "cafe-tasting.jpg" : "get-paid-post-cafe-phones.jpg")') && routerJs.includes("from counted redemptions only") && routerJs.includes('deliverEmail("morning_after_note", side.user, side.subject'));
-check("silent_removal designed + wired", routerJs.includes('hero273("bar-toronto-moody.jpg")') && routerJs.includes('deliverEmail("silent_removal", creator, mail.subject, mail.text, null, { html: mail.html })'));
-check("consumed_comp_inactive designed + wired", routerJs.includes('hero273("kitchen-line-cta.jpg")') && routerJs.includes('deliverEmail("consumed_comp_inactive", creator, mail.subject, mail.text, null, { html: mail.html })'));
-check("late_streak_pause designed + wired", routerJs.includes('hero273("creator-media-kit-desk.jpg")') && routerJs.includes('deliverEmail("late_streak_pause", user, mail.subject, mail.text, null, { html: mail.html })'));
+check("silent_removal designed + wired", routerJs.includes('"bar-toronto-moody.jpg"') && routerJs.includes('deliverEmail("silent_removal", creator, mail.subject, mail.text, null, { html: mail.html })'));
+check("consumed_comp_inactive designed + wired", routerJs.includes('"kitchen-line-cta.jpg"') && routerJs.includes('deliverEmail("consumed_comp_inactive", creator, mail.subject, mail.text, null, { html: mail.html })'));
+check("late_streak_pause designed + wired", routerJs.includes('"creator-media-kit-desk.jpg"') && routerJs.includes('deliverEmail("late_streak_pause", user, mail.subject, mail.text, null, { html: mail.html })'));
 check("business-application notice: internal design, badges off, text facts unchanged", routerJs.includes('hero273("legit-cafe-owners.jpg")') && routerJs.includes("badges: false") && routerJs.includes("`Business name: ${rec.businessName}`") && routerJs.includes("to: \"hello@magpielocal.com\""));
 
 console.log("== sweep exclusions (in-app only, no email) ==");

@@ -146,7 +146,7 @@ console.log("== Live: every event type -> sandbox outbox (real lib, real store) 
     ["c87", "post_clock_started", "creator@b87.dev", "+15550001111", "post clock is running"],
     ["c87", "licence_waiting_creator", "creator@b87.dev", "+15550001111", "license your post"],
     ["b87", "business_applications_waiting", "biz@b87.dev", "+15550002222", "applied"],
-    ["b87", "business_licence_waiting", "biz@b87.dev", "+15550002222", "licence"],
+    ["b87", "business_licence_waiting", "biz@b87.dev", "+15550002222", "license"],
     ["b87", "roster_drop", "biz@b87.dev", "+15550002222", "finished"],
   ];
   for (const [uid, type, email, phone, needle] of cases) {
