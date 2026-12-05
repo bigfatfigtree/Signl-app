@@ -843,7 +843,7 @@ async function inviteStaffRecruiter({ name, email, market, actorId, sponsorPartn
     const base = process.env.APP_URL || "https://app.magpielocal.com";
     const link = `${base}/?reset=${token}`;
     const mail = deps.recruiterWelcomeEmail ? deps.recruiterWelcomeEmail(user, link) : deps.passwordResetEmail(user, link);
-    const sent = await deps.deliverEmail(deps.recruiterWelcomeEmail ? "recruiter_welcome" : "password_reset", user, mail.subject, mail.text, null);
+    const sent = await deps.deliverEmail(deps.recruiterWelcomeEmail ? "recruiter_welcome" : "password_reset", user, mail.subject, mail.text, null, { html: mail.html });
     emailSent = !!(sent && sent.sent);
   }
   await logEvent({ type: "staff_recruiter_invited", actorId: actorId || null, actorRole: actorRole || "admin", subjectId: user.id, market: mkt.name, data: { code, email: cleanEmail, marketId: mkt.id, emailSent, ...(sponsorPartnerId ? { sponsorPartnerId } : {}) } });
@@ -1070,7 +1070,7 @@ async function handleAdminRecruiters({ method, seg, event, user }) {
       const base = process.env.APP_URL || "https://app.magpielocal.com";
       const link = `${base}/?reset=${token}`;
       const mail = deps.recruiterWelcomeEmail ? deps.recruiterWelcomeEmail(target, link) : deps.passwordResetEmail(target, link);
-      const sent = await deps.deliverEmail(deps.recruiterWelcomeEmail ? "recruiter_welcome" : "password_reset", target, mail.subject, mail.text, null);
+      const sent = await deps.deliverEmail(deps.recruiterWelcomeEmail ? "recruiter_welcome" : "password_reset", target, mail.subject, mail.text, null, { html: mail.html });
       emailSent = !!(sent && sent.sent);
     }
     await logEvent({ type: "staff_recruiter_invite_resent", actorId: user.id, actorRole: "admin", subjectId: target.id, market: entity.marketName, data: { code: entity.code, emailSent } });

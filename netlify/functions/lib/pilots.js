@@ -449,7 +449,7 @@ async function invitePilotPartner({ pilot, contactName, email, actorId }) {
     // Co-brand (Build -105): the funder's invite carries
     // their brand through the one helper in the email seam.
     const mail = deps.partnerBrandedMail ? deps.partnerBrandedMail(pilot.brand, rawMail) : { ...rawMail, fromName: null };
-    const sent = await deps.deliverEmail(deps.partnerWelcomeEmail ? "partner_welcome" : "password_reset", user, mail.subject, mail.text, null, mail.fromName ? { fromName: mail.fromName } : undefined);
+    const sent = await deps.deliverEmail(deps.partnerWelcomeEmail ? "partner_welcome" : "password_reset", user, mail.subject, mail.text, null, { ...(mail.fromName ? { fromName: mail.fromName } : {}), html: mail.html });
     emailSent = !!(sent && sent.sent);
   }
   await logEvent({ type: "pilot_partner_invited", actorId: actorId || null, actorRole: "admin", subjectId: user.id, market: pilot.marketName, data: { pilotId: pilot.id, partnerName: pilot.partnerName, email: cleanEmail, emailSent } });
@@ -465,7 +465,7 @@ async function sendPartnerInviteEmail(user, actorId, pilot) {
     const link = `${base}/?reset=${token}`;
     const rawMail = deps.partnerWelcomeEmail ? deps.partnerWelcomeEmail(user, link) : deps.passwordResetEmail(user, link);
     const mail = deps.partnerBrandedMail ? deps.partnerBrandedMail(pilot.brand, rawMail) : { ...rawMail, fromName: null };
-    const sent = await deps.deliverEmail(deps.partnerWelcomeEmail ? "partner_welcome" : "password_reset", user, mail.subject, mail.text, null, mail.fromName ? { fromName: mail.fromName } : undefined);
+    const sent = await deps.deliverEmail(deps.partnerWelcomeEmail ? "partner_welcome" : "password_reset", user, mail.subject, mail.text, null, { ...(mail.fromName ? { fromName: mail.fromName } : {}), html: mail.html });
     emailSent = !!(sent && sent.sent);
   }
   await logEvent({ type: "pilot_partner_invite_resent", actorId: actorId || null, actorRole: "admin", subjectId: user.id, market: pilot.marketName, data: { pilotId: pilot.id, emailSent } });
