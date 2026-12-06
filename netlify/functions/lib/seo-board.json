@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-05T18:56:57.206Z",
+  "generatedAt": "2026-12-06T18:59:28.748Z",
   "totals": {
     "searchPages": 24,
-    "sitePages": 602,
+    "sitePages": 610,
     "lastUpdated": "2026-11-19"
   },
   "nextUp": "Business-type Tranche 4 (45 types, long tail), a few pages per run.",
@@ -209,7 +209,7 @@
     }
   ],
   "inventory": {
-    "total": 602,
+    "total": 610,
     "groups": [
       {
         "name": "Main pages",
@@ -400,6 +400,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Bubble Tea Shops",
+            "url": "https://magpielocal.com/for-bubble-tea-shop.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Burger Restaurants",
             "url": "https://magpielocal.com/for-burgers.html",
             "date": null
@@ -457,6 +462,11 @@
           {
             "title": "Influencer Marketing for Diners",
             "url": "https://magpielocal.com/for-diner.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Distilleries",
+            "url": "https://magpielocal.com/for-distillery.html",
             "date": null
           },
           {
@@ -535,6 +545,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Juice Bars",
+            "url": "https://magpielocal.com/for-juice-smoothie-bar.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Landscaping",
             "url": "https://magpielocal.com/for-landscaping.html",
             "date": null
@@ -552,6 +567,11 @@
           {
             "title": "Influencer Marketing for Local Businesses and Restaurants",
             "url": "https://magpielocal.com/businesses.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Lounges",
+            "url": "https://magpielocal.com/for-lounge.html",
             "date": null
           },
           {
@@ -685,6 +705,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Tea Houses",
+            "url": "https://magpielocal.com/for-tea-house.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Thrift Stores",
             "url": "https://magpielocal.com/for-vintage-thrift-store.html",
             "date": null
@@ -712,6 +737,11 @@
           {
             "title": "Influencer Marketing for Wine Bars",
             "url": "https://magpielocal.com/for-wine-bar.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Wineries",
+            "url": "https://magpielocal.com/for-winery-tasting-room.html",
             "date": null
           },
           {
@@ -2190,6 +2220,11 @@
             "date": "2026-11-29"
           },
           {
+            "title": "How to Find Micro Influencers in Toronto",
+            "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-toronto.html",
+            "date": "2026-12-06"
+          },
+          {
             "title": "How to Follow Up on a Brand Deal Pitch Without Being Pushy",
             "url": "https://magpielocal.com/learn/how-to-follow-up-on-a-brand-deal-pitch.html",
             "date": "2026-11-20"
@@ -3153,6 +3188,11 @@
             "title": "Why Influencer Platforms Hide Their Prices",
             "url": "https://magpielocal.com/learn/why-influencer-platforms-hide-their-prices.html",
             "date": "2026-11-12"
+          },
+          {
+            "title": "Why Local Creators Convert Better Than National Ads for Storefront Businesses",
+            "url": "https://magpielocal.com/learn/why-local-creators-convert-better-than-national-ads.html",
+            "date": "2026-12-06"
           },
           {
             "title": "Your Creator Profile Is Your Rate Card",
