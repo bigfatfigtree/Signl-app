@@ -2967,8 +2967,18 @@ async function bdevMarketCreatorsCompute(marketId) {
   const market = MARKETS.find((m) => m.id === marketId);
   const canonName = market ? market.name : marketId;
   const users = await allUsers();
-  const photoRows = await store.list("photo:");
-  const photoSet = new Set(photoRows.map((r) => r.key.slice("photo:".length)));
+  // 2026-12-06 fix: only the photo KEYS are needed here (which
+  // users have a photo), never the values. store.list("photo:")
+  // hauled every profile photo's full base64 payload (up to
+  // 2.5 MB each, up to 6 per user) through this compute — on the
+  // Biz Dev overview path (marketProgress -> marketCreators) that
+  // payload haul is what stalled the request until the client
+  // gave up with "We could not reach Magpie" and a blank Biz Dev
+  // tab, while every other admin surface loaded fine. listKeys
+  // returns the same keys without fetching a single value (the
+  // pageview/event prefix discipline elsewhere in this file).
+  const photoKeys = await store.listKeys("photo:");
+  const photoSet = new Set(photoKeys.map((k) => k.slice("photo:".length)));
   let count = 0;
   const byBucket = {};
   const bench = [];

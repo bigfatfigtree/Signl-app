@@ -28,8 +28,8 @@ const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 
 console.log("== stamp -273 ==");
-check("BUILD_ID is 2026.12.05-273", buildJs.includes('exports.BUILD_ID = "2026.12.05-273"'));
-check("shell stamp is 2026.12.05-273 x5", (indexHtml.match(/2026\.12\.05-273/g) || []).length >= 5);
+check("BUILD_ID is 2026.12.06-274", buildJs.includes('exports.BUILD_ID = "2026.12.06-274"'));
+check("shell stamp is 2026.12.06-274 x5", (indexHtml.match(/2026\.12\.05-273/g) || []).length >= 5);
 
 const router = require(path.join(ROOT, "netlify/functions/lib/router.js"));
 const emailLib = require(path.join(ROOT, "netlify/functions/lib/email.js"));
