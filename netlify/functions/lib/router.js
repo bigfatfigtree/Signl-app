@@ -11200,12 +11200,6 @@ function claimConfirmationEmail(user, band) {
   const inviteUrl = inviteUrlForUser(user);
   const deal = "The deal, as agreed: businesses comp you a meal, a service, or an experience. You post your honest experience within 48 hours of the visit and disclose the comp. Nobody can ever ask you for a positive post.";
   const finishPara = "What happens next: when you are approved, we email you again, and that is when you finish your profile: your home city, your audience counts, your local audience percentage, your categories, and the rest of what businesses see. A finished profile is what makes you visible to businesses, so the approval email is the one to act on.";
-  const launchPara = unlisted
-    ? `${place} is building right now, and you're early. Sign-ups and finished founding profiles are how we pick what opens next, and yours counts. When ${place} opens, founding sign-ups hear first, and first pick goes to completed founding profiles.`
-    : null;
-  const launchParaHtml = unlisted
-    ? `${strong273(place)} is building right now, and you're early. Sign-ups and finished founding profiles are how we pick what opens next, and yours counts. When ${escapeHtml(place)} opens, founding sign-ups hear first, and first pick goes to completed founding profiles.`
-    : null;
   const perks = [
     { b: "Free for creators. Always.", t: "Businesses pay the platform. You never pay to join, to list, or to get booked." },
     { b: "Approval is the moment.", t: "When you are approved, we email you and you finish your profile. A finished profile is what businesses see." },
@@ -11219,7 +11213,6 @@ function claimConfirmationEmail(user, band) {
     ...(handle ? ["", `Your booking page is already live: ${bookingUrl}`, "Put it in your bio. Anyone who taps it sees your page and your rate card."] : []),
     "",
     finishPara,
-    ...(launchPara ? ["", launchPara] : []),
     "",
     deal,
     "",
@@ -11249,7 +11242,6 @@ function claimConfirmationEmail(user, band) {
       `Your founding spot in ${strong273(place)} is claimed, and your application is in the review queue. A real person reviews every application. Every founding application gets a decision or a clear status <strong>within 2 business days</strong>.`,
       ...(band ? [`You are a founding creator in ${escapeHtml(place)}, and that standing never expires.${handle ? " Your booking page is already live, so put it in your bio today." : ""}`] : []),
       escapeHtml(finishPara),
-      ...(launchParaHtml ? [launchParaHtml] : []),
       `<strong>The deal, as agreed:</strong> businesses comp you a meal, a service, or an experience. You post your honest experience within 48 hours and disclose the comp. Nobody can ever ask you for a positive post.`,
     ],
     cta: handle ? { label: "See my booking page", href: bookingUrl } : { label: "Check my status", href: "https://app.magpielocal.com/?open=status" },
