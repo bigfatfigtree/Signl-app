@@ -42,7 +42,7 @@ const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 
 console.log("== stamp -269 ==");
 check("BUILD_ID is 2026.12.06-274", buildJs.includes('exports.BUILD_ID = "2026.12.06-274"'));
-check("shell stamp is 2026.12.06-274 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.06-274"') && (indexHtml.match(/2026\.12\.05-273/g) || []).length >= 5);
+check("shell stamp is 2026.12.06-274 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.06-274"') && (indexHtml.match(/2026\.12\.06-274/g) || []).length >= 5);
 check("app.js stamp is 2026.12.06-274", indexHtml.includes("/app.js?v=2026.12.06-274"));
 
 const R = require(path.join(ROOT, "netlify/functions/lib/router.js"));
