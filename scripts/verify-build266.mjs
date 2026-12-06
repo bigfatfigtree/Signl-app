@@ -157,7 +157,7 @@ const appJs = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
 const routerJs = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 const swJs = fs.readFileSync(path.join(root, "public/sw.js"), "utf8");
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
-check("stamp is 2026.12.06-275", indexHtml.includes("/app.js?v=2026.12.06-275"));
+check("stamp is 2026.12.06-276", indexHtml.includes("/app.js?v=2026.12.06-276"));
 check("pay copy: held note carries the canonical 48-hour line",
   routerJs.includes("Magpie is holding this payment. Payment lands within 48 hours after you complete the booking, once your payout details are set up."));
 check("pay copy: recorded-lane note carries the canonical 48-hour line",

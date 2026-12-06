@@ -11784,8 +11784,8 @@ function businessWelcomeActiveEmail(input) {
     "hello@magpielocal.com",
   ];
   const html = designedEmailHtml({
-    hero: EMAIL_PHOTO_BASE273 + "grand-opening-ribbon-closeup.jpg",
-    heroAlt: "Cutting a grand opening ribbon",
+    hero: EMAIL_PHOTO_BASE273 + "legit-cafe-owners.jpg",
+    heroAlt: "Two local cafe owners behind their counter",
     kicker: "Founding Business",
     headline: `You're live, ${first}.`,
     paras: [

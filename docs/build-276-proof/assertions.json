@@ -1,0 +1,130 @@
+{
+  "creator-offer-new-390": {
+    "imgs": [
+      {
+        "src": "https://app.magpielocal.com/assets/logo.png",
+        "alt": "Magpie",
+        "complete": true,
+        "naturalWidth": 863,
+        "naturalHeight": 247
+      },
+      {
+        "src": "https://magpielocal.com/assets/photos/hampton-roads-restaurant-server-plates.jpg",
+        "alt": "A server bringing plates out at a local restaurant",
+        "complete": true,
+        "naturalWidth": 1600,
+        "naturalHeight": 1067
+      },
+      {
+        "src": "https://magpielocal.com/assets/app-store-badge.png",
+        "alt": "Download on the App Store",
+        "complete": true,
+        "naturalWidth": 360,
+        "naturalHeight": 120
+      },
+      {
+        "src": "https://magpielocal.com/assets/google-play-badge.png",
+        "alt": "Get it on Google Play",
+        "complete": true,
+        "naturalWidth": 646,
+        "naturalHeight": 250
+      }
+    ]
+  },
+  "creator-offer-new-desktop": {
+    "imgs": [
+      {
+        "src": "https://app.magpielocal.com/assets/logo.png",
+        "alt": "Magpie",
+        "complete": true,
+        "naturalWidth": 863,
+        "naturalHeight": 247
+      },
+      {
+        "src": "https://magpielocal.com/assets/photos/hampton-roads-restaurant-server-plates.jpg",
+        "alt": "A server bringing plates out at a local restaurant",
+        "complete": true,
+        "naturalWidth": 1600,
+        "naturalHeight": 1067
+      },
+      {
+        "src": "https://magpielocal.com/assets/app-store-badge.png",
+        "alt": "Download on the App Store",
+        "complete": true,
+        "naturalWidth": 360,
+        "naturalHeight": 120
+      },
+      {
+        "src": "https://magpielocal.com/assets/google-play-badge.png",
+        "alt": "Get it on Google Play",
+        "complete": true,
+        "naturalWidth": 646,
+        "naturalHeight": 250
+      }
+    ]
+  },
+  "business-welcome-390": {
+    "imgs": [
+      {
+        "src": "https://app.magpielocal.com/assets/logo.png",
+        "alt": "Magpie",
+        "complete": true,
+        "naturalWidth": 863,
+        "naturalHeight": 247
+      },
+      {
+        "src": "https://magpielocal.com/assets/photos/legit-cafe-owners.jpg",
+        "alt": "Two local cafe owners behind their counter",
+        "complete": true,
+        "naturalWidth": 1600,
+        "naturalHeight": 1069
+      },
+      {
+        "src": "https://magpielocal.com/assets/app-store-badge.png",
+        "alt": "Download on the App Store",
+        "complete": true,
+        "naturalWidth": 360,
+        "naturalHeight": 120
+      },
+      {
+        "src": "https://magpielocal.com/assets/google-play-badge.png",
+        "alt": "Get it on Google Play",
+        "complete": true,
+        "naturalWidth": 646,
+        "naturalHeight": 250
+      }
+    ]
+  },
+  "business-welcome-desktop": {
+    "imgs": [
+      {
+        "src": "https://app.magpielocal.com/assets/logo.png",
+        "alt": "Magpie",
+        "complete": true,
+        "naturalWidth": 863,
+        "naturalHeight": 247
+      },
+      {
+        "src": "https://magpielocal.com/assets/photos/legit-cafe-owners.jpg",
+        "alt": "Two local cafe owners behind their counter",
+        "complete": true,
+        "naturalWidth": 1600,
+        "naturalHeight": 1069
+      },
+      {
+        "src": "https://magpielocal.com/assets/app-store-badge.png",
+        "alt": "Download on the App Store",
+        "complete": true,
+        "naturalWidth": 360,
+        "naturalHeight": 120
+      },
+      {
+        "src": "https://magpielocal.com/assets/google-play-badge.png",
+        "alt": "Get it on Google Play",
+        "complete": true,
+        "naturalWidth": 646,
+        "naturalHeight": 250
+      }
+    ]
+  }
+}
