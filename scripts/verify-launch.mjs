@@ -252,7 +252,7 @@ try {
   const bizDraft = await hopefulBiz("POST", "/api/offers", { title: "Launch week dinner for two", whatComped: "Two entrees and two drinks", dollarCap: 100, spots: 2, visitWindow: "Evenings" });
   check("business offer in a not-live market saves as a DRAFT (201)", bizDraft.status === 201 && bizDraft.data.offer.status === "draft" && bizDraft.data.offer.lane === "open", JSON.stringify(bizDraft.data).slice(0, 200));
   const bizPublishPre = await hopefulBiz("POST", `/api/offers/${bizDraft.data.offer.id}/publish`, {});
-  check("publishing stays gated until the market opens (403 with the launch message)", bizPublishPre.status === 403 && /Offers go live when your market opens/.test(bizPublishPre.data.error || ""), JSON.stringify(bizPublishPre.data));
+  check("publishing stays gated until the market opens (403 with the launch message)", bizPublishPre.status === 403 && /has not opened yet\. Your draft is saved and goes live the day the market opens\. Nothing is due until then\./.test(bizPublishPre.data.error || ""), JSON.stringify(bizPublishPre.data));
   const bizBookingsPre = await hopefulBiz("GET", "/api/bookings");
   check("bookings stay gated for the business pre-launch (403)", bizBookingsPre.status === 403, String(bizBookingsPre.status));
 
