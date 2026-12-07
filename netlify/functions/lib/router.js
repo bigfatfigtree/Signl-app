@@ -6561,13 +6561,18 @@ async function handleVerifyCounts(event) {
   // request after deploy).
   let refile271 = null;
   try { refile271 = await store.get(REFILE271_DIAG_KEY); } catch (e) { refile271 = null; }
+  // Build -282: the Myrtle Beach refile's diagnostic rides
+  // the same surface. Null until the loader has run (first
+  // request after deploy).
+  let refile282 = null;
+  try { refile282 = await store.get(REFILE282_DIAG_KEY); } catch (e) { refile282 = null; }
   // Hero band (2026-11-23): Jeff's per-platform local-followers
   // figure over all signed-up creators rides the checker surface too,
   // so the daily health check can watch the number the homepage
   // prints. Additive only: totals/markets/recount/agree above are
   // untouched, so the checker's agreement is exactly as before.
   const byPlatform = localFollowersByPlatform(users);
-  return json(200, { totals, markets, recount, agree, invariantViolations, bdev: bdev167, staff: staff169, minfix: minfix172, marketfix: marketfix173, refile207, refile265, refile268, refile270, refile271, byPlatform });
+  return json(200, { totals, markets, recount, agree, invariantViolations, bdev: bdev167, staff: staff169, minfix: minfix172, marketfix: marketfix173, refile207, refile265, refile268, refile270, refile271, refile282, byPlatform });
 }
 
 // The Admin home preview tabs' targets (Build -126), resolved in
@@ -10720,6 +10725,66 @@ async function runRefileNewMarkets271() {
   await store.set(REFILE271_DIAG_KEY, diag);
   await store.set(REFILE271_KEY, { done: true, at: nowIso(), filed: diag.filed, scanned: diag.scanned });
   refile271Done = true;
+}
+
+// Build -282 (Jeff, 2026-12-07): Myrtle Beach joins the
+// roster as a founding market. This one-time pass files
+// still-unlisted records whose typed city resolves uniquely
+// to the new market through the app's own data path — the
+// Build -207/-265/-268/-270/-271 shape, narrowed to the new
+// market so no other market's records can move. Georgetown
+// and Little River are deliberately absent from the new
+// market's list (both already belong to other markets), so
+// records resolving ambiguously or nowhere are counted in
+// the diagnostic and never touched.
+// Runs fire-and-forget from the router preamble (LOADER RULE:
+// never awaited on the request path); the pass itself is one
+// batched allUsers() list plus writes for filed records only —
+// no serial per-key scan (the -173 failure mode) — and the
+// flag makes every later call a single point read.
+const REFILE282_KEY = "config:refile282";
+const REFILE282_DIAG_KEY = "config:diag282";
+const REFILE282_MARKETS = ["Myrtle Beach"];
+let refile282Done = false;
+let refile282InFlight = false;
+async function maybeRefileNewMarkets282() {
+  if (refile282Done || refile282InFlight) return;
+  refile282InFlight = true;
+  try { await runRefileNewMarkets282(); } finally { refile282InFlight = false; }
+}
+async function runRefileNewMarkets282() {
+  // Claim before scanning (the -207/-173 lesson: two concurrent
+  // first requests must not both scan and overwrite each
+  // other's diagnostic). A claim with no diagnostic after 10
+  // minutes is treated as a crashed run and taken over.
+  const claim = await store.get(REFILE282_KEY);
+  if (claim && claim.done) { refile282Done = true; return; }
+  if (claim && claim.startedAt && Date.now() - Date.parse(claim.startedAt) < 10 * 60 * 1000) return;
+  await store.set(REFILE282_KEY, { started: true, startedAt: nowIso() });
+  const rows = await allUsers();
+  const diag = { ranAt: nowIso(), build: 282, scanned: 0, filed: 0, skippedAmbiguous: 0, skippedOtherMarket: 0, skippedNone: 0, records: [] };
+  for (const target of rows) {
+    if (!target || target.role === "admin" || target.market !== UNLISTED) continue;
+    diag.scanned += 1;
+    const res = resolveTypedCity(target.city || "", { state: target.state, country: target.country });
+    if (res.status === "ambiguous") { diag.skippedAmbiguous += 1; continue; }
+    if (res.status !== "unique") { diag.skippedNone += 1; continue; }
+    if (!REFILE282_MARKETS.includes(res.market)) { diag.skippedOtherMarket += 1; continue; }
+    const fromCity = target.city || "";
+    target.market = res.market;
+    target.marketResolvedFrom = "refile_loader282";
+    target.marketResolvedCity = res.city;
+    target.marketFiledAt = nowIso();
+    delete target.marketCandidates;
+    target.updatedAt = nowIso();
+    await store.set(`user:${target.id}`, target);
+    await logEvent({ type: "market_filed", actorId: null, actorRole: "system", subjectId: target.id, market: target.market, data: { from: UNLISTED, to: target.market, typedCity: fromCity, via: "refile_loader282" } });
+    diag.filed += 1;
+    diag.records.push({ userId: target.id, role: target.role, city: fromCity, market: res.market });
+  }
+  await store.set(REFILE282_DIAG_KEY, diag);
+  await store.set(REFILE282_KEY, { done: true, at: nowIso(), filed: diag.filed, scanned: diag.scanned });
+  refile282Done = true;
 }
 
 // ---------- admin broadcasts (Build -152, reworked -153) ----------
@@ -29994,6 +30059,12 @@ async function route(event) {
     // the pass is one batched allUsers() list plus writes
     // for filed records only — no serial per-key scan.
     (async () => { try { await maybeRefileNewMarkets271(); } catch (e) { /* refile is best-effort off the request path */ } })(),
+    // Build -282: one-time Myrtle Beach refile, flag-gated.
+    // Safe here for the same reason as -207/-265/-268/-270/-271:
+    // the preamble is fire-and-forget (never awaited) and
+    // the pass is one batched allUsers() list plus writes
+    // for filed records only — no serial per-key scan.
+    (async () => { try { await maybeRefileNewMarkets282(); } catch (e) { /* refile is best-effort off the request path */ } })(),
     // One-time profileComplete backfill, claimed-flag guarded.
     (async () => { try { await maybeRunProfileBackfill(); } catch (e) { /* backfill is best-effort on the request path */ } })(),
     // One-time Build -61 public-page backfill, claimed-flag guarded.
@@ -43673,4 +43744,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, passwordResetEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail } };
+module.exports = { route, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail } };

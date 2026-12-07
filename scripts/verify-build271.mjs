@@ -35,14 +35,14 @@ const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 
 console.log("== stamp -271 ==");
-check("BUILD_ID is 2026.12.07-281", buildJs.includes('exports.BUILD_ID = "2026.12.07-281"'));
-check("shell stamp is 2026.12.07-281 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.07-281"') && (indexHtml.match(/2026\.12\.07-281/g) || []).length >= 5);
-check("app.js stamp is 2026.12.07-281", indexHtml.includes("/app.js?v=2026.12.07-281"));
+check("BUILD_ID is 2026.12.07-282", buildJs.includes('exports.BUILD_ID = "2026.12.07-282"'));
+check("shell stamp is 2026.12.07-282 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.07-282"') && (indexHtml.match(/2026\.12\.07-282/g) || []).length >= 5);
+check("app.js stamp is 2026.12.07-282", indexHtml.includes("/app.js?v=2026.12.07-282"));
 
 console.log("== the new market ==");
 const { MARKETS, resolveTypedCity, normalizeMarketName, currencyForMarket, planBookFor } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 const { canonicalMarketName } = require(path.join(ROOT, "netlify/functions/lib/audience-markets.js"));
-check("roster is 64 markets", MARKETS.length === 64, String(MARKETS.length));
+check("roster is 65 markets (64 when -271 shipped; Myrtle Beach added in Build -282)", MARKETS.length === 65, String(MARKETS.length));
 const ca = MARKETS.find((m) => m.id === "cote-dazur");
 check("Côte d'Azur market record exists", !!ca && ca.name === "Côte d'Azur" && ca.label === "Côte d'Azur, France" && ca.country === "France");
 check("Côte d'Azur city list carries the Riviera metro", !!ca && ["Nice", "Cannes", "Antibes", "Juan-les-Pins", "Menton", "Grasse", "Cagnes-sur-Mer", "Saint-Laurent-du-Var", "Villeneuve-Loubet", "Vallauris", "Le Cannet", "Mandelieu-la-Napoule", "Fréjus", "Frejus", "Saint-Raphaël", "Sainte-Maxime", "Saint-Tropez", "Vence", "Mougins", "Valbonne", "Èze", "Eze", "Beaulieu-sur-Mer", "Villefranche-sur-Mer", "Côte d'Azur", "Cote d'Azur"].every((c) => ca.cities.includes(c)));
@@ -82,7 +82,7 @@ check("refile pass is narrowed to the new market only", routerJs.includes('const
 check("refile pass stamps the sweep's filing shape", routerJs.includes('target.marketResolvedFrom = "refile_loader271";') && routerJs.includes('via: "refile_loader271"'));
 check("refile pass only touches still-unlisted records", (routerJs.match(/target\.market !== UNLISTED\) continue;/g) || []).length >= 5);
 check("refile pass is invoked fire-and-forget in the preamble", routerJs.includes("await maybeRefileNewMarkets271(); } catch (e) { /* refile is best-effort off the request path */ }"));
-check("refile diagnostic rides /api/verify/counts", routerJs.includes("refile271 = await store.get(REFILE271_DIAG_KEY)") && routerJs.includes("refile207, refile265, refile268, refile270, refile271, byPlatform"));
+check("refile diagnostic rides /api/verify/counts", routerJs.includes("refile271 = await store.get(REFILE271_DIAG_KEY)") && routerJs.includes("refile207, refile265, refile268, refile270, refile271, refile282, byPlatform"));
 check("refile pass is exported for suites", routerJs.includes("maybeRefileNewMarkets271,"));
 
 // ---------- server level: claim intake + the refile itself ----------
@@ -181,8 +181,8 @@ try {
   const boot = await client()("GET", "/api/bootstrap");
   const bootMarkets = boot.data.markets || [];
   const bootNames = bootMarkets.map((m) => m.name);
-  check("bootstrap serves 64 markets including Côte d'Azur",
-    bootNames.length === 64 && bootNames.includes("Côte d'Azur"), String(bootNames.length));
+  check("bootstrap serves 65 markets including Côte d'Azur",
+    bootNames.length === 65 && bootNames.includes("Côte d'Azur"), String(bootNames.length));
   const caBoot = bootMarkets.find((m) => m.name === "Côte d'Azur");
   check("bootstrap carries the exact label 'Côte d'Azur, France'", !!caBoot && caBoot.label === "Côte d'Azur, France", JSON.stringify(caBoot));
 

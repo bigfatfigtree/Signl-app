@@ -268,6 +268,13 @@
   "page": "https://en.wikipedia.org/wiki/French_Riviera",
   "file": "Nice, Southern France (2860460178).jpg"
  },
+ "myrtle-beach": {
+  "source": "https://commons.wikimedia.org/wiki/File:Myrtle_Beach_SkyWheel.jpg",
+  "license": "CC BY 2.0",
+  "artist": "Claire P. from Northern Virginia, USA",
+  "page": "https://en.wikipedia.org/wiki/Myrtle_Beach,_South_Carolina",
+  "file": "Myrtle Beach SkyWheel.jpg"
+ },
  "barcelona": {
   "source": "https://commons.wikimedia.org/wiki/File:Evening_light_over_Barcelona.jpg",
   "license": "CC BY 2.0",

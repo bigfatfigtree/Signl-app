@@ -790,6 +790,36 @@ const MARKETS = [
     paidFloor: 45,
     cities: ["Côte d'Azur", "Cote d'Azur", "Nice", "Cannes", "Antibes", "Juan-les-Pins", "Menton", "Grasse", "Cagnes-sur-Mer", "Saint-Laurent-du-Var", "Villeneuve-Loubet", "Vallauris", "Le Cannet", "Mandelieu-la-Napoule", "Fréjus", "Frejus", "Saint-Raphaël", "Saint-Raphael", "Sainte-Maxime", "Saint-Tropez", "Vence", "Mougins", "Valbonne", "Èze", "Eze", "Beaulieu-sur-Mer", "Villefranche-sur-Mer"],
   },
+  {
+    // Build -282 (Jeff, 2026-12-07): Myrtle Beach joins the
+    // roster as a founding market under Jeff's standing
+    // add-on-interest rule (creator Ashley Weller in
+    // Pawleys Island showed interest, so the market is
+    // added). The entry carries the genuine Grand Strand
+    // metro list: Myrtle Beach as the hub plus the
+    // commutable coastal and inland towns from North
+    // Myrtle Beach down through Pawleys Island and across
+    // the state line to the Brunswick County beaches.
+    // Two deliberate exclusions, per the -271 discipline
+    // that every typed city in a market resolves uniquely:
+    // Georgetown is already in Austin's and Toronto's
+    // lists, and Little River is already in Christchurch's
+    // list, so both are left out here rather than made
+    // ambiguous. No other city name here is shared with
+    // another market's list, so every typed metro city
+    // resolves uniquely. Money book is the standard US
+    // founding book (the Fayetteville shape): no currency
+    // fields, so the USD default applies with the $50 paid
+    // floor. Like every unlaunched market Myrtle Beach
+    // starts NOT live (the live-flag default lives in
+    // router.js): it files and counts, it does not launch
+    // itself. The roster is 65 markets.
+    id: "myrtle-beach",
+    name: "Myrtle Beach",
+    label: "Myrtle Beach, South Carolina",
+    country: "United States",
+    cities: ["Myrtle Beach", "North Myrtle Beach", "Pawleys Island", "Murrells Inlet", "Surfside Beach", "Garden City", "Conway", "Litchfield Beach", "Socastee", "Carolina Forest", "Cherry Grove", "Atlantic Beach", "Briarcliffe Acres", "Loris", "Aynor", "Longs", "Calabash", "Sunset Beach", "Ocean Isle Beach"],
+  },
   // Build -251 (Jeff, 2026-11-22: "Add them as city pages and
   // markets in the app. Not a real blocker if we do that"):
   // Sydney, Melbourne and Vancouver join the canonical roster
