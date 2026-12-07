@@ -31157,6 +31157,139 @@ async function route(event) {
     return json(200, { ok: true, dryRun: false, market: market.name, label: market.label, live: !!flags[market.name], alreadyLive, activatedCount: activated.length, activatedBusinessIds: activated, ...(launchNudges ? { launchNudges } : {}), flags });
   }
 
+  // Market unlaunch (Build -279): the scripted reversal of
+  // the Build -278 launch route above, step for step — the
+  // deactivate-only counterpart, built to undo one launch
+  // exactly (Jeff ordered the Nashville launch reversed,
+  // 2026-12-07). Same auth and placement discipline as the
+  // launch: the x-signl-sweep-token header when
+  // SIGNL_SWEEP_TOKEN is set; without a matching token, only
+  // an admin session may unlaunch. DEACTIVATE ONLY, and
+  // exact: a real run must name the businesses to deactivate
+  // in `businessIds` — there is NO default bulk deactivation,
+  // because a reversal must touch exactly the records the
+  // launch touched and no others. Every named id is
+  // validated (exists, is a business, belongs to this
+  // market) before anything is written; one bad id refuses
+  // the whole run. The market flag is removed with
+  // setMarketLive(name, false) — the same write the session
+  // toggle makes — and the market_deactivated event mirrors
+  // the toggle's event, plus the via the launch records.
+  // Each named business that is currently active returns to
+  // its pre-launch shape: accessState, activatedAt and
+  // activatedBy are deleted outright (founding businesses
+  // carry no accessState key — see businessAccessState), and
+  // its business_deactivated event records via
+  // "bulk_market_deactivation", mirroring the launch's
+  // "bulk_market_activation". Deactivation NEVER fires the
+  // Build -221 launch nudges or any other notify/email path
+  // (the session toggle does not either). Idempotent: when
+  // the market is already not live and every named business
+  // already reads founding, the run reports alreadyReversed
+  // and writes nothing, so no event ever lands twice.
+  // `dryRun: true` writes nothing and reports what a real
+  // run would do, plus the national publish gate as the
+  // app's own logic reads it (lib/national.js
+  // nationalPublishGateState, which is in scope here as
+  // `national`: effective hold = storedOn && !anyMarketLive)
+  // and a read-only count of national campaigns by status.
+  if (method === "POST" && seg[0] === "admin" && seg[1] === "markets" && seg[2] === "unlaunch") {
+    const token = process.env.SIGNL_SWEEP_TOKEN;
+    const tokenOk = !!token && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"]) === token;
+    if (!tokenOk && (!user || user.role !== "admin")) return err(403, "Admin only");
+    const b = parseBody(event);
+    const market = marketByName((b && b.market) || "");
+    if (!market) return err(400, "Unknown market");
+    const dryRun = !!(b && b.dryRun === true);
+    const via = tokenOk && !user ? "sweep_token" : "admin_session";
+    // The actor for the events: the session admin when there
+    // is one; on the token path, the super admin's record —
+    // the launch route's resolution, mirrored.
+    let actor = user && user.role === "admin" ? user : null;
+    if (!actor) {
+      const all0 = await allUsers();
+      actor = all0.find((u) => u.role === "admin" && perms138.isSuper(u)) || all0.find((u) => u.role === "admin") || null;
+    }
+    const gateView = async () => {
+      const g = await national.nationalPublishGateState();
+      return { storedOn: g.storedOn, anyMarketLive: g.anyMarketLive, effectiveOn: g.effectiveOn };
+    };
+    const campaignCounts = async () => {
+      const counts = { total: 0, open: 0, awaiting_release: 0, byStatus: {} };
+      try {
+        for (const c of await national.listCampaigns()) {
+          const st = (c && c.status) || "unknown";
+          counts.total += 1;
+          counts.byStatus[st] = (counts.byStatus[st] || 0) + 1;
+          if (st === "open") counts.open += 1;
+          if (st === "awaiting_release") counts.awaiting_release += 1;
+        }
+      } catch (e) { /* read-only report; a count failure never blocks a reversal */ }
+      return counts;
+    };
+    const live = await marketLaunchedByFlag(market.name);
+    const flags = await getMarketFlags();
+    const all = await allUsers();
+    const allActiveInMarket = all
+      .filter((u) => u.role === "business" && u.business && u.status === "approved" && normalizeMarketName(u.market) === market.name && businessAccessState(u) === "active")
+      .map((u) => ({ id: u.id, businessName: u.business.businessName || null, activatedAt: u.business.activatedAt || null, activatedBy: u.business.activatedBy || null }));
+    const hasIds = Array.isArray(b && b.businessIds);
+    const businessIds = hasIds ? [...new Set(b.businessIds.map((x) => String(x || "")).filter(Boolean))] : [];
+    // Validate every named id before any write, on dry runs
+    // too, so a dry run proves the real run's list is clean.
+    const targets = [];
+    for (const id of businessIds) {
+      const t = all.find((u) => u.id === id);
+      if (!t || t.role !== "business" || !t.business || normalizeMarketName(t.market) !== market.name) {
+        return err(400, `Business ${id} is not a business in ${market.name}`);
+      }
+      targets.push(t);
+    }
+    if (dryRun) {
+      return json(200, {
+        ok: true, dryRun: true, market: market.name, label: market.label, live, flags,
+        wouldDeactivate: targets.map((t) => ({ id: t.id, businessName: t.business.businessName || null, accessState: businessAccessState(t), activatedAt: t.business.activatedAt || null, activatedBy: t.business.activatedBy || null })),
+        otherActiveBusinesses: allActiveInMarket.filter((x) => !businessIds.includes(x.id)),
+        nationalGate: await gateView(),
+        nationalCampaigns: await campaignCounts(),
+      });
+    }
+    if (!hasIds) return err(400, "businessIds is required: a reversal names the exact businesses to deactivate");
+    const alreadyReversed = !live && targets.every((t) => businessAccessState(t) !== "active");
+    if (alreadyReversed) {
+      return json(200, { ok: true, dryRun: false, market: market.name, label: market.label, live: false, alreadyReversed: true, deactivatedBusinessIds: [], flags: await getMarketFlags(), nationalGate: await gateView() });
+    }
+    if (live) {
+      await setMarketLive(market.name, false);
+      await logEvent({
+        type: "market_deactivated",
+        actorId: actor ? actor.id : null,
+        actorRole: "admin",
+        subjectId: null,
+        market: market.name,
+        data: { market: market.name, label: market.label, via },
+      });
+    }
+    const deactivated = [];
+    for (const target of targets) {
+      if (businessAccessState(target) !== "active") continue;
+      // Back to the pre-launch shape: the three keys the
+      // launch wrote are deleted, never nulled. paymentLink
+      // is never written anywhere in the codebase (the
+      // launch only strips it), so there is nothing to
+      // restore there.
+      delete target.business.accessState;
+      delete target.business.activatedAt;
+      delete target.business.activatedBy;
+      target.updatedAt = nowIso();
+      await store.set(`user:${target.id}`, target);
+      await logEvent({ type: "business_deactivated", actorId: actor ? actor.id : null, actorRole: "admin", subjectId: target.id, market: target.market, data: { businessName: target.business.businessName, plan: target.business.plan, via: "bulk_market_deactivation" } });
+      deactivated.push(target.id);
+    }
+    const flagsAfter = await getMarketFlags();
+    return json(200, { ok: true, dryRun: false, market: market.name, label: market.label, live: false, alreadyReversed: false, deactivatedBusinessIds: deactivated, flags: flagsAfter, nationalGate: await gateView() });
+  }
+
   // Outside-joins importer (Build -147). Same auth and placement
   // discipline as the sweeps above: the runner
   // (scripts/import-outside.mjs) POSTs normalized batches here
