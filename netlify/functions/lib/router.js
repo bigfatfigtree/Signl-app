@@ -31079,6 +31079,84 @@ async function route(event) {
     });
   }
 
+  // Market launch (Build -278): the scripted form of the two
+  // admin launch actions — the market toggle
+  // (POST /admin/markets/toggle) and the bulk business
+  // activation (POST /admin/businesses/activate-market) — so a
+  // launch can be run and read back by the launch runner
+  // (scripts/launch-market-2026-12-06.py) the way the repair
+  // runners are. Same auth and placement discipline as the
+  // repairs above: the x-signl-sweep-token header when
+  // SIGNL_SWEEP_TOKEN is set; without a matching token, only an
+  // admin session may launch. ACTIVATE ONLY: this route never
+  // deactivates a market (the session toggle keeps that), and
+  // it is idempotent — a market already live is reported, not
+  // re-fired, so its market_activated event and its Build -221
+  // launch nudges land exactly once, and bulk activation only
+  // ever touches approved businesses not yet active.
+  // `dryRun: true` reports the current flags and the would-be
+  // activation count and writes nothing. The work itself is
+  // the toggle's and the bulk activation's, step for step:
+  // setMarketLive, the market_activated event, the launch
+  // nudges, then per-business activation with its own
+  // business_activated event (via "bulk_market_activation",
+  // as the session route records it). Business activation
+  // rides along because it does in a launch: the market flag
+  // alone never activates anyone (the toggle's own rule).
+  if (method === "POST" && seg[0] === "admin" && seg[1] === "markets" && seg[2] === "launch") {
+    const token = process.env.SIGNL_SWEEP_TOKEN;
+    const tokenOk = !!token && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"]) === token;
+    if (!tokenOk && (!user || user.role !== "admin")) return err(403, "Admin only");
+    const b = parseBody(event);
+    const market = marketByName((b && b.market) || "");
+    if (!market) return err(400, "Unknown market");
+    const dryRun = !!(b && b.dryRun === true);
+    const via = tokenOk && !user ? "sweep_token" : "admin_session";
+    // The actor for the events and the launch nudges: the
+    // session admin when there is one; on the token path, the
+    // super admin's record, so the launch reads exactly like
+    // the admin-console launch it mirrors.
+    let actor = user && user.role === "admin" ? user : null;
+    if (!actor) {
+      const all0 = await allUsers();
+      actor = all0.find((u) => u.role === "admin" && perms138.isSuper(u)) || all0.find((u) => u.role === "admin") || null;
+    }
+    const alreadyLive = await marketLaunchedByFlag(market.name);
+    const all = await allUsers();
+    const targets = all.filter((u) => u.role === "business" && u.business && normalizeMarketName(u.market) === market.name && u.status === "approved" && businessAccessState(u) !== "active");
+    if (dryRun) {
+      return json(200, { ok: true, dryRun: true, market: market.name, label: market.label, live: alreadyLive, wouldActivateBusinesses: targets.length, flags: await getMarketFlags() });
+    }
+    let launchNudges = null;
+    if (!alreadyLive) {
+      await setMarketLive(market.name, true);
+      await logEvent({
+        type: "market_activated",
+        actorId: actor ? actor.id : null,
+        actorRole: "admin",
+        subjectId: null,
+        market: market.name,
+        data: { market: market.name, label: market.label, via },
+      });
+      // Build -221: activating a market nudges its approved but
+      // unfinished creators in-app. A nudge failure must never
+      // fail the activation itself (the toggle's rule, kept).
+      try { launchNudges = await runLaunchNudges221(actor, market.name); }
+      catch (e) { console.error("Magpie launch nudge fanout failed:", e); launchNudges = { market: market.name, eligible: 0, sent: 0, alreadySent: 0, skipped: 0 }; }
+    }
+    const activated = [];
+    for (const target of targets) {
+      target.business = { ...target.business, accessState: "active", activatedAt: nowIso(), activatedBy: actor ? actor.id : null };
+      delete target.business.paymentLink;
+      target.updatedAt = nowIso();
+      await store.set(`user:${target.id}`, target);
+      await logEvent({ type: "business_activated", actorId: actor ? actor.id : null, actorRole: "admin", subjectId: target.id, market: target.market, data: { businessName: target.business.businessName, plan: target.business.plan, via: "bulk_market_activation" } });
+      activated.push(target.id);
+    }
+    const flags = await getMarketFlags();
+    return json(200, { ok: true, dryRun: false, market: market.name, label: market.label, live: !!flags[market.name], alreadyLive, activatedCount: activated.length, activatedBusinessIds: activated, ...(launchNudges ? { launchNudges } : {}), flags });
+  }
+
   // Outside-joins importer (Build -147). Same auth and placement
   // discipline as the sweeps above: the runner
   // (scripts/import-outside.mjs) POSTs normalized batches here
@@ -39419,7 +39497,7 @@ async function route(event) {
       // even in a live market — activation is the bar, and
       // until it happens the draft stays saved for opening day.
       if (isFoundingBusiness(user)) return err(403, "Your business is on the founding list, so this draft stays saved for opening day. It goes out when Magpie activates your business, and we email you that day.");
-      if (!(await isMarketLive(user.market))) return err(403, `Offers go live when your market opens. Businesses sign up when we are ready to launch; your draft is saved and ready to publish the day your market opens.`);
+      if (!(await isMarketLive(user.market))) return err(403, `${marketTalkName(user.market)} has not opened yet. Your draft is saved and goes live the day the market opens. Nothing is due until then.`);
       if (kindOf(offer) === "comp" && Array.isArray(offer.targetTiers) && offer.targetTiers.length) {
         const block = dignityBlock(offer.dollarCap, offer.targetTiers);
         if (block) return err(400, `A $${fmtMoneyS(offer.dollarCap)} comp is below the dignity floor for ${block.tier} (floor $${fmtPriceS(block.floor)}). Raise the comp value or remove ${block.tier} from who can apply before publishing.`);
