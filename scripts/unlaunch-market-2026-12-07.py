@@ -70,6 +70,9 @@ def main():
         print("usage: unlaunch-market-2026-12-07.py --market <Market> --business-ids id1,id2 [--dry-run]")
         return 2
     dry = "--dry-run" in args
+    if not dry and not business_ids:
+        print("error: a real (non-dry-run) unlaunch requires --business-ids naming at least one business; refusing to run with an empty list")
+        return 2
 
     payload = {"market": market, "dryRun": dry, "businessIds": business_ids}
     status, data = post("/api/admin/markets/unlaunch", payload)
