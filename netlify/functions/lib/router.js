@@ -31254,7 +31254,7 @@ async function route(event) {
         nationalCampaigns: await campaignCounts(),
       });
     }
-    if (!hasIds) return err(400, "businessIds is required: a reversal names the exact businesses to deactivate");
+    if (!hasIds || businessIds.length === 0) return err(400, "businessIds is required and must not be empty: a reversal names the exact businesses to deactivate");
     const alreadyReversed = !live && targets.every((t) => businessAccessState(t) !== "active");
     if (alreadyReversed) {
       return json(200, { ok: true, dryRun: false, market: market.name, label: market.label, live: false, alreadyReversed: true, deactivatedBusinessIds: [], flags: await getMarketFlags(), nationalGate: await gateView() });

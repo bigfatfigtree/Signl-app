@@ -44,8 +44,8 @@ const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 
 console.log("== stamp -279 ==");
-check("BUILD_ID is 2026.12.07-279", buildJs.includes('exports.BUILD_ID = "2026.12.07-279"'));
-check("shell stamp is 2026.12.07-279 x5", (indexHtml.match(/2026\.12\.07-279/g) || []).length >= 5);
+check("BUILD_ID is 2026.12.07-280", buildJs.includes('exports.BUILD_ID = "2026.12.07-280"'));
+check("shell stamp is 2026.12.07-280 x5", (indexHtml.match(/2026\.12\.07-280/g) || []).length >= 5);
 
 console.log("== unlaunch route pins ==");
 const launchAt = routerJs.indexOf('seg[1] === "markets" && seg[2] === "launch"');
@@ -216,6 +216,12 @@ try {
   check("a business from another market is refused (400)", wrongMarket.status === 400, String(wrongMarket.status));
   const noIds = await client()("POST", "/api/admin/markets/unlaunch", { market: "Nashville" }, { "x-signl-sweep-token": SWEEP });
   check("a real run without businessIds is refused (400, no default bulk)", noIds.status === 400, String(noIds.status));
+  const emptyIds = await client()("POST", "/api/admin/markets/unlaunch", { market: "Nashville", businessIds: [] }, { "x-signl-sweep-token": SWEEP });
+  check("a real run with an empty businessIds list is refused (400)", emptyIds.status === 400, String(emptyIds.status));
+  const dbEmpty = readDb();
+  check("the empty-list refusal wrote nothing (flag still set, A still active, no new events)",
+    !!(dbEmpty["config:markets"].flags || {}).Nashville && dbEmpty[`user:${bizAId}`].business.accessState === "active"
+    && eventsOf(dbEmpty, "market_deactivated").length === 0 && eventsOf(dbEmpty, "business_deactivated").length === 0);
   const dbV = readDb();
   check("refused runs wrote nothing (flag + A still active, no deactivation events)",
     !!(dbV["config:markets"].flags || {}).Nashville && dbV[`user:${bizAId}`].business.accessState === "active"
