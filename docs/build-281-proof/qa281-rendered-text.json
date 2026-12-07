@@ -1,0 +1,70 @@
+{
+ "desktop-biz-banner": "ADMIN VIEW\nViewing Repro Bistro’s account · Read only · Nothing you do here changes their account\nExit view",
+ "desktop-biz-visits": "Visits\n\nCreator visits, and the counter your team runs them from.\n\nVisits open when Hampton Roads opens\n\nWhen your market opens, this is where your creator visits live: who is coming, when, and the code they show at your counter. Your plan's visits are counted and ready. Nothing to do here yet.\n\nYour staff PIN\n\nYour team uses one PIN, with the creator's code, to mark a visit at the counter. Set it before your first visit and share it with the team.\n\nSet your staff PIN\nFor the counter: the one qu",
+ "desktop-biz-messages": "Messages\n\nTalk to a creator about a visit or an offer.\n\nMessages open with your first campaign\n\nOnce your market opens and a campaign is out, you talk to creators here, right on the visit or the offer it belongs to. There is nothing to message about yet, and that is on purpose: talk on Magpie stays attached to real work.",
+ "desktop-biz-bookings": "Wallet\n\nYour plan, what paid visits cost, and your receipts — one place. ×\n\nPlan\nBookings\nReceipts\nBookings open when Hampton Roads opens\nYour business is on the founding list, so no creator can be booked yet and nothing has been charged. When your market opens and you book a creator paid, at their rate, charged to your card on file and held by Magpie, each booking shows up here with its cost and its status.",
+ "desktop-biz-imgs": [
+  {
+   "src": "http://127.0.0.1:8911/assets/logo.png",
+   "ok": true
+  },
+  {
+   "src": "8911/assets/maggie-logo-navy/curious.jpg",
+   "ok": true
+  },
+  {
+   "src": "8911/assets/maggie-logo-navy/curious.jpg",
+   "ok": true
+  }
+ ],
+ "desktop-creator-viewas-status": 200,
+ "desktop-creator-banner": "ADMIN VIEW\nViewing Real Preview Creator (@realpreview281)’s account · Read only · Nothing you do here changes their account\nExit view",
+ "desktop-creator-dashboard": "Home\n\nStart here. ×\n\nBusinesses near your followers\n\nOn the streets where your audience lives. Maggie is pitching you in.\n\nRepro Bistro\nOther · Virginia Beach · 5.2k of your followers are here\nHi, Real\nGood afternoon.\n\nTURN ON NOTIFICATIONS\n\nTrack your visit, get a check-in reminder, and get pinged when you are paid.\n\nTurn on notifications Not now\nMaggie\nYour helper — she works from your real numbers, not guesses.\nSet your paid rate so businesses can book you paid.\nAsk\nMAGGIE NOTICED\nYour headline local % is set. What is missing is the breakdown: add a local % for Instagram. It stops you being",
+ "desktop-creator-wallet": "Wallet\n\nCash, comps and history — kept separate, the way a wallet is. ×\n\nMade\n$0.00\nPaid bookings, plus what businesses paid to reuse your posts\nOn its way\n$0.00\nBooked at your rate. Paid within 48 hours after you complete the booking, once payout details are set up\nPaid out\n$0.00\nSent to your payout account\n\nYOUR NEXT MOVE\n\nAdd your profile photo\n\nA finished profile is what businesses book. This is the one piece still missing.\n\nOpen your profile\nCash\nComps\nHistory\nNo cash yet\nPaid bookings you complete pay out here, in cash. Comped visits land under Comps instead — they build your Momentum an",
+ "desktop-creator-findoffers": "Find offers\n\nOpen visits from businesses in your markets, stated like prices. Grab the ones that fit. ×\n\n← Back to dashboard\nMy visits\nMy offers\n🔖\nSaved\nSEARCH\nSORT\nSort\nNewest first\nHighest value\nTHE OFFER\nAll\nPaid\nComped\nCoupon\n\n0 paid, 0 comped, 0 coupon right now.\n\nCATEGORY\nAll categories\n0\nDISTANCE FROM YOU\nAnywhere in market\n0\nSame neighborhood\n0\nUnder 2 miles\n0\nUnder 5 miles\n0\nHow distance bands work\nWHEN\nAny time\nStarts this week\nStarts this month\nGOOD TO KNOW\nAll offers\nGood fit for me\nMarked a strong match for you\nSpots still open\nRoom left to apply\nClear all\n\n0 open visits near you\n",
+ "desktop-creator-imgs": [
+  {
+   "src": "8911/assets/maggie-logo-navy/curious.jpg",
+   "ok": true
+  }
+ ],
+ "desktop-pageerrors": [
+  "Unexpected token '<'",
+  "Unexpected token '<'",
+  "Unexpected token '<'"
+ ],
+ "390-biz-banner": "ADMIN VIEW\nViewing Repro Bistro’s account · Read only · Nothing you do here changes their account\nExit view",
+ "390-biz-visits": "Visits\n\nCreator visits, and the counter your team runs them from.\n\nVisits open when Hampton Roads opens\n\nWhen your market opens, this is where your creator visits live: who is coming, when, and the code they show at your counter. Your plan's visits are counted and ready. Nothing to do here yet.\n\nYour staff PIN\n\nYour team uses one PIN, with the creator's code, to mark a visit at the counter. Set it before your first visit and share it with the team.\n\nSet your staff PIN\nFor the counter: the one qu",
+ "390-biz-messages": "Messages\n\nTalk to a creator about a visit or an offer.\n\nMessages open with your first campaign\n\nOnce your market opens and a campaign is out, you talk to creators here, right on the visit or the offer it belongs to. There is nothing to message about yet, and that is on purpose: talk on Magpie stays attached to real work.",
+ "390-biz-bookings": "Wallet\n\nYour plan, what paid visits cost, and your receipts — one place. ×\n\nPlan\nBookings\nReceipts\nBookings open when Hampton Roads opens\nYour business is on the founding list, so no creator can be booked yet and nothing has been charged. When your market opens and you book a creator paid, at their rate, charged to your card on file and held by Magpie, each booking shows up here with its cost and its status.",
+ "390-biz-imgs": [
+  {
+   "src": "http://127.0.0.1:8911/assets/logo.png",
+   "ok": true
+  },
+  {
+   "src": "8911/assets/maggie-logo-navy/curious.jpg",
+   "ok": true
+  }
+ ],
+ "390-creator-viewas-status": 200,
+ "390-creator-banner": "ADMIN VIEW\nViewing Real Preview Creator (@realpreview281)’s account · Read only · Nothing you do here changes their account\nExit view",
+ "390-creator-dashboard": "Home\n\nStart here. ×\n\nBusinesses near your followers\n\nOn the streets where your audience lives. Maggie is pitching you in.\n\nRepro Bistro\nOther · Virginia Beach · 5.2k of your followers are here\nHi, Real\nGood afternoon.\n\nTURN ON NOTIFICATIONS\n\nTrack your visit, get a check-in reminder, and get pinged when you are paid.\n\nTurn on notifications Not now\nMaggie\nYour helper — she works from your real numbers, not guesses.\nSet your paid rate so businesses can book you paid.\nAsk\nMAGGIE NOTICED\nYour headline local % is set. What is missing is the breakdown: add a local % for Instagram. It stops you being",
+ "390-creator-wallet": "Wallet\n\nCash, comps and history — kept separate, the way a wallet is. ×\n\nMade\n$0.00\nPaid bookings, plus what businesses paid to reuse your posts\nOn its way\n$0.00\nBooked at your rate. Paid within 48 hours after you complete the booking, once payout details are set up\nPaid out\n$0.00\nSent to your payout account\n\nYOUR NEXT MOVE\n\nAdd your profile photo\n\nA finished profile is what businesses book. This is the one piece still missing.\n\nOpen your profile\nCash\nComps\nHistory\nNo cash yet\nPaid bookings you complete pay out here, in cash. Comped visits land under Comps instead — they build your Momentum an",
+ "390-creator-findoffers": "Find offers\n\nOpen visits from businesses in your markets, stated like prices. Grab the ones that fit. ×\n\nFilters\n\n0 open visits near you\n\nNo open visits match\n\nLoosen the filters, or check back soon: new offers land here the moment a business posts one in your markets.",
+ "390-creator-imgs": [
+  {
+   "src": "http://127.0.0.1:8911/assets/logo.png",
+   "ok": true
+  },
+  {
+   "src": "8911/assets/maggie-logo-navy/curious.jpg",
+   "ok": true
+  }
+ ],
+ "390-pageerrors": [
+  "Unexpected token '<'",
+  "Unexpected token '<'",
+  "Unexpected token '<'"
+ ]
+}

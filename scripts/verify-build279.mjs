@@ -44,8 +44,8 @@ const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 
 console.log("== stamp -279 ==");
-check("BUILD_ID is 2026.12.07-280", buildJs.includes('exports.BUILD_ID = "2026.12.07-280"'));
-check("shell stamp is 2026.12.07-280 x5", (indexHtml.match(/2026\.12\.07-280/g) || []).length >= 5);
+check("BUILD_ID is 2026.12.07-281", buildJs.includes('exports.BUILD_ID = "2026.12.07-281"'));
+check("shell stamp is 2026.12.07-281 x5", (indexHtml.match(/2026\.12\.07-281/g) || []).length >= 5);
 
 console.log("== unlaunch route pins ==");
 const launchAt = routerJs.indexOf('seg[1] === "markets" && seg[2] === "launch"');

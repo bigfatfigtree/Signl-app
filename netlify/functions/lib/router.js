@@ -29262,7 +29262,7 @@ function adminGate138(user, seg, method, query) {
     case "deleted-accounts": // Build -219c: the restore list, same servicing permissions as "users"
       return (perms138.hasPerm(user, "approvals") || perms138.hasPerm(user, "creators.view")) ? null : deny();
     case "creators":
-      if (seg[3] === "view") return deny("Previewing accounts is Jeff's tool in this version.");
+      if (seg[3] === "view" || seg[3] === "view-as") return deny("Previewing accounts is Jeff's tool in this version.");
       return need("creators.view");
     case "search": return need("creators.view");
     case "preview": case "preview-targets": return deny("Previewing accounts is Jeff's tool in this version.");
@@ -34910,6 +34910,32 @@ async function route(event) {
       await logEvent({ type: "admin_viewed_creator_account", actorId: user.id, actorRole: "admin", subjectId: target.id, market: target.market || null, data: { creatorName: target.name || null, adminEmail: user.email } });
       const secure = (event.headers["x-forwarded-proto"] || "").includes("https");
       return json(200, { ok: true, creator: { id: target.id, name: target.name || "Test creator" } }, { "Set-Cookie": auth.sessionCookie(viewToken, secure) });
+    }
+
+    // Preview-as for a REAL creator (Build -281): the creator
+    // twin of the business view above (Build -67). Until this
+    // build an admin could open a real business's account and
+    // the dedicated TEST creator's account, but no real
+    // creator's dashboard, Wallet or Find offers at all — the
+    // health walk had no way to check them. This door mints the
+    // same read-only view session for any APPROVED creator
+    // (tester or real): the router refuses every non-GET on a
+    // view session, the entry is audit-logged, and Exit view
+    // hands the admin session back. The test-creator door above
+    // keeps its tester-only guard unchanged; this one is gated
+    // to Jeff alone in adminGate138, exactly like that door.
+    if (seg[1] === "creators" && seg.length === 4 && seg[3] === "view-as" && method === "POST") {
+      const target = await store.get(`user:${seg[2]}`);
+      if (!target || target.role !== "creator") return err(404, "Creator not found");
+      if (target.status !== "approved" || isAccountDeleted(target)) {
+        return err(403, "Creator preview opens approved creator accounts. This creator is not approved yet.");
+      }
+      const handle = target.creator && target.creator.handle ? `@${target.creator.handle}` : "";
+      const label = handle ? `${target.name || "Creator"} (${handle})` : (target.name || "Creator");
+      const viewToken = await auth.createViewSession({ adminUser: user, adminToken: ctx.token, targetUser: target, role: "creator", label });
+      await logEvent({ type: "admin_viewed_creator_account", actorId: user.id, actorRole: "admin", subjectId: target.id, market: target.market || null, data: { creatorName: target.name || null, adminEmail: user.email, via: "view-as" } });
+      const secure = (event.headers["x-forwarded-proto"] || "").includes("https");
+      return json(200, { ok: true, creator: { id: target.id, name: target.name || "Creator" } }, { "Set-Cookie": auth.sessionCookie(viewToken, secure) });
     }
 
     // View the seeded demo partner's account (Build -126): the

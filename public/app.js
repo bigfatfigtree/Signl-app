@@ -2499,6 +2499,22 @@ async function adminViewBusiness(id) {
   } catch (e) { alert(e.message); }
 }
 
+// Build -281: preview-as for a REAL creator, the creator twin
+// of adminViewBusiness. The dedicated test-creator preview
+// (adminPreviewAs126) stays as it is; this door opens any
+// approved creator's real account read-only, through the same
+// server view-session machinery (POST /admin/creators/:id/view-as),
+// so an admin can walk a creator's dashboard, Wallet and Find
+// offers exactly as that creator sees them. The ADMIN VIEW
+// banner (renderViewAsBanner) carries the creator's name from
+// the view marker, and Exit view returns to the admin console.
+async function adminViewCreatorAs(id) {
+  try {
+    await api("POST", `/admin/creators/${id}/view-as`, {});
+    location.reload();
+  } catch (e) { alert(e.message); }
+}
+
 // Build -212: Admin Home's numbers are PRECOMPUTED server-side
 // (config:adminHomeSummary, refreshed off the read path every
 // few minutes) and served by GET /admin/home-summary in one
@@ -5437,6 +5453,16 @@ function bizWalletSetSeg125(v) { state.bizWalletSeg125 = v; renderPlanTab(); ret
 async function loadBizWalletBookings125() {
   const host = document.getElementById("biz-wallet-bookings");
   if (!host) return;
+  // Build -281: a founding business has no bookings to fetch —
+  // the server refuses /bookings for founding accounts (the
+  // founding gate), so the old code landed on a bare error box
+  // with no Wallet structure around it. Render the explained
+  // pre-launch empty state instead, the same shape the Plan and
+  // Receipts segments show, and never fire the fetch.
+  if (isFoundingBusiness(state.user)) {
+    host.innerHTML = `<div class="empty-card"><div class="ec-t">Bookings open when ${esc(foundingBizPlace(state.user))} opens</div><div class="ec-s">Your business is on the founding list, so no creator can be booked yet and nothing has been charged. When your market opens and you book a creator paid, at their rate, charged to your card on file and held by Magpie, each booking shows up here with its cost and its status.</div></div>`;
+    return;
+  }
   try {
     const data = await api("GET", "/bookings");
     if (!document.getElementById("biz-wallet-bookings")) return;
@@ -22374,6 +22400,16 @@ function visitsRowWrap(b, role, seg) {
 
 async function loadMyVisits(role) {
   const el = document.getElementById("tab-body");
+  // Build -281: a founding business gets its explained founding
+  // Visits state from this loader too, not only from the
+  // renderBusinessDash intercept — any path that calls the
+  // loader directly (deep links, Sig walk-tos) used to fire
+  // GET /bookings, which the founding gate refuses, and land
+  // on a bare error or a blank tab body. A loading skeleton
+  // rides every other call, so the tab is never blank while
+  // the bookings read is in flight.
+  if (role === "business" && isFoundingBusiness(state.user)) return renderFoundingVisitsTab();
+  if (el) el.innerHTML = `${wsHead("Visits", { sub: role === "creator" ? "Your visits, and what each one needs from you." : "Who is coming in, and what each visit still needs.", subKey: role === "creator" ? "cr-visits" : "biz-visits" })}${skelHtml("Loading your visits...", 2)}`;
   try {
     const data = await api("GET", "/bookings");
     // License requests ride alongside the visits so each post
@@ -30687,6 +30723,14 @@ function msgBackToInbox() {
 }
 async function loadThreads() {
   const el = document.getElementById("tab-body");
+  // Build -281: same founding guard as loadMyVisits — a
+  // founding business calling this loader directly used to
+  // fire GET /messages, which the founding gate refuses, and
+  // land on a heading over an error box. The explained founding
+  // Messages state is the surface, and a skeleton covers the
+  // load for everyone else so the tab is never blank mid-read.
+  if (state.user && state.user.role === "business" && isFoundingBusiness(state.user)) return renderFoundingMessagesTab();
+  if (el) el.innerHTML = `${wsHead("Messages", { sub: state.user && state.user.role === "business" ? "Talk to a creator about a visit or an offer." : "Talk to a business about a visit or an offer.", subKey: "messages" })}${skelHtml("Loading your messages...", 2)}`;
   try {
     const data = await api("GET", "/messages");
     state.threads = data.threads;
@@ -34797,7 +34841,7 @@ async function loadApplications() {
         <td data-label="Applied">${fmtDate(u.createdAt)}</td>
         <td>${u.status === "pending"
           ? `<button class="btn small-btn" onclick="reviewApp('${u.id}','approve')">Approve</button> <button class="btn small-btn danger" onclick="toggleRejectEditor('${u.id}')">Reject</button><div id="rej-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px"><div class="field"><label>Reason (optional, named in their rejection email)</label><select id="rej-reason-${u.id}"><option value="">No reason given</option><option>Not local enough</option><option>Audience too small for this wave</option><option>Content not a fit</option><option>Market not open yet</option><option>Other</option></select></div><button class="btn small-btn danger" onclick="confirmRejectApp('${u.id}')">Send rejection</button></div>`
-          : `<span class="badge ${u.status === "approved" ? "ok" : "bad"}">${esc(u.status)}</span>${u.tester ? ` <span class="badge warn">Tester</span>` : ""}<br><button type="button" class="btn small-btn ghost" style="margin-top:6px" onclick="toggleRowMore('${u.id}')">More ▾</button><span class="row-more" id="rowmore-${u.id}" style="display:none">${u.role === "creator" && u.status === "approved" ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="setTester('${u.id}', ${u.tester ? "false" : "true"}, 'creator')">${u.tester ? "Move to roster" : "Move to Tester"}</button>` : ""}${u.role === "creator" && u.status === "approved" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminMsgComposeTo('${u.id}')">Message</button>` : ""}`}${u.role === "business" && u.status === "approved" && businessAccessState(u) !== "active" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="activateBusiness('${u.id}')">Activate business</button>` : ""}${u.role === "business" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminViewBusiness('${u.id}')">View account</button><br><button class="btn small-btn ghost" style="margin-top:6px" onclick="adminSendSigninLink('${u.id}')">Send sign-in link</button>` : u.role === "creator" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminViewAccount('${u.id}')">View account</button><br><button class="btn small-btn ghost" style="margin-top:6px" onclick="adminSendSigninLink('${u.id}')">Send sign-in link</button>` : ""}${(u.role === "creator" || u.role === "business") ? "<br>" + correctEmailEditorHtml(u, "ce") : ""}${u.role === "business" && u.status === "approved" ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="setTester('${u.id}', ${u.tester ? "false" : "true"}, 'business')">${u.tester ? "Move to roster" : "Move to Tester"}</button>` : ""}${u.role === "business" && u.business ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleReviewLinks('${u.id}')">Review links</button><div id="rl-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px">${["google", "yelp", "tripadvisor", "facebook"].map((k) => `<div class="field"><label>${esc(k)}</label><input id="rl-${k}-${u.id}" type="url" value="${esc((u.business.reviewLinks || {})[k] || "")}" placeholder="https://"></div>`).join("")}<button class="btn small-btn" onclick="saveReviewLinks('${u.id}')">Save review links</button></div><br><button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleDiscountEditor('${u.id}')">Code discount</button><div id="disc-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px"><label style="font-weight:500"><input type="checkbox" id="disc-enabled-${u.id}" style="width:auto" ${u.business.discountEnabled ? "checked" : ""}> Code discounts on (business's opt-in)</label><div class="field"><label>Discount percent (5 to 50)</label><input id="disc-pct-${u.id}" type="number" min="5" max="50" step="1" value="${esc(String(u.business.discountPct == null ? 20 : u.business.discountPct))}"></div><button class="btn small-btn" onclick="saveDiscountSetting('${u.id}')">Save code discount</button></div>` : ""}${u.role === "creator" ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="adminViewCreator('${u.id}')">View profile</button>` : ""}${(u.role === "creator" || u.role === "business") ? `<br><button class="btn small-btn danger" style="margin-top:6px" onclick="adminDeleteAccountPrompt('${u.id}')">Delete account…</button><span id="admin-delacct-${u.id}"></span>` : ""}${u.role === "creator" && u.market === "Dubai" ? `<br><label class="small" style="display:block;margin-top:8px">Advertiser Permit (UAE)<select onchange="saveAdvertiserPermit('${u.id}', this.value)" style="margin-top:4px"><option value="not_started" ${!u.advertiserPermit || u.advertiserPermit === "not_started" ? "selected" : ""}>Not started</option><option value="in_progress" ${u.advertiserPermit === "in_progress" ? "selected" : ""}>In progress</option><option value="done" ${u.advertiserPermit === "done" ? "selected" : ""}>Done</option></select></label>` : ""}${(u.role === "creator" || u.role === "business") ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleAttributionEditor('${u.id}')">Partner attribution</button><div id="attr-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px"><div class="small" style="margin-bottom:6px">${u.partnerId ? `Attributed to <strong>${esc(u.partnerName || "a partner")}</strong>` : (u.signupSource && u.signupSource.indexOf("partner-") === 0 ? "Came through a partner link, but is not stamped to the partner yet" : "Not attributed to a partner (direct)")}</div><div class="field"><label>Attribute to</label><select id="attr-partner-${u.id}"><option value="">Direct — no partner</option>${adminPartnerChoices.map((p) => `<option value="${p.id}" ${u.partnerId === p.id ? "selected" : ""}>${esc(p.name)} (${esc(p.code)})</option>`).join("")}</select></div><div class="field"><label>Reason (kept with the change)</label><input id="attr-reason-${u.id}" type="text" placeholder="Why is this changing?"></div><button class="btn small-btn" onclick="saveAttribution('${u.id}')">Save attribution</button></div>` : ""}</span></td>
+          : `<span class="badge ${u.status === "approved" ? "ok" : "bad"}">${esc(u.status)}</span>${u.tester ? ` <span class="badge warn">Tester</span>` : ""}<br><button type="button" class="btn small-btn ghost" style="margin-top:6px" onclick="toggleRowMore('${u.id}')">More ▾</button><span class="row-more" id="rowmore-${u.id}" style="display:none">${u.role === "creator" && u.status === "approved" ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="setTester('${u.id}', ${u.tester ? "false" : "true"}, 'creator')">${u.tester ? "Move to roster" : "Move to Tester"}</button>` : ""}${u.role === "creator" && u.status === "approved" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminMsgComposeTo('${u.id}')">Message</button>` : ""}`}${u.role === "business" && u.status === "approved" && businessAccessState(u) !== "active" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="activateBusiness('${u.id}')">Activate business</button>` : ""}${u.role === "business" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminViewBusiness('${u.id}')">View account</button><br><button class="btn small-btn ghost" style="margin-top:6px" onclick="adminSendSigninLink('${u.id}')">Send sign-in link</button>` : u.role === "creator" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminViewAccount('${u.id}')">View account</button>${u.status === "approved" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminViewCreatorAs('${u.id}')">Preview as creator</button>` : ""}<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="adminSendSigninLink('${u.id}')">Send sign-in link</button>` : ""}${(u.role === "creator" || u.role === "business") ? "<br>" + correctEmailEditorHtml(u, "ce") : ""}${u.role === "business" && u.status === "approved" ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="setTester('${u.id}', ${u.tester ? "false" : "true"}, 'business')">${u.tester ? "Move to roster" : "Move to Tester"}</button>` : ""}${u.role === "business" && u.business ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleReviewLinks('${u.id}')">Review links</button><div id="rl-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px">${["google", "yelp", "tripadvisor", "facebook"].map((k) => `<div class="field"><label>${esc(k)}</label><input id="rl-${k}-${u.id}" type="url" value="${esc((u.business.reviewLinks || {})[k] || "")}" placeholder="https://"></div>`).join("")}<button class="btn small-btn" onclick="saveReviewLinks('${u.id}')">Save review links</button></div><br><button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleDiscountEditor('${u.id}')">Code discount</button><div id="disc-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px"><label style="font-weight:500"><input type="checkbox" id="disc-enabled-${u.id}" style="width:auto" ${u.business.discountEnabled ? "checked" : ""}> Code discounts on (business's opt-in)</label><div class="field"><label>Discount percent (5 to 50)</label><input id="disc-pct-${u.id}" type="number" min="5" max="50" step="1" value="${esc(String(u.business.discountPct == null ? 20 : u.business.discountPct))}"></div><button class="btn small-btn" onclick="saveDiscountSetting('${u.id}')">Save code discount</button></div>` : ""}${u.role === "creator" ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="adminViewCreator('${u.id}')">View profile</button>` : ""}${(u.role === "creator" || u.role === "business") ? `<br><button class="btn small-btn danger" style="margin-top:6px" onclick="adminDeleteAccountPrompt('${u.id}')">Delete account…</button><span id="admin-delacct-${u.id}"></span>` : ""}${u.role === "creator" && u.market === "Dubai" ? `<br><label class="small" style="display:block;margin-top:8px">Advertiser Permit (UAE)<select onchange="saveAdvertiserPermit('${u.id}', this.value)" style="margin-top:4px"><option value="not_started" ${!u.advertiserPermit || u.advertiserPermit === "not_started" ? "selected" : ""}>Not started</option><option value="in_progress" ${u.advertiserPermit === "in_progress" ? "selected" : ""}>In progress</option><option value="done" ${u.advertiserPermit === "done" ? "selected" : ""}>Done</option></select></label>` : ""}${(u.role === "creator" || u.role === "business") ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleAttributionEditor('${u.id}')">Partner attribution</button><div id="attr-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px"><div class="small" style="margin-bottom:6px">${u.partnerId ? `Attributed to <strong>${esc(u.partnerName || "a partner")}</strong>` : (u.signupSource && u.signupSource.indexOf("partner-") === 0 ? "Came through a partner link, but is not stamped to the partner yet" : "Not attributed to a partner (direct)")}</div><div class="field"><label>Attribute to</label><select id="attr-partner-${u.id}"><option value="">Direct — no partner</option>${adminPartnerChoices.map((p) => `<option value="${p.id}" ${u.partnerId === p.id ? "selected" : ""}>${esc(p.name)} (${esc(p.code)})</option>`).join("")}</select></div><div class="field"><label>Reason (kept with the change)</label><input id="attr-reason-${u.id}" type="text" placeholder="Why is this changing?"></div><button class="btn small-btn" onclick="saveAttribution('${u.id}')">Save attribution</button></div>` : ""}</span></td>
       </tr>`;
     };
     const pend = (data.pending || []).filter(adminAppInFilter);
@@ -35242,6 +35286,7 @@ async function adminViewAccount(userId) {
         <p class="small muted" style="margin:0">${roleLabel} account &middot; ${esc(marketDisplayName(u.market))}${u.city ? ` &middot; ${esc(u.city)}` : ""} &middot; Applied ${esc(fmtDate(u.createdAt))}</p>
         <p style="margin:6px 0 0"><span class="badge ${u.status === "approved" ? "ok" : u.status === "rejected" ? "bad" : "info"}">${esc(u.status)}</span></p>
         ${detailLine}
+        ${u.role === "creator" && u.status === "approved" ? `<p style="margin:10px 0 0"><button type="button" class="btn small-btn" onclick="adminViewCreatorAs('${u.id}')">Preview as this creator</button> <span class="small muted">Their real dashboard, Wallet and Find offers, read-only.</span></p>` : ""}
       </div>
       <div class="panel" style="margin-top:12px">
         <h4 style="margin:0 0 4px">Account email</h4>
@@ -35687,7 +35732,7 @@ function adminCreators130RowsHtml(rows) {
         <td data-label="Followers">${astFull(astCreatorTotal(u))}</td>
         <td data-label="% local">${pct}</td>
         <td data-label="Profile">${u.status === "approved" && u.profileComplete ? "Complete" : "Not finished"}</td>
-        <td><button type="button" class="btn small-btn ghost" onclick="adminViewCreator('${u.id}')">View</button>${u.status === "approved" ? ` <button type="button" class="btn small-btn ghost" onclick="return adminMessagePerson153('${u.id}')">Message</button>` : ""}</td>
+        <td><button type="button" class="btn small-btn ghost" onclick="adminViewCreator('${u.id}')">View</button>${u.status === "approved" ? ` <button type="button" class="btn small-btn ghost" onclick="return adminMessagePerson153('${u.id}')">Message</button> <button type="button" class="btn small-btn ghost" onclick="adminViewCreatorAs('${u.id}')">Preview as</button>` : ""}</td>
       </tr>`;
     }).join("")}
   </table></div>${rows.length > 12 ? uxMoreBtn(rows.length) : ""}</div>`;

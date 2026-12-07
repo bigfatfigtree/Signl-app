@@ -40,9 +40,9 @@ const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 
 console.log("== stamp -268 ==");
-check("BUILD_ID is 2026.12.07-280", buildJs.includes('exports.BUILD_ID = "2026.12.07-280"'));
-check("shell stamp is 2026.12.07-280 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.07-280"') && (indexHtml.match(/2026\.12\.07-280/g) || []).length >= 5);
-check("app.js stamp is 2026.12.07-280", indexHtml.includes("/app.js?v=2026.12.07-280"));
+check("BUILD_ID is 2026.12.07-281", buildJs.includes('exports.BUILD_ID = "2026.12.07-281"'));
+check("shell stamp is 2026.12.07-281 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.07-281"') && (indexHtml.match(/2026\.12\.07-281/g) || []).length >= 5);
+check("app.js stamp is 2026.12.07-281", indexHtml.includes("/app.js?v=2026.12.07-281"));
 
 console.log("== the three new markets ==");
 const { MARKETS, resolveTypedCity, normalizeMarketName, currencyForMarket } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
