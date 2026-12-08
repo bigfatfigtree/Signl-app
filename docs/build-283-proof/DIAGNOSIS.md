@@ -77,3 +77,21 @@ types them in via the existing Admin Social form (POST /admin/social/metrics).
 - Regressions: verify-build281 30/30, verify-build282 37/37, verify-business 96/96,
   verify-build244 31 passed / 1 failed — the one failure ("build stamp >= 2026.11.21-244…")
   also fails on pristine origin/main (pre-existing, not a -283 regression).
+
+## Deploy + live verification (2026-12-08)
+- Independent reviewer verdict: SHIP (see REVIEW-283-RESULTS.md).
+- Commit c553b2e on main (Netlify auto-deploy from push; the Netlify deploy
+  id is not retrievable — the account's Netlify API token is expired).
+- Live stamp verified after deploy: shell __SIGNL_BUILD__ = 2026.12.08-283
+  and API header X-Signl-Build: 2026.12.08-283.
+- Live bootstrap: launch.marketLive shows ZERO markets live (no flip);
+  plan book 199/349/699; served app.js?v=2026.12.08-283 contains the -283
+  code (businessPreLaunch / launchMap283 / dIncomplete283).
+- HONEST LABEL: the authenticated live walk (business preview Visits +
+  Messages, Admin Stats, Business Wallet, Admin Social) was NOT re-walked
+  live by the builder — no admin session is available outside Jeff's
+  browser. Those surfaces are proven by the local rendered walk (21/21
+  content assertions) on production-shaped fixtures (born-active business,
+  unlaunched market, legacy $599 record, computed stats summary) plus the
+  verify suites; the daily 08:50 platform health check re-walks the same
+  surfaces live as admin and is the production confirmation.
