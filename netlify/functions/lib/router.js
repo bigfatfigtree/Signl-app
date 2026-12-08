@@ -7552,6 +7552,25 @@ function publicUser(u) {
         card: card ? { brand: card.brand || "card", last4: card.last4 || "----", expMonth: card.expMonth || null, expYear: card.expYear || null } : null,
       };
     }
+    // Build -283: the plan line a business sees is re-derived
+    // from the CURRENT plan book (by plan id, in the record's
+    // own currency book), never trusted from the strings baked
+    // into the record at signup. Records created under a retired
+    // book carried its prices: a Growth record from the
+    // $299/$599/$999 era stored planName "Growth $599/mo" and
+    // planPriceMonthly 599, so the Wallet header read $599 while
+    // the plan card (rendered from the live book) read $349.
+    // The stored record is NOT rewritten; every payload simply
+    // reports the locked book. National accounts carry no plan.
+    if (rest.business.plan && rest.business.scope !== "national") {
+      const code = rest.business.currency || currencyForMarket(rest.market).code;
+      const bookPlan = planInBook(rest.business.plan, code);
+      if (bookPlan) {
+        rest.business.planName = `${bookPlan.name} ${currencyForMarket(rest.market).symbol}${bookPlan.priceMonthly}/mo`;
+        rest.business.planPriceMonthly = bookPlan.priceMonthly;
+        rest.business.planMinMonths = bookPlan.minMonths;
+      }
+    }
   }
   if (rest.role === "creator" && rest.creator) {
     rest.creator = { ...rest.creator };
@@ -34840,7 +34859,21 @@ async function route(event) {
       // shape (corruption, a manual write) counts as absent, so
       // the client renders the honest preparing state instead of
       // zeroed cards dressed as truth.
-      const recOk = !!rec && typeof rec === "object" && !!rec.creators && typeof rec.creators === "object" && Number.isFinite(Date.parse(rec.computedAt || ""));
+      // Build -283: the guard now requires the FULL section
+      // shape, not just creators. The creators-only check let a
+      // partial record (missing its businesses/engagement
+      // sections) serve as "ready" forever, and the Overview
+      // rendered exactly those sections' cards as labels with no
+      // values (Businesses "Approved", Engagement "Saves",
+      // 2026-12-08 health check). A partial record counts as
+      // absent: the client shows the preparing state and the
+      // refresh rebuilds the record whole.
+      const numOk = (v) => typeof v === "number" && Number.isFinite(v);
+      const recOk = !!rec && typeof rec === "object" && !!rec.creators && typeof rec.creators === "object" && Number.isFinite(Date.parse(rec.computedAt || ""))
+        && !!rec.businesses && typeof rec.businesses === "object" && numOk(rec.businesses.approved)
+        && !!rec.engagement && typeof rec.engagement === "object" && numOk(rec.engagement.saves)
+        && !!rec.activity && typeof rec.activity === "object"
+        && !!rec.revenue && typeof rec.revenue === "object";
       if (!recOk) {
         maybeRefreshAdminHome212();
         return json(200, { preparing: true, asOf: null });

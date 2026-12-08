@@ -2321,6 +2321,27 @@ function isFoundingBusiness(u) {
   return !!u && u.role === "business" && businessAccessState(u) !== "active";
 }
 
+// Build -283: since 2026-12-02 a local business is born ACTIVE
+// (auto-approved at sign-up) even while its market has NOT
+// launched, and the server market gate refuses /bookings and
+// /messages for it until launch. Such a business is pre-launch
+// exactly like a founding one: the gated tabs must show the
+// founding explained empty states, never a fetch that can only
+// fail. (Build -281 guarded only accessState "founding", so a
+// born-active business in an unlaunched market landed on a bare
+// error box — Visits with no heading at all, Messages as a
+// heading over the raw gate error.) The liveness signal is the
+// bootstrap launch map — the same one loadCampaignSetup reads —
+// because a business payload carries no founding block (the
+// founding summary is creator-only server-side).
+function businessPreLaunch(u) {
+  if (!u || u.role !== "business") return false;
+  if (u.business && u.business.scope === "national") return false;
+  const launchMap283 = state.boot && state.boot.launch && state.boot.launch.marketLive;
+  if (launchMap283 && typeof launchMap283 === "object") return !launchMap283[u.market];
+  return !(u.founding && u.founding.marketLive);
+}
+
 // Build -187 (Jeff's scope addition, 2026-11-16): a destination a
 // not-yet-active account can SEE but cannot use yet stays visible,
 // grayed, with the unlock step named on the item. Tapping it shows
@@ -22408,7 +22429,7 @@ async function loadMyVisits(role) {
   // on a bare error or a blank tab body. A loading skeleton
   // rides every other call, so the tab is never blank while
   // the bookings read is in flight.
-  if (role === "business" && isFoundingBusiness(state.user)) return renderFoundingVisitsTab();
+  if (role === "business" && (isFoundingBusiness(state.user) || businessPreLaunch(state.user))) return renderFoundingVisitsTab();
   if (el) el.innerHTML = `${wsHead("Visits", { sub: role === "creator" ? "Your visits, and what each one needs from you." : "Who is coming in, and what each visit still needs.", subKey: role === "creator" ? "cr-visits" : "biz-visits" })}${skelHtml("Loading your visits...", 2)}`;
   try {
     const data = await api("GET", "/bookings");
@@ -22487,6 +22508,11 @@ async function loadMyVisits(role) {
     }
     if (role === "creator") startHomeCountdown();
   } catch (err) {
+    // Build -283: a pre-launch business whose read was refused by
+    // the market gate gets the explained founding state, never a
+    // bare error box (the guard above covers the known case; this
+    // covers a stale user payload missing its founding block).
+    if (role === "business" && businessPreLaunch(state.user)) return renderFoundingVisitsTab();
     el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
   }
 }
@@ -23579,12 +23605,12 @@ function renderBusinessDash() {
   if (tab === "Campaign Setup") loadCampaignSetup();
   if (tab === "My Offers") loadMyOffers();
   if (tab === "Counter") founding ? renderFoundingVisitsTab() : renderCounter();
-  if (tab === "Visits & Posts") founding ? renderFoundingVisitsTab() : loadMyVisits("business");
+  if (tab === "Visits & Posts") (founding || businessPreLaunch(u)) ? renderFoundingVisitsTab() : loadMyVisits("business");
   if (tab === "Regulars") renderRegularsTab();
   if (tab === "Content") founding ? renderFoundingContentTab() : renderContentTab();
   if (tab === "Analytics") founding ? renderFoundingResultsTab() : renderAnalyticsTab();
   if (tab === "Plan") renderPlanTab();
-  if (tab === "Messages") founding ? renderFoundingMessagesTab() : loadThreads();
+  if (tab === "Messages") (founding || businessPreLaunch(u)) ? renderFoundingMessagesTab() : loadThreads();
   if (tab === "Profile") renderBizProfileTab();
   if (tab === "Settings") renderSettingsTab();
   if (tab === "Help") renderHelpTab();
@@ -30729,7 +30755,7 @@ async function loadThreads() {
   // land on a heading over an error box. The explained founding
   // Messages state is the surface, and a skeleton covers the
   // load for everyone else so the tab is never blank mid-read.
-  if (state.user && state.user.role === "business" && isFoundingBusiness(state.user)) return renderFoundingMessagesTab();
+  if (state.user && state.user.role === "business" && (isFoundingBusiness(state.user) || businessPreLaunch(state.user))) return renderFoundingMessagesTab();
   if (el) el.innerHTML = `${wsHead("Messages", { sub: state.user && state.user.role === "business" ? "Talk to a creator about a visit or an offer." : "Talk to a business about a visit or an offer.", subKey: "messages" })}${skelHtml("Loading your messages...", 2)}`;
   try {
     const data = await api("GET", "/messages");
@@ -30751,6 +30777,10 @@ async function loadThreads() {
     </div>`;
     if (state.activeThread) loadConversation(state.activeThread);
   } catch (err) {
+    // Build -283: same pre-launch rule as the guard above — the
+    // explained founding Messages state, not a heading over the
+    // raw market-gate error.
+    if (state.user && state.user.role === "business" && businessPreLaunch(state.user)) return renderFoundingMessagesTab();
     el.innerHTML = `${wsHead("Conversations")}<div class="error-box">${esc(err.message)}</div>`;
   }
 }
@@ -36188,7 +36218,14 @@ async function loadAdminOverview244() {
   if (!host.innerHTML) host.innerHTML = `<p class="muted">Loading the overview...</p>`;
   try {
     const d = await api("GET", "/admin/stats-overview");
-    if (!d || d.preparing) {
+    // Build -283: a "ready" payload missing whole sections is
+    // not ready: its missing sections rendered as stat cards
+    // with labels and no values. Treat it as preparing (the
+    // server guard refuses such records too; this covers a
+    // stale cached payload) and let the retry loop pick up the
+    // rebuilt record.
+    const dIncomplete283 = !!d && !d.preparing && (!(d.businesses && typeof d.businesses.approved === "number") || !(d.engagement && typeof d.engagement.saves === "number"));
+    if (!d || d.preparing || dIncomplete283) {
       host.innerHTML = `<div class="panel"><h3 style="margin:0 0 6px">Overview</h3><p class="small muted" style="margin:0">Your numbers are being prepared. This page fills in on its own in a few minutes; nothing is missing, the first count is still running.</p></div>`;
       // The copy above promises the page fills in on its own,
       // so it does: re-check on a timer while the admin stays

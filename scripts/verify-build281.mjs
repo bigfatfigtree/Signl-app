@@ -87,11 +87,11 @@ const buildJs = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const appJs = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
 const routerJs = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
-check("BUILD_ID is 2026.12.07-282", buildJs.includes('exports.BUILD_ID = "2026.12.07-282"'));
-check("shell stamp is 2026.12.07-282 x5", (indexHtml.match(/2026\.12\.07-282/g) || []).length >= 5);
+check("BUILD_ID is 2026.12.08-283", buildJs.includes('exports.BUILD_ID = "2026.12.08-283"'));
+check("shell stamp is 2026.12.08-283 x5", (indexHtml.match(/2026\.12\.08-283/g) || []).length >= 5);
 check("Bookings segment has the founding empty-state branch (no fetch for founding)", appJs.includes("Bookings open when") && appJs.includes("isFoundingBusiness(state.user)") && appJs.includes("loadBizWalletBookings125"));
-check("Visits loader has the founding guard", appJs.includes('if (role === "business" && isFoundingBusiness(state.user)) return renderFoundingVisitsTab();'));
-check("Messages loader has the founding guard", appJs.includes('state.user.role === "business" && isFoundingBusiness(state.user)) return renderFoundingMessagesTab();'));
+check("Visits loader has the founding guard", appJs.includes('if (role === "business" && (isFoundingBusiness(state.user) || businessPreLaunch(state.user))) return renderFoundingVisitsTab();'));
+check("Messages loader has the founding guard", appJs.includes('state.user.role === "business" && (isFoundingBusiness(state.user) || businessPreLaunch(state.user))) return renderFoundingMessagesTab();'));
 check("Visits/Messages loaders paint a skeleton while loading", appJs.includes('skelHtml("Loading your visits..."') && appJs.includes('skelHtml("Loading your messages..."'));
 check("client adminViewCreatorAs posts to the view-as route and reloads", appJs.includes("adminViewCreatorAs") && appJs.includes("/admin/creators/${id}/view-as"));
 check("Creators list carries a Preview as entry for approved creators", appJs.includes("Preview as</button>"));
