@@ -9036,6 +9036,57 @@ async function approvalEmailAlreadySent239(userId) {
     return (events || []).some((e) => e && e.type === "approval_email_sent");
   } catch (e) { return false; }
 }
+// Build -284: the approval-email PLAN — the -239 guard plus the
+// status lock's one exception, computed in ONE place so the
+// fan-out drain, the auto-decision, and the admin review
+// response all answer the same question the same way:
+//   alreadySentAt       ts of the most recent approval_email_sent
+//                       event for the record, or null.
+//   regressionBlockedAt ts of the most recent
+//                       status_regression_blocked event (the
+//                       store lock preserving a decision over a
+//                       stale write), or null.
+//   resendPermitted     an approval email was sent AND a blocked
+//                       regression landed AFTER that send. That
+//                       record's approval was once silently
+//                       undone (the @raleighfamilyadventure case:
+//                       approved Dec 4, pending again by Dec 5,
+//                       re-approved Dec 7 and the -239 guard
+//                       swallowed the second email). ONE re-send
+//                       is permitted; the re-send itself writes
+//                       a fresh approval_email_sent, which moves
+//                       alreadySentAt past the blocked event and
+//                       closes the permit — it can never chain.
+//   suppressed          an email was sent and no re-send is
+//                       permitted: the -239 rule holds.
+// The read fails open exactly like the -239 guard's: a lookup
+// failure yields the empty plan (nothing sent, nothing
+// suppressed), so a first approval email is never blocked by
+// a broken history read.
+async function approvalEmailPlan284(userId) {
+  const plan = { alreadySentAt: null, regressionBlockedAt: null, resendPermitted: false, suppressed: false };
+  try {
+    const { events } = await listEventsForSubject(userId, { limit: 100 });
+    for (const e of events || []) {
+      if (!e || typeof e.ts !== "string") continue;
+      if (e.type === "approval_email_sent" && !plan.alreadySentAt) plan.alreadySentAt = e.ts;
+      if (e.type === "status_regression_blocked" && !plan.regressionBlockedAt) plan.regressionBlockedAt = e.ts;
+      if (plan.alreadySentAt && plan.regressionBlockedAt) break;
+    }
+  } catch (e) { return plan; }
+  if (plan.alreadySentAt) {
+    plan.resendPermitted = !!(plan.regressionBlockedAt && plan.regressionBlockedAt > plan.alreadySentAt);
+    plan.suppressed = !plan.resendPermitted;
+  }
+  return plan;
+}
+// The admin-facing date for the review response note (the
+// -20687 pattern: long form, Eastern).
+function approvalEmailDate284(iso) {
+  const t = Date.parse(iso || "");
+  if (!Number.isFinite(t)) return "an earlier date";
+  return new Date(t).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" });
+}
 async function recentLifecycleEmail(userId, windowMs) {
   const cutoff = Date.now() - windowMs;
   const { events } = await listEventsForSubject(userId, { limit: 30 });
@@ -9200,19 +9251,47 @@ function approvalJobSettles246(job) {
 // Queue one record's approval fan-out. One job-record read, one
 // write; a record whose fan-out is in flight or already
 // delivered queues nothing (that read IS the fast duplicate
-// guard on the decision path). Returns true when a job is
-// queued.
+// guard on the decision path).
+// Build -284: the return is now the queue OUTCOME object the
+// review response note is built from — { queued, resend,
+// originalSentAt } — instead of a bare boolean (both call
+// sites are applyReviewDecision243's two role branches; no
+// other caller exists). originalSentAt is the delivered job's
+// completion stamp for a suppressed re-approval (within
+// seconds of the send; the note speaks at day precision), or
+// the original approval_email_sent event's exact ts when the
+// re-send permit was computed from the event walk.
 async function queueApprovalFanout246(target, actor) {
   const key = approvalFanoutKey246(target.id);
   const existing = await store.get(key).catch(() => null);
-  if (approvalJobSettles246(existing)) return false;
+  let resend284 = false;
+  let originalSentAt284 = null;
+  if (approvalJobSettles246(existing)) {
+    // Build -284: a done-and-delivered job settles a routine
+    // re-approval — but NOT one carrying the status lock's
+    // re-send permit (a blocked regression landed after the
+    // original approval email). That approval queues a fresh
+    // job, flagged resend284, and the drain's send-time plan
+    // check makes the final call. In-flight jobs (pending /
+    // claimed / sending) still settle unconditionally. The
+    // plan's full event walk runs ONLY on this branch — a
+    // re-approval of an already-delivered record — never on
+    // a first approval, so the decision path's cost shape
+    // (the -246 design rule) is unchanged for real traffic.
+    if (!(existing.state === "done" && existing.sent)) return { queued: false, resend: false, originalSentAt: null };
+    const plan = await approvalEmailPlan284(target.id).catch(() => null);
+    if (!plan || !plan.resendPermitted) return { queued: false, resend: false, originalSentAt: (plan && plan.alreadySentAt) || existing.doneAt || null };
+    resend284 = true;
+    originalSentAt284 = plan.alreadySentAt;
+  }
   await store.set(key, {
     userId: target.id, role: target.role, state: "pending",
     queuedAt: nowIso(), queuedBy: actor ? actor.id : null,
     attempts: 0, claimId: null, claimedAt: null, lastError: null, via: "review",
+    ...(resend284 ? { resend284: true } : {}),
   });
   maybeNudgeApprovalFanout246();
-  return true;
+  return { queued: true, resend: resend284, originalSentAt: originalSentAt284 };
 }
 // Throttled off-path nudge, the maybeRefreshAdminHome212 shape:
 // firing the background function runs the drain there; the */5
@@ -9292,7 +9371,7 @@ async function reconcileApprovalFanout246() {
 // write. A claim older than the stale window is reclaimable,
 // so a drain that died mid-job never strands the record.
 async function runApprovalFanout246() {
-  const out = { reconciled: 0, due: 0, sent: 0, alreadySent: 0, failed: 0, skipped: 0 };
+  const out = { reconciled: 0, due: 0, sent: 0, alreadySent: 0, resent: 0, failed: 0, skipped: 0 };
   try { out.reconciled = await reconcileApprovalFanout246(); } catch (e) { console.error("Magpie approval fan-out reconcile failed:", e); }
   const rows = await store.list(APPROVAL_FANOUT_PREFIX246);
   const nowMs = Date.now();
@@ -9349,8 +9428,19 @@ async function runApprovalFanout246() {
       // outrun because the first send's event is already
       // written when this check runs. Both roles carry the
       // guard (the -243 business branch had none).
-      if (await approvalEmailAlreadySent239(target.id)) {
+      // Build -284: the check is now the approval-email PLAN —
+      // the -239 one-per-creator rule, plus its one exception:
+      // a blocked status regression after the original send
+      // permits ONE re-send (the drain re-plans after the
+      // "sending" transition, so a rival's send or a fresh
+      // blocked event mid-job is still caught). A suppression
+      // is no longer silent: it is named in the event log with
+      // the original send's date, where the daily trigger-email
+      // check reads.
+      const plan284 = await approvalEmailPlan284(target.id);
+      if (plan284.suppressed) {
         out.alreadySent += 1;
+        try { await logEvent({ type: "approval_email_suppressed", actorId: null, actorRole: "system", subjectId: target.id, market: target.market, data: { originalSentAt: plan284.alreadySentAt, guard: "build_239_one_per_creator", via: "approval_fanout" } }); } catch (e) { /* best-effort */ }
       } else {
         let mail = null;
         let band = null;
@@ -9384,8 +9474,10 @@ async function runApprovalFanout246() {
         await store.set(key, { ...stillMine, state: "sending" });
         const sendingCheck = await store.get(key).catch(() => null);
         if (!sendingCheck || sendingCheck.claimId !== claimId || sendingCheck.state !== "sending") { out.skipped += 1; continue; }
-        if (await approvalEmailAlreadySent239(target.id)) {
+        const plan284b = await approvalEmailPlan284(target.id);
+        if (plan284b.suppressed) {
           out.alreadySent += 1;
+          try { await logEvent({ type: "approval_email_suppressed", actorId: null, actorRole: "system", subjectId: target.id, market: target.market, data: { originalSentAt: plan284b.alreadySentAt, guard: "build_239_one_per_creator", via: "approval_fanout" } }); } catch (e) { /* best-effort */ }
         } else {
           const res = await deliverEmail("approval", target, mail.subject, mail.text, band, {
             html: mail && mail.html,
@@ -9397,6 +9489,14 @@ async function runApprovalFanout246() {
           if (res && !res.sent && res.reason === "claim_lost") { out.skipped += 1; continue; }
           if (!res || !res.sent) throw new Error(`approval email not sent: ${(res && res.reason) || "unknown"}`);
           out.sent += 1;
+          if (plan284b.resendPermitted) {
+            // Build -284: this send WAS the one permitted
+            // re-send. Name it in the log (the fresh
+            // approval_email_sent deliverEmail just wrote is
+            // what closes the permit for any later approval).
+            out.resent += 1;
+            try { await logEvent({ type: "approval_email_resent", actorId: null, actorRole: "system", subjectId: target.id, market: target.market, data: { originalSentAt: plan284b.alreadySentAt, regressionBlockedAt: plan284b.regressionBlockedAt, via: "approval_fanout" } }); } catch (e) { /* best-effort */ }
+          }
         }
       }
       await store.set(key, { ...verify, state: "done", sent: true, claimId: null, claimedAt: null, doneAt: nowIso(), lastError: null });
@@ -16320,8 +16420,34 @@ async function applyAutoDecision(u, users, evidence, opts = {}) {
     const { approvedRank } = creatorRanks(await allUsers());
     const band = foundingBand(approvedRank.get(u.id));
     const mail = approvalEmail(u, band);
-    if (!(await approvalEmailAlreadySent239(u.id))) {
-      await deliverEmail("approval", u, mail.subject, mail.text, band, { html: mail.html });
+    // Build -284: the shared approval-email plan replaces the
+    // bare -239 check — same suppression, plus the one
+    // permitted re-send after a blocked status regression,
+    // and a suppression here is logged, never silent.
+    const plan284 = await approvalEmailPlan284(u.id);
+    if (plan284.suppressed) {
+      try { await logEvent({ type: "approval_email_suppressed", actorId: null, actorRole: "system", subjectId: u.id, market: u.market, data: { originalSentAt: plan284.alreadySentAt, guard: "build_239_one_per_creator", via: "auto_decision" } }); } catch (e) { /* best-effort */ }
+    } else {
+      const res = await deliverEmail("approval", u, mail.subject, mail.text, band, { html: mail.html });
+      if (res && res.sent) {
+        // Build -284: leave the same done+sent ledger record
+        // the fan-out drain leaves, so a later manual
+        // re-approval of this record reads the delivery from
+        // the job record (one point read) and settles exactly
+        // like a drained approval — the auto-decision's inline
+        // send is otherwise invisible to the queue's settle
+        // check. Written only when no job record exists (an
+        // in-flight or delivered fan-out job is never
+        // overwritten).
+        try {
+          const key = approvalFanoutKey246(u.id);
+          const existing = await store.get(key).catch(() => null);
+          if (!existing) await store.set(key, { userId: u.id, role: u.role, state: "done", sent: true, claimId: null, claimedAt: null, doneAt: nowIso(), lastError: null, via: "auto_decision" });
+        } catch (e) { /* the ledger is bookkeeping; the send already landed */ }
+        if (plan284.resendPermitted) {
+          try { await logEvent({ type: "approval_email_resent", actorId: null, actorRole: "system", subjectId: u.id, market: u.market, data: { originalSentAt: plan284.alreadySentAt, regressionBlockedAt: plan284.regressionBlockedAt, via: "auto_decision" } }); } catch (e) { /* best-effort */ }
+        }
+      }
     }
   } catch (e) { /* email is best-effort, exactly as in manual review */ }
   return { action: "approved", rule };
@@ -36669,6 +36795,10 @@ async function route(event) {
           await deliverEmail("rejection", target, mail.subject, mail.text, null, { html: mail.html });
         } catch (e) { /* email is best-effort */ }
       }
+      // Build -284: the fan-out queue outcome (queued / resend /
+      // settled-with-original-date) is captured for the
+      // approval-email note in the response below.
+      let fanoutOutcome284 = null;
       if (b.decision === "approve" && target.role === "creator") {
         // Build -246: the decision itself is committed above;
         // everything downstream (recruiter credit, the approval
@@ -36684,7 +36814,7 @@ async function route(event) {
         // runApprovalFanout246 with the same best-effort guards,
         // and the approval email keeps its -239 duplicate
         // guard, checked at send time in the drain.
-        try { await queueApprovalFanout246(target, user); } catch (e) { console.error("Magpie approval fan-out queue failed:", e); }
+        try { fanoutOutcome284 = await queueApprovalFanout246(target, user); } catch (e) { console.error("Magpie approval fan-out queue failed:", e); }
       }
       if (b.decision === "reject" && target.role === "business") {
         // Build -239: businesses get the rejection email too,
@@ -36702,14 +36832,56 @@ async function route(event) {
         // carries the same send-time duplicate guard — on -243
         // this branch sent unconditionally and a re-submit
         // emailed a business twice.
-        try { await queueApprovalFanout246(target, user); } catch (e) { console.error("Magpie approval fan-out queue failed:", e); }
+        try { fanoutOutcome284 = await queueApprovalFanout246(target, user); } catch (e) { console.error("Magpie approval fan-out queue failed:", e); }
       }
-      return { user: publicUser(target) };
+      // Build -284: an approval's email outcome is stated in
+      // the response, never left for the record's silence to
+      // report. The note is built from the fan-out queue
+      // outcome — point reads only, no event walk on the
+      // decision path (the -246 cost rule): the drain makes
+      // the final send-time call under the full plan
+      // (approvalEmailPlan284), and the two agree in kind:
+      // "queued" (the first approval email is queued, or an
+      // earlier queue is still delivering it), "resend_queued"
+      // (the status lock's one permitted re-send, after a
+      // blocked regression that landed after the original
+      // send), or "suppressed" (the -239
+      // one-approval-email-per-record guard — with the
+      // original send's date named in plain words, so a human
+      // notices instead of the creator hearing nothing).
+      let approvalEmail284 = null;
+      if (b.decision === "approve") {
+        if (fanoutOutcome284 && fanoutOutcome284.resend) {
+          approvalEmail284 = {
+            action: "resend_queued",
+            originalSentAt: fanoutOutcome284.originalSentAt,
+            note: `One approval email re-send is queued: the original went out on ${approvalEmailDate284(fanoutOutcome284.originalSentAt)}, and a blocked status regression was logged after it, so this approval earns the one permitted re-send.`,
+          };
+        } else if (fanoutOutcome284 && !fanoutOutcome284.queued && fanoutOutcome284.originalSentAt) {
+          approvalEmail284 = {
+            action: "suppressed",
+            originalSentAt: fanoutOutcome284.originalSentAt,
+            note: `Approval email not sent again: one was already sent on ${approvalEmailDate284(fanoutOutcome284.originalSentAt)}. Magpie sends one approval email per record, so this approval stands on the record but no new email goes out.`,
+          };
+        } else {
+          approvalEmail284 = { action: "queued", originalSentAt: null, note: "Approval email queued." };
+        }
+      }
+      // A suppressed approval email is also a record on the
+      // creator's event log (the response note above is the
+      // human-facing half; this is the half the daily checks
+      // read). Best-effort: the review itself already landed.
+      if (approvalEmail284 && approvalEmail284.action === "suppressed") {
+        try {
+          await logEvent({ type: "approval_email_suppressed", actorId: user.id, actorRole: "admin", subjectId: target.id, market: target.market || null, data: { originalSentAt: approvalEmail284.originalSentAt, guard: "build_239_one_per_creator", via: "admin_review" } });
+        } catch (e) { /* the response note still carries it */ }
+      }
+      return { user: publicUser(target), ...(approvalEmail284 ? { approvalEmail: approvalEmail284 } : {}) };
     }
     if (method === "POST" && seg[1] === "review" && seg.length === 2) {
       const out = await applyReviewDecision243(parseBody(event));
       if (out.error) return err(out.error.status, out.error.message);
-      return json(200, { user: out.user });
+      return json(200, { user: out.user, ...(out.approvalEmail ? { approvalEmail: out.approvalEmail } : {}) });
     }
     // Build -243: bulk approve for the Review List and Table
     // views. Approve only (rejections stay one at a time, each
@@ -36727,7 +36899,7 @@ async function route(event) {
       for (const id of ids) {
         const out = await applyReviewDecision243({ userId: id, decision: "approve" });
         if (out.error) results.push({ userId: id, outcome: out.error.status === 422 ? "held" : "skipped", message: out.error.message });
-        else results.push({ userId: id, outcome: "approved", user: out.user });
+        else results.push({ userId: id, outcome: "approved", user: out.user, ...(out.approvalEmail ? { approvalEmail: out.approvalEmail } : {}) });
       }
       const approvedCount = results.filter((r) => r.outcome === "approved").length;
       const heldCount = results.filter((r) => r.outcome === "held").length;

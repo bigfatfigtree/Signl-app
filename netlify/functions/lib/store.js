@@ -42,6 +42,11 @@
 //   sqloy:{businessId}:{hmac}:{firstEventId}  Square loyalty came-back match key (Build -44):
 //                                an HMAC of the loyalty account id (never the id itself, never
 //                                on any payload) -> the counted first visit it may match
+//
+// Build -284: EVERY write in the backend funnels through this
+// module's exported set() — it is the only @netlify/blobs
+// consumer in the codebase — and set() carries the STATUS LOCK
+// for user: records (see guardedSet284 below).
 
 const fs = require("fs");
 const path = require("path");
@@ -216,7 +221,118 @@ const blobsAdapter = {
   },
 };
 
-module.exports = LOCAL ? fileStore : blobsAdapter;
+const backend = LOCAL ? fileStore : blobsAdapter;
+
+// ---------- Build -284: the status lock (Jeff, 2026-12-08) ----------
+// Jeff's rule: no creator or business record EVER goes from
+// approved (or rejected) back to pending unless Jeff does it
+// manually himself. The Dec 4 case (@raleighfamilyadventure):
+// approved at 10:53 ET, and a save whose read predated the
+// approval wrote the whole stale record back over it — status
+// "pending" riding along — because this store is last-write-
+// wins with no compare-and-swap and Blobs reads can lag the
+// approval write by seconds. Dozens of handlers load a user
+// record once and later write the whole object back; any one
+// of them could resurrect the pre-decision status the same
+// way.
+//
+// The lock lives HERE, at the one choke point every user
+// write in every module passes through, so coverage does not
+// depend on each call site remembering a wrapper:
+//   - On a set() of a user:{id} record whose incoming status
+//     is "pending" (or missing — a write that omits the field
+//     cannot be carrying a decision either), the CURRENTLY
+//     STORED record is read back (the Blobs store is opened
+//     with strong consistency, so this is the freshest read
+//     the platform offers). If the stored record is decided
+//     (approved / rejected), the stored decision fields
+//     (status, reviewedBy, reviewedAt) are preserved in the
+//     object actually written; every other field of the
+//     incoming write applies exactly as before.
+//   - The blocked attempt is appended to the record's event
+//     log as a status_regression_blocked event (actorRole
+//     "system", subjectId = the user id, the attempted and
+//     preserved statuses, and the calling path where the
+//     stack identifies it), so the daily checks and the Admin
+//     Events surface can see attempts, not just outcomes.
+//   - The two decision paths are unaffected BY CONSTRUCTION:
+//     manual admin review (applyReviewDecision243) and the
+//     auto-decision (applyAutoDecision) write "approved" /
+//     "rejected", never "pending" onto a decided record, so
+//     the guard never fires on them. New-record creation is
+//     unaffected (no stored record, nothing to preserve).
+//   - Cost: ONE point read per user write. No prefix scans,
+//     nothing on any read path (the LOADER RULE is untouched).
+//   - A failure to read the stored record fails OPEN to the
+//     unguarded write (availability first, exactly like the
+//     -239 guard), and a failure to log the event never fails
+//     the write — the preservation has already landed by then.
+const DECIDED_STATUSES284 = new Set(["approved", "rejected"]);
+let logEvent284 = null;
+function callerPath284() {
+  try {
+    const frames = String(new Error().stack || "")
+      .split("\n")
+      .slice(1)
+      .map((s) => s.trim())
+      .filter((s) => s.startsWith("at ") && !s.includes("store.js") && !s.includes("node:internal"));
+    return (frames[0] || "unknown").replace(/^at\s+/, "").slice(0, 220);
+  } catch (e) { return "unknown"; }
+}
+async function guardedSet284(key, value) {
+  if (
+    typeof key === "string" && key.startsWith("user:") &&
+    value && typeof value === "object" && !Array.isArray(value)
+  ) {
+    const incoming = value.status;
+    if (incoming === "pending" || incoming === undefined || incoming === null) {
+      let stored = null;
+      try { stored = await backend.get(key); } catch (e) { stored = null; }
+      if (stored && DECIDED_STATUSES284.has(stored.status) && incoming !== stored.status) {
+        const preserved = {
+          ...value,
+          status: stored.status,
+          reviewedBy: stored.reviewedBy !== undefined ? stored.reviewedBy : null,
+          reviewedAt: stored.reviewedAt !== undefined ? stored.reviewedAt : null,
+        };
+        const out = await backend.set(key, preserved);
+        try {
+          if (!logEvent284) {
+            const ev = require("./events");
+            if (ev && typeof ev.logEvent === "function") logEvent284 = ev.logEvent;
+          }
+          if (logEvent284) {
+            await logEvent284({
+              type: "status_regression_blocked",
+              actorId: null,
+              actorRole: "system",
+              subjectId: key.slice("user:".length),
+              market: stored.market || null,
+              data: {
+                attemptedStatus: incoming === undefined || incoming === null ? "(missing)" : incoming,
+                preservedStatus: stored.status,
+                path: callerPath284(),
+              },
+            });
+          }
+        } catch (e) {
+          console.error("Magpie status lock: regression blocked but the event log write failed:", (e && e.message) || e);
+        }
+        return out;
+      }
+    }
+  }
+  return backend.set(key, value);
+}
+
+module.exports = {
+  get: (key) => backend.get(key),
+  set: guardedSet284,
+  del: (key) => backend.del(key),
+  list: (prefix) => backend.list(prefix),
+  listKeys: (prefix) => backend.listKeys(prefix),
+  getMany: (keys) => backend.getMany(keys),
+};
 module.exports.isLocal = LOCAL;
 module.exports.version = () => storeVersion;
 module.exports.versionFor = versionFor;

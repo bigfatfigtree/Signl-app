@@ -31,8 +31,8 @@ const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 
 console.log("== stamp -272 ==");
-check("BUILD_ID is 2026.12.08-283", buildJs.includes('exports.BUILD_ID = "2026.12.08-283"'));
-check("shell stamp is 2026.12.08-283 x5", (indexHtml.match(/2026\.12\.08-283/g) || []).length >= 5);
+check("BUILD_ID is 2026.12.08-284", buildJs.includes('exports.BUILD_ID = "2026.12.08-284"'));
+check("shell stamp is 2026.12.08-284 x5", (indexHtml.match(/2026\.12\.08-284/g) || []).length >= 5);
 
 const router = require(path.join(ROOT, "netlify/functions/lib/router.js"));
 const emailLib = require(path.join(ROOT, "netlify/functions/lib/email.js"));
@@ -85,7 +85,7 @@ check("unlisted html carries the design + city kicker", m6.html.includes("FOUNDI
 console.log("== send wiring ==");
 check("deliverEmail honors a builder-supplied html part", routerJs.includes('typeof opts.html === "string" && opts.html ? opts.html : brandedEmailHtml(text)'));
 check("both approval routes pass the builder html", (routerJs.match(/deliverEmail\("approval", [^)]*html/g) || []).length >= 1 && routerJs.includes("html: mail && mail.html") && routerJs.includes("{ html: mail.html }"));
-check("the dedupe guard still wraps both approval sends", (routerJs.match(/await approvalEmailAlreadySent239\(/g) || []).length >= 2);
+check("the dedupe guard still wraps both approval sends", (routerJs.match(/await approvalEmailPlan284\(/g) || []).length >= 2 && routerJs.includes("plan.suppressed = !plan.resendPermitted")); // Build -284: both send sites consult approvalEmailPlan284, which subsumes approvalEmailAlreadySent239 (suppressed = sent && no resend permit)
 
 console.log("== neighbours untouched ==");
 check("rejection email unchanged", router.rejectionEmail(ana, "Other").subject === "Your founding application: not a fit for this round");
