@@ -56,7 +56,20 @@ superseded the -270 default.
   this email already exists" on the shared fixture), pre-existing and
   unrelated to this build.
 
-## Deploy
+## Deploy — live verification addendum (2026-12-08 ~12:47 ET)
 
-Pushed to main; Netlify production deploy + live stamp / pricing
-verification recorded in the addendum below once observed.
+- Commit 12784da pushed to origin main (branch build-286-canada-fix at
+  the same commit). Netlify API token is expired (401, the standing
+  condition), so the deploy was observed on the live surface instead.
+- Live shell: app.magpielocal.com serves stamp 2026.12.08-286 (x5).
+- Live API: `X-Signl-Build: 2026.12.08-286` header on /api/bootstrap.
+- Live /api/bootstrap markets payload, all six Canadian markets:
+  Edmonton CAD 70, Winnipeg CAD 70, Vancouver CAD 70, Calgary CAD 70,
+  Toronto CAD 70, Montreal CAD 70 (currency / paidFloor). Before this
+  build Edmonton and Winnipeg served no currency (USD default, floor 50).
+- Live launch map: zero markets live (unchanged).
+- CAD tier resolution (planBookFor("CAD") = CAD_PLANS 279/489/979) is
+  fixture-proven in verify-build286; the anonymous bootstrap carries the
+  USD default book by design — per-market plan display resolves from the
+  market's currency in the shared lib, which is what the live bootstrap
+  now reports as CAD for both fixed markets.
