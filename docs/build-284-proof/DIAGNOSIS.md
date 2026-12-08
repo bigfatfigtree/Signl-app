@@ -159,6 +159,18 @@ per-approval on the decision path (the -243 cost failure mode).
   "You're in. Welcome to the founding class."). Same class as the known
   verify-build244 stamp-regex failure documented in -283's review.
 
+## Deploy + live verification (2026-12-08)
+
+- Independent reviewer verdict: SHIP (see REVIEW-284-RESULTS.md — all suites
+  re-run independently, diff audited, adversarial fail-open probe 14/14, audit
+  recount matches at 142).
+- Commit c155e7b on main (Netlify auto-deploy from push; the Netlify deploy id
+  is not retrievable — the account's Netlify API token is expired).
+- Live stamp verified after deploy: shell __SIGNL_BUILD__ = 2026.12.08-284
+  and API header X-Signl-Build: 2026.12.08-284 (app.magpielocal.com).
+- Live bootstrap: launch.marketLive covers 65 markets with ZERO live (no
+  flip); plan book 199/349/699.
+
 ## Honest labels
 
 - UNPROVEN: the authenticated live admin walk of the shipped build (the Admin UI consuming
