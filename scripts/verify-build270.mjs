@@ -6,9 +6,9 @@
 // for the two new markets through the app's own data path —
 // the Build -207/-265/-268 shape, narrowed to the new markets.
 // Pins: the -270 stamp; the two market records (roster,
-// resolver, canonical names, default money book — USD, the
-// -268 pattern, NOT the CAD book the other Canadian markets
-// carry); claim intake by name, stable id and label for both;
+// resolver, canonical names, money book — USD default at
+// -270, moved to the CAD book in Build -286 per Jeff's
+// 2026-12-08 row-102 fix); claim intake by name, stable id and label for both;
 // the designed shared-name outcomes (bare "Edmonton" ties the
 // London district of the same name; bare "Springfield" ties
 // Washington DC and Nashville; the Canada hint resolves both
@@ -37,9 +37,9 @@ const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 
 console.log("== stamp -270 ==");
-check("BUILD_ID is 2026.12.08-284", buildJs.includes('exports.BUILD_ID = "2026.12.08-284"'));
-check("shell stamp is 2026.12.08-284 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.08-284"') && (indexHtml.match(/2026\.12\.08-284/g) || []).length >= 5);
-check("app.js stamp is 2026.12.08-284", indexHtml.includes("/app.js?v=2026.12.08-284"));
+check("BUILD_ID is 2026.12.08-286", buildJs.includes('exports.BUILD_ID = "2026.12.08-286"'));
+check("shell stamp is 2026.12.08-286 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.08-286"') && (indexHtml.match(/2026\.12\.08-286/g) || []).length >= 5);
+check("app.js stamp is 2026.12.08-286", indexHtml.includes("/app.js?v=2026.12.08-286"));
 
 console.log("== the two new markets ==");
 const { MARKETS, resolveTypedCity, normalizeMarketName, currencyForMarket } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
@@ -51,7 +51,7 @@ check("Edmonton city list carries the capital region", !!ed && ["Edmonton", "St.
 const wp = MARKETS.find((m) => m.id === "winnipeg");
 check("Winnipeg market record exists", !!wp && wp.name === "Winnipeg" && wp.label === "Winnipeg, Canada" && wp.country === "Canada");
 check("Winnipeg city list carries the metro", !!wp && ["Winnipeg", "Headingley", "East St. Paul", "West St. Paul", "Oakbank", "Stonewall", "Niverville", "St. Andrews", "Springfield", "Macdonald", "Taché", "Tache", "Ritchot", "Île-des-Chênes", "Ile-des-Chenes"].every((c) => wp.cities.includes(c)));
-check("both price from the default book (no currency override; USD, not the CAD book)", [ed, wp].every((m) => !!m && !m.currency) && currencyForMarket("Edmonton").code === "USD" && currencyForMarket("Winnipeg").code === "USD");
+check("both price from the CAD book since Build -286 (CAD override, CA$70 floor; was USD default at -270, superseded by Jeff's 2026-12-08 row-102 fix)", [ed, wp].every((m) => !!m && m.currency === "CAD" && m.paidFloor === 70) && currencyForMarket("Edmonton").code === "CAD" && currencyForMarket("Winnipeg").code === "CAD");
 for (const m of [ed, wp]) {
   check(`canonicalMarketName resolves ${m.name} and its label form`, canonicalMarketName(m.name) === m.name && canonicalMarketName(m.label) === m.name && normalizeMarketName(m.label) === m.name);
 }

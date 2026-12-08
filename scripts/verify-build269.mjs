@@ -41,9 +41,9 @@ const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 
 console.log("== stamp -269 ==");
-check("BUILD_ID is 2026.12.08-284", buildJs.includes('exports.BUILD_ID = "2026.12.08-284"'));
-check("shell stamp is 2026.12.08-284 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.08-284"') && (indexHtml.match(/2026\.12\.08-284/g) || []).length >= 5);
-check("app.js stamp is 2026.12.08-284", indexHtml.includes("/app.js?v=2026.12.08-284"));
+check("BUILD_ID is 2026.12.08-286", buildJs.includes('exports.BUILD_ID = "2026.12.08-286"'));
+check("shell stamp is 2026.12.08-286 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.08-286"') && (indexHtml.match(/2026\.12\.08-286/g) || []).length >= 5);
+check("app.js stamp is 2026.12.08-286", indexHtml.includes("/app.js?v=2026.12.08-286"));
 
 const R = require(path.join(ROOT, "netlify/functions/lib/router.js"));
 const { normalizeAudienceAccounts, normalizeAudienceStack, audienceStackOf, audienceTotalOf, audienceAccountsOf, audienceView, audienceCorrectionPlan, customPlatformKey, sanitizeCustomPlatformLabel } = R;

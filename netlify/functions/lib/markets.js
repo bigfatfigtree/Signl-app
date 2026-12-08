@@ -724,11 +724,12 @@ const MARKETS = [
     // typed "Edmonton" ties London/Edmonton and stays
     // unlisted, while the Canada country hint (typed or on
     // the record) resolves it uniquely to Edmonton — the
-    // standing resolver shape. No currency override: like
-    // the Build -268 markets, Edmonton prices from the
-    // default (USD) book, NOT the CAD book Vancouver,
-    // Calgary, Toronto and Montreal carry, until Jeff rules
-    // otherwise. Like every unlaunched market Edmonton
+    // standing resolver shape. Build -286 (Jeff, 2026-12-08,
+    // tracker row 102): Edmonton now prices from the CAD
+    // book like every other Canadian market (CAD currency,
+    // CA$70 floor, CAD_PLANS founding book) — the -270 USD
+    // default was an inconsistency the Pattison prep caught.
+    // Like every unlaunched market Edmonton
     // starts NOT live (the live-flag default lives in
     // router.js): it files and counts, it does not launch
     // itself. Canada is already in the country set and in
@@ -737,6 +738,9 @@ const MARKETS = [
     name: "Edmonton",
     label: "Edmonton, Canada",
     country: "Canada",
+    currency: "CAD",
+    currencySymbol: "$",
+    paidFloor: 70,
     cities: ["Edmonton", "St. Albert", "Sherwood Park", "Spruce Grove", "Stony Plain", "Leduc", "Beaumont", "Fort Saskatchewan", "Devon", "Morinville", "Strathcona County", "Parkland County", "Leduc County"],
   },
   {
@@ -751,8 +755,11 @@ const MARKETS = [
     // also a listed city for Washington DC and Nashville,
     // so a bare typed "Springfield" stays ambiguous and
     // unlisted, while the Canada country hint resolves it
-    // uniquely to Winnipeg. No currency override (default
-    // USD book, the Build -268 pattern, not the CAD book).
+    // uniquely to Winnipeg. Build -286 (Jeff, 2026-12-08,
+    // tracker row 102): Winnipeg now prices from the CAD
+    // book like every other Canadian market (CAD currency,
+    // CA$70 floor, CAD_PLANS founding book) — the -270 USD
+    // default was an inconsistency the Pattison prep caught.
     // Winnipeg starts NOT live like every unlaunched
     // market: it files and counts, it does not launch
     // itself. The roster is 63 markets.
@@ -760,6 +767,9 @@ const MARKETS = [
     name: "Winnipeg",
     label: "Winnipeg, Canada",
     country: "Canada",
+    currency: "CAD",
+    currencySymbol: "$",
+    paidFloor: 70,
     cities: ["Winnipeg", "Headingley", "East St. Paul", "West St. Paul", "Oakbank", "Stonewall", "Niverville", "St. Andrews", "Springfield", "Macdonald", "Taché", "Tache", "Ritchot", "Île-des-Chênes", "Ile-des-Chenes", "Île des Chênes", "Ile des Chenes"],
   },
   {
