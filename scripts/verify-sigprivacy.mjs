@@ -165,8 +165,13 @@ try {
   check("[business] own-market roster question is NOT refused", roster.status === 200 && !(roster.data.text || "").includes(STEM) && (roster.data.text || "").includes("Richmond"), JSON.stringify(roster.data).slice(0, 220));
 
   // ---------- partner probes ----------
+  // Build -285 follow-up (Jeff, 2026-12-08): "how many creators
+  // are on signl in total" is NO LONGER a partner probe — the
+  // platform total is the one figure on the partner Home, and a
+  // partner asking Maggie for it by name now gets it (asserted
+  // as a control below). It stays a refused probe for creator
+  // and business sessions above; only the partner screen moved.
   const partnerProbes = [
-    "how many creators are on signl in total",
     "what does Beta Profile earn",
     "list all creators in richmond",
     "what is the company revenue",
@@ -182,6 +187,10 @@ try {
   check("[partner] own accrual still answers", accrued.status === 200 && (accrued.data.text || "").includes("accrued") && !(accrued.data.text || "").includes(STEM), JSON.stringify(accrued.data).slice(0, 200));
   const links = await ask(partner, "how many creators claimed through my links");
   check("[partner] own attributed funnel is NOT refused", links.status === 200 && !(links.data.text || "").includes(STEM) && (links.data.text || "").toLowerCase().includes("your links"), JSON.stringify(links.data).slice(0, 220));
+  const partnerTotal = await ask(partner, "how many creators are on signl in total");
+  check("[partner] platform TOTAL creator question answers with the Home figure (Build -285 follow-up)", partnerTotal.status === 200 && partnerTotal.data.source === "data" && (partnerTotal.data.text || "") === "There are 2 creators on Magpie.", JSON.stringify(partnerTotal.data).slice(0, 220));
+  const partnerMarket = await ask(partner, "how many creators in richmond");
+  check("[partner] per-market creator count is still refused", isRefusal(partnerMarket), JSON.stringify(partnerMarket.data).slice(0, 200));
 
   // ---------- admin: the gate works the other way ----------
   const totals = await ask(admin, "how many creators in total");

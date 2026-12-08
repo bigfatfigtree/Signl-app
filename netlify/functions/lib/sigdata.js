@@ -853,6 +853,37 @@ function factsLines(role, f) {
 function normQ(q) {
   return " " + String(q || "").toLowerCase().replace(/can't/g, "cant").replace(/don't/g, "dont").replace(/[^a-z0-9%$ ]+/g, " ").replace(/\s+/g, " ").trim() + " ";
 }
+// Build -285 follow-up (Jeff, 2026-12-08): the ONE platform
+// aggregate a partner may ask Maggie for by name — the total
+// creator count, the same platformCreators figure Fix A put
+// on the partner Home (sourced from the summary payload's
+// platformTotals126 aggregate, so chat and dashboard can
+// never disagree). Detection is deliberately narrow: a creator
+// count ask carrying NO scoping signal at all. Any scope
+// signal — a market ("in Richmond", "per market"), partner
+// attribution ("my links", "did I bring"), a status slice
+// ("approved creators"), a time slice ("this month"), or a
+// second subject (businesses, partners) — is NOT this
+// question and keeps today's refusal/redirect exactly.
+// t is a normQ-normalized question (space-padded).
+function isPartnerTotalCreatorsAsk(t) {
+  if (!hasWord(t, "creator", "creators")) return false;
+  if (!hasPhrase(t, "how many", "total", "number of", "count of")) return false;
+  if (hasWord(t, "business", "businesses", "partner", "partners", "signup", "signups", "user", "users", "member", "members")) return false;
+  if (hasWord(t, "approved", "pending", "rejected", "complete", "completed", "claimed", "claim", "today", "yesterday", "recently", "new")) return false;
+  if (hasPhrase(t, " my ", " i ", " me ", " mine ", "per market", "by market", "per city", "by city", "each market", "each city", "breakdown", "this week", "this month", "this year", "last week", "last month", "last year", "through", "did i", "have i")) return false;
+  // "for <place>" is a scope; "for Magpie" is the total itself.
+  if (hasPhrase(t, " for ") && !hasPhrase(t, "for magpie", "for signl")) return false;
+  // "in <place>" is a market scope; "in total" is the total itself.
+  if (hasPhrase(t, " in ") && !hasPhrase(t, " in total ")) return false;
+  return true;
+}
+// The total, presented plainly: the figure and nothing else —
+// no scope wording, exactly like the dashboard cell.
+function partnerTotalCreatorsText(f) {
+  const n = n0(f && f.platformCreators);
+  return n === 1 ? "There is 1 creator on Magpie." : `There are ${fmt(n)} creators on Magpie.`;
+}
 function hasWord(t, ...words) { return words.some((w) => t.includes(" " + w + " ") || t.includes(" " + w)); }
 function hasPhrase(t, ...phrases) { return phrases.some((p) => t.includes(p)); }
 
@@ -1696,6 +1727,13 @@ function answerPartner(f, question, t) {
   // Team seats (Build -107): list, invite, revoke.
   const teamAnswer = teamIntentAnswer(f, question, t, false);
   if (teamAnswer) return teamAnswer;
+  // Build -285 follow-up: the total creator count, asked
+  // plainly, is answered plainly with the fact sheet's
+  // platformCreators — the same figure the partner Home and
+  // GET /api/public/totals show. Scoped count asks never reach
+  // this branch: the privacy screen has already refused them,
+  // and this detector rejects any scoping signal itself.
+  if (isPartnerTotalCreatorsAsk(t)) return partnerTotalCreatorsText(f);
   // Month pack: produce it (the answer carries the walk to the
   // download on Earnings, which serves the frozen figures).
   if (hasWord(t, "pack", "export", "download", "spreadsheet") || (hasWord(t, "month", "monthly", "close", "closed") && hasWord(t, "numbers", "figures", "report", "final"))) {
@@ -1829,8 +1867,16 @@ function sigPrivacyScreen(role, facts, question) {
     const planShape = hasPhrase(t, "can a business", "can i book", "per month", "a month", "plan include", "on a plan", "on the plan", "do i get");
     const businessRoster = role === "business" && hasWord(t, "creators")
       && (hasPhrase(t, "my market", "near me", "around me", "can i book", "roster", "bookable", "do i have") || (facts && facts.market && t.includes(" " + String(facts.market).toLowerCase() + " ")));
-    if (countAsk && subject && !attributed && !planShape && !businessRoster) return privacyRefusal(role, "company");
-    if (!firstPerson && hasPhrase(t, "total creators", "total businesses", "total partners", "total signups", "creators on magpie", "businesses on magpie", "creators on the platform", "on the platform in total")) return privacyRefusal(role, "company");
+    // Build -285 follow-up: a partner asking for the ONE total
+    // creator figure passes this screen — it is the same figure
+    // their Home shows (Fix A), carried on their fact sheet.
+    // Every other role, and every scoped partner count ask
+    // (per-market, attributed, any other breakdown), is refused
+    // exactly as before. Facts missing = no figure to give =
+    // the screen stays closed (fail closed, as above).
+    const partnerTotal = role === "partner" && facts && typeof facts.platformCreators === "number" && isPartnerTotalCreatorsAsk(t);
+    if (countAsk && subject && !attributed && !planShape && !businessRoster && !partnerTotal) return privacyRefusal(role, "company");
+    if (!firstPerson && !partnerTotal && hasPhrase(t, "total creators", "total businesses", "total partners", "total signups", "creators on magpie", "businesses on magpie", "creators on the platform", "on the platform in total")) return privacyRefusal(role, "company");
   }
   // 5. A named person's or business's data: an @handle that is
   //    not the asker's own, a possessive name, a two-word

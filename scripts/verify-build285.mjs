@@ -25,6 +25,10 @@
 //      existing records' shares are never rewritten.
 //   G. An empty partner's Home gates to the platform
 //      Creators card + a fills-in panel, not a zero grid.
+//   FU. Follow-up (2026-12-08): a partner who ASKS Maggie for
+//      the total creator count gets that same figure, plainly;
+//      per-market and attributed count asks stay refused, and
+//      creator/business controls are refused exactly as before.
 //
 // Run: node scripts/verify-build285.mjs
 
@@ -108,6 +112,20 @@ check("A4: partnerSigLine presents the platform total plainly", seg(appJs, "func
 check("A4: sigdata partner facts carry platformCreators", sigdataJs.includes("platformCreators: s.platformCreators || 0"));
 check("A4: partner Home chip is the platform total, not through-your-links", sigdataJs.includes('platformCreators)} ${plural(f.platformCreators, "creator")} signed up') && !seg(sigdataJs, "// Build -106 partner chips", "pilot_partner").includes("creatorsAttributed"));
 check("A4: Maggie's partner money is two-decimal (no $174.5)", sigdataJs.includes('minimumFractionDigits: 2, maximumFractionDigits: 2'));
+// Build -285 follow-up pins: the partner total-creators carve-out
+// lives in the facts layer (detector + plain answer text), the
+// privacy screen exempts ONLY that ask for partners, and the
+// partner answerer serves it from the fact sheet.
+check("FU: sigdata carries the total-creators detector + plain answer text", sigdataJs.includes("function isPartnerTotalCreatorsAsk") && sigdataJs.includes("function partnerTotalCreatorsText") && sigdataJs.includes("creators on Magpie."));
+check("FU: the privacy screen's partner exemption is gated on the fact sheet's platformCreators", sigdataJs.includes('const partnerTotal = role === "partner" && facts && typeof facts.platformCreators === "number" && isPartnerTotalCreatorsAsk(t)'));
+check("FU: answerPartner serves the total from the fact sheet", sigdataJs.includes("if (isPartnerTotalCreatorsAsk(t)) return partnerTotalCreatorsText(f);"));
+// A team seat's fact sheet is built from the ORG's summary
+// (partnerSummary resolves the org), so the same figure rides
+// it: screen passes the total ask and the answerer answers it.
+const sigdata285 = require("../netlify/functions/lib/sigdata.js");
+const seatFacts285 = sigdata285.buildPartnerFacts({ summary: { partner: { name: "Org Media", markets: ["Richmond"] }, platformCreators: 42, totals: {}, earnings: {}, markets: [] }, frozenMonths: [], race: null, team: { isMember: true, orgName: "Org Media" } });
+check("FU: a team seat's fact sheet answers the total question with the org figure (42)", sigdata285.sigPrivacyScreen("partner", seatFacts285, "how many creators are there") === null && sigdata285.answerFacts("partner", seatFacts285, "how many creators are there") === "There are 42 creators on Magpie.");
+check("FU: the same fact sheet still refuses a per-market ask", sigdata285.sigPrivacyScreen("partner", seatFacts285, "how many creators in Richmond") !== null);
 // A5 + B
 check("A5: Performance Businesses-signed subtext carries no creator count", !appJs.includes('rsPl(s.creatorsAttributed || 0, "creator")} attributed'));
 check("B: loadPartnerStats branches to the summary block on no_deal / no dealCards", seg(appJs, "async function loadPartnerStats", "function ptStatsPeriod").includes('s.basis === "no_deal"') && appJs.includes("function ptStatsSummaryHtml()"));
@@ -182,6 +200,29 @@ try {
   check("B: so Performance renders the summary block — its money equals the Wallet's ($174.50 accrued, not $0)", sum.data.earnings.accruedTotal === 174.5 && sum.data.earnings.paidTotal === 0);
   const qr = await a("GET", "/api/partner/qr?kind=creator&market=Richmond");
   check("E/QR: partner QR returns an SVG on this deployment (deps present)", qr.status === 200 && String(qr.headers.get("content-type") || "").includes("image/svg+xml"), String(qr.status));
+
+  // Build -285 follow-up (Jeff, 2026-12-08): Maggie answers a
+  // partner's TOTAL creator question with the same figure the
+  // Home shows; every scoped count ask stays refused, and no
+  // other role's screen moves.
+  const STEM = "I only see your own";
+  const totAsk = await a("POST", "/api/sig/ask", { q: "how many creators are there in total" });
+  check("FU1: partner asks the total -> the exact platformCreators figure, plainly", totAsk.status === 200 && totAsk.data.text === `There are ${sum.data.platformCreators} creators on Magpie.`, JSON.stringify(totAsk.data).slice(0, 220));
+  check("FU1: that figure equals GET /api/public/totals creators", sum.data.platformCreators === totals.data.creators && (totAsk.data.text || "").includes(String(totals.data.creators)), `text=${totAsk.data.text} totals=${totals.data.creators}`);
+  const totAsk2 = await a("POST", "/api/sig/ask", { q: "how many creators on Magpie" });
+  check("FU1: the 'on Magpie' phrasing answers the same plain total", totAsk2.status === 200 && totAsk2.data.text === totAsk.data.text, JSON.stringify(totAsk2.data).slice(0, 220));
+  const mktAsk = await a("POST", "/api/sig/ask", { q: "how many creators in Richmond" });
+  check("FU2: partner asks a per-market creator count -> still refused, no per-market number", mktAsk.status === 200 && (mktAsk.data.text || "").includes(STEM) && !(mktAsk.data.text || "").includes("There are"), JSON.stringify(mktAsk.data).slice(0, 220));
+  const attrAsk = await a("POST", "/api/sig/ask", { q: "how many creators did I bring" });
+  check("FU3: partner asks an attributed creator count -> still refused", attrAsk.status === 200 && (attrAsk.data.text || "").includes(STEM), JSON.stringify(attrAsk.data).slice(0, 220));
+  const crCtl = client();
+  await crCtl("POST", "/api/auth/login", { email: "acmeclaimed@fixtures.dev", password: PW });
+  const crAsk = await crCtl("POST", "/api/sig/ask", { q: "how many creators are there in total" });
+  check("FU4: creator-role control — the same total question is still refused, as before", crAsk.status === 200 && (crAsk.data.text || "").includes(STEM) && !(crAsk.data.text || "").includes("There are"), JSON.stringify(crAsk.data).slice(0, 220));
+  const bizCtl = client();
+  await bizCtl("POST", "/api/auth/login", { email: "acmebiz@fixtures.dev", password: PW });
+  const bizAsk = await bizCtl("POST", "/api/sig/ask", { q: "how many creators are there in total" });
+  check("FU4: business-role control — the same total question is still refused, as before", bizAsk.status === 200 && (bizAsk.data.text || "").includes(STEM) && !(bizAsk.data.text || "").includes("There are"), JSON.stringify(bizAsk.data).slice(0, 220));
 
   // F: create defaults — omitted share becomes 65; an explicit
   // share is honored untouched.
