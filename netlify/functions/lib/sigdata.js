@@ -285,6 +285,12 @@ function buildPartnerFacts(d) {
     brand: p.brand || null,
     territory: s.territory || [],
     scopes: s.scopes || [{ kind: "license" }],
+    // Build -285 (Jeff, 2026-12-08): the one creator figure
+    // Maggie ever states to a partner — the platform total
+    // from the summary payload, presented plainly with no
+    // scope wording. Scoped creator counts no longer ride
+    // the partner fact sheet's spoken lines.
+    platformCreators: s.platformCreators || 0,
     totals: {
       creatorsAttributed: t.creatorsAttributed || 0,
       businessesAttributed: t.businessesAttributed || 0,
@@ -725,9 +731,9 @@ function factsLines(role, f) {
   if (role === "partner") {
     const lines = [];
     const sym = f.earnings.currency === "GBP" ? "£" : "$";
-    const mny = (n) => sym + (Math.round(n0(n) * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+    const mny = (n) => sym + (Math.round(n0(n) * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     lines.push(`This partner is ${f.name || "a Magpie partner"}${f.demo ? " (the demo partner; its records are samples)" : ""}. Their markets: ${f.markets.join(", ") || "none yet"}. Everything in this sheet is their own record only.`);
-    lines.push(`Their funnel: ${fmt(f.creatorStages.claimed)} creators claimed (${fmt(f.creatorStages.approved)} approved, ${fmt(f.creatorStages.complete)} complete), ${fmt(f.businessStages.applied)} businesses joined (${fmt(f.businessStages.active)} active), ${fmt(f.totals.offersLive)} offers live, ${fmt(f.totals.visitsCompleted)} visits completed, ${fmt(f.totals.postsLive)} posts live.`);
+    lines.push(`Creators: ${fmt(f.platformCreators)} signed up. Their funnel: ${fmt(f.businessStages.applied)} businesses joined (${fmt(f.businessStages.active)} active), ${fmt(f.totals.offersLive)} offers live, ${fmt(f.totals.visitsCompleted)} visits completed, ${fmt(f.totals.postsLive)} posts live.`);
     lines.push(`Their earnings (${f.earnings.basis === "deal" ? `deal basis${f.earnings.dealLabel ? `, "${f.earnings.dealLabel}"` : ""}` : "share-only basis"}, ${f.earnings.currency}): share ${f.earnings.sharePct === null ? "not set" : f.earnings.sharePct + "%"}, subscription revenue on file ${mny(f.earnings.monthlyRevenue)} a month, accrued ${mny(f.earnings.accruedTotal)} in total (${mny(f.earnings.accruedMonthly)} this month), paid ${mny(f.earnings.paidTotal)}, owed ${mny(f.earnings.owedTotal)}. Accrued means earned on paper; it is paid only when a payment is recorded.${f.earnings.guaranteeState ? ` Guarantee: ${f.earnings.guaranteeState}.` : ""}`);
     if (f.territory.length) lines.push(`Territory they hold: ${f.territory.map((x) => `${x.market} (${x.attributionScope === "sourced_only" ? "only businesses they brought in count" : "the whole market counts"}, exclusivity ${x.exclusivity === "market_conditional" ? "conditional" : "none"})`).join("; ")}.`);
     lines.push(f.brand ? `Their portal is co-branded as ${f.brand.displayName || "their own name"}${f.brand.logoUrl ? ", with their logo" : ", no logo on file"}, with Powered by Magpie underneath. Branding is set by the Magpie team, not by the partner.` : "Their portal carries Magpie branding only; no co-brand is set. Branding is set by the Magpie team, not by the partner.");
@@ -1686,7 +1692,7 @@ function teamIntentAnswer(f, question, t, isFunder) {
 
 function answerPartner(f, question, t) {
   const sym = f.earnings.currency === "GBP" ? "£" : "$";
-  const mny = (n) => sym + (Math.round(n0(n) * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  const mny = (n) => sym + (Math.round(n0(n) * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   // Team seats (Build -107): list, invite, revoke.
   const teamAnswer = teamIntentAnswer(f, question, t, false);
   if (teamAnswer) return teamAnswer;
@@ -1734,7 +1740,7 @@ function answerPartner(f, question, t) {
   // Funnel / standing.
   if (hasWord(t, "creators", "businesses", "funnel", "standing", "stand", "numbers", "claimed", "bench")) {
     if (!f.totals.creatorsAttributed && !f.totals.businessesAttributed) return linked("Your funnel fills in here: no creator or business has come through your links yet. Share your creator claim link and the first claim lands on this page the same day.", "Get your links", "partner-links");
-    return linked(`Through your links so far: ${fmt(f.creatorStages.claimed)} creators claimed (${fmt(f.creatorStages.approved)} approved, ${fmt(f.creatorStages.complete)} complete), ${fmt(f.businessStages.applied)} businesses joined (${fmt(f.businessStages.active)} active). ${fmt(f.totals.offersLive)} offers live, ${fmt(f.totals.visitsCompleted)} visits completed, ${fmt(f.totals.postsLive)} posts live.${f.perMarket.length > 1 ? ` By market: ${f.perMarket.map((m) => `${m.market}: ${m.creatorsClaimed} claimed, ${m.businessesApplied} businesses`).join("; ")}.` : ""}`, "See your markets", "partner-markets");
+    return linked(`Creators: ${fmt(f.platformCreators)} signed up. Through your links so far: ${fmt(f.businessStages.applied)} businesses joined (${fmt(f.businessStages.active)} active). ${fmt(f.totals.offersLive)} offers live, ${fmt(f.totals.visitsCompleted)} visits completed, ${fmt(f.totals.postsLive)} posts live.${f.perMarket.length > 1 ? ` By market: ${f.perMarket.map((m) => `${m.market}: ${m.businessesApplied} businesses`).join("; ")}.` : ""}`, "See your markets", "partner-markets");
   }
   return null;
 }
@@ -2083,9 +2089,9 @@ function buildHomeState(role, f) {
     // waiting is the standing prompt; funnel counts ride along
     // when they exist; a multi-scope login says so once.
     if (f.frozenMonths && f.frozenMonths.length) chips.push(`${f.frozenMonths[0].label} pack is final: download it`);
-    if (f.totals && f.totals.creatorsAttributed) chips.push(`${fmt(f.totals.creatorsAttributed)} ${plural(f.totals.creatorsAttributed, "creator")} through your links`);
+    if (f.platformCreators) chips.push(`${fmt(f.platformCreators)} ${plural(f.platformCreators, "creator")} signed up`);
     if (f.totals && f.totals.businessesAttributed) chips.push(`${fmt(f.totals.businessesAttributed)} ${plural(f.totals.businessesAttributed, "business", "businesses")} through your links`);
-    if (f.earnings && f.earnings.owedTotal > 0) chips.push(`${f.earnings.currency === "GBP" ? "£" : "$"}${(Math.round(f.earnings.owedTotal * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })} accrued and owed to you`);
+    if (f.earnings && f.earnings.owedTotal > 0) chips.push(`${f.earnings.currency === "GBP" ? "£" : "$"}${(Math.round(f.earnings.owedTotal * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} accrued and owed to you`);
     if (f.scopes && f.scopes.length > 1) chips.push(`${fmt(f.scopes.length)} scopes on this login`);
     if (f.race && f.race.state === "running") chips.push("The London race is running");
     if (f.race && f.race.state === "won") chips.push("A district has won the London race");

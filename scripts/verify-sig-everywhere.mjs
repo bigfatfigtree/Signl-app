@@ -41,7 +41,7 @@ check("partner rows lead with Sig (the rail inherits the order)", appJs.includes
 check("renderPartnerTab renders the Sig surface", appJs.includes('if (tab === "Sig") el.innerHTML = partnerSigHtml(d);'));
 check("partner Overview carries the Sig presence card", appJs.includes("partnerSigCardHtml(d)") && appJs.includes('go(\'dashboard\',\'Sig\')'));
 const helpRegion = appJs.slice(appJs.indexOf("function partnerHelpHtml"), appJs.indexOf("function partnerHelpHtml") + 1400);
-check("partner Help carries Sig's head-crop mark", helpRegion.includes("sigAvatarHtml") && helpRegion.includes("Open Sig"));
+check("partner Help carries Sig's head-crop mark", helpRegion.includes("sigAvatarHtml") && helpRegion.includes("Open Maggie"));
 
 // --- partner Sig (Build -106): the scoped Sig chat, grounded
 // server-side in the partner's own fact sheet. This block was

@@ -26145,6 +26145,15 @@ async function partnerSummary(user) {
   const out = {
     partner,
     scopes,
+    // Build -285 (Jeff, 2026-12-08): the ONE creator figure a
+    // partner ever sees — the platform-wide signed-up total,
+    // computed by platformTotals126 over the user list this
+    // summary already loaded (no extra scan; the same
+    // population GET /api/public/totals counts, so the two
+    // figures always match). The client presents it plainly,
+    // with no scope wording, and per-market creator counts no
+    // longer render anywhere in the partner view.
+    platformCreators: platformTotals126(users).creatorsSignedUp,
     links: partnerLinksFor(partner),
     territory,
     creators: {
@@ -28753,7 +28762,7 @@ async function createPartnerUser({ name, type, contactName, email, markets, shar
       contactName: contactName || "",
       code,
       markets,
-      sharePct: typeof sharePct === "number" && sharePct > 0 && sharePct <= 100 ? sharePct : 60,
+      sharePct: typeof sharePct === "number" && sharePct > 0 && sharePct <= 100 ? sharePct : 65,
       status: "active",
       agreementStatus: "unsigned",
       demo: false,
@@ -28776,7 +28785,30 @@ async function createPartnerUser({ name, type, contactName, email, markets, shar
 async function ensureDemoPartner(actorId) {
   const users = await allUsers();
   const existing = users.find((u) => u.role === "partner" && u.partner && u.partner.demo);
-  if (existing) return { user: existing, created: false };
+  if (existing) {
+    // Build -285 backfill (idempotent): an already-seeded demo
+    // partner is brought up to the current seed shape without
+    // duplicating anything — its share moves to the standard
+    // 65 (Jeff's 2026-12-08 call; the demo sample only, never a
+    // real partner record), and the Sample Cafe gains the
+    // subscription record the partner earnings engine counts
+    // (see the fresh seed below), so the demo Wallet can show
+    // a share accruing. Both records stay tester/sample-fenced
+    // exactly as seeded.
+    if (existing.partner.sharePct !== 65) {
+      existing.partner.sharePct = 65;
+      existing.updatedAt = nowIso();
+      await store.set(`user:${existing.id}`, existing);
+    }
+    const demoSrc = partnerSrcFor(PARTNER_DEMO_CODE);
+    const cafe = users.find((u) => u.role === "business" && u.signupSource === demoSrc && u.business && u.business.businessName === "Sample Cafe");
+    if (cafe && !(cafe.business.subscription && cafe.business.subscription.status)) {
+      cafe.business.subscription = { status: "active", planName: cafe.business.planName || "Growth" };
+      cafe.updatedAt = nowIso();
+      await store.set(`user:${cafe.id}`, cafe);
+    }
+    return { user: existing, created: false };
+  }
   const market = "Virginia Beach";
   const ts = nowIso();
   const tempPassword = crypto.randomBytes(24).toString("hex");
@@ -28805,7 +28837,7 @@ async function ensureDemoPartner(actorId) {
       contactName: "Demo Partner",
       code: PARTNER_DEMO_CODE,
       markets: [market],
-      sharePct: 60,
+      sharePct: 65,
       status: "active",
       agreementStatus: "unsigned",
       demo: true,
@@ -28877,7 +28909,14 @@ async function ensureDemoPartner(actorId) {
     role: "business",
     email: "samplecafe@sample.signl.demo",
     name: "Sample Cafe Owner",
-    business: { businessName: "Sample Cafe", category: "Coffee & Bakery", plan: "growth", planName: "Growth", planPriceMonthly: 349, accessState: "active", subscription: null },
+    // Build -285: the Sample Cafe carries the subscription
+    // record the partner earnings engine counts (the same
+    // shape the Stripe webhook writes: an active subscription
+    // on file + planPriceMonthly on the record), so the demo
+    // partner's Wallet shows its share accruing instead of
+    // $0/$0/$0. The record is tester-flagged like every demo
+    // sample, so it never enters a real count.
+    business: { businessName: "Sample Cafe", category: "Coffee & Bakery", plan: "growth", planName: "Growth", planPriceMonthly: 349, accessState: "active", subscription: { status: "active", planName: "Growth" } },
   });
   const bizB = await mkUser({
     role: "business",
@@ -35477,7 +35516,7 @@ async function route(event) {
       if (!isEmail(b.email || "")) return err(400, "A valid login email is required");
       const markets = validPartnerMarkets(b.markets);
       if (!markets || !markets.length) return err(400, "Assign at least one real market");
-      const sharePct = b.sharePct === undefined ? 60 : Number(b.sharePct);
+      const sharePct = b.sharePct === undefined ? 65 : Number(b.sharePct);
       if (!Number.isFinite(sharePct) || sharePct <= 0 || sharePct > 100) return err(400, "Share must be between 1 and 100");
       const made = await createPartnerUser({ name: b.name.trim(), type: b.type, contactName: typeof b.contactName === "string" ? b.contactName.trim() : "", email: String(b.email).toLowerCase(), markets, sharePct, actorId: user.id });
       if (made.error) return err(409, made.error);

@@ -132,7 +132,7 @@ check("PL-29a: editor button says Maggie", appJs.includes('T("Draft it with Magg
 check("PL-42: no 'setup call' wording survives", !/setup call/i.test(appJs) && !/setup call/i.test(sigJs));
 check("PL-48 (-247 re-pin): POINTS_WHY_LONG renders at zero sites (retired from the Momentum panel by Jeff's visual-first cut)", (appJs.match(/\$\{POINTS_WHY_LONG\}/g) || []).length === 0);
 check("PL-59: stampLastSignIn is guarded", seg(routerJs, "async function stampLastSignIn", "async function handleRegister").includes("try {"));
-check("PL-63: partner Help button says Open Sig", seg(appJs, "function partnerHelpHtml", "function partnerOffersHtml").includes("Open Sig"));
+check("PL-63: partner Help button says Open Maggie [re-pinned Build -285: Sig is Maggie on partner surfaces]", seg(appJs, "function partnerHelpHtml", "function partnerOffersHtml").includes("Open Maggie"));
 check("PL-78: HR intro repair pair present", bizJs.includes('"I run Magpie, and I\'m building its founding creator list"'));
 check("PL-80: no user-facing '(Phase C)' label", !appJs.includes('Compliance (Phase C)') && appJs.includes("the paid-visit posting-terms rules"));
 

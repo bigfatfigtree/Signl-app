@@ -2776,7 +2776,7 @@ function renderBottomNav() {
 // 72px phone rail shows for the few labels that cannot fit
 // it; the wide rail and the aria-label always carry the full
 // label.
-const RAIL_SHORT = { Content: "Posts", Plan: "Wallet", Profile: "Profile", Numbers: "Numbers", Links: "Links", Performance: "Reports" };
+const RAIL_SHORT = { Content: "Posts", Plan: "Wallet", Profile: "Profile", Numbers: "Numbers", Links: "Links", Performance: "Performance" };
 // Build -68: the Offers tab displays as "Campaigns" at every
 // rail width, so its short form is the full display label.
 RAIL_SHORT["My Offers"] = "Campaigns";
@@ -2895,7 +2895,7 @@ function tabItemsFor() {
   }
   if (u.role === "partner" && !state.pilotScopeId) {
     return [
-      { icon: "home", label: "Overview", tab: "Home", on: t === "Home" || !t },
+      { icon: "home", label: "Home", tab: "Home", on: t === "Home" || !t },
       { icon: "pin", label: "Markets", tab: "Markets", on: t === "Markets" },
       { icon: "banknote", label: "Wallet", tab: "Earnings", on: t === "Earnings" },
       ...extra(["Home", "Markets", "Earnings"]),
@@ -2994,15 +2994,15 @@ function moreRowsFor() {
   }
   if (u.role === "partner") {
     return [
-      { icon: "sig", label: "Sig", sub: "Your numbers and next moves, in plain sentences.", tab: "Sig" },
+      { icon: "sig", label: "Maggie", sub: "Your numbers and next moves, in plain sentences.", tab: "Sig" },
       // Team seats (Build -107): only the org's team admin
       // (Admin-set) ever sees the Team section.
       ...(u.partner && u.partner.teamAdmin ? [{ icon: "users", label: "Team", sub: "Your people's seats: invite, resend, revoke.", tab: "Team" }] : []),
       { icon: "pin", label: "Markets", sub: "Each market's funnel, end to end.", tab: "Markets" },
-      { icon: "person", label: "Creators", sub: "The bench your links brought in.", tab: "Creators" },
+      { icon: "person", label: "Creators", sub: "The creators your links brought in.", tab: "Creators" },
       { icon: "deck", label: "Businesses", sub: "Businesses your links brought in.", tab: "Businesses" },
       { icon: "bubble", label: "Messages", sub: "Messages from the Magpie team.", tab: "Messages", badge: b.messages || 0 },
-      { icon: "bars", label: "Reports", sub: "Visits, posts, and what they earned.", tab: "Performance" },
+      { icon: "bars", label: "Performance", sub: "Visits, posts, and what they earned.", tab: "Performance" },
       { icon: "play", label: "Links & assets", sub: "Your tracked links, QR codes, and the one-pager.", tab: "Links" },
       { icon: "sliders", label: "Account", sub: "Your partner profile and agreement.", tab: "Account" },
       { icon: "help", label: "Help", sub: "How your share works, in plain words.", tab: "Help" },
@@ -3071,7 +3071,7 @@ function primaryTabs125() {
 }
 // The bar's one-word display labels (design): the internal
 // tab ids stay stable; only what the person reads changes.
-const NAV_LABEL_125 = { Dashboard: "Home", "My Visits": "Visits", "Visits & Posts": "Visits", Earnings: "Wallet", Plan: "Wallet", Discover: "Find", "My Offers": "Campaigns", Performance: "Reports", Businesses: "Businesses", "Find Offers": "Find", Offers: "Offers", Numbers: "Stats", Analytics: "Stats" };
+const NAV_LABEL_125 = { Dashboard: "Home", "My Visits": "Visits", "Visits & Posts": "Visits", Earnings: "Wallet", Plan: "Wallet", Discover: "Find", "My Offers": "Campaigns", Performance: "Performance", Businesses: "Businesses", "Find Offers": "Find", Offers: "Offers", Numbers: "Stats", Analytics: "Stats" };
 // Where the identity row (photo + name) lands per role: the
 // person's own home base — the creator's real profile, the
 // business's page, the partner's account. (Build -125: it
@@ -3192,7 +3192,7 @@ function everythingGroups125() {
     return [
       { title: "Your market", rows: [
         ...(u.partner && u.partner.teamAdmin ? [R("users", "Recruiters", "Who's bringing creators", "Team")] : []),
-        R("person", "Creators", "The bench your links brought in", "Creators"),
+        R("person", "Creators", "The creators your links brought in", "Creators"),
         R("pin", "Market roster", "Each market's funnel, end to end", "Markets"),
         R("play", "Outreach", "Links & invites", "Links"),
       ] },
@@ -3397,7 +3397,7 @@ function hamburgerGroups137() {
       ] },
       { title: "Your market", rows: [
         R("pin", "Markets", "Each market's funnel, end to end", "Markets"),
-        R("person", "Creators", "The bench your links brought in", "Creators"),
+        R("person", "Creators", "The creators your links brought in", "Creators"),
         R("deck", "Businesses", "Businesses your links brought in", "Businesses"),
         R("bubble", "Messages", "Messages from the Magpie team", "Messages", { badge: b.messages || 0 }),
       ] },
@@ -3405,7 +3405,7 @@ function hamburgerGroups137() {
         R("banknote", "Wallet", "Money and packs: fund terms and the payout schedule live inside", "Earnings"),
         { icon: "banknote", label: "Fund terms", sub: "Activation and monthly terms", tab: "Earnings", act: "return ptEarnGo125('fund')", tag: "In Wallet" },
         { icon: "receipt", label: "Payout schedule", sub: "What has been paid, and what is owed", tab: "Earnings", act: "return ptEarnGo125('returns')", tag: "In Wallet" },
-        R("bars", "Reports", "Visits, posts, and what they earned", "Performance"),
+        R("bars", "Performance", "Visits, posts, and what they earned", "Performance"),
       ] },
       { title: "Grow", rows: [
         R("play", "Links & assets", "Your tracked links, QR codes, and the one-pager", "Links"),
@@ -23809,10 +23809,12 @@ function partnerFillsIn(what) {
 // through the partner's links yet. Never an invented number.
 function partnerSigLine(d) {
   const t = d.totals;
-  const cs = d.creators.stages;
   const bs = d.businesses.stages;
   if (t.creatorsAttributed === 0 && t.businessesAttributed === 0) return "Your funnel fills in here. Share your creator link and I will keep count from the first claim.";
-  return `${cs.claimed} creator${cs.claimed === 1 ? "" : "s"} claimed, ${cs.complete} complete, ${bs.applied} business${bs.applied === 1 ? "" : "es"} in through your links. Ask me what to do next.`;
+  // Build -285: the one creator figure, plainly — the platform
+  // total from the summary payload, no scope wording. Business
+  // counts stay scoped (they are this partner's own funnel).
+  return `Creators: ${d.platformCreators} signed up. ${bs.applied} business${bs.applied === 1 ? "" : "es"} in through your links. Ask me what to do next.`;
 }
 
 // Sig's presence on the partner Overview (Jeff, 2026-10-28): the
@@ -23844,7 +23846,7 @@ function partnerScopesCardHtml(d) {
   return `
   <div class="card mb">
     <div class="flex-between"><strong>Your scopes</strong><span class="badge info">${scopes.length} views, one login</span></div>
-    <p class="small" style="margin:8px 0 4px"><strong>License view (this one):</strong> ${esc((d.partner.markets || []).join(", ") || "your markets")} · accrued ${sym}${fmtPrice(e.accruedTotal)} · ${d.totals.creatorsAttributed} creators and ${d.totals.businessesAttributed} businesses through your links.</p>
+    <p class="small" style="margin:8px 0 4px"><strong>License view (this one):</strong> ${esc((d.partner.markets || []).join(", ") || "your markets")} · accrued ${sym}${fmtPrice(e.accruedTotal)} · ${d.platformCreators} creators signed up · ${d.totals.businessesAttributed} businesses through your links.</p>
     ${scopes.filter((s) => s.kind === "pilot").map((s) => `
     <p class="small" style="margin:4px 0"><strong>${esc(s.partnerName || s.name)} (Impact Portal):</strong> <span data-pt-scope-head="${esc(s.pilotId)}">loading its headline…</span></p>
     <button class="btn small-btn ghost" onclick="return enterPilotScope('${esc(s.pilotId)}')">Open ${esc(s.name || "the pilot")}</button>`).join("")}
@@ -23888,21 +23890,31 @@ function partnerHomeHtml(d) {
   const links = [
     { label: "Share your creator link", act: () => go("dashboard", "Links") },
     { label: "Invite a business", act: () => go("dashboard", "Links") },
-    { label: "See your reports", act: () => go("dashboard", "Performance") },
+    { label: "See your performance", act: () => go("dashboard", "Performance") },
   ];
   state.sigQueue = [];
   state.sigQueueLinks = links;
   state.sigQueueCount = 0;
+  // Build -285 (Jeff, 2026-12-08): a partner with no attributed
+  // activity at all gets the platform Creators card plus a
+  // fills-in panel — never a grid of zeros (the founding
+  // empty-state pattern from Builds -281/-283).
+  const isEmpty285 = t.creatorsAttributed === 0 && t.businessesAttributed === 0 && !(e.accruedTotal > 0) && !(e.monthlyRevenue > 0);
   return `
   ${wsHead("Home", { chip: partnerSampleChip(d), sub: "Start here.", subKey: "pt-home" })}
-  <div class="home-greet"><div class="hg-hi">Hi, ${esc(p.name || "")}</div><div class="hg-line serif-line">Your markets, your bench, your share: the creators and businesses who came in through your links, and the share they earn you.</div></div>
+  <div class="home-greet"><div class="hg-hi">Hi, ${esc(p.name || "")}</div><div class="hg-line serif-line">Your markets, your creators, your share: the creators and businesses who came in through your links, and the share they earn you.</div></div>
   ${sigHero137Html(partnerSigLine(d))}
+  ${isEmpty285 ? `
   ${highlights137Html([
-    { label: "Creators claimed", sub: "Through your links", value: String(cs.claimed) },
-    { label: "Creators complete", sub: "Ready to book", value: String(cs.complete) },
+    { label: "Creators", sub: "Signed up", value: String(d.platformCreators) },
+  ])}
+  <div class="panel"><h3 style="margin-top:0">Your share starts here</h3><p class="muted" style="margin:0">Share your creator link and the first claim lands on this page the same day. Businesses that join through you and subscribe are what your share accrues from.</p></div>` : `
+  ${highlights137Html([
+    { label: "Creators", sub: "Signed up", value: String(d.platformCreators) },
     { label: "Businesses joined", sub: "Through your links", value: String(bs.applied) },
     { label: "Wallet", sub: `${sym}${fmtPrice(e.accruedMonthly)} accruing this month`, value: `${sym}${fmtPrice(e.accruedTotal)}`, tab: "Earnings" },
-  ])}
+    { label: "Your markets", sub: "Assigned to you", value: String((p.markets || []).length) },
+  ])}`}
   ${nextSteps137Html([], links)}
   ${partnerScopesCardHtml(d)}`;
 }
@@ -23912,9 +23924,13 @@ function partnerMarketsHtml(d) {
   // computed from that market's funnel the same way Home's
   // next-step cards are: the emptiest stage is the step.
   const nextFor = (m) => {
+    // Build -285: the next-step words never print per-market
+    // creator numbers (the counts still compute internally to
+    // pick the step; Jeff's 2026-12-08 decision bans them from
+    // the partner view), and "bench" is plain "creators" here.
     if ((m.creators.claimed || 0) === 0) return { text: `No creators have claimed in ${m.market} yet. Your claim link is the front door.`, btn: "Get links", tab: "Links" };
-    if ((m.creators.complete || 0) < (m.creators.claimed || 0)) return { text: `${m.creators.claimed} claimed in ${m.market}, ${m.creators.complete} complete. Complete creators are the bench businesses book, so the link is worth another share here.`, btn: "Get links", tab: "Links" };
-    if ((m.businesses.applied || 0) === 0) return { text: `The bench is forming in ${m.market} and no business has joined through you there yet. One business on a paid plan starts your share accruing.`, btn: "Get links", tab: "Links" };
+    if ((m.creators.complete || 0) < (m.creators.claimed || 0)) return { text: `Creators are still finishing their profiles in ${m.market}. Finished creators are what businesses book, so the link is worth another share here.`, btn: "Get links", tab: "Links" };
+    if ((m.businesses.applied || 0) === 0) return { text: `Your creators are forming in ${m.market} and no business has joined through you there yet. One business on a paid plan starts your share accruing.`, btn: "Get links", tab: "Links" };
     if ((m.offersLive || 0) === 0) return { text: `Creators and businesses are in for ${m.market}. The first live offer shows up under Performance.`, btn: "See performance", tab: "Performance" };
     return { text: `${m.market} is moving. Performance has the latest numbers.`, btn: "See performance", tab: "Performance" };
   };
@@ -23924,8 +23940,6 @@ function partnerMarketsHtml(d) {
   <div class="card mb">
     <div class="flex-between"><strong>${esc(m.market)}</strong>${d.partner.demo ? `<span class="badge warn">Sample</span>` : ""}</div>
     <div class="stat-row" style="margin-top:10px">
-      <div class="stat"><div class="num">${m.creators.claimed}</div><div class="lbl">Creators claimed</div></div>
-      <div class="stat"><div class="num">${m.creators.complete}</div><div class="lbl">Complete</div></div>
       <div class="stat"><div class="num">${m.businesses.applied}</div><div class="lbl">Businesses</div></div>
       <div class="stat"><div class="num">${m.offersLive}</div><div class="lbl">Offers live</div></div>
       <div class="stat"><div class="num">${m.postsLive}</div><div class="lbl">Posts live</div></div>
@@ -23965,12 +23979,13 @@ async function loadPartnerRace() {
 function partnerCreatorsHtml(d) {
   const rows = d.creators.roster;
   return `
-  ${wsHead("Your creators", { sub: "The bench your links brought in. Contact details stay private, always.", subKey: "pt-creators" })}
+  ${wsHead("Your creators", { sub: "The creators your links brought in. Contact details stay private, always.", subKey: "pt-creators" })}
+  <p class="small muted" style="margin:0 0 12px">The bands, by followers: Neighbors 500 to 2,000, Locals 2,000 to 15,000, Headliners 15,000 and up. Local % is the share of a creator's followers who live in their market.</p>
   ${rows.length ? uxCap203(rows.map((c) => `
   <div class="card mb">
     <div class="flex-between"><strong>${esc(handleLabel(c.handle))}</strong><span class="badge ${c.status === "approved" ? "ok" : "info"}">${c.status === "approved" ? (c.complete ? "Complete" : "Approved") : "Claimed"}</span></div>
     <p class="small muted" style="margin:6px 0 0">${esc(c.tier || "")}${c.localAudiencePct !== null ? ` · Local ${c.localAudiencePct}%` : ""}${c.spanishAudiencePct !== null && c.spanishAudiencePct !== undefined ? ` · Spanish ${c.spanishAudiencePct}%` : ""} · ${esc(c.market)}${c.sample ? ` · <span class="badge warn">Sample</span>` : ""}</p>
-  </div>`), 8) : partnerFillsIn("Share your creator link and your bench starts here.")}`;
+  </div>`), 8) : partnerFillsIn("Share your creator link and your creators start here.")}`;
 }
 
 function partnerBusinessesHtml(d) {
@@ -23986,10 +24001,10 @@ function partnerBusinessesHtml(d) {
 
 function partnerPerformanceHtml(d) {
   const f = d.performance;
-  const mile = (label, m) => `<div class="stat"><div class="num">${m ? fmtNum(m.views) : "—"}</div><div class="lbl">${label}${m ? ` (${m.posts} posts)` : ""}</div></div>`;
+  const mile = (label, m) => `<div class="stat"><div class="num">${m ? fmtNum(m.views) : "Still counting"}</div><div class="lbl">${label}${m ? ` (${m.posts} post${m.posts === 1 ? "" : "s"})` : ""}</div></div>`;
   const any = f.offersTotal > 0 || f.postsLive > 0 || f.visitsBooked > 0;
   return `
-  ${wsHead("Reports", { sub: "What your markets delivered: visits, posts, and the value they created.", subKey: "pt-performance" })}
+  ${wsHead("Performance", { sub: "What your markets delivered: visits, posts, and the value they created.", subKey: "pt-performance" })}
   ${any ? `
   <div class="card mb">
     <div class="stat-row">
@@ -24021,9 +24036,10 @@ function partnerEarningsHtml(d) {
     <div class="stat-cell"><div class="stat-num">${sym}${fmtPrice(e.paidTotal)}</div><div class="stat-lbl">Paid to date</div></div>
   </div>
   ${wsTabs([
-    { label: "Fund", on: state.partnerEarnSeg !== "returns", onclick: "return ptEarnSetSeg('fund')" },
-    { label: "Returns", on: state.partnerEarnSeg === "returns", onclick: "return ptEarnSetSeg('returns')" },
+    { label: "Accruing", on: state.partnerEarnSeg !== "returns", onclick: "return ptEarnSetSeg('fund')" },
+    { label: "Paid & packs", on: state.partnerEarnSeg === "returns", onclick: "return ptEarnSetSeg('returns')" },
   ])}
+  <p class="small muted" style="margin:8px 0 0">${state.partnerEarnSeg === "returns" ? "Paid & packs: what has actually been paid to you, plus your month pack, the file with your month's figures." : "Accruing: your share building up from the subscriptions on file. It is earned on paper here first, then pays out under Paid & packs."}</p>
   ${state.partnerEarnSeg === "returns" ? `
   ${e.hasPaidRevenue ? "" : `
   <div class="panel mt"><h3 style="margin-top:0">No paid revenue yet</h3>
@@ -24046,7 +24062,7 @@ function partnerEarningsHtml(d) {
   <div class="panel mt"><h3 style="margin-top:0">Accrued, not yet paid</h3>
   <p class="small muted">These amounts accrue from the subscriptions on file in your markets. Payouts begin once partner payments are switched on; until then this page is the ledger, and accrued amounts are never shown as paid.</p></div>` : `
   <div class="panel mt"><h3 style="margin-top:0">Nothing accrued yet</h3>
-  <p class="small muted">Your share starts the moment a business in your markets pays. It lands here first, then pays out under Returns.</p></div>`}
+  <p class="small muted">Your share starts the moment a business in your markets pays. It lands here first, then pays out under Paid & packs.</p></div>`}
   `}
   `;
 }
@@ -24093,8 +24109,8 @@ function partnerLinksHtml(d) {
   </div>`), 6)}
   <div class="panel">
     <h3 style="margin-top:0">How your share works</h3>
-    <p class="small">You keep <strong>${d.partner.sharePct == null ? "your org's share" : `${d.partner.sharePct}%`}</strong> of the subscription revenue from businesses in your assigned markets that joined through your links or are credited to you. Creators cost you nothing and earn you nothing directly; they are the bench that makes businesses stay. Paid bookings and post licenses are the creator's and the business's money, not subscription revenue, so they are not shared. Accrued amounts appear in your Wallet the month a subscription is on file.</p>
-    <p class="small muted">The partner one-pager lives here as soon as it is published. Ask the Magpie team for the current copy any time: hello@magpielocal.com.</p>
+    <p class="small">You keep <strong>${d.partner.sharePct == null ? "your org's share" : `${d.partner.sharePct}%`}</strong> of the subscription revenue from businesses in your assigned markets that joined through your links or are credited to you. Creators cost you nothing and earn you nothing directly; they are the creators that make businesses stay. Paid bookings and post licenses are the creator's and the business's money, not subscription revenue, so they are not shared. Accrued amounts appear in your Wallet the month a subscription is on file.</p>
+    <p class="small muted">Want the partner one-pager for your team? Ask the Magpie team for the current copy any time: hello@magpielocal.com.</p>
   </div>`;
 }
 
@@ -24138,10 +24154,10 @@ function partnerSigActions(d) {
     const g = (m.creators.claimed || 0) - (m.creators.complete || 0);
     if (g > 0 && (!gap || g > gap.g)) gap = { market: m.market, claimed: m.creators.claimed, complete: m.creators.complete, g };
   }
-  if (gap) acts.push({ h: `Push completes in ${gap.market}`, p: `${gap.claimed} creators have claimed in ${gap.market} and ${gap.complete} are complete. Share your creator link there again this week: complete creators are the bench businesses book.`, btn: "Get links", tab: "Links" });
+  if (gap) acts.push({ h: `Push completes in ${gap.market}`, p: `Creators are still finishing their profiles in ${gap.market}. Share your creator link there again this week: finished creators are what businesses book.`, btn: "Get links", tab: "Links" });
   const zb = d.markets.find((m) => (m.businesses.applied || 0) === 0);
   if (zb && t.creatorsAttributed + t.businessesAttributed > 0) acts.push({ h: `Send your business link in ${zb.market}`, p: "No businesses have joined through you there yet. One business on a paid plan starts your share accruing.", btn: "Get links", tab: "Links" });
-  if (bs.applied > 0 && bs.active === 0) acts.push({ h: "Founding businesses are waiting", p: `${bs.applied} ${bs.applied === 1 ? "business has" : "businesses have"} joined through you and ${bs.applied === 1 ? "sits" : "sit"} on the founding list. They activate at launch; nothing for you to do but keep the bench growing.`, btn: "See businesses", tab: "Businesses" });
+  if (bs.applied > 0 && bs.active === 0) acts.push({ h: "Founding businesses are waiting", p: `${bs.applied} ${bs.applied === 1 ? "business has" : "businesses have"} joined through you and ${bs.applied === 1 ? "sits" : "sit"} on the founding list. They activate at launch; nothing for you to do but keep your creators growing.`, btn: "See businesses", tab: "Businesses" });
   if (d.partner.agreementStatus !== "signed") acts.push({ h: "Agreement not signed yet", p: "Your agreement is handled with the Magpie team directly. Payouts wait on it; recruiting does not.", btn: "See account", tab: "Account" });
   if (bs.active > 0 && t.offersLive === 0) acts.push({ h: "No offers live yet", p: "Businesses are active in your markets but no campaigns are live. When the first offer posts, it shows under Performance.", btn: "See performance", tab: "Performance" });
   if (!acts.length) acts.push({ h: "Nothing needs you", p: "Your funnel is moving and your links are working. Performance has the latest numbers.", btn: "See performance", tab: "Performance" });
@@ -24198,8 +24214,8 @@ function wireScopedSig(el) {
 
 function partnerSigHtml(d) {
   return scopedSigChatHtml({
-    intro: "I read only your records: your funnel, your earnings, your month packs, your territory, your scopes. Ask in plain words and I answer from the same numbers your dashboard prints, with the next step attached.",
-    greeting: "Ask me how much you have accrued, whether your latest month pack is final, how your portal looks, or what your territory covers. I answer from your records only.",
+    intro: "I read only your records: your sign-ups, your earnings, your monthly summary (your month pack), and your markets. Ask in plain words and I answer from the same numbers your dashboard prints, with the next step attached.",
+    greeting: "Ask me how much you have accrued, whether your latest monthly summary is final, how your portal looks, or which markets are yours. I answer from your records only.",
     starters: ["How much have I accrued?", "Send me my latest month pack", "How does my portal look?", "What does my territory cover?"],
   });
 }
@@ -24223,13 +24239,13 @@ function partnerHelpHtml(d) {
     <div class="pt-sig-copy">
       <div class="flex-between"><strong>Maggie</strong><span class="badge info">Your guide</span></div>
       <p class="small" style="margin:6px 0 10px">Questions about your numbers? Maggie reads your dashboard and answers in plain sentences, with your next move attached.</p>
-      <button class="btn small-btn" onclick="return go('dashboard','Sig')">Open Sig</button>
+      <button class="btn small-btn" onclick="return go('dashboard','Sig')">Open Maggie</button>
     </div>
   </div>
   <div class="wcard">
-    ${qa("What do I actually do?", "Share your links. Creators claim through your creator link and join the bench in your markets. Businesses sign up through your business link. Magpie runs everything else: the platform, the campaigns, the payments, the guarantees.")}
+    ${qa("What do I actually do?", "Share your links. Creators claim through your creator link and join your creators in your markets. Businesses sign up through your business link. Magpie runs everything else: the platform, the campaigns, the payments, the guarantees.")}
     ${qa("How do I earn?", p.sharePct == null ? "You keep your org's share of subscription revenue from businesses credited to your org in your markets, for as long as they stay subscribed. The share itself sits in your org's deal, which your partner lead holds. It accrues monthly and shows in your Wallet, labeled accrued until a payment actually happens." : `You keep ${p.sharePct}% of subscription revenue from businesses credited to you in your markets, for as long as they stay subscribed. It accrues monthly and shows in your Wallet, labeled accrued until a payment actually happens.`)}
-    ${qa("Why do creators matter to my earnings?", "Businesses subscribe because the bench is worth booking. Every complete creator your link brings in makes your markets easier to sell and likelier to renew.")}
+    ${qa("Why do creators matter to my earnings?", "Businesses subscribe because your creators are worth booking. Every complete creator your link brings in makes your markets easier to sell and likelier to renew.")}
     ${qa("Can I see who joined through me?", "Yes: Creators and Businesses show everyone credited to your links, with their status. Contact details stay private; Magpie runs the relationships inside the app.")}
     ${qa("What does Magpie cost my audience?", "Joining is free for creators, and comped visits are always free. Businesses pay the subscription; that is the revenue you share in.")}
     <p class="small muted" style="margin-top:14px">Still stuck? Email <a href="mailto:hello@magpielocal.com">hello@magpielocal.com</a> and a person answers.</p>
@@ -25393,8 +25409,44 @@ async function loadPartnerStats() {
   try {
     const d = await api("GET", `/me/stats?period=${ptStatsP}`);
     const host = document.getElementById("pt-stats");
-    if (host) host.innerHTML = ptStatsHtml(d);
+    if (!host) return;
+    // Build -285: a partner with NO entered deal gets this
+    // block from the /partner/summary payload (state.partnerData,
+    // the same figures the Wallet prints) instead of the deal
+    // engine's $0 tiles + "No deal on file yet" — the two pages
+    // can no longer contradict each other, and the empty gate
+    // keys off the summary's real activity. Partners WITH an
+    // entered deal keep ptStatsHtml exactly as before.
+    const s = (d && d.stats) || {};
+    if ((s.basis === "no_deal" || !(s.dealCards || []).length) && state.partnerData) host.innerHTML = ptStatsSummaryHtml();
+    else host.innerHTML = ptStatsHtml(d);
   } catch (e) { /* Performance keeps its own figures below */ }
+}
+// Build -285: the no-deal Performance top block, rendered from
+// the partner summary (Wallet's own numbers, two decimals
+// everywhere) plus an activity line from the same payload, so
+// the header can never contradict the Reports panel below it.
+function ptStatsSummaryHtml() {
+  const pd = state.partnerData;
+  const e = (pd && pd.earnings) || {};
+  const sym = e.currency === "GBP" ? "£" : "$";
+  const money = (v) => sym + fmtMoney(v || 0);
+  const head = roleStatsHead("Your markets", ptStatsP, "ptStatsPeriod");
+  const t = (pd && pd.totals) || {};
+  const f = (pd && pd.performance) || {};
+  const hasActivity = (t.businessesAttributed || 0) > 0 || (f.offersLive || 0) > 0 || (f.postsLive || 0) > 0 || (f.visitsBooked || 0) > 0 || (e.monthlyRevenue || 0) > 0;
+  if (!hasActivity) {
+    return `<div class="panel">${head}
+      <p class="small" style="margin:8px 0 0">Nothing has come through your links yet. When the first business signs in one of your markets, this fills in with your sign-ups, the gross they bring, and your share of it — the same figures Magpie's own books show for you.</p></div>`;
+  }
+  const tiles = `<div class="cc-tiles" style="margin-top:10px">
+    <div class="cc-tile cc-hero"><div class="cc-tlabel">Your share</div><div class="cc-tnum">${e.sharePct == null ? "—" : `${e.sharePct}%`}</div><div class="cc-tsub">Of subscription revenue from businesses through your links</div></div>
+    <div class="cc-tile"><div class="cc-tlabel">Subscription revenue / mo</div><div class="cc-tnum">${money(e.monthlyRevenue)}</div><div class="cc-tsub">${e.payingBusinesses || 0} ${(e.payingBusinesses || 0) === 1 ? "business" : "businesses"} with a subscription on file</div></div>
+    <div class="cc-tile"><div class="cc-tlabel">Accrued to you</div><div class="cc-tnum">${money(e.accruedTotal)}</div><div class="cc-tsub">${money(e.accruedMonthly)} accruing this month</div></div>
+    <div class="cc-tile"><div class="cc-tlabel">Paid to date</div><div class="cc-tnum">${money(e.paidTotal)}</div><div class="cc-tsub">Still owed ${money(e.owedTotal)}</div></div>
+  </div>`;
+  return `<div class="panel">${head}${tiles}
+    <p class="small" style="margin:10px 0 0">${t.businessesAttributed || 0} ${(t.businessesAttributed || 0) === 1 ? "business" : "businesses"} joined through your links · ${f.offersLive || 0} offers live · ${f.visitsBooked || 0} visits booked · ${f.postsLive || 0} posts live. These are the same figures your Wallet shows.</p></div>`;
 }
 function ptStatsPeriod(v) { ptStatsP = v; loadPartnerStats(); return false; }
 function ptStatsHtml(d) {
@@ -25411,7 +25463,7 @@ function ptStatsHtml(d) {
   const tiles = `<div class="cc-tiles" style="margin-top:10px">
     <div class="cc-tile cc-hero"><div class="cc-tlabel">Your share this period <span class="cc-chip recorded">Recorded</span></div><div class="cc-tnum">${ccMoneyFmt(pa.partnerShare || 0)}</div><div class="cc-tsub">Of ${ccMoneyFmt(pa.gross || 0)} gross attributable${govLine ? ` &middot; ${esc(govLine)}` : ""}</div></div>
     <div class="cc-tile"><div class="cc-tlabel">Accrued to date</div><div class="cc-tnum">${ccMoneyFmt(s.accrued || 0)}</div><div class="cc-tsub">Paid ${ccMoneyFmt(s.paid || 0)} &middot; still owed ${ccMoneyFmt(s.owed || 0)}</div></div>
-    <div class="cc-tile"><div class="cc-tlabel">Businesses signed</div><div class="cc-tnum">${s.businessesSigned || 0}</div><div class="cc-tsub">${s.businessesSignedInPeriod || 0} new this period &middot; through your links &middot; ${rsPl(s.creatorsAttributed || 0, "creator")} attributed</div></div>
+    <div class="cc-tile"><div class="cc-tlabel">Businesses signed</div><div class="cc-tnum">${s.businessesSigned || 0}</div><div class="cc-tsub">${s.businessesSignedInPeriod || 0} new this period &middot; through your links</div></div>
     <div class="cc-tile"><div class="cc-tlabel">Deals finished</div><div class="cc-tnum">${deals.total || 0}</div><div class="cc-tsub">${rsPl(deals.compVisits || 0, "comp visit")} &middot; ${rsPl(deals.paidBookings || 0, "paid booking")} &middot; ${rsPl(deals.licenses || 0, "license")} &middot; ${s.offersLive || 0} offers live now</div></div>
   </div>`;
   let greaterOf = "";
@@ -30756,23 +30808,23 @@ async function loadThreads() {
   // Messages state is the surface, and a skeleton covers the
   // load for everyone else so the tab is never blank mid-read.
   if (state.user && state.user.role === "business" && (isFoundingBusiness(state.user) || businessPreLaunch(state.user))) return renderFoundingMessagesTab();
-  if (el) el.innerHTML = `${wsHead("Messages", { sub: state.user && state.user.role === "business" ? "Talk to a creator about a visit or an offer." : "Talk to a business about a visit or an offer.", subKey: "messages" })}${skelHtml("Loading your messages...", 2)}`;
+  if (el) el.innerHTML = `${wsHead("Messages", { sub: state.user && state.user.role === "business" ? "Talk to a creator about a visit or an offer." : state.user && state.user.role === "partner" ? "Conversations with the Magpie team and the businesses and creators in your markets." : "Talk to a business about a visit or an offer.", subKey: "messages" })}${skelHtml("Loading your messages...", 2)}`;
   try {
     const data = await api("GET", "/messages");
     state.threads = data.threads;
     try { const fd = await api("GET", "/messages/folders"); state.msgFolders = fd.folders || []; } catch (e) { state.msgFolders = state.msgFolders || []; }
     if (msgFolder !== "all" && msgFolder !== "inbox" && !(state.msgFolders || []).some((f) => f.id === msgFolder)) msgFolder = "all";
-    const newGo = state.user.role === "business" ? "return go('dashboard','Discover')" : "return go('dashboard','Offers')";
+    const newGo = state.user.role === "business" ? "return go('dashboard','Discover')" : state.user.role === "partner" ? "return go('dashboard','Links')" : "return go('dashboard','Offers')";
     el.innerHTML = `
     <div class="msg-wrap${state.activeThread ? " has-active" : ""}">
-    ${wsHead("Messages", { sub: state.user.role === "business" ? "Talk to a creator about a visit or an offer." : "Talk to a business about a visit or an offer.", subKey: "messages" })}
+    ${wsHead("Messages", { sub: state.user.role === "business" ? "Talk to a creator about a visit or an offer." : state.user.role === "partner" ? "Conversations with the Magpie team and the businesses and creators in your markets." : "Talk to a business about a visit or an offer.", subKey: "messages" })}
     <div class="ws-tools msg-tools">
       <span class="ws-search">${bnIcon("search")}<input id="msg-q" type="search" placeholder="Search conversations" value="${esc(msgQ)}" oninput="msgSetQ(this.value)"></span>
       <span id="msg-seg">${segSw([{ v: "waiting", label: "Waiting on you" }, { v: "all", label: "All" }], msgMode, "msgSetMode")}</span>
-      <button type="button" class="btn ws-primary" onclick="${newGo}">${state.user.role === "business" ? "Find creators" : "See offers"}</button>
+      <button type="button" class="btn ws-primary" onclick="${newGo}">${state.user.role === "business" ? "Find creators" : state.user.role === "partner" ? "Get your links" : "See offers"}</button>
     </div>
     <div class="msg-folders" id="msg-folders">${msgFoldersHtml()}</div>
-    <div class="msg-panes${state.activeThread ? " has-active" : ""}"><div class="msg-list-col" id="thread-list-wrap">${data.threads.length || state.activeThread ? threadItemsHtml() : `<div class="empty-card"><div class="ec-t">No messages yet</div><div class="ec-s">${state.user.role === "business" ? "Conversations attach to a visit or an offer. Invite a creator from Find creators, or answer an applicant, and the conversation lives here." : "Conversations attach to a visit or an offer. Apply to an offer, or accept an invite, and the conversation lives here."}</div></div>`}</div>
+    <div class="msg-panes${state.activeThread ? " has-active" : ""}"><div class="msg-list-col" id="thread-list-wrap">${data.threads.length || state.activeThread ? threadItemsHtml() : `<div class="empty-card"><div class="ec-t">No messages yet</div><div class="ec-s">${state.user.role === "business" ? "Conversations attach to a visit or an offer. Invite a creator from Find creators, or answer an applicant, and the conversation lives here." : state.user.role === "partner" ? "No conversations yet. When a business or creator in your markets messages you, or the Magpie team writes, it lands here." : "Conversations attach to a visit or an offer. Apply to an offer, or accept an invite, and the conversation lives here."}</div></div>`}</div>
     <div id="thread-view" class="msg-view">${state.activeThread ? `<p class="muted msg-pane-note">Loading conversation...</p>` : `<div class="msg-empty"><p class="muted">Pick a conversation.</p></div>`}</div></div>
     </div>`;
     if (state.activeThread) loadConversation(state.activeThread);
@@ -33499,7 +33551,7 @@ async function loadAdminPartners() {
           <div class="field"><label>Type</label><select id="pt-new-type"><option value="media">Media group</option><option value="profile">Local profile</option></select></div>
           <div class="field"><label>Contact person</label><input type="text" id="pt-new-contact" placeholder="Full name"></div>
           <div class="field"><label>Login email</label><input type="email" id="pt-new-email" placeholder="name@company.com"></div>
-          <div class="field"><label>Share %</label><input type="number" id="pt-new-share" min="1" max="100" value="60"></div>
+          <div class="field"><label>Share %</label><input type="number" id="pt-new-share" min="1" max="100" value="65"></div>
         </div>
         <div class="field"><label>Markets</label>
           <div>${markets.map((m) => `<label class="small" style="display:inline-block;margin:0 12px 6px 0"><input type="checkbox" class="pt-new-market" value="${esc(m.name)}"> ${esc(m.name)}</label>`).join("")}</div>
