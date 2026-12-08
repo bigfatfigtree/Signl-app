@@ -23,8 +23,8 @@ const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 
 console.log("== stamp -286 ==");
-check("BUILD_ID is 2026.12.08-286", buildJs.includes('exports.BUILD_ID = "2026.12.08-286"'));
-check("shell stamp is 2026.12.08-286 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.08-286"') && (indexHtml.match(/2026\.12\.08-286/g) || []).length >= 5);
+check("BUILD_ID is 2026.12.08-287", buildJs.includes('exports.BUILD_ID = "2026.12.08-287"'));
+check("shell stamp is 2026.12.08-287 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.08-287"') && (indexHtml.match(/2026\.12\.08-287/g) || []).length >= 5);
 
 console.log("== all six Canadian markets on the CAD book ==");
 const { MARKETS, currencyForMarket, paidFloorForMarket, planBookFor, CAD_PLANS } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
