@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-07T18:57:12.690Z",
+  "generatedAt": "2026-12-08T18:57:18.389Z",
   "totals": {
     "searchPages": 24,
-    "sitePages": 619,
+    "sitePages": 630,
     "lastUpdated": "2026-11-19"
   },
-  "nextUp": "Business-type Tranche 4 remainder (33 types): orthodontics, chiropractic, physical therapy / recovery, cryotherapy, float tank / sauna / cold plunge, medical weight loss clinic, eyewear boutique, home goods / decor, furniture showroom, record store, plant shop, bike shop, surf / skate shop, beauty supply store, artisan / makers market, boat tour / charter, fishing charter, kayak / paddleboard rental, boat / jet ski rental, city / ghost tour, farm / pick-your-own, art / pottery class, photo studio, podcast / content studio, axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
+  "nextUp": "Business-type Tranche 4 remainder (27 types): eyewear boutique, home goods / decor, furniture showroom, record store, plant shop, bike shop, surf / skate shop, beauty supply store, artisan / makers market, boat tour / charter, fishing charter, kayak / paddleboard rental, boat / jet ski rental, city / ghost tour, farm / pick-your-own, art / pottery class, photo studio, podcast / content studio, axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
   "queue": [
-    "Business-type Tranche 4 remainder (33 types): orthodontics, chiropractic, physical therapy / recovery, cryotherapy, float tank / sauna / cold plunge, medical weight loss clinic, eyewear boutique, home goods / decor, furniture showroom, record store, plant shop, bike shop, surf / skate shop, beauty supply store, artisan / makers market, boat tour / charter, fishing charter, kayak / paddleboard rental, boat / jet ski rental, city / ghost tour, farm / pick-your-own, art / pottery class, photo studio, podcast / content studio, axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
+    "Business-type Tranche 4 remainder (27 types): eyewear boutique, home goods / decor, furniture showroom, record store, plant shop, bike shop, surf / skate shop, beauty supply store, artisan / makers market, boat tour / charter, fishing charter, kayak / paddleboard rental, boat / jet ski rental, city / ghost tour, farm / pick-your-own, art / pottery class, photo studio, podcast / content studio, axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
     "Storytime gap pages in phrase-map order.",
     "Magpie vs TryNearby, on trigger only.",
     "Salons x Austin + tier-2.",
@@ -209,7 +209,7 @@
     }
   ],
   "inventory": {
-    "total": 619,
+    "total": 630,
     "groups": [
       {
         "name": "Main pages",
@@ -425,6 +425,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Chiropractors",
+            "url": "https://magpielocal.com/for-chiropractic.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Climbing Gyms",
             "url": "https://magpielocal.com/for-climbing-gym.html",
             "date": null
@@ -447,6 +452,11 @@
           {
             "title": "Influencer Marketing for CrossFit Gyms",
             "url": "https://magpielocal.com/for-crossfit-hiit-studio.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Cryotherapy Studios",
+            "url": "https://magpielocal.com/for-cryotherapy.html",
             "date": null
           },
           {
@@ -502,6 +512,11 @@
           {
             "title": "Influencer Marketing for Festivals",
             "url": "https://magpielocal.com/for-festival-vendor.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Float Studios",
+            "url": "https://magpielocal.com/for-float-tank-sauna-cold-plunge.html",
             "date": null
           },
           {
@@ -620,6 +635,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Orthodontists",
+            "url": "https://magpielocal.com/for-orthodontics.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Personal Trainers",
             "url": "https://magpielocal.com/for-personal-training-studio.html",
             "date": null
@@ -632,6 +652,11 @@
           {
             "title": "Influencer Marketing for Photographers",
             "url": "https://magpielocal.com/for-photographer.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Physical Therapy Clinics",
+            "url": "https://magpielocal.com/for-physical-therapy-recovery.html",
             "date": null
           },
           {
@@ -762,6 +787,11 @@
           {
             "title": "Influencer Marketing for Waxing Studios",
             "url": "https://magpielocal.com/for-waxing-studio.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Weight Loss Clinics",
+            "url": "https://magpielocal.com/for-medical-weight-loss-clinic.html",
             "date": null
           },
           {
@@ -1140,6 +1170,11 @@
             "date": "2026-11-15"
           },
           {
+            "title": "Influencer Marketing in Myrtle Beach: Magpie Founding Roster",
+            "url": "https://magpielocal.com/myrtle-beach.html",
+            "date": "2026-12-07"
+          },
+          {
             "title": "Influencer Marketing in New Orleans, Louisiana: Magpie Founding Roster",
             "url": "https://magpielocal.com/new-orleans.html",
             "date": "2026-10-23"
@@ -1428,6 +1463,11 @@
             "title": "Local Creator Marketing in Montreal",
             "url": "https://magpielocal.com/markets/montreal.html",
             "date": "2026-11-15"
+          },
+          {
+            "title": "Local Creator Marketing in Myrtle Beach",
+            "url": "https://magpielocal.com/markets/myrtle-beach.html",
+            "date": null
           },
           {
             "title": "Local Creator Marketing in New Orleans",
@@ -3130,9 +3170,19 @@
             "date": "2026-10-22"
           },
           {
+            "title": "Toronto Gyms and Studios: Working With Local Creators",
+            "url": "https://magpielocal.com/learn/toronto-gyms-and-studios-working-with-local-creators.html",
+            "date": "2026-12-08"
+          },
+          {
             "title": "Turn One Creator Visit Into a Regulars Habit",
             "url": "https://magpielocal.com/learn/turn-one-creator-visit-into-a-regulars-habit.html",
             "date": "2026-11-04"
+          },
+          {
+            "title": "UGC Creator Rates: What Local Businesses Actually Pay in 2026",
+            "url": "https://magpielocal.com/learn/what-ugc-creators-charge.html",
+            "date": "2026-12-08"
           },
           {
             "title": "UGC vs. Influencer Posts for Local Businesses: Which Do You Actually Need?",
@@ -3277,6 +3327,11 @@
           {
             "title": "Marketing Local para Creadores: Te Pagan Cuando Publicas, Te Quedas con el 97%",
             "url": "https://magpielocal.com/creadores.html",
+            "date": null
+          },
+          {
+            "title": "Media Partners",
+            "url": "https://magpielocal.com/partners.html",
             "date": null
           },
           {
