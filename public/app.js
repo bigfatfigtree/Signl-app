@@ -14225,6 +14225,34 @@ function claimLocalLabelSync() {
 function syncClaimPlatform() {
   const sel = document.getElementById("c85-platform");
   syncProofDisclosure("c85-platform", "c85-proof-note");
+  // Build -299 (2026-12-09): the pick lands in the claim DRAFT the
+  // moment it is tapped, not only when Claim is pressed. Build
+  // -297's live QA caught the race: the welcome screen's Instagram
+  // prefill (claimResolve) re-renders step 1 when it lands, and a
+  // pick that lived only in the DOM was silently reset to
+  // Instagram — a YouTube-only test signup was filed as an
+  // Instagram creator with an instagram.com profile URL. With the
+  // pick in the draft, every re-render (and claimWelcomeGo, and
+  // the register payload) reads the platform she actually chose.
+  // Switching away from Instagram also clears the Instagram
+  // prefill's artifacts (name, photo, counted note, and a
+  // lookup-seeded Instagram count she never typed).
+  if (sel && state.claimDraft) {
+    const d = state.claimDraft;
+    const picked = sel.value || "instagram";
+    if (picked !== (d.platform || "instagram")) {
+      if (picked !== "instagram") {
+        d.displayName = "";
+        d.photoUrl = "";
+        d.countedNote = "";
+        d.lookupNote = "";
+        d.lookupFor = "";
+        d.resolvedFor = "";
+        if (!d.stackTouched && d.stack && d.stack.instagram) delete d.stack.instagram;
+      }
+      d.platform = picked;
+    }
+  }
   const meta = primaryMetaClient(sel ? sel.value : "instagram");
   const label = document.getElementById("c85-handle-label");
   if (label) label.textContent = `${T("Your", "Tu")} ${meta.label} ${T("handle", "usuario")}`;
