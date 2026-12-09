@@ -99,4 +99,18 @@ images asserted loaded (complete && naturalWidth>0).
 
 ## Deploy addendum
 
-(Filled in after the push to main / Netlify auto-deploy.)
+- Pushed to main: 39a28ce (fix) + 59572d3 (proof), on top of
+  6547f31. Netlify auto-deployed.
+- Live verification (2026-12-09 22:35Z): the served
+  /app.js?v=2026.12.09-295 contains `claimsTodayByMarket`
+  (the new client code is live, not just the stamp);
+  X-Signl-Build: 2026.12.09-295.
+- /api/public/totals AFTER: {creators: 540, totalFollowers:
+  57437730, localFollowers: 19545260} — identical to BEFORE,
+  zero drift.
+- Markets live after: 0 of 65.
+- Not verified by the builder: the production Admin Home
+  render itself (needs an admin session, same as -294); the
+  stored summary gains claimsTodayByMarket at its next
+  scheduled refresh, and until then a summary without the map
+  renders the line as count-only — never a wrong count.
