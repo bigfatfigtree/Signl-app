@@ -1,0 +1,287 @@
+[
+ {
+  "check": "creator mobile bar = Home/Find/Maggie/My offers/Menu",
+  "ok": true,
+  "detail": "['Home', 'Find', 'Maggie', 'My offers', 'Menu']"
+ },
+ {
+  "check": "creator Visits: no 'Post deadline: .' [390]",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "creator Visits: no 'undefined' [390]",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "creator Stats mobile: no lb-row text overlap",
+  "ok": true,
+  "detail": "None"
+ },
+ {
+  "check": "creator Profile: no Your-account block [390]",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "creator Profile tabs: only Basics visible first [390]",
+  "ok": true,
+  "detail": "{'basics': True, 'about': False, 'links': False, 'audience': False, 'create': False}"
+ },
+ {
+  "check": "creator Profile tabs: Links segment isolates [390]",
+  "ok": true,
+  "detail": "{'basics': False, 'links': True}"
+ },
+ {
+  "check": "images loaded [creator profile 390]",
+  "ok": true,
+  "detail": "broken: []"
+ },
+ {
+  "check": "creator Visits: no 'Post deadline: .' [1280]",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "creator Visits: no 'undefined' [1280]",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "creator My offers desktop: no horizontal overflow",
+  "ok": true,
+  "detail": "{'docWide': False, 'wide': []}"
+ },
+ {
+  "check": "creator Profile: no Your-account block [1280]",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "creator Profile tabs: only Basics visible first [1280]",
+  "ok": true,
+  "detail": "{'basics': True, 'about': False, 'links': False, 'audience': False, 'create': False}"
+ },
+ {
+  "check": "creator Profile tabs: Links segment isolates [1280]",
+  "ok": true,
+  "detail": "{'basics': False, 'links': True}"
+ },
+ {
+  "check": "images loaded [creator profile 1280]",
+  "ok": true,
+  "detail": "broken: []"
+ },
+ {
+  "check": "creator Profile save-path: basics+links+bio persist after reload",
+  "ok": true,
+  "detail": "{'stk': '8800', 'tt': 'caseytiktok290', 'bio': 'Bio updated by the Build 290 walk.'}"
+ },
+ {
+  "check": "creator Settings: change password works (account block's home)",
+  "ok": true,
+  "detail": "Password changed."
+ },
+ {
+  "check": "business mobile bar has Counter while a visit is upcoming",
+  "ok": true,
+  "detail": "['Home', 'Find', 'Maggie', 'Counter', 'Menu']"
+ },
+ {
+  "check": "business Discover keeps the shell [390]",
+  "ok": true,
+  "detail": "{'takeover': False, 'railKids': 19}"
+ },
+ {
+  "check": "business Discover: TOP MATCH tag inside card, clear of the match badge [390]",
+  "ok": true,
+  "detail": "{'tagTop': 1655.453125, 'cardTop': 1581.453125, 'tagH': 21.84375, 'badgeOverlap': False}"
+ },
+ {
+  "check": "business Block: no dangling '@' rows [390]",
+  "ok": true,
+  "detail": "0"
+ },
+ {
+  "check": "business Counter: code field present, wall gone [390]",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "business Profile: City pre-filled from market [390]",
+  "ok": true,
+  "detail": "Virginia Beach"
+ },
+ {
+  "check": "images loaded [business profile 390]",
+  "ok": true,
+  "detail": "broken: []"
+ },
+ {
+  "check": "business Discover keeps the shell [1280]",
+  "ok": true,
+  "detail": "{'takeover': False, 'railKids': 19}"
+ },
+ {
+  "check": "business Discover: TOP MATCH tag inside card, clear of the match badge [1280]",
+  "ok": true,
+  "detail": "{'tagTop': 295.890625, 'cardTop': 221.890625, 'tagH': 21.84375, 'badgeOverlap': False}"
+ },
+ {
+  "check": "business Block: no dangling '@' rows [1280]",
+  "ok": true,
+  "detail": "0"
+ },
+ {
+  "check": "business Counter: code field present, wall gone [1280]",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "business Profile: City pre-filled from market [1280]",
+  "ok": true,
+  "detail": "Virginia Beach"
+ },
+ {
+  "check": "images loaded [business profile 1280]",
+  "ok": true,
+  "detail": "broken: []"
+ },
+ {
+  "check": "business Profile save-path: basics persist after reload",
+  "ok": true,
+  "detail": "Oceanfront 290"
+ },
+ {
+  "check": "business Settings save-path: staff PIN sets and persists",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "partner mobile bar = Home/Wallet/Maggie/Links/Menu",
+  "ok": true,
+  "detail": "['Home', 'Wallet', 'Maggie', 'Links', 'Menu']"
+ },
+ {
+  "check": "partner Wallet: cents format [390]",
+  "ok": true,
+  "detail": "Your share of subscription revenue in your markets. \u00d7\n\n65%\nYour share\n$349.00\nSubscription revenue / mo\n$226.85\nAccrued to you / mo\n$0.00\nPaid to date\nAccruing\nPaid & packs\n\nAccruing: your share building up from the subscriptions on file. It is earned on paper here first, then pays out under Paid & "
+ },
+ {
+  "check": "partner nav highlight: Wallet open -> Wallet highlighted [390]",
+  "ok": true,
+  "detail": "['Wallet']"
+ },
+ {
+  "check": "partner Performance: no Wallet clone tiles [390]",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "partner Performance: activity tiles present [390]",
+  "ok": true,
+  "detail": "A\nYour markets\nWeek\nMonth\nYear\nAll time\nBUSINESSES JOINED\n1\nThrough your links\nOFFERS LIVE\n0\nIn your markets now\nVISITS BOOKED\n0\nCreator visits booked\nPOSTS LIV"
+ },
+ {
+  "check": "partner nav highlight: Performance open -> Performance highlighted [390]",
+  "ok": true,
+  "detail": "visible=[] dom=['Performance']"
+ },
+ {
+  "check": "partner nav highlight: Messages open [390]",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "check": "partner Creators: tier paragraph behind (i) [390]",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "partner Creators: info popover opens [390]",
+  "ok": true,
+  "detail": "{'disp': 'flex', 'title': 'Creator tiers'}"
+ },
+ {
+  "check": "partner Links: share essay collapsed [390]",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "partner nav highlight: Account open [390]",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "check": "partner Account: agreement is a status row [390]",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "images loaded [partner 390]",
+  "ok": true,
+  "detail": "broken: []"
+ },
+ {
+  "check": "partner Wallet: cents format [1280]",
+  "ok": true,
+  "detail": "Your share of subscription revenue in your markets. \u00d7\n\n65%\nYour share\n$349.00\nSubscription revenue / mo\n$226.85\nAccrued to you / mo\n$0.00\nPaid to date\nAccruing\nPaid & packs\n\nAccruing: your share building up from the subscriptions on file. It is earned on paper here first, then pays out under Paid & "
+ },
+ {
+  "check": "partner nav highlight: Wallet open -> Wallet highlighted [1280]",
+  "ok": true,
+  "detail": "['Wallet']"
+ },
+ {
+  "check": "partner Performance: no Wallet clone tiles [1280]",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "partner Performance: activity tiles present [1280]",
+  "ok": true,
+  "detail": "Your markets\nWeek\nMonth\nYear\nAll time\nBUSINESSES JOINED\n1\nThrough your links\nOFFERS LIVE\n0\nIn your markets now\nVISITS BOOKED\n0\nCreator visits booked\nPOSTS LIVE\n"
+ },
+ {
+  "check": "partner nav highlight: Performance open -> Performance highlighted [1280]",
+  "ok": true,
+  "detail": "visible=['Performance'] dom=['Performance']"
+ },
+ {
+  "check": "partner nav highlight: Messages open [1280]",
+  "ok": true,
+  "detail": "['Messages']"
+ },
+ {
+  "check": "partner Creators: tier paragraph behind (i) [1280]",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "partner Creators: info popover opens [1280]",
+  "ok": true,
+  "detail": "{'disp': 'flex', 'title': 'Creator tiers'}"
+ },
+ {
+  "check": "partner Links: share essay collapsed [1280]",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "partner nav highlight: Account open [1280]",
+  "ok": true,
+  "detail": "['Account']"
+ },
+ {
+  "check": "partner Account: agreement is a status row [1280]",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "images loaded [partner 1280]",
+  "ok": true,
+  "detail": "broken: []"
+ }
+]

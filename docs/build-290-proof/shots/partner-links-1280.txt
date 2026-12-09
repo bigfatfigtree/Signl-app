@@ -1,0 +1,68 @@
+Links & assets
+
+Your tracked links. Anyone who joins through them is credited to you, permanently. ×
+
+Virginia Beach
+
+Creator claim link
+
+For creators: lands on the founding creator claim for Virginia Beach, credited to you.
+
+http://127.0.0.1:8924/?market=Virginia%20Beach&src=partner-acme-media
+
+Copy link 
+
+Business signup link
+
+For businesses: lands on the founding business signup for Virginia Beach, credited to you.
+
+http://127.0.0.1:8924/?market=Virginia%20Beach&src=partner-acme-media&join=business
+
+Copy link
+Richmond
+
+Creator claim link
+
+For creators: lands on the founding creator claim for Richmond, credited to you.
+
+http://127.0.0.1:8924/?market=Richmond&src=partner-acme-media
+
+Copy link 
+
+Business signup link
+
+For businesses: lands on the founding business signup for Richmond, credited to you.
+
+http://127.0.0.1:8924/?market=Richmond&src=partner-acme-media&join=business
+
+Copy link
+How your share works i
+
+You keep 65% of the subscription revenue from businesses in your markets that joined through your links. Tap the (i) for the full picture.
+
+Want the partner one-pager for your team? Ask the Magpie team for the current copy any time: hello@magpielocal.com.
+
+PARTNER
+Start here
+Home
+Grow
+Markets
+Wallet
+Your market
+Maggie
+Grow
+Team
+Your market
+Creators
+Businesses
+Messages
+Performance
+Grow
+Links & assets
+Account
+Account
+Help
+Sign out
+A
+Acme Media
+Virginia Beach (Hampton Roads)
