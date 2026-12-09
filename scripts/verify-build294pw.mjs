@@ -36,7 +36,7 @@ const VT = "fixture-verify-token-294pw";
 const OLD_PW = "fixture-old-pass-294";
 const NEW_PW = "fixture-new-pass-294";
 const TS = "2026-08-01T12:00:00.000Z";
-const STAMP = "2026.12.09-294";
+const STAMP = "2026.12.09-295";
 
 let passed = 0, failed = 0; const fails = [];
 function check(name, cond, extra = "") {

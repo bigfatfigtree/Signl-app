@@ -1,6 +1,6 @@
 # Build -294pw proof — Admin "Set login password" for partner accounts
 
-Stamp: 2026.12.09-294 · Base: 2948f96 (Build -293, origin/main) ·
+Stamp: 2026.12.09-295 · Base: 698d861 (Build -294, origin/main; rebased onto the claims-signups build after it shipped first and took the -294 stamp) ·
 Worktree: ~/workspace/signl-app-build294pw (branch build-294pw).
 
 ## What was built

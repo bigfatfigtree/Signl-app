@@ -1,0 +1,77 @@
+[
+  {
+    "check": "server up",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "admin login",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "pattison seed created",
+    "ok": true,
+    "detail": "{'created': True, 'partner': {'id': 'b9acbe30-8c52-491a-9e56-2fbc0842ea4e', 'email': 'pk@pattisonmedia.com', 'name': 'Pattison Media', 'type': 'media', 'contactName': 'Paul Kaye', 'code': 'demo-pattison', 'markets': ['Toronto', 'Montreal', 'Vancouver', 'Calgary', 'Edmonton', 'Winnipeg', 'Victoria', 'Kelowna'], 'sharePct': 65, 'status': 'active', 'agreementStatus': 'unsigned', 'agreementSignedAt': "
+  },
+  {
+    "check": "NEW admin action sets Paul's password",
+    "ok": true,
+    "detail": "{'ok': True, 'email': 'pk@pattisonmedia.com'}"
+  },
+  {
+    "check": "no email events emitted by the set",
+    "ok": true,
+    "detail": "1 -> 1"
+  },
+  {
+    "check": "Paul signs in with the set password",
+    "ok": true,
+    "detail": "{'user': {'id': 'b9acbe30-8c52-491a-9e56-2fbc0842ea4e', 'role': 'partner', 'email': 'pk@pattisonmedia.com', 'name': 'Demo Partner', 'status': 'approved', 'tester': False, 'market': 'Toronto', 'createdAt': '2026-12-09T22:26:26.785Z', 'updatedAt': '2026-12-09T22:26:31.022Z', 'reviewedAt': '2026-12-09T22:26:26.785Z', 'reviewedBy': '7a1eb25e-b4be-452e-a40f-72ab01b5cd0a', 'termsVersion': '2026-10-19', "
+  },
+  {
+    "check": "Pattison console summary answers",
+    "ok": true,
+    "detail": "{'partner': {'name': 'Pattison Media', 'type': 'media', 'contactName': 'Paul Kaye', 'code': 'demo-pattison', 'markets': ['Toronto', 'Montreal', 'Vancouver', 'Calgary', 'Edmonton', 'Winnipeg', 'Victori"
+  },
+  {
+    "check": "admin login (browser)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "admin Partners card shows 'Set login password'",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "1280: Paul login (browser)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "1280: Pattison Home renders (partner name visible)",
+    "ok": true,
+    "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Toronto. Ask me anything abou"
+  },
+  {
+    "check": "1280: every <img> loaded",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "check": "390: Paul login (browser)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "390: Pattison Home renders (partner name visible)",
+    "ok": true,
+    "detail": "P\nPattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Toronto. Ask me anything ab"
+  },
+  {
+    "check": "390: every <img> loaded",
+    "ok": true,
+    "detail": "[]"
+  }
+]
