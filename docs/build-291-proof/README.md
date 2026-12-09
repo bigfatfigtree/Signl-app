@@ -230,3 +230,11 @@ no real creators; production reads the real platform total).
    symbol rule: only GBP gets its own symbol). The -291 panels label
    amounts CA$ explicitly. A currency-symbol pass for CAD/NZD is a
    separate cosmetic call for Jeff.
+
+## Live addendum (2026-12-09, coordinator, post-deploy)
+- Deploy: main fast-forwarded ae9f8ee -> c8ede23 (git push origin build-291:main). Live shell stamp confirmed **2026.12.09-291** on app.magpielocal.com (poll: -290 at first check, -291 on the next).
+- Live bootstrap: **65 markets, zero live.**
+- PRE-SEED production baselines (2026-12-09 17:43 UTC, before any production demo-ca seed):
+  - /api/public/totals: creators 531, totalFollowers 57,212,588, localFollowers 19,445,087.
+  - /api/verify/counts totals: creatorsSignedUp 531, totalFollowers 57,212,588, localFollowers 19,444,909 (the two endpoints have always differed slightly on localFollowers; compare like-for-like after seeding, and attribute any small delta to organic signups, which were moving 530 -> 531 during this window; a jump on the order of the demo roster would be the fence-failure tell).
+- PRODUCTION FINISH STILL OWED (needs the signed-in admin session; admin POST routes accept no token): (1) POST /api/admin/partners/demo-ca to seed in production; (2) POST /api/admin/users/<demo-ca user id>/send-signin-link (lookup by email jeff+partnerdemoca@magpielocal.com) so Jeff gets the set-password email; (3) re-check both totals endpoints against the baselines above.
