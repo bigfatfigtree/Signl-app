@@ -196,3 +196,14 @@ cannot exercise a pending→approved decision.
 ## 8. Live-verification addendum
 
 Filled in after the push (below, appended at deploy time).
+
+### Live verification (builder, 2026-12-09 ~00:2x ET, after push of 3ad40de)
+
+- Live shell: `https://app.magpielocal.com/` serves `window.__SIGNL_BUILD__ =
+  "2026.12.08-288"` (polled: -287 on first check, -288 on the second, ~30s later).
+- Live API: `GET /api/bootstrap` response header `X-Signl-Build: 2026.12.08-288`.
+- Zero markets live: the same bootstrap's launch map covers 65 markets and NONE is
+  live — no market state was touched by this build.
+- The authenticated live Admin walk (Home figures cross-checked against live admin
+  data, Review toggle + all three view modes for both kinds, Markets cards) is the
+  independent reviewer's pass, per the build order — not claimed here.
