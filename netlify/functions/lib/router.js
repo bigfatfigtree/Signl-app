@@ -25923,6 +25923,8 @@ async function cancelCompanionForPrimary(primaryBooking) {
 const PARTNER_SRC_PREFIX = "partner-";
 const PARTNER_DEMO_CODE = "demo";
 const PARTNER_DEMO_EMAIL = "jeff+partnerdemo@magpielocal.com";
+const PARTNER_DEMO_CA_CODE = "demo-ca";
+const PARTNER_DEMO_CA_EMAIL = "jeff+partnerdemoca@magpielocal.com";
 // The locked model's average partner market at full fill (Jeff's
 // investment model, 2026-10-28): about 330 businesses at the
 // blended $2,958 a year. Used once, labeled modeled, for the
@@ -26158,6 +26160,7 @@ async function partnerSummary(user) {
   // their standing share of the subscription revenue on file
   // from businesses their links brought in.
   const [dealsAll, payoutsAll, chargeRows] = await Promise.all([allDeals(), allPayouts(), store.list("charge:")]);
+  let marketMoney291 = null; // Build -291: per-market money rows, set in the deal branch below.
   const paidTotal = partnerPayoutTotals(payoutsAll, user.id);
   const myDeals = dealsAll.filter((d) => d.partnerId === user.id && dealAccrues(d));
   let earnings;
@@ -26184,6 +26187,12 @@ async function partnerSummary(user) {
         continue;
       }
       accruedTotal = ccMoney(accruedTotal + bd.totals.partnerShare);
+      if (bc === headlineCurrency) {
+        for (const mr of bd.markets) {
+          const curRow = mr.months.find((r) => r.month === curKey) || null;
+          (marketMoney291 || (marketMoney291 = [])).push({ market: mr.market, businesses: curRow ? curRow.businesses : 0, monthlyGross: curRow ? curRow.gross : 0, monthlyShare: curRow ? curRow.partnerShare : 0, accruedGross: mr.totals.gross, accruedShare: mr.totals.partnerShare });
+        }
+      }
       if (bd.guaranteeState) gState = bd.guaranteeState;
       for (const mr of bd.markets) for (const row of mr.months) if (row.month === curKey) { accruedMonthly = ccMoney(accruedMonthly + row.partnerShare); monthlyRevenue = ccMoney(monthlyRevenue + row.gross); payingBusinesses += row.businesses; }
     }
@@ -26233,6 +26242,72 @@ async function partnerSummary(user) {
     if (!tt) continue;
     for (const m of tt.markets || []) if (m.status === "live") territory.push({ market: m.market, dealLabel: d.label || "Partner deal", attributionScope: tt.attributionScope === "sourced_only" ? "sourced_only" : "market_wide", exclusivity: tt.exclusivity && tt.exclusivity.scope === "market_conditional" ? "market_conditional" : "none" });
   }
+  // Build -291: sales-team + activity read models for demo
+  // partners. Computed only when the partner is a demo partner
+  // and its attributed records carry the demo seed's seller /
+  // channel stamps; real partners get null and render exactly
+  // as before. Every figure derives from the same attributed
+  // records and the partner's own share, never from constants.
+  let sales291 = null;
+  let activity291 = null;
+  if (partner.demo && businesses.some((u) => u.demoSeller || u.demoChannel)) {
+    const pct = partner.sharePct;
+    const money = (rev) => ccMoney(rev * (pct / 100));
+    const blank = () => ({ signed: 0, activeSubs: 0, monthlyRevenue: 0, shareGenerated: 0, leads: 0 });
+    const addBiz = (acc, u) => {
+      acc.signed += 1;
+      const sub = u.business && u.business.subscription;
+      if (sub && sub.status === "active" && typeof u.business.planPriceMonthly === "number" && u.business.planPriceMonthly > 0) { acc.activeSubs += 1; acc.monthlyRevenue = ccMoney(acc.monthlyRevenue + u.business.planPriceMonthly); }
+      if (businessAccessState(u) !== "active") acc.leads += 1;
+      acc.shareGenerated = money(acc.monthlyRevenue);
+      return acc;
+    };
+    const byMarket = [];
+    for (const market of partner.markets || []) {
+      const mb = businesses.filter((u) => normalizeMarketName(u.market) === normalizeMarketName(market));
+      const sellerMap = new Map();
+      const inbound = blank();
+      for (const u of mb) {
+        if (u.demoSeller && u.demoSeller.code) {
+          if (!sellerMap.has(u.demoSeller.code)) sellerMap.set(u.demoSeller.code, { code: u.demoSeller.code, name: u.demoSeller.name || "", market, ...blank() });
+          addBiz(sellerMap.get(u.demoSeller.code), u);
+        } else {
+          addBiz(inbound, u);
+        }
+      }
+      const sellers = [...sellerMap.values()].sort((a, b) => b.monthlyRevenue - a.monthlyRevenue);
+      const totals = blank();
+      for (const s of sellers) { totals.signed += s.signed; totals.activeSubs += s.activeSubs; totals.monthlyRevenue = ccMoney(totals.monthlyRevenue + s.monthlyRevenue); totals.leads += s.leads; }
+      totals.signed += inbound.signed; totals.activeSubs += inbound.activeSubs; totals.monthlyRevenue = ccMoney(totals.monthlyRevenue + inbound.monthlyRevenue); totals.leads += inbound.leads;
+      totals.shareGenerated = money(totals.monthlyRevenue);
+      byMarket.push({ market, sellers, inbound, totals });
+    }
+    const allSellers = byMarket.flatMap((m) => m.sellers);
+    const inboundTotal = blank();
+    for (const m of byMarket) { inboundTotal.signed += m.inbound.signed; inboundTotal.activeSubs += m.inbound.activeSubs; inboundTotal.monthlyRevenue = ccMoney(inboundTotal.monthlyRevenue + m.inbound.monthlyRevenue); inboundTotal.leads += m.inbound.leads; }
+    inboundTotal.shareGenerated = money(inboundTotal.monthlyRevenue);
+    const sellerTotal = blank();
+    for (const s of allSellers) { sellerTotal.signed += s.signed; sellerTotal.activeSubs += s.activeSubs; sellerTotal.monthlyRevenue = ccMoney(sellerTotal.monthlyRevenue + s.monthlyRevenue); sellerTotal.leads += s.leads; }
+    sellerTotal.shareGenerated = money(sellerTotal.monthlyRevenue);
+    sales291 = { sharePct: pct, sellers: allSellers, inbound: inboundTotal, sellerTotal, byMarket };
+
+    const acts = [];
+    for (const u of businesses) {
+      acts.push({ at: u.createdAt || null, kind: "business", text: `New business signed: ${(u.business && u.business.businessName) || u.name} (${normalizeMarketName(u.market)})` });
+      const hist = u.business && Array.isArray(u.business.planHistory) ? u.business.planHistory : [];
+      if (hist.length > 1) acts.push({ at: hist[hist.length - 1].from || null, kind: "upgrade", text: `Plan upgrade: ${(u.business && u.business.businessName) || u.name} moved from ${hist[0].planName} to ${hist[hist.length - 1].planName}` });
+    }
+    for (const u of creators) if (u.status === "approved") acts.push({ at: u.reviewedAt || u.createdAt || null, kind: "creator", text: `Creator approved: @${(u.creator && u.creator.handle) || ""} (${normalizeMarketName(u.market)})` });
+    const postByBooking291 = new Map(posts.map((x) => [x.bookingId, x]));
+    for (const b of bookings) if (b.status === "completed") { const pp = postByBooking291.get(b.id); acts.push({ at: b.createdAt || null, kind: "campaign", text: `Campaign completed: ${b.businessName || "a business"} visit${pp && typeof pp.views === "number" ? `, ${pp.views.toLocaleString("en-US")} views counted` : ""}` }); }
+    const actsSorted = acts.filter((a) => a.at).sort((a, b) => (a.at < b.at ? 1 : -1));
+    const picked = [];
+    const perKind = {};
+    for (const a of actsSorted) { perKind[a.kind] = (perKind[a.kind] || 0) + 1; if (perKind[a.kind] <= 3) picked.push(a); }
+    for (const a of actsSorted) { if (picked.length >= 12) break; if (!picked.includes(a)) picked.push(a); }
+    activity291 = picked.sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 12);
+  }
+
   const sharePct = earnings.sharePct;
   const atFill = {
     markets: (partner.markets || []).length,
@@ -26286,6 +26361,13 @@ async function partnerSummary(user) {
         businessName: u.business ? u.business.businessName || u.name : u.name,
         category: u.business ? u.business.category || "" : "",
         planName: u.business ? u.business.planName || "" : "",
+        // Build -291: demo-seed attribution detail (seller,
+        // channel, group, starting plan). Absent on every real
+        // record, so real partners' payloads are unchanged.
+        seller: u.demoSeller ? u.demoSeller.name || null : null,
+        channel: u.demoChannel || null,
+        groupName: u.business ? u.business.groupName || null : null,
+        startedPlanName: u.business ? u.business.startedPlanName || null : null,
         status: u.status || "",
         accessState: businessAccessState(u),
         market: normalizeMarketName(u.market),
@@ -26296,6 +26378,9 @@ async function partnerSummary(user) {
     markets: byMarket,
     performance,
     earnings,
+    ...(marketMoney291 ? { marketMoney: marketMoney291 } : {}),
+    ...(sales291 ? { sales: sales291 } : {}),
+    ...(activity291 ? { activity: activity291 } : {}),
     atFill,
     totals: {
       creatorsAttributed: creators.length,
@@ -28893,7 +28978,7 @@ async function createPartnerUser({ name, type, contactName, email, markets, shar
 // is idempotent: an existing demo partner is returned untouched.
 async function ensureDemoPartner(actorId) {
   const users = await allUsers();
-  const existing = users.find((u) => u.role === "partner" && u.partner && u.partner.demo);
+  const existing = users.find((u) => u.role === "partner" && u.partner && u.partner.demo && u.partner.code === PARTNER_DEMO_CODE);
   if (existing) {
     // Build -285 backfill (idempotent): an already-seeded demo
     // partner is brought up to the current seed shape without
@@ -29088,6 +29173,326 @@ async function ensureDemoPartner(actorId) {
   await store.set(`post:${post.id}`, post);
   await logEvent({ type: "partner_demo_seeded", actorId: actorId || null, actorRole: "admin", subjectId: partnerUser.id, data: { code: PARTNER_DEMO_CODE, market } });
   return { user: partnerUser, created: true };
+}
+
+
+// ---------- Build -291: reusable demo-partner scenarios ----------
+// A demo partner variant is DATA, not a rebuild: one declarative
+// scenario config (partner identity, markets with per-market
+// seed volumes, seller roster, tier mix, channel split) drives
+// one generic seeder. A future meeting demo for a different
+// partner or markets is a new config entry plus a seed call.
+// Every record the seeder writes is tester-flagged and stamped
+// with the scenario's partner source, so demo records stay out
+// of every real count, exactly like the original demo seed.
+// The earnings shape mirrors what the partner earnings engine
+// actually reads: the deal path (a signed sample deal whose
+// terms carry partnerPct + currency + markets) over Recorded
+// subscription revenue (subRevenueByBizMonth accrues each
+// business monthly from its subscription start). The sample
+// deal is attributionScope "sourced_only" on purpose: a
+// market-wide deal would territory-stamp REAL sign-ups in
+// these markets to the demo partner, which must never happen.
+// Inbound / direct businesses are credited the way the deal
+// standard credits them (partnerId stamped, attributionSource
+// "territory") and carry demoChannel "inbound" so the console
+// can split seller-attributed vs inbound-credited honestly.
+const DEMO_SCENARIO_PLANS = {
+  ss: { plan: "self-service", planName: "Self-Service", planPriceMonthly: 279 },
+  g: { plan: "growth", planName: "Growth", planPriceMonthly: 489 },
+  m: { plan: "managed", planName: "Managed", planPriceMonthly: 979 },
+};
+const DEMO_SCENARIOS = [
+  {
+    code: PARTNER_DEMO_CA_CODE,
+    email: PARTNER_DEMO_CA_EMAIL,
+    partnerName: "Demo Media Group \u2014 Canada",
+    contactName: "Demo Partner",
+    sharePct: 65,
+    currency: "CAD",
+    country: "Canada",
+    accentColor: "#006AFC",
+    dealLabel: "Canada partner deal (sample)",
+    // Per-market volumes. sellerTiers / inboundTiers are the
+    // CURRENT plan mix as plan-book keys (ss/g/m from
+    // DEMO_SCENARIO_PLANS, the CAD book: CA$279 / CA$489 /
+    // CA$979). Business name lists run seller first, then
+    // inbound, then pipeline, and must cover the totals.
+    markets: [
+      { name: "Vancouver", sellers: [{ name: "Maya Chen", slug: "maya-chen" }, { name: "Jordan Ellis", slug: "jordan-ellis" }, { name: "Priya Nair", slug: "priya-nair" }], sellerTiers: ["ss","ss","g","ss","ss","m","ss","g","ss","ss","g","ss","ss","g","ss","ss","m","ss","g","ss","ss","ss"], inboundTiers: ["ss","g","ss","m","ss"], pipeline: 3, creators: 48, pendingCreators: 3, campaigns: 4,
+        businesses: [["Northlight Coffee, Gastown","Coffee & Bakery"],["Bluebird Ramen House","Restaurant"],["Fern and Flour Bakery","Coffee & Bakery"],["Kits Beach Yoga Loft","Fitness Studio"],["Main Street Vintage","Retail"],["Pacific Poke Co","Restaurant"],["The Groom Room","Salon & Barbershop"],["West End Dental Studio","Local Services"],["Rain City Strength Club","Fitness Studio"],["Bao Down Eatery","Restaurant"],["Lotus Nail Bar","Salon & Barbershop"],["Cambie Auto Care","Local Services"],["Little Mountain Coffee","Coffee & Bakery"],["Sushi Den on Denman","Restaurant"],["Peak Pilates Studio","Fitness Studio"],["Granville Gift and Toy","Retail"],["Pho Sunrise","Restaurant"],["Drift Hair Salon","Salon & Barbershop"],["North Shore Bike Repair","Local Services"],["Burrito Libre","Restaurant"],["Sunset Scoops","Retail"],["Stillpoint Acupuncture","Local Services"],["Harbour Lights Seafood","Restaurant"],["Yaletown Barre Studio","Fitness Studio"],["Rosewood Florist","Retail"],["Kitsilano Physiotherapy","Local Services"],["The Daily Grind Cafe","Coffee & Bakery"],["Mount Pleasant Books","Retail"],["East Van Taproom","Bar"],["Bloom Skin Studio","Salon & Barbershop"]] },
+      { name: "Calgary", sellers: [{ name: "Connor McLeod", slug: "connor-mcleod" }, { name: "Sofia Ramirez", slug: "sofia-ramirez" }], sellerTiers: ["ss","ss","g","ss","m","ss","g","ss","ss","g","ss","ss"], inboundTiers: ["ss","g","ss","ss"], pipeline: 2, creators: 26, pendingCreators: 3, campaigns: 2,
+        businesses: [["Northlight Coffee, Kensington","Coffee & Bakery"],["Prairie Smoke BBQ","Restaurant"],["Bridgeland Dental","Local Services"],["Pulse Spin Studio","Fitness Studio"],["Inglewood Music and Vinyl","Retail"],["The Barber Pole","Salon & Barbershop"],["Saigon Pearl","Restaurant"],["Beltline Coffee Roasters","Coffee & Bakery"],["Bow Valley Physio","Local Services"],["Wild Rose Florist","Retail"],["Kensington Pub","Bar"],["Align Yoga Calgary","Fitness Studio"],["Chinook Auto Detailing","Local Services"],["Prairie Diner","Restaurant"],["Luxe Lash Studio","Salon & Barbershop"],["Rocky Mountain Outfitters","Retail"],["Mission Cycle Repair","Local Services"],["Sugar Cube Bakery","Coffee & Bakery"]] },
+      { name: "Edmonton", sellers: [{ name: "Liam O'Connor", slug: "liam-oconnor" }, { name: "Aisha Khan", slug: "aisha-khan" }], sellerTiers: ["ss","g","ss","ss","g","ss","ss","ss","ss"], inboundTiers: ["ss","g","ss"], pipeline: 2, creators: 21, pendingCreators: 2, campaigns: 2,
+        businesses: [["Northlight Coffee, Whyte Ave","Coffee & Bakery"],["Prairie Noodle House","Restaurant"],["Riverbend Dental Care","Local Services"],["Sweat Co Fitness","Fitness Studio"],["Old Strathcona Antiques","Retail"],["Fade Factory Barbers","Salon & Barbershop"],["Northbank Coffee Roasters","Coffee & Bakery"],["Green Onion Cake Co","Restaurant"],["Motion Physio Edmonton","Local Services"],["Blush Beauty Bar","Salon & Barbershop"],["Highlands Golf Pro Shop","Retail"],["Elm Cafe","Coffee & Bakery"],["River Valley Outfitters","Retail"],["Golden Dumpling House","Restaurant"]] },
+      { name: "Winnipeg", sellers: [{ name: "Noah Bergstrom", slug: "noah-bergstrom" }, { name: "Emma Tremblay", slug: "emma-tremblay" }], sellerTiers: ["ss","g","ss","m","ss","ss"], inboundTiers: ["ss","ss"], pipeline: 2, creators: 14, pendingCreators: 2, campaigns: 2,
+        businesses: [["Exchange District Coffee","Coffee & Bakery"],["Prairie Pie Co","Restaurant"],["Corydon Dental Studio","Local Services"],["Wolseley Wellness Studio","Fitness Studio"],["Osborne Village Records","Retail"],["The Trim Barbershop","Salon & Barbershop"],["Red River Auto Care","Local Services"],["Juniper Plant Shop","Retail"],["Academy Florist","Retail"],["Little Saigon Kitchen","Restaurant"]] },
+      { name: "Victoria", sellers: [{ name: "Olivia Hart", slug: "olivia-hart" }], sellerTiers: ["ss","g","ss","ss"], inboundTiers: ["ss","ss"], pipeline: 1, creators: 12, pendingCreators: 1, campaigns: 1,
+        businesses: [["Fernwood Coffee Corner","Coffee & Bakery"],["Island Poke House","Restaurant"],["Oak Bay Dental","Local Services"],["Harbour Yoga Victoria","Fitness Studio"],["Cook Street Salon","Salon & Barbershop"],["Bastion Books","Retail"],["Seaside Cycle Repair","Local Services"]] },
+      { name: "Kelowna", sellers: [{ name: "Ethan Wright", slug: "ethan-wright" }], sellerTiers: ["ss","g","ss"], inboundTiers: ["ss","g"], pipeline: 1, creators: 10, pendingCreators: 1, campaigns: 1,
+        businesses: [["Orchard City Coffee","Coffee & Bakery"],["Lakeside Dental Studio","Local Services"],["Vine and Dine Kitchen","Restaurant"],["Mission Fitness Club","Fitness Studio"],["Pandosy Village Florist","Retail"],["Okanagan Auto Spa","Local Services"]] },
+    ],
+    // Businesses (by market + index in that market's seller
+    // list) that started on Self-Service and upgraded: the
+    // upsell trail the console shows from planHistory.
+    upgrades: [
+      { market: "Vancouver", index: 2, to: "g" }, { market: "Vancouver", index: 10, to: "g" },
+      { market: "Calgary", index: 3, to: "g" }, { market: "Edmonton", index: 4, to: "m" },
+      { market: "Winnipeg", index: 1, to: "g" }, { market: "Kelowna", index: 1, to: "m" },
+    ],
+    // One regional group buying in several markets: the first
+    // seller business of each named market joins the group.
+    chain: { groupName: "Northlight Coffee Group", markets: ["Vancouver", "Calgary", "Edmonton"] },
+  },
+];
+
+function demoRng(seedNum) {
+  let a = seedNum >>> 0;
+  return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function demoMonthStart(monthsAgo) { const d = new Date(); d.setDate(1); d.setHours(12, 0, 0, 0); d.setMonth(d.getMonth() - monthsAgo); return d; }
+function demoDayIso(monthsAgo, day) { const d = demoMonthStart(monthsAgo); d.setDate(Math.min(day, 28)); if (monthsAgo === 0 && d.getTime() > Date.now()) d.setDate(new Date().getDate()); return d.toISOString(); }
+
+async function ensureDemoScenario(actorId, scenario) {
+  const users = await allUsers();
+  const src = partnerSrcFor(scenario.code);
+  const existing = users.find((u) => u.role === "partner" && u.partner && u.partner.code === scenario.code);
+  if (existing) {
+    // Backfill path (idempotent, mirrors ensureDemoPartner's):
+    // share back to the scenario standard, the sample deal
+    // created if missing, partnerId / subscription-start
+    // stamps repaired on this scenario's own records only.
+    let changed = false;
+    if (existing.partner.sharePct !== scenario.sharePct) { existing.partner.sharePct = scenario.sharePct; changed = true; }
+    if (changed) { existing.updatedAt = nowIso(); await store.set(`user:${existing.id}`, existing); }
+    const deals = await allDeals();
+    if (!deals.some((d) => d.partnerId === existing.id && dealAccrues(d))) {
+      await store.set(`deal:${crypto.randomUUID()}`, demoScenarioDeal(existing.id, actorId, scenario, demoDayIso(4, 1)));
+    }
+    for (const u of users) {
+      if (u.signupSource !== src || u.id === existing.id) continue;
+      let dirty = false;
+      if (!u.partnerId) { u.partnerId = existing.id; dirty = true; }
+      if (u.role === "business" && u.business && u.business.subscription && u.business.subscription.status === "active" && !u.business.subscription.createdAt) { u.business.subscription.createdAt = u.createdAt; dirty = true; }
+      if (dirty) { u.updatedAt = nowIso(); await store.set(`user:${u.id}`, u); }
+    }
+    return { user: existing, created: false };
+  }
+
+  const marketNames = scenario.markets.map((m) => m.name);
+  const ts = nowIso();
+  const tempPassword = crypto.randomBytes(24).toString("hex");
+  const { salt, hash } = auth.hashPassword(tempPassword);
+  const partnerUser = {
+    id: crypto.randomUUID(),
+    role: "partner",
+    email: scenario.email,
+    name: "Demo Partner",
+    passwordSalt: salt,
+    passwordHash: hash,
+    status: "approved",
+    tester: false,
+    market: marketNames[0],
+    createdAt: ts,
+    updatedAt: ts,
+    reviewedAt: ts,
+    reviewedBy: actorId || null,
+    termsVersion: TERMS_VERSION,
+    termsAcceptedAt: ts,
+    creator: null,
+    business: null,
+    partner: {
+      name: scenario.partnerName,
+      type: "media",
+      contactName: scenario.contactName,
+      code: scenario.code,
+      markets: marketNames,
+      sharePct: scenario.sharePct,
+      status: "active",
+      agreementStatus: "unsigned",
+      demo: true,
+      brand: { displayName: scenario.partnerName, logoUrl: null, accentColor: scenario.accentColor, emailFromName: scenario.partnerName },
+      createdAt: ts,
+    },
+  };
+  await store.set(`user:${partnerUser.id}`, partnerUser);
+  await store.set(`email:${scenario.email}`, { userId: partnerUser.id });
+  await store.set(`deal:${crypto.randomUUID()}`, demoScenarioDeal(partnerUser.id, actorId, scenario, demoDayIso(4, 1)));
+
+  const rng = demoRng([...scenario.code].reduce((s, c) => s + c.charCodeAt(0) * 7, 13));
+  const startCycle = [4, 3, 4, 2, 4, 3, 1, 4, 2, 0];
+  const firsts = ["Ava","Liam","Noah","Emma","Olivia","Lucas","Mia","Ethan","Amelia","James","Isabella","Benjamin","Sophia","Henry","Charlotte","Alexander","Harper","Daniel","Ella","Michael","Grace","Samuel","Chloe","David","Zoe","Ryan","Lily","Nathan","Nora","Adam","Ruby","Owen","Isla","Caleb","Freya","Luke","Ivy","Gabriel","Alice","Hugo"];
+  const lasts = ["Smith","Tremblay","Chen","Gagnon","Roy","Singh","Brown","Taylor","Nguyen","Patel","Wilson","MacDonald","Campbell","Thompson","Anderson","White","Harris","Clark","Kaur","Gill","Bouchard","Fortin","Pelletier","Ouellette","Morin","Lavoie","Gauthier","Walker","Scott","Young"];
+  const creatorCats = ["Food & Drink", "Nightlife", "Beauty & Grooming", "Fitness & Wellness", "Health & Wellness", "Retail & Shopping", "Attractions & Events", "Local Services", "Lifestyle", "Sports", "Music"];
+  const usedHandles = new Set();
+  let nameIdx = 0;
+  const mkUser = async (partial) => {
+    const u = {
+      id: crypto.randomUUID(),
+      status: "approved",
+      tester: true,
+      country: scenario.country,
+      createdAt: ts,
+      updatedAt: ts,
+      reviewedAt: ts,
+      termsVersion: TERMS_VERSION,
+      termsAcceptedAt: ts,
+      signupSource: src,
+      partnerId: partnerUser.id,
+      attributionSource: "sourced",
+      passwordSalt: salt,
+      passwordHash: hash,
+      creator: null,
+      business: null,
+      ...partial,
+    };
+    await store.set(`user:${u.id}`, u);
+    await store.set(`email:${u.email}`, { userId: u.id });
+    return u;
+  };
+  const slug = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const allCreators = [];
+  const allBiz = [];
+
+  for (const mkt of scenario.markets) {
+    const market = mkt.name;
+    const sellerBizCount = mkt.sellerTiers.length;
+    const totalSubscribed = sellerBizCount + mkt.inboundTiers.length;
+    const upgradesHere = new Map((scenario.upgrades || []).filter((u) => u.market === market).map((u) => [u.index, u.to]));
+    const bizUsers = [];
+    for (let i = 0; i < totalSubscribed + mkt.pipeline; i++) {
+      const [bizName, category] = mkt.businesses[i];
+      const isPipeline = i >= totalSubscribed;
+      const isInbound = !isPipeline && i >= sellerBizCount;
+      const seller = isPipeline ? mkt.sellers[i % mkt.sellers.length] : isInbound ? null : mkt.sellers[i % mkt.sellers.length];
+      const startAgo = startCycle[(i + market.length) % startCycle.length];
+      const createdAt = demoDayIso(startAgo, 3 + ((i * 5) % 22));
+      let business;
+      if (isPipeline) {
+        business = { businessName: bizName, category, plan: null, planName: "", planPriceMonthly: 0, currency: scenario.currency, accessState: "founding", subscription: null };
+      } else {
+        const tierKey = isInbound ? mkt.inboundTiers[i - sellerBizCount] : mkt.sellerTiers[i];
+        let plan = { ...DEMO_SCENARIO_PLANS[tierKey] };
+        let startedPlanName = null;
+        let planHistory = null;
+        if (!isInbound && upgradesHere.has(i)) {
+          const from = DEMO_SCENARIO_PLANS.ss;
+          const to = DEMO_SCENARIO_PLANS[upgradesHere.get(i)];
+          startedPlanName = from.planName;
+          planHistory = [
+            { planName: from.planName, from: createdAt },
+            { planName: to.planName, from: demoDayIso(i % 2, 4 + ((i * 3) % 18)) },
+          ];
+          plan = { ...to };
+        }
+        business = { businessName: bizName, category, plan: plan.plan, planName: plan.planName, planPriceMonthly: plan.planPriceMonthly, currency: scenario.currency, accessState: "active", subscription: { status: "active", planName: plan.planName, createdAt }, ...(startedPlanName ? { startedPlanName, planHistory } : {}) };
+        if (scenario.chain && scenario.chain.markets.includes(market) && i === 0) business.groupName = scenario.chain.groupName;
+      }
+      const bu = await mkUser({
+        role: "business",
+        email: `${slug(bizName)}@sample.signl.demo`,
+        name: bizName,
+        market, city: market,
+        createdAt, updatedAt: createdAt, reviewedAt: createdAt,
+        ...(isInbound ? { attributionSource: "territory" } : {}),
+        ...(seller ? { demoSeller: { code: seller.slug, name: seller.name } } : {}),
+        demoChannel: isInbound ? "inbound" : "seller",
+        business,
+      });
+      bizUsers.push(bu);
+      allBiz.push(bu);
+    }
+
+    const mkCreator = async (pending, i) => {
+      const first = firsts[nameIdx % firsts.length];
+      const last = lasts[Math.floor(nameIdx / firsts.length) % lasts.length];
+      nameIdx += 1;
+      let handle = slug(`${first}${last}${market}`) ;
+      handle = slug(first + last) + slug(market).slice(0, 4) + (usedHandles.has(slug(first + last) + slug(market).slice(0, 4)) ? String(i + 2) : "");
+      usedHandles.add(handle);
+      const r = rng();
+      const followers = r < 0.55 ? 600 + Math.floor(rng() * 1400) : r < 0.85 ? 2000 + Math.floor(rng() * 13000) : 15000 + Math.floor(rng() * 70000);
+      const local = 55 + Math.floor(rng() * 41);
+      const createdAt = demoDayIso(startCycle[(i + 2) % startCycle.length], 2 + ((i * 7) % 25));
+      const seller = mkt.sellers[i % mkt.sellers.length];
+      const inboundCreator = i % 5 === 4;
+      return mkUser({
+        role: "creator",
+        email: `${handle}@sample.signl.demo`,
+        name: `${first} ${last}`,
+        status: pending ? "pending" : "approved",
+        market, city: market,
+        createdAt, updatedAt: createdAt, reviewedAt: pending ? null : createdAt,
+        ...(inboundCreator ? { attributionSource: "territory", demoChannel: "inbound" } : { demoSeller: { code: seller.slug, name: seller.name }, demoChannel: "seller" }),
+        creator: {
+          handle,
+          followerCount: followers,
+          audienceStack: { instagram: followers },
+          totalAudience: followers,
+          tierBand: tierForFollowers(followers),
+          categories: [creatorCats[(i + market.length) % creatorCats.length], creatorCats[(i + 3) % creatorCats.length]],
+          localAudiencePct: i % 9 === 8 ? null : local,
+          localAudienceSource: "Self-reported",
+          spanishAudiencePct: null,
+          profileComplete: i % 9 !== 8,
+          hasPhoto: false,
+        },
+      });
+    };
+    const creatorUsers = [];
+    for (let i = 0; i < mkt.creators; i++) creatorUsers.push(await mkCreator(false, i));
+    for (let i = 0; i < mkt.pendingCreators; i++) await mkCreator(true, 100 + i);
+    allCreators.push(...creatorUsers);
+
+    const dayMs = 86400000;
+    const activeBiz = bizUsers.filter((u) => u.business && u.business.accessState === "active");
+    for (let i = 0; i < mkt.campaigns; i++) {
+      const biz = activeBiz[i % activeBiz.length];
+      const creator = creatorUsers[(i * 3 + 1) % creatorUsers.length];
+      const visitAt = demoDayIso(i % 2, 6 + i * 4);
+      const offer = { id: crypto.randomUUID(), businessId: biz.id, market, title: `Sample visit: ${biz.business.businessName} seasonal feature`, status: "open", spots: 3, createdAt: visitAt, updatedAt: visitAt, sample: true };
+      await store.set(`offer:${offer.id}`, offer);
+      const views = 6000 + Math.floor(rng() * 26000);
+      const likes = Math.floor(views * 0.07);
+      const comments = Math.floor(views * 0.006);
+      const shares = Math.floor(views * 0.003);
+      const booking = { id: crypto.randomUUID(), businessId: biz.id, creatorId: creator.id, offerId: offer.id, market, code: `SGNL-S${scenario.code.slice(-2).toUpperCase()}${i}${market.slice(0, 2).toUpperCase()}`, businessName: biz.business.businessName, title: offer.title, status: "completed", createdAt: visitAt, redeemedAt: visitAt, postDeadline: new Date(Date.parse(visitAt) + 2 * dayMs).toISOString(), dollarCap: 50, redemptions: { count: 5 + Math.floor(rng() * 9), basketTotal: 160 + Math.floor(rng() * 180), discountPct: 0 }, sample: true };
+      await store.set(`booking:${booking.id}`, booking);
+      const post = { id: crypto.randomUUID(), bookingId: booking.id, businessId: biz.id, creatorId: creator.id, market, url: "https://www.instagram.com/p/sample/", submittedAt: visitAt, createdAt: visitAt, reportedAt: visitAt, views, likes, comments, shares, snapshots: [{ at: visitAt, views: Math.floor(views * 0.6), likes: Math.floor(likes * 0.6), comments: Math.floor(comments * 0.6), shares: Math.floor(shares * 0.6), source: "creator_report" }, { at: new Date(Date.parse(visitAt) + 8 * dayMs).toISOString(), views, likes, comments, shares, source: "creator_report" }], sample: true };
+      await store.set(`post:${post.id}`, post);
+    }
+  }
+  await logEvent({ type: "partner_demo_scenario_seeded", actorId: actorId || null, actorRole: "admin", subjectId: partnerUser.id, data: { code: scenario.code, markets: marketNames } });
+  return { user: partnerUser, created: true };
+}
+
+function demoScenarioDeal(partnerId, actorId, scenario, liveAt) {
+  const terms = {
+    splitBasis: "subscriptions",
+    partnerPct: scenario.sharePct,
+    attributionScope: "sourced_only",
+    guarantee: null,
+    termMonths: null,
+    startAt: liveAt,
+    renewal: "",
+    exclusivity: { scope: "none", conditions: "" },
+    promoCommitments: "",
+    salesTargets: "",
+    markets: scenario.markets.map((m) => ({ market: m.name, status: "live", liveAt, activationFee: null, activationStatus: "waived", activationPaidAt: null, notes: "" })),
+    pilot: null,
+    currency: scenario.currency,
+  };
+  return {
+    id: crypto.randomUUID(), partnerId, label: scenario.dealLabel, status: "live", governingDocument: "",
+    createdAt: liveAt, updatedAt: liveAt, createdBy: actorId || null, currentVersion: 1,
+    demo: true, sample: true,
+    versions: [{ n: 1, at: liveAt, by: actorId || null, changedFields: ["created"], priorValues: {}, note: "Sample deal seeded with the demo partner scenario (Build -291).", terms }],
+  };
+}
+
+async function ensureDemoPartnerCanada(actorId) {
+  const scenario = DEMO_SCENARIOS.find((s) => s.code === PARTNER_DEMO_CA_CODE);
+  return ensureDemoScenario(actorId, scenario);
 }
 
 // ---------- Build -67: view-as, sign-in links, business highlight, demo showcase (Jeff, 2026-11-01) ----------
@@ -35637,6 +36042,11 @@ async function route(event) {
     }
     if (seg[1] === "partners" && seg[2] === "demo" && seg.length === 3 && method === "POST") {
       const seeded = await ensureDemoPartner(user.id);
+      const p = publicPartner(seeded.user.partner);
+      return json(200, { created: seeded.created, partner: { id: seeded.user.id, email: seeded.user.email, ...p, links: partnerLinksFor(p) } });
+    }
+    if (seg[1] === "partners" && seg[2] === "demo-ca" && seg.length === 3 && method === "POST") {
+      const seeded = await ensureDemoPartnerCanada(user.id);
       const p = publicPartner(seeded.user.partner);
       return json(200, { created: seeded.created, partner: { id: seeded.user.id, email: seeded.user.email, ...p, links: partnerLinksFor(p) } });
     }

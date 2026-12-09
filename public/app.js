@@ -3014,6 +3014,7 @@ function moreRowsFor() {
       { icon: "pin", label: "Markets", sub: "Each market's funnel, end to end.", tab: "Markets" },
       { icon: "person", label: "Creators", sub: "The creators your links brought in.", tab: "Creators" },
       { icon: "deck", label: "Businesses", sub: "Businesses your links brought in.", tab: "Businesses" },
+      ...(u.partner && u.partner.demo ? [{ icon: "users", label: "Sales", sub: "Your sellers, market by market, and what their books earn.", tab: "Sales" }] : []),
       { icon: "bubble", label: "Messages", sub: "Messages from the Magpie team.", tab: "Messages", badge: b.messages || 0 },
       { icon: "bars", label: "Performance", sub: "Visits, posts, and what they earned.", tab: "Performance" },
       { icon: "play", label: "Links & assets", sub: "Your tracked links, QR codes, and the one-pager.", tab: "Links" },
@@ -3221,6 +3222,7 @@ function everythingGroups125() {
       { title: "Your market", rows: [
         ...(u.partner && u.partner.teamAdmin ? [R("users", "Recruiters", "Who's bringing creators", "Team")] : []),
         R("person", "Creators", "The creators your links brought in", "Creators"),
+        ...(u.partner && u.partner.demo ? [R("users", "Sales team", "Your sellers, market by market", "Sales")] : []),
         R("pin", "Market roster", "Each market's funnel, end to end", "Markets"),
         R("play", "Outreach", "Links & invites", "Links"),
       ] },
@@ -3427,6 +3429,7 @@ function hamburgerGroups137() {
         R("pin", "Markets", "Each market's funnel, end to end", "Markets"),
         R("person", "Creators", "The creators your links brought in", "Creators"),
         R("deck", "Businesses", "Businesses your links brought in", "Businesses"),
+        ...(u.partner && u.partner.demo ? [R("users", "Sales team", "Your sellers, market by market", "Sales")] : []),
         R("bubble", "Messages", "Messages from the Magpie team", "Messages", { badge: b.messages || 0 }),
       ] },
       { title: "Money", rows: [
@@ -23805,7 +23808,7 @@ function renderBusinessDash() {
 // (GET /partner/summary) computed from the records stamped with
 // the partner's own signup source. A partner with no activity
 // yet gets the fills-in voice, never a grid of zeros.
-const PARTNER_TABS = ["Home", "Markets", "Creators", "Businesses", "Messages", "Performance", "Earnings", "Links", "Account", "Help", "Sig", "Team"];
+const PARTNER_TABS = ["Home", "Markets", "Creators", "Businesses", "Messages", "Performance", "Earnings", "Links", "Account", "Help", "Sig", "Team", "Sales"];
 
 // Co-brand (Build -105): when Admin has set a partner brand,
 // the partner's name and logo lead their shell and "Powered by
@@ -23879,6 +23882,7 @@ function renderPartnerTab(tab) {
   if (tab === "Account") el.innerHTML = partnerAccountHtml(d);
   if (tab === "Help") el.innerHTML = partnerHelpHtml(d);
   if (tab === "Team") el.innerHTML = teamTabHtml();
+  if (tab === "Sales") el.innerHTML = partnerSalesHtml(d);
   if (tab === "Sig") el.innerHTML = partnerSigHtml(d);
   // Co-brand (Build -105): the partner's brand leads every tab
   // of their shell; no brand set, nothing changes.
@@ -24099,6 +24103,8 @@ function partnerHomeHtml(d) {
     { label: "Wallet", sub: `${sym}${fmtMoney(e.accruedMonthly)} accruing this month`, value: `${sym}${fmtMoney(e.accruedTotal)}`, tab: "Earnings" },
     { label: "Your markets", sub: "Assigned to you", value: String((p.markets || []).length) },
   ])}`}
+  ${d.sales ? partnerSalesCardHtml(d) : ""}
+  ${d.activity && d.activity.length ? partnerActivityHtml(d) : ""}
   ${nextSteps137Html([], links)}
   ${partnerScopesCardHtml(d)}`;
 }
@@ -24128,6 +24134,7 @@ function partnerMarketsHtml(d) {
       <div class="stat"><div class="num">${m.offersLive}</div><div class="lbl">Offers live</div></div>
       <div class="stat"><div class="num">${m.postsLive}</div><div class="lbl">Posts live</div></div>
     </div>
+    ${(() => { const mm = (d.marketMoney || []).find((x) => x.market === m.market); if (!mm) return ""; const sym291 = d.earnings && d.earnings.currency === "CAD" ? "CA$" : d.earnings && d.earnings.currency === "GBP" ? "\u00a3" : "$"; return `<p class="small" style="margin:10px 0 0"><strong>${sym291}${fmtMoney(mm.monthlyGross)}</strong> a month in subscriptions · your share <strong>${sym291}${fmtMoney(mm.monthlyShare)}</strong></p>`; })()}
     <p class="small muted" style="margin:12px 0 8px"><strong>Next step:</strong> ${esc(n.text)}</p>
     <button class="btn small-btn" onclick="return go('dashboard','${n.tab}')">${n.btn}</button>
   </div>`; }).join("")}
@@ -24180,6 +24187,9 @@ function partnerBusinessesHtml(d) {
   <div class="card mb">
     <div class="flex-between"><strong>${esc(b.businessName)}</strong><span class="badge ${b.accessState === "active" ? "ok" : "info"}">${b.accessState === "active" ? "Active" : "Founding list"}</span></div>
     <p class="small muted" style="margin:6px 0 0">${esc(b.category || "")}${b.planName ? ` · ${esc(b.planName)} plan` : ""} · ${esc(b.market)}${b.sample ? ` · <span class="badge warn">Sample</span>` : ""}</p>
+    ${b.startedPlanName && b.planName && b.startedPlanName !== b.planName ? `<p class="small" style="margin:4px 0 0">Started on ${esc(b.startedPlanName)}, now on ${esc(b.planName)} ${infoBtn290("upgrades291", "About upgrades")}</p>` : ""}
+    ${b.groupName ? `<p class="small muted" style="margin:4px 0 0">Part of ${esc(b.groupName)}</p>` : ""}
+    ${b.seller ? `<p class="small muted" style="margin:4px 0 0">Seller: ${esc(b.seller)}</p>` : b.channel === "inbound" ? `<p class="small muted" style="margin:4px 0 0">Came in direct, credited to you</p>` : ""}
   </div>`), 8) : partnerFillsIn("Send a business your link and it appears here.")}`;
 }
 
@@ -24242,6 +24252,7 @@ function partnerEarningsHtml(d) {
   <div class="panel mt"><h3 style="margin-top:0">Your deal${e.dealLabel ? `: ${esc(e.dealLabel)}` : ""}</h3>
   <p class="small muted">Accrued to date: <strong>${sym}${fmtMoney(e.accruedTotal)}</strong> · Paid to date: <strong>${sym}${fmtMoney(e.paidTotal)}</strong> · Still outstanding: <strong>${sym}${fmtMoney(e.owedTotal)}</strong>. These are the same figures Magpie's own books show, computed from your deal terms.${e.guaranteeState ? ` Right now: ${esc(e.guaranteeState.toLowerCase())} on your guarantee.` : ""}</p>
   ${(d.territory || []).map((t) => `<p class="small" style="margin:6px 0 0"><strong>${esc(t.market)}:</strong> ${t.attributionScope === "market_wide" ? `every business in ${esc(t.market)} counts toward this deal, and new sign-ups there are stamped to you automatically` : `only businesses you bring in count toward this deal`}${t.exclusivity === "market_conditional" ? " · your exclusivity in this market is conditional, on the terms in the deal" : ""}.</p>`).join("")}</div>` : ""}
+  ${d.sales || d.marketMoney ? partnerWalletBreakdownHtml(d) : ""}
   ${e.hasPaidRevenue ? `
   <div class="panel mt"><h3 style="margin-top:0">Accrued, not yet paid ${infoBtn290("accruing", "About accruing")}</h3>
   <p class="small muted">Your share builds here first, then pays out under Paid & packs.</p></div>` : `
@@ -24273,6 +24284,88 @@ function ptPackSyncLink() {
   link.href = "/api/partner/pack?month=" + encodeURIComponent(sel.value);
   const opt = sel.options[sel.selectedIndex];
   if (note && opt) note.textContent = /final/.test(opt.textContent || "") ? "This month is closed: the pack is frozen and final." : "This month is still open: the pack is a live snapshot and can move until the month closes.";
+}
+
+
+function sym291For(d) { const c = d && d.earnings && d.earnings.currency; return c === "CAD" ? "CA$" : c === "GBP" ? "\u00a3" : "$"; }
+
+function partnerSalesCardHtml(d) {
+  const s = d.sales;
+  const sym = sym291For(d);
+  return `
+  <div class="panel mt">
+    <div class="flex-between"><h3 style="margin:0">Your sales team</h3>${infoBtn290("sales291", "About the sales team view")}</div>
+    <div class="stat-row" style="margin-top:12px">
+      <div class="stat"><div class="num">${s.sellers.length}</div><div class="lbl">Sellers</div></div>
+      <div class="stat"><div class="num">${sym}${fmtMoney(s.sellerTotal.monthlyRevenue)}</div><div class="lbl">Seller books / mo</div></div>
+      <div class="stat"><div class="num">${sym}${fmtMoney(s.inbound.monthlyRevenue)}</div><div class="lbl">Inbound / mo</div></div>
+    </div>
+    <button class="btn" style="margin-top:12px" onclick="return go('dashboard','Sales')">Open the sales view</button>
+  </div>`;
+}
+
+function partnerActivityHtml(d) {
+  const when = (iso) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `
+  <div class="panel mt">
+    <h3 style="margin-top:0">Recent activity</h3>
+    ${d.activity.map((a) => `<p class="small" style="margin:0 0 8px"><strong>${esc(when(a.at))}</strong> · ${esc(a.text)}</p>`).join("")}
+  </div>`;
+}
+
+function partnerWalletBreakdownHtml(d) {
+  const sym = sym291For(d);
+  const s = d.sales;
+  const tot = s ? (s.sellerTotal.monthlyRevenue + s.inbound.monthlyRevenue) : 0;
+  const sellerPct = tot > 0 ? Math.round((s.sellerTotal.monthlyRevenue / tot) * 100) : 0;
+  return `
+  ${d.marketMoney ? `
+  <div class="panel mt">
+    <h3 style="margin-top:0">By market</h3>
+    ${d.marketMoney.map((m) => `
+    <div class="flex-between" style="margin:0 0 10px"><span class="small"><strong>${esc(m.market)}</strong> · ${m.businesses} paying</span><span class="small">${sym}${fmtMoney(m.monthlyGross)} / mo · your share <strong>${sym}${fmtMoney(m.monthlyShare)}</strong></span></div>`).join("")}
+  </div>` : ""}
+  ${s ? `
+  <div class="panel mt">
+    <div class="flex-between"><h3 style="margin:0">By channel</h3>${infoBtn290("channels291", "About seller vs inbound")}</div>
+    <p class="small" style="margin:10px 0 6px"><strong>Sellers</strong> · ${sym}${fmtMoney(s.sellerTotal.monthlyRevenue)} / mo · your share ${sym}${fmtMoney(s.sellerTotal.shareGenerated)}</p>
+    <div class="lbar119" style="margin:0 0 10px"><i style="width:${sellerPct}%"></i></div>
+    <p class="small" style="margin:0 0 6px"><strong>Inbound, credited to you</strong> · ${sym}${fmtMoney(s.inbound.monthlyRevenue)} / mo · your share ${sym}${fmtMoney(s.inbound.shareGenerated)}</p>
+    <div class="lbar119"><i style="width:${100 - sellerPct}%"></i></div>
+  </div>` : ""}`;
+}
+
+function partnerSalesHtml(d) {
+  const s = d.sales;
+  const sym = sym291For(d);
+  if (!s) return `${wsHead("Sales team", { sub: "Your sellers, market by market.", subKey: "pt-sales" })}${partnerFillsIn("When your sellers start signing businesses, their books collect here.")}`;
+  const row = (label, r, strong) => `
+    <div style="padding:10px 0;border-top:1px solid var(--line)">
+      <div class="flex-between"><strong>${esc(label)}</strong>${strong ? `<span class="badge info">Market total</span>` : ""}</div>
+      <div class="stat-row" style="margin-top:8px">
+        <div class="stat"><div class="num">${r.signed}</div><div class="lbl">Signed</div></div>
+        <div class="stat"><div class="num">${r.activeSubs}</div><div class="lbl">Subscribed</div></div>
+        <div class="stat"><div class="num">${sym}${fmtMoney(r.monthlyRevenue)}</div><div class="lbl">Revenue / mo</div></div>
+        <div class="stat"><div class="num">${sym}${fmtMoney(r.shareGenerated)}</div><div class="lbl">Your share / mo</div></div>
+        <div class="stat"><div class="num">${r.leads}</div><div class="lbl">Leads in progress</div></div>
+      </div>
+    </div>`;
+  return `
+  ${wsHead("Sales team", { sub: "Your sellers, market by market, and what their books earn.", subKey: "pt-sales" })}
+  <div class="stat-band home-metrics">
+    <div class="stat-cell"><div class="stat-num">${s.sellerTotal.activeSubs + s.inbound.activeSubs}</div><div class="stat-lbl">Paying businesses</div></div>
+    <div class="stat-cell"><div class="stat-num">${sym}${fmtMoney(s.sellerTotal.monthlyRevenue + s.inbound.monthlyRevenue)}</div><div class="stat-lbl">Revenue / mo</div></div>
+    <div class="stat-cell"><div class="stat-num"><em>${sym}${fmtMoney(s.sellerTotal.shareGenerated + s.inbound.shareGenerated)}</em></div><div class="stat-lbl">Your share / mo</div></div>
+    <div class="stat-cell"><div class="stat-num">${s.sellers.length}</div><div class="stat-lbl">Sellers</div></div>
+  </div>
+  <p class="small muted" style="margin:8px 0 0">How this view works ${infoBtn290("sales291", "About the sales team view")} · Seller vs inbound ${infoBtn290("channels291", "About seller vs inbound")}</p>
+  ${s.byMarket.map((m) => `
+  <div class="card mb" style="margin-top:14px">
+    <div class="flex-between"><strong>${esc(m.market)} team</strong><span class="small muted">${m.totals.activeSubs} paying · ${sym}${fmtMoney(m.totals.monthlyRevenue)} / mo</span></div>
+    ${m.sellers.map((r) => row(r.name, r, false)).join("")}
+    ${row("Inbound / direct, credited to you", m.inbound, false)}
+    ${row(m.market + " total", m.totals, true)}
+  </div>`).join("")}`;
 }
 
 function partnerLinksHtml(d) {
@@ -28640,6 +28733,9 @@ const INFO290 = {
   localpct: { title: "Local %", body: "The share of a creator's followers who live in your market, worked out from the platforms where location is counted: Instagram, Facebook and YouTube, plus any platform with a local % added." },
   match: { title: "Match score", body: "Every creator gets a match score for a campaign: how local their audience is, how close they are, and how well their content fits what you sell. Higher is a better fit for that campaign." },
   share: { title: "How your share works", body: "You keep your share of the subscription revenue from businesses that join through your links in your markets. Your Wallet is the ledger: it shows your share, what has accrued to you, and what has been paid. Payouts begin once partner payments are switched on; until then accrued amounts are never shown as paid." },
+  sales291: { title: "Sales team", body: "Your sellers, market by market: the businesses each seller signed, how many hold an active subscription, the monthly revenue in their book, and the share that revenue generates for you. Leads in progress are signed businesses without a subscription yet." },
+  channels291: { title: "Seller vs inbound", body: "Seller-attributed businesses came in through a seller on your team. Inbound businesses signed up directly in your markets, and your deal credits you the same share on them. Both streams are in your Wallet totals." },
+  upgrades291: { title: "Upgrades", body: "Businesses that started on a lower plan and moved up. The Businesses list shows the starting plan and the current plan on the business's own row, from its plan history." },
   accruing: { title: "Accruing", body: "Accruing is your share building up from the subscriptions on file in your markets. Payouts begin once partner payments are switched on; until then your Wallet is the ledger, and accrued amounts are never shown as paid." },
   licenses: { title: "Posts and licenses", body: "Seeing a post here is not the right to reuse it. You may always reshare the post inside Instagram, with credit. Paid bookings include one standard license: 90 days to repost and run ads. A comped post can be licensed at the creator's listed fee, and the creator approves each use. Every license shows its end date, and no license ever runs longer than 90 days." },
   counter: { title: "The Counter", body: "Camera first: scan the creator's QR and the visit looks itself up. No QR? Type the short code and it looks up on its own as soon as it is complete, or find the visit by the creator's name. One tap burns the code and starts the 48 hour post clock. Your register is never involved: ring the comp in your own system the way you normally do." },
@@ -33845,6 +33941,8 @@ async function loadAdminPartners() {
         <h3 style="margin-top:0">Demo partner</h3>
         <p class="small muted">One fictional partner (Demo Media Group, Virginia Beach) seeded with Sample-tagged creators, businesses, and a completed visit, so the partner dashboard can be shown end to end. Its login email is jeff+partnerdemo@magpielocal.com, which lands in Jeff's own inbox: set its password from the sign-in page with Forgot password. Samples are tester-flagged and never enter a real count.</p>
         <button class="btn ghost" onclick="seedDemoPartner()">Seed demo partner</button> <span id="pt-demo-ok" class="saved"></span>
+        <p class="small muted" style="margin:14px 0 8px">Canada example: Demo Media Group, Canada edition, with six markets (Vancouver, Calgary, Edmonton, Winnipeg, Victoria, Kelowna), a seller team, inbound sign-ups credited to the partner, and a sample deal at 65%. Its login email is jeff+partnerdemoca@magpielocal.com. Samples are tester-flagged and never enter a real count.</p>
+        <button class="btn ghost" onclick="seedDemoPartnerCanada()">Seed Canada demo</button> <span id="pt-demo-ca-ok" class="saved"></span>
       </div>
       <div id="admin-pilots"></div>`;
     for (const p of (data.partners || [])) { loadPartnerDeals(p.id); loadAdminPartnerTeam(p.id); }
@@ -33893,6 +33991,18 @@ async function saveAdminPartner(id) {
     if (ok) ok.textContent = "Saved";
   } catch (e) {
     const ok = document.getElementById(`pt-ok-${id}`);
+    if (ok) ok.textContent = e.message;
+  }
+}
+
+async function seedDemoPartnerCanada() {
+  try {
+    const data = await api("POST", "/admin/partners/demo-ca");
+    const ok = document.getElementById("pt-demo-ca-ok");
+    if (ok) ok.textContent = data.created ? "Seeded. Send its sign-in link from the partner card, or set its password with Forgot password." : "Already seeded.";
+    loadAdminPartners();
+  } catch (e) {
+    const ok = document.getElementById("pt-demo-ca-ok");
     if (ok) ok.textContent = e.message;
   }
 }
