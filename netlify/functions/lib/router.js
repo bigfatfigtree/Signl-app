@@ -26357,10 +26357,25 @@ async function partnerSummary(user) {
     },
     businesses: {
       stages: businessStages,
-      list: businesses.map((u) => ({
+      list: businesses.map((u) => {
+        // Build -292 (additive, read-only): per-business detail
+        // facts the partner console's detail view and charts
+        // read. All derived from records this summary already
+        // loaded (the business record, its bookings and posts);
+        // no earnings math changes.
+        const bizBookings = bookings.filter((b) => b.businessId === u.id);
+        const bizPosts = posts.filter((p) => bizBookings.some((b) => b.id === p.bookingId));
+        return {
+        id: u.id,
         businessName: u.business ? u.business.businessName || u.name : u.name,
         category: u.business ? u.business.category || "" : "",
         planName: u.business ? u.business.planName || "" : "",
+        planPriceMonthly: u.business && typeof u.business.planPriceMonthly === "number" ? u.business.planPriceMonthly : 0,
+        subscriptionStartedAt: u.business && u.business.subscription ? (u.business.subscription.createdAt || u.business.subscription.startedAt || null) : null,
+        planHistory: u.business && Array.isArray(u.business.planHistory) ? u.business.planHistory.map((h) => ({ planName: h.planName || "", from: h.from || null })) : null,
+        logoUrl: u.business && u.business.assetPacket && u.business.assetPacket.logoUrl ? u.business.assetPacket.logoUrl : null,
+        photoUrl: u.business && u.business.hasPhoto ? `/api/users/${u.id}/photo` : null,
+        campaigns: { visits: bizBookings.filter((b) => b.status === "completed").length, posts: bizPosts.length, reach: bizPosts.reduce((s, p) => s + (typeof p.views === "number" ? p.views : 0), 0) },
         // Build -291: demo-seed attribution detail (seller,
         // channel, group, starting plan). Absent on every real
         // record, so real partners' payloads are unchanged.
@@ -26373,7 +26388,8 @@ async function partnerSummary(user) {
         market: normalizeMarketName(u.market),
         sample: !!isTester(u),
         createdAt: u.createdAt || null,
-      })).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
+        };
+      }).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
     },
     markets: byMarket,
     performance,

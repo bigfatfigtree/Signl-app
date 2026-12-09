@@ -1,0 +1,731 @@
+{
+  "passed": 145,
+  "failed": 0,
+  "results": [
+    {
+      "check": "server up",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "admin login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "pre-seed totals respond",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "demo-ca login loop",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "original demo login loop",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "public totals fence identical pre/post seed",
+      "ok": true,
+      "detail": "{'creators': 0, 'totalFollowers': 0, 'localFollowers': 0, 'method': 'per-platform', 'asOf': '2026-12-09T19:07:01.990Z'} vs {'creators': 0, 'totalFollowers': 0, 'localFollowers': 0, 'method': 'per-platform', 'asOf': '2026-12-09T19:07:03.248Z'}"
+    },
+    {
+      "check": "zero markets live in bootstrap",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: partner-home images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280/ca: Home stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '74', 'sw': 201, 'cw': 201}, {'t': 'CA$28,906.00', 'sw': 201, 'cw': 201}, {'t': 'CA$18,788.90', 'sw': 201, 'cw': 201}, {'t': '143', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280/ca: Home headline values no overflow (scrollW==clientW)",
+      "ok": true,
+      "detail": "[{'t': '74', 'sw': 201, 'cw': 201}, {'t': 'CA$28,906.00', 'sw': 201, 'cw': 201}, {'t': 'CA$18,788.90', 'sw': 201, 'cw': 201}, {'t': '143', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280/ca: Home chart SVGs rendered non-zero",
+      "ok": true,
+      "detail": "[{'w': 954, 'h': 274.265625}, {'w': 120, 'h': 120}, {'w': 120, 'h': 120}, {'w': 954, 'h': 215.40625}]"
+    },
+    {
+      "check": "1280/ca: Home shows CA$28,906",
+      "ok": true,
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group \u2014 Canada\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Vancouver. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n85 businesses through your links\n$69,347."
+    },
+    {
+      "check": "1280/ca: Home shows CA$18,788.90",
+      "ok": true,
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group \u2014 Canada\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Vancouver. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n85 businesses through your links\n$69,347."
+    },
+    {
+      "check": "1280/ca: Home has one clean deal card",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: Home deal line appears at most once",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "check": "1280/ca: Home has Marketing entry",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: partner-wallet images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280/ca: Wallet stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '74', 'sw': 201, 'cw': 201}, {'t': 'CA$28,906.00', 'sw': 201, 'cw': 201}, {'t': 'CA$18,788.90', 'sw': 201, 'cw': 201}, {'t': '143', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280/ca: Wallet headline values no overflow (scrollW==clientW)",
+      "ok": true,
+      "detail": "[{'t': '74', 'sw': 201, 'cw': 201}, {'t': 'CA$28,906.00', 'sw': 201, 'cw': 201}, {'t': 'CA$18,788.90', 'sw': 201, 'cw': 201}, {'t': '143', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280/ca: Wallet chart SVGs rendered non-zero",
+      "ok": true,
+      "detail": "[{'w': 954, 'h': 274.265625}, {'w': 120, 'h': 120}, {'w': 120, 'h': 120}, {'w': 954, 'h': 215.40625}]"
+    },
+    {
+      "check": "1280/ca: Wallet shows CA$28,906",
+      "ok": true,
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nWallet\n\nYour share of subscription revenue in your markets. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n74\nPaying businesses\nSubscribed now\nCA$28,906.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$18,788.90\nYour share / mo\n65% of subscription revenue\n14"
+    },
+    {
+      "check": "1280/ca: Wallet shows CA$18,788.90",
+      "ok": true,
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nWallet\n\nYour share of subscription revenue in your markets. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n74\nPaying businesses\nSubscribed now\nCA$28,906.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$18,788.90\nYour share / mo\n65% of subscription revenue\n14"
+    },
+    {
+      "check": "1280/ca: Wallet has no repeated territory lines",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: Wallet accrued CA$69,347.85 or accrued line",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: partner-sales images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280/ca: Sales stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '74', 'sw': 201, 'cw': 201}, {'t': 'CA$28,906.00', 'sw': 201, 'cw': 201}, {'t': 'CA$18,788.90', 'sw': 201, 'cw': 201}, {'t': '143', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280/ca: Sales headline values no overflow (scrollW==clientW)",
+      "ok": true,
+      "detail": "[{'t': '74', 'sw': 201, 'cw': 201}, {'t': 'CA$28,906.00', 'sw': 201, 'cw': 201}, {'t': 'CA$18,788.90', 'sw': 201, 'cw': 201}, {'t': '143', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280/ca: Sales chart SVGs rendered non-zero",
+      "ok": true,
+      "detail": "[{'w': 954, 'h': 274.265625}, {'w': 120, 'h': 120}, {'w': 120, 'h': 120}, {'w': 954, 'h': 215.40625}]"
+    },
+    {
+      "check": "1280/ca: Sales shows 'Vancouver team'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: Sales shows 'Maya Chen'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: Sales shows 'Inbound / direct, credited to you'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: Sales shows 'CA$28,906'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: partner-seller-book images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280/ca: seller book shows Maya Chen book",
+      "ok": true,
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nSeller book\n\nEvery business this seller brought in. \u00d7\n\nBack to the sales team\nMC\nMaya Chen\n\nVancouver \u00b7 Active seller\n\nSIGNED\n9\nSUBSCRIBED\n8\nREVENUE / MO\nCA$2,442.00\nYOUR SHARE / MO\nCA$1,587.30\nLEADS IN PRO"
+    },
+    {
+      "check": "1280/ca: seller book has businesses",
+      "ok": true,
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nSeller book\n\nEvery business this seller brought in. \u00d7\n\nBack to the sales team\nMC\nMaya Chen\n\nVancouver \u00b7 Active seller\n\nSIGNED\n9\nSUBSCRIBED\n8\nREVENUE / MO\nCA$2,442.00\nYOUR SHARE / MO\nCA$1,587.30\nLEADS IN PROGRESS\n1\nBook of business\nNorthlight Coffee, Gastown\nSelf-Service\n\nCoffee & Bakery \u00b7 Vancouver \u00b7 CA$279.00 / mo \u00b7 your share CA$181.35 / mo\n\nMount Plea"
+    },
+    {
+      "check": "1280/ca: partner-businesses images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280/ca: Businesses shows chain",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: partner-business-detail images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280/ca: business detail opens with ROI line",
+      "ok": true,
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nBusiness\n\nOne business, in full. \u00d7\n\nBack to your businesses\nCA\nCA\nChinook Auto Detailing\n\nLocal Services \u00b7 Calgary\n\nSubscribed\nPLAN\nSelf-Service\nSELLER\nCame in direct, credited to you\nREVENUE / MO\nCA$279.00\nYOUR SHARE / MO\nCA$181.35\nSUBSCRIBED SINCE\nDec 9\n"
+    },
+    {
+      "check": "1280/ca: business detail has subscribed since",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: partner-marketing images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280/ca: Marketing shows 'One-sheeter'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: Marketing shows 'Partner deck'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: Marketing shows 'Social posts'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: Marketing shows 'Your QR code'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: Marketing QR rendered client-side (SVG non-zero)",
+      "ok": true,
+      "detail": "{'w': 132, 'h': 132}"
+    },
+    {
+      "check": "1280/ca: partner-links images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280/ca: Links populated",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: partner-account images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280/ca: Account shows partner name",
+      "ok": true,
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nYour account\n\nYour partner profile, markets, and agreement. \u00d7\n\nDemo Media Group \u2014 Canada Sample data\n\nType: Media group \u00b7 Contact: Demo Partner \u00b7 Status: Ac"
+    },
+    {
+      "check": "1280/usd: login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/usd: partner-home images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280/usd: Home stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '1', 'sw': 201, 'cw': 201}, {'t': '$349.00', 'sw': 201, 'cw': 201}, {'t': '$226.85', 'sw': 201, 'cw': 201}, {'t': '4', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280/usd: Home headline values no overflow (scrollW==clientW)",
+      "ok": true,
+      "detail": "[{'t': '1', 'sw': 201, 'cw': 201}, {'t': '$349.00', 'sw': 201, 'cw': 201}, {'t': '$226.85', 'sw': 201, 'cw': 201}, {'t': '4', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280/usd: Home chart SVGs rendered non-zero",
+      "ok": true,
+      "detail": "[{'w': 954, 'h': 50.671875}, {'w': 120, 'h': 120}]"
+    },
+    {
+      "check": "1280/usd: Home shows $349",
+      "ok": true,
+      "detail": "Demo Media Group\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Virginia Beach. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n2 businesses through your links\n$226.85 accrued and ow"
+    },
+    {
+      "check": "1280/usd: Home has one clean deal card",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/usd: Home deal line appears at most once",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280/usd: Home has Marketing entry",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/usd: partner-wallet images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280/usd: Wallet stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '1', 'sw': 201, 'cw': 201}, {'t': '$349.00', 'sw': 201, 'cw': 201}, {'t': '$226.85', 'sw': 201, 'cw': 201}, {'t': '4', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280/usd: Wallet headline values no overflow (scrollW==clientW)",
+      "ok": true,
+      "detail": "[{'t': '1', 'sw': 201, 'cw': 201}, {'t': '$349.00', 'sw': 201, 'cw': 201}, {'t': '$226.85', 'sw': 201, 'cw': 201}, {'t': '4', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280/usd: Wallet chart SVGs rendered non-zero",
+      "ok": true,
+      "detail": "[{'w': 954, 'h': 50.671875}, {'w': 120, 'h': 120}]"
+    },
+    {
+      "check": "1280/usd: Wallet shows $349",
+      "ok": true,
+      "detail": "Demo Media Group\nPowered by Magpie\nWallet\n\nYour share of subscription revenue in your markets. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n1\nPaying businesses\nSubscribed now\n$349.00\nSubscription revenue / mo\nCurrent monthly subscriptions\n$226.85\nYour share / mo\n65% of subscription revenue\n4\nCreators signed up\nT"
+    },
+    {
+      "check": "1280/usd: Wallet has no repeated territory lines",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/usd: partner-marketing images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280/usd: Marketing shows 'One-sheeter'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/usd: Marketing shows 'Partner deck'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/usd: Marketing shows 'Social posts'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/usd: Marketing shows 'Your QR code'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/usd: Marketing QR rendered client-side (SVG non-zero)",
+      "ok": true,
+      "detail": "{'w': 132, 'h': 132}"
+    },
+    {
+      "check": "1280/usd: partner-links images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280/usd: Links populated",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/usd: partner-account images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280/usd: Account shows partner name",
+      "ok": true,
+      "detail": "Demo Media Group\nPowered by Magpie\nYour account\n\nYour partner profile, markets, and agreement. \u00d7\n\nDemo Media Group Sample data\n\nType: Media group \u00b7 Contact: Demo Partner \u00b7 Status: Active\n\nMarkets: Vir"
+    },
+    {
+      "check": "390/ca: login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: partner-home images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390/ca: Home stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '74', 'sw': 147, 'cw': 147}, {'t': 'CA$28,906.00', 'sw': 147, 'cw': 147}, {'t': 'CA$18,788.90', 'sw': 147, 'cw': 147}, {'t': '143', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390/ca: Home headline values no overflow (scrollW==clientW)",
+      "ok": true,
+      "detail": "[{'t': '74', 'sw': 147, 'cw': 147}, {'t': 'CA$28,906.00', 'sw': 147, 'cw': 147}, {'t': 'CA$18,788.90', 'sw': 147, 'cw': 147}, {'t': '143', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390/ca: Home chart SVGs rendered non-zero",
+      "ok": true,
+      "detail": "[{'w': 328, 'h': 94.296875}, {'w': 120, 'h': 120}, {'w': 120, 'h': 120}, {'w': 328, 'h': 74.0625}]"
+    },
+    {
+      "check": "390/ca: Home shows CA$28,906",
+      "ok": true,
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group \u2014 Canada\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Vancouver. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n85 businesses through your links\n$69,34"
+    },
+    {
+      "check": "390/ca: Home shows CA$18,788.90",
+      "ok": true,
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group \u2014 Canada\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Vancouver. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n85 businesses through your links\n$69,34"
+    },
+    {
+      "check": "390/ca: Home has one clean deal card",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: Home deal line appears at most once",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "check": "390/ca: Home has Marketing entry",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: partner-wallet images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390/ca: Wallet stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '74', 'sw': 147, 'cw': 147}, {'t': 'CA$28,906.00', 'sw': 147, 'cw': 147}, {'t': 'CA$18,788.90', 'sw': 147, 'cw': 147}, {'t': '143', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390/ca: Wallet headline values no overflow (scrollW==clientW)",
+      "ok": true,
+      "detail": "[{'t': '74', 'sw': 147, 'cw': 147}, {'t': 'CA$28,906.00', 'sw': 147, 'cw': 147}, {'t': 'CA$18,788.90', 'sw': 147, 'cw': 147}, {'t': '143', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390/ca: Wallet chart SVGs rendered non-zero",
+      "ok": true,
+      "detail": "[{'w': 328, 'h': 94.296875}, {'w': 120, 'h': 120}, {'w': 120, 'h': 120}, {'w': 328, 'h': 74.0625}]"
+    },
+    {
+      "check": "390/ca: Wallet shows CA$28,906",
+      "ok": true,
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nWallet\n\nYour share of subscription revenue in your markets. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n74\nPaying businesses\nSubscribed now\nCA$28,906.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$18,788.90\nYour share / mo\n65% of subscription revenue\n"
+    },
+    {
+      "check": "390/ca: Wallet shows CA$18,788.90",
+      "ok": true,
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nWallet\n\nYour share of subscription revenue in your markets. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n74\nPaying businesses\nSubscribed now\nCA$28,906.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$18,788.90\nYour share / mo\n65% of subscription revenue\n"
+    },
+    {
+      "check": "390/ca: Wallet has no repeated territory lines",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: Wallet accrued CA$69,347.85 or accrued line",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: partner-sales images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390/ca: Sales stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '74', 'sw': 147, 'cw': 147}, {'t': 'CA$28,906.00', 'sw': 147, 'cw': 147}, {'t': 'CA$18,788.90', 'sw': 147, 'cw': 147}, {'t': '143', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390/ca: Sales headline values no overflow (scrollW==clientW)",
+      "ok": true,
+      "detail": "[{'t': '74', 'sw': 147, 'cw': 147}, {'t': 'CA$28,906.00', 'sw': 147, 'cw': 147}, {'t': 'CA$18,788.90', 'sw': 147, 'cw': 147}, {'t': '143', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390/ca: Sales chart SVGs rendered non-zero",
+      "ok": true,
+      "detail": "[{'w': 328, 'h': 94.296875}, {'w': 120, 'h': 120}, {'w': 120, 'h': 120}, {'w': 328, 'h': 74.0625}]"
+    },
+    {
+      "check": "390/ca: Sales shows 'Vancouver team'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: Sales shows 'Maya Chen'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: Sales shows 'Inbound / direct, credited to you'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: Sales shows 'CA$28,906'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: partner-seller-book images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390/ca: seller book shows Maya Chen book",
+      "ok": true,
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nSeller book\n\nEvery business this seller brought in. \u00d7\n\nBack to the sales team\nMC\nMaya Chen\n\nVancouver \u00b7 Active seller\n\nSIGNED\n9\nSUBSCRIBED\n8\nREVENUE / MO\nCA$2,442.00\nYOUR SHARE / MO\nCA$1,587.30\nLEADS IN P"
+    },
+    {
+      "check": "390/ca: seller book has businesses",
+      "ok": true,
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nSeller book\n\nEvery business this seller brought in. \u00d7\n\nBack to the sales team\nMC\nMaya Chen\n\nVancouver \u00b7 Active seller\n\nSIGNED\n9\nSUBSCRIBED\n8\nREVENUE / MO\nCA$2,442.00\nYOUR SHARE / MO\nCA$1,587.30\nLEADS IN PROGRESS\n1\nBook of business\nNorthlight Coffee, Gastown\nSelf-Service\n\nCoffee & Bakery \u00b7 Vancouver \u00b7 CA$279.00 / mo \u00b7 your share CA$181.35 / mo\n\nMount Pl"
+    },
+    {
+      "check": "390/ca: partner-businesses images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390/ca: Businesses shows chain",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: partner-business-detail images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390/ca: business detail opens with ROI line",
+      "ok": true,
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nBusiness\n\nOne business, in full. \u00d7\n\nBack to your businesses\nCA\nCA\nChinook Auto Detailing\n\nLocal Services \u00b7 Calgary\n\nSubscribed\nPLAN\nSelf-Service\nSELLER\nCame in direct, credited to you\nREVENUE / MO\nCA$279.00\nYOUR SHARE / MO\nCA$181.35\nSUBSCRIBED SINCE\nDec "
+    },
+    {
+      "check": "390/ca: business detail has subscribed since",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: partner-marketing images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390/ca: Marketing shows 'One-sheeter'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: Marketing shows 'Partner deck'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: Marketing shows 'Social posts'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: Marketing shows 'Your QR code'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: Marketing QR rendered client-side (SVG non-zero)",
+      "ok": true,
+      "detail": "{'w': 132, 'h': 132}"
+    },
+    {
+      "check": "390/ca: partner-links images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390/ca: Links populated",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: partner-account images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390/ca: Account shows partner name",
+      "ok": true,
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nYour account\n\nYour partner profile, markets, and agreement. \u00d7\n\nDemo Media Group \u2014 Canada Sample data\n\nType: Media group \u00b7 Contact: Demo Partner \u00b7 Status: "
+    },
+    {
+      "check": "390/usd: login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/usd: partner-home images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390/usd: Home stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '1', 'sw': 147, 'cw': 147}, {'t': '$349.00', 'sw': 147, 'cw': 147}, {'t': '$226.85', 'sw': 147, 'cw': 147}, {'t': '4', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390/usd: Home headline values no overflow (scrollW==clientW)",
+      "ok": true,
+      "detail": "[{'t': '1', 'sw': 147, 'cw': 147}, {'t': '$349.00', 'sw': 147, 'cw': 147}, {'t': '$226.85', 'sw': 147, 'cw': 147}, {'t': '4', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390/usd: Home chart SVGs rendered non-zero",
+      "ok": true,
+      "detail": "[{'w': 328, 'h': 17.421875}, {'w': 120, 'h': 120}]"
+    },
+    {
+      "check": "390/usd: Home shows $349",
+      "ok": true,
+      "detail": "D\nDemo Media Group\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Virginia Beach. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n2 businesses through your links\n$226.85 accrued and "
+    },
+    {
+      "check": "390/usd: Home has one clean deal card",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/usd: Home deal line appears at most once",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390/usd: Home has Marketing entry",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/usd: partner-wallet images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390/usd: Wallet stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '1', 'sw': 147, 'cw': 147}, {'t': '$349.00', 'sw': 147, 'cw': 147}, {'t': '$226.85', 'sw': 147, 'cw': 147}, {'t': '4', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390/usd: Wallet headline values no overflow (scrollW==clientW)",
+      "ok": true,
+      "detail": "[{'t': '1', 'sw': 147, 'cw': 147}, {'t': '$349.00', 'sw': 147, 'cw': 147}, {'t': '$226.85', 'sw': 147, 'cw': 147}, {'t': '4', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390/usd: Wallet chart SVGs rendered non-zero",
+      "ok": true,
+      "detail": "[{'w': 328, 'h': 17.421875}, {'w': 120, 'h': 120}]"
+    },
+    {
+      "check": "390/usd: Wallet shows $349",
+      "ok": true,
+      "detail": "D\nDemo Media Group\nPowered by Magpie\nWallet\n\nYour share of subscription revenue in your markets. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n1\nPaying businesses\nSubscribed now\n$349.00\nSubscription revenue / mo\nCurrent monthly subscriptions\n$226.85\nYour share / mo\n65% of subscription revenue\n4\nCreators signed up"
+    },
+    {
+      "check": "390/usd: Wallet has no repeated territory lines",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/usd: partner-marketing images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390/usd: Marketing shows 'One-sheeter'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/usd: Marketing shows 'Partner deck'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/usd: Marketing shows 'Social posts'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/usd: Marketing shows 'Your QR code'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/usd: Marketing QR rendered client-side (SVG non-zero)",
+      "ok": true,
+      "detail": "{'w': 132, 'h': 132}"
+    },
+    {
+      "check": "390/usd: partner-links images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390/usd: Links populated",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/usd: partner-account images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390/usd: Account shows partner name",
+      "ok": true,
+      "detail": "D\nDemo Media Group\nPowered by Magpie\nYour account\n\nYour partner profile, markets, and agreement. \u00d7\n\nDemo Media Group Sample data\n\nType: Media group \u00b7 Contact: Demo Partner \u00b7 Status: Active\n\nMarkets: V"
+    }
+  ]
+}

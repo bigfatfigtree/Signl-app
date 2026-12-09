@@ -3168,3 +3168,77 @@ h1, h2, h3, h4, strong, b { font-weight: 400 !important; }
 /* The shared info popover's (i) buttons sit inline with headings
    and labels; keep them from stretching their line. */
 .info-btn290 { vertical-align: middle; margin-left: 6px; }
+
+/* Build -292: GA-style partner console */
+.ga292-period{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.ga292-segs{display:inline-flex;background:#EEF2F8;border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.ga292-seg{border:0;background:transparent;font:inherit;font-size:.85rem;font-weight:700;color:var(--ink2);padding:6px 14px;border-radius:7px;cursor:pointer}
+.ga292-seg.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.14)}
+.ga292-range{font-size:.85rem;color:var(--ink2)}
+.ga292-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 14px}
+.ga292-stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.ga292-stat-num{font-size:clamp(1.15rem,2.4vw,1.7rem);font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.ga292-stat-lbl{margin-top:6px;font-size:.9rem;font-weight:700;color:var(--ink)}
+.ga292-stat-sub{margin-top:2px;font-size:.8rem;color:var(--ink3);line-height:1.4}
+.ga292-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:0 0 14px}
+.ga292-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line2);padding-bottom:10px;margin-bottom:12px}
+.ga292-card-head h3{margin:0;font-size:1.02rem}
+.ga292-status{font-size:.78rem;font-weight:800;color:#00714D;background:#E5F6EF;border-radius:99px;padding:4px 10px;white-space:nowrap}
+.ga292-deal-main{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.ga292-deal-pct{font-size:2rem;font-weight:800;background:linear-gradient(90deg,#185BFF,#00B67A);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ga292-deal-lbl{color:var(--ink2);font-size:.92rem;max-width:520px}
+.ga292-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.ga292-chip{border:1px solid var(--line);background:#F6F9FF;border-radius:99px;padding:5px 12px;font-size:.84rem;font-weight:700}
+.ga292-note{font-size:.88rem;color:var(--ink2);line-height:1.5;margin:6px 0 0}
+.ga292-deal-nums{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px;border-top:1px solid var(--line2);padding-top:12px;font-size:.9rem;color:var(--ink2)}
+.ga292-charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}
+.ga292-chart-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.ga292-chart-card h4{margin:0 0 12px;font-size:.95rem}
+.ga292-chart-wide{grid-column:1/-1}
+.ga292-bars,.ga292-trend{width:100%;height:auto;display:block}
+.ga292-bar-lbl{font-size:12px;fill:var(--ink2);font-weight:600}
+.ga292-bar-val{font-size:12px;fill:var(--ink);font-weight:700}
+.ga292-donut{width:120px;height:120px;flex:none}
+.ga292-donut-t{font-size:11px;font-weight:800;fill:var(--ink)}
+.ga292-donut-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.ga292-legend{flex:1;min-width:150px}
+.ga292-leg-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid var(--line2);font-size:.86rem}
+.ga292-leg-row:last-child{border-bottom:0}
+.ga292-dot{width:10px;height:10px;border-radius:99px;flex:none}
+.ga292-leg-lbl{flex:1;color:var(--ink2)}
+.ga292-leg-val{font-weight:700}
+.ga292-tap{cursor:pointer}
+.ga292-ava{width:40px;height:40px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:linear-gradient(135deg,#185BFF,#00B67A);flex:none;overflow:hidden;font-size:.9rem}
+.ga292-ava.lg{width:56px;height:56px;font-size:1.15rem}
+.ga292-ava img{width:100%;height:100%;object-fit:cover}
+.ga292-cover{height:130px;background:linear-gradient(120deg,#185BFF,#00B67A);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.ga292-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ga292-cover-mono{font-size:2.4rem;font-weight:800;color:rgba(255,255,255,.92)}
+.ga292-biz-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ga292-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.ga292-kv>div{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;min-width:0}
+.ga292-kv span{display:block;font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3)}
+.ga292-kv strong{display:block;margin-top:4px;font-size:.95rem;overflow-wrap:anywhere}
+.ga292-h4{margin:18px 0 4px;font-size:.95rem}
+.ga292-sellers{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.ga292-seller{border:1px solid var(--line2);border-radius:12px;padding:14px}
+.ga292-seller-head{display:flex;gap:10px;align-items:center}
+.ga292-seller-head>div{flex:1;min-width:0}
+.ga292-arrow{font-size:1.3rem;color:var(--ink3)}
+.ga292-seller-nums{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:.86rem;color:var(--ink2)}
+.ga292-bucket{border-top:1px solid var(--line2);margin-top:12px;padding-top:10px}
+.ga292-assets{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.ga292-asset{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.ga292-asset h4{margin:12px 0 2px}
+.ga292-thumb{height:130px;border-radius:10px;background:linear-gradient(135deg,#185BFF,#00B67A);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12px}
+.ga292-thumb span{font-size:.75rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+.ga292-thumb strong{font-size:1.05rem;line-height:1.3}
+.ga292-thumb img{width:104px;height:104px;background:#fff;border-radius:8px;padding:4px}
+.ga292-thumb-qr{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.ga292-asset-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media (max-width:700px){
+ .ga292-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ga292-charts{grid-template-columns:1fr}
+ .ga292-kv{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ga292-stat{padding:14px}
+}

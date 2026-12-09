@@ -1,0 +1,53 @@
+Demo Media Group
+Powered by Magpie
+Links & assets
+
+Your tracked links. Anyone who joins through them is credited to you, permanently. ×
+
+Virginia Beach
+Sample
+
+Creator claim link
+
+For creators: lands on the founding creator claim for Virginia Beach, credited to you.
+
+http://127.0.0.1:8932/?market=Virginia%20Beach&src=partner-demo
+
+Copy link
+
+Business signup link
+
+For businesses: lands on the founding business signup for Virginia Beach, credited to you.
+
+http://127.0.0.1:8932/?market=Virginia%20Beach&src=partner-demo&join=business
+
+Copy link
+How your share works i
+
+You keep 65% of the subscription revenue from businesses in your markets that joined through your links. Tap the (i) for the full picture.
+
+Want the partner one-pager for your team? Ask the Magpie team for the current copy any time: hello@magpielocal.com.
+
+PARTNER
+Start here
+Home
+Grow
+Markets
+Wallet
+Your market
+Maggie
+Creators
+Businesses
+Sales
+Messages
+Performance
+Grow
+Links & assets
+Marketing
+Account
+Account
+Help
+Sign out
+D
+Demo Media Group
+Virginia Beach (Hampton Roads)
