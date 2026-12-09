@@ -33257,15 +33257,36 @@ function adminSigItems(apps, marketsData, partnersData) {
     const pendBiz = typeof apps.pendingBusinessCount === "number" ? apps.pendingBusinessCount : pending.filter((u) => u.role === "business").length;
     if (pendCreators) items.push({ text: `${pendCreators} creator ${pendCreators === 1 ? "application is" : "applications are"} waiting for a decision.`, tab: "Applications", btn: "Review queue" });
     if (pendBiz) items.push({ text: `${pendBiz} founding business ${pendBiz === 1 ? "application is" : "applications are"} waiting for a decision.`, tab: "Applications", btn: "Review queue" });
-    const all = pending.concat(apps.decided || []);
-    const now = new Date();
-    const isToday = (iso) => { const dt = new Date(iso || ""); return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth() && dt.getDate() === now.getDate(); };
-    const claimsToday = all.filter((u) => u.role === "creator" && isToday(u.createdAt));
-    if (claimsToday.length) {
-      const byMarket = new Map();
-      for (const u of claimsToday) byMarket.set(u.market || "Unlisted", (byMarket.get(u.market || "Unlisted") || 0) + 1);
-      const parts = [...byMarket.entries()].sort((a, b) => b[1] - a[1]).map(([m, n]) => `${marketDisplayName(m)} ${n}`).join(" · ");
-      items.push({ text: `Claims today: ${claimsToday.length} (${parts}).`, tab: "Applications", btn: "Review queue" });
+    // Build -295: the Claims today line reads the server's ONE
+    // claims block (apps.claims294 — ET day, tester-fenced,
+    // approved|pending, the -294 definition) for BOTH its count
+    // and its per-market breakdown (claimsTodayByMarket, counted
+    // in the same server pass, so it sums to the count). This
+    // was the last unmigrated claimsToday producer: it recounted
+    // the pending+decided slice by browser-local day with no
+    // status gate and no tester fence, and printed 4 on the
+    // -294 walk fixture where the grid card and the Claims &
+    // signups section both said 1. The slice recount below
+    // survives ONLY for pre-294 payloads, mirroring
+    // adminSummaryCounts121.
+    if (apps.claims294 && typeof apps.claims294.claimsToday === "number") {
+      const n294 = apps.claims294.claimsToday;
+      if (n294) {
+        const byM = apps.claims294.claimsTodayByMarket || {};
+        const parts = Object.entries(byM).sort((a, b) => b[1] - a[1]).map(([m, n]) => `${marketDisplayName(m)} ${n}`).join(" · ");
+        items.push({ text: parts ? `Claims today: ${n294} (${parts}).` : `Claims today: ${n294}.`, tab: "Applications", btn: "Review queue" });
+      }
+    } else {
+      const all = pending.concat(apps.decided || []);
+      const now = new Date();
+      const isToday = (iso) => { const dt = new Date(iso || ""); return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth() && dt.getDate() === now.getDate(); };
+      const claimsToday = all.filter((u) => u.role === "creator" && isToday(u.createdAt));
+      if (claimsToday.length) {
+        const byMarket = new Map();
+        for (const u of claimsToday) byMarket.set(u.market || "Unlisted", (byMarket.get(u.market || "Unlisted") || 0) + 1);
+        const parts = [...byMarket.entries()].sort((a, b) => b[1] - a[1]).map(([m, n]) => `${marketDisplayName(m)} ${n}`).join(" · ");
+        items.push({ text: `Claims today: ${claimsToday.length} (${parts}).`, tab: "Applications", btn: "Review queue" });
+      }
     }
   }
   if (marketsData) {

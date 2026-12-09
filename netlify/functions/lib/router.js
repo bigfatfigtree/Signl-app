@@ -1464,6 +1464,14 @@ function claimsSignups294(users, nowMs) {
   const { etDate, start, end } = etDayBounds294(typeof nowMs === "number" ? nowMs : Date.now());
   let claimsToday = 0;
   let totalClaims = 0;
+  // Build -295: claimsTodayByMarket — the per-market split of
+  // claimsToday, counted in THIS same pass over the SAME
+  // population (creator, tester out, approved|pending) inside
+  // the SAME ET day bounds, so its values always sum to
+  // claimsToday. It exists for the Admin Home Next Steps line
+  // (adminSigItems), the last surface that used to recount its
+  // own slice; that line now reads this map and never recounts.
+  const claimsTodayByMarket = {};
   for (const u of users || []) {
     if (!u || u.role !== "creator" || isTester(u)) continue;
     // The claim IS the signup: only the public-totals population
@@ -1471,11 +1479,15 @@ function claimsSignups294(users, nowMs) {
     if (u.status !== "approved" && u.status !== "pending") continue;
     totalClaims += 1;
     const t = Date.parse(u.createdAt || "");
-    if (Number.isFinite(t) && t >= start && t < end) claimsToday += 1;
+    if (Number.isFinite(t) && t >= start && t < end) {
+      claimsToday += 1;
+      const mk = u.market || "Unlisted";
+      claimsTodayByMarket[mk] = (claimsTodayByMarket[mk] || 0) + 1;
+    }
   }
   const pub = localFollowersByPlatform(users);
   return {
-    claimsToday, signupsToday: claimsToday, totalClaims,
+    claimsToday, signupsToday: claimsToday, totalClaims, claimsTodayByMarket,
     totalSignups: pub.creators, totalFollowers: pub.totalFollowers, localFollowers: pub.localFollowers,
     etDate,
   };
