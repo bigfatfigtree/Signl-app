@@ -3280,3 +3280,31 @@ h1, h2, h3, h4, strong, b { font-weight: 400 !important; }
  .ga292-mkt-num-cell:nth-child(-n+2){border-top:none}
  .ga292-mkt-num-cell:nth-child(odd){border-left:none}
 }
+/* Build -292 Phase 3 (Marketing gallery): real assets in the
+   page. One-sheeter designed preview, deck page strip, social
+   grid, big QR. */
+.ga292-sheet{border:1px solid var(--line2);border-radius:12px;overflow:hidden}
+.ga292-sheet-head{background:linear-gradient(135deg,#185BFF,#00B67A);color:#fff;padding:18px;display:flex;flex-direction:column;gap:4px}
+.ga292-sheet-head span{font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+.ga292-sheet-head strong{font-size:1.3rem;line-height:1.25}
+.ga292-sheet-points{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.ga292-sheet-points>div{padding:13px 16px;border-left:1px solid var(--line2)}
+.ga292-sheet-points>div:first-child{border-left:none}
+.ga292-sheet-points strong{display:block;font-size:.98rem}
+.ga292-sheet-points span{display:block;font-size:.84rem;color:var(--ink2);margin-top:2px}
+.ga292-sheet .ga292-asset-actions{padding:0 16px 14px}
+.ga292-deck-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:10px}
+.ga292-deck-page{margin:0}
+.ga292-deck-page img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:8px}
+.ga292-deck-page figcaption{font-size:.8rem;font-weight:700;color:var(--ink2);margin-top:5px}
+.ga292-social-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.ga292-social-item{border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:#fff}
+.ga292-social-item img{width:100%;height:auto;display:block}
+.ga292-social-cap{padding:10px 12px 12px}
+.ga292-social-cap strong{font-size:.92rem}
+.ga292-qr-wrap{display:flex;justify-content:center;padding:10px 0 2px}
+@media (max-width:700px){
+ .ga292-sheet-points{grid-template-columns:1fr 1fr}
+ .ga292-deck-grid{grid-template-columns:1fr 1fr}
+ .ga292-social-grid{grid-template-columns:1fr 1fr}
+}

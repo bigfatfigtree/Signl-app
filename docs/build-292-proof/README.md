@@ -405,3 +405,58 @@ shots/ca-partner-market-profile-{1280,390}.png (Vancouver),
 read before commit: real photos on all six cards, divided
 sections clean, profile sections in order with the trend
 chart, plan donut, seller cards and bucket rows rendering.
+
+## 8. Phase 2 Marketing gallery (Jeff, 2026-12-09 14:14 ET; built after Markets per the 14:16 reprioritization)
+
+The Marketing tab is now an in-page visual gallery of the
+real assets, replacing the bc4579d text link cards (no
+duplication). Assets and manifest committed with this phase
+at public/assets/marketing292/ (coordinator-prepped from the
+approved sources named in manifest.json).
+
+- "Sell with it": (a) One-sheeter: no image file exists, so
+  the card is a DESIGNED in-app preview, labeled "One-sheeter
+  preview": gradient header "The partner deal, on one page"
+  plus the four deal points in plain words (partner pays
+  nothing; the partner's own share % to the partner; your
+  market, exclusively; Magpie runs it), with Open to
+  https://magpielocal.com/partners.html. It does not fake a
+  screenshot. (b) Partner deck: the six real rendered pages
+  of the Pattison deck v4 as a labeled thumbnail grid (Cover
+  / Page 2 / Page 3 / Page 6 / Page 9 / Page 12) with Open
+  to the partners page.
+- "Post it": the eight real approved social graphics (edgy
+  poster set + retro set, 480w) as a visible thumbnail grid,
+  each with its manifest title and one-line use note, a Share
+  action (navigator.share / clipboard via pt292Share, sharing
+  the image URL) and a Download link to the same file. No
+  bare text rows.
+- "Share it": the existing in-app QR (the partner's own
+  Vancouver creator claim link only), now rendered big
+  (216px, via a data-size attribute honored by
+  pt292RenderQr; other callers keep 132px), with its label
+  and Copy link + Share actions.
+- Titles and descriptions in the renderer mirror
+  manifest.json exactly.
+
+Battery: walk292.py 199 passed, 0 failed. Marketing
+assertions now include, for both partners at 1280 and 390:
+the three section headers present, exactly 14 marketing292
+thumbnails in the tab all with naturalWidth > 0, zero broken
+visible images on the tab, and the QR SVG rendered non-zero.
+verify-build292: 54 passed, 0 failed, no pin changes.
+
+Screenshots: shots/ca-partner-marketing-{1280,390}.png,
+re-shot and READ: real deck pages and posters render in the
+page at both widths, the one-sheeter preview reads as a
+designed card (not a screenshot), the QR is large and
+scannable-looking, and the locked bottom bar is unchanged
+at 390.
+
+Still thin (judged, not changed in this phase, per the
+phase scope): the Links tab is text rows of links with
+small QR boxes and no visual treatment; the Account tab is
+plain form rows; the Creators tab is plain text cards with
+no imagery; the Performance tab still mixes the GA292
+sections with older text-led stat blocks below them. Home
+keeps its charts + Recent activity as ordered.

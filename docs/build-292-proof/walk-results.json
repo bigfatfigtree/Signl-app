@@ -1,5 +1,5 @@
 {
-  "passed": 183,
+  "passed": 199,
   "failed": 0,
   "results": [
     {
@@ -30,7 +30,7 @@
     {
       "check": "public totals fence identical pre/post seed",
       "ok": true,
-      "detail": "{'creators': 0, 'totalFollowers': 0, 'localFollowers': 0, 'method': 'per-platform', 'asOf': '2026-12-09T19:21:10.860Z'} vs {'creators': 0, 'totalFollowers': 0, 'localFollowers': 0, 'method': 'per-platform', 'asOf': '2026-12-09T19:21:12.183Z'}"
+      "detail": "{'creators': 0, 'totalFollowers': 0, 'localFollowers': 0, 'method': 'per-platform', 'asOf': '2026-12-09T19:24:50.264Z'} vs {'creators': 0, 'totalFollowers': 0, 'localFollowers': 0, 'method': 'per-platform', 'asOf': '2026-12-09T19:24:51.608Z'}"
     },
     {
       "check": "zero markets live in bootstrap",
@@ -215,7 +215,7 @@
     {
       "check": "1280/ca: business detail opens with ROI line",
       "ok": true,
-      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nBusiness\n\nOne business, in full. \u00d7\n\nBack to your businesses\nBD\nBD\nBridgeland Dental\n\nLocal Services \u00b7 Calgary\n\nSubscribed\nPLAN\nGrowth\nSELLER\nConnor McLeod\nREVENUE / MO\nCA$489.00\nYOUR SHARE / MO\nCA$317.85\nSUBSCRIBED SINCE\nDec 9\nCAMPAIGNS\n0 visits \u00b7 0 posts\n"
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nBusiness\n\nOne business, in full. \u00d7\n\nBack to your businesses\nLN\nLN\nLotus Nail Bar\n\nSalon & Barbershop \u00b7 Vancouver\n\nSubscribed\nPLAN\nGrowth\nSELLER\nJordan Ellis\nREVENUE / MO\nCA$489.00\nYOUR SHARE / MO\nCA$317.85\nSUBSCRIBED SINCE\nDec 9\nCAMPAIGNS\n0 visits \u00b7 0 post"
     },
     {
       "check": "1280/ca: business detail has subscribed since",
@@ -328,9 +328,29 @@
       "detail": ""
     },
     {
+      "check": "1280/ca: Marketing has 'Sell with it' section",
+      "ok": true,
+      "detail": "['Sell with it', 'Post it', 'Share it']"
+    },
+    {
+      "check": "1280/ca: Marketing has 'Post it' section",
+      "ok": true,
+      "detail": "['Sell with it', 'Post it', 'Share it']"
+    },
+    {
+      "check": "1280/ca: Marketing has 'Share it' section",
+      "ok": true,
+      "detail": "['Sell with it', 'Post it', 'Share it']"
+    },
+    {
+      "check": "1280/ca: Marketing shows 14 real thumbnails, all loaded",
+      "ok": true,
+      "detail": "[640, 640, 640, 640, 640, 640, 480, 480, 480, 480, 480, 480, 480, 480]"
+    },
+    {
       "check": "1280/ca: Marketing QR rendered client-side (SVG non-zero)",
       "ok": true,
-      "detail": "{'w': 132, 'h': 132}"
+      "detail": "{'w': 216, 'h': 216}"
     },
     {
       "check": "1280/ca: partner-links images loaded",
@@ -453,9 +473,29 @@
       "detail": ""
     },
     {
+      "check": "1280/usd: Marketing has 'Sell with it' section",
+      "ok": true,
+      "detail": "['Sell with it', 'Post it', 'Share it']"
+    },
+    {
+      "check": "1280/usd: Marketing has 'Post it' section",
+      "ok": true,
+      "detail": "['Sell with it', 'Post it', 'Share it']"
+    },
+    {
+      "check": "1280/usd: Marketing has 'Share it' section",
+      "ok": true,
+      "detail": "['Sell with it', 'Post it', 'Share it']"
+    },
+    {
+      "check": "1280/usd: Marketing shows 14 real thumbnails, all loaded",
+      "ok": true,
+      "detail": "[640, 640, 640, 640, 640, 640, 480, 480, 480, 480, 480, 480, 480, 480]"
+    },
+    {
       "check": "1280/usd: Marketing QR rendered client-side (SVG non-zero)",
       "ok": true,
-      "detail": "{'w': 132, 'h': 132}"
+      "detail": "{'w': 216, 'h': 216}"
     },
     {
       "check": "1280/usd: partner-links images loaded",
@@ -655,7 +695,7 @@
     {
       "check": "390/ca: business detail opens with ROI line",
       "ok": true,
-      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nBusiness\n\nOne business, in full. \u00d7\n\nBack to your businesses\nBD\nBD\nBridgeland Dental\n\nLocal Services \u00b7 Calgary\n\nSubscribed\nPLAN\nGrowth\nSELLER\nConnor McLeod\nREVENUE / MO\nCA$489.00\nYOUR SHARE / MO\nCA$317.85\nSUBSCRIBED SINCE\nDec 9\nCAMPAIGNS\n0 visits \u00b7 0 post"
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nBusiness\n\nOne business, in full. \u00d7\n\nBack to your businesses\nLN\nLN\nLotus Nail Bar\n\nSalon & Barbershop \u00b7 Vancouver\n\nSubscribed\nPLAN\nGrowth\nSELLER\nJordan Ellis\nREVENUE / MO\nCA$489.00\nYOUR SHARE / MO\nCA$317.85\nSUBSCRIBED SINCE\nDec 9\nCAMPAIGNS\n0 visits \u00b7 0 po"
     },
     {
       "check": "390/ca: business detail has subscribed since",
@@ -768,9 +808,29 @@
       "detail": ""
     },
     {
+      "check": "390/ca: Marketing has 'Sell with it' section",
+      "ok": true,
+      "detail": "['Sell with it', 'Post it', 'Share it']"
+    },
+    {
+      "check": "390/ca: Marketing has 'Post it' section",
+      "ok": true,
+      "detail": "['Sell with it', 'Post it', 'Share it']"
+    },
+    {
+      "check": "390/ca: Marketing has 'Share it' section",
+      "ok": true,
+      "detail": "['Sell with it', 'Post it', 'Share it']"
+    },
+    {
+      "check": "390/ca: Marketing shows 14 real thumbnails, all loaded",
+      "ok": true,
+      "detail": "[640, 640, 640, 640, 640, 640, 480, 480, 480, 480, 480, 480, 480, 480]"
+    },
+    {
       "check": "390/ca: Marketing QR rendered client-side (SVG non-zero)",
       "ok": true,
-      "detail": "{'w': 132, 'h': 132}"
+      "detail": "{'w': 216, 'h': 216}"
     },
     {
       "check": "390/ca: partner-links images loaded",
@@ -893,9 +953,29 @@
       "detail": ""
     },
     {
+      "check": "390/usd: Marketing has 'Sell with it' section",
+      "ok": true,
+      "detail": "['Sell with it', 'Post it', 'Share it']"
+    },
+    {
+      "check": "390/usd: Marketing has 'Post it' section",
+      "ok": true,
+      "detail": "['Sell with it', 'Post it', 'Share it']"
+    },
+    {
+      "check": "390/usd: Marketing has 'Share it' section",
+      "ok": true,
+      "detail": "['Sell with it', 'Post it', 'Share it']"
+    },
+    {
+      "check": "390/usd: Marketing shows 14 real thumbnails, all loaded",
+      "ok": true,
+      "detail": "[640, 640, 640, 640, 640, 640, 480, 480, 480, 480, 480, 480, 480, 480]"
+    },
+    {
       "check": "390/usd: Marketing QR rendered client-side (SVG non-zero)",
       "ok": true,
-      "detail": "{'w': 132, 'h': 132}"
+      "detail": "{'w': 216, 'h': 216}"
     },
     {
       "check": "390/usd: partner-links images loaded",

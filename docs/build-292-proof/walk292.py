@@ -173,9 +173,17 @@ try:
                     page.evaluate("pt292BackMarket()")
                     page.wait_for_timeout(500)
                 goto_tab("Marketing")
+                try:
+                    page.wait_for_function("() => [...document.querySelectorAll('img[src*=\"marketing292\"]')].every(i => i.complete && i.naturalWidth > 0)", timeout=8000)
+                except Exception: pass
                 t = shot("partner-marketing")
                 for needle in ["One-sheeter", "Partner deck", "Social posts", "Your QR code"]:
-                    check(f"{wname}/{tag}: Marketing shows '{needle}'", needle in t)
+                    check(f"{wname}/{tag}: Marketing shows '{needle}'", needle.lower() in t.lower())
+                mheads = page.evaluate("() => [...document.querySelectorAll('.ga292-card-head h3')].map(e => e.textContent.trim())")
+                for hdr in ["Sell with it", "Post it", "Share it"]:
+                    check(f"{wname}/{tag}: Marketing has '{hdr}' section", hdr in mheads, mheads)
+                thumbs = page.evaluate("() => [...document.querySelectorAll('img[src*=\"marketing292\"]')].map(i => i.naturalWidth)")
+                check(f"{wname}/{tag}: Marketing shows 14 real thumbnails, all loaded", len(thumbs) == 14 and all(x > 0 for x in thumbs), thumbs)
                 qrsvg = page.evaluate("() => { const h = document.querySelector('[data-ga292-qr] svg'); if (!h) return null; const r = h.getBoundingClientRect(); return {w: r.width, h: r.height}; }")
                 check(f"{wname}/{tag}: Marketing QR rendered client-side (SVG non-zero)", bool(qrsvg) and qrsvg["w"] > 50 and qrsvg["h"] > 50, qrsvg)
                 goto_tab("Links")

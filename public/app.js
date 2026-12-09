@@ -24243,7 +24243,8 @@ function pt292RenderQr() {
     qr.make();
     host.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 6, scalable: true });
     const svg = host.querySelector("svg");
-    if (svg) { svg.style.width = "132px"; svg.style.height = "132px"; svg.style.background = "#fff"; }
+    const size = parseInt(host.getAttribute("data-size") || "132", 10) || 132;
+    if (svg) { svg.style.width = `${size}px`; svg.style.height = `${size}px`; svg.style.background = "#fff"; }
   } catch (e) { host.textContent = "QR unavailable here. Copy the link below instead."; }
 }
 function pt292Share(url, title) {
@@ -24255,19 +24256,66 @@ function pt292MarketingCard(kind, title, desc, inner, action) {
   return `<div class="ga292-asset"><div class="ga292-thumb ga292-thumb-${kind}">${inner}</div><h4>${esc(title)}</h4><p class="ga292-note">${esc(desc)}</p><div class="ga292-asset-actions">${action}</div></div>`;
 }
 function partnerMarketingHtml(d) {
+  // Build -292 Phase 3 (Jeff, 2026-12-09): Marketing is an
+  // in-page visual gallery of the REAL assets (manifest at
+  // /assets/marketing292/manifest.json): real social graphics,
+  // real rendered deck pages, a designed one-sheeter preview
+  // (no image file exists for it; labeled as a preview, never
+  // a fake screenshot), and the partner's own QR code.
   const links = d.links || [];
   const van = links.find((l) => l.market === "Vancouver") || links[0];
   const site = "https://magpielocal.com/partners.html";
-  const openBtn = (url, label) => `<a class="btn small-btn" href="${esc(url)}" target="_blank" rel="noopener">${esc(label || "Open")}</a><button type="button" class="btn ghost small-btn" onclick="return pt292Share('${esc(url)}')">Share</button>`;
+  const A = "/assets/marketing292";
+  const origin = location.origin;
+  const pct = pt292SharePct(d);
+  const social = [
+    ["social-edgy-1.jpg", "Your followers live here", "Story poster for creator recruiting. Post to Stories."],
+    ["social-edgy-2.jpg", "Edgy poster 2", "Story poster for creator recruiting. Post to Stories."],
+    ["social-edgy-3.jpg", "Edgy poster 3", "Story poster for creator recruiting. Post to Stories."],
+    ["social-edgy-4.jpg", "Edgy poster 4", "Story poster for businesses. Post to Stories."],
+    ["social-retro-1.jpg", "Retro poster 1", "Story poster for local businesses. Post to Stories."],
+    ["social-retro-2.jpg", "Retro poster 2", "Story poster for local businesses. Post to Stories."],
+    ["social-retro-3.jpg", "Retro poster 3", "Story poster for local businesses. Post to Stories."],
+    ["social-retro-4.jpg", "Retro poster 4", "Story poster for local businesses. Post to Stories."],
+  ];
+  const deck = [["deck-p01.jpg", "Cover"], ["deck-p02.jpg", "Page 2"], ["deck-p03.jpg", "Page 3"], ["deck-p06.jpg", "Page 6"], ["deck-p09.jpg", "Page 9"], ["deck-p12.jpg", "Page 12"]];
   return `
-  ${wsHead("Marketing", { sub: "Assets you can send today: the story, the deck, posts and your QR code.", subKey: "pt-marketing" })}
-  <div class="ga292-assets">
-    ${pt292MarketingCard("sheet", "One-sheeter", "The one page version of the partner deal, ready to forward.", `<span>1 page</span><strong>The partner deal, on one page</strong>`, openBtn(site, "Open the one-sheeter"))}
-    ${pt292MarketingCard("deck", "Partner deck", "The full partner story with the market numbers and the deal shape.", `<span>Deck</span><strong>Magpie for media partners</strong>`, openBtn(site, "Open the deck"))}
-    ${pt292MarketingCard("social", "Social posts", "Posts that explain Magpie to businesses and creators in your markets.", `<span>Posts</span><strong>Ready to share</strong>`, openBtn(site, "Open social posts"))}
-    ${van ? pt292MarketingCard("qr", "Your QR code", `Creator claim link for ${van.market}. Print it, post it, share it.`, `<span data-ga292-qr data-url="${esc(van.creator)}" role="img" aria-label="QR code for your ${esc(van.market)} creator claim link">QR loading</span>`, `<button type="button" class="btn small-btn" onclick="copyPartnerLink('${esc(van.creator)}', this)">Copy link</button><button type="button" class="btn ghost small-btn" onclick="return pt292Share('${esc(van.creator)}')">Share</button>`) : ""}
-  </div>
-  <p class="ga292-note" style="margin-top:12px">The one-sheeter, deck and social posts open on the Magpie partners page. Your QR code is generated from your own ${van ? esc(van.market) : ""} claim link, the same link on your Links tab.</p>`;
+  ${wsHead("Marketing", { sub: "The real assets, in the page: send them, post them, share them.", subKey: "pt-marketing" })}
+  <section class="ga292-card">
+    <div class="ga292-card-head"><h3>Sell with it</h3></div>
+    <div class="ga292-sheet">
+      <div class="ga292-sheet-head"><span>One-sheeter preview</span><strong>The partner deal, on one page</strong></div>
+      <div class="ga292-sheet-points">
+        <div><strong>Partner pays nothing</strong><span>No fee, no monthly cost to you.</span></div>
+        <div><strong>${pct ? `${pct}%` : "Your share"} to the partner</strong><span>Your share of every subscription in your markets.</span></div>
+        <div><strong>Your market, exclusively</strong><span>One partner per market.</span></div>
+        <div><strong>Magpie runs it</strong><span>Creators, businesses and payouts, handled.</span></div>
+      </div>
+      <h4 style="margin:14px 0 2px">Partner one-sheeter</h4>
+      <p class="ga292-note">The deal on one page, ready to forward.</p>
+      <div class="ga292-asset-actions"><a class="btn small-btn" href="${site}" target="_blank" rel="noopener">Open the one-sheeter</a><button type="button" class="btn ghost small-btn" onclick="return pt292Share('${site}')">Share</button></div>
+    </div>
+    <h4 class="ga292-h4">Partner deck</h4>
+    <p class="ga292-note">The full partner story with the market numbers and the deal shape.</p>
+    <div class="ga292-deck-grid">
+      ${deck.map(([img, label]) => `<figure class="ga292-deck-page"><img src="${A}/${img}" alt="Partner deck, ${esc(label)}"><figcaption>${esc(label)}</figcaption></figure>`).join("")}
+    </div>
+    <div class="ga292-asset-actions"><a class="btn small-btn" href="${site}" target="_blank" rel="noopener">Open the deck</a><button type="button" class="btn ghost small-btn" onclick="return pt292Share('${site}')">Share</button></div>
+  </section>
+  <section class="ga292-card">
+    <div class="ga292-card-head"><h3>Post it</h3></div>
+    <p class="ga292-note" style="margin-bottom:12px">Social posts: the real Magpie graphics, ready to post.</p>
+    <div class="ga292-social-grid">
+      ${social.map(([img, title, desc]) => `<div class="ga292-social-item"><img src="${A}/${img}" alt="${esc(title)}"><div class="ga292-social-cap"><strong>${esc(title)}</strong><p class="ga292-note">${esc(desc)}</p><div class="ga292-asset-actions"><button type="button" class="btn small-btn" onclick="return pt292Share('${origin}${A}/${img}', '${esc(title)}')">Share</button><a class="btn ghost small-btn" href="${A}/${img}" download>Download</a></div></div></div>`).join("")}
+    </div>
+  </section>
+  <section class="ga292-card">
+    <div class="ga292-card-head"><h3>Share it</h3></div>
+    ${van ? `<div class="ga292-qr-wrap"><span data-ga292-qr data-size="216" data-url="${esc(van.creator)}" role="img" aria-label="QR code for your ${esc(van.market)} creator claim link">QR loading</span></div>
+    <h4 style="margin:12px 0 2px">Your QR code</h4>
+    <p class="ga292-note">Creator claim link for ${esc(van.market)}. Print it, post it, share it. Generated from your own ${esc(van.market)} claim link, the same link on your Links tab.</p>
+    <div class="ga292-asset-actions"><button type="button" class="btn small-btn" onclick="copyPartnerLink('${esc(van.creator)}', this)">Copy link</button><button type="button" class="btn ghost small-btn" onclick="return pt292Share('${esc(van.creator)}')">Share</button></div>` : `<p class="ga292-note">Your QR code appears here once your claim link is live.</p>`}
+  </section>`;
 }
 function pt292MarketsEntryHtml() {
   return `<section class="ga292-card"><div class="ga292-card-head"><h3>Your markets</h3></div><p class="ga292-note">Every market you hold: the photo, the numbers, and a full profile for each city.</p><button class="btn" style="margin-top:10px" onclick="return go('dashboard','Markets')">Open Markets</button></section>`;
