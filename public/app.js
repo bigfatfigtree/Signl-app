@@ -24269,6 +24269,9 @@ function partnerMarketingHtml(d) {
   </div>
   <p class="ga292-note" style="margin-top:12px">The one-sheeter, deck and social posts open on the Magpie partners page. Your QR code is generated from your own ${van ? esc(van.market) : ""} claim link, the same link on your Links tab.</p>`;
 }
+function pt292MarketsEntryHtml() {
+  return `<section class="ga292-card"><div class="ga292-card-head"><h3>Your markets</h3></div><p class="ga292-note">Every market you hold: the photo, the numbers, and a full profile for each city.</p><button class="btn" style="margin-top:10px" onclick="return go('dashboard','Markets')">Open Markets</button></section>`;
+}
 function pt292MarketingEntryHtml() {
   return `<section class="ga292-card"><div class="ga292-card-head"><h3>Marketing assets</h3></div><p class="ga292-note">The one-sheeter, the partner deck, ready to share social posts, and a QR code for your claim link.</p><button class="btn" style="margin-top:10px" onclick="return go('dashboard','Marketing')">Open Marketing</button></section>`;
 }
@@ -24312,40 +24315,119 @@ function partnerHomeHtml(d) {
   ${pt292ChartsHtml(d)}`}
   ${d.sales ? partnerSalesCardHtml(d) : ""}
   ${d.activity && d.activity.length ? partnerActivityHtml(d) : ""}
+  ${pt292MarketsEntryHtml()}
   ${pt292MarketingEntryHtml()}
   ${nextSteps137Html([], links)}
   ${partnerScopesCardHtml(d)}`;
 }
 
-function partnerMarketsHtml(d) {
-  // Each tile carries its own next step (Build -47, audit P3),
-  // computed from that market's funnel the same way Home's
-  // next-step cards are: the emptiest stage is the step.
-  const nextFor = (m) => {
-    // Build -285: the next-step words never print per-market
-    // creator numbers (the counts still compute internally to
-    // pick the step; Jeff's 2026-12-08 decision bans them from
-    // the partner view), and "bench" is plain "creators" here.
-    if ((m.creators.claimed || 0) === 0) return { text: `No creators have claimed in ${m.market} yet. Your claim link is the front door.`, btn: "Get links", tab: "Links" };
-    if ((m.creators.complete || 0) < (m.creators.claimed || 0)) return { text: `Creators are still finishing their profiles in ${m.market}. Finished creators are what businesses book, so the link is worth another share here.`, btn: "Get links", tab: "Links" };
-    if ((m.businesses.applied || 0) === 0) return { text: `Your creators are forming in ${m.market} and no business has joined through you there yet. One business on a paid plan starts your share accruing.`, btn: "Get links", tab: "Links" };
-    if ((m.offersLive || 0) === 0) return { text: `Creators and businesses are in for ${m.market}. The first live offer shows up under Performance.`, btn: "See performance", tab: "Performance" };
-    return { text: `${m.market} is moving. Performance has the latest numbers.`, btn: "See performance", tab: "Performance" };
-  };
+function pt292MarketSlug(market) { return String(market || "").toLowerCase().replace(/[^a-z0-9]+/g, ""); }
+function pt292MarketData(d, market) {
+  const sym = sym292(d);
+  const pct = pt292SharePct(d);
+  const mm = (d.marketMoney || []).find((x) => x.market === market);
+  const list = ((d.businesses && d.businesses.list) || []).filter((b) => b.market === market);
+  const paying = list.filter((b) => b.accessState === "active" && (b.planPriceMonthly || 0) > 0);
+  const gross = mm ? mm.monthlyGross : paying.reduce((s, b) => s + (b.planPriceMonthly || 0), 0);
+  const share = mm ? mm.monthlyShare : Math.round(gross * pct) / 100;
+  const payingCount = mm && typeof mm.businesses === "number" ? mm.businesses : paying.length;
+  const roster = ((d.creators && d.creators.roster) || []).filter((c) => c.market === market);
+  const camp = list.reduce((a, b) => { const c = b.campaigns || {}; a.visits += c.visits || 0; a.posts += c.posts || 0; a.reach += c.reach || 0; return a; }, { visits: 0, posts: 0, reach: 0 });
+  return { sym, pct, mm, list, paying, gross, share, payingCount, roster, camp };
+}
+function pt292TrendSvg(paying, sym) {
+  // Same honest derivation as the Home trend: weekly buckets of
+  // subscription revenue from the payload's subscription start
+  // dates. Fewer than two dated buckets, no chart.
+  const wk = new Map();
+  for (const b of paying) { const t = Date.parse(pt292BizDate(b) || ""); if (!Number.isFinite(t)) continue; const dt = new Date(t); dt.setHours(0, 0, 0, 0); dt.setDate(dt.getDate() - ((dt.getDay() + 6) % 7)); const k = dt.toISOString().slice(0, 10); wk.set(k, (wk.get(k) || 0) + b.planPriceMonthly); }
+  const wkKeys = [...wk.keys()].sort();
+  if (wkKeys.length < 2) return "";
+  const vals = wkKeys.map((k) => wk.get(k));
+  const vmax = Math.max(...vals) || 1;
+  const pts = vals.map((v, i) => `${(30 + i * (560 / Math.max(1, vals.length - 1))).toFixed(1)},${(118 - (v / vmax) * 92).toFixed(1)}`).join(" ");
+  return `<svg class="ga292-trend" viewBox="0 0 620 140" role="img" aria-label="Trend of new subscription revenue by week" style="width:100%"><polyline points="30,126 ${pts} 590,126" fill="rgba(24,91,255,.10)" stroke="none"></polyline><polyline points="${pts}" fill="none" stroke="#00B67A" stroke-width="2.5"></polyline>${vals.map((v, i) => `<circle cx="${(30 + i * (560 / Math.max(1, vals.length - 1))).toFixed(1)}" cy="${(118 - (v / vmax) * 92).toFixed(1)}" r="3.5" fill="#185BFF"></circle>`).join("")}<text x="30" y="138" class="ga292-bar-lbl">${esc(wkKeys[0])}</text><text x="590" y="138" text-anchor="end" class="ga292-bar-lbl">${esc(wkKeys[wkKeys.length - 1])}</text></svg><p class="ga292-note">Monthly rate added by businesses whose subscriptions started that week. Peak week: ${sym}${fmtPrice(vmax)} / mo.</p>`;
+}
+function pt292OpenMarket(market) { state.ptMarket292 = market; renderPartnerTab("Markets"); window.scrollTo(0, 0); return false; }
+function pt292BackMarket() { state.ptMarket292 = null; renderPartnerTab("Markets"); window.scrollTo(0, 0); return false; }
+function pt292MktNums(cells) {
+  return `<div class="ga292-mkt-nums">${cells.map((c) => `<div class="ga292-mkt-num-cell"><div class="ga292-mkt-num" data-mkt-num>${c[0]}</div><div class="ga292-mkt-lbl">${c[1]}</div></div>`).join("")}</div>`;
+}
+function pt292MarketProfileHtml(d, market) {
+  const md = pt292MarketData(d, market);
+  const { sym } = md;
+  const slug = pt292MarketSlug(market);
+  const upgrades = md.list.filter((b) => (b.planHistory && b.planHistory.length > 1) || (b.startedPlanName && b.planName && b.startedPlanName !== b.planName));
+  const top = [...md.paying].sort((a, b) => (b.planPriceMonthly || 0) - (a.planPriceMonthly || 0)).slice(0, 5);
+  const tierMap = new Map();
+  for (const b of md.paying) tierMap.set(b.planName || "Plan", (tierMap.get(b.planName || "Plan") || 0) + 1);
+  const tierColors = ["#185BFF", "#00B67A", "#7FB3FF", "#B9C6DE"];
+  const tierParts = [...tierMap.entries()].map(([label, value], i) => ({ label, value, color: tierColors[i % tierColors.length] }));
+  const sm = d.sales && (d.sales.byMarket || []).find((x) => x.market === market);
+  const approved = md.roster.filter((c) => c.status === "approved").length;
+  const bucketRow = (label, r) => `
+    <div class="ga292-bucket"><div class="flex-between"><strong>${esc(label)}</strong></div>
+      <div class="ga292-seller-nums"><span><strong>${r.signed}</strong> signed</span><span><strong>${r.activeSubs}</strong> subscribed</span><span><strong>${sym}${fmtMoney(r.monthlyRevenue)}</strong> / mo</span><span><strong>${sym}${fmtMoney(r.shareGenerated)}</strong> your share</span><span><strong>${r.leads}</strong> leads</span></div>
+    </div>`;
   return `
-  ${wsHead("Your markets", { sub: "Each market's funnel, end to end, and the next step in each.", subKey: "pt-markets" })}
-  ${d.markets.map((m) => { const n = nextFor(m); return `
-  <div class="card mb">
-    <div class="flex-between"><strong>${esc(m.market)}</strong>${d.partner.demo ? `<span class="badge warn">Sample</span>` : ""}</div>
-    <div class="stat-row" style="margin-top:10px">
-      <div class="stat"><div class="num">${m.businesses.applied}</div><div class="lbl">Businesses</div></div>
-      <div class="stat"><div class="num">${m.offersLive}</div><div class="lbl">Offers live</div></div>
-      <div class="stat"><div class="num">${m.postsLive}</div><div class="lbl">Posts live</div></div>
-    </div>
-    ${(() => { const mm = (d.marketMoney || []).find((x) => x.market === m.market); if (!mm) return ""; const sym291 = d.earnings && d.earnings.currency === "CAD" ? "CA$" : d.earnings && d.earnings.currency === "GBP" ? "\u00a3" : "$"; return `<p class="small" style="margin:10px 0 0"><strong>${sym291}${fmtMoney(mm.monthlyGross)}</strong> a month in subscriptions · your share <strong>${sym291}${fmtMoney(mm.monthlyShare)}</strong></p>`; })()}
-    <p class="small muted" style="margin:12px 0 8px"><strong>Next step:</strong> ${esc(n.text)}</p>
-    <button class="btn small-btn" onclick="return go('dashboard','${n.tab}')">${n.btn}</button>
+  ${wsHead("Market", { sub: "One market, in full.", subKey: "pt-markets" })}
+  <button type="button" class="btn ghost small-btn" onclick="return pt292BackMarket()">Back to markets</button>
+  <section class="ga292-card" style="margin-top:12px;padding:0;overflow:hidden">
+    <div class="ga292-mkt-hero-lg"><img src="/assets/markets292/${esc(slug)}.jpg" alt="${esc(market)}" onerror="this.remove()"><span class="ga292-mkt-hero-name">${esc(market)}</span></div>
+  </section>
+  <section class="ga292-card">
+    <div class="ga292-card-head"><h3>Sales</h3></div>
+    ${pt292MktNums([[`${sym}${fmtMoney(md.gross)}`, "Revenue / mo"], [`${sym}${fmtMoney(md.share)}`, "Your share / mo"], [String(md.payingCount), "Paying businesses"]])}
+    ${pt292TrendSvg(md.paying, sym)}
+  </section>
+  <section class="ga292-card">
+    <div class="ga292-card-head"><h3>Businesses</h3></div>
+    ${pt292MktNums([[String(md.list.length), "Businesses"], [String(md.payingCount), "Subscribed"], [String(upgrades.length), "Upgrades"]])}
+    ${tierParts.length ? `<div class="ga292-donut-row" style="margin-top:14px">${pt292DonutSvg(tierParts, String(md.paying.length))}${pt292Legend(tierParts, (v) => `${v} businesses`)}</div>` : ""}
+    <h4 class="ga292-h4">Top businesses</h4>
+    ${top.length ? top.map((b) => `<div class="card mb ga292-tap" role="button" tabindex="0" onclick="state.ptBiz292='${esc(b.id || "")}'; return go('dashboard','Businesses')"><div class="flex-between"><strong>${esc(b.businessName)}</strong><span class="badge ok">${esc(b.planName || "Plan")}</span></div><p class="small muted" style="margin:6px 0 0">${esc(b.category || "")} · ${sym}${fmtMoney(b.planPriceMonthly || 0)} / mo · your share ${sym}${fmtMoney(Math.round((b.planPriceMonthly || 0) * md.pct) / 100)} / mo</p></div>`).join("") : `<p class="ga292-note">No subscribed businesses in this market yet.</p>`}
+  </section>
+  <section class="ga292-card">
+    <div class="ga292-card-head"><h3>Performance</h3></div>
+    ${pt292MktNums([[fmtNum(md.camp.visits), "Campaign visits"], [String(md.camp.posts), "Posts"], [fmtNum(md.camp.reach), "Counted reach"]])}
+  </section>
+  ${sm ? `<section class="ga292-card">
+    <div class="ga292-card-head"><h3>Sales team</h3></div>
+    <div class="ga292-sellers">${sm.sellers.map((r) => `
+    <div class="ga292-seller ga292-tap" role="button" tabindex="0" onclick="state.ptSeller292='${esc(r.code)}'; return go('dashboard','Sales')">
+      <div class="ga292-seller-head">${pt292Avatar(r.name)}<div><strong>${esc(r.name)}</strong><p class="ga292-note" style="margin:1px 0 0">${esc(r.market)} · Active</p></div><span class="ga292-arrow">›</span></div>
+      <div class="ga292-seller-nums"><span><strong>${r.signed}</strong> signed</span><span><strong>${r.activeSubs}</strong> subscribed</span><span><strong>${sym}${fmtMoney(r.monthlyRevenue)}</strong> / mo</span><span><strong>${sym}${fmtMoney(r.shareGenerated)}</strong> your share</span><span><strong>${r.leads}</strong> leads</span></div>
+    </div>`).join("")}</div>
+    ${bucketRow("Inbound / direct, credited to you", sm.inbound)}
+    ${bucketRow(market + " total", sm.totals)}
+  </section>` : ""}
+  <section class="ga292-card">
+    <div class="ga292-card-head"><h3>Creators</h3></div>
+    ${pt292MktNums([[String(approved), "Approved"], [String(md.roster.length - approved), "Pending"], [String(md.roster.length), "Total"]])}
+  </section>
+  <div id="pt-race"></div>`;
+}
+function partnerMarketsHtml(d) {
+  // Build -292 Phase 2 (Jeff, 2026-12-09): Markets is a visual
+  // destination: real city hero photos, numbers in uniform
+  // divided sections, and a full per-market profile on tap.
+  // (The -47 next-step paragraphs and the -285 funnel tiles are
+  // replaced by this treatment.)
+  if (state.ptMarket292) {
+    const exists = (d.markets || []).some((m) => m.market === state.ptMarket292);
+    if (exists) return pt292MarketProfileHtml(d, state.ptMarket292);
+    state.ptMarket292 = null;
+  }
+  const sym = sym292(d);
+  return `
+  ${wsHead("Your markets", { sub: "Every market you hold, at a glance. Tap a market for its full profile.", subKey: "pt-markets" })}
+  <div class="ga292-mkt-grid">
+  ${(d.markets || []).map((m) => { const md = pt292MarketData(d, m.market); return `
+  <div class="ga292-mkt-card ga292-tap" role="button" tabindex="0" onclick="return pt292OpenMarket('${esc(m.market)}')">
+    <div class="ga292-mkt-hero"><img src="/assets/markets292/${esc(pt292MarketSlug(m.market))}.jpg" alt="${esc(m.market)}" onerror="this.remove()"><span class="ga292-mkt-hero-name">${esc(m.market)}</span></div>
+    ${pt292MktNums([[String(md.payingCount), "Paying businesses"], [`${sym}${fmtPrice(md.gross)}`, "Revenue / mo"], [`${sym}${fmtPrice(md.share)}`, "Your share / mo"], [String(md.roster.length), "Creators"]])}
   </div>`; }).join("")}
+  </div>
   <div id="pt-race"></div>`;
 }
 

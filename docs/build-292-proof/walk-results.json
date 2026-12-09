@@ -1,5 +1,5 @@
 {
-  "passed": 151,
+  "passed": 183,
   "failed": 0,
   "results": [
     {
@@ -30,7 +30,7 @@
     {
       "check": "public totals fence identical pre/post seed",
       "ok": true,
-      "detail": "{'creators': 0, 'totalFollowers': 0, 'localFollowers': 0, 'method': 'per-platform', 'asOf': '2026-12-09T19:15:52.885Z'} vs {'creators': 0, 'totalFollowers': 0, 'localFollowers': 0, 'method': 'per-platform', 'asOf': '2026-12-09T19:15:54.132Z'}"
+      "detail": "{'creators': 0, 'totalFollowers': 0, 'localFollowers': 0, 'method': 'per-platform', 'asOf': '2026-12-09T19:21:10.860Z'} vs {'creators': 0, 'totalFollowers': 0, 'localFollowers': 0, 'method': 'per-platform', 'asOf': '2026-12-09T19:21:12.183Z'}"
     },
     {
       "check": "zero markets live in bootstrap",
@@ -215,12 +215,92 @@
     {
       "check": "1280/ca: business detail opens with ROI line",
       "ok": true,
-      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nBusiness\n\nOne business, in full. \u00d7\n\nBack to your businesses\nCA\nCA\nChinook Auto Detailing\n\nLocal Services \u00b7 Calgary\n\nSubscribed\nPLAN\nSelf-Service\nSELLER\nCame in direct, credited to you\nREVENUE / MO\nCA$279.00\nYOUR SHARE / MO\nCA$181.35\nSUBSCRIBED SINCE\nDec 9\n"
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nBusiness\n\nOne business, in full. \u00d7\n\nBack to your businesses\nBD\nBD\nBridgeland Dental\n\nLocal Services \u00b7 Calgary\n\nSubscribed\nPLAN\nGrowth\nSELLER\nConnor McLeod\nREVENUE / MO\nCA$489.00\nYOUR SHARE / MO\nCA$317.85\nSUBSCRIBED SINCE\nDec 9\nCAMPAIGNS\n0 visits \u00b7 0 posts\n"
     },
     {
       "check": "1280/ca: business detail has subscribed since",
       "ok": true,
       "detail": ""
+    },
+    {
+      "check": "1280/ca: partner-markets images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280/ca: Markets renders 6 market cards",
+      "ok": true,
+      "detail": "6"
+    },
+    {
+      "check": "1280/ca: Markets hero images loaded (naturalWidth > 0)",
+      "ok": true,
+      "detail": "[960, 960, 960, 960, 960, 960]"
+    },
+    {
+      "check": "1280/ca: Markets card values no clipping",
+      "ok": true,
+      "detail": "[{'sw': 216, 'cw': 216}, {'sw': 215, 'cw': 215}, {'sw': 216, 'cw': 216}, {'sw': 215, 'cw': 215}, {'sw': 216, 'cw': 216}, {'sw': 215, 'cw': 215}, {'sw': 216, 'cw': 216}, {'sw': 215, 'cw': 215}]"
+    },
+    {
+      "check": "1280/ca: partner-market-profile images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280/ca: Vancouver profile has 'Sales' section",
+      "ok": true,
+      "detail": "['Sales', 'Businesses', 'Performance', 'Sales team', 'Creators']"
+    },
+    {
+      "check": "1280/ca: Vancouver profile has 'Businesses' section",
+      "ok": true,
+      "detail": "['Sales', 'Businesses', 'Performance', 'Sales team', 'Creators']"
+    },
+    {
+      "check": "1280/ca: Vancouver profile has 'Performance' section",
+      "ok": true,
+      "detail": "['Sales', 'Businesses', 'Performance', 'Sales team', 'Creators']"
+    },
+    {
+      "check": "1280/ca: Vancouver profile has 'Sales team' section",
+      "ok": true,
+      "detail": "['Sales', 'Businesses', 'Performance', 'Sales team', 'Creators']"
+    },
+    {
+      "check": "1280/ca: Vancouver profile has 'Creators' section",
+      "ok": true,
+      "detail": "['Sales', 'Businesses', 'Performance', 'Sales team', 'Creators']"
+    },
+    {
+      "check": "1280/ca: Vancouver revenue CA$10,893",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: Vancouver share CA$7,080.45",
+      "ok": true,
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nMarket\n\nOne market, in full. \u00d7\n\nBack to markets\nVancouver\nSales\nCA$10,893.00\nREVENUE / MO\nCA$7,080.45\nYOUR SHARE / MO\n27\nPAYING BUSINESSES\n2026-08-03\n2026-12-07\n\nMonthly rate added by businesses whose subscriptions started that week. Peak week: CA$2,236 / "
+    },
+    {
+      "check": "1280/ca: Vancouver profile values no clipping",
+      "ok": true,
+      "detail": "[{'sw': 289, 'cw': 289}, {'sw': 288, 'cw': 288}, {'sw': 288, 'cw': 288}, {'sw': 289, 'cw': 289}, {'sw': 288, 'cw': 288}, {'sw': 288, 'cw': 288}, {'sw': 289, 'cw': 289}, {'sw': 288, 'cw': 288}, {'sw': 288, 'cw': 288}, {'sw': 289, 'cw': 289}, {'sw': 288, 'cw': 288}, {'sw': 288, 'cw': 288}]"
+    },
+    {
+      "check": "1280/ca: Markets back nav returns to 6 cards",
+      "ok": true,
+      "detail": "6"
+    },
+    {
+      "check": "1280/ca: Winnipeg revenue CA$3,142",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: Winnipeg share CA$2,042.30",
+      "ok": true,
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nMarket\n\nOne market, in full. \u00d7\n\nBack to markets\nWinnipeg\nSales\nCA$3,142.00\nREVENUE / MO\nCA$2,042.30\nYOUR SHARE / MO\n8\nPAYING BUSINESSES\n2026-08-10\n2026-12-07\n\nMonthly rate added by businesses whose subscriptions started that week. Peak week: CA$1,258 / mo."
     },
     {
       "check": "1280/ca: partner-marketing images loaded",
@@ -575,12 +655,92 @@
     {
       "check": "390/ca: business detail opens with ROI line",
       "ok": true,
-      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nBusiness\n\nOne business, in full. \u00d7\n\nBack to your businesses\nCA\nCA\nChinook Auto Detailing\n\nLocal Services \u00b7 Calgary\n\nSubscribed\nPLAN\nSelf-Service\nSELLER\nCame in direct, credited to you\nREVENUE / MO\nCA$279.00\nYOUR SHARE / MO\nCA$181.35\nSUBSCRIBED SINCE\nDec "
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nBusiness\n\nOne business, in full. \u00d7\n\nBack to your businesses\nBD\nBD\nBridgeland Dental\n\nLocal Services \u00b7 Calgary\n\nSubscribed\nPLAN\nGrowth\nSELLER\nConnor McLeod\nREVENUE / MO\nCA$489.00\nYOUR SHARE / MO\nCA$317.85\nSUBSCRIBED SINCE\nDec 9\nCAMPAIGNS\n0 visits \u00b7 0 post"
     },
     {
       "check": "390/ca: business detail has subscribed since",
       "ok": true,
       "detail": ""
+    },
+    {
+      "check": "390/ca: partner-markets images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390/ca: Markets renders 6 market cards",
+      "ok": true,
+      "detail": "6"
+    },
+    {
+      "check": "390/ca: Markets hero images loaded (naturalWidth > 0)",
+      "ok": true,
+      "detail": "[960, 960, 960, 960, 960, 960]"
+    },
+    {
+      "check": "390/ca: Markets card values no clipping",
+      "ok": true,
+      "detail": "[{'sw': 154, 'cw': 154}, {'sw': 153, 'cw': 153}, {'sw': 154, 'cw': 154}, {'sw': 153, 'cw': 153}, {'sw': 154, 'cw': 154}, {'sw': 153, 'cw': 153}, {'sw': 154, 'cw': 154}, {'sw': 153, 'cw': 153}]"
+    },
+    {
+      "check": "390/ca: partner-market-profile images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390/ca: Vancouver profile has 'Sales' section",
+      "ok": true,
+      "detail": "['Sales', 'Businesses', 'Performance', 'Sales team', 'Creators']"
+    },
+    {
+      "check": "390/ca: Vancouver profile has 'Businesses' section",
+      "ok": true,
+      "detail": "['Sales', 'Businesses', 'Performance', 'Sales team', 'Creators']"
+    },
+    {
+      "check": "390/ca: Vancouver profile has 'Performance' section",
+      "ok": true,
+      "detail": "['Sales', 'Businesses', 'Performance', 'Sales team', 'Creators']"
+    },
+    {
+      "check": "390/ca: Vancouver profile has 'Sales team' section",
+      "ok": true,
+      "detail": "['Sales', 'Businesses', 'Performance', 'Sales team', 'Creators']"
+    },
+    {
+      "check": "390/ca: Vancouver profile has 'Creators' section",
+      "ok": true,
+      "detail": "['Sales', 'Businesses', 'Performance', 'Sales team', 'Creators']"
+    },
+    {
+      "check": "390/ca: Vancouver revenue CA$10,893",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: Vancouver share CA$7,080.45",
+      "ok": true,
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nMarket\n\nOne market, in full. \u00d7\n\nBack to markets\nVancouver\nSales\nCA$10,893.00\nREVENUE / MO\nCA$7,080.45\nYOUR SHARE / MO\n27\nPAYING BUSINESSES\n2026-08-03\n2026-12-07\n\nMonthly rate added by businesses whose subscriptions started that week. Peak week: CA$2,236 "
+    },
+    {
+      "check": "390/ca: Vancouver profile values no clipping",
+      "ok": true,
+      "detail": "[{'sw': 134, 'cw': 134}, {'sw': 133, 'cw': 133}, {'sw': 134, 'cw': 134}, {'sw': 134, 'cw': 134}, {'sw': 133, 'cw': 133}, {'sw': 134, 'cw': 134}, {'sw': 134, 'cw': 134}, {'sw': 133, 'cw': 133}, {'sw': 134, 'cw': 134}, {'sw': 134, 'cw': 134}, {'sw': 133, 'cw': 133}, {'sw': 134, 'cw': 134}]"
+    },
+    {
+      "check": "390/ca: Markets back nav returns to 6 cards",
+      "ok": true,
+      "detail": "6"
+    },
+    {
+      "check": "390/ca: Winnipeg revenue CA$3,142",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: Winnipeg share CA$2,042.30",
+      "ok": true,
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nMarket\n\nOne market, in full. \u00d7\n\nBack to markets\nWinnipeg\nSales\nCA$3,142.00\nREVENUE / MO\nCA$2,042.30\nYOUR SHARE / MO\n8\nPAYING BUSINESSES\n2026-08-10\n2026-12-07\n\nMonthly rate added by businesses whose subscriptions started that week. Peak week: CA$1,258 / m"
     },
     {
       "check": "390/ca: partner-marketing images loaded",

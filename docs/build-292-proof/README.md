@@ -349,3 +349,59 @@ widths.
   sentence occurs 0 times in app.js (was exactly 1).
 - store.js untouched in this round; router.js change is the
   one-field demo scenario scope above plus its comment.
+
+## 7. Phase 2 Markets (Jeff, 2026-12-09 14:16 ET)
+
+Markets rebuilt as a visual destination in the GA292 system.
+The tab, rail and menu entries already existed (PARTNER_TABS,
+rail, hamburger, Everything); the old -47 funnel tiles with
+per-market next-step paragraphs are replaced. Locked partner
+bottom bar untouched. A "Your markets" entry card joins Home
+next to the Marketing entry card. No router change: every
+figure below is derived client-side from the partner summary
+payload the console already loads (marketMoney, businesses
+list, sales.byMarket, creators roster).
+
+- Markets list: one card per market with the real 960px city
+  hero photo (public/assets/markets292/, committed with this
+  phase; markets without a prepped photo fall back to the
+  brand gradient with the name, never a broken image), the
+  market name over the photo, then uniform divided number
+  sections (paying businesses, revenue / mo, your share / mo,
+  creators). No tables, no paragraphs.
+- Market profile (tap a card, state.ptMarket292, clean Back
+  to markets): city hero at top, then headed sections:
+  Sales (revenue / mo, your share / mo, paying businesses,
+  plus the market's weekly trend chart, same subscription
+  start-date derivation as Home, filtered to the market);
+  Businesses (businesses / subscribed / upgrades counts, the
+  market's plan-mix donut, top 5 businesses by revenue,
+  tappable into the existing business detail);
+  Performance (campaign visits, posts, counted reach summed
+  from the summary's per-business campaigns data);
+  Sales team (the market's sellers with monogram avatars and
+  their numbers in the Sales components' style, tappable into
+  their Sales book, plus the inbound bucket line and the
+  market total row); Creators (approved / pending / total
+  from the summary roster's per-market entries: Vancouver
+  48 / 3 / 51).
+- Reconciliation (walk-asserted): Vancouver revenue
+  CA$10,893 and share CA$7,080.45; Winnipeg CA$3,142 and
+  CA$2,042.30; the profile's Vancouver total row reads the
+  same CA$10,893 / CA$7,080.45 as Wallet and Sales.
+- Every figure was derivable from the existing payload; no
+  figure was invented and no summary enrichment was needed.
+
+Battery: walk292.py 183 passed, 0 failed (151 fix-round
+checks + 32 Markets checks: 6 cards and 6 loaded hero images
+at both widths, no clipped card or profile values, all five
+profile section headers, both markets' revenue and share
+figures, back navigation). verify-build292: 54 passed, 0
+failed, no pin changes needed (Markets was already in
+PARTNER_TABS and every nav surface).
+
+Screenshots: shots/ca-partner-markets-{1280,390}.png and
+shots/ca-partner-market-profile-{1280,390}.png (Vancouver),
+read before commit: real photos on all six cards, divided
+sections clean, profile sections in order with the trend
+chart, plan donut, seller cards and bucket rows rendering.

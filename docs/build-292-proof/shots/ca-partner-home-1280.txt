@@ -70,10 +70,10 @@ Inbound, credited to you
 CA$6,562 / mo · 23%
 Plan mix, paying businesses
 74
-Self-Service
-51 businesses · 69%
 Growth
 16 businesses · 22%
+Self-Service
+51 businesses · 69%
 Managed
 7 businesses · 9%
 New subscription revenue by week
@@ -93,30 +93,35 @@ INBOUND / MO
 Open the sales view
 Recent activity
 
-Dec 9 · Plan upgrade: Fern and Flour Bakery moved from Self-Service to Growth
-
 Dec 9 · Plan upgrade: Lotus Nail Bar moved from Self-Service to Growth
 
 Dec 9 · Plan upgrade: Old Strathcona Antiques moved from Self-Service to Managed
 
-Dec 9 · New business signed: Bridgeland Dental (Calgary)
+Dec 9 · New business signed: Vine and Dine Kitchen (Kelowna)
 
 Dec 9 · New business signed: Elm Cafe (Edmonton)
 
-Dec 9 · New business signed: Chinook Auto Detailing (Calgary)
+Dec 9 · New business signed: Bridgeland Dental (Calgary)
 
-Dec 9 · Creator approved: @ethansmithvanc (Vancouver)
-
-Dec 9 · Creator approved: @michaelgagnonkelo (Kelowna)
+Dec 9 · Plan upgrade: Fern and Flour Bakery moved from Self-Service to Growth
 
 Dec 9 · Creator approved: @noratremblaycalg (Calgary)
 
+Dec 9 · Creator approved: @ellatremblaycalg (Calgary)
+
+Dec 9 · Creator approved: @michaelgagnonkelo (Kelowna)
+
 Dec 9 · Campaign completed: Fern and Flour Bakery visit, 16,438 views counted
 
-Dec 6 · Campaign completed: Northlight Coffee, Whyte Ave visit, 17,507 views counted
+Dec 6 · Campaign completed: Orchard City Coffee visit, 8,847 views counted
 
-Dec 6 · Campaign completed: Northlight Coffee, Gastown visit, 25,934 views counted
+Dec 6 · Campaign completed: Northlight Coffee, Kensington visit, 16,423 views counted
 
+Your markets
+
+Every market you hold: the photo, the numbers, and a full profile for each city.
+
+Open Markets
 Marketing assets
 
 The one-sheeter, the partner deck, ready to share social posts, and a QR code for your claim link.
