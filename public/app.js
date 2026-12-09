@@ -2882,9 +2882,16 @@ function tabItemsFor() {
         { icon: "help", label: "Help", tab: "Help", on: t === "Help" },
       ];
     }
+    // Build -290: the Counter item exists in the item list only while
+    // a visit is upcoming, so the bar (and rail) can carry it; the
+    // Visits item otherwise covers it, as before.
+    const counterItem290 = ((state.waitCounts || {}).bizVisits || 0) > 0
+      ? [{ icon: "keypad", label: "Counter", tab: "Counter", on: t === "Counter", badge: (state.waitCounts || {}).bizVisits || 0 }]
+      : [];
     return [
       ...bizHead189,
       { icon: "deck", label: "Find creators", tab: "Discover", on: t === "Discover" || t === "Favorites" },
+      ...counterItem290,
       ...extraIn137(rows, ["Block", "Campaign Setup", "My Offers", "Visits & Posts", "Profile", "Plan", "Analytics", "Regulars", "Content", "Favorites", "Messages", "Settings", "Help"], ["Home", "Sig", "Discover"]),
     ];
   }
@@ -3061,8 +3068,15 @@ const PRIMARY_TABS_125 = {
   // uses. The old fifth stops (Wallet, Offers, Start) stay one tap
   // away in the Menu panel and on the desktop rail.
   business: ["Home", "Discover", "Sig", "Analytics", "__menu137"],
-  creator: ["Dashboard", "Find Offers", "Sig", "Numbers", "__menu137"],
-  partner: ["Home", "Businesses", "Sig", "Performance", "__menu137"],
+  // Build -290 (role-dashboard cleanup, Jeff's locked pattern): the
+  // creator bar carries the daily jobs — Home / Find / Maggie /
+  // My offers / Menu. Stats (Numbers) is a monthly archive and
+  // leaves the bar; it stays one tap away in the Menu and on the
+  // desktop rail. The partner bar carries Home / Wallet / Maggie /
+  // Links / Menu: Businesses and Performance leave the bar
+  // (Performance's money tiles merged into Wallet, Build -290).
+  creator: ["Dashboard", "Find Offers", "Sig", "Offers", "__menu137"],
+  partner: ["Home", "Earnings", "Sig", "Links", "__menu137"],
   pilot: ["Overview", "Businesses", "Results", "Report"],
   recruiter: ["Queue", "Outreach", "Results", "Sig", "Help"],
 };
@@ -3073,11 +3087,19 @@ function primaryTabs125() {
   // its own daily stops, the national set, not the market set.
   if (u.role === "business" && u.business && u.business.scope === "national") return ["Home", "NatCampaigns", "Sig", "NatDiscover", "NatBrand"];
   if (u.role === "pilot_partner" || (u.role === "partner" && state.pilotScopeId)) return PRIMARY_TABS_125.pilot;
+  // Build -290: while a business has a visit upcoming (today, needs a
+  // time, or waiting on its post — the bizVisits count the Sig queue
+  // already computes), the Counter is a bar stop: redeeming a code at
+  // the till is the most time-pressured job in the business's day and
+  // must be one tap from everywhere. Stats yields its slot meanwhile.
+  if (u.role === "business" && !(u.business && u.business.scope === "national") && ((state.waitCounts || {}).bizVisits || 0) > 0) {
+    return ["Home", "Discover", "Sig", "Counter", "__menu137"];
+  }
   return PRIMARY_TABS_125[u.role] || [];
 }
 // The bar's one-word display labels (design): the internal
 // tab ids stay stable; only what the person reads changes.
-const NAV_LABEL_125 = { Dashboard: "Home", "My Visits": "Visits", "Visits & Posts": "Visits", Earnings: "Wallet", Plan: "Wallet", Discover: "Find", "My Offers": "Campaigns", Performance: "Performance", Businesses: "Businesses", "Find Offers": "Find", Offers: "Offers", Numbers: "Stats", Analytics: "Stats" };
+const NAV_LABEL_125 = { Dashboard: "Home", "My Visits": "Visits", "Visits & Posts": "Visits", Earnings: "Wallet", Plan: "Wallet", Discover: "Find", "My Offers": "Campaigns", Performance: "Performance", Businesses: "Businesses", "Find Offers": "Find", Offers: "My offers", Numbers: "Stats", Analytics: "Stats" };
 // Where the identity row (photo + name) lands per role: the
 // person's own home base — the creator's real profile, the
 // business's page, the partner's account. (Build -125: it
@@ -3866,7 +3888,7 @@ function nextSteps137Html(items, links) {
   if (!q.length && !lk.length) return `<div class="ns137 panel"><div class="hl137-k">Next steps</div><p class="ns137-caught">You're all caught up.</p></div>`;
   return `<div class="ns137 panel"><div class="hl137-k">Next steps</div>
   ${q.map((r, i) => `<div class="nx-row"><div class="nx-tx">${esc(r.text)}</div>${r.btn ? `<button type="button" class="btn small-btn" data-sq="${i}">${esc(r.btn)}</button>` : ""}${r.dismissKey ? `<button type="button" class="sig-x" data-sqx="${i}" aria-label="Dismiss">&times;</button>` : ""}</div>`).join("")}
-  ${!q.length ? lk.map((l, i) => `<div class="nx-row"><div class="nx-tx">${esc(l.label)}</div><button type="button" class="btn small-btn" data-sq="L${i}">Open</button></div>`).join("") : ""}
+  ${!q.length ? lk.map((l, i) => `<div class="nx-row"><div class="nx-tx">${esc(l.label)}</div><button type="button" class="btn small-btn" data-sq="L${i}">${esc(l.btn || "Open")}</button></div>`).join("") : ""}
   </div>`;
 }
 
@@ -5629,6 +5651,23 @@ function profileSegStrip119() {
   const item = (id, label) => ({ label, on: seg === id, onclick: `return profileSegGo119('${id}')` });
   return wsTabs(PROFILE_SEGS_136.map(([id, label]) => item(id, label)));
 }
+// Build -290: the strip now actually tabs. Each segment shows ONE
+// section of the form and hides the rest; Photos / Rates / Bio are
+// fields inside the About / Create sections, so those segments open
+// their parent section and scroll to the field. Nothing about what
+// saves where changes: it is still one form, and the form's one
+// Save bar sits under whichever section is open (the per-section
+// Save buttons retire in tab mode so each section shows one Save).
+const PROFILE_SEG_GROUPS290 = { basics: "profile-basics", about: "pf-about", photos: "pf-about", links: "pf-links", audience: "pf-audience", create: "pf-create", rates: "pf-create", bio: "pf-create" };
+function profileSegApply290() {
+  const seg = state.profileSeg119 || "basics";
+  const showId = PROFILE_SEG_GROUPS290[seg] || "profile-basics";
+  ["profile-basics", "pf-about", "pf-links", "pf-audience", "pf-create"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = id === showId ? "" : "none";
+  });
+  document.querySelectorAll("#profile-edit-wrap .sec-save189").forEach((el) => { el.style.display = "none"; });
+}
 function profileSegGo119(id) {
   state.profileSeg119 = id;
   const host = document.getElementById("tab-body");
@@ -5636,9 +5675,10 @@ function profileSegGo119(id) {
     const strip = host.querySelector(".ws-tabs");
     if (strip) strip.outerHTML = profileSegStrip119();
   }
+  profileSegApply290();
   const row = PROFILE_SEGS_136.find(([x]) => x === id);
   const t = document.getElementById(row ? row[2] : "pf-basics");
-  if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (t && (id === "photos" || id === "rates" || id === "bio")) t.scrollIntoView({ behavior: "smooth", block: "start" });
   return false;
 }
 let profileSpyOn136 = false;
@@ -5646,6 +5686,9 @@ function profileSegSpyInit() {
   if (profileSpyOn136) return;
   profileSpyOn136 = true;
   window.addEventListener("scroll", () => {
+    // Build -290: tab mode (Build -290 profile tabs) owns the strip;
+    // the scroll-spy stands down while the profile form is tabbed.
+    if (document.getElementById("profile-edit-wrap")) return;
     if (!document.getElementById("pf-basics")) return;
     const sw = document.getElementById("profile-peek-sw");
     if (sw && sw.checked) return;
@@ -6099,6 +6142,25 @@ function postDueLine(b) {
   if (!b.postDeadline) return "";
   return `Post due by ${postDueText(b.postDeadline)}.`;
 }
+// Build -290: the "(Xh after redemption)" parenthetical used to print
+// the literal word "undefined" whenever the post record carried no
+// precomputed hoursAfterRedeem (older posts, fixture posts). Compute
+// it from the two timestamps when both exist; otherwise say nothing.
+function hoursAfterText290(post, booking) {
+  let h = post && post.hoursAfterRedeem;
+  if (h == null && post && post.submittedAt && booking && booking.redeemedAt) {
+    const ms = Date.parse(post.submittedAt) - Date.parse(booking.redeemedAt);
+    if (isFinite(ms) && ms >= 0) h = Math.round((ms / 360000)) / 10;
+  }
+  return h == null || !isFinite(Number(h)) ? "" : ` (${Number(h)}h after redemption)`;
+}
+// Build -290: the redeemed line used to print "Post deadline: ." when
+// the booking carried no deadline. The deadline clause now renders
+// only when a deadline exists.
+function redeemedLine290(b, methodLabel) {
+  const dl = b.postDeadline ? ` Post deadline: <strong>${postDueText(b.postDeadline)}</strong>.` : "";
+  return `<p class="small muted">Redeemed ${fmtDate(b.redeemedAt)} (${methodLabel}).${dl}</p>`;
+}
 
 // The standard post nudge (spec §5.4): one tap, standard
 // wording, no free text. It sends as a normal message, so the
@@ -6147,8 +6209,8 @@ function renderSettingsTab() {
     <p class="muted">Loading...</p>
   </div>
   <div class="panel mt">
-    <h3>Your public review pages</h3>
-    <p class="small muted">Optional. When a creator completes a visit with you, your review pages appear in their visit flow as a courtesy ("Their review pages"), one tap out. Nothing is ever required, and no points attach to reviews left there.</p>
+    <h3>Your public review pages ${infoBtn290("reviewpages", "About your review pages")}</h3>
+    <p class="small muted">Optional. Creators see these in their visit flow after a visit.</p>
     <div class="form-2col">
       <div class="field"><label>Google review link</label><input id="rl-google" type="url" value="${esc(rl.google || "")}" placeholder="https://g.page/r/..."></div>
       <div class="field"><label>Yelp page link</label><input id="rl-yelp" type="url" value="${esc(rl.yelp || "")}" placeholder="https://www.yelp.com/biz/..."></div>
@@ -6176,11 +6238,10 @@ function renderSettingsTab() {
     </div>
   </div>
   <div class="panel mt">
-    <h3>Audience code discount</h3>
-    <p class="small muted">Every creator who visits you gets a personal audience code, and the code counts the customers their post sends you whether or not it carries a discount. A discount is entirely your choice: it is off unless you turn it on, and the percentage is yours to pick (5 to 50). Nothing is ever applied by default. New bookings carry the setting you save here; bookings already made keep the setting they were created with.</p>
+    <h3>Audience code discount ${infoBtn290("codediscount", "About audience code discounts")}</h3>
+    <p class="small muted">Optional, off unless you turn it on. New bookings carry the setting you save here; bookings already made keep theirs.</p>
     <label class="tgl-row"><input type="checkbox" class="sw" id="me-discount-enabled" ${u.business.discountEnabled ? "checked" : ""}><span>Offer a discount when customers use a creator's code</span></label>
     <div class="field" style="margin-top:8px"><label>Discount percent (%)</label><input type="number" id="me-discount-pct" min="5" max="50" step="1" value="${esc(String(u.business.discountPct == null ? ((state.boot.roasModel && state.boot.roasModel.suggestedDiscountPct) || 20) : u.business.discountPct))}"></div>
-    <p class="small muted">Most businesses that turn this on start at ${esc(String((state.boot.roasModel && state.boot.roasModel.suggestedDiscountPct) || 20))}%. With codes off, the creator's card shows the code as a counting code and promises their audience nothing.</p>
     <button class="btn" onclick="saveMyDiscount()">Save code discount</button> <span id="disc-ok" class="saved"></span>
     <h3 class="mt">Your average ticket</h3>
     <p class="small muted">What one customer typically spends. Code-use estimates use this until you enter an actual tally on a visit.${u.business.averageTicket ? ` Your average ticket: $${fmtMoney(u.business.averageTicket)}.` : ""}</p>
@@ -6492,7 +6553,7 @@ function btbRowHtml213(m) {
   return `<div class="btb-row">
     <button type="button" class="btb-pick${on ? " on" : ""}" data-btb-pick="${esc(m.userId)}" onclick="return blockTogglePick213('${esc(m.userId)}')" aria-label="Pick ${esc(m.handle ? "@" + m.handle : m.name)}">&#10003;</button>
     <div class="btb-main">
-      <div class="btb-name">${m.photoUrl ? `<img src="${esc(m.photoUrl)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:-7px;margin-right:7px">` : ""}${esc(m.name || "")} <span class="muted" style="font-weight:400">@${esc(m.handle || "")}</span></div>
+      <div class="btb-name">${m.photoUrl ? `<img src="${esc(m.photoUrl)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:-7px;margin-right:7px">` : ""}${esc(m.name || "")}${m.handle ? ` <span class="muted" style="font-weight:400">@${esc(m.handle)}</span>` : ""}</div>
       <div class="btb-meta"><strong>${fmtNum(m.localFollowers)} of their followers are in ${esc(state.blockMeta213 ? state.blockMeta213.market : "your market")}</strong> (${m.localPct === null ? "local share not reported" : m.localPct + "% local"}) &middot; ${fmtNum(m.totalAudience)} total audience${m.goodFit ? ` &middot; <span style="color:#046c5d;font-weight:600">Good fit for your business</span>` : ""}${m.paidRate ? ` &middot; Paid rate $${fmtPrice(m.paidRate)}` : ""}${m.compOpen ? "" : " &middot; Paid bookings only"}</div>
     </div>
     ${btbBandChip213(m.band)}
@@ -10333,9 +10394,12 @@ async function render() {
   // Build -138 (Jeff, 2026-11-06): the shopping surfaces take
   // over the full screen on desktop — the dashboard rail and
   // top row leave; the surface's own bar carries Back.
+  // Build -290: business Find creators (Discover) stays inside the
+  // app shell at every width — the -138 takeover stranded it with
+  // no rail and no way to Wallet/Stats but "Back to dashboard".
+  // The creator's Find Offers keeps its takeover (its own surface).
   document.body.classList.toggle("shop-takeover",
-    !!state.user && ((state.user.role === "business" && state.tab === "Discover")
-      || (state.user.role === "creator" && state.tab === "Find Offers")));
+    !!state.user && state.user.role === "creator" && state.tab === "Find Offers");
   if (state.view === "public-profile") return renderPublicProfile();
   if (state.view === "public-proof") return renderPublicProof();
   // Build -178: the national campaign page + the brand profile a
@@ -17324,7 +17388,7 @@ function renderCreatorDash() {
     ${standingBannerHtml(u)}
     <div id="tab-body">${body}</div></div>`;
   if (tab === "Dashboard") { loadCreatorHome(); loadBlockHome213("creator"); }
-  if (tab === "Profile") { setTimeout(loadMyScore, 10); setTimeout(loadRateRange, 10); setTimeout(loadConnectedAccounts, 10); setTimeout(() => { setupUniversityAutocomplete("p-university", "p-university-results"); dragInit(); creatorPreviewRefresh(); }, 10); }
+  if (tab === "Profile") { setTimeout(loadMyScore, 10); setTimeout(loadRateRange, 10); setTimeout(loadConnectedAccounts, 10); setTimeout(() => { setupUniversityAutocomplete("p-university", "p-university-results"); dragInit(); creatorPreviewRefresh(); }, 10); setTimeout(profileSegApply290, 10); }
   if (tab === "Offers") loadCreatorOffers();
   if (tab === "Find Offers") loadFindOffers();
   if (tab === "My Visits") loadMyVisits("creator");
@@ -17385,7 +17449,7 @@ function renderFoundingHome() {
     <div id="tab-body">${body}</div></div>`;
   if (tab === "Dashboard") { loadFoundingDashboard(); loadBlockHome213("creator"); }
   if (tab === "Status") loadFoundingStatus();
-  if (tab === "Profile") { setTimeout(loadMyScore, 10); setTimeout(loadRateRange, 10); setTimeout(loadConnectedAccounts, 10); setTimeout(() => { setupUniversityAutocomplete("p-university", "p-university-results"); dragInit(); creatorPreviewRefresh(); }, 10); }
+  if (tab === "Profile") { setTimeout(loadMyScore, 10); setTimeout(loadRateRange, 10); setTimeout(loadConnectedAccounts, 10); setTimeout(() => { setupUniversityAutocomplete("p-university", "p-university-results"); dragInit(); creatorPreviewRefresh(); }, 10); setTimeout(profileSegApply290, 10); }
   if (tab === "Find Offers") loadFindOffers();
   if (tab === "Momentum") renderMomentumTab();
   if (tab === "Numbers") renderCreatorNumbers();
@@ -20907,7 +20971,7 @@ function creatorProfileHtml(u) {
       </div>
       <div id="my-score"><span class="badge info">Loading score...</span></div>
     </div>
-    <p class="small muted">Your Local Impact Score is computed only from your stored profile and your real visit history on Magpie. Both scores run 0 to 100. Reliability starts at a neutral 50 before you have any visits; your real visits move it from there. Your local audience figure shows as <strong>Self-reported</strong> until Instagram verification is available: self-reported means it is your own number, typed by you, not yet checked against Instagram.</p>
+    <p class="small muted">How your scores work ${infoBtn290("impactscore", "How your scores work")}</p>
     <div class="field" style="margin:12px 0">
       <label class="tgl-row"><input type="checkbox" class="sw" id="profile-peek-sw" onchange="return profilePeekToggle(this)"><span><strong>See how businesses view you</strong> — your card in Find creators and your full page, exactly as a business sees them, drawn from the values on this page. There is nothing separate to fill in.</span></label>
     </div>
@@ -20934,7 +20998,7 @@ function creatorProfileHtml(u) {
         <a class="btn small-btn ghost" href="${esc(publicProfileUrl(u))}/proof" target="_blank" rel="noopener">Listing proof sheet</a>
         <span id="pp-copied" class="saved"></span>
       </div>
-      <p class="small muted">Share this link anywhere, including your Instagram bio. Your page is live only while you keep it on, in the book-me page settings below. Visitors see your name, handle, market and neighborhood, categories, and local audience share. Signed-in businesses see your listed rate and book you inside Magpie. Your email and account details are never shown, and there is no public roster: this page exists only at your link. The listing proof sheet is the one-page version of your record (visits done, on-time posts, customers counted), made to send to a business.</p>
+      <p class="small muted">Share this link anywhere, including your Instagram bio. ${infoBtn290("publicpage", "About your public profile")}</p>
     </div>` : ""}
     <div id="form-error"></div>
     ${ytNoticeHtml()}
@@ -21051,7 +21115,6 @@ function creatorProfileHtml(u) {
       </div>
       <div class="save-bar"><div id="save-warn"></div><button class="btn" type="submit">${T("Save profile", "Guardar perfil")}</button> <span id="save-ok" class="saved"></span><span id="profile-complete-share"></span></div>
     </form>
-    ${accountHtml(u)}
     <div id="my-showcase"></div>
     </div>
   </div>`;
@@ -22827,7 +22890,7 @@ function visitCard(b, role) {
     <button class="btn small-btn" onclick="confirmVisit('${b.id}')">Confirm visit</button> <span class="small muted">Starts the post clock.</span>`;
   }
   if (b.redeemedAt) {
-    html += `<p class="small muted">Redeemed ${fmtDate(b.redeemedAt)} (${b.redeemMethod === "business_confirm" ? "business confirmed" : "code at counter"}). Post deadline: <strong>${postDueText(b.postDeadline)}</strong>.</p>`;
+    html += redeemedLine290(b, b.redeemMethod === "business_confirm" ? "business confirmed" : "code at counter");
     // Phase C: a paid visit card states its agreed posting
     // terms, the same line the creator accepted.
     if (b.kind === "paid" || b.paidLane) html += `<p class="small"><strong>${esc(postingTermsLineClient(b))}</strong> Paid visits follow the terms agreed on the booking.</p>`;
@@ -22839,7 +22902,7 @@ function visitCard(b, role) {
     html += `<p class="small">This visit's comp was redeemed and no post was ever delivered. The creator's account has been closed to future offers. ${b.replacementRequestedAt ? "" : "You can request a replacement visit below."}</p>`;
   }
   if (post) {
-    html += `<p class="small">Post: <a href="${esc(post.url)}" target="_blank" rel="noopener">${esc(post.url)}</a> &middot; submitted ${fmtDate(post.submittedAt)} (${post.hoursAfterRedeem}h after redemption) ${post.verifiedAt ? "&middot; <span class='saved'>Verified by the business</span>" : ""}</p>`;
+    html += `<p class="small">Post: <a href="${esc(post.url)}" target="_blank" rel="noopener">${esc(post.url)}</a> &middot; submitted ${fmtDate(post.submittedAt)}${hoursAfterText290(post, b)} ${post.verifiedAt ? "&middot; <span class='saved'>Verified by the business</span>" : ""}</p>`;
     html += visitCompleteLine226Html(b, role);
     if (role === "creator") html += `<p style="margin-top:8px"><button class="btn small-btn ghost" type="button" onclick="return openTracked226('${b.id}')">See it tracked</button></p>`;
     if (role === "business") html += `<p style="margin-top:8px"><button class="btn small-btn" type="button" onclick="return openBizComplete226('${b.id}')">See the finished post</button> <button class="btn small-btn ghost" type="button" onclick="return openPostReport226('${b.id}')">Post report</button></p>`;
@@ -23852,8 +23915,8 @@ function partnerSampleChip(d) {
 // request; the work they did stays credited.
 function teamTabHtml() {
   return `
-  <h2 style="margin-bottom:2px">Your team</h2>
-  <p class="muted" style="margin-top:0">People you seat get their own login for your scopes only. They set their own password from the invite email; nobody ever sees it but them. Revoking a seat ends access on their next request, and everything they brought in stays credited.</p>
+  <h2 style="margin-bottom:2px">Your team ${infoBtn290("teamseats", "About team seats")}</h2>
+  <p class="muted" style="margin-top:0">Invite your people. They get their own login for your markets only.</p>
   <div id="pt-team"><p class="muted">Loading your team…</p></div>`;
 }
 function teamSeatsHtml(d) {
@@ -23881,7 +23944,7 @@ function teamSeatsHtml(d) {
     </div>
     <div class="field"><label>Seat</label><select id="tm-kind">${kindOptions.join("")}</select></div>
     <button class="btn" onclick="teamInviteSubmit()">Send the invite</button> <span id="tm-ok" class="saved"></span>
-    <p class="small muted" style="margin:8px 0 0">You can only seat people inside your own markets and pilots, and a seat never carries your deal terms or team controls.</p>
+    <p class="small muted" style="margin:8px 0 0">Seats never carry your deal terms or team controls. ${infoBtn290("teamseats", "About team seats")}</p>
   </div>`;
 }
 async function loadTeamTab() {
@@ -23930,10 +23993,12 @@ function partnerSigLine(d) {
   const t = d.totals;
   const bs = d.businesses.stages;
   if (t.creatorsAttributed === 0 && t.businessesAttributed === 0) return "Your funnel fills in here. Share your creator link and I will keep count from the first claim.";
-  // Build -285: the one creator figure, plainly — the platform
-  // total from the summary payload, no scope wording. Business
-  // counts stay scoped (they are this partner's own funnel).
-  return `Creators: ${d.platformCreators} signed up. ${bs.applied} business${bs.applied === 1 ? "" : "es"} in through your links. Ask me what to do next.`;
+  // Build -290: Maggie's line no longer restates the highlight
+  // counts (Creators / Businesses / Wallet live in Quick
+  // Highlights only — one home per number). Her line carries the
+  // first next action instead, which is not a highlight row.
+  const act0 = partnerSigActions(d)[0];
+  return act0 ? `${act0.h}. Ask me anything about your markets.` : "Ask me anything about your markets.";
 }
 
 // Sig's presence on the partner Overview (Jeff, 2026-10-28): the
@@ -24007,9 +24072,9 @@ function partnerHomeHtml(d) {
   // stop. The multi-scope card stays under Next steps: it is
   // the only door into a pilot scope from this Home.
   const links = [
-    { label: "Share your creator link", act: () => go("dashboard", "Links") },
-    { label: "Invite a business", act: () => go("dashboard", "Links") },
-    { label: "See your performance", act: () => go("dashboard", "Performance") },
+    { label: "Share your creator link", btn: "Get links", act: () => go("dashboard", "Links") },
+    { label: "Invite a business", btn: "Get links", act: () => go("dashboard", "Links") },
+    { label: "See your performance", btn: "Performance", act: () => go("dashboard", "Performance") },
   ];
   state.sigQueue = [];
   state.sigQueueLinks = links;
@@ -24021,7 +24086,7 @@ function partnerHomeHtml(d) {
   const isEmpty285 = t.creatorsAttributed === 0 && t.businessesAttributed === 0 && !(e.accruedTotal > 0) && !(e.monthlyRevenue > 0);
   return `
   ${wsHead("Home", { chip: partnerSampleChip(d), sub: "Start here.", subKey: "pt-home" })}
-  <div class="home-greet"><div class="hg-hi">Hi, ${esc(p.name || "")}</div><div class="hg-line serif-line">Your markets, your creators, your share: the creators and businesses who came in through your links, and the share they earn you.</div></div>
+  <div class="home-greet"><div class="hg-hi">Hi, ${esc(p.name || "")}</div></div>
   ${sigHero137Html(partnerSigLine(d))}
   ${isEmpty285 ? `
   ${highlights137Html([
@@ -24031,7 +24096,7 @@ function partnerHomeHtml(d) {
   ${highlights137Html([
     { label: "Creators", sub: "Signed up", value: String(d.platformCreators) },
     { label: "Businesses joined", sub: "Through your links", value: String(bs.applied) },
-    { label: "Wallet", sub: `${sym}${fmtPrice(e.accruedMonthly)} accruing this month`, value: `${sym}${fmtPrice(e.accruedTotal)}`, tab: "Earnings" },
+    { label: "Wallet", sub: `${sym}${fmtMoney(e.accruedMonthly)} accruing this month`, value: `${sym}${fmtMoney(e.accruedTotal)}`, tab: "Earnings" },
     { label: "Your markets", sub: "Assigned to you", value: String((p.markets || []).length) },
   ])}`}
   ${nextSteps137Html([], links)}
@@ -24099,7 +24164,7 @@ function partnerCreatorsHtml(d) {
   const rows = d.creators.roster;
   return `
   ${wsHead("Your creators", { sub: "The creators your links brought in. Contact details stay private, always.", subKey: "pt-creators" })}
-  <p class="small muted" style="margin:0 0 12px">The bands, by followers: Neighbors 500 to 2,000, Locals 2,000 to 15,000, Headliners 15,000 and up. Local % is the share of a creator's followers who live in their market.</p>
+  <p class="small muted" style="margin:0 0 12px">Tiers and local % ${infoBtn290("tiers", "About tiers and local %")}</p>
   ${rows.length ? uxCap203(rows.map((c) => `
   <div class="card mb">
     <div class="flex-between"><strong>${esc(handleLabel(c.handle))}</strong><span class="badge ${c.status === "approved" ? "ok" : "info"}">${c.status === "approved" ? (c.complete ? "Complete" : "Approved") : "Claimed"}</span></div>
@@ -24150,9 +24215,9 @@ function partnerEarningsHtml(d) {
   ${wsHead("Wallet", { sub: "Your share of subscription revenue in your markets.", subKey: "pt-earnings" })}
   <div class="stat-band home-metrics">
     <div class="stat-cell"><div class="stat-num">${e.sharePct == null ? "—" : `${e.sharePct}%`}</div><div class="stat-lbl">Your share</div></div>
-    <div class="stat-cell"><div class="stat-num">${sym}${fmtPrice(e.monthlyRevenue)}</div><div class="stat-lbl">Subscription revenue / mo</div></div>
-    <div class="stat-cell"><div class="stat-num"><em>${sym}${fmtPrice(e.accruedMonthly)}</em></div><div class="stat-lbl">Accrued to you / mo</div></div>
-    <div class="stat-cell"><div class="stat-num">${sym}${fmtPrice(e.paidTotal)}</div><div class="stat-lbl">Paid to date</div></div>
+    <div class="stat-cell"><div class="stat-num">${sym}${fmtMoney(e.monthlyRevenue)}</div><div class="stat-lbl">Subscription revenue / mo</div></div>
+    <div class="stat-cell"><div class="stat-num"><em>${sym}${fmtMoney(e.accruedMonthly)}</em></div><div class="stat-lbl">Accrued to you / mo</div></div>
+    <div class="stat-cell"><div class="stat-num">${sym}${fmtMoney(e.paidTotal)}</div><div class="stat-lbl">Paid to date</div></div>
   </div>
   ${wsTabs([
     { label: "Accruing", on: state.partnerEarnSeg !== "returns", onclick: "return ptEarnSetSeg('fund')" },
@@ -24175,11 +24240,11 @@ function partnerEarningsHtml(d) {
   </div>`}` : `
   ${e.basis === "deal" ? `
   <div class="panel mt"><h3 style="margin-top:0">Your deal${e.dealLabel ? `: ${esc(e.dealLabel)}` : ""}</h3>
-  <p class="small muted">Accrued to date: <strong>${sym}${fmtPrice(e.accruedTotal)}</strong> · Paid to date: <strong>${sym}${fmtPrice(e.paidTotal)}</strong> · Still outstanding: <strong>${sym}${fmtPrice(e.owedTotal)}</strong>. These are the same figures Magpie's own books show, computed from your deal terms.${e.guaranteeState ? ` Right now: ${esc(e.guaranteeState.toLowerCase())} on your guarantee.` : ""}</p>
+  <p class="small muted">Accrued to date: <strong>${sym}${fmtMoney(e.accruedTotal)}</strong> · Paid to date: <strong>${sym}${fmtMoney(e.paidTotal)}</strong> · Still outstanding: <strong>${sym}${fmtMoney(e.owedTotal)}</strong>. These are the same figures Magpie's own books show, computed from your deal terms.${e.guaranteeState ? ` Right now: ${esc(e.guaranteeState.toLowerCase())} on your guarantee.` : ""}</p>
   ${(d.territory || []).map((t) => `<p class="small" style="margin:6px 0 0"><strong>${esc(t.market)}:</strong> ${t.attributionScope === "market_wide" ? `every business in ${esc(t.market)} counts toward this deal, and new sign-ups there are stamped to you automatically` : `only businesses you bring in count toward this deal`}${t.exclusivity === "market_conditional" ? " · your exclusivity in this market is conditional, on the terms in the deal" : ""}.</p>`).join("")}</div>` : ""}
   ${e.hasPaidRevenue ? `
-  <div class="panel mt"><h3 style="margin-top:0">Accrued, not yet paid</h3>
-  <p class="small muted">These amounts accrue from the subscriptions on file in your markets. Payouts begin once partner payments are switched on; until then this page is the ledger, and accrued amounts are never shown as paid.</p></div>` : `
+  <div class="panel mt"><h3 style="margin-top:0">Accrued, not yet paid ${infoBtn290("accruing", "About accruing")}</h3>
+  <p class="small muted">Your share builds here first, then pays out under Paid & packs.</p></div>` : `
   <div class="panel mt"><h3 style="margin-top:0">Nothing accrued yet</h3>
   <p class="small muted">Your share starts the moment a business in your markets pays. It lands here first, then pays out under Paid & packs.</p></div>`}
   `}
@@ -24222,13 +24287,13 @@ function partnerLinksHtml(d) {
     <button class="btn small-btn" onclick="copyPartnerLink('${esc(l.creator)}', this)">Copy link</button>
     <span class="qr-box" style="display:inline-block;vertical-align:top;margin-left:12px"><img src="/api/partner/qr?kind=creator&market=${encodeURIComponent(l.market)}" alt="QR code for your creator claim link" style="width:110px;height:110px" onerror="this.parentElement.style.display='none'"></span>
     <p class="small" style="margin:14px 0 4px"><strong>Business signup link</strong></p>
-    <p class="small muted" style="margin:0 0 4px">For businesses: lands on the founding business signup for ${esc(l.market)}, credited to you. Different link, different landing.</p>
+    <p class="small muted" style="margin:0 0 4px">For businesses: lands on the founding business signup for ${esc(l.market)}, credited to you.</p>
     <p class="small muted" style="word-break:break-all;margin:0 0 8px">${esc(l.business)}</p>
-    <button class="btn small-btn ghost" onclick="copyPartnerLink('${esc(l.business)}', this)">Copy link</button>
+    <button class="btn small-btn" onclick="copyPartnerLink('${esc(l.business)}', this)">Copy link</button>
   </div>`), 6)}
   <div class="panel">
-    <h3 style="margin-top:0">How your share works</h3>
-    <p class="small">You keep <strong>${d.partner.sharePct == null ? "your org's share" : `${d.partner.sharePct}%`}</strong> of the subscription revenue from businesses in your assigned markets that joined through your links or are credited to you. Creators cost you nothing and earn you nothing directly; they are the creators that make businesses stay. Paid bookings and post licenses are the creator's and the business's money, not subscription revenue, so they are not shared. Accrued amounts appear in your Wallet the month a subscription is on file.</p>
+    <h3 style="margin-top:0">How your share works ${infoBtn290("share", "How your share works")}</h3>
+    <p class="small">You keep <strong>${d.partner.sharePct == null ? "your org's share" : `${d.partner.sharePct}%`}</strong> of the subscription revenue from businesses in your markets that joined through your links. Tap the (i) for the full picture.</p>
     <p class="small muted">Want the partner one-pager for your team? Ask the Magpie team for the current copy any time: hello@magpielocal.com.</p>
   </div>`;
 }
@@ -24248,8 +24313,8 @@ function partnerAccountHtml(d) {
   <div class="panel">
     <h3 style="margin-top:0">${esc(p.name)}${partnerSampleChip(d)}</h3>
     <p class="small" style="margin:0">Type: ${p.type === "profile" ? "Local profile" : "Media group"} · Contact: ${esc(p.contactName || u.name || "")} · Status: ${p.status === "active" ? "Active" : "Paused"}</p>
-    <p class="small muted">Markets: ${esc(p.markets.join(", "))} · Your share: ${p.sharePct == null ? "set in your org's deal" : `${p.sharePct}%`} · Agreement: ${p.agreementStatus === "signed" ? "Signed" : "Not signed yet"}</p>
-    ${p.agreementStatus !== "signed" ? `<p class="small muted">Your agreement is handled with the Magpie team directly (hello@magpielocal.com); this page updates the moment it is signed. Nothing here waits on it except payouts.</p>` : ""}
+    <p class="small muted">Markets: ${esc(p.markets.join(", "))} · Your share: ${p.sharePct == null ? "set in your org's deal" : `${p.sharePct}%`}</p>
+    <p class="small" style="margin:8px 0 0"><strong>Agreement:</strong> ${p.agreementStatus === "signed" ? "Signed" : "Not signed yet"} ${infoBtn290("agreement", "About your agreement")}${p.agreementStatus !== "signed" ? ` <span class="muted">Payouts wait on it. Email hello@magpielocal.com and the Magpie team handles it with you directly.</span>` : ""}</p>
   </div>
   ${accountHtml(u)}`;
 }
@@ -25413,7 +25478,7 @@ async function renderContentTab() {
     el.innerHTML = `
     ${wsHead("Posts & licenses", { sub: "Every post about you, and the ones you can reuse.", subKey: "biz-content" })}
     <div id="biz-lic-expiry"></div>
-    <div class="rights-line">${bnIcon("shield")}<span><strong>Seeing a post here is not the right to reuse it.</strong> You may always reshare the post inside Instagram, with credit. Paid bookings include one standard license: 90 days to repost and run ads. A comped post can be licensed at the creator's listed fee, and the creator approves each use. That license is what makes the post UGC you can use: repost it and run it as an ad for those 90 days. Every license below shows its end date, and no license ever runs longer than 90 days.</span></div>
+    <div class="rights-line">${bnIcon("shield")}<span><strong>Seeing a post here is not the right to reuse it.</strong> Paid bookings include one 90-day license. ${infoBtn290("licenses", "About posts and licenses")}</span></div>
     ${lib.length ? `<div class="track-card"><span class="feed-dot acc">${bnIcon("image")}</span><div class="tc-main"><div class="tc-t">Post tracking is on</div><div class="tc-s">${h.postsTracked30 || 0} post${(h.postsTracked30 || 0) === 1 ? "" : "s"} tracked in the last 30 days. Magpie tracks every visit's post from the creator's report, timed against the 48 hour standard.</div></div><button type="button" class="btn small-btn ws-outline" onclick="return go('dashboard','Visits & Posts')">Visits</button></div>`
       : `<div class="track-card"><span class="feed-dot acc">${bnIcon("image")}</span><div class="tc-main"><div class="tc-t">Post tracking</div><div class="tc-s">Post tracking starts with your first visit.</div></div></div>`}
     ${wsTabs([
@@ -25546,26 +25611,30 @@ async function loadPartnerStats() {
 // everywhere) plus an activity line from the same payload, so
 // the header can never contradict the Reports panel below it.
 function ptStatsSummaryHtml() {
+  // Build -290: this block used to reprint the Wallet's four money
+  // tiles verbatim (plus a sentence saying so). Wallet is now the
+  // ONE money home for partners; Performance carries activity
+  // only — sign-ups, offers, visits, posts — in the same tile
+  // style. (Supersedes the Build -285 check-B expectation by
+  // Jeff's Phase 2 order; see docs/build-290-proof.)
   const pd = state.partnerData;
   const e = (pd && pd.earnings) || {};
-  const sym = e.currency === "GBP" ? "£" : "$";
-  const money = (v) => sym + fmtMoney(v || 0);
   const head = roleStatsHead("Your markets", ptStatsP, "ptStatsPeriod");
   const t = (pd && pd.totals) || {};
   const f = (pd && pd.performance) || {};
   const hasActivity = (t.businessesAttributed || 0) > 0 || (f.offersLive || 0) > 0 || (f.postsLive || 0) > 0 || (f.visitsBooked || 0) > 0 || (e.monthlyRevenue || 0) > 0;
   if (!hasActivity) {
     return `<div class="panel">${head}
-      <p class="small" style="margin:8px 0 0">Nothing has come through your links yet. When the first business signs in one of your markets, this fills in with your sign-ups, the gross they bring, and your share of it — the same figures Magpie's own books show for you.</p></div>`;
+      <p class="small" style="margin:8px 0 0">Nothing has come through your links yet. When the first business signs in one of your markets, this fills in with your sign-ups and what they do. Your money lives in your Wallet.</p></div>`;
   }
   const tiles = `<div class="cc-tiles" style="margin-top:10px">
-    <div class="cc-tile cc-hero"><div class="cc-tlabel">Your share</div><div class="cc-tnum">${e.sharePct == null ? "—" : `${e.sharePct}%`}</div><div class="cc-tsub">Of subscription revenue from businesses through your links</div></div>
-    <div class="cc-tile"><div class="cc-tlabel">Subscription revenue / mo</div><div class="cc-tnum">${money(e.monthlyRevenue)}</div><div class="cc-tsub">${e.payingBusinesses || 0} ${(e.payingBusinesses || 0) === 1 ? "business" : "businesses"} with a subscription on file</div></div>
-    <div class="cc-tile"><div class="cc-tlabel">Accrued to you</div><div class="cc-tnum">${money(e.accruedTotal)}</div><div class="cc-tsub">${money(e.accruedMonthly)} accruing this month</div></div>
-    <div class="cc-tile"><div class="cc-tlabel">Paid to date</div><div class="cc-tnum">${money(e.paidTotal)}</div><div class="cc-tsub">Still owed ${money(e.owedTotal)}</div></div>
+    <div class="cc-tile"><div class="cc-tlabel">Businesses joined</div><div class="cc-tnum">${t.businessesAttributed || 0}</div><div class="cc-tsub">Through your links</div></div>
+    <div class="cc-tile"><div class="cc-tlabel">Offers live</div><div class="cc-tnum">${f.offersLive || 0}</div><div class="cc-tsub">In your markets now</div></div>
+    <div class="cc-tile"><div class="cc-tlabel">Visits booked</div><div class="cc-tnum">${f.visitsBooked || 0}</div><div class="cc-tsub">Creator visits booked</div></div>
+    <div class="cc-tile"><div class="cc-tlabel">Posts live</div><div class="cc-tnum">${f.postsLive || 0}</div><div class="cc-tsub">Posts up now</div></div>
   </div>`;
   return `<div class="panel">${head}${tiles}
-    <p class="small" style="margin:10px 0 0">${t.businessesAttributed || 0} ${(t.businessesAttributed || 0) === 1 ? "business" : "businesses"} joined through your links · ${f.offersLive || 0} offers live · ${f.visitsBooked || 0} visits booked · ${f.postsLive || 0} posts live. These are the same figures your Wallet shows.</p></div>`;
+    <p class="small" style="margin:10px 0 0">Your share and payouts live in your Wallet.</p></div>`;
 }
 function ptStatsPeriod(v) { ptStatsP = v; loadPartnerStats(); return false; }
 function ptStatsHtml(d) {
@@ -25574,24 +25643,21 @@ function ptStatsHtml(d) {
   const head = roleStatsHead("Your markets", per.key || ptStatsP, "ptStatsPeriod");
   if (!s.hasData) {
     return `<div class="panel">${head}
-      <p class="small" style="margin:8px 0 0">Nothing has come through your links yet. When the first business signs in one of your markets, this fills in with your sign-ups, the gross they bring, and your share of it — the same figures Magpie's own books show for you.</p></div>`;
+      <p class="small" style="margin:8px 0 0">Nothing has come through your links yet. When the first business signs in one of your markets, this fills in with your sign-ups and what they do. Your money lives in your Wallet.</p></div>`;
   }
   const pa = s.periodAgg || {};
   const deals = s.deals || {};
-  const govLine = pa.guaranteeMonths ? `${pa.guaranteeMonths} month${pa.guaranteeMonths === 1 ? "" : "s"} governed by the guarantee` : (pa.percentageMonths ? "the percentage governed every month in this period" : "");
+  // Build -290: the two money tiles that used to lead this block
+  // (share this period, accrued to date) duplicated the Wallet's
+  // totals, so they are gone — Wallet is the one money home. What
+  // stays here is activity: sign-ups and finished deals up top,
+  // the per-market table below (its share column is per-market
+  // detail the Wallet does not carry).
   const tiles = `<div class="cc-tiles" style="margin-top:10px">
-    <div class="cc-tile cc-hero"><div class="cc-tlabel">Your share this period <span class="cc-chip recorded">Recorded</span></div><div class="cc-tnum">${ccMoneyFmt(pa.partnerShare || 0)}</div><div class="cc-tsub">Of ${ccMoneyFmt(pa.gross || 0)} gross attributable${govLine ? ` &middot; ${esc(govLine)}` : ""}</div></div>
-    <div class="cc-tile"><div class="cc-tlabel">Accrued to date</div><div class="cc-tnum">${ccMoneyFmt(s.accrued || 0)}</div><div class="cc-tsub">Paid ${ccMoneyFmt(s.paid || 0)} &middot; still owed ${ccMoneyFmt(s.owed || 0)}</div></div>
     <div class="cc-tile"><div class="cc-tlabel">Businesses signed</div><div class="cc-tnum">${s.businessesSigned || 0}</div><div class="cc-tsub">${s.businessesSignedInPeriod || 0} new this period &middot; through your links</div></div>
     <div class="cc-tile"><div class="cc-tlabel">Deals finished</div><div class="cc-tnum">${deals.total || 0}</div><div class="cc-tsub">${rsPl(deals.compVisits || 0, "comp visit")} &middot; ${rsPl(deals.paidBookings || 0, "paid booking")} &middot; ${rsPl(deals.licenses || 0, "license")} &middot; ${s.offersLive || 0} offers live now</div></div>
   </div>`;
   let greaterOf = "";
-  if (pa.pctCandidate !== null && pa.pctCandidate !== undefined || pa.floorCandidate !== null && pa.floorCandidate !== undefined) {
-    const governing = (s.currentMonth && s.currentMonth.governedBy) || (pa.guaranteeMonths ? "guarantee" : "percentage");
-    greaterOf = `<div class="panel" style="background:var(--ink);color:#fff">
-      <h3 style="margin:0 0 6px;color:#fff">The greater of the two — ${governing === "guarantee" ? "the guarantee" : "the percentage"} governs</h3>
-      <p class="small" style="margin:0;color:#E8EDE9">Percentage side: <strong>${ccMoneyFmt(pa.pctCandidate || 0)}</strong> &middot; Guarantee side: <strong>${ccMoneyFmt(pa.floorCandidate || 0)}</strong>. Your share is whichever is larger, month by month — exactly the math on Magpie's books.</p></div>`;
-  }
   const dealPanel = (s.dealCards || []).length ? `<div class="panel"><h3 style="margin:0 0 8px">Your deals</h3>
     ${(s.dealCards || []).map((dc) => `<div class="cc-att-row"><span><strong>${esc(dc.label || "Deal")}</strong> &middot; ${dc.termsState === "entered" ? `terms entered${typeof dc.partnerPct === "number" ? ` &middot; your share ${dc.partnerPct}%` : ""}` : "terms not entered yet — nothing accrues until they are"}${dc.guaranteeState ? ` &middot; ${esc(dc.guaranteeState)}` : ""}<br><span class="small muted">${(dc.markets || []).map((m) => `${esc(m.market)}: ${esc(m.status)}${m.liveAt ? `, live ${esc(fmtDay(m.liveAt))}` : ""}${typeof m.activationFee === "number" ? ` &middot; activation ${ccMoneyFmt(m.activationFee)} (${esc(m.activationStatus)})` : ", activation fee to be set"}`).join(" &middot; ")}</span></span></div>`).join("")}
   </div>` : (s.basis === "no_deal" ? `<div class="panel"><h3 style="margin:0 0 4px">No deal on file yet</h3><p class="small muted" style="margin:0">Your share starts accruing the moment your deal terms are entered — until then this page tracks your sign-ups and their activity only, and shows no share figures it cannot back.</p></div>` : "");
@@ -25600,7 +25666,7 @@ function ptStatsHtml(d) {
     <tr><th>Market</th><th>Businesses</th><th>Signed this period</th><th>Gross</th><th>Your share</th></tr>
     ${marketRows.map((m) => `<tr><td>${esc(m.market)}</td><td data-label="Businesses">${m.businesses}</td><td data-label="Signed this period">${m.businessesSignedInPeriod}</td><td data-label="Gross">${ccMoneyFmt(m.gross || 0)}</td><td data-label="Your share">${ccMoneyFmt(m.partnerShare || 0)}</td></tr>`).join("")}
   </table></div><p class="small muted" style="margin:6px 0 0">${esc(s.shareNote || "")}${per.key === "week" ? " This week's money rows are the current month's — share math settles monthly." : ""}</p></div>` : "";
-  return `<div class="panel">${head}${tiles}</div>${greaterOf}${dealPanel}${marketPanel}`;
+  return `<div class="panel">${head}${tiles}<p class="small" style="margin:10px 0 0">Your share totals and payouts live in your Wallet.</p></div>${greaterOf}${dealPanel}${marketPanel}`;
 }
 
 // Creator — "Money, offers & deals" at the top of Your
@@ -25866,14 +25932,15 @@ function parseAvailabilityText(text) {
 function bizProfileCardHtml(bz, market, opts) {
   opts = opts || {};
   const home = opts.home || {};
+  // Build -290: the business's plan name no longer prints on the
+  // creator-facing card — it is internal billing info, not
+  // something a creator weighs an offer by.
   const stats = opts.founding
-    ? `<span class="ps"><b>${esc(opts.planName || bz.planName || "")}</b><span>plan</span></span>
-       <span class="ps"><b>${esc(marketDisplayName(market))}</b><span>market</span></span>
+    ? `<span class="ps"><b>${esc(marketDisplayName(market))}</b><span>market</span></span>
        <span class="ps"><b>Founding</b><span>status</span></span>`
     : `<span class="ps"><b>${fmtNum(home.localReachDelivered || 0)}</b><span>local audience</span></span>
        <span class="ps"><b>${home.postsLive || 0}</b><span>posts live</span></span>
-       <span class="ps"><b>${opts.reviewsCount || 0}</b><span>creator reviews</span></span>
-       <span class="ps"><b>${esc(opts.planName || bz.planName || "")}</b><span>plan</span></span>`;
+       <span class="ps"><b>${opts.reviewsCount || 0}</b><span>creator reviews</span></span>`;
   return `<div class="prof-card biz-profile-card"${opts.rootId ? ` id="${esc(opts.rootId)}"` : ""}><div class="prof-cover"></div><div class="prof-in">
     <div class="prof-ava"><span class="bp-card-ava">${esc((bz.businessName || "").trim().charAt(0).toUpperCase() || "S")}</span></div>
     <div class="prof-name"><span class="bp-card-name">${esc(bz.businessName || "")}</span>${opts.live ? `<span class="verified-dot">${bnIcon("check")}</span>` : ""}</div>
@@ -26013,7 +26080,7 @@ async function renderBizProfileTab() {
           <div class="field"><label>Category</label>${chipSelectHtml("bp-category", state.boot.businessCategories.map((c) => ({ value: c, label: c })), b.category, null, false)}</div>
         </div>
         <div class="form-2col">
-          <div class="field"><label>City</label><input id="bp-city" value="${esc(u.city || "")}"></div>
+          <div class="field"><label>City</label><input id="bp-city" value="${esc(u.city || String(u.market || "").split(" (")[0])}"></div>
           <div class="field"><label>Neighborhood / area</label><input id="bp-neighborhood" value="${esc(b.neighborhood || "")}" placeholder="For example: a neighborhood in ${esc(u.market || "your market")}"></div>
           <div class="field"><label>Business ZIP</label><input id="bp-zip" inputmode="numeric" maxlength="5" value="${esc(b.zip || "")}" placeholder="For example: 23452"><p class="small muted">Groups creators by distance bands from your door. Bands only, never an exact distance.</p></div>
         </div>
@@ -26051,8 +26118,8 @@ async function renderBizProfileTab() {
           <div class="field"><label class="tgl-row"><input type="checkbox" class="sw" id="bp-music-created" ${b.musicCreated ? "checked" : ""}><span>For created music</span></label></div>
         </div>
         <div class="field"><label class="tgl-row"><input type="checkbox" class="sw" id="bp-student-open" ${b.studentOpen ? "checked" : ""}><span><strong>Open to student creators</strong><br><span class="small muted">Marks your offers and your page as open to creators who are current students. Any booking still runs as a normal visit, the same as any other creator.</span></span></label></div>
-        <h3 style="margin:18px 0 4px">Asset packet</h3>
-        <p class="wc-sub" style="margin:0 0 10px">The links and lines a creator needs to post well: your logo, your key pages, your talking points. It rides with paid offers by default (your choice per offer) and the creator sees it inside their visit view. Links must start with https://. Maggie can build this with you in chat, too.</p>
+        <h3 style="margin:18px 0 4px">Asset packet ${infoBtn290("assetpacket", "About the asset packet")}</h3>
+        <p class="wc-sub" style="margin:0 0 10px">Your logo, key links and talking points for creators. Links must start with https://.</p>
         ${(() => { const pk = b.assetPacket || {}; return `
         <div class="field"><label>Logo link (https URL)</label><input id="bp-pk-logo" value="${esc(pk.logoUrl || "")}" placeholder="https://your-site.com/logo.png"></div>
         <div class="field"><label>Key links (up to 6, one per line: Label | https://...)</label><textarea id="bp-pk-links" rows="4" placeholder="Menu | https://your-site.com/menu&#10;Book a table | https://your-site.com/book">${esc((pk.links || []).map((l) => `${l.label || ""} | ${l.url || ""}`).join("\n"))}</textarea></div>
@@ -28559,6 +28626,71 @@ function closeOfferInfo() {
   return false;
 }
 
+// ---------- Build -290: ONE shared info popover ----------
+// Jeff's locked pattern: screens show the work; explanatory text
+// lives behind an (i) button that opens a pop-up card. This is the
+// single mechanism every role uses from -290 on (the older
+// per-surface pops — offer-info, roas-info — predate it and stay
+// for their own forms). Copy lives in INFO290, keyed by topic, so
+// the same explanation is never re-worded on a second screen.
+const INFO290 = {
+  counted: { title: "Counted", body: "Counted means a customer showed the creator's code at your register and your team logged the visit. It is the number Magpie can prove, so it is the number your results lead with." },
+  counting: { title: "How counting works", body: "Every creator post carries that creator's own code. A customer shows the code at the register when they pay. Your team logs the check total, and the visit counts in your results, dollar by dollar. Money you spent is kept separate from money counted at the register, and the two are never added together." },
+  tiers: { title: "Creator tiers", body: "Tiers are audience-size bands, smallest to biggest: Neighbors (500 to 2,000 followers), Locals (2,000 to 15,000), Headliners (15,000 and up). Local reach counts for more than the band: what matters is how many of a creator's followers live near you." },
+  localpct: { title: "Local %", body: "The share of a creator's followers who live in your market, worked out from the platforms where location is counted: Instagram, Facebook and YouTube, plus any platform with a local % added." },
+  match: { title: "Match score", body: "Every creator gets a match score for a campaign: how local their audience is, how close they are, and how well their content fits what you sell. Higher is a better fit for that campaign." },
+  share: { title: "How your share works", body: "You keep your share of the subscription revenue from businesses that join through your links in your markets. Your Wallet is the ledger: it shows your share, what has accrued to you, and what has been paid. Payouts begin once partner payments are switched on; until then accrued amounts are never shown as paid." },
+  accruing: { title: "Accruing", body: "Accruing is your share building up from the subscriptions on file in your markets. Payouts begin once partner payments are switched on; until then your Wallet is the ledger, and accrued amounts are never shown as paid." },
+  licenses: { title: "Posts and licenses", body: "Seeing a post here is not the right to reuse it. You may always reshare the post inside Instagram, with credit. Paid bookings include one standard license: 90 days to repost and run ads. A comped post can be licensed at the creator's listed fee, and the creator approves each use. Every license shows its end date, and no license ever runs longer than 90 days." },
+  counter: { title: "The Counter", body: "Camera first: scan the creator's QR and the visit looks itself up. No QR? Type the short code and it looks up on its own as soon as it is complete, or find the visit by the creator's name. One tap burns the code and starts the 48 hour post clock. Your register is never involved: ring the comp in your own system the way you normally do." },
+  staffmode: { title: "Staff mode", body: "Handing this device to staff? They work in staff mode: PIN in, code in, done. They never see anything but the visit in front of them: no offers, no money, no messages." },
+  staffpin: { title: "Staff PIN", body: "Your team at the register redeems creator visits without your login: they open the staff screen, enter this PIN, then the creator's code. A staff session lasts one shift (12 hours) and can only redeem visits. Change the PIN any time; the old one stops working at once." },
+  folders: { title: "Folders", body: "Folders are labels you make: file any conversation under a name you choose. Inbox holds the ones you have not filed." },
+  payout: { title: "What payout setup asks for", body: "Stripe runs payout setup. It will ask for your legal name, your tax ID, and the bank account payouts land in. Your first payout lands within 48 hours after you complete a paid booking, once setup is done." },
+  momentum: { title: "Momentum", body: "Momentum is your score for showing up and posting on time. Points are priority: they move you up the list businesses see when they choose a creator." },
+  impactscore: { title: "Your scores", body: "Your Local Impact Score is computed only from your stored profile and your real visit history on Magpie. Both scores run 0 to 100. Reliability starts at a neutral 50 before you have any visits; your real visits move it from there. Your local audience figure shows as Self-reported until Instagram verification is available: self-reported means it is your own number, typed by you, not yet checked against Instagram." },
+  publicpage: { title: "Your public profile", body: "Share this link anywhere, including your Instagram bio. Your page is live only while you keep it on, in the book-me page settings below. Visitors see your name, handle, market and neighborhood, categories, and local audience share. Signed-in businesses see your listed rate and book you inside Magpie. Your email and account details are never shown, and there is no public roster: this page exists only at your link. The listing proof sheet is the one-page version of your record (visits done, on-time posts, customers counted), made to send to a business." },
+  block: { title: "Book the Block", body: "The creators whose followers live closest to your door, booked together in one tap. Each creator visits on their own, exactly like any booking; the Block just picks and books them as a set." },
+  lineup: { title: "Your Lineup", body: "Maggie picked the creators who match your business best. A Lineup is optional: each creator visits on their own, exactly like any booking. Book one, book all, or skip it." },
+  audienceoffers: { title: "Audience offers", body: "A deal for a creator's followers, not a visit booking: creators in your market post it with their own unique code, and every redemption counts on your receipt. Give their audience a reason to come in." },
+  reviewpages: { title: "Your review pages", body: "Optional. When a creator completes a visit with you, your review pages appear in their visit flow as a courtesy, one tap out. Nothing is ever required, and no points attach to reviews left there." },
+  ticket: { title: "Your average ticket", body: "What a typical customer spends with you. Code-use estimates use this until you enter an actual tally on a visit, so your counted numbers stay honest." },
+  codediscount: { title: "Audience code discount", body: "Every creator who visits you gets a personal audience code, and the code counts the customers their post sends you whether or not it carries a discount. A discount is entirely your choice: it is off unless you turn it on, and the percentage is yours to pick (5 to 50). Nothing is ever applied by default. Most businesses that turn this on start at 20%: with codes off, the creator's card shows the code as a counting code and promises their audience nothing." },
+  assetpacket: { title: "Asset packet", body: "The links and lines a creator needs to post well: your logo, your key pages, your talking points. It rides with paid offers by default (your choice per offer) and the creator sees it inside their visit view. Links must start with https://. Maggie can build this with you in chat, too." },
+  teamseats: { title: "Team seats", body: "People you seat get their own login for your scopes only. They set their own password from the invite email; nobody ever sees it but them. Revoking a seat ends access on their next request, and everything they brought in stays credited. You can only seat people inside your own markets and pilots, and a seat never carries your deal terms or team controls." },
+  agreement: { title: "Your agreement", body: "Your agreement is handled with the Magpie team directly (hello@magpielocal.com); this page updates the moment it is signed. Nothing here waits on it except payouts." },
+};
+function infoBtn290(key, label) {
+  return `<button type="button" class="info-btn info-btn290" aria-label="${esc(label || "More about this")}" onclick="return showInfo290('${key}')">i</button>`;
+}
+function infoPop290El() {
+  let pop = document.getElementById("info-pop290");
+  if (!pop) {
+    pop = document.createElement("div");
+    pop.id = "info-pop290";
+    pop.className = "sheet-overlay";
+    pop.style.display = "none";
+    pop.setAttribute("onclick", "if(event.target===this) closeInfo290()");
+    pop.innerHTML = `<div class="sheet"><div class="flex-between"><strong id="info290-title"></strong><button type="button" class="linklike" onclick="closeInfo290()">Close</button></div><p class="small" id="info290-body" style="white-space:pre-line"></p></div>`;
+    document.body.appendChild(pop);
+  }
+  return pop;
+}
+function showInfo290(key) {
+  const info = INFO290[key];
+  if (!info) return false;
+  const pop = infoPop290El();
+  document.getElementById("info290-title").textContent = info.title;
+  document.getElementById("info290-body").textContent = info.body;
+  pop.style.display = "";
+  return false;
+}
+function closeInfo290() {
+  const pop = document.getElementById("info-pop290");
+  if (pop) pop.style.display = "none";
+  return false;
+}
+
 function jumpToOffer(offerId) {
   const card = document.getElementById("offer-card-" + offerId);
   if (!card) return false;
@@ -29925,10 +30057,9 @@ function renderCounter(prefill) {
   el.innerHTML = `
   ${wsHead("Counter", { sub: "Check a creator in at the register. One tap burns the code and starts the 48 hour post clock." })}
   <div class="panel" style="max-width:560px">
-    <h3 style="margin-top:0">Counter check-in</h3>
+    <h3 style="margin-top:0">Counter check-in ${infoBtn290("counter", "How the Counter works")}</h3>
     ${"BarcodeDetector" in window && navigator.mediaDevices ? `<button class="btn" style="width:100%;margin-bottom:12px" onclick="counterScan()">Scan the creator's QR</button>` : ""}
-    <p class="muted">Camera first: scan the creator's QR and the visit looks itself up. No QR? Type the short code — it looks up on its own as soon as it is complete — or find the visit by the creator's name. One tap burns the code and starts the 48 hour post clock. Your register is never involved: ring the comp in your own system the way you normally do.</p>
-    <p class="small">Handing this device to staff? <button class="linklike" onclick="return goStaff()">Redeem a creator visit</button> in staff mode: PIN in, code in, done. They never see anything but the visit in front of them.</p>
+    <p class="small">Handing this device to staff? <button class="linklike" onclick="return goStaff()">Redeem a creator visit</button> in staff mode. ${infoBtn290("staffmode", "About staff mode")}</p>
     <form onsubmit="return counterLookup(event)">
       <div class="field"><label>Booking code</label><input id="counter-code" value="${esc(code)}" placeholder="SGNL-XXXXXX" style="text-transform:uppercase;font-family:Manrope;font-weight:700;letter-spacing:0.06em" autocomplete="off" oninput="counterCodeTyped()"></div>
       <button class="btn" type="submit" style="width:100%">Look up booking</button>
@@ -30448,8 +30579,8 @@ async function loadStaffSettings() {
   try {
     const d = await api("GET", "/me/staff");
     el.innerHTML = `
-    <h3>Staff redemption</h3>
-    <p class="small muted">Your team at the register redeems creator visits without your login: they open the staff screen, enter this PIN, then the creator's code. A staff session lasts one shift (12 hours) and can only redeem visits. It never sees offers, money, messages, or ratings. Change the PIN any time; the old one stops working at once.</p>
+    <h3>Staff redemption ${infoBtn290("staffpin", "About the staff PIN")}</h3>
+    <p class="small muted">Your team redeems visits with this PIN, never your login.</p>
     ${d.staffPinSet
       ? `<p><span class="badge ok">Staff PIN is set</span> <span class="small muted">since ${fmtDate(d.staffPinSetAt)}</span></p>`
       : `<p><span class="badge warn">No staff PIN yet</span> <span class="small muted">Staff cannot redeem visits until you set one.</span></p>`}
@@ -30791,7 +30922,7 @@ function msgFoldersHtml() {
   const folders = state.msgFolders || [];
   const chip = (v, label) => `<button type="button" class="chip${msgFolder === v ? " on" : ""}" onclick="return msgSetFolder('${v}')">${esc(label)}</button>`;
   const active = folders.find((f) => f.id === msgFolder);
-  return `${chip("all", "All")}${chip("inbox", "Inbox")}${folders.map((f) => chip(f.id, f.name)).join("")}<button type="button" class="chip chip-add" onclick="return msgNewFolder()">+ New folder</button>${active ? `<span class="msg-folder-admin"><button type="button" class="linklike" onclick="return msgRenameFolder()">Rename</button><button type="button" class="linklike danger" onclick="return msgDeleteFolder()">Delete folder</button></span>` : ""}<p class="small muted" style="margin:6px 0 0">Folders are labels you make: file any conversation under a name you choose. Inbox holds the ones you have not filed.</p>`;
+  return `${chip("all", "All")}${chip("inbox", "Inbox")}${folders.map((f) => chip(f.id, f.name)).join("")}<button type="button" class="chip chip-add" onclick="return msgNewFolder()">+ New folder</button>${active ? `<span class="msg-folder-admin"><button type="button" class="linklike" onclick="return msgRenameFolder()">Rename</button><button type="button" class="linklike danger" onclick="return msgDeleteFolder()">Delete folder</button></span>` : ""} ${infoBtn290("folders", "About folders")}`;
 }
 function msgSetFolder(v) { msgFolder = v; renderThreadList(); return false; }
 async function msgNewFolder() {
@@ -38220,7 +38351,7 @@ function pvBookingCard(b) {
     </div>`;
   }
   if (b.redeemedAt) {
-    html += `<p class="small muted">Redeemed ${esc(fmtDate(b.redeemedAt))} (${esc(methodLabel)}). Code ${esc(b.code)} is burned. Post deadline: <strong>${esc(postDueText(b.postDeadline))}</strong>.</p>`;
+    html += `<p class="small muted">Redeemed ${esc(fmtDate(b.redeemedAt))} (${esc(methodLabel)}). Code ${esc(b.code)} is burned.${b.postDeadline ? ` Post deadline: <strong>${esc(postDueText(b.postDeadline))}</strong>.` : ""}</p>`;
   }
   if (b.state === "post_due") {
     html += `<p class="small">Post clock: <span class="countdown pv-tick" data-kind="left" data-target="${esc(b.postDeadline)}"></span> of the 48 hours. The creator sees the same countdown in My Visits.</p>`;
@@ -38231,7 +38362,7 @@ function pvBookingCard(b) {
   }
   if (b.post) {
     const p = b.post;
-    html += `<p class="small">Post: <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url)}</a> &middot; submitted ${esc(fmtDate(p.submittedAt))} (${p.hoursAfterRedeem}h after redemption) &middot; ${p.onTime ? `<span class="saved">On time</span>` : `<span style="color:var(--amber)">Delivered late</span>`} &middot; comp disclosed</p>`;
+    html += `<p class="small">Post: <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url)}</a> &middot; submitted ${esc(fmtDate(p.submittedAt))}${hoursAfterText290(p, b)} &middot; ${p.onTime ? `<span class="saved">On time</span>` : `<span style="color:var(--amber)">Delivered late</span>`} &middot; comp disclosed</p>`;
     if (p.reportedAt) {
       html += `<p class="small">Your comp produced <strong>${fmtNum(p.views)} views &middot; ${fmtNum(p.likes)} likes &middot; ${fmtNum(p.comments || 0)} comments &middot; ${fmtNum(p.shares || 0)} shares</strong> (creator-reported ${esc(fmtDate(p.reportedAt))}).</p>`;
     }

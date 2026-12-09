@@ -3147,3 +3147,24 @@ h1, h2, h3, h4, strong, b { font-weight: 400 !important; }
 .mkt289-info { background: none; border: 0; padding: 0 1px; margin: 0; font-size: .82rem; line-height: 1; color: #2563eb; cursor: pointer; vertical-align: baseline; }
 .mkt289-info:hover { color: #16a34a; }
 .mkt289-defpanel { background: #f6f9ff; border: 1px solid #dbe7ff; border-radius: 12px; padding: 10px 12px; font-size: .85rem; line-height: 1.45; color: #334155; margin: 0 0 10px; }
+
+/* ---------- Build -290: role-dashboard cleanup ---------- */
+/* The Top match tag on a creator card sat at top:-10px inside
+   .u226-card's overflow:hidden, so its top half was clipped on
+   every Discover card. Moving it inside (top:10px) put it under
+   the match-score badge (.u226-matchbadge: top:12px, left:12px,
+   54x54, z-index 6), which hid all but "TCH" of the tag. It now
+   sits just below the badge, fully inside the card. */
+.u226-card > .top-match-tag { top: 74px; }
+.cards226-tall .top-match-tag { top: 74px; }
+/* Creator Stats: the Intent per-post row (.lb-row) squeezed its
+   name block and its long numbers span onto one line at phone
+   width and the words collided. The row wraps now: name first,
+   numbers on their own line, left-aligned. */
+@media (max-width: 640px) {
+  .lb-row { flex-wrap: wrap; }
+  .lb-row .lb-num { flex: 1 1 100%; text-align: left; white-space: normal; }
+}
+/* The shared info popover's (i) buttons sit inline with headings
+   and labels; keep them from stretching their line. */
+.info-btn290 { vertical-align: middle; margin-left: 6px; }
