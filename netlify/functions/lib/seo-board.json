@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-08T18:57:18.389Z",
+  "generatedAt": "2026-12-09T19:00:30.105Z",
   "totals": {
     "searchPages": 24,
-    "sitePages": 630,
+    "sitePages": 638,
     "lastUpdated": "2026-11-19"
   },
-  "nextUp": "Business-type Tranche 4 remainder (27 types): eyewear boutique, home goods / decor, furniture showroom, record store, plant shop, bike shop, surf / skate shop, beauty supply store, artisan / makers market, boat tour / charter, fishing charter, kayak / paddleboard rental, boat / jet ski rental, city / ghost tour, farm / pick-your-own, art / pottery class, photo studio, podcast / content studio, axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
+  "nextUp": "Business-type Tranche 4 remainder (21 types): surf / skate shop, beauty supply store, artisan / makers market, boat tour / charter, fishing charter, kayak / paddleboard rental, boat / jet ski rental, city / ghost tour, farm / pick-your-own, art / pottery class, photo studio, podcast / content studio, axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
   "queue": [
-    "Business-type Tranche 4 remainder (27 types): eyewear boutique, home goods / decor, furniture showroom, record store, plant shop, bike shop, surf / skate shop, beauty supply store, artisan / makers market, boat tour / charter, fishing charter, kayak / paddleboard rental, boat / jet ski rental, city / ghost tour, farm / pick-your-own, art / pottery class, photo studio, podcast / content studio, axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
+    "Business-type Tranche 4 remainder (21 types): surf / skate shop, beauty supply store, artisan / makers market, boat tour / charter, fishing charter, kayak / paddleboard rental, boat / jet ski rental, city / ghost tour, farm / pick-your-own, art / pottery class, photo studio, podcast / content studio, axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
     "Storytime gap pages in phrase-map order.",
     "Magpie vs TryNearby, on trigger only.",
     "Salons x Austin + tier-2.",
@@ -209,7 +209,7 @@
     }
   ],
   "inventory": {
-    "total": 630,
+    "total": 638,
     "groups": [
       {
         "name": "Main pages",
@@ -370,6 +370,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Bike Shops",
+            "url": "https://magpielocal.com/for-bike-shop.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Blowout Bars",
             "url": "https://magpielocal.com/for-blowout-bar.html",
             "date": null
@@ -510,6 +515,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Eyewear Boutiques",
+            "url": "https://magpielocal.com/for-eyewear-boutique.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Festivals",
             "url": "https://magpielocal.com/for-festival-vendor.html",
             "date": null
@@ -522,6 +532,11 @@
           {
             "title": "Influencer Marketing for Florists",
             "url": "https://magpielocal.com/for-flower-shop.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Furniture Showrooms",
+            "url": "https://magpielocal.com/for-furniture-showroom.html",
             "date": null
           },
           {
@@ -542,6 +557,11 @@
           {
             "title": "Influencer Marketing for Home Cleaning and Organizing",
             "url": "https://magpielocal.com/for-home-cleaning-organizing.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Home Goods and Decor Stores",
+            "url": "https://magpielocal.com/for-home-goods-decor.html",
             "date": null
           },
           {
@@ -667,6 +687,11 @@
           {
             "title": "Influencer Marketing for Pizza Restaurants",
             "url": "https://magpielocal.com/for-pizza.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Plant Shops",
+            "url": "https://magpielocal.com/for-plant-shop.html",
             "date": null
           },
           {
@@ -892,6 +917,11 @@
           {
             "title": "Real Estate Influencer Marketing",
             "url": "https://magpielocal.com/for-real-estate-listing-showcase.html",
+            "date": null
+          },
+          {
+            "title": "Record Store Marketing with Local Creators",
+            "url": "https://magpielocal.com/for-record-store.html",
             "date": null
           },
           {
@@ -1850,6 +1880,11 @@
             "date": "2026-10-30"
           },
           {
+            "title": "How Fitness Creators Get Booked by Studios: Classes, Proof, and Rates",
+            "url": "https://magpielocal.com/learn/how-fitness-creators-get-booked-by-studios.html",
+            "date": "2026-12-09"
+          },
+          {
             "title": "How fitness creators get booked in Atlanta",
             "url": "https://magpielocal.com/learn/how-fitness-creators-get-booked-in-atlanta.html",
             "date": "2026-11-15"
@@ -2273,6 +2308,11 @@
             "title": "How to Find Micro Influencers in Atlanta",
             "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-atlanta.html",
             "date": "2026-12-03"
+          },
+          {
+            "title": "How to Find Micro Influencers in Austin",
+            "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-austin.html",
+            "date": "2026-12-09"
           },
           {
             "title": "How to Find Micro Influencers in Hampton Roads",
