@@ -1265,6 +1265,19 @@ body.bn-on .footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .proof-sheet .stat-band .stat-cell:last-child { border-right: none; }
 .proof-sheet .stat-band .stat-num { color: var(--ink); }
 .proof-sheet .stat-band .stat-lbl { color: var(--ink2); }
+/* Build -291 fix: the partner Sales band carries full money values
+   (e.g. CA$28,906.00) whose min-content width forced the shared
+   band's grid tracks past a phone viewport, clipping the revenue
+   and sellers cells. Scoped to this band only: tracks may shrink
+   below content width, cells may shrink, and the number steps down
+   at phone width so the full value stays readable. */
+.sales-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 920px) { .sales-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.sales-metrics .stat-cell { min-width: 0; }
+@media (max-width: 480px) {
+  .sales-metrics .stat-cell { padding: 18px 12px 15px; }
+  .sales-metrics .stat-cell .stat-num { font-size: clamp(1.05rem, 5vw, 1.35rem); }
+}
 
 /* ---------- KICKERS / SECTION HEADS in dashboard blocks ---------- */
 .ui-kicker { color: var(--mint-deep); display: inline-flex; align-items: center; gap: 10px; }

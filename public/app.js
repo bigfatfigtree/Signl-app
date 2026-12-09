@@ -24352,7 +24352,7 @@ function partnerSalesHtml(d) {
     </div>`;
   return `
   ${wsHead("Sales team", { sub: "Your sellers, market by market, and what their books earn.", subKey: "pt-sales" })}
-  <div class="stat-band home-metrics">
+  <div class="stat-band home-metrics sales-metrics">
     <div class="stat-cell"><div class="stat-num">${s.sellerTotal.activeSubs + s.inbound.activeSubs}</div><div class="stat-lbl">Paying businesses</div></div>
     <div class="stat-cell"><div class="stat-num">${sym}${fmtMoney(s.sellerTotal.monthlyRevenue + s.inbound.monthlyRevenue)}</div><div class="stat-lbl">Revenue / mo</div></div>
     <div class="stat-cell"><div class="stat-num"><em>${sym}${fmtMoney(s.sellerTotal.shareGenerated + s.inbound.shareGenerated)}</em></div><div class="stat-lbl">Your share / mo</div></div>
