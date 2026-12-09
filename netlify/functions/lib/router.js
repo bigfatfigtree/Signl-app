@@ -25925,6 +25925,13 @@ const PARTNER_DEMO_CODE = "demo";
 const PARTNER_DEMO_EMAIL = "jeff+partnerdemo@magpielocal.com";
 const PARTNER_DEMO_CA_CODE = "demo-ca";
 const PARTNER_DEMO_CA_EMAIL = "jeff+partnerdemoca@magpielocal.com";
+// Build -293: the Pattison Media all-Canada demo. Paul Kaye's
+// address as it appears in his email header is PK@pattisonmedia.com;
+// the app lowercases emails on create (handleLogin lowercases the
+// lookup), so the stored login email is the lowercase form, exactly
+// like every other scenario email.
+const PARTNER_DEMO_PATTISON_CODE = "demo-pattison";
+const PARTNER_DEMO_PATTISON_EMAIL = "pk@pattisonmedia.com";
 // The locked model's average partner market at full fill (Jeff's
 // investment model, 2026-10-28): about 330 businesses at the
 // blended $2,958 a year. Used once, labeled modeled, for the
@@ -29263,6 +29270,50 @@ const DEMO_SCENARIOS = [
     // seller business of each named market joins the group.
     chain: { groupName: "Northlight Coffee Group", markets: ["Vancouver", "Calgary", "Edmonton"] },
   },
+  {
+    // Build -293: Pattison Media, all eight Canada markets,
+    // weighted to the two biggest cities. Toronto is the
+    // heaviest market, Montreal second, then the six demo-ca
+    // markets at their proven volumes. Same CAD plan book,
+    // same 65% market-wide sample deal standard.
+    code: PARTNER_DEMO_PATTISON_CODE,
+    email: PARTNER_DEMO_PATTISON_EMAIL,
+    partnerName: "Pattison Media",
+    contactName: "Paul Kaye",
+    sharePct: 65,
+    currency: "CAD",
+    country: "Canada",
+    accentColor: "#C8102E",
+    dealLabel: "Pattison Media partner deal (sample)",
+    markets: [
+      { name: "Toronto", sellers: [{ name: "Sarah Whitfield", slug: "sarah-whitfield" }, { name: "Marcus Chen", slug: "marcus-chen" }, { name: "Alicia Tremblay", slug: "alicia-tremblay" }, { name: "Devon Park", slug: "devon-park" }], sellerTiers: ["ss","g","g","ss","m","ss","g","ss","ss","g","ss","ss","m","ss","g","ss","ss","g","ss","ss","m","ss","g","ss","ss","g","ss","ss","ss"], inboundTiers: ["ss","g","ss","ss","m","ss","g"], pipeline: 4, creators: 72, pendingCreators: 5, campaigns: 6,
+        businesses: [["True North Coffee, Queen West","Coffee & Bakery"],["Kensington Taco Co","Restaurant"],["The Junction Barber Co","Salon & Barbershop"],["Liberty Village Yoga","Fitness Studio"],["Queen West Vintage","Retail"],["Ossington Butcher and Deli","Retail"],["Danforth Dental Studio","Local Services"],["Roncesvalles Bakery","Coffee & Bakery"],["Leslieville Poke House","Restaurant"],["King West Pilates","Fitness Studio"],["Bloor West Florist","Retail"],["Trinity Bellwoods Bike Repair","Local Services"],["St. Lawrence Oyster House","Restaurant"],["Corktown Coffee Roasters","Coffee & Bakery"],["The Annex Bookshop","Retail"],["Parkdale Noodle Bar","Restaurant"],["High Park Physio","Local Services"],["Yonge and St. Clair Salon","Salon & Barbershop"],["Distillery District Chocolates","Retail"],["Beaches Boardwalk Burgers","Restaurant"],["Midtown Strength Club","Fitness Studio"],["Little Italy Gelato Co","Retail"],["Greektown Grill on the Danforth","Restaurant"],["Harbord Nail Bar","Salon & Barbershop"],["Yorkville Skin Studio","Salon & Barbershop"],["Riverside Auto Care","Local Services"],["Chinatown Dumpling House","Restaurant"],["Liberty Village Pet Grooming","Local Services"],["Summerhill Wine and Cheese","Retail"],["Etobicoke Family Dental","Local Services"],["Scarborough Shawarma House","Restaurant"],["North York Korean BBQ","Restaurant"],["Mimico Lakeside Cafe","Coffee & Bakery"],["Don Mills Cycle Shop","Local Services"],["East York Thai Kitchen","Restaurant"],["Forest Hill Lash Studio","Salon & Barbershop"],["Bloordale Breakfast Club","Restaurant"],["Baby Point Books","Retail"],["Swansea Spin Studio","Fitness Studio"],["Casa Loma Florist","Retail"]] },
+      { name: "Montreal", sellers: [{ name: "Camille Roy", slug: "camille-roy" }, { name: "Antoine Gagnon", slug: "antoine-gagnon" }, { name: "Leila Haddad", slug: "leila-haddad" }], sellerTiers: ["ss","ss","g","g","ss","m","ss","g","ss","ss","ss","g","ss","m","ss","g","m","ss","g","ss"], inboundTiers: ["ss","g","ss","m","ss"], pipeline: 3, creators: 55, pendingCreators: 4, campaigns: 4,
+        businesses: [["True North Coffee, Plateau","Coffee & Bakery"],["Mile End Bagel Co","Coffee & Bakery"],["Plateau Poutine House","Restaurant"],["Verdun Dental Studio","Local Services"],["Griffintown Strength Club","Fitness Studio"],["Old Montreal Gift Shop","Retail"],["Rosemont Ramen Bar","Restaurant"],["Saint-Henri Barbers","Salon & Barbershop"],["Jean-Talon Market Florist","Retail"],["NDG Bike Repair","Local Services"],["Mile Ex Taco Bar","Restaurant"],["Hochelaga Yoga Studio","Fitness Studio"],["Villeray Nail Bar","Salon & Barbershop"],["Outremont Patisserie","Coffee & Bakery"],["Little Burgundy Soul Kitchen","Restaurant"],["Plateau Physio Clinic","Local Services"],["Saint-Laurent Vintage","Retail"],["Lachine Canal Coffee","Coffee & Bakery"],["Westmount Skin Studio","Salon & Barbershop"],["Parc Avenue Greek Grill","Restaurant"],["Verdun Thai Kitchen","Restaurant"],["Lasalle Family Dental","Local Services"],["Anjou Auto Care","Local Services"],["Saint-Leonard Pizzeria","Restaurant"],["Kirkland Coffee Corner","Coffee & Bakery"],["Plateau Wine Bar","Bar"],["Rosemont Bookshop","Retail"],["Mercier Breakfast Spot","Restaurant"]] },
+      { name: "Vancouver", sellers: [{ name: "Maya Chen", slug: "maya-chen" }, { name: "Jordan Ellis", slug: "jordan-ellis" }, { name: "Priya Nair", slug: "priya-nair" }], sellerTiers: ["ss","ss","g","ss","ss","m","ss","g","ss","ss","g","ss","ss","g","ss","ss","m","ss","g","ss","ss","ss"], inboundTiers: ["ss","g","ss","m","ss"], pipeline: 3, creators: 48, pendingCreators: 3, campaigns: 4,
+        businesses: [["True North Coffee, Gastown","Coffee & Bakery"],["Bluebird Ramen House","Restaurant"],["Fern and Flour Bakery","Coffee & Bakery"],["Kits Beach Yoga Loft","Fitness Studio"],["Main Street Vintage","Retail"],["Pacific Poke Co","Restaurant"],["The Groom Room","Salon & Barbershop"],["West End Dental Studio","Local Services"],["Rain City Strength Club","Fitness Studio"],["Bao Down Eatery","Restaurant"],["Lotus Nail Bar","Salon & Barbershop"],["Cambie Auto Care","Local Services"],["Little Mountain Coffee","Coffee & Bakery"],["Sushi Den on Denman","Restaurant"],["Peak Pilates Studio","Fitness Studio"],["Granville Gift and Toy","Retail"],["Pho Sunrise","Restaurant"],["Drift Hair Salon","Salon & Barbershop"],["North Shore Bike Repair","Local Services"],["Burrito Libre","Restaurant"],["Sunset Scoops","Retail"],["Stillpoint Acupuncture","Local Services"],["Harbour Lights Seafood","Restaurant"],["Yaletown Barre Studio","Fitness Studio"],["Rosewood Florist","Retail"],["Kitsilano Physiotherapy","Local Services"],["The Daily Grind Cafe","Coffee & Bakery"],["Mount Pleasant Books","Retail"],["East Van Taproom","Bar"],["Bloom Skin Studio","Salon & Barbershop"]] },
+      { name: "Calgary", sellers: [{ name: "Connor McLeod", slug: "connor-mcleod" }, { name: "Sofia Ramirez", slug: "sofia-ramirez" }], sellerTiers: ["ss","ss","g","ss","m","ss","g","ss","ss","g","ss","ss"], inboundTiers: ["ss","g","ss","ss"], pipeline: 2, creators: 26, pendingCreators: 3, campaigns: 2,
+        businesses: [["Northlight Coffee, Kensington","Coffee & Bakery"],["Prairie Smoke BBQ","Restaurant"],["Bridgeland Dental","Local Services"],["Pulse Spin Studio","Fitness Studio"],["Inglewood Music and Vinyl","Retail"],["The Barber Pole","Salon & Barbershop"],["Saigon Pearl","Restaurant"],["Beltline Coffee Roasters","Coffee & Bakery"],["Bow Valley Physio","Local Services"],["Wild Rose Florist","Retail"],["Kensington Pub","Bar"],["Align Yoga Calgary","Fitness Studio"],["Chinook Auto Detailing","Local Services"],["Prairie Diner","Restaurant"],["Luxe Lash Studio","Salon & Barbershop"],["Rocky Mountain Outfitters","Retail"],["Mission Cycle Repair","Local Services"],["Sugar Cube Bakery","Coffee & Bakery"]] },
+      { name: "Edmonton", sellers: [{ name: "Liam O'Connor", slug: "liam-oconnor" }, { name: "Aisha Khan", slug: "aisha-khan" }], sellerTiers: ["ss","g","ss","ss","g","ss","ss","ss","ss"], inboundTiers: ["ss","g","ss"], pipeline: 2, creators: 21, pendingCreators: 2, campaigns: 2,
+        businesses: [["Northlight Coffee, Whyte Ave","Coffee & Bakery"],["Prairie Noodle House","Restaurant"],["Riverbend Dental Care","Local Services"],["Sweat Co Fitness","Fitness Studio"],["Old Strathcona Antiques","Retail"],["Fade Factory Barbers","Salon & Barbershop"],["Northbank Coffee Roasters","Coffee & Bakery"],["Green Onion Cake Co","Restaurant"],["Motion Physio Edmonton","Local Services"],["Blush Beauty Bar","Salon & Barbershop"],["Highlands Golf Pro Shop","Retail"],["Elm Cafe","Coffee & Bakery"],["River Valley Outfitters","Retail"],["Golden Dumpling House","Restaurant"]] },
+      { name: "Winnipeg", sellers: [{ name: "Noah Bergstrom", slug: "noah-bergstrom" }, { name: "Emma Tremblay", slug: "emma-tremblay" }], sellerTiers: ["ss","g","ss","m","ss","ss"], inboundTiers: ["ss","ss"], pipeline: 2, creators: 14, pendingCreators: 2, campaigns: 2,
+        businesses: [["Exchange District Coffee","Coffee & Bakery"],["Prairie Pie Co","Restaurant"],["Corydon Dental Studio","Local Services"],["Wolseley Wellness Studio","Fitness Studio"],["Osborne Village Records","Retail"],["The Trim Barbershop","Salon & Barbershop"],["Red River Auto Care","Local Services"],["Juniper Plant Shop","Retail"],["Academy Florist","Retail"],["Little Saigon Kitchen","Restaurant"]] },
+      { name: "Victoria", sellers: [{ name: "Olivia Hart", slug: "olivia-hart" }], sellerTiers: ["ss","g","ss","ss"], inboundTiers: ["ss","ss"], pipeline: 1, creators: 12, pendingCreators: 1, campaigns: 1,
+        businesses: [["Fernwood Coffee Corner","Coffee & Bakery"],["Island Poke House","Restaurant"],["Oak Bay Dental","Local Services"],["Harbour Yoga Victoria","Fitness Studio"],["Cook Street Salon","Salon & Barbershop"],["Bastion Books","Retail"],["Seaside Cycle Repair","Local Services"]] },
+      { name: "Kelowna", sellers: [{ name: "Ethan Wright", slug: "ethan-wright" }], sellerTiers: ["ss","g","ss"], inboundTiers: ["ss","g"], pipeline: 1, creators: 10, pendingCreators: 1, campaigns: 1,
+        businesses: [["Orchard City Coffee","Coffee & Bakery"],["Lakeside Dental Studio","Local Services"],["Vine and Dine Kitchen","Restaurant"],["Mission Fitness Club","Fitness Studio"],["Pandosy Village Florist","Retail"],["Okanagan Auto Spa","Local Services"]] }
+    ],
+    upgrades: [
+      { market: "Toronto", index: 2, to: "g" }, { market: "Toronto", index: 20, to: "m" },
+      { market: "Montreal", index: 3, to: "g" }, { market: "Montreal", index: 11, to: "g" },
+      { market: "Vancouver", index: 2, to: "g" }, { market: "Vancouver", index: 10, to: "g" },
+      { market: "Calgary", index: 3, to: "g" }, { market: "Edmonton", index: 4, to: "m" },
+      { market: "Winnipeg", index: 1, to: "g" }, { market: "Kelowna", index: 1, to: "m" },
+    ],
+    // One national group buying in the three biggest markets:
+    // the first seller business of each named market joins it.
+    chain: { groupName: "True North Coffee Group", markets: ["Toronto", "Montreal", "Vancouver"] },
+  },
 ];
 
 function demoRng(seedNum) {
@@ -29511,6 +29562,11 @@ function demoScenarioDeal(partnerId, actorId, scenario, liveAt) {
 
 async function ensureDemoPartnerCanada(actorId) {
   const scenario = DEMO_SCENARIOS.find((s) => s.code === PARTNER_DEMO_CA_CODE);
+  return ensureDemoScenario(actorId, scenario);
+}
+
+async function ensureDemoPartnerPattison(actorId) {
+  const scenario = DEMO_SCENARIOS.find((s) => s.code === PARTNER_DEMO_PATTISON_CODE);
   return ensureDemoScenario(actorId, scenario);
 }
 
@@ -36066,6 +36122,11 @@ async function route(event) {
     }
     if (seg[1] === "partners" && seg[2] === "demo-ca" && seg.length === 3 && method === "POST") {
       const seeded = await ensureDemoPartnerCanada(user.id);
+      const p = publicPartner(seeded.user.partner);
+      return json(200, { created: seeded.created, partner: { id: seeded.user.id, email: seeded.user.email, ...p, links: partnerLinksFor(p) } });
+    }
+    if (seg[1] === "partners" && seg[2] === "demo-pattison" && seg.length === 3 && method === "POST") {
+      const seeded = await ensureDemoPartnerPattison(user.id);
       const p = publicPartner(seeded.user.partner);
       return json(200, { created: seeded.created, partner: { id: seeded.user.id, email: seeded.user.email, ...p, links: partnerLinksFor(p) } });
     }

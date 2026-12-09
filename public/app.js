@@ -24358,7 +24358,7 @@ function partnerHomeHtml(d) {
   <div class="panel"><h3 style="margin-top:0">Your share starts here</h3><p class="muted" style="margin:0">Share your creator link and the first claim lands on this page the same day. Businesses that join through you and subscribe are what your share accrues from.</p></div>` : `
   ${pt292PeriodBar(d)}
   ${pt292Cards(d)}
-  <p class="ga292-note" style="margin:2px 0 10px">Platform wide, ${String(d.platformCreators)} creators have signed up with Magpie.</p>
+  ${Number(d.platformCreators) > 0 ? `<p class="ga292-note" style="margin:2px 0 10px">Platform wide, ${String(d.platformCreators)} creators have signed up with Magpie.</p>` : ``}
   ${pt292DealCard(d)}
   ${pt292ChartsHtml(d)}`}
   ${d.sales ? partnerSalesCardHtml(d) : ""}
@@ -34304,6 +34304,8 @@ async function loadAdminPartners() {
         <button class="btn ghost" onclick="seedDemoPartner()">Seed demo partner</button> <span id="pt-demo-ok" class="saved"></span>
         <p class="small muted" style="margin:14px 0 8px">Canada example: Demo Media Group, Canada edition, with six markets (Vancouver, Calgary, Edmonton, Winnipeg, Victoria, Kelowna), a seller team, inbound sign-ups credited to the partner, and a sample deal at 65%. Its login email is jeff+partnerdemoca@magpielocal.com. Samples are tester-flagged and never enter a real count.</p>
         <button class="btn ghost" onclick="seedDemoPartnerCanada()">Seed Canada demo</button> <span id="pt-demo-ca-ok" class="saved"></span>
+        <p class="small muted" style="margin:14px 0 8px">Pattison demo: Pattison Media across all eight Canada markets (Toronto, Montreal, Vancouver, Calgary, Edmonton, Winnipeg, Victoria, Kelowna), weighted to Toronto and Montreal, with a sample deal at 65%. Its login email is pk@pattisonmedia.com (Paul Kaye): set its password from the sign-in page with Forgot password. Samples are tester-flagged and never enter a real count.</p>
+        <button class="btn ghost" onclick="seedDemoPartnerPattison()">Seed Pattison demo</button> <span id="pt-demo-pattison-ok" class="saved"></span>
       </div>
       <div id="admin-pilots"></div>`;
     for (const p of (data.partners || [])) { loadPartnerDeals(p.id); loadAdminPartnerTeam(p.id); }
@@ -34364,6 +34366,18 @@ async function seedDemoPartnerCanada() {
     loadAdminPartners();
   } catch (e) {
     const ok = document.getElementById("pt-demo-ca-ok");
+    if (ok) ok.textContent = e.message;
+  }
+}
+
+async function seedDemoPartnerPattison() {
+  try {
+    const data = await api("POST", "/admin/partners/demo-pattison");
+    const ok = document.getElementById("pt-demo-pattison-ok");
+    if (ok) ok.textContent = data.created ? "Seeded. Send its sign-in link from the partner card, or set its password with Forgot password." : "Already seeded.";
+    loadAdminPartners();
+  } catch (e) {
+    const ok = document.getElementById("pt-demo-pattison-ok");
     if (ok) ok.textContent = e.message;
   }
 }
