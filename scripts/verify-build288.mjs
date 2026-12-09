@@ -46,8 +46,8 @@ const cssJs = fs.readFileSync(path.join(ROOT, "public/theme-v3.css"), "utf8");
 const storeJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/store.js"), "utf8");
 
 console.log("== stamp -288 ==");
-check("BUILD_ID is 2026.12.08-288", buildJs.includes('exports.BUILD_ID = "2026.12.08-288"'));
-check("shell stamp is 2026.12.08-288 x5", (indexHtml.match(/2026\.12\.08-288/g) || []).length >= 5);
+check("BUILD_ID is 2026.12.09-289", buildJs.includes('exports.BUILD_ID = "2026.12.09-289"'));
+check("shell stamp is 2026.12.09-289 x5", (indexHtml.match(/2026\.12\.09-289/g) || []).length >= 5);
 
 console.log("== one pending count per kind (server) ==");
 check("pendingReviewCount288 exists with the Markets predicate (creator + pending + !isTester)",
@@ -167,7 +167,7 @@ try {
   const api = client();
   const la = await api("POST", "/api/auth/login", { email: "admin@fixtures.dev", password: PW });
   check("admin sign-in", la.status === 200, `${la.status}`);
-  check("API build header carries the -288 stamp", (la.headers.get("x-signl-build") || "") === "2026.12.08-288", la.headers.get("x-signl-build") || "none");
+  check("API build header carries the -288 stamp", (la.headers.get("x-signl-build") || "") === "2026.12.09-289", la.headers.get("x-signl-build") || "none");
 
   const g1 = await api("GET", "/api/admin/home-summary");
   check("fallback: pendingReviewCount = 4 creators (3 Nashville + 1 Virginia Beach, tester excluded)",

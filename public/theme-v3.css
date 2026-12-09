@@ -3094,3 +3094,56 @@ h1, h2, h3, h4, strong, b { font-weight: 400 !important; }
   .apps-listrow243 .grow { flex: 1 1 60%; }
   .apps-listrow243 > .small { flex: 0 1 auto; }
 }
+
+/* Build -289: Review table readability (P1) + Markets card
+   number sections (P2). Presentation only.
+   Type hierarchy: names carry .t289-name (800 weight, a step
+   up in size), follower counts carry .t289-fol (800), dates
+   carry .t289-date (smaller, gray). Local % renders as
+   .localchip289, a small bar chip whose gradient fill width
+   is the share — never a bare number. City cells are two
+   block lines max (.t289-city-main nowrap + ellipsis, the
+   region/city on .t289-city-sub). The standing pill in the
+   Decided table sits on its own block line (.t289-standing)
+   with room above it, so it can never touch the TYPE text. */
+/* The !important on the weight is load-bearing: theme-v3's
+   global reset (h1..h4, strong, b { font-weight: 400
+   !important }) flattens every <strong> in the app, which is
+   exactly why the -288 table measured 400 on its names. */
+.t289-name { font-weight: 800 !important; font-size: 1.02rem; color: var(--ink); }
+.t289-fol { font-weight: 800; font-size: 1.02rem; color: var(--ink); }
+.t289-date { font-size: .8rem; color: #6b7280; }
+.t289-city-main { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t289-city-sub { display: block; font-size: .8rem; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.localchip289 { position: relative; display: inline-flex; align-items: center; min-width: 58px; height: 19px; border-radius: 999px; background: #eef2f7; border: 1px solid #dbe3ec; overflow: hidden; vertical-align: middle; }
+.localchip289-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(92deg, #2563eb, #16a34a); opacity: .28; }
+.localchip289-tx { position: relative; padding: 0 8px; font-size: .74rem; font-weight: 800; line-height: 19px; color: var(--ink); }
+.t289-standing { display: block; margin-top: 6px; }
+.t289-standing .badge { line-height: 1.3; }
+/* Sticky table header: the review table wraps scroll their
+   long lists inside the panel and the header band sticks to
+   the top of the wrap. The pending table (.ct199) keeps its
+   table shape at phone width, so its wrap scrolls at every
+   width; the Decided table stacks into cards at phone width
+   (theme-v2), so its wrap only takes over from 641px up. */
+.table-wrap.ct199.apps-wrap289 { max-height: 74vh; overflow-y: auto; }
+.table-wrap.ct199.apps-wrap289 .apps-table th { position: sticky; top: 0; z-index: 3; }
+@media (min-width: 641px) {
+  .apps-wrap289 { max-height: 74vh; overflow-y: auto; }
+  .apps-wrap289 .apps-table th { position: sticky; top: 0; z-index: 3; }
+  /* The -288 rows measured ~77px of breathing room, driven
+     by the 3-line city cell; with the city at 2 compact
+     lines the rows would tighten to ~59px, so the -243
+     table's cells carry the room as padding instead. */
+  .table-wrap.ct199 table.apps-table-243 td { padding-top: 15px; padding-bottom: 15px; }
+}
+/* Build -289 Markets: the converted stats reuse the -288
+   number-cell look at a slightly smaller step, eight across
+   three rows; the info tap is a small quiet glyph button in
+   the label line, and the definition opens in one panel
+   under the grid. */
+.mkt289-nums { margin-top: 2px; }
+.mkt289-num { font-size: 1.3rem; }
+.mkt289-info { background: none; border: 0; padding: 0 1px; margin: 0; font-size: .82rem; line-height: 1; color: #2563eb; cursor: pointer; vertical-align: baseline; }
+.mkt289-info:hover { color: #16a34a; }
+.mkt289-defpanel { background: #f6f9ff; border: 1px solid #dbe7ff; border-radius: 12px; padding: 10px 12px; font-size: .85rem; line-height: 1.45; color: #334155; margin: 0 0 10px; }

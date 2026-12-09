@@ -34368,13 +34368,38 @@ function setAdminMarketGroup(value) {
 // layered UNDER the photo, so a failed image load leaves the
 // gradient band, never a broken card.
 function marketPhoto130(m) { return "/assets/market-photos/" + String((m && m.id) || "") + ".jpg"; }
+// Build -289: one market-card stat as a uniform number
+// section — big number + short caps label, the same visual
+// style as the card's top three — with a small info tap that
+// opens the stat's plain-words definition in the card's
+// definition panel (mktInfo289). No definition text prints
+// on the card face by default.
+function mkt289Cell(value, label, def) {
+  return `<div class="mkt288-cell"><span class="mkt288-num mkt289-num">${value}</span><span class="mkt288-lbl">${esc(label)} <button type="button" class="mkt289-info" data-def="${esc(def)}" aria-expanded="false" aria-label="What ${esc(label)} means" onclick="return mktInfo289(this)">&#9432;</button></span></div>`;
+}
+function mktInfo289(btn) {
+  const card = btn.closest(".mkt-card");
+  if (!card) return false;
+  const panel = card.querySelector(".mkt289-defpanel");
+  if (!panel) return false;
+  const def = btn.getAttribute("data-def") || "";
+  const wasOpen = !panel.hidden && panel.getAttribute("data-for") === def;
+  card.querySelectorAll(".mkt289-info").forEach((b) => b.setAttribute("aria-expanded", "false"));
+  if (wasOpen) { panel.hidden = true; panel.removeAttribute("data-for"); return false; }
+  panel.textContent = def;
+  panel.setAttribute("data-for", def);
+  panel.hidden = false;
+  btn.setAttribute("aria-expanded", "true");
+  return false;
+}
 function adminMarketCardHtml(m) {
   // Build -288: the card leads with the three numbers Jeff
   // scans for — signed up (approved + pending, the same two
   // counts the card has always shown), approved, pending —
   // plus the progress bar to 50 approved, in the Admin Home
-  // board's visual language. Everything below the numbers is
-  // the card's existing detail and controls, unchanged.
+  // board's visual language. Build -289: everything below the
+  // bar is uniform number sections too (mkt289Cell) — the old
+  // explanatory paragraphs moved behind each stat's info tap.
   const signedUp288 = (m.creatorsApproved || 0) + (m.creatorsPending || 0);
   const pct288 = Math.min(100, Math.round(((m.creatorsApproved || 0) / 50) * 100));
   return `<div class="panel mkt-card">
@@ -34387,10 +34412,17 @@ function adminMarketCardHtml(m) {
     </div>
     <div class="ah288-race-track mkt288-track"><div class="ah288-race-fill" style="width:${pct288}%"></div></div>
     <p class="mkt288-barlbl">${(m.creatorsApproved || 0) >= 50 ? `<b>${fmtNum(m.creatorsApproved || 0)} approved</b> <span class="ah288-past">Past the line</span>` : `<b>${fmtNum(m.creatorsApproved || 0)} of 50 approved</b> <span>${Math.max(0, 50 - (m.creatorsApproved || 0))} to go</span>`}</p>
-    <div class="mkt-reach"><span class="mkt-reach-num">${fmtNum(m.combinedFollowers || 0)}</span> <span class="muted small">combined followers (as reported by creators), across ${fmtNum(m.creatorsListed || 0)} listed ${m.creatorsListed === 1 ? "creator" : "creators"}: approved creators listed in this market, whether they call it home or are listed here from another home market</span></div>
-    <div class="mkt-reach"><span class="mkt-reach-num">${fmtNum(m.localFollowers || 0)}</span> <span class="muted small">local followers: the part of that audience that lives in ${esc(m.label)}, worked out from the local share each creator reports for this market</span></div>
-    <p class="mkt-stats"><strong>${m.avgLocalPct === null || m.avgLocalPct === undefined ? "—" : m.avgLocalPct + "%"}</strong> avg % local <span class="muted small">(average share of a listed creator's audience that lives in their market)</span></p>
-    <p class="mkt-stats"><strong>${m.creatorsApproved} of 50 approved creators</strong> <span class="muted small">(the launch count: approved creators who call this market home)</span> &middot; ${Math.max(0, 50 - (m.creatorsApproved || 0))} to go to launch &middot; <strong>${m.creatorsApprovedComplete || 0}</strong> of them with finished profiles &middot; <strong>${m.creatorsPending}</strong> pending<br>${m.creatorsListedFromElsewhere ? `<span class="muted small">Plus <strong>${m.creatorsListedFromElsewhere}</strong> approved ${m.creatorsListedFromElsewhere === 1 ? "creator" : "creators"} listed in this market whose home market is elsewhere. They show on this market's public roster and in its listed counts above, and they count toward their home market's launch number.</span><br>` : ""}<span class="muted small"><strong>${m.businessesApproved}</strong> approved businesses &middot; ${m.businessesFounding || 0} on the founding list &middot; ${m.businessesActive || 0} active</span></p>
+    <div class="mkt288-nums mkt289-nums">
+      ${mkt289Cell(fmtNum(m.combinedFollowers || 0), "Combined followers", `Followers added up across ${fmtNum(m.creatorsListed || 0)} listed ${(m.creatorsListed || 0) === 1 ? "creator" : "creators"}, as the creators reported them. Listed means approved creators in this market, whether they call it home or are listed here from another home market.${m.creatorsListedFromElsewhere ? ` ${fmtNum(m.creatorsListedFromElsewhere)} approved ${(m.creatorsListedFromElsewhere || 0) === 1 ? "creator listed here calls" : "creators listed here call"} another market home; they show on this market's public roster and count toward their home market's launch number.` : ""}`)}
+      ${mkt289Cell(fmtNum(m.localFollowers || 0), "Local followers", `The part of that audience that lives in ${m.label}, worked out from the local share each creator reports for this market.`)}
+      ${mkt289Cell(m.avgLocalPct === null || m.avgLocalPct === undefined ? "—" : m.avgLocalPct + "%", "Avg % local", "The average share of a listed creator's audience that lives in their market.")}
+      ${mkt289Cell(fmtNum(m.creatorsApprovedComplete || 0), "Finished profiles", "Approved creators who call this market home and have finished profiles: home city, audience, categories and local % all set.")}
+      ${mkt289Cell(fmtNum(m.creatorsPending || 0), "Pending profiles", "Creators who applied with this market as home and are waiting for a review decision.")}
+      ${mkt289Cell(fmtNum(m.businessesApproved || 0), "Businesses approved", "Businesses approved in this market.")}
+      ${mkt289Cell(fmtNum(m.businessesFounding || 0), "Founding list", "Approved businesses on the founding list, not yet activated. They get full access when they are activated.")}
+      ${mkt289Cell(fmtNum(m.businessesActive || 0), "Active businesses", "Businesses switched on with full product access in this market.")}
+    </div>
+    <div class="mkt289-defpanel" hidden></div>
     ${m.derived ? `<div class="mkt-actions"><div class="muted small">Signup city: not a market yet, so there is nothing to activate and no money moves here. Its creators count toward launch exactly like a listed city's. Opening this city means adding it as a market first; activation happens there.</div></div>` : `<div class="mkt-actions"><button class="btn small-btn ${m.live ? "danger" : ""}" onclick="toggleMarket('${esc(m.name)}', ${m.live ? "false" : "true"})">${m.live ? "Deactivate" : "Activate market"}</button><div class="muted small" style="margin-top:4px">${m.live ? "Back to founding only: no new offers or bookings there." : "Opens publishing and bookings here. Founding businesses still activate separately."}</div>${m.businessesFounding ? `<button class="btn small-btn ghost" style="margin-top:6px" onclick="activateMarketBusinesses('${esc(m.name)}')">Activate founding businesses (${m.businessesFounding})</button>` : ""}<button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleBench('${esc(m.name)}', ${m.benchOpen ? "false" : "true"})">${m.benchOpen ? "Close bench" : "Open bench"}</button><div class="muted small" style="margin-top:4px">Bench: creators seeing each other in this market. ${m.live ? "Open while the market is live." : m.benchOpen ? "Open by override, ahead of launch." : "Opens at launch unless you open it here."}</div></div>`}
   </div>`;
 }
@@ -35046,10 +35078,10 @@ async function loadApplications() {
     for (const u of [...(data.pending || []), ...(data.decided || [])]) state.adminMsgUsers[u.id] = u;
     const row = (u) => {
       const standing = u.role === "creator"
-        ? (u.foundingPriority ? `<br><span class="badge tier">Founding priority #${u.foundingPriority}</span>` : u.queuePosition ? `<br><span class="badge info">Queue #${u.queuePosition} in market</span>` : "")
+        ? (u.foundingPriority ? `<span class="t289-standing"><span class="badge tier">Founding priority #${u.foundingPriority}</span></span>` : u.queuePosition ? `<span class="t289-standing"><span class="badge info">Queue #${u.queuePosition} in market</span></span>` : "")
         : "";
       const businessState = u.role === "business"
-        ? `<br><span class="badge ${businessAccessState(u) === "active" ? "ok" : "info"}">${businessAccessState(u) === "active" ? "Active" : "Founding list"}</span>`
+        ? `<span class="t289-standing"><span class="badge ${businessAccessState(u) === "active" ? "ok" : "info"}">${businessAccessState(u) === "active" ? "Active" : "Founding list"}</span></span>`
         : "";
       // The applicant's handle is a live link to their real page
       // (Jeff, 2026-10-26: "they should have to link instagram so
@@ -35083,10 +35115,10 @@ async function loadApplications() {
           ? `<br><span class="small">Could be: ${u.marketSuggestion.markets.map(esc).join(" or ")} (from ${esc(u.marketSuggestion.city)})</span>${u.marketSuggestion.markets.map((m) => `<br><button class="btn small-btn" style="margin-top:4px" onclick="fileUnderMarket('${u.id}', '${esc(m)}')">File under ${esc(m)}</button>`).join("")}`
           : "";
       return `<tr>
-        <td><strong>${esc(u.name)}</strong><br><span class="muted small">${esc(u.email)}</span></td>
-        <td>${esc(u.role)}${standing}${businessState}${completionFlag221Html(u) ? `<br>${completionFlag221Html(u)}` : ""}${dualRef}</td><td>${esc(marketDisplayName(u.market))}<br><span class="muted small">${esc(u.city || "")}${u.market === unlistedLabel() ? (u.country ? ", " + esc(u.country) : u.state ? ", " + esc(u.state) : "") : (u.state ? ", " + esc(u.state) : "")}</span>${suggestion}</td>
+        <td><strong class="t289-name">${esc(u.name)}</strong><br><span class="muted small">${esc(u.email)}</span></td>
+        <td>${esc(u.role)}${standing}${businessState}${completionFlag221Html(u) ? `<br>${completionFlag221Html(u)}` : ""}${dualRef}</td><td>${adminAppCityCell243(u, u.market === unlistedLabel() ? (u.country ? ", " + u.country : u.state ? ", " + u.state : "") : (u.state ? ", " + u.state : ""))}${suggestion}</td>
         <td class="small">${detail}</td>
-        <td data-label="Applied">${fmtDate(u.createdAt)}</td>
+        <td data-label="Applied" class="t289-date">${fmtDate(u.createdAt)}</td>
         <td>${u.status === "pending"
           ? `<button class="btn small-btn" onclick="reviewApp('${u.id}','approve')">Approve</button> <button class="btn small-btn danger" onclick="toggleRejectEditor('${u.id}')">Reject</button><div id="rej-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px"><div class="field"><label>Reason (optional, named in their rejection email)</label><select id="rej-reason-${u.id}"><option value="">No reason given</option><option>Not local enough</option><option>Audience too small for this wave</option><option>Content not a fit</option><option>Market not open yet</option><option>Other</option></select></div><button class="btn small-btn danger" onclick="confirmRejectApp('${u.id}')">Send rejection</button></div>`
           : `<span class="badge ${u.status === "approved" ? "ok" : "bad"}">${esc(u.status)}</span>${u.tester ? ` <span class="badge warn">Tester</span>` : ""}<br><button type="button" class="btn small-btn ghost" style="margin-top:6px" onclick="toggleRowMore('${u.id}')">More ▾</button><span class="row-more" id="rowmore-${u.id}" style="display:none">${u.role === "creator" && u.status === "approved" ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="setTester('${u.id}', ${u.tester ? "false" : "true"}, 'creator')">${u.tester ? "Move to roster" : "Move to Tester"}</button>` : ""}${u.role === "creator" && u.status === "approved" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminMsgComposeTo('${u.id}')">Message</button>` : ""}`}${u.role === "business" && u.status === "approved" && businessAccessState(u) !== "active" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="activateBusiness('${u.id}')">Activate business</button>` : ""}${u.role === "business" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminViewBusiness('${u.id}')">View account</button><br><button class="btn small-btn ghost" style="margin-top:6px" onclick="adminSendSigninLink('${u.id}')">Send sign-in link</button>` : u.role === "creator" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminViewAccount('${u.id}')">View account</button>${u.status === "approved" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminViewCreatorAs('${u.id}')">Preview as creator</button>` : ""}<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="adminSendSigninLink('${u.id}')">Send sign-in link</button>` : ""}${(u.role === "creator" || u.role === "business") ? "<br>" + correctEmailEditorHtml(u, "ce") : ""}${u.role === "business" && u.status === "approved" ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="setTester('${u.id}', ${u.tester ? "false" : "true"}, 'business')">${u.tester ? "Move to roster" : "Move to Tester"}</button>` : ""}${u.role === "business" && u.business ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleReviewLinks('${u.id}')">Review links</button><div id="rl-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px">${["google", "yelp", "tripadvisor", "facebook"].map((k) => `<div class="field"><label>${esc(k)}</label><input id="rl-${k}-${u.id}" type="url" value="${esc((u.business.reviewLinks || {})[k] || "")}" placeholder="https://"></div>`).join("")}<button class="btn small-btn" onclick="saveReviewLinks('${u.id}')">Save review links</button></div><br><button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleDiscountEditor('${u.id}')">Code discount</button><div id="disc-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px"><label style="font-weight:500"><input type="checkbox" id="disc-enabled-${u.id}" style="width:auto" ${u.business.discountEnabled ? "checked" : ""}> Code discounts on (business's opt-in)</label><div class="field"><label>Discount percent (5 to 50)</label><input id="disc-pct-${u.id}" type="number" min="5" max="50" step="1" value="${esc(String(u.business.discountPct == null ? 20 : u.business.discountPct))}"></div><button class="btn small-btn" onclick="saveDiscountSetting('${u.id}')">Save code discount</button></div>` : ""}${u.role === "creator" ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="adminViewCreator('${u.id}')">View profile</button>` : ""}${(u.role === "creator" || u.role === "business") ? `<br><button class="btn small-btn danger" style="margin-top:6px" onclick="adminDeleteAccountPrompt('${u.id}')">Delete account…</button><span id="admin-delacct-${u.id}"></span>` : ""}${u.role === "creator" && u.market === "Dubai" ? `<br><label class="small" style="display:block;margin-top:8px">Advertiser Permit (UAE)<select onchange="saveAdvertiserPermit('${u.id}', this.value)" style="margin-top:4px"><option value="not_started" ${!u.advertiserPermit || u.advertiserPermit === "not_started" ? "selected" : ""}>Not started</option><option value="in_progress" ${u.advertiserPermit === "in_progress" ? "selected" : ""}>In progress</option><option value="done" ${u.advertiserPermit === "done" ? "selected" : ""}>Done</option></select></label>` : ""}${(u.role === "creator" || u.role === "business") ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleAttributionEditor('${u.id}')">Partner attribution</button><div id="attr-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px"><div class="small" style="margin-bottom:6px">${u.partnerId ? `Attributed to <strong>${esc(u.partnerName || "a partner")}</strong>` : (u.signupSource && u.signupSource.indexOf("partner-") === 0 ? "Came through a partner link, but is not stamped to the partner yet" : "Not attributed to a partner (direct)")}</div><div class="field"><label>Attribute to</label><select id="attr-partner-${u.id}"><option value="">Direct — no partner</option>${adminPartnerChoices.map((p) => `<option value="${p.id}" ${u.partnerId === p.id ? "selected" : ""}>${esc(p.name)} (${esc(p.code)})</option>`).join("")}</select></div><div class="field"><label>Reason (kept with the change)</label><input id="attr-reason-${u.id}" type="text" placeholder="Why is this changing?"></div><button class="btn small-btn" onclick="saveAttribution('${u.id}')">Save attribution</button></div>` : ""}</span></td>
@@ -35199,7 +35231,7 @@ function adminAppSearchText187(u) {
 function adminAppTable187(list, lastTh) {
   const row = state.adminAppRow187;
   if (!row) return "";
-  return `<div data-uxmore><div class="table-wrap panel"><table class="apps-table"><colgroup><col style="width:16%"><col style="width:11%"><col style="width:12%"><col style="width:31%"><col style="width:10%"><col style="width:20%"></colgroup><tr><th>Applicant</th><th>Type</th><th>Market</th><th>Details</th><th>Applied</th><th>${lastTh}</th></tr>${list.map((u, i203) => uxMark203(row(u), i203 >= 12)).join("")}</table></div>${list.length > 12 ? uxMoreBtn(list.length) : ""}</div>`;
+  return `<div data-uxmore><div class="table-wrap panel apps-wrap289"><table class="apps-table"><colgroup><col style="width:16%"><col style="width:14%"><col style="width:12%"><col style="width:28%"><col style="width:10%"><col style="width:20%"></colgroup><tr><th>Applicant</th><th>Type</th><th>Market</th><th>Details</th><th>Applied</th><th>${lastTh}</th></tr>${list.map((u, i203) => uxMark203(row(u), i203 >= 12)).join("")}</table></div>${list.length > 12 ? uxMoreBtn(list.length) : ""}</div>`;
 }
 // Build -243: the decided block, shared by the full list
 // renderer below and the new List/Table section bodies, so a
@@ -35248,21 +35280,38 @@ function adminAppSectionBody187(role) {
 // every view and stay pending when approved in bulk (the
 // server holds them, exactly as it refuses a card approval).
 function adminAppNameCell243(u) {
-  if (u.role === "creator" && u.creator && u.creator.handle) return `<strong>${esc(u.name)}</strong><br><span class="muted small">@${esc(u.creator.handle)}</span>`;
-  if (u.role === "business" && u.business && u.business.businessName) return `<strong>${esc(u.name)}</strong><br><span class="muted small">${esc(u.business.businessName)}</span>`;
-  return `<strong>${esc(u.name)}</strong>`;
+  if (u.role === "creator" && u.creator && u.creator.handle) return `<strong class="t289-name">${esc(u.name)}</strong><br><span class="muted small">@${esc(u.creator.handle)}</span>`;
+  if (u.role === "business" && u.business && u.business.businessName) return `<strong class="t289-name">${esc(u.name)}</strong><br><span class="muted small">${esc(u.business.businessName)}</span>`;
+  return `<strong class="t289-name">${esc(u.name)}</strong>`;
 }
-function adminAppCityCell243(u) {
-  return `${esc(marketDisplayName(u.market))}${u.city ? `<br><span class="muted small">${esc(u.city)}</span>` : ""}`;
+// Build -289: the city cell is two lines at most, ever. The
+// market label's lead part ("Virginia Beach") sits on line
+// one, set nowrap + ellipsis in CSS; the region inside the
+// label's parentheses ("Hampton Roads") and the typed city
+// share line two. At -288 "Virginia Beach (Hampton Roads)"
+// wrapped to 3 lines mid-cell (reviewer-measured).
+function adminAppCityCell243(u, extraSuffix) {
+  const label = marketDisplayName(u.market);
+  const cut = label.indexOf(" (");
+  const main = cut > 0 ? label.slice(0, cut) : label;
+  const region = cut > 0 && label.endsWith(")") ? label.slice(cut + 2, -1) : "";
+  const line2 = [region, u.city && u.city !== main ? u.city : ""].filter(Boolean).join(" · ") + (extraSuffix || "");
+  return `<span class="t289-city-main">${esc(main)}</span>${line2 ? `<span class="t289-city-sub">${esc(line2)}</span>` : ""}`;
 }
 function adminAppFollowersCell243(u) {
-  if (u.role !== "creator") return "n/a";
+  if (u.role !== "creator") return `<span class="muted small">n/a</span>`;
   const under = adminUnderMinTotal(u);
-  return `${fmtNum(adminKnownTotal(u))}${under !== null ? ` <span class="badge bad">Under 500</span>` : ""}`;
+  return `<span class="t289-fol">${fmtNum(adminKnownTotal(u))}</span>${under !== null ? ` <span class="badge bad">Under 500</span>` : ""}`;
 }
+// Build -289: local % is never a bare number — it renders as
+// a small bar chip (gradient fill = the share) in the Table
+// view and in the List view, which shares this helper.
 function adminAppLocalCell243(u) {
-  if (u.role !== "creator" || !u.creator) return "n/a";
-  return u.creator.localAudiencePct === null || u.creator.localAudiencePct === undefined ? "Not reported" : `${u.creator.localAudiencePct}%`;
+  if (u.role !== "creator" || !u.creator) return `<span class="muted small">n/a</span>`;
+  const pct = u.creator.localAudiencePct;
+  if (pct === null || pct === undefined) return `<span class="muted small">Not reported</span>`;
+  const w = Math.max(0, Math.min(100, Number(pct) || 0));
+  return `<span class="localchip289" role="img" aria-label="${w}% local"><span class="localchip289-fill" style="width:${w}%"></span><span class="localchip289-tx">${w}%</span></span>`;
 }
 function adminAppBulkBar243(role, pendCount) {
   const sel = adminAppSel243[role];
@@ -35300,12 +35349,12 @@ function adminAppTablePending243(pend, role) {
       <td data-label="Followers">${adminAppFollowersCell243(u)}</td>
       <td data-label="Local %">${adminAppLocalCell243(u)}</td>
       <td data-label="Profile complete">${u.profileComplete ? "Complete" : "Not finished"}</td>
-      <td data-label="Claimed">${fmtDate(u.createdAt)}</td>
+      <td data-label="Claimed" class="t289-date">${fmtDate(u.createdAt)}</td>
     </tr>`;
   }).join("");
   return `<h3>Pending (${pend.length})</h3>
     ${adminAppBulkBar243(role, pend.length)}
-    ${pend.length ? `<div class="table-wrap ct199 panel"><table class="apps-table apps-table-243"><colgroup><col style="width:4%"><col style="width:24%"><col style="width:16%"><col style="width:14%"><col style="width:12%"><col style="width:16%"><col style="width:14%"></colgroup><tr><th></th><th>Name / handle</th><th>City</th><th>Followers</th><th>Local %</th><th>Profile complete</th><th>Claimed</th></tr>${rows}</table></div>` : `<p class="muted">${adminAppFilter ? "No pending applications match this filter." : "No pending applications."}</p>`}`;
+    ${pend.length ? `<div class="table-wrap ct199 panel apps-wrap289"><table class="apps-table apps-table-243"><colgroup><col style="width:4%"><col style="width:24%"><col style="width:16%"><col style="width:14%"><col style="width:12%"><col style="width:16%"><col style="width:14%"></colgroup><tr><th></th><th>Name / handle</th><th>City</th><th>Followers</th><th>Local %</th><th>Profile complete</th><th>Claimed</th></tr>${rows}</table></div>` : `<p class="muted">${adminAppFilter ? "No pending applications match this filter." : "No pending applications."}</p>`}`;
 }
 function adminAppSelRefresh243(role) {
   const sel = adminAppSel243[role];

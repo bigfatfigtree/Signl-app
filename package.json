@@ -178,7 +178,8 @@
     "verify-build278": "node scripts/verify-build278.mjs",
     "verify-build279": "node scripts/verify-build279.mjs",
     "verify-build282": "node scripts/verify-build282.mjs",
-    "verify-build288": "node scripts/verify-build288.mjs"
+    "verify-build288": "node scripts/verify-build288.mjs",
+    "verify-build289": "node scripts/verify-build289.mjs"
   },
   "type": "commonjs",
   "version": "1.0.0"

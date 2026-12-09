@@ -93,8 +93,8 @@ const routerJs = fs.readFileSync(path.join(root, "netlify/functions/lib/router.j
 const sigdataJs = fs.readFileSync(path.join(root, "netlify/functions/lib/sigdata.js"), "utf8");
 const seg = (src, a, b) => { const i = src.indexOf(a); if (i < 0) return ""; const j = b ? src.indexOf(b, i + a.length) : -1; return src.slice(i, j < 0 ? undefined : j); };
 
-check("BUILD_ID is 2026.12.08-288", buildJs.includes('exports.BUILD_ID = "2026.12.08-288"'));
-check("shell stamp is 2026.12.08-288 x5", (indexHtml.match(/2026\.12\.08-288/g) || []).length >= 5);
+check("BUILD_ID is 2026.12.09-289", buildJs.includes('exports.BUILD_ID = "2026.12.09-289"'));
+check("shell stamp is 2026.12.09-289 x5", (indexHtml.match(/2026\.12\.09-289/g) || []).length >= 5);
 // A1
 check("A1: summary carries platformCreators from platformTotals126 over the loaded list", routerJs.includes("platformCreators: platformTotals126(users).creatorsSignedUp"));
 // A2/G
