@@ -174,6 +174,23 @@ panel open), markets-390.png (definition panel open).
 
 ## 6. Live-verification addendum
 
-Left blank for post-merge (the coordinator/reviewer pass): live shell stamp,
-X-Signl-Build header, zero markets live in bootstrap, and the authenticated live
-Admin walk of the Review tables + Markets cards.
+Filled in after the merge (coordinator, 2026-12-09 ~01:06 ET, after the
+fast-forward push of f20234d to main):
+
+- Live shell: `https://app.magpielocal.com/` serves
+  `window.__SIGNL_BUILD__ = "2026.12.09-289"` (polled: -288 on first check,
+  -289 on the second, ~25s later).
+- Live API: `GET /api/bootstrap` response header
+  `X-Signl-Build: 2026.12.09-289`.
+- Zero markets live: the same bootstrap's launch map covers 65 markets and
+  NONE is live — no market state was touched by this build.
+- Public totals at check time: 516 creators (one new signup since the
+  pre-merge walk figure of 515 — ordinary overnight growth, not a build
+  effect).
+- The authenticated live Admin walk (live Review tables + Markets cards
+  figures) remains UNPROVEN for the same reason as -288: Jeff's admin
+  password exists only in the Secure Vault, which no subagent can read back.
+  Everything functionally testable about -289 was proven on the identical
+  code + fixture by the independent reviewer (REVIEW-289-RESULTS.md, verdict
+  SHIP, no punch items); the live shell/stamp/zero-live/totals above were
+  proven unauthenticated.
