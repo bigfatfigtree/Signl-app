@@ -67,3 +67,37 @@ Client (public/app.js, additive):
   localFollowers (matches the coordinator's 16:53 ET reading).
 - Post-deploy fence + live stamp + production password status:
   see the addendum appended below after the push.
+
+## Production addendum (2026-12-09, after the push)
+
+- Deploy: pushed build-294pw -> origin/main (cdb39ee + e56e5e6)
+  on top of the claims crew's -294 (caa8de5/698d861, which had
+  shipped first and taken the -294 stamp; this build rebased
+  onto it and bumped to 2026.12.09-295; claimsSignups294 is
+  intact in the shipped router.js, 7 references, and their
+  verify-build294 suite passes 36 checks on this tree with only
+  its own -294 stamp pins failing, as expected).
+- Live stamp confirmed by curl: app.magpielocal.com serves
+  2026.12.09-295.
+- Fence AFTER: GET /api/public/totals = 540 creators ·
+  57,437,730 totalFollowers · 19,545,260 localFollowers —
+  identical to the pre-deploy reading. No leak.
+- Live bootstrap: zero markets live ("marketLive":true count 0).
+- PRODUCTION PASSWORD: NOT SET by this crew. The new endpoint
+  is live and correctly refuses unauthenticated calls
+  ("Sign in required"), and a production sign-in attempt with
+  pk@pattisonmedia.com + NorthPeak-2026 returns "Email or
+  password did not match" — the password has not been set yet.
+  No legitimate crew-usable admin-auth route exists: the repo's
+  scripts/docs only ever authenticate fixture admins
+  (admin@signl.test in a local store); the production admin is
+  Jeff's own env-set account, and the Netlify API token is
+  expired, so there is no env route either. Direct store writes
+  were not attempted (policy-stopped earlier tonight).
+  Exact manual steps for an admin-signed-in session (Jeff):
+  app.magpielocal.com -> Admin -> Partners -> Pattison Media
+  card -> "Set login password" field -> type NorthPeak-2026 ->
+  tap "Set login password". The card confirms "Password set for
+  pk@pattisonmedia.com. No email was sent." Paul can then sign
+  in with pk@pattisonmedia.com / NorthPeak-2026 and change it
+  himself from his account settings.
