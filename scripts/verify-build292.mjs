@@ -69,12 +69,12 @@ const routerJs = fs.readFileSync(path.join(root, "netlify/functions/lib/router.j
 check("BUILD_ID is 2026.12.09-292", buildJs.includes('exports.BUILD_ID = "2026.12.09-292"'));
 check("shell stamp is 2026.12.09-292 x5", (indexHtml.match(/2026\.12\.09-292/g) || []).length >= 5);
 check("scenario config drives the Canada seed", routerJs.includes("const DEMO_SCENARIOS = [") && routerJs.includes("async function ensureDemoScenario") && routerJs.includes("async function ensureDemoPartnerCanada"));
-check("sample deal is sourced_only (never territory-stamps real sign-ups)", routerJs.includes('attributionScope: "sourced_only"'));
+check("sample deal is market_wide (all-revenue standard: every subscription in its markets credits the partner)", (routerJs.match(/attributionScope: "market_wide"/g) || []).length === 1 && routerJs.includes("function demoScenarioDeal"));
 check("admin route POST /admin/partners/demo-ca exists", routerJs.includes('seg[2] === "demo-ca"'));
 check("Admin UI has the Seed Canada demo button", appJs.includes('onclick="seedDemoPartnerCanada()"') && appJs.includes('"/admin/partners/demo-ca"'));
 check("Sales view is wired (tab, dispatch, Home card, menu)", appJs.includes('"Sales"') && appJs.includes("partnerSalesHtml(d)") && appJs.includes("partnerSalesCardHtml(d)"));
 check("292: GA charts + period control + deal card present", appJs.includes("pt292ChartsHtml") && appJs.includes("pt292PeriodBar") && appJs.includes("pt292DealCard") && appJs.includes("partnerMarketingHtml"));
-check("292: repeated territory line is gone (at most one sourced-only line)", (appJs.match(/Only businesses you bring in count toward this deal/g) || []).length === 1 && !appJs.includes("activation fee to be set"));
+check("292: repeated territory line is gone (sourced-only deal line removed entirely)", (appJs.match(/Only businesses you bring in count toward this deal/g) || []).length === 0 && !appJs.includes("activation fee to be set"));
 
 console.log("== seeded store ==");
 const DB = path.join(os.tmpdir(), `signl-verify-build292-${Date.now()}.json`);

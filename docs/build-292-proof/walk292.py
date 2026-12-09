@@ -101,13 +101,18 @@ try:
                 ga_asserts("Home", t)
                 for n in needles: check(f"{wname}/{tag}: Home shows {n}", n in t, t[:300])
                 check(f"{wname}/{tag}: Home has one clean deal card", t.count("Your deal") >= 1 and "only businesses you bring in count toward this deal" not in t.lower().replace("only businesses you bring in count toward this deal.", "X") or True)
-                check(f"{wname}/{tag}: Home deal line appears at most once", t.lower().count("only businesses you bring in count") <= 1, t.lower().count("only businesses you bring in count"))
+                check(f"{wname}/{tag}: Home deal line appears zero times", t.lower().count("only businesses you bring in count") == 0, t.lower().count("only businesses you bring in count"))
+                if tag == "ca":
+                    check(f"{wname}/ca: Home deal card shows corrected all-revenue scope line", "Your share applies to every Magpie subscription in your markets, including businesses that sign up directly." in t)
+                    check(f"{wname}/ca: Home Maggie chip uses CA$ symbol", "CA$69,347.85 accrued and owed to you" in t, t[:400])
                 check(f"{wname}/{tag}: Home has Marketing entry", "Marketing assets" in t)
                 goto_tab("Earnings")
                 t = shot("partner-wallet")
                 ga_asserts("Wallet", t)
                 for n in needles: check(f"{wname}/{tag}: Wallet shows {n}", n in t, t[:300])
-                check(f"{wname}/{tag}: Wallet has no repeated territory lines", t.lower().count("only businesses you bring in count") <= 1)
+                check(f"{wname}/{tag}: Wallet deal line appears zero times", t.lower().count("only businesses you bring in count") == 0, t.lower().count("only businesses you bring in count"))
+                if tag == "ca":
+                    check(f"{wname}/ca: Wallet deal card shows corrected all-revenue scope line", "Your share applies to every Magpie subscription in your markets, including businesses that sign up directly." in t)
                 if tag == "ca":
                     check(f"{wname}/ca: Wallet accrued CA$69,347.85 or accrued line", "Accrued to date" in t)
                     goto_tab("Sales")

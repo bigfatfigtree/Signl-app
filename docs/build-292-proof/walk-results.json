@@ -1,5 +1,5 @@
 {
-  "passed": 145,
+  "passed": 151,
   "failed": 0,
   "results": [
     {
@@ -30,7 +30,7 @@
     {
       "check": "public totals fence identical pre/post seed",
       "ok": true,
-      "detail": "{'creators': 0, 'totalFollowers': 0, 'localFollowers': 0, 'method': 'per-platform', 'asOf': '2026-12-09T19:07:01.990Z'} vs {'creators': 0, 'totalFollowers': 0, 'localFollowers': 0, 'method': 'per-platform', 'asOf': '2026-12-09T19:07:03.248Z'}"
+      "detail": "{'creators': 0, 'totalFollowers': 0, 'localFollowers': 0, 'method': 'per-platform', 'asOf': '2026-12-09T19:15:52.885Z'} vs {'creators': 0, 'totalFollowers': 0, 'localFollowers': 0, 'method': 'per-platform', 'asOf': '2026-12-09T19:15:54.132Z'}"
     },
     {
       "check": "zero markets live in bootstrap",
@@ -65,12 +65,12 @@
     {
       "check": "1280/ca: Home shows CA$28,906",
       "ok": true,
-      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group \u2014 Canada\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Vancouver. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n85 businesses through your links\n$69,347."
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group \u2014 Canada\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Vancouver. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n85 businesses credited to you\nCA$69,347.8"
     },
     {
       "check": "1280/ca: Home shows CA$18,788.90",
       "ok": true,
-      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group \u2014 Canada\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Vancouver. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n85 businesses through your links\n$69,347."
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group \u2014 Canada\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Vancouver. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n85 businesses credited to you\nCA$69,347.8"
     },
     {
       "check": "1280/ca: Home has one clean deal card",
@@ -78,9 +78,19 @@
       "detail": ""
     },
     {
-      "check": "1280/ca: Home deal line appears at most once",
+      "check": "1280/ca: Home deal line appears zero times",
       "ok": true,
-      "detail": "1"
+      "detail": "0"
+    },
+    {
+      "check": "1280/ca: Home deal card shows corrected all-revenue scope line",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280/ca: Home Maggie chip uses CA$ symbol",
+      "ok": true,
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group \u2014 Canada\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Vancouver. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n85 businesses credited to you\nCA$69,347.85 accrued and owed to you\nWeek\nMonth\nYear\nAll\nAll time\n74\nPaying businesses\nSubscribed now\nCA$28,906"
     },
     {
       "check": "1280/ca: Home has Marketing entry",
@@ -118,7 +128,12 @@
       "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nWallet\n\nYour share of subscription revenue in your markets. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n74\nPaying businesses\nSubscribed now\nCA$28,906.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$18,788.90\nYour share / mo\n65% of subscription revenue\n14"
     },
     {
-      "check": "1280/ca: Wallet has no repeated territory lines",
+      "check": "1280/ca: Wallet deal line appears zero times",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280/ca: Wallet deal card shows corrected all-revenue scope line",
       "ok": true,
       "detail": ""
     },
@@ -285,7 +300,7 @@
     {
       "check": "1280/usd: Home shows $349",
       "ok": true,
-      "detail": "Demo Media Group\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Virginia Beach. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n2 businesses through your links\n$226.85 accrued and ow"
+      "detail": "Demo Media Group\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Virginia Beach. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n2 businesses credited to you\n$226.85 accrued and owed "
     },
     {
       "check": "1280/usd: Home has one clean deal card",
@@ -293,7 +308,7 @@
       "detail": ""
     },
     {
-      "check": "1280/usd: Home deal line appears at most once",
+      "check": "1280/usd: Home deal line appears zero times",
       "ok": true,
       "detail": "0"
     },
@@ -328,9 +343,9 @@
       "detail": "Demo Media Group\nPowered by Magpie\nWallet\n\nYour share of subscription revenue in your markets. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n1\nPaying businesses\nSubscribed now\n$349.00\nSubscription revenue / mo\nCurrent monthly subscriptions\n$226.85\nYour share / mo\n65% of subscription revenue\n4\nCreators signed up\nT"
     },
     {
-      "check": "1280/usd: Wallet has no repeated territory lines",
+      "check": "1280/usd: Wallet deal line appears zero times",
       "ok": true,
-      "detail": ""
+      "detail": "0"
     },
     {
       "check": "1280/usd: partner-marketing images loaded",
@@ -410,12 +425,12 @@
     {
       "check": "390/ca: Home shows CA$28,906",
       "ok": true,
-      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group \u2014 Canada\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Vancouver. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n85 businesses through your links\n$69,34"
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group \u2014 Canada\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Vancouver. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n85 businesses credited to you\nCA$69,347"
     },
     {
       "check": "390/ca: Home shows CA$18,788.90",
       "ok": true,
-      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group \u2014 Canada\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Vancouver. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n85 businesses through your links\n$69,34"
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group \u2014 Canada\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Vancouver. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n85 businesses credited to you\nCA$69,347"
     },
     {
       "check": "390/ca: Home has one clean deal card",
@@ -423,9 +438,19 @@
       "detail": ""
     },
     {
-      "check": "390/ca: Home deal line appears at most once",
+      "check": "390/ca: Home deal line appears zero times",
       "ok": true,
-      "detail": "1"
+      "detail": "0"
+    },
+    {
+      "check": "390/ca: Home deal card shows corrected all-revenue scope line",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390/ca: Home Maggie chip uses CA$ symbol",
+      "ok": true,
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group \u2014 Canada\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Vancouver. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n85 businesses credited to you\nCA$69,347.85 accrued and owed to you\nWeek\nMonth\nYear\nAll\nAll time\n74\nPaying businesses\nSubscribed now\nCA$28,9"
     },
     {
       "check": "390/ca: Home has Marketing entry",
@@ -463,7 +488,12 @@
       "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nWallet\n\nYour share of subscription revenue in your markets. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n74\nPaying businesses\nSubscribed now\nCA$28,906.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$18,788.90\nYour share / mo\n65% of subscription revenue\n"
     },
     {
-      "check": "390/ca: Wallet has no repeated territory lines",
+      "check": "390/ca: Wallet deal line appears zero times",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390/ca: Wallet deal card shows corrected all-revenue scope line",
       "ok": true,
       "detail": ""
     },
@@ -630,7 +660,7 @@
     {
       "check": "390/usd: Home shows $349",
       "ok": true,
-      "detail": "D\nDemo Media Group\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Virginia Beach. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n2 businesses through your links\n$226.85 accrued and "
+      "detail": "D\nDemo Media Group\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Demo Media Group\nMaggie\nYour helper \u2014 she works from your real numbers, not guesses.\nPush completes in Virginia Beach. Ask me anything about your markets.\nAsk\nMAGGIE NOTICED\n2 businesses credited to you\n$226.85 accrued and owe"
     },
     {
       "check": "390/usd: Home has one clean deal card",
@@ -638,7 +668,7 @@
       "detail": ""
     },
     {
-      "check": "390/usd: Home deal line appears at most once",
+      "check": "390/usd: Home deal line appears zero times",
       "ok": true,
       "detail": "0"
     },
@@ -673,9 +703,9 @@
       "detail": "D\nDemo Media Group\nPowered by Magpie\nWallet\n\nYour share of subscription revenue in your markets. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n1\nPaying businesses\nSubscribed now\n$349.00\nSubscription revenue / mo\nCurrent monthly subscriptions\n$226.85\nYour share / mo\n65% of subscription revenue\n4\nCreators signed up"
     },
     {
-      "check": "390/usd: Wallet has no repeated territory lines",
+      "check": "390/usd: Wallet deal line appears zero times",
       "ok": true,
-      "detail": ""
+      "detail": "0"
     },
     {
       "check": "390/usd: partner-marketing images loaded",

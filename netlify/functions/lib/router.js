@@ -29206,9 +29206,12 @@ async function ensureDemoPartner(actorId) {
 // terms carry partnerPct + currency + markets) over Recorded
 // subscription revenue (subRevenueByBizMonth accrues each
 // business monthly from its subscription start). The sample
-// deal is attributionScope "sourced_only" on purpose: a
-// market-wide deal would territory-stamp REAL sign-ups in
-// these markets to the demo partner, which must never happen.
+// deal is attributionScope "market_wide": the deal standard
+// credits the partner on every subscription in its markets,
+// including businesses that sign up directly, and the console
+// copy says exactly that (Jeff correction, 2026-12-09: the
+// scope previously read "sourced_only" while the earnings
+// math credited inbound, so the deal card copy was false).
 // Inbound / direct businesses are credited the way the deal
 // standard credits them (partnerId stamped, attributionSource
 // "territory") and carry demoChannel "inbound" so the console
@@ -29486,7 +29489,7 @@ function demoScenarioDeal(partnerId, actorId, scenario, liveAt) {
   const terms = {
     splitBasis: "subscriptions",
     partnerPct: scenario.sharePct,
-    attributionScope: "sourced_only",
+    attributionScope: "market_wide",
     guarantee: null,
     termMonths: null,
     startAt: liveAt,

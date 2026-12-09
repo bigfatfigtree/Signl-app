@@ -2136,8 +2136,8 @@ function buildHomeState(role, f) {
     // when they exist; a multi-scope login says so once.
     if (f.frozenMonths && f.frozenMonths.length) chips.push(`${f.frozenMonths[0].label} pack is final: download it`);
     if (f.platformCreators) chips.push(`${fmt(f.platformCreators)} ${plural(f.platformCreators, "creator")} signed up`);
-    if (f.totals && f.totals.businessesAttributed) chips.push(`${fmt(f.totals.businessesAttributed)} ${plural(f.totals.businessesAttributed, "business", "businesses")} through your links`);
-    if (f.earnings && f.earnings.owedTotal > 0) chips.push(`${f.earnings.currency === "GBP" ? "£" : "$"}${(Math.round(f.earnings.owedTotal * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} accrued and owed to you`);
+    if (f.totals && f.totals.businessesAttributed) chips.push(`${fmt(f.totals.businessesAttributed)} ${plural(f.totals.businessesAttributed, "business", "businesses")} credited to you`);
+    if (f.earnings && f.earnings.owedTotal > 0) chips.push(`${f.earnings.currency === "GBP" ? "£" : f.earnings.currency === "CAD" ? "CA$" : "$"}${(Math.round(f.earnings.owedTotal * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} accrued and owed to you`);
     if (f.scopes && f.scopes.length > 1) chips.push(`${fmt(f.scopes.length)} scopes on this login`);
     if (f.race && f.race.state === "running") chips.push("The London race is running");
     if (f.race && f.race.state === "won") chips.push("A district has won the London race");

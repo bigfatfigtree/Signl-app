@@ -24038,7 +24038,7 @@ function partnerScopesCardHtml(d) {
   return `
   <div class="card mb">
     <div class="flex-between"><strong>Your scopes</strong><span class="badge info">${scopes.length} views, one login</span></div>
-    <p class="small" style="margin:8px 0 4px"><strong>License view (this one):</strong> ${esc((d.partner.markets || []).join(", ") || "your markets")} · accrued ${sym}${fmtPrice(e.accruedTotal)} · ${d.platformCreators} creators signed up · ${d.totals.businessesAttributed} businesses through your links.</p>
+    <p class="small" style="margin:8px 0 4px"><strong>License view (this one):</strong> ${esc((d.partner.markets || []).join(", ") || "your markets")} · accrued ${sym}${fmtPrice(e.accruedTotal)} · ${d.platformCreators} creators signed up · ${d.totals.businessesAttributed} businesses credited to you.</p>
     ${scopes.filter((s) => s.kind === "pilot").map((s) => `
     <p class="small" style="margin:4px 0"><strong>${esc(s.partnerName || s.name)} (Impact Portal):</strong> <span data-pt-scope-head="${esc(s.pilotId)}">loading its headline…</span></p>
     <button class="btn small-btn ghost" onclick="return enterPilotScope('${esc(s.pilotId)}')">Open ${esc(s.name || "the pilot")}</button>`).join("")}
@@ -24133,7 +24133,7 @@ function pt292DealCard(d) {
     <div class="ga292-card-head"><h3>Your deal</h3><span class="ga292-status">${e.basis === "deal" ? "Live" : "Share on file"}</span></div>
     <div class="ga292-deal-main"><span class="ga292-deal-pct">${pct ? `${pct}%` : "Set in your deal"}</span><span class="ga292-deal-lbl">your share of subscription revenue from businesses credited to you</span></div>
     <div class="ga292-chips">${markets.map((m) => `<span class="ga292-chip">${esc(m)}</span>`).join("")}</div>
-    <p class="ga292-note">${sourcedOnly ? "Only businesses you bring in count toward this deal." : marketWide ? "Businesses in your markets count toward this deal." : "Businesses that join through your links count toward your share."}</p>
+    <p class="ga292-note">${marketWide ? "Your share applies to every Magpie subscription in your markets, including businesses that sign up directly." : "Businesses that join through your links count toward your share."}</p>
     ${e.basis === "deal" ? `<div class="ga292-deal-nums"><span>Accrued to date <strong>${sym}${fmtMoney(e.accruedTotal)}</strong></span><span>Paid to date <strong>${sym}${fmtMoney(e.paidTotal)}</strong></span><span>Outstanding <strong>${sym}${fmtMoney(e.owedTotal)}</strong></span></div>` : ""}
   </section>`;
 }
@@ -24392,7 +24392,7 @@ function partnerBusinessesHtml(d) {
   if (state.ptBiz292) { const sel = rows.find((b) => b.id === state.ptBiz292); if (sel) return pt292BizDetailHtml(d, sel); state.ptBiz292 = null; }
   const symB = sym292(d); const pctB = pt292SharePct(d);
   return `
-  ${wsHead("Your businesses", { sub: "Businesses that joined through your links, and where they stand. Tap one for the full picture.", subKey: "pt-businesses" })}
+  ${wsHead("Your businesses", { sub: "Businesses credited to you, and where they stand. Tap one for the full picture.", subKey: "pt-businesses" })}
   ${rows.length ? uxCap203(rows.map((b) => `
   <div class="card mb ga292-tap" role="button" tabindex="0" onclick="return pt292OpenBiz('${esc(b.id || "")}')">
     <div class="flex-between"><strong>${esc(b.businessName)}</strong><span class="badge ${b.accessState === "active" ? "ok" : "info"}">${b.accessState === "active" ? "Active" : "Founding list"}</span></div>
@@ -24436,7 +24436,7 @@ function partnerEarningsHtml(d) {
   ${wsHead("Wallet", { sub: "Your share of subscription revenue in your markets.", subKey: "pt-earnings" })}
   ${pt292PeriodBar(d)}
   ${pt292Cards(d)}
-  <div class="stat-band home-metrics">
+  <div class="stat-band home-metrics pt292-band">
     <div class="stat-cell"><div class="stat-num">${e.sharePct == null ? "—" : `${e.sharePct}%`}</div><div class="stat-lbl">Your share</div></div>
     <div class="stat-cell"><div class="stat-num">${sym}${fmtMoney(e.monthlyRevenue)}</div><div class="stat-lbl">Subscription revenue / mo</div></div>
     <div class="stat-cell"><div class="stat-num"><em>${sym}${fmtMoney(e.accruedMonthly)}</em></div><div class="stat-lbl">Accrued to you / mo</div></div>
@@ -24617,7 +24617,7 @@ function partnerLinksHtml(d) {
   </div>`), 6)}
   <div class="panel">
     <h3 style="margin-top:0">How your share works ${infoBtn290("share", "How your share works")}</h3>
-    <p class="small">You keep <strong>${d.partner.sharePct == null ? "your org's share" : `${d.partner.sharePct}%`}</strong> of the subscription revenue from businesses in your markets that joined through your links. Tap the (i) for the full picture.</p>
+    <p class="small">You keep <strong>${d.partner.sharePct == null ? "your org's share" : `${d.partner.sharePct}%`}</strong> of the subscription revenue from businesses in your markets that are credited to you. Tap the (i) for the full picture.</p>
     <p class="small muted">Want the partner one-pager for your team? Ask the Magpie team for the current copy any time: hello@magpielocal.com.</p>
   </div>`;
 }
@@ -28963,7 +28963,7 @@ const INFO290 = {
   tiers: { title: "Creator tiers", body: "Tiers are audience-size bands, smallest to biggest: Neighbors (500 to 2,000 followers), Locals (2,000 to 15,000), Headliners (15,000 and up). Local reach counts for more than the band: what matters is how many of a creator's followers live near you." },
   localpct: { title: "Local %", body: "The share of a creator's followers who live in your market, worked out from the platforms where location is counted: Instagram, Facebook and YouTube, plus any platform with a local % added." },
   match: { title: "Match score", body: "Every creator gets a match score for a campaign: how local their audience is, how close they are, and how well their content fits what you sell. Higher is a better fit for that campaign." },
-  share: { title: "How your share works", body: "You keep your share of the subscription revenue from businesses that join through your links in your markets. Your Wallet is the ledger: it shows your share, what has accrued to you, and what has been paid. Payouts begin once partner payments are switched on; until then accrued amounts are never shown as paid." },
+  share: { title: "How your share works", body: "You keep your share of the subscription revenue from businesses in your markets that are credited to you. Your Wallet is the ledger: it shows your share, what has accrued to you, and what has been paid. Payouts begin once partner payments are switched on; until then accrued amounts are never shown as paid." },
   sales291: { title: "Sales team", body: "Your sellers, market by market: the businesses each seller signed, how many hold an active subscription, the monthly revenue in their book, and the share that revenue generates for you. Leads in progress are signed businesses without a subscription yet." },
   channels291: { title: "Seller vs inbound", body: "Seller-attributed businesses came in through a seller on your team. Inbound businesses signed up directly in your markets, and your deal credits you the same share on them. Both streams are in your Wallet totals." },
   upgrades291: { title: "Upgrades", body: "Businesses that started on a lower plan and moved up. The Businesses list shows the starting plan and the current plan on the business's own row, from its plan history." },

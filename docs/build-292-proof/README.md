@@ -212,3 +212,140 @@ same home/wallet/marketing/links/account set for usd-.
 4. 360px was not separately walked; the layout grid and type
    clamp are shared with the 390px walk, which passes the
    no-overflow assertions.
+
+## 6. Coordinator fix round (2026-12-09, after Jeff review)
+
+Two fixes on top of bc4579d, plus two Jeff corrections that
+arrived with them (14:13 ET). Nothing else touched: no seed
+numbers, no earnings math, locked partner bottom bar unchanged.
+
+### Fix 1 — deal scope line: replaced, root cause fixed
+
+The deal card printed "Only businesses you bring in count
+toward this deal." on partner Home and Wallet. That was false
+for the Canada demo: its earnings credit inbound / direct
+businesses (the channel donut's "Inbound, credited to you"
+bucket, CA$6,562/mo). Root cause: the demo scenario deal in
+router.js (demoScenarioDeal, used by the demo-ca seed) carried
+attributionScope "sourced_only", and the deal card copy follows
+the scope while the earnings math credits inbound.
+
+- router.js: demoScenarioDeal's attributionScope is now
+  "market_wide" (the codebase's all-revenue scope value), and
+  the scenario header comment is corrected to match. No other
+  scenario value changed; no earnings math changed.
+- public/app.js pt292DealCard: a market-wide deal's scope line
+  now reads "Your share applies to every Magpie subscription
+  in your markets, including businesses that sign up
+  directly." It renders on Home and Wallet (same shared card),
+  proven in the re-shot screenshots and walk text dumps. The
+  old sentence no longer exists anywhere in public/app.js,
+  router.js, sigdata.js or the verify script (grep: zero hits
+  outside the walk's own zero-count assertion patterns). A
+  genuinely sourced-only deal (a different deal type) now falls
+  to the links line, "Businesses that join through your links
+  count toward your share."
+- PRODUCTION FLAG (one-record fix for Brenda, NOT done here,
+  no production re-seed): the production demo-ca deal record
+  for partner "Demo Media Group — Canada" needs its terms'
+  attributionScope corrected from "sourced_only" to
+  "market_wide", the same one-field change made in
+  demoScenarioDeal above. Until that record is corrected,
+  production will keep rendering the old scope behavior for
+  that partner even though the shipped code is fixed.
+
+### Sweep — other sourced-only phrasing in the partner console
+
+Fixed (count or share context; the underlying count,
+businessesAttributed, includes inbound businesses credited
+via territory, so "through your links" mislabeled it):
+- sigdata.js Maggie chip: "85 businesses through your links"
+  now "85 businesses credited to you".
+- app.js Performance "License view" line: "businesses
+  through your links" now "businesses credited to you".
+- app.js Businesses tab sub: "Businesses that joined through
+  your links, and where they stand." now "Businesses credited
+  to you, and where they stand." (the list includes direct
+  businesses, e.g. "Came in direct, credited to you" rows).
+- app.js Links tab "How your share works" panel: "businesses
+  in your markets that joined through your links" now
+  "businesses in your markets that are credited to you"
+  (true for both deal types).
+- app.js INFO290 "share" info body: same correction, "from
+  businesses in your markets that are credited to you".
+
+Left, with the call recorded:
+- pt292Cards Creators card sublines "Through your links, all
+  time" / "Through your links in this period": KEPT. The
+  creator roster is claim-link attribution; creators do sign
+  up through the partner's links, so the wording is genuinely
+  about link signups, not revenue scope.
+- sigdata.js no-territory Sig answer ("sign-ups count toward
+  you only when they arrive through your links"): KEPT. It
+  renders only for a partner with no signed deal territory,
+  where it is true.
+- Zero-state empty panels (Home "Your share starts here",
+  Sales/Home "Nothing has come through your links yet",
+  sigdata funnel-empty line): KEPT. They render only when a
+  partner has zero attributed creators and businesses, so no
+  all-revenue deal's earnings are described; not changed in
+  this round.
+- app.js creator-console tile "through your links"
+  (cc-tile, Businesses signed) and creator invite copy:
+  outside the partner console, untouched.
+
+### Chip currency fix (sigdata.js)
+
+The partner Maggie money chip built its symbol as GBP ? £ :
+"$", ignoring CAD, so the Canada Home chip printed a bare
+"$69,347.85 accrued and owed to you". It now follows
+f.earnings.currency: GBP → £, CAD → CA$, otherwise $. One
+expression changed, no other behavior change. Walk asserts
+"CA$69,347.85 accrued and owed to you" on Canada Home at both
+widths.
+
+### Fix 2 — Wallet black stat band overflow: REAL, fixed
+
+Probe (Playwright, local fixture, demo-ca Wallet) before the
+fix, band = .stat-band.home-metrics in partnerEarningsHtml:
+- 1280px: band scrollWidth 1034 vs clientWidth 992; grid
+  tracks resolved to min-content widths (125 / 334 / 315 /
+  223px); the 4th tile ran to x=1298, past the content
+  column's right edge (1256) and past the viewport;
+  body scrollWidth 1298 > 1280. overflow-x: visible, so not
+  an intentional scroller.
+- 390px: band scrollWidth 445 vs clientWidth 366; second
+  column tiles ended at x=457; body scrollWidth 457 > 390.
+Cause: .stat-band tracks are 1fr but cells default to
+min-width auto, so tracks sized to the big numbers'
+min-content (stat-num up to 2.6rem, nowrap by content).
+Fix, scoped to this band only (new class pt292-band on the
+Wallet band div + rules appended to theme-v3.css): tracks
+repeat(4, minmax(0,1fr)) at ≥920px and repeat(2, minmax(0,1fr))
+below, cells min-width 0, stat-num nowrap with font-size
+clamp(1.4rem, 2vw, 1.75rem) (clamp(1.15rem, 5.2vw, 1.5rem)
+below 920px). Numbers and band content unchanged; the other
+.stat-band users (creator home, business views, admin) are
+not affected. After the fix, same probe: 1280px scrollWidth
+992 = clientWidth 992, 4th tile right edge 1256 = content
+column edge, body scrollWidth 1280; 390px scrollWidth 366 =
+clientWidth 366, body scrollWidth 390. The re-shot Wallet
+screenshots show all four tiles inside the column at both
+widths.
+
+### Battery after the fix round
+
+- walk292.py: 151 passed, 0 failed (145 baseline + 6 new:
+  corrected scope line on Home and Wallet at both widths for
+  demo-ca, CA$ Maggie chip on Home at both widths; the old
+  line is asserted ZERO times on Home and Wallet for both
+  partners at both widths). All screenshots re-shot,
+  including ca-partner-home and ca-partner-wallet at 1280
+  and 390.
+- verify-build292: 54 passed, 0 failed. Two pins updated to
+  encode Jeff's correction, disclosed here: the demo-deal pin
+  now asserts attributionScope "market_wide" (was
+  "sourced_only"), and the deal-line pin now asserts the old
+  sentence occurs 0 times in app.js (was exactly 1).
+- store.js untouched in this round; router.js change is the
+  one-field demo scenario scope above plus its comment.

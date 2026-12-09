@@ -3242,3 +3242,14 @@ h1, h2, h3, h4, strong, b { font-weight: 400 !important; }
  .ga292-kv{grid-template-columns:repeat(2,minmax(0,1fr))}
  .ga292-stat{padding:14px}
 }
+/* Build -292 fix round: the partner Wallet black stat band sized its
+   grid tracks to the numbers' min-content, pushing the fourth tile
+   past the content column (probe: band scrollWidth 1034 vs
+   clientWidth 992 at 1280px; 445 vs 366 at 390px). Tracks are now
+   minmax(0,1fr) and the number scales to its cell. Scoped to this
+   band only; numbers and content unchanged. */
+.stat-band.pt292-band{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:920px){.stat-band.pt292-band{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.stat-band.pt292-band .stat-cell{min-width:0}
+.stat-band.pt292-band .stat-num{white-space:nowrap;font-size:clamp(1.4rem,2vw,1.75rem)}
+@media (max-width:919px){.stat-band.pt292-band .stat-num{font-size:clamp(1.15rem,5.2vw,1.5rem)}}
