@@ -1,0 +1,92 @@
+[
+ {
+  "check": "server up",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "admin login",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "home-summary carries claims294",
+  "ok": true,
+  "detail": "{'preparing': True, 'fallback': True, 'asOf': '2026-12-09T22:12:37.161Z', 'totals': {'creatorsSignedUp': 28, 'totalFollowers': 1750700, 'localFollowers': 0, 'avgLocalPct': None, 'avgLocalCount': 0}, 'pending': [{'role': 'creator', 'createdAt': '2026-12-09T05:30:00.000Z', 'market': 'Virginia Beach'}], 'decided': [{'role': 'creator', 'createdAt': '2026-12-06T05:00:00.000Z', 'market': 'Virginia Beach"
+ },
+ {
+  "check": "claims294 = {claimsToday:1, signupsToday:1, totalClaims:28, totalSignups:28} (claim IS the signup; rejected counts nowhere)",
+  "ok": true,
+  "detail": "{'claimsToday': 1, 'signupsToday': 1, 'totalClaims': 28, 'totalSignups': 28, 'totalFollowers': 1750700, 'localFollowers': 625250, 'etDate': '2026-12-09'}"
+ },
+ {
+  "check": "public totals = {creators:28,totalFollowers:1750700,localFollowers:625250}",
+  "ok": true,
+  "detail": "{'creators': 28, 'totalFollowers': 1750700, 'localFollowers': 625250, 'method': 'per-platform', 'asOf': '2026-12-09T22:12:37.252Z'}"
+ },
+ {
+  "check": "block totals == public totals",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "1280: admin login (browser)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "1280: grid Claims today == section Claims today == API (1)",
+  "ok": true,
+  "detail": "{'gridClaims': '1', 'sectionTitle': 'Claims & signups', 'cells': [{'label': 'Claims today', 'num': '1', 'sub': 'creators who claimed their spot today', 'sw': 182, 'cw': 182}, {'label': 'Signups today', 'num': '1', 'sub': 'creators who signed up today', 'sw': 182, 'cw': 182}, {'label': 'Total claims', 'num': '28', 'sub': 'spots claimed, all time', 'sw': 182, 'cw': 182}, {'label': 'Total signups', '"
+ },
+ {
+  "check": "1280: five cells match the API block exactly",
+  "ok": true,
+  "detail": "{'got': [('Claims today', '1'), ('Signups today', '1'), ('Total claims', '28'), ('Total signups', '28'), ('Total followers', '1,750,700')], 'expect': [('Claims today', '1'), ('Signups today', '1'), ('Total claims', '28'), ('Total signups', '28'), ('Total followers', '1,750,700')]}"
+ },
+ {
+  "check": "1280: Total followers sub-line is the local count",
+  "ok": true,
+  "detail": "{'label': 'Total followers', 'num': '1,750,700', 'sub': '625,250 local followers', 'sw': 182, 'cw': 182}"
+ },
+ {
+  "check": "1280: all five numbers non-empty, no overflow",
+  "ok": true,
+  "detail": "[{'label': 'Claims today', 'num': '1', 'sub': 'creators who claimed their spot today', 'sw': 182, 'cw': 182}, {'label': 'Signups today', 'num': '1', 'sub': 'creators who signed up today', 'sw': 182, 'cw': 182}, {'label': 'Total claims', 'num': '28', 'sub': 'spots claimed, all time', 'sw': 182, 'cw': 182}, {'label': 'Total signups', 'num': '28', 'sub': 'creators signed up, all time', 'sw': 182, 'cw"
+ },
+ {
+  "check": "1280: visible images loaded",
+  "ok": true,
+  "detail": "[True, True, True]"
+ },
+ {
+  "check": "390: admin login (browser)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "390: grid Claims today == section Claims today == API (1)",
+  "ok": true,
+  "detail": "{'gridClaims': '1', 'sectionTitle': 'Claims & signups', 'cells': [{'label': 'Claims today', 'num': '1', 'sub': 'creators who claimed their spot today', 'sw': 160, 'cw': 160}, {'label': 'Signups today', 'num': '1', 'sub': 'creators who signed up today', 'sw': 160, 'cw': 160}, {'label': 'Total claims', 'num': '28', 'sub': 'spots claimed, all time', 'sw': 160, 'cw': 160}, {'label': 'Total signups', '"
+ },
+ {
+  "check": "390: five cells match the API block exactly",
+  "ok": true,
+  "detail": "{'got': [('Claims today', '1'), ('Signups today', '1'), ('Total claims', '28'), ('Total signups', '28'), ('Total followers', '1,750,700')], 'expect': [('Claims today', '1'), ('Signups today', '1'), ('Total claims', '28'), ('Total signups', '28'), ('Total followers', '1,750,700')]}"
+ },
+ {
+  "check": "390: Total followers sub-line is the local count",
+  "ok": true,
+  "detail": "{'label': 'Total followers', 'num': '1,750,700', 'sub': '625,250 local followers', 'sw': 160, 'cw': 160}"
+ },
+ {
+  "check": "390: all five numbers non-empty, no overflow",
+  "ok": true,
+  "detail": "[{'label': 'Claims today', 'num': '1', 'sub': 'creators who claimed their spot today', 'sw': 160, 'cw': 160}, {'label': 'Signups today', 'num': '1', 'sub': 'creators who signed up today', 'sw': 160, 'cw': 160}, {'label': 'Total claims', 'num': '28', 'sub': 'spots claimed, all time', 'sw': 160, 'cw': 160}, {'label': 'Total signups', 'num': '28', 'sub': 'creators signed up, all time', 'sw': 160, 'cw"
+ },
+ {
+  "check": "390: visible images loaded",
+  "ok": true,
+  "detail": "[True, True]"
+ }
+]
