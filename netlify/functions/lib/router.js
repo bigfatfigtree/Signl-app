@@ -1349,6 +1349,97 @@ async function removeFromSuggestionBoard211(id) {
 const ADMIN_HOME_SUMMARY_KEY = "config:adminHomeSummary";
 const ADMIN_HOME_STALE_MS = 10 * 60 * 1000;
 
+// ---------- Build -288: ONE pending-review count + the signups series ----------
+// THE 94-vs-96 BUG (Jeff's screenshot, 2026-12-08): Admin Home
+// showed two different "waiting" numbers on one screen. Maggie's
+// line (adminSigItems, client) counted the summary's pending
+// slice for CREATORS ONLY, while Quick Highlights
+// (adminSummaryCounts121, client) counted the slice's raw length
+// — every pending non-admin user in scope, businesses included,
+// testers NOT excluded (the summary's queueUsers filter never
+// applied isTester). The Markets page counted a third way:
+// adminMarketRows' creatorsPending (creator + pending +
+// non-tester, per home market). Three predicates, three answers.
+// THE FIX: this helper is the ONE definition — exactly the
+// Markets predicate (role creator, status pending, tester
+// records excluded), so the platform count is the sum of the
+// Markets page's per-market pending counts over the same
+// population. refreshAdminHomeSummary212 and the -213 fallback
+// both compute it from the scoped user list they already hold
+// and carry it on the summary as `pendingReviewCount`; every
+// Admin Home surface (Maggie line, the Waiting stat card, Next
+// Steps) reads that one field — the client never recounts.
+function pendingReviewCount288(users) {
+  let n = 0;
+  for (const u of users || []) {
+    if (!u || u.role !== "creator" || isTester(u)) continue;
+    if (u.status === "pending") n += 1;
+  }
+  return n;
+}
+
+// Build -288 (Jeff's ruling, 2026-12-09 00:03 ET): creators and
+// businesses are LISTED SEPARATELY, never blended. The pending
+// counts and the signed-up totals for both kinds come from this
+// one pass over the scoped user list, with the same predicate
+// shape for each kind (role + status pending for the waiting
+// count; approved or pending for the signed-up total; tester
+// records excluded from both — the platformTotals126 /
+// adminMarketRows population discipline). Admin Home's
+// Creators card reads { creatorsSignedUp: totals.creatorsSignedUp,
+// pendingReviewCount }, its Businesses card reads
+// businessTotals288's { signedUp, pending }, and Maggie's line
+// states the two pending counts separately.
+function reviewCounts288(users) {
+  let creatorsPending = 0;
+  let businessesPending = 0;
+  let businessesSignedUp = 0;
+  for (const u of users || []) {
+    if (!u || isTester(u)) continue;
+    if (u.role === "creator") {
+      if (u.status === "pending") creatorsPending += 1;
+    } else if (u.role === "business") {
+      if (u.status === "pending") businessesPending += 1;
+      if (u.status === "approved" || u.status === "pending") businessesSignedUp += 1;
+    }
+  }
+  return { creatorsPending, businessesPending, businessesSignedUp };
+}
+
+// Signups by day, last 14 days, for the Admin Home area chart.
+// Population = the platformTotals126 population (creators,
+// approved or pending, testers excluded), bucketed by the UTC
+// day of createdAt (the same day-slice convention as the -244
+// Stats growth rows). `total` is the cumulative signed-up count
+// at each day's end; records with no parseable createdAt count
+// toward the opening total, so the last day's total always
+// equals platformTotals126's creatorsSignedUp over the same
+// list. LOADER RULE: this runs ONLY inside the background
+// refresh, over the user array that refresh already loaded via
+// allUsers() (one bounded, memoized list) — it performs NO
+// store reads of its own, no prefix scans, serial or otherwise,
+// and the GET read path only serves the stored result.
+function signupsByDay288(users, days) {
+  const DAY_MS = 86400000;
+  const n = days || 14;
+  const todayStart = Date.parse(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
+  const startMs = todayStart - (n - 1) * DAY_MS;
+  const perDay = new Array(n).fill(0);
+  let before = 0;
+  for (const u of users || []) {
+    if (!u || u.role !== "creator" || isTester(u)) continue;
+    if (u.status !== "approved" && u.status !== "pending") continue;
+    const t = Date.parse(u.createdAt || "");
+    if (!Number.isFinite(t) || t < startMs) { before += 1; continue; }
+    perDay[Math.min(n - 1, Math.floor((t - startMs) / DAY_MS))] += 1;
+  }
+  let total = before;
+  return perDay.map((signups, i) => {
+    total += signups;
+    return { date: new Date(startMs + i * DAY_MS).toISOString().slice(0, 10), signups, total };
+  });
+}
+
 async function loadAdminHomeSummary() {
   try { return await store.get(ADMIN_HOME_SUMMARY_KEY); } catch (e) { return null; }
 }
@@ -1361,7 +1452,7 @@ async function refreshAdminHomeSummary212() {
   // canonical adminMarketRows() output — the full computation,
   // so the numbers can never drift from the Markets tab.
   const marketRows = await adminMarketRows();
-  const markets = marketRows.map((m) => ({ name: m.name, label: m.label, businessesFounding: m.businessesFounding, combinedFollowers: m.combinedFollowers, creatorsListed: m.creatorsListed }));
+  const markets = marketRows.map((m) => ({ name: m.name, label: m.label, businessesFounding: m.businessesFounding, combinedFollowers: m.combinedFollowers, creatorsListed: m.creatorsListed, creatorsApproved: m.creatorsApproved, creatorsPending: m.creatorsPending }));
   // Partner rows: Home reads only presence, the demo flag and
   // paused status (adminSigItems / adminSummaryCounts121).
   const partnerRows = (await allPartners(all)).map((u) => { const pp = publicPartner(u.partner); return { demo: !!pp.demo, status: pp.status }; });
@@ -1375,10 +1466,19 @@ async function refreshAdminHomeSummary212() {
   for (const admin of all.filter((u) => u.role === "admin")) {
     const scoped = perms138.isSuper(admin) ? all : all.filter((u) => perms138.inMarketScope(admin, u.market));
     const queueUsers = all.filter((u) => u.role !== "admin" && perms138.inMarketScope(admin, u.market));
+    const rc288 = reviewCounts288(queueUsers);
     byUser[admin.id] = {
       totals: platformTotals126(scoped),
       pending: queueUsers.filter((u) => u.status === "pending").map(mini),
       decided: queueUsers.filter((u) => u.status !== "pending").map(mini),
+      // Build -288: the ONE pending-review count (see
+      // pendingReviewCount288) and the 14-day signups series,
+      // both computed here, off the read path, from the lists
+      // this refresh already loaded — no extra store reads.
+      pendingReviewCount: pendingReviewCount288(queueUsers),
+      pendingBusinessCount: rc288.businessesPending,
+      businessTotals: { signedUp: rc288.businessesSignedUp, pending: rc288.businessesPending },
+      signupsByDay: signupsByDay288(scoped),
       queue: await approvalQueue138(admin),
     };
   }
@@ -1710,6 +1810,7 @@ async function adminHomeFallback213(adminUser) {
   const all = await allUsers();
   const scoped = perms138.isSuper(adminUser) ? all : all.filter((u) => perms138.inMarketScope(adminUser, u.market));
   const queueUsers = all.filter((u) => u.role !== "admin" && perms138.inMarketScope(adminUser, u.market));
+  const rc288 = reviewCounts288(queueUsers);
   const mini = (u) => ({ role: u.role, createdAt: u.createdAt, market: u.market || null });
   return {
     preparing: true,
@@ -1718,6 +1819,14 @@ async function adminHomeFallback213(adminUser) {
     totals: platformTotals126(scoped),
     pending: queueUsers.filter((u) => u.status === "pending").map(mini),
     decided: queueUsers.filter((u) => u.status !== "pending").map(mini),
+    // Build -288: the fallback carries the same ONE count and
+    // the same series, from the same helpers, so a preparing
+    // Home never shows a different waiting number than the
+    // stored summary will.
+    pendingReviewCount: pendingReviewCount288(queueUsers),
+    pendingBusinessCount: rc288.businessesPending,
+    businessTotals: { signedUp: rc288.businessesSignedUp, pending: rc288.businessesPending },
+    signupsByDay: signupsByDay288(scoped),
     queue: await approvalQueue138(adminUser),
     bizdevWaiting: await bizdev.waitingCounts212(),
   };
@@ -34996,6 +35105,10 @@ async function route(event) {
         totals: entry.totals,
         pending: entry.pending,
         decided: entry.decided,
+        pendingReviewCount: entry.pendingReviewCount,
+        pendingBusinessCount: entry.pendingBusinessCount,
+        businessTotals: entry.businessTotals,
+        signupsByDay: entry.signupsByDay,
         queue: entry.queue,
         bizdevWaiting: shared.bizdevWaiting || { claims: 0, leads: 0, unmatched: 0, escalations: 0, total: 0 },
       };

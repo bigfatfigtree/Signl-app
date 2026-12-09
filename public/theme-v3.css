@@ -3007,3 +3007,90 @@ h1, h2, h3, h4, strong, b { font-weight: 400 !important; }
 .vt250-date { font-size: .8rem; color: var(--ink3, #8a978c); padding-top: 3px; }
 .j250-rate-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .j250-rate-row .j226-kicker { margin: 0; }
+
+/* ---------- Build -288: GA-style Admin Home board + Markets cards ----------
+   Pure white, Inter, Magpie blue-to-green gradient only. The stat
+   grid is 2x2 on a phone and opens to four across on desktop; the
+   chart and Race sections span the board. Markets cards reuse the
+   same race-track language for their to-50 progress. */
+.ah288-maggie { padding: 18px 20px 12px; }
+.ah288-maggie-brief { display: block; font-size: .98rem; line-height: 1.4; color: var(--ink2); margin-top: 2px; }
+.ah288-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 14px; }
+.ah288-card { background: #fff; border: 1px solid #e6eaee; border-radius: 20px; padding: 14px 14px 12px; box-shadow: 0 2px 10px rgba(16,24,40,.05); position: relative; overflow: hidden; }
+.ah288-card .ah288-bar { position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(92deg,#2563eb 0%,#0ea5a4 55%,#16a34a 100%); }
+.ah288-bar.green { background: #16a34a; }
+.ah288-bar.blue { background: #2563eb; }
+.ah288-label { font-size: .68rem; font-weight: 700; letter-spacing: .8px; color: #6b7280; text-transform: uppercase; margin-top: 2px; }
+.ah288-label.red { color: #b91c1c; }
+.ah288-num { font-size: 2.25rem; font-weight: 800; letter-spacing: -1px; margin-top: 4px; line-height: 1; }
+.ah288-num.grad-text, .grad-text { background: linear-gradient(92deg,#2563eb,#16a34a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ah288-sub { font-size: .8rem; color: #6b7280; margin-top: 5px; line-height: 1.3; }
+.ah288-spark { margin-top: 8px; display: block; }
+.ah288-chip { display: inline-flex; align-items: center; gap: 4px; font-size: .68rem; font-weight: 700; border-radius: 999px; padding: 3px 8px; margin-top: 8px; }
+.ah288-chip.up { background: #e8f7ee; color: #15803d; }
+.ah288-chip.flat { background: #eef2f7; color: #475569; }
+.ah288-card.ah288-review { border: 1.6px solid transparent; background: linear-gradient(#fff,#fff) padding-box, linear-gradient(120deg,#2563eb,#16a34a) border-box; box-shadow: 0 4px 16px rgba(37,99,235,.13); }
+.ah288-reviewbtn { margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; color: #fff; font-size: .9rem; font-weight: 700; border: 0; border-radius: 12px; padding: 9px 16px; cursor: pointer; background: linear-gradient(92deg,#2563eb 0%,#0ea5a4 55%,#16a34a 100%); font: inherit; }
+.ah288-section { background: #fff; border: 1px solid #e6eaee; border-radius: 20px; padding: 16px; box-shadow: 0 2px 10px rgba(16,24,40,.05); margin: 0 0 14px; }
+.ah288-h { font-size: 1.05rem; font-weight: 700; letter-spacing: -.2px; margin: 0; }
+.ah288-ssub { font-size: .8rem; color: #6b7280; margin-top: 2px; }
+.ah288-chart { margin-top: 10px; display: block; }
+.ah288-chart-end { display: flex; justify-content: flex-end; margin-top: 2px; font-size: .85rem; }
+.ah288-chart-end span { color: #6b7280; font-weight: 600; margin-left: 4px; }
+.ah288-axis { display: flex; justify-content: space-between; font-size: .7rem; color: #9aa3ad; margin-top: 4px; }
+.ah288-race-row { display: flex; align-items: center; gap: 10px; margin-top: 11px; }
+.ah288-race-name { width: 104px; font-size: .85rem; font-weight: 600; color: var(--ink2); flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ah288-race-track { flex: 1; height: 15px; background: #eef1f4; border-radius: 8px; overflow: hidden; }
+.ah288-race-fill { height: 100%; border-radius: 8px; background: linear-gradient(92deg,#2563eb 0%,#0ea5a4 55%,#16a34a 100%); }
+.ah288-race-count { min-width: 64px; font-size: .82rem; color: var(--ink); flex: none; }
+.ah288-race-count span { color: #9aa3ad; font-weight: 500; }
+.ah288-race-count .ah288-past, .ah288-past { color: #15803d; font-weight: 700; }
+@media (min-width: 900px) {
+  .ah288-grid { grid-template-columns: repeat(4, 1fr); }
+  .ah288-race-name { width: 160px; }
+}
+.mkt288-nums { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 12px 0 10px; }
+.mkt288-cell { display: flex; flex-direction: column; }
+.mkt288-num { font-size: 1.7rem; font-weight: 800; letter-spacing: -.5px; line-height: 1; }
+.mkt288-lbl { font-size: .68rem; font-weight: 700; letter-spacing: .8px; color: #6b7280; text-transform: uppercase; margin-top: 3px; }
+.mkt288-track { margin-top: 2px; }
+.mkt288-barlbl { font-size: .85rem; margin: 6px 0 10px; }
+.mkt288-barlbl span { color: #6b7280; }
+.ah288-pendline { margin-top: 12px; padding-top: 10px; border-top: 1px solid #eef1f4; font-size: .85rem; color: #6b7280; }
+.ah288-pendline b { color: #b91c1c; font-size: 1.05rem; font-weight: 800; }
+
+/* ---------- Build -288: Review queue facelift (presentation only) ----------
+   Same GA language on the Applications room: a clear, full-width
+   Creators/Businesses toggle with each kind's pending count on its
+   own button; section heads with big counts; the view toggle as a
+   segmented pill; Card view as a big bordered decision card; List
+   rows as clean separated rows; Table with a calm header band and
+   roomier rows. No behavior changes — classes and paint only. */
+.segsw.apps-seg195 { background: #eef2f7; border: 1px solid #e6eaee; padding: 4px; gap: 4px; }
+.segsw.apps-seg195 button { flex: 1; padding: 12px 10px; font-size: 1rem; font-weight: 700; border-radius: 14px; color: #475569; }
+.segsw.apps-seg195 button.on { background: linear-gradient(92deg,#2563eb 0%,#0ea5a4 55%,#16a34a 100%); color: #fff; box-shadow: 0 4px 14px rgba(37,99,235,.25); }
+.apps-section187 { background: #fff; border: 1px solid #e6eaee; border-radius: 20px; padding: 18px; box-shadow: 0 2px 10px rgba(16,24,40,.05); }
+.apps-sec-head187 h2 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.3px; }
+.apps-sec-head187 .muted strong { color: #b91c1c; font-size: 1.1rem; }
+.apps-sec-tools187 { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.apps-sec-tools187 .admin-apps-toggle { display: inline-flex; background: #eef2f7; border-radius: 999px; padding: 3px; gap: 2px; }
+.apps-sec-tools187 .admin-apps-toggle .btn { border-radius: 999px; border: 0; box-shadow: none; }
+.apps-bulkbar243 { background: #f6f9ff; border: 1px solid #dbe7ff; border-radius: 14px; padding: 10px 14px; }
+.admin-deck-card { border: 1.6px solid transparent; background: linear-gradient(#fff,#fff) padding-box, linear-gradient(120deg,#2563eb,#16a34a) border-box; border-radius: 20px; box-shadow: 0 4px 16px rgba(37,99,235,.10); padding: 18px; }
+.admin-deck-btn { border-radius: 12px; padding: 12px 22px; font-size: 1rem; font-weight: 700; }
+.apps-listrow243 { padding: 13px 16px; }
+.apps-listrow243 strong { font-size: 1rem; }
+.apps-table th { background: #f6f9ff; font-size: .72rem; letter-spacing: .6px; text-transform: uppercase; color: #475569; padding: 10px 12px; }
+.apps-table td { padding: 12px; }
+.apps-section187.apps-sec288-creator { border-top: 4px solid #2563eb; }
+.apps-section187.apps-sec288-business { border-top: 4px solid #16a34a; }
+/* Build -288 (mobile list-row wrap): at phone width the -243
+   List row's spans had nowhere to go and printed over each
+   other (pre-existing at -287, proven in the -288 proof shots).
+   Presentation only: the row wraps, the name cell keeps the
+   first line, the facts drop cleanly underneath. */
+@media (max-width: 640px) {
+  .apps-listrow243 { flex-wrap: wrap; row-gap: 4px; }
+  .apps-listrow243 .grow { flex: 1 1 60%; }
+  .apps-listrow243 > .small { flex: 0 1 auto; }
+}

@@ -87,8 +87,8 @@ const buildJs = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const appJs = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
 const routerJs = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
-check("BUILD_ID is 2026.12.08-287", buildJs.includes('exports.BUILD_ID = "2026.12.08-287"'));
-check("shell stamp is 2026.12.08-287 x5", (indexHtml.match(/2026\.12\.08-287/g) || []).length >= 5);
+check("BUILD_ID is 2026.12.08-288", buildJs.includes('exports.BUILD_ID = "2026.12.08-288"'));
+check("shell stamp is 2026.12.08-288 x5", (indexHtml.match(/2026\.12\.08-288/g) || []).length >= 5);
 check("Bookings segment has the founding empty-state branch (no fetch for founding)", appJs.includes("Bookings open when") && appJs.includes("isFoundingBusiness(state.user)") && appJs.includes("loadBizWalletBookings125"));
 check("Visits loader has the founding guard", appJs.includes('if (role === "business" && (isFoundingBusiness(state.user) || businessPreLaunch(state.user))) return renderFoundingVisitsTab();'));
 check("Messages loader has the founding guard", appJs.includes('state.user.role === "business" && (isFoundingBusiness(state.user) || businessPreLaunch(state.user))) return renderFoundingMessagesTab();'));

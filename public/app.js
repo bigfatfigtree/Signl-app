@@ -2559,7 +2559,13 @@ function homeSummaryAdapters212(s) {
   // painters, and a withheld slice is not a fact. Every consumer
   // already skips null payloads.
   return {
-    apps: { pending: (s && s.pending) || [], decided: (s && s.decided) || [] },
+    // Build -288: the summary's ONE pending-review count rides
+    // on apps so every painter (Maggie's line, the summary
+    // counts, Next Steps) reads the same server-computed field
+    // instead of recounting the pending slice its own way — the
+    // 94-vs-96 divergence. null when the payload predates -288,
+    // and the painters then fall back to their old slice count.
+    apps: { pending: (s && s.pending) || [], decided: (s && s.decided) || [], pendingReviewCount: s && typeof s.pendingReviewCount === "number" ? s.pendingReviewCount : null, pendingBusinessCount: s && typeof s.pendingBusinessCount === "number" ? s.pendingBusinessCount : null },
     marketsData: s && s.markets ? { markets: s.markets } : null,
     partnersData: s && s.partnerRows ? { partners: s.partnerRows } : null,
   };
@@ -3862,6 +3868,119 @@ function nextSteps137Html(items, links) {
   ${q.map((r, i) => `<div class="nx-row"><div class="nx-tx">${esc(r.text)}</div>${r.btn ? `<button type="button" class="btn small-btn" data-sq="${i}">${esc(r.btn)}</button>` : ""}${r.dismissKey ? `<button type="button" class="sig-x" data-sqx="${i}" aria-label="Dismiss">&times;</button>` : ""}</div>`).join("")}
   ${!q.length ? lk.map((l, i) => `<div class="nx-row"><div class="nx-tx">${esc(l.label)}</div><button type="button" class="btn small-btn" data-sq="L${i}">Open</button></div>`).join("") : ""}
   </div>`;
+}
+
+// ---------- Build -288: the GA-style Admin Home board ----------
+// Jeff approved the GA-style concept 2026-12-08: a slim Maggie
+// card, a 2x2 stat grid, the 14-day signups area chart, Race to
+// 50 bars, then Next Steps. Every number here is READ from the
+// precomputed summary the server built (totals, the ONE
+// pendingReviewCount, signupsByDay, the market rows) — this
+// painter does no counting of its own, so the surfaces cannot
+// diverge the way the old Maggie line and Quick Highlights did.
+function fmtCompact288(n) {
+  const v = Number(n) || 0;
+  if (Math.abs(v) >= 1000000) return (Math.round(v / 100000) / 10).toString().replace(/\.0$/, "") + "M";
+  if (Math.abs(v) >= 1000) return (Math.round(v / 100) / 10).toString().replace(/\.0$/, "") + "K";
+  return String(v);
+}
+function fmtDay288(isoDate) {
+  try { return new Date(`${isoDate}T12:00:00.000Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }); } catch (e) { return isoDate || ""; }
+}
+function adminMaggieSlim288Html(brief) {
+  const briefHtml = brief ? esc(brief).replace(/([\d,]+)(?= creator| business)/g, "<b>$1</b>") : "";
+  return `<section class="sighero137 ah288-maggie panel">
+    <div class="sighero137-head">${sigOrbMedia130(false)}<div class="sigbox-htext"><strong>Maggie</strong>${brief ? `<span class="ah288-maggie-brief">${briefHtml}</span>` : ""}</div></div>
+    ${sigChatBoxHtml("home")}
+    <div class="sigtop-nudges" id="sigtop-nudges"></div>
+  </section>`;
+}
+function sparkPoints288(values, w, h, pad) {
+  if (!values || values.length < 2) return "";
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  return values.map((v, i) => `${(pad + (i * (w - pad * 2)) / (values.length - 1)).toFixed(1)},${(h - pad - ((v - min) / span) * (h - pad * 2)).toFixed(1)}`).join(" ");
+}
+function adminHome288Html(summary, counts) {
+  const totals = summary.totals || {};
+  const series = Array.isArray(summary.signupsByDay) ? summary.signupsByDay : [];
+  const newLast7 = series.slice(-7).reduce((s, d) => s + (d.signups || 0), 0);
+  const spark = sparkPoints288(series.map((d) => d.total), 140, 30, 3);
+  // Build -288 (Jeff's separate-numbers ruling): the grid leads
+  // with a Creators card and a Businesses card — each kind's own
+  // total big, its own pending count stated plainly under it,
+  // each with its own Review now door. The two kinds' pending
+  // figures are never added together anywhere on this surface.
+  const bizTotals = summary.businessTotals || { signedUp: 0, pending: counts.waitingBusinesses || 0 };
+  const pendLine = (n, kind) => `<div class="ah288-pendline"><b data-ah288="pending-${kind}">${fmtNum(n || 0)}</b> waiting on your review</div><button type="button" class="ah288-reviewbtn" onclick="return go('dashboard','Applications')">Review now <span aria-hidden="true">&#8594;</span></button>`;
+  const cards = `
+  <div class="ah288-grid">
+    <div class="ah288-card"><div class="ah288-bar"></div>
+      <div class="ah288-label">Creators signed up</div>
+      <div class="ah288-num" data-ah288="signedUp">${fmtNum(totals.creatorsSignedUp || 0)}</div>
+      <div class="ah288-sub">across all markets</div>
+      ${spark ? `<svg class="ah288-spark" width="140" height="30" viewBox="0 0 140 30" aria-hidden="true"><polyline points="${spark}" fill="none" stroke="#0ea5a4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ""}
+      ${series.length ? `<div class="ah288-chip up">&#9650; ${fmtNum(newLast7)} new in the last 7 days</div>` : ""}
+      ${pendLine(counts.waitingCreators, "creators")}
+    </div>
+    <div class="ah288-card ah288-review">
+      <div class="ah288-label">Businesses signed up</div>
+      <div class="ah288-num grad-text" data-ah288="bizSignedUp">${fmtNum(bizTotals.signedUp || 0)}</div>
+      <div class="ah288-sub">across all markets</div>
+      ${pendLine(counts.waitingBusinesses, "businesses")}
+    </div>
+    <div class="ah288-card"><div class="ah288-bar green"></div>
+      <div class="ah288-label">Total followers</div>
+      <div class="ah288-num" data-ah288="followers">${fmtCompact288(totals.totalFollowers || 0)}</div>
+      <div class="ah288-sub">as reported by creators</div>
+      <div class="ah288-chip flat">${fmtNum(totals.totalFollowers || 0)} combined reach</div>
+    </div>
+    <div class="ah288-card"><div class="ah288-bar blue"></div>
+      <div class="ah288-label">Claims today</div>
+      <div class="ah288-num" data-ah288="claimsToday">${fmtNum(counts.claimsToday || 0)}</div>
+      <div class="ah288-sub">creator pages claimed so far today</div>
+    </div>
+  </div>`;
+  let chart = "";
+  if (series.length >= 2) {
+    const W = 342, H = 128, PT = 12, PB = 8;
+    const min = Math.min(...series.map((d) => d.total));
+    const max = Math.max(...series.map((d) => d.total));
+    const span = max - min || 1;
+    const pts = series.map((d, i) => [(i * W) / (series.length - 1), H - PB - ((d.total - min) / span) * (H - PT - PB)]);
+    const line = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+    const last = pts[pts.length - 1];
+    const axisIdx = [0, Math.floor((series.length - 1) / 3), Math.floor((2 * (series.length - 1)) / 3), series.length - 1];
+    chart = `
+  <div class="ah288-section">
+    <h3 class="ah288-h">Signups, last 14 days</h3>
+    <div class="ah288-ssub">Total creators signed up, growing every day</div>
+    <svg class="ah288-chart" width="100%" height="128" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Signups area chart, last 14 days">
+      <defs>
+        <linearGradient id="ah288area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2563eb" stop-opacity=".32"/><stop offset=".6" stop-color="#0ea5a4" stop-opacity=".16"/><stop offset="1" stop-color="#16a34a" stop-opacity=".05"/></linearGradient>
+        <linearGradient id="ah288line" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#16a34a"/></linearGradient>
+      </defs>
+      <g stroke="#eef1f4" stroke-width="1"><path d="M0,32 H${W}M0,64 H${W}M0,96 H${W}"/></g>
+      <path d="${line} L${W},${H} L0,${H} Z" fill="url(#ah288area)"/>
+      <path d="${line}" fill="none" stroke="url(#ah288line)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="5.5" fill="#16a34a" stroke="#fff" stroke-width="2.5"/>
+    </svg>
+    <div class="ah288-chart-end"><b>${fmtNum(series[series.length - 1].total)}</b> <span>today</span></div>
+    <div class="ah288-axis">${axisIdx.map((i) => `<span>${esc(fmtDay288(series[i].date))}</span>`).join("")}</div>
+  </div>`;
+  }
+  let race = "";
+  const raceRows = (summary.markets || []).filter((m) => typeof m.creatorsApproved === "number" && m.creatorsApproved > 0).slice().sort((a, b) => b.creatorsApproved - a.creatorsApproved || String(a.name || a.label).localeCompare(String(b.name || b.label))).slice(0, 8);
+  if (raceRows.length) {
+    race = `
+  <div class="ah288-section">
+    <h3 class="ah288-h">Race to 50</h3>
+    <div class="ah288-ssub">Approved creators per market. First to 50 opens.</div>
+    ${raceRows.map((m) => { const n = m.creatorsApproved || 0; const pct = Math.min(100, Math.round((n / 50) * 100)); return `<div class="ah288-race-row"><div class="ah288-race-name">${esc(m.name || m.label)}</div><div class="ah288-race-track"><div class="ah288-race-fill" style="width:${pct}%"></div></div><div class="ah288-race-count">${n >= 50 ? `<b>${fmtNum(n)}</b> <span class="ah288-past">Past the line</span>` : `<b>${fmtNum(n)}</b> <span>/ 50</span>`}</div></div>`; }).join("")}
+  </div>`;
+  }
+  return cards + chart + race;
 }
 
 // ---------- Build -126: the identity menu ----------
@@ -32172,7 +32291,7 @@ async function loadAdminHome137() {
   const first = (state.user.name || "").trim().split(" ")[0] || "";
   el.innerHTML = `
     <div class="home-greet"><div class="hg-hi">${greet}${first ? `, ${esc(first)}` : ""}.</div></div>
-    <div id="ah-sig">${sigHero137Html("Checking what needs you…")}</div>
+    <div id="ah-sig">${adminMaggieSlim288Html("Checking what needs you…")}</div>
     <div id="ah-bizdev"></div>
     <div id="ah-highlights">${skelHtml("Loading your numbers…", 1)}</div>
     <div id="ah-steps"><div class="home-sec138"><div class="home-sec-t">Next steps</div><p class="small muted">Loading…</p></div></div>
@@ -32201,8 +32320,22 @@ async function loadAdminHome137() {
     state.sigQueue = queue;
     state.sigQueueLinks = [];
     state.sigQueueCount = queue.length;
-    const brief = items.length ? items[0].text : "Nothing needs a decision right now. Approvals, claims, activations, and partners are all caught up.";
-    if (sigHost) sigHost.innerHTML = sigHero137Html(brief);
+    let brief = items.length ? items[0].text : "Nothing needs a decision right now. Approvals, claims, activations, and partners are all caught up.";
+    // Build -288 (Jeff's ruling): when anything is waiting,
+    // Maggie's line states creators and businesses SEPARATELY,
+    // from the same two server counts the stat cards print —
+    // never one blended waiting number.
+    if (apps && typeof apps.pendingReviewCount === "number") {
+      const pc = apps.pendingReviewCount;
+      const pb = typeof apps.pendingBusinessCount === "number" ? apps.pendingBusinessCount : 0;
+      if (pc > 0 || pb > 0) {
+        const parts = [];
+        if (pc > 0) parts.push(`${pc} creator application${pc === 1 ? "" : "s"}`);
+        if (pb > 0) parts.push(`${pb} business application${pb === 1 ? "" : "s"}`);
+        brief = `${parts.join(" and ")} ${pc + pb === 1 ? "is" : "are"} waiting for a decision.`;
+      }
+    }
+    if (sigHost) sigHost.innerHTML = adminMaggieSlim288Html(brief);
     host.innerHTML = nextSteps137Html(queue, []);
     wireSigQueue(el, queue.slice(0, 3), []);
   };
@@ -32250,18 +32383,16 @@ async function loadAdminHome137() {
         bdHost.innerHTML = `<div class="panel abd-wait" style="margin-bottom:12px"><strong>Biz Dev — ${c.total} waiting on you</strong><p class="small muted" style="margin:4px 0 8px">${esc(bits.join(" · "))}</p><button type="button" class="btn small-btn" onclick="return go('dashboard','Biz Dev')">Open Biz Dev</button></div>`;
       }
     }
-    // Highlights, from the summary's totals + counts, with
-    // the as-of stamp printed under them.
+    // Build -288: the GA board (stat cards, signups chart,
+    // Race to 50) replaces the Quick Highlights rows. Its
+    // pending figures are counts.waitingCreators /
+    // counts.waitingBusinesses — the summary's two ONE-source
+    // counts, stated separately, matching Maggie's line and
+    // the Next Steps queue exactly.
     const hl = document.getElementById("ah-highlights");
     if (hl) {
       const counts = adminSummaryCounts121(apps, null, null);
-      const totals = summary.totals || {};
-      hl.innerHTML = highlights137Html([
-        { label: "Waiting on your review", value: fmtNum(counts.waiting), tab: "Applications" },
-        { label: "Creators signed up", sub: "across all markets", value: fmtNum(totals.creatorsSignedUp || 0) },
-        { label: "Total followers", sub: "as reported by creators", value: fmtNum(totals.totalFollowers || 0) },
-        { label: "Claims today", value: fmtNum(counts.claimsToday), tab: "Applications" },
-      ]) + asOfLine212(summary.asOf) + (summary.fallback ? `<p class="small muted" style="margin:2px 2px 0">These are the latest numbers on file. Maggie is still preparing your full home — the market and partner rows fill in on their own in a moment.</p>` : "");
+      hl.innerHTML = adminHome288Html(summary, counts) + asOfLine212(summary.asOf) + (summary.fallback ? `<p class="small muted" style="margin:2px 2px 0">These are the latest numbers on file. Maggie is still preparing your full home — the market and partner rows fill in on their own in a moment.</p>` : "");
     }
   };
   const run213 = ++adminHomeRun213;
@@ -32287,7 +32418,7 @@ async function loadAdminHome137() {
         paintSummary(summary);
       } else {
         const sigHost = document.getElementById("ah-sig");
-        if (sigHost) sigHost.innerHTML = sigHero137Html("Your numbers are being prepared. This takes a moment, then your home fills in on its own.");
+        if (sigHost) sigHost.innerHTML = adminMaggieSlim288Html("Your numbers are being prepared. This takes a moment, then your home fills in on its own.");
         const hl = document.getElementById("ah-highlights");
         if (hl) hl.innerHTML = `<div class="home-sec138"><div class="home-sec-t">Quick highlights</div><p class="small muted">Preparing your numbers…</p></div>`;
         const host = document.getElementById("ah-steps");
@@ -32490,8 +32621,15 @@ function adminSigItems(apps, marketsData, partnersData) {
   const items = [];
   if (apps) {
     const pending = apps.pending || [];
-    const pendCreators = pending.filter((u) => u.role === "creator").length;
-    const pendBiz = pending.filter((u) => u.role === "business").length;
+    // Build -288: ONE source — the server's pendingReviewCount
+    // (the Markets predicate: creator + pending + non-tester).
+    // The old slice recount (creators only, but testers never
+    // excluded server-side) is only a pre--288 payload fallback.
+    const pendCreators = typeof apps.pendingReviewCount === "number" ? apps.pendingReviewCount : pending.filter((u) => u.role === "creator").length;
+    // Build -288: the business count reads its own ONE source
+    // too (pendingBusinessCount) — creators and businesses are
+    // always stated separately, never blended.
+    const pendBiz = typeof apps.pendingBusinessCount === "number" ? apps.pendingBusinessCount : pending.filter((u) => u.role === "business").length;
     if (pendCreators) items.push({ text: `${pendCreators} creator ${pendCreators === 1 ? "application is" : "applications are"} waiting for a decision.`, tab: "Applications", btn: "Review queue" });
     if (pendBiz) items.push({ text: `${pendBiz} founding business ${pendBiz === 1 ? "application is" : "applications are"} waiting for a decision.`, tab: "Applications", btn: "Review queue" });
     const all = pending.concat(apps.decided || []);
@@ -32535,10 +32673,20 @@ function adminSigItems(apps, marketsData, partnersData) {
 // three payloads Sig's attention list reads, rendered as
 // tappable chips that land on the tab where the work lives.
 function adminSummaryCounts121(apps, marketsData, partnersData) {
-  const c = { waiting: 0, claimsToday: 0, bizWaiting: 0, partnersPaused: 0 };
+  const c = { waiting: 0, waitingCreators: 0, waitingBusinesses: 0, claimsToday: 0, bizWaiting: 0, partnersPaused: 0 };
   if (apps) {
     const pending = apps.pending || [];
-    c.waiting = pending.length;
+    // Build -288: ONE source per kind — the server's
+    // pendingReviewCount (creators) and pendingBusinessCount
+    // (businesses), each creator/business + pending +
+    // non-tester. The old raw slice length blended both kinds
+    // (and counted testers): that was the 96 next to Maggie's
+    // 94. The two kinds are NEVER added together on any Admin
+    // surface; c.waiting survives only as the creator figure
+    // for older readers of this object.
+    c.waitingCreators = typeof apps.pendingReviewCount === "number" ? apps.pendingReviewCount : pending.filter((u) => u.role === "creator").length;
+    c.waitingBusinesses = typeof apps.pendingBusinessCount === "number" ? apps.pendingBusinessCount : pending.filter((u) => u.role === "business").length;
+    c.waiting = c.waitingCreators;
     const now = new Date();
     const isToday = (iso) => { const dt = new Date(iso || ""); return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth() && dt.getDate() === now.getDate(); };
     c.claimsToday = pending.concat(apps.decided || []).filter((u) => u.role === "creator" && isToday(u.createdAt)).length;
@@ -32550,7 +32698,10 @@ function adminSummaryCounts121(apps, marketsData, partnersData) {
 function adminSummaryHtml121(c) {
   const chip = (n, label, tab) => `<button type="button" class="sum-chip121" onclick="return go('dashboard','${tab}')"><span class="sum-num121">${fmtNum(n)}</span><span class="sum-lbl121">${label}</span></button>`;
   const chips = [
-    chip(c.waiting, c.waiting === 1 ? "application waiting" : "applications waiting", "Applications"),
+    // Build -288: creators and businesses listed separately,
+    // never one blended waiting figure for both kinds.
+    chip(c.waitingCreators || 0, c.waitingCreators === 1 ? "creator application waiting" : "creator applications waiting", "Applications"),
+    chip(c.waitingBusinesses || 0, c.waitingBusinesses === 1 ? "business application waiting" : "business applications waiting", "Applications"),
     chip(c.claimsToday, "claims today", "Applications"),
     chip(c.bizWaiting, c.bizWaiting === 1 ? "business waiting on activation" : "businesses waiting on activation", "Markets"),
   ];
@@ -34218,9 +34369,24 @@ function setAdminMarketGroup(value) {
 // gradient band, never a broken card.
 function marketPhoto130(m) { return "/assets/market-photos/" + String((m && m.id) || "") + ".jpg"; }
 function adminMarketCardHtml(m) {
+  // Build -288: the card leads with the three numbers Jeff
+  // scans for — signed up (approved + pending, the same two
+  // counts the card has always shown), approved, pending —
+  // plus the progress bar to 50 approved, in the Admin Home
+  // board's visual language. Everything below the numbers is
+  // the card's existing detail and controls, unchanged.
+  const signedUp288 = (m.creatorsApproved || 0) + (m.creatorsPending || 0);
+  const pct288 = Math.min(100, Math.round(((m.creatorsApproved || 0) / 50) * 100));
   return `<div class="panel mkt-card">
     <div class="mkt-photo" style="background-image:url('${marketPhoto130(m)}'),var(--grad)" role="img" aria-label="${esc(m.label)}"></div>
-    <div class="mkt-card-head"><div><strong class="mkt-name">${esc(m.label)}</strong><br><span class="muted small">${esc(m.country || "United States")}</span></div>${m.live ? `<span class="badge ok">Live</span>` : `<span class="badge info">Founding only</span>`}</div>
+    <div class="mkt-card-head"><div><strong class="mkt-name">${esc(m.label)}</strong><br><span class="muted small">${esc(m.country || "United States")}</span></div>${m.live ? `<span class="badge ok">Live</span>` : m.derived ? `<span class="badge info">Signup city</span>` : `<span class="badge info">Founding only</span>`}</div>
+    <div class="mkt288-nums">
+      <div class="mkt288-cell"><span class="mkt288-num" data-mkt288="signedUp">${fmtNum(signedUp288)}</span><span class="mkt288-lbl">Signed up</span></div>
+      <div class="mkt288-cell"><span class="mkt288-num grad-text" data-mkt288="approved">${fmtNum(m.creatorsApproved || 0)}</span><span class="mkt288-lbl">Approved</span></div>
+      <div class="mkt288-cell"><span class="mkt288-num" data-mkt288="pending">${fmtNum(m.creatorsPending || 0)}</span><span class="mkt288-lbl">Pending</span></div>
+    </div>
+    <div class="ah288-race-track mkt288-track"><div class="ah288-race-fill" style="width:${pct288}%"></div></div>
+    <p class="mkt288-barlbl">${(m.creatorsApproved || 0) >= 50 ? `<b>${fmtNum(m.creatorsApproved || 0)} approved</b> <span class="ah288-past">Past the line</span>` : `<b>${fmtNum(m.creatorsApproved || 0)} of 50 approved</b> <span>${Math.max(0, 50 - (m.creatorsApproved || 0))} to go</span>`}</p>
     <div class="mkt-reach"><span class="mkt-reach-num">${fmtNum(m.combinedFollowers || 0)}</span> <span class="muted small">combined followers (as reported by creators), across ${fmtNum(m.creatorsListed || 0)} listed ${m.creatorsListed === 1 ? "creator" : "creators"}: approved creators listed in this market, whether they call it home or are listed here from another home market</span></div>
     <div class="mkt-reach"><span class="mkt-reach-num">${fmtNum(m.localFollowers || 0)}</span> <span class="muted small">local followers: the part of that audience that lives in ${esc(m.label)}, worked out from the local share each creator reports for this market</span></div>
     <p class="mkt-stats"><strong>${m.avgLocalPct === null || m.avgLocalPct === undefined ? "—" : m.avgLocalPct + "%"}</strong> avg % local <span class="muted small">(average share of a listed creator's audience that lives in their market)</span></p>
@@ -34983,7 +35149,7 @@ async function loadApplications() {
     const sectionHtml = (role, title) => {
       const d = state.adminAppsByRole187[role];
       const view = adminAppViewByRole187[role];
-      return `<section class="apps-section187" id="apps-sec-${role}"${role === adminAppSection195 ? "" : " style=\"display:none\""}>
+      return `<section class="apps-section187 apps-sec288-${role}" id="apps-sec-${role}"${role === adminAppSection195 ? "" : " style=\"display:none\""}>
       <div class="apps-sec-head187">
         <h2 style="margin:0">${title}</h2>
         <span class="muted small"><strong>${d.pend.length} pending</strong> &middot; ${d.dec.length} decided</span>

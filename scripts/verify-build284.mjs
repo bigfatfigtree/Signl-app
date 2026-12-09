@@ -120,8 +120,8 @@ const buildJs = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const storeJs = fs.readFileSync(path.join(root, "netlify/functions/lib/store.js"), "utf8");
 const routerJs = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
-check("BUILD_ID is 2026.12.08-287", buildJs.includes('exports.BUILD_ID = "2026.12.08-287"'));
-check("shell stamp is 2026.12.08-287 x5", (indexHtml.match(/2026\.12\.08-287/g) || []).length >= 5);
+check("BUILD_ID is 2026.12.08-288", buildJs.includes('exports.BUILD_ID = "2026.12.08-288"'));
+check("shell stamp is 2026.12.08-288 x5", (indexHtml.match(/2026\.12\.08-288/g) || []).length >= 5);
 check("store carries the lock: guardedSet284 wraps every set", storeJs.includes("async function guardedSet284(key, value)") && storeJs.includes("set: guardedSet284"));
 check("store lock preserves the decision fields", storeJs.includes("status: stored.status") && storeJs.includes("reviewedBy: stored.reviewedBy") && storeJs.includes("reviewedAt: stored.reviewedAt"));
 check("store lock logs status_regression_blocked with the calling path", storeJs.includes('"status_regression_blocked"') && storeJs.includes("callerPath284()"));
