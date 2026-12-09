@@ -34321,6 +34321,11 @@ async function loadAdminPartners() {
       ${p.teamOf ? `<p class="small muted" style="margin:0 0 6px">This login is itself a team seat of another org; team admin is set on the org's lead login.</p>` : `<label class="small" style="display:block;margin:0 0 6px"><input type="checkbox" id="pt-teamadmin-${p.id}" ${p.teamAdmin ? "checked" : ""}> This login is the org's team admin</label>`}
       <div id="pt-team-${p.id}"><p class="small muted">Loading seats…</p></div>
       <button class="btn small-btn" onclick="saveAdminPartner('${p.id}')">Save partner</button> <button type="button" class="btn small-btn ghost" onclick="return adminMessagePerson153('${p.id}')">Message</button> <span id="pt-ok-${p.id}" class="saved"></span>
+      <div style="margin-top:10px">
+        <div class="field"><label>Set login password</label><input type="password" id="pt-pw-${p.id}" placeholder="New password, 10+ characters" autocomplete="new-password"></div>
+        <button type="button" class="btn small-btn ghost" onclick="adminSetPartnerPassword('${p.id}')">Set login password</button> <span id="pt-pw-ok-${p.id}" class="saved"></span>
+        <p class="small muted" style="margin:4px 0 0">Sets the password for this partner's login right away. No email is sent to the partner, and nothing else on the partner changes. Their other signed-in sessions sign out.</p>
+      </div>
       <div id="pt-deals-${p.id}" style="margin-top:12px"><p class="small muted">Loading deals…</p></div>
     </div>`);
     const cards = uxCap203(cardsArr206, 2);
@@ -34399,6 +34404,28 @@ async function saveAdminPartner(id) {
     if (ok) ok.textContent = "Saved";
   } catch (e) {
     const ok = document.getElementById(`pt-ok-${id}`);
+    if (ok) ok.textContent = e.message;
+  }
+}
+
+// Set login password (Build -294pw): Admin sets a partner's
+// login password directly from the partner card. Deliberately
+// separate from Save partner (the PATCH): this posts ONLY the
+// password to its own endpoint, so markets/deal/brand are never
+// re-submitted, and the server sends the partner no email.
+async function adminSetPartnerPassword(id) {
+  const ok = document.getElementById(`pt-pw-ok-${id}`);
+  const input = document.getElementById(`pt-pw-${id}`);
+  const password = input ? input.value : "";
+  if (!password || password.length < 10) {
+    if (ok) ok.textContent = "Password must be at least 10 characters.";
+    return;
+  }
+  try {
+    const d = await api("POST", `/admin/partners/${id}/set-password`, { password });
+    if (input) input.value = "";
+    if (ok) ok.textContent = `Password set for ${d.email}. No email was sent.`;
+  } catch (e) {
     if (ok) ok.textContent = e.message;
   }
 }

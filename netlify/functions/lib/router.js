@@ -36307,6 +36307,34 @@ async function route(event) {
       }
       return json(200, { partner: { id: target.id, email: target.email, ...publicPartner(target.partner), links: partnerLinksFor(publicPartner(target.partner)) } });
     }
+    // Set login password (Build -294pw, Jeff, 2026-12-09): an
+    // admin sets a partner's login password directly, so a demo
+    // login (Paul Kaye at Pattison) can be handed over as an
+    // email + password tonight instead of a Forgot-password
+    // email landing in the partner's inbox unannounced. The set
+    // rides the EXACT reset machinery: a token is minted
+    // server-side with issuePasswordResetToken and immediately
+    // consumed through handleReset itself, so the password is
+    // stored through the reset path's own scrypt hashing, any
+    // linked side syncs, and every existing session of the
+    // partner's is revoked — identical effects to a completed
+    // reset, except NOTHING is ever emailed (no reset email, no
+    // notification). Password only: markets, deal, brand, and
+    // every other partner field are untouched (the PATCH above
+    // is not involved). The partner can change it afterwards
+    // through the normal self-serve change-password route.
+    if (seg[1] === "partners" && seg.length === 4 && seg[3] === "set-password" && method === "POST") {
+      const target = await store.get(`user:${seg[2]}`);
+      if (!target || target.role !== "partner" || !target.partner) return err(404, "Partner not found");
+      if (isAccountDeleted(target)) return err(400, "That partner account is deleted. Restore it before setting a password.");
+      const b = parseBody(event);
+      if (typeof b.password !== "string" || b.password.length < 10) return err(400, "Password must be at least 10 characters");
+      const token = await issuePasswordResetToken(target);
+      const resetRes = await handleReset({ body: JSON.stringify({ token, password: b.password }), headers: {} });
+      if (resetRes.statusCode !== 200) return resetRes;
+      await logEvent({ type: "admin_set_partner_password", actorId: user.id, actorRole: "admin", subjectId: target.id, market: target.market || null, data: { email: target.email, code: target.partner.code || null } });
+      return json(200, { ok: true, email: target.email });
+    }
     // Partner deals (Build -56): the versioned deal record. Terms
     // are written ONLY here (create + append-version); the PATCH
     // on the deal itself touches metadata (label, status,
