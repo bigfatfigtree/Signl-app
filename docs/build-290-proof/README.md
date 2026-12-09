@@ -246,3 +246,13 @@ TOP MATCH pill fully readable below the 72 match badge).
    things to edit into agreement); the reviewer should treat the four
    -285 content pins and two navparity bar pins as superseded by Jeff's
    Phase 2 pattern, or retire them in a follow-up.
+
+## Live-verification addendum (coordinator, post-ship)
+
+- Merged to main as a fast-forward (ffb6b72..10687b4) and pushed 2026-12-09 ~06:59 UTC;
+  independent reviewer verdict: SHIP WITH PUNCH LIST (REVIEW-290-RESULTS.md).
+- Live shell at app.magpielocal.com serves stamp 2026.12.09-290 (confirmed 07:00:36 UTC,
+  one poll after -289 at 06:59:50 UTC); `X-Signl-Build: 2026.12.09-290` on /api/bootstrap
+  and /api/public/totals.
+- Live bootstrap launch map: 65 markets, `launch.marketLive` all false — zero markets live.
+- Live /api/public/totals at verification: 516 creators, 53,582,453 total followers.
