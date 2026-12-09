@@ -1406,6 +1406,81 @@ function reviewCounts288(users) {
   return { creatorsPending, businessesPending, businessesSignedUp };
 }
 
+// ---------- Build -294: Claims & signups (Jeff, 2026-12-09) ----------
+// THE one claims definition for the whole app (corrected spec,
+// 2026-12-09, after the diagnostic that traced the phantom "57").
+// There is NO separate claim object: a claim that passes
+// validation creates the creator record in the same request —
+// THE CLAIM IS THE SIGNUP. So claims and signups are ONE
+// population, never two funnel stages: role creator, tester
+// records excluded, status approved or pending — the exact
+// /api/public/totals population (localFollowersByPlatform).
+// "Today" is the America/New_York calendar day, computed from
+// real instants — never a UTC string prefix (the old reads
+// bucketed by UTC day, rolling over at 19:00 ET, and the Admin
+// Home card recounted a non-tester-filtered slice by browser
+// day; the -294 fix adopts THIS definition on every claims
+// surface: this block, sigdata's claimsToday, the console
+// grounding line, and Admin Stats' claimsByDay — the -288
+// pending-count unification pattern). Claims today and signups
+// today therefore usually show the SAME number, and total
+// claims equals total signups; that identity is correct.
+// totalSignups / totalFollowers / localFollowers are NOT new
+// math: they are localFollowersByPlatform's result verbatim —
+// the exact computation GET /api/public/totals returns (traced
+// 2026-12-09: the handler calls localFollowersByPlatform, not
+// platformTotals126) — so this section can never disagree with
+// the public band. Computed in ONE pass over the user list the
+// summary refresh / fallback already holds, plus that one totals
+// call over the same list; no store reads of its own (LOADER
+// RULE: never on an awaited per-request fan-out beyond the
+// fallback's existing single allUsers() pass).
+function etMidnightUtc294(y, m, d) {
+  // The UTC instant of midnight (00:00 ET) on ET calendar date
+  // y-m-d. The ET offset is read off Intl at a first guess, then
+  // refined once at the corrected instant (covers DST edges).
+  const offsetAt = (t) => {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(t));
+    const p = {};
+    for (const x of parts) p[x.type] = x.value;
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(t / 1000) * 1000;
+  };
+  const guess = Date.UTC(y, m - 1, d);
+  const once = guess - offsetAt(guess);
+  return guess - offsetAt(once);
+}
+function etDateStr294(ms) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+}
+function etDayBounds294(nowMs) {
+  const etDate = etDateStr294(nowMs);
+  const [y, m, d] = etDate.split("-").map(Number);
+  const start = etMidnightUtc294(y, m, d);
+  const next = new Date(Date.UTC(y, m - 1, d) + 86400000);
+  const end = etMidnightUtc294(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate());
+  return { etDate, start, end };
+}
+function claimsSignups294(users, nowMs) {
+  const { etDate, start, end } = etDayBounds294(typeof nowMs === "number" ? nowMs : Date.now());
+  let claimsToday = 0;
+  let totalClaims = 0;
+  for (const u of users || []) {
+    if (!u || u.role !== "creator" || isTester(u)) continue;
+    // The claim IS the signup: only the public-totals population
+    // (approved or pending) counts, for claims and signups alike.
+    if (u.status !== "approved" && u.status !== "pending") continue;
+    totalClaims += 1;
+    const t = Date.parse(u.createdAt || "");
+    if (Number.isFinite(t) && t >= start && t < end) claimsToday += 1;
+  }
+  const pub = localFollowersByPlatform(users);
+  return {
+    claimsToday, signupsToday: claimsToday, totalClaims,
+    totalSignups: pub.creators, totalFollowers: pub.totalFollowers, localFollowers: pub.localFollowers,
+    etDate,
+  };
+}
+
 // Signups by day, last 14 days, for the Admin Home area chart.
 // Population = the platformTotals126 population (creators,
 // approved or pending, testers excluded), bucketed by the UTC
@@ -1479,6 +1554,9 @@ async function refreshAdminHomeSummary212() {
       pendingBusinessCount: rc288.businessesPending,
       businessTotals: { signedUp: rc288.businessesSignedUp, pending: rc288.businessesPending },
       signupsByDay: signupsByDay288(scoped),
+      // Build -294: the Claims & signups block, from the scoped
+      // list this refresh already loaded (one pass, no reads).
+      claims294: claimsSignups294(scoped),
       queue: await approvalQueue138(admin),
     };
   }
@@ -1633,19 +1711,29 @@ async function refreshAdminStatsSummary244() {
     active: markets.reduce((s, m) => s + (m.businessesActive || 0), 0),
   };
   // Growth: claims per day from creator createdAt over the
-  // stored user list (every non-tester creator record, the same
-  // records Admin Review counts), approvals per day from the
-  // day rollups' application_approved tally (the event log's
-  // own count, the -150 pattern), and the queue depth from
-  // approvalQueue138 read for a super admin, the same count
-  // Admin Home shows Jeff.
-  const DAY_MS = 86400000;
+  // stored user list, approvals per day from the day rollups'
+  // application_approved tally (the event log's own count, the
+  // -150 pattern), and the queue depth from approvalQueue138
+  // read for a super admin, the same count Admin Home shows
+  // Jeff. Build -294: claims bucket by ET calendar day (was
+  // UTC) over the ONE claims population (creator, tester out,
+  // approved|pending — claimsSignups294's definition), so the
+  // series' today row equals Claims today everywhere else.
   const dayKeys = [];
-  for (let i = 29; i >= 0; i--) dayKeys.push(new Date(Date.now() - i * DAY_MS).toISOString().slice(0, 10));
+  {
+    const [ey, em, ed] = etDayBounds294(Date.now()).etDate.split("-").map(Number);
+    for (let i = 29; i >= 0; i--) {
+      const dt = new Date(Date.UTC(ey, em - 1, ed - i));
+      dayKeys.push(`${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`);
+    }
+  }
   const claimsByDayMap = new Map(dayKeys.map((d) => [d, 0]));
   for (const u of all) {
     if (!u || u.role !== "creator" || isTester(u)) continue;
-    const day = String(u.createdAt || "").slice(0, 10);
+    if (u.status !== "approved" && u.status !== "pending") continue;
+    const t = Date.parse(u.createdAt || "");
+    if (!Number.isFinite(t)) continue;
+    const day = etDateStr294(t);
     if (claimsByDayMap.has(day)) claimsByDayMap.set(day, claimsByDayMap.get(day) + 1);
   }
   const rollups = await rollupsInRange(30);
@@ -1827,6 +1915,9 @@ async function adminHomeFallback213(adminUser) {
     pendingBusinessCount: rc288.businessesPending,
     businessTotals: { signedUp: rc288.businessesSignedUp, pending: rc288.businessesPending },
     signupsByDay: signupsByDay288(scoped),
+    // Build -294: same block, same helper, so the fallback never
+    // shows a different claims number than the stored summary.
+    claims294: claimsSignups294(scoped),
     queue: await approvalQueue138(adminUser),
     bizdevWaiting: await bizdev.waitingCounts212(),
   };
@@ -32680,13 +32771,14 @@ async function route(event) {
       try {
         const all = await allUsers();
         const flags = await getMarketFlags();
-        const today = new Date().toISOString().slice(0, 10);
         const pendC = all.filter((u) => u.role === "creator" && u.status === "pending").length;
         const pendB = all.filter((u) => u.role === "business" && u.status === "pending").length;
         const apprC = all.filter((u) => u.role === "creator" && u.status === "approved" && !isTester(u)).length;
         const apprB = all.filter((u) => u.role === "business" && u.status === "approved").length;
         const foundingWaiting = all.filter((u) => u.role === "business" && u.status === "approved" && businessAccessState(u) !== "active").length;
-        const claimsToday = all.filter((u) => u.role === "creator" && String(u.createdAt || "").startsWith(today)).length;
+        // Build -294: the ONE claims definition (ET day,
+        // tester-filtered, approved|pending — claimsSignups294).
+        const claimsToday = claimsSignups294(all).claimsToday;
         const liveMarkets = Object.values(flags).filter(Boolean).length;
         const partners = await allPartners(all);
         const paused = partners.filter((p) => p.partner.status === "paused").length;
@@ -35589,6 +35681,7 @@ async function route(event) {
         pendingBusinessCount: entry.pendingBusinessCount,
         businessTotals: entry.businessTotals,
         signupsByDay: entry.signupsByDay,
+        claims294: entry.claims294 || null,
         queue: entry.queue,
         bizdevWaiting: shared.bizdevWaiting || { claims: 0, leads: 0, unmatched: 0, escalations: 0, total: 0 },
       };
@@ -44591,4 +44684,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail } };
+module.exports = { route, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, claimsSignups294, etDayBounds294, etDateStr294 };

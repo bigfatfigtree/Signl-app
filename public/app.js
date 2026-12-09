@@ -2565,7 +2565,7 @@ function homeSummaryAdapters212(s) {
     // instead of recounting the pending slice its own way — the
     // 94-vs-96 divergence. null when the payload predates -288,
     // and the painters then fall back to their old slice count.
-    apps: { pending: (s && s.pending) || [], decided: (s && s.decided) || [], pendingReviewCount: s && typeof s.pendingReviewCount === "number" ? s.pendingReviewCount : null, pendingBusinessCount: s && typeof s.pendingBusinessCount === "number" ? s.pendingBusinessCount : null },
+    apps: { pending: (s && s.pending) || [], decided: (s && s.decided) || [], pendingReviewCount: s && typeof s.pendingReviewCount === "number" ? s.pendingReviewCount : null, pendingBusinessCount: s && typeof s.pendingBusinessCount === "number" ? s.pendingBusinessCount : null, claims294: s && s.claims294 ? s.claims294 : null },
     marketsData: s && s.markets ? { markets: s.markets } : null,
     partnersData: s && s.partnerRows ? { partners: s.partnerRows } : null,
   };
@@ -3970,6 +3970,35 @@ function adminHome288Html(summary, counts) {
       <div class="ah288-sub">creator pages claimed so far today</div>
     </div>
   </div>`;
+  // Build -294 (Jeff, 2026-12-09): the Claims & signups section,
+  // directly under the grid. Every number here reads the server's
+  // ONE claims block (summary.claims294). The claim IS the
+  // signup — one population (creators, testers out, approved or
+  // waiting for review), today = the Eastern day — so claims and
+  // signups show the same numbers, and the totals are the exact
+  // /api/public/totals computation. The grid's Claims today card
+  // above reads the same block (via counts), so the page can
+  // never show two different claims-today numbers. A summary
+  // that predates -294 carries no block: the section waits for
+  // the refresh (loadAdminSig re-checks) instead of guessing.
+  const cs294 = summary.claims294 || null;
+  // The followers card prints the FULL number: fmtNum compacts
+  // past 1,000 (57.4M), which is exactly what this card must not
+  // do — toLocaleString is the app's full-number format (the
+  // -126 totals strip's sub-line uses it the same way).
+  const fmtFull294 = (n) => Number(n || 0).toLocaleString("en-US");
+  const claimsSection = cs294 ? `
+  <div class="ah288-section">
+    <h3 class="ah288-h">Claims &amp; signups</h3>
+    <div class="ah288-ssub">Claiming a spot is signing up, so claims and signups are the same count.</div>
+    <div class="ah294-grid">
+      <div class="ah294-cell"><div class="ah288-label">Claims today</div><div class="ah288-num ah294-num" data-ah294="claimsToday">${fmtNum(cs294.claimsToday || 0)}</div><div class="ah288-sub">creators who claimed their spot today</div></div>
+      <div class="ah294-cell"><div class="ah288-label">Signups today</div><div class="ah288-num ah294-num" data-ah294="signupsToday">${fmtNum(cs294.signupsToday || 0)}</div><div class="ah288-sub">creators who signed up today</div></div>
+      <div class="ah294-cell"><div class="ah288-label">Total claims</div><div class="ah288-num ah294-num" data-ah294="totalClaims">${fmtNum(cs294.totalClaims || 0)}</div><div class="ah288-sub">spots claimed, all time</div></div>
+      <div class="ah294-cell"><div class="ah288-label">Total signups</div><div class="ah288-num ah294-num" data-ah294="totalSignups">${fmtNum(cs294.totalSignups || 0)}</div><div class="ah288-sub">creators signed up, all time</div></div>
+      <div class="ah294-cell"><div class="ah288-label">Total followers</div><div class="ah288-num ah294-num" data-ah294="totalFollowers">${fmtFull294(cs294.totalFollowers)}</div><div class="ah288-sub">${fmtFull294(cs294.localFollowers)} local followers</div></div>
+    </div>
+  </div>` : "";
   let chart = "";
   if (series.length >= 2) {
     const W = 342, H = 128, PT = 12, PB = 8;
@@ -4008,7 +4037,7 @@ function adminHome288Html(summary, counts) {
     ${raceRows.map((m) => { const n = m.creatorsApproved || 0; const pct = Math.min(100, Math.round((n / 50) * 100)); return `<div class="ah288-race-row"><div class="ah288-race-name">${esc(m.name || m.label)}</div><div class="ah288-race-track"><div class="ah288-race-fill" style="width:${pct}%"></div></div><div class="ah288-race-count">${n >= 50 ? `<b>${fmtNum(n)}</b> <span class="ah288-past">Past the line</span>` : `<b>${fmtNum(n)}</b> <span>/ 50</span>`}</div></div>`; }).join("")}
   </div>`;
   }
-  return cards + chart + race;
+  return cards + claimsSection + chart + race;
 }
 
 // ---------- Build -126: the identity menu ----------
@@ -33017,6 +33046,14 @@ async function loadAdminHome137() {
       return;
     }
     paintSummary(summary);
+    // Build -294: a stored summary written before -294 carries
+    // no claims block yet; fire the refresh and re-check on the
+    // preparing path's cadence so the Claims & signups section
+    // fills in on its own instead of waiting for a reload.
+    if (!summary.claims294 && attempt < 12) {
+      pingAdminHomeRefresh212();
+      setTimeout(() => { if (homeAlive() && run213 === adminHomeRun213) loadSummary(attempt + 1); }, 5000);
+    }
   };
   loadSummary(0);
 }
@@ -33277,7 +33314,15 @@ function adminSummaryCounts121(apps, marketsData, partnersData) {
     c.waiting = c.waitingCreators;
     const now = new Date();
     const isToday = (iso) => { const dt = new Date(iso || ""); return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth() && dt.getDate() === now.getDate(); };
-    c.claimsToday = pending.concat(apps.decided || []).filter((u) => u.role === "creator" && isToday(u.createdAt)).length;
+    // Build -294: claims today reads the server's ONE claims
+    // block (ET day, tester-fenced, approved|pending — the claim
+    // is the signup) when the summary carries it — the same
+    // number the Claims & signups section prints, so the two
+    // can never disagree on one page.
+    // The slice recount below survives only for payloads that
+    // predate -294.
+    if (apps.claims294 && typeof apps.claims294.claimsToday === "number") c.claimsToday = apps.claims294.claimsToday;
+    else c.claimsToday = pending.concat(apps.decided || []).filter((u) => u.role === "creator" && isToday(u.createdAt)).length;
   }
   if (marketsData) for (const m of marketsData.markets || []) c.bizWaiting += m.businessesFounding || 0;
   if (partnersData) c.partnersPaused = (partnersData.partners || []).filter((p) => p.status !== "active").length;

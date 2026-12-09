@@ -3056,6 +3056,13 @@ h1, h2, h3, h4, strong, b { font-weight: 400 !important; }
 .mkt288-track { margin-top: 2px; }
 .mkt288-barlbl { font-size: .85rem; margin: 6px 0 10px; }
 .mkt288-barlbl span { color: #6b7280; }
+/* Build -294: Claims & signups stat cells inside the ah288 section panel. */
+.ah294-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; margin-top: 12px; }
+.ah294-num { font-size: 1.55rem; letter-spacing: -.5px; }
+@media (min-width: 900px) {
+  .ah294-grid { grid-template-columns: repeat(5, 1fr); }
+  .ah294-num { font-size: 1.45rem; }
+}
 .ah288-pendline { margin-top: 12px; padding-top: 10px; border-top: 1px solid #eef1f4; font-size: .85rem; color: #6b7280; }
 .ah288-pendline b { color: #b91c1c; font-size: 1.05rem; font-weight: 800; }
 

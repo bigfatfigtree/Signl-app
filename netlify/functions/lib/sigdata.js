@@ -153,7 +153,34 @@ function buildAdminFacts(d) {
   const byPlan = [...planMap.entries()].map(([plan, count]) => ({ plan, count })).sort((a, b) => b.count - a.count);
 
   const today = new Date(now).toISOString().slice(0, 10);
-  const claimsToday = realCreators.filter((u) => String(u.createdAt || "").startsWith(today)).length;
+  // Build -294: claimsToday adopts the ONE claims definition —
+  // the claim IS the signup, so the population is the
+  // public-totals one (realCreators here is already the
+  // tester-filtered creator set; add the approved|pending gate)
+  // and "today" is the America/New_York calendar day, computed
+  // from real instants (was: UTC-day string prefix, which rolled
+  // over at 19:00 ET and counted every status). Same math as
+  // router.js claimsSignups294 / etDayBounds294; sigdata is a
+  // standalone lib, so the ET-bounds helper is mirrored here.
+  const claimsToday = (() => {
+    const etDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now));
+    const [y, m, dd] = etDate.split("-").map(Number);
+    const offsetAt = (t) => {
+      const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(t));
+      const p = {};
+      for (const x of parts) p[x.type] = x.value;
+      return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(t / 1000) * 1000;
+    };
+    const midnight = (yy, mm, ddd) => { const g = Date.UTC(yy, mm - 1, ddd); const once = g - offsetAt(g); return g - offsetAt(once); };
+    const start = midnight(y, m, dd);
+    const nx = new Date(Date.UTC(y, m - 1, dd) + 86400000);
+    const end = midnight(nx.getUTCFullYear(), nx.getUTCMonth() + 1, nx.getUTCDate());
+    return realCreators.filter((u) => {
+      if (u.status !== "approved" && u.status !== "pending") return false;
+      const t = Date.parse(u.createdAt || "");
+      return Number.isFinite(t) && t >= start && t < end;
+    }).length;
+  })();
   const signups7d = realCreators.filter((u) => { const t = Date.parse(u.createdAt || ""); return Number.isFinite(t) && now - t <= 7 * 86400000; }).length;
   const bizToday = realBusinesses.filter((u) => String(u.createdAt || "").startsWith(today)).length;
 
