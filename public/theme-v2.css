@@ -1271,9 +1271,10 @@ body.bn-on .footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
    and sellers cells. Scoped to this band only: tracks may shrink
    below content width, cells may shrink, and the number steps down
    at phone width so the full value stays readable. */
-.sales-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 920px) { .sales-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.sales-metrics .stat-cell { min-width: 0; }
+@media (max-width: 919px) {
+  .sales-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sales-metrics .stat-cell { min-width: 0; }
+}
 @media (max-width: 480px) {
   .sales-metrics .stat-cell { padding: 18px 12px 15px; }
   .sales-metrics .stat-cell .stat-num { font-size: clamp(1.05rem, 5vw, 1.35rem); }

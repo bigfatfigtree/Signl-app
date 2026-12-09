@@ -1,0 +1,414 @@
+{
+  "phase": "before",
+  "passed": 36,
+  "failed": 1,
+  "measures": {
+    "sales-1280": {
+      "innerWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "docScrollWidth": 1280,
+      "bandClass": "stat-band home-metrics sales-metrics",
+      "bandCols": "239px 239px 239px 239px",
+      "cells": [
+        {
+          "left": 264,
+          "right": 503,
+          "width": 239
+        },
+        {
+          "left": 515,
+          "right": 754,
+          "width": 239
+        },
+        {
+          "left": 766,
+          "right": 1005,
+          "width": 239
+        },
+        {
+          "left": 1017,
+          "right": 1256,
+          "width": 239
+        }
+      ],
+      "nums": [
+        {
+          "text": "74",
+          "scrollW": 195,
+          "clientW": 195,
+          "fontSize": "41.6px"
+        },
+        {
+          "text": "CA$28,906.00",
+          "scrollW": 290,
+          "clientW": 195,
+          "fontSize": "41.6px"
+        },
+        {
+          "text": "CA$18,788.90",
+          "scrollW": 271,
+          "clientW": 195,
+          "fontSize": "41.6px"
+        },
+        {
+          "text": "11",
+          "scrollW": 195,
+          "clientW": 195,
+          "fontSize": "41.6px"
+        }
+      ]
+    },
+    "sales-390": {
+      "innerWidth": 390,
+      "bodyScrollWidth": 390,
+      "docScrollWidth": 390,
+      "bandClass": "stat-band home-metrics sales-metrics",
+      "bandCols": "177px 177px",
+      "cells": [
+        {
+          "left": 12,
+          "right": 189,
+          "width": 177
+        },
+        {
+          "left": 201,
+          "right": 378,
+          "width": 177
+        },
+        {
+          "left": 12,
+          "right": 189,
+          "width": 177
+        },
+        {
+          "left": 201,
+          "right": 378,
+          "width": 177
+        }
+      ],
+      "nums": [
+        {
+          "text": "74",
+          "scrollW": 153,
+          "clientW": 153,
+          "fontSize": "19.5px"
+        },
+        {
+          "text": "CA$28,906.00",
+          "scrollW": 153,
+          "clientW": 153,
+          "fontSize": "19.5px"
+        },
+        {
+          "text": "CA$18,788.90",
+          "scrollW": 153,
+          "clientW": 153,
+          "fontSize": "19.5px"
+        },
+        {
+          "text": "11",
+          "scrollW": 153,
+          "clientW": 153,
+          "fontSize": "19.5px"
+        }
+      ]
+    },
+    "wallet-390": {
+      "innerWidth": 390,
+      "bodyScrollWidth": 390,
+      "docScrollWidth": 390,
+      "bandClass": "stat-band home-metrics",
+      "bandCols": "174.578px 186.688px",
+      "cells": [
+        {
+          "left": 12,
+          "right": 187,
+          "width": 175
+        },
+        {
+          "left": 199,
+          "right": 385,
+          "width": 187
+        },
+        {
+          "left": 12,
+          "right": 187,
+          "width": 175
+        },
+        {
+          "left": 199,
+          "right": 385,
+          "width": 187
+        }
+      ],
+      "nums": [
+        {
+          "text": "65%",
+          "scrollW": 131,
+          "clientW": 131,
+          "fontSize": "25.6px"
+        },
+        {
+          "text": "$28,906.00",
+          "scrollW": 143,
+          "clientW": 143,
+          "fontSize": "25.6px"
+        },
+        {
+          "text": "$18,788.90",
+          "scrollW": 131,
+          "clientW": 131,
+          "fontSize": "25.6px"
+        },
+        {
+          "text": "$0.00",
+          "scrollW": 143,
+          "clientW": 143,
+          "fontSize": "25.6px"
+        }
+      ]
+    },
+    "sales-360": {
+      "innerWidth": 360,
+      "bodyScrollWidth": 360,
+      "docScrollWidth": 360,
+      "bandClass": "stat-band home-metrics sales-metrics",
+      "bandCols": "162px 162px",
+      "cells": [
+        {
+          "left": 12,
+          "right": 174,
+          "width": 162
+        },
+        {
+          "left": 186,
+          "right": 348,
+          "width": 162
+        },
+        {
+          "left": 12,
+          "right": 174,
+          "width": 162
+        },
+        {
+          "left": 186,
+          "right": 348,
+          "width": 162
+        }
+      ],
+      "nums": [
+        {
+          "text": "74",
+          "scrollW": 138,
+          "clientW": 138,
+          "fontSize": "18px"
+        },
+        {
+          "text": "CA$28,906.00",
+          "scrollW": 138,
+          "clientW": 138,
+          "fontSize": "18px"
+        },
+        {
+          "text": "CA$18,788.90",
+          "scrollW": 138,
+          "clientW": 138,
+          "fontSize": "18px"
+        },
+        {
+          "text": "11",
+          "scrollW": 138,
+          "clientW": 138,
+          "fontSize": "18px"
+        }
+      ]
+    }
+  },
+  "results": [
+    {
+      "check": "server up",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "admin login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "demo-ca seeded via admin route",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "check": "1280: admin login in browser",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: admin preview door (view-as partner)",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "check": "1280: ADMIN VIEW banner for Canada partner",
+      "ok": true,
+      "detail": "ADMIN VIEW\nViewing Demo Partner\u2019s account \u00b7 Read only \u00b7 Nothing you do here changes their account\nExit view\nDemo Media G"
+    },
+    {
+      "check": "1280: Sales band carries sales-metrics scope",
+      "ok": true,
+      "detail": "stat-band home-metrics sales-metrics"
+    },
+    {
+      "check": "1280: Sales has 4 cells",
+      "ok": true,
+      "detail": "[{'left': 264, 'right': 503, 'width': 239}, {'left': 515, 'right': 754, 'width': 239}, {'left': 766, 'right': 1005, 'width': 239}, {'left': 1017, 'right': 1256, 'width': 239}]"
+    },
+    {
+      "check": "1280: Sales all cell right edges <= viewport",
+      "ok": true,
+      "detail": "[{'left': 264, 'right': 503, 'width': 239}, {'left': 515, 'right': 754, 'width': 239}, {'left': 766, 'right': 1005, 'width': 239}, {'left': 1017, 'right': 1256, 'width': 239}]"
+    },
+    {
+      "check": "1280: Sales body scrollWidth == viewport",
+      "ok": true,
+      "detail": "{'bodyScrollWidth': 1280, 'docScrollWidth': 1280}"
+    },
+    {
+      "check": "1280: Sales every stat-num fits (scrollW <= clientW)",
+      "ok": false,
+      "detail": "[{'text': '74', 'scrollW': 195, 'clientW': 195, 'fontSize': '41.6px'}, {'text': 'CA$28,906.00', 'scrollW': 290, 'clientW': 195, 'fontSize': '41.6px'}, {'text': 'CA$18,788.90', 'scrollW': 271, 'clientW': 195, 'fontSize': '41.6px'}, {'text': '11', 'scrollW': 195, 'clientW': 195, 'fontSize': '41.6px'}]"
+    },
+    {
+      "check": "1280: Sales money values fully present",
+      "ok": true,
+      "detail": "['74', 'CA$28,906.00', 'CA$18,788.90', '11']"
+    },
+    {
+      "check": "1280: Sales visible images loaded",
+      "ok": true,
+      "detail": "[{'ok': True, 'src': 'http://127.0.0.1:8941/assets/logo.png'}, {'ok': True, 'src': 'http://127.0.0.1:8941/assets/maggie-logo-navy/curious.jpg'}, {'ok': True, 'src': 'http://127.0.0.1:8941/assets/maggie-logo-navy/curious.jpg'}]"
+    },
+    {
+      "check": "390: admin login in browser",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: admin preview door (view-as partner)",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "check": "390: ADMIN VIEW banner for Canada partner",
+      "ok": true,
+      "detail": "ADMIN VIEW\nViewing Demo Partner\u2019s account \u00b7 Read only \u00b7 Nothing you do here changes their account\nExit view\nD\nDemo Media"
+    },
+    {
+      "check": "390: Sales band carries sales-metrics scope",
+      "ok": true,
+      "detail": "stat-band home-metrics sales-metrics"
+    },
+    {
+      "check": "390: Sales has 4 cells",
+      "ok": true,
+      "detail": "[{'left': 12, 'right': 189, 'width': 177}, {'left': 201, 'right': 378, 'width': 177}, {'left': 12, 'right': 189, 'width': 177}, {'left': 201, 'right': 378, 'width': 177}]"
+    },
+    {
+      "check": "390: Sales all cell right edges <= viewport",
+      "ok": true,
+      "detail": "[{'left': 12, 'right': 189, 'width': 177}, {'left': 201, 'right': 378, 'width': 177}, {'left': 12, 'right': 189, 'width': 177}, {'left': 201, 'right': 378, 'width': 177}]"
+    },
+    {
+      "check": "390: Sales body scrollWidth == viewport",
+      "ok": true,
+      "detail": "{'bodyScrollWidth': 390, 'docScrollWidth': 390}"
+    },
+    {
+      "check": "390: Sales every stat-num fits (scrollW <= clientW)",
+      "ok": true,
+      "detail": "[{'text': '74', 'scrollW': 153, 'clientW': 153, 'fontSize': '19.5px'}, {'text': 'CA$28,906.00', 'scrollW': 153, 'clientW': 153, 'fontSize': '19.5px'}, {'text': 'CA$18,788.90', 'scrollW': 153, 'clientW': 153, 'fontSize': '19.5px'}, {'text': '11', 'scrollW': 153, 'clientW': 153, 'fontSize': '19.5px'}]"
+    },
+    {
+      "check": "390: Sales money values fully present",
+      "ok": true,
+      "detail": "['74', 'CA$28,906.00', 'CA$18,788.90', '11']"
+    },
+    {
+      "check": "390: Sales visible images loaded",
+      "ok": true,
+      "detail": "[{'ok': True, 'src': 'http://127.0.0.1:8941/assets/logo.png'}, {'ok': True, 'src': 'http://127.0.0.1:8941/assets/maggie-logo-navy/curious.jpg'}]"
+    },
+    {
+      "check": "390: Wallet band NOT sales-scoped",
+      "ok": true,
+      "detail": "stat-band home-metrics"
+    },
+    {
+      "check": "390: Wallet all cell right edges <= viewport",
+      "ok": true,
+      "detail": "[{'left': 12, 'right': 187, 'width': 175}, {'left': 199, 'right': 385, 'width': 187}, {'left': 12, 'right': 187, 'width': 175}, {'left': 199, 'right': 385, 'width': 187}]"
+    },
+    {
+      "check": "390: Wallet body scrollWidth == viewport",
+      "ok": true,
+      "detail": "{'bodyScrollWidth': 390, 'docScrollWidth': 390}"
+    },
+    {
+      "check": "390: Wallet every stat-num fits (scrollW <= clientW)",
+      "ok": true,
+      "detail": "[{'text': '65%', 'scrollW': 131, 'clientW': 131, 'fontSize': '25.6px'}, {'text': '$28,906.00', 'scrollW': 143, 'clientW': 143, 'fontSize': '25.6px'}, {'text': '$18,788.90', 'scrollW': 131, 'clientW': 131, 'fontSize': '25.6px'}, {'text': '$0.00', 'scrollW': 143, 'clientW': 143, 'fontSize': '25.6px'}]"
+    },
+    {
+      "check": "360: admin login in browser",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "360: admin preview door (view-as partner)",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "check": "360: ADMIN VIEW banner for Canada partner",
+      "ok": true,
+      "detail": "ADMIN VIEW\nViewing Demo Partner\u2019s account \u00b7 Read only \u00b7 Nothing you do here changes their account\nExit view\nD\nDemo Media"
+    },
+    {
+      "check": "360: Sales band carries sales-metrics scope",
+      "ok": true,
+      "detail": "stat-band home-metrics sales-metrics"
+    },
+    {
+      "check": "360: Sales has 4 cells",
+      "ok": true,
+      "detail": "[{'left': 12, 'right': 174, 'width': 162}, {'left': 186, 'right': 348, 'width': 162}, {'left': 12, 'right': 174, 'width': 162}, {'left': 186, 'right': 348, 'width': 162}]"
+    },
+    {
+      "check": "360: Sales all cell right edges <= viewport",
+      "ok": true,
+      "detail": "[{'left': 12, 'right': 174, 'width': 162}, {'left': 186, 'right': 348, 'width': 162}, {'left': 12, 'right': 174, 'width': 162}, {'left': 186, 'right': 348, 'width': 162}]"
+    },
+    {
+      "check": "360: Sales body scrollWidth == viewport",
+      "ok": true,
+      "detail": "{'bodyScrollWidth': 360, 'docScrollWidth': 360}"
+    },
+    {
+      "check": "360: Sales every stat-num fits (scrollW <= clientW)",
+      "ok": true,
+      "detail": "[{'text': '74', 'scrollW': 138, 'clientW': 138, 'fontSize': '18px'}, {'text': 'CA$28,906.00', 'scrollW': 138, 'clientW': 138, 'fontSize': '18px'}, {'text': 'CA$18,788.90', 'scrollW': 138, 'clientW': 138, 'fontSize': '18px'}, {'text': '11', 'scrollW': 138, 'clientW': 138, 'fontSize': '18px'}]"
+    },
+    {
+      "check": "360: Sales money values fully present",
+      "ok": true,
+      "detail": "['74', 'CA$28,906.00', 'CA$18,788.90', '11']"
+    },
+    {
+      "check": "360: Sales visible images loaded",
+      "ok": true,
+      "detail": "[{'ok': True, 'src': 'http://127.0.0.1:8941/assets/logo.png'}, {'ok': True, 'src': 'http://127.0.0.1:8941/assets/maggie-logo-navy/curious.jpg'}]"
+    }
+  ]
+}
