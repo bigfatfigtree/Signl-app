@@ -1,0 +1,421 @@
+{
+  "passed": 83,
+  "failed": 0,
+  "results": [
+    {
+      "check": "server up",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "admin login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "demo-ca seeded via admin route",
+      "ok": true,
+      "detail": "{'created': True, 'partner': {'id': '3e2cd7d8-01d6-41aa-ba7f-62281d00f970', 'email': 'jeff+partnerdemoca@magpielocal.com', 'name': 'Demo Media Group \u2014 Canada', 'type': 'media', 'contactName': 'Demo Partner', 'code': 'demo-ca', 'markets': ['Vancouver', 'Calgary', 'Edmonton', 'Winnipeg', 'Victoria', 'Kelowna'], 'sharePct': 65, 'status': 'active', 'agreementStatus': 'unsigned', 'agreementSignedAt': N"
+    },
+    {
+      "check": "sign-in link sent (test token returned)",
+      "ok": true,
+      "detail": "{'ok': True, 'email': 'jeff+partnerdemoca@magpielocal.com', 'role': 'partner', 'emailSent': True, 'devResetToken': '10ff8531fac31d03391b165bcc096216823958c5644b43b7e4af67d42b4f08c7'}"
+    },
+    {
+      "check": "reset sets password",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: demo-ca login via reset password",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: partner-home images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390: Home shows sales team card",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Home shows recent activity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Home shows an upgrade activity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: partner-sales images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390: Sales shows 'Vancouver team'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Sales shows 'Calgary team'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Sales shows 'Edmonton team'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Sales shows 'Winnipeg team'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Sales shows 'Victoria team'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Sales shows 'Kelowna team'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Sales shows 'Maya Chen'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Sales shows 'Olivia Hart'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Sales shows 'Inbound / direct, credited to you'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Sales shows 'Paying businesses'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Sales shows CA$28,906 revenue",
+      "ok": true,
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nSales team\n\nYour sellers, market by market, and what their books earn. \u00d7\n\n74\nPaying businesses\nCA$28,906.00\nRevenue / mo\nCA$18,788.90\nYour share / mo\n11\nS"
+    },
+    {
+      "check": "390: partner-wallet images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390: Wallet shows By market",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Wallet shows By channel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Wallet shows CA$18,788.90 share in channel split",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: partner-markets images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390: Markets shows Vancouver",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Markets shows Calgary",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Markets shows Edmonton",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Markets shows Winnipeg",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Markets shows Victoria",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Markets shows Kelowna",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: partner-businesses images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390: Businesses shows upgrade trail",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Businesses shows the chain group",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: partner-creators images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390: Creators roster populated",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: partner-performance images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390: Performance populated",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: partner-links images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390: Links populated",
+      "ok": true,
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nLinks & assets\n\nYour tracked links. Anyone who joins through them is credited to you, permanently. \u00d7\n\nVancouver\nSample\n\nCreator claim link\n\nFor creators: "
+    },
+    {
+      "check": "390: partner-account images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390: Account shows partner name",
+      "ok": true,
+      "detail": "D\nDemo Media Group \u2014 Canada\nPowered by Magpie\nYour account\n\nYour partner profile, markets, and agreement. \u00d7\n\nDemo Media Group \u2014 Canada Sample data\n\nType: Media group \u00b7 Contact: Demo Partner \u00b7 Status: "
+    },
+    {
+      "check": "1280: demo-ca login via reset password",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: partner-home images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: Home shows sales team card",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Home shows recent activity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Home shows an upgrade activity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: partner-sales images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: Sales shows 'Vancouver team'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Sales shows 'Calgary team'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Sales shows 'Edmonton team'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Sales shows 'Winnipeg team'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Sales shows 'Victoria team'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Sales shows 'Kelowna team'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Sales shows 'Maya Chen'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Sales shows 'Olivia Hart'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Sales shows 'Inbound / direct, credited to you'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Sales shows 'Paying businesses'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Sales shows CA$28,906 revenue",
+      "ok": true,
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nSales team\n\nYour sellers, market by market, and what their books earn. \u00d7\n\n74\nPaying businesses\nCA$28,906.00\nRevenue / mo\nCA$18,788.90\nYour share / mo\n11\nSel"
+    },
+    {
+      "check": "1280: partner-wallet images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: Wallet shows By market",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Wallet shows By channel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Wallet shows CA$18,788.90 share in channel split",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: partner-markets images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: Markets shows Vancouver",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Markets shows Calgary",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Markets shows Edmonton",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Markets shows Winnipeg",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Markets shows Victoria",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Markets shows Kelowna",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: partner-businesses images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: Businesses shows upgrade trail",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Businesses shows the chain group",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: partner-creators images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: Creators roster populated",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: partner-performance images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: Performance populated",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: partner-links images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: Links populated",
+      "ok": true,
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nLinks & assets\n\nYour tracked links. Anyone who joins through them is credited to you, permanently. \u00d7\n\nVancouver\nSample\n\nCreator claim link\n\nFor creators: la"
+    },
+    {
+      "check": "1280: partner-account images loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: Account shows partner name",
+      "ok": true,
+      "detail": "Demo Media Group \u2014 Canada\nPowered by Magpie\nYour account\n\nYour partner profile, markets, and agreement. \u00d7\n\nDemo Media Group \u2014 Canada Sample data\n\nType: Media group \u00b7 Contact: Demo Partner \u00b7 Status: Ac"
+    }
+  ]
+}
