@@ -3988,35 +3988,14 @@ function adminHome288Html(summary, counts) {
       <div class="ah288-sub">creator pages claimed so far today</div>
     </div>
   </div>`;
-  // Build -294 (Jeff, 2026-12-09): the Claims & signups section,
-  // directly under the grid. Every number here reads the server's
-  // ONE claims block (summary.claims294). The claim IS the
-  // signup — one population (creators, testers out, approved or
-  // waiting for review), today = the Eastern day — so claims and
-  // signups show the same numbers, and the totals are the exact
-  // /api/public/totals computation. The grid's Claims today card
-  // above reads the same block (via counts), so the page can
-  // never show two different claims-today numbers. A summary
-  // that predates -294 carries no block: the section waits for
-  // the refresh (loadAdminSig re-checks) instead of guessing.
-  const cs294 = summary.claims294 || null;
-  // The followers card prints the FULL number: fmtNum compacts
-  // past 1,000 (57.4M), which is exactly what this card must not
-  // do — toLocaleString is the app's full-number format (the
-  // -126 totals strip's sub-line uses it the same way).
-  const fmtFull294 = (n) => Number(n || 0).toLocaleString("en-US");
-  const claimsSection = cs294 ? `
-  <div class="ah288-section">
-    <h3 class="ah288-h">Claims &amp; signups</h3>
-    <div class="ah288-ssub">Claiming a spot is signing up, so claims and signups are the same count.</div>
-    <div class="ah294-grid">
-      <div class="ah294-cell"><div class="ah288-label">Claims today</div><div class="ah288-num ah294-num" data-ah294="claimsToday">${fmtNum(cs294.claimsToday || 0)}</div><div class="ah288-sub">creators who claimed their spot today</div></div>
-      <div class="ah294-cell"><div class="ah288-label">Signups today</div><div class="ah288-num ah294-num" data-ah294="signupsToday">${fmtNum(cs294.signupsToday || 0)}</div><div class="ah288-sub">creators who signed up today</div></div>
-      <div class="ah294-cell"><div class="ah288-label">Total claims</div><div class="ah288-num ah294-num" data-ah294="totalClaims">${fmtNum(cs294.totalClaims || 0)}</div><div class="ah288-sub">spots claimed, all time</div></div>
-      <div class="ah294-cell"><div class="ah288-label">Total signups</div><div class="ah288-num ah294-num" data-ah294="totalSignups">${fmtNum(cs294.totalSignups || 0)}</div><div class="ah288-sub">creators signed up, all time</div></div>
-      <div class="ah294-cell"><div class="ah288-label">Total followers</div><div class="ah288-num ah294-num" data-ah294="totalFollowers">${fmtFull294(cs294.totalFollowers)}</div><div class="ah288-sub">${fmtFull294(cs294.localFollowers)} local followers</div></div>
-    </div>
-  </div>` : "";
+  // Build -298 (Jeff, 2026-12-09): the -294 "Claims & signups"
+  // section that rendered here is REMOVED whole, at Jeff's
+  // order — claims and signups are the same count, so the
+  // five-card strip only repeated the grid. Nothing else moves:
+  // the server still computes the one claims block
+  // (summary.claims294), and the grid's Claims today card above,
+  // the Next Steps line, Maggie's claimsToday and Admin Stats
+  // claimsByDay all keep reading it on the -294 definition.
   let chart = "";
   if (series.length >= 2) {
     const W = 342, H = 128, PT = 12, PB = 8;
@@ -4055,7 +4034,7 @@ function adminHome288Html(summary, counts) {
     ${raceRows.map((m) => { const n = m.creatorsApproved || 0; const pct = Math.min(100, Math.round((n / 50) * 100)); return `<div class="ah288-race-row"><div class="ah288-race-name">${esc(m.name || m.label)}</div><div class="ah288-race-track"><div class="ah288-race-fill" style="width:${pct}%"></div></div><div class="ah288-race-count">${n >= 50 ? `<b>${fmtNum(n)}</b> <span class="ah288-past">Past the line</span>` : `<b>${fmtNum(n)}</b> <span>/ 50</span>`}</div></div>`; }).join("")}
   </div>`;
   }
-  return cards + claimsSection + chart + race;
+  return cards + chart + race;
 }
 
 // ---------- Build -126: the identity menu ----------

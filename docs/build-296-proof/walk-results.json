@@ -1,0 +1,127 @@
+[
+ {
+  "check": "server up",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "admin login",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "home-summary still carries claims294 (definition untouched)",
+  "ok": true,
+  "detail": "{'preparing': True, 'fallback': True, 'asOf': '2026-12-09T22:55:35.232Z', 'totals': {'creatorsSignedUp': 28, 'totalFollowers': 1750700, 'localFollowers': 0, 'avgLocalPct': None, 'avgLocalCount': 0}, 'pending': [{'role': 'creator', 'createdAt': '2026-12-09T05:30:00.000Z', 'market': 'Virginia Beach'}], 'decided': [{'role': 'creator', 'createdAt': '2026-12-06T05:00:00.000Z', 'market': 'Virginia Beach"
+ },
+ {
+  "check": "claims294 = {claimsToday:1, totalClaims:28, totalSignups:28}",
+  "ok": true,
+  "detail": "{'claimsToday': 1, 'signupsToday': 1, 'totalClaims': 28, 'claimsTodayByMarket': {'Virginia Beach': 1}, 'totalSignups': 28, 'totalFollowers': 1750700, 'localFollowers': 625250, 'etDate': '2026-12-09'}"
+ },
+ {
+  "check": "block totals == public totals",
+  "ok": true,
+  "detail": "{'cs': {'claimsToday': 1, 'signupsToday': 1, 'totalClaims': 28, 'claimsTodayByMarket': {'Virginia Beach': 1}, 'totalSignups': 28, 'totalFollowers': 1750700, 'localFollowers': 625250, 'etDate': '2026-12-09'}, 'totals': {'creators': 28, 'totalFollowers': 1750700, 'localFollowers': 625250, 'method': 'per-platform', 'asOf': '2026-12-09T22:55:35.289Z'}}"
+ },
+ {
+  "check": "1280: admin login (browser)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "1280: grid Claims today card == API (1)",
+  "ok": true,
+  "detail": "1"
+ },
+ {
+  "check": "1280: NO 'Claims & signups' title anywhere",
+  "ok": true,
+  "detail": "['Signups, last 14 days']"
+ },
+ {
+  "check": "1280: NO explainer line anywhere",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "1280: zero ah294 cells / grids in the DOM",
+  "ok": true,
+  "detail": "{'heads': ['Signups, last 14 days'], 'ah294Cells': 0, 'ah294Grid': 0, 'bodyHasTitle': False, 'bodyHasExplainer': False, 'gridThenSection': True, 'firstSectionTitle': 'Signups, last 14 days', 'signedUp': '28', 'followers': '1.8M', 'imgs': [True, True, True]}"
+ },
+ {
+  "check": "1280: surviving sections are exactly [Signups chart] (fixture set, same as -295)",
+  "ok": true,
+  "detail": "['Signups, last 14 days']"
+ },
+ {
+  "check": "1280: chart section directly follows the grid (no orphan gap)",
+  "ok": true,
+  "detail": "Signups, last 14 days"
+ },
+ {
+  "check": "1280: grid numbers still render (signed up + followers non-empty)",
+  "ok": true,
+  "detail": "{'heads': ['Signups, last 14 days'], 'ah294Cells': 0, 'ah294Grid': 0, 'bodyHasTitle': False, 'bodyHasExplainer': False, 'gridThenSection': True, 'firstSectionTitle': 'Signups, last 14 days', 'signedUp': '28', 'followers': '1.8M', 'imgs': [True, True, True]}"
+ },
+ {
+  "check": "1280: Next Steps line still reads the block (surviving surface)",
+  "ok": true,
+  "detail": "Claims today: 1 (Virginia Beach (Hampton Roads) 1)."
+ },
+ {
+  "check": "1280: visible images loaded",
+  "ok": true,
+  "detail": "[True, True, True]"
+ },
+ {
+  "check": "390: admin login (browser)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "390: grid Claims today card == API (1)",
+  "ok": true,
+  "detail": "1"
+ },
+ {
+  "check": "390: NO 'Claims & signups' title anywhere",
+  "ok": true,
+  "detail": "['Signups, last 14 days']"
+ },
+ {
+  "check": "390: NO explainer line anywhere",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "390: zero ah294 cells / grids in the DOM",
+  "ok": true,
+  "detail": "{'heads': ['Signups, last 14 days'], 'ah294Cells': 0, 'ah294Grid': 0, 'bodyHasTitle': False, 'bodyHasExplainer': False, 'gridThenSection': True, 'firstSectionTitle': 'Signups, last 14 days', 'signedUp': '28', 'followers': '1.8M', 'imgs': [True, True]}"
+ },
+ {
+  "check": "390: surviving sections are exactly [Signups chart] (fixture set, same as -295)",
+  "ok": true,
+  "detail": "['Signups, last 14 days']"
+ },
+ {
+  "check": "390: chart section directly follows the grid (no orphan gap)",
+  "ok": true,
+  "detail": "Signups, last 14 days"
+ },
+ {
+  "check": "390: grid numbers still render (signed up + followers non-empty)",
+  "ok": true,
+  "detail": "{'heads': ['Signups, last 14 days'], 'ah294Cells': 0, 'ah294Grid': 0, 'bodyHasTitle': False, 'bodyHasExplainer': False, 'gridThenSection': True, 'firstSectionTitle': 'Signups, last 14 days', 'signedUp': '28', 'followers': '1.8M', 'imgs': [True, True]}"
+ },
+ {
+  "check": "390: Next Steps line still reads the block (surviving surface)",
+  "ok": true,
+  "detail": "Claims today: 1 (Virginia Beach (Hampton Roads) 1)."
+ },
+ {
+  "check": "390: visible images loaded",
+  "ok": true,
+  "detail": "[True, True]"
+ }
+]
