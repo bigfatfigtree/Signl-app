@@ -6885,13 +6885,30 @@ function knownUnderMinimumTotal(user) {
 // links, auto-decision evidence), unchanged. Records written
 // before the picker carry no primaryPlatform and read as
 // "instagram" everywhere (backfill on read, never a migration).
+// Build -297 (Jeff, 2026-12-09): the primary-platform list is
+// every count platform the stack supports. A creator may pick
+// ANY of them as their main account (Facebook, Instagram,
+// TikTok, Pinterest, YouTube, etc.) and sign up with that single
+// account; no platform is ever required over another. Mirrors
+// PRIMARY_PLATFORMS_CLIENT in public/app.js — keep in step.
 const PRIMARY_PLATFORMS = [
   { id: "instagram", label: "Instagram" },
   { id: "tiktok", label: "TikTok" },
   { id: "youtube", label: "YouTube" },
   { id: "facebook", label: "Facebook" },
+  { id: "pinterest", label: "Pinterest" },
+  { id: "snapchat", label: "Snapchat" },
+  { id: "threads", label: "Threads" },
   { id: "x", label: "X" },
   { id: "linkedin", label: "LinkedIn" },
+  { id: "twitch", label: "Twitch" },
+  { id: "reddit", label: "Reddit" },
+  { id: "kick", label: "Kick" },
+  { id: "bluesky", label: "Bluesky" },
+  { id: "discord", label: "Discord" },
+  { id: "spotify", label: "Spotify" },
+  { id: "patreon", label: "Patreon" },
+  { id: "substack", label: "Substack" },
 ];
 
 function normalizePrimaryPlatform(raw) {
@@ -7018,8 +7035,19 @@ function primaryPlatformUrl(platform, handle) {
     case "tiktok": return `https://www.tiktok.com/@${h}`;
     case "youtube": return `https://www.youtube.com/@${h}`;
     case "facebook": return `https://www.facebook.com/${h}`;
+    case "pinterest": return `https://www.pinterest.com/${h}`;
+    case "snapchat": return `https://www.snapchat.com/add/${h}`;
+    case "threads": return `https://www.threads.net/@${h}`;
     case "x": return `https://x.com/${h}`;
     case "linkedin": return `https://www.linkedin.com/in/${h}`;
+    case "twitch": return `https://www.twitch.tv/${h}`;
+    case "reddit": return `https://www.reddit.com/user/${h}`;
+    case "kick": return `https://kick.com/${h}`;
+    case "bluesky": return `https://bsky.app/profile/${h}`;
+    case "discord": return `https://discord.com/users/${h}`;
+    case "spotify": return `https://open.spotify.com/user/${h}`;
+    case "patreon": return `https://www.patreon.com/${h}`;
+    case "substack": return `https://substack.com/@${h}`;
     default: return `https://instagram.com/${h}`;
   }
 }
@@ -21977,19 +22005,30 @@ async function handleRegister(event, linkCtx) {
   // empty and a follow-up PATCH carried them; a failed PATCH
   // (its catch was empty on the client) left the record at 0
   // forever. Now the register validates and writes the facts on
-  // FIRST CREATE, mirroring the full form below: the primary
-  // platform's count is required, the local audience % is
-  // required, and both carry the full form's wording. The
+  // FIRST CREATE, mirroring the full form below: at least one
+  // platform count is required (Build -297: any platform, never
+  // a specific one), the local audience % is required, and both
+  // carry the full form's wording. The
   // computed facts are read by the quick-claim record builder.
   let quickFacts = null;
   if (quickClaim) {
     const stack = normalizeAudienceStack(b.audienceAccounts !== undefined ? b.audienceAccounts : b.audienceStack);
     if (!stack[claimPlatform]) {
-      if (b.followerCount === undefined || b.followerCount === null || b.followerCount === "") return err(400, "Your follower count is required");
+      // Build -297: a count already sitting on ANY platform's row
+      // satisfies the claim on its own; the followerCount field is
+      // only demanded when the stack carries nothing at all.
+      if ((b.followerCount === undefined || b.followerCount === null || b.followerCount === "") && !Object.values(stack).some((n) => n > 0)) return err(400, "Your follower count is required");
       const followers = Math.max(0, parseHumanCount(b.followerCount) || 0);
       if (followers > 0) stack[claimPlatform] = followers;
     }
-    if (!stack[claimPlatform]) return err(400, "Your follower count is required");
+    // Build -297 (Jeff, 2026-12-09): the requirement is at least
+    // one platform count, on ANY platform — never the primary
+    // platform's row specifically, and never Instagram's. A
+    // creator whose only count sits on a non-primary row (her
+    // TikTok count under an Instagram-defaulted draft, before
+    // -297's picker fix) satisfies the claim exactly like a
+    // primary-row count does.
+    if (!Object.values(stack).some((n) => n > 0)) return err(400, "Your follower count is required — add the count for at least one platform you use");
     if (b.localAudiencePct === undefined || b.localAudiencePct === null || b.localAudiencePct === "") {
       return err(400, "Your self-reported local audience percentage is required. It is always labeled Self-reported on your profile.");
     }
@@ -22383,7 +22422,14 @@ async function handleRegister(event, linkCtx) {
     if (!handle) return err(400, handleUnreadableMessage(b.handle, primaryPlatformLabel(primaryPlatform)));
     const city = unlisted ? customCity : (b.city || "").trim();
     if (!unlisted && (!city || !market.cities.includes(city))) return err(400, `Choose your home city in the ${market.name} market`);
-    if (b.followerCount === undefined || b.followerCount === null || b.followerCount === "") return err(400, "Your follower count is required");
+    // Build -297 (Jeff, 2026-12-09): followerCount may be absent
+    // when the counts ride the audience stack alone — the stack
+    // is the record; no single platform's count (and never
+    // Instagram's specifically) is required on this path either.
+    // A missing count reads as 0 and the stack below carries the
+    // audience, exactly as a typed 0 already did (the full form
+    // has always allowed a zero-audience sign-up that finishes
+    // its counts from the profile after approval).
     const followers = Math.max(0, parseHumanCount(b.followerCount) || 0);
     const categories = cleanStringList(b.categories, CREATOR_CATEGORIES, CREATOR_CATEGORIES.length);
     if (!categories.length) return err(400, "Pick at least one category you create in");

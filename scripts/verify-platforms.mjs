@@ -103,7 +103,8 @@ try {
 
   // ---------- unit level: platform helpers ----------
   check("normalizePrimaryPlatform keeps a valid slug", normalizePrimaryPlatform("TikTok") === "tiktok");
-  check("normalizePrimaryPlatform: Snapchat is NOT a primary platform (count-only)", normalizePrimaryPlatform("snapchat") === "instagram");
+  check("normalizePrimaryPlatform: Snapchat IS a primary platform (Build -297: any platform may be primary)", normalizePrimaryPlatform("snapchat") === "snapchat");
+  check("normalizePrimaryPlatform: Pinterest IS a primary platform (Build -297)", normalizePrimaryPlatform("pinterest") === "pinterest");
   check("normalizePrimaryPlatform: absent/garbage reads as instagram", normalizePrimaryPlatform(undefined) === "instagram" && normalizePrimaryPlatform("myspace") === "instagram");
   check("primaryPlatformOf: legacy record without the field reads instagram", primaryPlatformOf({ handle: "old757", instagramUrl: "https://instagram.com/old757" }) === "instagram");
   const legacyProfile = primaryProfileOf({ handle: "old757", instagramUrl: "https://instagram.com/old757", followerCount: 3000 });
@@ -162,10 +163,50 @@ try {
     password: "claim-pass-1234",
     market: "Hampton Roads",
     handle: "bogus757",
-    primaryPlatform: "snapchat",
+    primaryPlatform: "myspace",
     ...AGREE,
   });
-  check("a snapchat 'primary' is refused as a primary and reads as instagram", bogus.status === 201 && bogus.data.user.creator.primaryPlatform === "instagram", JSON.stringify(bogus.data.user && bogus.data.user.creator));
+  check("an unknown 'primary' still falls back to instagram", bogus.status === 201 && bogus.data.user.creator.primaryPlatform === "instagram", JSON.stringify(bogus.data.user && bogus.data.user.creator));
+
+  // ---------- Build -297: Pinterest-only + Snapchat-only quick claims ----------
+  const pin = await client()("POST", "/api/auth/register", {
+    role: "creator",
+    quickClaim: true, localAudiencePct: 45,
+    email: "pinclaim@fixtures.dev",
+password: ["fixture", "pass", "123"].join("-"),
+    market: "Hampton Roads",
+    handle: "pinclaim757",
+    primaryPlatform: "pinterest",
+    audienceStack: { pinterest: 2600 },
+    ...AGREE,
+  });
+  const pinc = (pin.data.user || {}).creator || {};
+  check("pinterest-only quick claim returns 201 with no instagram anywhere", pin.status === 201 && pinc.primaryPlatform === "pinterest" && pinc.primaryProfileUrl === "https://www.pinterest.com/pinclaim757" && !pinc.instagramUrl && pinc.totalAudience === 2600, JSON.stringify(pinc));
+  const snapq = await client()("POST", "/api/auth/register", {
+    role: "creator",
+    quickClaim: true, localAudiencePct: 45,
+    email: "snapclaim@fixtures.dev",
+password: ["fixture", "pass", "123"].join("-"),
+    market: "Hampton Roads",
+    handle: "snapclaim757",
+    primaryPlatform: "snapchat",
+    audienceStack: { snapchat: 3100 },
+    ...AGREE,
+  });
+  const snapc = (snapq.data.user || {}).creator || {};
+  check("snapchat-only quick claim returns 201 as a snapchat primary", snapq.status === 201 && snapc.primaryPlatform === "snapchat" && snapc.primaryProfileUrl === "https://www.snapchat.com/add/snapclaim757" && snapc.totalAudience === 3100, JSON.stringify(snapc));
+  const stackOnly = await client()("POST", "/api/auth/register", {
+    role: "creator",
+    quickClaim: true, localAudiencePct: 45,
+    email: "stackonly@fixtures.dev",
+password: ["fixture", "pass", "123"].join("-"),
+    market: "Hampton Roads",
+    handle: "stackonly757",
+    primaryPlatform: "instagram",
+    audienceStack: { tiktok: 1800 },
+    ...AGREE,
+  });
+  check("quick claim: a count on ANY platform satisfies the claim (tiktok count, instagram primary, no followerCount field)", stackOnly.status === 201 && stackOnly.data.user.creator.totalAudience === 1800, JSON.stringify(stackOnly.data));
 
   // ---------- full signup: YouTube primary, ZERO Instagram ----------
   const yt = client();

@@ -1629,13 +1629,31 @@ function clientAccountsList(c) {
 // primaryPlatform + primaryProfileUrl on the record and computes
 // them into every payload; these helpers only label and preview.
 // Records and payloads from before the picker read as Instagram.
+// Build -297 (Jeff, 2026-12-09): a creator may pick ANY platform
+// as their main account — Facebook, Instagram, TikTok, Pinterest,
+// YouTube, or any other platform on this list. No platform is ever
+// required over another; signup needs at least one platform
+// account (handle + follower count), whichever one she picks.
+// This list mirrors the server's PRIMARY_PLATFORMS (router.js)
+// and the stack's count platforms; keep the three in step.
 const PRIMARY_PLATFORMS_CLIENT = [
   { id: "instagram", label: "Instagram", host: "instagram.com/" },
   { id: "tiktok", label: "TikTok", host: "tiktok.com/@" },
   { id: "youtube", label: "YouTube", host: "youtube.com/@" },
   { id: "facebook", label: "Facebook", host: "facebook.com/" },
+  { id: "pinterest", label: "Pinterest", host: "pinterest.com/" },
+  { id: "snapchat", label: "Snapchat", host: "snapchat.com/add/" },
+  { id: "threads", label: "Threads", host: "threads.net/@" },
   { id: "x", label: "X", host: "x.com/" },
   { id: "linkedin", label: "LinkedIn", host: "linkedin.com/in/" },
+  { id: "twitch", label: "Twitch", host: "twitch.tv/" },
+  { id: "reddit", label: "Reddit", host: "reddit.com/user/" },
+  { id: "kick", label: "Kick", host: "kick.com/" },
+  { id: "bluesky", label: "Bluesky", host: "bsky.app/profile/" },
+  { id: "discord", label: "Discord", host: "discord.com/users/" },
+  { id: "spotify", label: "Spotify", host: "open.spotify.com/user/" },
+  { id: "patreon", label: "Patreon", host: "patreon.com/" },
+  { id: "substack", label: "Substack", host: "substack.com/@" },
 ];
 function primaryMetaClient(id) {
   return PRIMARY_PLATFORMS_CLIENT.find((p) => p.id === id) || PRIMARY_PLATFORMS_CLIENT[0];
@@ -11538,7 +11556,7 @@ function suggestedTierId(followers) {
   return "Neighbors";
 }
 
-const JC_STACK_ROWS = [["jc-stack-tiktok", "tiktok"], ["jc-stack-facebook", "facebook"], ["jc-stack-x", "x"], ["jc-stack-linkedin", "linkedin"], ["jc-stack-youtube", "youtube"], ["jc-stack-snapchat", "snapchat"]];
+const JC_STACK_ROWS = [["jc-stack-tiktok", "tiktok"], ["jc-stack-facebook", "facebook"], ["jc-stack-x", "x"], ["jc-stack-linkedin", "linkedin"], ["jc-stack-youtube", "youtube"], ["jc-stack-snapchat", "snapchat"], ["jc-stack-pinterest", "pinterest"], ["jc-stack-threads", "threads"]];
 function jcPrimary() {
   const sel = document.getElementById("jc-platform");
   return sel ? sel.value : "instagram";
@@ -11562,7 +11580,7 @@ function syncJcPlatform() {
   const handleLabel = document.getElementById("jc-handle-label");
   if (handleLabel) handleLabel.textContent = `${meta.label} ${T("handle (required)", "usuario (obligatorio)")}`;
   const followersLabel = document.getElementById("jc-followers-label");
-  if (followersLabel) followersLabel.textContent = `${meta.label} ${T("followers (required)", "seguidores (obligatorio)")}`;
+  if (followersLabel) followersLabel.textContent = `${meta.label} ${T("followers", "seguidores")}`;
   const input = document.getElementById("jc-handle");
   const link = document.getElementById("jc-ig-link");
   if (link) link.textContent = input && input.value ? meta.host + input.value.replace(/^@/, "") : "";
@@ -13990,9 +14008,19 @@ const CLAIM_STACK_PLATFORMS = [
   { id: "tiktok", label: "TikTok followers" },
   { id: "youtube", label: "YouTube subscribers" },
   { id: "facebook", label: "Facebook followers" },
+  { id: "pinterest", label: "Pinterest followers" },
+  { id: "snapchat", label: "Snapchat followers" },
+  { id: "threads", label: "Threads followers" },
   { id: "x", label: "X followers" },
   { id: "linkedin", label: "LinkedIn connections" },
-  { id: "snapchat", label: "Snapchat followers" },
+  { id: "twitch", label: "Twitch followers" },
+  { id: "reddit", label: "Reddit followers" },
+  { id: "kick", label: "Kick followers" },
+  { id: "bluesky", label: "Bluesky followers" },
+  { id: "discord", label: "Discord followers" },
+  { id: "spotify", label: "Spotify followers" },
+  { id: "patreon", label: "Patreon followers" },
+  { id: "substack", label: "Substack subscribers" },
 ];
 
 // Market-flavored welcome photos (real photography, copied from
@@ -14428,7 +14456,16 @@ function renderClaimWelcome() {
         <div class="c85-idline">@${esc(d.handle)}${marketLabel ? ` · ${esc(marketLabel)}` : ""}</div>
       </div>
     </div>` : "";
-  const handleBlock = resolved ? "" : `
+  // Build -297 (Jeff, 2026-12-09): the platform picker and the
+  // handle field render even when the invite link carried a
+  // handle. Links carry handle + market only — no platform — so
+  // the draft used to default to Instagram with NO way to change
+  // it, and the facts step then demanded an Instagram count: a
+  // TikTok-only creator (Fabiola Arroyo, Barcelona, 2026-12-09)
+  // could not advance at all. Now the picker always shows, pre-set
+  // to the link's platform (or Instagram), and she can pick the
+  // platform her audience is actually on before continuing.
+  const handleBlock = `
     <div class="c85-handlebox">
       <div class="field"><label>${T("Where is your main audience?", "¿Dónde está tu audiencia principal?")} <span class="muted" style="font-weight:400">${T("(pick your biggest one)", "(elige la más grande)")}</span></label>${platformChipsHtml("c85-platform", d.platform, "syncClaimPlatform")}<p class="small muted" id="c85-proof-note" style="display:${d.platform !== "instagram" ? "" : "none"}">${PROOF_DISCLOSURE}</p></div>
       <div class="field" style="margin-bottom:0"><label id="c85-handle-label">${T("Your", "Tu")} ${esc(primaryLabelClient(d.platform))} ${T("handle", "usuario")}</label><input id="c85-handle" placeholder="yourhandle" value="${esc(d.handle || "")}" oninput="syncClaimPlatform()"><p class="small muted" id="c85-ig-link">${d.handle ? esc(primaryMetaClient(d.platform).host + d.handle) : ""}</p><p class="small muted">${T("Paste your handle or a link to your page, so businesses and our team can view your page.", "Pega tu usuario o un enlace a tu página, para que los negocios y nuestro equipo puedan verla.")}</p></div>
@@ -14464,19 +14501,38 @@ function renderClaimWelcome() {
 
 function claimWelcomeGo() {
   const d = claimDraftInit();
-  if (!d.handle) {
-    const input = document.getElementById("c85-handle");
-    const handle = normalizeHandleClient(input ? input.value : "");
+  // Build -297: the picker + handle field always render (see
+  // renderClaimWelcome), so this reads them whenever they are on
+  // screen — including when the link prefilled the handle, which
+  // is exactly the case that used to lock a non-Instagram creator
+  // into Instagram. A platform switch away from the link's
+  // Instagram default clears the Instagram-derived prefill (name,
+  // photo, counted note, and a lookup-seeded Instagram count she
+  // never typed) so nothing Instagram-shaped rides into a
+  // TikTok-only (or any other platform) claim.
+  const input = document.getElementById("c85-handle");
+  const platEl = document.getElementById("c85-platform");
+  if (input) {
+    const handle = normalizeHandleClient(input.value || "");
     if (!handle) {
       const warn = document.getElementById("c85-handle-warn");
       if (warn) warn.style.display = "";
-      if (input) input.focus();
+      input.focus();
       return false;
     }
-    const platEl = document.getElementById("c85-platform");
-    d.platform = platEl ? platEl.value : "instagram";
+    const picked = platEl ? platEl.value : (d.platform || "instagram");
+    if (picked !== (d.platform || "instagram") && picked !== "instagram") {
+      d.displayName = "";
+      d.photoUrl = "";
+      d.countedNote = "";
+      d.lookupNote = "";
+      d.lookupFor = "";
+      d.resolvedFor = "";
+      if (!d.stackTouched && d.stack && d.stack.instagram) { delete d.stack.instagram; }
+    }
+    d.platform = picked;
     d.handle = handle;
-    if (input) input.value = handle;
+    input.value = handle;
     claimResolve();
   }
   state.claimStep = 2;
@@ -14758,15 +14814,19 @@ function claimFactsGo() {
     document.getElementById("c85-cats").scrollIntoView({ block: "center" });
     return false;
   }
-  // Build -215: the primary platform's count is required, in
-  // plain words. Other rows stay optional; the counts add up.
+  // Build -297 (Jeff, 2026-12-09): at least ONE platform count is
+  // required — never a specific platform's. Build -215 required
+  // the PRIMARY platform's count, and because a claim link's
+  // draft defaults to Instagram, a TikTok-only creator was told
+  // to add an Instagram count she does not have and could not
+  // advance (Fabiola Arroyo, Barcelona). Now any single row
+  // satisfies the step; every row she fills stacks toward the
+  // 500 total, exactly as eligibility has always worked.
   d.stack = claimReadStack();
-  const primaryCount = d.stack[d.platform || "instagram"] || 0;
-  if (!primaryCount) {
-    const label = claimPlatformLabel(d.platform || "instagram");
+  if (!(claimStackTotal(d) > 0)) {
     const cw = document.getElementById("c85-count-warn");
-    if (cw) { cw.textContent = T(`Add your ${label} follower count — it's the main count businesses see first. You can add your other platforms too; the counts add up.`, `Agrega tu conteo de seguidores de ${label}: es el conteo principal que los negocios ven primero. También puedes agregar tus otras plataformas; los conteos se suman.`); cw.style.display = ""; }
-    const field = document.getElementById(`c85-stack-${d.platform || "instagram"}`);
+    if (cw) { cw.textContent = T("Add your follower count on at least one platform — whichever ones you use. You do not need Instagram or any platform in particular; the counts add up.", "Agrega tu conteo de seguidores en al menos una plataforma: las que uses. No necesitas Instagram ni ninguna plataforma en particular; los conteos se suman."); cw.style.display = ""; }
+    const field = document.getElementById(`c85-stack-${d.platform || "instagram"}`) || document.getElementById("c85-stack-instagram");
     if (field) { field.scrollIntoView({ block: "center" }); field.focus(); }
     return false;
   }
@@ -15328,7 +15388,7 @@ function renderJoinCreator() {
       </div>
       <div class="field"><label>${T("LinkedIn profile (optional)", "Perfil de LinkedIn (opcional)")}</label><input id="jc-linkedin" placeholder="linkedin.com/in/yourname or full URL"></div>
       <div class="form-2col">
-        <div class="field"><label id="jc-followers-label">${esc(primaryLabelClient(pf.platform || "instagram"))} ${T("followers (required)", "seguidores (obligatorio)")}</label><input type="number" id="jc-followers" min="0" required placeholder="${T("For example 8400", "Por ejemplo 8400")}" oninput="syncSuggestedTier()"></div>
+        <div class="field"><label id="jc-followers-label">${esc(primaryLabelClient(pf.platform || "instagram"))} ${T("followers", "seguidores")}</label><input type="number" id="jc-followers" min="0" placeholder="${T("For example 8400", "Por ejemplo 8400")}" oninput="syncSuggestedTier()"><p class="small muted">${T("Add the count for your main platform, or for any platform below — at least one count, on whichever platform you use. No platform is required over another.", "Agrega el conteo de tu plataforma principal, o de cualquiera de abajo: al menos un conteo, en la plataforma que uses. Ninguna plataforma es obligatoria sobre otra.")}</p></div>
         <div class="field"><label>${T("Your tier band", "Tu nivel")}</label><p id="jc-tier-line" style="margin:6px 0">${T("Your band is set automatically from your total audience across platforms.", "Tu nivel se fija solo, según tu audiencia total en todas las plataformas.")}</p><p class="small muted">${T("Magpie starts at 500 total followers across your platforms. Neighbors 500 to 2k · Locals 2k to 15k · Headliners 15k+. Set automatically.", "Magpie empieza con 500 seguidores en total, sumando todas tus plataformas. Neighbors de 500 a 2 mil · Locals de 2 mil a 15 mil · Headliners más de 15 mil. Se fija solo.")}</p></div>
       </div>
       <div class="field"><label>${T("Your audience on other platforms (optional)", "Tu audiencia en otras plataformas (opcional)")}</label>
@@ -15339,6 +15399,8 @@ function renderJoinCreator() {
           <div class="field" id="jc-stackrow-linkedin"><label>${T("LinkedIn connections", "Contactos en LinkedIn")}</label><input type="number" id="jc-stack-linkedin" min="0" placeholder="Optional" oninput="syncSuggestedTier()"></div>
           <div class="field" id="jc-stackrow-youtube"><label>${T("YouTube subscribers", "Suscriptores en YouTube")}</label><input type="number" id="jc-stack-youtube" min="0" placeholder="Optional" oninput="syncSuggestedTier()"></div>
           <div class="field" id="jc-stackrow-snapchat"><label>${T("Snapchat followers", "Seguidores en Snapchat")}</label><input type="number" id="jc-stack-snapchat" min="0" placeholder="Optional" oninput="syncSuggestedTier()"></div>
+          <div class="field" id="jc-stackrow-pinterest"><label>${T("Pinterest followers", "Seguidores en Pinterest")}</label><input type="number" id="jc-stack-pinterest" min="0" placeholder="Optional" oninput="syncSuggestedTier()"></div>
+          <div class="field" id="jc-stackrow-threads"><label>${T("Threads followers", "Seguidores en Threads")}</label><input type="number" id="jc-stack-threads" min="0" placeholder="Optional" oninput="syncSuggestedTier()"></div>
         </div>
         <p class="small muted">${T("Your tier reads your TOTAL across platforms. Add the ones you use.", "Tu nivel lee tu TOTAL en todas las plataformas. Agrega las que usas.")}</p>
       </div>
