@@ -33870,7 +33870,23 @@ async function loadAdminAutomations138() {
       <div class="a138-conn-side">${srcTag(r)}${conn.canManage ? `<button type="button" class="btn small-btn ghost" onclick="return a138ConnNote('${r.id}')">Note</button>` : ""}</div>
     </div>`).join("");
     const stateChip = (e) => e.state === "always_on" ? `<span class="a138-tag">Always on</span>` : e.state === "recipient" ? `<span class="a138-tag">On — follows their own settings</span>` : e.state === "off" ? `<span class="a138-tag off">Off</span>` : `<span class="a138-tag live">On</span>`;
-    const groupsHtml = (auto.groups || []).map((g) => `<section class="a307-group"><h3 class="a138-h a307-group-h">${esc(g.name)}</h3><div class="a307-grid">${g.entries.map((e) => `<article class="a307-card" data-auto-id="${esc(e.id)}">
+    a138.autoGroups = auto.groups || [];
+    // Build -308: section master switch. Switchable = on/off/recipient
+    // (critical entries render "always_on" and are never touched).
+    // Master state is computed from the real entry states: all on ->
+    // On, all off -> Off, anything in between -> "Some on" with the
+    // checkbox set indeterminate after render (never shown as fully
+    // on or fully off).
+    const masterFor = (g) => {
+      const sw = g.entries.filter((e) => e.state === "on" || e.state === "off" || e.state === "recipient");
+      if (!sw.length) return "";
+      const onCount = sw.filter((e) => e.state !== "off").length;
+      const mState = onCount === sw.length ? "on" : onCount === 0 ? "off" : "mixed";
+      const label = mState === "on" ? "On" : mState === "off" ? "Off" : "Some on";
+      const gi = (auto.groups || []).indexOf(g);
+      return `<label class="tgl-row a138-tgl a307-tgl a308-master-tgl"><input type="checkbox" class="sw a308-master-sw" data-master-state="${mState}" data-group-idx="${gi}" ${mState === "on" ? "checked" : ""} ${auto.canManage ? "" : "disabled"} aria-label="Turn all of ${esc(g.name)} on or off" onchange="return a138AutoToggleGroup(${gi}, this.checked)"><span class="a308-master-label">${label}</span></label>`;
+    };
+    const groupsHtml = (auto.groups || []).map((g) => `<section class="a307-group"><div class="a308-group-head"><h3 class="a138-h a307-group-h">${esc(g.name)}</h3>${masterFor(g)}</div><div class="a307-grid">${g.entries.map((e) => `<article class="a307-card" data-auto-id="${esc(e.id)}">
       <div class="a307-card-top"><strong class="a307-name">${esc(e.name)}</strong>${stateChip(e)}</div>
       <p class="a307-desc">${esc(e.trigger)} → ${esc(e.recipient)}</p>
       ${e.envNote ? `<p class="a307-meta">${esc(e.envNote)}</p>` : ""}${e.overridden ? `<p class="a307-meta">Wording edited in Templates</p>` : ""}
@@ -33884,6 +33900,7 @@ async function loadAdminAutomations138() {
     <div id="a138-auto-detail"></div>
     ${groupsHtml}
     <section class="a307-connections"><h3 class="a138-h a307-group-h">Connections</h3><div class="a307-conn-list">${connHtml}</div></section>`;
+    el.querySelectorAll(".a308-master-sw").forEach((inp) => { if (inp.dataset.masterState === "mixed") inp.indeterminate = true; });
     if (a138.autoEntry) a138AutoOpen(a138.autoEntry);
   } catch (e) { a138Err(el, e); }
 }
@@ -33897,6 +33914,28 @@ async function a138ConnNote(id) {
 async function a138AutoToggle(id, on) {
   try { await api("POST", `/admin/automations/${id}/toggle`, { on }); showToast(on ? "Automation on" : "Automation off"); loadAdminAutomations138(); }
   catch (e) { alert(e.message); loadAdminAutomations138(); }
+  return false;
+}
+// Build -308: section master switch. Sets every switchable entry in
+// the section to the requested state through the SAME toggle endpoint
+// and semantics as the per-card switches, sequentially, skipping
+// entries already in the target state. Critical (always_on) entries
+// are never in the target list. Partial failure is honest: failures
+// are counted and reported, and the page reloads from the server, so
+// the master ends up showing the TRUE resulting state (on / off /
+// mixed "Some on"), never the requested state.
+async function a138AutoToggleGroup(gi, on) {
+  const g = (a138.autoGroups || [])[gi];
+  if (!g) return false;
+  const targets = g.entries.filter((e) => (e.state === "on" || e.state === "off" || e.state === "recipient") && (on ? e.state === "off" : e.state !== "off"));
+  let failed = 0;
+  for (const e of targets) {
+    try { await api("POST", `/admin/automations/${e.id}/toggle`, { on }); }
+    catch (err) { failed++; }
+  }
+  if (failed) alert(`${failed} of ${targets.length} in ${g.name} could not be ${on ? "turned on" : "turned off"}. The switch above now shows how the section actually stands.`);
+  else showToast(on ? `${g.name} on` : `${g.name} off`);
+  loadAdminAutomations138();
   return false;
 }
 async function a138AutoOpen(id) {

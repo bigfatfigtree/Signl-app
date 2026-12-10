@@ -1,0 +1,9 @@
+Build -308 proof (LOCAL FIXTURE STORE ONLY — SIGNL_LOCAL_DB=/tmp/build308-fixture.json, dev server :8940; production state never touched, no live flip test run)
+Static: node scripts/verify-build308.mjs = 27 passed, 0 failed. (verify-build307.mjs: 21 passed, 2 failed — the 2 are its own -307 stamp checks, superseded by the -308 bump, same as every prior build bump.)
+Phone 390x844 + Desktop 1280x900 (Playwright full Chromium, qa_build308.py):
+- Layout both widths: 5 master switches (one per automation section), each 60x36px, on the section-title row; Connections header has NO master; 64 cards; no horizontal overflow (390==390, 1280==1280); all <img> loaded (4 total, 0 broken).
+- Mixed state both widths: one Joining card off -> after full reload the Joining master reads label "Some on", data-master-state="mixed", indeterminate=true, checked=false. Card restored after.
+- Joining cards individually: 22/22 PASS (11 cards x 2 viewports) flip -> full reload -> persisted -> flip back -> full reload -> restored; after each single-card flip the section master showed "Some on"/mixed on reload.
+- Section masters: 10/10 PASS (5 sections x 2 viewports) master off -> full reload -> every switchable card off + master "Off" -> master on -> full reload -> every switchable card on + master "On". Critical entries (approval in Joining; password_reset, recruiter_welcome, partner_welcome, team_welcome, signin_link, account_deletion in Account) never rendered a switch and were never toggled.
+- State discipline: GET /api/admin/automations snapshot before all tests vs after all tests on the fixture store: IDENTICAL (diff {}). results.json holds the full record.
+Screenshots: phone390-landing.png, phone390-mixed.png, phone390-fullpage.png, desktop-landing.png, desktop-mixed.png, desktop-fullpage.png (all read by the builder).

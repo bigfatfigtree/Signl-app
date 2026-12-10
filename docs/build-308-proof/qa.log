@@ -1,0 +1,46 @@
+login {'status': 200}
+phone390 goto rail-click cards ok True
+PHONE390 {"overflow": false, "scrollW": 390, "clientW": 390, "imgsTotal": 4, "imgsBroken": 0, "connHead": "Connections", "connMaster": false, "masters": 5, "cards": 64, "sections": [{"name": "Joining", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 11, "onCount": 11, "noSwitch": ["approval"]}, {"name": "Account", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 3, "onCount": 3, "noSwitch": ["password_reset", "recruiter_welcome", "partner_welcome", "team_welcome", "signin_link", "account_deletion"]}, {"name": "Visits and posts", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 21, "onCount": 21, "noSwitch": []}, {"name": "Deals and licenses", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 18, "onCount": 18, "noSwitch": []}, {"name": "Trouble", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 4, "onCount": 4, "noSwitch": []}]}
+MIXED phone390: {"name": "Joining", "hasMaster": true, "checked": false, "indeterminate": true, "state": "mixed", "label": "Some on", "size": [60, 36], "switchable": 11, "onCount": 10, "noSwitch": ["approval"]}
+CARD phone390 signup_confirmation: pass=True masterAfterFlip=Some on/mixed
+CARD phone390 signup_confirmation_claim: pass=True masterAfterFlip=Some on/mixed
+CARD phone390 rejection: pass=True masterAfterFlip=Some on/mixed
+CARD phone390 recruiter_kit: pass=True masterAfterFlip=Some on/mixed
+CARD phone390 welcome_followup_creator: pass=True masterAfterFlip=Some on/mixed
+CARD phone390 welcome_followup_business: pass=True masterAfterFlip=Some on/mixed
+CARD phone390 profile_completion_reminder: pass=True masterAfterFlip=Some on/mixed
+CARD phone390 campaign_creator: pass=True masterAfterFlip=Some on/mixed
+CARD phone390 campaign_crossover: pass=True masterAfterFlip=Some on/mixed
+CARD phone390 campaign_business_wave: pass=True masterAfterFlip=Some on/mixed
+CARD phone390 business_application_notice: pass=True masterAfterFlip=Some on/mixed
+MASTER phone390 Joining: pass=True off=True on=True
+MASTER phone390 Account: pass=True off=True on=True
+MASTER phone390 Visits and posts: pass=True off=True on=True
+MASTER phone390 Deals and licenses: pass=True off=True on=True
+MASTER phone390 Trouble: pass=True off=True on=True
+PHONE390-FINAL {"overflow": false, "scrollW": 390, "clientW": 390, "imgsTotal": 4, "imgsBroken": 0, "connHead": "Connections", "connMaster": false, "masters": 5, "cards": 64, "sections": [{"name": "Joining", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 11, "onCount": 11, "noSwitch": ["approval"]}, {"name": "Account", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 3, "onCount": 3, "noSwitch": ["password_reset", "recruiter_welcome", "partner_welcome", "team_welcome", "signin_link", "account_deletion"]}, {"name": "Visits and posts", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 21, "onCount": 21, "noSwitch": []}, {"name": "Deals and licenses", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 18, "onCount": 18, "noSwitch": []}, {"name": "Trouble", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 4, "onCount": 4, "noSwitch": []}]}
+login {'status': 200}
+desktop goto rail-click cards ok True
+DESKTOP {"overflow": false, "scrollW": 1280, "clientW": 1280, "imgsTotal": 4, "imgsBroken": 0, "connHead": "Connections", "connMaster": false, "masters": 5, "cards": 64, "sections": [{"name": "Joining", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 11, "onCount": 11, "noSwitch": ["approval"]}, {"name": "Account", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 3, "onCount": 3, "noSwitch": ["password_reset", "recruiter_welcome", "partner_welcome", "team_welcome", "signin_link", "account_deletion"]}, {"name": "Visits and posts", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 21, "onCount": 21, "noSwitch": []}, {"name": "Deals and licenses", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 18, "onCount": 18, "noSwitch": []}, {"name": "Trouble", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 4, "onCount": 4, "noSwitch": []}]}
+MIXED desktop: {"name": "Joining", "hasMaster": true, "checked": false, "indeterminate": true, "state": "mixed", "label": "Some on", "size": [60, 36], "switchable": 11, "onCount": 10, "noSwitch": ["approval"]}
+CARD desktop signup_confirmation: pass=True masterAfterFlip=Some on/mixed
+CARD desktop signup_confirmation_claim: pass=True masterAfterFlip=Some on/mixed
+CARD desktop rejection: pass=True masterAfterFlip=Some on/mixed
+CARD desktop recruiter_kit: pass=True masterAfterFlip=Some on/mixed
+CARD desktop welcome_followup_creator: pass=True masterAfterFlip=Some on/mixed
+CARD desktop welcome_followup_business: pass=True masterAfterFlip=Some on/mixed
+CARD desktop profile_completion_reminder: pass=True masterAfterFlip=Some on/mixed
+CARD desktop campaign_creator: pass=True masterAfterFlip=Some on/mixed
+CARD desktop campaign_crossover: pass=True masterAfterFlip=Some on/mixed
+CARD desktop campaign_business_wave: pass=True masterAfterFlip=Some on/mixed
+CARD desktop business_application_notice: pass=True masterAfterFlip=Some on/mixed
+MASTER desktop Joining: pass=True off=True on=True
+MASTER desktop Account: pass=True off=True on=True
+MASTER desktop Visits and posts: pass=True off=True on=True
+MASTER desktop Deals and licenses: pass=True off=True on=True
+MASTER desktop Trouble: pass=True off=True on=True
+DESKTOP-FINAL {"overflow": false, "scrollW": 1280, "clientW": 1280, "imgsTotal": 4, "imgsBroken": 0, "connHead": "Connections", "connMaster": false, "masters": 5, "cards": 64, "sections": [{"name": "Joining", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 11, "onCount": 11, "noSwitch": ["approval"]}, {"name": "Account", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 3, "onCount": 3, "noSwitch": ["password_reset", "recruiter_welcome", "partner_welcome", "team_welcome", "signin_link", "account_deletion"]}, {"name": "Visits and posts", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 21, "onCount": 21, "noSwitch": []}, {"name": "Deals and licenses", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 18, "onCount": 18, "noSwitch": []}, {"name": "Trouble", "hasMaster": true, "checked": true, "indeterminate": false, "state": "on", "label": "On", "size": [60, 36], "switchable": 4, "onCount": 4, "noSwitch": []}]}
+SNAPSHOTS IDENTICAL: True diff: {}
+MASTERS PASS: 10 / 10
+JOINING CARDS PASS: 22 / 22
+DONE

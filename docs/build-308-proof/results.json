@@ -1,0 +1,1816 @@
+{
+  "masters": [
+    {
+      "group": "Joining",
+      "viewport": "phone390",
+      "before": {
+        "name": "Joining",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 11,
+        "onCount": 11,
+        "noSwitch": [
+          "approval"
+        ]
+      },
+      "afterOffClick": {
+        "name": "Joining",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 11,
+        "onCount": 0,
+        "noSwitch": [
+          "approval"
+        ]
+      },
+      "afterOffReload": {
+        "name": "Joining",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 11,
+        "onCount": 0,
+        "noSwitch": [
+          "approval"
+        ]
+      },
+      "reloadOk": true,
+      "offPersisted": true,
+      "afterOnClick": {
+        "name": "Joining",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 11,
+        "onCount": 11,
+        "noSwitch": [
+          "approval"
+        ]
+      },
+      "afterOnReload": {
+        "name": "Joining",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 11,
+        "onCount": 11,
+        "noSwitch": [
+          "approval"
+        ]
+      },
+      "onRestored": true,
+      "pass": true
+    },
+    {
+      "group": "Account",
+      "viewport": "phone390",
+      "before": {
+        "name": "Account",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 3,
+        "onCount": 3,
+        "noSwitch": [
+          "password_reset",
+          "recruiter_welcome",
+          "partner_welcome",
+          "team_welcome",
+          "signin_link",
+          "account_deletion"
+        ]
+      },
+      "afterOffClick": {
+        "name": "Account",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 3,
+        "onCount": 0,
+        "noSwitch": [
+          "password_reset",
+          "recruiter_welcome",
+          "partner_welcome",
+          "team_welcome",
+          "signin_link",
+          "account_deletion"
+        ]
+      },
+      "afterOffReload": {
+        "name": "Account",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 3,
+        "onCount": 0,
+        "noSwitch": [
+          "password_reset",
+          "recruiter_welcome",
+          "partner_welcome",
+          "team_welcome",
+          "signin_link",
+          "account_deletion"
+        ]
+      },
+      "reloadOk": true,
+      "offPersisted": true,
+      "afterOnClick": {
+        "name": "Account",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 3,
+        "onCount": 3,
+        "noSwitch": [
+          "password_reset",
+          "recruiter_welcome",
+          "partner_welcome",
+          "team_welcome",
+          "signin_link",
+          "account_deletion"
+        ]
+      },
+      "afterOnReload": {
+        "name": "Account",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 3,
+        "onCount": 3,
+        "noSwitch": [
+          "password_reset",
+          "recruiter_welcome",
+          "partner_welcome",
+          "team_welcome",
+          "signin_link",
+          "account_deletion"
+        ]
+      },
+      "onRestored": true,
+      "pass": true
+    },
+    {
+      "group": "Visits and posts",
+      "viewport": "phone390",
+      "before": {
+        "name": "Visits and posts",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 21,
+        "onCount": 21,
+        "noSwitch": []
+      },
+      "afterOffClick": {
+        "name": "Visits and posts",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 21,
+        "onCount": 0,
+        "noSwitch": []
+      },
+      "afterOffReload": {
+        "name": "Visits and posts",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 21,
+        "onCount": 0,
+        "noSwitch": []
+      },
+      "reloadOk": true,
+      "offPersisted": true,
+      "afterOnClick": {
+        "name": "Visits and posts",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 21,
+        "onCount": 21,
+        "noSwitch": []
+      },
+      "afterOnReload": {
+        "name": "Visits and posts",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 21,
+        "onCount": 21,
+        "noSwitch": []
+      },
+      "onRestored": true,
+      "pass": true
+    },
+    {
+      "group": "Deals and licenses",
+      "viewport": "phone390",
+      "before": {
+        "name": "Deals and licenses",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 18,
+        "onCount": 18,
+        "noSwitch": []
+      },
+      "afterOffClick": {
+        "name": "Deals and licenses",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 18,
+        "onCount": 0,
+        "noSwitch": []
+      },
+      "afterOffReload": {
+        "name": "Deals and licenses",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 18,
+        "onCount": 0,
+        "noSwitch": []
+      },
+      "reloadOk": true,
+      "offPersisted": true,
+      "afterOnClick": {
+        "name": "Deals and licenses",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 18,
+        "onCount": 18,
+        "noSwitch": []
+      },
+      "afterOnReload": {
+        "name": "Deals and licenses",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 18,
+        "onCount": 18,
+        "noSwitch": []
+      },
+      "onRestored": true,
+      "pass": true
+    },
+    {
+      "group": "Trouble",
+      "viewport": "phone390",
+      "before": {
+        "name": "Trouble",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 4,
+        "onCount": 4,
+        "noSwitch": []
+      },
+      "afterOffClick": {
+        "name": "Trouble",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 4,
+        "onCount": 0,
+        "noSwitch": []
+      },
+      "afterOffReload": {
+        "name": "Trouble",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 4,
+        "onCount": 0,
+        "noSwitch": []
+      },
+      "reloadOk": true,
+      "offPersisted": true,
+      "afterOnClick": {
+        "name": "Trouble",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 4,
+        "onCount": 4,
+        "noSwitch": []
+      },
+      "afterOnReload": {
+        "name": "Trouble",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 4,
+        "onCount": 4,
+        "noSwitch": []
+      },
+      "onRestored": true,
+      "pass": true
+    },
+    {
+      "group": "Joining",
+      "viewport": "desktop",
+      "before": {
+        "name": "Joining",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 11,
+        "onCount": 11,
+        "noSwitch": [
+          "approval"
+        ]
+      },
+      "afterOffClick": {
+        "name": "Joining",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 11,
+        "onCount": 0,
+        "noSwitch": [
+          "approval"
+        ]
+      },
+      "afterOffReload": {
+        "name": "Joining",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 11,
+        "onCount": 0,
+        "noSwitch": [
+          "approval"
+        ]
+      },
+      "reloadOk": true,
+      "offPersisted": true,
+      "afterOnClick": {
+        "name": "Joining",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 11,
+        "onCount": 11,
+        "noSwitch": [
+          "approval"
+        ]
+      },
+      "afterOnReload": {
+        "name": "Joining",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 11,
+        "onCount": 11,
+        "noSwitch": [
+          "approval"
+        ]
+      },
+      "onRestored": true,
+      "pass": true
+    },
+    {
+      "group": "Account",
+      "viewport": "desktop",
+      "before": {
+        "name": "Account",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 3,
+        "onCount": 3,
+        "noSwitch": [
+          "password_reset",
+          "recruiter_welcome",
+          "partner_welcome",
+          "team_welcome",
+          "signin_link",
+          "account_deletion"
+        ]
+      },
+      "afterOffClick": {
+        "name": "Account",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 3,
+        "onCount": 0,
+        "noSwitch": [
+          "password_reset",
+          "recruiter_welcome",
+          "partner_welcome",
+          "team_welcome",
+          "signin_link",
+          "account_deletion"
+        ]
+      },
+      "afterOffReload": {
+        "name": "Account",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 3,
+        "onCount": 0,
+        "noSwitch": [
+          "password_reset",
+          "recruiter_welcome",
+          "partner_welcome",
+          "team_welcome",
+          "signin_link",
+          "account_deletion"
+        ]
+      },
+      "reloadOk": true,
+      "offPersisted": true,
+      "afterOnClick": {
+        "name": "Account",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 3,
+        "onCount": 3,
+        "noSwitch": [
+          "password_reset",
+          "recruiter_welcome",
+          "partner_welcome",
+          "team_welcome",
+          "signin_link",
+          "account_deletion"
+        ]
+      },
+      "afterOnReload": {
+        "name": "Account",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 3,
+        "onCount": 3,
+        "noSwitch": [
+          "password_reset",
+          "recruiter_welcome",
+          "partner_welcome",
+          "team_welcome",
+          "signin_link",
+          "account_deletion"
+        ]
+      },
+      "onRestored": true,
+      "pass": true
+    },
+    {
+      "group": "Visits and posts",
+      "viewport": "desktop",
+      "before": {
+        "name": "Visits and posts",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 21,
+        "onCount": 21,
+        "noSwitch": []
+      },
+      "afterOffClick": {
+        "name": "Visits and posts",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 21,
+        "onCount": 0,
+        "noSwitch": []
+      },
+      "afterOffReload": {
+        "name": "Visits and posts",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 21,
+        "onCount": 0,
+        "noSwitch": []
+      },
+      "reloadOk": true,
+      "offPersisted": true,
+      "afterOnClick": {
+        "name": "Visits and posts",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 21,
+        "onCount": 21,
+        "noSwitch": []
+      },
+      "afterOnReload": {
+        "name": "Visits and posts",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 21,
+        "onCount": 21,
+        "noSwitch": []
+      },
+      "onRestored": true,
+      "pass": true
+    },
+    {
+      "group": "Deals and licenses",
+      "viewport": "desktop",
+      "before": {
+        "name": "Deals and licenses",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 18,
+        "onCount": 18,
+        "noSwitch": []
+      },
+      "afterOffClick": {
+        "name": "Deals and licenses",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 18,
+        "onCount": 0,
+        "noSwitch": []
+      },
+      "afterOffReload": {
+        "name": "Deals and licenses",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 18,
+        "onCount": 0,
+        "noSwitch": []
+      },
+      "reloadOk": true,
+      "offPersisted": true,
+      "afterOnClick": {
+        "name": "Deals and licenses",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 18,
+        "onCount": 18,
+        "noSwitch": []
+      },
+      "afterOnReload": {
+        "name": "Deals and licenses",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 18,
+        "onCount": 18,
+        "noSwitch": []
+      },
+      "onRestored": true,
+      "pass": true
+    },
+    {
+      "group": "Trouble",
+      "viewport": "desktop",
+      "before": {
+        "name": "Trouble",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 4,
+        "onCount": 4,
+        "noSwitch": []
+      },
+      "afterOffClick": {
+        "name": "Trouble",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 4,
+        "onCount": 0,
+        "noSwitch": []
+      },
+      "afterOffReload": {
+        "name": "Trouble",
+        "hasMaster": true,
+        "checked": false,
+        "indeterminate": false,
+        "state": "off",
+        "label": "Off",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 4,
+        "onCount": 0,
+        "noSwitch": []
+      },
+      "reloadOk": true,
+      "offPersisted": true,
+      "afterOnClick": {
+        "name": "Trouble",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 4,
+        "onCount": 4,
+        "noSwitch": []
+      },
+      "afterOnReload": {
+        "name": "Trouble",
+        "hasMaster": true,
+        "checked": true,
+        "indeterminate": false,
+        "state": "on",
+        "label": "On",
+        "size": [
+          60,
+          36
+        ],
+        "switchable": 4,
+        "onCount": 4,
+        "noSwitch": []
+      },
+      "onRestored": true,
+      "pass": true
+    }
+  ],
+  "joining_cards": [
+    {
+      "id": "signup_confirmation",
+      "viewport": "phone390",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "signup_confirmation_claim",
+      "viewport": "phone390",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "rejection",
+      "viewport": "phone390",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "recruiter_kit",
+      "viewport": "phone390",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "welcome_followup_creator",
+      "viewport": "phone390",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "welcome_followup_business",
+      "viewport": "phone390",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "profile_completion_reminder",
+      "viewport": "phone390",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "campaign_creator",
+      "viewport": "phone390",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "campaign_crossover",
+      "viewport": "phone390",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "campaign_business_wave",
+      "viewport": "phone390",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "business_application_notice",
+      "viewport": "phone390",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "signup_confirmation",
+      "viewport": "desktop",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "signup_confirmation_claim",
+      "viewport": "desktop",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "rejection",
+      "viewport": "desktop",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "recruiter_kit",
+      "viewport": "desktop",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "welcome_followup_creator",
+      "viewport": "desktop",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "welcome_followup_business",
+      "viewport": "desktop",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "profile_completion_reminder",
+      "viewport": "desktop",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "campaign_creator",
+      "viewport": "desktop",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "campaign_crossover",
+      "viewport": "desktop",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "campaign_business_wave",
+      "viewport": "desktop",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    },
+    {
+      "id": "business_application_notice",
+      "viewport": "desktop",
+      "orig": true,
+      "afterFlip": false,
+      "persisted": true,
+      "masterAfterFlip": {
+        "label": "Some on",
+        "state": "mixed",
+        "indeterminate": true
+      },
+      "restoredVal": true,
+      "restored": true,
+      "pass": true
+    }
+  ],
+  "layout": {
+    "phone390": {
+      "overflow": false,
+      "scrollW": 390,
+      "clientW": 390,
+      "imgsTotal": 4,
+      "imgsBroken": 0,
+      "connHead": "Connections",
+      "connMaster": false,
+      "masters": 5,
+      "cards": 64,
+      "sections": [
+        {
+          "name": "Joining",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 11,
+          "onCount": 11,
+          "noSwitch": [
+            "approval"
+          ]
+        },
+        {
+          "name": "Account",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 3,
+          "onCount": 3,
+          "noSwitch": [
+            "password_reset",
+            "recruiter_welcome",
+            "partner_welcome",
+            "team_welcome",
+            "signin_link",
+            "account_deletion"
+          ]
+        },
+        {
+          "name": "Visits and posts",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 21,
+          "onCount": 21,
+          "noSwitch": []
+        },
+        {
+          "name": "Deals and licenses",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 18,
+          "onCount": 18,
+          "noSwitch": []
+        },
+        {
+          "name": "Trouble",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 4,
+          "onCount": 4,
+          "noSwitch": []
+        }
+      ]
+    },
+    "phone390_final": {
+      "overflow": false,
+      "scrollW": 390,
+      "clientW": 390,
+      "imgsTotal": 4,
+      "imgsBroken": 0,
+      "connHead": "Connections",
+      "connMaster": false,
+      "masters": 5,
+      "cards": 64,
+      "sections": [
+        {
+          "name": "Joining",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 11,
+          "onCount": 11,
+          "noSwitch": [
+            "approval"
+          ]
+        },
+        {
+          "name": "Account",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 3,
+          "onCount": 3,
+          "noSwitch": [
+            "password_reset",
+            "recruiter_welcome",
+            "partner_welcome",
+            "team_welcome",
+            "signin_link",
+            "account_deletion"
+          ]
+        },
+        {
+          "name": "Visits and posts",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 21,
+          "onCount": 21,
+          "noSwitch": []
+        },
+        {
+          "name": "Deals and licenses",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 18,
+          "onCount": 18,
+          "noSwitch": []
+        },
+        {
+          "name": "Trouble",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 4,
+          "onCount": 4,
+          "noSwitch": []
+        }
+      ]
+    },
+    "desktop": {
+      "overflow": false,
+      "scrollW": 1280,
+      "clientW": 1280,
+      "imgsTotal": 4,
+      "imgsBroken": 0,
+      "connHead": "Connections",
+      "connMaster": false,
+      "masters": 5,
+      "cards": 64,
+      "sections": [
+        {
+          "name": "Joining",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 11,
+          "onCount": 11,
+          "noSwitch": [
+            "approval"
+          ]
+        },
+        {
+          "name": "Account",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 3,
+          "onCount": 3,
+          "noSwitch": [
+            "password_reset",
+            "recruiter_welcome",
+            "partner_welcome",
+            "team_welcome",
+            "signin_link",
+            "account_deletion"
+          ]
+        },
+        {
+          "name": "Visits and posts",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 21,
+          "onCount": 21,
+          "noSwitch": []
+        },
+        {
+          "name": "Deals and licenses",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 18,
+          "onCount": 18,
+          "noSwitch": []
+        },
+        {
+          "name": "Trouble",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 4,
+          "onCount": 4,
+          "noSwitch": []
+        }
+      ]
+    },
+    "desktop_final": {
+      "overflow": false,
+      "scrollW": 1280,
+      "clientW": 1280,
+      "imgsTotal": 4,
+      "imgsBroken": 0,
+      "connHead": "Connections",
+      "connMaster": false,
+      "masters": 5,
+      "cards": 64,
+      "sections": [
+        {
+          "name": "Joining",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 11,
+          "onCount": 11,
+          "noSwitch": [
+            "approval"
+          ]
+        },
+        {
+          "name": "Account",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 3,
+          "onCount": 3,
+          "noSwitch": [
+            "password_reset",
+            "recruiter_welcome",
+            "partner_welcome",
+            "team_welcome",
+            "signin_link",
+            "account_deletion"
+          ]
+        },
+        {
+          "name": "Visits and posts",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 21,
+          "onCount": 21,
+          "noSwitch": []
+        },
+        {
+          "name": "Deals and licenses",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 18,
+          "onCount": 18,
+          "noSwitch": []
+        },
+        {
+          "name": "Trouble",
+          "hasMaster": true,
+          "checked": true,
+          "indeterminate": false,
+          "state": "on",
+          "label": "On",
+          "size": [
+            60,
+            36
+          ],
+          "switchable": 4,
+          "onCount": 4,
+          "noSwitch": []
+        }
+      ]
+    }
+  },
+  "snapshots": {
+    "initial": {
+      "signup_confirmation": "on",
+      "signup_confirmation_claim": "on",
+      "approval": "always_on",
+      "rejection": "on",
+      "recruiter_kit": "on",
+      "welcome_followup_creator": "on",
+      "welcome_followup_business": "on",
+      "profile_completion_reminder": "on",
+      "campaign_creator": "on",
+      "campaign_crossover": "on",
+      "campaign_business_wave": "on",
+      "business_application_notice": "on",
+      "win_back": "on",
+      "password_reset": "always_on",
+      "recruiter_welcome": "always_on",
+      "partner_welcome": "always_on",
+      "team_welcome": "always_on",
+      "signin_link": "always_on",
+      "account_deletion": "always_on",
+      "team_invite": "on",
+      "partner_seat_invite": "on",
+      "platform_message": "on",
+      "post_reminder_1": "on",
+      "post_reminder_2": "on",
+      "post_reminder_3": "on",
+      "post_performance": "on",
+      "post_performance_update": "on",
+      "offer_nudge": "on",
+      "staff_notice": "on",
+      "roster_digest": "on",
+      "wishlist_ready": "on",
+      "wishlist_claimed": "on",
+      "clock_started": "recipient",
+      "proof_submitted": "recipient",
+      "post_verified": "recipient",
+      "rating_received": "recipient",
+      "performance_reported": "recipient",
+      "register_tally": "recipient",
+      "creator_booked": "recipient",
+      "post_clock_started": "recipient",
+      "post_clock_12h": "recipient",
+      "roster_drop": "recipient",
+      "paid_booking_received": "recipient",
+      "payout_setup_needed": "recipient",
+      "booking_confirmed": "recipient",
+      "creator_offer_new": "recipient",
+      "creator_early_access": "recipient",
+      "licence_waiting_creator": "recipient",
+      "business_applications_waiting": "recipient",
+      "business_licence_waiting": "recipient",
+      "licence_expiring": "recipient",
+      "creator_deal_new": "recipient",
+      "creator_deal_countered": "recipient",
+      "creator_deal_resolved": "recipient",
+      "creator_deal_expired": "recipient",
+      "business_deal_countered": "recipient",
+      "business_deal_resolved": "recipient",
+      "business_deal_expired": "recipient",
+      "creator_match_alert": "recipient",
+      "creator_coupon_expired": "recipient",
+      "silent_removal": "on",
+      "consumed_comp_inactive": "on",
+      "strike_pause": "on",
+      "late_streak_pause": "on"
+    },
+    "final": {
+      "signup_confirmation": "on",
+      "signup_confirmation_claim": "on",
+      "approval": "always_on",
+      "rejection": "on",
+      "recruiter_kit": "on",
+      "welcome_followup_creator": "on",
+      "welcome_followup_business": "on",
+      "profile_completion_reminder": "on",
+      "campaign_creator": "on",
+      "campaign_crossover": "on",
+      "campaign_business_wave": "on",
+      "business_application_notice": "on",
+      "win_back": "on",
+      "password_reset": "always_on",
+      "recruiter_welcome": "always_on",
+      "partner_welcome": "always_on",
+      "team_welcome": "always_on",
+      "signin_link": "always_on",
+      "account_deletion": "always_on",
+      "team_invite": "on",
+      "partner_seat_invite": "on",
+      "platform_message": "on",
+      "post_reminder_1": "on",
+      "post_reminder_2": "on",
+      "post_reminder_3": "on",
+      "post_performance": "on",
+      "post_performance_update": "on",
+      "offer_nudge": "on",
+      "staff_notice": "on",
+      "roster_digest": "on",
+      "wishlist_ready": "on",
+      "wishlist_claimed": "on",
+      "clock_started": "recipient",
+      "proof_submitted": "recipient",
+      "post_verified": "recipient",
+      "rating_received": "recipient",
+      "performance_reported": "recipient",
+      "register_tally": "recipient",
+      "creator_booked": "recipient",
+      "post_clock_started": "recipient",
+      "post_clock_12h": "recipient",
+      "roster_drop": "recipient",
+      "paid_booking_received": "recipient",
+      "payout_setup_needed": "recipient",
+      "booking_confirmed": "recipient",
+      "creator_offer_new": "recipient",
+      "creator_early_access": "recipient",
+      "licence_waiting_creator": "recipient",
+      "business_applications_waiting": "recipient",
+      "business_licence_waiting": "recipient",
+      "licence_expiring": "recipient",
+      "creator_deal_new": "recipient",
+      "creator_deal_countered": "recipient",
+      "creator_deal_resolved": "recipient",
+      "creator_deal_expired": "recipient",
+      "business_deal_countered": "recipient",
+      "business_deal_resolved": "recipient",
+      "business_deal_expired": "recipient",
+      "creator_match_alert": "recipient",
+      "creator_coupon_expired": "recipient",
+      "silent_removal": "on",
+      "consumed_comp_inactive": "on",
+      "strike_pause": "on",
+      "late_streak_pause": "on"
+    },
+    "identical": true,
+    "diff": {}
+  },
+  "mixed_phone390": {
+    "name": "Joining",
+    "hasMaster": true,
+    "checked": false,
+    "indeterminate": true,
+    "state": "mixed",
+    "label": "Some on",
+    "size": [
+      60,
+      36
+    ],
+    "switchable": 11,
+    "onCount": 10,
+    "noSwitch": [
+      "approval"
+    ]
+  },
+  "mixed_desktop": {
+    "name": "Joining",
+    "hasMaster": true,
+    "checked": false,
+    "indeterminate": true,
+    "state": "mixed",
+    "label": "Some on",
+    "size": [
+      60,
+      36
+    ],
+    "switchable": 11,
+    "onCount": 10,
+    "noSwitch": [
+      "approval"
+    ]
+  }
+}

@@ -1387,6 +1387,20 @@ img.media-contain { object-fit: contain !important; }
 .a307-conn-card { background: #fff; border: 1px solid var(--line2); border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; min-width: 0; }
 @media (max-width: 767.98px) { .a307-conn-card { flex-direction: column; gap: 6px; } }
 
+/* ---- Build -308: section master switches on Automations ----
+   Each automation section header row carries one master switch
+   (same .a307-tgl treatment as the card switches: real checkbox,
+   60x36 tap target). A mixed section renders the checkbox
+   indeterminate (knob centred, track half-toned) beside a
+   "Some on" label — never shown as fully on or fully off.
+   The Connections header carries no master switch. */
+.a308-group-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 20px 0 10px; min-width: 0; }
+.a308-group-head .a307-group-h { margin: 0; }
+.a308-master-tgl { flex: none; }
+.a308-master-label { white-space: nowrap; }
+.a308-master-sw:indeterminate { background: #9db8a6; }
+.a308-master-sw:indeterminate::after { left: 16px !important; }
+
 
 /* Build -138 shop v2 bits: the Mirror card body keeps the
    card's rhythm inside its wrapper, and the Find offers sort
