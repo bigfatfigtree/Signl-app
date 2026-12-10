@@ -23171,7 +23171,9 @@ async function handleRegister(event, linkCtx) {
         // the handle — two managers (or two platforms) claiming
         // the same handle with neither matching her platform is
         // ambiguous, and an ambiguous link is worse than none:
-        // the admin review surface resolves those by hand.
+        // the admin review surface resolves those by hand. The
+        // same goes for TWO entries matching her platform: one
+        // platform match links, two is a dispute, not a link.
         const candidates309 = [];
         for (const rec of recs309) {
           for (const e of rec.entries) {
@@ -23179,7 +23181,8 @@ async function handleRegister(event, linkCtx) {
             candidates309.push({ rec, e });
           }
         }
-        let match309 = candidates309.find((c) => String(c.e.platform || "").toLowerCase() === primaryPlatformOf(user.creator)) || null;
+        const platMatches309 = candidates309.filter((c) => String(c.e.platform || "").toLowerCase() === primaryPlatformOf(user.creator));
+        let match309 = platMatches309.length === 1 ? platMatches309[0] : null;
         if (!match309 && candidates309.length === 1) match309 = candidates309[0];
         if (match309) {
           user.creator.managerId = match309.rec.managerId;

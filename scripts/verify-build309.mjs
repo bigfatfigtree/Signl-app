@@ -334,6 +334,13 @@ try {
   const dbAmbi = JSON.parse(fs.readFileSync(DB, "utf8"));
   const ambiUser = regAmbi.data && regAmbi.data.user ? dbAmbi[`user:${regAmbi.data.user.id}`] : null;
   check("ambiguity: two platforms claim the handle, neither is hers, so no auto-link fires", !!ambiUser && ambiUser.creator && !ambiUser.creator.managerId, JSON.stringify(ambiUser && ambiUser.creator && ambiUser.creator.managerId));
+  await mgr("POST", "/api/manager/invites", { entries: [{ name: "Dual One", handle: "@dualfix", market: "Denver", platform: "instagram" }] });
+  await mgr("POST", "/api/manager/invites", { entries: [{ name: "Dual Two", handle: "dualfix", market: "Denver", platform: "instagram" }] });
+  const anon5 = client();
+  const regDual = await anon5("POST", "/api/auth/register", { role: "creator", quickClaim: true, followerCount: 1800, localAudiencePct: 50, email: "dualfix@fixtures.dev", password: "<MASKED_SECRET_002>", market: "Denver", handle: "dualfix", primaryPlatform: "instagram", agreedTerms: true, agreedPostCompliance: true, agreedFtcDisclosure: true, categories: ["Food & Drink"] });
+  const dbDual = JSON.parse(fs.readFileSync(DB, "utf8"));
+  const dualUser = regDual.data && regDual.data.user ? dbDual[`user:${regDual.data.user.id}`] : null;
+  check("ambiguity: two entries match her platform too, so no auto-link fires", regDual.status === 201 && !!dualUser && dualUser.creator && !dualUser.creator.managerId, JSON.stringify(dualUser && dualUser.creator && dualUser.creator.managerId));
 } finally {
   server.kill("SIGTERM");
   try { fs.unlinkSync(DB); } catch (e) {}
