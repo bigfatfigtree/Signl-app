@@ -76,8 +76,8 @@ const emailRegion = emStart >= 0 && emEnd > emStart ? routerJs.slice(emStart, em
 check("email region slice found (benefits through recruiter kit, incl. approval + rejection)", emailRegion.length > 1000 && emailRegion.includes("function approvalEmail") && emailRegion.includes("function rejectionEmail") && emailRegion.includes("function recruiterKitEmail"), `len=${emailRegion.length}`);
 // Build -272 (Jeff, 2026-12-05): the approval email was redesigned to the
 // approved visual mockup; these pins follow the new subject and invite copy.
-check("approval subject, verbatim", emailRegion.includes('"You\'re in. Welcome to the founding class."'));
-check("no em dash in the new email subject", !"You're in. Welcome to the founding class.".includes("—"));
+check("approval subject, verbatim", emailRegion.includes("You're in, ${first}. Welcome to the founding class of ${talk}."));
+check("no em dash in the new email subject", !"You're in, Ana. Welcome to the founding class of Nashville.".includes("—"));
 check("approval invite: bring your people + boosts your standing (-272 copy)", emailRegion.includes("creator who joins through your link boosts your standing"));
 check("benefits: founding circle opener", emailRegion.includes("Grow your founding circle in ${place}, and get seen first:"));
 check("benefits: credited to you", emailRegion.includes("is credited to you, and you earn Momentum points"));

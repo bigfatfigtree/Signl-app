@@ -3097,7 +3097,7 @@ const { MARKETS, normalizeMarketName, resolveTypedCity, TIERS, CREATOR_CATEGORIE
 const { computeLocalImpactScore, summarizeHistory } = require("./score");
 const { computeFit, buildFitNote, CATEGORY_FIT } = require("./fit");
 const { computeMatchScore } = require("./match");
-const { emailEnabled, sendEmail, senderProfile, SENDER_PROFILE_NAMES, brandedEmailHtml, withAppFooter, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, APP_STORE_URL, GOOGLE_PLAY_URL, designedEmailHtml, escapeHtml } = require("./email");
+const { emailEnabled, sendEmail, senderProfile, SENDER_PROFILE_NAMES, brandedEmailHtml, withAppFooter, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, APP_STORE_URL, GOOGLE_PLAY_URL, designedEmailHtml, welcomeEmailHtml, escapeHtml } = require("./email");
 const claimEvidence = require("./claim-evidence");
 const stripe = require("./stripe");
 const connect = require("./connect");
@@ -9960,14 +9960,21 @@ async function runSignupFanout249() {
       // its application confirmation (Build -239).
       let mail = null;
       let mailBand = null;
+      // Build -302: the welcome builders render founding wording
+      // only while the recipient's market is unlaunched; one
+      // bounded config read per job resolves the market's state.
+      const marketLive302 = user.market !== UNLISTED && (await isMarketLive(user.market));
       if (user.role === "creator") {
         if ((!autoDecision || autoDecision.action === "held_under_minimum") && user.status === "pending") {
           const summary = await foundingSummary(user);
           mailBand = foundingBand(summary && summary.queuePosition);
-          mail = quickClaim ? claimConfirmationEmail(user, mailBand) : signupConfirmationEmail(user, mailBand);
+          mail = quickClaim ? claimConfirmationEmail(user, mailBand, { marketLive: marketLive302 }) : signupConfirmationEmail(user, mailBand, { marketLive: marketLive302 });
         }
       } else if (user.role === "business") {
-        const placeLine = user.market === UNLISTED ? "" : `${marketTalkName(user.market)} is a founding market, and founding businesses are the first ones local creators see when it opens.`;
+        const bizPlace = user.market === UNLISTED ? (user.city || "") : marketTalkName(user.market);
+        const placeLine = user.market === UNLISTED ? "" : marketLive302
+          ? `${marketTalkName(user.market)} is live, and founding businesses are the first ones local creators see.`
+          : `${marketTalkName(user.market)} is a founding market, and founding businesses are the first ones local creators see when it opens.`;
         // Business auto-approval follow-up (2026-12-02): a local
         // business born approved + active at sign-up gets the
         // welcome-active email. National sign-ups (scope
@@ -9980,12 +9987,16 @@ async function runSignupFanout249() {
             first: greetingName(user),
             businessName: (user.business && user.business.businessName) || user.name || "your business",
             placeLine,
+            place: bizPlace,
+            marketLive: marketLive302,
           })
           : businessApplicationConfirmationEmail({
             first: greetingName(user),
             businessName: (user.business && user.business.businessName) || user.name || "your business",
             placeLine,
             hasAccount: true,
+            place: bizPlace,
+            marketLive: marketLive302,
           });
       }
       if (!mail) {
@@ -11521,68 +11532,102 @@ function paidCampaignLine(user) {
 const EMAIL_PHOTO_BASE273 = "https://magpielocal.com/assets/photos/";
 const strong273 = (s) => `<strong>${escapeHtml(s)}</strong>`;
 
-function signupConfirmationEmail(user, band) {
+// ---------- Build -302: the founder welcome set (Jeff, 2026-12-10) ----------
+// The signup emails (both lanes, plus the claim variant and the
+// born-active business welcome) move to the approved founder
+// design: Jeff's own opening, his photo (the locked crop, hosted
+// with the other email photos), the gradient button, the numbered
+// panel, the invite card, one reply question, and a full-name
+// sign-off. The photo appears ONLY in these first emails, never
+// in follow-ups or approvals. Founding wording ("bookings open
+// when {Market} launches", "Nothing due until opening") renders
+// ONLY while the recipient's market is unlaunched: callers pass
+// opts.marketLive (from isMarketLive) and the copy swaps to the
+// live variant. No "deal, as agreed" block and no 48-hour
+// language anywhere in this set.
+const JEFF_FOUNDER_PHOTO302 = EMAIL_PHOTO_BASE273 + "jeff-founder.jpg";
+const JEFF_FOUNDER_PHOTO_ALT302 = "Jeff Rimmer, founder of Magpie";
+const CREATOR_WHY302 = (place) => `I built Magpie because local creators do the real work of making a city worth eating, shopping, and going out in, and the big platforms were never built to pay you for it. Here, local businesses comp you, book you, and pay your own rate, and you are ranked by how much of your audience actually lives in ${place}.`;
+const BUSINESS_WHY302 = "I started Magpie because the creator economy was leaving local businesses out. The big platforms sell national reach. Magpie lets a business like yours book local creators whose followers actually live here, and see on one receipt exactly who came in.";
+const CREATOR_QUESTION302 = "One question while you wait: what are you hoping Magpie brings you most, paid bookings, great comps, or a bit of both? Just hit reply. It comes straight to me, and I read every one.";
+const BUSINESS_QUESTION302 = "One question: what kind of customers are you most hoping to bring through the door? Just hit reply and tell me. It comes straight to me, and I read every one.";
+const FOUNDING_CIRCLE_CARD302 = (inviteUrl) => ({ b: "Grow your founding circle", s: "Share your invite link. Creators who join through it are credited to you: +3 Momentum when they join, +10 when they are approved.", href: inviteUrl });
+const TERMS_LINE302 = "You agreed to Magpie's Terms of Service and Privacy Policy, and to receive account and marketing emails from Magpie. You can unsubscribe from marketing emails at any time.";
+
+function signupConfirmationEmail(user, band, opts) {
   const first = greetingName(user);
+  const named = first !== "there";
   const paidLine = paidCampaignLine(user);
-  const subject = "Your Magpie founding creator profile is in";
+  const marketLive = !!(opts && opts.marketLive);
+  const subject = named ? `Welcome to Magpie, ${first}` : "Welcome to Magpie";
   const unlisted = user.market === UNLISTED;
   const place = unlisted ? user.city : user.market;
   const talk = unlisted ? user.city : marketTalkName(user.market);
-  const placeFull = unlisted ? `${user.city}, ${user.country || user.state || ""}` : user.market;
+  const handle = user.creator && user.creator.handle ? user.creator.handle : null;
+  const bookingUrl = handle ? `https://app.magpielocal.com/c/${handle}` : null;
   const inviteUrl = inviteUrlForUser(user);
+  const intro = `Hi ${first}, I'm Jeff. That's me in the photo. I founded Magpie, and I wanted to say thanks myself for signing up as a founding creator in ${place}.`;
+  const why = CREATOR_WHY302(place);
+  const bandPara = band ? `You are a founding creator in ${place}, and that founding standing never expires.` : null;
   const nextPara = unlisted
-    ? `You're in, and you're early. ${place} isn't one of our launch markets yet; it's building right now. We're opening Magpie city by city, and sign-ups like yours are how we pick what's next: when ${place} gets close, founding creators there hear first and get first pick.`
-    : `What happens next: when you are approved, we email you again and your founding status page opens at app.magpielocal.com. ${talk} is a founding market, and founding creators get first pick of offers when it opens to businesses.`;
-  const nextParaHtml = unlisted
-    ? `You're in, and you're early. ${strong273(place)} isn't one of our launch markets yet; it's building right now. We're opening Magpie city by city, and sign-ups like yours are how we pick what's next: when ${escapeHtml(place)} gets close, founding creators there hear first and get first pick.`
-    : `What happens next: when you are approved, we email you again and your founding status page opens at app.magpielocal.com. ${strong273(talk)} is a founding market, and founding creators get first pick of offers when it opens to businesses.`;
+    ? `What happens next is simple. A real person reviews every creator by hand, and when yours is done, your approval email follows. ${place} isn't one of our launch markets yet; it's building right now, and sign-ups like yours are how we pick what's next. When ${place} gets close, founding creators there hear first and get first pick.`
+    : marketLive
+      ? `What happens next is simple. A real person reviews every creator by hand, and when yours is done, your approval email follows. ${talk} is live, and founding creators get first pick of every offer.`
+      : `What happens next is simple. A real person reviews every creator by hand, and when yours is done, your approval email follows. Bookings open when ${talk} launches, and founding creators get first pick.`;
   const perks = [
     { b: "Free for creators. Always.", t: "Businesses pay the platform. You never pay to join, to list, or to get booked." },
-    { b: `First pick in ${talk}.`, t: `When ${talk} opens to businesses, founding creators with finished profiles choose first.` },
-    { b: "Ranked by local reach.", t: "Businesses see how much of your audience lives here, not your follower total." },
+    { b: "Approval is the moment.", t: "When you are approved, we email you and you finish your profile. A finished profile is what businesses see." },
+    { b: `First pick in ${talk}.`, t: marketLive ? "Founding creators with finished profiles are first in line for every offer." : "Founding creators with finished profiles choose first when the market opens." },
   ];
   const lines = [
-    `Hi ${first},`,
+    intro,
     "",
-    `Your founding creator profile for ${placeFull} is built and in the review queue. Every application is reviewed by a person. Every founding application gets a decision or a clear status within 2 business days.`,
-    ...(band ? ["", `You are a founding creator in ${place}, and that founding standing never expires.`] : []),
+    why,
+    ...(bandPara ? ["", bandPara] : []),
     "",
     nextPara,
-    "",
-    CREATOR_FREE_LINE,
     ...(paidLine ? ["", paidLine] : []),
-    ...(inviteUrl ? rosterBenefitsLines(user, place) : []),
-    "1. Free for creators. Always. Businesses pay the platform. You never pay to join, to list, or to get booked.",
-    `2. First pick in ${talk}. When ${talk} opens to businesses, founding creators with finished profiles choose first.`,
-    "3. Ranked by local reach. Businesses see how much of your audience lives here, not your follower total.",
     "",
+    handle ? `See my booking page: ${bookingUrl}` : "Check your status any time: https://app.magpielocal.com/?open=status",
     "Sign in any time to check your status: https://app.magpielocal.com/?open=status",
     MIN_AUDIENCE_LINE,
     "",
-    "You agreed to Magpie's Terms of Service and Privacy Policy, and to receive account and marketing emails from Magpie. You can unsubscribe from marketing emails at any time.",
+    CREATOR_FREE_LINE,
+    "",
+    "1. Free for creators. Always. Businesses pay the platform. You never pay to join, to list, or to get booked.",
+    "2. Approval is the moment. When you are approved, we email you and you finish your profile. A finished profile is what businesses see.",
+    `3. First pick in ${talk}. ${perks[2].t}`,
+    ...(inviteUrl ? ["", `Grow your founding circle: ${inviteUrl}`, "Share your invite link. Creators who join through it are credited to you: +3 Momentum when they join, +10 when they are approved."] : []),
+    "",
+    CREATOR_QUESTION302,
+    "",
+    TERMS_LINE302,
     "",
     "National platforms sell reach. We sell regulars.",
-    "Jeff",
+    "Thanks for being early,",
+    "Jeff Rimmer",
     "Founder, Magpie",
     "hello@magpielocal.com",
   ];
-  const html = designedEmailHtml({
-    hero: EMAIL_PHOTO_BASE273 + "creator-first-30-days-planning.jpg",
-    heroAlt: "A creator planning her first month",
+  const html = welcomeEmailHtml({
     kicker: `Founding Creator · ${place}`,
-    headline: `Your profile is in, ${first}.`,
+    headline: named ? `Welcome to Magpie, ${first}.` : "Welcome to Magpie.",
+    intro: escapeHtml(intro),
+    photo: { src: JEFF_FOUNDER_PHOTO302, alt: JEFF_FOUNDER_PHOTO_ALT302 },
     paras: [
-      `Your founding creator profile for ${strong273(placeFull)} is built and in the review queue. Every application is reviewed by a person. Every founding application gets a decision or a clear status <strong>within 2 business days</strong>.`,
-      ...(band ? [`You are a founding creator in ${escapeHtml(place)}, and that founding standing never expires.`] : []),
-      nextParaHtml,
+      escapeHtml(why),
+      ...(bandPara ? [escapeHtml(bandPara)] : []),
+      escapeHtml(nextPara),
       ...(paidLine ? [escapeHtml(paidLine)] : []),
     ],
-    cta: { label: "Check my status", href: "https://app.magpielocal.com/?open=status" },
-    ctaSub: MIN_AUDIENCE_LINE,
+    cta: handle ? { label: "See my booking page", href: bookingUrl } : { label: "Check my status", href: "https://app.magpielocal.com/?open=status" },
+    ctaSubHtml: handle ? `<a href="${escapeHtml(bookingUrl)}" style="color:#006AFC;">app.magpielocal.com/c/${escapeHtml(handle)}</a> · anyone who taps it sees your page and your rate card` : escapeHtml(MIN_AUDIENCE_LINE),
     perks,
-    cards: inviteUrl ? [{ b: "Grow your founding circle", s: "Share your invite link. Creators who join through it are credited to you: +3 Momentum when they join, +10 when they are approved.", href: inviteUrl }] : null,
-    signoff: "jeff",
-    footer: "You're receiving this because you created a Magpie creator account. You agreed to Magpie's Terms of Service and Privacy Policy. You can unsubscribe from marketing emails at any time.",
+    cards: inviteUrl ? [FOUNDING_CIRCLE_CARD302(inviteUrl)] : null,
+    question: CREATOR_QUESTION302,
+    signoffPre: "Thanks for being early,",
+    signoffName: "Jeff Rimmer",
+    footer: `You're receiving this because you signed up as a founding creator in ${place} at magpielocal.com. Magpie is local creator marketing: get comped, get booked, get paid.`,
   });
   return { subject, text: lines.join("\n"), html };
 }
@@ -11609,8 +11654,10 @@ function completionChecklistLines(user) {
 // creator's sign-up number or that spots are held in sign-up
 // order; it keeps the founding standing, which never expires.
 // The same band statement came out of signupConfirmationEmail.
-function claimConfirmationEmail(user, band) {
+function claimConfirmationEmail(user, band, opts) {
   const first = greetingName(user);
+  const named = first !== "there";
+  const marketLive = !!(opts && opts.marketLive);
   const subject = "Your Magpie founding spot is claimed";
   const unlisted = user.market === UNLISTED;
   const place = unlisted ? user.city : user.market;
@@ -11618,17 +11665,20 @@ function claimConfirmationEmail(user, band) {
   const handle = user.creator && user.creator.handle ? user.creator.handle : null;
   const bookingUrl = handle ? `https://app.magpielocal.com/c/${handle}` : null;
   const inviteUrl = inviteUrlForUser(user);
+  const intro = `Hi ${first}, I'm Jeff. That's me in the photo. I founded Magpie, and I wanted to say thanks myself for claiming your founding spot in ${place}. Your application is in the review queue, and a real person reviews every one. Every founding application gets a decision or a clear status within 2 business days.`;
+  const why = CREATOR_WHY302(place);
+  const bandPara = band ? `You are a founding creator in ${place}, and that founding standing never expires.` : null;
   const finishPara = "What happens next: when you are approved, we email you again, and that is when you finish your profile: your home city, your audience counts, your local audience percentage, your categories, and the rest of what businesses see. A finished profile is what makes you visible to businesses, so the approval email is the one to act on.";
   const perks = [
     { b: "Free for creators. Always.", t: "Businesses pay the platform. You never pay to join, to list, or to get booked." },
     { b: "Approval is the moment.", t: "When you are approved, we email you and you finish your profile. A finished profile is what businesses see." },
-    { b: `First pick in ${talk}.`, t: "Founding creators with finished profiles choose first when the market opens." },
+    { b: `First pick in ${talk}.`, t: marketLive ? "Founding creators with finished profiles are first in line for every offer." : "Founding creators with finished profiles choose first when the market opens." },
   ];
   const lines = [
-    `Hi ${first},`,
+    intro,
     "",
-    `Your founding spot in ${place} is claimed, and your application is in the review queue. A real person reviews every application. Every founding application gets a decision or a clear status within 2 business days.`,
-    ...(band ? ["", `You are a founding creator in ${place}, and that founding standing never expires.`] : []),
+    why,
+    ...(bandPara ? ["", bandPara] : []),
     ...(handle ? ["", `Your booking page is already live: ${bookingUrl}`, "Put it in your bio. Anyone who taps it sees your page and your rate card."] : []),
     "",
     finishPara,
@@ -11637,35 +11687,41 @@ function claimConfirmationEmail(user, band) {
     "",
     "1. Free for creators. Always. Businesses pay the platform. You never pay to join, to list, or to get booked.",
     "2. Approval is the moment. When you are approved, we email you and you finish your profile. A finished profile is what businesses see.",
-    `3. First pick in ${talk}. Founding creators with finished profiles choose first when the market opens.`,
-    ...(inviteUrl ? ["", ...rosterBenefitsLines(user, place)] : []),
-    MIN_AUDIENCE_LINE,
+    `3. First pick in ${talk}. ${perks[2].t}`,
+    ...(inviteUrl ? ["", `Grow your founding circle: ${inviteUrl}`, "Share your invite link. Creators who join through it are credited to you: +3 Momentum when they join, +10 when they are approved."] : []),
     "",
+    MIN_AUDIENCE_LINE,
     "Sign in any time to check your status: https://app.magpielocal.com/?open=status",
     "",
-    "You agreed to Magpie's Terms of Service and Privacy Policy, and to receive account and marketing emails from Magpie. You can unsubscribe from marketing emails at any time.",
+    CREATOR_QUESTION302,
+    "",
+    TERMS_LINE302,
     "",
     "National platforms sell reach. We sell regulars.",
-    "Jeff",
+    "Thanks for being early,",
+    "Jeff Rimmer",
     "Founder, Magpie",
     "hello@magpielocal.com",
   ];
-  const html = designedEmailHtml({
-    hero: EMAIL_PHOTO_BASE273 + "friends-restaurant.jpg",
-    heroAlt: "Friends laughing over a meal at a local restaurant",
+  const html = welcomeEmailHtml({
     kicker: `Founding Creator · ${place}`,
-    headline: `Spot claimed, ${first}.`,
+    headline: named ? `Spot claimed, ${first}.` : "Your spot is claimed.",
+    intro: escapeHtml(intro),
+    photo: { src: JEFF_FOUNDER_PHOTO302, alt: JEFF_FOUNDER_PHOTO_ALT302 },
     paras: [
-      `Your founding spot in ${strong273(place)} is claimed, and your application is in the review queue. A real person reviews every application. Every founding application gets a decision or a clear status <strong>within 2 business days</strong>.`,
-      ...(band ? [`You are a founding creator in ${escapeHtml(place)}, and that standing never expires.${handle ? " Your booking page is already live, so put it in your bio today." : ""}`] : []),
+      escapeHtml(why),
+      ...(bandPara ? [escapeHtml(bandPara)] : []),
+      ...(handle ? ["Your booking page is already live, so put it in your bio today."] : []),
       escapeHtml(finishPara),
     ],
     cta: handle ? { label: "See my booking page", href: bookingUrl } : { label: "Check my status", href: "https://app.magpielocal.com/?open=status" },
-    ctaSub: handle ? `app.magpielocal.com/c/${handle} · anyone who taps it sees your page and your rate card` : MIN_AUDIENCE_LINE,
+    ctaSubHtml: handle ? `<a href="${escapeHtml(bookingUrl)}" style="color:#006AFC;">app.magpielocal.com/c/${escapeHtml(handle)}</a> · anyone who taps it sees your page and your rate card` : escapeHtml(MIN_AUDIENCE_LINE),
     perks,
-    cards: inviteUrl ? [{ b: "Grow your founding circle", s: "Share your invite link. Creators who join through it are credited to you: +3 Momentum when they join, +10 when they are approved.", href: inviteUrl }] : null,
-    signoff: "jeff",
-    footer: "You're receiving this because you claimed your founding spot on Magpie. You agreed to Magpie's Terms of Service and Privacy Policy. You can unsubscribe from marketing emails at any time.",
+    cards: inviteUrl ? [FOUNDING_CIRCLE_CARD302(inviteUrl)] : null,
+    question: CREATOR_QUESTION302,
+    signoffPre: "Thanks for being early,",
+    signoffName: "Jeff Rimmer",
+    footer: `You're receiving this because you claimed your founding spot in ${place} at magpielocal.com. Magpie is local creator marketing: get comped, get booked, get paid.`,
   });
   return { subject, text: lines.join("\n"), html };
 }
@@ -11981,6 +12037,9 @@ function approvalEmailHtml272(v) {
   if (v.paidLine) {
     parts.push(`<tr><td style="padding:14px 36px 0 36px;${F}"><p style="margin:0;font-size:15px;line-height:1.55;color:#D7DEE3;">${esc(v.paidLine)}</p></td></tr>`);
   }
+  if (v.closingHtml) {
+    parts.push(`<tr><td style="padding:26px 36px 0 36px;${F}"><p style="margin:0;font-size:17px;line-height:1.55;color:#D7DEE3;">${v.closingHtml}</p></td></tr>`);
+  }
   parts.push(`<tr><td style="padding:26px 36px 34px 36px;${F}">`);
   parts.push('<p style="margin:0 0 14px 0;font-size:19px;line-height:1.4;font-weight:bold;color:#FFFFFF;">National platforms sell reach.<br>We sell regulars.</p>');
   parts.push('<p style="margin:0;font-size:16px;line-height:1.5;color:#D7DEE3;">See you at launch,<br><strong style="color:#FFFFFF;">Jeff</strong><br>Founder, Magpie</p>');
@@ -12006,19 +12065,18 @@ function approvalEmail(user, band) {
   const unlisted = user.market === UNLISTED;
   const place = unlisted ? user.city : user.market;
   const talk = unlisted ? user.city : marketTalkName(user.market);
-  const subject = unlisted ? `You are approved: founding creator for ${user.city}` : "You're in. Welcome to the founding class.";
+  const subject = unlisted ? `You are approved: founding creator for ${user.city}` : `You're in, ${first}. Welcome to the founding class of ${talk}.`;
   const bookingSentence = handle ? " Your booking page is already live and ready to share." : "";
-  const para1 = unlisted
-    ? `You made the cut. You're a Founding Creator for ${place}, and that status is yours for good.${bookingSentence}`
-    : `You made the cut. You're a Founding Creator in ${place}, and that status is yours for good.${bookingSentence}`;
+  const para1 = `You did it. A real person reviewed your profile, and you are now a Founding Creator ${unlisted ? "for" : "in"} ${place}. That is not a waitlist spot. You are part of the small group building this city from day one, and your founding status is yours for good.${bookingSentence}`;
   const para2 = unlisted
-    ? `One move and you're launch-ready. Finish your profile, it takes two minutes, and you lock your founding-circle place. ${place} isn't a launch market yet, it's building right now, and you're early, not late. No date promised, but the moment ${place} opens, we email you again, founding creators first, and first pick of businesses goes to completed founding profiles.`
-    : `One move and you're launch-ready. Finish your profile, it takes two minutes, and you'll be in front of local businesses the moment ${talk} opens. Founding creators get first pick of every offer.`;
+    ? `One move and you're launch-ready. Finish your profile, it takes about two minutes, and you lock your founding-circle place. ${place} isn't a launch market yet, it's building right now, and you're early, not late. No date promised, but the moment ${place} opens, we email you again, founding creators first, and first pick of businesses goes to completed founding profiles.`
+    : `One move and you're launch-ready. Finish your profile, it takes about two minutes, and when ${talk} launches you will be in front of local businesses with first pick of every offer.`;
+  const closing = `I am genuinely glad you are here. Let's build something ${place} is proud of.`;
   const strong = (s) => `<strong style="color:#FFFFFF;">${s}</strong>`;
-  const para1Html = `You made the cut. You're a ${strong(`Founding Creator ${unlisted ? "for" : "in"} ${approvalEsc272(place)}`)}, and that status is yours for good.${bookingSentence}`;
+  const para1Html = `You did it. A real person reviewed your profile, and you are now a ${strong(`Founding Creator ${unlisted ? "for" : "in"} ${approvalEsc272(place)}`)}. That is not a waitlist spot. You are part of the small group building this city from day one, and your founding status is yours for good.${bookingSentence}`;
   const para2Html = unlisted
-    ? `${strong("One move and you're launch-ready.")} Finish your profile, it takes two minutes, and you lock your founding-circle place. ${approvalEsc272(place)} isn't a launch market yet, it's building right now, and you're early, not late. No date promised, but the moment ${approvalEsc272(place)} opens, we email you again, founding creators first, and first pick of businesses goes to completed founding profiles.`
-    : `${strong("One move and you're launch-ready.")} Finish your profile, it takes two minutes, and you'll be in front of local businesses the moment ${approvalEsc272(talk)} opens. Founding creators get first pick of every offer.`;
+    ? `${strong("One move and you're launch-ready.")} Finish your profile, it takes about two minutes, and you lock your founding-circle place. ${approvalEsc272(place)} isn't a launch market yet, it's building right now, and you're early, not late. No date promised, but the moment ${approvalEsc272(place)} opens, we email you again, founding creators first, and first pick of businesses goes to completed founding profiles.`
+    : `${strong("One move and you're launch-ready.")} Finish your profile, it takes about two minutes, and when ${approvalEsc272(talk)} launches you will be in front of local businesses with first pick of every offer.`;
   const lines = [
     `Hi ${first},`,
     "",
@@ -12036,7 +12094,10 @@ function approvalEmail(user, band) {
     `Meet the flock: join the Magpie creator community on Facebook. Wins, questions, first dibs: ${GROUP_URL}`,
     ...(paidLine ? ["", paidLine] : []),
     "",
+    closing,
+    "",
     "National platforms sell reach. We sell regulars.",
+    "See you at launch,",
     "Jeff",
     "Founder, Magpie",
     "hello@magpielocal.com",
@@ -12051,6 +12112,7 @@ function approvalEmail(user, band) {
     handle,
     inviteUrl,
     paidLine,
+    closingHtml: approvalEsc272(closing),
   });
   return { subject, text: lines.join("\n"), html };
 }
@@ -12124,45 +12186,62 @@ function rejectionEmail(user, reason) {
 // no em dashes.
 function businessApplicationConfirmationEmail(input) {
   const first = (input && input.first) || "there";
+  const named = first !== "there";
   const businessName = (input && input.businessName) || "your business";
   const placeLine = (input && input.placeLine) || "";
-  const subject = "Your Magpie founding business application is in";
+  const place = (input && input.place) || "";
+  const marketLive = !!(input && input.marketLive);
+  const hasAccount = !!(input && input.hasAccount);
+  const subject = named ? `Thanks for bringing ${businessName} to Magpie, ${first}` : `Thanks for bringing ${businessName} to Magpie`;
+  const intro = `Hi ${first}, I'm Jeff. That's me in the photo. I founded Magpie, and I wanted to thank you myself for signing up ${businessName} as a founding business${place ? ` in ${place}` : ""}.`;
+  const nextPara = "What happens next is simple. A real person reviews every business by hand, and your approval email follows.";
+  const perks = marketLive
+    ? [
+      { b: "Your first campaign is free.", t: "You still pay or comp your creator as normal. Magpie takes nothing on the first one." },
+      { b: "Real local numbers first.", t: "See how many of a creator's followers actually live here before you choose anyone." },
+    ]
+    : [
+      { b: "Nothing due until opening.", t: "Founding means no charge and nothing due until your market opens. Pick a plan and it is recorded only. Billing starts at opening, never before." },
+      { b: "Your first campaign is free.", t: "You still pay or comp your creator as normal. Magpie takes nothing on the first one." },
+    ];
   const lines = [
-    `Hi ${first},`,
+    intro,
     "",
-    `The founding business application for ${businessName} is in and in the review queue. A real person reviews every application, and you will get a decision or a clear status within 2 business days.`,
+    BUSINESS_WHY302,
     ...(placeLine ? ["", placeLine] : []),
     "",
-    "Nothing due until opening. Founding means no charge and nothing due until your market opens. Pick a plan and it is recorded only. Billing starts at opening, never before.",
+    nextPara,
+    ...(hasAccount ? [] : ["When you are approved, we email you again with your sign-in and your next steps."]),
     "",
-    "Your first campaign is free. You still pay or comp your creator as normal. Magpie takes nothing on the first one.",
+    ...perks.map((p, i) => `${i + 1}. ${p.b} ${p.t}`),
+    ...(hasAccount ? ["", "Check your status any time: https://app.magpielocal.com/?src=email"] : []),
     "",
-    input && input.hasAccount
-      ? "Sign in any time to check your status: https://app.magpielocal.com/?src=email"
-      : "When you are approved, we email you again with your sign-in and your next steps.",
+    BUSINESS_QUESTION302,
     "",
     "National platforms sell reach. We sell regulars.",
-    "Jeff",
+    "Grateful you are in early,",
+    "Jeff Rimmer",
     "Founder, Magpie",
     "hello@magpielocal.com",
   ];
-  const html = designedEmailHtml({
-    hero: EMAIL_PHOTO_BASE273 + "business-owner-cafe-laptop-check.jpg",
-    heroAlt: "A business owner checking her laptop in her cafe",
-    kicker: "Founding Business",
-    headline: `Application in, ${first}.`,
+  const html = welcomeEmailHtml({
+    kicker: place ? `Founding Business · ${place}` : "Founding Business",
+    headline: named ? `Thanks for bringing ${businessName} to Magpie, ${first}.` : `Thanks for bringing ${businessName} to Magpie.`,
+    headlineSize: 36,
+    intro: escapeHtml(intro),
+    photo: { src: JEFF_FOUNDER_PHOTO302, alt: JEFF_FOUNDER_PHOTO_ALT302 },
     paras: [
-      `The founding business application for ${strong273(businessName)} is in and in the review queue. A real person reviews every application, and you will get a decision or a clear status <strong>within 2 business days</strong>.`,
+      escapeHtml(BUSINESS_WHY302),
       ...(placeLine ? [escapeHtml(placeLine)] : []),
-      ...(input && input.hasAccount ? [] : ["When you are approved, we email you again with your sign-in and your next steps."]),
+      escapeHtml(nextPara),
+      ...(hasAccount ? [] : ["When you are approved, we email you again with your sign-in and your next steps."]),
     ],
-    cta: input && input.hasAccount ? { label: "Check my status", href: "https://app.magpielocal.com/?src=email" } : null,
-    perks: [
-      { b: "Nothing due until opening.", t: "Founding means no charge and nothing due until your market opens. Pick a plan and it is recorded only. Billing starts at opening, never before." },
-      { b: "Your first campaign is free.", t: "You still pay or comp your creator as normal. Magpie takes nothing on the first one." },
-    ],
-    signoff: "jeff",
-    footer: "You're receiving this because you applied for a Magpie founding business account.",
+    cta: hasAccount ? { label: "Check my status", href: "https://app.magpielocal.com/?src=email" } : null,
+    perks,
+    question: BUSINESS_QUESTION302,
+    signoffPre: "Grateful you are in early,",
+    signoffName: "Jeff Rimmer",
+    footer: place ? `You're receiving this because you signed up ${businessName} as a founding business in ${place} at magpielocal.com. Magpie is local creator marketing, counted on one receipt.` : "You're receiving this because you applied for a Magpie founding business account.",
   });
   return { subject, text: lines.join("\n"), html };
 }
@@ -12178,44 +12257,65 @@ function businessApplicationConfirmationEmail(input) {
 // the manual flow keep businessApplicationConfirmationEmail.
 function businessWelcomeActiveEmail(input) {
   const first = (input && input.first) || "there";
+  const named = first !== "there";
   const businessName = (input && input.businessName) || "your business";
   const placeLine = (input && input.placeLine) || "";
+  const place = (input && input.place) || "";
+  const marketLive = !!(input && input.marketLive);
   const subject = "Your Magpie business account is active";
-  const lines = [
-    `Hi ${first},`,
-    "",
-    `Welcome to Magpie. ${businessName} is signed up and your business account is active now. No review wait, nothing else to apply for.`,
-    ...(placeLine ? ["", placeLine] : []),
-    "",
-    "Build your first campaign today and save it as a draft. It opens to creators when your market launches.",
-    "Create my first campaign: https://app.magpielocal.com/?open=offers",
-    "",
-    "1. Your first campaign is free. You still pay or comp your creator as normal. Magpie takes nothing on the first one.",
-    "2. Nothing due until opening. Founding means no charge until your market opens. Billing starts at opening, never before.",
-    "3. Real local numbers first. See how many of a creator's followers actually live here before you choose anyone.",
-    "",
-    "National platforms sell reach. We sell regulars.",
-    "Jeff",
-    "Founder, Magpie",
-    "hello@magpielocal.com",
-  ];
-  const html = designedEmailHtml({
-    hero: EMAIL_PHOTO_BASE273 + "legit-cafe-owners.jpg",
-    heroAlt: "Two local cafe owners behind their counter",
-    kicker: "Founding Business",
-    headline: `You're live, ${first}.`,
-    paras: [
-      `Welcome to Magpie. ${strong273(businessName)} is signed up and your business account is <strong>active now</strong>. No review wait, nothing else to apply for.`,
-      ...(placeLine ? [escapeHtml(placeLine)] : []),
-      "Build your first campaign today and save it as a draft. It opens to creators when your market launches.",
-    ],
-    cta: { label: "Create my first campaign", href: "https://app.magpielocal.com/?open=offers" },
-    perks: [
+  const intro = `Hi ${first}, I'm Jeff. That's me in the photo. I founded Magpie, and I wanted to thank you myself for signing up ${businessName} as a founding business${place ? ` in ${place}` : ""}.`;
+  const activePara = `${businessName} is signed up and your business account is active now. No review wait, nothing else to apply for.`;
+  const campaignPara = marketLive
+    ? (place ? `Build your first campaign today. ${place} is live, so it can open to creators as soon as you are ready.` : "Build your first campaign today and open it to creators whenever you are ready.")
+    : "Build your first campaign today and save it as a draft. It opens to creators when your market launches.";
+  const perks = marketLive
+    ? [
+      { b: "Your first campaign is free.", t: "You still pay or comp your creator as normal. Magpie takes nothing on the first one." },
+      { b: "Real local numbers first.", t: "See how many of a creator's followers actually live here before you choose anyone." },
+    ]
+    : [
       { b: "Your first campaign is free.", t: "You still pay or comp your creator as normal. Magpie takes nothing on the first one." },
       { b: "Nothing due until opening.", t: "Founding means no charge until your market opens. Billing starts at opening, never before." },
       { b: "Real local numbers first.", t: "See how many of a creator's followers actually live here before you choose anyone." },
+    ];
+  const lines = [
+    intro,
+    "",
+    activePara,
+    "",
+    BUSINESS_WHY302,
+    ...(placeLine ? ["", placeLine] : []),
+    "",
+    campaignPara,
+    "Create my first campaign: https://app.magpielocal.com/?open=offers",
+    "",
+    ...perks.map((p, i) => `${i + 1}. ${p.b} ${p.t}`),
+    "",
+    BUSINESS_QUESTION302,
+    "",
+    "National platforms sell reach. We sell regulars.",
+    "Grateful you are in early,",
+    "Jeff Rimmer",
+    "Founder, Magpie",
+    "hello@magpielocal.com",
+  ];
+  const html = welcomeEmailHtml({
+    kicker: place ? `Founding Business · ${place}` : "Founding Business",
+    headline: named ? `You're live, ${first}.` : "You're live.",
+    headlineSize: 36,
+    intro: escapeHtml(intro),
+    photo: { src: JEFF_FOUNDER_PHOTO302, alt: JEFF_FOUNDER_PHOTO_ALT302 },
+    paras: [
+      escapeHtml(activePara),
+      escapeHtml(BUSINESS_WHY302),
+      ...(placeLine ? [escapeHtml(placeLine)] : []),
+      escapeHtml(campaignPara),
     ],
-    signoff: "jeff",
+    cta: { label: "Create my first campaign", href: "https://app.magpielocal.com/?open=offers" },
+    perks,
+    question: BUSINESS_QUESTION302,
+    signoffPre: "Grateful you are in early,",
+    signoffName: "Jeff Rimmer",
     footer: "You're receiving this because you signed up for a Magpie business account.",
   });
   return { subject, text: lines.join("\n"), html };
@@ -12225,20 +12325,24 @@ function businessApprovalEmail(user) {
   const first = greetingName(user);
   const bizName = (user.business && user.business.businessName) || user.name || "your business";
   const listed = !!user.market && user.market !== UNLISTED && !!marketByName(user.market);
-  const subject = listed ? "You are in. Welcome to Magpie." : `You are approved: founding business for ${user.city}`;
+  const subject = listed ? `You're in, ${first}. ${bizName} is a founding business.` : `You are approved: founding business for ${user.city}`;
   const place = listed ? marketTalkName(user.market) : user.city;
+  const para1 = `Good news, and I get to deliver it personally: a real person reviewed your application, and ${bizName} is now a founding business in ${place}. You are part of the small group of businesses building Magpie here from the very start, and we do not take that lightly.`;
+  const closing = `Welcome to the founding class of ${place}. We are glad you are building it with us.`;
   const lines = [
     `Hi ${first},`,
     "",
-    `Good news: your application was reviewed and approved. ${bizName} is now a Magpie founding business in ${place}.`,
+    para1,
     "",
     "Two quick steps and you are ready for opening day.",
     "Finish your business profile: https://app.magpielocal.com/?open=profile",
     "See your offers home: https://app.magpielocal.com/?open=offers",
     "",
-    "Nothing is charged until opening. Your plan starts when your market opens to bookings, never before.",
-    "Founding creators get first pick of your offers when it does.",
-    "Every visit comes back on one receipt, so you see exactly what a creator brought in.",
+    "1. Nothing charged until opening. Your plan starts when your market opens to bookings, never before.",
+    "2. Founders pick first. Founding creators get first pick of your offers when the market opens.",
+    "3. Counted results. Every visit comes back on one receipt, so you see exactly what a creator brought in.",
+    "",
+    closing,
     "",
     "National platforms sell reach. We sell regulars.",
     "Jeff",
@@ -12251,7 +12355,7 @@ function businessApprovalEmail(user) {
     kicker: `Founding Business · ${place}`,
     headline: `You're in, ${first}.`,
     paras: [
-      `Good news: your application was reviewed and approved. ${strong273(bizName)} is now a Magpie founding business in ${strong273(place)}.`,
+      `Good news, and I get to deliver it personally: a real person reviewed your application, and ${strong273(bizName)} is now a founding business in ${strong273(place)}. You are part of the small group of businesses building Magpie here from the very start, and we do not take that lightly.`,
       "Two quick steps and you are ready for opening day.",
     ],
     cta: { label: "Finish my business profile", href: "https://app.magpielocal.com/?open=profile" },
@@ -12262,6 +12366,7 @@ function businessApprovalEmail(user) {
       { b: "Counted results.", t: "Every visit comes back on one receipt, so you see exactly what a creator brought in." },
     ],
     cards: [{ b: "See your offers home", s: "Where your campaigns live, ready for opening day.", href: "https://app.magpielocal.com/?open=offers" }],
+    closing,
     signoff: "jeff",
     footer: "You're receiving this because your Magpie business application was approved.",
   });
@@ -17714,6 +17819,117 @@ async function runProfileCompletionReminderSweep(opts = {}) {
     summary.sent += 1;
   }
   return summary;
+}
+
+// ---------- Welcome follow-ups (Build -302, Jeff, 2026-12-10) ----------
+// A day or two after sign-up, while the application is still in
+// review, the founder checks in personally (the Tokfluence
+// pattern Jeff approved): a short note that references what the
+// person actually does, asks one question, and invites a written
+// reply. Never a call push, never a demo push. The notes sign
+// "Jeff" (first name only): the full name rode the first email.
+// Jeff's photo never appears here (first email only), so these
+// builders return text only and deliverEmail wraps it in the
+// branded shell. Field guards: the creator note's category /
+// platform sentence fires only when BOTH are genuinely on the
+// record (never the platform helper's Instagram default); the
+// business note's category word drops out when the stored
+// category is "Other" or missing, per the draft audit.
+function creatorWelcomeFollowupEmail(user) {
+  const first = greetingName(user);
+  const named = first !== "there";
+  const unlisted = user.market === UNLISTED;
+  const place = unlisted ? user.city : marketTalkName(user.market);
+  const c = user.creator || {};
+  const cat = Array.isArray(c.categories) && c.categories.length ? c.categories[0] : null;
+  const platId = c.primaryPlatform && PRIMARY_PLATFORMS.some((p) => p.id === c.primaryPlatform) ? c.primaryPlatform : null;
+  const plat = platId ? primaryPlatformLabel(platId) : null;
+  const subject = named ? `A quick question, ${first}` : "A quick question";
+  const lines = [
+    `Hi ${first},`,
+    "",
+    `Jeff here, founder of Magpie. Your founding creator profile for ${place} is with a reviewer now, and I wanted to check in personally.`,
+    ...(cat && plat ? ["", `I saw you create around ${cat} on ${plat}. That is exactly the kind of local voice we are building the ${place} launch around.`] : []),
+    "",
+    `Quick question: is there a local business in ${place} you would love to work with? Just reply with the name. I read every reply myself, and the names that keep coming up get my attention as the market gets built.`,
+    "",
+    "Thanks again for being early,",
+    "Jeff",
+  ];
+  return { subject, text: lines.join("\n") };
+}
+
+function businessWelcomeFollowupEmail(user) {
+  const first = greetingName(user);
+  const named = first !== "there";
+  const bizName = (user.business && user.business.businessName) || user.name || "your business";
+  const listed = !!user.market && user.market !== UNLISTED && !!marketByName(user.market);
+  const place = listed ? marketTalkName(user.market) : (user.city || "your market");
+  const rawCat = user.business && user.business.category ? String(user.business.category).trim() : "";
+  const cat = rawCat && rawCat !== "Other" ? rawCat : null;
+  const subject = named ? `A quick question, ${first}` : "A quick question";
+  const lines = [
+    `Hi ${first},`,
+    "",
+    `Jeff here, founder of Magpie. ${bizName} is in the founding review queue for ${place}, and I wanted to say thanks again myself.`,
+    "",
+    `Most ${cat ? `${cat} ` : ""}owners tell us the hardest part is getting new faces in on the slow days. Is that true for you, or is it something else?`,
+    "",
+    "Just hit reply and tell me in your own words. It comes straight to me.",
+    "",
+    "Thanks for being early,",
+    "Jeff",
+  ];
+  return { subject, text: lines.join("\n") };
+}
+
+// The sweep: pending creators and businesses 1 to 5 days after
+// sign-up get exactly one follow-up (the stamp lands BEFORE the
+// send, the profile-reminder discipline, so a crashed run can
+// never double-send). Decided applicants are out (the approval
+// or rejection email is their next touch), national businesses
+// are out (their queue is brand verification, not founding
+// review), testers and deleted accounts are out. One batched
+// allUsers() read per run, no per-key scans (the -173 rule).
+const WELCOME_FOLLOWUP_WINDOW_DAYS302 = 5;
+async function runWelcomeFollowupSweep(opts = {}) {
+  const summary = { checked: 0, sent: 0 };
+  const now = opts.now ? opts.now.getTime() : Date.now();
+  const users = await allUsers();
+  for (const u of users) {
+    if (u.role !== "creator" && u.role !== "business") continue;
+    if (u.status !== "pending" || isTester(u) || isAccountDeleted(u)) continue;
+    if (standingState(u) === "banned") continue;
+    if (u.role === "business" && national.isNationalBusiness(u)) continue;
+    if (u.welcomeFollowupSentAt) continue;
+    if (!u.createdAt) continue;
+    const age = now - Date.parse(u.createdAt);
+    if (!(age >= DAY_MS && age <= WELCOME_FOLLOWUP_WINDOW_DAYS302 * DAY_MS)) continue;
+    summary.checked += 1;
+    u.welcomeFollowupSentAt = nowIso();
+    u.updatedAt = nowIso();
+    await store.set(`user:${u.id}`, u);
+    await logEvent({ type: "welcome_followup_sent", actorId: null, actorRole: "system", subjectId: u.id, market: u.market, data: { role: u.role, signedUpAt: u.createdAt } });
+    try {
+      const mail = u.role === "creator" ? creatorWelcomeFollowupEmail(u) : businessWelcomeFollowupEmail(u);
+      // Lane-specific kinds (Build -302 reviewer note): each
+      // lane's Template Studio entry gates its own follow-up.
+      await deliverEmail(u.role === "creator" ? "welcome_followup_creator" : "welcome_followup_business", u, mail.subject, mail.text, null, { listUnsubscribe: true });
+    } catch (e) { /* email is best-effort; the sent stamp and the event are the record */ }
+    summary.sent += 1;
+  }
+  return summary;
+}
+
+const WELCOME_FOLLOWUP_SWEEP_THROTTLE_MS = 55 * 60 * 1000;
+async function maybeRunWelcomeFollowupSweep() {
+  if (sweepMemoFresh("welcomeFollowupSweep")) return null;
+  sweepMemoAt.welcomeFollowupSweep = Date.now();
+  const rec = await store.get("config:welcomeFollowupSweep");
+  const last = rec && rec.lastRunAt ? Date.parse(rec.lastRunAt) : 0;
+  if (Date.now() - last < WELCOME_FOLLOWUP_SWEEP_THROTTLE_MS) return null;
+  await store.set("config:welcomeFollowupSweep", { lastRunAt: nowIso() });
+  return runWelcomeFollowupSweep();
 }
 
 // ---------- Win-back (Build -185, Jeff, approved 2026-11-15) ----------
@@ -24270,6 +24486,8 @@ async function handleFoundingApplication(event) {
       businessName: rec.businessName,
       placeLine: rec.city ? `${rec.city} is a founding market, and founding businesses are the first ones local creators see when it opens.` : "",
       hasAccount: false,
+      place: rec.city || "",
+      marketLive: false,
     });
     const result = await sendEmail({ to: rec.email, subject: mail.subject, text: withAppFooter(mail.text), html: mail.html, listUnsubscribe: true });
     applicantEmailSent = !!(result && result.sent);
@@ -30295,6 +30513,7 @@ function adminGate138(user, seg, method, query) {
 // override if one exists, else an honest note — never a
 // paraphrase dressed as the real text.
 const FIXTURE_CREATOR_138 = { id: "preview-fixture", name: "Sample Creator", email: "sample@fixtures.dev", role: "creator", market: "Nashville", city: "Nashville", status: "approved", creator: { handle: "samplecreator", tierBand: "Locals", displayName: "Sample Creator", hasPhoto: false } };
+const FIXTURE_BUSINESS_138 = { id: "preview-fixture-business", name: "Sample Owner", email: "owner@fixtures.dev", role: "business", market: "Nashville", city: "Nashville", status: "pending", business: { businessName: "Sample Bakery", category: "Coffee & Bakery" } };
 
 function mailShape138(x) {
   if (!x) return { subject: "", text: "" };
@@ -30314,6 +30533,8 @@ function automationDefaultPreview138(entry) {
       case "signup_confirmation_claim": return { ...mailShape138(claimConfirmationEmail(C)), sms: null, note: null };
       case "approval": return { ...mailShape138(approvalEmail(C, null)), sms: null, note: null };
       case "rejection": return { ...mailShape138(rejectionEmail(C, "fit")), sms: null, note: null };
+      case "welcome_followup_creator": return { ...mailShape138(creatorWelcomeFollowupEmail(C)), sms: null, note: null };
+      case "welcome_followup_business": return { ...mailShape138(businessWelcomeFollowupEmail(FIXTURE_BUSINESS_138)), sms: null, note: null };
       case "profile_completion_reminder": return { ...mailShape138(profileCompletionReminderEmail(C)), sms: null, note: null };
       case "recruiter_kit": return { ...mailShape138(recruiterKitEmail(C)), sms: null, note: null };
       case "password_reset": return { ...mailShape138(passwordResetEmail(C, "https://app.magpielocal.com/?reset=sampletoken")), sms: null, note: null };
@@ -31004,6 +31225,8 @@ async function route(event) {
     (async () => { try { await maybeRunAutoDecisionCleanup(); } catch (e) { /* cleanup is best-effort on the request path */ } })(),
     // Profile completion reminders: throttled opportunistic sweep.
     (async () => { try { await maybeRunProfileReminderSweep(); } catch (e) { /* reminder sweep is best-effort on the request path */ } })(),
+    // Welcome follow-ups (Build -302): throttled opportunistic sweep.
+    (async () => { try { await maybeRunWelcomeFollowupSweep(); } catch (e) { /* welcome follow-up sweep is best-effort on the request path */ } })(),
     (async () => { try { await maybeRunFinishEngineSweep(); } catch (e) { /* finish engine is best-effort on the request path */ } })(),
     // Post-compliance sweep: 48h reminders, day-8 pause, day-9 ban.
     // Throttled to roughly hourly here (the Netlify scheduled
@@ -44780,4 +45003,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, claimsSignups294, etDayBounds294, etDateStr294 };
+module.exports = { route, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294 };

@@ -394,8 +394,8 @@ check("national: registers 201 and stays pending (brand verification gate untouc
 await runSignupFanout249();
 {
   const natMail = await sentFor(natId249, "signup_confirmation");
-  check("national: the confirmation keeps the founding review-queue subject, word for word as before",
-    natMail.length === 1 && natMail[0].data && natMail[0].data.subject === "Your Magpie founding business application is in",
+  check("national: the confirmation keeps the founding review-queue email (the -302 personal subject)",
+    natMail.length === 1 && natMail[0].data && natMail[0].data.subject === "Thanks for bringing Nat Brand 249 to Magpie, Nat",
     natMail[0] && natMail[0].data && natMail[0].data.subject);
 }
 

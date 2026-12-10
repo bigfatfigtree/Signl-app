@@ -207,13 +207,13 @@ const bizApproval = router.businessApprovalEmail(fakeBiz);
 check("business approval email links profile + offers and carries no em dash",
   bizApproval.text.includes("Finish your business profile: https://app.magpielocal.com/?open=profile")
   && bizApproval.text.includes("See your offers home: https://app.magpielocal.com/?open=offers")
-  && bizApproval.text.includes("Nothing is charged until your market opens to bookings.")
+  && bizApproval.text.includes("Your plan starts when your market opens to bookings, never before.")
   && noEmDash(bizApproval.text) && noEmDash(bizApproval.subject), bizApproval.text.slice(0, 200));
 const bizConfirmAcct = router.businessApplicationConfirmationEmail({ first: "Sam", businessName: "Sam's Tacos", placeLine: "Nashville is a founding market.", hasAccount: true });
 check("business confirmation (account path) carries the status sign-in link",
-  bizConfirmAcct.subject === "Your Magpie founding business application is in"
-  && bizConfirmAcct.text.includes("Sign in any time to check your status: https://app.magpielocal.com/?src=email")
-  && bizConfirmAcct.text.includes("reviewed by a person")
+  bizConfirmAcct.subject === "Thanks for bringing Sam's Tacos to Magpie, Sam"
+  && bizConfirmAcct.text.includes("Check your status any time: https://app.magpielocal.com/?src=email")
+  && bizConfirmAcct.text.includes("A real person reviews every business by hand")
   && noEmDash(bizConfirmAcct.text), "");
 const bizConfirmNoAcct = router.businessApplicationConfirmationEmail({ first: "Sam", businessName: "Sam's Tacos", hasAccount: false });
 check("business confirmation (site path) promises the sign-in by email instead of a link it cannot use",

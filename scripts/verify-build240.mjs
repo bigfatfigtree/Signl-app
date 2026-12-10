@@ -49,8 +49,8 @@ for (const [label, fixture] of [["listed", listed], ["unlisted", unlisted]]) {
     && m.text.includes("Free for creators. Always. Businesses pay the platform.")
     && m.text.includes("Jeff"), "");
 }
-check("listed: subject is the -272 mockup subject",
-  router.approvalEmail(listed, 50).subject === "You're in. Welcome to the founding class.", "");
+check("listed: subject is the -302 warmed subject",
+  router.approvalEmail(listed, 50).subject === "You're in, Casey. Welcome to the founding class of Nashville.", "");
 check("unlisted: subject still names the city",
   router.approvalEmail(unlisted, 50).subject === "You are approved: founding creator for Tulsa", "");
 check("unlisted: founding-first line kept in the -272 copy (it states no number)",

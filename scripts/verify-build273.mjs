@@ -78,7 +78,7 @@ m = B239.businessWelcomeActiveEmail(bizUser); universal("business_welcome_active
 m = B239.businessApprovalEmail(bizUser); universal("business_approval", m);
 m = B239.businessRejectionEmail(bizUser); universal("business_rejection", m);
 m = router.approvalEmail({ name: "Ana Troianovych", email: "ana@fixtures.dev", role: "creator", market: "New York City", city: "New York City", creator: { handle: "anahappymama", tierBand: "Locals" } }, null);
-check("approval email unchanged (-272)", m.subject === "You're in. Welcome to the founding class." && m.html.includes("creator-vlogging.jpg") && !bad(m));
+check("approval email keeps the -272 design with the -302 warmed subject", m.subject === "You're in, Ana. Welcome to the founding class of New York City." && m.html.includes("creator-vlogging.jpg") && !bad(m));
 
 console.log("== outreach / campaigns / visits (router group B) ==");
 m = router.campaignEmail({ name: "Maya Torres", email: "maya@fixtures.dev", handle: "mayaeatstx", market: "Austin", opener: "your Austin eats reels" }); universal("campaign_wave", m);

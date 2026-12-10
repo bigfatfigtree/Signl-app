@@ -54,7 +54,7 @@ for (const [label, fixture, place] of [["listed", listed, "Nashville"], ["unlist
     m.text.includes(`You are a founding creator in ${place}, and that founding standing never expires.`), "");
   check(`claim ${label}: the rest of the email is intact`,
     m.subject === "Your Magpie founding spot is claimed"
-    && m.text.includes("is claimed, and your application is in the review queue.")
+    && m.text.includes("Your application is in the review queue, and a real person reviews every one.")
     && m.text.includes("What happens next: when you are approved, we email you again")
     && m.text.includes("Sign in any time to check your status: https://app.magpielocal.com/?open=status")
     && m.text.includes(router.CREATOR_FREE_LINE)
@@ -70,7 +70,7 @@ for (const [label, fixture, place] of [["listed", listed, "Nashville"], ["unlist
   check(`signup ${label}: founding standing line kept, without the number`,
     m.text.includes(`You are a founding creator in ${place}, and that founding standing never expires.`), "");
   check(`signup ${label}: the rest of the email is intact`,
-    m.subject === "Your Magpie founding creator profile is in"
+    m.subject === "Welcome to Magpie, Casey"
     && m.text.includes("Sign in any time to check your status: https://app.magpielocal.com/?open=status")
     && m.text.includes(router.CREATOR_FREE_LINE), "");
 }
