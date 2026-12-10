@@ -2880,7 +2880,7 @@ function tabItemsFor() {
     const isNat178 = u.business && u.business.scope === "national";
     const bizHead189 = [
       { icon: "home", label: "Home", tab: "Home", on: t === "Home" || !t },
-      { icon: "sig", label: "Sig", tab: "Sig", on: t === "Sig", badge: sigBadge },
+      { icon: "sig", label: "Maggie", tab: "Sig", on: t === "Sig", badge: sigBadge },
     ];
     if (isNat178) {
       // Build -189 (PL-08): ONE nav system for national accounts.
@@ -2919,7 +2919,7 @@ function tabItemsFor() {
     // Momentum · Bench · Messages · Settings · Help.
     return [
       { icon: "home", label: "Home", tab: "Dashboard", on: t === "Dashboard" || !t },
-      { icon: "sig", label: "Sig", tab: "Sig", on: t === "Sig", badge: sigBadge },
+      { icon: "sig", label: "Maggie", tab: "Sig", on: t === "Sig", badge: sigBadge },
       { icon: "deck", label: "My offers", tab: "Offers", on: t === "Offers", badge: wc.crInvites != null ? wc.crInvites : (b.offers || 0) },
       ...extraIn137(rows, ["Earnings", "My Visits", "Profile", "Numbers", "Momentum", "Bench", "Messages", "Settings", "Help"], ["Dashboard", "Sig", "Offers"]),
     ];
@@ -2956,7 +2956,7 @@ function tabItemsFor() {
       { icon: "users", label: "Queue", tab: "Queue", on: t === "Queue" || !t },
       { icon: "bubble", label: "Outreach", tab: "Outreach", on: t === "Outreach" },
       { icon: "bars", label: "Results", tab: "Results", on: t === "Results" },
-      { icon: "sig", label: "Sig", tab: "Sig", on: t === "Sig", badge: sigBadge },
+      { icon: "sig", label: "Maggie", tab: "Sig", on: t === "Sig", badge: sigBadge },
       ...extra(["Queue", "Outreach", "Results", "Sig"]),
     ];
   }
@@ -2973,7 +2973,7 @@ function tabItemsFor() {
       { icon: "building", label: "Businesses", short: "Business", tab: "Businesses", on: t === "Businesses" },
       { icon: "bars", label: "Results", tab: "Results", on: t === "Results" },
       { icon: "receipt", label: "Report", tab: "Report", on: t === "Report" },
-      { icon: "sig", label: "Sig", tab: "Sig", on: t === "Sig", badge: sigBadge },
+      { icon: "sig", label: "Maggie", tab: "Sig", on: t === "Sig", badge: sigBadge },
       ...extra(["Overview", "Businesses", "Results", "Report", "Sig"]),
     ];
   }
@@ -2994,7 +2994,7 @@ function moreRowsFor() {
   // secondary rows are the portal's, not the license shell's.
   if (u.role === "partner" && state.pilotScopeId) {
     return [
-      { icon: "sig", label: "Sig", sub: "Your pilot's numbers, in plain sentences.", tab: "Sig" },
+      { icon: "sig", label: "Maggie", sub: "Your pilot's numbers, in plain sentences.", tab: "Sig" },
       { icon: "help", label: "Help", sub: "How the pilot works, in plain words.", tab: "Help" },
     ];
   }
@@ -3059,13 +3059,13 @@ function moreRowsFor() {
   }
   if (u.role === "recruiter") {
     return [
-      { icon: "sig", label: "Sig", sub: "Ask anything about your queue and your market.", tab: "Sig" },
+      { icon: "sig", label: "Maggie", sub: "Ask anything about your queue and your market.", tab: "Sig" },
       { icon: "help", label: "Help", sub: "Your launch guide and scripts, in plain words.", tab: "Help" },
     ];
   }
   if (u.role === "pilot_partner") {
     return [
-      { icon: "sig", label: "Sig", sub: "Your pilot's numbers, in plain sentences.", tab: "Sig" },
+      { icon: "sig", label: "Maggie", sub: "Your pilot's numbers, in plain sentences.", tab: "Sig" },
       ...(u.teamAdmin ? [{ icon: "users", label: "Team", sub: "Your pilot team's seats: invite, resend, revoke.", tab: "Team" }] : []),
       { icon: "help", label: "Help", sub: "How the pilot works, in plain words.", tab: "Help" },
     ];
@@ -3096,6 +3096,14 @@ function moreRowsFor() {
 // opens the full hamburger). The desktop rail no longer
 // derives its order from this list: it lists the full
 // destination set in tabItemsFor() order (see tabBarHtml).
+// Build -313 (Jeff, 2026-12-10): the assistant's visible name
+// is Maggie everywhere. Every rail, menu and bar label that
+// read "Sig" now reads "Maggie" — the label fields in
+// tabItemsFor()/moreRowsFor() and ADMIN_RAIL_PRIMARY_125
+// (which matches the admin item's Maggie label again, so
+// its rail-p-maggie order slot in theme-v3.css applies as
+// designed). Tab ids, code symbols and destinations are
+// unchanged; the Sig tab already presented as Maggie.
 const PRIMARY_TABS_125 = {
   // Build -230 (Jeff's locked bar): Home / Find / Maggie / Stats /
   // Menu on both sides. Stats is the Numbers tab for creators and
@@ -5157,7 +5165,7 @@ function renderRail() {
   // Build -137: the phone bar is Home · Review · Sig ·
   // Stats · Markets (Jeff's ruling). Creators leaves the
   // bar; it stays in the rail, the section bar and the menu.
-  const ADMIN_RAIL_PRIMARY_125 = ["Home", "Applications", "Sig", "Stats", "Markets"];
+  const ADMIN_RAIL_PRIMARY_125 = ["Home", "Applications", "Maggie", "Stats", "Markets"];
   const railItems125 = items.slice();
   const ADMIN_SEC_LABELS_189 = { a: "Review & people", b: "Run the platform", c: "Team" };
   const rows = railItems125.map((it) => {

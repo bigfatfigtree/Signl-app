@@ -351,7 +351,7 @@ body.v3-on #agent-fab.show, body.v3-slim #agent-fab.show { display: flex !import
      desktop rail's section order. */
   body.rail-on #rail .rail-p-home { order: 1; }
   body.rail-on #rail .rail-p-applications { order: 2; }
-  body.rail-on #rail .rail-p-sig { order: 3; }
+  body.rail-on #rail .rail-p-maggie { order: 3; }
   body.rail-on #rail .rail-p-stats { order: 4; }
   body.rail-on #rail .rail-p-markets { order: 5; }
   body.rail-on #rail .rail-label { font-size: .62rem; }
