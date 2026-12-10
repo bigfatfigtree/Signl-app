@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-09T19:00:30.105Z",
+  "generatedAt": "2026-12-10T18:58:51.288Z",
   "totals": {
     "searchPages": 24,
-    "sitePages": 638,
+    "sitePages": 647,
     "lastUpdated": "2026-11-19"
   },
   "nextUp": "Business-type Tranche 4 remainder (21 types): surf / skate shop, beauty supply store, artisan / makers market, boat tour / charter, fishing charter, kayak / paddleboard rental, boat / jet ski rental, city / ghost tour, farm / pick-your-own, art / pottery class, photo studio, podcast / content studio, axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
@@ -209,7 +209,7 @@
     }
   ],
   "inventory": {
-    "total": 638,
+    "total": 647,
     "groups": [
       {
         "name": "Main pages",
@@ -335,6 +335,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Artisan and Makers Markets",
+            "url": "https://magpielocal.com/for-artisan-makers-market.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Auto Detailing",
             "url": "https://magpielocal.com/for-auto-detailing-ceramic-coating.html",
             "date": null
@@ -370,6 +375,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Beauty Supply Stores",
+            "url": "https://magpielocal.com/for-beauty-supply-store.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Bike Shops",
             "url": "https://magpielocal.com/for-bike-shop.html",
             "date": null
@@ -377,6 +387,11 @@
           {
             "title": "Influencer Marketing for Blowout Bars",
             "url": "https://magpielocal.com/for-blowout-bar.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Boat Tours",
+            "url": "https://magpielocal.com/for-boat-tour-charter.html",
             "date": null
           },
           {
@@ -525,6 +540,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Fishing Charters",
+            "url": "https://magpielocal.com/for-fishing-charter.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Float Studios",
             "url": "https://magpielocal.com/for-float-tank-sauna-cold-plunge.html",
             "date": null
@@ -602,6 +622,11 @@
           {
             "title": "Influencer Marketing for Karaoke Bars",
             "url": "https://magpielocal.com/for-karaoke-bar.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Kayak and Paddleboard Rentals",
+            "url": "https://magpielocal.com/for-kayak-paddleboard-rental.html",
             "date": null
           },
           {
@@ -762,6 +787,11 @@
           {
             "title": "Influencer Marketing for Steakhouses",
             "url": "https://magpielocal.com/for-steakhouse.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Surf and Skate Shops",
+            "url": "https://magpielocal.com/for-surf-skate-shop.html",
             "date": null
           },
           {
@@ -1975,6 +2005,11 @@
             "date": "2026-11-26"
           },
           {
+            "title": "How Local Businesses Should Test a New Creator Before a Bigger Buy",
+            "url": "https://magpielocal.com/learn/how-to-test-a-new-creator-before-a-bigger-buy.html",
+            "date": "2026-12-10"
+          },
+          {
             "title": "How Local Creators Find Paid Brand Deals With Local Businesses",
             "url": "https://magpielocal.com/learn/how-local-creators-find-paid-brand-deals.html",
             "date": "2026-11-16"
@@ -1998,6 +2033,11 @@
             "title": "How Much Do Local Influencers Charge in New York City?",
             "url": "https://magpielocal.com/learn/how-much-do-local-influencers-charge-in-new-york-city.html",
             "date": "2026-12-01"
+          },
+          {
+            "title": "How Much Do Local Influencers Charge in Richmond?",
+            "url": "https://magpielocal.com/learn/how-much-do-local-influencers-charge-in-richmond.html",
+            "date": "2026-12-10"
           },
           {
             "title": "How Much Do Local Influencers Charge in Washington DC?",
@@ -3344,6 +3384,11 @@
       {
         "name": "Other",
         "pages": [
+          {
+            "title": "ai-visibility-audit",
+            "url": "https://magpielocal.com/ai-visibility-audit",
+            "date": null
+          },
           {
             "title": "Creator Terms in Plain Words: Paid-Only, Rates, Rights and Ranking",
             "url": "https://magpielocal.com/creator-terms.html",
