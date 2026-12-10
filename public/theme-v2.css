@@ -136,8 +136,8 @@ main { max-width: 1080px; }
 .btn.ghost:hover { background: rgba(169,232,201,.25); box-shadow: none; }
 .btn.small-btn { min-height: 42px; padding: 0 18px; font-size: 14px; }
 .btn.danger {
-  background: #F7E9E4; color: var(--red);
-  border: 1px solid #EDD5CB; box-shadow: none;
+  background: linear-gradient(100deg,#185BFF,#00B67A); color: #fff;
+  border: 1px solid transparent; box-shadow: none;
 }
 .btn:disabled { opacity: .5; box-shadow: none; }
 
@@ -2170,7 +2170,7 @@ body.rail-on #toprow { display: block; margin-left: 78px; padding-top: 12px; }
 .kebab-menu { position: absolute; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 34px rgba(11,13,12,.14); padding: 6px; min-width: 216px; z-index: 40; }
 .kebab-menu button { display: flex; width: 100%; align-items: center; gap: 9px; padding: 9px 11px; border: 0; background: none; border-radius: 9px; font: 600 .9rem 'Instrument Sans', sans-serif; color: var(--ink); cursor: pointer; text-align: left; }
 .kebab-menu button:hover { background: var(--tint2); }
-.kebab-menu button.danger { color: #B4453F; }
+.kebab-menu button.danger { background: linear-gradient(100deg,#185BFF,#00B67A); color: #fff; }
 .kebab-menu .km-sep { border-top: 1px solid var(--line2); margin: 5px 4px; }
 .req-bulk { position: sticky; bottom: 14px; z-index: 35; display: flex; gap: 10px; align-items: center; background: var(--black); color: #fff; border-radius: 14px; padding: 12px 16px; margin: 12px 0; box-shadow: 0 12px 30px rgba(11,13,12,.25); font-size: .9rem; font-weight: 700; }
 .req-bulk .btn { margin-left: auto; }
@@ -3460,8 +3460,8 @@ body.profile-view main { margin-left: auto; margin-right: auto; }
    restyles primary buttons and links. App-wide tokens are
    untouched; a shell with no brand set renders exactly as
    before because .pt-shell is never added to it. */
-.pt-shell .btn:not(.ghost):not(.danger) { background: var(--pt-accent, #006AFC); color: #fff; }
-.pt-shell .btn:not(.ghost):not(.danger):hover { background: var(--pt-accent, #006AFC); filter: brightness(1.12); }
+.pt-shell .btn:not(.ghost):not(.danger) { background: linear-gradient(100deg,#185BFF,#00B67A); color: #fff; }
+.pt-shell .btn:not(.ghost):not(.danger):hover { background: linear-gradient(100deg,#185BFF,#00B67A); filter: brightness(1.12); }
 .pt-shell a { color: var(--pt-accent, #006AFC); }
 .pt-brand-head { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin: 0 0 16px; background: #fff; border: 1px solid #DFE7DF; border-radius: 16px; }
 .pt-brand-logo { max-height: 44px; max-width: 180px; width: auto; object-fit: contain; }

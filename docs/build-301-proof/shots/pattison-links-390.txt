@@ -1,0 +1,127 @@
+P
+Pattison Media
+Powered by Magpie
+Links & assets
+
+Your tracked links. Anyone who joins through them is credited to you, permanently. ×
+
+Toronto
+Sample
+
+Creator claim link
+
+For creators: lands on the founding creator claim for Toronto, credited to you.
+
+http://127.0.0.1:8944/?market=Toronto&src=partner-demo-pattison
+
+Copy link
+
+Business signup link
+
+For businesses: lands on the founding business signup for Toronto, credited to you.
+
+http://127.0.0.1:8944/?market=Toronto&src=partner-demo-pattison&join=business
+
+Copy link
+Montreal
+Sample
+
+Creator claim link
+
+For creators: lands on the founding creator claim for Montreal, credited to you.
+
+http://127.0.0.1:8944/?market=Montreal&src=partner-demo-pattison
+
+Copy link
+
+Business signup link
+
+For businesses: lands on the founding business signup for Montreal, credited to you.
+
+http://127.0.0.1:8944/?market=Montreal&src=partner-demo-pattison&join=business
+
+Copy link
+Vancouver
+Sample
+
+Creator claim link
+
+For creators: lands on the founding creator claim for Vancouver, credited to you.
+
+http://127.0.0.1:8944/?market=Vancouver&src=partner-demo-pattison
+
+Copy link
+
+Business signup link
+
+For businesses: lands on the founding business signup for Vancouver, credited to you.
+
+http://127.0.0.1:8944/?market=Vancouver&src=partner-demo-pattison&join=business
+
+Copy link
+Calgary
+Sample
+
+Creator claim link
+
+For creators: lands on the founding creator claim for Calgary, credited to you.
+
+http://127.0.0.1:8944/?market=Calgary&src=partner-demo-pattison
+
+Copy link
+
+Business signup link
+
+For businesses: lands on the founding business signup for Calgary, credited to you.
+
+http://127.0.0.1:8944/?market=Calgary&src=partner-demo-pattison&join=business
+
+Copy link
+Edmonton
+Sample
+
+Creator claim link
+
+For creators: lands on the founding creator claim for Edmonton, credited to you.
+
+http://127.0.0.1:8944/?market=Edmonton&src=partner-demo-pattison
+
+Copy link
+
+Business signup link
+
+For businesses: lands on the founding business signup for Edmonton, credited to you.
+
+http://127.0.0.1:8944/?market=Edmonton&src=partner-demo-pattison&join=business
+
+Copy link
+Winnipeg
+Sample
+
+Creator claim link
+
+For creators: lands on the founding creator claim for Winnipeg, credited to you.
+
+http://127.0.0.1:8944/?market=Winnipeg&src=partner-demo-pattison
+
+Copy link
+
+Business signup link
+
+For businesses: lands on the founding business signup for Winnipeg, credited to you.
+
+http://127.0.0.1:8944/?market=Winnipeg&src=partner-demo-pattison&join=business
+
+Copy link
+Show all 8
+How credit works i
+
+Anyone who joins through your links is credited to you, permanently. The revenue their subscriptions bring in across your markets collects in your Wallet, and your agreement with Magpie covers how it pays out.
+
+Want the partner one-pager for your team? Ask the Magpie team for the current copy any time: hello@magpielocal.com.
+
+Home
+Wallet
+Links
+Maggie
+Menu

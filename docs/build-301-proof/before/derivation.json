@@ -1,0 +1,50 @@
+{
+  "paying": 135,
+  "monthly": 55095,
+  "todate": 202783,
+  "bymkt": {
+    "Calgary": {
+      "paying": 16,
+      "monthly": 6214,
+      "todate": 22900
+    },
+    "Edmonton": {
+      "paying": 12,
+      "monthly": 4468,
+      "todate": 15779
+    },
+    "Montreal": {
+      "paying": 25,
+      "monthly": 11245,
+      "todate": 41068
+    },
+    "Toronto": {
+      "paying": 36,
+      "monthly": 14944,
+      "todate": 55026
+    },
+    "Vancouver": {
+      "paying": 27,
+      "monthly": 10893,
+      "todate": 42599
+    },
+    "Kelowna": {
+      "paying": 5,
+      "monthly": 2305,
+      "todate": 7962
+    },
+    "Winnipeg": {
+      "paying": 8,
+      "monthly": 3142,
+      "todate": 11380
+    },
+    "Victoria": {
+      "paying": 6,
+      "monthly": 1884,
+      "todate": 6069
+    }
+  },
+  "creators": 279,
+  "businesses": 153,
+  "platformCreators": 0
+}

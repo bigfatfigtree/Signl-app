@@ -1,0 +1,456 @@
+{
+  "passed": 90,
+  "failed": 0,
+  "results": [
+    {
+      "check": "server up",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "admin login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "pre-seed totals respond",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "pattison seed created",
+      "ok": true,
+      "detail": "{'created': True, 'partner': {'id': '9be5ae9c-ce84-480c-9cce-3dbbc50a8c65', 'email': 'pk@pattisonmedia.com', 'name': 'Pattison Media', 'type': 'media', 'contactName': 'Paul Kaye', 'hqCity': 'Kamloops, BC', 'code': 'demo-pattison', 'markets': ['Toronto', 'Montreal', 'Vancouver', 'Calgary', 'Edmonton', 'Winnipeg', 'Victoria', 'Kelowna'], 'sharePct': 65, 'status': 'active', 'agreementStatus': 'unsigned', 'agreementSignedAt': None, 'brand': {'displayName': 'Pattison Media', 'logoUrl': None, 'accentC"
+    },
+    {
+      "check": "signin link issued",
+      "ok": true,
+      "detail": "{'ok': True, 'email': 'pk@pattisonmedia.com', 'role': 'partner', 'emailSent': True, 'devResetToken': '9594663c582dea80624615c2760613ce03f761f9c0c42c241316b4eb33184e8e'}"
+    },
+    {
+      "check": "reset sets Paul's password",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "public totals fence identical pre/post seed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "zero markets live in bootstrap",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "paul api login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "summary loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "derivation: 135 paying businesses",
+      "ok": true,
+      "detail": "135"
+    },
+    {
+      "check": "derivation: monthly gross CA$55,095",
+      "ok": true,
+      "detail": "55095"
+    },
+    {
+      "check": "derivation: 279 creators on the roster",
+      "ok": true,
+      "detail": "279"
+    },
+    {
+      "check": "derivation: total to date is clean (below the polluted 309,472 territory gross)",
+      "ok": true,
+      "detail": "202783"
+    },
+    {
+      "check": "1280: Paul login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: home no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: home every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: Home free of '65%'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 Canada-wide\nMaggie\nHi, I'm Maggie, I'm here to help you with anything you need.\n\u203a\n135\nPaying busines"
+    },
+    {
+      "check": "1280: Home free of 'Your share'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 Canada-wide\nMaggie\nHi, I'm Maggie, I'm here to help you with anything you need.\n\u203a\n135\nPaying busines"
+    },
+    {
+      "check": "1280: Home free of 'your share'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 Canada-wide\nMaggie\nHi, I'm Maggie, I'm here to help you with anything you need.\n\u203a\n135\nPaying busines"
+    },
+    {
+      "check": "1280: Home free of 'share / mo'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 Canada-wide\nMaggie\nHi, I'm Maggie, I'm here to help you with anything you need.\n\u203a\n135\nPaying busines"
+    },
+    {
+      "check": "1280: Home free of '% share'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 Canada-wide\nMaggie\nHi, I'm Maggie, I'm here to help you with anything you need.\n\u203a\n135\nPaying busines"
+    },
+    {
+      "check": "1280: Home free of 'revenue share'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 Canada-wide\nMaggie\nHi, I'm Maggie, I'm here to help you with anything you need.\n\u203a\n135\nPaying busines"
+    },
+    {
+      "check": "1280: Home free of 'the split'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 Canada-wide\nMaggie\nHi, I'm Maggie, I'm here to help you with anything you need.\n\u203a\n135\nPaying busines"
+    },
+    {
+      "check": "1280: Home free of 'How your share works'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 Canada-wide\nMaggie\nHi, I'm Maggie, I'm here to help you with anything you need.\n\u203a\n135\nPaying busines"
+    },
+    {
+      "check": "1280: Home free of 'CA$35,811.75'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 Canada-wide\nMaggie\nHi, I'm Maggie, I'm here to help you with anything you need.\n\u203a\n135\nPaying busines"
+    },
+    {
+      "check": "1280: Home free of 'CA$201,156.80'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 Canada-wide\nMaggie\nHi, I'm Maggie, I'm here to help you with anything you need.\n\u203a\n135\nPaying busines"
+    },
+    {
+      "check": "1280: Home free of 'CA$9,713.60'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 Canada-wide\nMaggie\nHi, I'm Maggie, I'm here to help you with anything you need.\n\u203a\n135\nPaying busines"
+    },
+    {
+      "check": "1280: Home free of 'Paid & packs'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 Canada-wide\nMaggie\nHi, I'm Maggie, I'm here to help you with anything you need.\n\u203a\n135\nPaying busines"
+    },
+    {
+      "check": "1280: Home free of 'month pack'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 Canada-wide\nMaggie\nHi, I'm Maggie, I'm here to help you with anything you need.\n\u203a\n135\nPaying busines"
+    },
+    {
+      "check": "1280: Home free of '8 markets'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 Canada-wide\nMaggie\nHi, I'm Maggie, I'm here to help you with anything you need.\n\u203a\n135\nPaying busines"
+    },
+    {
+      "check": "1280: Home zero filled-red buttons",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: Home hero has 4 cards",
+      "ok": true,
+      "detail": "[{'label': 'Paying businesses', 'value': '135', 'sw': 200, 'cw': 200}, {'label': 'Subscription revenue / mo', 'value': 'CA$55,095', 'sw': 200, 'cw': 200}, {'label': 'Total revenue to date', 'value': 'CA$202,783', 'sw': 200, 'cw': 200}, {'label': 'Creators signed up', 'value': '279', 'sw': 200, 'cw': 200}]"
+    },
+    {
+      "check": "1280: Home hero values match the clean derivation ['135', 'CA$55,095', 'CA$202,783', '279']",
+      "ok": true,
+      "detail": "['135', 'CA$55,095', 'CA$202,783', '279']"
+    },
+    {
+      "check": "1280: Home hero numbers fully visible (no truncation)",
+      "ok": true,
+      "detail": "[{'label': 'Paying businesses', 'value': '135', 'sw': 200, 'cw': 200}, {'label': 'Subscription revenue / mo', 'value': 'CA$55,095', 'sw': 200, 'cw': 200}, {'label': 'Total revenue to date', 'value': 'CA$202,783', 'sw': 200, 'cw': 200}, {'label': 'Creators signed up', 'value': '279', 'sw': 200, 'cw': 200}]"
+    },
+    {
+      "check": "1280: Home greeting reads 'Hi, Pattison Media'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Home line is Kamloops, BC + Canada-wide",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Maggie line is the exact new greeting",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Home keeps the platform creators line",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Home keeps the Sample pill",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: deal card shows totals framing",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: activity card renders rows with per-type markers",
+      "ok": true,
+      "detail": "{'rows': 12, 'kinds': ['upgrade', 'business', 'creator', 'campaign']}"
+    },
+    {
+      "check": "1280: activity collapse hides the list",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "check": "1280: wallet no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: wallet every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: activity stays collapsed across tab switches (session)",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "check": "1280: Wallet free of '65%'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nWallet\n\nThe money from subscriptions in your markets: what has built up, what has been paid out, and what is still to come. \u00d7\n\nCA$202,783\nBuilt up to date\nSubscription"
+    },
+    {
+      "check": "1280: Wallet free of 'Your share'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nWallet\n\nThe money from subscriptions in your markets: what has built up, what has been paid out, and what is still to come. \u00d7\n\nCA$202,783\nBuilt up to date\nSubscription"
+    },
+    {
+      "check": "1280: Wallet free of 'your share'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nWallet\n\nThe money from subscriptions in your markets: what has built up, what has been paid out, and what is still to come. \u00d7\n\nCA$202,783\nBuilt up to date\nSubscription"
+    },
+    {
+      "check": "1280: Wallet free of 'share / mo'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nWallet\n\nThe money from subscriptions in your markets: what has built up, what has been paid out, and what is still to come. \u00d7\n\nCA$202,783\nBuilt up to date\nSubscription"
+    },
+    {
+      "check": "1280: Wallet free of '% share'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nWallet\n\nThe money from subscriptions in your markets: what has built up, what has been paid out, and what is still to come. \u00d7\n\nCA$202,783\nBuilt up to date\nSubscription"
+    },
+    {
+      "check": "1280: Wallet free of 'revenue share'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nWallet\n\nThe money from subscriptions in your markets: what has built up, what has been paid out, and what is still to come. \u00d7\n\nCA$202,783\nBuilt up to date\nSubscription"
+    },
+    {
+      "check": "1280: Wallet free of 'the split'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nWallet\n\nThe money from subscriptions in your markets: what has built up, what has been paid out, and what is still to come. \u00d7\n\nCA$202,783\nBuilt up to date\nSubscription"
+    },
+    {
+      "check": "1280: Wallet free of 'How your share works'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nWallet\n\nThe money from subscriptions in your markets: what has built up, what has been paid out, and what is still to come. \u00d7\n\nCA$202,783\nBuilt up to date\nSubscription"
+    },
+    {
+      "check": "1280: Wallet free of 'CA$35,811.75'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nWallet\n\nThe money from subscriptions in your markets: what has built up, what has been paid out, and what is still to come. \u00d7\n\nCA$202,783\nBuilt up to date\nSubscription"
+    },
+    {
+      "check": "1280: Wallet free of 'CA$201,156.80'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nWallet\n\nThe money from subscriptions in your markets: what has built up, what has been paid out, and what is still to come. \u00d7\n\nCA$202,783\nBuilt up to date\nSubscription"
+    },
+    {
+      "check": "1280: Wallet free of 'CA$9,713.60'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nWallet\n\nThe money from subscriptions in your markets: what has built up, what has been paid out, and what is still to come. \u00d7\n\nCA$202,783\nBuilt up to date\nSubscription"
+    },
+    {
+      "check": "1280: Wallet free of 'Paid & packs'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nWallet\n\nThe money from subscriptions in your markets: what has built up, what has been paid out, and what is still to come. \u00d7\n\nCA$202,783\nBuilt up to date\nSubscription"
+    },
+    {
+      "check": "1280: Wallet free of 'month pack'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nWallet\n\nThe money from subscriptions in your markets: what has built up, what has been paid out, and what is still to come. \u00d7\n\nCA$202,783\nBuilt up to date\nSubscription"
+    },
+    {
+      "check": "1280: Wallet free of '8 markets'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nWallet\n\nThe money from subscriptions in your markets: what has built up, what has been paid out, and what is still to come. \u00d7\n\nCA$202,783\nBuilt up to date\nSubscription"
+    },
+    {
+      "check": "1280: Wallet zero filled-red buttons",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: Wallet zero filled-red buttons",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: Wallet hero is the money-owed set",
+      "ok": true,
+      "detail": "['Built up to date', 'Added this month', 'Paid out to you', 'Still to come']"
+    },
+    {
+      "check": "1280: Wallet tabs are plain words",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Wallet offers the monthly statement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Wallet city stepper steps to a city",
+      "ok": true,
+      "detail": "({'before': 'All markets'}, {'name': 'Toronto', 'panel': 'CA$55,026Revenue to dateCA$14,944Revenue / mo36Paying businesses'})"
+    },
+    {
+      "check": "1280: Wallet market panel shows Toronto revenue/mo CA$14,944",
+      "ok": true,
+      "detail": "CA$55,026Revenue to dateCA$14,944Revenue / mo36Paying businesses"
+    },
+    {
+      "check": "1280: wallet-city no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: wallet-city every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: sales no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: sales every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: Sales free of '65%'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nRevenue first: what your sellers and your markets bring in, and where it comes from. \u00d7\n\nCA$55,095\nSubscription revenue / mo\nCurrent monthly subscriptions\nC"
+    },
+    {
+      "check": "1280: Sales free of 'Your share'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nRevenue first: what your sellers and your markets bring in, and where it comes from. \u00d7\n\nCA$55,095\nSubscription revenue / mo\nCurrent monthly subscriptions\nC"
+    },
+    {
+      "check": "1280: Sales free of 'your share'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nRevenue first: what your sellers and your markets bring in, and where it comes from. \u00d7\n\nCA$55,095\nSubscription revenue / mo\nCurrent monthly subscriptions\nC"
+    },
+    {
+      "check": "1280: Sales free of 'share / mo'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nRevenue first: what your sellers and your markets bring in, and where it comes from. \u00d7\n\nCA$55,095\nSubscription revenue / mo\nCurrent monthly subscriptions\nC"
+    },
+    {
+      "check": "1280: Sales free of '% share'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nRevenue first: what your sellers and your markets bring in, and where it comes from. \u00d7\n\nCA$55,095\nSubscription revenue / mo\nCurrent monthly subscriptions\nC"
+    },
+    {
+      "check": "1280: Sales free of 'revenue share'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nRevenue first: what your sellers and your markets bring in, and where it comes from. \u00d7\n\nCA$55,095\nSubscription revenue / mo\nCurrent monthly subscriptions\nC"
+    },
+    {
+      "check": "1280: Sales free of 'the split'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nRevenue first: what your sellers and your markets bring in, and where it comes from. \u00d7\n\nCA$55,095\nSubscription revenue / mo\nCurrent monthly subscriptions\nC"
+    },
+    {
+      "check": "1280: Sales free of 'How your share works'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nRevenue first: what your sellers and your markets bring in, and where it comes from. \u00d7\n\nCA$55,095\nSubscription revenue / mo\nCurrent monthly subscriptions\nC"
+    },
+    {
+      "check": "1280: Sales free of 'CA$35,811.75'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nRevenue first: what your sellers and your markets bring in, and where it comes from. \u00d7\n\nCA$55,095\nSubscription revenue / mo\nCurrent monthly subscriptions\nC"
+    },
+    {
+      "check": "1280: Sales free of 'CA$201,156.80'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nRevenue first: what your sellers and your markets bring in, and where it comes from. \u00d7\n\nCA$55,095\nSubscription revenue / mo\nCurrent monthly subscriptions\nC"
+    },
+    {
+      "check": "1280: Sales free of 'CA$9,713.60'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nRevenue first: what your sellers and your markets bring in, and where it comes from. \u00d7\n\nCA$55,095\nSubscription revenue / mo\nCurrent monthly subscriptions\nC"
+    },
+    {
+      "check": "1280: Sales free of 'Paid & packs'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nRevenue first: what your sellers and your markets bring in, and where it comes from. \u00d7\n\nCA$55,095\nSubscription revenue / mo\nCurrent monthly subscriptions\nC"
+    },
+    {
+      "check": "1280: Sales free of 'month pack'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nRevenue first: what your sellers and your markets bring in, and where it comes from. \u00d7\n\nCA$55,095\nSubscription revenue / mo\nCurrent monthly subscriptions\nC"
+    },
+    {
+      "check": "1280: Sales free of '8 markets'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nRevenue first: what your sellers and your markets bring in, and where it comes from. \u00d7\n\nCA$55,095\nSubscription revenue / mo\nCurrent monthly subscriptions\nC"
+    },
+    {
+      "check": "1280: Sales zero filled-red buttons",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: Sales hero leads with revenue (labels differ from Wallet)",
+      "ok": true,
+      "detail": "(['Subscription revenue / mo', 'Revenue to date', 'Paying businesses', 'Top market'], ['Built up to date', 'Added this month', 'Paid out to you', 'Still to come'])"
+    },
+    {
+      "check": "1280: Sales sections use the shared pattern (rollup + market teams)",
+      "ok": true,
+      "detail": "9"
+    },
+    {
+      "check": "1280: every Sales section leads with highlight numbers",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Sales custom range changes the numbers",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nRevenue first: what your sellers and your markets bring in, and where it comes from. \u00d7\n\nCA$55,095\nSubscription revenue / mo\nCurrent monthly subscriptions\nC"
+    }
+  ]
+}

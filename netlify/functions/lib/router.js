@@ -26503,6 +26503,10 @@ async function partnerSummary(user) {
     creators: {
       stages: creatorStages,
       roster: creators.map((u) => ({
+        id: u.id,
+        followers: audienceTotalOf(u.creator || {}) || 0,
+        photoUrl: u.creator && u.creator.hasPhoto ? `/api/users/${u.id}/photo` : null,
+        categories: (u.creator && Array.isArray(u.creator.categories) ? u.creator.categories : []).slice(0, 4),
         handle: u.creator ? u.creator.handle || "" : "",
         name: u.name || "",
         tier: u.creator ? normalizeTierBand(u.creator.tierBand) : "",

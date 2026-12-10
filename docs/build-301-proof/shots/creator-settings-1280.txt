@@ -1,0 +1,112 @@
+Settings
+
+Account and notifications. ×
+
+Notifications
+
+Phone push is not on yet Push alerts start when Magpie switches them on. Until then, everything lands here in the app.
+
+In-app only for now Texts and emails start when Magpie switches delivery on — your switches below are saved and take effect the moment it does. Until then, everything lands here in the app.
+
+One place for every alert. Everything lands in the app no matter what; these switches choose what also reaches your email and phone. Account emails (approval, password resets) and payment emails always send.
+
+Mobile number for text alerts
+Activity: offers, applications, bookings and posts
+New messages
+Reminders and deadlines
+New offers and early-access windows
+Picked and booked
+Post clock: started, and about 12 hours left
+Licence requests waiting
+A licence I hold is ending (14 days and 1 day before)
+Applications waiting
+New creators in my market (roster drops)
+Save notifications
+Match alerts
+
+Tell Magpie what a good offer looks like for you. When a new offer matches, you hear about it straight away. When nothing matches, you hear nothing — no empty alerts, ever.
+
+Categories you want (leave empty for all)
+ Food & Drink
+ Nightlife
+ Beauty & Grooming
+ Fitness & Wellness
+ Health & Wellness
+ Retail & Shopping
+ Attractions & Events
+ Local Services
+ Lifestyle
+ Sports
+ Music
+ Other
+Minimum comp value ($) — comped offers below this stay quiet
+Minimum paid rate ($) — paid offers below this stay quiet
+
+Alerts only fire for offers in the markets you are listed in. Distance follows your listed markets.
+
+Save match alerts
+Your standing deal terms
+
+When a business sends you a deal, these terms answer for you. Set a floor and qualifying deals book themselves; set a walk-away line and low deals decline themselves. Businesses never see these numbers — they only see whether a deal booked or closed.
+
+You have not listed a paid rate yet — set one on your Profile so deals can be measured against it.
+
+"Worth my time from" ($) — shown to businesses as where your yes starts
+Auto-accept at or above ($) — only you see this
+Auto-decline below ($) — only you see this
+Auto-accept repeat deals at my floor from businesses I have already worked with
+Your sweeteners
+
+Ways a business can make a deal work for you. Businesses see these on your profile as things you welcome — never your private numbers. Add a percent if you would take that much less under that condition.
+
+Lower rate for weekday visits
+Percent less (optional)
+Lower rate for 2+ posts
+Percent less (optional)
+Open to coupon + cash mixes
+Percent less (optional)
+Coupon + cash mixes: auto-accept when the cash part is at least ($) — only you see this
+Save standing terms
+Payout details
+
+Paid bookings record your rate in the app: booked at your rate, you keep 97%. Payment lands within 48 hours after you complete the booking, once your payout details are set up.
+
+Your account
+
+Signed in as avasmithtoro@sample.signl.demo. This is the email Magpie uses for your account and launch messages.
+
+Google: sign-in with Google is being switched on. Until it opens, your email and password are the way in.
+
+Current password
+New password (10+ characters)
+Change password
+
+Changing your password signs out every other device on this account. This device stays signed in.
+
+Cannot get in at all? Sign out, then use Forgot password on the sign-in screen and we will email you a reset link.
+
+Delete my account
+CREATOR
+Start here
+Home
+4
+Maggie
+Find work
+My offers
+Wallet
+Visits
+You
+My profile
+Stats
+Momentum
+Bench
+Messages
+Settings
+Help
+Find work
+Find offers
+Find offers
+Sign out
+A
+Ava Smith
+Toronto, Canada

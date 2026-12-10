@@ -101,7 +101,7 @@ main { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 28px 18
 .btn:hover { filter: brightness(1.1); }
 .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
 .btn.small-btn { padding: 8px 16px; font-size: 0.9rem; }
-.btn.danger { background: #F7E9E4; color: var(--red); border: 1px solid #EDD5CB; }
+.btn.danger { background: linear-gradient(100deg,#185BFF,#00B67A); color: #fff; border: 1px solid transparent; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .grid { display: grid; gap: 16px; }

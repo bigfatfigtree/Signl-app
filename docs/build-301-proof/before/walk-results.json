@@ -1,0 +1,86 @@
+{
+  "passed": 16,
+  "failed": 0,
+  "results": [
+    {
+      "check": "server up",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "admin login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "pre-seed totals respond",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "pattison seed created",
+      "ok": true,
+      "detail": "{'created': True, 'partner': {'id': '18c0176d-3f4a-45f8-b0f1-6b8c54d02d11', 'email': 'pk@pattisonmedia.com', 'name': 'Pattison Media', 'type': 'media', 'contactName': 'Paul Kaye', 'hqCity': 'Kamloops, BC', 'code': 'demo-pattison', 'markets': ['Toronto', 'Montreal', 'Vancouver', 'Calgary', 'Edmonton', 'Winnipeg', 'Victoria', 'Kelowna'], 'sharePct': 65, 'status': 'active', 'agreementStatus': 'unsigned', 'agreementSignedAt': None, 'brand': {'displayName': 'Pattison Media', 'logoUrl': None, 'accentC"
+    },
+    {
+      "check": "signin link issued",
+      "ok": true,
+      "detail": "{'ok': True, 'email': 'pk@pattisonmedia.com', 'role': 'partner', 'emailSent': True, 'devResetToken': '80c47d2e2b63a05c7122fe73be8f00c3db587f44d3f0612a76d837f225c9d3b6'}"
+    },
+    {
+      "check": "reset sets Paul's password",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "public totals fence identical pre/post seed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "zero markets live in bootstrap",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "paul api login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "summary loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Paul login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: home no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: home every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "1280: Paul login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: home no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: home every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    }
+  ]
+}

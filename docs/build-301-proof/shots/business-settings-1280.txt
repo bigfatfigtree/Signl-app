@@ -1,0 +1,111 @@
+Settings
+
+Account, staff PIN, and the settings behind your offers. ×
+
+Staff redemption i
+
+Your team redeems visits with this PIN, never your login.
+
+No staff PIN yet Staff cannot redeem visits until you set one.
+
+Staff PIN (4 to 6 digits)
+Confirm PIN
+Set staff PIN
+Register card
+
+Print this card and keep it at the register. Staff scan it to open your staff screen (the PIN is still asked every shift), or they type your business code: FZ8EEA
+
+Your staff link
+Print register card
+Staff devices
+
+0 staff sessions active right now. If a team member leaves, sign out every staff device and change the PIN: every phone at the register will ask for the PIN again.
+
+Sign out devices
+Your public review pages i
+
+Optional. Creators see these in their visit flow after a visit.
+
+Google review link
+Yelp page link
+TripAdvisor page link
+Facebook page link
+Save review pages
+Your referral program
+Show
+Audience code discount i
+
+Optional, off unless you turn it on. New bookings carry the setting you save here; bookings already made keep theirs.
+
+Offer a discount when customers use a creator's code
+Discount percent (%)
+Save code discount
+Your average ticket
+
+What one customer typically spends. Code-use estimates use this until you enter an actual tally on a visit.
+
+Average ticket ($)
+Save average ticket
+Notifications
+
+Phone push is not on yet Push alerts start when Magpie switches them on. Until then, everything lands here in the app.
+
+In-app only for now Texts and emails start when Magpie switches delivery on — your switches below are saved and take effect the moment it does. Until then, everything lands here in the app.
+
+One place for every alert. Everything lands in the app no matter what; these switches choose what also reaches your email and phone. Account emails (approval, password resets) and payment emails always send.
+
+Mobile number for text alerts
+Activity: offers, applications, bookings and posts
+New messages
+Reminders and deadlines
+New offers and early-access windows
+Picked and booked
+Post clock: started, and about 12 hours left
+Licence requests waiting
+A licence I hold is ending (14 days and 1 day before)
+Applications waiting
+New creators in my market (roster drops)
+Save notifications
+Your account
+
+Signed in as truenorthcoffeequeenwest@sample.signl.demo. This is the email Magpie uses for your account and launch messages.
+
+Google: sign-in with Google is being switched on. Until it opens, your email and password are the way in.
+
+Current password
+New password (10+ characters)
+Change password
+
+Changing your password signs out every other device on this account. This device stays signed in.
+
+Cannot get in at all? Sign out, then use Forgot password on the sign-in screen and we will email you a reset link.
+
+Delete my account
+BUSINESS
+Start here
+Home
+7
+Maggie
+Campaigns
+Find creators
+Book the Block
+Start a campaign
+Your campaigns
+Run the place
+Visits
+Your business
+Your business page
+Wallet
+Stats
+My Regulars
+Posts & licenses
+Saved creators
+Account
+Messages
+Settings
+Help
+Start a new campaign
+Sign out
+T
+True North Coffee, Queen West
+Toronto, Canada

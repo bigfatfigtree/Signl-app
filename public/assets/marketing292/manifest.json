@@ -1,1 +1,114 @@
-{"note":"Build -292 Marketing gallery assets, prepped by coordinator from approved sources. Social graphics: approved edgy poster set (signl-social/edgy-stories-final-2026-12-08) and approved retro set (retro80s-stories-2026-12-08), downscaled to 480w JPEG. Deck pages: rendered slides of pattison-deck-v4.pdf (slides-v4), 640w JPEG.","sections":[{"assets":[{"desc":"The deal on one page, ready to forward.","kind":"onesheeter","open":"https://magpielocal.com/partners.html","title":"Partner one-sheeter"},{"desc":"The full partner story with the market numbers and the deal shape.","kind":"deck","open":"https://magpielocal.com/partners.html","pages":[{"img":"deck-p01.jpg","label":"Cover"},{"img":"deck-p02.jpg","label":"Page 2"},{"img":"deck-p03.jpg","label":"Page 3"},{"img":"deck-p06.jpg","label":"Page 6"},{"img":"deck-p09.jpg","label":"Page 9"},{"img":"deck-p12.jpg","label":"Page 12"}],"title":"Partner deck"}],"id":"sell","title":"Sell with it"},{"assets":[{"desc":"Story poster for creator recruiting. Post to Stories.","img":"social-edgy-1.jpg","kind":"social","title":"Your followers live here"},{"desc":"Story poster for creator recruiting. Post to Stories.","img":"social-edgy-2.jpg","kind":"social","title":"Edgy poster 2"},{"desc":"Story poster for creator recruiting. Post to Stories.","img":"social-edgy-3.jpg","kind":"social","title":"Edgy poster 3"},{"desc":"Story poster for businesses. Post to Stories.","img":"social-edgy-4.jpg","kind":"social","title":"Edgy poster 4"},{"desc":"Story poster for local businesses. Post to Stories.","img":"social-retro-1.jpg","kind":"social","title":"Retro poster 1"},{"desc":"Story poster for local businesses. Post to Stories.","img":"social-retro-2.jpg","kind":"social","title":"Retro poster 2"},{"desc":"Story poster for local businesses. Post to Stories.","img":"social-retro-3.jpg","kind":"social","title":"Retro poster 3"},{"desc":"Story poster for local businesses. Post to Stories.","img":"social-retro-4.jpg","kind":"social","title":"Retro poster 4"}],"id":"post","title":"Post it"},{"assets":[{"desc":"Creator claim link for Vancouver. Print it, post it, share it.","kind":"qr","title":"Your QR code"}],"id":"share","title":"Share it"}]}
+{
+  "note": "Build -301 Marketing gallery assets. Social graphics: approved edgy poster set and approved retro set, downscaled to 480w JPEG. Deck pages: rendered pages from the current all-Canada partner deck (Canada deck v4, landscape), 640w JPEG. Gallery pages are the cover, product, pricing, roster-growth and closing pages; pages carrying deal-rate detail are not previewed in the console.",
+  "sections": [
+    {
+      "assets": [
+        {
+          "desc": "The deal on one page, ready to forward.",
+          "kind": "onesheeter",
+          "open": "https://magpielocal.com/partners.html",
+          "title": "Partner one-sheeter"
+        },
+        {
+          "desc": "The full partner story with the market numbers and the deal shape.",
+          "kind": "deck",
+          "open": "https://magpielocal.com/partners.html",
+          "pages": [
+            {
+              "img": "deck-p01.jpg",
+              "label": "Cover"
+            },
+            {
+              "img": "deck-p02.jpg",
+              "label": "Page 2"
+            },
+            {
+              "img": "deck-p03.jpg",
+              "label": "Page 3"
+            },
+            {
+              "img": "deck-p11.jpg",
+              "label": "Page 11"
+            },
+            {
+              "img": "deck-p15.jpg",
+              "label": "Page 15"
+            },
+            {
+              "img": "deck-p22.jpg",
+              "label": "Page 22"
+            }
+          ],
+          "title": "Partner deck"
+        }
+      ],
+      "id": "sell",
+      "title": "Sell with it"
+    },
+    {
+      "assets": [
+        {
+          "desc": "Story poster for creator recruiting. Post to Stories.",
+          "img": "social-edgy-1.jpg",
+          "kind": "social",
+          "title": "Your followers live here"
+        },
+        {
+          "desc": "Story poster for creator recruiting. Post to Stories.",
+          "img": "social-edgy-2.jpg",
+          "kind": "social",
+          "title": "Edgy poster 2"
+        },
+        {
+          "desc": "Story poster for creator recruiting. Post to Stories.",
+          "img": "social-edgy-3.jpg",
+          "kind": "social",
+          "title": "Edgy poster 3"
+        },
+        {
+          "desc": "Story poster for businesses. Post to Stories.",
+          "img": "social-edgy-4.jpg",
+          "kind": "social",
+          "title": "Edgy poster 4"
+        },
+        {
+          "desc": "Story poster for local businesses. Post to Stories.",
+          "img": "social-retro-1.jpg",
+          "kind": "social",
+          "title": "Retro poster 1"
+        },
+        {
+          "desc": "Story poster for local businesses. Post to Stories.",
+          "img": "social-retro-2.jpg",
+          "kind": "social",
+          "title": "Retro poster 2"
+        },
+        {
+          "desc": "Story poster for local businesses. Post to Stories.",
+          "img": "social-retro-3.jpg",
+          "kind": "social",
+          "title": "Retro poster 3"
+        },
+        {
+          "desc": "Story poster for local businesses. Post to Stories.",
+          "img": "social-retro-4.jpg",
+          "kind": "social",
+          "title": "Retro poster 4"
+        }
+      ],
+      "id": "post",
+      "title": "Post it"
+    },
+    {
+      "assets": [
+        {
+          "desc": "Creator claim link for Vancouver. Print it, post it, share it.",
+          "kind": "qr",
+          "title": "Your QR code"
+        }
+      ],
+      "id": "share",
+      "title": "Share it"
+    }
+  ]
+}
