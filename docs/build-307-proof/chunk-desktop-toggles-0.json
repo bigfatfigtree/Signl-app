@@ -1,0 +1,135 @@
+[
+  {
+    "id": "signup_confirmation",
+    "orig": false,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "signup_confirmation_claim",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "rejection",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "recruiter_kit",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "welcome_followup_creator",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "welcome_followup_business",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "profile_completion_reminder",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "campaign_creator",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "campaign_crossover",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "campaign_business_wave",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "business_application_notice",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "win_back",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "team_invite",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "partner_seat_invite",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "platform_message",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "post_reminder_1",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "post_reminder_2",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "post_reminder_3",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "post_performance",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  }
+]

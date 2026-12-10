@@ -33864,24 +33864,26 @@ async function loadAdminAutomations138() {
   try {
     const [auto, conn] = await Promise.all([api("GET", "/admin/automations"), api("GET", "/admin/connections")]);
     const srcTag = (r) => r.source === "live" ? `<span class="a138-tag live">Live check</span>` : r.source === "record" ? `<span class="a138-tag">Record</span>` : `<span class="a138-tag note">Note · ${esc(r.asOf || "")}</span>`;
-    const connHtml = (conn.rows || []).map((r) => `<div class="a138-conn">
+    const connHtml = (conn.rows || []).map((r) => `<div class="a307-conn-card">
       <div class="a138-conn-main"><strong>${esc(r.name)}</strong><span class="small muted">${esc(r.doesPlain)}</span>
       <span class="a138-conn-state">${esc(r.state)}</span>${r.note ? `<span class="small muted">Note (${esc(r.note.asOf || "")}): ${esc(r.note.text)}</span>` : ""}</div>
       <div class="a138-conn-side">${srcTag(r)}${conn.canManage ? `<button type="button" class="btn small-btn ghost" onclick="return a138ConnNote('${r.id}')">Note</button>` : ""}</div>
     </div>`).join("");
     const stateChip = (e) => e.state === "always_on" ? `<span class="a138-tag">Always on</span>` : e.state === "recipient" ? `<span class="a138-tag">On — follows their own settings</span>` : e.state === "off" ? `<span class="a138-tag off">Off</span>` : `<span class="a138-tag live">On</span>`;
-    const groupsHtml = (auto.groups || []).map((g) => `<h3 class="a138-h">${esc(g.name)}</h3>${g.entries.map((e) => `<div class="a138-row">
-      <div class="a138-row-main"><strong>${esc(e.name)}</strong><span class="small muted">${esc(e.trigger)} → ${esc(e.recipient)}</span>
-      ${e.envNote ? `<span class="small muted">${esc(e.envNote)}</span>` : ""}${e.overridden ? `<span class="small muted">Wording edited in Templates</span>` : ""}</div>
-      <div class="a138-row-side">${stateChip(e)}
-      ${e.state === "on" || e.state === "off" || e.state === "recipient" ? `<label class="tgl-row a138-tgl"><input type="checkbox" class="sw" ${e.state === "off" ? "" : "checked"} ${auto.canManage ? "" : "disabled"} onchange="return a138AutoToggle('${e.id}', this.checked)"><span>${e.state === "off" ? "Off" : "On"}</span></label>` : ""}
+    const groupsHtml = (auto.groups || []).map((g) => `<section class="a307-group"><h3 class="a138-h a307-group-h">${esc(g.name)}</h3><div class="a307-grid">${g.entries.map((e) => `<article class="a307-card" data-auto-id="${esc(e.id)}">
+      <div class="a307-card-top"><strong class="a307-name">${esc(e.name)}</strong>${stateChip(e)}</div>
+      <p class="a307-desc">${esc(e.trigger)} → ${esc(e.recipient)}</p>
+      ${e.envNote ? `<p class="a307-meta">${esc(e.envNote)}</p>` : ""}${e.overridden ? `<p class="a307-meta">Wording edited in Templates</p>` : ""}
+      <div class="a307-card-foot">
+      ${e.state === "on" || e.state === "off" || e.state === "recipient" ? `<label class="tgl-row a138-tgl a307-tgl"><input type="checkbox" class="sw" ${e.state === "off" ? "" : "checked"} ${auto.canManage ? "" : "disabled"} onchange="return a138AutoToggle('${e.id}', this.checked)"><span>${e.state === "off" ? "Off" : "On"}</span></label>` : `<span class="a307-always">Always on</span>`}
       <button type="button" class="btn small-btn ghost" onclick="return a138AutoOpen('${e.id}')">Open</button></div>
-    </div>`).join("")}`).join("");
+    </article>`).join("")}</div></section>`).join("");
     el.innerHTML = `<h3>Automations & connections</h3>
-    <p class="muted">Every email and text Magpie sends on its own, what sets it off, and its switch. The ones that keep people in their accounts — password reset, sign-in link, approval, account deletion — can never be turned off. Last checked ${a138When(auto.generatedAt)}.</p>
-    <div class="panel"><h4 style="margin-top:0">Connections</h4>${connHtml}</div>
+    <p class="a307-intro">Every email and text Magpie sends on its own. Account-critical mail always stays on.</p>
+    <p class="a307-checked small muted">Last checked ${a138When(auto.generatedAt)}</p>
     <div id="a138-auto-detail"></div>
-    ${groupsHtml}`;
+    ${groupsHtml}
+    <section class="a307-connections"><h3 class="a138-h a307-group-h">Connections</h3><div class="a307-conn-list">${connHtml}</div></section>`;
     if (a138.autoEntry) a138AutoOpen(a138.autoEntry);
   } catch (e) { a138Err(el, e); }
 }
@@ -33909,6 +33911,7 @@ async function a138AutoOpen(id) {
     box.innerHTML = `<div class="panel a138-detail">
       <div class="a138-detail-head"><h4 style="margin:0">${esc(e.name)}</h4><button type="button" class="btn small-btn ghost" onclick="a138.autoEntry=null; document.getElementById('a138-auto-detail').innerHTML=''; return false;">Close</button></div>
       <p class="small muted" style="margin:6px 0">${esc(e.trigger)} → ${esc(e.recipient)} · ${e.lane === "rail" ? "Text + email (notification rail)" : "Email"}</p>
+      ${e.state === "on" || e.state === "off" || e.state === "recipient" ? `<div class="a307-detail-tgl"><label class="tgl-row a138-tgl a307-tgl"><input type="checkbox" class="sw" ${e.state === "off" ? "" : "checked"} ${d.canManage ? "" : "disabled"} onchange="return a138AutoToggle('${e.id}', this.checked)"><span>${e.state === "off" ? "Off" : "On"}</span></label>${e.state === "recipient" ? `<span class="small muted">On — follows their own settings</span>` : ""}</div>` : `<p class="small" style="margin:6px 0"><span class="a307-always">Always on</span></p>`}
       ${d.lastSent ? `<p class="small">Last sent ${a138When(d.lastSent.at)}${d.lastSent.to ? ` to ${esc(d.lastSent.to)}` : ""}${d.lastSent.sandbox ? " (sandbox — recorded, not delivered)" : ""}</p>` : `<p class="small muted">No send recorded yet.</p>`}
       ${pv.note ? `<div class="a138-notebox">${esc(pv.note)}</div>` : `<div class="a138-preview"><div class="a138-pv-k">Subject</div><div class="a138-pv-sub">${esc(pv.subject || "")}</div><div class="a138-pv-k">Email</div><pre class="a138-pv-body">${esc(pv.text || "")}</pre>${pv.sms ? `<div class="a138-pv-k">Text</div><pre class="a138-pv-body">${esc(pv.sms)}</pre>` : ""}</div>`}
       ${d.overridden || pv.overridden ? `<p class="small muted">Showing the edited wording from Templates (v${pv.overrideVersion || (d.override && d.override.currentVersion) || ""}).</p>` : ""}

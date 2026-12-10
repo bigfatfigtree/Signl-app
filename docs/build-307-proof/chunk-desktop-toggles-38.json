@@ -1,0 +1,135 @@
+[
+  {
+    "id": "creator_offer_new",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "creator_early_access",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "licence_waiting_creator",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "business_applications_waiting",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "business_licence_waiting",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "licence_expiring",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "creator_deal_new",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "creator_deal_countered",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "creator_deal_resolved",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "creator_deal_expired",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "business_deal_countered",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "business_deal_resolved",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "business_deal_expired",
+    "orig": false,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "creator_match_alert",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "creator_coupon_expired",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "silent_removal",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "consumed_comp_inactive",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "strike_pause",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "late_streak_pause",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  }
+]

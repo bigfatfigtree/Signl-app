@@ -1,0 +1,135 @@
+[
+  {
+    "id": "post_performance_update",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "offer_nudge",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "staff_notice",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "roster_digest",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "wishlist_ready",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "wishlist_claimed",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "clock_started",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "proof_submitted",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "post_verified",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "rating_received",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "performance_reported",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "register_tally",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "creator_booked",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "post_clock_started",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "post_clock_12h",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "roster_drop",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "paid_booking_received",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "payout_setup_needed",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  },
+  {
+    "id": "booking_confirmed",
+    "orig": true,
+    "persisted_after_flip": true,
+    "restored_after_flipback": true,
+    "pass": true
+  }
+]

@@ -1,0 +1,8 @@
+Build -307 live proof (local dev server, seeded admin via ADMIN_EMAIL/ADMIN_PASSWORD env, Playwright full Chromium)
+Phone 390x844: groups in catalog order; 64 cards; switches render 60x36 opacity 1; no horizontal overflow (390==390); connections (14 cards) below automations; all images loaded.
+Phone toggles: 57/57 PASS (flip -> full reload -> persisted -> flip back -> full reload -> restored)
+Desktop 1280x900 toggles: 57/57 PASS; no overflow (1280==1280); all images loaded.
+Detail view (both widths): Open on welcome_followup_creator loads panel WITH a working switch; flip in detail persisted across full reload in the list; flipped back.
+Connection Note (both widths): Note button opens the prompt flow (cancelled via dialog dismiss).
+Fresh-eyes: welcome_followup_creator is card #6 in the first group (Joining); top at 1113px from page top at 390x844 = 1.32 screens; one short scroll (~270px) brings it fully into view. Not literally in the first screenful.
+Per-entry results: results.json

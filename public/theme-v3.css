@@ -1354,6 +1354,40 @@ img.media-contain { object-fit: contain !important; }
 }
 .a138-flag { display: inline-block; font-size: .78rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: #fff3d6; border: 1px solid #e5c15c; color: #7a5b00; white-space: nowrap; }
 
+/* ---- Build -307: Automations & connections redesign ----
+   ROOT CAUSE of the missing mobile switch: the -138 CSS rule
+   .a138-tgl input { opacity: 0; width: 0; height: 0; } (a custom-
+   switch pattern expecting a sibling .tr track span that the
+   markup never renders) hid the real input.sw checkbox, and it
+   outranks theme-v2's input.sw sizing. Only the On/Off word and
+   the status pill remained visible, at every width. The .a307-tgl
+   rules below restore the real checkbox as the switch itself:
+   opacity/visibility forced back on, 60x36 tap target. */
+   Automations first as tappable cards, connections below.
+   Pure white, Inter, no pill buttons; switches are large
+   tap targets. Overflow-safe at 390px. */
+.a307-intro { margin: 4px 0 2px; font-size: .98rem; }
+.a307-checked { margin: 0 0 6px; }
+.a307-group-h { margin: 20px 0 10px; font-size: 1.05rem; }
+.a307-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 768px) { .a307-grid { grid-template-columns: 1fr 1fr; } }
+.a307-card { background: #fff; border: 1px solid var(--line2); border-radius: 14px; padding: 14px; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 8px; }
+.a307-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-width: 0; }
+.a307-name { font-size: 1rem; line-height: 1.3; min-width: 0; }
+.a307-desc { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+.a307-meta { margin: 0; color: var(--muted); font-size: .82rem; }
+.a307-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 4px; }
+.a307-tgl { display: inline-flex !important; align-items: center; gap: 8px; width: auto !important; height: auto !important; font-weight: 600; }
+.a307-tgl input.sw { float: none !important; width: 60px; height: 36px; margin: 0 !important; opacity: 1 !important; visibility: visible !important; position: relative; appearance: none; -webkit-appearance: none; }
+.a307-tgl input.sw::after { width: 28px; height: 28px; top: 4px; left: 4px; }
+.a307-tgl input.sw:checked::after { left: 28px; }
+.a307-always { font-weight: 700; font-size: .9rem; }
+.a307-detail-tgl { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.a307-conn-list { display: flex; flex-direction: column; gap: 10px; }
+.a307-conn-card { background: #fff; border: 1px solid var(--line2); border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; min-width: 0; }
+@media (max-width: 767.98px) { .a307-conn-card { flex-direction: column; gap: 6px; } }
+
+
 /* Build -138 shop v2 bits: the Mirror card body keeps the
    card's rhythm inside its wrapper, and the Find offers sort
    label stretches to its search-row slot. */
