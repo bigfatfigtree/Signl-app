@@ -3597,3 +3597,10 @@ h1, h2, h3, h4, strong, b { font-weight: 400 !important; }
 .mgrc-mini312 { padding:16px 20px; }
 .mgrc-dim312 { opacity:.55; }
 .mgrc-statusline312 { font-size:13px; font-weight:600; color:#41546E; display:flex; align-items:center; gap:6px; }
+/* Build -312 fix pass: claim link wraps inside its card; decided
+   offers carry a quiet visible state; Monitor stats are an even grid. */
+#mgrc-claim-link { overflow-wrap:anywhere; word-break:break-word; }
+.mgrc-decided312 { opacity:.68; }
+.mgrc-state312 { margin-top:8px; font-size:13px; font-weight:700; color:#41546E; }
+.mgrc-grid312 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.mgrc-grid312 .mgrc-tile { flex:none; }

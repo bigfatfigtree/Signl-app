@@ -44182,12 +44182,20 @@ function renderManagerTab(tab) {
   if (tab === "Help") el.innerHTML = mgrHelpHtml309();
 }
 
+function mgrRosterOrder312(list) {
+  // Build -312 fix: ONE order everywhere — the pipeline-grouped
+  // order the Roster page renders (Invited, Setting up, In review,
+  // Live, Booked recently). The creator header's stepping and its
+  // "N of M" marker use this same helper, so they can never drift
+  // from the order the manager sees on the Roster page.
+  const stageOrder312 = { "Invited": 0, "Setting up": 1, "In review": 2, "Live": 3, "Booked recently": 4 };
+  return [...(list || [])].sort((a, b) => (stageOrder312[a.pipelineStage] ?? 9) - (stageOrder312[b.pipelineStage] ?? 9));
+}
 function mgrRosterHtml309(d) {
   const m = d.manager || {};
   // Build -311: the roster is a pipeline — grouped by stage
   // (Invited, Setting up, In review, Live, Booked recently).
-  const stageOrder311 = { "Invited": 0, "Setting up": 1, "In review": 2, "Live": 3, "Booked recently": 4 };
-  const sortedRoster311 = [...(d.roster || [])].sort((a, b) => (stageOrder311[a.pipelineStage] ?? 9) - (stageOrder311[b.pipelineStage] ?? 9));
+  const sortedRoster311 = mgrRosterOrder312(d.roster);
   let lastStage311 = null;
   const rows = sortedRoster311.map((c, i) => {
     const did = `mgrc-rc-${c.id || i}`;
@@ -44236,6 +44244,7 @@ function mgrRosterHtml309(d) {
     </div>
     <div class="mgrc-summary-stats">
       <div class="mgrc-bigtile"><div class="mgrc-bignum mgrc-grad">${(d.counts && d.counts.roster) || 0}</div><div class="mgrc-tile-lab">CREATORS</div></div>
+      <div class="mgrc-bigtile"><div class="mgrc-bignum mgrc-grad">${(d.roster || []).filter((c) => c.status === "approved").length}</div><div class="mgrc-tile-lab">LIVE</div></div>
     </div>
   </div>
   ${rows || `<div class="mgrc-card"><div class="mgrc-quiet">No creators yet. Add your roster under <strong>Add creators</strong> and they will appear here as they join.</div></div>`}
@@ -44332,8 +44341,9 @@ function mgrOfferRow309(o, withCreator) {
   const hero = mgrMoneyHero310(o);
   const did = `mgrc-od-${o.id}`;
   const initial = (o.creatorName || "C").trim().charAt(0).toUpperCase() || "C";
+  const decided312 = o.state && o.state !== "waiting";
   return `
-  <div class="mgrc-card mgrc-offer">
+  <div class="mgrc-card mgrc-offer${decided312 ? " mgrc-decided312" : ""}">
     <div class="mgrc-top">
       ${mgrBizTile310(o.businessName, o.businessPhotoUrl)}
       <span class="mgrc-who">
@@ -44343,6 +44353,7 @@ function mgrOfferRow309(o, withCreator) {
       ${mgrInfoBtn310(did, `More about this offer`)}
     </div>
     <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">${esc(hero.num)}</span> <span class="mgrc-herolab">${esc(hero.lab)}</span></div>
+    ${decided312 ? `<div class="mgrc-state312">${esc(mgrOfferState309(o).label)}</div>` : ""}
     ${withCreator ? `<div class="mgrc-for"><span class="mgrc-quiet">For @${esc(o.creatorHandle || "")}</span></div>` : ""}
     ${canDecide ? `<div class="mgrc-decide">
       <button class="btn small-btn" onclick="return mgrDecide309('${o.id}','approve')">Approve for ${esc((o.creatorName || "them").split(" ")[0])}</button>
@@ -44353,7 +44364,7 @@ function mgrOfferRow309(o, withCreator) {
       <div class="mgrc-drow"><span>State</span><strong>${esc(mgrOfferState309(o).label)}</strong></div>
       ${o.detailLocked ? `<div class="mgrc-dnote">Monitor: she runs this account, so you see the highlights only. Full terms are hers to read.</div>` : `
       ${o.whatComped ? `<div class="mgrc-drow"><span>What you get</span><strong>${esc(o.whatComped)}</strong></div>` : ""}
-      ${o.includes ? `<div class="mgrc-drow"><span>Includes</span><strong>${esc(o.includes)}</strong></div>` : ""}
+      ${o.includes && String(o.includes).trim() !== String(o.whatComped || "").trim() ? `<div class="mgrc-drow"><span>Includes</span><strong>${esc(o.includes)}</strong></div>` : ""}
       ${o.experience ? `<div class="mgrc-drow"><span>The visit</span><strong>${esc(o.experience)}</strong></div>` : ""}
       ${o.businessNeighborhood || o.businessCity ? `<div class="mgrc-drow"><span>Where</span><strong>${esc([...new Map([[o.businessNeighborhood,1],[o.businessCity,1],[o.market,1]].filter(([x]) => x).map(([x]) => [String(x).trim().toLowerCase(), x]))].map(([,x]) => x).join(" · "))}</strong></div>` : ""}
       ${o.paidBrief ? `<div class="mgrc-drow"><span>What to post</span><strong>${esc(o.paidBrief)}</strong></div>` : ""}
@@ -44551,9 +44562,6 @@ function mgrModeChip311(c) {
     ? `<span class="mgrc-chip mgrc-chip-green"><span class="mgrc-dot"></span>Full run</span>`
     : `<span class="mgrc-chip mgrc-chip-gray"><span class="mgrc-dot"></span>Monitor</span>`;
 }
-function mgrStageChip311(c) {
-  return `<span class="mgrc-chip mgrc-chip-blue"><span class="mgrc-dot"></span>${esc(c.pipelineStage || "")}</span>`;
-}
 async function mgrLoadHome311() {
   if (state.mgrHome) return state.mgrHome;
   state.mgrHome = await api("GET", "/manager/home");
@@ -44566,9 +44574,9 @@ function mgrHomeHtml311(d, h) {
       <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(b.title || "")}</span><span class="mgrc-quiet">${esc(b.creatorName || "")} · ${esc(b.businessName || "")}</span></span><span class="mgrc-chip mgrc-chip-green"><span class="mgrc-dot"></span>${esc(b.status)}</span></div>
       ${b.visitDate || b.redeemBy ? `<div class="mgrc-visitdate"><span class="mgrc-grad">${esc(b.visitDate || b.redeemBy)}</span><span class="mgrc-tile-lab">VISIT</span></div>` : ""}
     </div>`).join("");
-  const stalls = (h.stalls || []).map((s) => `
+  const stalls = (h.stalls || []).filter((s) => s.idleDays > 0).map((s) => `
     <div class="mgrc-card mgrc-stall">
-      <div class="mgrc-top">${mgrAva310(s.creator)}<span class="mgrc-who"><span class="mgrc-name">${esc(s.creator.name || "")}</span><span class="mgrc-quiet">Profile ${s.profilePct}%${s.idleDays > 0 ? ` · no movement in ${s.idleDays} days` : " · just started"}</span></span>${mgrInfoBtn310(`mgrc-stall-${s.creator.id}`, "Why this stall")}</div>
+      <div class="mgrc-top">${mgrAva310(s.creator)}<span class="mgrc-who"><span class="mgrc-name">${esc(s.creator.name || "")}</span><span class="mgrc-quiet">Profile ${s.profilePct}% · no movement in ${s.idleDays} days</span></span>${mgrInfoBtn310(`mgrc-stall-${s.creator.id}`, "Why this stall")}</div>
       <div class="mgrc-actions">${mgrModeChip311(s.creator)}${s.mode === "full" ? `<button class="btn mgrc-open" onclick="return mgrOpenCreator309('${s.creator.id}')">Open</button>` : `<button class="btn mgrc-open" onclick="return mgrNudge311('${s.creator.id}','Your profile setup has stalled at ${s.profilePct}%.')">Nudge</button>`}</div>
       <div class="mgrc-detail" id="mgrc-stall-${s.creator.id}"><div class="mgrc-dnote">${s.mode === "full" ? "You run this account: open her and finish the setup yourself." : "She runs her own account: a nudge is the move."}</div></div>
     </div>`).join("");
@@ -44748,11 +44756,19 @@ function mgrExitCreator311() {
   return false;
 }
 function mgrStepCreator312(dir) {
-  const roster = ((state.mgrData || {}).roster || []).filter((c) => c.id);
+  const roster = mgrRosterOrder312((state.mgrData || {}).roster).filter((c) => c.id);
   const i = roster.findIndex((c) => c.id === state.mgrCreatorId);
   const n = roster[i + dir];
   if (i < 0 || !n) return false;
-  return mgrOpenCreator309(n.id);
+  // Build -312 fix (item 1): stepping must never clobber the entry
+  // return tab. mgrOpenCreator309 records the CURRENT tab ("Roster",
+  // since a creator view lives there) as the return tab whenever the
+  // id changes, so Exit after a step landed on Roster instead of the
+  // screen the manager entered from. Preserve it across the step.
+  const savedReturn312 = state.mgrReturnTab;
+  const r = mgrOpenCreator309(n.id);
+  if (savedReturn312) state.mgrReturnTab = savedReturn312;
+  return r;
 }
 let mgrTouchX312 = null;
 function mgrTouchStart312(e) { mgrTouchX312 = e && e.touches && e.touches[0] ? e.touches[0].clientX : null; return true; }
@@ -44765,7 +44781,7 @@ function mgrTouchEnd312(e) {
 }
 function mgrCreatorHead312(c) {
   const full = c.managerMode === "full" || c.seatState === "seat";
-  const roster = ((state.mgrData || {}).roster || []).filter((x) => x.id);
+  const roster = mgrRosterOrder312((state.mgrData || {}).roster).filter((x) => x.id);
   const i = roster.findIndex((x) => x.id === c.id);
   const hasPrev = i > 0, hasNext = i >= 0 && i < roster.length - 1;
   const statusWord = c.status === "approved" ? "Approved" : c.status === "pending" ? "In review" : c.status === "invited" ? "Invited" : (c.status || "");
@@ -44778,7 +44794,7 @@ function mgrCreatorHead312(c) {
       <span class="mgrc-who">
         <span class="mgrc-name mgrc-name-lg">${esc((c.name || "").split(" (")[0])}</span>
         <span class="mgrc-quiet">@${esc(c.handle || "")} · ${esc(c.market || "")}</span>
-        <span class="mgrc-modeline312">${full ? "Managing" : "Watching"} ${esc((c.name || "").split(" (")[0].split(" ")[0])} · ${full ? "You run her Magpie" : "She runs her own account"}</span>
+        <span class="mgrc-modeline312">${full ? "You run this account" : "They run their own account"}</span>
         ${statusWord ? `<span class="mgrc-statusline312"><span class="mgrc-sdot312"></span>${esc(statusWord)}</span>` : ""}
       </span>
       <button type="button" class="mgrc-chev312" aria-label="Next creator" ${hasNext ? "" : "disabled"} onclick="return mgrStepCreator312(1)">›</button>
@@ -44789,7 +44805,7 @@ function mgrCreatorHead312(c) {
     </div>
   </div>
   <div class="mgrc-tabs312">
-    ${tab("home", esc((c.name || "Her").split(" ")[0]))}${tab("offers", "Offers")}${tab("sig", "Sig")}${tab("visits", "Visits")}${tab("menu", "Menu")}
+    ${tab("home", "Profile")}${tab("offers", "Offers")}${tab("sig", "Sig")}${tab("visits", "Visits")}${tab("menu", "Menu")}
   </div>`;
 }
 function mgrCreatorHtml311(data, full) {
@@ -44810,7 +44826,7 @@ function mgrCViewHomeMonitor311(data, full) {
   const upcoming = (h.upcoming || []).map((b) => `<div class="mgrc-drow"><span>${esc(b.businessName || "")}</span><strong>${esc(b.title || "")} · ${esc(b.status)}</strong></div>`).join("");
   return `
   <div class="mgrc-card">
-    <div class="mgrc-strip mgrc-strip-wrap" style="margin-top:0">
+    <div class="mgrc-grid312">
       ${mgrStatTile310(fmtNum(h.localFollowers || 0), "LOCAL")}
       ${mgrStatTile310(fmtNum(h.totalFollowers || 0), "TOTAL")}
       ${mgrStatTile310((h.profilePct || 0) + "%", "PROFILE")}
@@ -45013,18 +45029,29 @@ function mgrBizBack311() {
 }
 function mgrBusinessHtml311(out) {
   const b = out.business || {};
+  // Build -312 fix (item 4): dedupe the place line against the About
+  // text. When the About already leads with the neighborhood, the
+  // header shows category · city only; otherwise it keeps
+  // neighborhood · city. (Cleaner render chosen: drop the redundant
+  // header segment, keep the About as written — it is data.)
+  const hood312 = String(b.neighborhood || "").trim();
+  const aboutLeadsHood312 = !!(hood312 && String(b.about || "").toLowerCase().includes(hood312.toLowerCase()));
   const placeParts = [];
-  for (const part of [b.neighborhood, b.city, b.market]) {
+  for (const part of (aboutLeadsHood312 ? [b.city, b.market] : [b.neighborhood, b.city, b.market])) {
     const t = String(part || "").trim();
-    if (t && !placeParts.some((x) => x.toLowerCase() === t.toLowerCase() || t.toLowerCase().includes(x.toLowerCase()) && x.length > 3 && t !== b.neighborhood)) placeParts.push(t);
+    if (t && !placeParts.some((x) => x.toLowerCase() === t.toLowerCase())) placeParts.push(t);
   }
   const place = placeParts.join(" · ");
-  const mini = (o, note) => `
+  const stateWord312 = (s) => ({ open: "Open", declined: "Declined", filled: "Filled", booked: "Booked", closed: "Closed" }[String(s || "").toLowerCase()] || (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : ""));
+  const creatorName312 = (id) => { const r = ((state.mgrData || {}).roster || []).find((c) => c.id === id); return r ? String(r.name || "").split(" (")[0] : ""; };
+  const mini = (o, forLine, stateLine) => { const hero = mgrMoneyHero310(o); return `
   <div class="mgrc-card mgrc-mini312">
-    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(o.title || "")}</span><span class="mgrc-quiet">${esc(note)}</span></span></div>
-  </div>`;
-  const addressed = (out.addressed || []).map((o) => mini(o, o.status || "")).join("");
-  const open = (out.openToRoster || []).map((o) => mini(o, "Open to your roster")).join("");
+    <div class="mgrc-top">${mgrBizTile310(b.businessName, b.photoUrl)}<span class="mgrc-who"><span class="mgrc-name">${esc(o.title || "")}</span><span class="mgrc-quiet">${esc(forLine)}</span></span></div>
+    <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">${esc(hero.num)}</span> <span class="mgrc-herolab">${esc(hero.lab)}</span></div>
+    ${stateLine ? `<div class="mgrc-state312">${esc(stateLine)}</div>` : ""}
+  </div>`; };
+  const addressed = (out.addressed || []).map((o) => { const cn = creatorName312(o.creatorId); return mini(o, cn ? `For ${cn}` : "For one of your creators", stateWord312(o.status)); }).join("");
+  const open = (out.openToRoster || []).map((o) => mini(o, "Open to your roster", "Open")).join("");
   return `
   <button type="button" class="mgrc-exit312" onclick="return mgrBizBack311()">← Back</button>
   <div class="mgrc-card">
