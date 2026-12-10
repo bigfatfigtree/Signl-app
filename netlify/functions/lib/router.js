@@ -32089,31 +32089,21 @@ async function route(event) {
     const cors = Object.assign(foundingApplicationCors(event), { "Access-Control-Allow-Methods": "GET, OPTIONS" });
     if (method === "OPTIONS") return { statusCode: 204, headers: cors, body: "" };
     if (method === "GET") {
-      const marketName = normalizeMarketName(query.market || "");
-      // Build -178: the national sentinel is not a local list.
-      // canonicalMarketName already resolves it to no market (so
-      // nothing could list under it), and this guard keeps that
-      // exclusion explicit rather than incidental (spec §7.3).
-      if (marketName === NATIONAL_MARKET) return json(200, { market: marketName, allCategories: CREATOR_CATEGORIES, categories: [] }, cors);
-      // Build -304: serve the PRECOMPUTED snapshot (one
-      // store.get; see the Local List snapshot section). A stale
-      // snapshot still serves — it only kicks the throttled
-      // off-path refresh — so this read never computes.
-      const snap304 = await loadLocalListSnapshot304();
-      const stored304 = snap304 && snap304.markets ? snap304.markets[marketName] : null;
-      if (stored304) {
-        const computedMs304 = Date.parse(snap304.computedAt || "");
-        if (!Number.isFinite(computedMs304) || Date.now() - computedMs304 > LOCAL_LIST_STALE_MS) maybeRefreshLocalList304();
-        return json(200, stored304, cors);
-      }
-      // No snapshot yet (or none for this market): fire the
-      // background refresh and fall back to the inline compute
-      // ONCE via the single-sourced builder — one slow hit,
-      // then fast forever.
-      maybeRefreshLocalList304();
-      const users = await allUsers();
-      const ctx36 = await pointsContext(users);
-      return json(200, buildLocalListPayload304(users, ctx36, marketName), cors);
+      // Build -305 (Jeff, 2026-12-10): the Local List is DARK.
+      // Jeff's standing ruling (2026-12-02, reaffirmed
+      // 2026-12-10): a creator's public presence stays dark
+      // until Jeff approves them. This public feed is closed
+      // for every market and answers 404, exactly like a
+      // pending creator's profile, until a future build
+      // reopens it on terms Jeff signs off. The Build -304
+      // snapshot machinery (buildLocalListPayload304 and the
+      // local-list-refresh functions) stays in place behind
+      // this gate, unused, for that future build; nothing
+      // else may serve this payload in the meantime. The
+      // magpielocal.com/local-list pages render their "list
+      // is forming" state on a non-200, so they go quiet
+      // with it, no site change needed.
+      return json(404, { error: "Not found." }, cors);
     }
   }
 
