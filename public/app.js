@@ -35536,12 +35536,13 @@ async function loadAdminMgrInvites309() {
       }).join("");
       return `
       <div class="mgrc-card">
-        <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(s.agencyName || s.managerName || "Manager")} batch</span><span class="mgrc-quiet">From ${esc(s.managerName || "")} (${esc(s.managerEmail || "")}) &middot; sent ${s.createdAt ? esc(fmtDate(s.createdAt)) : ""} &middot; ${(s.entries || []).length} creator${(s.entries || []).length === 1 ? "" : "s"}</span></span><span class="badge ${s.status === "reviewed" ? "ok" : s.status === "linked" ? "ok" : "warn"}">${esc(({ submitted: "Submitted", in_review: "Partly linked", reviewed: "Reviewed", linked: "All linked" })[s.status] || s.status)}</span></div>
+        <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(s.agencyName || s.managerName || "Manager")} batch</span><span class="mgrc-quiet">From ${esc(s.managerName || "")} (${esc(s.managerEmail || "")}) &middot; sent ${s.createdAt ? esc(fmtDate(s.createdAt)) : ""}</span></span><span class="badge ${s.status === "reviewed" ? "ok" : s.status === "linked" ? "ok" : "warn"}">${esc(({ submitted: "Submitted", in_review: "Partly linked", reviewed: "Reviewed", linked: "All linked" })[s.status] || s.status)}</span></div>
+        <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">${(s.entries || []).length}</span> <span class="mgrc-herolab">creator${(s.entries || []).length === 1 ? "" : "s"}</span></div>
         <div style="margin-top:10px">${entries}</div>
         ${s.status !== "reviewed" ? `<div style="margin-top:8px"><button class="btn small-btn ghost" onclick="mgrInviteReview309('${s.id}')">Mark reviewed</button></div>` : `<div class="mgrc-quiet" style="margin-top:8px">Reviewed ${s.reviewedAt ? esc(fmtDate(s.reviewedAt)) : ""}</div>`}
       </div>`;
     }).join("");
-    host.innerHTML = `<h3 style="margin:18px 0 8px">Manager roster submissions</h3><div class="mgrc-quiet" style="margin:0 0 10px">Batches managers sent for founding review. A submitted creator who signs up is linked to her manager automatically at signup; use Link for anyone who arrived before that path caught her.</div>${rows}`;
+    host.innerHTML = `<div class="mgrc-sectrow" style="margin-top:18px"><h3 style="margin:0;flex:1 1 auto">Manager roster submissions</h3>${mgrInfoBtn310("mgrc-admin-inv-help", "About manager roster submissions")}</div><div class="mgrc-detail" id="mgrc-admin-inv-help" style="margin:0 0 10px"><div class="mgrc-dnote">Batches managers sent for founding review. A submitted creator who signs up is linked to her manager automatically at signup; use Link for anyone who arrived before that path caught her.</div></div>${rows}`;
   } catch (e) { host.innerHTML = ""; }
 }
 async function mgrInviteReview309(id) {
