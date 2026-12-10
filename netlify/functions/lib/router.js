@@ -3097,7 +3097,7 @@ const { MARKETS, normalizeMarketName, resolveTypedCity, TIERS, CREATOR_CATEGORIE
 const { computeLocalImpactScore, summarizeHistory } = require("./score");
 const { computeFit, buildFitNote, CATEGORY_FIT } = require("./fit");
 const { computeMatchScore } = require("./match");
-const { emailEnabled, sendEmail, senderProfile, SENDER_PROFILE_NAMES, brandedEmailHtml, withAppFooter, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, APP_STORE_URL, GOOGLE_PLAY_URL, designedEmailHtml, welcomeEmailHtml, escapeHtml } = require("./email");
+const { emailEnabled, sendEmail, senderProfile, SENDER_PROFILE_NAMES, brandedEmailHtml, withAppFooter, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, APP_STORE_URL, GOOGLE_PLAY_URL, designedEmailHtml, welcomeEmailHtml, escapeHtml, emailBadgeRowHtml } = require("./email");
 const claimEvidence = require("./claim-evidence");
 const stripe = require("./stripe");
 const connect = require("./connect");
@@ -12046,9 +12046,7 @@ function approvalEmailHtml272(v) {
   parts.push("</td></tr>");
   parts.push(`<tr><td style="padding:0 36px 22px 36px;${F}">`);
   parts.push('<p style="margin:0 0 8px 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8B98A3;font-weight:bold;">Get the Magpie app</p>');
-  parts.push(`<a href="${APP_STORE_URL}" style="text-decoration:none;"><img src="${EMAIL_BADGE_APPLE_URL}" width="120" height="40" alt="Download on the App Store" style="border:0;width:120px;height:40px;"></a>`);
-  parts.push("&nbsp;&nbsp;");
-  parts.push(`<a href="${GOOGLE_PLAY_URL}" style="text-decoration:none;"><img src="${EMAIL_BADGE_PLAY_URL}" width="103" height="40" alt="Get it on Google Play" style="border:0;width:103px;height:40px;"></a>`);
+  parts.push(emailBadgeRowHtml());
   parts.push("</td></tr>");
   parts.push(`<tr><td style="padding:20px 36px 30px 36px;border-top:1px solid #1D242A;${F}"><p style="margin:0;font-size:12px;line-height:1.6;color:#68757F;">You're receiving this because your Magpie creator application was approved. Magpie is local creator marketing: get comped, get booked, get paid.</p></td></tr>`);
   parts.push("</table>");

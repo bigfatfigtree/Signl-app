@@ -118,12 +118,26 @@ function withAppFooter(text) {
   return `${t.replace(/\s+$/, "")}\n\n${EMAIL_APP_FOOTER_LINE}`;
 }
 
+// Badge row (badge normalization, Jeff 2026-12-10): the official Google
+// Play PNG (646x250) is mostly transparent padding — its artwork is
+// 564x168 centered in the file, so a 103x40 box renders the badge itself
+// at ~27px beside Apple's full-bleed 40px. The Play image is therefore
+// displayed at 154x60 (box scaled by 250/168) so its ARTWORK renders at
+// the same ~40px height as the Apple badge; width follows the file's own
+// ratio, artwork undistorted. Both badges sit in valign=middle cells so
+// they center on the same line in every mail client.
+function emailBadgeRowHtml() {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>`
+    + `<td valign="middle"><a href="${APP_STORE_URL}" style="text-decoration:none;"><img src="${EMAIL_BADGE_APPLE_URL}" width="120" height="40" alt="Download on the App Store" style="border:0;width:120px;height:40px;display:block;"></a></td>`
+    + `<td width="10" style="font-size:0;line-height:0;">&nbsp;</td>`
+    + `<td valign="middle"><a href="${GOOGLE_PLAY_URL}" style="text-decoration:none;"><img src="${EMAIL_BADGE_PLAY_URL}" width="154" height="60" alt="Get it on Google Play" style="border:0;width:154px;height:60px;display:block;"></a></td>`
+    + `</tr></table>`;
+}
+
 function emailAppFooterHtml() {
   return `<tr><td style="padding:6px 32px 22px 32px;font-family:Arial,Helvetica,sans-serif;">`
     + `<p style="margin:0 0 8px 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#41534A;font-weight:bold;">Get the Magpie app</p>`
-    + `<a href="${APP_STORE_URL}" style="text-decoration:none;"><img src="${EMAIL_BADGE_APPLE_URL}" width="120" height="40" alt="Download on the App Store" style="border:0;width:120px;height:40px;"></a>`
-    + `&nbsp;&nbsp;`
-    + `<a href="${GOOGLE_PLAY_URL}" style="text-decoration:none;"><img src="${EMAIL_BADGE_PLAY_URL}" width="103" height="40" alt="Get it on Google Play" style="border:0;width:103px;height:40px;"></a>`
+    + emailBadgeRowHtml()
     + `</td></tr>`;
 }
 
@@ -306,9 +320,7 @@ function designedEmailHtml(v) {
   if (input.badges !== false) {
     parts.push(`<tr><td style="padding:0 36px 22px 36px;${F}">`);
     parts.push('<p style="margin:0 0 8px 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8B98A3;font-weight:bold;">Get the Magpie app</p>');
-    parts.push(`<a href="${APP_STORE_URL}" style="text-decoration:none;"><img src="${EMAIL_BADGE_APPLE_URL}" width="120" height="40" alt="Download on the App Store" style="border:0;width:120px;height:40px;"></a>`);
-    parts.push("&nbsp;&nbsp;");
-    parts.push(`<a href="${GOOGLE_PLAY_URL}" style="text-decoration:none;"><img src="${EMAIL_BADGE_PLAY_URL}" width="103" height="40" alt="Get it on Google Play" style="border:0;width:103px;height:40px;"></a>`);
+    parts.push(emailBadgeRowHtml());
     parts.push("</td></tr>");
   }
   if (input.footer) {
@@ -589,4 +601,4 @@ async function sendEmail({ to, subject, text, html, listUnsubscribe, profile, fr
   }
 }
 
-module.exports = { emailEnabled, sendEmail, listUnsubscribeHeader, UNSUBSCRIBE_ADDR, senderProfile, senderProfileAvailable, SENDER_PROFILE_NAMES, TEAM_REPLY_TO, brandedEmailHtml, designedEmailHtml, welcomeEmailHtml, escapeHtml, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, withAppFooter, APP_STORE_URL, GOOGLE_PLAY_URL, EMAIL_APP_FOOTER_LINE };
+module.exports = { emailEnabled, sendEmail, listUnsubscribeHeader, UNSUBSCRIBE_ADDR, senderProfile, senderProfileAvailable, SENDER_PROFILE_NAMES, TEAM_REPLY_TO, brandedEmailHtml, designedEmailHtml, welcomeEmailHtml, escapeHtml, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, withAppFooter, APP_STORE_URL, GOOGLE_PLAY_URL, EMAIL_APP_FOOTER_LINE, emailBadgeRowHtml };

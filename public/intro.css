@@ -303,6 +303,14 @@
 .entry-app-badges { display: flex; justify-content: center; align-items: center; gap: 10px; }
 .entry-app-badges a { display: inline-block; line-height: 0; }
 .entry-app-badges img { display: block; height: 40px; width: auto; }
+/* Badge normalization (Jeff, 2026-12-10): the official Google Play PNG
+   (646x250) is mostly transparent padding — its artwork is 564x168
+   centered in the file, so at height:40px the badge itself renders only
+   ~27px tall beside Apple's full-bleed 40px. Scale the Play box by
+   250/168 so its artwork renders at the same 40px as the Apple badge;
+   width follows the file ratio (auto), artwork undistorted. The flex
+   row's align-items:center keeps both badges centered on one line. */
+.entry-app-badges img.gp-img { height: 59.5px; }
 
 /* Splash / first paint (Build -227): a designed splash, not a
    pasted asset: solid dark ground (#0b0d0c), the real Magpie
