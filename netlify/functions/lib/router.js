@@ -1527,6 +1527,162 @@ function signupsByDay288(users, days) {
   });
 }
 
+// ---------- Build -316: the AI Visibility Audit funnel + leads ----------
+// Jeff (2026-12-10 18:32 ET): "show me audit numbers in my home
+// admin view too. And we keep them as a separate list so we can
+// reach out to them later to sign up if they already haven't.
+// Once they sign up they leave that list."
+//
+// THE DATA: creator audit records live under auditreq:{id}
+// (written by the standalone audit-api function: name, handle,
+// city, niche, email, status building|ready, createdAt, readyAt,
+// plus the report fragment, which this compute NEVER carries —
+// records are slimmed on load). Business audits live under
+// bizauditreq:{id} and surface here as two counts only.
+//
+// MATCHING (one definition, used by the Home cards and the
+// leads list alike): an audit recipient counts as SIGNED UP
+// when a creator record exists whose email matches the audit's
+// email (case-insensitive) OR whose handle matches the audit's
+// handle (through the same normalizeHandle every write path
+// uses). A creator who arrived through the report's own claim
+// link carries signupSource "audit" — the stamp is the primary
+// attribution and is checked first; the email/handle match is
+// the backstop for someone who signed up later by another door.
+// Either way it is the same person, so the funnel counts
+// PEOPLE for the signed-up split: repeat requests from one
+// person (same email, else same handle) collapse to their
+// latest request, while "requested" and "delivered" count the
+// audit RECORDS themselves. Conversion is Jeff's formula:
+// signups ÷ reports delivered. Tester records never convert
+// anyone (the platform counting discipline); a creator record
+// of any decision status counts as signed up — the claim IS
+// the signup (Build -294), and a decided record is not a
+// signup lead either.
+//
+// THE LIST IS A FILTER, NEVER A DELETE: the leads list is this
+// compute's not-signed-up people, recomputed on every read
+// from the untouched audit records and the live user list.
+// The moment a matching creator record exists, the person
+// drops off the next read on their own — no audit record is
+// mutated or removed to make that happen, and nothing in this
+// build sends anything to anyone on the list.
+//
+// LOADER RULE: the audit prefixes are read with store.list
+// (listKeys + getMany at bounded concurrency — never a serial
+// per-key scan), and only in two places: the off-path Home
+// summary refresh (and its -213 fallback, over the user list
+// it already holds) and the admin-gated GET /admin/audit-leads
+// read, whose whole job is this one small prefix. Production
+// cost reasoning: the audit prefixes hold one record per audit
+// request (single digits today; even a thousand audits is a
+// thousand bounded-concurrency gets inside a background
+// refresh or one admin page load — the same shape as the
+// approval queue's reads, and fragments are dropped by the
+// slim projection before anything is stored or returned).
+function auditSlim316(rec) {
+  if (!rec || typeof rec !== "object") return null;
+  return {
+    id: String(rec.id || ""),
+    name: String(rec.name || ""),
+    handle: String(rec.handle || ""),
+    city: String(rec.city || ""),
+    niche: String(rec.niche || ""),
+    email: String(rec.email || "").toLowerCase(),
+    status: rec.status === "ready" ? "ready" : "building",
+    createdAt: rec.createdAt || null,
+    readyAt: rec.readyAt || null,
+  };
+}
+async function loadAuditRecords316() {
+  let audits = [];
+  let bizAudits = null;
+  try { audits = (await store.list("auditreq:")).map((r) => auditSlim316(r.value)).filter(Boolean); } catch (e) { audits = []; }
+  try { bizAudits = (await store.list("bizauditreq:")).map((r) => auditSlim316(r.value)).filter(Boolean); } catch (e) { bizAudits = null; }
+  return { audits, bizAudits };
+}
+function auditFunnel316(users, audits, bizAudits, nowMs) {
+  const now = typeof nowMs === "number" ? nowMs : Date.now();
+  const { start, end } = etDayBounds294(now);
+  // The signup register, as match sets. Creators only, testers
+  // excluded; the stamp set is the same population narrowed to
+  // signupSource "audit" (the report's own claim link).
+  const emails = new Set();
+  const handles = new Set();
+  const stampEmails = new Set();
+  const stampHandles = new Set();
+  for (const u of users || []) {
+    if (!u || u.role !== "creator" || isTester(u)) continue;
+    const em = String(u.email || "").toLowerCase();
+    const hd = handleKey309((u.creator && u.creator.handle) || u.handle || "");
+    if (em) { emails.add(em); if (u.signupSource === "audit") stampEmails.add(em); }
+    if (hd) { handles.add(hd); if (u.signupSource === "audit") stampHandles.add(hd); }
+  }
+  let requestedToday = 0;
+  let delivered = 0;
+  const persons = new Map();
+  for (const a of audits || []) {
+    const t = Date.parse(a.createdAt || "");
+    if (Number.isFinite(t) && t >= start && t < end) requestedToday += 1;
+    if (a.status === "ready") delivered += 1;
+    const hk = handleKey309(a.handle || "");
+    const key = a.email ? `e:${a.email}` : hk ? `h:${hk}` : `i:${a.id}`;
+    const prev = persons.get(key);
+    if (!prev || (Number.isFinite(t) && (!Number.isFinite(prev.t) || t >= prev.t))) {
+      persons.set(key, { a, t, hk, anyReady: (prev && prev.anyReady) || a.status === "ready" });
+    } else if (a.status === "ready") {
+      prev.anyReady = true;
+    }
+  }
+  let signedUp = 0;
+  const leads = [];
+  for (const p of persons.values()) {
+    const a = p.a;
+    const em = a.email || "";
+    const stamped = (em && stampEmails.has(em)) || (p.hk && stampHandles.has(p.hk));
+    const matched = stamped || (em && emails.has(em)) || (p.hk && handles.has(p.hk));
+    if (matched) { signedUp += 1; continue; }
+    leads.push({
+      id: a.id,
+      name: a.name,
+      handle: a.handle,
+      city: a.city,
+      niche: a.niche,
+      email: a.email,
+      status: p.anyReady ? "ready" : a.status,
+      createdAt: a.createdAt,
+      readyAt: a.readyAt,
+      daysSince: Number.isFinite(p.t) ? Math.max(0, Math.floor((now - p.t) / 86400000)) : null,
+    });
+  }
+  leads.sort((x, y) => String(y.createdAt || "").localeCompare(String(x.createdAt || "")));
+  return {
+    requested: (audits || []).length,
+    requestedToday,
+    delivered,
+    signedUp,
+    notSignedUp: leads.length,
+    conversionPct: delivered > 0 ? Math.round((100 * signedUp) / delivered) : 0,
+    bizRequested: bizAudits ? bizAudits.length : null,
+    bizDelivered: bizAudits ? bizAudits.filter((a) => a.status === "ready").length : null,
+    leads,
+  };
+}
+// The counts-only projection the Home summary stores (the
+// leads themselves stay behind GET /admin/audit-leads, computed
+// fresh at read time — the summary never carries emails).
+function auditFunnelCounts316(f) {
+  return {
+    requested: f.requested, requestedToday: f.requestedToday, delivered: f.delivered,
+    signedUp: f.signedUp, notSignedUp: f.notSignedUp, conversionPct: f.conversionPct,
+    bizRequested: f.bizRequested, bizDelivered: f.bizDelivered,
+  };
+}
+async function auditFunnelSummary316(users) {
+  const { audits, bizAudits } = await loadAuditRecords316();
+  return auditFunnelCounts316(auditFunnel316(users, audits, bizAudits));
+}
+
 async function loadAdminHomeSummary() {
   try { return await store.get(ADMIN_HOME_SUMMARY_KEY); } catch (e) { return null; }
 }
@@ -1546,6 +1702,10 @@ async function refreshAdminHomeSummary212() {
   // Biz Dev waiting counts: the cheap exact subset of the
   // overview build (see bizdev.waitingCounts212).
   const bizdevWaiting = await bizdev.waitingCounts212();
+  // Build -316: the audit funnel counts, computed here off the
+  // read path over the user list this refresh already loaded
+  // (see auditFunnel316). Platform-wide, so it rides `shared`.
+  const auditFunnel = await auditFunnelSummary316(all);
   // Per-admin slices: totals and the queue are permission- and
   // market-scoped exactly as their endpoints scope them.
   const byUser = {};
@@ -1573,7 +1733,7 @@ async function refreshAdminHomeSummary212() {
     };
   }
   const computedAt = nowIso();
-  await store.set(ADMIN_HOME_SUMMARY_KEY, { byUser, shared: { markets, partnerRows, bizdevWaiting }, computedAt });
+  await store.set(ADMIN_HOME_SUMMARY_KEY, { byUser, shared: { markets, partnerRows, bizdevWaiting, auditFunnel }, computedAt });
   return { admins: Object.keys(byUser).length, markets: markets.length, computedAt };
 }
 
@@ -2087,6 +2247,12 @@ async function adminHomeFallback213(adminUser) {
     claims294: claimsSignups294(scoped),
     queue: await approvalQueue138(adminUser),
     bizdevWaiting: await bizdev.waitingCounts212(),
+    // Build -316: the audit funnel is platform-wide (not scoped
+    // to this admin's markets), from the same helper the stored
+    // summary uses, over the full list the fallback already
+    // holds — so a preparing Home never shows different audit
+    // numbers than the stored summary will.
+    auditFunnel: await auditFunnelSummary316(all),
   };
 }
 
@@ -30782,6 +30948,7 @@ function adminGate138(user, seg, method, query) {
     case "stats-overview": return need("stats.view"); // Build -244: the Stats Overview record rides the Stats view permission
     case "national": return need("approvals"); // Build -178: national accounts ride the approvals permission
     case "manager-invites": return need("approvals"); // Build -309 fix pass: manager batch review rides the approvals permission
+    case "audit-leads": return need("stats.view"); // Build -316: the audit follow-up list rides the Stats view permission
     case "seo-board": return (perms138.hasPerm(user, "learn.view") || perms138.hasPerm(user, "stats.view")) ? null : deny(); // Build -216: the SEO board rides the Learn/Stats view permissions
     default: return deny();
   }
@@ -36358,6 +36525,11 @@ async function route(event) {
         claims294: entry.claims294 || null,
         queue: entry.queue,
         bizdevWaiting: shared.bizdevWaiting || { claims: 0, leads: 0, unmatched: 0, escalations: 0, total: 0 },
+        // Build -316: the audit funnel counts ride for every
+        // admin, like the Biz Dev waiting counts (a platform
+        // funnel, not a market slice). Null on a summary stored
+        // before -316; Home re-checks until the refresh lands.
+        auditFunnel: shared.auditFunnel || null,
       };
       // The shared slices ride along only under the same flags
       // their own endpoints require, so a teammate's Home shows
@@ -36367,6 +36539,22 @@ async function route(event) {
       if (perms138.isSuper(user) || perms138.hasPerm(user, "markets.view")) payload212.markets = shared.markets || [];
       if (perms138.isSuper(user) || perms138.hasPerm(user, "partners.view")) payload212.partnerRows = shared.partnerRows || [];
       return json(200, payload212);
+    }
+
+    // Build -316: GET /admin/audit-leads — the audit follow-up
+    // list, computed at READ time from the untouched audit
+    // records and the live user list (see auditFunnel316): a
+    // person is on it exactly while no matching creator record
+    // exists, and leaves it on their own the moment they sign
+    // up. Read-only: nothing here writes, and there are NO
+    // sends from this list in this build — outreach to it is a
+    // later decision of Jeff's. Admin-gated (adminGate138:
+    // stats.view; Jeff is super).
+    if (seg[1] === "audit-leads" && seg.length === 2 && method === "GET") {
+      const all = await allUsers();
+      const { audits, bizAudits } = await loadAuditRecords316();
+      const f = auditFunnel316(all, audits, bizAudits);
+      return json(200, { asOf: nowIso(), counts: auditFunnelCounts316(f), leads: f.leads });
     }
 
     // Build -244: GET /admin/stats-overview serves the stored

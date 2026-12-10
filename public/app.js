@@ -3217,6 +3217,7 @@ function everythingGroups125() {
       ] },
       { title: "Watch", rows: [
         R("stats", "Stats", "Charts, money and the books", "Stats"),
+        R("search", "Audit Leads", "Got an audit, not signed up yet", "Audit Leads"),
         R("shield", "Compliance", "Posts, deadlines and strikes", "Compliance"),
         R("list", "Event Log", "Everything that happened", "Event Log"),
       ] },
@@ -3619,6 +3620,7 @@ function hamburgerGroups137() {
       ] },
       { title: "Watch", rows: [
         R("stats", "Stats", "Charts, money and the books", "Stats"),
+        R("search", "Audit Leads", "Got an audit, not signed up yet", "Audit Leads"),
         R("shield", "Compliance", "Posts, deadlines and strikes", "Compliance"),
         R("list", "Event Log", "Everything that happened", "Event Log"),
       ] },
@@ -4122,7 +4124,56 @@ function adminHome288Html(summary, counts) {
     ${raceRows.map((m) => { const n = m.creatorsApproved || 0; const pct = Math.min(100, Math.round((n / 50) * 100)); return `<div class="ah288-race-row"><div class="ah288-race-name">${esc(m.name || m.label)}</div><div class="ah288-race-track"><div class="ah288-race-fill" style="width:${pct}%"></div></div><div class="ah288-race-count">${n >= 50 ? `<b>${fmtNum(n)}</b> <span class="ah288-past">Past the line</span>` : `<b>${fmtNum(n)}</b> <span>/ 50</span>`}</div></div>`; }).join("")}
   </div>`;
   }
-  return cards + chart + race;
+  // Build -316 (Jeff, 2026-12-10): the AI Visibility Audit
+  // funnel, from the summary's auditFunnel counts (one server
+  // definition, auditFunnel316: the same numbers the Audit
+  // Leads list is computed from). Cards only, big numbers,
+  // minimal words; the last card is the door to the follow-up
+  // list. A summary stored before -316 carries no auditFunnel:
+  // the section simply waits, and loadAdminHome137's re-check
+  // fills it in when the refresh lands (the -294 pattern).
+  let audit = "";
+  const af = summary.auditFunnel;
+  if (af && typeof af.requested === "number") {
+    audit = `
+  <div class="ah288-section">
+    <h3 class="ah288-h">AI Visibility Audit</h3>
+    <div class="ah288-ssub">The free audit funnel: what it brings in, and who has not signed up yet</div>
+    <div class="ah288-grid">
+      <div class="ah288-card"><div class="ah288-bar"></div>
+        <div class="ah288-label">Audits requested</div>
+        <div class="ah288-num" data-ah316="requested">${fmtNum(af.requested || 0)}</div>
+        <div class="ah288-sub">${fmtNum(af.requestedToday || 0)} today</div>
+      </div>
+      <div class="ah288-card"><div class="ah288-bar green"></div>
+        <div class="ah288-label">Reports delivered</div>
+        <div class="ah288-num" data-ah316="delivered">${fmtNum(af.delivered || 0)}</div>
+        <div class="ah288-sub">finished audits, in their inbox</div>
+      </div>
+      <div class="ah288-card"><div class="ah288-bar blue"></div>
+        <div class="ah288-label">Signed up from audit</div>
+        <div class="ah288-num" data-ah316="signedUp">${fmtNum(af.signedUp || 0)}</div>
+        <div class="ah288-sub">got the audit, then joined</div>
+      </div>
+      <div class="ah288-card">
+        <div class="ah288-label">Conversion</div>
+        <div class="ah288-num grad-text" data-ah316="conversion">${fmtNum(af.conversionPct || 0)}%</div>
+        <div class="ah288-sub">of delivered reports became signups</div>
+      </div>
+      <button type="button" class="ah288-card ah316-leadcard" onclick="return go('dashboard','Audit Leads')">
+        <div class="ah288-label">Not signed up yet</div>
+        <div class="ah288-num" data-ah316="notSignedUp">${fmtNum(af.notSignedUp || 0)}</div>
+        <div class="ah288-sub">See the follow-up list <span aria-hidden="true">&#8594;</span></div>
+      </button>
+      ${typeof af.bizRequested === "number" ? `<div class="ah288-card">
+        <div class="ah288-label">Business audits</div>
+        <div class="ah288-num" data-ah316="bizRequested">${fmtNum(af.bizRequested || 0)}</div>
+        <div class="ah288-sub">${fmtNum(af.bizDelivered || 0)} ${(af.bizDelivered || 0) === 1 ? "report" : "reports"} delivered</div>
+      </div>` : ""}
+    </div>
+  </div>`;
+  }
+  return cards + chart + race + audit;
 }
 
 // ---------- Build -126: the identity menu ----------
@@ -5059,7 +5110,7 @@ function adminTabsAllowed138() {
     "Applications": ["approvals"], "Requests": ["requests"], "Markets": ["markets.view"],
     "Creators": ["creators.view"], "Recruiters": ["outreach"], "Outreach": ["outreach"],
     "Partners": ["partners.view"], "Event Log": ["events.view"], "Compliance": ["compliance.view"],
-    "Campaign": ["campaign"], "Stats": ["stats.view"],
+    "Campaign": ["campaign"], "Stats": ["stats.view"], "Audit Leads": ["stats.view"],
     "Marketing": ["marketing.draft", "marketing.approve"],
     "Learn": ["learn.view", "learn.edit", "learn.publish"],
     "SEO / AI search": ["learn.view", "stats.view"],
@@ -5128,6 +5179,9 @@ function railItems() {
     add("b", "bolt", "Automations", "return go('dashboard','Automations')", t === "Automations");
     add("b", "deck", "Templates", "return go('dashboard','Templates')", t === "Templates");
     add("b", "stats", "Stats", "return go('dashboard','Stats')", t === "Stats");
+    // Build -316: the audit follow-up list (also one tap from
+    // Home's "Not signed up yet" card).
+    add("b", "search", "Audit Leads", "return go('dashboard','Audit Leads')", t === "Audit Leads");
     add("c", "users", "Team", "return go('dashboard','Team')", t === "Team");
     // Build -227: Deleted (the soft-delete restore view,
     // Build -219c) was reachable only from the hamburger;
@@ -33517,12 +33571,86 @@ async function loadAdminHome137() {
     // no claims block yet; fire the refresh and re-check on the
     // preparing path's cadence so the Claims & signups section
     // fills in on its own instead of waiting for a reload.
-    if (!summary.claims294 && attempt < 12) {
+    // Build -316: the same for the audit funnel block.
+    if ((!summary.claims294 || !summary.auditFunnel) && attempt < 12) {
       pingAdminHomeRefresh212();
       setTimeout(() => { if (homeAlive() && run213 === adminHomeRun213) loadSummary(attempt + 1); }, 5000);
     }
   };
   loadSummary(0);
+}
+
+// ---------- Build -316: Admin Audit Leads ----------
+// The follow-up list behind Home's "Not signed up yet" card:
+// everyone who requested (or received) a creator audit and has
+// NOT signed up yet. The server computes it at read time
+// (GET /admin/audit-leads, auditFunnel316) from the untouched
+// audit records and the live user list, so the moment someone
+// signs up they leave this list on the next load. Nothing is
+// deleted or edited to make that happen, and this view sends
+// nothing to anyone. Cards, newest first; the email and the
+// audit detail sit behind each card's Details tap.
+async function loadAdminAuditLeads316() {
+  const el = document.getElementById("tab-body");
+  if (!el) return;
+  el.innerHTML = skelHtml("Loading the audit follow-up list...", 2);
+  try {
+    const d = await api("GET", "/admin/audit-leads");
+    if (!document.getElementById("tab-body")) return;
+    el.innerHTML = adminAuditLeadsHtml316(d);
+  } catch (e) {
+    el.innerHTML = `<div class="panel"><strong>The audit list could not load just now.</strong><p class="small muted">Nothing is lost. Try again.</p><button type="button" class="btn small-btn" onclick="loadAdminAuditLeads316()">Retry</button></div>`;
+  }
+}
+function auditLeadWhen316(iso) {
+  if (!iso) return "";
+  try { return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); } catch (e) { return ""; }
+}
+function adminAuditLeadsHtml316(d) {
+  const c = (d && d.counts) || {};
+  const leads = (d && d.leads) || [];
+  const head = `
+  <div class="ah288-section" style="margin-top:2px">
+    <h3 class="ah288-h">Audit Leads</h3>
+    <div class="ah288-ssub">Got a free audit, not signed up yet. When they join, they leave this list on their own.</div>
+    <div class="ah288-grid">
+      <div class="ah288-card"><div class="ah288-bar"></div>
+        <div class="ah288-label">Not signed up yet</div>
+        <div class="ah288-num" data-ah316="leadsCount">${fmtNum(c.notSignedUp != null ? c.notSignedUp : leads.length)}</div>
+        <div class="ah288-sub">people on this list</div>
+      </div>
+      <div class="ah288-card"><div class="ah288-bar green"></div>
+        <div class="ah288-label">Signed up from audit</div>
+        <div class="ah288-num" data-ah316="leadsSignedUp">${fmtNum(c.signedUp || 0)}</div>
+        <div class="ah288-sub">${fmtNum(c.conversionPct || 0)}% of ${fmtNum(c.delivered || 0)} delivered reports</div>
+      </div>
+    </div>
+  </div>`;
+  if (!leads.length) {
+    return head + `<div class="panel" style="margin-top:6px"><strong>Everyone who got an audit has signed up.</strong><p class="small muted" style="margin:4px 0 0">New audit requests land here until they join.</p></div>`;
+  }
+  const cards = leads.map((L) => {
+    const days = typeof L.daysSince === "number" ? (L.daysSince === 0 ? "today" : L.daysSince === 1 ? "1 day ago" : `${L.daysSince} days ago`) : "";
+    const statusWord = L.status === "ready" ? `<span class="ah316-status ready">Report delivered</span>` : `<span class="ah316-status">Report building</span>`;
+    return `<div class="ah316-card">
+      <div class="ah316-top"><strong class="ah316-name">${esc(L.name || "Creator")}</strong>${statusWord}</div>
+      <div class="ah316-line">${L.handle ? `@${esc(String(L.handle).replace(/^@+/, ""))}` : ""}${L.handle && L.city ? " · " : ""}${esc(L.city || "")}</div>
+      <div class="ah316-line muted">Audit requested ${esc(auditLeadWhen316(L.createdAt))}${days ? ` · ${esc(days)}` : ""}</div>
+      <button type="button" class="btn small-btn ghost ah316-toggle" onclick="return auditLeadToggle316(this)">Details</button>
+      <div class="ah316-detail" hidden>
+        <div class="ah316-line">Email: ${esc(L.email || "not on file")}</div>
+        ${L.niche ? `<div class="ah316-line">Posts about: ${esc(L.niche)}</div>` : ""}
+        ${L.readyAt ? `<div class="ah316-line muted">Report delivered ${esc(auditLeadWhen316(L.readyAt))}</div>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+  return head + `<div class="ah316-grid">${cards}</div>` + asOfLine212(d && d.asOf);
+}
+function auditLeadToggle316(btn) {
+  const card = btn.closest(".ah316-card");
+  const det = card ? card.querySelector(".ah316-detail") : null;
+  if (det) { det.hidden = !det.hidden; btn.textContent = det.hidden ? "Details" : "Hide"; }
+  return false;
 }
 
 function renderAdmin() {
@@ -33578,6 +33706,7 @@ function renderAdmin() {
   if (tab === "Compliance") loadCompliance();
   if (tab === "Campaign") loadCampaign();
   if (tab === "Stats") loadStats();
+  if (tab === "Audit Leads") loadAdminAuditLeads316();
   // Build -138 rooms.
   if (tab === "Marketing") loadAdminMarketing138();
   if (tab === "Learn") loadAdminLearn138();

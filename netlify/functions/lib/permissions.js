@@ -207,6 +207,7 @@ const ROOM_FLAGS = {
   "Compliance": ["compliance.view"],
   "Campaign": ["campaign"],
   "Stats": ["stats.view"],
+  "Audit Leads": ["stats.view"],
   "Marketing": ["marketing.draft", "marketing.approve"],
   "Learn": ["learn.view", "learn.edit", "learn.publish"],
   "Social": ["social.view", "social.draft", "social.approve"],
