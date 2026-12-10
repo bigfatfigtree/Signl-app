@@ -19048,23 +19048,23 @@ async function loadGoldenTickets() {
   // stays visible on the Bench instead of vanishing with the
   // founding frame.
   const rowSub = (t) => t.status === "claimed"
-    ? `They claimed their founding seat in ${esc(place)}${t.claimedAt ? ` on ${esc(fmtDay(t.claimedAt))}` : ""}. Your points landed when they finished signing up.`
+    ? `They claimed their founding seat in ${esc(place)}${t.claimedAt ? ` on ${esc(fmtDay(t.claimedAt))}` : ""}. Your name is on their founding record as the one who saved their seat.`
     : t.status === "expired"
       ? `This seat closed when ${esc(place)} launched, unclaimed. It stays on your record.`
       : `A founding seat in ${esc(place)} is held in their name until the market launches.`;
   const rows = (data.tickets || []).map((t) => `<div class="lrow" style="margin-top:10px"><div style="flex:1"><span class="lname">${esc(t.name)}</span> ${statusLine(t)}<div class="small muted">${rowSub(t)}</div></div>${t.status === "issued" ? `<button type="button" class="btn small-btn ghost" onclick="return gtCopyLink('${t.id}', this)">Copy their link</button>` : ""}</div>`).join("");
   host.innerHTML = `<h3>Your Golden Tickets</h3>
     <p class="wc-sub" style="margin:4px 0 0">${data.marketLive ? `Your two founding seats, on the record: who claimed theirs, and whose closed when ${esc(place)} launched.` : `Two founding seats, yours to give.`}</p>
-    ${data.marketLive ? "" : `<details class="deal-details" style="margin-top:6px"><summary class="small muted">How Golden Tickets work</summary><p class="small muted" style="margin:6px 0 0">Two seats, and only you can give them. You hold exactly two tickets. Nobody else can hand out your seats, and nobody can take them. Name a creator who should be founding with you and their seat in ${esc(place)} is held in their name until the market launches.</p><p class="small muted" style="margin:6px 0 0">The big points land when your person finishes: approved, profile complete, a founding creator like you. Points land on your total the moment they happen. ${POINTS_WHY_SHORT} Nothing is paid for a click or a share.</p></details>`}
+    ${data.marketLive ? "" : `<details class="deal-details" style="margin-top:6px"><summary class="small muted">How Golden Tickets work</summary><p class="small muted" style="margin:6px 0 0">Two seats, and only you can give them. You hold exactly two tickets. Nobody else can hand out your seats, and nobody can take them. Name a creator who should be founding with you and their seat in ${esc(place)} is held in their name until the market launches.</p><p class="small muted" style="margin:6px 0 0">When your person finishes, approved, profile complete, they stand as a founding creator like you, and your name goes on their founding record as the one who saved their seat. Nothing is paid for a click or a share.</p></details>`}
     <div style="margin-top:10px">
-      <div class="kv"><span>A creator you invite finishes signing up</span><b>+100 points</b></div>
-      <div class="kv"><span>Their invites finish signing up</span><b>+25 points</b></div>
-      <div class="kv"><span>An invite gets approved</span><b>+10 points</b></div>
-      <div class="kv"><span>A creator joins through your link</span><b>+3 points</b></div>
+      <div class="kv"><span>A creator you invite finishes signing up</span><b>Founding creator, saved by you</b></div>
+      <div class="kv"><span>Their invites finish signing up</span><b>The founding circle grows from your name</b></div>
+      <div class="kv"><span>An invite gets approved</span><b>Founding class, credited to your name</b></div>
+      <div class="kv"><span>A creator joins through your link</span><b>Your name on their founding record</b></div>
     </div>
     ${rows}
     ${data.canIssue && data.remaining > 0 ? `<div class="field" style="margin-top:14px"><label>Name a person (${data.remaining} ticket${data.remaining === 1 ? "" : "s"} left)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="gt-name" placeholder="Their name" maxlength="80" style="flex:1;min-width:200px"><button type="button" class="btn small-btn" onclick="return gtIssue()">Hold their seat</button></div><p class="small muted" id="gt-note"></p></div>`
-      : data.canIssue ? `<p class="small muted" style="margin-top:12px">Both of your tickets are out. Your points land when each person finishes signing up.</p>`
+      : data.canIssue ? `<p class="small muted" style="margin-top:12px">Both of your tickets are out. When each person finishes signing up, their founding seat is confirmed and your name is on their founding record.</p>`
       : `<p class="small muted" style="margin-top:12px">Finish your profile and your two Golden Tickets unlock. A finished profile is what a ticket vouches for.</p>`}`;
 }
 async function gtIssue() {

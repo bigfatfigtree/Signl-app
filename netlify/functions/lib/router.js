@@ -9312,7 +9312,7 @@ const MESSAGE_TEMPLATES = [
   {
     id: "golden_ticket",
     label: "Golden Ticket reminder",
-    body: "Quick one. When you finished your Magpie profile you got two Golden Tickets, founding seats you can hand to two creators by name. The seat is held for them until {market} launches, and when they finish, it earns you 100 points, which moves you up when businesses search.\n\nWho are your two? Send the tickets from your founding page, or just tell me the names and I will make sure the right people get them.",
+    body: "Quick one. When you finished your Magpie profile you got two Golden Tickets, founding seats you can hand to two creators by name. The seat is held for them until {market} launches, and when they finish, they stand as founding creators with your name on their record as the one who saved their seat.\n\nWho are your two? Send the tickets from your founding page, or just tell me the names and I will make sure the right people get them.",
   },
 ];
 function platformThreadId(creatorId) {
