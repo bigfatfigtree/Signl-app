@@ -3503,6 +3503,8 @@ h1, h2, h3, h4, strong, b { font-weight: 400 !important; }
 .mgrc-ava-lg { width:68px; height:68px; font-size:28px; }
 .mgrc-ava-sm { width:26px; height:26px; font-size:12px; }
 .mgrc-biztile { width:52px; height:52px; border-radius:16px; flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; font-weight:800; color:#fff; background:linear-gradient(135deg,#2563eb,#22c55e); font-size:19px; }
+/* Build -310 fix: the business photo img (avaHtml122 overlay) keeps the tile's rounded-square shape, not the avatar circle. */
+.ava122w > img.mgrc-bizimg { border-radius:16px; }
 .mgrc-chip { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:5px 10px; border-radius:999px; white-space:nowrap; }
 .mgrc-dot { width:7px; height:7px; border-radius:50%; background:currentColor; flex:0 0 auto; }
 .mgrc-chip-green { background:#E5F6EE; color:#0B7A4B; }
@@ -3552,3 +3554,20 @@ h1, h2, h3, h4, strong, b { font-weight: 400 !important; }
 }
 .mgrc-strip-wrap { flex-wrap:wrap; }
 .mgrc-strip-wrap .mgrc-tile { flex:1 1 28%; }
+
+/* Build -311 (Manager CRM) */
+.mgrc-banner { display:flex; align-items:center; gap:12px; border-radius:18px; padding:14px 16px; margin-bottom:12px; border:1px solid #E6EDF5; background:#fff; }
+.mgrc-banner-full { background:linear-gradient(120deg,#185BFF,#00B67A); color:#fff; border-color:transparent; }
+.mgrc-banner-full .mgrc-name, .mgrc-banner-full .mgrc-quiet { color:#fff; }
+.mgrc-banner-full .btn { background:#fff; color:#0B1526; }
+.mgrc-cbar { display:flex; gap:6px; overflow-x:auto; padding:4px 0 8px; }
+.mgrc-cbar-btn { display:inline-flex; align-items:center; gap:7px; border:1px solid #D7DEE8; background:#fff; color:#0B1526; border-radius:999px; padding:7px 13px; font-weight:700; font-size:13px; cursor:pointer; white-space:nowrap; }
+.mgrc-cbar-btn.on { background:linear-gradient(120deg,#185BFF,#00B67A); color:#fff; border-color:transparent; }
+.mgrc-cbar-btn .mgrc-ava { width:26px; height:26px; font-size:12px; }
+.mgrc-stall { border-color:#F2C94C; }
+.mgrc-form { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+.mgrc-flab { display:flex; flex-direction:column; gap:4px; font-size:12px; font-weight:700; color:#41546E; }
+.mgrc-flab input, .mgrc-flab textarea, .mgrc-flab select { font-size:14px; font-weight:400; color:#0B1526; border:1px solid #D7DEE8; border-radius:10px; padding:9px 10px; background:#fff; }
+.mgrc-card textarea { border:1px solid #D7DEE8; border-radius:10px; padding:9px 10px; font-size:14px; box-sizing:border-box; }
+.mgrc-strip-wrap { flex-wrap:wrap; }
+.mgrc-flab input[type="checkbox"] { align-self:flex-start; width:20px; height:20px; }

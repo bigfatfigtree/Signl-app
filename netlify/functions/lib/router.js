@@ -33028,7 +33028,59 @@ async function route(event) {
     return json(201, { couponSpend: out.view, event: out.event });
   }
 
-  if (!user) return err(401, "Sign in required");
+  // Seat claim (public, token-gated): the creator's own taps only —
+  // her email, her password, the FTC agreement, the standing
+  // visit-rules tap (offered), and her mode confirmation.
+  if (seg[0] === "manager" && seg[1] === "seat-claim" && seg.length === 3 && method === "GET") {
+    const rec = await store.get(`seatclaim:${seg[2]}`);
+    if (!rec || Date.parse(rec.expiresAt) < Date.now()) return err(404, "That claim link has expired. Ask your manager to send a fresh one.");
+    const creator = await store.get(`user:${rec.creatorId}`);
+    if (!creator || !creator.creator || creator.creator.seatState !== "seat") return err(404, "That seat has already been claimed.");
+    const mgr = await store.get(`user:${rec.managerId}`);
+    return json(200, { creator: { name: creator.name || "", handle: creator.creator.handle || "", market: creator.market || "" }, manager: { name: mgr ? (mgr.name || "") : "", agencyName: mgr && mgr.manager ? (mgr.manager.agencyName || "") : "" } });
+  }
+  if (seg[0] === "manager" && seg[1] === "seat-claim" && seg.length === 3 && method === "POST") {
+    const rec = await store.get(`seatclaim:${seg[2]}`);
+    if (!rec || Date.parse(rec.expiresAt) < Date.now()) return err(404, "That claim link has expired. Ask your manager to send a fresh one.");
+    const creator = await store.get(`user:${rec.creatorId}`);
+    if (!creator || !creator.creator || creator.creator.seatState !== "seat") return err(404, "That seat has already been claimed.");
+    const b = parseBody(event);
+    if (b.agreedFtcDisclosure !== true) return err(400, "Please agree to the FTC disclosure agreement: you will disclose every comped or paid post, as the FTC requires. That tap can only be yours.");
+    const email = String(b.email || "").trim().toLowerCase();
+    const password = String(b.password || "");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err(400, "Enter the email you want to sign in with");
+    if (password.length < 8) return err(400, "Pick a password of at least 8 characters. Only you will ever know it.");
+    const taken = await store.get(`email:${email}`);
+    if (taken && taken.userId !== creator.id) return err(409, "That email already has a Magpie account. Sign in with it instead, or use a different email here.");
+    const oldEmail = creator.email;
+    const { salt, hash } = auth.hashPassword(password);
+    creator.passwordSalt = salt; creator.passwordHash = hash;
+    creator.email = email;
+    if (b.name) creator.name = String(b.name).trim().slice(0, 80);
+    creator.creator.agreedFtcDisclosure = true;
+    creator.creator.seatState = "claimed";
+    creator.creator.claimedAt = nowIso();
+    creator.creator.managerMode = b.mode === "monitor" ? "monitor" : "full";
+    creator.creator.managerModeLog = [...(creator.creator.managerModeLog || []), { at: nowIso(), from: "seat", to: creator.creator.managerMode, by: creator.id, via: "seat_claim" }];
+    mgrLogActivity311(creator, creator, b.mode === "monitor" ? "Claimed her account and chose to run it herself (Monitor)." : "Claimed her account and confirmed her manager keeps running it (Full run).");
+    creator.updatedAt = nowIso();
+    await store.set(`user:${creator.id}`, creator);
+    if (oldEmail && oldEmail !== email) { try { await store.del(`email:${oldEmail}`); } catch (e) {} }
+    await store.set(`email:${email}`, { userId: creator.id });
+    try { await store.del(`seatclaim:${seg[2]}`); } catch (e) {}
+    if (b.agreedVisitRules === true) {
+      await recordVisitRulesAttestation(creator);
+      try { await completeManagerApprovals309(creator, null); } catch (e) {}
+    }
+    await logEvent({ type: "manager_seat_claimed", actorId: creator.id, actorRole: "creator", subjectId: creator.id, market: creator.market || null, data: { managerId: rec.managerId, mode: creator.creator.managerMode } });
+    return json(200, { claimed: true, mode: creator.creator.managerMode, email });
+  }
+
+  // Build -311: the seat-claim routes are token-gated and public
+  // by design (the creator has no login yet — claiming is how she
+  // gets one). Every other route below still sees the gate.
+  const seatClaim311 = seg[0] === "manager" && seg[1] === "seat-claim";
+  if (!user && !seatClaim311) return err(401, "Sign in required");
 
   // ---------- Ask Sig (live data + real AI, Build -69) ----------
   // POST /api/sig/ask { q, history } -> { source: "data", text }
@@ -33160,6 +33212,21 @@ async function route(event) {
     if (screened) {
       await logAsk("screen", { link: !!screened.link });
       return json(200, { source: "data", text: screened.text, ...(screened.link ? { link: screened.link } : {}) });
+    }
+    // Build -311: manager-shell Sig is scoped to HER ROSTER ONLY.
+    // A manager's questions never see platform or other managers'
+    // data; the answer is computed from her own roster records.
+    if (user.role === "manager") {
+      try {
+        const roster311 = await managerRosterUsers309(user.id);
+        const offers311 = await managerOfferRows309(roster311);
+        const waiting311 = offers311.filter((o) => o.state === "waiting");
+        const oldest311 = waiting311.length ? waiting311.slice().sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1))[0] : null;
+        let text311 = `Your roster: ${roster311.length} creators. ${waiting311.length} offer${waiting311.length === 1 ? "" : "s"} waiting.`;
+        if (oldest311) text311 += ` The longest wait is "${oldest311.title}" for ${oldest311.creatorName}, waiting ${mgrAgeHrs311(oldest311.createdAt)} hrs.`;
+        await logAsk("data");
+        return json(200, { source: "data", text: text311 });
+      } catch (e) { /* fall through to the generic answerer */ }
     }
     // Build -132: "delete my account" used to route to support.
     // Sig's deletion conversation (Jeff, 2026-11-05) runs three
@@ -39925,7 +39992,18 @@ async function route(event) {
       totalFollowers: audienceTotalOf(c),
       localAudiencePct: typeof c.localAudiencePct === "number" ? c.localAudiencePct : null,
       profileComplete: profileCompleteOf(u),
-      photoUrl: c.hasPhoto ? `/api/users/${u.id}/photo` : null,
+      photoUrl: c.hasPhoto ? `/api/users/${u.id}/photo` : (c.photoUrlExternal || null),
+      // Build -311 (CRM): mode, seat state, pipeline + highlights.
+      managerMode: mgrMode311(u),
+      seatState: c.seatState || "claimed",
+      profilePct: mgrProfilePct311(u),
+      pipelineStage: c.seatState === "seat" ? "Setting up" : u.status === "pending" ? "In review" : !profileCompleteOf(u) ? "Setting up" : "Live",
+      visitRulesAttested: visitRulesAttested(u),
+      commissionPct: mgrCommissionPct311(u),
+      neighborhood: c.neighborhood || "",
+      categories: c.categories || [],
+      paidRate: c.paidRate || null,
+      managerNotesTags: undefined,
     };
   }
   async function managerInvites309(managerId) {
@@ -39937,6 +40015,24 @@ async function route(event) {
     const byId = new Map(rosterUsers.map((u) => [u.id, u]));
     const offers = await allOffers();
     const bookings = await allBookings();
+    // Build -310 fix: the offer card's business tile shows the
+    // business's real photo, so the payload carries it — first
+    // gallery photo (businessPhotoUrlsFor, slot 0 is the cover),
+    // else the asset-packet logo, else null and the client falls
+    // back to the initials tile.
+    const bizPhoto309 = new Map();
+    const bizInfo311 = new Map();
+    for (const o of offers) {
+      if (!o || !o.businessId || bizPhoto309.has(o.businessId)) continue;
+      const biz = await store.get(`user:${o.businessId}`);
+      let photoUrl = null;
+      if (biz && biz.role === "business" && biz.business) {
+        const urls = businessPhotoUrlsFor(biz);
+        photoUrl = urls.length ? urls[0] : ((biz.business.assetPacket && biz.business.assetPacket.logoUrl) || null);
+      }
+      bizPhoto309.set(o.businessId, photoUrl);
+      if (biz && biz.role === "business" && biz.business) bizInfo311.set(o.businessId, { about: biz.business.about || "", category: biz.business.category || "", neighborhood: biz.business.neighborhood || "", city: biz.business.city || biz.city || "" });
+    }
     const rows = [];
     for (const o of offers) {
       if (!o || !o.creatorId || !byId.has(o.creatorId)) continue;
@@ -39947,23 +40043,41 @@ async function route(event) {
       else if (bk) offerState = "booked";
       else if (o.managerApproval) offerState = "approved_waiting_creator";
       else if (o.status !== "open") offerState = o.status;
+      const mon311 = mgrMode311(creator) === "monitor";
+      const binfo311 = o.businessId ? (bizInfo311.get(o.businessId) || {}) : {};
       rows.push({
         id: o.id,
         creatorId: o.creatorId,
         creatorName: creator.name || "",
         creatorHandle: (creator.creator && creator.creator.handle) || o.creatorHandle || "",
+        businessId: o.businessId || null,
         businessName: o.businessName || "",
+        businessPhotoUrl: o.businessId ? (bizPhoto309.get(o.businessId) || null) : null,
+        businessAbout: binfo311.about || "",
+        businessCategory: binfo311.category || o.category || "",
+        businessNeighborhood: binfo311.neighborhood || "",
+        businessCity: binfo311.city || "",
         market: o.market || "",
         title: o.title || "",
         kind: o.kind || "comp",
-        whatComped: o.whatComped || "",
+        // Ruling 4: Monitor gets NO full offer terms — the detail
+        // fields are stripped server-side, not just hidden in UI.
+        whatComped: mon311 ? "" : (o.whatComped || ""),
+        includes: mon311 ? "" : (o.includes || o.whatComped || ""),
+        experience: mon311 ? "" : (o.experience || ""),
+        paidBrief: mon311 ? "" : (o.paidBrief || ""),
+        covers: o.covers || null,
+        detailLocked: mon311,
         dollarCap: o.dollarCap || 0,
         cashRate: o.cashRate || null,
         visitWindow: o.visitWindow || "",
         createdAt: o.createdAt || "",
+        ageHrs: mgrAgeHrs311(o.createdAt),
         state: offerState,
         bookingId: bk ? bk.id : null,
         managerApproval: o.managerApproval || null,
+        managerDecision: o.managerDecision || null,
+        creatorMode: mon311 ? "monitor" : "full",
       });
     }
     rows.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
@@ -40030,6 +40144,10 @@ async function route(event) {
     if (!offer || !offer.creatorId) return err(404, "Offer not found");
     const creator = await store.get(`user:${offer.creatorId}`);
     if (!creator || creator.role !== "creator" || !creator.creator || creator.creator.managerId !== user.id) return err(403, "That creator is not on your roster");
+    // Build -311: in Monitor the creator decides herself — a
+    // manager's decision button does not exist, and neither does
+    // the API path behind it.
+    if (mgrMode311(creator) !== "full") return err(403, "This creator runs her own account (Monitor), so she decides her offers herself. You can nudge her from her page.");
     const allBk309 = await allBookings();
     const myBookings = allBk309.filter((bk) => bk.offerId === offer.id && bk.creatorId === creator.id && bk.status !== "expired" && bk.status !== "cancelled");
     if (seg[3] === "decline") {
@@ -40048,6 +40166,8 @@ async function route(event) {
       await store.set(`offer:${offer.id}`, offer);
       await logEvent({ type: "offer_declined", actorId: user.id, actorRole: "manager", subjectId: offer.id, market: offer.market, data: { businessId: offer.businessId, onBehalfOf: creator.id } });
       await notifyUser(offer.businessId, "offer_declined", `${creator.name} passed on "${offer.title}" (their manager, ${user.name || "their manager"}, decided). Your favorites and past creators are one tap to re-invite under Discover.`, { offerId: offer.id });
+      mgrLogActivity311(creator, user, `Manager declined "${offer.title}" from ${offer.businessName || "a business"}.`);
+      await store.set(`user:${creator.id}`, creator);
       await notifyUser(creator.id, "offer_manager_declined", `Your manager ${user.name || ""} declined "${offer.title}" from ${offer.businessName || "a business"} for you. It is in your manager's Offers inbox if you want to talk it over.`, { offerId: offer.id });
       return json(200, { state: "declined" });
     }
@@ -40117,6 +40237,518 @@ async function route(event) {
     await logEvent({ type: "manager_roster_submitted", actorId: user.id, actorRole: "manager", subjectId: rec.id, market: null, data: { count: entries.length, skipped: skipped.length } });
     return json(201, { invite: { id: rec.id, status: rec.status, createdAt: rec.createdAt, count: entries.length }, skipped });
   }
+  // ---------- Manager CRM (Build -311, Jeff's 2026-12-10 rulings) ----------
+  // The proposal (docs/manager-crm-proposal-2026-12-10.md) built on
+  // top of -309/-310, with Jeff's locked rulings overriding it:
+  //  (1) visit rules = ONE standing creator tap (the -60 trio on the
+  //      creator record, consulted by the shared approve-gate stack);
+  //  (2) seats, never shared passwords — a manager-created creator is
+  //      a SEAT she runs in Full run until the creator claims it and
+  //      sets HER OWN password at claim;
+  //  (3) Monitor linking route (c): search-and-claim, completed only
+  //      by the creator's own tap;
+  //  (4) Monitor = basics and highlights ONLY (status, key numbers,
+  //      waiting counts + age, upcoming bookings) — no full offer
+  //      terms, no wallet detail beyond a headline, no messages;
+  //  (5) private manager notes + tags live in a manager-keyed record
+  //      (mgrnote:) and never ride any creator payload.
+  function mgrMode311(u) {
+    const c = (u && u.creator) || {};
+    if (c.seatState === "seat") return "full";
+    return c.managerMode === "full" ? "full" : "monitor";
+  }
+  function mgrProfilePct311(u) {
+    const items = profileCompletionFor(u).items;
+    if (!items.length) return 0;
+    return Math.round((items.filter((i) => i.done).length / items.length) * 100);
+  }
+  function mgrAgeHrs311(iso) {
+    if (!iso) return 0;
+    const ms = Date.now() - Date.parse(iso);
+    return Number.isFinite(ms) && ms > 0 ? Math.round(ms / 3600000) : 0;
+  }
+  function mgrBookingValue311(b) { return Number(b.cashRate || b.dollarCap || b.compCostActual || 0) || 0; }
+  function mgrCommissionPct311(u) {
+    const c = (u && u.creator) || {};
+    return typeof c.managerCommissionPct === "number" ? c.managerCommissionPct : 20;
+  }
+  function mgrLogActivity311(creator, byUser, text) {
+    const c = creator.creator || (creator.creator = {});
+    const log = Array.isArray(c.managerActivity) ? c.managerActivity : [];
+    log.unshift({ at: nowIso(), by: byUser ? byUser.id : null, byName: byUser ? (byUser.name || "") : "", text });
+    c.managerActivity = log.slice(0, 60);
+  }
+  async function mgrOwnedCreator311(user, id) {
+    const creator = await store.get(`user:${id}`);
+    if (!creator || creator.role !== "creator" || !creator.creator || creator.creator.managerId !== user.id) return null;
+    return creator;
+  }
+  function mgrHighlights311(u, offers, bookings) {
+    const c = u.creator || {};
+    const waiting = (offers || []).filter((o) => o.creatorId === u.id && o.state === "waiting");
+    const upcoming = (bookings || []).filter((b) => b.creatorId === u.id).slice(0, 3)
+      .map((b) => ({ id: b.id, title: b.title || "", businessName: b.businessName || "", status: b.status, visitDate: b.visitDate || "", redeemBy: b.redeemBy || "" }));
+    return {
+      status: u.status || "pending",
+      localFollowers: managerLocalFollowers309(u),
+      totalFollowers: audienceTotalOf(c),
+      localAudiencePct: typeof c.localAudiencePct === "number" ? c.localAudiencePct : null,
+      paidRate: c.paidRate || null,
+      profilePct: mgrProfilePct311(u),
+      waitingCount: waiting.length,
+      oldestWaitHrs: waiting.length ? Math.max(...waiting.map((o) => mgrAgeHrs311(o.createdAt))) : 0,
+      upcoming,
+    };
+  }
+
+  // Manager Home aggregates (proposal §4): needs-you split by mode,
+  // booked this week, money, roster health / stalls.
+  if (seg[0] === "manager" && seg[1] === "home" && seg.length === 2 && method === "GET") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    const rosterUsers = await managerRosterUsers309(user.id);
+    const offers = await managerOfferRows309(rosterUsers);
+    const bookings = (await allBookings()).filter((b) => rosterUsers.some((u) => u.id === b.creatorId) && b.status !== "expired" && b.status !== "cancelled");
+    const waiting = offers.filter((o) => o.state === "waiting");
+    const byId = new Map(rosterUsers.map((u) => [u.id, u]));
+    const needsFull = waiting.filter((o) => mgrMode311(byId.get(o.creatorId)) === "full");
+    const needsMonitor = waiting.filter((o) => mgrMode311(byId.get(o.creatorId)) !== "full");
+    const weekAhead = bookings.filter((b) => { const t = Date.parse(b.visitDate || b.redeemBy || b.createdAt || ""); return Number.isFinite(t) && t >= Date.now() - 86400000 && t <= Date.now() + 7 * 86400000; })
+      .sort((a, b) => String(a.visitDate || a.redeemBy || "") < String(b.visitDate || b.redeemBy || "") ? -1 : 1)
+      .map((b) => ({ id: b.id, creatorId: b.creatorId, creatorName: (byId.get(b.creatorId) || {}).name || "", title: b.title || "", businessName: b.businessName || "", status: b.status, visitDate: b.visitDate || "", redeemBy: b.redeemBy || "" }));
+    let commissionMonth = 0, bookedAhead = 0;
+    const perCreator = rosterUsers.map((u) => {
+      const mine = bookings.filter((b) => b.creatorId === u.id);
+      const gross = mine.reduce((s, b) => s + mgrBookingValue311(b), 0);
+      const commission = Math.round(gross * mgrCommissionPct311(u)) / 100;
+      commissionMonth += commission;
+      bookedAhead += mine.filter((b) => b.status === "booked").reduce((s, b) => s + mgrBookingValue311(b), 0);
+      return { creatorId: u.id, name: u.name || "", handle: (u.creator || {}).handle || "", mode: mgrMode311(u), bookings: mine.length, gross, commission, commissionPct: mgrCommissionPct311(u) };
+    }).sort((a, b) => b.commission - a.commission);
+    const stalls = rosterUsers.map((u) => {
+      const pct = mgrProfilePct311(u);
+      const lastMove = (u.creator && u.creator.lastMovementAt) || u.updatedAt || u.createdAt || "";
+      const idleDays = Math.floor(mgrAgeHrs311(lastMove) / 24);
+      return { creator: managerCreatorRow309(u), profilePct: pct, idleDays, mode: mgrMode311(u) };
+    }).filter((s) => s.profilePct < 100 || s.idleDays >= 3);
+    return json(200, {
+      agency: { creators: rosterUsers.length, live: rosterUsers.filter((u) => u.status === "approved").length, combinedLocal: rosterUsers.reduce((s, u) => s + managerLocalFollowers309(u), 0), fullRun: rosterUsers.filter((u) => mgrMode311(u) === "full").length, monitor: rosterUsers.filter((u) => mgrMode311(u) === "monitor").length, seats: rosterUsers.filter((u) => (u.creator || {}).seatState === "seat").length },
+      needs: { total: waiting.length, fullRun: needsFull.length, monitor: needsMonitor.length, oldestHrs: waiting.length ? Math.max(...waiting.map((o) => mgrAgeHrs311(o.createdAt))) : 0 },
+      bookedWeek: weekAhead,
+      money: { commissionMonth: Math.round(commissionMonth * 100) / 100, bookedAhead, perCreator },
+      stalls,
+    });
+  }
+
+  // Per-creator parity payload (proposal §5). Full run returns the
+  // complete surfaces; Monitor returns highlights ONLY (ruling 4).
+  if (seg[0] === "manager" && seg[1] === "creator" && seg.length === 4 && seg[3] === "full" && method === "GET") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    const creator = await mgrOwnedCreator311(user, seg[2]);
+    if (!creator) return err(404, "That creator is not on your roster");
+    const mode = mgrMode311(creator);
+    const c = creator.creator || {};
+    const offers = await managerOfferRows309([creator]);
+    const bookingsAll = (await allBookings()).filter((b) => b.creatorId === creator.id && b.status !== "expired" && b.status !== "cancelled")
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+    if (mode === "monitor") {
+      const paid = bookingsAll.filter((b) => b.cashRate);
+      return json(200, { mode, highlights: mgrHighlights311(creator, offers, bookingsAll), walletHeadline: paid.length ? Math.round(paid.reduce((s, b) => s + Number(b.cashRate || 0) * 0.97, 0) * 100) / 100 : 0 });
+    }
+    const posts = (await allPosts()).filter((p) => p && p.creatorId === creator.id)
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, 20)
+      .map((p) => ({ id: p.id, bookingId: p.bookingId, url: p.url || "", platform: p.platform || "", createdAt: p.createdAt || "", onTime: p.onTime !== false }));
+    const bookings = bookingsAll.slice(0, 20).map((b) => ({ id: b.id, offerId: b.offerId, businessId: b.businessId, businessName: b.businessName || "", title: b.title || "", market: b.market || "", status: b.status, code: b.code || "", visitDate: b.visitDate || "", redeemBy: b.redeemBy || "", postDeadline: b.postDeadline || null, value: mgrBookingValue311(b), cashRate: b.cashRate || null, createdAt: b.createdAt || "", hasPost: posts.some((p) => p.bookingId === b.id) }));
+    const notes = (await store.list(`note:${creator.id}:`)).map((r) => r.value).filter(Boolean)
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, 20)
+      .map((n) => ({ id: n.id, kind: n.kind, text: n.text, createdAt: n.createdAt }));
+    const msgRows = (await store.list("message:")).map((r) => r.value).filter((m) => m && !m.system && (m.fromId === creator.id || m.toId === creator.id));
+    const threadsByOther = new Map();
+    for (const m of msgRows) {
+      const otherId = m.fromId === creator.id ? m.toId : m.fromId;
+      if (!threadsByOther.has(otherId)) threadsByOther.set(otherId, []);
+      threadsByOther.get(otherId).push(m);
+    }
+    const threads = [];
+    for (const [otherId, msgs] of threadsByOther) {
+      msgs.sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
+      const other = await store.get(`user:${otherId}`);
+      threads.push({ otherId, otherName: other ? (other.name || "") : "Magpie", otherBusinessName: other && other.business ? other.business.businessName : null, messages: msgs.slice(-30).map((m) => ({ id: m.id, fromId: m.fromId, body: m.body || "", createdAt: m.createdAt })) });
+    }
+    const findOffers = (await allOffers()).filter((o) => o && o.status === "open" && !o.creatorId && o.market === creator.market)
+      .slice(0, 20).map((o) => ({ id: o.id, businessId: o.businessId, businessName: o.businessName || "", market: o.market || "", title: o.title || "", kind: o.kind || "comp", whatComped: o.whatComped || "", dollarCap: o.dollarCap || 0, cashRate: o.cashRate || null, visitWindow: o.visitWindow || "", createdAt: o.createdAt || "" }));
+    const applications = (await allApplications()).filter((a) => a && a.creatorId === creator.id)
+      .map((a) => ({ id: a.id, offerId: a.offerId, status: a.status, createdAt: a.createdAt, viaManager: !!a.viaManager }));
+    const noteRec = await store.get(`mgrnote:${user.id}:${creator.id}`);
+    const paidBookings = bookingsAll.filter((b) => b.cashRate);
+    return json(200, {
+      mode,
+      profile: {
+        name: creator.name || "", handle: c.handle || "", bio: c.bio || "", categories: c.categories || [],
+        market: creator.market || "", city: creator.city || "", neighborhood: c.neighborhood || "",
+        localAudiencePct: typeof c.localAudiencePct === "number" ? c.localAudiencePct : null,
+        localAudienceSource: c.localAudienceSource || "", audienceStack: audienceStackOf(c),
+        paidRate: c.paidRate || null, licensingFee: c.licensingFee || null, bestWork: c.bestWork || [],
+        compCategories: c.compCategories || [], compOpen: c.compOpen !== false, maxVisitsPerWeek: c.maxVisitsPerWeek || 3,
+        commissionPct: mgrCommissionPct311(creator), profilePct: mgrProfilePct311(creator),
+      },
+      wallet: { balance: Math.round(paidBookings.reduce((s, b) => s + Number(b.cashRate || 0) * 0.97, 0) * 100) / 100, rows: bookings.map((b) => ({ bookingId: b.id, title: b.title, value: b.value, creatorKeeps: b.cashRate ? Math.round(b.cashRate * 0.97 * 100) / 100 : 0, status: b.status })) },
+      stats: { posts: posts.length, visits: bookingsAll.length, delivered: posts.length, standing: standingState(creator) },
+      momentum: { points: posts.length * 20 + bookingsAll.length * 10, posts: posts.length, visits: bookingsAll.length },
+      bench: { standing: standingState(creator), market: creator.market || "" },
+      bookings, posts, notifications: notes, threads, findOffers, applications,
+      referrals: { link: `/claim?handle=${encodeURIComponent(c.handle || "")}&src=referral`, credit: 0 },
+      activity: Array.isArray(c.managerActivity) ? c.managerActivity : [],
+      managerNotes: noteRec ? { notes: noteRec.notes || "", tags: noteRec.tags || [] } : { notes: "", tags: [] },
+      linkRequest: c.managerLinkRequest || null,
+      modeRequest: c.managerModeRequest || null,
+    });
+  }
+
+  // Business page in the portal (proposal §5 row 5): the creator's
+  // business page plus the roster lens.
+  if (seg[0] === "manager" && seg[1] === "business" && seg.length === 3 && method === "GET") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    const biz = await store.get(`user:${seg[2]}`);
+    if (!biz || biz.role !== "business" || !biz.business) return err(404, "Business not found");
+    const rosterUsers = await managerRosterUsers309(user.id);
+    const rosterIds = new Set(rosterUsers.map((u) => u.id));
+    const all = await allOffers();
+    const addressed = all.filter((o) => o && o.businessId === biz.id && o.creatorId && rosterIds.has(o.creatorId))
+      .map((o) => ({ id: o.id, creatorId: o.creatorId, title: o.title || "", status: o.status, kind: o.kind || "comp", dollarCap: o.dollarCap || 0, cashRate: o.cashRate || null, createdAt: o.createdAt || "" }));
+    const openToRoster = all.filter((o) => o && o.businessId === biz.id && o.status === "open" && !o.creatorId)
+      .map((o) => ({ id: o.id, title: o.title || "", market: o.market || "", kind: o.kind || "comp", dollarCap: o.dollarCap || 0, cashRate: o.cashRate || null }));
+    const photos = businessPhotoUrlsFor(biz);
+    return json(200, { business: { id: biz.id, businessName: biz.business.businessName || biz.name || "", category: biz.business.category || "", neighborhood: biz.business.neighborhood || "", city: biz.business.city || biz.city || "", about: biz.business.about || "", photoUrl: photos.length ? photos[0] : null, market: biz.market || "" }, addressed, openToRoster });
+  }
+
+  // Seats (ruling 2): adding a creator creates a SEAT the manager
+  // runs in Full run immediately. No password exists on a seat.
+  if (seg[0] === "manager" && seg[1] === "seats" && seg.length === 2 && method === "POST") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    const b = parseBody(event);
+    const name = String(b.name || "").trim().slice(0, 80);
+    const handle = normalizeHandle(b.handle || "");
+    if (!name || !handle) return err(400, "A seat needs the creator's name and handle");
+    const dupe = (await allUsers()).some((u) => u && u.role === "creator" && u.creator && handleKey309(u.creator.handle || "") === handleKey309(handle));
+    if (dupe) return err(409, "That handle is already on Magpie. Search for her and request the link instead.");
+    const ts = nowIso();
+    const id = crypto.randomUUID();
+    const seat = {
+      id, role: "creator", email: `seat-${id}@seat.magpielocal.com`, name,
+      status: "pending", tester: !!isTester(user), market: String(b.market || "").trim().slice(0, 60), city: String(b.market || "").trim().slice(0, 60),
+      createdAt: ts, updatedAt: ts, reviewedAt: null, termsVersion: "2026-10-19", termsAcceptedAt: null, business: null, partner: null,
+      creator: {
+        handle, primaryPlatform: ["instagram", "tiktok", "youtube", "facebook", "x", "linkedin"].includes(String(b.platform || "").toLowerCase()) ? String(b.platform).toLowerCase() : "instagram",
+        audienceStack: {}, audienceAccounts: [], totalAudience: 0, categories: [], compCategories: [], compOpen: true,
+        bio: "", bestWork: [], neighborhood: "", localAudiencePct: null,
+        agreedHonestPosts: false, agreedFtcDisclosure: false, agreedPostCompliance: false, agreedAt: null,
+        managerId: user.id, managerLinkedAt: ts, managerLinkSource: "seat",
+        managerMode: "full", seatState: "seat", seatCreatedBy: user.id, seatCreatedAt: ts,
+        managerActivity: [{ at: ts, by: user.id, byName: user.name || "", text: "Seat created by your manager. She is setting up your profile." }],
+      },
+    };
+    await store.set(`user:${id}`, seat);
+    await logEvent({ type: "manager_seat_created", actorId: user.id, actorRole: "manager", subjectId: id, market: seat.market || null, data: { handle } });
+    return json(201, { creator: managerCreatorRow309(seat) });
+  }
+
+  // Handoff: a claim token for a seat (or a resend for an invited
+  // seat). The creator sets her OWN password at claim; the manager
+  // never sees it.
+  if (seg[0] === "manager" && seg[1] === "creator" && seg.length === 4 && (seg[3] === "handoff" || seg[3] === "resend-invite") && method === "POST") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    const creator = await mgrOwnedCreator311(user, seg[2]);
+    if (!creator) return err(404, "That creator is not on your roster");
+    if ((creator.creator || {}).seatState !== "seat") return err(409, "This creator already claimed her account, so there is nothing to hand off.");
+    const token = crypto.randomBytes(24).toString("hex");
+    await store.set(`seatclaim:${token}`, { token, creatorId: creator.id, managerId: user.id, createdAt: nowIso(), expiresAt: new Date(Date.now() + 14 * 86400000).toISOString() });
+    return json(200, { claimPath: `/?seatclaim=${token}`, expiresInDays: 14 });
+  }
+
+  // Full-run profile editing (proposal §5 rows 13-22, 26). The
+  // creator-only floor is refused by name: payout identity/banking,
+  // the FTC agreement, sign-in email/password, mode grants, unlink.
+  if (seg[0] === "manager" && seg[1] === "creator" && seg.length === 4 && seg[3] === "profile" && method === "POST") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    const creator = await mgrOwnedCreator311(user, seg[2]);
+    if (!creator) return err(404, "That creator is not on your roster");
+    if (mgrMode311(creator) !== "full") return err(403, "This creator runs her own account (Monitor). You can watch and nudge, but profile edits are hers.");
+    const b = parseBody(event);
+    const FLOOR = ["email", "password", "passwordHash", "passwordSalt", "payout", "bank", "banking", "stripe", "agreedFtcDisclosure", "agreedHonestPosts", "agreedPostCompliance", "managerMode", "managerId", "seatState"];
+    const hit = Object.keys(b || {}).filter((k) => FLOOR.includes(k));
+    if (hit.length) return err(403, `Those are the creator's alone and a manager can never set them: ${hit.join(", ")}.`);
+    const c = creator.creator;
+    const changed = [];
+    if (b.name !== undefined && String(b.name).trim()) { creator.name = String(b.name).trim().slice(0, 80); changed.push("name"); }
+    if (b.bio !== undefined) { c.bio = String(b.bio).slice(0, 600); changed.push("bio"); }
+    if (Array.isArray(b.categories)) { c.categories = b.categories.map((x) => String(x).slice(0, 60)).slice(0, 12); changed.push("categories"); }
+    if (b.market !== undefined && String(b.market).trim()) { creator.market = String(b.market).trim().slice(0, 60); changed.push("market"); }
+    if (b.city !== undefined) creator.city = String(b.city).trim().slice(0, 60);
+    if (b.neighborhood !== undefined) { c.neighborhood = String(b.neighborhood).slice(0, 80); changed.push("neighborhood"); }
+    if (b.localAudiencePct !== undefined) { const n = Number(b.localAudiencePct); c.localAudiencePct = Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null; c.localAudienceSource = "Manager-entered"; changed.push("local audience share (manager-entered)"); }
+    if (b.audienceStack !== undefined && b.audienceStack && typeof b.audienceStack === "object") { c.audienceStack = normalizeAudienceStack(b.audienceStack); c.totalAudience = Object.values(c.audienceStack).reduce((s, n) => s + n, 0); c.followerCount = c.audienceStack.instagram || 0; changed.push("platform accounts"); }
+    if (b.paidRate !== undefined) { const old = c.paidRate; c.paidRate = b.paidRate === null || b.paidRate === "" ? null : Math.round(Number(b.paidRate) * 100) / 100; changed.push(`paid rate ($${old || 0} to $${c.paidRate || 0})`); }
+    if (b.licensingFee !== undefined) { const old = c.licensingFee; c.licensingFee = b.licensingFee === null || b.licensingFee === "" ? null : Math.round(Number(b.licensingFee) * 100) / 100; changed.push(`license fee ($${old || 0} to $${c.licensingFee || 0})`); }
+    if (Array.isArray(b.bestWork)) { c.bestWork = b.bestWork.map((x) => String(x).slice(0, 300)).slice(0, 10); changed.push("best-work links"); }
+    if (Array.isArray(b.compCategories)) c.compCategories = b.compCategories.map((x) => String(x).slice(0, 60)).slice(0, 12);
+    if (b.compOpen !== undefined) c.compOpen = b.compOpen !== false;
+    if (b.maxVisitsPerWeek !== undefined) { const mv = Math.round(Number(b.maxVisitsPerWeek)); if (Number.isFinite(mv)) c.maxVisitsPerWeek = Math.min(7, Math.max(1, mv)); }
+    if (b.commissionPct !== undefined) { const n = Number(b.commissionPct); if (Number.isFinite(n)) c.managerCommissionPct = Math.max(0, Math.min(100, n)); }
+    if (b.photoUrl !== undefined && String(b.photoUrl).trim()) { c.photoUrlExternal = String(b.photoUrl).trim().slice(0, 500); changed.push("photo"); }
+    c.lastMovementAt = nowIso();
+    creator.updatedAt = nowIso();
+    mgrLogActivity311(creator, user, `Manager updated: ${changed.join(", ") || "profile"}.`);
+    await store.set(`user:${creator.id}`, creator);
+    if (changed.some((x) => x.startsWith("paid rate") || x.startsWith("license fee"))) {
+      await notifyUser(creator.id, "manager_profile_updated", `Your manager ${user.name || ""} changed your ${changed.filter((x) => x.startsWith("paid rate") || x.startsWith("license fee")).join(" and ")}. It is in your activity feed if you want to talk it over.`, {});
+    } else if (changed.length) {
+      await notifyUser(creator.id, "manager_profile_updated", `Your manager ${user.name || ""} updated your profile (${changed.join(", ")}).`, {});
+    }
+    await logEvent({ type: "manager_profile_edit", actorId: user.id, actorRole: "manager", subjectId: creator.id, market: creator.market || null, data: { changed } });
+    return json(200, { saved: true, changed });
+  }
+
+  // Private manager notes + tags (proposal §7 item 9): manager-keyed
+  // record, never in any creator or business payload.
+  if (seg[0] === "manager" && seg[1] === "creator" && seg.length === 4 && seg[3] === "notes" && method === "POST") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    const creator = await mgrOwnedCreator311(user, seg[2]);
+    if (!creator) return err(404, "That creator is not on your roster");
+    const b = parseBody(event);
+    const rec = { managerId: user.id, creatorId: creator.id, notes: String(b.notes || "").slice(0, 2000), tags: Array.isArray(b.tags) ? b.tags.map((t) => String(t).trim().slice(0, 40)).filter(Boolean).slice(0, 12) : [], updatedAt: nowIso() };
+    await store.set(`mgrnote:${user.id}:${creator.id}`, rec);
+    return json(200, { saved: true, notes: rec.notes, tags: rec.tags });
+  }
+
+  // Nudge (both modes) + Ask for Full run (Monitor).
+  if (seg[0] === "manager" && seg[1] === "creator" && seg.length === 4 && seg[3] === "nudge" && method === "POST") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    const creator = await mgrOwnedCreator311(user, seg[2]);
+    if (!creator) return err(404, "That creator is not on your roster");
+    const b = parseBody(event);
+    const ctx = String(b.context || "").trim().slice(0, 200);
+    await notifyUser(creator.id, "manager_nudge", `Your manager ${user.name || ""} is nudging you${ctx ? `: ${ctx}` : " — something on your Magpie needs you."}`, {});
+    await logEvent({ type: "manager_nudge", actorId: user.id, actorRole: "manager", subjectId: creator.id, market: creator.market || null, data: { context: ctx } });
+    return json(200, { nudged: true });
+  }
+  if (seg[0] === "manager" && seg[1] === "creator" && seg.length === 4 && seg[3] === "ask-fullrun" && method === "POST") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    const creator = await mgrOwnedCreator311(user, seg[2]);
+    if (!creator) return err(404, "That creator is not on your roster");
+    if (mgrMode311(creator) === "full") return err(409, "You already run this creator's account (Full run).");
+    creator.creator.managerModeRequest = { by: user.id, byName: user.name || "", at: nowIso(), status: "pending" };
+    creator.updatedAt = nowIso();
+    await store.set(`user:${creator.id}`, creator);
+    await notifyUser(creator.id, "manager_fullrun_request", `Your manager ${user.name || ""} is asking to run your Magpie for you (Full run): set up your profile and decide offers. It only starts if you tap yes in your app, and you can take it back any time.`, {});
+    return json(200, { asked: true });
+  }
+
+  // Full run: paste the post link the creator hands her.
+  if (seg[0] === "manager" && seg[1] === "creator" && seg.length === 4 && seg[3] === "post-link" && method === "POST") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    const creator = await mgrOwnedCreator311(user, seg[2]);
+    if (!creator) return err(404, "That creator is not on your roster");
+    if (mgrMode311(creator) !== "full") return err(403, "This creator runs her own account (Monitor), so she pastes her own post links.");
+    const b = parseBody(event);
+    const booking = await store.get(`booking:${String(b.bookingId || "")}`);
+    if (!booking || booking.creatorId !== creator.id) return err(404, "That visit is not on this creator's calendar");
+    const url = String(b.url || "").trim();
+    if (!/^https?:\/\//.test(url)) return err(400, "Paste the full post link (it starts with https://)");
+    const post = { id: crypto.randomUUID(), bookingId: booking.id, creatorId: creator.id, businessId: booking.businessId, url, platform: booking.platformRequired || "instagram", createdAt: nowIso(), submittedAt: nowIso(), onTime: true, viaManager: user.id };
+    await store.set(`post:${post.id}`, post);
+    booking.postSubmittedAt = nowIso();
+    booking.updatedAt = nowIso();
+    await store.set(`booking:${booking.id}`, booking);
+    mgrLogActivity311(creator, user, `Manager pasted the post link for "${booking.title || "a visit"}".`);
+    creator.updatedAt = nowIso();
+    await store.set(`user:${creator.id}`, creator);
+    return json(201, { post: { id: post.id, url: post.url } });
+  }
+
+  // Full run: apply / grab on Find Offers, attributed to the manager.
+  if (seg[0] === "manager" && seg[1] === "creator" && seg.length === 4 && seg[3] === "apply" && method === "POST") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    const creator = await mgrOwnedCreator311(user, seg[2]);
+    if (!creator) return err(404, "That creator is not on your roster");
+    if (mgrMode311(creator) !== "full") return err(403, "This creator runs her own account (Monitor), so she applies herself.");
+    const b = parseBody(event);
+    const offer = await store.get(`offer:${String(b.offerId || "")}`);
+    if (!offer || offer.status !== "open" || offer.creatorId) return err(404, "That open offer is not available");
+    const existing = (await allApplications()).some((a) => a && a.creatorId === creator.id && a.offerId === offer.id && a.status !== "withdrawn");
+    if (existing) return err(409, "She is already in for this offer");
+    const app = { id: crypto.randomUUID(), offerId: offer.id, creatorId: creator.id, businessId: offer.businessId, status: "pending", createdAt: nowIso(), updatedAt: nowIso(), viaManager: user.id, viaManagerName: user.name || "" };
+    await store.set(`application:${app.id}`, app);
+    mgrLogActivity311(creator, user, `Manager applied for her to "${offer.title || "an offer"}" from ${offer.businessName || "a business"}.`);
+    creator.updatedAt = nowIso();
+    await store.set(`user:${creator.id}`, creator);
+    await notifyUser(creator.id, "manager_applied", `Your manager ${user.name || ""} put you in for "${offer.title || "an offer"}" from ${offer.businessName || "a business"}.`, { offerId: offer.id });
+    return json(201, { application: { id: app.id, status: app.status } });
+  }
+
+  // Full run: reply in the creator's platform-message threads.
+  if (seg[0] === "manager" && seg[1] === "creator" && seg.length === 4 && seg[3] === "message-reply" && method === "POST") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    const creator = await mgrOwnedCreator311(user, seg[2]);
+    if (!creator) return err(404, "That creator is not on your roster");
+    if (mgrMode311(creator) !== "full") return err(403, "A self-run creator's inbox is hers (Monitor).");
+    const b = parseBody(event);
+    const toId = String(b.toUserId || "");
+    const body = String(b.body || "").trim();
+    if (!toId || !body) return err(400, "Pick a thread and write the reply");
+    const threadId = [creator.id, toId].sort().join("__");
+    const msg = { id: crypto.randomUUID(), threadId, fromId: creator.id, toId, body: body.slice(0, 2000), createdAt: nowIso(), viaManager: user.id };
+    await store.set(`message:${msg.id}`, msg);
+    mgrLogActivity311(creator, user, "Manager replied to a message thread for her.");
+    creator.updatedAt = nowIso();
+    await store.set(`user:${creator.id}`, creator);
+    return json(201, { message: { id: msg.id } });
+  }
+
+  // Monitor linking route (c) (ruling 3): search creators already on
+  // the platform, request the link — it completes ONLY on the
+  // creator's own tap (see /creator/manager-link/confirm below).
+  if (seg[0] === "manager" && seg[1] === "search" && seg.length === 2 && method === "GET") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    const q = String(query.q || "").trim().toLowerCase();
+    if (q.length < 2) return json(200, { results: [] });
+    const results = (await allUsers()).filter((u) => u && u.role === "creator" && u.creator && !u.accountDeleted)
+      .filter((u) => ((u.creator.handle || "").toLowerCase().includes(q) || (u.name || "").toLowerCase().includes(q)))
+      .slice(0, 12).map((u) => ({ id: u.id, name: u.name || "", handle: u.creator.handle || "", market: u.market || "", status: u.status || "", linkedManagerId: u.creator.managerId || null, pendingForYou: !!(u.creator.managerLinkRequest && u.creator.managerLinkRequest.managerId === user.id && u.creator.managerLinkRequest.status === "pending") }));
+    return json(200, { results });
+  }
+  if (seg[0] === "manager" && seg[1] === "link-request" && seg.length === 2 && method === "POST") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    const b = parseBody(event);
+    const creator = await store.get(`user:${String(b.creatorId || "")}`);
+    if (!creator || creator.role !== "creator" || !creator.creator) return err(404, "Creator not found");
+    if (creator.creator.managerId) return err(409, creator.creator.managerId === user.id ? "She is already on your roster." : "She is already linked to a different manager.");
+    creator.creator.managerLinkRequest = { managerId: user.id, managerName: user.name || "", agencyName: (user.manager && user.manager.agencyName) || "", at: nowIso(), status: "pending" };
+    creator.updatedAt = nowIso();
+    await store.set(`user:${creator.id}`, creator);
+    await notifyUser(creator.id, "manager_link_request", `${user.name || "A manager"}${(user.manager && user.manager.agencyName) ? ` (${user.manager.agencyName})` : ""} is asking to link as your manager on Magpie. Nothing changes unless you tap yes in your app.`, {});
+    await logEvent({ type: "manager_link_requested", actorId: user.id, actorRole: "manager", subjectId: creator.id, market: creator.market || null, data: {} });
+    return json(200, { requested: true });
+  }
+  if (seg[0] === "manager" && seg[1] === "link-request" && seg.length === 2 && method === "DELETE") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    const b = parseBody(event);
+    const creator = await store.get(`user:${String(b.creatorId || "")}`);
+    if (creator && creator.creator && creator.creator.managerLinkRequest && creator.creator.managerLinkRequest.managerId === user.id) {
+      creator.creator.managerLinkRequest = { ...creator.creator.managerLinkRequest, status: "cancelled", at: nowIso() };
+      creator.updatedAt = nowIso();
+      await store.set(`user:${creator.id}`, creator);
+    }
+    return json(200, { cancelled: true });
+  }
+
+  // Manager-scoped Sig (proposal §2 note): answers from her roster
+  // data only, or from one creator's data when creatorId is given.
+  if (seg[0] === "manager" && seg[1] === "sig" && seg.length === 2 && method === "POST") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    const b = parseBody(event);
+    const q = String(b.q || "").trim().toLowerCase();
+    const rosterUsers = await managerRosterUsers309(user.id);
+    const offers = await managerOfferRows309(rosterUsers);
+    if (b.creatorId) {
+      const creator = rosterUsers.find((u) => u.id === b.creatorId);
+      if (!creator) return err(404, "That creator is not on your roster");
+      const mine = offers.filter((o) => o.creatorId === creator.id);
+      const waiting = mine.filter((o) => o.state === "waiting");
+      const bookings = (await allBookings()).filter((x) => x.creatorId === creator.id && x.status !== "cancelled");
+      const h = mgrHighlights311(creator, offers, bookings);
+      return json(200, { source: "data", text: `${creator.name} (@${(creator.creator || {}).handle || ""}): ${h.localFollowers.toLocaleString("en-US")} local followers of ${h.totalFollowers.toLocaleString("en-US")} total, profile ${h.profilePct}% complete, mode ${mgrMode311(creator) === "full" ? "Full run" : "Monitor"}. ${waiting.length} offer${waiting.length === 1 ? "" : "s"} waiting${waiting.length ? `, oldest ${h.oldestWaitHrs} hrs` : ""}. ${bookings.length} visit${bookings.length === 1 ? "" : "s"} on the books.` });
+    }
+    const waiting = offers.filter((o) => o.state === "waiting");
+    const oldest = waiting.length ? waiting.slice().sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1))[0] : null;
+    let text = `Your roster: ${rosterUsers.length} creators (${rosterUsers.filter((u) => mgrMode311(u) === "full").length} Full run, ${rosterUsers.filter((u) => mgrMode311(u) === "monitor").length} Monitor). ${waiting.length} offer${waiting.length === 1 ? "" : "s"} waiting across the roster.`;
+    if (oldest) text += ` The longest wait is "${oldest.title}" for ${oldest.creatorName}, waiting ${mgrAgeHrs311(oldest.createdAt)} hrs.`;
+    if (/who|longest|oldest/.test(q) && oldest) text = `The longest wait on your roster is "${oldest.title}" for ${oldest.creatorName} (@${oldest.creatorHandle}), waiting ${mgrAgeHrs311(oldest.createdAt)} hrs.`;
+    return json(200, { source: "data", text });
+  }
+
+  // ---------- creator side of the CRM (same build) ----------
+  // The standing visit-rules tap (ruling 1): her own tap, once. It
+  // records the -60 trio and completes any manager-approved offers
+  // parked in "waiting on the creator" (the -309 mechanism).
+  if (seg[0] === "creator" && seg[1] === "visit-rules" && seg.length === 2 && method === "POST") {
+    if (!user || user.role !== "creator" || !user.creator) return err(403, "Creators only");
+    const b = parseBody(event);
+    if (b.agreedVisitRules !== true) return err(400, "The visit rules are confirmed with your own tap: agreedVisitRules must be true.");
+    if (!visitRulesAttested(user)) {
+      await recordVisitRulesAttestation(user);
+      try { await completeManagerApprovals309(user, null); } catch (e) {}
+    }
+    return json(200, { attested: true, standingAgreement: true });
+  }
+  // Her manager view: mode, pending requests, activity feed.
+  if (seg[0] === "creator" && seg[1] === "manager" && seg.length === 2 && method === "GET") {
+    if (!user || user.role !== "creator" || !user.creator) return err(403, "Creators only");
+    const c = user.creator;
+    const mgr = c.managerId ? await store.get(`user:${c.managerId}`) : null;
+    return json(200, {
+      manager: mgr ? { id: mgr.id, name: mgr.name || "", agencyName: (mgr.manager && mgr.manager.agencyName) || "" } : null,
+      mode: c.managerId ? mgrMode311(user) : null,
+      seatState: c.seatState || "claimed",
+      standingAgreement: visitRulesAttested(user),
+      linkRequest: c.managerLinkRequest && c.managerLinkRequest.status === "pending" ? c.managerLinkRequest : null,
+      modeRequest: c.managerModeRequest && c.managerModeRequest.status === "pending" ? c.managerModeRequest : null,
+      activity: Array.isArray(c.managerActivity) ? c.managerActivity : [],
+    });
+  }
+  if (seg[0] === "creator" && seg[1] === "manager-link" && seg.length === 3 && method === "POST" && (seg[2] === "confirm" || seg[2] === "decline")) {
+    if (!user || user.role !== "creator" || !user.creator) return err(403, "Creators only");
+    const req = user.creator.managerLinkRequest;
+    if (!req || req.status !== "pending") return err(404, "There is no manager link waiting on you");
+    if (seg[2] === "confirm") {
+      user.creator.managerId = req.managerId;
+      user.creator.managerLinkedAt = nowIso();
+      user.creator.managerLinkSource = "search_claim";
+      user.creator.managerMode = "monitor";
+      user.creator.managerModeLog = [...(user.creator.managerModeLog || []), { at: nowIso(), from: null, to: "monitor", by: user.id, via: "link_confirm" }];
+      user.creator.managerLinkRequest = { ...req, status: "confirmed", at: nowIso() };
+      mgrLogActivity311(user, user, "Linked to her manager (Monitor) from her own tap.");
+      await notifyUser(req.managerId, "manager_link_confirmed", `${user.name} confirmed your link request. She is on your roster in Monitor: she runs her account, you see the highlights.`, {});
+    } else {
+      user.creator.managerLinkRequest = { ...req, status: "declined", at: nowIso() };
+      await notifyUser(req.managerId, "manager_link_declined", `${user.name} declined your link request. Nothing changed on her account.`, {});
+    }
+    user.updatedAt = nowIso();
+    await store.set(`user:${user.id}`, user);
+    return json(200, { done: true, linked: seg[2] === "confirm" });
+  }
+  if (seg[0] === "creator" && seg[1] === "manager-mode" && seg.length === 3 && method === "POST") {
+    if (!user || user.role !== "creator" || !user.creator) return err(403, "Creators only");
+    const c = user.creator;
+    if (!c.managerId) return err(404, "You are not linked to a manager");
+    const mgrId = c.managerId;
+    if (seg[2] === "confirm-fullrun") {
+      if (!c.managerModeRequest || c.managerModeRequest.status !== "pending") return err(404, "Your manager has not asked for Full run");
+      c.managerMode = "full";
+      c.managerModeRequest = { ...c.managerModeRequest, status: "confirmed", at: nowIso() };
+      c.managerModeLog = [...(c.managerModeLog || []), { at: nowIso(), from: "monitor", to: "full", by: user.id, via: "consent_tap" }];
+      mgrLogActivity311(user, user, "Gave her manager Full run from her own tap.");
+      await notifyUser(mgrId, "manager_fullrun_granted", `${user.name} said yes: you now run her Magpie (Full run). Every action you take is in her activity feed.`, {});
+    } else if (seg[2] === "decline-fullrun") {
+      if (c.managerModeRequest) c.managerModeRequest = { ...c.managerModeRequest, status: "declined", at: nowIso() };
+      await notifyUser(mgrId, "manager_fullrun_declined", `${user.name} said no to Full run for now. She stays in Monitor.`, {});
+    } else if (seg[2] === "takeback") {
+      c.managerMode = "monitor";
+      c.managerModeLog = [...(c.managerModeLog || []), { at: nowIso(), from: "full", to: "monitor", by: user.id, via: "takeback" }];
+      mgrLogActivity311(user, user, "Took back Full run. Her manager now watches in Monitor only.");
+      await notifyUser(mgrId, "manager_fullrun_takenback", `${user.name} took back Full run. You are in Monitor for her now: highlights only.`, {});
+    } else if (seg[2] === "unlink") {
+      const oldMgr = c.managerId;
+      delete c.managerId; delete c.managerMode; delete c.managerModeRequest;
+      c.managerModeLog = [...(c.managerModeLog || []), { at: nowIso(), from: "linked", to: "unlinked", by: user.id, via: "unlink" }];
+      await notifyUser(oldMgr, "manager_unlinked", `${user.name} unlinked from your roster. Her account is entirely her own again.`, {});
+    } else {
+      return err(404, "Unknown manager action");
+    }
+    user.updatedAt = nowIso();
+    await store.set(`user:${user.id}`, user);
+    return json(200, { done: true, mode: c.managerId ? mgrMode311(user) : null });
+  }
+
   // ---------- partner self-service (Jeff, 2026-10-28) ----------
   // A partner reads only their own summary, computed from records
   // stamped with their own code. There is no partner-id parameter

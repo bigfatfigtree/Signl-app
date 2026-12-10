@@ -16,6 +16,10 @@ def login(page):
     r = page.evaluate("""async () => { const res = await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body: JSON.stringify({email:'demo-manager@magpielocal.com',password:'ManagerDemo!309'})}); return {status:res.status} }""")
     print("login", r, flush=True)
     page.reload(wait_until="domcontentloaded"); page.wait_for_timeout(1800)
+    # Build -311: the manager shell now lands on Home; the -310
+    # battery walks the Roster, so navigate there explicitly.
+    page.evaluate("""() => { if (typeof go === 'function') go('dashboard','Roster') }""")
+    page.wait_for_timeout(1200)
 
 def layout(page, label):
     data = page.evaluate("""() => {
@@ -85,7 +89,15 @@ with sync_playwright() as p:
     page.wait_for_timeout(1600)
     d = layout(page, "phone-creator")
     check("creator view: switcher strip present", "SWITCH CREATOR" in d["text"] and "@samshootsnash" in d["text"], "")
-    check("creator view: Maya's numbers + booked visit shown", "51.1k" in d["text"] and "Holiday menu preview night" in d["text"], d["text"][:600])
+    # Build -311: Maya's numbers live on her CRM home; her booked
+    # visit lives under the per-creator Visits stop.
+    check("creator view: Maya's numbers shown on her home", "51.1k" in d["text"], d["text"][:600])
+    page.evaluate("""() => { const b=[...document.querySelectorAll('.mgrc-cbar-btn')].find(x=>x.innerText.trim()==='Visits'); if(b) b.click() }""")
+    page.wait_for_timeout(1200)
+    d = layout(page, "phone-creator-visits")
+    check("creator view: booked visit shown under Visits", "Holiday menu preview night" in d["text"], d["text"][:600])
+    page.evaluate("""() => { const b=[...document.querySelectorAll('.mgrc-cbar-btn')].find(x=>x.innerText.trim().startsWith('M')); if(b) b.click() }""")
+    page.wait_for_timeout(800)
     check("creator view: no broken images / no overflow", d["imgsBroken"] == 0 and not d["overflow"], "")
     shot(page, "phone-02-creator-maya")
 
@@ -94,6 +106,10 @@ with sync_playwright() as p:
     print("switch sam", r, flush=True)
     page.wait_for_timeout(1600)
     d = layout(page, "phone-creator-sam")
+    # Build -311: Sam's offer lives under his per-creator Offers stop.
+    page.evaluate("""() => { const b=[...document.querySelectorAll('.mgrc-cbar-btn')].find(x=>x.innerText.trim()==='Offers'); if(b) b.click() }""")
+    page.wait_for_timeout(1200)
+    d = layout(page, "phone-creator-sam-offers")
     check("switcher: Sam's view loads without a new login", "Sam Ortiz" in d["text"] and "First look at our live-music nights" in d["text"], d["text"][:500])
     check("creator-sam: no broken images / no overflow", d["imgsBroken"] == 0 and not d["overflow"], "")
     shot(page, "phone-03-creator-sam-switcher")
@@ -109,6 +125,8 @@ with sync_playwright() as p:
     check("offers: paid offer shows its dollars as the hero number", hero == "$400" and "paid booking" in d["text"].lower(), f"hero={hero}")
     check("offers: Riley's offer absent", "Not Dana" not in d["text"], "")
     check("offers: no broken images / no overflow", d["imgsBroken"] == 0 and not d["overflow"], "")
+    bizimg = page.evaluate("""() => { const imgs=[...document.querySelectorAll('.mgrc-offer .ava122w > img.mgrc-bizimg')]; return { n: imgs.length, loaded: imgs.filter(i=>i.complete&&i.naturalWidth>0).length } }""")
+    check("offers: business tiles show the business's real photo over the initials", bizimg["n"] >= 4 and bizimg["loaded"] == bizimg["n"], json.dumps(bizimg))
     pr = design_probe(page)
     check("design310 offers: cards carry info buttons, details hidden by default, no <p> in collapsed cards", pr["cardsWithInfo"] >= 4 and pr["detailsHidden"] == pr["detailsTotal"] and pr["parasInCards"] == 0, json.dumps(pr))
     shot(page, "phone-04-offers-inbox")
@@ -179,11 +197,15 @@ with sync_playwright() as p:
     ctx = browser.new_context(viewport={"width": 1440, "height": 900})
     page = ctx.new_page()
     page.goto(BASE + "/", wait_until="domcontentloaded"); page.wait_for_timeout(1200)
-    r = page.evaluate("""async () => { const res = await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body: JSON.stringify({email:%s,password:%s})}); return {status:res.status} }""" % (json.dumps(ADMIN_EMAIL), json.dumps(ADMIN_PW)))
+    r = {"status": 0}
+    for _try in range(3):
+        r = page.evaluate("""async () => { const res = await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body: JSON.stringify({email:%s,password:%s})}); return {status:res.status, body:(await res.text()).slice(0,160)} }""" % (json.dumps(ADMIN_EMAIL), json.dumps(ADMIN_PW)))
+        if r.get("status") == 200: break
+        page.wait_for_timeout(2500)
     print("admin login", r, flush=True)
     page.reload(wait_until="domcontentloaded"); page.wait_for_timeout(2000)
     page.evaluate("""() => { go('dashboard','Applications') }""")
-    page.wait_for_timeout(3000)
+    page.wait_for_timeout(7000)
     d = layout(page, "desktop-admin-mgrinvites")
     check("admin: Manager roster submissions panel renders", "Manager roster submissions" in d["text"], d["text"][:600])
     check("admin: panel names the submitting agency and each name's state", "Whitfield Talent" in d["text"] and ("Not signed up yet" in d["text"] or "Signed up" in d["text"]), d["text"][:600])

@@ -117,6 +117,7 @@ execFileSync("node", [path.join(ROOT, "scripts/seed-manager-demo.mjs"), DB], { s
   offer("fix-offer-showcase", BIZID, BIZ, "New York City", "fix-creator-showcase", "showcasefix");
   cloneCreator("fix-creator-base", "basefix", "base@fixtures.dev", { tester: false }, { managerId: MGR });
   offer("fix-offer-unlisted", BIZID, BIZ, "Miami", "fix-creator-base", "basefix");
+  offer("fix-offer-decline", BIZID, BIZ, "New York City", "fix-creator-base", "basefix");
   offer("fix-offer-spots", BIZID, BIZ, "New York City", "fix-creator-base", "basefix", { spots: 1 });
   booking("fix-booking-spots", "fix-offer-spots", "demo-creator-maya", "Maya Chen (Demo)", "mayaeatsnyc");
   offer("fix-offer-fenced", "demo-biz-bistro", "Blue Door Bistro (Demo)", "New York City", "fix-creator-base", "basefix");
@@ -180,8 +181,14 @@ try {
   check("approving for an attested creator books at once", approveMaya.status === 201 && approveMaya.data.state === "booked" && !!approveMaya.data.bookingId, JSON.stringify(approveMaya.data).slice(0, 200));
   const approveSam = await mgr("POST", "/api/manager/offers/demo-offer-4/approve");
   check("approving for an unattested creator waits on their rules confirm", approveSam.status === 200 && approveSam.data.state === "approved_waiting_creator", JSON.stringify(approveSam.data).slice(0, 200));
+  // Build -311: Jordan is a MONITOR creator in the seed now — she
+  // decides her own offers, so a manager decline is refused by
+  // design (Jeff's Monitor ruling). The decline path itself is
+  // exercised on a Full-run fixture creator below.
   const declineJordan = await mgr("POST", "/api/manager/offers/demo-offer-3/decline");
-  check("declining on a creator's behalf lands", declineJordan.status === 200 && declineJordan.data.state === "declined", JSON.stringify(declineJordan.data).slice(0, 200));
+  check("declining a Monitor creator's offer is refused (she decides)", declineJordan.status === 403, JSON.stringify(declineJordan.data).slice(0, 200));
+  const declineFix = await mgr("POST", "/api/manager/offers/fix-offer-decline/decline");
+  check("declining on a Full-run creator's behalf lands", declineFix.status === 200 && declineFix.data.state === "declined", JSON.stringify(declineFix.data).slice(0, 200));
   const declineBooked = await mgr("POST", "/api/manager/offers/demo-offer-5/decline");
   check("a booked offer cannot be declined", declineBooked.status === 409, String(declineBooked.status));
   const approveRiley = await mgr("POST", "/api/manager/offers/demo-offer-7/approve");
@@ -189,12 +196,13 @@ try {
 
   const sum2 = await mgr("GET", "/api/manager/summary");
   const offers2 = sum2.data.offers || [];
-  check("after decisions: offer-1 booked, offer-4 waiting on creator, offer-3 declined",
+  check("after decisions: offer-1 booked, offer-4 waiting on creator, offer-3 still waiting (Monitor decides), fixture decline landed",
     offers2.some((o) => o.id === "demo-offer-1" && o.state === "booked") &&
     offers2.some((o) => o.id === "demo-offer-4" && o.state === "approved_waiting_creator") &&
-    offers2.some((o) => o.id === "demo-offer-3" && o.state === "declined"),
+    offers2.some((o) => o.id === "demo-offer-3" && o.state === "waiting") &&
+    offers2.some((o) => o.id === "fix-offer-decline" && o.state === "declined"),
     JSON.stringify(offers2.map((o) => [o.id, o.state])));
-  check("one demo offer still waits (offer-2)", offers2.some((o) => o.id === "demo-offer-2" && o.state === "waiting") && !offers2.some((o) => ["demo-offer-1", "demo-offer-3", "demo-offer-4"].includes(o.id) && o.state === "waiting"), JSON.stringify(offers2.map((o) => [o.id, o.state])));
+  check("demo offers still waiting: offer-2 (Full run) and offer-3 (Monitor)", offers2.some((o) => o.id === "demo-offer-2" && o.state === "waiting") && offers2.some((o) => o.id === "demo-offer-3" && o.state === "waiting") && !offers2.some((o) => ["demo-offer-1", "demo-offer-4"].includes(o.id) && o.state === "waiting"), JSON.stringify(offers2.map((o) => [o.id, o.state])));
 
   const invite = await mgr("POST", "/api/manager/invites", { entries: [
     { name: "Test Person One", handle: "@testpersonone", market: "Denver", platform: "instagram" },
