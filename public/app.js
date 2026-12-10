@@ -3254,17 +3254,27 @@ function everythingGroups125() {
   }
   if (u.role === "partner" && !state.pilotScopeId) {
     return [
-      { title: "Your market", rows: [
-        ...(u.partner && u.partner.teamAdmin ? [R("users", "Recruiters", "Who's bringing creators", "Team")] : []),
-        R("person", "Creators", "The creators your links brought in", "Creators"),
-        ...(u.partner && u.partner.demo ? [R("users", "Sales team", "Your sellers, market by market", "Sales")] : []),
-        R("pin", "Market roster", "Each market's funnel, end to end", "Markets"),
-        R("play", "Outreach", "Links & invites", "Links"),
-        R("notice", "Marketing", "One-sheeter, deck, social posts and your QR code", "Marketing"),
+      { title: "Overview", rows: [
+        R("home", "Home", "Maggie, your highlights, your next steps", "Home"),
+        R("bars", "Performance", "Visits, posts, and what they earned", "Performance"),
+        R("bubble", "Messages", "Messages from the Magpie team", "Messages", { badge: b.messages || 0 }),
       ] },
-      { title: "Terms", rows: [
+      { title: "Money", rows: [
+        R("banknote", "Wallet", "Money and packs: fund terms and the payout schedule live inside", "Earnings"),
         { icon: "banknote", label: "Fund terms", sub: "Activation & monthly", act: "return ptEarnGo125('fund')" },
         { icon: "receipt", label: "Payout schedule", sub: "What has been paid, and what is owed", act: "return ptEarnGo125('returns')" },
+        ...(u.partner && u.partner.demo ? [R("users", "Sales team", "Your sellers, market by market", "Sales")] : []),
+      ] },
+      { title: "Markets & creators", rows: [
+        R("pin", "Market roster", "Each market's funnel, end to end", "Markets"),
+        R("person", "Creators", "The creators your links brought in", "Creators"),
+        R("deck", "Businesses", "Businesses your links brought in", "Businesses"),
+      ] },
+      { title: "Tools", rows: [
+        R("play", "Outreach", "Links & invites", "Links"),
+        R("notice", "Marketing", "One-sheeter, deck, social posts and your QR code", "Marketing"),
+        ...(u.partner && u.partner.teamAdmin ? [R("users", "Recruiters", "Who's bringing creators", "Team")] : []),
+        R("sig", "Maggie", "Your numbers and next moves, in plain sentences", "Sig"),
       ] },
       { title: "Account", rows: [
         R("sliders", "Account", "Your partner profile and agreement", "Account"),
@@ -3457,27 +3467,27 @@ function hamburgerGroups137() {
         ? { icon: "building", label: "Impact Portal: your pilot scopes", sub: "Pick a scope from the Your scopes card on Home", tab: "Home", tag: "Pilot" }
         : null;
     return [
-      { title: "Start", rows: [
+      { title: "Overview", rows: [
         R("home", "Home", "Maggie, your highlights, your next steps", "Home"),
-        R("sig", "Maggie", "Your numbers and next moves, in plain sentences", "Sig"),
-      ] },
-      { title: "Your market", rows: [
-        R("pin", "Markets", "Each market's funnel, end to end", "Markets"),
-        R("person", "Creators", "The creators your links brought in", "Creators"),
-        R("deck", "Businesses", "Businesses your links brought in", "Businesses"),
-        ...(u.partner && u.partner.demo ? [R("users", "Sales team", "Your sellers, market by market", "Sales")] : []),
+        R("bars", "Performance", "Visits, posts, and what they earned", "Performance"),
         R("bubble", "Messages", "Messages from the Magpie team", "Messages", { badge: b.messages || 0 }),
       ] },
       { title: "Money", rows: [
         R("banknote", "Wallet", "Money and packs: fund terms and the payout schedule live inside", "Earnings"),
         { icon: "banknote", label: "Fund terms", sub: "Activation and monthly terms", tab: "Earnings", act: "return ptEarnGo125('fund')", tag: "In Wallet" },
         { icon: "receipt", label: "Payout schedule", sub: "What has been paid, and what is owed", tab: "Earnings", act: "return ptEarnGo125('returns')", tag: "In Wallet" },
-        R("bars", "Performance", "Visits, posts, and what they earned", "Performance"),
+        ...(u.partner && u.partner.demo ? [R("users", "Sales team", "Your sellers, market by market", "Sales")] : []),
       ] },
-      { title: "Grow", rows: [
+      { title: "Markets & creators", rows: [
+        R("pin", "Markets", "Each market's funnel, end to end", "Markets"),
+        R("person", "Creators", "The creators your links brought in", "Creators"),
+        R("deck", "Businesses", "Businesses your links brought in", "Businesses"),
+      ] },
+      { title: "Tools", rows: [
         R("play", "Links & assets", "Your tracked links, QR codes, and the one-pager", "Links"),
         R("notice", "Marketing", "One-sheeter, deck, social posts and your QR code", "Marketing"),
         ...(u.partner && u.partner.teamAdmin ? [R("users", "Team", "Your people's seats: invite, resend, revoke", "Team", { tag: "Team admins" })] : []),
+        R("sig", "Maggie", "Your numbers and next moves, in plain sentences", "Sig"),
       ] },
       { title: "Account", rows: [
         ...(portalRow219 ? [portalRow219] : []),

@@ -89,12 +89,12 @@ Inbound, credited to you
 CA$11,940 / mo · 22%
 Plan mix, paying businesses
 135
+Growth
+33 businesses · 24%
 Self-Service
 87 businesses · 64%
 Managed
 15 businesses · 11%
-Growth
-33 businesses · 24%
 New subscription revenue by week
 2026-08-03
 2026-12-07
@@ -123,29 +123,29 @@ INBOUND / MO
 Open the sales view
 Recent activity
 
-Dec 10 · Plan upgrade: Old Strathcona Antiques moved from Self-Service to Managed
-
-Dec 10 · New business signed: Lasalle Family Dental (Montreal)
-
-Dec 10 · Plan upgrade: Fern and Flour Bakery moved from Self-Service to Growth
+Dec 10 · Plan upgrade: Lotus Nail Bar moved from Self-Service to Growth
 
 Dec 10 · New business signed: St. Lawrence Oyster House (Toronto)
 
-Dec 10 · Plan upgrade: Lotus Nail Bar moved from Self-Service to Growth
+Dec 10 · Plan upgrade: Old Strathcona Antiques moved from Self-Service to Managed
 
-Dec 10 · New business signed: Elm Cafe (Edmonton)
+Dec 10 · New business signed: Chinook Auto Detailing (Calgary)
 
-Dec 10 · Creator approved: @lukebrownkelo (Kelowna)
+Dec 10 · New business signed: The Junction Barber Co (Toronto)
+
+Dec 10 · Plan upgrade: The Junction Barber Co moved from Self-Service to Growth
 
 Dec 10 · Creator approved: @chloebrownvict (Victoria)
 
-Dec 10 · Creator approved: @freyachenmont (Montreal)
+Dec 10 · Creator approved: @zoechenmont (Montreal)
 
-Dec 10 · Campaign completed: Plateau Poutine House visit, 29,554 views counted
-
-Dec 10 · Campaign completed: Queen West Vintage visit, 29,917 views counted
+Dec 10 · Creator approved: @ethansmithtoro (Toronto)
 
 Dec 10 · Campaign completed: Fern and Flour Bakery visit, 18,542 views counted
+
+Dec 10 · Campaign completed: The Junction Barber Co visit, 25,028 views counted
+
+Dec 10 · Campaign completed: Queen West Vintage visit, 29,917 views counted
 
 NEXT STEPS
 Share your creator link

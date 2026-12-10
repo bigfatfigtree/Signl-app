@@ -12,71 +12,6 @@ CA$55,095.00
 REVENUE / MO
 CA$35,811.75
 YOUR SHARE / MO
-Elm Cafe
-Active
-
-Coffee & Bakery · Self-Service plan · Edmonton · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Came in direct, credited to you
-
-St. Lawrence Oyster House
-Active
-
-Restaurant · Managed plan · Toronto · Sample
-
-CA$979.00 / mo · your share CA$636.35 / mo
-
-Seller: Sarah Whitfield
-
-Lasalle Family Dental
-Active
-
-Local Services · Growth plan · Montreal · Sample
-
-CA$489.00 / mo · your share CA$317.85 / mo
-
-Came in direct, credited to you
-
-Sunset Scoops
-Active
-
-Retail · Self-Service plan · Vancouver · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Seller: Priya Nair
-
-Hochelaga Yoga Studio
-Active
-
-Fitness Studio · Growth plan · Montreal · Sample
-
-CA$489.00 / mo · your share CA$317.85 / mo
-
-Started on Self-Service, now on Growth i
-
-Seller: Leila Haddad
-
-Vine and Dine Kitchen
-Active
-
-Restaurant · Self-Service plan · Kelowna · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Seller: Ethan Wright
-
-Bridgeland Dental
-Active
-
-Local Services · Growth plan · Calgary · Sample
-
-CA$489.00 / mo · your share CA$317.85 / mo
-
-Seller: Connor McLeod
-
 The Junction Barber Co
 Active
 
@@ -96,6 +31,71 @@ Local Services · Self-Service plan · Calgary · Sample
 CA$279.00 / mo · your share CA$181.35 / mo
 
 Came in direct, credited to you
+
+St. Lawrence Oyster House
+Active
+
+Restaurant · Managed plan · Toronto · Sample
+
+CA$979.00 / mo · your share CA$636.35 / mo
+
+Seller: Sarah Whitfield
+
+Sunset Scoops
+Active
+
+Retail · Self-Service plan · Vancouver · Sample
+
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Seller: Priya Nair
+
+Vine and Dine Kitchen
+Active
+
+Restaurant · Self-Service plan · Kelowna · Sample
+
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Seller: Ethan Wright
+
+Elm Cafe
+Active
+
+Coffee & Bakery · Self-Service plan · Edmonton · Sample
+
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Came in direct, credited to you
+
+Bridgeland Dental
+Active
+
+Local Services · Growth plan · Calgary · Sample
+
+CA$489.00 / mo · your share CA$317.85 / mo
+
+Seller: Connor McLeod
+
+Lasalle Family Dental
+Active
+
+Local Services · Growth plan · Montreal · Sample
+
+CA$489.00 / mo · your share CA$317.85 / mo
+
+Came in direct, credited to you
+
+Hochelaga Yoga Studio
+Active
+
+Fitness Studio · Growth plan · Montreal · Sample
+
+CA$489.00 / mo · your share CA$317.85 / mo
+
+Started on Self-Service, now on Growth i
+
+Seller: Leila Haddad
 
 Mimico Lakeside Cafe
 Active
@@ -117,14 +117,16 @@ Started on Self-Service, now on Growth i
 
 Seller: Jordan Ellis
 
-Island Poke House
+Prairie Pie Co
 Active
 
-Restaurant · Growth plan · Victoria · Sample
+Restaurant · Growth plan · Winnipeg · Sample
 
 CA$489.00 / mo · your share CA$317.85 / mo
 
-Seller: Olivia Hart
+Started on Self-Service, now on Growth i
+
+Seller: Emma Tremblay
 
 Prairie Noodle House
 Active
@@ -144,25 +146,14 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Antoine Gagnon
 
-Prairie Pie Co
+Island Poke House
 Active
 
-Restaurant · Growth plan · Winnipeg · Sample
+Restaurant · Growth plan · Victoria · Sample
 
 CA$489.00 / mo · your share CA$317.85 / mo
 
-Started on Self-Service, now on Growth i
-
-Seller: Emma Tremblay
-
-Greektown Grill on the Danforth
-Active
-
-Restaurant · Growth plan · Toronto · Sample
-
-CA$489.00 / mo · your share CA$317.85 / mo
-
-Seller: Alicia Tremblay
+Seller: Olivia Hart
 
 True North Coffee, Gastown
 Active
@@ -175,6 +166,22 @@ Part of True North Coffee Group
 
 Seller: Maya Chen
 
+Greektown Grill on the Danforth
+Active
+
+Restaurant · Growth plan · Toronto · Sample
+
+CA$489.00 / mo · your share CA$317.85 / mo
+
+Seller: Alicia Tremblay
+
+Casa Loma Florist
+Founding list
+
+Retail · Toronto · Sample
+
+Seller: Devon Park
+
 Drift Hair Salon
 Active
 
@@ -184,28 +191,12 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Priya Nair
 
-Casa Loma Florist
-Founding list
-
-Retail · Toronto · Sample
-
-Seller: Devon Park
-
 Academy Florist
 Founding list
 
 Retail · Winnipeg · Sample
 
 Seller: Noah Bergstrom
-
-Jean-Talon Market Florist
-Active
-
-Retail · Self-Service plan · Montreal · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Seller: Leila Haddad
 
 Motion Physio Edmonton
 Active
@@ -215,6 +206,15 @@ Local Services · Self-Service plan · Edmonton · Sample
 CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Liam O'Connor
+
+Jean-Talon Market Florist
+Active
+
+Retail · Self-Service plan · Montreal · Sample
+
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Seller: Leila Haddad
 
 Etobicoke Family Dental
 Active
@@ -277,15 +277,6 @@ CA$489.00 / mo · your share CA$317.85 / mo
 
 Seller: Marcus Chen
 
-Chinatown Dumpling House
-Active
-
-Restaurant · Self-Service plan · Toronto · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Seller: Alicia Tremblay
-
 Main Street Vintage
 Active
 
@@ -294,6 +285,15 @@ Retail · Self-Service plan · Vancouver · Sample
 CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Jordan Ellis
+
+Chinatown Dumpling House
+Active
+
+Restaurant · Self-Service plan · Toronto · Sample
+
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Seller: Alicia Tremblay
 
 Little Italy Gelato Co
 Active
@@ -311,6 +311,13 @@ Bar · Montreal · Sample
 
 Seller: Antoine Gagnon
 
+Mission Cycle Repair
+Founding list
+
+Local Services · Calgary · Sample
+
+Seller: Connor McLeod
+
 High Park Physio
 Active
 
@@ -319,13 +326,6 @@ Local Services · Self-Service plan · Toronto · Sample
 CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Sarah Whitfield
-
-Mission Cycle Repair
-Founding list
-
-Local Services · Calgary · Sample
-
-Seller: Connor McLeod
 
 Bloom Skin Studio
 Founding list
@@ -343,15 +343,6 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Came in direct, credited to you
 
-Trinity Bellwoods Bike Repair
-Active
-
-Local Services · Self-Service plan · Toronto · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Seller: Devon Park
-
 Align Yoga Calgary
 Active
 
@@ -360,6 +351,15 @@ Fitness Studio · Self-Service plan · Calgary · Sample
 CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Sofia Ramirez
+
+Trinity Bellwoods Bike Repair
+Active
+
+Local Services · Self-Service plan · Toronto · Sample
+
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Seller: Devon Park
 
 Rosewood Florist
 Active
@@ -406,15 +406,6 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Jordan Ellis
 
-Highlands Golf Pro Shop
-Active
-
-Retail · Growth plan · Edmonton · Sample
-
-CA$489.00 / mo · your share CA$317.85 / mo
-
-Came in direct, credited to you
-
 Mile Ex Taco Bar
 Active
 
@@ -423,6 +414,15 @@ Restaurant · Self-Service plan · Montreal · Sample
 CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Antoine Gagnon
+
+Highlands Golf Pro Shop
+Active
+
+Retail · Growth plan · Edmonton · Sample
+
+CA$489.00 / mo · your share CA$317.85 / mo
+
+Came in direct, credited to you
 
 Kensington Taco Co
 Active
@@ -453,6 +453,13 @@ Started on Self-Service, now on Managed i
 
 Seller: Ethan Wright
 
+Bloordale Breakfast Club
+Founding list
+
+Restaurant · Toronto · Sample
+
+Seller: Sarah Whitfield
+
 Peak Pilates Studio
 Active
 
@@ -462,12 +469,14 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Priya Nair
 
-Bloordale Breakfast Club
-Founding list
+The Trim Barbershop
+Active
 
-Restaurant · Toronto · Sample
+Salon & Barbershop · Self-Service plan · Winnipeg · Sample
 
-Seller: Sarah Whitfield
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Seller: Emma Tremblay
 
 Fade Factory Barbers
 Active
@@ -496,14 +505,14 @@ CA$979.00 / mo · your share CA$636.35 / mo
 
 Seller: Leila Haddad
 
-The Trim Barbershop
+Bao Down Eatery
 Active
 
-Salon & Barbershop · Self-Service plan · Winnipeg · Sample
+Restaurant · Self-Service plan · Vancouver · Sample
 
 CA$279.00 / mo · your share CA$181.35 / mo
 
-Seller: Emma Tremblay
+Seller: Maya Chen
 
 North York Korean BBQ
 Active
@@ -514,14 +523,14 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Came in direct, credited to you
 
-Bao Down Eatery
+Fernwood Coffee Corner
 Active
 
-Restaurant · Self-Service plan · Vancouver · Sample
+Coffee & Bakery · Self-Service plan · Victoria · Sample
 
 CA$279.00 / mo · your share CA$181.35 / mo
 
-Seller: Maya Chen
+Seller: Olivia Hart
 
 True North Coffee, Plateau
 Active
@@ -533,15 +542,6 @@ CA$279.00 / mo · your share CA$181.35 / mo
 Part of True North Coffee Group
 
 Seller: Camille Roy
-
-Fernwood Coffee Corner
-Active
-
-Coffee & Bakery · Self-Service plan · Victoria · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Seller: Olivia Hart
 
 Northlight Coffee, Whyte Ave
 Active
@@ -577,15 +577,6 @@ Restaurant · Edmonton · Sample
 
 Seller: Aisha Khan
 
-Inglewood Music and Vinyl
-Active
-
-Retail · Managed plan · Calgary · Sample
-
-CA$979.00 / mo · your share CA$636.35 / mo
-
-Seller: Connor McLeod
-
 Queen West Vintage
 Active
 
@@ -595,21 +586,30 @@ CA$979.00 / mo · your share CA$636.35 / mo
 
 Seller: Sarah Whitfield
 
-The Daily Grind Cafe
-Active
-
-Coffee & Bakery · Self-Service plan · Vancouver · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Came in direct, credited to you
-
 Pandosy Village Florist
 Active
 
 Retail · Growth plan · Kelowna · Sample
 
 CA$489.00 / mo · your share CA$317.85 / mo
+
+Came in direct, credited to you
+
+Inglewood Music and Vinyl
+Active
+
+Retail · Managed plan · Calgary · Sample
+
+CA$979.00 / mo · your share CA$636.35 / mo
+
+Seller: Connor McLeod
+
+The Daily Grind Cafe
+Active
+
+Coffee & Bakery · Self-Service plan · Vancouver · Sample
+
+CA$279.00 / mo · your share CA$181.35 / mo
 
 Came in direct, credited to you
 
@@ -640,15 +640,6 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Sarah Whitfield
 
-Little Mountain Coffee
-Active
-
-Coffee & Bakery · Self-Service plan · Vancouver · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Seller: Maya Chen
-
 East York Thai Kitchen
 Active
 
@@ -657,6 +648,15 @@ Restaurant · Self-Service plan · Toronto · Sample
 CA$279.00 / mo · your share CA$181.35 / mo
 
 Came in direct, credited to you
+
+Little Mountain Coffee
+Active
+
+Coffee & Bakery · Self-Service plan · Vancouver · Sample
+
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Seller: Maya Chen
 
 Verdun Dental Studio
 Active
@@ -696,6 +696,13 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Olivia Hart
 
+Swansea Spin Studio
+Founding list
+
+Fitness Studio · Toronto · Sample
+
+Seller: Alicia Tremblay
+
 Pho Sunrise
 Active
 
@@ -705,12 +712,14 @@ CA$979.00 / mo · your share CA$636.35 / mo
 
 Seller: Jordan Ellis
 
-Swansea Spin Studio
-Founding list
+Juniper Plant Shop
+Active
 
-Fitness Studio · Toronto · Sample
+Retail · Self-Service plan · Winnipeg · Sample
 
-Seller: Alicia Tremblay
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Came in direct, credited to you
 
 Green Onion Cake Co
 Active
@@ -730,24 +739,6 @@ CA$489.00 / mo · your share CA$317.85 / mo
 
 Seller: Antoine Gagnon
 
-Juniper Plant Shop
-Active
-
-Retail · Self-Service plan · Winnipeg · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Came in direct, credited to you
-
-Yorkville Skin Studio
-Active
-
-Salon & Barbershop · Self-Service plan · Toronto · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Seller: Sarah Whitfield
-
 Fern and Flour Bakery
 Active
 
@@ -759,14 +750,14 @@ Started on Self-Service, now on Growth i
 
 Seller: Priya Nair
 
-The Groom Room
+Yorkville Skin Studio
 Active
 
-Salon & Barbershop · Self-Service plan · Vancouver · Sample
+Salon & Barbershop · Self-Service plan · Toronto · Sample
 
 CA$279.00 / mo · your share CA$181.35 / mo
 
-Seller: Maya Chen
+Seller: Sarah Whitfield
 
 Summerhill Wine and Cheese
 Active
@@ -776,6 +767,15 @@ Retail · Self-Service plan · Toronto · Sample
 CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Sarah Whitfield
+
+The Groom Room
+Active
+
+Salon & Barbershop · Self-Service plan · Vancouver · Sample
+
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Seller: Maya Chen
 
 Saint-Leonard Pizzeria
 Active
@@ -829,14 +829,14 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Came in direct, credited to you
 
-Corktown Coffee Roasters
+Forest Hill Lash Studio
 Active
 
-Coffee & Bakery · Self-Service plan · Toronto · Sample
+Salon & Barbershop · Growth plan · Toronto · Sample
 
-CA$279.00 / mo · your share CA$181.35 / mo
+CA$489.00 / mo · your share CA$317.85 / mo
 
-Seller: Marcus Chen
+Came in direct, credited to you
 
 Prairie Diner
 Active
@@ -847,6 +847,15 @@ CA$489.00 / mo · your share CA$317.85 / mo
 
 Came in direct, credited to you
 
+Corktown Coffee Roasters
+Active
+
+Coffee & Bakery · Self-Service plan · Toronto · Sample
+
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Seller: Marcus Chen
+
 Sushi Den on Denman
 Active
 
@@ -856,21 +865,14 @@ CA$489.00 / mo · your share CA$317.85 / mo
 
 Seller: Jordan Ellis
 
-Forest Hill Lash Studio
+Cook Street Salon
 Active
 
-Salon & Barbershop · Growth plan · Toronto · Sample
+Salon & Barbershop · Self-Service plan · Victoria · Sample
 
-CA$489.00 / mo · your share CA$317.85 / mo
+CA$279.00 / mo · your share CA$181.35 / mo
 
 Came in direct, credited to you
-
-Rosemont Bookshop
-Founding list
-
-Retail · Montreal · Sample
-
-Seller: Leila Haddad
 
 Old Strathcona Antiques
 Active
@@ -892,14 +894,12 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Noah Bergstrom
 
-Cook Street Salon
-Active
+Rosemont Bookshop
+Founding list
 
-Salon & Barbershop · Self-Service plan · Victoria · Sample
+Retail · Montreal · Sample
 
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Came in direct, credited to you
+Seller: Leila Haddad
 
 Griffintown Strength Club
 Active
@@ -926,15 +926,6 @@ Coffee & Bakery · Calgary · Sample
 
 Seller: Sofia Ramirez
 
-Rain City Strength Club
-Active
-
-Fitness Studio · Self-Service plan · Vancouver · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Seller: Priya Nair
-
 Scarborough Shawarma House
 Active
 
@@ -943,6 +934,15 @@ Restaurant · Growth plan · Toronto · Sample
 CA$489.00 / mo · your share CA$317.85 / mo
 
 Came in direct, credited to you
+
+Rain City Strength Club
+Active
+
+Fitness Studio · Self-Service plan · Vancouver · Sample
+
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Seller: Priya Nair
 
 Stillpoint Acupuncture
 Active
@@ -953,6 +953,13 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Maya Chen
 
+River Valley Outfitters
+Founding list
+
+Retail · Edmonton · Sample
+
+Seller: Liam O'Connor
+
 Villeray Nail Bar
 Active
 
@@ -961,13 +968,6 @@ Salon & Barbershop · Self-Service plan · Montreal · Sample
 CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Camille Roy
-
-River Valley Outfitters
-Founding list
-
-Retail · Edmonton · Sample
-
-Seller: Liam O'Connor
 
 Pulse Spin Studio
 Active
@@ -979,15 +979,6 @@ CA$489.00 / mo · your share CA$317.85 / mo
 Started on Self-Service, now on Growth i
 
 Seller: Sofia Ramirez
-
-Mission Fitness Club
-Active
-
-Fitness Studio · Self-Service plan · Kelowna · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Came in direct, credited to you
 
 Kitsilano Physiotherapy
 Active
@@ -1007,14 +998,14 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Devon Park
 
-Riverside Auto Care
+Mission Fitness Club
 Active
 
-Local Services · Growth plan · Toronto · Sample
+Fitness Studio · Self-Service plan · Kelowna · Sample
 
-CA$489.00 / mo · your share CA$317.85 / mo
+CA$279.00 / mo · your share CA$181.35 / mo
 
-Seller: Marcus Chen
+Came in direct, credited to you
 
 Kits Beach Yoga Loft
 Active
@@ -1025,6 +1016,15 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Maya Chen
 
+Riverside Auto Care
+Active
+
+Local Services · Growth plan · Toronto · Sample
+
+CA$489.00 / mo · your share CA$317.85 / mo
+
+Seller: Marcus Chen
+
 Saint-Laurent Vintage
 Active
 
@@ -1034,15 +1034,6 @@ CA$979.00 / mo · your share CA$636.35 / mo
 
 Seller: Antoine Gagnon
 
-Roncesvalles Bakery
-Active
-
-Coffee & Bakery · Self-Service plan · Toronto · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Seller: Devon Park
-
 Beltline Coffee Roasters
 Active
 
@@ -1051,6 +1042,15 @@ Coffee & Bakery · Self-Service plan · Calgary · Sample
 CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Sofia Ramirez
+
+Roncesvalles Bakery
+Active
+
+Coffee & Bakery · Self-Service plan · Toronto · Sample
+
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Seller: Devon Park
 
 Midtown Strength Club
 Active
@@ -1081,32 +1081,14 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Priya Nair
 
-Oak Bay Dental
+Corydon Dental Studio
 Active
 
-Local Services · Self-Service plan · Victoria · Sample
+Local Services · Self-Service plan · Winnipeg · Sample
 
 CA$279.00 / mo · your share CA$181.35 / mo
 
-Seller: Olivia Hart
-
-Plateau Poutine House
-Active
-
-Restaurant · Growth plan · Montreal · Sample
-
-CA$489.00 / mo · your share CA$317.85 / mo
-
-Seller: Leila Haddad
-
-Kirkland Coffee Corner
-Active
-
-Coffee & Bakery · Self-Service plan · Montreal · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Came in direct, credited to you
+Seller: Noah Bergstrom
 
 Riverbend Dental Care
 Active
@@ -1117,14 +1099,41 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Liam O'Connor
 
-Corydon Dental Studio
+Kirkland Coffee Corner
 Active
 
-Local Services · Self-Service plan · Winnipeg · Sample
+Coffee & Bakery · Self-Service plan · Montreal · Sample
 
 CA$279.00 / mo · your share CA$181.35 / mo
 
-Seller: Noah Bergstrom
+Came in direct, credited to you
+
+Plateau Poutine House
+Active
+
+Restaurant · Growth plan · Montreal · Sample
+
+CA$489.00 / mo · your share CA$317.85 / mo
+
+Seller: Leila Haddad
+
+Oak Bay Dental
+Active
+
+Local Services · Self-Service plan · Victoria · Sample
+
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Seller: Olivia Hart
+
+Rocky Mountain Outfitters
+Active
+
+Retail · Self-Service plan · Calgary · Sample
+
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Came in direct, credited to you
 
 Baby Point Books
 Founding list
@@ -1142,15 +1151,6 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Maya Chen
 
-Rocky Mountain Outfitters
-Active
-
-Retail · Self-Service plan · Calgary · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Came in direct, credited to you
-
 Parkdale Noodle Bar
 Active
 
@@ -1160,13 +1160,6 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Devon Park
 
-Seaside Cycle Repair
-Founding list
-
-Local Services · Victoria · Sample
-
-Seller: Olivia Hart
-
 East Van Taproom
 Founding list
 
@@ -1174,14 +1167,21 @@ Bar · Vancouver · Sample
 
 Seller: Jordan Ellis
 
-Rosemont Ramen Bar
+Seaside Cycle Repair
+Founding list
+
+Local Services · Victoria · Sample
+
+Seller: Olivia Hart
+
+Red River Auto Care
 Active
 
-Restaurant · Self-Service plan · Montreal · Sample
+Local Services · Self-Service plan · Winnipeg · Sample
 
 CA$279.00 / mo · your share CA$181.35 / mo
 
-Seller: Camille Roy
+Came in direct, credited to you
 
 Northbank Coffee Roasters
 Active
@@ -1192,14 +1192,14 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Liam O'Connor
 
-Red River Auto Care
+Rosemont Ramen Bar
 Active
 
-Local Services · Self-Service plan · Winnipeg · Sample
+Restaurant · Self-Service plan · Montreal · Sample
 
 CA$279.00 / mo · your share CA$181.35 / mo
 
-Came in direct, credited to you
+Seller: Camille Roy
 
 Parc Avenue Greek Grill
 Active
@@ -1237,15 +1237,6 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Jordan Ellis
 
-Harbord Nail Bar
-Active
-
-Salon & Barbershop · Self-Service plan · Toronto · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Seller: Devon Park
-
 Yaletown Barre Studio
 Active
 
@@ -1254,6 +1245,15 @@ Fitness Studio · Growth plan · Vancouver · Sample
 CA$489.00 / mo · your share CA$317.85 / mo
 
 Came in direct, credited to you
+
+Harbord Nail Bar
+Active
+
+Salon & Barbershop · Self-Service plan · Toronto · Sample
+
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Seller: Devon Park
 
 Little Burgundy Soul Kitchen
 Active
@@ -1273,22 +1273,6 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Sofia Ramirez
 
-Liberty Village Pet Grooming
-Active
-
-Local Services · Self-Service plan · Toronto · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Seller: Devon Park
-
-Okanagan Auto Spa
-Founding list
-
-Local Services · Kelowna · Sample
-
-Seller: Ethan Wright
-
 Ossington Butcher and Deli
 Active
 
@@ -1297,6 +1281,22 @@ Retail · Self-Service plan · Toronto · Sample
 CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Marcus Chen
+
+Okanagan Auto Spa
+Founding list
+
+Local Services · Kelowna · Sample
+
+Seller: Ethan Wright
+
+Liberty Village Pet Grooming
+Active
+
+Local Services · Self-Service plan · Toronto · Sample
+
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Seller: Devon Park
 
 Pacific Poke Co
 Active
@@ -1316,15 +1316,6 @@ CA$489.00 / mo · your share CA$317.85 / mo
 
 Seller: Maya Chen
 
-NDG Bike Repair
-Active
-
-Local Services · Self-Service plan · Montreal · Sample
-
-CA$279.00 / mo · your share CA$181.35 / mo
-
-Seller: Camille Roy
-
 Little Saigon Kitchen
 Founding list
 
@@ -1341,6 +1332,15 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Came in direct, credited to you
 
+NDG Bike Repair
+Active
+
+Local Services · Self-Service plan · Montreal · Sample
+
+CA$279.00 / mo · your share CA$181.35 / mo
+
+Seller: Camille Roy
+
 Northlight Coffee, Kensington
 Active
 
@@ -1350,14 +1350,14 @@ CA$279.00 / mo · your share CA$181.35 / mo
 
 Seller: Connor McLeod
 
-Anjou Auto Care
+Orchard City Coffee
 Active
 
-Local Services · Self-Service plan · Montreal · Sample
+Coffee & Bakery · Self-Service plan · Kelowna · Sample
 
 CA$279.00 / mo · your share CA$181.35 / mo
 
-Came in direct, credited to you
+Seller: Ethan Wright
 
 True North Coffee, Queen West
 Active
@@ -1370,14 +1370,14 @@ Part of True North Coffee Group
 
 Seller: Sarah Whitfield
 
-Orchard City Coffee
+Anjou Auto Care
 Active
 
-Coffee & Bakery · Self-Service plan · Kelowna · Sample
+Local Services · Self-Service plan · Montreal · Sample
 
 CA$279.00 / mo · your share CA$181.35 / mo
 
-Seller: Ethan Wright
+Came in direct, credited to you
 
 Show less
 PARTNER

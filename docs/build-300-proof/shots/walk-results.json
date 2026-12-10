@@ -1,5 +1,5 @@
 {
-  "passed": 120,
+  "passed": 149,
   "failed": 0,
   "results": [
     {
@@ -20,22 +20,22 @@
     {
       "check": "pattison seed created",
       "ok": true,
-      "detail": "{'created': True, 'partner': {'id': 'e2d85e09-f578-488c-85b5-c346fb559041', 'email': 'pk@pattisonmedia.com', 'name': 'Pattison Media', 'type': 'media', 'contactName': 'Paul Kaye', 'hqCity': 'Kamloops, BC', 'code': 'demo-pattison', 'markets': ['Toronto', 'Montreal', 'Vancouver', 'Calgary', 'Edmonton', 'Winnipeg', 'Victoria', 'Kelowna'], 'sharePct': 65, 'status': 'active', 'agreementStatus': 'unsign"
+      "detail": "{'created': True, 'partner': {'id': 'e4d99548-f58d-4e57-a149-a9d66643178a', 'email': 'pk@pattisonmedia.com', 'name': 'Pattison Media', 'type': 'media', 'contactName': 'Paul Kaye', 'hqCity': 'Kamloops, BC', 'code': 'demo-pattison', 'markets': ['Toronto', 'Montreal', 'Vancouver', 'Calgary', 'Edmonton', 'Winnipeg', 'Victoria', 'Kelowna'], 'sharePct': 65, 'status': 'active', 'agreementStatus': 'unsign"
     },
     {
       "check": "seed payload: partner name is Pattison Media",
       "ok": true,
-      "detail": "{'id': 'e2d85e09-f578-488c-85b5-c346fb559041', 'email': 'pk@pattisonmedia.com', 'name': 'Pattison Media', 'type': 'media', 'contactName': 'Paul Kaye', 'hqCity': 'Kamloops, BC', 'code': 'demo-pattison', 'markets': ['Toronto', 'Montreal', 'Vancouver', 'Calgary', 'Edmonton', 'Winnipeg', 'Victoria', 'Kelowna'], 'sharePct': 65, 'status': 'active', 'agreementStatus': 'unsigned', 'agreementSignedAt': Non"
+      "detail": "{'id': 'e4d99548-f58d-4e57-a149-a9d66643178a', 'email': 'pk@pattisonmedia.com', 'name': 'Pattison Media', 'type': 'media', 'contactName': 'Paul Kaye', 'hqCity': 'Kamloops, BC', 'code': 'demo-pattison', 'markets': ['Toronto', 'Montreal', 'Vancouver', 'Calgary', 'Edmonton', 'Winnipeg', 'Victoria', 'Kelowna'], 'sharePct': 65, 'status': 'active', 'agreementStatus': 'unsigned', 'agreementSignedAt': Non"
     },
     {
       "check": "seed payload: hqCity is Kamloops, BC",
       "ok": true,
-      "detail": "{'id': 'e2d85e09-f578-488c-85b5-c346fb559041', 'email': 'pk@pattisonmedia.com', 'name': 'Pattison Media', 'type': 'media', 'contactName': 'Paul Kaye', 'hqCity': 'Kamloops, BC', 'code': 'demo-pattison', 'markets': ['Toronto', 'Montreal', 'Vancouver', 'Calgary', 'Edmonton', 'Winnipeg', 'Victoria', 'Kelowna'], 'sharePct': 65, 'status': 'active', 'agreementStatus': 'unsigned', 'agreementSignedAt': Non"
+      "detail": "{'id': 'e4d99548-f58d-4e57-a149-a9d66643178a', 'email': 'pk@pattisonmedia.com', 'name': 'Pattison Media', 'type': 'media', 'contactName': 'Paul Kaye', 'hqCity': 'Kamloops, BC', 'code': 'demo-pattison', 'markets': ['Toronto', 'Montreal', 'Vancouver', 'Calgary', 'Edmonton', 'Winnipeg', 'Victoria', 'Kelowna'], 'sharePct': 65, 'status': 'active', 'agreementStatus': 'unsigned', 'agreementSignedAt': Non"
     },
     {
       "check": "signin link issued",
       "ok": true,
-      "detail": "{'ok': True, 'email': 'pk@pattisonmedia.com', 'role': 'partner', 'emailSent': True, 'devResetToken': '83cbcd6371587d153367d21b23b39a116da17cae30e3142fa9c8769766684fbd'}"
+      "detail": "{'ok': True, 'email': 'pk@pattisonmedia.com', 'role': 'partner', 'emailSent': True, 'devResetToken': 'cfccd50626f8b3a8c29a9aa54ea5512691de47066e9e3f0a3585d0af1d70899c'}"
     },
     {
       "check": "reset sets Paul's password",
@@ -61,6 +61,11 @@
       "check": "1280: home no page-level horizontal overflow",
       "ok": true,
       "detail": "0"
+    },
+    {
+      "check": "1280: home every visible image loaded",
+      "ok": true,
+      "detail": "[]"
     },
     {
       "check": "1280: Home stat cards present and non-empty",
@@ -183,6 +188,11 @@
       "detail": "0"
     },
     {
+      "check": "1280: wallet every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
       "check": "1280: Wallet stat cards present and non-empty",
       "ok": true,
       "detail": "[{'t': '135', 'sw': 201, 'cw': 201}, {'t': 'CA$55,095.00', 'sw': 201, 'cw': 201}, {'t': 'CA$35,811.75', 'sw': 201, 'cw': 201}, {'t': '279', 'sw': 201, 'cw': 201}]"
@@ -223,6 +233,11 @@
       "detail": "0"
     },
     {
+      "check": "1280: sales every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
       "check": "1280: Sales shows 'Toronto team'",
       "ok": true,
       "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nYour sellers, market by market, and what their books earn. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue\n2"
@@ -258,6 +273,11 @@
       "detail": "0"
     },
     {
+      "check": "1280: businesses every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
       "check": "1280: Businesses strip shows 135 paying",
       "ok": true,
       "detail": ""
@@ -273,6 +293,11 @@
       "detail": "0"
     },
     {
+      "check": "1280: creators every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
       "check": "1280: Creators strip shows 279 claimed",
       "ok": true,
       "detail": ""
@@ -283,6 +308,11 @@
       "detail": "0"
     },
     {
+      "check": "1280: markets every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
       "check": "1280: Markets renders 8 market cards",
       "ok": true,
       "detail": "8"
@@ -291,6 +321,11 @@
       "check": "1280: toronto-profile no page-level horizontal overflow",
       "ok": true,
       "detail": "0"
+    },
+    {
+      "check": "1280: toronto-profile every visible image loaded",
+      "ok": true,
+      "detail": "[]"
     },
     {
       "check": "1280: Toronto revenue CA$14,944",
@@ -308,6 +343,11 @@
       "detail": "0"
     },
     {
+      "check": "1280: marketing every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
       "check": "1280: Marketing QR rendered client-side",
       "ok": true,
       "detail": "{'w': 216, 'h': 216}"
@@ -318,14 +358,29 @@
       "detail": "0"
     },
     {
+      "check": "1280: performance every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
       "check": "1280: links no page-level horizontal overflow",
       "ok": true,
       "detail": "0"
     },
     {
+      "check": "1280: links every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
       "check": "1280: account no page-level horizontal overflow",
       "ok": true,
       "detail": "0"
+    },
+    {
+      "check": "1280: account every visible image loaded",
+      "ok": true,
+      "detail": "[]"
     },
     {
       "check": "1280: Account shows Headquarters: Kamloops, BC",
@@ -338,6 +393,11 @@
       "detail": "0"
     },
     {
+      "check": "1280: help every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
       "check": "1280: Help carries the one-line Maggie, no presence card",
       "ok": true,
       "detail": "{'line': True, 'card': False}"
@@ -346,6 +406,11 @@
       "check": "1280: sig no page-level horizontal overflow",
       "ok": true,
       "detail": "0"
+    },
+    {
+      "check": "1280: sig every visible image loaded",
+      "ok": true,
+      "detail": "[]"
     },
     {
       "check": "1280: no page errors during the walk",
@@ -361,6 +426,11 @@
       "check": "390: home no page-level horizontal overflow",
       "ok": true,
       "detail": "0"
+    },
+    {
+      "check": "390: home every visible image loaded",
+      "ok": true,
+      "detail": "[]"
     },
     {
       "check": "390: Home stat cards present and non-empty",
@@ -453,9 +523,39 @@
       "detail": "['Home', 'Wallet', 'Maggie', 'Links', 'Menu']"
     },
     {
+      "check": "390: launch badge fully visible inside its card (not clipped)",
+      "ok": true,
+      "detail": "[{'text': 'Past the launch line', 'right': 277.546875, 'cardRight': 378, 'sw': 139, 'cw': 139}, {'text': 'Past the launch line', 'right': 277.546875, 'cardRight': 378, 'sw': 139, 'cw': 139}]"
+    },
+    {
+      "check": "390: glance table headers do not overlap",
+      "ok": true,
+      "detail": "[{'t': 'Market', 'left': 33, 'right': 77.078125}, {'t': 'Paying businesses', 'left': 135, 'right': 199.109375}, {'t': 'Revenue / mo', 'left': 239.328125, 'right': 313.875}, {'t': 'Creators', 'left': 329.875, 'right': 384.765625}]"
+    },
+    {
+      "check": "390: hamburger groups are the five rail categories",
+      "ok": true,
+      "detail": "[{'title': 'Overview', 'labels': ['Home', 'Performance', 'Messages']}, {'title': 'Money', 'labels': ['Wallet', 'Fund terms', 'Payout schedule', 'Sales team']}, {'title': 'Markets & creators', 'labels': ['Markets', 'Creators', 'Businesses']}, {'title': 'Tools', 'labels': ['Links & assets', 'Marketing', 'Maggie']}, {'title': 'Account', 'labels': ['Account', 'Help', 'Sign out']}]"
+    },
+    {
+      "check": "390: Everything groups are the five rail categories",
+      "ok": true,
+      "detail": "['Overview', 'Money', 'Markets & creators', 'Tools', 'Account']"
+    },
+    {
+      "check": "390: hamburger Maggie sits under Tools",
+      "ok": true,
+      "detail": "[{'title': 'Overview', 'labels': ['Home', 'Performance', 'Messages']}, {'title': 'Money', 'labels': ['Wallet', 'Fund terms', 'Payout schedule', 'Sales team']}, {'title': 'Markets & creators', 'labels': ['Markets', 'Creators', 'Businesses']}, {'title': 'Tools', 'labels': ['Links & assets', 'Marketing', 'Maggie']}, {'title': 'Account', 'labels': ['Account', 'Help', 'Sign out']}]"
+    },
+    {
       "check": "390: wallet no page-level horizontal overflow",
       "ok": true,
       "detail": "0"
+    },
+    {
+      "check": "390: wallet every visible image loaded",
+      "ok": true,
+      "detail": "[]"
     },
     {
       "check": "390: Wallet stat cards present and non-empty",
@@ -498,6 +598,11 @@
       "detail": "0"
     },
     {
+      "check": "390: sales every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
       "check": "390: Sales shows 'Toronto team'",
       "ok": true,
       "detail": "P\nPattison Media\nPowered by Magpie\nSales team\n\nYour sellers, market by market, and what their books earn. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue"
@@ -533,6 +638,11 @@
       "detail": "0"
     },
     {
+      "check": "390: businesses every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
       "check": "390: Businesses strip shows 135 paying",
       "ok": true,
       "detail": ""
@@ -548,6 +658,11 @@
       "detail": "0"
     },
     {
+      "check": "390: creators every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
       "check": "390: Creators strip shows 279 claimed",
       "ok": true,
       "detail": ""
@@ -556,6 +671,11 @@
       "check": "390: markets no page-level horizontal overflow",
       "ok": true,
       "detail": "0"
+    },
+    {
+      "check": "390: markets every visible image loaded",
+      "ok": true,
+      "detail": "[]"
     },
     {
       "check": "390: Markets renders 8 market cards",
@@ -568,14 +688,29 @@
       "detail": "0"
     },
     {
+      "check": "390: performance every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
       "check": "390: links no page-level horizontal overflow",
       "ok": true,
       "detail": "0"
     },
     {
+      "check": "390: links every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
       "check": "390: account no page-level horizontal overflow",
       "ok": true,
       "detail": "0"
+    },
+    {
+      "check": "390: account every visible image loaded",
+      "ok": true,
+      "detail": "[]"
     },
     {
       "check": "390: Account shows Headquarters: Kamloops, BC",
@@ -588,6 +723,11 @@
       "detail": "0"
     },
     {
+      "check": "390: help every visible image loaded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
       "check": "390: Help carries the one-line Maggie, no presence card",
       "ok": true,
       "detail": "{'line': True, 'card': False}"
@@ -596,6 +736,11 @@
       "check": "390: sig no page-level horizontal overflow",
       "ok": true,
       "detail": "0"
+    },
+    {
+      "check": "390: sig every visible image loaded",
+      "ok": true,
+      "detail": "[]"
     },
     {
       "check": "390: no page errors during the walk",

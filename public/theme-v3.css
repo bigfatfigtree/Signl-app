@@ -3345,10 +3345,14 @@ h1, h2, h3, h4, strong, b { font-weight: 400 !important; }
 .pt300-table .mkt{font-weight:700;white-space:nowrap}
 .pt300-table td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:700px){
+ .pt300-launch-row{flex-wrap:wrap;row-gap:4px}
  .pt300-launch-name{flex-basis:92px}
- .pt300-launch-num{white-space:normal;text-align:right}
+ .pt300-launch-num{flex:1 1 100%;white-space:normal;text-align:left;margin-left:104px}
  .pt300-table th:nth-child(4),.pt300-table td:nth-child(4){display:none}
- .pt300-table td.num{padding-left:10px}
+ .pt300-table th{font-size:.62rem;letter-spacing:.02em;padding-right:8px;white-space:normal;line-height:1.35;vertical-align:bottom}
+ .pt300-table th.num{padding-right:0;padding-left:16px}
+ .pt300-table td{padding-right:8px}
+ .pt300-table td.num{padding-left:10px;padding-right:0}
 }
 /* Build -300: at rail widths the partner rail reads in plain
    DOM order — category header, then its pages, then the next

@@ -113,6 +113,8 @@ try:
                 open(os.path.join(OUT, f"pattison-{name}-{wname}.txt"), "w").write(txt)
                 ov = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
                 check(f"{wname}: {name} no page-level horizontal overflow", ov <= 1, ov)
+                bad_imgs = page.evaluate("() => [...document.querySelectorAll('img')].filter(i => i.offsetParent !== null && !(i.complete && i.naturalWidth > 0)).map(i => i.getAttribute('src') || i.className)")
+                check(f"{wname}: {name} every visible image loaded", len(bad_imgs) == 0, bad_imgs)
                 return txt
             def ga_asserts(name):
                 stats = page.evaluate("() => [...document.querySelectorAll('.ga292-stat-num')].map(e => ({t: e.textContent.trim(), sw: e.scrollWidth, cw: e.clientWidth}))")
@@ -174,6 +176,16 @@ try:
             if width == 390:
                 bar = page.evaluate("""() => [...document.querySelectorAll('#tabbar .tab-item')].filter(e => e.offsetParent !== null && e.classList.contains('tab-bar137')).sort((a, b) => (parseFloat(getComputedStyle(a).order) || 0) - (parseFloat(getComputedStyle(b).order) || 0)).map(e => { const s = e.querySelector('.lbl-short'); return s ? s.textContent.trim() : e.textContent.trim(); })""")
                 check("390: phone bar is Home/Wallet/Maggie/Links/Menu", bar == ["Home", "Wallet", "Maggie", "Links", "Menu"], bar)
+                if MODE == "full":
+                    badge = page.evaluate("""() => [...document.querySelectorAll('.pt300-launch-row')].map(r => { const b = r.querySelector('.badge'); if (!b) return null; const br = b.getBoundingClientRect(); const card = r.closest('.ga292-card').getBoundingClientRect(); return {text: b.textContent.trim(), right: br.right, cardRight: card.right, sw: b.scrollWidth, cw: b.clientWidth}; }).filter(Boolean)""")
+                    check("390: launch badge fully visible inside its card (not clipped)", len(badge) >= 2 and all(x["right"] <= x["cardRight"] + 1 and x["sw"] <= x["cw"] + 1 for x in badge), badge)
+                    ths = page.evaluate("""() => [...document.querySelectorAll('.pt300-table thead th')].filter(e => e.offsetParent !== null).map(e => { const rg = document.createRange(); rg.selectNodeContents(e); const r = rg.getBoundingClientRect(); return {t: e.textContent.trim(), left: r.left, right: r.right}; })""")
+                    check("390: glance table headers do not overlap", len(ths) >= 4 and all(ths[i]["left"] >= ths[i-1]["right"] + 8 for i in range(1, len(ths))), ths)
+                    menus = page.evaluate("""() => ({ ham: hamburgerGroups137().map(g => ({title: g.title, labels: g.rows.map(r => r.label)})), ev: everythingGroups125().map(g => g.title) })""")
+                    check("390: hamburger groups are the five rail categories", [g["title"] for g in menus["ham"]] == ["Overview", "Money", "Markets & creators", "Tools", "Account"], menus["ham"])
+                    check("390: Everything groups are the five rail categories", menus["ev"] == ["Overview", "Money", "Markets & creators", "Tools", "Account"], menus["ev"])
+                    tools_g = next((g for g in menus["ham"] if g["title"] == "Tools"), None)
+                    check("390: hamburger Maggie sits under Tools", bool(tools_g) and "Maggie" in tools_g["labels"], menus["ham"])
 
             goto_tab("Earnings")
             t = shot("wallet")
