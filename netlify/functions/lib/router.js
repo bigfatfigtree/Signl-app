@@ -11530,7 +11530,6 @@ function signupConfirmationEmail(user, band) {
   const talk = unlisted ? user.city : marketTalkName(user.market);
   const placeFull = unlisted ? `${user.city}, ${user.country || user.state || ""}` : user.market;
   const inviteUrl = inviteUrlForUser(user);
-  const deal = "The deal, as agreed: businesses comp you a meal, a service, or an experience. You post your honest experience within 48 hours of the visit and disclose the comp. Nobody can ever ask you for a positive post.";
   const nextPara = unlisted
     ? `You're in, and you're early. ${place} isn't one of our launch markets yet; it's building right now. We're opening Magpie city by city, and sign-ups like yours are how we pick what's next: when ${place} gets close, founding creators there hear first and get first pick.`
     : `What happens next: when you are approved, we email you again and your founding status page opens at app.magpielocal.com. ${talk} is a founding market, and founding creators get first pick of offers when it opens to businesses.`;
@@ -11549,8 +11548,6 @@ function signupConfirmationEmail(user, band) {
     ...(band ? ["", `You are a founding creator in ${place}, and that founding standing never expires.`] : []),
     "",
     nextPara,
-    "",
-    deal,
     "",
     CREATOR_FREE_LINE,
     ...(paidLine ? ["", paidLine] : []),
@@ -11578,7 +11575,6 @@ function signupConfirmationEmail(user, band) {
       `Your founding creator profile for ${strong273(placeFull)} is built and in the review queue. Every application is reviewed by a person. Every founding application gets a decision or a clear status <strong>within 2 business days</strong>.`,
       ...(band ? [`You are a founding creator in ${escapeHtml(place)}, and that founding standing never expires.`] : []),
       nextParaHtml,
-      `<strong>The deal, as agreed:</strong> businesses comp you a meal, a service, or an experience. You post your honest experience within 48 hours of the visit and disclose the comp. Nobody can ever ask you for a positive post.`,
       ...(paidLine ? [escapeHtml(paidLine)] : []),
     ],
     cta: { label: "Check my status", href: "https://app.magpielocal.com/?open=status" },
@@ -11622,7 +11618,6 @@ function claimConfirmationEmail(user, band) {
   const handle = user.creator && user.creator.handle ? user.creator.handle : null;
   const bookingUrl = handle ? `https://app.magpielocal.com/c/${handle}` : null;
   const inviteUrl = inviteUrlForUser(user);
-  const deal = "The deal, as agreed: businesses comp you a meal, a service, or an experience. You post your honest experience within 48 hours of the visit and disclose the comp. Nobody can ever ask you for a positive post.";
   const finishPara = "What happens next: when you are approved, we email you again, and that is when you finish your profile: your home city, your audience counts, your local audience percentage, your categories, and the rest of what businesses see. A finished profile is what makes you visible to businesses, so the approval email is the one to act on.";
   const perks = [
     { b: "Free for creators. Always.", t: "Businesses pay the platform. You never pay to join, to list, or to get booked." },
@@ -11637,8 +11632,6 @@ function claimConfirmationEmail(user, band) {
     ...(handle ? ["", `Your booking page is already live: ${bookingUrl}`, "Put it in your bio. Anyone who taps it sees your page and your rate card."] : []),
     "",
     finishPara,
-    "",
-    deal,
     "",
     CREATOR_FREE_LINE,
     "",
@@ -11666,7 +11659,6 @@ function claimConfirmationEmail(user, band) {
       `Your founding spot in ${strong273(place)} is claimed, and your application is in the review queue. A real person reviews every application. Every founding application gets a decision or a clear status <strong>within 2 business days</strong>.`,
       ...(band ? [`You are a founding creator in ${escapeHtml(place)}, and that standing never expires.${handle ? " Your booking page is already live, so put it in your bio today." : ""}`] : []),
       escapeHtml(finishPara),
-      `<strong>The deal, as agreed:</strong> businesses comp you a meal, a service, or an experience. You post your honest experience within 48 hours and disclose the comp. Nobody can ever ask you for a positive post.`,
     ],
     cta: handle ? { label: "See my booking page", href: bookingUrl } : { label: "Check my status", href: "https://app.magpielocal.com/?open=status" },
     ctaSub: handle ? `app.magpielocal.com/c/${handle} · anyone who taps it sees your page and your rate card` : MIN_AUDIENCE_LINE,
