@@ -1,0 +1,606 @@
+{
+  "passed": 120,
+  "failed": 0,
+  "results": [
+    {
+      "check": "server up",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "admin login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "pre-seed totals respond",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "pattison seed created",
+      "ok": true,
+      "detail": "{'created': True, 'partner': {'id': 'e2d85e09-f578-488c-85b5-c346fb559041', 'email': 'pk@pattisonmedia.com', 'name': 'Pattison Media', 'type': 'media', 'contactName': 'Paul Kaye', 'hqCity': 'Kamloops, BC', 'code': 'demo-pattison', 'markets': ['Toronto', 'Montreal', 'Vancouver', 'Calgary', 'Edmonton', 'Winnipeg', 'Victoria', 'Kelowna'], 'sharePct': 65, 'status': 'active', 'agreementStatus': 'unsign"
+    },
+    {
+      "check": "seed payload: partner name is Pattison Media",
+      "ok": true,
+      "detail": "{'id': 'e2d85e09-f578-488c-85b5-c346fb559041', 'email': 'pk@pattisonmedia.com', 'name': 'Pattison Media', 'type': 'media', 'contactName': 'Paul Kaye', 'hqCity': 'Kamloops, BC', 'code': 'demo-pattison', 'markets': ['Toronto', 'Montreal', 'Vancouver', 'Calgary', 'Edmonton', 'Winnipeg', 'Victoria', 'Kelowna'], 'sharePct': 65, 'status': 'active', 'agreementStatus': 'unsigned', 'agreementSignedAt': Non"
+    },
+    {
+      "check": "seed payload: hqCity is Kamloops, BC",
+      "ok": true,
+      "detail": "{'id': 'e2d85e09-f578-488c-85b5-c346fb559041', 'email': 'pk@pattisonmedia.com', 'name': 'Pattison Media', 'type': 'media', 'contactName': 'Paul Kaye', 'hqCity': 'Kamloops, BC', 'code': 'demo-pattison', 'markets': ['Toronto', 'Montreal', 'Vancouver', 'Calgary', 'Edmonton', 'Winnipeg', 'Victoria', 'Kelowna'], 'sharePct': 65, 'status': 'active', 'agreementStatus': 'unsigned', 'agreementSignedAt': Non"
+    },
+    {
+      "check": "signin link issued",
+      "ok": true,
+      "detail": "{'ok': True, 'email': 'pk@pattisonmedia.com', 'role': 'partner', 'emailSent': True, 'devResetToken': '83cbcd6371587d153367d21b23b39a116da17cae30e3142fa9c8769766684fbd'}"
+    },
+    {
+      "check": "reset sets Paul's password",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "public totals fence identical pre/post seed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "zero markets live in bootstrap",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Paul login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: home no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: Home stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '135', 'sw': 201, 'cw': 201}, {'t': 'CA$55,095.00', 'sw': 201, 'cw': 201}, {'t': 'CA$35,811.75', 'sw': 201, 'cw': 201}, {'t': '279', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280: Home headline values no overflow",
+      "ok": true,
+      "detail": "[{'t': '135', 'sw': 201, 'cw': 201}, {'t': 'CA$55,095.00', 'sw': 201, 'cw': 201}, {'t': 'CA$35,811.75', 'sw': 201, 'cw': 201}, {'t': '279', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280: Home greeting reads 'Hi, Pattison Media'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Home greeting line carries Kamloops, BC",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Home has no 'Hi, Demo' greeting",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Maggie is one slim line on Home",
+      "ok": true,
+      "detail": "{'h': 50, 'hero': False, 'line': {'sh': 839, 'cw': 839}}"
+    },
+    {
+      "check": "1280: Maggie line text sits on one line (ellipsized, not wrapped)",
+      "ok": true,
+      "detail": "{'h': 50, 'hero': False, 'line': {'sh': 839, 'cw': 839}}"
+    },
+    {
+      "check": "1280: Home shows seeded total 135",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 8 markets \u00b7 65% share\nMaggie\nPush completes in Toronto. Ask me anything about your markets.\n\u203a\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nC"
+    },
+    {
+      "check": "1280: Home shows seeded total CA$55,095",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 8 markets \u00b7 65% share\nMaggie\nPush completes in Toronto. Ask me anything about your markets.\n\u203a\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nC"
+    },
+    {
+      "check": "1280: Home shows seeded total CA$35,811.75",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 8 markets \u00b7 65% share\nMaggie\nPush completes in Toronto. Ask me anything about your markets.\n\u203a\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nC"
+    },
+    {
+      "check": "1280: Home shows seeded total 279",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 8 markets \u00b7 65% share\nMaggie\nPush completes in Toronto. Ask me anything about your markets.\n\u203a\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nC"
+    },
+    {
+      "check": "1280: Home deal card prints the all-revenue sentence",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: launch progress renders 8 market rows",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "check": "1280: launch progress names the 50 line",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: markets-at-a-glance renders 8 rows",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "check": "1280: glance table Toronto revenue CA$14,944",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Home dropped the big door cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: rail groups read Overview/Money/Markets & creators/Tools/Account",
+      "ok": true,
+      "detail": "['Overview', 'Money', 'Markets & creators', 'Tools', 'Account']"
+    },
+    {
+      "check": "1280: Maggie sits under Tools (after Tools header, before Account)",
+      "ok": true,
+      "detail": "['H:Overview', 'I:Home', 'I:Performance', 'I:Messages', 'H:Money', 'I:Wallet', 'I:Sales', 'H:Markets & creators', 'I:Markets', 'I:Creators', 'I:Businesses', 'H:Tools', 'I:Links & assets', 'I:Marketing', 'I:Maggie', 'H:Account', 'I:Account', 'I:Help', 'I:Sign out']"
+    },
+    {
+      "check": "1280: no 'Your market' group anywhere in the rail",
+      "ok": true,
+      "detail": "['Overview', 'Money', 'Markets & creators', 'Tools', 'Account']"
+    },
+    {
+      "check": "1280: rail foot name is Pattison Media",
+      "ok": true,
+      "detail": "{'heads': ['Overview', 'Money', 'Markets & creators', 'Tools', 'Account'], 'items': ['Everything', 'HomeHome', 'PerformancePerformance', 'MessagesMessages', 'WalletWallet', 'SalesSales', 'MarketsMarkets', 'CreatorsCreators', 'BusinessesBusinesses', 'Links & assetsLinks', 'MarketingMarketing', 'MaggieMaggie', 'AccountAccount', 'HelpHelp', 'MenuMenu', 'Sign out'], 'name': 'Pattison Media', 'sub': 'K"
+    },
+    {
+      "check": "1280: rail foot line is Kamloops, BC (not Toronto, Canada)",
+      "ok": true,
+      "detail": "{'heads': ['Overview', 'Money', 'Markets & creators', 'Tools', 'Account'], 'items': ['Everything', 'HomeHome', 'PerformancePerformance', 'MessagesMessages', 'WalletWallet', 'SalesSales', 'MarketsMarkets', 'CreatorsCreators', 'BusinessesBusinesses', 'Links & assetsLinks', 'MarketingMarketing', 'MaggieMaggie', 'AccountAccount', 'HelpHelp', 'MenuMenu', 'Sign out'], 'name': 'Pattison Media', 'sub': 'K"
+    },
+    {
+      "check": "1280: session partner carries hqCity Kamloops, BC",
+      "ok": true,
+      "detail": "Kamloops, BC"
+    },
+    {
+      "check": "1280: wallet no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: Wallet stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '135', 'sw': 201, 'cw': 201}, {'t': 'CA$55,095.00', 'sw': 201, 'cw': 201}, {'t': 'CA$35,811.75', 'sw': 201, 'cw': 201}, {'t': '279', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280: Wallet headline values no overflow",
+      "ok": true,
+      "detail": "[{'t': '135', 'sw': 201, 'cw': 201}, {'t': 'CA$55,095.00', 'sw': 201, 'cw': 201}, {'t': 'CA$35,811.75', 'sw': 201, 'cw': 201}, {'t': '279', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280: Wallet shows CA$55,095",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nWallet\n\nYour share of subscription revenue in your markets. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue\n279\nCreators"
+    },
+    {
+      "check": "1280: Wallet shows CA$35,811.75",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nWallet\n\nYour share of subscription revenue in your markets. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue\n279\nCreators"
+    },
+    {
+      "check": "1280: Wallet deal card prints the all-revenue sentence",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Wallet dropped the duplicated black stat band",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Wallet deal card carries 'Accrued this month'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: sales no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: Sales shows 'Toronto team'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nYour sellers, market by market, and what their books earn. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue\n2"
+    },
+    {
+      "check": "1280: Sales shows 'Sarah Whitfield'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nYour sellers, market by market, and what their books earn. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue\n2"
+    },
+    {
+      "check": "1280: Sales shows 'Montreal team'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nYour sellers, market by market, and what their books earn. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue\n2"
+    },
+    {
+      "check": "1280: Sales shows 'Camille Roy'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nYour sellers, market by market, and what their books earn. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue\n2"
+    },
+    {
+      "check": "1280: Sales shows 'Inbound / direct, credited to you'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nYour sellers, market by market, and what their books earn. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue\n2"
+    },
+    {
+      "check": "1280: Sales shows 'CA$55,095'",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nSales team\n\nYour sellers, market by market, and what their books earn. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue\n2"
+    },
+    {
+      "check": "1280: businesses no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: Businesses strip shows 135 paying",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Businesses shows the True North chain",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: creators no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: Creators strip shows 279 claimed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: markets no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: Markets renders 8 market cards",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "check": "1280: toronto-profile no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: Toronto revenue CA$14,944",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nMarket\n\nOne market, in full. \u00d7\n\nBack to markets\nToronto\nSales\nCA$14,944.00\nREVENUE / MO\nCA$9,713.60\nYOUR SHARE / MO\n36\nPAYING BUSINESSES\n2026-08-03\n2026-12-07\n\nMonthly rate added by businesses whose subscriptions started that week. Peak week: CA$2,516 / mo.\n\nBusiness"
+    },
+    {
+      "check": "1280: Toronto share CA$9,713.60",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nMarket\n\nOne market, in full. \u00d7\n\nBack to markets\nToronto\nSales\nCA$14,944.00\nREVENUE / MO\nCA$9,713.60\nYOUR SHARE / MO\n36\nPAYING BUSINESSES\n2026-08-03\n2026-12-07\n\nMonthly rate added by businesses whose subscriptions started that week. Peak week: CA$2,516 / mo.\n\nBusiness"
+    },
+    {
+      "check": "1280: marketing no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: Marketing QR rendered client-side",
+      "ok": true,
+      "detail": "{'w': 216, 'h': 216}"
+    },
+    {
+      "check": "1280: performance no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: links no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: account no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: Account shows Headquarters: Kamloops, BC",
+      "ok": true,
+      "detail": "Pattison Media\nPowered by Magpie\nYour account\n\nYour partner profile, markets, and agreement. \u00d7\n\nPattison Media Sample data\n\nType: Media group \u00b7 Contact: Paul Kaye \u00b7 Status: Active \u00b7 Headquarters: Kamloops, BC\n\nMarkets: Toronto, Montreal, Vancouver, Calgary, Edmonton, Winnipeg, Victoria, Kelowna \u00b7 Your share: 65%\n\nAgreement: Not signed yet i Payouts wait on it. Email hello@magpielocal.com and the M"
+    },
+    {
+      "check": "1280: help no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: Help carries the one-line Maggie, no presence card",
+      "ok": true,
+      "detail": "{'line': True, 'card': False}"
+    },
+    {
+      "check": "1280: sig no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: no page errors during the walk",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390: Paul login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: home no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: Home stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '135', 'sw': 147, 'cw': 147}, {'t': 'CA$55,095.00', 'sw': 147, 'cw': 147}, {'t': 'CA$35,811.75', 'sw': 147, 'cw': 147}, {'t': '279', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390: Home headline values no overflow",
+      "ok": true,
+      "detail": "[{'t': '135', 'sw': 147, 'cw': 147}, {'t': 'CA$55,095.00', 'sw': 147, 'cw': 147}, {'t': 'CA$35,811.75', 'sw': 147, 'cw': 147}, {'t': '279', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390: Home greeting reads 'Hi, Pattison Media'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Home greeting line carries Kamloops, BC",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Home has no 'Hi, Demo' greeting",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Maggie is one slim line on Home",
+      "ok": true,
+      "detail": "{'h': 50, 'hero': False, 'line': {'sh': 452, 'cw': 213}}"
+    },
+    {
+      "check": "390: Maggie line text sits on one line (ellipsized, not wrapped)",
+      "ok": true,
+      "detail": "{'h': 50, 'hero': False, 'line': {'sh': 452, 'cw': 213}}"
+    },
+    {
+      "check": "390: Home shows seeded total 135",
+      "ok": true,
+      "detail": "P\nPattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 8 markets \u00b7 65% share\nMaggie\nPush completes in Toronto. Ask me anything about your markets.\n\u203a\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo"
+    },
+    {
+      "check": "390: Home shows seeded total CA$55,095",
+      "ok": true,
+      "detail": "P\nPattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 8 markets \u00b7 65% share\nMaggie\nPush completes in Toronto. Ask me anything about your markets.\n\u203a\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo"
+    },
+    {
+      "check": "390: Home shows seeded total CA$35,811.75",
+      "ok": true,
+      "detail": "P\nPattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 8 markets \u00b7 65% share\nMaggie\nPush completes in Toronto. Ask me anything about your markets.\n\u203a\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo"
+    },
+    {
+      "check": "390: Home shows seeded total 279",
+      "ok": true,
+      "detail": "P\nPattison Media\nPowered by Magpie\nHome\nSample data\n\nStart here. \u00d7\n\nHi, Pattison Media\nKamloops, BC \u00b7 8 markets \u00b7 65% share\nMaggie\nPush completes in Toronto. Ask me anything about your markets.\n\u203a\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo"
+    },
+    {
+      "check": "390: Home deal card prints the all-revenue sentence",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: launch progress renders 8 market rows",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "check": "390: launch progress names the 50 line",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: markets-at-a-glance renders 8 rows",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "check": "390: glance table Toronto revenue CA$14,944",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Home dropped the big door cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: phone bar is Home/Wallet/Maggie/Links/Menu",
+      "ok": true,
+      "detail": "['Home', 'Wallet', 'Maggie', 'Links', 'Menu']"
+    },
+    {
+      "check": "390: wallet no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: Wallet stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '135', 'sw': 147, 'cw': 147}, {'t': 'CA$55,095.00', 'sw': 147, 'cw': 147}, {'t': 'CA$35,811.75', 'sw': 147, 'cw': 147}, {'t': '279', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390: Wallet headline values no overflow",
+      "ok": true,
+      "detail": "[{'t': '135', 'sw': 147, 'cw': 147}, {'t': 'CA$55,095.00', 'sw': 147, 'cw': 147}, {'t': 'CA$35,811.75', 'sw': 147, 'cw': 147}, {'t': '279', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390: Wallet shows CA$55,095",
+      "ok": true,
+      "detail": "P\nPattison Media\nPowered by Magpie\nWallet\n\nYour share of subscription revenue in your markets. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue\n279\nCreato"
+    },
+    {
+      "check": "390: Wallet shows CA$35,811.75",
+      "ok": true,
+      "detail": "P\nPattison Media\nPowered by Magpie\nWallet\n\nYour share of subscription revenue in your markets. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue\n279\nCreato"
+    },
+    {
+      "check": "390: Wallet deal card prints the all-revenue sentence",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Wallet dropped the duplicated black stat band",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Wallet deal card carries 'Accrued this month'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: sales no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: Sales shows 'Toronto team'",
+      "ok": true,
+      "detail": "P\nPattison Media\nPowered by Magpie\nSales team\n\nYour sellers, market by market, and what their books earn. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue"
+    },
+    {
+      "check": "390: Sales shows 'Sarah Whitfield'",
+      "ok": true,
+      "detail": "P\nPattison Media\nPowered by Magpie\nSales team\n\nYour sellers, market by market, and what their books earn. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue"
+    },
+    {
+      "check": "390: Sales shows 'Montreal team'",
+      "ok": true,
+      "detail": "P\nPattison Media\nPowered by Magpie\nSales team\n\nYour sellers, market by market, and what their books earn. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue"
+    },
+    {
+      "check": "390: Sales shows 'Camille Roy'",
+      "ok": true,
+      "detail": "P\nPattison Media\nPowered by Magpie\nSales team\n\nYour sellers, market by market, and what their books earn. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue"
+    },
+    {
+      "check": "390: Sales shows 'Inbound / direct, credited to you'",
+      "ok": true,
+      "detail": "P\nPattison Media\nPowered by Magpie\nSales team\n\nYour sellers, market by market, and what their books earn. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue"
+    },
+    {
+      "check": "390: Sales shows 'CA$55,095'",
+      "ok": true,
+      "detail": "P\nPattison Media\nPowered by Magpie\nSales team\n\nYour sellers, market by market, and what their books earn. \u00d7\n\nWeek\nMonth\nYear\nAll\nAll time\n135\nPaying businesses\nSubscribed now\nCA$55,095.00\nSubscription revenue / mo\nCurrent monthly subscriptions\nCA$35,811.75\nYour share / mo\n65% of subscription revenue"
+    },
+    {
+      "check": "390: businesses no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: Businesses strip shows 135 paying",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: Businesses shows the True North chain",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: creators no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: Creators strip shows 279 claimed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: markets no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: Markets renders 8 market cards",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "check": "390: performance no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: links no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: account no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: Account shows Headquarters: Kamloops, BC",
+      "ok": true,
+      "detail": "P\nPattison Media\nPowered by Magpie\nYour account\n\nYour partner profile, markets, and agreement. \u00d7\n\nPattison Media Sample data\n\nType: Media group \u00b7 Contact: Paul Kaye \u00b7 Status: Active \u00b7 Headquarters: Kamloops, BC\n\nMarkets: Toronto, Montreal, Vancouver, Calgary, Edmonton, Winnipeg, Victoria, Kelowna \u00b7 Your share: 65%\n\nAgreement: Not signed yet i Payouts wait on it. Email hello@magpielocal.com and the"
+    },
+    {
+      "check": "390: help no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: Help carries the one-line Maggie, no presence card",
+      "ok": true,
+      "detail": "{'line': True, 'card': False}"
+    },
+    {
+      "check": "390: sig no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: no page errors during the walk",
+      "ok": true,
+      "detail": "[]"
+    }
+  ]
+}

@@ -1,0 +1,236 @@
+{
+  "passed": 44,
+  "failed": 2,
+  "results": [
+    {
+      "check": "server up",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "admin login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "pre-seed totals respond",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "pattison seed created",
+      "ok": true,
+      "detail": "{'created': True, 'partner': {'id': 'e6875a22-1da5-4088-a38d-4ce987fe1843', 'email': 'pk@pattisonmedia.com', 'name': 'Pattison Media', 'type': 'media', 'contactName': 'Paul Kaye', 'code': 'demo-pattison', 'markets': ['Toronto', 'Montreal', 'Vancouver', 'Calgary', 'Edmonton', 'Winnipeg', 'Victoria', 'Kelowna'], 'sharePct': 65, 'status': 'active', 'agreementStatus': 'unsigned', 'agreementSignedAt': "
+    },
+    {
+      "check": "signin link issued",
+      "ok": true,
+      "detail": "{'ok': True, 'email': 'pk@pattisonmedia.com', 'role': 'partner', 'emailSent': True, 'devResetToken': '45888a84fe35a1e55ed36a5313c9c8b82b7df3a58a01840b9f032974169a8dbb'}"
+    },
+    {
+      "check": "reset sets Paul's password",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "public totals fence identical pre/post seed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "zero markets live in bootstrap",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: Paul login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "1280: home no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: Home stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '135', 'sw': 201, 'cw': 201}, {'t': 'CA$55,095.00', 'sw': 201, 'cw': 201}, {'t': 'CA$35,811.75', 'sw': 201, 'cw': 201}, {'t': '279', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280: Home headline values no overflow",
+      "ok": true,
+      "detail": "[{'t': '135', 'sw': 201, 'cw': 201}, {'t': 'CA$55,095.00', 'sw': 201, 'cw': 201}, {'t': 'CA$35,811.75', 'sw': 201, 'cw': 201}, {'t': '279', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280: rail foot name is Pattison Media",
+      "ok": false,
+      "detail": "{'heads': [], 'items': [], 'name': None, 'sub': None}"
+    },
+    {
+      "check": "1280: wallet no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: Wallet stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '135', 'sw': 201, 'cw': 201}, {'t': 'CA$55,095.00', 'sw': 201, 'cw': 201}, {'t': 'CA$35,811.75', 'sw': 201, 'cw': 201}, {'t': '279', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280: Wallet headline values no overflow",
+      "ok": true,
+      "detail": "[{'t': '135', 'sw': 201, 'cw': 201}, {'t': 'CA$55,095.00', 'sw': 201, 'cw': 201}, {'t': 'CA$35,811.75', 'sw': 201, 'cw': 201}, {'t': '279', 'sw': 201, 'cw': 201}]"
+    },
+    {
+      "check": "1280: sales no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: businesses no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: creators no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: markets no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: Markets renders 8 market cards",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "check": "1280: performance no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: links no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: account no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: help no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: sig no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "1280: no page errors during the walk",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "390: Paul login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "390: home no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: Home stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '135', 'sw': 147, 'cw': 147}, {'t': 'CA$55,095.00', 'sw': 147, 'cw': 147}, {'t': 'CA$35,811.75', 'sw': 147, 'cw': 147}, {'t': '279', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390: Home headline values no overflow",
+      "ok": true,
+      "detail": "[{'t': '135', 'sw': 147, 'cw': 147}, {'t': 'CA$55,095.00', 'sw': 147, 'cw': 147}, {'t': 'CA$35,811.75', 'sw': 147, 'cw': 147}, {'t': '279', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390: phone bar is Home/Wallet/Maggie/Links/Menu",
+      "ok": false,
+      "detail": "['HomeHome', 'WalletWallet', 'MaggieMaggie', 'Links & assetsLinks', 'MenuMenu']"
+    },
+    {
+      "check": "390: wallet no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: Wallet stat cards present and non-empty",
+      "ok": true,
+      "detail": "[{'t': '135', 'sw': 147, 'cw': 147}, {'t': 'CA$55,095.00', 'sw': 147, 'cw': 147}, {'t': 'CA$35,811.75', 'sw': 147, 'cw': 147}, {'t': '279', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390: Wallet headline values no overflow",
+      "ok": true,
+      "detail": "[{'t': '135', 'sw': 147, 'cw': 147}, {'t': 'CA$55,095.00', 'sw': 147, 'cw': 147}, {'t': 'CA$35,811.75', 'sw': 147, 'cw': 147}, {'t': '279', 'sw': 147, 'cw': 147}]"
+    },
+    {
+      "check": "390: sales no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: businesses no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: creators no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: markets no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: Markets renders 8 market cards",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "check": "390: performance no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: links no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: account no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: help no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: sig no page-level horizontal overflow",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "390: no page errors during the walk",
+      "ok": true,
+      "detail": "[]"
+    }
+  ]
+}

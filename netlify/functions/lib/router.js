@@ -26153,6 +26153,10 @@ function publicPartner(p) {
     name: p.name || "",
     type: p.type === "profile" ? "profile" : "media",
     contactName: p.contactName || "",
+    // Headquarters city (Build -300): the partner's own HQ,
+    // shown on their shell where a location line belongs —
+    // never one of their markets.
+    hqCity: p.hqCity || "",
     code: p.code || "",
     markets: Array.isArray(p.markets) ? p.markets : [],
     sharePct: typeof p.sharePct === "number" ? p.sharePct : 60,
@@ -26724,6 +26728,7 @@ async function createPartnerTeamMember({ org, name, email, actorId }) {
     partner: {
       name: org.partner.name || "", type: org.partner.type || "media",
       contactName: String(name || "").trim().slice(0, 80),
+      hqCity: org.partner.hqCity || "",
       code: org.partner.code || "", markets: (org.partner.markets || []).slice(),
       sharePct: org.partner.sharePct, status: "active", agreementStatus: org.partner.agreementStatus || "unsigned",
       demo: !!org.partner.demo, createdAt: ts, teamOf: org.id,
@@ -27984,7 +27989,7 @@ function ccPartnerDetailPayload(P, partnerId, revByBiz) {
   const paidInCurrency = ccMoney(payouts.filter((p) => (p.currency || "USD") === detailCurrency).reduce((s, p) => s + (Number(p.amount) || 0), 0));
   return {
     filters: ccFiltersEcho(P),
-    partner: { id: u.id, name: (u.partner && u.partner.name) || u.name || "", code: (u.partner && u.partner.code) || "", type: (u.partner && u.partner.type) || "", markets: (u.partner && u.partner.markets) || [], agreementStatus: (u.partner && u.partner.agreementStatus) || "unsigned", agreementSignedAt: (u.partner && u.partner.agreementSignedAt) || null, sharePct: typeof (u.partner && u.partner.sharePct) === "number" ? u.partner.sharePct : null },
+    partner: { id: u.id, name: (u.partner && u.partner.name) || u.name || "", code: (u.partner && u.partner.code) || "", type: (u.partner && u.partner.type) || "", hqCity: (u.partner && u.partner.hqCity) || "", markets: (u.partner && u.partner.markets) || [], agreementStatus: (u.partner && u.partner.agreementStatus) || "unsigned", agreementSignedAt: (u.partner && u.partner.agreementSignedAt) || null, sharePct: typeof (u.partner && u.partner.sharePct) === "number" ? u.partner.sharePct : null },
     termsState: deals.some((d) => dealHasTerms(d)) ? "entered" : "not_entered",
     deals: dealPayloads,
     payouts: payouts.map((p) => ({ id: p.id, dealId: p.dealId || null, currency: p.currency || "USD", amount: p.amount, period: p.period || null, method: p.method || "", reference: p.reference || "", note: p.note || "", markedPaidAt: p.markedPaidAt || p.createdAt || null })),
@@ -29089,7 +29094,7 @@ function partnerCodeFromName(name) {
   return String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24) || "partner";
 }
 
-async function createPartnerUser({ name, type, contactName, email, markets, sharePct, actorId }) {
+async function createPartnerUser({ name, type, contactName, hqCity, email, markets, sharePct, actorId }) {
   const existing = await store.get(`email:${email}`);
   if (existing) return { error: "An account with this email already exists" };
   let code = partnerCodeFromName(name);
@@ -29126,6 +29131,7 @@ async function createPartnerUser({ name, type, contactName, email, markets, shar
       name,
       type: type === "profile" ? "profile" : "media",
       contactName: contactName || "",
+      hqCity: typeof hqCity === "string" ? hqCity.trim() : "",
       code,
       markets,
       sharePct: typeof sharePct === "number" && sharePct > 0 && sharePct <= 100 ? sharePct : 65,
@@ -29429,6 +29435,7 @@ const DEMO_SCENARIOS = [
     email: PARTNER_DEMO_PATTISON_EMAIL,
     partnerName: "Pattison Media",
     contactName: "Paul Kaye",
+    hqCity: "Kamloops, BC",
     sharePct: 65,
     currency: "CAD",
     country: "Canada",
@@ -29483,6 +29490,11 @@ async function ensureDemoScenario(actorId, scenario) {
     // stamps repaired on this scenario's own records only.
     let changed = false;
     if (existing.partner.sharePct !== scenario.sharePct) { existing.partner.sharePct = scenario.sharePct; changed = true; }
+    // Build -300: the scenario's headquarters city backfills
+    // onto the partner record the same idempotent way, so a
+    // re-seed after this build stamps Kamloops onto Pattison's
+    // record without touching anything else.
+    if (scenario.hqCity && existing.partner.hqCity !== scenario.hqCity) { existing.partner.hqCity = scenario.hqCity; changed = true; }
     if (changed) { existing.updatedAt = nowIso(); await store.set(`user:${existing.id}`, existing); }
     const deals = await allDeals();
     if (!deals.some((d) => d.partnerId === existing.id && dealAccrues(d))) {
@@ -29524,6 +29536,7 @@ async function ensureDemoScenario(actorId, scenario) {
       name: scenario.partnerName,
       type: "media",
       contactName: scenario.contactName,
+      hqCity: scenario.hqCity || "",
       code: scenario.code,
       markets: marketNames,
       sharePct: scenario.sharePct,
@@ -36262,7 +36275,7 @@ async function route(event) {
       if (!markets || !markets.length) return err(400, "Assign at least one real market");
       const sharePct = b.sharePct === undefined ? 65 : Number(b.sharePct);
       if (!Number.isFinite(sharePct) || sharePct <= 0 || sharePct > 100) return err(400, "Share must be between 1 and 100");
-      const made = await createPartnerUser({ name: b.name.trim(), type: b.type, contactName: typeof b.contactName === "string" ? b.contactName.trim() : "", email: String(b.email).toLowerCase(), markets, sharePct, actorId: user.id });
+      const made = await createPartnerUser({ name: b.name.trim(), type: b.type, contactName: typeof b.contactName === "string" ? b.contactName.trim() : "", hqCity: typeof b.hqCity === "string" ? b.hqCity.trim() : "", email: String(b.email).toLowerCase(), markets, sharePct, actorId: user.id });
       if (made.error) return err(409, made.error);
       return json(201, { partner: { id: made.user.id, email: made.user.email, ...publicPartner(made.user.partner), links: partnerLinksFor(publicPartner(made.user.partner)) } });
     }
@@ -36356,6 +36369,7 @@ async function route(event) {
         target.partner.teamAdmin = b.teamAdmin === true;
       }
       if (typeof b.contactName === "string") target.partner.contactName = b.contactName.trim();
+      if (typeof b.hqCity === "string") target.partner.hqCity = b.hqCity.trim();
       if (typeof b.name === "string" && b.name.trim()) target.partner.name = b.name.trim();
       target.updatedAt = nowIso();
       await store.set(`user:${target.id}`, target);

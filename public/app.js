@@ -2925,11 +2925,27 @@ function tabItemsFor() {
     ];
   }
   if (u.role === "partner" && !state.pilotScopeId) {
+    // Build -300: the rail lists destinations in the same
+    // order the railGroup189 categories read — Overview, Money,
+    // Markets & creators, Tools, Account — so each group
+    // header is followed by exactly its own pages, in order.
+    // The phone bar still picks its five stops (Home / Wallet /
+    // Maggie / Links / Menu) from PRIMARY_TABS_125 by tab id,
+    // untouched by this order.
+    const byTab300 = {};
+    rows.forEach((r) => { byTab300[r.tab] = r; });
+    const pick300 = (tb) => (byTab300[tb] ? [byTab300[tb]] : []);
+    const named300 = ["Performance", "Messages", "Sales", "Markets", "Creators", "Businesses", "Links", "Marketing", "Team", "Sig", "Account", "Help"];
     return [
       { icon: "home", label: "Home", tab: "Home", on: t === "Home" || !t },
-      { icon: "pin", label: "Markets", tab: "Markets", on: t === "Markets" },
+      ...pick300("Performance"), ...pick300("Messages"),
       { icon: "banknote", label: "Wallet", tab: "Earnings", on: t === "Earnings" },
-      ...extra(["Home", "Markets", "Earnings"]),
+      ...pick300("Sales"), ...pick300("Markets"), ...pick300("Creators"), ...pick300("Businesses"),
+      ...pick300("Links"), ...pick300("Marketing"), ...pick300("Team"), ...pick300("Sig"),
+      ...pick300("Account"), ...pick300("Help"),
+      // Any row not named above rides last, in its natural
+      // order: nothing is ever dropped from the rail.
+      ...rows.filter((r) => !named300.includes(r.tab)),
     ];
   }
   if (u.role === "recruiter") {
@@ -4340,7 +4356,14 @@ function railGroup189(tab) {
   const M = {
     creator: { Dashboard: "Start here", Sig: "Start here", "Find Offers": "Find work", Offers: "Find work", Earnings: "Find work", "My Visits": "Find work", Profile: "You", Numbers: "You", Momentum: "You", Bench: "You", Messages: "You", Settings: "You", Help: "You" },
     business: { Home: "Start here", Sig: "Start here", Discover: "Campaigns", "Campaign Setup": "Campaigns", "My Offers": "Campaigns", NatCampaigns: "Campaigns", NatNew: "Campaigns", NatDiscover: "Campaigns", NatReports: "Campaigns", "Visits & Posts": "Run the place", Profile: "Your business", Plan: "Your business", Analytics: "Your business", Regulars: "Your business", Content: "Your business", Favorites: "Your business", NatBrand: "Your business", Messages: "Account", Settings: "Account", Help: "Account" },
-    partner: { Home: "Start here", Markets: "Grow", Earnings: "Grow", Sig: "Your market", Creators: "Your market", Businesses: "Your market", Messages: "Your market", Performance: "Your market", Links: "Grow", Team: "Grow", Account: "Account", Help: "Account" },
+    // Build -300: the partner rail groups the way a media
+    // partner thinks — Overview (the day at a glance), Money
+    // (Wallet + the sales book), Markets & creators (the
+    // territory), Tools (links, assets, team, and Maggie —
+    // she is a tool, never a market), Account. The old map
+    // filed Maggie, Messages and Performance under "Your
+    // market", which Jeff called out as making no sense.
+    partner: { Home: "Overview", Performance: "Overview", Messages: "Overview", Earnings: "Money", Sales: "Money", Markets: "Markets & creators", Creators: "Markets & creators", Businesses: "Markets & creators", Links: "Tools", Marketing: "Tools", Team: "Tools", Sig: "Tools", Account: "Account", Help: "Account" },
   };
   return (M[u.role] || {})[tab] || "";
 }
@@ -4487,10 +4510,20 @@ function tabBarHtml() {
   const nm = u.role === "business" && u.business ? u.business.businessName : u.role === "partner" && u.partner ? u.partner.name : u.name;
   const photo = selfAvatarUrl122(u);
   const initial = String(nm || "").trim().charAt(0).toUpperCase() || "S";
-  const sub = u.market ? marketDisplayName(u.market) : roleWord;
+  // Build -300: a partner's rail-foot line is their HEADQUARTERS
+  // city, never one of their markets (it read "Toronto, Canada"
+  // for Pattison, whose HQ is Kamloops). No HQ on file, the
+  // line falls back to the role word, never a market name.
+  const sub = u.role === "partner" ? ((u.partner && u.partner.hqCity) || roleWord) : (u.market ? marketDisplayName(u.market) : roleWord);
   const railhead = `<div class="tab-railhead"><span class="brand-lockup"><img src="/assets/logo.png" alt="Magpie"></span><span class="trh-sub">${esc(roleWord)}</span></div>`;
   const railfoot = `<div class="tab-railfoot"><div class="tab-user tab-user-btn" role="button" tabindex="0" title="Your account" aria-label="Your account menu" onclick="return openIdentityMenu126()">${avaHtml122("tu-ava", "tu-ava", photo, initial)}<span><span class="tu-name">${esc(nm || "")}</span><br><span class="tu-sub">${esc(sub)}</span></span></div></div>`;
-  return `${railhead}<div class="tab-main">${btns}${plusBtn187}${railPrimary187}${signout}</div>${railfoot}`;
+  // Build -300: the partner rail reads in tabItemsFor order on
+  // desktop (the .pt300-prail rules in theme-v3.css stand the
+  // bar-float ordering down at rail widths), so the rail's
+  // category headers sit over exactly their own pages. The
+  // phone bar keeps its --bar-ord sequencing untouched.
+  const mainCls300 = u.role === "partner" && !state.pilotScopeId ? "tab-main pt300-prail" : "tab-main";
+  return `${railhead}<div class="${mainCls300}">${btns}${plusBtn187}${railPrimary187}${signout}</div>${railfoot}`;
 }
 
 // The slim V3 top bar: avatar chip + account name on the left;
@@ -24021,8 +24054,7 @@ function partnerSampleChip(d) {
 // request; the work they did stays credited.
 function teamTabHtml() {
   return `
-  <h2 style="margin-bottom:2px">Your team ${infoBtn290("teamseats", "About team seats")}</h2>
-  <p class="muted" style="margin-top:0">Invite your people. They get their own login for your markets only.</p>
+  ${wsHead("Your team", { sub: "Invite your people. They get their own login for your markets only.", subKey: "pt-team" })}
   <div id="pt-team"><p class="muted">Loading your team…</p></div>`;
 }
 function teamSeatsHtml(d) {
@@ -24128,6 +24160,21 @@ function partnerSigCardHtml(d) {
 // headline line per scope, never a summed total, and the door
 // into each scope. Pilot headlines fill in from each pilot's
 // own overview (loadPartnerScopeHeads).
+// Maggie on the partner Home (Build -300, Jeff, 2026-12-09):
+// ONE slim line, not a section. Her orb, her name, her one
+// sentence (the same partnerSigLine the old hero carried), and
+// the chevron into her tab. The line truncates with an
+// ellipsis rather than wrapping: one line at every width.
+function partnerMaggieLine300Html(d) {
+  return `
+  <button type="button" class="pt300-maggie" onclick="return go('dashboard','Sig')" aria-label="Ask Maggie">
+    <span class="pt300-maggie-orb">${sigMarkHtml("pt300-maggie-mark")}</span>
+    <span class="pt300-maggie-name">Maggie</span>
+    <span class="pt300-maggie-line">${esc(partnerSigLine(d))}</span>
+    <span class="pt300-maggie-go" aria-hidden="true">›</span>
+  </button>`;
+}
+
 function partnerScopesCardHtml(d) {
   const scopes = d.scopes || [];
   if (scopes.length <= 1) return "";
@@ -24232,7 +24279,7 @@ function pt292DealCard(d) {
     <div class="ga292-deal-main"><span class="ga292-deal-pct">${pct ? `${pct}%` : "Set in your deal"}</span><span class="ga292-deal-lbl">your share of subscription revenue from businesses credited to you</span></div>
     <div class="ga292-chips">${markets.map((m) => `<span class="ga292-chip">${esc(m)}</span>`).join("")}</div>
     <p class="ga292-note">${marketWide ? "Your share applies to every Magpie subscription in your markets, including businesses that sign up directly." : "Businesses that join through your links count toward your share."}</p>
-    ${e.basis === "deal" ? `<div class="ga292-deal-nums"><span>Accrued to date <strong>${sym}${fmtMoney(e.accruedTotal)}</strong></span><span>Paid to date <strong>${sym}${fmtMoney(e.paidTotal)}</strong></span><span>Outstanding <strong>${sym}${fmtMoney(e.owedTotal)}</strong></span></div>` : ""}
+    ${e.basis === "deal" ? `<div class="ga292-deal-nums"><span>Accrued to date <strong>${sym}${fmtMoney(e.accruedTotal)}</strong></span><span>Accrued this month <strong>${sym}${fmtMoney(e.accruedMonthly)}</strong></span><span>Paid to date <strong>${sym}${fmtMoney(e.paidTotal)}</strong></span><span>Outstanding <strong>${sym}${fmtMoney(e.owedTotal)}</strong></span></div>` : ""}
   </section>`;
 }
 function pt292DonutSvg(parts, centerLabel) {
@@ -24422,6 +24469,47 @@ function pt292MarketingEntryHtml() {
   return `<section class="ga292-card"><div class="ga292-card-head"><h3>Marketing assets</h3></div><p class="ga292-note">The one-sheeter, the partner deck, ready to share social posts, and a QR code for your claim link.</p><button class="btn" style="margin-top:10px" onclick="return go('dashboard','Marketing')">Open Marketing</button></section>`;
 }
 
+// Launch progress (Build -300): one bar per market — approved
+// creators against the 50-approved launch line (the platform's
+// standing launch rule). Read straight from the summary's own
+// per-market stages; a market past the line says so. Sorted
+// closest-to-launch first so the partner sees what lands next.
+const PT300_LAUNCH_LINE = 50;
+function partnerLaunch300Html(d) {
+  const rows = (d.markets || []).map((m) => ({ market: m.market, approved: (m.creators && m.creators.approved) || 0 })).sort((a, b) => b.approved - a.approved);
+  if (!rows.length) return "";
+  return `
+  <section class="ga292-card">
+    <div class="ga292-card-head"><h3>Launch progress</h3><span class="ga292-note" style="margin:0">Markets open at ${PT300_LAUNCH_LINE} approved creators</span></div>
+    ${rows.map((r) => {
+      const pct = Math.min(100, Math.round((r.approved / PT300_LAUNCH_LINE) * 100));
+      return `<div class="pt300-launch-row"><span class="pt300-launch-name">${esc(r.market)}</span><span class="pt300-launch-bar"><span class="pt300-launch-fill" style="display:block;width:${pct}%"></span></span><span class="pt300-launch-num"><strong>${r.approved}</strong> of ${PT300_LAUNCH_LINE} approved${r.approved >= PT300_LAUNCH_LINE ? ` · <span class="badge ok">Past the launch line</span>` : ""}</span></div>`;
+    }).join("")}
+  </section>`;
+}
+
+// Markets at a glance (Build -300): the CRM table that
+// replaces the two big door cards the old Home carried. One
+// row per market — paying businesses, revenue, the partner's
+// share, creators — every figure from the summary's own
+// marketMoney + market stages, and every row opens that
+// market's full profile on the Markets tab.
+function partnerGlance300Html(d) {
+  const sym = sym292(d);
+  const money = new Map((d.marketMoney || []).map((m) => [m.market, m]));
+  const rows = (d.markets || []).map((m) => {
+    const mm = money.get(m.market) || { businesses: 0, monthlyGross: 0, monthlyShare: 0 };
+    return { market: m.market, paying: mm.businesses || 0, gross: mm.monthlyGross || 0, share: mm.monthlyShare || 0, creators: (m.creators && m.creators.claimed) || 0 };
+  }).sort((a, b) => b.gross - a.gross);
+  if (!rows.length) return "";
+  return `
+  <section class="ga292-card">
+    <div class="ga292-card-head"><h3>Your markets at a glance</h3><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Markets')">Open Markets</button></div>
+    <table class="pt300-table"><thead><tr><th>Market</th><th class="num">Paying businesses</th><th class="num">Revenue / mo</th><th class="num">Your share / mo</th><th class="num">Creators</th></tr></thead>
+    <tbody>${rows.map((r) => `<tr onclick="return pt292OpenMarket('${esc(r.market)}')" title="Open ${esc(r.market)}"><td class="mkt">${esc(r.market)}</td><td class="num">${r.paying}</td><td class="num">${sym}${fmtMoney(r.gross)}</td><td class="num">${sym}${fmtMoney(r.share)}</td><td class="num">${r.creators}</td></tr>`).join("")}</tbody></table>
+  </section>`;
+}
+
 function partnerHomeHtml(d) {
   const p = d.partner;
   const t = d.totals;
@@ -24435,6 +24523,7 @@ function partnerHomeHtml(d) {
   const links = [
     { label: "Share your creator link", btn: "Get links", act: () => go("dashboard", "Links") },
     { label: "Invite a business", btn: "Get links", act: () => go("dashboard", "Links") },
+    { label: "Get the partner deck and assets", btn: "Marketing", act: () => go("dashboard", "Marketing") },
     { label: "See your performance", btn: "Performance", act: () => go("dashboard", "Performance") },
   ];
   state.sigQueue = [];
@@ -24445,10 +24534,19 @@ function partnerHomeHtml(d) {
   // fills-in panel — never a grid of zeros (the founding
   // empty-state pattern from Builds -281/-283).
   const isEmpty285 = t.creatorsAttributed === 0 && t.businessesAttributed === 0 && !(e.accruedTotal > 0) && !(e.monthlyRevenue > 0);
+  // Build -300 greeting line: the partner's own headquarters
+  // city, their market count, and their share — the three
+  // facts that frame the whole console, in one quiet line
+  // under the hello. Each part appears only when it is real.
+  const greetParts300 = [];
+  if (p.hqCity) greetParts300.push(p.hqCity);
+  if ((p.markets || []).length) greetParts300.push(`${p.markets.length} market${p.markets.length === 1 ? "" : "s"}`);
+  if (typeof e.sharePct === "number") greetParts300.push(`${e.sharePct}% share`);
+  else if (typeof p.sharePct === "number") greetParts300.push(`${p.sharePct}% share`);
   return `
   ${wsHead("Home", { chip: partnerSampleChip(d), sub: "Start here.", subKey: "pt-home" })}
-  <div class="home-greet"><div class="hg-hi">Hi, ${esc(p.name || "")}</div></div>
-  ${sigHero137Html(partnerSigLine(d))}
+  <div class="home-greet"><div class="hg-hi">Hi, ${esc(p.name || "")}</div>${greetParts300.length ? `<div class="hg-line">${esc(greetParts300.join(" · "))}</div>` : ""}</div>
+  ${partnerMaggieLine300Html(d)}
   ${isEmpty285 ? `
   ${highlights137Html([
     { label: "Creators", sub: "Signed up", value: String(d.platformCreators) },
@@ -24458,11 +24556,11 @@ function partnerHomeHtml(d) {
   ${pt292Cards(d)}
   ${Number(d.platformCreators) > 0 ? `<p class="ga292-note" style="margin:2px 0 10px">Platform wide, ${String(d.platformCreators)} creators have signed up with Magpie.</p>` : ``}
   ${pt292DealCard(d)}
-  ${pt292ChartsHtml(d)}`}
+  ${partnerLaunch300Html(d)}
+  ${pt292ChartsHtml(d)}
+  ${partnerGlance300Html(d)}`}
   ${d.sales ? partnerSalesCardHtml(d) : ""}
   ${d.activity && d.activity.length ? partnerActivityHtml(d) : ""}
-  ${pt292MarketsEntryHtml()}
-  ${pt292MarketingEntryHtml()}
   ${nextSteps137Html([], links)}
   ${partnerScopesCardHtml(d)}`;
 }
@@ -24605,8 +24703,10 @@ async function loadPartnerRace() {
 
 function partnerCreatorsHtml(d) {
   const rows = d.creators.roster;
+  const cs = d.creators.stages || {};
   return `
   ${wsHead("Your creators", { sub: "The creators your links brought in. Contact details stay private, always.", subKey: "pt-creators" })}
+  ${rows.length ? `<section class="ga292-card">${pt292MktNums([[String(cs.claimed || 0), "Claimed"], [String(cs.approved || 0), "Approved"], [String(cs.complete || 0), "Profiles complete"]])}</section>` : ""}
   <p class="small muted" style="margin:0 0 12px">Tiers and local % ${infoBtn290("tiers", "About tiers and local %")}</p>
   ${rows.length ? uxCap203(rows.map((c) => `
   <div class="card mb">
@@ -24619,8 +24719,10 @@ function partnerBusinessesHtml(d) {
   const rows = d.businesses.list;
   if (state.ptBiz292) { const sel = rows.find((b) => b.id === state.ptBiz292); if (sel) return pt292BizDetailHtml(d, sel); state.ptBiz292 = null; }
   const symB = sym292(d); const pctB = pt292SharePct(d);
+  const mmB = (d.marketMoney || []).reduce((a, m) => ({ n: a.n + (m.businesses || 0), g: a.g + (m.monthlyGross || 0), s: a.s + (m.monthlyShare || 0) }), { n: 0, g: 0, s: 0 });
   return `
   ${wsHead("Your businesses", { sub: "Businesses credited to you, and where they stand. Tap one for the full picture.", subKey: "pt-businesses" })}
+  ${rows.length ? `<section class="ga292-card">${pt292MktNums([[String(rows.length), "Businesses"], [String(mmB.n), "Paying"], [`${symB}${fmtMoney(mmB.g)}`, "Revenue / mo"], [`${symB}${fmtMoney(mmB.s)}`, "Your share / mo"]])}</section>` : ""}
   ${rows.length ? uxCap203(rows.map((b) => `
   <div class="card mb ga292-tap" role="button" tabindex="0" onclick="return pt292OpenBiz('${esc(b.id || "")}')">
     <div class="flex-between"><strong>${esc(b.businessName)}</strong><span class="badge ${b.accessState === "active" ? "ok" : "info"}">${b.accessState === "active" ? "Active" : "Founding list"}</span></div>
@@ -24634,25 +24736,23 @@ function partnerBusinessesHtml(d) {
 
 function partnerPerformanceHtml(d) {
   const f = d.performance;
-  const mile = (label, m) => `<div class="stat"><div class="num">${m ? fmtNum(m.views) : "Still counting"}</div><div class="lbl">${label}${m ? ` (${m.posts} post${m.posts === 1 ? "" : "s"})` : ""}</div></div>`;
+  // Build -300: the same divided number sections as the rest
+  // of the partner console (the old .stat rows were the last
+  // pre-CRM surface left on a partner tab).
+  const mile = (label, m) => `<div class="ga292-mkt-num-cell"><div class="ga292-mkt-num" data-mkt-num>${m ? fmtNum(m.views) : "Still counting"}</div><div class="ga292-mkt-lbl">${label}${m ? ` · ${m.posts} post${m.posts === 1 ? "" : "s"}` : ""}</div></div>`;
   const any = f.offersTotal > 0 || f.postsLive > 0 || f.visitsBooked > 0;
   return `
   ${wsHead("Performance", { sub: "What your markets delivered: visits, posts, and the value they created.", subKey: "pt-performance" })}
   ${any ? `
-  <div class="card mb">
-    <div class="stat-row">
-      <div class="stat"><div class="num">${f.offersLive}</div><div class="lbl">Offers live</div></div>
-      <div class="stat"><div class="num">${f.visitsBooked}</div><div class="lbl">Visits booked</div></div>
-      <div class="stat"><div class="num">${f.visitsRedeemed}</div><div class="lbl">Redeemed</div></div>
-      <div class="stat"><div class="num">${f.postsLive}</div><div class="lbl">Posts live</div></div>
-    </div>
-    <div class="stat-row" style="margin-top:12px">
-      ${mile("Views, day 7", f.milestones.d7)}
-      ${mile("Views, day 14", f.milestones.d14)}
-      ${mile("Views, day 30", f.milestones.d30)}
-    </div>
-    <p class="small" style="margin:12px 0 0">Register value tracked: <strong>$${fmtPrice(f.registerValue)}</strong>${f.estimatedRegisterValue ? ` · Estimated from code uses: <strong>$${fmtPrice(f.estimatedRegisterValue)}</strong>` : ""} · Visits redeemed: ${f.visitsRedeemed}${f.redemptions && f.redemptions.count ? ` · Audience code uses: ${f.redemptions.count}` : ""}. Media value is modeled at Magpie's published rates on creator-reported numbers.</p>
-  </div>` : partnerFillsIn("When visits and posts land in your markets, their results collect here.")}`;
+  <section class="ga292-card">
+    <div class="ga292-card-head"><h3>Delivered</h3></div>
+    ${pt292MktNums([[String(f.offersLive), "Offers live"], [String(f.visitsBooked), "Visits booked"], [String(f.visitsRedeemed), "Redeemed"], [String(f.postsLive), "Posts live"]])}
+  </section>
+  <section class="ga292-card">
+    <div class="ga292-card-head"><h3>Views over time</h3></div>
+    <div class="ga292-mkt-nums">${mile("Views, day 7", f.milestones.d7)}${mile("Views, day 14", f.milestones.d14)}${mile("Views, day 30", f.milestones.d30)}</div>
+    <p class="ga292-note" style="margin-top:12px">Register value tracked: <strong>$${fmtPrice(f.registerValue)}</strong>${f.estimatedRegisterValue ? ` · Estimated from code uses: <strong>$${fmtPrice(f.estimatedRegisterValue)}</strong>` : ""} · Visits redeemed: ${f.visitsRedeemed}${f.redemptions && f.redemptions.count ? ` · Audience code uses: ${f.redemptions.count}` : ""}. Media value is modeled at Magpie's published rates on creator-reported numbers.</p>
+  </section>` : partnerFillsIn("When visits and posts land in your markets, their results collect here.")}`;
 }
 
 function partnerEarningsHtml(d) {
@@ -24664,12 +24764,6 @@ function partnerEarningsHtml(d) {
   ${wsHead("Wallet", { sub: "Your share of subscription revenue in your markets.", subKey: "pt-earnings" })}
   ${pt292PeriodBar(d)}
   ${pt292Cards(d)}
-  <div class="stat-band home-metrics pt292-band">
-    <div class="stat-cell"><div class="stat-num">${e.sharePct == null ? "—" : `${e.sharePct}%`}</div><div class="stat-lbl">Your share</div></div>
-    <div class="stat-cell"><div class="stat-num">${sym}${fmtMoney(e.monthlyRevenue)}</div><div class="stat-lbl">Subscription revenue / mo</div></div>
-    <div class="stat-cell"><div class="stat-num"><em>${sym}${fmtMoney(e.accruedMonthly)}</em></div><div class="stat-lbl">Accrued to you / mo</div></div>
-    <div class="stat-cell"><div class="stat-num">${sym}${fmtMoney(e.paidTotal)}</div><div class="stat-lbl">Paid to date</div></div>
-  </div>
   ${wsTabs([
     { label: "Accruing", on: state.partnerEarnSeg !== "returns", onclick: "return ptEarnSetSeg('fund')" },
     { label: "Paid & packs", on: state.partnerEarnSeg === "returns", onclick: "return ptEarnSetSeg('returns')" },
@@ -24864,7 +24958,7 @@ function partnerAccountHtml(d) {
   ${wsHead("Your account", { sub: "Your partner profile, markets, and agreement.", subKey: "pt-account" })}
   <div class="panel">
     <h3 style="margin-top:0">${esc(p.name)}${partnerSampleChip(d)}</h3>
-    <p class="small" style="margin:0">Type: ${p.type === "profile" ? "Local profile" : "Media group"} · Contact: ${esc(p.contactName || u.name || "")} · Status: ${p.status === "active" ? "Active" : "Paused"}</p>
+    <p class="small" style="margin:0">Type: ${p.type === "profile" ? "Local profile" : "Media group"} · Contact: ${esc(p.contactName || u.name || "")} · Status: ${p.status === "active" ? "Active" : "Paused"}${p.hqCity ? ` · Headquarters: ${esc(p.hqCity)}` : ""}</p>
     <p class="small muted">Markets: ${esc(p.markets.join(", "))} · Your share: ${p.sharePct == null ? "set in your org's deal" : `${p.sharePct}%`}</p>
     <p class="small" style="margin:8px 0 0"><strong>Agreement:</strong> ${p.agreementStatus === "signed" ? "Signed" : "Not signed yet"} ${infoBtn290("agreement", "About your agreement")}${p.agreementStatus !== "signed" ? ` <span class="muted">Payouts wait on it. Email hello@magpielocal.com and the Magpie team handles it with you directly.</span>` : ""}</p>
   </div>
@@ -24970,14 +25064,7 @@ function partnerHelpHtml(d) {
   const qa = (q, a) => `<details class="help-qa"><summary>${esc(q)}</summary><p class="small">${a}</p></details>`;
   return `
   ${wsHead("Help", { sub: "How partnering with Magpie works, in plain words.", subKey: "pt-help" })}
-  <div class="card mb pt-sig-card">
-    ${sigAvatarHtml("")}
-    <div class="pt-sig-copy">
-      <div class="flex-between"><strong>Maggie</strong><span class="badge info">Your guide</span></div>
-      <p class="small" style="margin:6px 0 10px">Questions about your numbers? Maggie reads your dashboard and answers in plain sentences, with your next move attached.</p>
-      <button class="btn small-btn" onclick="return go('dashboard','Sig')">Open Maggie</button>
-    </div>
-  </div>
+  ${partnerMaggieLine300Html(d)}
   <div class="wcard">
     ${qa("What do I actually do?", "Share your links. Creators claim through your creator link and join your creators in your markets. Businesses sign up through your business link. Magpie runs everything else: the platform, the campaigns, the payments, the guarantees.")}
     ${qa("How do I earn?", p.sharePct == null ? "You keep your org's share of subscription revenue from businesses credited to your org in your markets, for as long as they stay subscribed. The share itself sits in your org's deal, which your partner lead holds. It accrues monthly and shows in your Wallet, labeled accrued until a payment actually happens." : `You keep ${p.sharePct}% of subscription revenue from businesses credited to you in your markets, for as long as they stay subscribed. It accrues monthly and shows in your Wallet, labeled accrued until a payment actually happens.`)}
@@ -34395,6 +34482,7 @@ async function loadAdminPartners() {
         <div class="field"><label>Agreement</label><select id="pt-agree-${p.id}"><option value="unsigned" ${(p.agreementStatus || "unsigned") === "unsigned" ? "selected" : ""}>Unsigned</option><option value="signed" ${p.agreementStatus === "signed" ? "selected" : ""}>Signed</option><option value="countersigned" ${p.agreementStatus === "countersigned" ? "selected" : ""}>Countersigned</option></select></div>
       </div>
       <div class="field"><label>Markets (comma separated, exact names)</label><input type="text" id="pt-markets-${p.id}" value="${esc((p.markets || []).join(", "))}"></div>
+      <div class="field"><label>Headquarters city</label><input type="text" id="pt-hq-${p.id}" value="${esc(p.hqCity || "")}" placeholder="e.g. Kamloops, BC"></div>
       <h4 style="margin:12px 0 4px">Co-brand</h4>
       <p class="small muted" style="margin:0 0 6px">What leads in this partner's portal, reports and invite emails. Magpie stays underneath ("Powered by Magpie") — this never replaces the platform brand. Leave everything blank for Magpie-only.</p>
       <div class="form-2col">
@@ -34429,6 +34517,7 @@ async function loadAdminPartners() {
           <div class="field"><label>Partner name</label><input type="text" id="pt-new-name" placeholder="OnlyInDade"></div>
           <div class="field"><label>Type</label><select id="pt-new-type"><option value="media">Media group</option><option value="profile">Local profile</option></select></div>
           <div class="field"><label>Contact person</label><input type="text" id="pt-new-contact" placeholder="Full name"></div>
+          <div class="field"><label>Headquarters city</label><input type="text" id="pt-new-hq" placeholder="e.g. Kamloops, BC"></div>
           <div class="field"><label>Login email</label><input type="email" id="pt-new-email" placeholder="name@company.com"></div>
           <div class="field"><label>Share %</label><input type="number" id="pt-new-share" min="1" max="100" value="65"></div>
         </div>
@@ -34463,6 +34552,7 @@ async function createAdminPartner() {
       name: document.getElementById("pt-new-name").value,
       type: document.getElementById("pt-new-type").value,
       contactName: document.getElementById("pt-new-contact").value,
+      hqCity: document.getElementById("pt-new-hq").value,
       email: document.getElementById("pt-new-email").value,
       sharePct: Number(document.getElementById("pt-new-share").value),
       markets,
@@ -34478,6 +34568,7 @@ async function saveAdminPartner(id) {
   try {
     await api("PATCH", `/admin/partners/${id}`, {
       sharePct: Number(document.getElementById(`pt-share-${id}`).value),
+      hqCity: (document.getElementById(`pt-hq-${id}`) || {}).value || "",
       status: document.getElementById(`pt-status-${id}`).value,
       agreementStatus: document.getElementById(`pt-agree-${id}`).value,
       markets,
