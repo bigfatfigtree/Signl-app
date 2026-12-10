@@ -1625,6 +1625,145 @@ function maybeRefreshAdminHome212() {
   (async () => { try { await fireAdminHomeRefresh212(false); } catch (e) { /* the schedule is the guarantee */ } finally { adminHomeNudging = false; } })();
 }
 
+// ---------- Local List snapshot, precomputed (Build -304) ----------
+// WHY: GET /api/public/local-list computed on the request path:
+// allUsers() + pointsContext() (allBookings + allPosts +
+// allReviews + allBizReviews) = five full prefix scans, then
+// totalPointsFor() for EVERY creator, which itself re-walks the
+// full user list several times per creator — O(N^2) CPU behind
+// an in-process memo that is effectively always cold on
+// Netlify's ephemeral instances (the Build -212 diagnosis).
+// Live probe 2026-12-10: Virginia Beach 504 at 31s, Tampa 200
+// in 30.09s, Denver 504 at 31s, while National (which returns
+// before any store read) answered in 0.88s.
+// THE FIX mirrors Build -211/-212: the compute runs ONLY off
+// the read path — the 5-minute scheduled refresh
+// (local-list-refresh.mjs), and a throttled read-path nudge —
+// in the local-list-refresh background function (15-minute
+// budget), and stores ONE snapshot record at
+// config:localListSnapshot carrying the EXACT payload per
+// market. The GET serves that record in one store.get and
+// never computes, except the one-time fallback below: with no
+// snapshot stored yet it fires the refresh and computes inline
+// ONCE (the pre--304 behavior), so the first-ever hit is slow
+// and every hit after it is fast. The payload shape is
+// unchanged (Build -31: no counts or totals anywhere).
+const LOCAL_LIST_SNAPSHOT_KEY = "config:localListSnapshot";
+const LOCAL_LIST_STALE_MS = 5 * 60 * 1000;
+
+// The single-sourced builder: the exact pre--304 handler body,
+// parameterized on the already-loaded users + points context so
+// the background refresh loads each prefix ONCE for all markets
+// instead of once per market. Every predicate and projection is
+// the handler's own (isRosterCreator, profileCompleteOf,
+// standingState, isListedInMarket, audienceShareInMarket,
+// totalPointsFor, levelForPoints, primaryPlatformOf) — no
+// second math.
+function buildLocalListPayload304(users, ctx36, marketName) {
+  const pointsById = new Map(users.filter((u) => u.role === "creator").map((u) => [u.id, totalPointsFor(u, ctx36).total]));
+  // Multi-market (2026-11-01): the list for a market carries
+  // everyone listed in it, ranked by their share IN that
+  // market: a creator based elsewhere whose audience is
+  // strong here ranks by their here-share, same as a local.
+  const opted = users
+    .filter((u) => isRosterCreator(u) && profileCompleteOf(u) && standingState(u) !== "banned" && u.creator && u.creator.publicPage === true && isListedInMarket(u, marketName))
+    .sort((a, b) => ((audienceShareInMarket(b, marketName) || 0) - (audienceShareInMarket(a, marketName) || 0)) || ((pointsById.get(b.id) || 0) - (pointsById.get(a.id) || 0)) || (a.createdAt < b.createdAt ? -1 : 1));
+  const byCategory = new Map();
+  for (const u of opted) {
+    const lvl36 = levelForPoints(pointsById.get(u.id) || 0);
+    const entry = {
+      handle: u.creator.handle,
+      localAudiencePct: audienceShareInMarket(u, marketName),
+      homeMarket: normalizeMarketName(u.market),
+      categories: u.creator.categories || [],
+      charter: u.creator.charter === true,
+      neighborhood: u.creator.neighborhood || "",
+      streets: Array.isArray(u.creator.streets) ? u.creator.streets : [],
+      portfolioSample: u.creator.portfolioSample || null,
+      level: lvl36.level >= 2 ? lvl36.level : null,
+      levelName: lvl36.level >= 2 ? lvl36.name : null,
+      primaryPlatform: primaryPlatformOf(u.creator),
+      primaryPlatformLabel: primaryPlatformLabel(primaryPlatformOf(u.creator)),
+    };
+    for (const raw of entry.categories) {
+      const canon = canonicalFromList(raw, CREATOR_CATEGORIES) || raw;
+      if (!byCategory.has(canon)) byCategory.set(canon, []);
+      byCategory.get(canon).push(entry);
+    }
+  }
+  return {
+    market: marketName,
+    allCategories: CREATOR_CATEGORIES,
+    categories: CREATOR_CATEGORIES.filter((name) => byCategory.has(name)).map((name) => ({ name, creators: byCategory.get(name) })),
+  };
+}
+
+async function loadLocalListSnapshot304() {
+  try { return await store.get(LOCAL_LIST_SNAPSHOT_KEY); } catch (e) { return null; }
+}
+
+// The full compute. Runs only in the background refresh: one
+// allUsers() + one pointsContext(users) for EVERY market, so
+// the O(N^2) points math is paid once per refresh, never per
+// request and never per market.
+async function refreshLocalListSnapshot304() {
+  const users = await allUsers();
+  const ctx36 = await pointsContext(users);
+  const markets = {};
+  for (const m of MARKETS) {
+    const name = normalizeMarketName(m.name);
+    if (!name || name === NATIONAL_MARKET || markets[name]) continue;
+    markets[name] = buildLocalListPayload304(users, ctx36, name);
+  }
+  const computedAt = nowIso();
+  await store.set(LOCAL_LIST_SNAPSHOT_KEY, { computedAt, markets });
+  return { markets: Object.keys(markets).length, computedAt };
+}
+
+// The compute runs ONLY in the local-list-refresh background
+// function (15-minute budget), same discipline as -212: every
+// trigger here just FIRES that function and returns.
+async function fireLocalListRefresh304(force) {
+  const base = (process.env.APP_URL || "https://app.magpielocal.com").replace(/\/+$/, "");
+  const headers = { "Content-Type": "application/json" };
+  if (process.env.SIGNL_SWEEP_TOKEN) headers["x-signl-sweep-token"] = process.env.SIGNL_SWEEP_TOKEN;
+  const res = await fetch(`${base}/.netlify/functions/local-list-refresh-background`, { method: "POST", headers, body: JSON.stringify({ force: !!force }) });
+  return res.status;
+}
+// Exported entry for the background function (and the suites).
+// Skips when the stored snapshot is under 4 minutes old unless
+// forced, so the 5-minute schedule and the read-path nudges
+// cannot pile up duplicate computes.
+async function runLocalListRefresh304(opts) {
+  const force = !!(opts && opts.force);
+  const stampKey = "config:localListSnapshotRefresh";
+  const prev = await store.get(stampKey).catch(() => null);
+  if (prev && prev.startedAt && Date.now() - Date.parse(prev.startedAt) < 60 * 1000) return { skipped: "in-flight", startedAt: prev.startedAt };
+  if (!force) {
+    const rec = await loadLocalListSnapshot304();
+    if (rec && rec.computedAt && Date.now() - Date.parse(rec.computedAt) < 4 * 60 * 1000) return { skipped: "fresh", computedAt: rec.computedAt };
+  }
+  const startedAt = nowIso();
+  await store.set(stampKey, { startedAt, ok: false }).catch(() => {});
+  const out = await refreshLocalListSnapshot304();
+  await store.set(stampKey, { startedAt, lastRunAt: nowIso(), ok: true, markets: out.markets }).catch(() => {});
+  return out;
+}
+// Throttled off-path nudge, the maybeRefreshAdminHome212 shape:
+// when the GET finds no snapshot or a stale one, it fires the
+// background refresh (the LOADER RULE: never awaited on the
+// request path). The 5-minute scheduled refresh is the
+// guarantee; this is a bonus.
+let localListNudgeAt = 0;
+let localListNudging = false;
+function maybeRefreshLocalList304() {
+  if (localListNudging) return;
+  if (Date.now() - localListNudgeAt < 60 * 1000) return;
+  localListNudgeAt = Date.now();
+  localListNudging = true;
+  (async () => { try { await fireLocalListRefresh304(false); } catch (e) { /* the schedule is the guarantee */ } finally { localListNudging = false; } })();
+}
+
 // ---------- Build -244: the Admin Stats Overview summary ----------
 // Jeff (2026-11-21 17:06): "build that stats screen that puts it
 // all in one place." The Stats tab's new default view, Overview,
@@ -13692,8 +13831,9 @@ async function creatorTrackRecord(creatorId) {
 // /bookings/:id/review route). The only shape a review is ever shown
 // in: stars, the business's own words, the business's name, when.
 async function allReviews() {
-  const rows = await store.list("review:");
-  return rows.map((r) => r.value);
+  // Build -304: through listMemoized210 like allUsers/allBookings/
+  // allPosts, instead of a direct store.list on every call.
+  return listMemoized210("review:");
 }
 
 // Creator reviews OF businesses live as bizreview:{id} records
@@ -13702,8 +13842,8 @@ async function allReviews() {
 // creator's own visit card. They are never a public rating of the
 // business and carry no points for the business.
 async function allBizReviews() {
-  const rows = await store.list("bizreview:");
-  return rows.map((r) => r.value);
+  // Build -304: through listMemoized210 like its siblings.
+  return listMemoized210("bizreview:");
 }
 
 // Build -226: review chips, short preset-style tags a reviewer
@@ -31949,47 +32089,25 @@ async function route(event) {
       // nothing could list under it), and this guard keeps that
       // exclusion explicit rather than incidental (spec §7.3).
       if (marketName === NATIONAL_MARKET) return json(200, { market: marketName, allCategories: CREATOR_CATEGORIES, categories: [] }, cors);
-      const users = await allUsers();
-      // Build -36: total Points order the list within a market
-      // (after local reach, before seniority), and the level
-      // badge rides each entry.
-      const ctx36 = await pointsContext();
-      const pointsById = new Map(users.filter((u) => u.role === "creator").map((u) => [u.id, totalPointsFor(u, ctx36).total]));
-      // Multi-market (2026-11-01): the list for a market carries
-      // everyone listed in it, ranked by their share IN that
-      // market: a creator based elsewhere whose audience is
-      // strong here ranks by their here-share, same as a local.
-      const opted = users
-        .filter((u) => isRosterCreator(u) && profileCompleteOf(u) && standingState(u) !== "banned" && u.creator && u.creator.publicPage === true && isListedInMarket(u, marketName))
-        .sort((a, b) => ((audienceShareInMarket(b, marketName) || 0) - (audienceShareInMarket(a, marketName) || 0)) || ((pointsById.get(b.id) || 0) - (pointsById.get(a.id) || 0)) || (a.createdAt < b.createdAt ? -1 : 1));
-      const byCategory = new Map();
-      for (const u of opted) {
-        const lvl36 = levelForPoints(pointsById.get(u.id) || 0);
-        const entry = {
-          handle: u.creator.handle,
-          localAudiencePct: audienceShareInMarket(u, marketName),
-          homeMarket: normalizeMarketName(u.market),
-          categories: u.creator.categories || [],
-          charter: u.creator.charter === true,
-          neighborhood: u.creator.neighborhood || "",
-          streets: Array.isArray(u.creator.streets) ? u.creator.streets : [],
-          portfolioSample: u.creator.portfolioSample || null,
-          level: lvl36.level >= 2 ? lvl36.level : null,
-          levelName: lvl36.level >= 2 ? lvl36.name : null,
-          primaryPlatform: primaryPlatformOf(u.creator),
-          primaryPlatformLabel: primaryPlatformLabel(primaryPlatformOf(u.creator)),
-        };
-        for (const raw of entry.categories) {
-          const canon = canonicalFromList(raw, CREATOR_CATEGORIES) || raw;
-          if (!byCategory.has(canon)) byCategory.set(canon, []);
-          byCategory.get(canon).push(entry);
-        }
+      // Build -304: serve the PRECOMPUTED snapshot (one
+      // store.get; see the Local List snapshot section). A stale
+      // snapshot still serves — it only kicks the throttled
+      // off-path refresh — so this read never computes.
+      const snap304 = await loadLocalListSnapshot304();
+      const stored304 = snap304 && snap304.markets ? snap304.markets[marketName] : null;
+      if (stored304) {
+        const computedMs304 = Date.parse(snap304.computedAt || "");
+        if (!Number.isFinite(computedMs304) || Date.now() - computedMs304 > LOCAL_LIST_STALE_MS) maybeRefreshLocalList304();
+        return json(200, stored304, cors);
       }
-      return json(200, {
-        market: marketName,
-        allCategories: CREATOR_CATEGORIES,
-        categories: CREATOR_CATEGORIES.filter((name) => byCategory.has(name)).map((name) => ({ name, creators: byCategory.get(name) })),
-      }, cors);
+      // No snapshot yet (or none for this market): fire the
+      // background refresh and fall back to the inline compute
+      // ONCE via the single-sourced builder — one slow hit,
+      // then fast forever.
+      maybeRefreshLocalList304();
+      const users = await allUsers();
+      const ctx36 = await pointsContext(users);
+      return json(200, buildLocalListPayload304(users, ctx36, marketName), cors);
     }
   }
 
@@ -45001,4 +45119,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294 };
+module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294 };
