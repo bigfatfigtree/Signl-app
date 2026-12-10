@@ -1660,7 +1660,13 @@ const LOCAL_LIST_STALE_MS = 5 * 60 * 1000;
 // totalPointsFor, levelForPoints, primaryPlatformOf) — no
 // second math.
 function buildLocalListPayload304(users, ctx36, marketName) {
-  const pointsById = new Map(users.filter((u) => u.role === "creator").map((u) => [u.id, totalPointsFor(u, ctx36).total]));
+  // The points map is the expensive half of this build
+  // (totalPointsFor for EVERY creator, each re-walking the
+  // user list — the O(N^2) the diagnosis measured). It is
+  // market-independent, so it is computed ONCE and memoized on
+  // the shared context: the background refresh builds ~60
+  // markets from one ctx and must pay it once, not per market.
+  const pointsById = ctx36.__pointsById304 || (ctx36.__pointsById304 = new Map(users.filter((u) => u.role === "creator").map((u) => [u.id, totalPointsFor(u, ctx36).total])));
   // Multi-market (2026-11-01): the list for a market carries
   // everyone listed in it, ranked by their share IN that
   // market: a creator based elsewhere whose audience is

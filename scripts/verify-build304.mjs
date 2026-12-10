@@ -49,6 +49,7 @@ check("National guard still returns before any store read", hSlice.indexOf("mark
 check("fallback computes ONLY through the single-sourced builder", hSlice.includes("buildLocalListPayload304(users, ctx36, marketName)") && !hSlice.includes("totalPointsFor(") && !hSlice.includes("byCategory"));
 check("stale snapshot nudges the background refresh, never computes", hSlice.includes("maybeRefreshLocalList304()"));
 check("builder exists, single-sourced on the handler's own predicates", routerJs.includes("function buildLocalListPayload304(users, ctx36, marketName)") && routerJs.includes('isRosterCreator(u) && profileCompleteOf(u) && standingState(u) !== "banned" && u.creator && u.creator.publicPage === true && isListedInMarket(u, marketName)'));
+check("points map is memoized on the shared ctx (paid once per refresh, not per market)", routerJs.includes("ctx36.__pointsById304"));
 check("refresh compute stores config:localListSnapshot, one users+context pass for all markets",
   routerJs.includes("async function refreshLocalListSnapshot304()") && routerJs.includes("store.set(LOCAL_LIST_SNAPSHOT_KEY") && routerJs.includes('"config:localListSnapshot"') && routerJs.includes("await pointsContext(users)"));
 check("runner is freshness-guarded like runAdminHomeRefresh212", routerJs.includes("async function runLocalListRefresh304(opts)") && routerJs.includes('skipped: "fresh"') && routerJs.includes('skipped: "in-flight"'));
