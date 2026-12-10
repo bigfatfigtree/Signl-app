@@ -1362,7 +1362,7 @@ img.media-contain { object-fit: contain !important; }
    outranks theme-v2's input.sw sizing. Only the On/Off word and
    the status pill remained visible, at every width. The .a307-tgl
    rules below restore the real checkbox as the switch itself:
-   opacity/visibility forced back on, 60x36 tap target. */
+   opacity/visibility forced back on, 60x36 tap target.
    Automations first as tappable cards, connections below.
    Pure white, Inter, no pill buttons; switches are large
    tap targets. Overflow-safe at 390px. */

@@ -37,257 +37,357 @@
     "toggles": [
       {
         "id": "signup_confirmation",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "signup_confirmation_claim",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "rejection",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "recruiter_kit",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "welcome_followup_creator",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "welcome_followup_business",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "profile_completion_reminder",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "campaign_creator",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "campaign_crossover",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "campaign_business_wave",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "business_application_notice",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "win_back",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "team_invite",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "partner_seat_invite",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "platform_message",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "post_reminder_1",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "post_reminder_2",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "post_reminder_3",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "post_performance",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "post_performance_update",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "offer_nudge",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "staff_notice",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "roster_digest",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "wishlist_ready",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "wishlist_claimed",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "clock_started",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "proof_submitted",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "post_verified",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "rating_received",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "performance_reported",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "register_tally",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "creator_booked",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "post_clock_started",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "post_clock_12h",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "roster_drop",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "paid_booking_received",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "payout_setup_needed",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "booking_confirmed",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "creator_offer_new",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "creator_early_access",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "licence_waiting_creator",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "business_applications_waiting",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "business_licence_waiting",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "licence_expiring",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "creator_deal_new",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "creator_deal_countered",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "creator_deal_resolved",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "creator_deal_expired",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "business_deal_countered",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "business_deal_resolved",
-        "pass": true,
-        "source": "run2 log (browser crashed after 50, before file write)"
+        "orig": true,
+        "persisted_after_flip": true,
+        "restored_after_flipback": true,
+        "pass": true
       },
       {
         "id": "business_deal_expired",
-        "orig": false,
+        "orig": true,
         "persisted_after_flip": true,
         "restored_after_flipback": true,
         "pass": true
