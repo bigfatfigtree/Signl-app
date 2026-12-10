@@ -3475,3 +3475,15 @@ h1, h2, h3, h4, strong, b { font-weight: 400 !important; }
 .pt301-excl h2{font-size:2.1rem;line-height:1.05;margin:8px 0;color:#fff}
 .pt301-excl p{margin:0;max-width:620px;font-size:1rem;line-height:1.5}
 .pt301-mkt-line{font-size:.92rem;color:#41546E;margin:0;line-height:1.45}
+
+/* Build -309: manager portal layout (white cards, one accent) */
+.mgr-row309 { display:flex; gap:12px; align-items:center; }
+.mgr-ava309 { width:44px; height:44px; border-radius:50%; flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; font-weight:700; color:#fff; background:linear-gradient(135deg,#2563eb,#22c55e); font-size:18px; overflow:hidden; }
+.mgr-who309 { display:flex; flex-direction:column; gap:2px; flex:1 1 auto; min-width:0; }
+.mgr-name309 { font-weight:700; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.mgr-switch309 { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+.mgr-chip309 { border:1px solid #d7dee8; background:#fff; color:#0f172a; border-radius:8px; padding:7px 12px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
+.mgr-chip309.on { background:linear-gradient(135deg,#2563eb,#22c55e); color:#fff; border-color:transparent; }
+.mgr-inv309 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:8px; }
+.mgr-inv309 input { width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #d7dee8; border-radius:8px; font:inherit; }
+@media (max-width:560px) { .mgr-inv309 { grid-template-columns:1fr; } }

@@ -2749,7 +2749,7 @@ function renderBottomNav() {
   if (rail) rail.innerHTML = "";
   if (toprow) toprow.innerHTML = "";
   document.body.classList.remove("rail-on");
-  const inApp = !!u && state.view !== "staff" && (u.role === "business" || u.role === "creator" || u.role === "partner" || u.role === "recruiter" || u.role === "pilot_partner");
+  const inApp = !!u && state.view !== "staff" && (u.role === "business" || u.role === "creator" || u.role === "partner" || u.role === "recruiter" || u.role === "pilot_partner" || u.role === "manager");
   if (!inApp) {
     if (tabbar) tabbar.innerHTML = "";
     if (top2) top2.innerHTML = "";
@@ -2769,7 +2769,7 @@ function renderBottomNav() {
   // the seller content with an empty tab bar, stranded on Home.
   // On the creator side itself (bdShellActive false) the
   // status rule is unchanged.
-  const full = (u.status === "approved" || bdShellActive()) && (u.role === "creator" || u.role === "partner" || u.role === "recruiter" || u.role === "pilot_partner" || u.role === "business" || businessAccessState(u) === "active");
+  const full = (u.status === "approved" || bdShellActive()) && (u.role === "creator" || u.role === "partner" || u.role === "recruiter" || u.role === "pilot_partner" || u.role === "business" || u.role === "manager" || businessAccessState(u) === "active");
   document.body.classList.toggle("v3-on", full);
   document.body.classList.toggle("v3-slim", !full);
   renderTopBar2(full);
@@ -2977,6 +2977,16 @@ function tabItemsFor() {
       ...extra(["Overview", "Businesses", "Results", "Report", "Sig"]),
     ];
   }
+  if (u.role === "manager") {
+    // Build -309: the manager portal destinations.
+    return [
+      { icon: "users", label: "Roster", tab: "Roster", on: t === "Roster" || !t },
+      { icon: "deck", label: "Offers", tab: "Offers", on: t === "Offers" },
+      { icon: "notice", label: "Add creators", tab: "Invites", on: t === "Invites" },
+      { icon: "profile", label: "Account", tab: "Account", on: t === "Account" },
+      { icon: "help", label: "Help", tab: "Help", on: t === "Help" },
+    ];
+  }
   return [];
 }
 
@@ -3070,6 +3080,14 @@ function moreRowsFor() {
       { icon: "help", label: "Help", sub: "How the pilot works, in plain words.", tab: "Help" },
     ];
   }
+  if (u.role === "manager") {
+    return [
+      { icon: "users", label: "Roster", sub: "Every creator you manage, in one place.", tab: "Roster" },
+      { icon: "deck", label: "Offers", sub: "Offers for your creators. You decide.", tab: "Offers" },
+      { icon: "notice", label: "Add creators", sub: "Send us more of your roster for founding review.", tab: "Invites" },
+      { icon: "help", label: "Help", sub: "How the manager portal works, in plain words.", tab: "Help" },
+    ];
+  }
   return [];
 }
 
@@ -3115,6 +3133,8 @@ const PRIMARY_TABS_125 = {
   partner: ["Home", "Earnings", "Sig", "Links", "__menu137"],
   pilot: ["Overview", "Businesses", "Results", "Report"],
   recruiter: ["Queue", "Outreach", "Results", "Sig", "Help"],
+  // Build -309: the manager bar — Roster / Offers / Add / Account / Menu.
+  manager: ["Roster", "Offers", "Invites", "Account", "__menu137"],
 };
 function primaryTabs125() {
   const u = state.user;
@@ -3135,7 +3155,7 @@ function primaryTabs125() {
 }
 // The bar's one-word display labels (design): the internal
 // tab ids stay stable; only what the person reads changes.
-const NAV_LABEL_125 = { Dashboard: "Home", "My Visits": "Visits", "Visits & Posts": "Visits", Earnings: "Wallet", Plan: "Wallet", Discover: "Find", "My Offers": "Campaigns", Performance: "Performance", Businesses: "Businesses", "Find Offers": "Find", Offers: "My offers", Numbers: "Stats", Analytics: "Stats" };
+const NAV_LABEL_125 = { Dashboard: "Home", "My Visits": "Visits", "Visits & Posts": "Visits", Earnings: "Wallet", Plan: "Wallet", Discover: "Find", "My Offers": "Campaigns", Performance: "Performance", Businesses: "Businesses", "Find Offers": "Find", Offers: "My offers", Invites: "Add", Roster: "Roster", Numbers: "Stats", Analytics: "Stats" };
 // Where the identity row (photo + name) lands per role: the
 // person's own home base — the creator's real profile, the
 // business's page, the partner's account. (Build -125: it
@@ -3300,6 +3320,20 @@ function everythingGroups125() {
         R("sig", "Maggie", "Ask anything about your queue and your market", "Sig"),
         R("help", "Help", "Your launch guide and scripts, in plain words", "Help"),
         R("profile", "Your account", "Your sign-in, email and password", "Account"),
+      ] },
+    ];
+  }
+  if (u.role === "manager") {
+    return [
+      { title: "Your roster", rows: [
+        R("users", "Roster", "Every creator you manage, in one place", "Roster"),
+        R("deck", "Offers", "Offers for your creators. You decide", "Offers"),
+        R("notice", "Add creators", "Send us more of your roster for founding review", "Invites"),
+      ] },
+      { title: "Account", rows: [
+        R("profile", "Your account", "Your sign-in, email and password", "Account"),
+        R("help", "Help", "How the manager portal works, in plain words", "Help"),
+        { icon: "signout", label: "Sign out", sub: "Ends this session on this device", act: "signOut()" },
       ] },
     ];
   }
@@ -3517,6 +3551,20 @@ function hamburgerGroups137() {
       ] },
     ];
   }
+  if (u.role === "manager") {
+    return [
+      { title: "Your roster", rows: [
+        R("users", "Roster", "Every creator you manage, in one place", "Roster"),
+        R("deck", "Offers", "Offers for your creators. You decide", "Offers"),
+        R("notice", "Add creators", "Send us more of your roster for founding review", "Invites"),
+      ] },
+      { title: "Account", rows: [
+        R("profile", "Your account", "Your sign-in, email and password", "Account"),
+        R("help", "Help", "How the manager portal works, in plain words", "Help"),
+        { icon: "signout", label: "Sign out", sub: "Ends this session on this device", act: "signOut()" },
+      ] },
+    ];
+  }
   if (u.role === "recruiter") {
     // Build -219b: the recruiter console gets the same shared
     // hamburger as every other shell (its menu button opened
@@ -3626,7 +3674,7 @@ function openHamburger137() {
   const name = u.role === "business" && u.business ? u.business.businessName : u.role === "partner" && u.partner ? u.partner.name : u.name;
   const photo = selfAvatarUrl122(u);
   const initial = String(name || "").trim().charAt(0).toUpperCase() || "S";
-  const roleWord = u.role === "admin" ? "Admin" : u.role === "creator" ? "Creator" : u.role === "business" ? "Business" : "Partner";
+  const roleWord = u.role === "admin" ? "Admin" : u.role === "creator" ? "Creator" : u.role === "business" ? "Business" : u.role === "manager" ? "Manager" : "Partner";
   const el = document.createElement("div");
   el.id = "hamburger137";
   el.className = "ham137-overlay";
@@ -3659,6 +3707,7 @@ function menuIdentityStateLine187(u) {
   if (u.role === "creator") return (u.founding && u.founding.marketLive) ? T(`Creator in ${u.market || "your market"}. Your market is open`, `Creador en ${u.market || "your market"}. Tu mercado está abierto`) : T(`Founding creator in ${u.market || "your market"}`, `Creador fundador en ${u.market || "your market"}`);
   if (u.role === "pilot_partner" || (u.role === "partner" && state.pilotScopeId)) return "Impact Portal";
   if (u.role === "partner") return "Partner";
+  if (u.role === "manager") return "Manager";
   if (u.role === "recruiter") return "Recruiter";
   return "";
 }
@@ -4135,6 +4184,7 @@ function openIdentityMenu126() {
     : u.role === "business" ? "Business"
     : u.role === "recruiter" ? "Recruiter"
     : (u.role === "pilot_partner" || state.pilotScopeId) ? "Impact Portal"
+    : u.role === "manager" ? "Manager"
     : "Partner";
   const el = document.createElement("div");
   el.id = "identity-menu126";
@@ -4469,7 +4519,7 @@ function tabBarHtml() {
     // the full label on the wide rail, the design's one-word
     // label on the phone bar (NAV_LABEL_125 / RAIL_SHORT).
     const full = it.tab === "Sig" ? "Maggie" : it.tab === "Plan" && u.role === "business" ? "Wallet" : it.label;
-    const short = NAV_LABEL_125[it.tab] || RAIL_SHORT[it.tab] || full;
+    const short = (u.role === "manager" && it.tab === "Offers") ? "Offers" : (NAV_LABEL_125[it.tab] || RAIL_SHORT[it.tab] || full);
     const isSig = it.tab === "Sig";
     const bi = barIdx[it.tab];
     const lock187 = navLock187(it.tab);
@@ -4487,7 +4537,7 @@ function tabBarHtml() {
     </button>`;
   };
   const seen137 = new Set();
-  const menuBtn137 = (u.role === "partner" || redesigned137) && !state.pilotScopeId ? `
+  const menuBtn137 = (u.role === "partner" || u.role === "manager" || redesigned137) && !state.pilotScopeId ? `
     <button type="button" class="tab-item tab-bar137 tab-menu137" style="--bar-ord:${barIdx["__menu137"] != null ? barIdx["__menu137"] : 4}" onclick="return openHamburger137()" aria-label="Menu — all sections">
       <span class="tab-ic">${bnIcon("menu")}</span>
       <span class="tab-label"><span class="lbl-full">Menu</span><span class="lbl-short">Menu</span></span>
@@ -4516,7 +4566,7 @@ function tabBarHtml() {
     <button type="button" class="tab-item tab-signout" onclick="signOut()">
       <span class="tab-ic">${bnIcon("signout")}</span><span class="tab-label">Sign out</span>
     </button>`;
-  const roleWord = u.role === "business" ? "Business" : u.role === "creator" ? "Creator" : u.role === "recruiter" ? "Recruiter" : (u.role === "pilot_partner" || state.pilotScopeId) ? "Impact Portal" : "Partner";
+  const roleWord = u.role === "business" ? "Business" : u.role === "creator" ? "Creator" : u.role === "recruiter" ? "Recruiter" : u.role === "manager" ? "Manager" : (u.role === "pilot_partner" || state.pilotScopeId) ? "Impact Portal" : "Partner";
   const nm = u.role === "business" && u.business ? u.business.businessName : u.role === "partner" && u.partner ? u.partner.name : u.name;
   const photo = selfAvatarUrl122(u);
   const initial = String(nm || "").trim().charAt(0).toUpperCase() || "S";
@@ -16857,6 +16907,7 @@ function renderDashboard() {
   if (u.role === "partner" && state.pilotScopeId) return renderPilotDash();
   if (u.role === "partner") return renderPartnerDash();
   if (u.role === "recruiter") return renderRecruiterDash();
+  if (u.role === "manager") return renderManagerDash();
   if (u.role === "pilot_partner") return renderPilotDash();
   // Build -178: a national business gets the national dashboard —
   // same shell, national content. Its market-business surfaces
@@ -36724,7 +36775,7 @@ async function adminViewAccount(userId) {
     const data = await api("GET", "/admin/applications");
     const u = [...(data.pending || []), ...(data.decided || [])].find((x) => x.id === userId);
     if (!u) { el.innerHTML = `<div class="error-box">Account not found</div><p><button class="btn small-btn ghost" onclick="adminBackToRequests()">Back to Applications</button></p>`; return; }
-    const roleLabel = { creator: "Creator", business: "Business", partner: "Partner", recruiter: "Recruiter", pilot_partner: "Pilot partner" }[u.role] || u.role;
+    const roleLabel = { creator: "Creator", business: "Business", partner: "Partner", recruiter: "Recruiter", pilot_partner: "Pilot partner", manager: "Manager" }[u.role] || u.role;
     const detailLine = u.role === "creator" && u.creator
       ? `<p class="small" style="margin:6px 0 0">@${esc(u.creator.handle || "")} &middot; ${fmtNum(adminKnownTotal(u))} followers &middot; ${(u.creator.categories || []).map(esc).join(", ")}</p>`
       : u.role === "business" && u.business
@@ -43964,4 +44015,301 @@ async function adminNatResults(id) {
     alert("Results saved. They show on the business's reports as reported by the brand's store.");
   } catch (e) { alert(e.message); }
   return false;
+}
+
+// =====================================================================
+// Manager Portal (Build -309, Jeff, 2026-12-10): one login, the
+// whole roster. A manager sees only the creators whose records
+// name her (creator.managerId, enforced server-side); the tabs
+// are Roster / Offers / Add creators / Account / Help. Switching
+// creators happens inside the portal (the switcher strip on the
+// creator view) — no separate logins, and the creator's own
+// account is never touched.
+// =====================================================================
+const MANAGER_TABS = ["Roster", "Offers", "Invites", "Account", "Help"];
+
+function renderManagerDash() {
+  const u = state.user;
+  let tab = state.tab || "Roster";
+  if (!MANAGER_TABS.includes(tab)) tab = "Roster";
+  state.tab = tab;
+  app.innerHTML = `<div class="wrap"><div id="tab-body">${skelHtml("Loading your roster...", 2)}</div></div>`;
+  loadManagerSummary().then(() => renderManagerTab(tab)).catch((e) => {
+    const el = document.getElementById("tab-body");
+    if (el) el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+  });
+}
+
+async function loadManagerSummary(force) {
+  if (state.mgrData && !force) return state.mgrData;
+  state.mgrData = await api("GET", "/manager/summary");
+  return state.mgrData;
+}
+
+function mgrStatusBadge309(status) {
+  if (status === "approved") return `<span class="badge ok">Approved</span>`;
+  if (status === "pending") return `<span class="badge warn">In review</span>`;
+  if (status === "invited") return `<span class="badge">Invited</span>`;
+  return `<span class="badge">${esc(status)}</span>`;
+}
+
+function mgrOfferState309(o) {
+  if (o.state === "waiting") return { label: "Waiting for your decision", cls: "warn" };
+  if (o.state === "booked") return { label: "Booked", cls: "ok" };
+  if (o.state === "approved_waiting_creator") return { label: "You approved · waiting on the creator", cls: "info" };
+  if (o.state === "declined") return { label: "Declined", cls: "" };
+  return { label: o.state, cls: "" };
+}
+
+function mgrMoney309(o) {
+  if (o.kind === "paid" && o.cashRate) return `$${fmtNum(o.cashRate)} paid booking`;
+  if (o.kind === "coupon") return "Coupon offer";
+  return o.dollarCap ? `Comped visit, $${fmtNum(o.dollarCap)} of value` : "Comped visit";
+}
+
+function renderManagerTab(tab) {
+  const el = document.getElementById("tab-body");
+  if (!el || !state.mgrData) return;
+  const d = state.mgrData;
+  if (tab === "Roster") {
+    if (state.mgrCreatorId) { el.innerHTML = mgrCreatorLoading309(); loadManagerCreator309(state.mgrCreatorId); }
+    else el.innerHTML = mgrRosterHtml309(d);
+  }
+  if (tab === "Offers") el.innerHTML = mgrOffersHtml309(d);
+  if (tab === "Invites") el.innerHTML = mgrInvitesHtml309(d);
+  if (tab === "Account") el.innerHTML = mgrAccountHtml309(d);
+  if (tab === "Help") el.innerHTML = mgrHelpHtml309();
+}
+
+function mgrRosterHtml309(d) {
+  const m = d.manager || {};
+  const rows = (d.roster || []).map((c) => `
+  <div class="card mb mgr-card309">
+    <div class="mgr-row309">
+      ${avaHtml122("mgr-ava309", "mgr-ava309", c.photoUrl, (c.name || "C").trim().charAt(0).toUpperCase() || "C")}
+      <span class="mgr-who309">
+        <span class="mgr-name309">${esc(c.name || "")} ${mgrStatusBadge309(c.status)}</span>
+        <span class="small muted">@${esc(c.handle || "")} · ${esc(c.market || "")}</span>
+        <span class="small">${c.status === "invited" ? "Invited by you. They join your roster when they sign up and we link them." : `${fmtNum(c.localFollowers)} local followers of ${fmtNum(c.totalFollowers)} total${c.localAudiencePct != null ? ` · ${c.localAudiencePct}% local` : ""}`}</span>
+      </span>
+      ${c.id ? `<button class="btn ghost small-btn" onclick="return mgrOpenCreator309('${c.id}')">Open</button>` : ""}
+    </div>
+  </div>`).join("");
+  return `
+  ${wsHead("Your roster", { sub: "Every creator you manage on Magpie, in one place.", subKey: "mgr-roster" })}
+  ${m.demo ? `<div class="panel mb"><p style="margin:0"><span class="badge warn">Sample data</span> <span class="small">This is a demo roster so you can see how the portal works.</span></p></div>` : ""}
+  <div class="panel mb">
+    <p style="margin:0"><strong>${esc(m.agencyName || m.name || "")}</strong></p>
+    <p class="small muted" style="margin:4px 0 0">${(d.counts && d.counts.roster) || 0} creators on Magpie · ${(d.counts && d.counts.waitingOffers) || 0} offers waiting for your decision</p>
+  </div>
+  ${rows || `<div class="panel"><p style="margin:0">No creators yet. Add your roster under <strong>Add creators</strong> and they will appear here as they join.</p></div>`}
+  <button class="btn" onclick="return go('dashboard','Invites')">Add creators</button>`;
+}
+
+function mgrCreatorLoading309() {
+  return `${wsHead("Creator", { sub: "Loading...", subKey: "mgr-creator" })}${skelHtml("Loading this creator...", 2)}`;
+}
+
+async function loadManagerCreator309(id) {
+  try {
+    const data = await api("GET", `/manager/creator/${id}`);
+    state.mgrCreator = data;
+    if (state.tab === "Roster" && state.mgrCreatorId === id) {
+      const el = document.getElementById("tab-body");
+      if (el) el.innerHTML = mgrCreatorHtml309(data);
+    }
+  } catch (e) {
+    const el = document.getElementById("tab-body");
+    if (el) el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+  }
+}
+
+function mgrOpenCreator309(id) {
+  state.mgrCreatorId = id;
+  state.mgrCreator = null;
+  if (state.tab !== "Roster") { go("dashboard", "Roster"); return false; }
+  renderManagerTab("Roster");
+  return false;
+}
+
+function mgrBackToRoster309() {
+  state.mgrCreatorId = null;
+  state.mgrCreator = null;
+  renderManagerTab("Roster");
+  return false;
+}
+
+function mgrSwitcher309(activeId) {
+  const d = state.mgrData || {};
+  const chips = (d.roster || []).filter((c) => c.id).map((c) => `
+    <button type="button" class="mgr-chip309 ${c.id === activeId ? "on" : ""}" onclick="return mgrOpenCreator309('${c.id}')">@${esc(c.handle || "")}</button>`).join("");
+  return `<div class="mgr-switch309"><span class="small muted" style="margin-right:2px">Switch creator:</span>${chips}</div>`;
+}
+
+function mgrCreatorHtml309(data) {
+  const c = data.creator || {};
+  const offers = (data.offers || []).map((o) => mgrOfferRow309(o, false)).join("");
+  const bookings = (data.bookings || []).map((b) => `
+    <div class="card mb" style="padding:12px 14px">
+      <div class="flex-between"><strong>${esc(b.title || "")}</strong><span class="badge ${b.status === "booked" ? "ok" : ""}">${esc(b.status)}</span></div>
+      <p class="small muted" style="margin:4px 0 0">${esc(b.businessName || "")} · ${esc(b.market || "")}${b.visitDate ? ` · visit ${esc(b.visitDate)}` : ""}</p>
+    </div>`).join("");
+  return `
+  <button class="btn ghost small-btn" onclick="return mgrBackToRoster309()">← Back to your roster</button>
+  ${mgrSwitcher309(c.id)}
+  <div class="panel" style="margin-top:10px">
+    <div class="mgr-row309">
+      ${avaHtml122("mgr-ava309", "mgr-ava309", c.photoUrl, (c.name || "C").trim().charAt(0).toUpperCase() || "C")}
+      <span class="mgr-who309">
+        <span class="mgr-name309">${esc(c.name || "")} ${mgrStatusBadge309(c.status)}</span>
+        <span class="small muted">@${esc(c.handle || "")} · ${esc(c.platformLabel || "")} · ${esc(c.market || "")}</span>
+      </span>
+    </div>
+    ${c.bio ? `<p style="margin:12px 0 0">${esc(c.bio)}</p>` : ""}
+    <p class="small" style="margin:10px 0 0"><strong>${fmtNum(c.localFollowers)}</strong> local followers · <strong>${fmtNum(c.totalFollowers)}</strong> total${c.localAudiencePct != null ? ` · ${c.localAudiencePct}% of their audience is local` : ""}</p>
+    <p class="small muted" style="margin:4px 0 0">${(c.categories || []).join(" · ")}${c.paidRate ? ` · their rate: $${fmtNum(c.paidRate)}` : ""}${c.profileComplete ? " · profile finished" : " · profile not finished yet"}</p>
+    <p class="small muted" style="margin:4px 0 0">${data.postsCount || 0} Magpie posts so far</p>
+  </div>
+  <h3 style="margin:18px 0 8px">Their offers</h3>
+  ${offers || `<div class="panel"><p style="margin:0">No offers for this creator yet.</p></div>`}
+  <h3 style="margin:18px 0 8px">Their visits</h3>
+  ${bookings || `<div class="panel"><p style="margin:0">No visits booked yet.</p></div>`}`;
+}
+
+function mgrOfferRow309(o, withCreator) {
+  const st = mgrOfferState309(o);
+  const canDecide = o.state === "waiting";
+  return `
+  <div class="card mb" style="padding:12px 14px">
+    <div class="flex-between"><strong>${esc(o.title || "")}</strong><span class="badge ${st.cls}">${esc(st.label)}</span></div>
+    <p class="small" style="margin:6px 0 0">${esc(o.businessName || "")} · ${esc(o.market || "")}</p>
+    ${withCreator ? `<p class="small" style="margin:2px 0 0">For <strong>${esc(o.creatorName || "")}</strong> (@${esc(o.creatorHandle || "")})</p>` : ""}
+    <p class="small muted" style="margin:2px 0 0">${esc(mgrMoney309(o))}${o.whatComped ? ` · ${esc(o.whatComped)}` : ""}${o.visitWindow ? ` · ${esc(o.visitWindow)}` : ""}</p>
+    ${o.state === "approved_waiting_creator" ? `<p class="small" style="margin:6px 0 0">You approved this. It books as soon as the creator confirms the visit rules once in their own app (honest posts, FTC disclosure, post within 48 hours). Only they can confirm those.</p>` : ""}
+    ${canDecide ? `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn small-btn" onclick="return mgrDecide309('${o.id}','approve')">Approve for ${esc((o.creatorName || "them").split(" ")[0])}</button>
+      <button class="btn ghost small-btn" onclick="return mgrDecide309('${o.id}','decline')">Decline</button>
+    </div>` : ""}
+  </div>`;
+}
+
+function mgrOffersHtml309(d) {
+  const offers = d.offers || [];
+  const waiting = offers.filter((o) => o.state === "waiting");
+  const rest = offers.filter((o) => o.state !== "waiting");
+  return `
+  ${wsHead("Offers", { sub: "Every offer sent to your creators, in one inbox. You approve or decline for them.", subKey: "mgr-offers" })}
+  <h3 style="margin:6px 0 8px">Waiting for your decision (${waiting.length})</h3>
+  ${waiting.length ? waiting.map((o) => mgrOfferRow309(o, true)).join("") : `<div class="panel mb"><p style="margin:0">Nothing is waiting. New offers for your creators land here.</p></div>`}
+  ${rest.length ? `<h3 style="margin:18px 0 8px">Decided</h3>${rest.map((o) => mgrOfferRow309(o, true)).join("")}` : ""}`;
+}
+
+async function mgrDecide309(offerId, decision) {
+  try {
+    const out = await api("POST", `/manager/offers/${offerId}/${decision}`);
+    state.mgrData = null;
+    await loadManagerSummary(true);
+    if (decision === "approve" && out && out.state === "approved_waiting_creator") {
+      showToast("Approved. It books when the creator confirms the visit rules in their app.");
+    } else if (decision === "approve") {
+      showToast("Approved and booked.");
+    } else {
+      showToast("Declined. The business and the creator have been told.");
+    }
+    if (state.mgrCreatorId && state.tab === "Roster") {
+      const el = document.getElementById("tab-body");
+      if (el) el.innerHTML = mgrCreatorLoading309();
+      loadManagerCreator309(state.mgrCreatorId);
+    } else {
+      renderManagerTab(state.tab);
+    }
+  } catch (e) {
+    showToast(e.message || "That did not go through. Please try again.");
+  }
+  return false;
+}
+
+function mgrInvitesHtml309(d) {
+  const subs = (d.invites || []).map((r) => `
+  <div class="card mb" style="padding:12px 14px">
+    <div class="flex-between"><strong>${r.count} creator${r.count === 1 ? "" : "s"} sent</strong><span class="badge warn">${esc(r.status === "submitted" ? "With Magpie for review" : r.status)}</span></div>
+    <p class="small muted" style="margin:4px 0 0">Sent ${esc(fmtDay(r.createdAt))}. Creators appear on your roster as they sign up and get linked to you.</p>
+  </div>`).join("");
+  return `
+  ${wsHead("Add creators", { sub: "Send us your roster. We review every name for the founding class, together, as one batch.", subKey: "mgr-invites" })}
+  <div class="panel mb">
+    <p style="margin:0 0 10px">One row per creator: their name, their main handle, and the city they create in. Send the whole list at once; there is no need to add them one by one.</p>
+    <div id="mgr-invite-rows">${mgrInviteRow309()}${mgrInviteRow309()}${mgrInviteRow309()}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+      <button class="btn ghost small-btn" onclick="return mgrInviteAddRow309()">Add another row</button>
+      <button class="btn" onclick="return mgrSubmitInvites309()">Send for founding review</button>
+    </div>
+    <p class="small muted" style="margin:10px 0 0">Submitting does not sign anyone up. Each creator still joins free, in their own name, and their account is theirs. You manage their offers here once they are linked to you.</p>
+  </div>
+  ${subs ? `<h3 style="margin:18px 0 8px">Your submissions</h3>${subs}` : ""}`;
+}
+
+function mgrInviteRow309() {
+  return `
+  <div class="mgr-inv309">
+    <input type="text" class="mgr-inv-name" placeholder="Creator name" autocomplete="off">
+    <input type="text" class="mgr-inv-handle" placeholder="@handle" autocomplete="off">
+    <input type="text" class="mgr-inv-market" placeholder="City" autocomplete="off">
+  </div>`;
+}
+
+function mgrInviteAddRow309() {
+  const host = document.getElementById("mgr-invite-rows");
+  if (host) host.insertAdjacentHTML("beforeend", mgrInviteRow309());
+  return false;
+}
+
+async function mgrSubmitInvites309() {
+  const rows = [...document.querySelectorAll("#mgr-invite-rows .mgr-inv309")];
+  const entries = rows.map((r) => ({
+    name: r.querySelector(".mgr-inv-name").value.trim(),
+    handle: r.querySelector(".mgr-inv-handle").value.trim(),
+    market: r.querySelector(".mgr-inv-market").value.trim(),
+    platform: "instagram",
+  })).filter((e) => e.name && e.handle);
+  if (!entries.length) { showToast("Add at least one creator with a name and a handle."); return false; }
+  try {
+    await api("POST", "/manager/invites", { entries });
+    state.mgrData = null;
+    await loadManagerSummary(true);
+    showToast("Sent. We will review the whole list together.");
+    renderManagerTab("Invites");
+  } catch (e) {
+    showToast(e.message || "That did not go through. Please try again.");
+  }
+  return false;
+}
+
+function mgrAccountHtml309(d) {
+  const m = d.manager || {};
+  const u = state.user || {};
+  return `
+  ${wsHead("Your account", { sub: "Your manager sign-in and agency details.", subKey: "mgr-account" })}
+  <div class="panel mb">
+    <p style="margin:0"><strong>${esc(m.name || u.name || "")}</strong></p>
+    <p class="small muted" style="margin:4px 0 0">${esc(m.agencyName || "")}${m.agencyName ? " · " : ""}${esc(m.email || u.email || "")}</p>
+    <p class="small" style="margin:10px 0 0">Your creators keep their own logins and their own accounts. This sign-in only runs their Magpie offers and bookings, the way you and they agreed.</p>
+  </div>
+  <button class="btn ghost" onclick="signOut()">Sign out</button>`;
+}
+
+function mgrHelpHtml309() {
+  return `
+  ${wsHead("Help", { sub: "How the manager portal works, in plain words.", subKey: "mgr-help" })}
+  <div class="panel mb">
+    <h3 style="margin-top:0">What is this?</h3>
+    <p>One place to run every creator you manage on Magpie. Their offers, their bookings and their roster status, under your one sign-in.</p>
+    <h3>Who decides on an offer?</h3>
+    <p>You do. When a business sends one of your creators an offer, it waits here until you approve or decline it. Approving books the visit. One exception: before a creator's first booking, they confirm the visit rules once in their own app (honest posts, FTC disclosure, post within 48 hours). If you approve before they have done that, the offer sits as approved by you until they confirm, and then it books.</p>
+    <h3>How do creators get on my roster?</h3>
+    <p>Send us their names under Add creators. We review the list for the founding class. When a creator joins Magpie and is linked to you, they appear on your roster automatically. A creator can only be linked to one manager.</p>
+    <h3>Does this change my creators' accounts?</h3>
+    <p>No. Their logins, profiles and pay stay theirs. You never need their passwords, and you should never ask for them.</p>
+    <p class="small muted">Questions: hello@magpielocal.com</p>
+  </div>`;
 }
