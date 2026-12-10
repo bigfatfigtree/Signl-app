@@ -35713,6 +35713,18 @@ let adminAppRenderedPend243 = { creator: [], business: [] };
 // yet this session; the first render resolves the default from
 // the live queues (see loadApplications).
 let adminAppSection195 = null;
+// Build -310 (Jeff, 2026-12-10): the Creator queue's sort
+// toggle. "new" is the default — today's applicants on top,
+// which is how Jeff works the queue during a surge; "old"
+// restores sign-up order, one tap away. One state for the
+// whole room: loadApplications sorts the pending arrays once,
+// so the Card, List and Table views all read the same order.
+let adminAppSort310 = "new";
+function adminAppSetSort310(v) {
+  adminAppSort310 = v === "old" ? "old" : "new";
+  loadApplications();
+  return false;
+}
 let adminDeckNote = "";
 let adminDeckNoteBad = false;
 let adminDeckNoteRole = ""; // Build -187: which section's deck the note belongs to
@@ -36279,6 +36291,12 @@ async function loadApplications() {
       </tr>`;
     };
     const pend = (data.pending || []).filter(adminAppInFilter);
+    // Build -310: the room's sort, applied once here so every
+    // view and section reads the pending queue in the same
+    // order. Default newest first (see adminAppSort310).
+    pend.sort((a, b) => adminAppSort310 === "old"
+      ? String(a.createdAt || "").localeCompare(String(b.createdAt || ""))
+      : String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
     const dec = (data.decided || []).filter(adminAppInFilter);
     const filterBanner = adminAppFilter ? `
       <div class="panel sb-filterbar"><span><strong>${adminAppFilter.kind === "market" ? esc(adminAppFilter.label || adminAppFilter.market) : esc(adminAppFilter.place)}</strong> <span class="muted small">${adminAppFilter.kind === "market" ? "applications only" : "sign-ups only — not in a market yet"} &middot; showing ${pend.length + dec.length} of ${(data.pending || []).length + (data.decided || []).length}</span></span><button type="button" class="btn small-btn ghost" onclick="return adminAppClearFilter()">Show all applications</button></div>` : "";
@@ -36342,6 +36360,10 @@ async function loadApplications() {
       </div>
       <div class="apps-sec-tools187">
         <input id="apps-search-${role}" type="search" placeholder="Search this section: name, email${role === "business" ? ", business name" : ", @handle"}" value="${esc(adminAppSearch187[role])}" oninput="adminAppSearchApply187('${role}')">
+        ${role === "creator" ? `<span class="admin-apps-toggle" style="margin:0">
+          <button class="btn small-btn ${adminAppSort310 === "new" ? "" : "ghost"}" onclick="adminAppSetSort310('new')">Newest first</button>
+          <button class="btn small-btn ${adminAppSort310 === "old" ? "" : "ghost"}" onclick="adminAppSetSort310('old')">Oldest first</button>
+        </span>` : ""}
         <span class="admin-apps-toggle" style="margin:0">
           <button class="btn small-btn ${view === "card" ? "" : "ghost"}" onclick="adminAppSetView('card', '${role}')">Card</button>
           <button class="btn small-btn ${view === "list" ? "" : "ghost"}" onclick="adminAppSetView('list', '${role}')">List</button>
@@ -37213,9 +37235,16 @@ async function loadAdminCreators130() {
       .sort((a, b) => astCreatorTotal(b) - astCreatorTotal(a));
     adminCreators130Cache = rows;
     const approved = rows.filter((u) => u.status === "approved").length;
+    // Build -310 (Jeff, 2026-12-10): "waiting on review" is
+    // the ONE pending definition (status pending, testers out —
+    // rows already excludes testers), counted directly. The old
+    // rows-minus-approved arithmetic silently swept any other
+    // non-rejected status into "waiting" and disagreed with
+    // Review and Stats on the same morning (111 vs 144 vs 146).
+    const waiting310 = rows.filter((u) => u.status === "pending").length;
     el.innerHTML = `
       ${wsHead("Creators", { sub: "Every creator on the platform, biggest audience first." })}
-      <p class="small muted" style="margin:0 0 10px">${rows.length} signed up · ${approved} approved · ${rows.length - approved} waiting on review. Tester accounts are not listed.</p>
+      <p class="small muted" style="margin:0 0 10px">${rows.length} signed up · ${approved} approved · ${waiting310} waiting on review. Tester accounts are not listed.</p>
       <div class="field" style="max-width:420px"><label>Search this list</label><input type="search" placeholder="Name, @handle, email or market" oninput="adminCreators130Filter(this.value)"></div>
       <div id="acr-list">${adminCreators130RowsHtml(rows)}</div>
       <div class="panel" style="margin-top:14px"><h3 style="margin:0 0 8px">Your Line lookup</h3>

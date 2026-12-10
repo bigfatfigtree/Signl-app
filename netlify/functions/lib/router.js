@@ -1902,6 +1902,16 @@ async function refreshAdminStatsSummary244() {
   const superAdmin = all.find((u) => u.role === "admin" && perms138.isSuper(u)) || null;
   let queue = { applications: pending + (businesses.signedUp - businesses.approved), marketingDrafts: 0, socialDrafts: 0, teamInvites: 0 };
   if (superAdmin) { try { queue = await approvalQueue138(superAdmin); } catch (e) { /* the pending count above stands */ } }
+  // Build -310 (Jeff, 2026-12-10): the Overview's "Waiting in
+  // the review queue" cell prints the ONE pending number —
+  // `pending` above, computed in this same pass with the one
+  // definition (creator, status pending, testers out; the
+  // pendingReviewCount288 predicate). approvalQueue138's
+  // blended count (creators + businesses, testers in) read 146
+  // while Review read 144 and Creators 111 on the same morning;
+  // its drafts/invites fields still ride, only the applications
+  // figure is pinned to the shared definition.
+  queue.applications = pending;
   // Claims by source (last 30 days): buildSignupSourceWindows'
   // channel logic, creators only, bucketed by the labels above.
   const srcWindows = await buildSignupSourceWindows();
@@ -33165,8 +33175,11 @@ async function route(event) {
       try {
         const all = await allUsers();
         const flags = await getMarketFlags();
-        const pendC = all.filter((u) => u.role === "creator" && u.status === "pending").length;
-        const pendB = all.filter((u) => u.role === "business" && u.status === "pending").length;
+        // Build -310: the pending counts carry the one
+        // definition (tester records out), so Sig's spoken
+        // numbers agree with the Review queue Jeff is looking at.
+        const pendC = all.filter((u) => u.role === "creator" && u.status === "pending" && !isTester(u)).length;
+        const pendB = all.filter((u) => u.role === "business" && u.status === "pending" && !isTester(u)).length;
         const apprC = all.filter((u) => u.role === "creator" && u.status === "approved" && !isTester(u)).length;
         const apprB = all.filter((u) => u.role === "business" && u.status === "approved").length;
         const foundingWaiting = all.filter((u) => u.role === "business" && u.status === "approved" && businessAccessState(u) !== "active").length;
@@ -37646,7 +37659,22 @@ async function route(event) {
         if (u.advertiserPermit) pub.advertiserPermit = u.advertiserPermit;
         return pub;
       };
-      const pending = users.filter((u) => u.status === "pending").sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
+      // Build -310 (Jeff, 2026-12-10): tester-flagged records
+      // are OUT of the pending queue. The partner-demo sample
+      // creators and businesses (ensureDemoScenario, @sample.
+      // signl.demo, deliberately backdated createdAt) and the
+      // QA test businesses sat in this list because the filter
+      // never applied the tester flag every other Admin surface
+      // applies — Jeff's queue showed 147 "pending" with August
+      // dates from before the platform existed, and opened on
+      // Businesses for two fake pending test businesses. The
+      // decided list is unchanged (a decided tester keeps its
+      // Tester-badge row), and Find a user still finds every
+      // record: only the pending sections and their counts
+      // change. ONE pending definition everywhere (see
+      // pendingReviewCount288): role + status pending + tester
+      // records excluded.
+      const pending = users.filter((u) => u.status === "pending" && !isTester(u)).sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
       const decided = users.filter((u) => u.status !== "pending").sort((a, b) => (a.reviewedAt < b.reviewedAt ? 1 : -1));
       // Founding roster counts (PL-01 canon, superseding the
       // 2026-10-21 note): approval IS the launch number, a market
