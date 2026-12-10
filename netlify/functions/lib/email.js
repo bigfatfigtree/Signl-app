@@ -438,9 +438,7 @@ function welcomeEmailHtml(v) {
   if (input.badges !== false) {
     parts.push(`<tr><td style="padding:0 36px 22px 36px;${F}">`);
     parts.push('<p style="margin:0 0 8px 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#41534A;font-weight:bold;">Get the Magpie app</p>');
-    parts.push(`<a href="${APP_STORE_URL}" style="text-decoration:none;"><img src="${EMAIL_BADGE_APPLE_URL}" width="120" height="40" alt="Download on the App Store" style="border:0;width:120px;height:40px;"></a>`);
-    parts.push("&nbsp;&nbsp;");
-    parts.push(`<a href="${GOOGLE_PLAY_URL}" style="text-decoration:none;"><img src="${EMAIL_BADGE_PLAY_URL}" height="40" alt="Get it on Google Play" style="border:0;height:40px;width:auto;"></a>`);
+    parts.push(emailBadgeRowHtml());
     parts.push("</td></tr>");
   }
   if (input.footer) {
