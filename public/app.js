@@ -44194,7 +44194,8 @@ function mgrRosterHtml309(d) {
     const detail = c.status === "invited"
       ? `<div class="mgrc-drow"><span>Status</span><strong>Invited by you</strong></div>
          <div class="mgrc-dnote">They join your roster when they sign up and we link them.</div>`
-      : `<div class="mgrc-drow"><span>Local followers</span><strong>${fmtNum(c.localFollowers)} of ${fmtNum(c.totalFollowers)} total${c.localAudiencePct != null ? ` (${c.localAudiencePct}% local)` : ""}</strong></div>
+      : `<div class="mgrc-drow"><span>Status</span><strong>${esc(c.status === "approved" ? "Approved" : c.status === "pending" ? "In review" : c.status)}${c.pipelineStage ? ` · ${esc(c.pipelineStage)}` : ""}</strong></div>
+         <div class="mgrc-drow"><span>Local followers</span><strong>${fmtNum(c.localFollowers)} of ${fmtNum(c.totalFollowers)} total${c.localAudiencePct != null ? ` (${c.localAudiencePct}% local)` : ""}</strong></div>
          <div class="mgrc-drow"><span>Platform</span><strong>${esc(c.platformLabel || "")}</strong></div>
          <div class="mgrc-drow"><span>Profile</span><strong>${c.profileComplete ? "Finished" : "Not finished yet"}</strong></div>`;
     const stats = c.status === "invited" ? "" : `
@@ -44216,8 +44217,7 @@ function mgrRosterHtml309(d) {
       ${mgrInfoBtn310(did, `More about ${c.name || "this creator"}`)}
     </div>
     <div class="mgrc-actions">
-      ${mgrStatusBadge309(c.status)}
-      ${c.id ? mgrModeChip311(c) + mgrStageChip311(c) : ""}
+      ${c.id ? mgrModeChip311(c) : mgrStatusBadge309(c.status)}
       ${c.id ? `<button class="btn mgrc-open" onclick="return mgrOpenCreator309('${c.id}')">Open</button>` : ""}
     </div>
     ${stats}
@@ -44236,7 +44236,6 @@ function mgrRosterHtml309(d) {
     </div>
     <div class="mgrc-summary-stats">
       <div class="mgrc-bigtile"><div class="mgrc-bignum mgrc-grad">${(d.counts && d.counts.roster) || 0}</div><div class="mgrc-tile-lab">CREATORS</div></div>
-      <div class="mgrc-bigtile"><div class="mgrc-bignum mgrc-grad">${(d.counts && d.counts.waitingOffers) || 0}</div><div class="mgrc-tile-lab">OFFERS WAITING</div></div>
     </div>
   </div>
   ${rows || `<div class="mgrc-card"><div class="mgrc-quiet">No creators yet. Add your roster under <strong>Add creators</strong> and they will appear here as they join.</div></div>`}
@@ -44281,13 +44280,6 @@ function mgrBackToRoster309() {
   return false;
 }
 
-function mgrSwitcher309(activeId) {
-  const d = state.mgrData || {};
-  const cards = (d.roster || []).filter((c) => c.id).map((c) => `
-    <button type="button" class="mgrc-switch ${c.id === activeId ? "on" : ""}" onclick="return mgrOpenCreator309('${c.id}')">${mgrAva310(c)}<span>@${esc(c.handle || "")}</span></button>`).join("");
-  return `<div class="mgrc-kicker">SWITCH CREATOR</div><div class="mgrc-switchstrip">${cards}</div>`;
-}
-
 function mgrCreatorHtml309(data) {
   const c = data.creator || {};
   const offers = (data.offers || []).map((o) => mgrOfferRow309(o, false)).join("");
@@ -44304,9 +44296,8 @@ function mgrCreatorHtml309(data) {
     </div>`).join("");
   const aboutId = `mgrc-about-${c.id || "c"}`;
   return `
-  <button class="btn ghost small-btn" onclick="return mgrBackToRoster309()">← Back to your roster</button>
-  ${mgrSwitcher309(c.id)}
-  <div class="mgrc-card" style="margin-top:12px">
+  <button type="button" class="mgrc-exit312" onclick="return mgrBackToRoster309()">← Roster</button>
+  <div class="mgrc-card">
     <div class="mgrc-top">
       ${mgrAva310(c, true)}
       <span class="mgrc-who">
@@ -44351,20 +44342,20 @@ function mgrOfferRow309(o, withCreator) {
       </span>
       ${mgrInfoBtn310(did, `More about this offer`)}
     </div>
-    <div class="mgrc-actions">${mgrOfferChip310(o)}</div>
     <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">${esc(hero.num)}</span> <span class="mgrc-herolab">${esc(hero.lab)}</span></div>
-    ${withCreator ? `<div class="mgrc-for"><span class="mgrc-ava mgrc-ava-sm">${esc(initial)}</span><span class="mgrc-quiet">For</span><span class="mgrc-chip mgrc-chip-gray">@${esc(o.creatorHandle || "")}</span></div>` : ""}
+    ${withCreator ? `<div class="mgrc-for"><span class="mgrc-quiet">For @${esc(o.creatorHandle || "")}</span></div>` : ""}
     ${canDecide ? `<div class="mgrc-decide">
       <button class="btn small-btn" onclick="return mgrDecide309('${o.id}','approve')">Approve for ${esc((o.creatorName || "them").split(" ")[0])}</button>
       <button class="btn ghost small-btn" onclick="return mgrDecide309('${o.id}','decline')">Decline</button>
     </div>` : ""}
     ${o.state === "waiting" && o.creatorMode === "monitor" ? `<div class="mgrc-decide"><span class="mgrc-quiet">Waiting on ${esc((o.creatorName || "her").split(" ")[0])} · ${o.ageHrs || 0} hrs</span><button class="btn ghost small-btn" onclick="return mgrNudge311('${o.creatorId}','An offer from ${esc(o.businessName || "a business")} has waited ${o.ageHrs || 0} hrs.')">Nudge</button></div>` : ""}
     <div class="mgrc-detail" id="${did}">
+      <div class="mgrc-drow"><span>State</span><strong>${esc(mgrOfferState309(o).label)}</strong></div>
       ${o.detailLocked ? `<div class="mgrc-dnote">Monitor: she runs this account, so you see the highlights only. Full terms are hers to read.</div>` : `
       ${o.whatComped ? `<div class="mgrc-drow"><span>What you get</span><strong>${esc(o.whatComped)}</strong></div>` : ""}
       ${o.includes ? `<div class="mgrc-drow"><span>Includes</span><strong>${esc(o.includes)}</strong></div>` : ""}
       ${o.experience ? `<div class="mgrc-drow"><span>The visit</span><strong>${esc(o.experience)}</strong></div>` : ""}
-      ${o.businessNeighborhood || o.businessCity ? `<div class="mgrc-drow"><span>Where</span><strong>${esc(o.businessNeighborhood || "")} ${esc(o.businessCity || "")} · ${esc(o.market || "")}</strong></div>` : ""}
+      ${o.businessNeighborhood || o.businessCity ? `<div class="mgrc-drow"><span>Where</span><strong>${esc([...new Map([[o.businessNeighborhood,1],[o.businessCity,1],[o.market,1]].filter(([x]) => x).map(([x]) => [String(x).trim().toLowerCase(), x]))].map(([,x]) => x).join(" · "))}</strong></div>` : ""}
       ${o.paidBrief ? `<div class="mgrc-drow"><span>What to post</span><strong>${esc(o.paidBrief)}</strong></div>` : ""}
       <div class="mgrc-drow"><span>Using the post</span><strong>${o.kind === "paid" ? "Paid booking: one 90-day license rides on the post." : "Comped visit: native share only, no ad use unless she sets a license fee."}</strong></div>`}
       ${o.visitWindow ? `<div class="mgrc-drow"><span>When</span><strong>${esc(o.visitWindow)}</strong></div>` : ""}
@@ -44577,7 +44568,7 @@ function mgrHomeHtml311(d, h) {
     </div>`).join("");
   const stalls = (h.stalls || []).map((s) => `
     <div class="mgrc-card mgrc-stall">
-      <div class="mgrc-top">${mgrAva310(s.creator)}<span class="mgrc-who"><span class="mgrc-name">${esc(s.creator.name || "")}</span><span class="mgrc-quiet">Profile ${s.profilePct}% · no movement in ${s.idleDays} days</span></span>${mgrInfoBtn310(`mgrc-stall-${s.creator.id}`, "Why this stall")}</div>
+      <div class="mgrc-top">${mgrAva310(s.creator)}<span class="mgrc-who"><span class="mgrc-name">${esc(s.creator.name || "")}</span><span class="mgrc-quiet">Profile ${s.profilePct}%${s.idleDays > 0 ? ` · no movement in ${s.idleDays} days` : " · just started"}</span></span>${mgrInfoBtn310(`mgrc-stall-${s.creator.id}`, "Why this stall")}</div>
       <div class="mgrc-actions">${mgrModeChip311(s.creator)}${s.mode === "full" ? `<button class="btn mgrc-open" onclick="return mgrOpenCreator309('${s.creator.id}')">Open</button>` : `<button class="btn mgrc-open" onclick="return mgrNudge311('${s.creator.id}','Your profile setup has stalled at ${s.profilePct}%.')">Nudge</button>`}</div>
       <div class="mgrc-detail" id="mgrc-stall-${s.creator.id}"><div class="mgrc-dnote">${s.mode === "full" ? "You run this account: open her and finish the setup yourself." : "She runs her own account: a nudge is the move."}</div></div>
     </div>`).join("");
@@ -44605,11 +44596,8 @@ function mgrHomeHtml311(d, h) {
   </div>
   <h3 class="mgrc-sect">Booked this week</h3>
   ${booked || `<div class="mgrc-card"><div class="mgrc-quiet">No visits booked this week yet.</div></div>`}
-  <div class="mgrc-card">
-    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Your money</span></span>${mgrInfoBtn310("mgrc-home-money", "How your money works")}</div>
-    <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">$${fmtNum(mo.commissionMonth || 0)}</span> <span class="mgrc-herolab">your commission</span></div>
-    <div class="mgrc-detail" id="mgrc-home-money"><div class="mgrc-dnote">Your cut is the rate you set with each creator. Magpie never touches it.</div></div>
-    <div class="mgrc-decide"><button class="btn ghost" onclick="return go('dashboard','Money')">See Money</button></div>
+  <div class="mgrc-card mgrc-tap312" role="button" tabindex="0" onclick="return go('dashboard','Money')">
+    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Your money</span><span class="mgrc-quiet">$${fmtNum(mo.commissionMonth || 0)} commission this month</span></span><span class="mgrc-chev312 mgrc-chev-static312">›</span></div>
   </div>
   <h3 class="mgrc-sect">Roster health</h3>
   ${stalls || `<div class="mgrc-card"><div class="mgrc-quiet">Everyone is moving. No stalls.</div></div>`}
@@ -44644,7 +44632,7 @@ async function mgrNudgeAllMonitor311() {
 function mgrMoneyHtml311(h) {
   const mo = h.money || {};
   const rows = (mo.perCreator || []).map((r) => `
-    <div class="mgrc-card">
+    <div class="mgrc-card${r.commission > 0 ? "" : " mgrc-dim312"}">
       <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(r.name || "")}</span><span class="mgrc-quiet">@${esc(r.handle || "")} · your ${r.commissionPct}%</span></span>${mgrInfoBtn310(`mgrc-money-${r.creatorId}`, "This creator's money")}</div>
       <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">$${fmtNum(r.commission || 0)}</span> <span class="mgrc-herolab">your commission</span></div>
       <div class="mgrc-detail" id="mgrc-money-${r.creatorId}"><div class="mgrc-drow"><span>Bookings</span><strong>${r.bookings}</strong></div><div class="mgrc-drow"><span>Booked value</span><strong>$${fmtNum(r.gross || 0)}</strong></div><div class="mgrc-drow"><span>Mode</span><strong>${r.mode === "full" ? "Full run" : "Monitor"}</strong></div></div>
@@ -44654,13 +44642,13 @@ function mgrMoneyHtml311(h) {
   <div class="mgrc-card mgrc-summary">
     <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Commission this month</span></span>${mgrInfoBtn310("mgrc-money-rule", "How your money works")}</div>
     <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">$${fmtNum(mo.commissionMonth || 0)}</span> <span class="mgrc-herolab">yours</span></div>
-    <div class="mgrc-strip">${mgrStatTile310("$" + fmtNum(mo.bookedAhead || 0), "BOOKED AHEAD")}${mgrStatTile310(String((mo.perCreator || []).length), "CREATORS EARNING")}</div>
+    <div class="mgrc-strip">${mgrStatTile310("$" + fmtNum(mo.bookedAhead || 0), "BOOKED AHEAD")}${mgrStatTile310(String((mo.perCreator || []).filter((r) => r.commission > 0).length), "CREATORS EARNING")}</div>
     <div class="mgrc-detail" id="mgrc-money-rule"><div class="mgrc-dnote">Your cut is the rate you set with each creator. Magpie never touches it. Payout states ride on each booking in the creator's Wallet view.</div></div>
   </div>
   ${rows || `<div class="mgrc-card"><div class="mgrc-quiet">No bookings yet, so no commission yet.</div></div>`}`;
 }
 function mgrMenuHtml311(d) {
-  const row = (label, sub, tab) => `<div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${label}</span><span class="mgrc-quiet">${sub}</span></span><button class="btn mgrc-open" onclick="return go('dashboard','${tab}')">Open</button></div></div>`;
+  const row = (label, sub, tab) => `<div class="mgrc-card mgrc-tap312" role="button" tabindex="0" onclick="return go('dashboard','${tab}')"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${label}</span><span class="mgrc-quiet">${sub}</span></span><span class="mgrc-chev312 mgrc-chev-static312">›</span></div></div>`;
   return `
   ${wsHead("Menu", { subKey: "mgr-menu" })}
   ${row("Add creators", "Batch invites for founding review", "Invites")}
@@ -44759,18 +44747,50 @@ function mgrExitCreator311() {
   renderManagerTab(back);
   return false;
 }
-function mgrBanner311(c) {
-  const full = c.managerMode === "full" || c.seatState === "seat";
-  return `<div class="mgrc-banner ${full ? "mgrc-banner-full" : "mgrc-banner-mon"}">
-    <span class="mgrc-who"><span class="mgrc-name">${full ? "Managing" : "Watching"} ${esc((c.name || "").split(" (")[0])}</span><span class="mgrc-quiet">${full ? "You run her Magpie" : "She runs her own account"}</span></span>
-    <button class="btn ghost small-btn" onclick="return mgrExitCreator311()">Exit</button></div>`;
+function mgrStepCreator312(dir) {
+  const roster = ((state.mgrData || {}).roster || []).filter((c) => c.id);
+  const i = roster.findIndex((c) => c.id === state.mgrCreatorId);
+  const n = roster[i + dir];
+  if (i < 0 || !n) return false;
+  return mgrOpenCreator309(n.id);
 }
-function mgrCreatorBar311(c) {
+let mgrTouchX312 = null;
+function mgrTouchStart312(e) { mgrTouchX312 = e && e.touches && e.touches[0] ? e.touches[0].clientX : null; return true; }
+function mgrTouchEnd312(e) {
+  if (mgrTouchX312 == null) return true;
+  const x = e && e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : mgrTouchX312;
+  const dx = x - mgrTouchX312; mgrTouchX312 = null;
+  if (Math.abs(dx) > 48) mgrStepCreator312(dx < 0 ? 1 : -1);
+  return true;
+}
+function mgrCreatorHead312(c) {
+  const full = c.managerMode === "full" || c.seatState === "seat";
+  const roster = ((state.mgrData || {}).roster || []).filter((x) => x.id);
+  const i = roster.findIndex((x) => x.id === c.id);
+  const hasPrev = i > 0, hasNext = i >= 0 && i < roster.length - 1;
+  const statusWord = c.status === "approved" ? "Approved" : c.status === "pending" ? "In review" : c.status === "invited" ? "Invited" : (c.status || "");
   const v = state.mgrView || "home";
-  const btn = (id, label) => `<button type="button" class="mgrc-cbar-btn ${v === id ? "on" : ""}" onclick="return mgrSetView311('${id}')">${label}</button>`;
-  return `<div class="mgrc-cbar">
-    <button type="button" class="mgrc-cbar-btn ${v === "home" ? "on" : ""}" onclick="return mgrSetView311('home')">${mgrAva310(c)}<span>${esc((c.name || "Her").split(" ")[0])}</span></button>
-    ${btn("offers", "Offers")}${btn("sig", "Sig")}${btn("visits", "Visits")}${btn("menu", "Menu")}</div>`;
+  const tab = (id, label) => `<button type="button" class="mgrc-tab312 ${v === id ? "on" : ""}" onclick="return mgrSetView311('${id}')">${label}</button>`;
+  return `<div class="mgrc-head312 ${full ? "mgrc-head-full312" : "mgrc-head-mon312"}" ontouchstart="return mgrTouchStart312(event)" ontouchend="return mgrTouchEnd312(event)">
+    <div class="mgrc-headrow312">
+      <button type="button" class="mgrc-chev312" aria-label="Previous creator" ${hasPrev ? "" : "disabled"} onclick="return mgrStepCreator312(-1)">‹</button>
+      ${mgrAva310(c, true)}
+      <span class="mgrc-who">
+        <span class="mgrc-name mgrc-name-lg">${esc((c.name || "").split(" (")[0])}</span>
+        <span class="mgrc-quiet">@${esc(c.handle || "")} · ${esc(c.market || "")}</span>
+        <span class="mgrc-modeline312">${full ? "Managing" : "Watching"} ${esc((c.name || "").split(" (")[0].split(" ")[0])} · ${full ? "You run her Magpie" : "She runs her own account"}</span>
+        ${statusWord ? `<span class="mgrc-statusline312"><span class="mgrc-sdot312"></span>${esc(statusWord)}</span>` : ""}
+      </span>
+      <button type="button" class="mgrc-chev312" aria-label="Next creator" ${hasNext ? "" : "disabled"} onclick="return mgrStepCreator312(1)">›</button>
+    </div>
+    <div class="mgrc-headfoot312">
+      <span class="mgrc-pos312">${i >= 0 ? `${i + 1} of ${roster.length}` : ""}</span>
+      <button type="button" class="mgrc-exit312" onclick="return mgrExitCreator311()">Exit</button>
+    </div>
+  </div>
+  <div class="mgrc-tabs312">
+    ${tab("home", esc((c.name || "Her").split(" ")[0]))}${tab("offers", "Offers")}${tab("sig", "Sig")}${tab("visits", "Visits")}${tab("menu", "Menu")}
+  </div>`;
 }
 function mgrCreatorHtml311(data, full) {
   const c = data.creator || {};
@@ -44782,7 +44802,7 @@ function mgrCreatorHtml311(data, full) {
   else if (v === "visits") body = mgrCViewVisits311(data, full, mode);
   else if (v === "menu") body = mgrCViewMenu311(data, full, mode);
   else body = mode === "full" ? mgrCViewHomeFull311(data, full) : mgrCViewHomeMonitor311(data, full);
-  return `${mgrBanner311(c)}${mgrSwitcher309(c.id)}${mgrCreatorBar311(c)}<div style="margin-top:12px">${body}</div>`;
+  return `${mgrCreatorHead312(c)}<div style="margin-top:14px">${body}</div>`;
 }
 function mgrCViewHomeMonitor311(data, full) {
   const c = data.creator || {};
@@ -44790,22 +44810,23 @@ function mgrCViewHomeMonitor311(data, full) {
   const upcoming = (h.upcoming || []).map((b) => `<div class="mgrc-drow"><span>${esc(b.businessName || "")}</span><strong>${esc(b.title || "")} · ${esc(b.status)}</strong></div>`).join("");
   return `
   <div class="mgrc-card">
-    <div class="mgrc-top">${mgrAva310(c, true)}<span class="mgrc-who"><span class="mgrc-name mgrc-name-lg">${esc(c.name || "")}</span><span class="mgrc-quiet">@${esc(c.handle || "")} · ${esc(c.market || "")}</span></span>${mgrStatusBadge309(c.status)}</div>
-    <div class="mgrc-strip mgrc-strip-wrap">
+    <div class="mgrc-strip mgrc-strip-wrap" style="margin-top:0">
       ${mgrStatTile310(fmtNum(h.localFollowers || 0), "LOCAL")}
       ${mgrStatTile310(fmtNum(h.totalFollowers || 0), "TOTAL")}
       ${mgrStatTile310((h.profilePct || 0) + "%", "PROFILE")}
       ${h.paidRate ? mgrStatTile310("$" + fmtNum(h.paidRate), "RATE") : ""}
     </div>
-    <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">${h.waitingCount || 0}</span> <span class="mgrc-herolab">offers waiting${h.waitingCount ? ` · oldest ${h.oldestWaitHrs} hrs` : ""}</span></div>
-    ${upcoming ? `<div class="mgrc-detail open" style="display:block">${upcoming}</div>` : ""}
+  </div>
+  <div class="mgrc-card">
+    <div class="mgrc-hero" style="margin-top:0"><span class="mgrc-heronum mgrc-grad">${h.waitingCount || 0}</span> <span class="mgrc-herolab">offers waiting${h.waitingCount ? ` · oldest ${h.oldestWaitHrs} hrs` : ""}</span></div>
     <div class="mgrc-decide">
       <button class="btn" onclick="return mgrNudge311('${c.id}','An offer or your setup needs you.')">Nudge</button>
       <button class="btn ghost" onclick="return mgrAskFullRun311('${c.id}')">Ask for Full run</button>
       ${c.seatState === "seat" ? `<button class="btn ghost" onclick="return mgrHandoff311('${c.id}')">Resend invite</button>` : ""}
     </div>
     <div class="mgrc-dnote" id="mgrc-claim-link" style="display:none;margin-top:8px"></div>
-  </div>`;
+  </div>
+  ${upcoming ? `<div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Coming up</span></span></div>${upcoming}</div>` : ""}`;
 }
 function mgrCViewHomeFull311(data, full) {
   const c = data.creator || {};
@@ -44816,8 +44837,7 @@ function mgrCViewHomeFull311(data, full) {
   const notes = full.managerNotes || { notes: "", tags: [] };
   return `
   <div class="mgrc-card">
-    <div class="mgrc-top">${mgrAva310(c, true)}<span class="mgrc-who"><span class="mgrc-name mgrc-name-lg">${esc(c.name || "")}</span><span class="mgrc-quiet">@${esc(c.handle || "")} · ${esc(c.platformLabel || "")} · ${esc(c.market || "")}</span></span>${mgrInfoBtn310("mgrc-pf-about", "About her")}</div>
-    <div class="mgrc-actions">${mgrStatusBadge309(c.status)}${mgrModeChip311(c)}${c.seatState === "seat" ? `<button class="btn small-btn" onclick="return mgrHandoff311('${c.id}')">Hand off to her</button>` : ""}</div>
+    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Her numbers</span><span class="mgrc-quiet">${esc(c.platformLabel || "")}</span></span>${mgrInfoBtn310("mgrc-pf-about", "About her")}${c.seatState === "seat" ? `<button class="btn small-btn" onclick="return mgrHandoff311('${c.id}')">Hand off to her</button>` : ""}</div>
     <div class="mgrc-dnote" id="mgrc-claim-link" style="display:none;margin-top:8px"></div>
     <div class="mgrc-strip mgrc-strip-wrap">
       ${mgrStatTile310(fmtNum(c.localFollowers), "LOCAL")}
@@ -44993,19 +45013,28 @@ function mgrBizBack311() {
 }
 function mgrBusinessHtml311(out) {
   const b = out.business || {};
-  const addressed = (out.addressed || []).map((o) => `<div class="mgrc-drow"><span>${esc(o.title || "")}</span><strong>${esc(o.status)}</strong></div>`).join("");
-  const open = (out.openToRoster || []).map((o) => `<div class="mgrc-drow"><span>${esc(o.title || "")}</span><strong>Open to your roster</strong></div>`).join("");
+  const placeParts = [];
+  for (const part of [b.neighborhood, b.city, b.market]) {
+    const t = String(part || "").trim();
+    if (t && !placeParts.some((x) => x.toLowerCase() === t.toLowerCase() || t.toLowerCase().includes(x.toLowerCase()) && x.length > 3 && t !== b.neighborhood)) placeParts.push(t);
+  }
+  const place = placeParts.join(" · ");
+  const mini = (o, note) => `
+  <div class="mgrc-card mgrc-mini312">
+    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(o.title || "")}</span><span class="mgrc-quiet">${esc(note)}</span></span></div>
+  </div>`;
+  const addressed = (out.addressed || []).map((o) => mini(o, o.status || "")).join("");
+  const open = (out.openToRoster || []).map((o) => mini(o, "Open to your roster")).join("");
   return `
-  <button class="btn ghost small-btn" onclick="return mgrBizBack311()">← Back</button>
-  <div class="mgrc-card" style="margin-top:12px">
-    <div class="mgrc-top">${mgrBizTile310(b.businessName, b.photoUrl)}<span class="mgrc-who"><span class="mgrc-name mgrc-name-lg">${esc(b.businessName || "")}</span><span class="mgrc-quiet">${esc(b.category || "")} · ${esc(b.neighborhood || "")} ${esc(b.city || "")}</span></span></div>
+  <button type="button" class="mgrc-exit312" onclick="return mgrBizBack311()">← Back</button>
+  <div class="mgrc-card">
+    <div class="mgrc-top">${mgrBizTile310(b.businessName, b.photoUrl)}<span class="mgrc-who"><span class="mgrc-name mgrc-name-lg">${esc(b.businessName || "")}</span><span class="mgrc-quiet">${esc(b.category || "")}${place ? ` · ${esc(place)}` : ""}</span></span></div>
     ${b.about ? `<div class="mgrc-dnote" style="margin-top:10px">${esc(b.about)}</div>` : ""}
-    <div class="mgrc-drow"><span>Directions</span><strong>${esc(b.neighborhood || "")} ${esc(b.city || "")} · ${esc(b.market || "")}</strong></div>
   </div>
   <h3 class="mgrc-sect">Offers to your creators</h3>
-  <div class="mgrc-card">${addressed || `<div class="mgrc-quiet">None yet.</div>`}</div>
+  ${addressed || `<div class="mgrc-card"><div class="mgrc-quiet">None yet.</div></div>`}
   <h3 class="mgrc-sect">Open to your roster</h3>
-  <div class="mgrc-card">${open || `<div class="mgrc-quiet">None open right now.</div>`}</div>`;
+  ${open || `<div class="mgrc-card"><div class="mgrc-quiet">None open right now.</div></div>`}`;
 }
 
 // ---- creator side: My manager + standing visit-rules tap ----

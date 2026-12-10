@@ -3571,3 +3571,29 @@ h1, h2, h3, h4, strong, b { font-weight: 400 !important; }
 .mgrc-card textarea { border:1px solid #D7DEE8; border-radius:10px; padding:9px 10px; font-size:14px; box-sizing:border-box; }
 .mgrc-strip-wrap { flex-wrap:wrap; }
 .mgrc-flab input[type="checkbox"] { align-self:flex-start; width:20px; height:20px; }
+
+/* Build -312: design refinement — one header card per creator,
+   quiet text tabs, more air, gradient only where it earns it. */
+.mgrc-card { padding:20px; margin-bottom:14px; }
+.mgrc-strip { gap:10px; margin-top:14px; }
+.mgrc-summary-stats { gap:10px; }
+.mgrc-head312 { border-radius:22px; padding:18px 14px 12px; margin-bottom:0; border:1px solid #E6EDF5; background:#fff; box-shadow:0 2px 10px rgba(11,21,38,.05); touch-action:pan-y; }
+.mgrc-head-full312 { background:linear-gradient(120deg,rgba(24,91,255,.07),rgba(0,182,122,.07)); border-color:transparent; }
+.mgrc-headrow312 { display:flex; align-items:center; gap:10px; }
+.mgrc-headrow312 .mgrc-ava-lg { width:72px; height:72px; font-size:30px; }
+.mgrc-chev312 { flex:0 0 auto; width:36px; height:36px; border-radius:50%; border:none; background:transparent; color:#185BFF; font-size:30px; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0 0 3px; }
+.mgrc-chev312[disabled] { color:#C3CEDD; cursor:default; }
+.mgrc-chev-static312 { margin-left:auto; }
+.mgrc-modeline312 { font-size:13px; font-weight:600; color:#41546E; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.mgrc-head-full312 .mgrc-modeline312 { color:#0B5C46; }
+.mgrc-sdot312 { width:7px; height:7px; border-radius:50%; background:#00B67A; display:inline-block; }
+.mgrc-headfoot312 { display:flex; align-items:center; justify-content:space-between; margin-top:10px; }
+.mgrc-pos312 { font-size:11px; font-weight:700; letter-spacing:.1em; color:#8CA0B8; }
+.mgrc-exit312 { border:none; background:transparent; color:#5B6B82; font:inherit; font-size:13px; font-weight:600; cursor:pointer; padding:6px 2px; }
+.mgrc-tabs312 { display:flex; gap:22px; padding:14px 6px 2px; overflow-x:auto; }
+.mgrc-tab312 { border:none; background:transparent; font:inherit; font-size:15px; font-weight:600; color:#5B6B82; cursor:pointer; padding:6px 1px 8px; white-space:nowrap; border-bottom:3px solid transparent; }
+.mgrc-tab312.on { color:#0B1526; font-weight:800; border-bottom:3px solid transparent; border-image:linear-gradient(120deg,#185BFF,#00B67A) 1; }
+.mgrc-tap312 { cursor:pointer; }
+.mgrc-mini312 { padding:16px 20px; }
+.mgrc-dim312 { opacity:.55; }
+.mgrc-statusline312 { font-size:13px; font-weight:600; color:#41546E; display:flex; align-items:center; gap:6px; }
