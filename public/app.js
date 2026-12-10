@@ -35532,17 +35532,16 @@ async function loadAdminMgrInvites309() {
           : e.signedUp && e.linkedManagerId ? `<span class="badge warn">On Magpie, linked to another manager</span>`
           : e.signedUp ? `<span class="badge warn">Signed up, not linked</span> <button class="btn small-btn" onclick="mgrInviteLink309('${s.id}','${esc(e.handle)}')">Link to ${esc(s.managerName || "manager")}</button>`
           : `<span class="badge">Not signed up yet</span>`;
-        return `<p class="small" style="margin:4px 0 0">${esc(e.name || "")} (@${esc(e.handle || "")}) &middot; ${esc(e.platform || "")} &middot; ${esc(e.market || "")} &middot; ${state}</p>`;
+        return `<div class="mgrc-minirow"><span class="mgrc-who"><span class="mgrc-name" style="font-size:14px">${esc(e.name || "")} <span class="mgrc-quiet">(@${esc(e.handle || "")})</span></span><span class="mgrc-quiet">${esc(e.platform || "")} &middot; ${esc(e.market || "")}</span></span><span class="mgrc-minirow-state">${state}</span></div>`;
       }).join("");
       return `
-      <div class="card mb">
-        <div class="flex-between"><strong>${esc(s.agencyName || s.managerName || "Manager")} batch</strong><span class="badge ${s.status === "reviewed" ? "ok" : s.status === "linked" ? "ok" : "warn"}">${esc(({ submitted: "Submitted", in_review: "Partly linked", reviewed: "Reviewed", linked: "All linked" })[s.status] || s.status)}</span></div>
-        <p class="small muted" style="margin:4px 0 0">From ${esc(s.managerName || "")} (${esc(s.managerEmail || "")}) &middot; sent ${s.createdAt ? esc(fmtDate(s.createdAt)) : ""} &middot; ${(s.entries || []).length} creator${(s.entries || []).length === 1 ? "" : "s"}</p>
-        ${entries}
-        ${s.status !== "reviewed" ? `<div style="margin-top:8px"><button class="btn small-btn ghost" onclick="mgrInviteReview309('${s.id}')">Mark reviewed</button></div>` : `<p class="small muted" style="margin:6px 0 0">Reviewed ${s.reviewedAt ? esc(fmtDate(s.reviewedAt)) : ""}</p>`}
+      <div class="mgrc-card">
+        <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(s.agencyName || s.managerName || "Manager")} batch</span><span class="mgrc-quiet">From ${esc(s.managerName || "")} (${esc(s.managerEmail || "")}) &middot; sent ${s.createdAt ? esc(fmtDate(s.createdAt)) : ""} &middot; ${(s.entries || []).length} creator${(s.entries || []).length === 1 ? "" : "s"}</span></span><span class="badge ${s.status === "reviewed" ? "ok" : s.status === "linked" ? "ok" : "warn"}">${esc(({ submitted: "Submitted", in_review: "Partly linked", reviewed: "Reviewed", linked: "All linked" })[s.status] || s.status)}</span></div>
+        <div style="margin-top:10px">${entries}</div>
+        ${s.status !== "reviewed" ? `<div style="margin-top:8px"><button class="btn small-btn ghost" onclick="mgrInviteReview309('${s.id}')">Mark reviewed</button></div>` : `<div class="mgrc-quiet" style="margin-top:8px">Reviewed ${s.reviewedAt ? esc(fmtDate(s.reviewedAt)) : ""}</div>`}
       </div>`;
     }).join("");
-    host.innerHTML = `<h3 style="margin:18px 0 8px">Manager roster submissions</h3><p class="small muted" style="margin:0 0 10px">Batches managers sent for founding review. A submitted creator who signs up is linked to her manager automatically at signup; use Link for anyone who arrived before that path caught her.</p>${rows}`;
+    host.innerHTML = `<h3 style="margin:18px 0 8px">Manager roster submissions</h3><div class="mgrc-quiet" style="margin:0 0 10px">Batches managers sent for founding review. A submitted creator who signs up is linked to her manager automatically at signup; use Link for anyone who arrived before that path caught her.</div>${rows}`;
   } catch (e) { host.innerHTML = ""; }
 }
 async function mgrInviteReview309(id) {
@@ -44087,10 +44086,10 @@ async function loadManagerSummary(force) {
 }
 
 function mgrStatusBadge309(status) {
-  if (status === "approved") return `<span class="badge ok">Approved</span>`;
-  if (status === "pending") return `<span class="badge warn">In review</span>`;
-  if (status === "invited") return `<span class="badge">Invited</span>`;
-  return `<span class="badge">${esc(status)}</span>`;
+  if (status === "approved") return `<span class="mgrc-chip mgrc-chip-green"><span class="mgrc-dot"></span>Approved</span>`;
+  if (status === "pending") return `<span class="mgrc-chip mgrc-chip-amber"><span class="mgrc-dot"></span>In review</span>`;
+  if (status === "invited") return `<span class="mgrc-chip mgrc-chip-blue"><span class="mgrc-dot"></span>Invited</span>`;
+  return `<span class="mgrc-chip mgrc-chip-gray"><span class="mgrc-dot"></span>${esc(status)}</span>`;
 }
 
 function mgrOfferState309(o) {
@@ -44101,10 +44100,52 @@ function mgrOfferState309(o) {
   return { label: o.state, cls: "" };
 }
 
+function mgrOfferChip310(o) {
+  const st = mgrOfferState309(o);
+  const mod = st.cls === "ok" ? "green" : st.cls === "warn" ? "amber" : st.cls === "info" ? "blue" : "gray";
+  return `<span class="mgrc-chip mgrc-chip-${mod}"><span class="mgrc-dot"></span>${esc(st.label)}</span>`;
+}
+
 function mgrMoney309(o) {
   if (o.kind === "paid" && o.cashRate) return `$${fmtNum(o.cashRate)} paid booking`;
   if (o.kind === "coupon") return "Coupon offer";
   return o.dollarCap ? `Comped visit, $${fmtNum(o.dollarCap)} of value` : "Comped visit";
+}
+
+// Build -310: the info (i) toggle. One helper for every card in
+// the portal: detail regions start hidden and open in place.
+function mgrInfo310(id, btn) {
+  const el = document.getElementById(id);
+  if (el) {
+    const open = el.classList.toggle("open");
+    if (btn) { btn.setAttribute("aria-expanded", open ? "true" : "false"); btn.classList.toggle("on", open); }
+  }
+  return false;
+}
+
+function mgrInfoBtn310(id, label) {
+  return `<button type="button" class="mgrc-info" aria-expanded="false" aria-label="${esc(label || "More details")}" onclick="return mgrInfo310('${id}', this)">i</button>`;
+}
+
+function mgrAva310(c, big) {
+  return avaHtml122(`mgrc-ava${big ? " mgrc-ava-lg" : ""}`, `mgrc-ava${big ? " mgrc-ava-lg" : ""}`, c.photoUrl, (c.name || "C").trim().charAt(0).toUpperCase() || "C");
+}
+
+function mgrBizTile310(name) {
+  const words = String(name || "B").replace(/\([^)]*\)/g, "").trim().split(/\s+/).filter(Boolean);
+  const initials = ((words[0] || "B").charAt(0) + (words[1] ? words[1].charAt(0) : "")).toUpperCase();
+  return `<span class="mgrc-biztile">${esc(initials)}</span>`;
+}
+
+function mgrStatTile310(value, label) {
+  return `<div class="mgrc-tile"><div class="mgrc-tile-num mgrc-grad">${value}</div><div class="mgrc-tile-lab">${label}</div></div>`;
+}
+
+function mgrMoneyHero310(o) {
+  if (o.kind === "paid" && o.cashRate) return { num: `$${fmtNum(o.cashRate)}`, lab: "paid booking" };
+  if (o.kind === "coupon") return { num: "Coupon", lab: "coupon offer" };
+  if (o.dollarCap) return { num: `$${fmtNum(o.dollarCap)}`, lab: "comped visit value" };
+  return { num: "Comped", lab: "comped visit" };
 }
 
 function renderManagerTab(tab) {
@@ -44123,26 +44164,54 @@ function renderManagerTab(tab) {
 
 function mgrRosterHtml309(d) {
   const m = d.manager || {};
-  const rows = (d.roster || []).map((c) => `
-  <div class="card mb mgr-card309">
-    <div class="mgr-row309">
-      ${avaHtml122("mgr-ava309", "mgr-ava309", c.photoUrl, (c.name || "C").trim().charAt(0).toUpperCase() || "C")}
-      <span class="mgr-who309">
-        <span class="mgr-name309">${esc(c.name || "")} ${mgrStatusBadge309(c.status)}</span>
-        <span class="small muted">@${esc(c.handle || "")} · ${esc(c.market || "")}</span>
-        <span class="small">${c.status === "invited" ? "Invited by you. They join your roster when they sign up and we link them." : `${fmtNum(c.localFollowers)} local followers of ${fmtNum(c.totalFollowers)} total${c.localAudiencePct != null ? ` · ${c.localAudiencePct}% local` : ""}`}</span>
+  const rows = (d.roster || []).map((c, i) => {
+    const did = `mgrc-rc-${c.id || i}`;
+    const detail = c.status === "invited"
+      ? `<div class="mgrc-drow"><span>Status</span><strong>Invited by you</strong></div>
+         <div class="mgrc-dnote">They join your roster when they sign up and we link them.</div>`
+      : `<div class="mgrc-drow"><span>Local followers</span><strong>${fmtNum(c.localFollowers)} of ${fmtNum(c.totalFollowers)} total${c.localAudiencePct != null ? ` (${c.localAudiencePct}% local)` : ""}</strong></div>
+         <div class="mgrc-drow"><span>Platform</span><strong>${esc(c.platformLabel || "")}</strong></div>
+         <div class="mgrc-drow"><span>Profile</span><strong>${c.profileComplete ? "Finished" : "Not finished yet"}</strong></div>`;
+    const stats = c.status === "invited" ? "" : `
+      <div class="mgrc-strip">
+        ${mgrStatTile310(fmtNum(c.localFollowers), "LOCAL FOLLOWERS")}
+        ${mgrStatTile310(fmtNum(c.totalFollowers), "TOTAL")}
+        ${mgrStatTile310(c.localAudiencePct != null ? c.localAudiencePct + "%" : "—", "% LOCAL")}
+      </div>`;
+    return `
+  <div class="mgrc-card">
+    <div class="mgrc-top">
+      ${mgrAva310(c)}
+      <span class="mgrc-who">
+        <span class="mgrc-name">${esc(c.name || "")}</span>
+        <span class="mgrc-quiet">@${esc(c.handle || "")} · ${esc(c.market || "")}</span>
       </span>
-      ${c.id ? `<button class="btn ghost small-btn" onclick="return mgrOpenCreator309('${c.id}')">Open</button>` : ""}
+      ${mgrInfoBtn310(did, `More about ${c.name || "this creator"}`)}
     </div>
-  </div>`).join("");
+    <div class="mgrc-actions">
+      ${mgrStatusBadge309(c.status)}
+      ${c.id ? `<button class="btn mgrc-open" onclick="return mgrOpenCreator309('${c.id}')">Open</button>` : ""}
+    </div>
+    ${stats}
+    <div class="mgrc-detail" id="${did}">${detail}</div>
+  </div>`;
+  }).join("");
   return `
-  ${wsHead("Your roster", { sub: "Every creator you manage on Magpie, in one place.", subKey: "mgr-roster" })}
-  ${m.demo ? `<div class="panel mb"><p style="margin:0"><span class="badge warn">Sample data</span> <span class="small">This is a demo roster so you can see how the portal works.</span></p></div>` : ""}
-  <div class="panel mb">
-    <p style="margin:0"><strong>${esc(m.agencyName || m.name || "")}</strong></p>
-    <p class="small muted" style="margin:4px 0 0">${(d.counts && d.counts.roster) || 0} creators on Magpie · ${(d.counts && d.counts.waitingOffers) || 0} offers waiting for your decision</p>
+  ${wsHead("Your roster", { subKey: "mgr-roster" })}
+  <div class="mgrc-card mgrc-summary">
+    <div class="mgrc-top">
+      <span class="mgrc-who">
+        <span class="mgrc-agency">${esc(m.agencyName || m.name || "")}</span>
+        <span class="mgrc-quiet">${esc(m.name || "")}</span>
+      </span>
+      ${m.demo ? `<span class="mgrc-chip mgrc-chip-amber"><span class="mgrc-dot"></span>Sample data</span>` : ""}
+    </div>
+    <div class="mgrc-summary-stats">
+      <div class="mgrc-bigtile"><div class="mgrc-bignum mgrc-grad">${(d.counts && d.counts.roster) || 0}</div><div class="mgrc-tile-lab">CREATORS</div></div>
+      <div class="mgrc-bigtile"><div class="mgrc-bignum mgrc-grad">${(d.counts && d.counts.waitingOffers) || 0}</div><div class="mgrc-tile-lab">OFFERS WAITING</div></div>
+    </div>
   </div>
-  ${rows || `<div class="panel"><p style="margin:0">No creators yet. Add your roster under <strong>Add creators</strong> and they will appear here as they join.</p></div>`}
+  ${rows || `<div class="mgrc-card"><div class="mgrc-quiet">No creators yet. Add your roster under <strong>Add creators</strong> and they will appear here as they join.</div></div>`}
   <button class="btn" onclick="return go('dashboard','Invites')">Add creators</button>`;
 }
 
@@ -44181,55 +44250,87 @@ function mgrBackToRoster309() {
 
 function mgrSwitcher309(activeId) {
   const d = state.mgrData || {};
-  const chips = (d.roster || []).filter((c) => c.id).map((c) => `
-    <button type="button" class="mgr-chip309 ${c.id === activeId ? "on" : ""}" onclick="return mgrOpenCreator309('${c.id}')">@${esc(c.handle || "")}</button>`).join("");
-  return `<div class="mgr-switch309"><span class="small muted" style="margin-right:2px">Switch creator:</span>${chips}</div>`;
+  const cards = (d.roster || []).filter((c) => c.id).map((c) => `
+    <button type="button" class="mgrc-switch ${c.id === activeId ? "on" : ""}" onclick="return mgrOpenCreator309('${c.id}')">${mgrAva310(c)}<span>@${esc(c.handle || "")}</span></button>`).join("");
+  return `<div class="mgrc-kicker">SWITCH CREATOR</div><div class="mgrc-switchstrip">${cards}</div>`;
 }
 
 function mgrCreatorHtml309(data) {
   const c = data.creator || {};
   const offers = (data.offers || []).map((o) => mgrOfferRow309(o, false)).join("");
   const bookings = (data.bookings || []).map((b) => `
-    <div class="card mb" style="padding:12px 14px">
-      <div class="flex-between"><strong>${esc(b.title || "")}</strong><span class="badge ${b.status === "booked" ? "ok" : ""}">${esc(b.status)}</span></div>
-      <p class="small muted" style="margin:4px 0 0">${esc(b.businessName || "")} · ${esc(b.market || "")}${b.visitDate ? ` · visit ${esc(b.visitDate)}` : ""}</p>
+    <div class="mgrc-card mgrc-visit">
+      <div class="mgrc-top">
+        <span class="mgrc-who">
+          <span class="mgrc-name">${esc(b.title || "")}</span>
+          <span class="mgrc-quiet">${esc(b.businessName || "")} · ${esc(b.market || "")}</span>
+        </span>
+        <span class="mgrc-chip ${b.status === "booked" ? "mgrc-chip-green" : "mgrc-chip-gray"}"><span class="mgrc-dot"></span>${esc(b.status)}</span>
+      </div>
+      ${b.visitDate ? `<div class="mgrc-visitdate"><span class="mgrc-grad">${esc(b.visitDate)}</span><span class="mgrc-tile-lab">VISIT DATE</span></div>` : ""}
     </div>`).join("");
+  const aboutId = `mgrc-about-${c.id || "c"}`;
   return `
   <button class="btn ghost small-btn" onclick="return mgrBackToRoster309()">← Back to your roster</button>
   ${mgrSwitcher309(c.id)}
-  <div class="panel" style="margin-top:10px">
-    <div class="mgr-row309">
-      ${avaHtml122("mgr-ava309", "mgr-ava309", c.photoUrl, (c.name || "C").trim().charAt(0).toUpperCase() || "C")}
-      <span class="mgr-who309">
-        <span class="mgr-name309">${esc(c.name || "")} ${mgrStatusBadge309(c.status)}</span>
-        <span class="small muted">@${esc(c.handle || "")} · ${esc(c.platformLabel || "")} · ${esc(c.market || "")}</span>
+  <div class="mgrc-card" style="margin-top:12px">
+    <div class="mgrc-top">
+      ${mgrAva310(c, true)}
+      <span class="mgrc-who">
+        <span class="mgrc-name mgrc-name-lg">${esc(c.name || "")}</span>
+        <span class="mgrc-quiet">@${esc(c.handle || "")} · ${esc(c.platformLabel || "")} · ${esc(c.market || "")}</span>
       </span>
+      ${mgrInfoBtn310(aboutId, `About ${c.name || "this creator"}`)}
     </div>
-    ${c.bio ? `<p style="margin:12px 0 0">${esc(c.bio)}</p>` : ""}
-    <p class="small" style="margin:10px 0 0"><strong>${fmtNum(c.localFollowers)}</strong> local followers · <strong>${fmtNum(c.totalFollowers)}</strong> total${c.localAudiencePct != null ? ` · ${c.localAudiencePct}% of their audience is local` : ""}</p>
-    <p class="small muted" style="margin:4px 0 0">${(c.categories || []).join(" · ")}${c.paidRate ? ` · their rate: $${fmtNum(c.paidRate)}` : ""}${c.profileComplete ? " · profile finished" : " · profile not finished yet"}</p>
-    <p class="small muted" style="margin:4px 0 0">${data.postsCount || 0} Magpie posts so far</p>
+    <div class="mgrc-actions">${mgrStatusBadge309(c.status)}</div>
+    <div class="mgrc-strip mgrc-strip-wrap">
+      ${mgrStatTile310(fmtNum(c.localFollowers), "LOCAL FOLLOWERS")}
+      ${mgrStatTile310(fmtNum(c.totalFollowers), "TOTAL")}
+      ${mgrStatTile310(c.localAudiencePct != null ? c.localAudiencePct + "%" : "—", "% LOCAL")}
+      ${c.paidRate ? mgrStatTile310("$" + fmtNum(c.paidRate), "THEIR RATE") : ""}
+      ${mgrStatTile310(String(data.postsCount || 0), "MAGPIE POSTS")}
+    </div>
+    <div class="mgrc-detail" id="${aboutId}">
+      ${c.bio ? `<div class="mgrc-dnote">${esc(c.bio)}</div>` : ""}
+      ${(c.categories || []).length ? `<div class="mgrc-drow"><span>Categories</span><strong>${esc((c.categories || []).join(" · "))}</strong></div>` : ""}
+      <div class="mgrc-drow"><span>Profile</span><strong>${c.profileComplete ? "Finished" : "Not finished yet"}</strong></div>
+      <div class="mgrc-drow"><span>Audience</span><strong>${fmtNum(c.localFollowers)} local followers of ${fmtNum(c.totalFollowers)} total${c.localAudiencePct != null ? ` · ${c.localAudiencePct}% of their audience is local` : ""}</strong></div>
+    </div>
   </div>
-  <h3 style="margin:18px 0 8px">Their offers</h3>
-  ${offers || `<div class="panel"><p style="margin:0">No offers for this creator yet.</p></div>`}
-  <h3 style="margin:18px 0 8px">Their visits</h3>
-  ${bookings || `<div class="panel"><p style="margin:0">No visits booked yet.</p></div>`}`;
+  <h3 class="mgrc-sect">Their offers</h3>
+  ${offers || `<div class="mgrc-card"><div class="mgrc-quiet">No offers for this creator yet.</div></div>`}
+  <h3 class="mgrc-sect">Their visits</h3>
+  ${bookings || `<div class="mgrc-card"><div class="mgrc-quiet">No visits booked yet.</div></div>`}`;
 }
 
 function mgrOfferRow309(o, withCreator) {
-  const st = mgrOfferState309(o);
   const canDecide = o.state === "waiting";
+  const hero = mgrMoneyHero310(o);
+  const did = `mgrc-od-${o.id}`;
+  const initial = (o.creatorName || "C").trim().charAt(0).toUpperCase() || "C";
   return `
-  <div class="card mb" style="padding:12px 14px">
-    <div class="flex-between"><strong>${esc(o.title || "")}</strong><span class="badge ${st.cls}">${esc(st.label)}</span></div>
-    <p class="small" style="margin:6px 0 0">${esc(o.businessName || "")} · ${esc(o.market || "")}</p>
-    ${withCreator ? `<p class="small" style="margin:2px 0 0">For <strong>${esc(o.creatorName || "")}</strong> (@${esc(o.creatorHandle || "")})</p>` : ""}
-    <p class="small muted" style="margin:2px 0 0">${esc(mgrMoney309(o))}${o.whatComped ? ` · ${esc(o.whatComped)}` : ""}${o.visitWindow ? ` · ${esc(o.visitWindow)}` : ""}</p>
-    ${o.state === "approved_waiting_creator" ? `<p class="small" style="margin:6px 0 0">You approved this. It books as soon as the creator confirms the visit rules once in their own app (honest posts, FTC disclosure, post within 48 hours). Only they can confirm those.</p>` : ""}
-    ${canDecide ? `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+  <div class="mgrc-card mgrc-offer">
+    <div class="mgrc-top">
+      ${mgrBizTile310(o.businessName)}
+      <span class="mgrc-who">
+        <span class="mgrc-name">${esc(o.title || "")}</span>
+        <span class="mgrc-quiet">${esc(o.businessName || "")} · ${esc(o.market || "")}</span>
+      </span>
+      ${mgrInfoBtn310(did, `More about this offer`)}
+    </div>
+    <div class="mgrc-actions">${mgrOfferChip310(o)}</div>
+    <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">${esc(hero.num)}</span> <span class="mgrc-herolab">${esc(hero.lab)}</span></div>
+    ${withCreator ? `<div class="mgrc-for"><span class="mgrc-ava mgrc-ava-sm">${esc(initial)}</span><span class="mgrc-quiet">For</span><span class="mgrc-chip mgrc-chip-gray">@${esc(o.creatorHandle || "")}</span></div>` : ""}
+    ${canDecide ? `<div class="mgrc-decide">
       <button class="btn small-btn" onclick="return mgrDecide309('${o.id}','approve')">Approve for ${esc((o.creatorName || "them").split(" ")[0])}</button>
       <button class="btn ghost small-btn" onclick="return mgrDecide309('${o.id}','decline')">Decline</button>
     </div>` : ""}
+    <div class="mgrc-detail" id="${did}">
+      ${o.whatComped ? `<div class="mgrc-drow"><span>What is covered</span><strong>${esc(o.whatComped)}</strong></div>` : ""}
+      ${o.visitWindow ? `<div class="mgrc-drow"><span>Visit window</span><strong>${esc(o.visitWindow)}</strong></div>` : ""}
+      ${o.createdAt ? `<div class="mgrc-drow"><span>Sent</span><strong>${esc(fmtDay(o.createdAt))}</strong></div>` : ""}
+      ${o.state === "approved_waiting_creator" ? `<div class="mgrc-dnote">You approved this. It books as soon as the creator confirms the visit rules once in their own app (honest posts, FTC disclosure, post within 48 hours). Only they can confirm those.</div>` : ""}
+    </div>
   </div>`;
 }
 
@@ -44238,10 +44339,10 @@ function mgrOffersHtml309(d) {
   const waiting = offers.filter((o) => o.state === "waiting");
   const rest = offers.filter((o) => o.state !== "waiting");
   return `
-  ${wsHead("Offers", { sub: "Every offer sent to your creators, in one inbox. You approve or decline for them.", subKey: "mgr-offers" })}
-  <h3 style="margin:6px 0 8px">Waiting for your decision (${waiting.length})</h3>
-  ${waiting.length ? waiting.map((o) => mgrOfferRow309(o, true)).join("") : `<div class="panel mb"><p style="margin:0">Nothing is waiting. New offers for your creators land here.</p></div>`}
-  ${rest.length ? `<h3 style="margin:18px 0 8px">Decided</h3>${rest.map((o) => mgrOfferRow309(o, true)).join("")}` : ""}`;
+  ${wsHead("Offers", { subKey: "mgr-offers" })}
+  <div class="mgrc-sectrow"><h3 class="mgrc-sect" style="margin:0">Waiting</h3><span class="mgrc-sectnum mgrc-grad">${waiting.length}</span></div>
+  ${waiting.length ? waiting.map((o) => mgrOfferRow309(o, true)).join("") : `<div class="mgrc-card"><div class="mgrc-quiet">Nothing is waiting. New offers for your creators land here.</div></div>`}
+  ${rest.length ? `<h3 class="mgrc-sect">Decided</h3>${rest.map((o) => mgrOfferRow309(o, true)).join("")}` : ""}`;
 }
 
 async function mgrDecide309(offerId, decision) {
@@ -44270,28 +44371,44 @@ async function mgrDecide309(offerId, decision) {
 }
 
 function mgrInvitesHtml309(d) {
-  const subs = (d.invites || []).map((r) => `
-  <div class="card mb" style="padding:12px 14px">
-    <div class="flex-between"><strong>${r.count} creator${r.count === 1 ? "" : "s"} sent</strong><span class="badge warn">${esc(r.status === "submitted" ? "With Magpie for review" : r.status)}</span></div>
-    <p class="small muted" style="margin:4px 0 0">Sent ${esc(fmtDay(r.createdAt))}. Creators appear on your roster as they sign up and get linked to you.</p>
-  </div>`).join("");
+  const subs = (d.invites || []).map((r, i) => {
+    const did = `mgrc-sub-${r.id || i}`;
+    return `
+  <div class="mgrc-card">
+    <div class="mgrc-top">
+      <span class="mgrc-who">
+        <span class="mgrc-hero" style="margin:0"><span class="mgrc-heronum mgrc-grad">${r.count}</span> <span class="mgrc-herolab">creator${r.count === 1 ? "" : "s"} sent</span></span>
+        <span class="mgrc-quiet">Sent ${esc(fmtDay(r.createdAt))}</span>
+      </span>
+      ${mgrInfoBtn310(did, "More about this submission")}
+    </div>
+    <div class="mgrc-actions"><span class="mgrc-chip mgrc-chip-amber"><span class="mgrc-dot"></span>${esc(r.status === "submitted" ? "With Magpie for review" : r.status)}</span></div>
+    <div class="mgrc-detail" id="${did}"><div class="mgrc-dnote">Creators appear on your roster as they sign up and get linked to you.</div></div>
+  </div>`;
+  }).join("");
   return `
-  ${wsHead("Add creators", { sub: "Send us your roster. We review every name for the founding class, together, as one batch.", subKey: "mgr-invites" })}
-  <div class="panel mb">
-    <p style="margin:0 0 10px">One row per creator: their name, their main handle, and the city they create in. Send the whole list at once; there is no need to add them one by one.</p>
-    <div id="mgr-invite-rows">${mgrInviteRow309()}${mgrInviteRow309()}${mgrInviteRow309()}</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+  ${wsHead("Add creators", { subKey: "mgr-invites" })}
+  <div class="mgrc-card">
+    <div class="mgrc-top">
+      <span class="mgrc-who"><span class="mgrc-name">Send us your roster</span><span class="mgrc-quiet">We review every name for the founding class, together, as one batch.</span></span>
+      ${mgrInfoBtn310("mgrc-inv-help", "How adding creators works")}
+    </div>
+    <div class="mgrc-detail" id="mgrc-inv-help">
+      <div class="mgrc-dnote">One row per creator: their name, their main handle, and the city they create in. Send the whole list at once; there is no need to add them one by one.</div>
+      <div class="mgrc-dnote">Submitting does not sign anyone up. Each creator still joins free, in their own name, and their account is theirs. You manage their offers here once they are linked to you.</div>
+    </div>
+    <div id="mgr-invite-rows" style="margin-top:12px">${mgrInviteRow309()}${mgrInviteRow309()}${mgrInviteRow309()}</div>
+    <div class="mgrc-decide">
       <button class="btn ghost small-btn" onclick="return mgrInviteAddRow309()">Add another row</button>
       <button class="btn" onclick="return mgrSubmitInvites309()">Send for founding review</button>
     </div>
-    <p class="small muted" style="margin:10px 0 0">Submitting does not sign anyone up. Each creator still joins free, in their own name, and their account is theirs. You manage their offers here once they are linked to you.</p>
   </div>
-  ${subs ? `<h3 style="margin:18px 0 8px">Your submissions</h3>${subs}` : ""}`;
+  ${subs ? `<h3 class="mgrc-sect">Your submissions</h3>${subs}` : ""}`;
 }
 
 function mgrInviteRow309() {
   return `
-  <div class="mgr-inv309">
+  <div class="mgr-inv309 mgrc-invcard">
     <input type="text" class="mgr-inv-name" placeholder="Creator name" autocomplete="off">
     <input type="text" class="mgr-inv-handle" placeholder="@handle" autocomplete="off">
     <select class="mgr-inv-platform" aria-label="Main platform">
@@ -44342,28 +44459,42 @@ async function mgrSubmitInvites309() {
 function mgrAccountHtml309(d) {
   const m = d.manager || {};
   const u = state.user || {};
+  const name = m.name || u.name || "";
+  const initial = (name || "M").trim().charAt(0).toUpperCase() || "M";
   return `
-  ${wsHead("Your account", { sub: "Your manager sign-in and agency details.", subKey: "mgr-account" })}
-  <div class="panel mb">
-    <p style="margin:0"><strong>${esc(m.name || u.name || "")}</strong></p>
-    <p class="small muted" style="margin:4px 0 0">${esc(m.agencyName || "")}${m.agencyName ? " · " : ""}${esc(m.email || u.email || "")}</p>
-    <p class="small" style="margin:10px 0 0">Your creators keep their own logins and their own accounts. This sign-in only runs their Magpie offers and bookings, the way you and they agreed.</p>
+  ${wsHead("Your account", { subKey: "mgr-account" })}
+  <div class="mgrc-card">
+    <div class="mgrc-top">
+      <span class="mgrc-ava mgrc-ava-lg">${esc(initial)}</span>
+      <span class="mgrc-who">
+        <span class="mgrc-name mgrc-name-lg">${esc(name)}</span>
+        <span class="mgrc-quiet">${esc(m.agencyName || "")}</span>
+        <span class="mgrc-quiet">${esc(m.email || u.email || "")}</span>
+      </span>
+      ${mgrInfoBtn310("mgrc-acct-help", "About this sign-in")}
+    </div>
+    <div class="mgrc-detail" id="mgrc-acct-help"><div class="mgrc-dnote">Your creators keep their own logins and their own accounts. This sign-in only runs their Magpie offers and bookings, the way you and they agreed.</div></div>
   </div>
   <button class="btn ghost" onclick="signOut()">Sign out</button>`;
 }
 
 function mgrHelpHtml309() {
+  const qa = [
+    ["What is this?", "One place to run every creator you manage on Magpie. Their offers, their bookings and their roster status, under your one sign-in."],
+    ["Who decides on an offer?", "You do. When a business sends one of your creators an offer, it waits here until you approve or decline it. Approving books the visit. One exception: before a creator's first booking, they confirm the visit rules once in their own app (honest posts, FTC disclosure, post within 48 hours). If you approve before they have done that, the offer sits as approved by you until they confirm, and then it books."],
+    ["How do creators get on my roster?", "Send us their names under Add creators. We review the list for the founding class. When a creator joins Magpie and is linked to you, they appear on your roster automatically. A creator can only be linked to one manager."],
+    ["Does this change my creators' accounts?", "No. Their logins, profiles and pay stay theirs. You never need their passwords, and you should never ask for them."],
+  ];
+  const cards = qa.map((pair, i) => `
+  <div class="mgrc-card mgrc-help">
+    <div class="mgrc-top">
+      <span class="mgrc-who"><span class="mgrc-name">${esc(pair[0])}</span></span>
+      ${mgrInfoBtn310(`mgrc-help-${i}`, pair[0])}
+    </div>
+    <div class="mgrc-detail" id="mgrc-help-${i}"><div class="mgrc-dnote">${esc(pair[1])}</div></div>
+  </div>`).join("");
   return `
-  ${wsHead("Help", { sub: "How the manager portal works, in plain words.", subKey: "mgr-help" })}
-  <div class="panel mb">
-    <h3 style="margin-top:0">What is this?</h3>
-    <p>One place to run every creator you manage on Magpie. Their offers, their bookings and their roster status, under your one sign-in.</p>
-    <h3>Who decides on an offer?</h3>
-    <p>You do. When a business sends one of your creators an offer, it waits here until you approve or decline it. Approving books the visit. One exception: before a creator's first booking, they confirm the visit rules once in their own app (honest posts, FTC disclosure, post within 48 hours). If you approve before they have done that, the offer sits as approved by you until they confirm, and then it books.</p>
-    <h3>How do creators get on my roster?</h3>
-    <p>Send us their names under Add creators. We review the list for the founding class. When a creator joins Magpie and is linked to you, they appear on your roster automatically. A creator can only be linked to one manager.</p>
-    <h3>Does this change my creators' accounts?</h3>
-    <p>No. Their logins, profiles and pay stay theirs. You never need their passwords, and you should never ask for them.</p>
-    <p class="small muted">Questions: hello@magpielocal.com</p>
-  </div>`;
+  ${wsHead("Help", { subKey: "mgr-help" })}
+  ${cards}
+  <div class="mgrc-quiet" style="margin-top:4px">Questions: hello@magpielocal.com</div>`;
 }
