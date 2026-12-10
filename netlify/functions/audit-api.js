@@ -22,7 +22,24 @@
 //     itself; the URL never changes.
 //   POST /report   { id, token, fragment }
 //     The worker's write-back. The token is stored only as a SHA-256
-//     hash on the record; a wrong token writes nothing.
+//     hash on the record; a wrong token writes nothing. A successful
+//     post CONSUMES the token (its hash is deleted), so an ordinary
+//     write-back is one-shot.
+//   POST /regen    { id, email }
+//     Regeneration (Build -314): re-issues a record's write-back
+//     credential so a report can be posted again (e.g. a redesigned
+//     fragment) without weakening the one-shot model above. Proof:
+//     the caller must know the record's own contact email (the
+//     address the request was submitted under), compared as hashes.
+//     A fresh token is minted and delivered ONLY through the same
+//     trusted channel as intake — a bridge email to the team inbox —
+//     never in the HTTP response and never logged. The record's
+//     status and current fragment are untouched, so the existing
+//     report keeps serving until the regenerated fragment posts
+//     (and that post consumes the new token like any other).
+//     Bounded: at most 5 regenerations per record, at least 60
+//     seconds apart. Every issuance is an auditable event on the
+//     record (regenCount, lastRegenAt, regenLog).
 //
 // Privacy: report URLs carry an unguessable id and are noindexed;
 // nothing here lists or exposes other creators' audits.
@@ -35,6 +52,8 @@ const SITE_ORIGINS = ["https://magpielocal.com", "https://www.magpielocal.com"];
 const TEAM_INBOX = "team@magpielocal.com";
 const KEY = (id) => `auditreq:${id}`;
 const MAX_FRAGMENT = 240000;
+const MAX_REGENS = 5;
+const REGEN_MIN_INTERVAL_MS = 60000;
 
 function cors(event) {
   const origin = (event.headers && (event.headers.origin || event.headers.Origin)) || "";
@@ -176,6 +195,76 @@ async function handleReportPost(event, headers) {
   return json(200, { ok: true, id, status: "ready" }, headers);
 }
 
+async function handleRegen(event, headers) {
+  const b = parseBody(event);
+  const id = clean(b.id, 40);
+  const email = clean(b.email, 120).toLowerCase();
+  if (!id || !email) return json(400, { error: "Missing id or email" }, headers);
+  const rec = await store.get(KEY(id));
+  if (!rec) return json(404, { error: "Unknown request" }, headers);
+  // Proof: knowledge of the record's own contact email, compared as
+  // SHA-256 hashes so the check is constant-time and the stored
+  // record never has to hold a second credential for it.
+  const givenHash = Buffer.from(sha256(email), "hex");
+  const recordHash = Buffer.from(sha256(String(rec.email || "").toLowerCase()), "hex");
+  if (!crypto.timingSafeEqual(givenHash, recordHash)) {
+    return json(403, { error: "Email does not match this request" }, headers);
+  }
+  const regenCount = rec.regenCount || 0;
+  if (regenCount >= MAX_REGENS) {
+    return json(429, { error: "Regeneration limit reached for this request" }, headers);
+  }
+  const lastRegenMs = rec.lastRegenAt ? Date.parse(rec.lastRegenAt) : 0;
+  if (lastRegenMs && Date.now() - lastRegenMs < REGEN_MIN_INTERVAL_MS) {
+    return json(429, { error: "A regeneration was issued moments ago; check the team inbox" }, headers);
+  }
+  const token = crypto.randomBytes(24).toString("hex");
+  const now = new Date().toISOString();
+  const regenLog = (Array.isArray(rec.regenLog) ? rec.regenLog : []).concat(now).slice(-20);
+  // Status and fragment are deliberately NOT touched: the current
+  // report keeps serving while the regeneration is outstanding, and
+  // the fresh token replaces any earlier one (single outstanding
+  // credential, the same posture as a fresh intake).
+  await store.set(KEY(id), Object.assign({}, rec, {
+    tokenHash: sha256(token),
+    regenCount: regenCount + 1,
+    lastRegenAt: now,
+    regenLog,
+  }));
+  let bridgeEmailSent = false;
+  try {
+    const result = await sendEmail({
+      to: TEAM_INBOX,
+      subject: `AI Visibility Audit REGENERATION ${regenCount + 1} for request ${id}`,
+      text: [
+        "A regeneration was issued for an existing AI Visibility Audit request.",
+        "This is NOT a new request: do not re-run the audit and do not resend the delivery email unless asked.",
+        "Post the regenerated report fragment with the write-back token below; it supersedes any earlier token for this request.",
+        "",
+        `Request ID: ${id}`,
+        `Name: ${rec.name}`,
+        `Handle: ${rec.handle}`,
+        `City: ${rec.city}`,
+        `Niche: ${rec.niche}`,
+        `Email: ${rec.email}`,
+        `Regeneration: ${regenCount + 1} of ${MAX_REGENS}`,
+        `Issued: ${now}`,
+        `Write-back token: ${token}`,
+        "",
+        "POST the fragment to:",
+        "https://app.magpielocal.com/.netlify/functions/audit-api/report",
+        'with JSON { "id": "<Request ID>", "token": "<Write-back token>", "fragment": "<report HTML fragment>" }.',
+      ].join("\n"),
+    });
+    bridgeEmailSent = !!(result && result.sent);
+  } catch (e) {
+    console.error("Audit regen bridge email failed (token stored):", e);
+  }
+  // The token itself is never returned here; delivery is the bridge
+  // email above, exactly as at intake.
+  return json(200, { ok: true, id, regenCount: regenCount + 1, bridgeEmailSent }, headers);
+}
+
 exports.handler = async (event) => {
   const headers = cors(event);
   const method = (event.httpMethod || "GET").toUpperCase();
@@ -188,6 +277,8 @@ exports.handler = async (event) => {
     if (tail === "intake" && method === "POST") return await handleIntake(event, headers);
 
     if (tail === "report" && method === "POST") return await handleReportPost(event, headers);
+
+    if (tail === "regen" && method === "POST") return await handleRegen(event, headers);
 
     if ((tail === "status" || tail === "fragment" || tail === "report") && method === "GET") {
       const id = clean(qs.id, 40);
