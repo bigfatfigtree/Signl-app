@@ -33544,9 +33544,10 @@ function renderAdmin() {
     <h2>Magpie Admin</h2>
     ${landing ? `
     <div id="admin-summary"></div>
+    <div id="admin-mgrinvites-309"></div>
     <div id="tab-body">${skelHtml("Loading the review queue...", 2)}</div>` : `
     <div id="tab-body">${skelHtml("Loading this room...", 2)}</div>`}`;
-  if (landing) { loadAdminSig(); }
+  if (landing) { loadAdminSig(); loadAdminMgrInvites309(); }
   if (tab === "Account") renderAdminAccount126();
   if (tab === "Sig") renderAdminSig();
   if (tab === "Applications") loadApplications();
@@ -35510,6 +35511,45 @@ async function resolveCase230(id) {
   const outcome = (document.getElementById(`case-outcome-${id}`) || {}).value || "note_only";
   if (!note.trim()) { alert("Add an outcome note, so both sides know what was decided."); return; }
   try { await api("POST", `/admin/cases/${id}/resolve`, { note, outcome }); loadCompliance(); } catch (err) { alert(err.message); }
+}
+
+// Manager batch submissions (Build -309 fix pass, B2): the admin
+// review surface for the batches managers send under Add
+// creators. Lives above the Review queue because a batch IS a
+// founding review item: who submitted, which names have signed
+// up, who is linked, and the two actions (mark reviewed, link a
+// signed-up creator the automatic signup path did not catch).
+async function loadAdminMgrInvites309() {
+  const host = document.getElementById("admin-mgrinvites-309");
+  if (!host) return;
+  try {
+    const data = await api("GET", "/admin/manager-invites");
+    const subs = data.submissions || [];
+    if (!subs.length) { host.innerHTML = ""; return; }
+    const rows = subs.map((s) => {
+      const entries = (s.entries || []).map((e) => {
+        const state = e.linkedUserId ? `<span class="badge ok">Linked to this manager</span>`
+          : e.signedUp && e.linkedManagerId ? `<span class="badge warn">On Magpie, linked to another manager</span>`
+          : e.signedUp ? `<span class="badge warn">Signed up, not linked</span> <button class="btn small-btn" onclick="mgrInviteLink309('${s.id}','${esc(e.handle)}')">Link to ${esc(s.managerName || "manager")}</button>`
+          : `<span class="badge">Not signed up yet</span>`;
+        return `<p class="small" style="margin:4px 0 0">${esc(e.name || "")} (@${esc(e.handle || "")}) &middot; ${esc(e.platform || "")} &middot; ${esc(e.market || "")} &middot; ${state}</p>`;
+      }).join("");
+      return `
+      <div class="card mb">
+        <div class="flex-between"><strong>${esc(s.agencyName || s.managerName || "Manager")} batch</strong><span class="badge ${s.status === "reviewed" ? "ok" : s.status === "linked" ? "ok" : "warn"}">${esc(s.status)}</span></div>
+        <p class="small muted" style="margin:4px 0 0">From ${esc(s.managerName || "")} (${esc(s.managerEmail || "")}) &middot; sent ${s.createdAt ? esc(fmtDate(s.createdAt)) : ""} &middot; ${(s.entries || []).length} creator${(s.entries || []).length === 1 ? "" : "s"}</p>
+        ${entries}
+        ${s.status !== "reviewed" ? `<div style="margin-top:8px"><button class="btn small-btn ghost" onclick="mgrInviteReview309('${s.id}')">Mark reviewed</button></div>` : `<p class="small muted" style="margin:6px 0 0">Reviewed ${s.reviewedAt ? esc(fmtDate(s.reviewedAt)) : ""}</p>`}
+      </div>`;
+    }).join("");
+    host.innerHTML = `<h3 style="margin:18px 0 8px">Manager roster submissions</h3><p class="small muted" style="margin:0 0 10px">Batches managers sent for founding review. A submitted creator who signs up is linked to her manager automatically at signup; use Link for anyone who arrived before that path caught her.</p>${rows}`;
+  } catch (e) { host.innerHTML = ""; }
+}
+async function mgrInviteReview309(id) {
+  try { await api("POST", `/admin/manager-invites/${id}/review`, {}); loadAdminMgrInvites309(); } catch (err) { alert(err.message); }
+}
+async function mgrInviteLink309(id, handle) {
+  try { await api("POST", `/admin/manager-invites/${id}/link`, { handle }); loadAdminMgrInvites309(); } catch (err) { alert(err.message); }
 }
 
 async function runSweepNow() {
@@ -44254,6 +44294,14 @@ function mgrInviteRow309() {
   <div class="mgr-inv309">
     <input type="text" class="mgr-inv-name" placeholder="Creator name" autocomplete="off">
     <input type="text" class="mgr-inv-handle" placeholder="@handle" autocomplete="off">
+    <select class="mgr-inv-platform" aria-label="Main platform">
+      <option value="instagram">Instagram</option>
+      <option value="tiktok">TikTok</option>
+      <option value="youtube">YouTube</option>
+      <option value="facebook">Facebook</option>
+      <option value="x">X</option>
+      <option value="linkedin">LinkedIn</option>
+    </select>
     <input type="text" class="mgr-inv-market" placeholder="City" autocomplete="off">
   </div>`;
 }
@@ -44270,14 +44318,20 @@ async function mgrSubmitInvites309() {
     name: r.querySelector(".mgr-inv-name").value.trim(),
     handle: r.querySelector(".mgr-inv-handle").value.trim(),
     market: r.querySelector(".mgr-inv-market").value.trim(),
-    platform: "instagram",
+    platform: (r.querySelector(".mgr-inv-platform") || {}).value || "instagram",
   })).filter((e) => e.name && e.handle);
   if (!entries.length) { showToast("Add at least one creator with a name and a handle."); return false; }
   try {
-    await api("POST", "/manager/invites", { entries });
+    const out = await api("POST", "/manager/invites", { entries });
     state.mgrData = null;
     await loadManagerSummary(true);
-    showToast("Sent. We will review the whole list together.");
+    const skipped = (out && out.skipped) || [];
+    if (skipped.length) {
+      const already = skipped.filter((s) => s.reason === "already_on_magpie").map((s) => "@" + s.handle).join(", ");
+      showToast(`Sent. ${skipped.length === 1 ? "One name was" : skipped.length + " names were"} skipped${already ? `: ${already} ${skipped.filter((s) => s.reason === "already_on_magpie").length === 1 ? "is" : "are"} already on Magpie` : " as duplicates"}.`);
+    } else {
+      showToast("Sent. We will review the whole list together.");
+    }
     renderManagerTab("Invites");
   } catch (e) {
     showToast(e.message || "That did not go through. Please try again.");

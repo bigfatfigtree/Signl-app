@@ -22295,15 +22295,89 @@ async function recordVisitRulesAttestation(user) {
   await store.set(`user:${user.id}`, user);
 }
 
+// ---------- manager approval gates + completion (Build -309 fix pass) ----------
+// A manager's approval must pass the SAME gates the creator's own
+// accept path enforces — no bypass. This one helper is the gate
+// set, shared by the manager approve endpoint and by the
+// attestation-completion path below, so the two can never drift.
+// Returns { status, error } on the first failed gate, else null.
+// Demo exception, narrow on purpose: when the creator AND the
+// business are both tester-flagged demo records, the transaction
+// is a sandbox booking that can never touch a real user, so the
+// shared fence (which exists to keep demo/tester records away
+// from REAL counterparties) does not block it. Any real side in
+// the pair and the fence applies in full.
+async function managerApproveGate309(offer, creator, bookings) {
+  if (!offer || offer.status !== "open") return { status: 409, error: "This offer is no longer waiting for a decision" };
+  if (isDemoShowcaseCreator(creator)) return { status: 403, error: "That account cannot accept offers." };
+  if (creator.status !== "approved") return { status: 403, error: `${creator.name} is still in founding review, so they cannot be booked yet. Their approval has to land first.` };
+  if (standingState(creator) === "banned") return { status: 403, error: `${creator.name} cannot take offers right now. Ask them to contact Magpie support.` };
+  if (standingState(creator) === "paused") return { status: 403, error: `${creator.name} is paused right now: a past visit is waiting on its post. Once that post lands, this offer can be approved.` };
+  if (lateStreakPaused(creator)) return { status: 403, error: `${creator.name}'s new offers are paused for two weeks after three late posts in a row. The pause lifts on its own; this offer can be approved after it does.` };
+  if (!profileCompleteOf(creator)) return { status: 403, error: `${creator.name} has not finished their Magpie profile yet, so businesses cannot book them yet. They finish it from their own dashboard.` };
+  const biz = offer.businessId ? await store.get(`user:${offer.businessId}`) : null;
+  const fullyDemo = isTester(creator) && isTester(biz);
+  if (!fullyDemo && (await offerFencedForCreators(offer, creator))) return { status: 404, error: "Offer not available" };
+  if (offer.creatorId && offer.creatorId !== creator.id) return { status: 403, error: "This offer was sent to a different creator" };
+  if (!isListedInMarket(creator, offer.market)) return { status: 403, error: `${creator.name} is not listed in ${offer.market}, so this offer cannot be booked for them. They add their audience share for that market under Profile, in Your audience, and flip its switch on.` };
+  const bk = bookings || (await allBookings());
+  const live = bk.filter((b) => b.offerId === offer.id && b.status !== "expired" && b.status !== "cancelled");
+  if (live.some((b) => b.creatorId === creator.id)) return { status: 409, error: "This offer is already booked" };
+  if (filledCountFor(offer.id, bk) >= (offer.spots || 1)) return { status: 409, error: "All spots on this offer are booked" };
+  const cap = maxVisitsPerWeekOf(creator);
+  if (visitsThisWeek(bk, creator.id, Date.now()) >= cap) return { status: 403, error: `${creator.name} is at their max of ${cap} visit${cap === 1 ? "" : "s"} this week (their own setting, under Profile). This offer can be approved next week, or they can raise their weekly max.` };
+  return null;
+}
+
+// Book one offer whose managerApproval is already stamped on the
+// record: full gate set first, then the shared booking builder,
+// then the business and the creator are both notified. Returns
+// { booking } or { gate } — a gate failure leaves the approval
+// standing so it can complete later when the gate clears (a
+// weekly cap resets, a pause lifts, a spot frees up).
+async function bookManagerApprovedOffer309(offer, creator, via) {
+  const gate = await managerApproveGate309(offer, creator, await allBookings());
+  if (gate) return { gate };
+  const booking = await createBookingForOffer({ offer, creator, via });
+  offer.updatedAt = nowIso();
+  await store.set(`offer:${offer.id}`, offer);
+  const mgrName = (offer.managerApproval && offer.managerApproval.byName) || "their manager";
+  await logEvent({ type: "offer_manager_approved", actorId: (offer.managerApproval && offer.managerApproval.by) || null, actorRole: "manager", subjectId: offer.id, market: offer.market, data: { creatorId: creator.id, businessId: offer.businessId, bookingId: booking.id, booked: true, via } });
+  await notifyUser(offer.businessId, "booking_confirmed", `${creator.name} (@${(creator.creator && creator.creator.handle) || "creator"}) is booked: their manager ${mgrName} approved "${offer.title}". Visit code ${booking.code} is live: redeem it at the counter when they visit.`, { bookingId: booking.id, offerId: offer.id });
+  await notifyUser(creator.id, "offer_manager_approved", `Your manager approved "${offer.title}" from ${offer.businessName || "a business"} and the visit is booked. Your visit code is in your Visits.`, { offerId: offer.id, bookingId: booking.id });
+  return { booking };
+}
+
+// B1 completion: the moment a creator's visit-rules attestation
+// lands, every offer carrying her manager's approval is completed
+// through the same gates and booking path — nothing sits in
+// "waiting on creator" forever while the copy promises it books.
+// The offer the creator is accepting in THIS request is excluded:
+// her own accept flow books that one itself.
+async function completeManagerApprovals309(creator, exceptOfferId) {
+  if (!visitRulesAttested(creator)) return [];
+  const offers = (await allOffers()).filter((o) => o && o.creatorId === creator.id && o.managerApproval && o.status === "open" && o.id !== exceptOfferId);
+  const done = [];
+  for (const o of offers) {
+    const r = await bookManagerApprovedOffer309(o, creator, "manager_attestation_complete");
+    if (r.booking) done.push({ offerId: o.id, bookingId: r.booking.id });
+    else if (r.gate) await logEvent({ type: "offer_manager_approval_blocked", actorId: null, actorRole: "system", subjectId: o.id, market: o.market, data: { creatorId: creator.id, businessId: o.businessId, reason: r.gate.error } });
+  }
+  return done;
+}
+
 // The shared gate on the creator accept endpoints: returns an
 // error response when a creator who has not yet confirmed the
 // visit rules accepts without the attestation, and null when the
 // way is clear (recording the attestation first when this very
 // request carries it).
-async function visitRulesGate(user, b) {
+async function visitRulesGate(user, b, opts) {
   if (visitRulesAttested(user)) return null;
   if (b && b.agreedVisitRules === true) {
     await recordVisitRulesAttestation(user);
+    // B1: the attestation that just landed completes any offers
+    // her manager already approved (see completeManagerApprovals309).
+    try { await completeManagerApprovals309(user, opts && opts.exceptOfferId); } catch (e) { /* a completion problem never blocks her own acceptance */ }
     return null;
   }
   return err(400, "Before your first booking, confirm the visit rules in one tap: your posts stay your honest opinion (no business can require a positive post), you disclose every comp as the FTC requires, and you post within 48 hours of the visit and paste the link in the app. A post that never lands does not count, and repeated misses can pause your account.");
@@ -23069,6 +23143,47 @@ async function handleRegister(event, linkCtx) {
     user.creator.profileComplete = completeNow;
     user.creator.profileCompletedAt = completeNow ? ts : null;
     user.creator.signupPath = quickClaim ? "quick_claim" : "full";
+  }
+
+  // Manager batch linking (Build -309 fix pass, B2): if a manager
+  // submitted this creator's handle in a founding batch
+  // (mgrinvite: records) and she is not already linked to a
+  // manager, the signup itself links her to the submitting
+  // manager — the batch promise ("we review every name") has a
+  // working path behind it, and the admin review surface
+  // (/admin/manager-invites) is where the team watches it land.
+  // Matching is by normalized handle, preferring an entry whose
+  // platform matches the creator's primary platform. One bounded
+  // prefix list, never a per-key scan. A link problem never
+  // blocks a sign-up.
+  if (role === "creator" && user.creator && !user.creator.managerId) {
+    try {
+      const myHandle309 = normalizeHandle(user.creator.handle || "");
+      if (myHandle309) {
+        const recs309 = (await store.list("mgrinvite:")).map((r) => r.value).filter((v) => v && Array.isArray(v.entries));
+        let match309 = null;
+        for (const rec of recs309) {
+          for (const e of rec.entries) {
+            if (e.linkedUserId || normalizeHandle(e.handle || "") !== myHandle309) continue;
+            const plat309 = String(e.platform || "").toLowerCase();
+            if (plat309 === primaryPlatformOf(user.creator)) { match309 = { rec, e }; break; }
+            if (!match309) match309 = { rec, e };
+          }
+          if (match309 && String(match309.e.platform || "").toLowerCase() === primaryPlatformOf(user.creator)) break;
+        }
+        if (match309) {
+          user.creator.managerId = match309.rec.managerId;
+          user.creator.managerLinkedAt = ts;
+          user.creator.managerLinkSource = "manager_invite";
+          match309.e.linkedUserId = user.id;
+          match309.e.linkedAt = ts;
+          match309.rec.updatedAt = ts;
+          match309.rec.status = match309.rec.entries.every((en) => en.linkedUserId) ? "linked" : "in_review";
+          await store.set(`mgrinvite:${match309.rec.id}`, match309.rec);
+          await logEvent({ type: "manager_invite_linked", actorId: user.id, actorRole: "creator", subjectId: match309.rec.id, market: user.market, data: { managerId: match309.rec.managerId, handle: myHandle309, source: "signup" } });
+        }
+      }
+    } catch (e) { /* a link problem never blocks a sign-up */ }
   }
 
   await store.set(`user:${id}`, user);
@@ -30643,6 +30758,7 @@ function adminGate138(user, seg, method, query) {
     case "home-summary": return null; // Build -212: the handler serves the requester's own pre-scoped slice; the shared slices are perm-filtered inside the handler
     case "stats-overview": return need("stats.view"); // Build -244: the Stats Overview record rides the Stats view permission
     case "national": return need("approvals"); // Build -178: national accounts ride the approvals permission
+    case "manager-invites": return need("approvals"); // Build -309 fix pass: manager batch review rides the approvals permission
     case "seo-board": return (perms138.hasPerm(user, "learn.view") || perms138.hasPerm(user, "stats.view")) ? null : deny(); // Build -216: the SEO board rides the Learn/Stats view permissions
     default: return deny();
   }
@@ -35180,6 +35296,77 @@ async function route(event) {
       const rows = (await store.list("case:")).map((r) => r.value).filter(Boolean)
         .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
       return json(200, { cases: rows });
+    }
+    // Manager batch submissions (Build -309 fix pass, B2): the
+    // admin review surface for mgrinvite: records. Every batch a
+    // manager sent for founding review lands here with its
+    // entries enriched against the live creator records: who has
+    // signed up since, who got linked (automatically at signup,
+    // or by the link action below), and who is still outstanding.
+    // Reviewing a batch marks it seen; linking stamps
+    // creator.managerId for a signed-up creator who arrived
+    // before the automatic path could catch her.
+    if (seg[1] === "manager-invites" && seg.length === 2 && method === "GET") {
+      const users = await allUsers();
+      const mgrById = new Map(users.filter((u) => u && u.role === "manager").map((u) => [u.id, u]));
+      const creatorByHandle = new Map(users.filter((u) => u && u.role === "creator" && u.creator).map((u) => [normalizeHandle(u.creator.handle || ""), u]));
+      const rows = (await store.list("mgrinvite:")).map((r) => r.value).filter(Boolean)
+        .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+        .map((rec) => {
+          const mgr = mgrById.get(rec.managerId);
+          return {
+            id: rec.id, managerId: rec.managerId,
+            managerName: (mgr && mgr.name) || "", managerEmail: (mgr && mgr.email) || "",
+            agencyName: (mgr && mgr.manager && mgr.manager.agencyName) || "",
+            status: rec.status || "submitted", createdAt: rec.createdAt || "", updatedAt: rec.updatedAt || null,
+            reviewedBy: rec.reviewedBy || null, reviewedAt: rec.reviewedAt || null,
+            entries: (rec.entries || []).map((e) => {
+              const c = creatorByHandle.get(normalizeHandle(e.handle || ""));
+              return {
+                name: e.name || "", handle: e.handle || "", platform: e.platform || "", market: e.market || "",
+                signedUp: !!c, creatorId: c ? c.id : null, creatorStatus: c ? c.status : null,
+                linkedUserId: e.linkedUserId || (c && c.creator && c.creator.managerId === rec.managerId ? c.id : null),
+                linkedManagerId: c && c.creator ? (c.creator.managerId || null) : null,
+              };
+            }),
+          };
+        });
+      return json(200, { submissions: rows });
+    }
+    if (seg[1] === "manager-invites" && seg.length === 4 && seg[3] === "review" && method === "POST") {
+      const rec = await store.get(`mgrinvite:${seg[2]}`);
+      if (!rec) return err(404, "Submission not found");
+      rec.status = "reviewed";
+      rec.reviewedBy = user.id;
+      rec.reviewedAt = nowIso();
+      rec.updatedAt = rec.reviewedAt;
+      await store.set(`mgrinvite:${rec.id}`, rec);
+      await logEvent({ type: "manager_invite_reviewed", actorId: user.id, actorRole: "admin", subjectId: rec.id, market: null, data: { managerId: rec.managerId, count: (rec.entries || []).length } });
+      return json(200, { ok: true, submission: { id: rec.id, status: rec.status, reviewedAt: rec.reviewedAt } });
+    }
+    if (seg[1] === "manager-invites" && seg.length === 4 && seg[3] === "link" && method === "POST") {
+      const rec = await store.get(`mgrinvite:${seg[2]}`);
+      if (!rec) return err(404, "Submission not found");
+      const b = parseBody(event);
+      const want = normalizeHandle(String((b && b.handle) || ""));
+      const entry = (rec.entries || []).find((e) => normalizeHandle(e.handle || "") === want);
+      if (!entry) return err(404, "That handle is not in this submission");
+      const users = await allUsers();
+      const creator = users.find((u) => u && u.role === "creator" && u.creator && normalizeHandle(u.creator.handle || "") === want);
+      if (!creator) return err(404, "That creator has not signed up yet, so there is nobody to link");
+      if (creator.creator.managerId && creator.creator.managerId !== rec.managerId) return err(409, "That creator is already linked to a different manager");
+      creator.creator.managerId = rec.managerId;
+      creator.creator.managerLinkedAt = nowIso();
+      creator.creator.managerLinkSource = "admin_review";
+      creator.updatedAt = nowIso();
+      await store.set(`user:${creator.id}`, creator);
+      entry.linkedUserId = creator.id;
+      entry.linkedAt = nowIso();
+      rec.updatedAt = entry.linkedAt;
+      if ((rec.entries || []).every((en) => en.linkedUserId)) rec.status = "linked";
+      await store.set(`mgrinvite:${rec.id}`, rec);
+      await logEvent({ type: "manager_invite_linked", actorId: user.id, actorRole: "admin", subjectId: rec.id, market: creator.market || null, data: { managerId: rec.managerId, creatorId: creator.id, handle: want, source: "admin_review" } });
+      return json(200, { ok: true, creatorId: creator.id });
     }
     if (seg[1] === "cases" && seg.length === 4 && seg[3] === "resolve" && method === "POST") {
       const rec = await store.get(`case:${seg[2]}`);
@@ -39775,9 +39962,16 @@ async function route(event) {
     const inviteRecs = await managerInvites309(user.id);
     const roster = rosterUsers.map((u) => managerCreatorRow309(u));
     const linkedHandles = new Set(rosterUsers.map((u) => normalizeHandle((u.creator && u.creator.handle) || "")));
+    // Should-fix (fix pass): an invite entry for someone already
+    // ON Magpie (linked to anyone, or not linked at all) must not
+    // render as "Invited" forever — she is not waiting to join,
+    // she is already here. Only genuinely un-joined names show.
+    const existingHandles309 = new Set((await allUsers()).filter((u) => u && u.role === "creator" && u.creator).map((u) => normalizeHandle(u.creator.handle || "")));
     for (const rec of inviteRecs) {
       for (const e of rec.entries || []) {
+        if (e.linkedUserId) continue;
         if (linkedHandles.has(normalizeHandle(e.handle || ""))) continue;
+        if (existingHandles309.has(normalizeHandle(e.handle || ""))) continue;
         roster.push({ id: null, inviteId: rec.id, name: e.name || "", handle: e.handle || "", platform: e.platform || "instagram", platformLabel: "", market: e.market || "", status: "invited", localFollowers: 0, totalFollowers: 0, localAudiencePct: null, profileComplete: false, photoUrl: null });
       }
     }
@@ -39823,11 +40017,19 @@ async function route(event) {
     if (!offer || !offer.creatorId) return err(404, "Offer not found");
     const creator = await store.get(`user:${offer.creatorId}`);
     if (!creator || creator.role !== "creator" || !creator.creator || creator.creator.managerId !== user.id) return err(403, "That creator is not on your roster");
-    const myBookings = (await allBookings()).filter((bk) => bk.offerId === offer.id && bk.creatorId === creator.id && bk.status !== "expired" && bk.status !== "cancelled");
+    const allBk309 = await allBookings();
+    const myBookings = allBk309.filter((bk) => bk.offerId === offer.id && bk.creatorId === creator.id && bk.status !== "expired" && bk.status !== "cancelled");
     if (seg[3] === "decline") {
       if (offer.status === "declined") return err(409, "This offer was already declined");
       if (myBookings.length) return err(409, "This offer is already booked, so it cannot be declined. The visit is on the creator's calendar.");
+      // Should-fix (fix pass): a decline must never desync a
+      // FILLED offer. The old check looked only at this creator's
+      // bookings, so an offer filled through another spot (or
+      // already marked filled) could be flipped to "declined"
+      // while live bookings stood on it.
+      if (offer.status === "filled" || filledCountFor(offer.id, allBk309) > 0) return err(409, "This offer already has a booked visit on it, so it cannot be declined. The visit stands; message the business if something has to change.");
       offer.status = "declined";
+      offer.managerApproval = null;
       offer.managerDecision = { by: user.id, byName: user.name || "", decision: "declined", at: nowIso() };
       offer.updatedAt = nowIso();
       await store.set(`offer:${offer.id}`, offer);
@@ -39836,18 +40038,20 @@ async function route(event) {
       await notifyUser(creator.id, "offer_manager_declined", `Your manager ${user.name || ""} declined "${offer.title}" from ${offer.businessName || "a business"} for you. It is in your manager's Offers inbox if you want to talk it over.`, { offerId: offer.id });
       return json(200, { state: "declined" });
     }
-    // approve
-    if (offer.status !== "open") return err(409, "This offer is no longer waiting for a decision");
-    if (myBookings.length) return err(409, "This offer is already booked");
-    if (standingState(creator) === "banned") return err(403, `${creator.name} cannot take offers right now. Ask them to contact Magpie support.`);
-    if (standingState(creator) === "paused") return err(403, `${creator.name} is paused right now: a past visit is waiting on its post. Once that post lands, this offer can be approved.`);
-    if (!profileCompleteOf(creator)) return err(403, `${creator.name} has not finished their Magpie profile yet, so businesses cannot book them yet. They finish it from their own dashboard.`);
+    // approve — B3 (fix pass): the SAME gate set the creator's own
+    // accept path enforces (managerApproveGate309): demo-showcase
+    // fence, creator status approved, standing banned/paused,
+    // late-post pause, profile complete, offer fencing, market
+    // listing, spots capacity, weekly visit cap. No bypass.
+    const gate309 = await managerApproveGate309(offer, creator, allBk309);
+    if (gate309) return err(gate309.status, gate309.error);
     if (!visitRulesAttested(creator)) {
       // The three visit rules bind the CREATOR (honest posts, FTC
       // disclosure, the 48-hour post rule) and only the creator
       // can confirm them — a manager's approval is recorded now
       // and the booking completes the moment the creator confirms
-      // the rules once, in their own app.
+      // the rules once, in their own app (completeManagerApprovals309,
+      // fired from the attestation gate itself).
       offer.managerApproval = { by: user.id, byName: user.name || "", at: nowIso() };
       offer.managerDecision = { by: user.id, byName: user.name || "", decision: "approved", at: nowIso() };
       offer.updatedAt = nowIso();
@@ -39856,30 +40060,49 @@ async function route(event) {
       await notifyUser(creator.id, "offer_manager_approved", `Your manager approved "${offer.title}" from ${offer.businessName || "a business"}. One step is left, and only you can do it: confirm the visit rules once in the app and the visit is booked.`, { offerId: offer.id });
       return json(200, { state: "approved_waiting_creator" });
     }
-    const booking = await createBookingForOffer({ offer, creator, via: "manager_approve" });
     offer.managerApproval = { by: user.id, byName: user.name || "", at: nowIso() };
     offer.managerDecision = { by: user.id, byName: user.name || "", decision: "approved", at: nowIso() };
     offer.updatedAt = nowIso();
     await store.set(`offer:${offer.id}`, offer);
-    await logEvent({ type: "offer_manager_approved", actorId: user.id, actorRole: "manager", subjectId: offer.id, market: offer.market, data: { creatorId: creator.id, businessId: offer.businessId, bookingId: booking.id, booked: true } });
-    await notifyUser(offer.businessId, "booking_confirmed", `${creator.name} (@${(creator.creator && creator.creator.handle) || "creator"}) is booked: their manager ${user.name || ""} approved "${offer.title}". Visit code ${booking.code} is live: redeem it at the counter when they visit.`, { bookingId: booking.id, offerId: offer.id });
-    await notifyUser(creator.id, "offer_manager_approved", `Your manager approved "${offer.title}" from ${offer.businessName || "a business"} and the visit is booked. Your visit code is in your Visits.`, { offerId: offer.id, bookingId: booking.id });
-    return json(201, { state: "booked", bookingId: booking.id });
+    const booked309 = await bookManagerApprovedOffer309(offer, creator, "manager_approve");
+    if (booked309.gate) return err(booked309.gate.status, booked309.gate.error);
+    return json(201, { state: "booked", bookingId: booked309.booking.id });
   }
   if (seg[0] === "manager" && seg[1] === "invites" && seg.length === 2 && method === "POST") {
     if (!user || user.role !== "manager") return err(403, "Managers only");
     const b = parseBody(event);
-    const entries = (Array.isArray(b.entries) ? b.entries : []).map((e) => ({
+    const rawEntries = (Array.isArray(b.entries) ? b.entries : []).map((e) => ({
       name: String((e && e.name) || "").trim().slice(0, 80),
       handle: normalizeHandle((e && e.handle) || ""),
       platform: ["instagram", "tiktok", "youtube", "facebook", "x", "linkedin"].includes(String((e && e.platform) || "").toLowerCase()) ? String(e.platform).toLowerCase() : "instagram",
       market: String((e && e.market) || "").trim().slice(0, 60),
     })).filter((e) => e.name && e.handle).slice(0, 50);
-    if (!entries.length) return err(400, "Add at least one creator with a name and a handle");
+    if (!rawEntries.length) return err(400, "Add at least one creator with a name and a handle");
+    // Should-fix (fix pass): dedupe the batch — against itself,
+    // and against creators already signed up on Magpie. Someone
+    // already here is not an invite; she is either already on
+    // this manager's roster or linkable from the admin review
+    // surface, and the manager is told plainly either way.
+    const existingByHandle309 = new Map();
+    for (const u of await allUsers()) {
+      if (u && u.role === "creator" && u.creator && u.creator.handle) existingByHandle309.set(normalizeHandle(u.creator.handle), u);
+    }
+    const seen309 = new Set();
+    const entries = [];
+    const skipped = [];
+    for (const e of rawEntries) {
+      const key = normalizeHandle(e.handle);
+      if (seen309.has(key)) { skipped.push({ handle: e.handle, reason: "duplicate_in_batch" }); continue; }
+      seen309.add(key);
+      const existing = existingByHandle309.get(key);
+      if (existing) { skipped.push({ handle: e.handle, reason: "already_on_magpie", creatorId: existing.id, linkedManagerId: (existing.creator && existing.creator.managerId) || null }); continue; }
+      entries.push(e);
+    }
+    if (!entries.length) return err(400, "Everyone on this list is already on Magpie, so there is nothing new to send for review. Anyone already here can be linked to you from our side — write to hello@magpielocal.com and we will sort it.");
     const rec = { id: crypto.randomUUID(), managerId: user.id, entries, status: "submitted", createdAt: nowIso() };
     await store.set(`mgrinvite:${rec.id}`, rec);
-    await logEvent({ type: "manager_roster_submitted", actorId: user.id, actorRole: "manager", subjectId: rec.id, market: null, data: { count: entries.length } });
-    return json(201, { invite: { id: rec.id, status: rec.status, createdAt: rec.createdAt, count: entries.length } });
+    await logEvent({ type: "manager_roster_submitted", actorId: user.id, actorRole: "manager", subjectId: rec.id, market: null, data: { count: entries.length, skipped: skipped.length } });
+    return json(201, { invite: { id: rec.id, status: rec.status, createdAt: rec.createdAt, count: entries.length }, skipped });
   }
   // ---------- partner self-service (Jeff, 2026-10-28) ----------
   // A partner reads only their own summary, computed from records
@@ -41762,7 +41985,7 @@ async function route(event) {
       // yet carry the three acknowledgments confirms them here,
       // as one combined attestation, before their first booking
       // exists — the moment the rules start to bind.
-      const rulesGate = await visitRulesGate(user, b);
+      const rulesGate = await visitRulesGate(user, b, { exceptOfferId: seg[1] });
       if (rulesGate) return rulesGate;
       // Collab +1 (Build -42): a direct accept can name a +1
       // too. Validate BEFORE the booking exists so a bad +1 can
@@ -42424,7 +42647,7 @@ async function route(event) {
       // Visit rules (Build -60): taking a backfill spot can be a
       // creator's first acceptance; the same one-tap combined
       // attestation gates it as on a direct accept.
-      const rulesGate = await visitRulesGate(user, parseBody(event));
+      const rulesGate = await visitRulesGate(user, parseBody(event), { exceptOfferId: app.offerId });
       if (rulesGate) return rulesGate;
       const booking = await createBookingForOffer({ offer, creator: user, via: "backfill", applicationId: app.id });
       app.status = "backfill_accepted";

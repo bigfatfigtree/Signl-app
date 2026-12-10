@@ -3484,6 +3484,6 @@ h1, h2, h3, h4, strong, b { font-weight: 400 !important; }
 .mgr-switch309 { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; }
 .mgr-chip309 { border:1px solid #d7dee8; background:#fff; color:#0f172a; border-radius:8px; padding:7px 12px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
 .mgr-chip309.on { background:linear-gradient(135deg,#2563eb,#22c55e); color:#fff; border-color:transparent; }
-.mgr-inv309 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:8px; }
-.mgr-inv309 input { width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #d7dee8; border-radius:8px; font:inherit; }
+.mgr-inv309 { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px; margin-bottom:8px; }
+.mgr-inv309 input, .mgr-inv309 select { width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #d7dee8; border-radius:8px; font:inherit; background:#fff; }
 @media (max-width:560px) { .mgr-inv309 { grid-template-columns:1fr; } }
