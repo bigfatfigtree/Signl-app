@@ -31932,33 +31932,25 @@ async function route(event) {
   // /roster/<market-slug>[/<category-slug>], rewritten by
   // netlify.toml to seg ["rosterpage", ...] (the /c pattern; the
   // bare "roster" seg with no /api in the path is also accepted).
-  // A page renders ONLY at or above the threshold of 5 finished
-  // public profiles in the cell; below it, the answer is the
-  // friendly 404, never a thin page. The rule is identical for
-  // every market.
+  // Build -306 (Jeff, 2026-12-10): the public roster pages are
+  // DARK. Jeff's ruling: no public roster at all — it gives away
+  // what businesses pay for, and it contradicts the standing
+  // rule that creator handles stay hidden until a booking is
+  // accepted. Every roster page request, for every market and
+  // category, real or not, answers the same branded 404 page
+  // this route already served below the old threshold, with no
+  // creator data and no store read on the path. This is a page
+  // route, so the dark answer is the page (never raw JSON in a
+  // visitor's browser). The Build -102 machinery
+  // (rosterMembers, buildRosterPageHtml, the sitemap's
+  // qualifyingRosterPaths, the creator payload's publicRoster)
+  // stays in place behind this gate, unused by this route,
+  // until a future build reopens the pages on terms Jeff signs
+  // off. Authenticated in-app discovery (businesses inside the
+  // app, the admin console) is a separate surface and is
+  // untouched.
   if (method === "GET" && (seg[0] === "rosterpage" || (seg[0] === "roster" && apiIdx === -1))) {
-    const notFound = { statusCode: 404, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" }, body: buildRosterNotFoundHtml() };
-    if (seg.length < 2 || seg.length > 3) return notFound;
-    const market = marketBySlug(seg[1]);
-    if (!market) return notFound;
-    const category = seg.length === 3 ? categoryBySlug(seg[2]) : null;
-    if (seg.length === 3 && !category) return notFound;
-    // Build -245: the page handler loads the full Momentum
-    // context once so roster cards can carry the derived blue
-    // check; the page is CDN cached, so this is not a per-app-
-    // request cost.
-    const rosterCtx = await momentumContext();
-    const rows = rosterMembers(rosterCtx.users, market.name, category, rosterCtx.momentum);
-    if (rows.length < ROSTER_MIN) return notFound;
-    const host = (event.headers && (event.headers["x-forwarded-host"] || event.headers.host)) || "app.magpielocal.com";
-    return htmlPage(buildRosterPageHtml({
-      marketName: market.name,
-      marketSlug: slugifyName(market.name),
-      category,
-      categorySlug: category ? slugifyName(category) : null,
-      cards: rows.map((r) => r.card),
-      origin: `https://${host}`,
-    }));
+    return { statusCode: 404, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" }, body: buildRosterNotFoundHtml() };
   }
 
   // Book-me page: GET /api/c/<handle>. Opted-in, approved,
