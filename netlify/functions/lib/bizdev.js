@@ -3701,6 +3701,7 @@ async function publicClaim(event) {
   const b = parseBody(event);
   const repCode = String(b.rep || "").slice(0, 40);
   const leadId = String(b.lead || "").slice(0, 80);
+  const srcTag = String(b.src || "").slice(0, 40);
   const businessName = String(b.businessName || "").trim().slice(0, 120);
   const contactName = String(b.name || "").trim().slice(0, 80);
   const contact = String(b.contact || "").trim().slice(0, 120);
@@ -3744,6 +3745,7 @@ async function publicClaim(event) {
     marketId: lead ? lead.marketId : (seat ? seat.marketId : null),
     matchedVia: matchedVia || (holdRepId ? "verbal-yes hold (log match)" : null),
     planInterest: [199, 349, 699].includes(Number(b.plan)) ? Number(b.plan) : null,
+    src: srcTag || null,
     status: "waiting HQ confirm", createdAt: nowIso(),
   };
   await store().set(`bdevclaim:${claim.id}`, claim);
@@ -3764,6 +3766,13 @@ async function publicClaim(event) {
 function claimPageHtml(query) {
   const rep = esc((query && query.rep) || "");
   const lead = esc((query && query.lead) || "");
+  // Build -312: audit pre-fill. The business audit report's claim
+  // button lands here with the fields the owner already typed into
+  // the audit form (biz, nm, market) plus the src tag, so claiming
+  // never asks for the same information twice.
+  const preBiz = esc((query && query.biz) || "");
+  const preName = esc((query && query.nm) || "");
+  const preMarket = esc((query && query.market) || "");
   return htmlPage(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Claim your founding spot — Magpie</title><meta name="robots" content="noindex">
@@ -3789,8 +3798,8 @@ function claimPageHtml(query) {
 <p data-mkt>Magpie is building the founding creator list for Hampton Roads right now. Shops that claim a founding spot are first in line when we open — first pick of creators, founding pricing locked, and we'll set your page up with you. There's nothing to pay today.</p>
 <div class="err" id="err"></div>
 <form id="f">
- <label for="biz">Business name</label><input type="text" id="biz" autocomplete="organization" required>
- <label for="nm">Your name</label><input type="text" id="nm" autocomplete="name">
+ <label for="biz">Business name</label><input type="text" id="biz" autocomplete="organization" required value="${preBiz}">
+ <label for="nm">Your name</label><input type="text" id="nm" autocomplete="name" value="${preName}">
  <label for="ct">Best phone or Instagram to reach you</label><input type="text" id="ct" required>
  <div class="check"><input type="checkbox" id="yes"><span data-mkt>Yes — put us on the Hampton Roads founding list.</span></div>
  <button type="submit">Claim your founding spot</button>
@@ -3798,12 +3807,13 @@ function claimPageHtml(query) {
 </form>
 <div class="ok" id="done" style="display:none">You're on the list. We'll be in touch as the founding roster fills — and you'll hear from us before we open.</div>
 <script>
- const rep=${JSON.stringify((query && query.rep) || "")}, lead=${JSON.stringify((query && query.lead) || "")};
+ const rep=${JSON.stringify((query && query.rep) || "")}, lead=${JSON.stringify((query && query.lead) || "")}, preSrc=${JSON.stringify((query && query.src) || "")}, preMarket=${JSON.stringify((query && query.market) || "")};
+ if (preMarket && preMarket !== 'Hampton Roads') { document.querySelectorAll('[data-mkt]').forEach(function (el) { el.textContent = el.textContent.split('Hampton Roads').join(preMarket); }); }
  if (lead) { fetch('/api/bdev/claim-info?lead=' + encodeURIComponent(lead)).then(r => r.json()).then(d => { if (d && d.businessName) document.getElementById('biz').value = d.businessName; if (d && d.marketName && d.marketName !== 'Hampton Roads') { document.querySelectorAll('[data-mkt]').forEach(function (el) { el.textContent = el.textContent.split('Hampton Roads').join(d.marketName); }); } }).catch(() => {}); }
  document.getElementById('f').addEventListener('submit', async (e) => {
    e.preventDefault();
    const err = document.getElementById('err'); err.style.display = 'none';
-   const body = { rep, lead, businessName: document.getElementById('biz').value, name: document.getElementById('nm').value, contact: document.getElementById('ct').value, yes: document.getElementById('yes').checked };
+   const body = { rep, lead, src: preSrc, businessName: document.getElementById('biz').value, name: document.getElementById('nm').value, contact: document.getElementById('ct').value, yes: document.getElementById('yes').checked };
    try {
      const r = await fetch('/api/bdev/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
      const d = await r.json();

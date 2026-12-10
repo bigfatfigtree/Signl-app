@@ -19108,23 +19108,23 @@ async function loadGoldenTickets() {
   // stays visible on the Bench instead of vanishing with the
   // founding frame.
   const rowSub = (t) => t.status === "claimed"
-    ? `They claimed their founding seat in ${esc(place)}${t.claimedAt ? ` on ${esc(fmtDay(t.claimedAt))}` : ""}. Your points landed when they finished signing up.`
+    ? `They claimed their founding seat in ${esc(place)}${t.claimedAt ? ` on ${esc(fmtDay(t.claimedAt))}` : ""}. Your name is on their founding record as the one who saved their seat.`
     : t.status === "expired"
       ? `This seat closed when ${esc(place)} launched, unclaimed. It stays on your record.`
       : `A founding seat in ${esc(place)} is held in their name until the market launches.`;
   const rows = (data.tickets || []).map((t) => `<div class="lrow" style="margin-top:10px"><div style="flex:1"><span class="lname">${esc(t.name)}</span> ${statusLine(t)}<div class="small muted">${rowSub(t)}</div></div>${t.status === "issued" ? `<button type="button" class="btn small-btn ghost" onclick="return gtCopyLink('${t.id}', this)">Copy their link</button>` : ""}</div>`).join("");
   host.innerHTML = `<h3>Your Golden Tickets</h3>
     <p class="wc-sub" style="margin:4px 0 0">${data.marketLive ? `Your two founding seats, on the record: who claimed theirs, and whose closed when ${esc(place)} launched.` : `Two founding seats, yours to give.`}</p>
-    ${data.marketLive ? "" : `<details class="deal-details" style="margin-top:6px"><summary class="small muted">How Golden Tickets work</summary><p class="small muted" style="margin:6px 0 0">Two seats, and only you can give them. You hold exactly two tickets. Nobody else can hand out your seats, and nobody can take them. Name a creator who should be founding with you and their seat in ${esc(place)} is held in their name until the market launches.</p><p class="small muted" style="margin:6px 0 0">The big points land when your person finishes: approved, profile complete, a founding creator like you. Points land on your total the moment they happen. ${POINTS_WHY_SHORT} Nothing is paid for a click or a share.</p></details>`}
+    ${data.marketLive ? "" : `<details class="deal-details" style="margin-top:6px"><summary class="small muted">How Golden Tickets work</summary><p class="small muted" style="margin:6px 0 0">Two seats, and only you can give them. You hold exactly two tickets. Nobody else can hand out your seats, and nobody can take them. Name a creator who should be founding with you and their seat in ${esc(place)} is held in their name until the market launches.</p><p class="small muted" style="margin:6px 0 0">When your person finishes, approved, profile complete, they stand as a founding creator like you, and your name goes on their founding record as the one who saved their seat. Nothing is paid for a click or a share.</p></details>`}
     <div style="margin-top:10px">
-      <div class="kv"><span>A creator you invite finishes signing up</span><b>+100 points</b></div>
-      <div class="kv"><span>Their invites finish signing up</span><b>+25 points</b></div>
-      <div class="kv"><span>An invite gets approved</span><b>+10 points</b></div>
-      <div class="kv"><span>A creator joins through your link</span><b>+3 points</b></div>
+      <div class="kv"><span>A creator you invite finishes signing up</span><b>Founding creator, saved by you</b></div>
+      <div class="kv"><span>Their invites finish signing up</span><b>The founding circle grows from your name</b></div>
+      <div class="kv"><span>An invite gets approved</span><b>Founding class, credited to your name</b></div>
+      <div class="kv"><span>A creator joins through your link</span><b>Your name on their founding record</b></div>
     </div>
     ${rows}
     ${data.canIssue && data.remaining > 0 ? `<div class="field" style="margin-top:14px"><label>Name a person (${data.remaining} ticket${data.remaining === 1 ? "" : "s"} left)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="gt-name" placeholder="Their name" maxlength="80" style="flex:1;min-width:200px"><button type="button" class="btn small-btn" onclick="return gtIssue()">Hold their seat</button></div><p class="small muted" id="gt-note"></p></div>`
-      : data.canIssue ? `<p class="small muted" style="margin-top:12px">Both of your tickets are out. Your points land when each person finishes signing up.</p>`
+      : data.canIssue ? `<p class="small muted" style="margin-top:12px">Both of your tickets are out. When each person finishes signing up, their founding seat is confirmed and your name is on their founding record.</p>`
       : `<p class="small muted" style="margin-top:12px">Finish your profile and your two Golden Tickets unlock. A finished profile is what a ticket vouches for.</p>`}`;
 }
 async function gtIssue() {
@@ -35813,6 +35813,18 @@ let adminAppRenderedPend243 = { creator: [], business: [] };
 // yet this session; the first render resolves the default from
 // the live queues (see loadApplications).
 let adminAppSection195 = null;
+// Build -310 (Jeff, 2026-12-10): the Creator queue's sort
+// toggle. "new" is the default — today's applicants on top,
+// which is how Jeff works the queue during a surge; "old"
+// restores sign-up order, one tap away. One state for the
+// whole room: loadApplications sorts the pending arrays once,
+// so the Card, List and Table views all read the same order.
+let adminAppSort310 = "new";
+function adminAppSetSort310(v) {
+  adminAppSort310 = v === "old" ? "old" : "new";
+  loadApplications();
+  return false;
+}
 let adminDeckNote = "";
 let adminDeckNoteBad = false;
 let adminDeckNoteRole = ""; // Build -187: which section's deck the note belongs to
@@ -36379,6 +36391,12 @@ async function loadApplications() {
       </tr>`;
     };
     const pend = (data.pending || []).filter(adminAppInFilter);
+    // Build -310: the room's sort, applied once here so every
+    // view and section reads the pending queue in the same
+    // order. Default newest first (see adminAppSort310).
+    pend.sort((a, b) => adminAppSort310 === "old"
+      ? String(a.createdAt || "").localeCompare(String(b.createdAt || ""))
+      : String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
     const dec = (data.decided || []).filter(adminAppInFilter);
     const filterBanner = adminAppFilter ? `
       <div class="panel sb-filterbar"><span><strong>${adminAppFilter.kind === "market" ? esc(adminAppFilter.label || adminAppFilter.market) : esc(adminAppFilter.place)}</strong> <span class="muted small">${adminAppFilter.kind === "market" ? "applications only" : "sign-ups only — not in a market yet"} &middot; showing ${pend.length + dec.length} of ${(data.pending || []).length + (data.decided || []).length}</span></span><button type="button" class="btn small-btn ghost" onclick="return adminAppClearFilter()">Show all applications</button></div>` : "";
@@ -36442,6 +36460,10 @@ async function loadApplications() {
       </div>
       <div class="apps-sec-tools187">
         <input id="apps-search-${role}" type="search" placeholder="Search this section: name, email${role === "business" ? ", business name" : ", @handle"}" value="${esc(adminAppSearch187[role])}" oninput="adminAppSearchApply187('${role}')">
+        ${role === "creator" ? `<span class="admin-apps-toggle" style="margin:0">
+          <button class="btn small-btn ${adminAppSort310 === "new" ? "" : "ghost"}" onclick="adminAppSetSort310('new')">Newest first</button>
+          <button class="btn small-btn ${adminAppSort310 === "old" ? "" : "ghost"}" onclick="adminAppSetSort310('old')">Oldest first</button>
+        </span>` : ""}
         <span class="admin-apps-toggle" style="margin:0">
           <button class="btn small-btn ${view === "card" ? "" : "ghost"}" onclick="adminAppSetView('card', '${role}')">Card</button>
           <button class="btn small-btn ${view === "list" ? "" : "ghost"}" onclick="adminAppSetView('list', '${role}')">List</button>
@@ -37313,9 +37335,16 @@ async function loadAdminCreators130() {
       .sort((a, b) => astCreatorTotal(b) - astCreatorTotal(a));
     adminCreators130Cache = rows;
     const approved = rows.filter((u) => u.status === "approved").length;
+    // Build -310 (Jeff, 2026-12-10): "waiting on review" is
+    // the ONE pending definition (status pending, testers out —
+    // rows already excludes testers), counted directly. The old
+    // rows-minus-approved arithmetic silently swept any other
+    // non-rejected status into "waiting" and disagreed with
+    // Review and Stats on the same morning (111 vs 144 vs 146).
+    const waiting310 = rows.filter((u) => u.status === "pending").length;
     el.innerHTML = `
       ${wsHead("Creators", { sub: "Every creator on the platform, biggest audience first." })}
-      <p class="small muted" style="margin:0 0 10px">${rows.length} signed up · ${approved} approved · ${rows.length - approved} waiting on review. Tester accounts are not listed.</p>
+      <p class="small muted" style="margin:0 0 10px">${rows.length} signed up · ${approved} approved · ${waiting310} waiting on review. Tester accounts are not listed.</p>
       <div class="field" style="max-width:420px"><label>Search this list</label><input type="search" placeholder="Name, @handle, email or market" oninput="adminCreators130Filter(this.value)"></div>
       <div id="acr-list">${adminCreators130RowsHtml(rows)}</div>
       <div class="panel" style="margin-top:14px"><h3 style="margin:0 0 8px">Your Line lookup</h3>
