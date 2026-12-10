@@ -35536,7 +35536,7 @@ async function loadAdminMgrInvites309() {
       }).join("");
       return `
       <div class="card mb">
-        <div class="flex-between"><strong>${esc(s.agencyName || s.managerName || "Manager")} batch</strong><span class="badge ${s.status === "reviewed" ? "ok" : s.status === "linked" ? "ok" : "warn"}">${esc(s.status)}</span></div>
+        <div class="flex-between"><strong>${esc(s.agencyName || s.managerName || "Manager")} batch</strong><span class="badge ${s.status === "reviewed" ? "ok" : s.status === "linked" ? "ok" : "warn"}">${esc(({ submitted: "Submitted", in_review: "Partly linked", reviewed: "Reviewed", linked: "All linked" })[s.status] || s.status)}</span></div>
         <p class="small muted" style="margin:4px 0 0">From ${esc(s.managerName || "")} (${esc(s.managerEmail || "")}) &middot; sent ${s.createdAt ? esc(fmtDate(s.createdAt)) : ""} &middot; ${(s.entries || []).length} creator${(s.entries || []).length === 1 ? "" : "s"}</p>
         ${entries}
         ${s.status !== "reviewed" ? `<div style="margin-top:8px"><button class="btn small-btn ghost" onclick="mgrInviteReview309('${s.id}')">Mark reviewed</button></div>` : `<p class="small muted" style="margin:6px 0 0">Reviewed ${s.reviewedAt ? esc(fmtDate(s.reviewedAt)) : ""}</p>`}

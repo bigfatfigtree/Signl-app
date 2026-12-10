@@ -311,6 +311,29 @@ try {
   check("B2 the admin surface shows the signup as linked after the fact", !!batchRow && batchRow.entries.some((e) => e.handle === "newbatchfix" && e.signedUp && !!e.linkedUserId), JSON.stringify(batchRow || {}).slice(0, 240));
   const sumB2 = await mgr("GET", "/api/manager/summary");
   check("B2 the newly linked creator lands on the manager's roster", (sumB2.data.roster || []).some((r) => r.handle === "newbatchfix" && r.status === "pending"), JSON.stringify((sumB2.data.roster || []).map((r) => r.handle)));
+
+  // ---- re-review fix: handle matching is case-insensitive ----
+  const caseBatch = await mgr("POST", "/api/manager/invites", { entries: [{ name: "Case Test", handle: "@CaseFix309", market: "Denver", platform: "instagram" }] });
+  check("case: a capitalised batch entry submits", caseBatch.status === 201, JSON.stringify(caseBatch.data).slice(0, 160));
+  const anon3 = client();
+  const regCase = await anon3("POST", "/api/auth/register", { role: "creator", quickClaim: true, followerCount: 1600, localAudiencePct: 50, email: "casefix309@fixtures.dev", password: "<MASKED_SECRET_002>", market: "Denver", handle: "casefix309", primaryPlatform: "instagram", agreedTerms: true, agreedPostCompliance: true, agreedFtcDisclosure: true, categories: ["Food & Drink"] });
+  check("case: the creator signs up with different capitalisation", regCase.status === 201, `${regCase.status} ${JSON.stringify(regCase.data).slice(0, 200)}`);
+  const dbCase = JSON.parse(fs.readFileSync(DB, "utf8"));
+  const caseUser = regCase.data && regCase.data.user ? dbCase[`user:${regCase.data.user.id}`] : null;
+  check("case: signup still auto-links despite the capitalisation difference", !!caseUser && caseUser.creator && caseUser.creator.managerId === "demo-manager-309", JSON.stringify(caseUser && caseUser.creator && caseUser.creator.managerId));
+  const admList3 = await admin("GET", "/api/admin/manager-invites");
+  const caseRow = (admList3.data.submissions || []).find((s) => (s.entries || []).some((e) => e.handle === "CaseFix309"));
+  check("case: the admin surface shows her as signed up and linked", !!caseRow && caseRow.entries.some((e) => e.handle === "CaseFix309" && e.signedUp && !!e.linkedUserId), JSON.stringify(caseRow || {}).slice(0, 240));
+
+  // ---- re-review fix: ambiguous same-handle entries never auto-link ----
+  await mgr("POST", "/api/manager/invites", { entries: [{ name: "Ambi YT", handle: "@ambifix", market: "Denver", platform: "youtube" }] });
+  await mgr("POST", "/api/manager/invites", { entries: [{ name: "Ambi FB", handle: "ambifix", market: "Denver", platform: "facebook" }] });
+  const anon4 = client();
+  const regAmbi = await anon4("POST", "/api/auth/register", { role: "creator", quickClaim: true, followerCount: 1700, localAudiencePct: 50, email: "ambifix@fixtures.dev", password: "<MASKED_SECRET_002>", market: "Denver", handle: "AmbiFix", primaryPlatform: "instagram", agreedTerms: true, agreedPostCompliance: true, agreedFtcDisclosure: true, categories: ["Food & Drink"] });
+  check("ambiguity: the creator signs up", regAmbi.status === 201, `${regAmbi.status} ${JSON.stringify(regAmbi.data).slice(0, 200)}`);
+  const dbAmbi = JSON.parse(fs.readFileSync(DB, "utf8"));
+  const ambiUser = regAmbi.data && regAmbi.data.user ? dbAmbi[`user:${regAmbi.data.user.id}`] : null;
+  check("ambiguity: two platforms claim the handle, neither is hers, so no auto-link fires", !!ambiUser && ambiUser.creator && !ambiUser.creator.managerId, JSON.stringify(ambiUser && ambiUser.creator && ambiUser.creator.managerId));
 } finally {
   server.kill("SIGTERM");
   try { fs.unlinkSync(DB); } catch (e) {}

@@ -7083,6 +7083,10 @@ function normalizePrimaryPlatform(raw) {
 // message instead of storing junk.
 const HANDLE_SHAPE = /^[A-Za-z0-9._-]{2,40}$/;
 const HANDLE_PATH_WORDS = new Set(["in", "p", "reel", "reels", "video", "videos", "t", "share", "photo", "photos", "stories", "story", "tv", "channel", "channels", "user", "users", "profile", "status", "watch", "live", "music", "tag", "discover"]);
+// Build -309 fix pass: platform handles are case-insensitive
+// (@CaseTest and @casetest are the same account), so every
+// manager-invite match keys on the lowercased normalized handle.
+function handleKey309(raw) { return normalizeHandle(raw || "").toLowerCase(); }
 function normalizeHandle(raw) {
   let h = String(raw == null ? "" : raw).trim();
   if (!h) return "";
@@ -23158,19 +23162,25 @@ async function handleRegister(event, linkCtx) {
   // blocks a sign-up.
   if (role === "creator" && user.creator && !user.creator.managerId) {
     try {
-      const myHandle309 = normalizeHandle(user.creator.handle || "");
+      const myHandle309 = handleKey309(user.creator.handle || "");
       if (myHandle309) {
         const recs309 = (await store.list("mgrinvite:")).map((r) => r.value).filter((v) => v && Array.isArray(v.entries));
-        let match309 = null;
+        // Handles match case-insensitively (handleKey309). The
+        // link fires on a platform match; with no platform match
+        // it fires only when exactly ONE unlinked entry carries
+        // the handle — two managers (or two platforms) claiming
+        // the same handle with neither matching her platform is
+        // ambiguous, and an ambiguous link is worse than none:
+        // the admin review surface resolves those by hand.
+        const candidates309 = [];
         for (const rec of recs309) {
           for (const e of rec.entries) {
-            if (e.linkedUserId || normalizeHandle(e.handle || "") !== myHandle309) continue;
-            const plat309 = String(e.platform || "").toLowerCase();
-            if (plat309 === primaryPlatformOf(user.creator)) { match309 = { rec, e }; break; }
-            if (!match309) match309 = { rec, e };
+            if (e.linkedUserId || handleKey309(e.handle || "") !== myHandle309) continue;
+            candidates309.push({ rec, e });
           }
-          if (match309 && String(match309.e.platform || "").toLowerCase() === primaryPlatformOf(user.creator)) break;
         }
+        let match309 = candidates309.find((c) => String(c.e.platform || "").toLowerCase() === primaryPlatformOf(user.creator)) || null;
+        if (!match309 && candidates309.length === 1) match309 = candidates309[0];
         if (match309) {
           user.creator.managerId = match309.rec.managerId;
           user.creator.managerLinkedAt = ts;
@@ -35309,7 +35319,7 @@ async function route(event) {
     if (seg[1] === "manager-invites" && seg.length === 2 && method === "GET") {
       const users = await allUsers();
       const mgrById = new Map(users.filter((u) => u && u.role === "manager").map((u) => [u.id, u]));
-      const creatorByHandle = new Map(users.filter((u) => u && u.role === "creator" && u.creator).map((u) => [normalizeHandle(u.creator.handle || ""), u]));
+      const creatorByHandle = new Map(users.filter((u) => u && u.role === "creator" && u.creator).map((u) => [handleKey309(u.creator.handle || ""), u]));
       const rows = (await store.list("mgrinvite:")).map((r) => r.value).filter(Boolean)
         .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
         .map((rec) => {
@@ -35321,7 +35331,7 @@ async function route(event) {
             status: rec.status || "submitted", createdAt: rec.createdAt || "", updatedAt: rec.updatedAt || null,
             reviewedBy: rec.reviewedBy || null, reviewedAt: rec.reviewedAt || null,
             entries: (rec.entries || []).map((e) => {
-              const c = creatorByHandle.get(normalizeHandle(e.handle || ""));
+              const c = creatorByHandle.get(handleKey309(e.handle || ""));
               return {
                 name: e.name || "", handle: e.handle || "", platform: e.platform || "", market: e.market || "",
                 signedUp: !!c, creatorId: c ? c.id : null, creatorStatus: c ? c.status : null,
@@ -35348,11 +35358,11 @@ async function route(event) {
       const rec = await store.get(`mgrinvite:${seg[2]}`);
       if (!rec) return err(404, "Submission not found");
       const b = parseBody(event);
-      const want = normalizeHandle(String((b && b.handle) || ""));
-      const entry = (rec.entries || []).find((e) => normalizeHandle(e.handle || "") === want);
+      const want = handleKey309(String((b && b.handle) || ""));
+      const entry = (rec.entries || []).find((e) => handleKey309(e.handle || "") === want);
       if (!entry) return err(404, "That handle is not in this submission");
       const users = await allUsers();
-      const creator = users.find((u) => u && u.role === "creator" && u.creator && normalizeHandle(u.creator.handle || "") === want);
+      const creator = users.find((u) => u && u.role === "creator" && u.creator && handleKey309(u.creator.handle || "") === want);
       if (!creator) return err(404, "That creator has not signed up yet, so there is nobody to link");
       if (creator.creator.managerId && creator.creator.managerId !== rec.managerId) return err(409, "That creator is already linked to a different manager");
       creator.creator.managerId = rec.managerId;
@@ -39961,17 +39971,17 @@ async function route(event) {
     const rosterUsers = await managerRosterUsers309(user.id);
     const inviteRecs = await managerInvites309(user.id);
     const roster = rosterUsers.map((u) => managerCreatorRow309(u));
-    const linkedHandles = new Set(rosterUsers.map((u) => normalizeHandle((u.creator && u.creator.handle) || "")));
+    const linkedHandles = new Set(rosterUsers.map((u) => handleKey309((u.creator && u.creator.handle) || "")));
     // Should-fix (fix pass): an invite entry for someone already
     // ON Magpie (linked to anyone, or not linked at all) must not
     // render as "Invited" forever — she is not waiting to join,
     // she is already here. Only genuinely un-joined names show.
-    const existingHandles309 = new Set((await allUsers()).filter((u) => u && u.role === "creator" && u.creator).map((u) => normalizeHandle(u.creator.handle || "")));
+    const existingHandles309 = new Set((await allUsers()).filter((u) => u && u.role === "creator" && u.creator).map((u) => handleKey309(u.creator.handle || "")));
     for (const rec of inviteRecs) {
       for (const e of rec.entries || []) {
         if (e.linkedUserId) continue;
-        if (linkedHandles.has(normalizeHandle(e.handle || ""))) continue;
-        if (existingHandles309.has(normalizeHandle(e.handle || ""))) continue;
+        if (linkedHandles.has(handleKey309(e.handle || ""))) continue;
+        if (existingHandles309.has(handleKey309(e.handle || ""))) continue;
         roster.push({ id: null, inviteId: rec.id, name: e.name || "", handle: e.handle || "", platform: e.platform || "instagram", platformLabel: "", market: e.market || "", status: "invited", localFollowers: 0, totalFollowers: 0, localAudiencePct: null, profileComplete: false, photoUrl: null });
       }
     }
@@ -40085,13 +40095,13 @@ async function route(event) {
     // surface, and the manager is told plainly either way.
     const existingByHandle309 = new Map();
     for (const u of await allUsers()) {
-      if (u && u.role === "creator" && u.creator && u.creator.handle) existingByHandle309.set(normalizeHandle(u.creator.handle), u);
+      if (u && u.role === "creator" && u.creator && u.creator.handle) existingByHandle309.set(handleKey309(u.creator.handle), u);
     }
     const seen309 = new Set();
     const entries = [];
     const skipped = [];
     for (const e of rawEntries) {
-      const key = normalizeHandle(e.handle);
+      const key = handleKey309(e.handle);
       if (seen309.has(key)) { skipped.push({ handle: e.handle, reason: "duplicate_in_batch" }); continue; }
       seen309.add(key);
       const existing = existingByHandle309.get(key);
