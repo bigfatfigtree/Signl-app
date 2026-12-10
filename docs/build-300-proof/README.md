@@ -146,5 +146,23 @@ addendum below).
 
 ## Deploy addendum
 
-(Filled after the push: live stamp, production totals
-pre/post, live sign-in check.)
+Pushed 2026-12-10 ~00:30 UTC: branch build300-partner-crm
+(193afb9 + fix commit f9f2041) → main; Netlify deploy landed,
+live stamp read **2026.12.09-300** at 00:31 UTC.
+
+Fence: production /api/public/totals captured immediately
+before the push {creators: 543, totalFollowers: 57,588,166,
+localFollowers: 19,621,660} and immediately after the deploy
+landed — **identical, field for field**. (The count had moved
+542 → 543 on an organic signup in the hour before the push;
+nothing moved across the push itself.) No market state was
+touched: the diff contains no market or counting code (diff
+audit, section above), and the walk's bootstrap assertion
+confirms zero markets live on this code.
+
+Production note (unchanged from section 4): Paul's
+already-seeded production Pattison record picks up
+`hqCity: "Kamloops, BC"` on the next idempotent Admin
+"Seed Pattison demo" click; until then its rail foot reads
+"Partner" instead of the old wrong "Toronto, Canada". A live
+production sign-in as Paul was left to the coordinator.
