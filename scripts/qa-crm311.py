@@ -3,7 +3,7 @@ sys.path.insert(0, "/home/hatch/workspace/xmedium-qa/pylibs")
 from playwright.sync_api import sync_playwright
 
 BASE = "http://localhost:8941"
-OUT = "/home/hatch/workspace/manager-portal-build/docs/proof/crm-design312"
+OUT = "/home/hatch/workspace/manager-portal-build/docs/proof/crm-design313"
 os.makedirs(OUT, exist_ok=True)
 results = {"checks": [], "layout": {}}
 
@@ -53,6 +53,7 @@ with sync_playwright() as p:
     check("manager Home: needs total is a big gradient number", page.evaluate("""() => { const e=document.querySelector('.mgrc-heronum'); return !!e && e.innerText.trim() !== '' }"""), "")
     check("manager Home: Priya stall card present", "Priya Nair" in d["text"] and "no movement" in d["text"], "")
     check("manager Home: 'just started' is NOT a stall (no idleDays=0 stall cards)", page.evaluate("""() => ![...document.querySelectorAll('.mgrc-stall')].some(c => c.innerText.includes('just started'))"""), "")
+    check("manager Home: no Ask Sig card (Sig removed from the portal)", "Ask Sig" not in d["text"], d["text"][:400])
     check("manager Home: no broken images / no overflow", d["imgsBroken"] == 0 and not d["overflow"], json.dumps(results["layout"]["crm-home"]))
     shot(page, "phone-01-manager-home")
 
@@ -65,6 +66,7 @@ with sync_playwright() as p:
     check("roster: no broken images / no overflow", d["imgsBroken"] == 0 and not d["overflow"], "")
     check("roster: no chip piles (<=1 chip per card)", page.evaluate("""() => [...document.querySelectorAll('.mgrc-card')].every(c => c.querySelectorAll('.mgrc-chip').length <= 1)"""), "")
     check("roster summary: two meaningful numbers (CREATORS + LIVE), no dead slab", page.evaluate("""() => { const t=[...document.querySelectorAll('.mgrc-summary .mgrc-bigtile')]; return t.length === 2 && t.some(x=>x.innerText.includes('CREATORS')) && t.some(x=>x.innerText.includes('LIVE')) }"""), "")
+    check("roster: invited entries sit in their own section with a distinct card treatment (not roster cards)", "Invited — not on Magpie yet" in d["text"] and page.evaluate("""() => { const inv=[...document.querySelectorAll('.mgrc-card-inv313')]; const leo=inv.find(c=>c.innerText.includes('Leo Park')); return inv.length >= 1 && !!leo && !leo.querySelector('.mgrc-open') && ![...document.querySelectorAll('.mgrc-card')].some(c=>!c.classList.contains('mgrc-card-inv313') && c.innerText.includes('Leo Park')) }"""), "")
     shot(page, "phone-02-roster-pipeline")
 
     # Full run creator: Maya
@@ -72,10 +74,12 @@ with sync_playwright() as p:
     page.wait_for_timeout(2000)
     d = layout(page, "crm-maya")
     check("Full run: designed header card (name once, neutral mode line, Exit + Profile tab)", all(n in d["text"] for n in ["You run this account", "Exit", "Profile", "Visits"]) and page.evaluate("""() => { const h=document.querySelector('.mgrc-head312'); const t=h?h.innerText:''; return (t.split('Maya Chen').length-1) === 1 && !t.includes('Managing') && !/\\bher\\b|\\bShe\\b/.test(t) }"""), d["text"][:500])
-    check("Full run: profile edit form with all fields", all(n in d["text"] for n in ["Her profile — you run it", "Paid rate", "License fee", "Local audience % (manager-entered)", "Best-work links"]), "")
+    check("Full run: profile edit form with all fields", all(n in d["text"] for n in ["Profile — you run it", "Paid rate", "License fee", "Local audience % (manager-entered)", "Best-work links"]), "")
     check("Full run: private notes card present", "Your private notes" in d["text"] and "Only you ever see these" in d["text"], "")
+    check("Full run: no Sig tab in the per-creator nav (Sig removed from the portal)", page.evaluate("""() => ![...document.querySelectorAll('.mgrc-tab312')].some(b=>b.innerText.trim()==='Sig')"""), "")
     tc = page.evaluate("""() => document.body.textContent""")
-    check("Full run: standing agreement state shown", "Visit rules (standing)" in tc and "Confirmed by her, on file" in tc, "")
+    check("Full run: standing agreement state shown", "Visit rules (standing)" in tc and "Confirmed, on file" in tc, "")
+    check("Full run: headings are gender-neutral (no Her numbers / Her offers / Her visits)", "Numbers" in tc and "Her numbers" not in tc and "Her offers" not in tc and "Her visits" not in tc and "Her profile" not in tc, "")
     check("Full run Maya: no broken images / no overflow", d["imgsBroken"] == 0 and not d["overflow"], "")
     shot(page, "phone-03-fullrun-maya-setup")
 
@@ -83,7 +87,7 @@ with sync_playwright() as p:
     page.evaluate("""() => { const b=[...document.querySelectorAll('.mgrc-tab312')].find(x=>x.innerText.trim()==='Offers'); if(b) b.click() }""")
     page.wait_for_timeout(1200)
     d = layout(page, "crm-maya-offers")
-    check("Full run offers: her offers + Find offers shelf", "Her offers" in d["text"] and "Find offers for her" in d["text"] and "Chef's counter" in d["text"], d["text"][:500])
+    check("Full run offers: offers + Find offers shelf", "Find offers" in d["text"] and "Chef's counter" in d["text"] and "Her offers" not in d["text"], d["text"][:500])
     page.evaluate("""() => { const cards=[...document.querySelectorAll('.mgrc-card')]; const c=cards.find(x=>x.innerText.includes('Dinner for two')); const b=c?c.querySelector('.mgrc-info'):null; if(b) b.click() }""")
     page.wait_for_timeout(1200)
     d = layout(page, "crm-maya-offer-detail")
@@ -112,7 +116,7 @@ with sync_playwright() as p:
     d = layout(page, "crm-jordan")
     check("Monitor: calm header, name once, neutral mode line", "They run their own account" in d["text"] and page.evaluate("""() => { const h=document.querySelector('.mgrc-head312'); const t=h?h.innerText:''; return (t.split('Jordan Blake').length-1) === 1 && !t.includes('Watching') }"""), d["text"][:400])
     check("Monitor: stat tiles are an even 2x2 grid when RATE is present", page.evaluate("""() => { const g=document.querySelector('.mgrc-grid312'); if(!g) return false; const ts=[...g.querySelectorAll('.mgrc-tile')]; if(ts.length !== 4) return false; const r=ts.map(t=>t.getBoundingClientRect()); return Math.abs(r[0].top-r[1].top)<3 && Math.abs(r[2].top-r[3].top)<3 && Math.abs(r[0].width-r[1].width)<3 && Math.abs(r[0].width-r[2].width)<3 }"""), "")
-    check("Monitor: highlights only (numbers, waiting, no profile form, no notes)", "offers waiting" in d["text"].lower() and "Her profile — you run it" not in d["text"] and "Your private notes" not in d["text"], d["text"][:600])
+    check("Monitor: highlights only (numbers, waiting, no profile form, no notes)", "offers waiting" in d["text"].lower() and "Profile — you run it" not in d["text"] and "Your private notes" not in d["text"], d["text"][:600])
     check("Monitor: Nudge + Ask for Full run actions", "Nudge" in d["text"] and "Ask for Full run" in d["text"], "")
     check("Monitor Jordan: no broken images / no overflow", d["imgsBroken"] == 0 and not d["overflow"], "")
     shot(page, "phone-06-monitor-jordan")
@@ -123,9 +127,9 @@ with sync_playwright() as p:
     r = open_creator(page, "priyainatx"); print("open priya seat", r, flush=True)
     page.wait_for_timeout(2000)
     d = layout(page, "crm-priya-seat")
-    check("seat: manager runs the seat in Full run, Hand off button present", "You run this account" in d["text"] and "Hand off to her" in d["text"], d["text"][:500])
+    check("seat: manager runs the seat in Full run, Hand off button present", "You run this account" in d["text"] and "Hand off" in d["text"] and "Hand off to her" not in d["text"], d["text"][:500])
     check("seat header: position marker matches grouped Roster order (Priya is 1 of 4)", page.evaluate("""() => { const p=document.querySelector('.mgrc-pos312'); return !!p && p.innerText.trim() === '1 of 4' }"""), "")
-    page.evaluate("""() => { const b=[...document.querySelectorAll('button')].find(x=>x.innerText.trim()==='Hand off to her'); if(b) b.click() }""")
+    page.evaluate("""() => { const b=[...document.querySelectorAll('button')].find(x=>x.innerText.trim()==='Hand off'); if(b) b.click() }""")
     page.wait_for_timeout(1500)
     d = layout(page, "crm-priya-handoff")
     claim_url = page.evaluate("""() => { const e=document.getElementById('mgrc-claim-link'); return e ? e.textContent.trim() : '' }""")

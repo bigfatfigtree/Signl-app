@@ -35551,7 +35551,7 @@ async function loadAdminMgrInvites309() {
         ${s.status !== "reviewed" ? `<div style="margin-top:8px"><button class="btn small-btn ghost" onclick="mgrInviteReview309('${s.id}')">Mark reviewed</button></div>` : `<div class="mgrc-quiet" style="margin-top:8px">Reviewed ${s.reviewedAt ? esc(fmtDate(s.reviewedAt)) : ""}</div>`}
       </div>`;
     }).join("");
-    host.innerHTML = `<div class="mgrc-sectrow" style="margin-top:18px"><h3 style="margin:0;flex:1 1 auto">Manager roster submissions</h3>${mgrInfoBtn310("mgrc-admin-inv-help", "About manager roster submissions")}</div><div class="mgrc-detail" id="mgrc-admin-inv-help" style="margin:0 0 10px"><div class="mgrc-dnote">Batches managers sent for founding review. A submitted creator who signs up is linked to her manager automatically at signup; use Link for anyone who arrived before that path caught her.</div></div>${rows}`;
+    host.innerHTML = `<div class="mgrc-sectrow" style="margin-top:18px"><h3 style="margin:0;flex:1 1 auto">Manager roster submissions</h3>${mgrInfoBtn310("mgrc-admin-inv-help", "About manager roster submissions")}</div><div class="mgrc-detail" id="mgrc-admin-inv-help" style="margin:0 0 10px"><div class="mgrc-dnote">Batches managers sent for founding review. A submitted creator who signs up is linked to their manager automatically at signup; use Link for anyone who arrived before that path caught them.</div></div>${rows}`;
   } catch (e) { host.innerHTML = ""; }
 }
 async function mgrInviteReview309(id) {
@@ -44197,6 +44197,12 @@ function mgrRosterHtml309(d) {
   // (Invited, Setting up, In review, Live, Booked recently).
   const sortedRoster311 = mgrRosterOrder312(d.roster);
   let lastStage311 = null;
+  // Build -313 nit fix: invited entries (batch submissions who have
+  // not joined yet) carry no pipelineStage, so they used to land at
+  // the foot of the roster as plain cards that read like roster
+  // members. They now get their own quiet section heading and a
+  // distinct dashed, unshadowed card treatment.
+  let invHead313 = false;
   const rows = sortedRoster311.map((c, i) => {
     const did = `mgrc-rc-${c.id || i}`;
     const detail = c.status === "invited"
@@ -44214,8 +44220,11 @@ function mgrRosterHtml309(d) {
       </div>`;
     const stageHead311 = c.pipelineStage && c.pipelineStage !== lastStage311 ? `<h3 class="mgrc-sect">${esc(c.pipelineStage)}</h3>` : "";
     lastStage311 = c.pipelineStage || lastStage311;
-    return `${stageHead311}
-  <div class="mgrc-card">
+    const inv313 = c.status === "invited";
+    const invHeadHtml313 = inv313 && !invHead313 ? `<h3 class="mgrc-sect">Invited — not on Magpie yet</h3>` : "";
+    if (inv313) invHead313 = true;
+    return `${stageHead311}${invHeadHtml313}
+  <div class="mgrc-card${inv313 ? " mgrc-card-inv313" : ""}">
     <div class="mgrc-top">
       ${mgrAva310(c)}
       <span class="mgrc-who">
@@ -44359,16 +44368,16 @@ function mgrOfferRow309(o, withCreator) {
       <button class="btn small-btn" onclick="return mgrDecide309('${o.id}','approve')">Approve for ${esc((o.creatorName || "them").split(" ")[0])}</button>
       <button class="btn ghost small-btn" onclick="return mgrDecide309('${o.id}','decline')">Decline</button>
     </div>` : ""}
-    ${o.state === "waiting" && o.creatorMode === "monitor" ? `<div class="mgrc-decide"><span class="mgrc-quiet">Waiting on ${esc((o.creatorName || "her").split(" ")[0])} · ${o.ageHrs || 0} hrs</span><button class="btn ghost small-btn" onclick="return mgrNudge311('${o.creatorId}','An offer from ${esc(o.businessName || "a business")} has waited ${o.ageHrs || 0} hrs.')">Nudge</button></div>` : ""}
+    ${o.state === "waiting" && o.creatorMode === "monitor" ? `<div class="mgrc-decide"><span class="mgrc-quiet">Waiting on ${esc((o.creatorName || "them").split(" ")[0])} · ${o.ageHrs || 0} hrs</span><button class="btn ghost small-btn" onclick="return mgrNudge311('${o.creatorId}','An offer from ${esc(o.businessName || "a business")} has waited ${o.ageHrs || 0} hrs.')">Nudge</button></div>` : ""}
     <div class="mgrc-detail" id="${did}">
       <div class="mgrc-drow"><span>State</span><strong>${esc(mgrOfferState309(o).label)}</strong></div>
-      ${o.detailLocked ? `<div class="mgrc-dnote">Monitor: she runs this account, so you see the highlights only. Full terms are hers to read.</div>` : `
+      ${o.detailLocked ? `<div class="mgrc-dnote">Monitor: the creator runs this account, so you see the highlights only. Full terms are theirs to read.</div>` : `
       ${o.whatComped ? `<div class="mgrc-drow"><span>What you get</span><strong>${esc(o.whatComped)}</strong></div>` : ""}
       ${o.includes && String(o.includes).trim() !== String(o.whatComped || "").trim() ? `<div class="mgrc-drow"><span>Includes</span><strong>${esc(o.includes)}</strong></div>` : ""}
       ${o.experience ? `<div class="mgrc-drow"><span>The visit</span><strong>${esc(o.experience)}</strong></div>` : ""}
       ${o.businessNeighborhood || o.businessCity ? `<div class="mgrc-drow"><span>Where</span><strong>${esc([...new Map([[o.businessNeighborhood,1],[o.businessCity,1],[o.market,1]].filter(([x]) => x).map(([x]) => [String(x).trim().toLowerCase(), x]))].map(([,x]) => x).join(" · "))}</strong></div>` : ""}
       ${o.paidBrief ? `<div class="mgrc-drow"><span>What to post</span><strong>${esc(o.paidBrief)}</strong></div>` : ""}
-      <div class="mgrc-drow"><span>Using the post</span><strong>${o.kind === "paid" ? "Paid booking: one 90-day license rides on the post." : "Comped visit: native share only, no ad use unless she sets a license fee."}</strong></div>`}
+      <div class="mgrc-drow"><span>Using the post</span><strong>${o.kind === "paid" ? "Paid booking: one 90-day license rides on the post." : "Comped visit: native share only, no ad use unless they set a license fee."}</strong></div>`}
       ${o.visitWindow ? `<div class="mgrc-drow"><span>When</span><strong>${esc(o.visitWindow)}</strong></div>` : ""}
       ${o.covers ? `<div class="mgrc-drow"><span>Covers</span><strong>${o.covers}</strong></div>` : ""}
       ${o.createdAt ? `<div class="mgrc-drow"><span>Sent</span><strong>${esc(fmtDay(o.createdAt))} · ${o.ageHrs || 0} hrs ago</strong></div>` : ""}
@@ -44548,8 +44557,8 @@ function mgrHelpHtml309() {
 // Manager CRM (Build -311, Jeff's 2026-12-10 rulings on the CRM
 // proposal): manager Home command view, Money, per-creator parity
 // in Full run, highlights-only Monitor, seats + handoff/claim,
-// search-and-claim linking, private notes/tags, manager-scoped
-// Sig, and the creator-side mirror (standing visit-rules tap,
+// search-and-claim linking, private notes/tags, and the
+// creator-side mirror (standing visit-rules tap,
 // manager card with her two switches, activity feed).
 // =====================================================================
 NAV_LABEL_125.Home = "Home";
@@ -44578,7 +44587,7 @@ function mgrHomeHtml311(d, h) {
     <div class="mgrc-card mgrc-stall">
       <div class="mgrc-top">${mgrAva310(s.creator)}<span class="mgrc-who"><span class="mgrc-name">${esc(s.creator.name || "")}</span><span class="mgrc-quiet">Profile ${s.profilePct}% · no movement in ${s.idleDays} days</span></span>${mgrInfoBtn310(`mgrc-stall-${s.creator.id}`, "Why this stall")}</div>
       <div class="mgrc-actions">${mgrModeChip311(s.creator)}${s.mode === "full" ? `<button class="btn mgrc-open" onclick="return mgrOpenCreator309('${s.creator.id}')">Open</button>` : `<button class="btn mgrc-open" onclick="return mgrNudge311('${s.creator.id}','Your profile setup has stalled at ${s.profilePct}%.')">Nudge</button>`}</div>
-      <div class="mgrc-detail" id="mgrc-stall-${s.creator.id}"><div class="mgrc-dnote">${s.mode === "full" ? "You run this account: open her and finish the setup yourself." : "She runs her own account: a nudge is the move."}</div></div>
+      <div class="mgrc-detail" id="mgrc-stall-${s.creator.id}"><div class="mgrc-dnote">${s.mode === "full" ? "You run this account: open them and finish the setup yourself." : "They run their own account: a nudge is the move."}</div></div>
     </div>`).join("");
   return `
   ${wsHead("Home", { subKey: "mgr-home" })}
@@ -44599,7 +44608,7 @@ function mgrHomeHtml311(d, h) {
       ${mgrStatTile310(String(n.monitor || 0), "WAITING ON CREATORS")}
       ${mgrStatTile310((n.oldestHrs || 0) + "h", "OLDEST WAIT")}
     </div>
-    <div class="mgrc-detail" id="mgrc-home-needs"><div class="mgrc-dnote">Full run offers wait on your decision. Monitor offers wait on the creator herself: your move there is a nudge.</div></div>
+    <div class="mgrc-detail" id="mgrc-home-needs"><div class="mgrc-dnote">Full run offers wait on your decision. Monitor offers wait on the creator: your move there is a nudge.</div></div>
     <div class="mgrc-decide"><button class="btn" onclick="return go('dashboard','Offers')">Open the inbox</button>${n.monitor ? `<button class="btn ghost" onclick="return mgrNudgeAllMonitor311()">Nudge all waiting creators</button>` : ""}</div>
   </div>
   <h3 class="mgrc-sect">Booked this week</h3>
@@ -44608,21 +44617,7 @@ function mgrHomeHtml311(d, h) {
     <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Your money</span><span class="mgrc-quiet">$${fmtNum(mo.commissionMonth || 0)} commission this month</span></span><span class="mgrc-chev312 mgrc-chev-static312">›</span></div>
   </div>
   <h3 class="mgrc-sect">Roster health</h3>
-  ${stalls || `<div class="mgrc-card"><div class="mgrc-quiet">Everyone is moving. No stalls.</div></div>`}
-  <div class="mgrc-card">
-    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Ask Sig</span><span class="mgrc-quiet">Your roster only</span></span></div>
-    <div class="mgrc-decide"><input type="text" id="mgrc-sig-q" placeholder="Which of my creators has waited longest?" style="flex:1 1 200px"><button class="btn" onclick="return mgrSigAsk311()">Ask</button></div>
-    <div class="mgrc-dnote" id="mgrc-sig-a" style="margin-top:8px"></div>
-  </div>`;
-}
-async function mgrSigAsk311(creatorId) {
-  const qEl = document.getElementById(creatorId ? "mgrc-csig-q" : "mgrc-sig-q");
-  const aEl = document.getElementById(creatorId ? "mgrc-csig-a" : "mgrc-sig-a");
-  try {
-    const out = await api("POST", "/manager/sig", { q: qEl ? qEl.value : "", creatorId: creatorId || undefined });
-    if (aEl) aEl.textContent = out.text || "";
-  } catch (e) { if (aEl) aEl.textContent = e.message; }
-  return false;
+  ${stalls || `<div class="mgrc-card"><div class="mgrc-quiet">Everyone is moving. No stalls.</div></div>`}`;
 }
 async function mgrNudge311(creatorId, context) {
   try { await api("POST", `/manager/creator/${creatorId}/nudge`, { context: context || "" }); showToast("Nudge sent."); }
@@ -44660,7 +44655,7 @@ function mgrMenuHtml311(d) {
   return `
   ${wsHead("Menu", { subKey: "mgr-menu" })}
   ${row("Add creators", "Batch invites for founding review", "Invites")}
-  ${row("Add a seat", "Set up a creator now, hand her the account later", "SeatNew")}
+  ${row("Add a seat", "Set up a creator now, hand them the account later", "SeatNew")}
   ${row("Find a creator", "Search Magpie and request the link", "Search")}
   ${row("Account", "Your sign-in and agency", "Account")}
   ${row("Help", "How the portal works", "Help")}`;
@@ -44669,8 +44664,8 @@ function mgrSeatNewHtml311() {
   return `
   ${wsHead("Add a seat", { subKey: "mgr-seat" })}
   <div class="mgrc-card">
-    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">A seat is a creator you set up</span><span class="mgrc-quiet">You run it now. She claims it later and sets her own password. You never hold it.</span></span>${mgrInfoBtn310("mgrc-seat-help", "How seats work")}</div>
-    <div class="mgrc-detail" id="mgrc-seat-help"><div class="mgrc-dnote">Creating a seat makes no login. When you hand it off, she gets a claim link, sets her own password, makes her own FTC tap, and confirms whether you keep running it (Full run) or she takes over (Monitor).</div></div>
+    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">A seat is a creator you set up</span><span class="mgrc-quiet">You run it now. They claim it later and set their own password. You never hold it.</span></span>${mgrInfoBtn310("mgrc-seat-help", "How seats work")}</div>
+    <div class="mgrc-detail" id="mgrc-seat-help"><div class="mgrc-dnote">Creating a seat makes no login. When you hand it off, they get a claim link, set their own password, make their own FTC tap, and confirm whether you keep running it (Full run) or they take over (Monitor).</div></div>
     <div class="mgrc-invcard" style="margin-top:12px">
       <input type="text" id="seat-name" placeholder="Creator name" autocomplete="off">
       <input type="text" id="seat-handle" placeholder="@handle" autocomplete="off">
@@ -44686,7 +44681,7 @@ async function mgrSeatCreate311() {
     const out = await api("POST", "/manager/seats", { name: v("seat-name"), handle: v("seat-handle"), platform: v("seat-platform"), market: v("seat-market") });
     state.mgrData = null; state.mgrHome = null;
     await loadManagerSummary(true);
-    showToast("Seat created. Open her to build the profile.");
+    showToast("Seat created. Open it to build the profile.");
     if (out.creator && out.creator.id) return mgrOpenCreator309(out.creator.id);
     renderManagerTab("Roster");
   } catch (e) { showToast(e.message); }
@@ -44696,7 +44691,7 @@ function mgrSearchHtml311() {
   return `
   ${wsHead("Find a creator", { subKey: "mgr-search" })}
   <div class="mgrc-card">
-    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Already on Magpie?</span><span class="mgrc-quiet">Request the link. It completes only when she taps yes in her app.</span></span></div>
+    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Already on Magpie?</span><span class="mgrc-quiet">Request the link. It completes only when they tap yes in their app.</span></span></div>
     <div class="mgrc-decide"><input type="text" id="mgrc-search-q" placeholder="Handle or name" style="flex:1 1 200px"><button class="btn" onclick="return mgrSearchRun311()">Search</button></div>
     <div id="mgrc-search-results" style="margin-top:10px"></div>
   </div>`;
@@ -44708,12 +44703,12 @@ async function mgrSearchRun311() {
     const out = await api("GET", `/manager/search?q=${encodeURIComponent(q)}`);
     host.innerHTML = (out.results || []).map((r) => `
       <div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(r.name || "")}</span><span class="mgrc-quiet">@${esc(r.handle || "")} · ${esc(r.market || "")}</span></span>
-      ${r.linkedManagerId ? `<span class="mgrc-chip mgrc-chip-gray"><span class="mgrc-dot"></span>Linked</span>` : r.pendingForYou ? `<span class="mgrc-chip mgrc-chip-amber"><span class="mgrc-dot"></span>Waiting on her tap</span>` : `<button class="btn small-btn" onclick="return mgrLinkRequest311('${r.id}')">Request link</button>`}</div></div>`).join("") || `<div class="mgrc-quiet">Nobody matches that yet.</div>`;
+      ${r.linkedManagerId ? `<span class="mgrc-chip mgrc-chip-gray"><span class="mgrc-dot"></span>Linked</span>` : r.pendingForYou ? `<span class="mgrc-chip mgrc-chip-amber"><span class="mgrc-dot"></span>Waiting on their tap</span>` : `<button class="btn small-btn" onclick="return mgrLinkRequest311('${r.id}')">Request link</button>`}</div></div>`).join("") || `<div class="mgrc-quiet">Nobody matches that yet.</div>`;
   } catch (e) { if (host) host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
   return false;
 }
 async function mgrLinkRequest311(creatorId) {
-  try { await api("POST", "/manager/link-request", { creatorId }); showToast("Request sent. It completes only when she taps yes."); mgrSearchRun311(); }
+  try { await api("POST", "/manager/link-request", { creatorId }); showToast("Request sent. It completes only when they tap yes."); mgrSearchRun311(); }
   catch (e) { showToast(e.message); }
   return false;
 }
@@ -44727,7 +44722,7 @@ async function mgrHandoff311(creatorId) {
   return false;
 }
 async function mgrAskFullRun311(creatorId) {
-  try { await api("POST", `/manager/creator/${creatorId}/ask-fullrun`, {}); showToast("Asked. Full run starts only if she taps yes."); }
+  try { await api("POST", `/manager/creator/${creatorId}/ask-fullrun`, {}); showToast("Asked. Full run starts only if they tap yes."); }
   catch (e) { showToast(e.message); }
   return false;
 }
@@ -44805,7 +44800,7 @@ function mgrCreatorHead312(c) {
     </div>
   </div>
   <div class="mgrc-tabs312">
-    ${tab("home", "Profile")}${tab("offers", "Offers")}${tab("sig", "Sig")}${tab("visits", "Visits")}${tab("menu", "Menu")}
+    ${tab("home", "Profile")}${tab("offers", "Offers")}${tab("visits", "Visits")}${tab("menu", "Menu")}
   </div>`;
 }
 function mgrCreatorHtml311(data, full) {
@@ -44814,7 +44809,6 @@ function mgrCreatorHtml311(data, full) {
   const v = state.mgrView || "home";
   let body = "";
   if (v === "offers") body = mgrCViewOffers311(data, full, mode);
-  else if (v === "sig") body = mgrCViewSig311(c);
   else if (v === "visits") body = mgrCViewVisits311(data, full, mode);
   else if (v === "menu") body = mgrCViewMenu311(data, full, mode);
   else body = mode === "full" ? mgrCViewHomeFull311(data, full) : mgrCViewHomeMonitor311(data, full);
@@ -44853,7 +44847,7 @@ function mgrCViewHomeFull311(data, full) {
   const notes = full.managerNotes || { notes: "", tags: [] };
   return `
   <div class="mgrc-card">
-    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Her numbers</span><span class="mgrc-quiet">${esc(c.platformLabel || "")}</span></span>${mgrInfoBtn310("mgrc-pf-about", "About her")}${c.seatState === "seat" ? `<button class="btn small-btn" onclick="return mgrHandoff311('${c.id}')">Hand off to her</button>` : ""}</div>
+    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Numbers</span><span class="mgrc-quiet">${esc(c.platformLabel || "")}</span></span>${mgrInfoBtn310("mgrc-pf-about", "About these numbers")}${c.seatState === "seat" ? `<button class="btn small-btn" onclick="return mgrHandoff311('${c.id}')">Hand off</button>` : ""}</div>
     <div class="mgrc-dnote" id="mgrc-claim-link" style="display:none;margin-top:8px"></div>
     <div class="mgrc-strip mgrc-strip-wrap">
       ${mgrStatTile310(fmtNum(c.localFollowers), "LOCAL")}
@@ -44862,13 +44856,13 @@ function mgrCViewHomeFull311(data, full) {
       ${mgrStatTile310(String((data.postsCount || 0)), "POSTS")}
     </div>
     <div class="mgrc-detail" id="mgrc-pf-about">
-      <div class="mgrc-drow"><span>Visit rules (standing)</span><strong>${c.visitRulesAttested ? "Confirmed by her, on file" : "Not yet — her first booking parks until she taps"}</strong></div>
+      <div class="mgrc-drow"><span>Visit rules (standing)</span><strong>${c.visitRulesAttested ? "Confirmed, on file" : "Not yet — the first booking parks until they tap"}</strong></div>
       <div class="mgrc-drow"><span>Standing</span><strong>${esc((full.bench || {}).standing || "good")}</strong></div>
       <div class="mgrc-drow"><span>Wallet headline</span><strong>$${fmtNum((full.wallet || {}).balance || 0)} earned</strong></div>
     </div>
   </div>
   <div class="mgrc-card">
-    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Her profile — you run it</span><span class="mgrc-quiet">Every save is logged in her activity feed</span></span></div>
+    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Profile — you run it</span><span class="mgrc-quiet">Every save is logged in their activity feed</span></span></div>
     <div class="mgrc-form">
       <label class="mgrc-flab">Name <input type="text" id="pf-name" value="${esc(p.name || "")}"></label>
       <label class="mgrc-flab">Bio <textarea id="pf-bio" rows="3">${esc(p.bio || "")}</textarea></label>
@@ -44885,7 +44879,7 @@ function mgrCViewHomeFull311(data, full) {
       <label class="mgrc-flab">Your commission % <input type="number" id="pf-commission" value="${p.commissionPct == null ? 20 : p.commissionPct}" min="0" max="100"></label>
     </div>
     <div class="mgrc-decide"><button class="btn" onclick="return mgrProfileSave311('${c.id}')">Save profile</button></div>
-    <div class="mgrc-dnote" style="margin-top:8px">Hers alone, never here: payout identity and banking, the FTC agreement, her sign-in email and password, granting Full run, unlinking you.</div>
+    <div class="mgrc-dnote" style="margin-top:8px">Theirs alone, never here: payout identity and banking, the FTC agreement, their sign-in email and password, granting Full run, unlinking you.</div>
   </div>
   <div class="mgrc-card">
     <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Your private notes</span><span class="mgrc-quiet">Only you ever see these</span></span>${mgrInfoBtn310("mgrc-notes-help", "About notes")}</div>
@@ -44895,7 +44889,7 @@ function mgrCViewHomeFull311(data, full) {
     <div class="mgrc-decide"><button class="btn ghost" onclick="return mgrNotesSave311('${c.id}')">Save notes</button></div>
   </div>
   <div class="mgrc-card">
-    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Activity</span><span class="mgrc-quiet">She sees all of this too</span></span></div>
+    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Activity</span><span class="mgrc-quiet">The creator sees all of this too</span></span></div>
     ${activity || `<div class="mgrc-quiet">Nothing yet.</div>`}
   </div>`;
 }
@@ -44916,7 +44910,7 @@ async function mgrProfileSave311(creatorId) {
   };
   try {
     await api("POST", `/manager/creator/${creatorId}/profile`, body);
-    showToast("Saved. She has been told, and it is in her activity feed.");
+    showToast("Saved. The creator has been told, and it is in their activity feed.");
     state.mgrData = null; await loadManagerSummary(true); loadManagerCreator311(creatorId);
   } catch (e) { showToast(e.message); }
   return false;
@@ -44930,25 +44924,19 @@ async function mgrNotesSave311(creatorId) {
 function mgrCViewOffers311(data, full, mode) {
   const offers = (data.offers || []).map((o) => mgrOfferRow309(o, false)).join("");
   const find = mode === "full" ? `
-    <h3 class="mgrc-sect">Find offers for her</h3>
+    <h3 class="mgrc-sect">Find offers</h3>
     ${(full.findOffers || []).map((o) => `
     <div class="mgrc-card mgrc-offer">
       <div class="mgrc-top">${mgrBizTile310(o.businessName, null)}<span class="mgrc-who"><span class="mgrc-name">${esc(o.title || "")}</span><span class="mgrc-quiet">${esc(o.businessName || "")} · ${esc(o.market || "")}</span></span></div>
       <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">${esc(mgrMoneyHero310(o).num)}</span> <span class="mgrc-herolab">${esc(mgrMoneyHero310(o).lab)}</span></div>
-      <div class="mgrc-decide"><button class="btn small-btn" onclick="return mgrApply311('${(data.creator || {}).id}','${o.id}')">Apply for her</button></div>
-    </div>`).join("") || `<div class="mgrc-card"><div class="mgrc-quiet">No open offers in her market right now.</div></div>`}` : "";
-  return `<h3 class="mgrc-sect">Her offers</h3>${offers || `<div class="mgrc-card"><div class="mgrc-quiet">No offers yet.</div></div>`}${find}`;
+      <div class="mgrc-decide"><button class="btn small-btn" onclick="return mgrApply311('${(data.creator || {}).id}','${o.id}')">Apply</button></div>
+    </div>`).join("") || `<div class="mgrc-card"><div class="mgrc-quiet">No open offers in this market right now.</div></div>`}` : "";
+  return `<h3 class="mgrc-sect">Offers</h3>${offers || `<div class="mgrc-card"><div class="mgrc-quiet">No offers yet.</div></div>`}${find}`;
 }
 async function mgrApply311(creatorId, offerId) {
-  try { await api("POST", `/manager/creator/${creatorId}/apply`, { offerId }); showToast("Applied for her. It is in her activity feed."); loadManagerCreator311(creatorId); }
+  try { await api("POST", `/manager/creator/${creatorId}/apply`, { offerId }); showToast("Applied. It is in their activity feed."); loadManagerCreator311(creatorId); }
   catch (e) { showToast(e.message); }
   return false;
-}
-function mgrCViewSig311(c) {
-  return `<div class="mgrc-card">
-    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Sig, about ${esc((c.name || "").split(" ")[0])}</span><span class="mgrc-quiet">Her data only</span></span></div>
-    <div class="mgrc-decide"><input type="text" id="mgrc-csig-q" placeholder="How is she doing?" style="flex:1 1 200px"><button class="btn" onclick="return mgrSigAsk311('${c.id}')">Ask</button></div>
-    <div class="mgrc-dnote" id="mgrc-csig-a" style="margin-top:8px"></div></div>`;
 }
 function mgrCViewVisits311(data, full, mode) {
   const bookings = (full.bookings && full.bookings.length ? full.bookings : data.bookings || []);
@@ -44960,10 +44948,10 @@ function mgrCViewVisits311(data, full, mode) {
       <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(b.title || "")}</span><span class="mgrc-quiet">${esc(b.businessName || "")} · ${esc(b.market || "")}</span></span><span class="mgrc-chip ${late ? "mgrc-chip-amber" : "mgrc-chip-green"}"><span class="mgrc-dot"></span>${late ? "Post late" : esc(b.status)}</span></div>
       <div class="mgrc-strip">${b.visitDate ? mgrStatTile310(esc(b.visitDate), "VISIT DATE") : ""}${b.redeemBy ? mgrStatTile310(esc(fmtDay(b.redeemBy)), "REDEEM BY") : ""}${b.code ? mgrStatTile310(esc(b.code), "VISIT CODE") : ""}</div>
       ${b.postDeadline ? `<div class="mgrc-drow"><span>Post deadline</span><strong>${esc(fmtDay(b.postDeadline))}${post ? " · posted" : ""}</strong></div>` : ""}
-      ${post ? `<div class="mgrc-drow"><span>Post</span><strong>${esc(post.url)}</strong></div>` : mode === "full" ? `<div class="mgrc-decide"><input type="text" id="postlink-${b.id}" placeholder="Paste the post link she hands you" style="flex:1 1 200px"><button class="btn small-btn" onclick="return mgrPostLink311('${(data.creator || {}).id}','${b.id}')">Save post link</button></div>` : `<div class="mgrc-decide"><button class="btn ghost small-btn" onclick="return mgrNudge311('${(data.creator || {}).id}','A post is due for ${esc(b.title || "your visit")}.')">Nudge</button></div>`}
+      ${post ? `<div class="mgrc-drow"><span>Post</span><strong>${esc(post.url)}</strong></div>` : mode === "full" ? `<div class="mgrc-decide"><input type="text" id="postlink-${b.id}" placeholder="Paste the post link they hand you" style="flex:1 1 200px"><button class="btn small-btn" onclick="return mgrPostLink311('${(data.creator || {}).id}','${b.id}')">Save post link</button></div>` : `<div class="mgrc-decide"><button class="btn ghost small-btn" onclick="return mgrNudge311('${(data.creator || {}).id}','A post is due for ${esc(b.title || "your visit")}.')">Nudge</button></div>`}
     </div>`;
   }).join("");
-  return `<h3 class="mgrc-sect">Her visits</h3>${cards || `<div class="mgrc-card"><div class="mgrc-quiet">No visits booked yet.</div></div>`}`;
+  return `<h3 class="mgrc-sect">Visits</h3>${cards || `<div class="mgrc-card"><div class="mgrc-quiet">No visits booked yet.</div></div>`}`;
 }
 async function mgrPostLink311(creatorId, bookingId) {
   const el = document.getElementById("postlink-" + bookingId);
@@ -44974,29 +44962,29 @@ async function mgrPostLink311(creatorId, bookingId) {
 function mgrCViewMenu311(data, full, mode) {
   const c = data.creator || {};
   if (mode === "monitor") {
-    return `<div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Monitor</span><span class="mgrc-quiet">Highlights only: her wallet, messages and full terms stay hers.</span></span></div>
+    return `<div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Monitor</span><span class="mgrc-quiet">Highlights only: their wallet, messages and full terms stay theirs.</span></span></div>
     <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">$${fmtNum(full.walletHeadline || 0)}</span> <span class="mgrc-herolab">earned so far</span></div></div>`;
   }
   const w = full.wallet || {};
-  const walletRows = (w.rows || []).map((r) => `<div class="mgrc-drow"><span>${esc(r.title || "")}</span><strong>$${fmtNum(r.value || 0)} · she keeps $${fmtNum(r.creatorKeeps || 0)}</strong></div>`).join("");
+  const walletRows = (w.rows || []).map((r) => `<div class="mgrc-drow"><span>${esc(r.title || "")}</span><strong>$${fmtNum(r.value || 0)} · they keep $${fmtNum(r.creatorKeeps || 0)}</strong></div>`).join("");
   const threads = (full.threads || []).map((t) => `
     <div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(t.otherBusinessName || t.otherName || "")}</span></span></div>
-    ${(t.messages || []).map((m) => `<div class="mgrc-drow"><span>${m.fromId === c.id ? "Her" : "Them"}</span><strong>${esc(m.body || "")}</strong></div>`).join("")}
-    <div class="mgrc-decide"><input type="text" id="msg-${t.otherId}" placeholder="Reply as her manager" style="flex:1 1 200px"><button class="btn small-btn" onclick="return mgrMsgReply311('${c.id}','${t.otherId}')">Reply</button></div></div>`).join("");
+    ${(t.messages || []).map((m) => `<div class="mgrc-drow"><span>${m.fromId === c.id ? "Creator" : "Business"}</span><strong>${esc(m.body || "")}</strong></div>`).join("")}
+    <div class="mgrc-decide"><input type="text" id="msg-${t.otherId}" placeholder="Reply as their manager" style="flex:1 1 200px"><button class="btn small-btn" onclick="return mgrMsgReply311('${c.id}','${t.otherId}')">Reply</button></div></div>`).join("");
   const notes = (full.notifications || []).map((n) => `<div class="mgrc-drow"><span>${esc(fmtDay(n.createdAt))}</span><strong>${esc(n.text || "")}</strong></div>`).join("");
   const apps = (full.applications || []).map((a) => `<div class="mgrc-drow"><span>${esc(fmtDay(a.createdAt))}</span><strong>Application · ${esc(a.status)}${a.viaManager ? " · by you" : ""}</strong></div>`).join("");
   return `
   <div class="mgrc-card">
     <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Wallet</span></span>${mgrInfoBtn310("mgrc-w-help", "Wallet")}</div>
-    <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">$${fmtNum(w.balance || 0)}</span> <span class="mgrc-herolab">she keeps</span></div>
-    <div class="mgrc-detail" id="mgrc-w-help"><div class="mgrc-dnote">Her rate, her 97% on paid bookings, payout state per booking. Payout identity and banking are hers alone and never appear here.</div>${walletRows}</div>
+    <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">$${fmtNum(w.balance || 0)}</span> <span class="mgrc-herolab">they keep</span></div>
+    <div class="mgrc-detail" id="mgrc-w-help"><div class="mgrc-dnote">Their rate, their 97% on paid bookings, payout state per booking. Payout identity and banking are theirs alone and never appear here.</div>${walletRows}</div>
   </div>
   <div class="mgrc-strip">
     ${mgrStatTile310(String((full.stats || {}).posts || 0), "POSTS DELIVERED")}
     ${mgrStatTile310(String((full.momentum || {}).points || 0), "MOMENTUM PTS")}
     ${mgrStatTile310(esc((full.bench || {}).standing || "good"), "BENCH STANDING")}
   </div>
-  <div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Her invite link</span><span class="mgrc-quiet">${esc((full.referrals || {}).link || "")}</span></span></div></div>
+  <div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Invite link</span><span class="mgrc-quiet">${esc((full.referrals || {}).link || "")}</span></span></div></div>
   <h3 class="mgrc-sect">Messages</h3>
   ${threads || `<div class="mgrc-card"><div class="mgrc-quiet">No message threads yet.</div></div>`}
   <h3 class="mgrc-sect">Applications</h3>
@@ -45079,20 +45067,20 @@ function myManagerHtml311(d) {
     ? `<div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Visit rules</span><span class="mgrc-quiet">Confirmed once, on file. Every booking rides on it.</span></span><span class="mgrc-chip mgrc-chip-green"><span class="mgrc-dot"></span>On file</span></div></div>`
     : `<div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Visit rules — one tap, once</span><span class="mgrc-quiet">Honest posts, FTC disclosure on every comp, post within 48 hours. Confirm once and it covers every booking, including ones your manager approves.</span></span></div><div class="mgrc-decide"><button class="btn" onclick="return crmVisitRules311()">Confirm the visit rules</button></div></div>`;
   const linkReq = d.linkRequest ? `
-    <div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(d.linkRequest.managerName || "A manager")} wants to be your manager</span><span class="mgrc-quiet">${esc(d.linkRequest.agencyName || "")} · Monitor to start: she sees highlights, you run everything.</span></span></div>
-    <div class="mgrc-decide"><button class="btn" onclick="return crmLinkAnswer311('confirm')">Yes, link her</button><button class="btn ghost" onclick="return crmLinkAnswer311('decline')">No thanks</button></div></div>` : "";
+    <div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(d.linkRequest.managerName || "A manager")} wants to be your manager</span><span class="mgrc-quiet">${esc(d.linkRequest.agencyName || "")} · Monitor to start: your manager sees highlights, you run everything.</span></span></div>
+    <div class="mgrc-decide"><button class="btn" onclick="return crmLinkAnswer311('confirm')">Yes, link them</button><button class="btn ghost" onclick="return crmLinkAnswer311('decline')">No thanks</button></div></div>` : "";
   const modeReq = d.modeRequest ? `
-    <div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Let ${esc(m ? m.name : "your manager")} run your Magpie?</span><span class="mgrc-quiet">Full run: she sets up your profile and decides offers for you. You can take this back any time.</span></span></div>
+    <div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Let ${esc(m ? m.name : "your manager")} run your Magpie?</span><span class="mgrc-quiet">Full run: your manager sets up your profile and decides offers for you. You can take this back any time.</span></span></div>
     <div class="mgrc-decide"><button class="btn" onclick="return crmModeAnswer311('confirm-fullrun')">Yes, Full run</button><button class="btn ghost" onclick="return crmModeAnswer311('decline-fullrun')">Not now</button></div></div>` : "";
   const mgrCard = m ? `
     <div class="mgrc-card">
       <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name mgrc-name-lg">${esc(m.name || "")}</span><span class="mgrc-quiet">${esc(m.agencyName || "")}</span></span><span class="mgrc-chip ${d.mode === "full" ? "mgrc-chip-green" : "mgrc-chip-gray"}"><span class="mgrc-dot"></span>${d.mode === "full" ? "Full run" : "Monitor"}</span></div>
-      <div class="mgrc-dnote" style="margin-top:8px">${d.mode === "full" ? "She runs your profile and decides offers. Everything she does is in your activity below, and your profile is exactly as businesses see it." : "She sees your highlights only: status, numbers, what is waiting. Your offers, wallet and messages stay yours."}</div>
+      <div class="mgrc-dnote" style="margin-top:8px">${d.mode === "full" ? "Your manager runs your profile and decides offers. Everything they do is in your activity below, and your profile is exactly as businesses see it." : "Your manager sees your highlights only: status, numbers, what is waiting. Your offers, wallet and messages stay yours."}</div>
       <div class="mgrc-decide">
         ${d.mode === "full" ? `<button class="btn ghost" onclick="return crmModeAnswer311('takeback')">Take back Full run</button>` : ""}
         <button class="btn ghost" onclick="return crmModeAnswer311('unlink')">Unlink my manager</button>
       </div>
-    </div>` : `<div class="mgrc-card"><div class="mgrc-quiet">No manager linked. If a manager asks, her request lands here and nothing changes unless you tap yes.</div></div>`;
+    </div>` : `<div class="mgrc-card"><div class="mgrc-quiet">No manager linked. If a manager asks, their request lands here and nothing changes unless you tap yes.</div></div>`;
   const activity = (d.activity || []).map((a) => `<div class="mgrc-drow"><span>${esc(fmtDay(a.at))}</span><strong>${esc(a.text || "")}</strong></div>`).join("");
   return `${wsHead("My manager", { subKey: "cr-mymanager" })}${linkReq}${modeReq}${mgrCard}${rules}
   <h3 class="mgrc-sect">Activity</h3><div class="mgrc-card">${activity || `<div class="mgrc-quiet">Nothing yet.</div>`}</div>`;
@@ -45103,7 +45091,7 @@ async function crmVisitRules311() {
   return false;
 }
 async function crmLinkAnswer311(ans) {
-  try { await api("POST", `/creator/manager-link/${ans}`, {}); showToast(ans === "confirm" ? "Linked. She sees your highlights in Monitor." : "Declined. Nothing changed."); loadMyManager311(); }
+  try { await api("POST", `/creator/manager-link/${ans}`, {}); showToast(ans === "confirm" ? "Linked. Your manager sees your highlights in Monitor." : "Declined. Nothing changed."); loadMyManager311(); }
   catch (e) { showToast(e.message); }
   return false;
 }
@@ -45124,7 +45112,7 @@ async function crmClaimBoot311() {
     if (!app) return;
     app.innerHTML = `<div class="wrap"><div class="mgrc-card" style="margin-top:18px">
       <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name mgrc-name-lg">Claim your Magpie, ${esc((info.creator.name || "").split(" (")[0])}</span><span class="mgrc-quiet">@${esc(info.creator.handle || "")} · ${esc(info.creator.market || "")}</span></span></div>
-      <div class="mgrc-dnote" style="margin-top:8px">${esc(info.manager.name || "Your manager")} at ${esc(info.manager.agencyName || "")} set up your seat. Set YOUR password here: she never sees it and never needs it.</div>
+      <div class="mgrc-dnote" style="margin-top:8px">${esc(info.manager.name || "Your manager")} at ${esc(info.manager.agencyName || "")} set up your seat. Set YOUR password here: your manager never sees it and never needs it.</div>
       <div class="mgrc-form">
         <label class="mgrc-flab">Your email <input type="email" id="claim-email" autocomplete="email"></label>
         <label class="mgrc-flab">Your new password <input type="password" id="claim-pw" autocomplete="new-password"></label>

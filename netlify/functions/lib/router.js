@@ -33062,7 +33062,7 @@ async function route(event) {
     creator.creator.claimedAt = nowIso();
     creator.creator.managerMode = b.mode === "monitor" ? "monitor" : "full";
     creator.creator.managerModeLog = [...(creator.creator.managerModeLog || []), { at: nowIso(), from: "seat", to: creator.creator.managerMode, by: creator.id, via: "seat_claim" }];
-    mgrLogActivity311(creator, creator, b.mode === "monitor" ? "Claimed her account and chose to run it herself (Monitor)." : "Claimed her account and confirmed her manager keeps running it (Full run).");
+    mgrLogActivity311(creator, creator, b.mode === "monitor" ? "Claimed their account and chose to run it on their own (Monitor)." : "Claimed their account and confirmed their manager keeps running it (Full run).");
     creator.updatedAt = nowIso();
     await store.set(`user:${creator.id}`, creator);
     if (oldEmail && oldEmail !== email) { try { await store.del(`email:${oldEmail}`); } catch (e) {} }
@@ -40147,7 +40147,7 @@ async function route(event) {
     // Build -311: in Monitor the creator decides herself — a
     // manager's decision button does not exist, and neither does
     // the API path behind it.
-    if (mgrMode311(creator) !== "full") return err(403, "This creator runs her own account (Monitor), so she decides her offers herself. You can nudge her from her page.");
+    if (mgrMode311(creator) !== "full") return err(403, "This creator runs their own account (Monitor), so offers are theirs to decide. You can nudge them from their page.");
     const allBk309 = await allBookings();
     const myBookings = allBk309.filter((bk) => bk.offerId === offer.id && bk.creatorId === creator.id && bk.status !== "expired" && bk.status !== "cancelled");
     if (seg[3] === "decline") {
@@ -40430,7 +40430,7 @@ async function route(event) {
     const handle = normalizeHandle(b.handle || "");
     if (!name || !handle) return err(400, "A seat needs the creator's name and handle");
     const dupe = (await allUsers()).some((u) => u && u.role === "creator" && u.creator && handleKey309(u.creator.handle || "") === handleKey309(handle));
-    if (dupe) return err(409, "That handle is already on Magpie. Search for her and request the link instead.");
+    if (dupe) return err(409, "That handle is already on Magpie. Search for them and request the link instead.");
     const ts = nowIso();
     const id = crypto.randomUUID();
     const seat = {
@@ -40444,7 +40444,7 @@ async function route(event) {
         agreedHonestPosts: false, agreedFtcDisclosure: false, agreedPostCompliance: false, agreedAt: null,
         managerId: user.id, managerLinkedAt: ts, managerLinkSource: "seat",
         managerMode: "full", seatState: "seat", seatCreatedBy: user.id, seatCreatedAt: ts,
-        managerActivity: [{ at: ts, by: user.id, byName: user.name || "", text: "Seat created by your manager. She is setting up your profile." }],
+        managerActivity: [{ at: ts, by: user.id, byName: user.name || "", text: "Seat created by your manager. Your manager is setting up your profile." }],
       },
     };
     await store.set(`user:${id}`, seat);
@@ -40459,7 +40459,7 @@ async function route(event) {
     if (!user || user.role !== "manager") return err(403, "Managers only");
     const creator = await mgrOwnedCreator311(user, seg[2]);
     if (!creator) return err(404, "That creator is not on your roster");
-    if ((creator.creator || {}).seatState !== "seat") return err(409, "This creator already claimed her account, so there is nothing to hand off.");
+    if ((creator.creator || {}).seatState !== "seat") return err(409, "This creator already claimed their account, so there is nothing to hand off.");
     const token = crypto.randomBytes(24).toString("hex");
     await store.set(`seatclaim:${token}`, { token, creatorId: creator.id, managerId: user.id, createdAt: nowIso(), expiresAt: new Date(Date.now() + 14 * 86400000).toISOString() });
     return json(200, { claimPath: `/?seatclaim=${token}`, expiresInDays: 14 });
@@ -40472,7 +40472,7 @@ async function route(event) {
     if (!user || user.role !== "manager") return err(403, "Managers only");
     const creator = await mgrOwnedCreator311(user, seg[2]);
     if (!creator) return err(404, "That creator is not on your roster");
-    if (mgrMode311(creator) !== "full") return err(403, "This creator runs her own account (Monitor). You can watch and nudge, but profile edits are hers.");
+    if (mgrMode311(creator) !== "full") return err(403, "This creator runs their own account (Monitor). You can watch and nudge, but profile edits are theirs.");
     const b = parseBody(event);
     const FLOOR = ["email", "password", "passwordHash", "passwordSalt", "payout", "bank", "banking", "stripe", "agreedFtcDisclosure", "agreedHonestPosts", "agreedPostCompliance", "managerMode", "managerId", "seatState"];
     const hit = Object.keys(b || {}).filter((k) => FLOOR.includes(k));
@@ -40548,7 +40548,7 @@ async function route(event) {
     if (!user || user.role !== "manager") return err(403, "Managers only");
     const creator = await mgrOwnedCreator311(user, seg[2]);
     if (!creator) return err(404, "That creator is not on your roster");
-    if (mgrMode311(creator) !== "full") return err(403, "This creator runs her own account (Monitor), so she pastes her own post links.");
+    if (mgrMode311(creator) !== "full") return err(403, "This creator runs their own account (Monitor), so they paste their own post links.");
     const b = parseBody(event);
     const booking = await store.get(`booking:${String(b.bookingId || "")}`);
     if (!booking || booking.creatorId !== creator.id) return err(404, "That visit is not on this creator's calendar");
@@ -40570,15 +40570,15 @@ async function route(event) {
     if (!user || user.role !== "manager") return err(403, "Managers only");
     const creator = await mgrOwnedCreator311(user, seg[2]);
     if (!creator) return err(404, "That creator is not on your roster");
-    if (mgrMode311(creator) !== "full") return err(403, "This creator runs her own account (Monitor), so she applies herself.");
+    if (mgrMode311(creator) !== "full") return err(403, "This creator runs their own account (Monitor), so they apply themselves.");
     const b = parseBody(event);
     const offer = await store.get(`offer:${String(b.offerId || "")}`);
     if (!offer || offer.status !== "open" || offer.creatorId) return err(404, "That open offer is not available");
     const existing = (await allApplications()).some((a) => a && a.creatorId === creator.id && a.offerId === offer.id && a.status !== "withdrawn");
-    if (existing) return err(409, "She is already in for this offer");
+    if (existing) return err(409, "This creator is already in for this offer");
     const app = { id: crypto.randomUUID(), offerId: offer.id, creatorId: creator.id, businessId: offer.businessId, status: "pending", createdAt: nowIso(), updatedAt: nowIso(), viaManager: user.id, viaManagerName: user.name || "" };
     await store.set(`application:${app.id}`, app);
-    mgrLogActivity311(creator, user, `Manager applied for her to "${offer.title || "an offer"}" from ${offer.businessName || "a business"}.`);
+    mgrLogActivity311(creator, user, `Manager applied for them to "${offer.title || "an offer"}" from ${offer.businessName || "a business"}.`);
     creator.updatedAt = nowIso();
     await store.set(`user:${creator.id}`, creator);
     await notifyUser(creator.id, "manager_applied", `Your manager ${user.name || ""} put you in for "${offer.title || "an offer"}" from ${offer.businessName || "a business"}.`, { offerId: offer.id });
@@ -40590,7 +40590,7 @@ async function route(event) {
     if (!user || user.role !== "manager") return err(403, "Managers only");
     const creator = await mgrOwnedCreator311(user, seg[2]);
     if (!creator) return err(404, "That creator is not on your roster");
-    if (mgrMode311(creator) !== "full") return err(403, "A self-run creator's inbox is hers (Monitor).");
+    if (mgrMode311(creator) !== "full") return err(403, "A self-run creator's inbox is theirs (Monitor).");
     const b = parseBody(event);
     const toId = String(b.toUserId || "");
     const body = String(b.body || "").trim();
@@ -40598,7 +40598,7 @@ async function route(event) {
     const threadId = [creator.id, toId].sort().join("__");
     const msg = { id: crypto.randomUUID(), threadId, fromId: creator.id, toId, body: body.slice(0, 2000), createdAt: nowIso(), viaManager: user.id };
     await store.set(`message:${msg.id}`, msg);
-    mgrLogActivity311(creator, user, "Manager replied to a message thread for her.");
+    mgrLogActivity311(creator, user, "Manager replied to a message thread for them.");
     creator.updatedAt = nowIso();
     await store.set(`user:${creator.id}`, creator);
     return json(201, { message: { id: msg.id } });
@@ -40621,7 +40621,7 @@ async function route(event) {
     const b = parseBody(event);
     const creator = await store.get(`user:${String(b.creatorId || "")}`);
     if (!creator || creator.role !== "creator" || !creator.creator) return err(404, "Creator not found");
-    if (creator.creator.managerId) return err(409, creator.creator.managerId === user.id ? "She is already on your roster." : "She is already linked to a different manager.");
+    if (creator.creator.managerId) return err(409, creator.creator.managerId === user.id ? "This creator is already on your roster." : "This creator is already linked to a different manager.");
     creator.creator.managerLinkRequest = { managerId: user.id, managerName: user.name || "", agencyName: (user.manager && user.manager.agencyName) || "", at: nowIso(), status: "pending" };
     creator.updatedAt = nowIso();
     await store.set(`user:${creator.id}`, creator);
@@ -40643,6 +40643,10 @@ async function route(event) {
 
   // Manager-scoped Sig (proposal §2 note): answers from her roster
   // data only, or from one creator's data when creatorId is given.
+  // DORMANT since the 2026-12-10 Sig removal: no UI calls this route
+  // (the per-creator Sig tab and the Manager Home Ask Sig card were
+  // removed from public/app.js). Kept only so verify-build311's API
+  // checks stay green; delete the route with Jeff's word.
   if (seg[0] === "manager" && seg[1] === "sig" && seg.length === 2 && method === "POST") {
     if (!user || user.role !== "manager") return err(403, "Managers only");
     const b = parseBody(event);
@@ -40706,11 +40710,11 @@ async function route(event) {
       user.creator.managerMode = "monitor";
       user.creator.managerModeLog = [...(user.creator.managerModeLog || []), { at: nowIso(), from: null, to: "monitor", by: user.id, via: "link_confirm" }];
       user.creator.managerLinkRequest = { ...req, status: "confirmed", at: nowIso() };
-      mgrLogActivity311(user, user, "Linked to her manager (Monitor) from her own tap.");
-      await notifyUser(req.managerId, "manager_link_confirmed", `${user.name} confirmed your link request. She is on your roster in Monitor: she runs her account, you see the highlights.`, {});
+      mgrLogActivity311(user, user, "Linked to their manager (Monitor) from their own tap.");
+      await notifyUser(req.managerId, "manager_link_confirmed", `${user.name} confirmed your link request. They are on your roster in Monitor: they run their account, you see the highlights.`, {});
     } else {
       user.creator.managerLinkRequest = { ...req, status: "declined", at: nowIso() };
-      await notifyUser(req.managerId, "manager_link_declined", `${user.name} declined your link request. Nothing changed on her account.`, {});
+      await notifyUser(req.managerId, "manager_link_declined", `${user.name} declined your link request. Nothing changed on their account.`, {});
     }
     user.updatedAt = nowIso();
     await store.set(`user:${user.id}`, user);
@@ -40726,21 +40730,21 @@ async function route(event) {
       c.managerMode = "full";
       c.managerModeRequest = { ...c.managerModeRequest, status: "confirmed", at: nowIso() };
       c.managerModeLog = [...(c.managerModeLog || []), { at: nowIso(), from: "monitor", to: "full", by: user.id, via: "consent_tap" }];
-      mgrLogActivity311(user, user, "Gave her manager Full run from her own tap.");
-      await notifyUser(mgrId, "manager_fullrun_granted", `${user.name} said yes: you now run her Magpie (Full run). Every action you take is in her activity feed.`, {});
+      mgrLogActivity311(user, user, "Gave their manager Full run from their own tap.");
+      await notifyUser(mgrId, "manager_fullrun_granted", `${user.name} said yes: you now run their Magpie (Full run). Every action you take is in their activity feed.`, {});
     } else if (seg[2] === "decline-fullrun") {
       if (c.managerModeRequest) c.managerModeRequest = { ...c.managerModeRequest, status: "declined", at: nowIso() };
-      await notifyUser(mgrId, "manager_fullrun_declined", `${user.name} said no to Full run for now. She stays in Monitor.`, {});
+      await notifyUser(mgrId, "manager_fullrun_declined", `${user.name} said no to Full run for now. They stay in Monitor.`, {});
     } else if (seg[2] === "takeback") {
       c.managerMode = "monitor";
       c.managerModeLog = [...(c.managerModeLog || []), { at: nowIso(), from: "full", to: "monitor", by: user.id, via: "takeback" }];
-      mgrLogActivity311(user, user, "Took back Full run. Her manager now watches in Monitor only.");
-      await notifyUser(mgrId, "manager_fullrun_takenback", `${user.name} took back Full run. You are in Monitor for her now: highlights only.`, {});
+      mgrLogActivity311(user, user, "Took back Full run. Their manager now watches in Monitor only.");
+      await notifyUser(mgrId, "manager_fullrun_takenback", `${user.name} took back Full run. You are in Monitor for them now: highlights only.`, {});
     } else if (seg[2] === "unlink") {
       const oldMgr = c.managerId;
       delete c.managerId; delete c.managerMode; delete c.managerModeRequest;
       c.managerModeLog = [...(c.managerModeLog || []), { at: nowIso(), from: "linked", to: "unlinked", by: user.id, via: "unlink" }];
-      await notifyUser(oldMgr, "manager_unlinked", `${user.name} unlinked from your roster. Her account is entirely her own again.`, {});
+      await notifyUser(oldMgr, "manager_unlinked", `${user.name} unlinked from your roster. Their account is entirely their own again.`, {});
     } else {
       return err(404, "Unknown manager action");
     }
