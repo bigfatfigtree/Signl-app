@@ -33735,6 +33735,14 @@ function auditLeadToggle316(btn) {
 // in the last 7 days, and when it was last opened, with the
 // recent views (timestamp, referrer, browser) behind the
 // card's Details tap. Cards, never rows; read-only.
+// Build -320: each recent view shows its approximate location
+// (city and state from the server's geo capture) next to the
+// time and the device family, plus the network name when the
+// server got one. A view the visitor stayed on for about
+// five seconds (the beacon's engaged event) is marked read,
+// which is how a person reading is told apart from a scanner
+// that only fetched the page. A Real reads card up top totals
+// the engaged events across every page.
 async function loadAdminPageViews319() {
   const el = document.getElementById("tab-body");
   if (!el) return;
@@ -33757,10 +33765,29 @@ function pageViewName319(slug) {
 function pageViewPath319(slug) {
   return slug === "watch" ? "/watch" : `/for/${slug}`;
 }
+function pageViewLoc320(geo) {
+  if (!geo) return "";
+  const city = String(geo.city || "").trim();
+  const region = String(geo.region || "").trim();
+  const country = String(geo.country || "").trim();
+  if (city && region) return `${city}, ${region}`;
+  return city || region || country || "";
+}
+function pageViewDevice320(ua) {
+  const s = String(ua || "");
+  if (/iPhone/i.test(s)) return "iPhone";
+  if (/iPad/i.test(s)) return "iPad";
+  if (/Android/i.test(s)) return "Android";
+  if (/Macintosh|Mac OS/i.test(s)) return "Mac";
+  if (/Windows/i.test(s)) return "Windows";
+  if (/Linux/i.test(s)) return "Linux";
+  return s ? "Browser" : "";
+}
 function adminPageViewsHtml319(d) {
   const pages = (d && d.pages) || [];
   const totalViews = pages.reduce((n, p) => n + (p.total || 0), 0);
   const total7 = pages.reduce((n, p) => n + (p.last7d || 0), 0);
+  const totalReads = pages.reduce((n, p) => n + (p.engaged || 0), 0);
   const head = `
   <div class="ah288-section" style="margin-top:2px">
     <h3 class="ah288-h">Page Views</h3>
@@ -33781,17 +33808,26 @@ function adminPageViewsHtml319(d) {
         <div class="ah288-num" data-pv319="pages">${fmtNum(pages.length)}</div>
         <div class="ah288-sub">pages with at least one view</div>
       </div>
+      <div class="ah288-card"><div class="ah288-bar green"></div>
+        <div class="ah288-label">Real reads</div>
+        <div class="ah288-num" data-pv319="reads">${fmtNum(totalReads)}</div>
+        <div class="ah288-sub">stayed on the page past the open</div>
+      </div>
     </div>
   </div>`;
   if (!pages.length) {
     return head + `<div class="panel" style="margin-top:6px"><strong>No partner page views yet.</strong><p class="small muted" style="margin:4px 0 0">The first time someone opens a page from an email, it shows up here.</p></div>`;
   }
   const cards = pages.map((p) => {
-    const recent = (p.recent || []).map((v) => `<div class="ah316-line">${esc(pageViewWhen319(v.at))}${v.referrer ? ` · from ${esc(v.referrer)}` : " · direct, no referrer"}${v.ua ? `<br><span class="muted">${esc(v.ua)}</span>` : ""}</div>`).join("");
+    const recent = (p.recent || []).map((v) => {
+      const bits = [pageViewLoc320(v.geo), pageViewWhen319(v.at), pageViewDevice320(v.ua)].filter(Boolean).join(" · ");
+      const org = v.geo && v.geo.org ? String(v.geo.org) : "";
+      return `<div class="ah316-line">${esc(bits)}${v.read ? ` · <strong>read</strong>` : ""}${org ? `<br><span class="muted">${esc(org)}</span>` : ""}${v.referrer ? `<br><span class="muted">from ${esc(v.referrer)}</span>` : ""}</div>`;
+    }).join("");
     return `<div class="ah316-card">
       <div class="ah316-top"><strong class="ah316-name">${esc(pageViewName319(p.slug))}</strong><span class="ah316-status ready">${fmtNum(p.total || 0)} views</span></div>
       <div class="ah316-line muted">${esc(pageViewPath319(p.slug))} · magpielocal.com</div>
-      <div class="ah316-line">Last 7 days: <strong>${fmtNum(p.last7d || 0)}</strong> · Last opened ${esc(pageViewWhen319(p.lastViewedAt))}</div>
+      <div class="ah316-line">Last 7 days: <strong>${fmtNum(p.last7d || 0)}</strong> · Real reads: <strong>${fmtNum(p.engaged || 0)}</strong> · Last opened ${esc(pageViewWhen319(p.lastViewedAt))}</div>
       <button type="button" class="btn small-btn ghost ah316-toggle" onclick="return pageViewToggle319(this)">Recent views</button>
       <div class="ah316-detail" hidden>${recent || `<div class="ah316-line muted">No views recorded.</div>`}</div>
     </div>`;

@@ -24799,6 +24799,19 @@ async function handleStripeWebhook(event) {
 // pageview:{slug}:{iso}:{uuid}, so a prefix list returns a
 // page's views in time order. The write is awaited before the
 // 200 answers, so a 200 means the view is in the store.
+//
+// Build -320 (Jeff, 2026-12-11, same evening): location and
+// signal quality. Each view also carries approximate location
+// when the platform offers it: Netlify's x-nf-geo header
+// (city, subdivision, country) first, and a bounded IP geo
+// lookup at ingest as the fallback, which is also the only
+// source of the network/organization name. Nothing finer
+// than city level is ever stored: no latitude, no longitude,
+// no postal code, no IP address. The beacon also fires a
+// second "engaged" event about five seconds after load, so a
+// real read can be told apart from an email-security scanner
+// that only fetches the page. Engaged records share the key
+// shape and carry kind "engaged"; plain views carry "view".
 const PAGE_VIEW_ORIGINS = ["https://magpielocal.com", "https://www.magpielocal.com"];
 
 function pageViewCors(event) {
@@ -24814,18 +24827,72 @@ function pageViewCors(event) {
 
 const PAGE_VIEW_SLUG = /^[a-z0-9][a-z0-9-]{0,59}$/;
 
+// Approximate location for one beacon (Build -320). Netlify
+// hands functions an x-nf-geo header (plain JSON; some paths
+// base64 it) with city, subdivision and country; the visitor
+// IP only ever feeds the fallback lookup and is never stored.
+// The lookup is bounded (900ms) and best-effort: any failure
+// leaves whatever the header gave us, possibly nothing.
+function pageViewClientIp320(headers) {
+  const h = headers || {};
+  const raw = h["x-nf-client-connection-ip"] || h["client-ip"] || h["x-forwarded-for"] || "";
+  return String(raw).split(",")[0].trim();
+}
+
+function pageViewIpIsPrivate320(ip) {
+  return !ip || /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|::1$|fc|fd|fe80)/i.test(ip);
+}
+
+async function pageViewGeo320(event) {
+  const h = (event && event.headers) || {};
+  const geo = { city: "", region: "", country: "", org: "" };
+  const rawGeo = h["x-nf-geo"] || h["X-Nf-Geo"] || "";
+  if (rawGeo) {
+    let g = null;
+    try { g = JSON.parse(rawGeo); } catch (e) { /* not plain JSON */ }
+    if (!g) { try { g = JSON.parse(Buffer.from(String(rawGeo), "base64").toString("utf8")); } catch (e) { /* not base64 JSON either */ } }
+    if (g && typeof g === "object") {
+      geo.city = String(g.city || "").slice(0, 80);
+      const sub = g.subdivision || {};
+      geo.region = String(sub.code || sub.name || "").slice(0, 80);
+      const ctry = g.country || {};
+      geo.country = String(ctry.name || ctry.code || "").slice(0, 80);
+    }
+  }
+  if (!geo.country && (h["x-country"] || h["X-Country"])) geo.country = String(h["x-country"] || h["X-Country"]).slice(0, 80);
+  const ip = pageViewClientIp320(h);
+  if (ip && !pageViewIpIsPrivate320(ip) && typeof fetch === "function") {
+    try {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 900);
+      const res = await fetch(`http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,city,region,country,org,isp`, { signal: ctl.signal });
+      clearTimeout(timer);
+      const d = await res.json();
+      if (d && d.status === "success") {
+        if (!geo.city) geo.city = String(d.city || "").slice(0, 80);
+        if (!geo.region) geo.region = String(d.region || "").slice(0, 80);
+        if (!geo.country) geo.country = String(d.country || "").slice(0, 80);
+        geo.org = String(d.org || d.isp || "").slice(0, 120);
+      }
+    } catch (e) { /* location is best-effort; the view still counts */ }
+  }
+  return geo;
+}
+
 async function handlePageView(event) {
   const cors = pageViewCors(event);
   const b = parseBody(event);
   const slug = typeof b.slug === "string" ? b.slug.trim().toLowerCase() : "";
   if (!PAGE_VIEW_SLUG.test(slug)) return json(400, { error: "A valid page slug is required." }, cors);
+  const kind = b.kind === undefined || b.kind === null || b.kind === "" ? "view" : String(b.kind);
+  if (kind !== "view" && kind !== "engaged") return json(400, { error: "A valid event kind is required." }, cors);
   const at = nowIso();
-  const rec = {
-    slug,
-    at,
-    referrer: typeof b.referrer === "string" ? b.referrer.slice(0, 500) : "",
-    ua: String((event.headers && (event.headers["user-agent"] || event.headers["User-Agent"])) || "").slice(0, 300),
-  };
+  const ua = String((event.headers && (event.headers["user-agent"] || event.headers["User-Agent"])) || "").slice(0, 300);
+  const rec = { slug, at, kind, ua };
+  if (kind === "view") {
+    rec.referrer = typeof b.referrer === "string" ? b.referrer.slice(0, 500) : "";
+    rec.geo = await pageViewGeo320(event);
+  }
   await store.set(`pageview:${slug}:${at}:${crypto.randomUUID()}`, rec);
   return json(200, { ok: true }, cors);
 }
@@ -24835,21 +24902,37 @@ async function handlePageView(event) {
 // audit-leads list (Build -316): rows from one store.list over
 // the pageview: prefix (the store fetches values with bounded
 // concurrency), grouped here by slug. Per page: total views,
-// views in the last 7 days, the most recent view, and the
-// newest 25 events. Pages sort most-recently-viewed first.
+// views in the last 7 days, the most recent view, the engaged
+// read count (Build -320), and the newest 25 views, each with
+// its location and a read flag. Pages sort most-recently-
+// viewed first.
 function pageViewsSummary319(rows, nowMs) {
   const bySlug = new Map();
   for (const r of rows || []) {
     const v = r && r.value;
     if (!v || typeof v.slug !== "string" || !v.at) continue;
     let g = bySlug.get(v.slug);
-    if (!g) { g = { slug: v.slug, total: 0, last7d: 0, lastViewedAt: null, recent: [] }; bySlug.set(v.slug, g); }
+    if (!g) { g = { slug: v.slug, total: 0, last7d: 0, engaged: 0, lastViewedAt: null, recent: [], reads: [] }; bySlug.set(v.slug, g); }
+    if (v.kind === "engaged") {
+      g.engaged += 1;
+      g.reads.push({ at: v.at, ua: v.ua || "" });
+      continue;
+    }
     g.total += 1;
     if (nowMs - Date.parse(v.at) <= 7 * 86400000) g.last7d += 1;
     if (!g.lastViewedAt || v.at > g.lastViewedAt) g.lastViewedAt = v.at;
-    g.recent.push({ at: v.at, referrer: v.referrer || "", ua: v.ua || "" });
+    g.recent.push({ at: v.at, referrer: v.referrer || "", ua: v.ua || "", geo: v.geo || null, read: false });
   }
   const pages = [...bySlug.values()].map((g) => {
+    // A view counts as read when the same browser fired its
+    // engaged event within three minutes of the open (Build
+    // -320): that pairing is what separates a person reading
+    // from a scanner that fetched and left.
+    for (const view of g.recent) {
+      const t = Date.parse(view.at);
+      view.read = g.reads.some((rd) => rd.ua === view.ua && Date.parse(rd.at) >= t && Date.parse(rd.at) - t <= 180000);
+    }
+    delete g.reads;
     g.recent.sort((a, b) => (a.at < b.at ? 1 : -1));
     g.recent = g.recent.slice(0, 25);
     return g;
