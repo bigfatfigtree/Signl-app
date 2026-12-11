@@ -2526,6 +2526,7 @@ function bnIcon(name) {
     inbox: `<path d="M3.8 13.4 5.9 5h12.2l2.1 8.4V18a1.8 1.8 0 0 1-1.8 1.8H5.6A1.8 1.8 0 0 1 3.8 18Z"/><path d="M3.8 13.4h5.4l1.3 2.3h3l1.3-2.3h5.4"/>`,
     shield: `<path d="M12 3.5 5 6v5.4c0 4.5 3 7.6 7 9.1 4-1.5 7-4.6 7-9.1V6Z"/><path d="m9 11.6 2.2 2.2 4-4.2"/>`,
     search: `<circle cx="11" cy="11" r="6.5"/><path d="m20.5 20.5-4.6-4.6"/>`,
+    eye: `<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>`,
     check: `<path d="m4.5 12.5 5 5 10-11"/>`,
     // Overhaul V3 icon set (spec §3): single-weight line glyphs
     // drawn for Magpie. None of these reuse the V2/Grin glyphs
@@ -3285,6 +3286,7 @@ function everythingGroups125() {
       { title: "Watch", rows: [
         R("stats", "Stats", "Charts, money and the books", "Stats"),
         R("search", "Audit Leads", "Got an audit, not signed up yet", "Audit Leads"),
+        R("eye", "Page Views", "Who opened the partner pages", "Page Views"),
         R("shield", "Compliance", "Posts, deadlines and strikes", "Compliance"),
         R("list", "Event Log", "Everything that happened", "Event Log"),
       ] },
@@ -3688,6 +3690,7 @@ function hamburgerGroups137() {
       { title: "Watch", rows: [
         R("stats", "Stats", "Charts, money and the books", "Stats"),
         R("search", "Audit Leads", "Got an audit, not signed up yet", "Audit Leads"),
+        R("eye", "Page Views", "Who opened the partner pages", "Page Views"),
         R("shield", "Compliance", "Posts, deadlines and strikes", "Compliance"),
         R("list", "Event Log", "Everything that happened", "Event Log"),
       ] },
@@ -5177,7 +5180,7 @@ function adminTabsAllowed138() {
     "Applications": ["approvals"], "Requests": ["requests"], "Markets": ["markets.view"],
     "Creators": ["creators.view"], "Recruiters": ["outreach"], "Outreach": ["outreach"],
     "Partners": ["partners.view"], "Event Log": ["events.view"], "Compliance": ["compliance.view"],
-    "Campaign": ["campaign"], "Stats": ["stats.view"], "Audit Leads": ["stats.view"],
+    "Campaign": ["campaign"], "Stats": ["stats.view"], "Audit Leads": ["stats.view"], "Page Views": ["stats.view"],
     "Marketing": ["marketing.draft", "marketing.approve"],
     "Learn": ["learn.view", "learn.edit", "learn.publish"],
     "SEO / AI search": ["learn.view", "stats.view"],
@@ -5249,6 +5252,9 @@ function railItems() {
     // Build -316: the audit follow-up list (also one tap from
     // Home's "Not signed up yet" card).
     add("b", "search", "Audit Leads", "return go('dashboard','Audit Leads')", t === "Audit Leads");
+    // Build -319: partner page views (who opened the /for pages
+    // and /watch, from the site beacons).
+    add("b", "eye", "Page Views", "return go('dashboard','Page Views')", t === "Page Views");
     add("c", "users", "Team", "return go('dashboard','Team')", t === "Team");
     // Build -227: Deleted (the soft-delete restore view,
     // Build -219c) was reachable only from the hamburger;
@@ -33720,6 +33726,85 @@ function auditLeadToggle316(btn) {
   return false;
 }
 
+// ---------- Build -319: Admin Page Views ----------
+// Partner page view tracking: every /for/* partner page and
+// /watch on the marketing site fires one first-party beacon
+// per load (POST /api/page-view), and the server aggregates
+// the records at read time (GET /admin/page-views,
+// pageViewsSummary319). One card per page: total views, views
+// in the last 7 days, and when it was last opened, with the
+// recent views (timestamp, referrer, browser) behind the
+// card's Details tap. Cards, never rows; read-only.
+async function loadAdminPageViews319() {
+  const el = document.getElementById("tab-body");
+  if (!el) return;
+  el.innerHTML = skelHtml("Loading partner page views...", 2);
+  try {
+    const d = await api("GET", "/admin/page-views");
+    if (!document.getElementById("tab-body")) return;
+    el.innerHTML = adminPageViewsHtml319(d);
+  } catch (e) {
+    el.innerHTML = `<div class="panel"><strong>Page views could not load just now.</strong><p class="small muted">Nothing is lost. Try again.</p><button type="button" class="btn small-btn" onclick="loadAdminPageViews319()">Retry</button></div>`;
+  }
+}
+function pageViewWhen319(iso) {
+  if (!iso) return "never";
+  try { return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; }
+}
+function pageViewName319(slug) {
+  return slug === "watch" ? "Walkthrough" : slug;
+}
+function pageViewPath319(slug) {
+  return slug === "watch" ? "/watch" : `/for/${slug}`;
+}
+function adminPageViewsHtml319(d) {
+  const pages = (d && d.pages) || [];
+  const totalViews = pages.reduce((n, p) => n + (p.total || 0), 0);
+  const total7 = pages.reduce((n, p) => n + (p.last7d || 0), 0);
+  const head = `
+  <div class="ah288-section" style="margin-top:2px">
+    <h3 class="ah288-h">Page Views</h3>
+    <div class="ah288-ssub">Every time someone opens a partner page or the walkthrough. A view lands here the moment the page opens.</div>
+    <div class="ah288-grid">
+      <div class="ah288-card"><div class="ah288-bar"></div>
+        <div class="ah288-label">Total views</div>
+        <div class="ah288-num" data-pv319="total">${fmtNum(totalViews)}</div>
+        <div class="ah288-sub">across every tracked page</div>
+      </div>
+      <div class="ah288-card"><div class="ah288-bar green"></div>
+        <div class="ah288-label">Last 7 days</div>
+        <div class="ah288-num" data-pv319="last7d">${fmtNum(total7)}</div>
+        <div class="ah288-sub">views this week</div>
+      </div>
+      <div class="ah288-card"><div class="ah288-bar"></div>
+        <div class="ah288-label">Pages opened</div>
+        <div class="ah288-num" data-pv319="pages">${fmtNum(pages.length)}</div>
+        <div class="ah288-sub">pages with at least one view</div>
+      </div>
+    </div>
+  </div>`;
+  if (!pages.length) {
+    return head + `<div class="panel" style="margin-top:6px"><strong>No partner page views yet.</strong><p class="small muted" style="margin:4px 0 0">The first time someone opens a page from an email, it shows up here.</p></div>`;
+  }
+  const cards = pages.map((p) => {
+    const recent = (p.recent || []).map((v) => `<div class="ah316-line">${esc(pageViewWhen319(v.at))}${v.referrer ? ` · from ${esc(v.referrer)}` : " · direct, no referrer"}${v.ua ? `<br><span class="muted">${esc(v.ua)}</span>` : ""}</div>`).join("");
+    return `<div class="ah316-card">
+      <div class="ah316-top"><strong class="ah316-name">${esc(pageViewName319(p.slug))}</strong><span class="ah316-status ready">${fmtNum(p.total || 0)} views</span></div>
+      <div class="ah316-line muted">${esc(pageViewPath319(p.slug))} · magpielocal.com</div>
+      <div class="ah316-line">Last 7 days: <strong>${fmtNum(p.last7d || 0)}</strong> · Last opened ${esc(pageViewWhen319(p.lastViewedAt))}</div>
+      <button type="button" class="btn small-btn ghost ah316-toggle" onclick="return pageViewToggle319(this)">Recent views</button>
+      <div class="ah316-detail" hidden>${recent || `<div class="ah316-line muted">No views recorded.</div>`}</div>
+    </div>`;
+  }).join("");
+  return head + `<div class="ah316-grid">${cards}</div>` + asOfLine212(d && d.asOf);
+}
+function pageViewToggle319(btn) {
+  const card = btn.closest(".ah316-card");
+  const det = card ? card.querySelector(".ah316-detail") : null;
+  if (det) { det.hidden = !det.hidden; btn.textContent = det.hidden ? "Recent views" : "Hide"; }
+  return false;
+}
+
 function renderAdmin() {
   const tab = state.tab || "Home";
   state.tab = tab;
@@ -33774,6 +33859,7 @@ function renderAdmin() {
   if (tab === "Campaign") loadCampaign();
   if (tab === "Stats") loadStats();
   if (tab === "Audit Leads") loadAdminAuditLeads316();
+  if (tab === "Page Views") loadAdminPageViews319();
   // Build -138 rooms.
   if (tab === "Marketing") loadAdminMarketing138();
   if (tab === "Learn") loadAdminLearn138();

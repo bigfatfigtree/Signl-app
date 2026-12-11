@@ -24789,6 +24789,75 @@ async function handleStripeWebhook(event) {
   return json(200, { received: true });
 }
 
+// ---------- Partner page view tracking (Build -319) ----------
+// The /for/* partner pages and /watch on magpielocal.com fire
+// one first-party beacon per page load (POST /api/page-view) so
+// Jeff can see when a partner actually opens the page his email
+// linked to. No cookies, no fingerprinting, nothing collected
+// beyond the page slug, the timestamp, the referrer the browser
+// offered, and the user agent. Records live under
+// pageview:{slug}:{iso}:{uuid}, so a prefix list returns a
+// page's views in time order. The write is awaited before the
+// 200 answers, so a 200 means the view is in the store.
+const PAGE_VIEW_ORIGINS = ["https://magpielocal.com", "https://www.magpielocal.com"];
+
+function pageViewCors(event) {
+  const origin = (event.headers && (event.headers.origin || event.headers.Origin)) || "";
+  const allow = PAGE_VIEW_ORIGINS.indexOf(origin) > -1 ? origin : PAGE_VIEW_ORIGINS[0];
+  return {
+    "Access-Control-Allow-Origin": allow,
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    Vary: "Origin",
+  };
+}
+
+const PAGE_VIEW_SLUG = /^[a-z0-9][a-z0-9-]{0,59}$/;
+
+async function handlePageView(event) {
+  const cors = pageViewCors(event);
+  const b = parseBody(event);
+  const slug = typeof b.slug === "string" ? b.slug.trim().toLowerCase() : "";
+  if (!PAGE_VIEW_SLUG.test(slug)) return json(400, { error: "A valid page slug is required." }, cors);
+  const at = nowIso();
+  const rec = {
+    slug,
+    at,
+    referrer: typeof b.referrer === "string" ? b.referrer.slice(0, 500) : "",
+    ua: String((event.headers && (event.headers["user-agent"] || event.headers["User-Agent"])) || "").slice(0, 300),
+  };
+  await store.set(`pageview:${slug}:${at}:${crypto.randomUUID()}`, rec);
+  return json(200, { ok: true }, cors);
+}
+
+// The Admin Page Views aggregate (Build -319): computed at
+// READ time on the one gated endpoint, exactly like the
+// audit-leads list (Build -316): rows from one store.list over
+// the pageview: prefix (the store fetches values with bounded
+// concurrency), grouped here by slug. Per page: total views,
+// views in the last 7 days, the most recent view, and the
+// newest 25 events. Pages sort most-recently-viewed first.
+function pageViewsSummary319(rows, nowMs) {
+  const bySlug = new Map();
+  for (const r of rows || []) {
+    const v = r && r.value;
+    if (!v || typeof v.slug !== "string" || !v.at) continue;
+    let g = bySlug.get(v.slug);
+    if (!g) { g = { slug: v.slug, total: 0, last7d: 0, lastViewedAt: null, recent: [] }; bySlug.set(v.slug, g); }
+    g.total += 1;
+    if (nowMs - Date.parse(v.at) <= 7 * 86400000) g.last7d += 1;
+    if (!g.lastViewedAt || v.at > g.lastViewedAt) g.lastViewedAt = v.at;
+    g.recent.push({ at: v.at, referrer: v.referrer || "", ua: v.ua || "" });
+  }
+  const pages = [...bySlug.values()].map((g) => {
+    g.recent.sort((a, b) => (a.at < b.at ? 1 : -1));
+    g.recent = g.recent.slice(0, 25);
+    return g;
+  });
+  pages.sort((a, b) => (String(a.lastViewedAt || "") < String(b.lastViewedAt || "") ? 1 : -1));
+  return pages;
+}
+
 // ---------- Founding business applications (site safety net) ----------
 // The founding business application form lives on magpielocal.com and
 // posts to Netlify Forms as its system of record. On 2026-10-28 a real
@@ -30949,6 +31018,7 @@ function adminGate138(user, seg, method, query) {
     case "national": return need("approvals"); // Build -178: national accounts ride the approvals permission
     case "manager-invites": return need("approvals"); // Build -309 fix pass: manager batch review rides the approvals permission
     case "audit-leads": return need("stats.view"); // Build -316: the audit follow-up list rides the Stats view permission
+    case "page-views": return need("stats.view"); // Build -319: partner page view tracking rides the Stats view permission
     case "seo-board": return (perms138.hasPerm(user, "learn.view") || perms138.hasPerm(user, "stats.view")) ? null : deny(); // Build -216: the SEO board rides the Learn/Stats view permissions
     default: return deny();
   }
@@ -32023,6 +32093,15 @@ async function route(event) {
       return { statusCode: 204, headers: foundingApplicationCors(event), body: "" };
     }
     if (method === "POST") return handleFoundingApplication(event);
+  }
+
+  // Partner page view beacon (Build -319): public, cross-origin
+  // from magpielocal.com (see handlePageView above).
+  if (seg[0] === "page-view" && seg.length === 1) {
+    if (method === "OPTIONS") {
+      return { statusCode: 204, headers: pageViewCors(event), body: "" };
+    }
+    if (method === "POST") return handlePageView(event);
   }
 
   // Netlify Forms webhook (Build -147): the live wire that makes
@@ -36555,6 +36634,19 @@ async function route(event) {
       const { audits, bizAudits } = await loadAuditRecords316();
       const f = auditFunnel316(all, audits, bizAudits);
       return json(200, { asOf: nowIso(), counts: auditFunnelCounts316(f), leads: f.leads });
+    }
+
+    // Build -319: GET /admin/page-views — partner page view
+    // tracking. One aggregate per tracked page (every /for/*
+    // partner page plus /watch), computed at READ time from
+    // the pageview: records the site beacons wrote: total
+    // views, views in the last 7 days, last viewed at, and
+    // the newest 25 views with their timestamps. Read-only:
+    // nothing here writes. Admin-gated (adminGate138:
+    // stats.view; Jeff is super).
+    if (seg[1] === "page-views" && seg.length === 2 && method === "GET") {
+      const rows = await store.list("pageview:");
+      return json(200, { asOf: nowIso(), pages: pageViewsSummary319(rows, Date.now()) });
     }
 
     // Build -244: GET /admin/stats-overview serves the stored
