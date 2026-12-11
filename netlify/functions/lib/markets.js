@@ -93,6 +93,13 @@
 // files the two stranded records. The roster is 58 markets;
 // the country set is unchanged, and both markets start NOT
 // live like every unlaunched market.
+// Build -318 (Jeff, 2026-12-11): five South Africa founding
+// markets join the roster — Cape Town, Johannesburg, Durban,
+// Pretoria and Stellenbosch, each with its genuine metro-area
+// city list below (see the per-market notes at the entries).
+// South Africa joins the country set. The roster is 70
+// markets, and all five start NOT live like every unlaunched
+// market.
 
 const MARKETS = [
   {
@@ -829,6 +836,147 @@ const MARKETS = [
     label: "Myrtle Beach, South Carolina",
     country: "United States",
     cities: ["Myrtle Beach", "North Myrtle Beach", "Pawleys Island", "Murrells Inlet", "Surfside Beach", "Garden City", "Conway", "Litchfield Beach", "Socastee", "Carolina Forest", "Cherry Grove", "Atlantic Beach", "Briarcliffe Acres", "Loris", "Aynor", "Longs", "Calabash", "Sunset Beach", "Ocean Isle Beach"],
+  },
+  {
+    // Build -318 (Jeff, 2026-12-11): Cape Town joins the
+    // roster as a founding market on Jeff's explicit order,
+    // the first of five South Africa founding markets added
+    // in this build (Johannesburg, Durban, Pretoria and
+    // Stellenbosch follow below). The entry carries the
+    // genuine Cape Town metro-area city list: the city
+    // itself plus the City of Cape Town suburbs and towns
+    // people actually type (the Northern Suburbs, the
+    // Southern Suburbs, the Helderberg basin, the Cape
+    // Flats, the Atlantic Seaboard, the False Bay coast and
+    // the West Coast up to Atlantis), so a sign-up typing a
+    // metro town files into Cape Town the same way a
+    // Clarksville sign-up files into Nashville. One
+    // deliberate exclusion, per the shared-name discipline:
+    // Stellenbosch is NOT in this list even though it sits
+    // in Cape Town's wider commuter orbit, because it is
+    // its own founding market in this same build (below) —
+    // a bare typed "Stellenbosch" must resolve uniquely to
+    // the Stellenbosch market, never tie with Cape Town.
+    // Wellington (the Western Cape town) is likewise left
+    // out: the name already files to the Miami and
+    // Wellington markets. No other city name here is shared
+    // with another market's list, so every typed metro city
+    // resolves uniquely. No currency override: like
+    // Barcelona and Lisbon, Cape Town prices from the
+    // default book until Jeff rules on a rand book. Like
+    // every unlaunched market Cape Town starts NOT live
+    // (the live-flag default lives in router.js): it files
+    // and counts, it does not launch itself. South Africa
+    // joins the country set.
+    id: "cape-town",
+    name: "Cape Town",
+    label: "Cape Town, South Africa",
+    country: "South Africa",
+    cities: ["Cape Town", "Bellville", "Parow", "Goodwood", "Milnerton", "Table View", "Blouberg", "Melkbosstrand", "Durbanville", "Brackenfell", "Kuils River", "Mitchells Plain", "Khayelitsha", "Athlone", "Claremont", "Rondebosch", "Constantia", "Wynberg", "Plumstead", "Tokai", "Hout Bay", "Fish Hoek", "Simon's Town", "Muizenberg", "Noordhoek", "Kommetjie", "Sea Point", "Camps Bay", "Somerset West", "Strand", "Gordon's Bay", "Atlantis"],
+  },
+  {
+    // Build -318 (Jeff, 2026-12-11): Johannesburg joins
+    // the roster in the same deploy as Cape Town (see the
+    // Cape Town note above for the order). The entry
+    // carries the genuine Greater Johannesburg metro-area
+    // city list: the city itself plus Sandton, the West
+    // Rand, Soweto, Midrand and the commutable East Rand
+    // (Ekurhuleni) towns people actually type. Centurion is
+    // deliberately NOT in this list: it sits between the
+    // two metros but belongs to the Pretoria (City of
+    // Tshwane) market below, so the name stays unique to
+    // Pretoria. No other city name here is shared with
+    // another market's list, so every typed metro city
+    // resolves uniquely. No currency override (default
+    // book) until Jeff rules on a rand book. Johannesburg
+    // starts NOT live like every unlaunched market: it
+    // files and counts, it does not launch itself.
+    id: "johannesburg",
+    name: "Johannesburg",
+    label: "Johannesburg, South Africa",
+    country: "South Africa",
+    cities: ["Johannesburg", "Sandton", "Randburg", "Roodepoort", "Soweto", "Alexandra", "Rosebank", "Fourways", "Bryanston", "Midrand", "Edenvale", "Kempton Park", "Germiston", "Benoni", "Boksburg", "Springs", "Brakpan", "Alberton", "Krugersdorp", "Randfontein", "Tembisa", "Daveyton", "Katlehong", "Vosloorus"],
+  },
+  {
+    // Build -318 (Jeff, 2026-12-11): Durban joins the
+    // roster in the same deploy as Cape Town (see the Cape
+    // Town note above for the order). The entry carries the
+    // genuine Durban metro-area city list: the city itself
+    // plus the eThekwini suburbs and towns people actually
+    // type (the North Coast up to Ballito, the Upper
+    // Highway area, Pinetown and the South Coast down to
+    // Amanzimtoti). Two deliberate exclusions, per the
+    // shared-name discipline: Phoenix (the Durban township)
+    // is already the Phoenix market's own name, and
+    // Sydenham (the Durban suburb) is already in London's
+    // city list, so both are left out here rather than made
+    // ambiguous. No other city name here is shared with
+    // another market's list, so every typed metro city
+    // resolves uniquely. No currency override (default
+    // book) until Jeff rules on a rand book. Durban starts
+    // NOT live like every unlaunched market: it files and
+    // counts, it does not launch itself.
+    id: "durban",
+    name: "Durban",
+    label: "Durban, South Africa",
+    country: "South Africa",
+    cities: ["Durban", "Umhlanga", "La Lucia", "Durban North", "Pinetown", "Westville", "Kloof", "Hillcrest", "Gillitts", "Waterfall", "Botha's Hill", "Amanzimtoti", "Ballito", "Salt Rock", "Umdloti", "Tongaat", "Verulam", "KwaMashu", "Umlazi", "Chatsworth", "Queensburgh", "New Germany", "Reservoir Hills", "Glenwood", "Morningside", "Berea", "Musgrave"],
+  },
+  {
+    // Build -318 (Jeff, 2026-12-11): Pretoria joins the
+    // roster in the same deploy as Cape Town (see the Cape
+    // Town note above for the order). The entry carries the
+    // genuine Pretoria metro-area city list: the city
+    // itself plus the City of Tshwane suburbs and towns
+    // people actually type, Centurion included (see the
+    // Johannesburg note above: Centurion files here, not
+    // there). Three deliberate exclusions, per the
+    // shared-name discipline: Brooklyn, Lynnwood and
+    // Arcadia (all real Pretoria suburbs) are already in
+    // other markets' city lists (New York City/Wellington,
+    // Seattle and Los Angeles respectively), so all three
+    // are left out here rather than made ambiguous. No
+    // other city name here is shared with another market's
+    // list, so every typed metro city resolves uniquely.
+    // No currency override (default book) until Jeff rules
+    // on a rand book. Pretoria starts NOT live like every
+    // unlaunched market: it files and counts, it does not
+    // launch itself.
+    id: "pretoria",
+    name: "Pretoria",
+    label: "Pretoria, South Africa",
+    country: "South Africa",
+    cities: ["Pretoria", "Centurion", "Irene", "Rooihuiskraal", "Wierda Park", "Menlo Park", "Waterkloof", "Hatfield", "Sunnyside", "Faerie Glen", "Garsfontein", "Moreleta Park", "Silver Lakes", "Montana", "Akasia", "Soshanguve", "Mamelodi", "Atteridgeville", "Laudium", "Hammanskraal", "Bronkhorstspruit", "Cullinan", "Rayton", "Erasmuskloof"],
+  },
+  {
+    // Build -318 (Jeff, 2026-12-11): Stellenbosch joins
+    // the roster in the same deploy as Cape Town (see the
+    // Cape Town note above for the order). The entry
+    // carries the genuine Stellenbosch metro-area city
+    // list: the town itself plus the Stellenbosch
+    // municipality towns and suburbs people actually type,
+    // Franschhoek included (it sits inside the same
+    // municipality). The designed relationship with Cape
+    // Town is one-way and deliberate: Stellenbosch is NOT
+    // in Cape Town's city list (see the Cape Town note), so
+    // a bare typed "Stellenbosch" resolves uniquely to
+    // this market and the exact market name keeps working
+    // through the claim flow. Paarl and Wellington (the
+    // neighbouring Drakenstein towns) are left out:
+    // Wellington's name already files to the Miami and
+    // Wellington markets, and Paarl stays unlisted demand
+    // rather than a guessed filing. No other city name
+    // here is shared with another market's list, so every
+    // typed metro city resolves uniquely. No currency
+    // override (default book) until Jeff rules on a rand
+    // book. Stellenbosch starts NOT live like every
+    // unlaunched market: it files and counts, it does not
+    // launch itself. The roster is 70 markets.
+    id: "stellenbosch",
+    name: "Stellenbosch",
+    label: "Stellenbosch, South Africa",
+    country: "South Africa",
+    cities: ["Stellenbosch", "Kayamandi", "Kylemore", "Pniel", "Idas Valley", "Cloetesville", "Jamestown", "Die Boord", "Welgevonden", "Franschhoek", "Klapmuts", "Koelenhof", "Vlottenburg", "Lynedoch", "Raithby", "Technopark"],
   },
   // Build -251 (Jeff, 2026-11-22: "Add them as city pages and
   // markets in the app. Not a real blocker if we do that"):
@@ -1767,6 +1915,13 @@ const COUNTRY_ALIASES = {
   korea: "South Korea",
   "republic of korea": "South Korea",
   japan: "Japan",
+  // Build -318: the five new South Africa founding markets,
+  // so a typed "Cape Town, South Africa" / "Durban, ZA"
+  // parses its country hint (and a contradicting country
+  // vetoes the filing, the standing resolver shape).
+  "south africa": "South Africa",
+  "republic of south africa": "South Africa",
+  za: "South Africa",
 };
 
 function normalizeCityKey(s) {

@@ -46,7 +46,7 @@ check("app.js stamp is 2026.12.09-289", indexHtml.includes("/app.js?v=2026.12.09
 console.log("== the new market ==");
 const { MARKETS, resolveTypedCity, normalizeMarketName, currencyForMarket, planBookFor } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 const { canonicalMarketName } = require(path.join(ROOT, "netlify/functions/lib/audience-markets.js"));
-check("roster is 65 markets", MARKETS.length === 65, String(MARKETS.length));
+check("roster is 70 markets (65 when -282 shipped; the five South Africa markets added in Build -318)", MARKETS.length === 70, String(MARKETS.length));
 const mb = MARKETS.find((m) => m.id === "myrtle-beach");
 check("Myrtle Beach market record exists", !!mb && mb.name === "Myrtle Beach" && mb.label === "Myrtle Beach, South Carolina" && mb.country === "United States");
 check("Myrtle Beach city list carries the Grand Strand metro", !!mb && ["Myrtle Beach", "North Myrtle Beach", "Pawleys Island", "Murrells Inlet", "Surfside Beach", "Garden City", "Conway", "Litchfield Beach", "Socastee", "Carolina Forest", "Cherry Grove", "Atlantic Beach", "Briarcliffe Acres", "Loris", "Aynor", "Longs", "Calabash", "Sunset Beach", "Ocean Isle Beach"].every((c) => mb.cities.includes(c)));
@@ -180,8 +180,8 @@ try {
   const boot = await client()("GET", "/api/bootstrap");
   const bootMarkets = boot.data.markets || [];
   const bootNames = bootMarkets.map((m) => m.name);
-  check("bootstrap serves 65 markets including Myrtle Beach",
-    bootNames.length === 65 && bootNames.includes("Myrtle Beach"), String(bootNames.length));
+  check("bootstrap serves 70 markets including Myrtle Beach",
+    bootNames.length === 70 && bootNames.includes("Myrtle Beach"), String(bootNames.length));
   const mbBoot = bootMarkets.find((m) => m.name === "Myrtle Beach");
   check("bootstrap carries the exact label 'Myrtle Beach, South Carolina'", !!mbBoot && mbBoot.label === "Myrtle Beach, South Carolina", JSON.stringify(mbBoot));
 

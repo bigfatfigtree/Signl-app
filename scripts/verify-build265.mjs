@@ -31,7 +31,7 @@ check("app.js stamp is 2026.12.09-289", indexHtml.includes("/app.js?v=2026.12.09
 console.log("== Fayetteville + Milwaukee markets ==");
 const { MARKETS, MARKET_STATES, resolveTypedCity, normalizeMarketName } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 const { canonicalMarketName } = require(path.join(ROOT, "netlify/functions/lib/audience-markets.js"));
-check("roster is 65 markets (58 when -265 shipped; Budapest, Seoul and Tokyo added in Build -268; Edmonton and Winnipeg added in Build -270; Côte d'Azur added in Build -271; Myrtle Beach added in Build -282)", MARKETS.length === 65, String(MARKETS.length));
+check("roster is 65 markets (58 when -265 shipped; Budapest, Seoul and Tokyo added in Build -268; Edmonton and Winnipeg added in Build -270; Côte d'Azur added in Build -271; Myrtle Beach added in Build -282; the five South Africa markets added in Build -318)", MARKETS.length === 70, String(MARKETS.length));
 const fv = MARKETS.find((m) => m.id === "fayetteville");
 check("Fayetteville market record exists", !!fv && fv.name === "Fayetteville" && fv.label === "Fayetteville, North Carolina" && fv.country === "United States");
 check("Fayetteville city list carries the metro", !!fv && ["Fayetteville", "Fort Bragg", "Spring Lake", "Hope Mills", "Raeford"].every((c) => fv.cities.includes(c)));

@@ -42,7 +42,7 @@ check("app.js stamp is 2026.12.09-289", indexHtml.includes("/app.js?v=2026.12.09
 console.log("== the new market ==");
 const { MARKETS, resolveTypedCity, normalizeMarketName, currencyForMarket, planBookFor } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 const { canonicalMarketName } = require(path.join(ROOT, "netlify/functions/lib/audience-markets.js"));
-check("roster is 65 markets (64 when -271 shipped; Myrtle Beach added in Build -282)", MARKETS.length === 65, String(MARKETS.length));
+check("roster is 65 markets (64 when -271 shipped; Myrtle Beach added in Build -282; the five South Africa markets added in Build -318)", MARKETS.length === 70, String(MARKETS.length));
 const ca = MARKETS.find((m) => m.id === "cote-dazur");
 check("Côte d'Azur market record exists", !!ca && ca.name === "Côte d'Azur" && ca.label === "Côte d'Azur, France" && ca.country === "France");
 check("Côte d'Azur city list carries the Riviera metro", !!ca && ["Nice", "Cannes", "Antibes", "Juan-les-Pins", "Menton", "Grasse", "Cagnes-sur-Mer", "Saint-Laurent-du-Var", "Villeneuve-Loubet", "Vallauris", "Le Cannet", "Mandelieu-la-Napoule", "Fréjus", "Frejus", "Saint-Raphaël", "Sainte-Maxime", "Saint-Tropez", "Vence", "Mougins", "Valbonne", "Èze", "Eze", "Beaulieu-sur-Mer", "Villefranche-sur-Mer", "Côte d'Azur", "Cote d'Azur"].every((c) => ca.cities.includes(c)));
@@ -181,8 +181,8 @@ try {
   const boot = await client()("GET", "/api/bootstrap");
   const bootMarkets = boot.data.markets || [];
   const bootNames = bootMarkets.map((m) => m.name);
-  check("bootstrap serves 65 markets including Côte d'Azur",
-    bootNames.length === 65 && bootNames.includes("Côte d'Azur"), String(bootNames.length));
+  check("bootstrap serves 70 markets including Côte d'Azur",
+    bootNames.length === 70 && bootNames.includes("Côte d'Azur"), String(bootNames.length));
   const caBoot = bootMarkets.find((m) => m.name === "Côte d'Azur");
   check("bootstrap carries the exact label 'Côte d'Azur, France'", !!caBoot && caBoot.label === "Côte d'Azur, France", JSON.stringify(caBoot));
 
