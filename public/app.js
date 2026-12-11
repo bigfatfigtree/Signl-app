@@ -33743,6 +33743,11 @@ function auditLeadToggle316(btn) {
 // which is how a person reading is told apart from a scanner
 // that only fetched the page. A Real reads card up top totals
 // the engaged events across every page.
+// Build -321: the cards go properly visual (Jeff: it has to
+// read at a glance on a phone): a big view count per page,
+// the last opened time with its location, location chips
+// with counts, and the recent views as a timeline, a filled
+// dot for a read and a hollow dot for a quick look.
 async function loadAdminPageViews319() {
   const el = document.getElementById("tab-body");
   if (!el) return;
@@ -33819,17 +33824,26 @@ function adminPageViewsHtml319(d) {
     return head + `<div class="panel" style="margin-top:6px"><strong>No partner page views yet.</strong><p class="small muted" style="margin:4px 0 0">The first time someone opens a page from an email, it shows up here.</p></div>`;
   }
   const cards = pages.map((p) => {
-    const recent = (p.recent || []).map((v) => {
-      const bits = [pageViewLoc320(v.geo), pageViewWhen319(v.at), pageViewDevice320(v.ua)].filter(Boolean).join(" · ");
+    const lastLoc = pageViewLoc320(p.lastGeo);
+    const chips = (p.locations || []).map((l) => `<span style="display:inline-block;border:1px solid rgba(127,127,127,.4);border-radius:999px;padding:2px 10px;font-size:12px;margin:0 6px 6px 0">${esc(l.label)} · <strong>${fmtNum(l.count)}</strong></span>`).join("");
+    const timeline = (p.recent || []).map((v) => {
+      const bits = [pageViewWhen319(v.at), pageViewLoc320(v.geo), pageViewDevice320(v.ua)].filter(Boolean).join(" · ");
       const org = v.geo && v.geo.org ? String(v.geo.org) : "";
-      return `<div class="ah316-line">${esc(bits)}${v.read ? ` · <strong>read</strong>` : ""}${org ? `<br><span class="muted">${esc(org)}</span>` : ""}${v.referrer ? `<br><span class="muted">from ${esc(v.referrer)}</span>` : ""}</div>`;
+      const dot = v.read
+        ? `<span style="position:absolute;left:-24px;top:4px;width:11px;height:11px;border-radius:50%;background:#2f9e6e"></span>`
+        : `<span style="position:absolute;left:-24px;top:4px;width:11px;height:11px;border-radius:50%;border:2px solid rgba(127,127,127,.55);box-sizing:border-box"></span>`;
+      return `<div style="position:relative;padding-bottom:14px">${dot}<div style="font-size:14px">${esc(bits)}${v.read ? ` · <strong>read</strong>` : ""}</div>${org ? `<div class="muted" style="font-size:12px">${esc(org)}</div>` : ""}${v.referrer ? `<div class="muted" style="font-size:12px">from ${esc(v.referrer)}</div>` : ""}</div>`;
     }).join("");
     return `<div class="ah316-card">
-      <div class="ah316-top"><strong class="ah316-name">${esc(pageViewName319(p.slug))}</strong><span class="ah316-status ready">${fmtNum(p.total || 0)} views</span></div>
-      <div class="ah316-line muted">${esc(pageViewPath319(p.slug))} · magpielocal.com</div>
-      <div class="ah316-line">Last 7 days: <strong>${fmtNum(p.last7d || 0)}</strong> · Real reads: <strong>${fmtNum(p.engaged || 0)}</strong> · Last opened ${esc(pageViewWhen319(p.lastViewedAt))}</div>
-      <button type="button" class="btn small-btn ghost ah316-toggle" onclick="return pageViewToggle319(this)">Recent views</button>
-      <div class="ah316-detail" hidden>${recent || `<div class="ah316-line muted">No views recorded.</div>`}</div>
+      <div class="ah316-top"><strong class="ah316-name">${esc(pageViewName319(p.slug))}</strong><span class="ah316-line muted">${esc(pageViewPath319(p.slug))}</span></div>
+      <div style="display:flex;align-items:flex-end;gap:16px;margin:8px 0 4px">
+        <div><span style="font-size:42px;font-weight:800;line-height:1" data-pv321="big">${fmtNum(p.total || 0)}</span> <span class="muted">views</span></div>
+        <div class="ah316-line" style="margin:0">Last 7 days <strong>${fmtNum(p.last7d || 0)}</strong><br>Real reads <strong>${fmtNum(p.engaged || 0)}</strong></div>
+      </div>
+      <div class="ah316-line" style="font-size:15px">Last opened <strong>${esc(pageViewWhen319(p.lastViewedAt))}</strong>${lastLoc ? ` · ${esc(lastLoc)}` : ""}</div>
+      ${chips ? `<div data-pv321="locations" style="margin:10px 0 2px">${chips}</div>` : ""}
+      <button type="button" class="btn small-btn ghost ah316-toggle" onclick="return pageViewToggle319(this)">Timeline</button>
+      <div class="ah316-detail" hidden><div data-pv321="timeline" style="border-left:2px solid rgba(127,127,127,.3);margin:12px 0 2px 7px;padding-left:23px">${timeline || `<div class="ah316-line muted">No views recorded.</div>`}</div></div>
     </div>`;
   }).join("");
   return head + `<div class="ah316-grid">${cards}</div>` + asOfLine212(d && d.asOf);
@@ -33837,7 +33851,7 @@ function adminPageViewsHtml319(d) {
 function pageViewToggle319(btn) {
   const card = btn.closest(".ah316-card");
   const det = card ? card.querySelector(".ah316-detail") : null;
-  if (det) { det.hidden = !det.hidden; btn.textContent = det.hidden ? "Recent views" : "Hide"; }
+  if (det) { det.hidden = !det.hidden; btn.textContent = det.hidden ? "Timeline" : "Hide"; }
   return false;
 }
 

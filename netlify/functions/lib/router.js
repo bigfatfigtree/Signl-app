@@ -24889,6 +24889,13 @@ async function handlePageView(event) {
   const at = nowIso();
   const ua = String((event.headers && (event.headers["user-agent"] || event.headers["User-Agent"])) || "").slice(0, 300);
   const rec = { slug, at, kind, ua };
+  // Verification loads carry ?pvtest=1 on the page URL and the
+  // beacon forwards it as t:1 (Build -321). Test events are
+  // stored (so a check can prove the pipe end to end) but they
+  // never count: the admin summary and the ping feed both skip
+  // them, so our own QA can never look like a partner opening
+  // a page, and can never trigger a ping.
+  if (b.t === 1 || b.t === "1" || b.test === true) rec.test = true;
   if (kind === "view") {
     rec.referrer = typeof b.referrer === "string" ? b.referrer.slice(0, 500) : "";
     rec.geo = await pageViewGeo320(event);
@@ -24906,13 +24913,23 @@ async function handlePageView(event) {
 // read count (Build -320), and the newest 25 views, each with
 // its location and a read flag. Pages sort most-recently-
 // viewed first.
+function pageViewLocLabel321(geo) {
+  if (!geo) return "";
+  const city = String(geo.city || "").trim();
+  const region = String(geo.region || "").trim();
+  const country = String(geo.country || "").trim();
+  if (city && region) return `${city}, ${region}`;
+  return city || region || country || "";
+}
+
 function pageViewsSummary319(rows, nowMs) {
   const bySlug = new Map();
   for (const r of rows || []) {
     const v = r && r.value;
     if (!v || typeof v.slug !== "string" || !v.at) continue;
+    if (v.test === true) continue; // Build -321: QA loads never count.
     let g = bySlug.get(v.slug);
-    if (!g) { g = { slug: v.slug, total: 0, last7d: 0, engaged: 0, lastViewedAt: null, recent: [], reads: [] }; bySlug.set(v.slug, g); }
+    if (!g) { g = { slug: v.slug, total: 0, last7d: 0, engaged: 0, lastViewedAt: null, lastGeo: null, locations: [], recent: [], reads: [], locMap: new Map() }; bySlug.set(v.slug, g); }
     if (v.kind === "engaged") {
       g.engaged += 1;
       g.reads.push({ at: v.at, ua: v.ua || "" });
@@ -24920,7 +24937,9 @@ function pageViewsSummary319(rows, nowMs) {
     }
     g.total += 1;
     if (nowMs - Date.parse(v.at) <= 7 * 86400000) g.last7d += 1;
-    if (!g.lastViewedAt || v.at > g.lastViewedAt) g.lastViewedAt = v.at;
+    if (!g.lastViewedAt || v.at > g.lastViewedAt) { g.lastViewedAt = v.at; g.lastGeo = v.geo || null; }
+    const label = pageViewLocLabel321(v.geo);
+    if (label) g.locMap.set(label, (g.locMap.get(label) || 0) + 1);
     g.recent.push({ at: v.at, referrer: v.referrer || "", ua: v.ua || "", geo: v.geo || null, read: false });
   }
   const pages = [...bySlug.values()].map((g) => {
@@ -24933,12 +24952,59 @@ function pageViewsSummary319(rows, nowMs) {
       view.read = g.reads.some((rd) => rd.ua === view.ua && Date.parse(rd.at) >= t && Date.parse(rd.at) - t <= 180000);
     }
     delete g.reads;
+    // Locations per page (Build -321): where this page gets
+    // opened, biggest first, for the card's location chips.
+    g.locations = [...g.locMap.entries()].map(([label, count]) => ({ label, count }))
+      .sort((a, b) => (b.count - a.count) || (a.label < b.label ? -1 : 1)).slice(0, 8);
+    delete g.locMap;
     g.recent.sort((a, b) => (a.at < b.at ? 1 : -1));
     g.recent = g.recent.slice(0, 25);
     return g;
   });
   pages.sort((a, b) => (String(a.lastViewedAt || "") < String(b.lastViewedAt || "") ? 1 : -1));
   return pages;
+}
+
+// The ping feed (Build -321): the page-view watch on the VM
+// polls this with the sweep token (the same x-signl-sweep-
+// token gate the sweeps use) and asks what landed since its
+// watermark. Significance is computed HERE, over the full
+// history, so the watch itself stays dumb: for each real
+// (non-test) view, firstEver (the page's first real view),
+// firstCity (the first view from that city for that page, the
+// forwarding signal) and third (the page's third view). Test
+// events are invisible to the feed and consume no flags.
+function pageViewFeed321(rows, sinceIso) {
+  const events = [];
+  for (const r of rows || []) {
+    const v = r && r.value;
+    if (!v || typeof v.slug !== "string" || !v.at || v.test === true) continue;
+    events.push({ key: r.key || "", slug: v.slug, at: v.at, kind: v.kind === "engaged" ? "engaged" : "view", geo: v.geo || null, referrer: v.referrer || "" });
+  }
+  events.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  const counts = new Map();
+  const cities = new Map();
+  for (const e of events) {
+    if (e.kind !== "view") continue;
+    const n = (counts.get(e.slug) || 0) + 1;
+    counts.set(e.slug, n);
+    const label = pageViewLocLabel321(e.geo);
+    let seen = cities.get(e.slug);
+    if (!seen) { seen = new Set(); cities.set(e.slug, seen); }
+    e.flags = { firstEver: n === 1, firstCity: !!label && !seen.has(label), third: n === 3, viewNumber: n };
+    if (label) seen.add(label);
+  }
+  const since = typeof sinceIso === "string" ? sinceIso : "";
+  return events.filter((e) => !since || e.at > since);
+}
+
+async function handlePageViewFeed(event) {
+  const token = process.env.SIGNL_SWEEP_TOKEN;
+  const tokenOk = !!token && ((event.headers && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"])) || "") === token;
+  if (!tokenOk) return err(403, "Forbidden");
+  const q = event.queryStringParameters || {};
+  const rows = await store.list("pageview:");
+  return json(200, { asOf: nowIso(), events: pageViewFeed321(rows, q.since || "") });
 }
 
 // ---------- Founding business applications (site safety net) ----------
@@ -32185,6 +32251,13 @@ async function route(event) {
       return { statusCode: 204, headers: pageViewCors(event), body: "" };
     }
     if (method === "POST") return handlePageView(event);
+  }
+
+  // Partner page view ping feed (Build -321): sweep-token
+  // gated, read-only; the VM watch polls it for significant
+  // new views (see handlePageViewFeed above).
+  if (seg[0] === "page-view-feed" && seg.length === 1 && method === "GET") {
+    return handlePageViewFeed(event);
   }
 
   // Netlify Forms webhook (Build -147): the live wire that makes
