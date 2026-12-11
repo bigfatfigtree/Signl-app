@@ -331,7 +331,9 @@ password: ["fixture", "pass", "123"].join("-"),
   const appJs = await appJsRes.text();
   // Build -85: the claim door's picker is the c85 one (welcome
   // screen, unresolved path); the other two pickers are unchanged.
-  check("client ships the picker on quick claim, full signup, and profile edit", appJs.includes('platformChipsHtml("c85-platform"') && appJs.includes('platformChipsHtml("jc-platform"') && appJs.includes('platformChipsHtml("p-platform"') && appJs.includes("Where is your main audience?"), "");
+  // Build -317: the claim door's picker is the tile grid
+  // (platformTilesHtml); the other two pickers still ship chips.
+  check("client ships the picker on quick claim, full signup, and profile edit", appJs.includes('platformTilesHtml("c85-platform"') && appJs.includes('platformChipsHtml("jc-platform"') && appJs.includes('platformChipsHtml("p-platform"') && appJs.includes("Where is your main audience?"), "");
   check("client reads the &platform= claim-link param", appJs.includes('params.get("platform")') && appJs.includes("pf.platform"), "");
   check("client submits primaryPlatform on claim, signup, and profile save", appJs.includes("primaryPlatform: d.platform") && appJs.includes('getElementById("c85-platform")') && appJs.includes("primaryPlatform,") && appJs.includes("primaryPlatform: document.getElementById(\"p-platform\").value"), "");
   check("client ships snapchat stack fields on signup + profile (count-only, no handle field)", appJs.includes('id="jc-stack-snapchat"') && appJs.includes('"p-stack-snapchat"') && appJs.includes("Snapchat followers") && !appJs.includes("snapchatHandle"), "");

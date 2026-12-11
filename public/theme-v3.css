@@ -3619,3 +3619,25 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
 .mgrc-state312 { margin-top:8px; font-size:13px; font-weight:700; color:#41546E; }
 .mgrc-grid312 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .mgrc-grid312 .mgrc-tile { flex:none; }
+
+/* Build -317 (Jeff, 2026-12-10): claim platform picker — uniform
+   tiles in the card language, never pills. Four lead platforms as
+   large tiles, the long tail behind one expander row, and a pick
+   reads instantly: gradient border + wash, glyph in the gradient. */
+.ptgrid { display: block; }
+.ptgrid-main { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ptgrid-tail { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.ptgrid-tail[hidden] { display: none; }
+.ptile { display: flex; align-items: center; gap: 10px; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 13px 14px; font: inherit; font-weight: 600; font-size: 15px; color: var(--ink); cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+.ptile-ic { width: 24px; height: 24px; flex: 0 0 auto; fill: currentColor; }
+.ptile-name { line-height: 1.1; }
+.ptile:active { transform: scale(.98); }
+.ptile:focus-visible { outline: 2px solid var(--mint-deep); outline-offset: 2px; }
+.ptile.on { border-color: transparent; background: linear-gradient(90deg, #EDF3FF, #E9FAF1) padding-box, var(--grad) border-box; box-shadow: 0 2px 10px rgba(0,106,252,.14); }
+.ptile.on .ptile-ic { fill: url(#ptgrad317); }
+.ptgrid-tail .ptile { flex-direction: column; justify-content: center; gap: 6px; padding: 10px 4px 9px; border-radius: 14px; font-size: 12.5px; text-align: center; }
+.ptgrid-tail .ptile-ic { width: 20px; height: 20px; }
+.ptmore { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px; background: var(--paper2); border: 1.5px solid var(--line); border-radius: 14px; padding: 11px 14px; font: inherit; font-weight: 600; font-size: 14px; color: var(--ink2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ptmore:focus-visible { outline: 2px solid var(--mint-deep); outline-offset: 2px; }
+.ptmore-chev { width: 8px; height: 8px; flex: 0 0 auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .18s ease; }
+.ptgrid.open .ptmore-chev { transform: rotate(225deg) translateY(-1px); }
