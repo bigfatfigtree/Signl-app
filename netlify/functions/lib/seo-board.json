@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-10T18:58:51.288Z",
+  "generatedAt": "2026-12-11T18:58:18.755Z",
   "totals": {
     "searchPages": 24,
-    "sitePages": 647,
+    "sitePages": 656,
     "lastUpdated": "2026-11-19"
   },
-  "nextUp": "Business-type Tranche 4 remainder (21 types): surf / skate shop, beauty supply store, artisan / makers market, boat tour / charter, fishing charter, kayak / paddleboard rental, boat / jet ski rental, city / ghost tour, farm / pick-your-own, art / pottery class, photo studio, podcast / content studio, axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
+  "nextUp": "Business-type Tranche 4 remainder (15 types): boat / jet ski rental, city / ghost tour, farm / pick-your-own, art / pottery class, photo studio, podcast / content studio, axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
   "queue": [
-    "Business-type Tranche 4 remainder (21 types): surf / skate shop, beauty supply store, artisan / makers market, boat tour / charter, fishing charter, kayak / paddleboard rental, boat / jet ski rental, city / ghost tour, farm / pick-your-own, art / pottery class, photo studio, podcast / content studio, axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
+    "Business-type Tranche 4 remainder (15 types): boat / jet ski rental, city / ghost tour, farm / pick-your-own, art / pottery class, photo studio, podcast / content studio, axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
     "Storytime gap pages in phrase-map order.",
     "Magpie vs TryNearby, on trigger only.",
     "Salons x Austin + tier-2.",
@@ -209,7 +209,7 @@
     }
   ],
   "inventory": {
-    "total": 647,
+    "total": 656,
     "groups": [
       {
         "name": "Main pages",
@@ -335,6 +335,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Art and Pottery Classes",
+            "url": "https://magpielocal.com/for-art-pottery-class.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Artisan and Makers Markets",
             "url": "https://magpielocal.com/for-artisan-makers-market.html",
             "date": null
@@ -387,6 +392,11 @@
           {
             "title": "Influencer Marketing for Blowout Bars",
             "url": "https://magpielocal.com/for-blowout-bar.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Boat and Jet Ski Rentals",
+            "url": "https://magpielocal.com/for-boat-jet-ski-rental.html",
             "date": null
           },
           {
@@ -447,6 +457,11 @@
           {
             "title": "Influencer Marketing for Chiropractors",
             "url": "https://magpielocal.com/for-chiropractic.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for City and Ghost Tours",
+            "url": "https://magpielocal.com/for-city-ghost-tour.html",
             "date": null
           },
           {
@@ -532,6 +547,11 @@
           {
             "title": "Influencer Marketing for Eyewear Boutiques",
             "url": "https://magpielocal.com/for-eyewear-boutique.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Farms and Pick-Your-Own",
+            "url": "https://magpielocal.com/for-farm-pick-your-own.html",
             "date": null
           },
           {
@@ -695,6 +715,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Photo Studios",
+            "url": "https://magpielocal.com/for-photo-studio.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for Photographers",
             "url": "https://magpielocal.com/for-photographer.html",
             "date": null
@@ -717,6 +742,11 @@
           {
             "title": "Influencer Marketing for Plant Shops",
             "url": "https://magpielocal.com/for-plant-shop.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Podcast and Content Studios",
+            "url": "https://magpielocal.com/for-podcast-content-studio.html",
             "date": null
           },
           {
@@ -2385,6 +2415,11 @@
             "date": "2026-12-06"
           },
           {
+            "title": "How to Find Micro Influencers in Vancouver",
+            "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-vancouver.html",
+            "date": "2026-12-11"
+          },
+          {
             "title": "How to Follow Up on a Brand Deal Pitch Without Being Pushy",
             "url": "https://magpielocal.com/learn/how-to-follow-up-on-a-brand-deal-pitch.html",
             "date": "2026-11-20"
@@ -2738,6 +2773,11 @@
             "title": "How to Track Micro-Influencer Marketing ROI",
             "url": "https://magpielocal.com/learn/how-to-track-influencer-marketing-roi.html",
             "date": "2026-10-22"
+          },
+          {
+            "title": "How to Turn a One-Off Brand Deal Into a Monthly Retainer",
+            "url": "https://magpielocal.com/learn/turn-a-one-off-brand-deal-into-a-monthly-retainer.html",
+            "date": "2026-12-11"
           },
           {
             "title": "How to Turn One Comped Visit Into a Paid Regular Gig",
@@ -3387,6 +3427,11 @@
           {
             "title": "ai-visibility-audit",
             "url": "https://magpielocal.com/ai-visibility-audit",
+            "date": null
+          },
+          {
+            "title": "business-audit",
+            "url": "https://magpielocal.com/business-audit",
             "date": null
           },
           {
