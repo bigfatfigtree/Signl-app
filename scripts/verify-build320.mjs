@@ -69,8 +69,8 @@ check("server: bounded IP lookup fallback exists",
   routerSrc.includes("ip-api.com/json/") && routerSrc.includes("pageViewIpIsPrivate320"));
 check("server: kind validated to view or engaged",
   routerSrc.includes('kind !== "view" && kind !== "engaged"'));
-check("server: summary counts engaged and flags reads",
-  routerSrc.includes('v.kind === "engaged"') && routerSrc.includes("view.read = g.reads.some"));
+check("server: summary counts engaged and flags reads (kind normalized in -324)",
+  routerSrc.includes('pageViewKind324(v) === "engaged"') && routerSrc.includes("view.read = g.reads.some"));
 check("client: location + device helpers and the reads card",
   appSrc.includes("function pageViewLoc320(") && appSrc.includes("function pageViewDevice320(")
   && appSrc.includes('data-pv319="reads"'));

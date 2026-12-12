@@ -74,14 +74,14 @@ check("server: admin endpoint exists",
   routerSrc.includes('seg[1] === "page-views" && seg.length === 2 && method === "GET"'));
 check("server: gate case for page-views",
   routerSrc.includes('case "page-views": return need("stats.view")'));
-check("server: ROOM_FLAGS carries Page Views",
-  permsSrc.includes('"Page Views": ["stats.view"]'));
-check("client: Page Views view + dispatch + rail + menus",
+check("server: ROOM_FLAGS carries Partner Viewer (renamed in -324)",
+  permsSrc.includes('"Partner Viewer": ["stats.view"]'));
+check("client: Partner Viewer view + dispatch + rail + menus (renamed in -324)",
   appSrc.includes("function loadAdminPageViews319(")
-  && appSrc.includes('if (tab === "Page Views") loadAdminPageViews319();')
-  && appSrc.includes('add("b", "eye", "Page Views"')
-  && (appSrc.match(/"Page Views", "Who opened the partner pages"/g) || []).length === 2
-  && appSrc.includes('"Page Views": ["stats.view"]'));
+  && appSrc.includes('if (tab === "Partner Viewer") loadAdminPageViews319();')
+  && appSrc.includes('add("b", "eye", "Partner Viewer"')
+  && (appSrc.match(/"Partner Viewer", "Who opened the partner pages"/g) || []).length === 2
+  && appSrc.includes('"Partner Viewer": ["stats.view"]'));
 check("client: summary card hooks present",
   ["total", "last7d", "pages"].every((k) => appSrc.includes(`data-pv319="${k}"`)));
 check("client: no em dashes in the -319 view copy",

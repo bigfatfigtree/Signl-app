@@ -24827,6 +24827,54 @@ function pageViewCors(event) {
 
 const PAGE_VIEW_SLUG = /^[a-z0-9][a-z0-9-]{0,59}$/;
 
+// Dwell time (Build -324): beacon v4 gives every view a
+// session. The page generates a session id at load and
+// reports the visitor's accumulated VISIBLE seconds with
+// each event (engaged at about five seconds, a heartbeat
+// every 15 seconds while the tab is visible, a final event
+// when the page hides or closes). A view's dwell is the
+// largest visible-seconds figure its session reported, or,
+// for a session event that carries none, the gap between
+// the view and that event. The reported dwell is capped at
+// 30 minutes: a tab left open longer than that is a
+// forgotten tab, not a half-hour read, and the cap is what
+// keeps the number honest. Sessions from the pre-v4 beacon
+// carry no id; those views report dwellSec null and keep
+// the -320 engaged pairing for their read flag.
+const PAGE_VIEW_SID324 = /^[A-Za-z0-9-]{8,80}$/;
+const PAGE_VIEW_DWELL_CAP_SEC324 = 1800;
+
+// The kind of a stored record, normalized: the earliest
+// (-319) records were written before the kind field existed
+// in the fixture shape and are views by definition.
+function pageViewKind324(v) {
+  return v && typeof v.kind === "string" && v.kind ? v.kind : "view";
+}
+
+function pageViewSessionEvents324(rows) {
+  const bySid = new Map();
+  for (const r of rows || []) {
+    const v = r && r.value;
+    if (!v || pageViewKind324(v) === "view" || typeof v.sid !== "string" || !v.sid) continue;
+    let arr = bySid.get(v.sid);
+    if (!arr) { arr = []; bySid.set(v.sid, arr); }
+    arr.push(v);
+  }
+  return bySid;
+}
+
+function pageViewDwellSec324(view, sessionEvents) {
+  if (!view || typeof view.sid !== "string" || !view.sid) return null;
+  const evs = (sessionEvents && sessionEvents.get(view.sid)) || [];
+  const t0 = Date.parse(view.at);
+  let best = 0;
+  for (const e of evs) {
+    if (typeof e.sec === "number" && Number.isFinite(e.sec)) { if (e.sec > best) best = e.sec; }
+    else if (e.at) { const gap = Math.round((Date.parse(e.at) - t0) / 1000); if (gap > best) best = gap; }
+  }
+  return Math.min(PAGE_VIEW_DWELL_CAP_SEC324, Math.max(0, best));
+}
+
 // Approximate location for one beacon (Build -320). Netlify
 // hands functions an x-nf-geo header (plain JSON; some paths
 // base64 it) with city, subdivision and country; the visitor
@@ -24885,10 +24933,23 @@ async function handlePageView(event) {
   const slug = typeof b.slug === "string" ? b.slug.trim().toLowerCase() : "";
   if (!PAGE_VIEW_SLUG.test(slug)) return json(400, { error: "A valid page slug is required." }, cors);
   const kind = b.kind === undefined || b.kind === null || b.kind === "" ? "view" : String(b.kind);
-  if (kind !== "view" && kind !== "engaged") return json(400, { error: "A valid event kind is required." }, cors);
+  if (kind !== "view" && kind !== "engaged" && kind !== "heartbeat" && kind !== "final") return json(400, { error: "A valid event kind is required." }, cors);
   const at = nowIso();
   const ua = String((event.headers && (event.headers["user-agent"] || event.headers["User-Agent"])) || "").slice(0, 300);
   const rec = { slug, at, kind, ua };
+  // Build -324: beacon v4 events carry the per-view session
+  // id the page generated at load, plus the visitor's
+  // accumulated visible seconds when the event fired, so the
+  // read surfaces can reconstruct how long each view lasted.
+  // A session event (heartbeat/final) without a well-formed
+  // session id is refused and writes nothing; on a view or
+  // an engaged event a malformed id is simply dropped and
+  // the event itself still counts.
+  const sid324 = typeof b.sid === "string" ? b.sid.trim() : "";
+  if (sid324 && PAGE_VIEW_SID324.test(sid324)) rec.sid = sid324;
+  else if (kind === "heartbeat" || kind === "final") return json(400, { error: "A valid session id is required." }, cors);
+  const sec324 = Number(b.sec);
+  if (Number.isFinite(sec324) && sec324 >= 0) rec.sec = Math.min(86400, Math.round(sec324));
   // Verification loads carry ?pvtest=1 on the page URL and the
   // beacon forwards it as t:1 (Build -321). Test events are
   // stored (so a check can prove the pipe end to end) but they
@@ -24926,16 +24987,23 @@ function pageViewLocLabel321(geo) {
 }
 
 function pageViewsSummary319(rows, nowMs) {
+  const scrubbed = pageViewScrubbedRows323(rows);
+  const sessionEvents = pageViewSessionEvents324(scrubbed);
   const bySlug = new Map();
-  for (const r of pageViewScrubbedRows323(rows)) {
+  for (const r of scrubbed) {
     const v = r && r.value;
     if (!v || typeof v.slug !== "string" || !v.at) continue;
     if (v.test === true) continue; // Build -321: QA loads never count.
     let g = bySlug.get(v.slug);
-    if (!g) { g = { slug: v.slug, total: 0, last7d: 0, engaged: 0, lastViewedAt: null, lastGeo: null, locations: [], recent: [], reads: [], locMap: new Map() }; bySlug.set(v.slug, g); }
-    if (v.kind === "engaged") {
-      g.engaged += 1;
-      g.reads.push({ at: v.at, ua: v.ua || "" });
+    if (!g) { g = { slug: v.slug, total: 0, last7d: 0, engaged: 0, longestSec: null, lastViewedAt: null, lastGeo: null, locations: [], recent: [], reads: [], locMap: new Map() }; bySlug.set(v.slug, g); }
+    if (pageViewKind324(v) !== "view") {
+      // Session events (Build -324 heartbeats and finals)
+      // never count as views or reads on their own; only the
+      // engaged event feeds the legacy read pairing.
+      if (pageViewKind324(v) === "engaged") {
+        g.engaged += 1;
+        g.reads.push({ at: v.at, ua: v.ua || "" });
+      }
       continue;
     }
     g.total += 1;
@@ -24943,14 +25011,20 @@ function pageViewsSummary319(rows, nowMs) {
     if (!g.lastViewedAt || v.at > g.lastViewedAt) { g.lastViewedAt = v.at; g.lastGeo = v.geo || null; }
     const label = pageViewLocLabel321(v.geo);
     if (label) g.locMap.set(label, (g.locMap.get(label) || 0) + 1);
-    g.recent.push({ at: v.at, referrer: v.referrer || "", ua: v.ua || "", geo: v.geo || null, read: false });
+    const dwellSec = pageViewDwellSec324(v, sessionEvents);
+    if (dwellSec !== null && (g.longestSec === null || dwellSec > g.longestSec)) g.longestSec = dwellSec;
+    g.recent.push({ at: v.at, referrer: v.referrer || "", ua: v.ua || "", geo: v.geo || null, read: false, dwellSec });
   }
   const pages = [...bySlug.values()].map((g) => {
     // A view counts as read when the same browser fired its
     // engaged event within three minutes of the open (Build
     // -320): that pairing is what separates a person reading
-    // from a scanner that fetched and left.
+    // from a scanner that fetched and left. Build -324: a
+    // view with a v4 session answers from its dwell instead,
+    // read once the visitor stayed at least 15 seconds (the
+    // first heartbeat's mark).
     for (const view of g.recent) {
+      if (view.dwellSec !== null && view.dwellSec !== undefined) { view.read = view.dwellSec >= 15; continue; }
       const t = Date.parse(view.at);
       view.read = g.reads.some((rd) => rd.ua === view.ua && Date.parse(rd.at) >= t && Date.parse(rd.at) - t <= 180000);
     }
@@ -24978,11 +25052,18 @@ function pageViewsSummary319(rows, nowMs) {
 // forwarding signal) and third (the page's third view). Test
 // events are invisible to the feed and consume no flags.
 function pageViewFeed321(rows, sinceIso) {
+  const scrubbed = pageViewScrubbedRows323(rows);
+  const sessionEvents = pageViewSessionEvents324(scrubbed);
   const events = [];
-  for (const r of pageViewScrubbedRows323(rows)) {
+  for (const r of scrubbed) {
     const v = r && r.value;
     if (!v || typeof v.slug !== "string" || !v.at || v.test === true) continue;
-    events.push({ key: r.key || "", slug: v.slug, at: v.at, kind: v.kind === "engaged" ? "engaged" : "view", geo: v.geo || null, referrer: v.referrer || "" });
+    // Build -324: the real kind passes through (heartbeat and
+    // final events ride the feed as themselves and never
+    // consume view flags), and each view carries its session
+    // id and computed dwell.
+    const kind = typeof v.kind === "string" && v.kind ? v.kind : "view";
+    events.push({ key: r.key || "", slug: v.slug, at: v.at, kind, geo: v.geo || null, referrer: v.referrer || "", sid: v.sid || "", dwellSec: kind === "view" ? pageViewDwellSec324(v, sessionEvents) : null });
   }
   events.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   const counts = new Map();
@@ -25106,13 +25187,14 @@ function pageViewAutomated323(v) {
 }
 
 // Rows with the automated traffic removed: automated views,
-// plus the engaged events that belong to them (an engaged
-// record carries no geo, so it is matched to its view by slug,
-// user agent and the same three-minute window the summary
-// uses to pair a read). Both read surfaces, the admin summary
-// and the ping feed, run on scrubbed rows, so a scanner can
-// neither inflate a count nor consume a significance flag,
-// whether or not its stored record carries the stamp yet.
+// plus the session events that belong to them (a session
+// record carries no geo, so it is matched to its view by
+// session id, or, for pre-v4 events, by slug, user agent and
+// the same three-minute window the summary uses to pair a
+// read). Both read surfaces, the admin summary and the ping
+// feed, run on scrubbed rows, so a scanner can neither
+// inflate a count nor consume a significance flag, whether
+// or not its stored record carries the stamp yet.
 function pageViewScrubbedRows323(rows) {
   const autoViews = [];
   const kept = [];
@@ -25125,9 +25207,16 @@ function pageViewScrubbedRows323(rows) {
     kept.push(r);
   }
   if (!autoViews.length) return kept;
+  // Build -324: session events (engaged, heartbeat, final)
+  // belong to their view by session id when they carry one,
+  // which covers a scanner session however long it runs;
+  // events without an id keep the slug + user agent +
+  // three-minute window pairing from -323.
+  const autoSids = new Set(autoViews.map((av) => av.sid).filter(Boolean));
   return kept.filter((r) => {
     const v = r && r.value;
-    if (!v || v.kind !== "engaged") return true;
+    if (!v || pageViewKind324(v) === "view") return true;
+    if (v.sid && autoSids.has(v.sid)) return false;
     const t = Date.parse(v.at);
     return !autoViews.some((av) => av.slug === v.slug && String(av.ua || "") === String(v.ua || "")
       && Math.abs(t - Date.parse(av.at)) <= 180000);
@@ -25153,18 +25242,25 @@ async function handlePageViewClassify(event) {
     const v = r && r.value;
     if (!v || typeof v.slug !== "string" || !v.at) continue;
     scanned += 1;
-    if (v.kind !== "engaged" && pageViewAutomated323(v)) autoViews.push(v);
+    if (pageViewKind324(v) === "view" && pageViewAutomated323(v)) autoViews.push(v);
   }
+  const autoSids = new Set(autoViews.map((av) => av.sid).filter(Boolean));
   const stamped = [];
   let alreadyFlagged = 0;
   for (const r of rows || []) {
     const v = r && r.value;
     if (!v || typeof v.slug !== "string" || !v.at) continue;
-    let auto = v.kind !== "engaged" && pageViewAutomated323(v);
-    if (!auto && v.kind === "engaged") {
-      const t = Date.parse(v.at);
-      auto = autoViews.some((av) => av.slug === v.slug && String(av.ua || "") === String(v.ua || "")
-        && Math.abs(t - Date.parse(av.at)) <= 180000);
+    let auto = pageViewKind324(v) === "view" && pageViewAutomated323(v);
+    if (!auto && pageViewKind324(v) !== "view") {
+      // Build -324: a session event is automated when its
+      // session id belongs to an automated view, or, for
+      // pre-v4 events, when it pairs with one in the window.
+      if (v.sid && autoSids.has(v.sid)) auto = true;
+      else {
+        const t = Date.parse(v.at);
+        auto = autoViews.some((av) => av.slug === v.slug && String(av.ua || "") === String(v.ua || "")
+          && Math.abs(t - Date.parse(av.at)) <= 180000);
+      }
     }
     if (!auto) continue;
     if (v.automated === true) { alreadyFlagged += 1; continue; }

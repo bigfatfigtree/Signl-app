@@ -3286,7 +3286,7 @@ function everythingGroups125() {
       { title: "Watch", rows: [
         R("stats", "Stats", "Charts, money and the books", "Stats"),
         R("search", "Audit Leads", "Got an audit, not signed up yet", "Audit Leads"),
-        R("eye", "Page Views", "Who opened the partner pages", "Page Views"),
+        R("eye", "Partner Viewer", "Who opened the partner pages", "Partner Viewer"),
         R("shield", "Compliance", "Posts, deadlines and strikes", "Compliance"),
         R("list", "Event Log", "Everything that happened", "Event Log"),
       ] },
@@ -3690,7 +3690,7 @@ function hamburgerGroups137() {
       { title: "Watch", rows: [
         R("stats", "Stats", "Charts, money and the books", "Stats"),
         R("search", "Audit Leads", "Got an audit, not signed up yet", "Audit Leads"),
-        R("eye", "Page Views", "Who opened the partner pages", "Page Views"),
+        R("eye", "Partner Viewer", "Who opened the partner pages", "Partner Viewer"),
         R("shield", "Compliance", "Posts, deadlines and strikes", "Compliance"),
         R("list", "Event Log", "Everything that happened", "Event Log"),
       ] },
@@ -5180,7 +5180,7 @@ function adminTabsAllowed138() {
     "Applications": ["approvals"], "Requests": ["requests"], "Markets": ["markets.view"],
     "Creators": ["creators.view"], "Recruiters": ["outreach"], "Outreach": ["outreach"],
     "Partners": ["partners.view"], "Event Log": ["events.view"], "Compliance": ["compliance.view"],
-    "Campaign": ["campaign"], "Stats": ["stats.view"], "Audit Leads": ["stats.view"], "Page Views": ["stats.view"],
+    "Campaign": ["campaign"], "Stats": ["stats.view"], "Audit Leads": ["stats.view"], "Partner Viewer": ["stats.view"],
     "Marketing": ["marketing.draft", "marketing.approve"],
     "Learn": ["learn.view", "learn.edit", "learn.publish"],
     "SEO / AI search": ["learn.view", "stats.view"],
@@ -5254,7 +5254,7 @@ function railItems() {
     add("b", "search", "Audit Leads", "return go('dashboard','Audit Leads')", t === "Audit Leads");
     // Build -319: partner page views (who opened the /for pages
     // and /watch, from the site beacons).
-    add("b", "eye", "Page Views", "return go('dashboard','Page Views')", t === "Page Views");
+    add("b", "eye", "Partner Viewer", "return go('dashboard','Partner Viewer')", t === "Partner Viewer");
     add("c", "users", "Team", "return go('dashboard','Team')", t === "Team");
     // Build -227: Deleted (the soft-delete restore view,
     // Build -219c) was reachable only from the hamburger;
@@ -33748,16 +33748,21 @@ function auditLeadToggle316(btn) {
 // the last opened time with its location, location chips
 // with counts, and the recent views as a timeline, a filled
 // dot for a read and a hollow dot for a quick look.
+// Build -324: the section is renamed Partner Viewer (Jeff:
+// Page Views is confusing next to Site Traffic), and each
+// timeline entry now says how long the visitor stayed, in
+// plain words, from the dwell the v4 beacon reports. The
+// route stays /admin/page-views; only the labels changed.
 async function loadAdminPageViews319() {
   const el = document.getElementById("tab-body");
   if (!el) return;
-  el.innerHTML = skelHtml("Loading partner page views...", 2);
+  el.innerHTML = skelHtml("Loading Partner Viewer...", 2);
   try {
     const d = await api("GET", "/admin/page-views");
     if (!document.getElementById("tab-body")) return;
     el.innerHTML = adminPageViewsHtml319(d);
   } catch (e) {
-    el.innerHTML = `<div class="panel"><strong>Page views could not load just now.</strong><p class="small muted">Nothing is lost. Try again.</p><button type="button" class="btn small-btn" onclick="loadAdminPageViews319()">Retry</button></div>`;
+    el.innerHTML = `<div class="panel"><strong>Partner Viewer could not load just now.</strong><p class="small muted">Nothing is lost. Try again.</p><button type="button" class="btn small-btn" onclick="loadAdminPageViews319()">Retry</button></div>`;
   }
 }
 function pageViewWhen319(iso) {
@@ -33778,6 +33783,20 @@ function pageViewLoc320(geo) {
   if (city && region) return `${city}, ${region}`;
   return city || region || country || "";
 }
+function pageViewDwellWords324(sec) {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  if (s < 90) return `${s} sec`;
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  return m % 60 ? `${h} hr ${m % 60} min` : `${h} hr`;
+}
+function pageViewDwellPhrase324(v) {
+  if (v.dwellSec !== null && v.dwellSec !== undefined) {
+    return v.dwellSec >= 15 ? `read for ${pageViewDwellWords324(v.dwellSec)}` : "quick look, under 15 sec";
+  }
+  return v.read ? "read" : "quick look, under 15 sec";
+}
 function pageViewDevice320(ua) {
   const s = String(ua || "");
   if (/iPhone/i.test(s)) return "iPhone";
@@ -33795,7 +33814,7 @@ function adminPageViewsHtml319(d) {
   const totalReads = pages.reduce((n, p) => n + (p.engaged || 0), 0);
   const head = `
   <div class="ah288-section" style="margin-top:2px">
-    <h3 class="ah288-h">Page Views</h3>
+    <h3 class="ah288-h">Partner Viewer</h3>
     <div class="ah288-ssub">Every time someone opens a partner page or the walkthrough. A view lands here the moment the page opens.</div>
     <div class="ah288-grid">
       <div class="ah288-card"><div class="ah288-bar"></div>
@@ -33821,7 +33840,7 @@ function adminPageViewsHtml319(d) {
     </div>
   </div>`;
   if (!pages.length) {
-    return head + `<div class="panel" style="margin-top:6px"><strong>No partner page views yet.</strong><p class="small muted" style="margin:4px 0 0">The first time someone opens a page from an email, it shows up here.</p></div>`;
+    return head + `<div class="panel" style="margin-top:6px"><strong>No partner views yet.</strong><p class="small muted" style="margin:4px 0 0">The first time someone opens a page from an email, it shows up here.</p></div>`;
   }
   const cards = pages.map((p) => {
     const lastLoc = pageViewLoc320(p.lastGeo);
@@ -33829,16 +33848,17 @@ function adminPageViewsHtml319(d) {
     const timeline = (p.recent || []).map((v) => {
       const bits = [pageViewWhen319(v.at), pageViewLoc320(v.geo), pageViewDevice320(v.ua)].filter(Boolean).join(" · ");
       const org = v.geo && v.geo.org ? String(v.geo.org) : "";
+      const phrase = pageViewDwellPhrase324(v);
       const dot = v.read
         ? `<span style="position:absolute;left:-24px;top:4px;width:11px;height:11px;border-radius:50%;background:#2f9e6e"></span>`
         : `<span style="position:absolute;left:-24px;top:4px;width:11px;height:11px;border-radius:50%;border:2px solid rgba(127,127,127,.55);box-sizing:border-box"></span>`;
-      return `<div style="position:relative;padding-bottom:14px">${dot}<div style="font-size:14px">${esc(bits)}${v.read ? ` · <strong>read</strong>` : ""}</div>${org ? `<div class="muted" style="font-size:12px">${esc(org)}</div>` : ""}${v.referrer ? `<div class="muted" style="font-size:12px">from ${esc(v.referrer)}</div>` : ""}</div>`;
+      return `<div style="position:relative;padding-bottom:14px">${dot}<div style="font-size:14px">${esc(bits)} · ${phrase.startsWith("read") ? `<strong>${esc(phrase)}</strong>` : esc(phrase)}</div>${org ? `<div class="muted" style="font-size:12px">${esc(org)}</div>` : ""}${v.referrer ? `<div class="muted" style="font-size:12px">from ${esc(v.referrer)}</div>` : ""}</div>`;
     }).join("");
     return `<div class="ah316-card">
       <div class="ah316-top"><strong class="ah316-name">${esc(pageViewName319(p.slug))}</strong><span class="ah316-line muted">${esc(pageViewPath319(p.slug))}</span></div>
       <div style="display:flex;align-items:flex-end;gap:16px;margin:8px 0 4px">
         <div><span style="font-size:42px;font-weight:800;line-height:1" data-pv321="big">${fmtNum(p.total || 0)}</span> <span class="muted">views</span></div>
-        <div class="ah316-line" style="margin:0">Last 7 days <strong>${fmtNum(p.last7d || 0)}</strong><br>Real reads <strong>${fmtNum(p.engaged || 0)}</strong></div>
+        <div class="ah316-line" style="margin:0">Last 7 days <strong>${fmtNum(p.last7d || 0)}</strong><br>Real reads <strong>${fmtNum(p.engaged || 0)}</strong>${p.longestSec >= 15 ? `<br>Longest read <strong>${esc(pageViewDwellWords324(p.longestSec))}</strong>` : ""}</div>
       </div>
       <div class="ah316-line" style="font-size:15px">Last opened <strong>${esc(pageViewWhen319(p.lastViewedAt))}</strong>${lastLoc ? ` · ${esc(lastLoc)}` : ""}</div>
       ${chips ? `<div data-pv321="locations" style="margin:10px 0 2px">${chips}</div>` : ""}
@@ -33909,7 +33929,7 @@ function renderAdmin() {
   if (tab === "Campaign") loadCampaign();
   if (tab === "Stats") loadStats();
   if (tab === "Audit Leads") loadAdminAuditLeads316();
-  if (tab === "Page Views") loadAdminPageViews319();
+  if (tab === "Partner Viewer") loadAdminPageViews319();
   // Build -138 rooms.
   if (tab === "Marketing") loadAdminMarketing138();
   if (tab === "Learn") loadAdminLearn138();
