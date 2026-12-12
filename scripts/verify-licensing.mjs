@@ -226,7 +226,13 @@ try {
   const noFeeC = await registerCreator({});
   const v2 = await deliveredPost(admin, bizC, noFeeC, { title: "Comp lunch", whatComped: "Meal for one, on us", dollarCap: 50 });
   const reqNoFee = await bizC("POST", `/api/posts/${v2.post.id}/license-request`, {});
-  check("a creator with no listed fee cannot be sent a license request (400)", reqNoFee.status === 400 && /licensing fee/i.test(JSON.stringify(reqNoFee.data)), `${reqNoFee.status} ${JSON.stringify(reqNoFee.data)}`);
+  // Build -335 supersedes the old 400: a creator with no listed
+  // fee now receives an on-request ask with NO price (fee null,
+  // never invented); the full no-fee loop is pinned in
+  // verify-build335.mjs.
+  check("a creator with no listed fee gets an on-request ask with no price (Build -335)", reqNoFee.status === 201 && reqNoFee.data.licenseRequest.fee === null && reqNoFee.data.licenseRequest.priceState === "on_request" && reqNoFee.data.licenseRequest.escrowState === "none", `${reqNoFee.status} ${JSON.stringify(reqNoFee.data)}`);
+  const noFeeDecline = await noFeeC.client("POST", `/api/license-requests/${reqNoFee.data.licenseRequest.id}/respond`, { decision: "decline" });
+  check("the on-request ask declines cleanly with nothing held to refund", noFeeDecline.status === 200 && noFeeDecline.data.licenseRequest.status === "declined" && noFeeDecline.data.licenseRequest.escrowState === "none", JSON.stringify(noFeeDecline.data).slice(0, 200));
   const paidC = await registerCreator({});
   const v3 = await deliveredPost(admin, bizC, paidC, { title: "Paid dinner", whatComped: "Tasting menu for two", kind: "paid", cashRate: 250 });
   check("paid visit delivered as a paid booking", v3.booking.kind === "paid", JSON.stringify(v3.booking).slice(0, 150));

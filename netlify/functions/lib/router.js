@@ -20709,10 +20709,15 @@ function homeAnalyticsExtras(triples, plan, now, apps = [], redEvents = []) {
       const end = licenseWindowEnd(postedAt).getTime();
       license = { type: "standard", windowEndsAt: new Date(end).toISOString(), daysLeft: Math.ceil((end - now) / DAY) };
     } else {
-      license = { type: "native", windowEndsAt: null, daysLeft: null };
+      // Build -335: a native post carries the creator's listed
+      // licensing fee (or null when none is listed) so the
+      // library can offer the License this post action at the
+      // real price, or as an on-request ask when there is none.
+      license = { type: "native", windowEndsAt: null, daysLeft: null, fee: c && Number.isFinite(Number(c.licensingFee)) && Number(c.licensingFee) >= 1 ? Number(c.licensingFee) : null };
     }
     contentLibrary.push({
       bookingId: t.booking.id,
+      postId: t.post.id,
       title: t.booking.title,
       creatorName: t.booking.creatorName,
       creatorHandle: t.booking.creatorHandle,
@@ -46635,39 +46640,58 @@ async function route(event) {
     } else if (post.license && post.license.status === "granted") {
       isRenewal = true; // the granted window already ended
     }
-    const existing = (await store.list("license:")).map((r) => r.value).filter((l) => l.postId === post.id && l.status === "pending");
+    const existing = (await store.list("license:")).map((r) => r.value).filter((l) => l.postId === post.id && (l.status === "pending" || l.status === "countered"));
     if (existing.length) return err(409, "A license request on this post is already waiting on the creator.");
+    const creator = await store.get(`user:${post.creatorId}`);
+    if (!creator || creator.role !== "creator") return err(404, "That creator is not on record");
+    const fee = creator.creator ? Number(creator.creator.licensingFee) : NaN;
+    // Build -335: no listed fee is NOT a dead end. The request
+    // routes without a price (priceState "on_request", fee null:
+    // no fee is ever invented for a creator who listed none).
+    // Nothing is held or charged; the creator names their fee
+    // through the counter path if they want to license the post,
+    // and the business then accepts or passes at that fee.
+    const priced = Number.isFinite(fee) && fee >= 1;
     // Same rail rule as a paid booking: while Stripe Connect is
     // live, a granted license charges the card on file, so the
-    // card comes first. Inert while the rail is off.
-    if (connect.connectConfigured() && !businessCardOnFile(user)) {
+    // card comes first. Inert while the rail is off, and an
+    // on-request ask carries no price to charge yet.
+    if (priced && connect.connectConfigured() && !businessCardOnFile(user)) {
       return err(400, "Add a card before licensing posts. Licenses charge your card on file when the creator approves, and Magpie holds the payment until then. Add your card in the Plan tab, under Your plan.");
     }
-    const creator = await store.get(`user:${post.creatorId}`);
-    const fee = creator && creator.creator ? Number(creator.creator.licensingFee) : NaN;
-    if (!creator || creator.role !== "creator" || !Number.isFinite(fee) || fee < 1) {
-      return err(400, "This creator has not listed a licensing fee, so this post cannot be licensed. Comp visits still cover native sharing: you can share the post on your own channels with the creator tagged.");
-    }
-    const math = paidMath(fee);
+    const math = priced ? paidMath(fee) : null;
     const ts = nowIso();
+    const recId = crypto.randomUUID();
     const rec = {
-      id: crypto.randomUUID(),
+      id: recId,
+      // Build -335: the granted-license record shape, stamped
+      // from birth so every reader sees one shape: licenseId,
+      // bookingId, postRef, creatorId, businessId, fee,
+      // termsDays, scope, grantedAt, status.
+      licenseId: recId,
       postId: post.id,
+      postRef: post.url || null,
       bookingId: post.bookingId,
       businessId: user.id,
       businessName: (user.business && user.business.businessName) || post.businessName || "",
       creatorId: post.creatorId,
       creatorHandle: creator.creator ? creator.creator.handle : "",
-      fee: math.rate,
-      businessTotal: math.businessTotal,
-      creatorNet: math.creatorNet,
-      platformFee: math.platformFee,
+      fee: math ? math.rate : null,
+      businessTotal: math ? math.businessTotal : null,
+      creatorNet: math ? math.creatorNet : null,
+      platformFee: math ? math.platformFee : null,
+      priceState: priced ? "listed" : "on_request",
       licenseDays: LICENSE_WINDOW_DAYS,
+      termsDays: LICENSE_WINDOW_DAYS,
+      scope: "repost + paid ad use",
       status: "pending",
-      escrowState: "held",
-      paymentNote: "License recorded, no card charged. Magpie holds the payment until the creator decides.",
+      escrowState: priced ? "held" : "none",
+      paymentNote: priced
+        ? "License recorded, no card charged. Magpie holds the payment until the creator decides."
+        : "No fee listed, so no price and nothing held. The creator names their fee if they want to license this post.",
       createdAt: ts,
       respondedAt: null,
+      grantedAt: null,
       windowEndsAt: null,
       // Build -95: a renewal request names the licence it
       // replaces; the grant still starts fresh on approval.
@@ -46679,8 +46703,8 @@ async function route(event) {
       renewalOfRequestId: isRenewal && post.license ? post.license.requestId || null : null,
     };
     await store.set(`license:${rec.id}`, rec);
-    try { await notifyLib.notifyById(rec.creatorId, "licence_waiting_creator", { businessName: rec.businessName, feeText: `$${rec.fee}` }); } catch (e) { /* best-effort */ }
-    await logEvent({ type: "license_requested", actorId: user.id, actorRole: "business", subjectId: rec.id, market: booking.market || user.market, data: { postId: post.id, bookingId: post.bookingId, creatorId: post.creatorId, fee: rec.fee, businessTotal: rec.businessTotal, creatorNet: rec.creatorNet } });
+    try { await notifyLib.notifyById(rec.creatorId, "licence_waiting_creator", priced ? { businessName: rec.businessName, feeText: `$${rec.fee}` } : { businessName: rec.businessName }); } catch (e) { /* best-effort */ }
+    await logEvent({ type: "license_requested", actorId: user.id, actorRole: "business", subjectId: rec.id, market: booking.market || user.market, data: { postId: post.id, bookingId: post.bookingId, creatorId: post.creatorId, fee: rec.fee, businessTotal: rec.businessTotal, creatorNet: rec.creatorNet, priceState: rec.priceState } });
     try {
       const threadId = [user.id, post.creatorId].sort().join("__");
       const msg = {
@@ -46688,7 +46712,9 @@ async function route(event) {
         threadId,
         fromId: user.id,
         toId: post.creatorId,
-        body: `${rec.businessName || "A business"} wants to license your post from your comp visit for 90 days of reposting and ad use, at your ${currencySymbolForMarket(creator.market)}${fmtPriceS(rec.fee)} licensing fee. You would keep ${currencySymbolForMarket(creator.market)}${fmtMoneyS(rec.creatorNet)}. Nothing is licensed unless you approve it: decide on the post in your visits. Your post: ${post.url}`,
+        body: priced
+          ? `${rec.businessName || "A business"} wants to license your post from your comp visit for 90 days of reposting and ad use, at your ${currencySymbolForMarket(creator.market)}${fmtPriceS(rec.fee)} licensing fee. You would keep ${currencySymbolForMarket(creator.market)}${fmtMoneyS(rec.creatorNet)}. Nothing is licensed unless you approve it: decide on the post in your visits. Your post: ${post.url}`
+          : `${rec.businessName || "A business"} wants to license your post from your comp visit for 90 days of reposting and ad use. You have not listed a licensing fee, so this request carries no price: name the fee you would license at, or decline it, on the post in your visits. Nothing is licensed unless you say yes. Your post: ${post.url}`,
         createdAt: ts,
       };
       await store.set(`message:${msg.id}`, msg);
@@ -46754,10 +46780,22 @@ async function route(event) {
       } catch (e) { /* the counter stands even if the note fails */ }
       return json(200, { licenseRequest: rec, post });
     }
+    // Build -335: an on-request ask (no listed fee) has no price
+    // to grant at. Approving it would invent a free license, so
+    // the creator grants it by naming their fee (the counter
+    // path above); the business then accepts or passes.
+    if (decision === "approve" && (rec.fee === null || rec.fee === undefined)) {
+      return err(400, "This request came in without a price because you have not listed a licensing fee. Name the fee you would license at (counter the fee) and the business can accept it, or decline the request.");
+    }
     rec.respondedAt = ts;
     if (decision === "approve") {
       rec.status = "granted";
       rec.escrowState = "released";
+      rec.grantedAt = ts;
+      rec.licenseId = rec.licenseId || rec.id;
+      rec.postRef = rec.postRef || (post ? post.url : null);
+      rec.termsDays = LICENSE_WINDOW_DAYS;
+      rec.scope = rec.scope || "repost + paid ad use";
       rec.windowEndsAt = licenseWindowEnd(Date.now()).toISOString();
       await store.set(`license:${rec.id}`, rec);
       if (post) {
@@ -46782,7 +46820,7 @@ async function route(event) {
       return json(200, { licenseRequest: rec, post });
     }
     rec.status = "declined";
-    rec.escrowState = "refunded";
+    rec.escrowState = rec.priceState === "on_request" ? "none" : "refunded";
     await store.set(`license:${rec.id}`, rec);
     try { await notifyLib.notifyById(rec.businessId, "business_licence_waiting", { detail: "Your licence request was declined, so the post stays native sharing only and nothing was charged." }); } catch (e) { /* best-effort */ }
     await logEvent({ type: "license_declined", actorId: user.id, actorRole: "creator", subjectId: rec.id, market: user.market, data: { postId: rec.postId, bookingId: rec.bookingId, businessId: rec.businessId, fee: rec.fee } });
@@ -46820,9 +46858,15 @@ async function route(event) {
       rec.businessTotal = rec.counterBusinessTotal;
       rec.creatorNet = rec.counterCreatorNet;
       rec.platformFee = rec.counterPlatformFee;
+      rec.priceState = "agreed";
       rec.status = "granted";
       rec.escrowState = "released";
       rec.respondedAt = ts;
+      rec.grantedAt = ts;
+      rec.licenseId = rec.licenseId || rec.id;
+      rec.postRef = rec.postRef || (post ? post.url : null);
+      rec.termsDays = LICENSE_WINDOW_DAYS;
+      rec.scope = rec.scope || "repost + paid ad use";
       rec.windowEndsAt = licenseWindowEnd(Date.now()).toISOString();
       await store.set(`license:${rec.id}`, rec);
       if (post) {
