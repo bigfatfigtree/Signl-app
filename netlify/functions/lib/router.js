@@ -37793,7 +37793,7 @@ async function route(event) {
       const outcomes = await allOutcomes330();
       const confirmed = outcomes.filter((o) => o.confirmedAt);
       const worth = confirmed.filter((o) => o.worthIt === "worth_it").length;
-      return json(200, { asOf: nowIso(), outcomes, totals: { completed: outcomes.length, confirmed: confirmed.length, worthIt: worth, worthItPct: confirmed.length ? Math.round((100 * worth) / confirmed.length) : null, totalViews: outcomes.reduce((a, o) => a + (o.views || 0), 0), totalRedemptions: outcomes.reduce((a, o) => a + (o.redemptions || 0), 0) } });
+      return json(200, { asOf: nowIso(), outcomes, totals: { completed: outcomes.length, confirmed: confirmed.length, worthIt: worth, worthItPct: confirmed.length ? Math.round((100 * worth) / confirmed.length) : null, totalViews: outcomes.reduce((a, o) => a + (o.views || 0), 0), totalRedemptions: outcomes.reduce((a, o) => a + (o.redemptions || 0), 0), totalWalkins: outcomes.reduce((a, o) => a + (o.walkins || 0), 0) } });
     }
     // Build -330: GET /admin/price-index — internal benchmarks from
     // real outcome + listed-rate records only. Public display stays
@@ -45844,6 +45844,11 @@ async function route(event) {
     const business = pre && pre.userByKey ? (pre.userByKey.get(`user:${booking.businessId}`) || null) : await store.get(`user:${booking.businessId}`);
     const perf = post ? performanceSummary(post) : null;
     const views = perf ? perf.views : null;
+    // Build -337: walk-ins from the -334 redemption records
+    // (walkin:{bookingId}:{id}), read-only on this side: the
+    // bulk path takes the prebuilt per-booking counts, the
+    // single-booking path counts that booking's own prefix.
+    const walkins = pre && pre.walkinsByBooking ? (pre.walkinsByBooking.get(booking.id) || 0) : await walkin334.countWalkins334(store, booking.id);
     const costCents = report.visitCostCents;
     return {
       id: booking.id, bookingId: booking.id, postId: post ? post.id : null,
@@ -45860,6 +45865,7 @@ async function route(event) {
       costPer1000ViewsCents: datamoat330.costPer1000Cents(costCents, views),
       costPer1000Views: datamoat330.costPer1000Cents(costCents, views) === null ? null : datamoat330.costPer1000Cents(costCents, views) / 100,
       redemptions: report.countedCustomers, registerSpend: report.registerSpend,
+      walkins,
       worthIt: existing ? existing.worthIt || null : null,
       outcomeKind: existing ? existing.outcomeKind || null : null,
       outcomeCount: existing && existing.outcomeCount !== undefined ? existing.outcomeCount : null,
@@ -45878,7 +45884,18 @@ async function route(event) {
     const userKeys = [...new Set(bookings.flatMap((b) => [`user:${b.creatorId}`, `user:${b.businessId}`]))];
     const userRecs = userKeys.length ? await store.getMany(userKeys) : [];
     const userByKey = new Map(userRecs.map((r) => [r.key, r.value]));
-    const pre = { postByBooking, redByBooking, userByKey };
+    // Build -337: per-booking walk-in counts for the outcome
+    // records. Each count is one bounded keys-only read of that
+    // booking's own walkin: prefix (the -334 contract: never a
+    // scan of the whole walkin: prefix), fetched in bounded
+    // concurrent chunks, never a serial per-key loop.
+    const walkinsByBooking = new Map();
+    for (let i = 0; i < bookings.length; i += 10) {
+      await Promise.all(bookings.slice(i, i + 10).map(async (b) => {
+        try { walkinsByBooking.set(b.id, await walkin334.countWalkins334(store, b.id)); } catch (e) { walkinsByBooking.set(b.id, 0); }
+      }));
+    }
+    const pre = { postByBooking, redByBooking, userByKey, walkinsByBooking };
     const out = [];
     for (const b of bookings) out.push(await outcomeRecord330(b, byBooking.get(b.id) || null, pre));
     return out;

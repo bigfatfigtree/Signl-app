@@ -23,6 +23,19 @@
 //            localAudiencePct, stack }
 //        - a creator.audienceSnapshots[] array on the record
 //          with the same fields
+//      Build -337 adapter: the lane that actually writes those
+//      records is Build -330's audience history, and its shape
+//      (datamoat.audienceSnapshot330) keys the record by
+//      creatorId, not userId, and carries the home share as
+//      localAudiencePct plus the OTHER markets' shares in a
+//      perMarket map (the home market is never in perMarket).
+//      The rollup groups by userId OR creatorId, and the
+//      baseline for a market reads that market's own share:
+//      localAudiencePct when the market is the snapshot's home,
+//      perMarket[market] otherwise; a snapshot carrying no
+//      share for the market gives no baseline for it, so the
+//      signal stays honestly dark there instead of comparing
+//      one market's audience against another's.
 //      Growth compares the creator's CURRENT local audience in
 //      the market against the snapshot nearest the start of
 //      the window (at least 7 days old, at most 60), and the
@@ -83,14 +96,37 @@ function localAudience336(user, pct) {
 
 // One snapshot's local audience figure, from whichever fields
 // the snapshot actually carries. Null when it carries none.
-function snapshotLocal336(snap) {
+// With a market (Build -337): the figure is THAT market's
+// audience in the snapshot. A direct localAudience is already
+// a local figure and wins. Otherwise the share is resolved
+// per market from the Build -330 shape: the snapshot's home
+// market (snap.market) reads localAudiencePct, any other
+// market reads perMarket[market], and a market the snapshot
+// carries no share for returns null (no baseline, no signal).
+// Without a market, the original home-share math applies.
+function snapshotLocal336(snap, market) {
   if (!snap || typeof snap !== "object") return null;
   const direct = Number(snap.localAudience);
   if (Number.isFinite(direct) && direct > 0) return direct;
   const total = Number(snap.totalAudience);
-  const pct = Number(snap.localAudiencePct);
-  if (Number.isFinite(total) && total > 0 && Number.isFinite(pct)) return Math.round((total * pct) / 100);
-  return null;
+  if (!Number.isFinite(total) || total <= 0) return null;
+  let pct = null;
+  if (market) {
+    const want = normalizeMarketName(String(market));
+    const home = snap.market ? normalizeMarketName(String(snap.market)) : "";
+    if (home && want === home) {
+      pct = Number(snap.localAudiencePct);
+    } else if (snap.perMarket && typeof snap.perMarket === "object") {
+      for (const k of Object.keys(snap.perMarket)) {
+        if (normalizeMarketName(String(k)) === want) { pct = Number(snap.perMarket[k]); break; }
+      }
+    }
+    if (pct === null || pct === undefined || !Number.isFinite(pct)) return null;
+  } else {
+    pct = Number(snap.localAudiencePct);
+    if (!Number.isFinite(pct)) return null;
+  }
+  return Math.round((total * pct) / 100);
 }
 
 function snapshotAtMs336(snap) {
@@ -104,7 +140,7 @@ function snapshotAtMs336(snap) {
 // { pct, days } or null. The baseline must sit at least 7 days
 // back (a real span, not same-week noise) and at most 60 days
 // back (older than that is a different story, not this radar).
-function growthFor336(currentLocal, snapshots, nowMs, windowDays) {
+function growthFor336(currentLocal, snapshots, nowMs, windowDays, market) {
   if (!currentLocal || currentLocal <= 0 || !Array.isArray(snapshots) || !snapshots.length) return null;
   const target = nowMs - windowDays * DAY_MS_336;
   let best = null;
@@ -113,7 +149,7 @@ function growthFor336(currentLocal, snapshots, nowMs, windowDays) {
     if (!Number.isFinite(at)) continue;
     const ageDays = (nowMs - at) / DAY_MS_336;
     if (ageDays < 7 || ageDays > 60) continue;
-    const local = snapshotLocal336(s);
+    const local = snapshotLocal336(s, market);
     if (!local || local <= 0) continue;
     const dist = Math.abs(at - target);
     if (!best || dist < best.dist) best = { local, at, dist };
@@ -193,7 +229,7 @@ function computeRadar336(input) {
       const campaignCount = (campaigns.get(u.id) || new Map()).get(market) || 0;
       const createdMs = Date.parse(u.createdAt || "");
       const isNew = Number.isFinite(createdMs) && createdMs >= windowStart && createdMs <= nowMs;
-      const growth = growthFor336(local, snapsOf(u.id), nowMs, windowDays);
+      const growth = growthFor336(local, snapsOf(u.id), nowMs, windowDays, market);
       if (!isNew && !campaignCount && !growth) continue;
       const reasons = [];
       let score = 0;
@@ -249,9 +285,12 @@ async function runRadarRollup336(opts) {
     const rows = await store.list("audsnap:");
     for (const r of rows) {
       const v = r && r.value;
-      if (!v || !v.userId) continue;
-      if (!snapshotsByCreator.has(v.userId)) snapshotsByCreator.set(v.userId, []);
-      snapshotsByCreator.get(v.userId).push(v);
+      // Build -337: Build -330's writer keys snapshots by
+      // creatorId; the original userId shape is accepted too.
+      const uid = v && (v.userId || v.creatorId);
+      if (!v || !uid) continue;
+      if (!snapshotsByCreator.has(uid)) snapshotsByCreator.set(uid, []);
+      snapshotsByCreator.get(uid).push(v);
     }
   } catch (e) { /* no snapshot lane yet: growth stays dark */ }
   for (const u of users) {
