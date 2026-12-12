@@ -19752,8 +19752,29 @@ function homeActiveVisitHtml(b) {
   </section>`;
 }
 
+// Build -333, Proof of Visit: a best-effort geolocation fix
+// to ride the check-in. Permission-based: the browser asks,
+// and a denial, a timeout, or no geolocation at all resolves
+// null and the check-in proceeds exactly as before (the
+// server stores an unverified proof, never an error).
+function geoFixForCheckin333() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) { resolve(null); return; }
+    let done = false;
+    const finish = (v) => { if (!done) { done = true; resolve(v); } };
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => finish({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy, timestamp: pos.timestamp }),
+        () => finish(null),
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 },
+      );
+      setTimeout(() => finish(null), 9000);
+    } catch (e) { finish(null); }
+  });
+}
+
 async function homeCheckIn(bookingId) {
-  try { await api("POST", `/bookings/${bookingId}/checkin`, {}); loadCreatorHome(); }
+  try { const geo = await geoFixForCheckin333(); await api("POST", `/bookings/${bookingId}/checkin`, geo ? { geo } : {}); loadCreatorHome(); }
   catch (err) { alert(err.message); }
 }
 
@@ -23548,7 +23569,7 @@ async function disputeSubmit230(id) {
 }
 
 async function checkIn(bookingId) {
-  try { await api("POST", `/bookings/${bookingId}/checkin`, {}); loadMyVisits("creator"); }
+  try { const geo = await geoFixForCheckin333(); await api("POST", `/bookings/${bookingId}/checkin`, geo ? { geo } : {}); loadMyVisits("creator"); }
   catch (err) { alert(err.message); }
 }
 
