@@ -3446,6 +3446,7 @@ const { runMetricsSync, applyCreatorMetrics: applyCreatorMetrics226 } = require(
 const campaignReport326 = require("./campaign-report");
 const visitProof333 = require("./visit-proof");
 const walkin334 = require("./walkin");
+const streetBundle332 = require("./street-bundle");
 const signupSource327 = require("./signup-source");
 const datamoat330 = require("./datamoat");
 const radar336 = require("./radar");
@@ -21653,6 +21654,36 @@ async function runLicenceExpirySweep(opts = {}) {
   return summary;
 }
 
+// ---------- Street Bundle helpers (Build -332) ----------
+// A seller is a partner-portal user, an admin, or an account
+// holding an active biz-dev seat (bdevrep:). Point reads only:
+// one seat lookup, never a prefix scan on the request path.
+async function isSeller332(user) {
+  if (!user) return false;
+  if (user.role === "admin" || user.role === "partner") return true;
+  try {
+    const seat = await store.get(`bdevrep:${user.id}`);
+    return !!(seat && seat.active !== false);
+  } catch (e) { return false; }
+}
+async function allBundles332() {
+  const rows = await store.list("bundle:");
+  return rows.map((r) => r.value).filter(Boolean);
+}
+function bundleAccess332(user, bundle) {
+  if (!user || !bundle) return false;
+  if (user.role === "admin") return true;
+  if (bundle.createdBy === user.id) return true;
+  if (bundle.creatorId === user.id) return true;
+  return (bundle.stops || []).some((s) => s.businessId === user.id);
+}
+async function bundleBookings332(bundle) {
+  const ids = ((bundle && bundle.stops) || []).map((s) => s.bookingId).filter(Boolean);
+  if (!ids.length) return [];
+  const rows = await store.getMany(ids.map((id) => `booking:${id}`));
+  return rows.map((r) => r.value).filter(Boolean);
+}
+
 async function businessHome(user) {
   const now = Date.now();
   const plan = planById(user.business.plan) || PLANS[0];
@@ -21807,7 +21838,23 @@ async function businessHome(user) {
     fresh: sigRoster.filter((x) => x.creator && x.creator.profileCompletedAt && now - Date.parse(x.creator.profileCompletedAt) < 14 * 86400000).length,
   };
 
+  // Build -332: the ONE street bundle card. A business in a
+  // seller-built bundle sees exactly this and nothing else about
+  // the bundle: their share, their visit, their report link when
+  // a post lands. Computed from their own booking only.
+  let streetBundleCard332 = null;
+  try {
+    const bundleBookings = bookings.filter((b) => b && b.bundleId);
+    if (bundleBookings.length) {
+      bundleBookings.sort((a, b) => (String(a.createdAt || "") < String(b.createdAt || "") ? 1 : -1));
+      const bk = bundleBookings[0];
+      const bundle = await store.get(`bundle:${bk.bundleId}`);
+      if (bundle) streetBundleCard332 = streetBundle332.businessCard332(bundle, bk, postByBooking.get(bk.id) || null);
+    }
+  } catch (e) { streetBundleCard332 = null; }
+
   return {
+    streetBundle: streetBundleCard332,
     business: { name: user.business.businessName, category: user.business.category, market: user.market, planId: plan.id, planName: user.business.planName, billingStatus: user.business.billingStatus, accessState: businessAccessState(user), availability: standingAvailabilityView(user.business) },
     plan: { id: plan.id, name: plan.name, priceMonthly: plan.priceMonthly, foundingCredit: plan.foundingCredit, firstMonthPriceMonthly: plan.firstMonthPriceMonthly, minMonths: plan.minMonths, visitsPerMonth: plan.visitsPerMonth },
     marketLive: await isMarketLive(user.market),
@@ -44916,6 +44963,196 @@ async function route(event) {
     if (!sample) return json(200, { sample: null });
     const inViewAs = !!(ctx.session && ctx.session.viewAs);
     return json(200, { sample, context: inViewAs ? "view-as" : "direct" });
+  }
+
+  // ---------- Street Bundle (Build -332) ----------
+  // Seller-activated only: a partner-portal user, an admin, or
+  // a biz-dev seat creates and activates bundles. Businesses
+  // and creators can only READ their own slice (the business
+  // gets its single card view, the creator her itinerary view);
+  // every write route below refuses them. Activation mints one
+  // paid booking per stop through createBookingForOffer, the
+  // exact paid lane every other paid booking runs, with the
+  // stop's share as the offer's cashRate: the business pays
+  // share + 3%, the creator keeps 97% of the share, and the
+  // campaign report mints on the post exactly as it does for
+  // any other booking. No new money flow exists here.
+  if (seg[0] === "bundles") {
+    const seller332 = await isSeller332(user);
+    if (method === "GET" && seg.length === 2 && seg[1] === "options") {
+      if (!seller332) return err(403, "Sellers only");
+      const users = await allUsers();
+      const businesses = users.filter((u) => u && u.role === "business" && u.status === "approved" && u.business)
+        .map((u) => ({ id: u.id, name: u.business.businessName || u.name || "", market: u.market || "" }))
+        .sort((a, b) => (a.name < b.name ? -1 : 1));
+      const creators = users.filter((u) => u && u.role === "creator" && u.status === "approved" && u.creator && Number(u.creator.paidRate) > 0)
+        .map((u) => ({ id: u.id, name: u.name || "", handle: u.creator.handle || "", market: u.market || "", paidRate: Number(u.creator.paidRate) }))
+        .sort((a, b) => (a.name < b.name ? -1 : 1));
+      return json(200, { businesses, creators });
+    }
+    if (method === "POST" && seg.length === 1) {
+      if (!seller332) return err(403, "Street bundles are set up by a seller. Businesses cannot build one themselves.");
+      const b = parseBody(event);
+      const creator = await store.get(`user:${String(b.creatorId || "")}`);
+      if (!creator || creator.role !== "creator" || creator.status !== "approved" || !creator.creator) return err(400, "Pick an approved creator for the tour.");
+      const rate = Number(creator.creator.paidRate);
+      if (!Number.isFinite(rate) || rate <= 0) return err(400, "That creator has not listed a paid rate, so a street bundle cannot be priced.");
+      if (rate < paidFloorForMarket(creator.market)) return err(400, `That creator's listed rate is below the paid floor for their market, so a street bundle cannot be priced.`);
+      const visitDate = typeof b.visitDate === "string" ? b.visitDate.trim() : "";
+      if (!dateOnlyOk(visitDate)) return err(400, "Pick the tour date (YYYY-MM-DD).");
+      const businessIds = Array.isArray(b.businessIds) ? [...new Set(b.businessIds.filter((x) => typeof x === "string" && x))] : [];
+      if (businessIds.length < 2) return err(400, "A street bundle needs at least two businesses.");
+      if (businessIds.length > 8) return err(400, "A street bundle holds at most eight stops in one tour day.");
+      const bizRows = await store.getMany(businessIds.map((id) => `user:${id}`));
+      const bizById = new Map(bizRows.map((r) => [r.value && r.value.id, r.value]));
+      const market = creator.market || "";
+      for (const id of businessIds) {
+        const biz = bizById.get(id);
+        if (!biz || biz.role !== "business" || biz.status !== "approved" || !biz.business) return err(400, "Every business in a bundle must be an approved business on Magpie.");
+        if (normalizeMarketName(biz.market || "") !== normalizeMarketName(market)) return err(400, "Every business in a bundle must be in the creator's market. A tour day stays in one market.");
+      }
+      const split = streetBundle332.splitShares332(rate, businessIds, b.shares || null);
+      if (split.error) return err(400, split.error);
+      const ts = nowIso();
+      const bundle = {
+        id: crypto.randomUUID(),
+        status: "draft",
+        title: String(b.title || "Street bundle tour").trim().slice(0, 140) || "Street bundle tour",
+        market,
+        visitDate,
+        creatorId: creator.id,
+        creatorName: creator.name || "",
+        creatorHandle: creator.creator.handle || "",
+        rate,
+        createdBy: user.id,
+        createdByRole: user.role === "admin" ? "admin" : (user.role === "partner" ? "partner" : "bizdev"),
+        createdAt: ts,
+        updatedAt: ts,
+        activatedAt: null,
+        stops: split.shares.map((s, i) => ({
+          stop: i + 1,
+          businessId: s.businessId,
+          businessName: (bizById.get(s.businessId).business || {}).businessName || bizById.get(s.businessId).name || "",
+          share: s.share,
+          offerId: null,
+          bookingId: null,
+        })),
+      };
+      await store.set(`bundle:${bundle.id}`, bundle);
+      await logEvent({ type: "street_bundle_created", actorId: user.id, actorRole: bundle.createdByRole, subjectId: bundle.id, market, data: { creatorId: creator.id, visitDate, rate, businessIds, shares: split.shares.map((s) => s.share) } });
+      const view = streetBundle332.sellerView332(bundle, []);
+      return json(201, { bundle: view });
+    }
+    if (method === "GET" && seg.length === 1) {
+      const all = await allBundles332();
+      const mine = [];
+      for (const bundle of all) {
+        if (!bundleAccess332(user, bundle)) continue;
+        const bookings = await bundleBookings332(bundle);
+        if (seller332 || user.role === "admin") mine.push(streetBundle332.sellerView332(bundle, bookings));
+        else if (user.role === "creator") mine.push(streetBundle332.itinerary332(bundle, bookings));
+        else if (user.role === "business") {
+          const bk = bookings.find((x) => x.businessId === user.id) || null;
+          if (bk) {
+            const post = (await allPosts()).find((p) => p.bookingId === bk.id) || null;
+            mine.push(streetBundle332.businessCard332(bundle, bk, post));
+          }
+        }
+      }
+      mine.sort((a, b) => (String((a && (a.visitDate || a.createdAt)) || "") < String((b && (b.visitDate || b.createdAt)) || "") ? 1 : -1));
+      return json(200, { bundles: mine });
+    }
+    const bundle = seg.length >= 2 ? await store.get(`bundle:${seg[1]}`) : null;
+    if (!bundle) return err(404, "Bundle not found");
+    if (method === "GET" && seg.length === 2) {
+      if (!bundleAccess332(user, bundle)) return err(404, "Bundle not found");
+      const bookings = await bundleBookings332(bundle);
+      if (seller332 || user.role === "admin") return json(200, { bundle: streetBundle332.sellerView332(bundle, bookings) });
+      if (user.role === "creator" && bundle.creatorId === user.id) return json(200, { bundle: streetBundle332.itinerary332(bundle, bookings) });
+      if (user.role === "business") {
+        const bk = bookings.find((x) => x.businessId === user.id) || null;
+        if (!bk) return err(404, "Bundle not found");
+        const post = (await allPosts()).find((p) => p.bookingId === bk.id) || null;
+        return json(200, { bundle: streetBundle332.businessCard332(bundle, bk, post) });
+      }
+      return err(404, "Bundle not found");
+    }
+    if (method === "PATCH" && seg.length === 2) {
+      if (!seller332 || (user.role !== "admin" && bundle.createdBy !== user.id)) return err(403, "Only the seller who built this bundle can change its shares.");
+      if (bundle.status !== "draft") return err(409, "Shares lock once a bundle is activated.");
+      const b = parseBody(event);
+      const ids = (bundle.stops || []).map((s) => s.businessId);
+      const split = streetBundle332.splitShares332(bundle.rate, ids, b.shares || null);
+      if (split.error) return err(400, split.error);
+      const shareById = new Map(split.shares.map((s) => [s.businessId, s.share]));
+      for (const s of bundle.stops) s.share = shareById.get(s.businessId);
+      bundle.updatedAt = nowIso();
+      await store.set(`bundle:${bundle.id}`, bundle);
+      await logEvent({ type: "street_bundle_shares_updated", actorId: user.id, actorRole: user.role, subjectId: bundle.id, market: bundle.market, data: { shares: split.shares.map((s) => s.share) } });
+      return json(200, { bundle: streetBundle332.sellerView332(bundle, []) });
+    }
+    if (method === "POST" && seg.length === 3 && seg[2] === "activate") {
+      if (!seller332 || (user.role !== "admin" && bundle.createdBy !== user.id)) return err(403, "Only the seller who built this bundle can activate it.");
+      if (bundle.status !== "draft") return err(409, "This bundle is already activated.");
+      const creator = await store.get(`user:${bundle.creatorId}`);
+      if (!creator || creator.role !== "creator" || creator.status !== "approved" || !creator.creator) return err(400, "The tour creator is no longer on the roster.");
+      const ts = nowIso();
+      for (let i = 0; i < bundle.stops.length; i += 1) {
+        const stop = bundle.stops[i];
+        if (stop.bookingId) continue;
+        const biz = await store.get(`user:${stop.businessId}`);
+        if (!biz || biz.role !== "business" || !biz.business) return err(400, "One business in this bundle is no longer on Magpie, so the bundle cannot activate.");
+        const offer = {
+          id: crypto.randomUUID(),
+          businessId: biz.id,
+          businessName: biz.business.businessName || stop.businessName,
+          market: bundle.market,
+          category: biz.business.category || "",
+          creatorId: creator.id,
+          creatorHandle: creator.creator.handle || null,
+          lane: "direct",
+          kind: "paid",
+          covers: null,
+          paidBrief: `Street bundle tour, stop ${i + 1} of ${bundle.stops.length}: one post from this visit, on the tour date.`,
+          cashRate: stop.share,
+          targetTiers: null,
+          title: `${bundle.title}: ${biz.business.businessName || stop.businessName}`,
+          whatComped: "A street bundle tour visit: the creator comes to you on the tour day and posts about the visit.",
+          includes: "One visit on the tour day and one post.",
+          experience: "",
+          dollarCap: Math.round(stop.share),
+          visitWindow: "The tour date",
+          windowMode: "7days",
+          timingWindow: "day",
+          visitDate: bundle.visitDate,
+          spots: 1,
+          status: "filled",
+          createdAt: ts,
+          updatedAt: ts,
+          streetBundleId: bundle.id,
+        };
+        await store.set(`offer:${offer.id}`, offer);
+        const booking = await createBookingForOffer({ offer, creator, via: "street_bundle" });
+        booking.bundleId = bundle.id;
+        booking.bundleStop = i + 1;
+        booking.bundleShare = stop.share;
+        booking.visitDate = bundle.visitDate;
+        booking.updatedAt = nowIso();
+        await store.set(`booking:${booking.id}`, booking);
+        stop.offerId = offer.id;
+        stop.bookingId = booking.id;
+        await notifyUser(biz.id, "street_bundle_booked", `You are on a street bundle tour: ${creator.name || "a creator"} visits on ${bundle.visitDate}. Your share is $${fmtMoneyS(stop.share)}. It is on your home page.`, { bundleId: bundle.id, bookingId: booking.id });
+      }
+      bundle.status = "active";
+      bundle.activatedAt = nowIso();
+      bundle.updatedAt = nowIso();
+      await store.set(`bundle:${bundle.id}`, bundle);
+      await logEvent({ type: "street_bundle_activated", actorId: user.id, actorRole: user.role, subjectId: bundle.id, market: bundle.market, data: { creatorId: creator.id, visitDate: bundle.visitDate, rate: bundle.rate, bookingIds: bundle.stops.map((s) => s.bookingId) } });
+      await notifyUser(creator.id, "street_bundle_tour", `You have a street bundle tour on ${bundle.visitDate}: ${bundle.stops.length} stops in ${bundle.market}. Your itinerary is in My Visits.`, { bundleId: bundle.id });
+      const bookings = await bundleBookings332(bundle);
+      return json(200, { bundle: streetBundle332.sellerView332(bundle, bookings) });
+    }
+    return err(404, "Route not found");
   }
 
   // ---------- business home ----------

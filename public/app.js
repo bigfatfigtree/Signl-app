@@ -23077,7 +23077,7 @@ async function loadMyVisits(role) {
     } else {
       bodyHtml = `<div class="vx-stagger">${uxCap203(rows.map((b) => visitsRowWrap(b, role, seg)), 8)}</div>`;
     }
-    el.innerHTML = flash + codeWarn + head + bizTop + segTabs + bodyHtml;
+    el.innerHTML = flash + codeWarn + head + bizTop + (role === "creator" ? streetBundleItineraryHtml332(bookings) : "") + segTabs + bodyHtml;
     // Build -266: case status rides each visit card that has one.
     for (const b of rows) { if (document.getElementById(`dispute-status-${b.id}`)) loadDisputeStatus266(b.id); }
     if (state.visitFocus) {
@@ -24486,7 +24486,7 @@ function renderPartnerTab(tab) {
   const el = document.getElementById("tab-body");
   if (!el || !state.partnerData) return;
   const d = state.partnerData;
-  if (tab === "Home") { el.innerHTML = partnerHomeHtml(d); wireSigQueue(el, [], state.sigQueueLinks || []); loadSigTopNudges(); }
+  if (tab === "Home") { el.innerHTML = partnerHomeHtml(d); wireSigQueue(el, [], state.sigQueueLinks || []); loadSigTopNudges(); sb332RenderSeller(); }
   if (tab === "Markets") el.innerHTML = partnerMarketsHtml(d);
   if (tab === "Creators") el.innerHTML = partnerCreatorsHtml(d);
   if (tab === "Businesses") el.innerHTML = partnerBusinessesHtml(d);
@@ -25217,6 +25217,7 @@ function partnerHomeHtml(d) {
   ${pt292ChartsHtml(d)}
   ${partnerGlance300Html(d)}`}
   ${d.sales ? partnerSalesCardHtml(d) : ""}
+  ${streetBundleSellerCard332Html()}
   ${d.activity && d.activity.length ? partnerActivityHtml(d) : ""}
   ${nextSteps137Html([], links)}
   ${partnerScopesCardHtml(d)}`;
@@ -26120,6 +26121,124 @@ function campusSeasonNow(when) {
   return null;
 }
 
+// ---------- Street Bundle (Build -332) ----------
+// Seller-activated only. Three surfaces, each as small as
+// Jeff's spec allows:
+//   business: ONE card on Home (their share, their visit,
+//     their report link when it lands). No tabs, no settings.
+//   creator: ONE itinerary card on My Visits (the tour day's
+//     stops in order).
+//   seller (partner home): the builder card. All the
+//     complexity lives here, never on the business side.
+function streetBundleBizCard332(c) {
+  if (!c) return "";
+  return `<section class="panel sb332-card">
+    <p class="ui-kicker" style="margin:0">Street bundle</p>
+    <div class="sb332-big">$${fmtMoney(c.businessTotal)}</div>
+    <p class="small" style="margin:2px 0 0">Your share of ${esc(c.creatorName || "the creator")}'s tour day: $${fmtMoney(c.share)} plus the 3% business side.</p>
+    <p class="small muted" style="margin:6px 0 0">Visit: ${esc(fmtDay(c.visitDate))}. One post from your visit, and your own campaign report.</p>
+    ${c.reportUrl ? `<p style="margin:10px 0 0"><a class="btn small-btn" href="${esc(c.reportUrl)}">See your campaign report</a></p>` : `<p class="small muted" style="margin:8px 0 0">Your report link lands here when the post is live.</p>`}
+  </section>`;
+}
+function streetBundleItineraryHtml332(bookings) {
+  const mine = (bookings || []).filter((b) => b && b.bundleId);
+  if (!mine.length) return "";
+  const byBundle = new Map();
+  for (const b of mine) { if (!byBundle.has(b.bundleId)) byBundle.set(b.bundleId, []); byBundle.get(b.bundleId).push(b); }
+  return [...byBundle.values()].map((stops) => {
+    stops.sort((a, b) => (a.bundleStop || 0) - (b.bundleStop || 0));
+    const net = stops.reduce((s, b) => s + ((b.paidLane && b.paidLane.creatorNet) || 0), 0);
+    const rate = stops.reduce((s, b) => s + ((b.paidLane && b.paidLane.rate) || 0), 0);
+    return `<section class="panel sb332-card">
+    <p class="ui-kicker" style="margin:0">Street bundle tour</p>
+    <div class="sb332-big">$${fmtMoney(Math.round(net * 100) / 100)}</div>
+    <p class="small" style="margin:2px 0 0">Your pay for the tour day (97% of $${fmtMoney(Math.round(rate * 100) / 100)}), paid when the bookings complete. ${esc(fmtDay(stops[0].visitDate || stops[0].redeemBy))}.</p>
+    <div class="sb332-stops">${stops.map((b) => `<div class="sb332-stop"><span class="sb332-stop-n">${esc(String(b.bundleStop || ""))}</span><span><strong>${esc(b.businessName || "")}</strong><br><span class="small muted">Share $${fmtMoney((b.paidLane && b.paidLane.rate) || b.bundleShare || 0)}${b.code ? ` · Code ${esc(b.code)}` : ""}</span></span></div>`).join("")}</div>
+  </section>`;
+  }).join("");
+}
+function streetBundleSellerCard332Html() {
+  return `<section class="panel sb332-card" id="sb332-seller"><p class="ui-kicker" style="margin:0">Street bundle</p><h3 style="margin:6px 0">Build a tour day</h3><p class="small muted">Loading sellers' options...</p></section>`;
+}
+let sb332Cache = null;
+async function sb332RenderSeller() {
+  const host = document.getElementById("sb332-seller");
+  if (!host) return;
+  try {
+    const [opt, list] = await Promise.all([api("GET", "/bundles/options"), api("GET", "/bundles")]);
+    sb332Cache = { options: opt, bundles: list.bundles || [] };
+    const creators = opt.creators || [];
+    const businesses = opt.businesses || [];
+    const bundles = sb332Cache.bundles;
+    host.innerHTML = `
+    <p class="ui-kicker" style="margin:0">Street bundle · Seller</p>
+    <h3 style="margin:6px 0">Build a tour day</h3>
+    <p class="small muted" style="margin:0 0 10px">One creator, one day, neighboring businesses. The creator's rate splits across the stops. Each business gets its own visit, post, and report.</p>
+    <label class="small"><strong>Creator</strong></label>
+    <select id="sb332-creator" class="input" onchange="sb332Preview()">${creators.map((c) => `<option value="${esc(c.id)}" data-rate="${esc(String(c.paidRate))}" data-market="${esc(c.market || "")}">${esc(c.name)} (@${esc(c.handle)}) · $${fmtPrice(c.paidRate)} · ${esc(c.market || "")}</option>`).join("")}</select>
+    <label class="small" style="display:block;margin-top:10px"><strong>Tour date</strong></label>
+    <input id="sb332-date" type="date" class="input">
+    <p class="small" style="margin:12px 0 4px"><strong>Stops</strong> <span class="muted">(same market as the creator; share blank = equal split)</span></p>
+    <div id="sb332-biz">${businesses.map((b) => `<div class="sb332-bizrow"><label class="small"><input type="checkbox" class="sb332-biz-check" value="${esc(b.id)}" data-market="${esc(b.market || "")}" onchange="sb332Preview()"> ${esc(b.name)} <span class="muted">${esc(b.market || "")}</span></label><input type="number" min="0" step="0.01" class="input sb332-share" data-for="${esc(b.id)}" placeholder="Share $" style="max-width:120px" oninput="sb332Preview()"></div>`).join("")}</div>
+    <p class="small" id="sb332-preview" style="margin:10px 0"></p>
+    <button type="button" class="btn" onclick="return sb332Create()">Create bundle draft</button>
+    <p class="small" id="sb332-msg" style="margin:8px 0 0"></p>
+    ${bundles.length ? `<h4 style="margin:16px 0 6px">Your bundles</h4>${bundles.map((bd) => `<div class="sb332-bundle-row"><strong>${esc(bd.title || "Street bundle")}</strong> <span class="small muted">${esc(bd.status)} · ${esc(fmtDay(bd.visitDate))} · ${esc(bd.creatorName || "")}</span><div class="small" style="margin:4px 0">Rate $${fmtMoney(bd.rate)} · Businesses pay $${fmtMoney(bd.businessTotal)} · Creator keeps $${fmtMoney(bd.creatorNet)}</div>${(bd.stops || []).map((s) => `<div class="small">${esc(String(s.stop))}. ${esc(s.businessName)} · share $${fmtMoney(s.share)}${bd.status === "draft" ? ` <input type="number" min="0" step="0.01" class="input sb332-edit-share" data-bundle="${esc(bd.id)}" data-biz="${esc(s.businessId)}" value="${esc(String(s.share))}" style="max-width:110px">` : ""}</div>`).join("")}${bd.status === "draft" ? `<div style="margin-top:8px"><button type="button" class="btn small-btn ghost" onclick="return sb332SaveShares('${esc(bd.id)}')">Save shares</button> <button type="button" class="btn small-btn" onclick="return sb332Activate('${esc(bd.id)}')">Activate bundle</button></div>` : ""}</div>`).join("")}` : ""}`;
+    sb332Preview();
+  } catch (e) {
+    host.innerHTML = `<p class="ui-kicker" style="margin:0">Street bundle · Seller</p><p class="small muted">Street bundles open for sellers. ${esc(e.message || "")}</p>`;
+  }
+}
+function sb332Selected() {
+  const sel = document.getElementById("sb332-creator");
+  const rate = sel ? Number(sel.selectedOptions[0].dataset.rate || 0) : 0;
+  const market = sel ? sel.selectedOptions[0].dataset.market || "" : "";
+  const ids = [...document.querySelectorAll(".sb332-biz-check:checked")].map((x) => x.value);
+  const shares = {};
+  let custom = false;
+  for (const id of ids) {
+    const inp = document.querySelector(`.sb332-share[data-for="${id}"]`);
+    if (inp && inp.value !== "") { shares[id] = Number(inp.value); custom = true; }
+  }
+  return { creatorId: sel ? sel.value : "", rate, market, ids, shares: custom ? shares : null };
+}
+function sb332Preview() {
+  const el = document.getElementById("sb332-preview");
+  if (!el) return;
+  const s = sb332Selected();
+  if (!s.ids.length) { el.textContent = "Pick at least two businesses in the creator's market."; return; }
+  if (s.shares) {
+    const sum = Object.values(s.shares).reduce((a, v) => a + (Number(v) || 0), 0);
+    el.textContent = `Shares add up to $${fmtMoney(Math.round(sum * 100) / 100)} of the $${fmtMoney(s.rate)} rate. Each business also pays its 3% business side.`;
+  } else {
+    const each = Math.floor(s.rate * 100 / s.ids.length) / 100;
+    el.textContent = `Equal split: about $${fmtMoney(each)} per business (the exact split is cent-exact and adds up to $${fmtMoney(s.rate)}). Each business also pays its 3% business side.`;
+  }
+}
+async function sb332Create() {
+  const msg = document.getElementById("sb332-msg");
+  const s = sb332Selected();
+  const date = (document.getElementById("sb332-date") || {}).value || "";
+  try {
+    await api("POST", "/bundles", { creatorId: s.creatorId, businessIds: s.ids, visitDate: date, shares: s.shares || undefined });
+    if (msg) msg.textContent = "Draft created. Adjust shares below if you need to, then activate.";
+    await sb332RenderSeller();
+  } catch (e) { if (msg) msg.textContent = e.message || "Could not create the bundle."; }
+  return false;
+}
+async function sb332SaveShares(bundleId) {
+  const shares = {};
+  document.querySelectorAll(`.sb332-edit-share[data-bundle="${bundleId}"]`).forEach((inp) => { shares[inp.dataset.biz] = Number(inp.value); });
+  try { await api("PATCH", `/bundles/${bundleId}`, { shares }); await sb332RenderSeller(); }
+  catch (e) { alert(e.message || "Could not save shares."); }
+  return false;
+}
+async function sb332Activate(bundleId) {
+  try { await api("POST", `/bundles/${bundleId}/activate`, {}); await sb332RenderSeller(); }
+  catch (e) { alert(e.message || "Could not activate the bundle."); }
+  return false;
+}
+
 async function loadBusinessHome() {
   const el = document.getElementById("tab-body");
   if (!el) return;
@@ -26446,6 +26565,7 @@ async function loadBusinessHome() {
       { label: "Wallet", sub: `$${fmtPrice(credit137)} founding credit left`, value: plan137.name || bz.planName || "Plan", tab: "Plan" },
     ])}
     ${nextSteps137Html(nq3, caughtLinks)}
+    ${streetBundleBizCard332(d.streetBundle)}
     ${d.setupChecklist && !d.setupChecklist.allDone ? setupChecklistHtml(d.setupChecklist) : ""}
     </div>`;
     wireSigQueue(el, nq3, caughtLinks);
