@@ -7616,6 +7616,22 @@ async function clearPlatformSyncMirror(userId, platform) {
 // One connection, one sync attempt. The provider module persists
 // the fresh count on the connection record; on success the count
 // is applied to the creator record in the same pass.
+// TikTok sync (2026-12-12): one connection, one count pass,
+// mirroring the YouTube lane exactly. The Display API returns
+// profile stats only — there is NO TikTok audience geography
+// to compare against stated shares, so this pass never touches
+// creator.audienceVerification and never earns a Verified mark
+// for local shares. The follower count is the whole lane.
+async function syncTikTokForConnection(conn) {
+  const res = await platformConnect.fetchTikTokFollowerCount(conn);
+  const fresh = (await platformConnect.getConnection(conn.userId, conn.platform)) || conn;
+  if (res.status !== "ok") {
+    return { ok: false, status: res.status };
+  }
+  await applySyncedAudienceCount(conn.userId, fresh, res.count);
+  return { ok: true, status: "ok", count: res.count };
+}
+
 async function syncYouTubeForConnection(conn) {
   const res = await platformConnect.fetchYouTubeSubscriberCount(conn);
   const fresh = (await platformConnect.getConnection(conn.userId, conn.platform)) || conn;
@@ -7712,19 +7728,19 @@ async function syncInstagramForConnection(conn) {
 }
 
 // The daily audience pass behind POST /api/admin/metrics/sync:
-// walk every stored connection and sync each one. YouTube is the
-// only live provider today; other platforms join this walk when
-// their gates open, and the summary says what actually happened.
+// walk every stored connection and sync each one. Other
+// platforms join this walk when their gates open, and the
+// summary says what actually happened.
 async function syncAllConnectedAudiences() {
   const conns = await platformConnect.listAllConnections();
   let synced = 0;
   let failed = 0;
   const walked = new Set();
   for (const conn of conns) {
-    if (!conn || (conn.platform !== "youtube" && conn.platform !== "instagram")) continue;
+    if (!conn || (conn.platform !== "youtube" && conn.platform !== "instagram" && conn.platform !== "tiktok")) continue;
     walked.add(conn.platform);
     try {
-      const r = conn.platform === "youtube" ? await syncYouTubeForConnection(conn) : await syncInstagramForConnection(conn);
+      const r = conn.platform === "youtube" ? await syncYouTubeForConnection(conn) : conn.platform === "tiktok" ? await syncTikTokForConnection(conn) : await syncInstagramForConnection(conn);
       if (r.ok) synced += 1;
       else failed += 1;
     } catch (e) {
@@ -33053,6 +33069,7 @@ async function route(event) {
         // is built and ships dark; oauthConfigured flips true only
         // when the Meta app credentials are in env (post-G4).
         instagram: { oauthConfigured: platformConnect.instagramConfigured() },
+        tiktok: { oauthConfigured: platformConnect.tiktokConfigured() },
         meta: { state: "in_review" },
         // Square Connect (Build -44): configured only when the
         // server carries the Square app credentials; env names
@@ -35053,7 +35070,7 @@ async function route(event) {
 
   if (method === "GET" && seg[0] === "me" && seg[1] === "platforms" && seg.length === 2) {
     if (user.role !== "creator" || !user.creator) return err(403, "Creators only");
-    return json(200, { platforms: await platformConnect.publicStates(user.id), youtubeConfigured: platformConnect.youtubeConfigured(), instagramConfigured: platformConnect.instagramConfigured() });
+    return json(200, { platforms: await platformConnect.publicStates(user.id), youtubeConfigured: platformConnect.youtubeConfigured(), instagramConfigured: platformConnect.instagramConfigured(), tiktokConfigured: platformConnect.tiktokConfigured() });
   }
 
   if (method === "GET" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "youtube" && seg[3] === "start" && seg.length === 4) {
@@ -35170,6 +35187,66 @@ async function route(event) {
       await store.set(`user:${user.id}`, record);
     }
     await logEvent({ type: "platform_disconnected", actorId: user.id, actorRole: "creator", subjectId: user.id, market: user.market || null, data: { platform: "instagram" } });
+    return json(200, { ok: true, user: await withFounding(record || user), platforms: await platformConnect.publicStates(user.id) });
+  }
+
+  // TikTok connect (2026-12-12): the same shape as the YouTube
+  // and Instagram lanes. The lane ships DARK: with the TikTok
+  // app credentials absent (or before TikTok approves the app),
+  // start bounces back ?tt=unavailable and the Profile row keeps
+  // its "being prepared" wording. Setting TIKTOK_CLIENT_KEY /
+  // TIKTOK_CLIENT_SECRET after approval is the whole flip. The
+  // sync moves the follower count only: TikTok's Display API
+  // has no audience geography, so no verification record is
+  // written and disconnect has no verification to remove.
+
+  if (method === "GET" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "tiktok" && seg[3] === "start" && seg.length === 4) {
+    if (user.role !== "creator" || !user.creator) return err(403, "Creators only");
+    const base = platformConnect.appBaseUrl();
+    if (!platformConnect.tiktokConfigured()) {
+      return { statusCode: 302, headers: { Location: `${base}/?tt=unavailable` }, body: "" };
+    }
+    const state = await platformConnect.createOAuthState(user.id, "tiktok");
+    return { statusCode: 302, headers: { Location: platformConnect.buildTikTokAuthUrl(state) }, body: "" };
+  }
+
+  if (method === "GET" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "tiktok" && seg[3] === "callback" && seg.length === 4) {
+    const base = platformConnect.appBaseUrl();
+    if (!user || user.role !== "creator" || !user.creator) {
+      return { statusCode: 302, headers: { Location: `${base}/?tt=error` }, body: "" };
+    }
+    const stateRec = query.state ? await platformConnect.consumeOAuthState(query.state) : null;
+    if (!query.code || query.error || !stateRec || stateRec.userId !== user.id || stateRec.platform !== "tiktok") {
+      return { statusCode: 302, headers: { Location: `${base}/?tt=error` }, body: "" };
+    }
+    try {
+      const tokens = await platformConnect.exchangeTikTokCode(query.code);
+      const profile = await platformConnect.fetchTikTokUserInfo(tokens.access_token);
+      if (!profile) return { statusCode: 302, headers: { Location: `${base}/?tt=error` }, body: "" };
+      const conn = await platformConnect.saveTikTokConnection(user.id, tokens, profile);
+      const synced = await syncTikTokForConnection(conn);
+      await logEvent({ type: "platform_connected", actorId: user.id, actorRole: "creator", subjectId: user.id, market: user.market || null, data: { platform: "tiktok", accountLabel: profile.username ? `@${profile.username}` : null, syncStatus: synced.status } });
+      return { statusCode: 302, headers: { Location: `${base}/?tt=connected` }, body: "" };
+    } catch (e) {
+      console.error("Magpie TikTok connect error:", e);
+      return { statusCode: 302, headers: { Location: `${base}/?tt=error` }, body: "" };
+    }
+  }
+
+  if (method === "POST" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "tiktok" && seg[3] === "sync" && seg.length === 4) {
+    if (user.role !== "creator" || !user.creator) return err(403, "Creators only");
+    const conn = await platformConnect.getConnection(user.id, "tiktok");
+    if (!conn) return err(404, "TikTok is not connected");
+    const r = await syncTikTokForConnection(conn);
+    const record = (await store.get(`user:${user.id}`)) || user;
+    return json(200, { ok: r.ok, status: r.status, user: await withFounding(record), platforms: await platformConnect.publicStates(user.id) });
+  }
+
+  if (method === "POST" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "tiktok" && seg[3] === "disconnect" && seg.length === 4) {
+    if (user.role !== "creator" || !user.creator) return err(403, "Creators only");
+    await platformConnect.deleteConnection(user.id, "tiktok");
+    const record = await clearPlatformSyncMirror(user.id, "tiktok");
+    await logEvent({ type: "platform_disconnected", actorId: user.id, actorRole: "creator", subjectId: user.id, market: user.market || null, data: { platform: "tiktok" } });
     return json(200, { ok: true, user: await withFounding(record || user), platforms: await platformConnect.publicStates(user.id) });
   }
 

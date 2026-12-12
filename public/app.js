@@ -20394,6 +20394,42 @@ async function igDisconnect() {
   return false;
 }
 
+// TikTok connect (2026-12-12): the YouTube lane's shape. The
+// sync moves the follower count only; TikTok does not share
+// audience city data through this connection, and the copy
+// below never claims it does.
+function ttConnect() {
+  window.location.href = "/api/me/platforms/tiktok/start";
+  return false;
+}
+
+async function ttSyncNow() {
+  const note = document.getElementById("tt-note");
+  if (note) note.textContent = "Syncing...";
+  try {
+    const data = await api("POST", "/me/platforms/tiktok/sync");
+    state.user = data.user;
+    if (data.ok === false) state.ttNotice = "syncerror";
+    rerenderProfileTab();
+  } catch (err) {
+    if (note) note.textContent = err.message;
+  }
+  return false;
+}
+
+async function ttDisconnect() {
+  if (!confirm("Disconnect TikTok? Your last synced follower count stays on your profile as a number you type and can edit, and it stops updating on its own.")) return false;
+  try {
+    const data = await api("POST", "/me/platforms/tiktok/disconnect");
+    state.user = data.user;
+    rerenderProfileTab();
+  } catch (err) {
+    const note = document.getElementById("tt-note");
+    if (note) note.textContent = err.message;
+  }
+  return false;
+}
+
 // The verification state line under a connected Instagram row:
 // per-market truth from the creator's own record.
 function igVerificationLine(c) {
@@ -20446,17 +20482,23 @@ function caRowHtml(p) {
     const checked = p.lastSyncAt ? ` · followers last checked ${esc(day(p.lastSyncAt))}` : "";
     const actions = p.platform === "youtube"
       ? `<p class="small" style="margin-top:4px"><button type="button" class="btn small-btn ghost" onclick="return ytSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ytDisconnect()">Disconnect</button></p>`
-      : p.platform === "instagram"
+      : p.platform === "tiktok"
+        ? `<p class="small" style="margin-top:4px"><button type="button" class="btn small-btn ghost" onclick="return ttSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ttDisconnect()">Disconnect</button></p><p class="small muted" style="margin-top:4px">TikTok shares your follower count through this connection, not your audience cities, so your local shares stay self-reported.</p>`
+        : p.platform === "instagram"
         ? `<p class="small" style="margin-top:4px"><button type="button" class="btn small-btn ghost" onclick="return igSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return igDisconnect()">Disconnect</button></p><p class="small muted" style="margin-top:4px">${igVerificationLine(c)}</p>`
         : "";
     body = `<p class="small" style="margin:0"><span class="badge">Connected</span> <span class="muted">as ${esc(p.accountLabel || p.label)}${checked}. This count updates on its own.</span></p>${actions}`;
   } else if (p.state === "available") {
     const go = p.platform === "youtube"
       ? `<button type="button" class="btn small-btn" onclick="return ytConnect()">Connect YouTube</button>`
-      : `<button type="button" class="btn small-btn" onclick="return igConnect()">Connect Instagram</button>`;
+      : p.platform === "tiktok"
+        ? `<button type="button" class="btn small-btn" onclick="return ttConnect()">Connect TikTok</button>`
+        : `<button type="button" class="btn small-btn" onclick="return igConnect()">Connect Instagram</button>`;
     const does = p.platform === "youtube"
       ? "Connect it and your subscriber count verifies itself and stays up to date on its own."
-      : "Connect it and your follower count syncs itself, and your local audience shares get checked against Instagram's own city data: markets that match earn the Verified mark.";
+      : p.platform === "tiktok"
+        ? "Connect it and your follower count verifies itself and stays up to date on its own. TikTok does not share audience cities through this connection, so your local shares stay self-reported."
+        : "Connect it and your follower count syncs itself, and your local audience shares get checked against Instagram's own city data: markets that match earn the Verified mark.";
     body = `<p class="small muted" style="margin:0 0 6px">Not connected. ${does}</p>${go}`;
   } else if (p.platform === "youtube") {
     body = `<p class="small muted" style="margin:0">Coming soon: YouTube connect is being switched on. Until it opens, your subscriber count stays typed by you.</p>`;
@@ -20470,6 +20512,17 @@ function caRowHtml(p) {
     body = `<p class="small muted" style="margin:0">Not connected.</p>`;
   }
   return `<div style="padding:10px 0;border-top:1px solid var(--line)"><p style="margin:0 0 4px"><strong>${esc(p.label)}</strong></p>${body}</div>`;
+}
+
+function ttNoticeHtml() {
+  const v = state.ttNotice;
+  if (!v) return "";
+  state.ttNotice = null;
+  if (v === "connected") return `<div class="notice"><strong>TikTok is connected.</strong> Your follower count now updates on its own and shows to businesses as Synced. Find it in your audience section below.</div>`;
+  if (v === "error") return `<div class="notice"><strong>TikTok connect did not finish.</strong> Nothing changed. You can try again from your audience section below.</div>`;
+  if (v === "unavailable") return `<div class="notice blue"><strong>TikTok connect is being prepared.</strong> Until it opens, your TikTok count stays typed by you and labeled Self-reported.</div>`;
+  if (v === "syncerror") return `<div class="notice"><strong>That sync did not come through.</strong> Your last synced count stands. Try Sync now again in a bit.</div>`;
+  return "";
 }
 
 function igNoticeHtml() {
@@ -21446,6 +21499,7 @@ function creatorProfileHtml(u) {
     <div id="form-error"></div>
     ${ytNoticeHtml()}
     ${igNoticeHtml()}
+    ${ttNoticeHtml()}
     ${u.profileCompletion && !u.profileCompletion.complete ? `<div class="notice blue">${T("Your profile is not finished yet. Still needed to go live:", "Tu perfil aún no está terminado. Todavía falta para estar activo:")} ${u.profileCompletion.items.filter((i) => i.required && !i.done).map((i) => esc(i.label)).join(", ")}. ${T("Fill in the fields below and save. Businesses cannot see you, and you cannot take offers, until your profile is finished.", "Llena los campos de abajo y guarda. Los negocios no pueden verte, y no puedes aceptar ofertas, hasta que tu perfil esté terminado.")}</div>` : ""}
     <form onsubmit="return doUpdateCreator(event)">
       <div class="fgroup tint" id="profile-basics">
@@ -41658,6 +41712,14 @@ function previewDashboardHtml(d) {
     const igParam = params.get("ig");
     if (igParam && state.user && state.user.role === "creator") {
       state.igNotice = igParam.trim().slice(0, 24);
+      state.tab = "Profile";
+      try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* cosmetic only */ }
+    }
+    // A TikTok connect return (/?tt=<status>, 2026-12-12) lands
+    // the same way, on the same audience section.
+    const ttParam = params.get("tt");
+    if (ttParam && state.user && state.user.role === "creator") {
+      state.ttNotice = ttParam.trim().slice(0, 24);
       state.tab = "Profile";
       try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* cosmetic only */ }
     }
