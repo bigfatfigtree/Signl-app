@@ -3077,9 +3077,21 @@ body.rail-on main, body.preview-on main { min-width: 0; }
 .bookme.theme-pale .bookme-cover { background: #E3F5EA; color: #0B0D0C; }
 .bookme.theme-mint .charter-seal.sm, .bookme.theme-deep .charter-seal.sm, .bookme.theme-pale .charter-seal.sm { border-color: #0B0D0C; color: #0B0D0C; }
 .bookme-photo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; flex: none; }
-.bookme-mono { width: 84px; height: 84px; border-radius: 50%; flex: none; }
+/* Build -329: the hero monogram is a fixed 84px circle. This
+   selector is scoped to the cover on purpose: theme-v3's PL-30
+   rule (.cc-mono { width: 100%; height: 100% }, same specificity,
+   loaded later) was winning over the old unscoped .bookme-mono
+   rule, so the monogram stretched to the cover's full content
+   width (314px at 390px), its 50% radius rendered an ellipse,
+   and the identity column beside it was squeezed to zero width
+   (name/handle cut to slivers off the right edge). The scoped
+   selector outranks the generic fill rule in any load order;
+   the card/deck .cc-mono fill treatment is untouched. */
+.bookme-cover .bookme-mono { width: 84px; height: 84px; aspect-ratio: 1 / 1; border-radius: 50%; flex: none; font-size: 2.3rem; }
 .bookme-name { color: inherit; }
+.bookme-cover .bookme-name { overflow-wrap: break-word; }
 .bookme-handle { opacity: .75; font-size: .95rem; margin-top: 2px; }
+.bookme-cover .bookme-handle { overflow-wrap: anywhere; }
 .bookme-cover-id .charter-seal.sm { margin-top: 8px; }
 .bookme-body { margin-top: 16px; }
 .bookme-bio { font-size: 1rem; margin: 12px 0 0; }
