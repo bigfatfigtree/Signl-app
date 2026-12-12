@@ -3467,6 +3467,7 @@ const signupSource327 = require("./signup-source");
 const datamoat330 = require("./datamoat");
 const radar336 = require("./radar");
 const audienceShot327 = require("./audience-screenshot");
+const audienceDemographics350 = require("./audience-demographics");
 const platformConnect = require("./platform-connect");
 const googleAuth = require("./google-auth");
 const square = require("./square");
@@ -8175,6 +8176,18 @@ function publicUser(u) {
     rest.creator = {
       ...rest.creator,
       audienceShots: rest.creator.audienceShots.map((s) => {
+        if (!s || typeof s !== "object") return s;
+        const { storageRef, ...shotRest } = s;
+        return shotRest;
+      }),
+    };
+  }
+  // Build -350: the demographics lane's shots get the same
+  // treatment: the storage key never rides a client payload.
+  if (rest.creator && Array.isArray(rest.creator.demographicShots)) {
+    rest.creator = {
+      ...rest.creator,
+      demographicShots: rest.creator.demographicShots.map((s) => {
         if (!s || typeof s !== "object") return s;
         const { storageRef, ...shotRest } = s;
         return shotRest;
@@ -14834,7 +14847,7 @@ async function publicCreator(u, viewer, foundingPriority, marketContext, gateOpt
     // defaults true for legacy records, paidRate is a number or
     // null (null = no paid bookings at any price).
     profile: u.creator
-      ? { ...u.creator, university, primaryPlatform: primaryProfileOf(u.creator).platform, primaryPlatformLabel: primaryProfileOf(u.creator).label, primaryProfileUrl: primaryProfileOf(u.creator).url, compOpen: u.creator.compOpen !== false, couponOpen: u.creator.couponOpen !== false, paidRate: typeof u.creator.paidRate === "number" && u.creator.paidRate > 0 ? u.creator.paidRate : null, licensingFee: typeof u.creator.licensingFee === "number" && u.creator.licensingFee > 0 ? u.creator.licensingFee : null, zip: undefined, audienceShots: (Array.isArray(u.creator.audienceShots) ? u.creator.audienceShots : []).map((s) => audienceShot327.publicAudShot327(s)), ...(inOtherMarket ? { localAudiencePct: shareHere } : {}) }
+      ? { ...u.creator, university, primaryPlatform: primaryProfileOf(u.creator).platform, primaryPlatformLabel: primaryProfileOf(u.creator).label, primaryProfileUrl: primaryProfileOf(u.creator).url, compOpen: u.creator.compOpen !== false, couponOpen: u.creator.couponOpen !== false, paidRate: typeof u.creator.paidRate === "number" && u.creator.paidRate > 0 ? u.creator.paidRate : null, licensingFee: typeof u.creator.licensingFee === "number" && u.creator.licensingFee > 0 ? u.creator.licensingFee : null, zip: undefined, audienceShots: (Array.isArray(u.creator.audienceShots) ? u.creator.audienceShots : []).map((s) => audienceShot327.publicAudShot327(s)), demographicShots: (Array.isArray(u.creator.demographicShots) ? u.creator.demographicShots : []).map((s) => audienceDemographics350.publicDemShot350(s)), ...(inOtherMarket ? { localAudiencePct: shareHere } : {}) }
       : u.creator,
     // Multi-market listing (2026-11-01): every market this
     // creator is listed in, with the share that ranks them
@@ -14848,6 +14861,13 @@ async function publicCreator(u, viewer, foundingPriority, marketContext, gateOpt
     declaredMarkets: declaredOffMarketsFor(u),
     marketContext: inOtherMarket ? { market: normalizeMarketName(marketContext), pct: shareHere, homeMarket: normalizeMarketName(u.market) } : null,
     totalAudience: audienceTotalOf(u.creator || {}),
+    // Build -350: the confirmed audience demographics (age
+    // bands, gender split, peak windows), projected business-
+    // safe by lib/audience-demographics.js off the already-
+    // loaded record: no store read, no scan (LOADER RULE).
+    // Null until the creator confirms a demographics
+    // screenshot, and surfaces render nothing when it is null.
+    audienceDemographics: audienceDemographics350.publicDemographics350(u.creator ? u.creator.audienceDemographics : null, Date.now()),
     audienceStack: audienceView(u.creator || {}).platforms,
     channels: channelsFor226(u.creator || {}),
     showcase: showcaseView226(u.creator || {}),
@@ -47003,6 +47023,86 @@ async function route(event) {
     await logAudienceUpdated(fresh, audienceBefore, "screenshot");
     await logEvent({ type: "audience_screenshot_confirmed", actorId: user.id, actorRole: "creator", subjectId: user.id, market: fresh.market, data: { shotId: shot.id, perMarket: applied.perMarket, homeApplied: applied.homeApplied, totalFollowers } });
     return json(200, { user: publicUser(fresh), shot: audienceShot327.publicAudShot327(shot), audience: { perMarket: applied.perMarket, elsewherePct: applied.elsewherePct, homeApplied: applied.homeApplied } });
+  }
+
+  // Build -350 audience demographics lane: the -327 lane's
+  // sibling for WHO the followers are. The creator uploads a
+  // screenshot of her Instagram audience insights age, gender,
+  // and most active times sections; the bytes land in
+  // demshot:{userId}:{shotId} as the receipt, the record
+  // carries shot metadata only (latest 3, trimmed bytes
+  // deleted), and the vision read (lib/audience-demographics.js)
+  // sits PENDING on the shot: nothing counts until the creator
+  // confirms or corrects it on the confirm route below. The
+  // routes live under /me and act only on the signed-in
+  // creator's own record, exactly like the cities lane.
+  if (seg[0] === "me" && seg.length === 2 && seg[1] === "audience-demographics" && method === "POST") {
+    if (user.role !== "creator") return err(403, "Creators only");
+    const b = parseBody(event);
+    const parsed = audienceDemographics350.parseInsightsImage326(b);
+    if (parsed.error) return err(400, parsed.error);
+    const fresh = await store.get(`user:${user.id}`);
+    if (!fresh || !fresh.creator) return err(404, "Creator not found");
+    const shotId = crypto.randomUUID();
+    const storageRef = `demshot:${user.id}:${shotId}`;
+    await store.set(storageRef, { ...parsed.record, userId: user.id, uploadedAt: nowIso(), uploadedBy: user.id });
+    const read = await audienceDemographics350.readAudienceDemographics350(parsed.record);
+    const shot = {
+      id: shotId, at: nowIso(), contentType: parsed.meta.contentType, bytes: parsed.meta.bytes, storageRef,
+      status: read.status === "ok" ? "pending_confirm" : read.status === "unreadable" ? "unreadable" : "stored_unread",
+      readStatus: read.status, readReason: read.reason || null, read: read.status === "ok" ? read.read : null,
+      readAt: nowIso(), model: read.model || null, confirmedAt: null,
+      confirmedAgeBands: null, confirmedGender: null, confirmedPeakWindows: null,
+    };
+    if (!Array.isArray(fresh.creator.demographicShots)) fresh.creator.demographicShots = [];
+    for (const s of fresh.creator.demographicShots) if (s && s.status === "pending_confirm") s.status = "superseded";
+    fresh.creator.demographicShots.push(shot);
+    while (fresh.creator.demographicShots.length > audienceDemographics350.DEMOGRAPHIC_SHOT_CAP_350) {
+      const dropped = fresh.creator.demographicShots.shift();
+      if (dropped && dropped.storageRef) { try { await store.del(dropped.storageRef); } catch (e) { /* the receipt trim never fails the upload */ } }
+    }
+    fresh.updatedAt = nowIso();
+    await store.set(`user:${user.id}`, fresh);
+    await logEvent({ type: "audience_demographics_uploaded", actorId: user.id, actorRole: "creator", subjectId: user.id, market: fresh.market, data: { shotId, readStatus: read.status, bytes: parsed.meta.bytes } });
+    return json(201, { shot: audienceDemographics350.publicDemShot350(shot), user: publicUser(fresh) });
+  }
+
+  // Build -350 audience demographics lane, the confirm step:
+  // the creator checks the age bands, gender split, and peak
+  // windows the read produced, corrects any of them, and
+  // confirms. Only now do they count: applyAudienceDemographics350
+  // stores creator.audienceDemographics (source "screenshot")
+  // and touches nothing else on the record. Each section is
+  // optional in the body: an omitted section falls back to the
+  // read, a sent section passes the same cleaners, and at
+  // least one section must survive cleaning.
+  if (seg[0] === "me" && seg.length === 3 && seg[1] === "audience-demographics" && seg[2] === "confirm" && method === "POST") {
+    if (user.role !== "creator") return err(403, "Creators only");
+    const b = parseBody(event);
+    const fresh = await store.get(`user:${user.id}`);
+    if (!fresh || !fresh.creator) return err(404, "Creator not found");
+    const shots = Array.isArray(fresh.creator.demographicShots) ? fresh.creator.demographicShots : [];
+    const shot = shots.find((s) => s && s.id === String(b.shotId || ""));
+    if (!shot) return err(404, "That screenshot is not on your profile");
+    if (shot.status === "confirmed") return err(409, "Those numbers are already counted");
+    if (shot.status !== "pending_confirm" || !shot.read) return err(400, "There is nothing to confirm on that screenshot. Upload a screenshot we can read first.");
+    const ageBands = b.ageBands !== undefined ? audienceDemographics350.cleanAgeBands350(b.ageBands) : shot.read.ageBands;
+    const gender = b.gender !== undefined ? audienceDemographics350.cleanGender350(b.gender) : shot.read.gender;
+    const peakWindows = b.peakWindows !== undefined ? audienceDemographics350.cleanPeakWindows350(b.peakWindows) : shot.read.peakWindows;
+    if (!audienceDemographics350.demographicsReadHasData350({ ageBands, gender, peakWindows })) {
+      return err(400, "Keep at least one age band, the gender split, or a busiest window before confirming.");
+    }
+    const ts = nowIso();
+    const applied = audienceDemographics350.applyAudienceDemographics350(fresh, { ageBands, gender, peakWindows }, { shotId: shot.id, capturedAt: shot.at, at: ts });
+    shot.status = "confirmed";
+    shot.confirmedAt = ts;
+    shot.confirmedAgeBands = ageBands;
+    shot.confirmedGender = gender;
+    shot.confirmedPeakWindows = peakWindows;
+    fresh.updatedAt = ts;
+    await store.set(`user:${user.id}`, fresh);
+    await logEvent({ type: "audience_demographics_confirmed", actorId: user.id, actorRole: "creator", subjectId: user.id, market: fresh.market, data: { shotId: shot.id, bands: applied.bands, hasGender: applied.hasGender, windows: applied.windows } });
+    return json(200, { user: publicUser(fresh), shot: audienceDemographics350.publicDemShot350(shot), demographics: audienceDemographics350.publicDemographics350(fresh.creator.audienceDemographics, Date.now()) });
   }
 
   if (seg[0] === "posts" && method === "POST" && seg.length === 1) {

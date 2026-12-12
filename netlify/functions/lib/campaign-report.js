@@ -525,6 +525,17 @@ function reportModel326(post, booking, creator, business, nowMs, walkins334) {
     roi,
     license: license335,
     hasNumbers: METRIC_KEYS_226.some((k) => metrics[k].value !== null),
+    // Build -350: the booked creator's confirmed audience
+    // demographics (age bands, gender split, peak windows),
+    // projected business-safe by lib/audience-demographics.js
+    // off the record the caller already loaded: no store read,
+    // no scan (LOADER RULE). Null until the creator confirms a
+    // demographics screenshot, and the report renders no card
+    // when it is null. The require is lazy, at call time: the
+    // demographics lib reads this module's image validator at
+    // its own load, so a top-level require here would close a
+    // load-order cycle.
+    demographics: require("./audience-demographics").publicDemographics350(cc.audienceDemographics || null, now),
     // Build -333, Proof of Visit: the badge data. verified is
     // true ONLY off the stored geo comparison on the booking
     // (booking.visitProof.verified, written at check-in by
@@ -667,6 +678,14 @@ const REPORT_CSS_326 = `
   .bar i{ display:block; height:100%; background:var(--grad); border-radius:6px; }
   .local .pct{ font-size:26px; font-weight:700; margin-top:10px; }
   .local .pct span{ font-size:13px; color:var(--muted); font-weight:600; }
+  .demo h3{ font-size:16.5px; font-weight:700; }
+  .demo .src{ font-size:12px; color:var(--muted); margin-top:4px; line-height:1.5; }
+  .demo .bands{ margin-top:8px; }
+  .demo .band{ display:flex; justify-content:space-between; gap:12px; font-size:13.5px; padding:5px 0; border-bottom:1px solid var(--line); }
+  .demo .band:last-child{ border-bottom:none; }
+  .demo .band b{ font-variant-numeric:tabular-nums; }
+  .demo .split{ font-size:15px; font-weight:700; margin-top:12px; }
+  .demo .peak{ font-size:13.5px; color:var(--muted); margin-top:6px; line-height:1.5; }
   .visitproof{ display:flex; align-items:center; gap:11px; border:1.5px solid #BFE9D2; background:#E9FBF1; }
   .visitproof .tick{ width:34px; height:34px; border-radius:50%; background:var(--grad); color:#fff; display:flex; align-items:center; justify-content:center; flex:none; }
   .visitproof .vt{ font-size:15.5px; font-weight:700; }
@@ -806,6 +825,33 @@ function campaignReportHtml326(model, opts) {
     <div class="pct">${m.localPct}% <span>of ${esc326(m.creatorFirstName)}'s audience lives in ${esc326(m.market)}</span></div>
   </div>` : "";
 
+  // Build -350: the audience demographics card, the full strip
+  // (the report is a detail surface): every confirmed age band,
+  // the gender split, and the peak windows, beside the local
+  // block, carrying the same source line and rough-guide
+  // framing as the profile strip, plus the stale note when the
+  // read is over 45 days old. Nothing renders when the creator
+  // has confirmed no demographics.
+  let demoHtml = "";
+  if (m.demographics) {
+    const d = m.demographics;
+    const bandRows = (d.ageBands || []).map((b) => `<div class="band"><span>Ages ${esc326(b.band)}</span><b>${Math.round(b.pct)}%</b></div>`).join("");
+    const genderLine = d.gender && (d.gender.women !== null || d.gender.men !== null)
+      ? `<div class="split">${d.gender.women !== null ? `${Math.round(d.gender.women)}% women` : ""}${d.gender.women !== null && d.gender.men !== null ? " · " : ""}${d.gender.men !== null ? `${Math.round(d.gender.men)}% men` : ""}</div>`
+      : "";
+    const peakLine = (d.peakWindows || []).length
+      ? `<p class="peak">Most active: ${d.peakWindows.map((w) => esc326([w.days, w.hours].filter(Boolean).join(", "))).join(" · ")}</p>`
+      : "";
+    demoHtml = `
+  <div class="card demo">
+    <h3>Who follows ${esc326(m.creatorFirstName)}</h3>
+    <p class="src">From their Instagram audience. A rough guide to their audience mix: we do not have this for every channel, so treat it as a guide, not a measurement of their TikTok or YouTube audiences.${d.stale ? " This read is over 45 days old." : ""}</p>
+    ${bandRows ? `<div class="bands">${bandRows}</div>` : ""}
+    ${genderLine}
+    ${peakLine}
+  </div>`;
+  }
+
   // Build -335: the license card. Granted and included states
   // say so in plain words; available and on-request states carry
   // the License this post action, which opens the app on this
@@ -898,6 +944,7 @@ function campaignReportHtml326(model, opts) {
   ${roiHtml}
   ${trendHtml}
   ${localHtml}
+  ${demoHtml}
   <div class="foot">
     <div class="src">${srcLine}<br>This private link is yours to share with your team.</div>
     <div class="brand">POWERED BY MAGPIE</div>

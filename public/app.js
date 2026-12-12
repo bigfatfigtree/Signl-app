@@ -17830,6 +17830,7 @@ function creatorProfileDetailHtml(c, preview, opts) {
     ${creatorShowcaseHtml(c)}
     ${audienceSpecsHtml(c)}
     ${audienceGeoHtml(c)}
+    ${demographicsStripHtml(c.audienceDemographics, c.userId)}
     ${adminView ? `<div class="cta-row" style="justify-content:flex-start"><button class="btn ghost" onclick="adminBackToRequests()">Back to Applications</button></div>` : preview ? `<div class="cta-row" style="justify-content:flex-start">
       <button class="btn" onclick="previewStartOffer('${c.userId}')">Send offer</button>${p.paidRate ? ` <button class="btn ghost" onclick="previewPaidBooking('${c.userId}')">Preview paid booking (${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)})</button>` : ""}
       <button class="btn small-btn ghost" onclick="profileLater('${c.userId}', true)">Later</button>
@@ -17924,7 +17925,7 @@ function renderCreatorDash() {
   if (tab === "Find Offers") body = wsHead("Find offers", { sub: "Open visits from businesses in your markets, stated like prices. Grab the ones that fit.", subKey: "cr-findoffers" }) + `<div id="cr-findoffers">${skelHtml("Loading open offers...", 2)}</div>`;
   if (tab === "Bench") body = `<div id="bench-body">${skelHtml("Loading the bench...", 1)}</div>`;
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
-  if (tab === "Profile") body = wsHead("My profile", { chip: (u.creator && u.creator.publicPage === true) ? livePill("Live") : `<span class="live-pill off">Public page off</span>`, sub: "Your public creator profile. This is what businesses see when they find you.", subKey: "cr-profile" }) + profileSegStrip119() + creatorProfileHtml(u) + connectedAccountsHtml(u) + audienceShotPanel327() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
+  if (tab === "Profile") body = wsHead("My profile", { chip: (u.creator && u.creator.publicPage === true) ? livePill("Live") : `<span class="live-pill off">Public page off</span>`, sub: "Your public creator profile. This is what businesses see when they find you.", subKey: "cr-profile" }) + profileSegStrip119() + creatorProfileHtml(u) + connectedAccountsHtml(u) + audienceShotPanel327() + audienceDemographicsPanel350() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
     <div id="tab-body">${body}</div></div>`;
@@ -17985,7 +17986,7 @@ function renderFoundingHome() {
   if (tab === "Bench") body = `<div id="bench-body">${skelHtml("Loading the bench...", 1)}</div>`;
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
   if (tab === "Status") body = `<h3 style="margin-top:0">Your founding status</h3><div id="founding-body">${skelHtml("Loading your founding profile...", 1)}</div><div id="founding-buzz"></div><div id="founding-depth"></div>`;
-  if (tab === "Profile") body = wsHead("My profile", { sub: "Your public creator profile. Complete profiles get booked first.", subKey: "cr-profile" }) + profileSegStrip119() + creatorProfileHtml(u) + connectedAccountsHtml(u) + audienceShotPanel327() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
+  if (tab === "Profile") body = wsHead("My profile", { sub: "Your public creator profile. Complete profiles get booked first.", subKey: "cr-profile" }) + profileSegStrip119() + creatorProfileHtml(u) + connectedAccountsHtml(u) + audienceShotPanel327() + audienceDemographicsPanel350() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   if (tab === "Status") body = wsHead("Status", { sub: "Where your founding enrollment stands." }) + body;
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
@@ -24075,6 +24076,83 @@ async function confirmInsightsShot326(postId, shotId) {
 // screenshot", with the screenshot kept as the receipt.
 // Freshness mirrors the connected lane: at 45 days the card
 // asks for a fresh screenshot.
+// Build -350: the audience demographics strip (business eye).
+// One renderer feeds the business-facing creator profile and
+// the creator's own peek, because the peek renders the same
+// profile builder: what the creator confirms is what the
+// business sees. Jeff's constraint governs the shape: ONE
+// quiet card, three highlighted numbers (the headline age
+// band, the gender split, the peak window), generous
+// whitespace, no pill buttons, and the full age-band list one
+// tap down inside the same card. Nothing renders at all when
+// the creator has confirmed no demographics.
+const AGE_BANDS_350 = ["13-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"];
+function demographicsProjection350(rec) {
+  // The client mirror of lib/audience-demographics.js
+  // publicDemographics350, for the peek's locally built card:
+  // the saved record on the creator's own user object becomes
+  // the same projection shape the server puts on the card.
+  if (!rec || typeof rec !== "object" || !rec.confirmedAt) return null;
+  const bands = AGE_BANDS_350
+    .filter((b) => typeof (rec.ageBands || {})[b] === "number")
+    .map((b) => ({ band: b, pct: rec.ageBands[b] }))
+    .sort((a, b) => b.pct - a.pct);
+  const gender = rec.gender && typeof rec.gender === "object"
+    ? { women: typeof rec.gender.women === "number" ? rec.gender.women : null, men: typeof rec.gender.men === "number" ? rec.gender.men : null }
+    : null;
+  const windows = Array.isArray(rec.peakWindows) ? rec.peakWindows.filter((w) => w && (w.days || w.hours)).slice(0, 3) : [];
+  if (!bands.length && !gender && !windows.length) return null;
+  return {
+    ageBands: bands,
+    topAgeBand: bands.length ? bands[0] : null,
+    gender: gender && (gender.women !== null || gender.men !== null) ? gender : null,
+    peakWindows: windows,
+    confirmedAt: rec.confirmedAt,
+    stale: Date.now() - Date.parse(rec.confirmedAt) > 45 * 86400000,
+  };
+}
+function demographicsStripHtml(demo, key) {
+  if (!demo) return "";
+  const stats = [];
+  if (demo.topAgeBand) {
+    stats.push(`<div class="demo350-stat"><div class="demo350-num">${Math.round(demo.topAgeBand.pct)}%</div><div class="demo350-lbl">Ages ${esc(demo.topAgeBand.band)} are the biggest group</div></div>`);
+  }
+  if (demo.gender) {
+    const g = demo.gender;
+    if (g.women !== null && g.men !== null) stats.push(`<div class="demo350-stat"><div class="demo350-num">${Math.round(g.women)}%</div><div class="demo350-lbl">women &middot; ${Math.round(g.men)}% men</div></div>`);
+    else if (g.women !== null) stats.push(`<div class="demo350-stat"><div class="demo350-num">${Math.round(g.women)}%</div><div class="demo350-lbl">women</div></div>`);
+    else if (g.men !== null) stats.push(`<div class="demo350-stat"><div class="demo350-num">${Math.round(g.men)}%</div><div class="demo350-lbl">men</div></div>`);
+  }
+  const w0 = (demo.peakWindows || [])[0];
+  if (w0 && (w0.days || w0.hours)) {
+    if (w0.hours) stats.push(`<div class="demo350-stat"><div class="demo350-num demo350-num-sm">${esc(w0.hours)}</div><div class="demo350-lbl">Most active${w0.days ? ` ${esc(w0.days)}` : ""}</div></div>`);
+    else stats.push(`<div class="demo350-stat"><div class="demo350-num demo350-num-sm">${esc(w0.days)}</div><div class="demo350-lbl">Most active days</div></div>`);
+  }
+  if (!stats.length) return "";
+  const moreId = `demo350-more-${esc(key || "x")}`;
+  const full = (demo.ageBands || []).length > 1 ? `
+    <button type="button" class="demo350-toggle" data-demo350-toggle="${moreId}" onclick="toggleDemographics350('${moreId}')">See the full breakdown</button>
+    <div class="demo350-more" id="${moreId}" hidden>
+      <div class="pdp-specs" style="grid-template-columns:1fr">${demo.ageBands.map((b) => `<div class="pdp-spec"><span>Ages ${esc(b.band)}</span><strong>${Math.round(b.pct)}%</strong></div>`).join("")}</div>
+    </div>` : "";
+  return `<div class="pdp-block">
+    <h4>Who their followers are</h4>
+    <div class="demo350-card">
+      <div class="demo350-stats">${stats.join("")}</div>
+      <p class="pdp-smallprint">From their Instagram audience. A rough guide to their audience mix. We do not have this for every channel, so treat it as a guide, not a measurement of their TikTok or YouTube audiences.${demo.stale ? " This read is over 45 days old." : ""}</p>
+      ${full}
+    </div>
+  </div>`;
+}
+function toggleDemographics350(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const opening = el.hidden;
+  el.hidden = !opening;
+  const btn = document.querySelector(`[data-demo350-toggle="${id}"]`);
+  if (btn) btn.textContent = opening ? "Hide the full breakdown" : "See the full breakdown";
+}
+
 function audienceShotPanel327() {
   const u = state.user || {};
   const c = u.creator || {};
@@ -24167,6 +24245,125 @@ async function confirmAudienceShot327(shotId) {
     const body = { shotId, cities };
     if (folEl && folEl.value !== "") body.totalFollowers = parseInt(folEl.value, 10);
     const data = await api("POST", "/me/audience-screenshot/confirm", body);
+    if (data.user) state.user = data.user;
+    rerenderProfileTab();
+  } catch (err) { alert(err.message); }
+}
+
+// Build -350 audience demographics lane (creator side): the
+// -327 panel's sibling for WHO the followers are. The creator
+// uploads a screenshot of her Instagram audience page's age
+// range, gender, and most active times sections. The server
+// reads what is printed; it waits in a confirm card (prefilled,
+// correctable) and counts only on her confirm, landing as
+// creator.audienceDemographics with the screenshot kept as the
+// receipt. Peak windows are read as windows, not numbers,
+// because Instagram's activity chart does not print numbers.
+// Freshness mirrors the cities lane: at 45 days the card asks
+// for a fresh screenshot.
+function audienceDemographicsPanel350() {
+  const u = state.user || {};
+  const c = u.creator || {};
+  const shots = Array.isArray(c.demographicShots) ? c.demographicShots : [];
+  const pending = [...shots].reverse().find((s) => s && s.status === "pending_confirm" && s.read);
+  const latest = shots.length ? shots[shots.length - 1] : null;
+  const rec = c.audienceDemographics || null;
+  const fileInput = `<input type="file" id="dem-shot-file" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="uploadAudienceDemographics350(event)">`;
+  if (pending) {
+    const read = pending.read || {};
+    const bandRows = AGE_BANDS_350.map((band, i) => `<div class="form-2col" style="gap:8px;margin-bottom:8px"><div class="field" style="margin:0"><label>${i === 0 ? "Age band" : ""}</label><input type="text" value="Ages ${band}" disabled></div><div class="field" style="margin:0"><label>${i === 0 ? "Share of followers %" : ""}</label><input type="number" id="dem-band-${i}" min="0" max="100" step="0.1" value="${typeof (read.ageBands || {})[band] === "number" ? read.ageBands[band] : ""}"></div></div>`).join("");
+    const g = read.gender || {};
+    const winRows = [0, 1, 2].map((i) => {
+      const w = (read.peakWindows || [])[i] || {};
+      return `<div class="form-2col" style="gap:8px;margin-bottom:8px"><div class="field" style="margin:0"><label>${i === 0 ? "Busiest days" : ""}</label><input type="text" id="dem-days-${i}" value="${esc(w.days || "")}" placeholder="Tue-Thu"></div><div class="field" style="margin:0"><label>${i === 0 ? "Busiest hours" : ""}</label><input type="text" id="dem-hours-${i}" value="${esc(w.hours || "")}" placeholder="6 PM-9 PM"></div></div>`;
+    }).join("");
+    return `
+  <div class="panel mt dem-shot-panel">
+    <h3 style="margin:0 0 4px">We read your audience screenshot</h3>
+    <p class="small muted">This is who your followers are, as your screenshot shows it. Fix anything that looks off, then confirm: they count only when you confirm, and the screenshot stays on file as the receipt behind them.</p>
+    ${bandRows}
+    <div class="form-2col" style="gap:8px;margin-bottom:8px"><div class="field" style="margin:0"><label>Women %</label><input type="number" id="dem-women" min="0" max="100" step="0.1" value="${typeof g.women === "number" ? g.women : ""}"></div><div class="field" style="margin:0"><label>Men %</label><input type="number" id="dem-men" min="0" max="100" step="0.1" value="${typeof g.men === "number" ? g.men : ""}"></div></div>
+    ${winRows}
+    <p class="small muted">We read your busiest times as windows, not numbers, because Instagram's chart does not print numbers.</p>
+    <button class="btn small-btn" type="button" onclick="confirmAudienceDemographics350('${pending.id}')">These numbers count</button>
+    <button class="btn small-btn ghost" type="button" onclick="document.getElementById('dem-shot-file').click()">Use a different screenshot</button>
+    ${fileInput}
+    <p class="small" id="dem-shot-note" style="margin:6px 0 0"></p>
+  </div>`;
+  }
+  let statusHtml = "";
+  if (rec && rec.confirmedAt) {
+    const proj = demographicsProjection350(rec);
+    const stale = Date.now() - Date.parse(rec.confirmedAt) > 45 * 86400000;
+    const bits = [];
+    if (proj && proj.topAgeBand) bits.push(`Ages ${esc(proj.topAgeBand.band)} are the biggest group at <strong>${Math.round(proj.topAgeBand.pct)}%</strong>`);
+    if (proj && proj.gender && proj.gender.women !== null && proj.gender.men !== null) bits.push(`<strong>${Math.round(proj.gender.women)}%</strong> women, <strong>${Math.round(proj.gender.men)}%</strong> men`);
+    const wins = proj ? (proj.peakWindows || []).map((w) => esc([w.days, w.hours].filter(Boolean).join(", "))).filter(Boolean) : [];
+    statusHtml = `
+    ${proj && proj.topAgeBand ? `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:8px 0">
+      <div><div class="stat-num">${Math.round(proj.topAgeBand.pct)}%</div><div class="stat-lbl">Ages ${esc(proj.topAgeBand.band)}, the biggest group</div></div>
+      <span class="badge ok">Instagram screenshot</span>
+    </div>` : `<p style="margin:8px 0"><span class="badge ok">Instagram screenshot</span></p>`}
+    ${bits.length > 1 || wins.length ? `<p class="small" style="margin:4px 0">${bits.slice(proj && proj.topAgeBand ? 1 : 0).join(" &middot; ")}${wins.length ? `${bits.length > 1 ? " &middot; " : ""}Most active: ${wins.join(" &middot; ")}` : ""}</p>` : ""}
+    <p class="small muted" style="margin:4px 0">From your audience screenshot, confirmed ${esc(fmtDate(rec.confirmedAt))}.${stale ? " That screenshot is over 45 days old. Upload a fresh one to update your numbers." : ""}</p>`;
+  } else if (latest && latest.status === "unreadable") {
+    statusHtml = `<p class="small">We could not read the last screenshot. Try a clearer one, cropped to the age range, gender, and most active times sections of your audience page.</p>`;
+  } else if (latest && latest.status === "stored_unread") {
+    statusHtml = `<p class="small">Your last screenshot is on file as the receipt. The automatic read is not switched on yet, so these numbers are not shown yet.</p>`;
+  }
+  return `
+  <div class="panel mt dem-shot-panel">
+    <h3 style="margin:0 0 4px">Show businesses who your followers are</h3>
+    <p class="small muted">In Instagram, open Insights, then Audience, and screenshot the age range, gender, and most active times sections.</p>
+    <p class="small muted">Upload that screenshot and businesses see the shape of your audience, read from the screenshot and confirmed by you.</p>
+    ${statusHtml}
+    ${fileInput}
+    <button class="btn small-btn" type="button" onclick="document.getElementById('dem-shot-file').click()">Upload a screenshot</button>
+    <span class="small" id="dem-shot-note"></span>
+  </div>`;
+}
+
+async function uploadAudienceDemographics350(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const note = document.getElementById("dem-shot-note");
+  if (note) note.textContent = "Reading your screenshot...";
+  try {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = () => reject(new Error("That image could not be read"));
+      r.readAsDataURL(file);
+    });
+    const data = await api("POST", "/me/audience-demographics", { dataUrl });
+    if (data.user) state.user = data.user;
+    rerenderProfileTab();
+  } catch (err) {
+    if (note) note.textContent = err.message;
+  }
+}
+
+async function confirmAudienceDemographics350(shotId) {
+  try {
+    const ageBands = {};
+    AGE_BANDS_350.forEach((band, i) => {
+      const el = document.getElementById(`dem-band-${i}`);
+      if (el && el.value !== "") { const v = parseFloat(el.value); if (Number.isFinite(v)) ageBands[band] = v; }
+    });
+    const gender = {};
+    const wEl = document.getElementById("dem-women");
+    if (wEl && wEl.value !== "") { const v = parseFloat(wEl.value); if (Number.isFinite(v)) gender.women = v; }
+    const mEl = document.getElementById("dem-men");
+    if (mEl && mEl.value !== "") { const v = parseFloat(mEl.value); if (Number.isFinite(v)) gender.men = v; }
+    const peakWindows = [];
+    for (let i = 0; i < 3; i += 1) {
+      const dEl = document.getElementById(`dem-days-${i}`);
+      const hEl = document.getElementById(`dem-hours-${i}`);
+      const days = dEl ? dEl.value.trim() : "";
+      const hours = hEl ? hEl.value.trim() : "";
+      if (days || hours) peakWindows.push({ days, hours });
+    }
+    const data = await api("POST", "/me/audience-demographics/confirm", { shotId, ageBands, gender, peakWindows });
     if (data.user) state.user = data.user;
     rerenderProfileTab();
   } catch (err) { alert(err.message); }
@@ -29415,6 +29612,7 @@ function creatorPreviewCard() {
       return out;
     })(),
     totalAudience: total,
+    audienceDemographics: demographicsProjection350(c0.audienceDemographics),
     momentum: u.momentum || null,
     foundingBand: null,
     badges: [],

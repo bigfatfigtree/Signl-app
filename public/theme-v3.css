@@ -1081,6 +1081,21 @@ button.sigtop-nudge:hover { border-color: var(--ink3); }
 .pdp-spec.sub { padding-left: 20px; }
 .pdp-spec.sub span { color: var(--ink2); }
 .pdp-smallprint { font-size: .78rem; color: var(--ink2); margin: 6px 0 0; line-height: 1.45; }
+/* Build -350: the audience demographics strip on the creator
+   profile. Jeff's constraint governs: ONE quiet card, three
+   highlighted numbers, generous whitespace, restrained type,
+   blue-to-green accent only, no pill buttons. The full band
+   list sits one tap down inside the same card. When a creator
+   has confirmed no demographics, nothing renders at all. */
+.demo350-card { border: 1px solid var(--line); border-radius: 14px; padding: 18px; background: var(--card); }
+.demo350-stats { display: flex; gap: 26px; flex-wrap: wrap; }
+.demo350-stat { min-width: 110px; }
+.demo350-num { font-size: 1.7rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; }
+.demo350-num-sm { font-size: 1.15rem; padding-top: 7px; }
+.demo350-lbl { font-size: .82rem; color: var(--ink2); margin-top: 3px; line-height: 1.35; }
+.demo350-toggle { background: none; border: none; padding: 0; margin-top: 12px; font: inherit; font-size: .85rem; font-weight: 700; color: var(--azure); cursor: pointer; }
+.demo350-toggle:hover { text-decoration: underline; }
+.demo350-more { margin-top: 10px; }
 .pdp-links { display: flex; flex-direction: column; }
 .pdp-links a, .pdp-links .pdp-link-row { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line2); padding: 7px 0; font-size: .92rem; text-decoration: none; }
 .pdp-links a:hover .pdp-link-handle { text-decoration: underline; }
