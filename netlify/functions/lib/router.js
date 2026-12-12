@@ -24454,6 +24454,266 @@ async function handleSigninLinkConsume(event) {
   return json(200, { user: linkPayload }, { "Set-Cookie": auth.sessionCookie(session, secure) });
 }
 
+// ---------- self-service email change (Build -346) ----------
+// A signed-in creator or business can change their own sign-in
+// email. Until now the only path was the admin "Correct email"
+// editor; this is the self-serve twin, with one deliberate
+// difference: the swap does NOT happen on request. The request
+// stores a pending change on the user record (new address +
+// expiry only, never the token) and emails a confirmation link
+// to the NEW address; the swap mirrors the admin editor's
+// mechanics (delete the old email: key, set the new one, update
+// user.email) only when that link is clicked. Token discipline
+// mirrors issueSigninLinkToken exactly: random token, SHA-256
+// hash at rest, single-use, 30 minutes, newest request replaces
+// any older pending one. Every lookup is a single keyed get
+// (email:, emailchange:, emailchange-user:) — no scans (LOADER
+// RULE). The old address gets a notice at request time and a
+// completion notice after the swap. SIGNL_EMAILCHANGE_TTL_MS
+// exists so the verify suites can exercise expiry; production
+// leaves it unset.
+function emailChangeTtlMs() {
+  const n = parseInt(process.env.SIGNL_EMAILCHANGE_TTL_MS || "", 10);
+  return Number.isFinite(n) && n > 0 ? n : 30 * 60 * 1000;
+}
+
+async function clearPendingEmailChange(user) {
+  const idxRec = await store.get(`emailchange-user:${user.id}`);
+  if (idxRec && idxRec.tokenHash) await store.del(`emailchange:${idxRec.tokenHash}`);
+  await store.del(`emailchange-user:${user.id}`);
+  if (user.pendingEmailChange) {
+    delete user.pendingEmailChange;
+    user.updatedAt = nowIso();
+    await store.set(`user:${user.id}`, user);
+  }
+}
+
+async function issueEmailChangeToken(user, newEmail) {
+  const token = crypto.randomBytes(32).toString("hex");
+  const hash = resetTokenHash(token);
+  const prev = await store.get(`emailchange-user:${user.id}`);
+  if (prev && prev.tokenHash && prev.tokenHash !== hash) await store.del(`emailchange:${prev.tokenHash}`);
+  const created = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + emailChangeTtlMs()).toISOString();
+  await store.set(`emailchange:${hash}`, { userId: user.id, newEmail, createdAt: created, expiresAt });
+  await store.set(`emailchange-user:${user.id}`, { tokenHash: hash, createdAt: created });
+  user.pendingEmailChange = { newEmail, createdAt: created, expiresAt };
+  user.updatedAt = nowIso();
+  await store.set(`user:${user.id}`, user);
+  return token;
+}
+
+function emailChangeConfirmEmail(user, newEmail, confirmUrl) {
+  const first = greetingName(user);
+  const subject = "Confirm your new Magpie email";
+  const lines = [
+    `Hi ${first},`,
+    "",
+    `You asked to change your Magpie sign-in email to ${newEmail}. Tap this link to make the change:`,
+    confirmUrl,
+    "",
+    "The link works once and expires in 30 minutes. Until you tap it, your sign-in email stays the one you use now. If you did not ask for this change, you can ignore this email and nothing changes.",
+    "",
+    "National platforms sell reach. We sell regulars.",
+    "Jeff",
+    "Founder, Magpie",
+    "hello@magpielocal.com",
+  ];
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "table-phone-photo.jpg",
+    heroAlt: "A phone on a cafe table",
+    kicker: "Account · Email",
+    headline: `Confirm your new email, ${first}.`,
+    paras: [
+      `You asked to change your Magpie sign-in email to <strong>${newEmail}</strong>. Tap the button to make the change.`,
+      "Until you tap it, your sign-in email stays the one you use now. <strong>Didn't ask for this?</strong> Ignore this email and nothing changes.",
+    ],
+    cta: { label: "Confirm new email", href: confirmUrl },
+    ctaSub: "The link works once and expires in 30 minutes.",
+    signoff: "jeff",
+    footer: "You're receiving this because an email change was requested on your Magpie account.",
+  });
+  return { subject, text: lines.join("\n"), html };
+}
+
+function emailChangeNoticeEmail(user, newEmail) {
+  const first = greetingName(user);
+  const subject = "An email change was requested on your Magpie account";
+  const lines = [
+    `Hi ${first},`,
+    "",
+    `Someone signed in to your Magpie account asked to change its sign-in email to ${newEmail}. We sent a confirmation link to that new address. Your sign-in email does not change unless the link is clicked.`,
+    "",
+    "If this was you, no action is needed here. If this was not you, your account may be signed in somewhere you do not recognize: change your password in Settings right away, which signs out every other device, and email hello@magpielocal.com if you need a hand.",
+    "",
+    "National platforms sell reach. We sell regulars.",
+    "Jeff",
+    "Founder, Magpie",
+    "hello@magpielocal.com",
+  ];
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "table-phone-photo.jpg",
+    heroAlt: "A phone on a cafe table",
+    kicker: "Account · Email",
+    headline: `An email change was requested, ${first}.`,
+    paras: [
+      `Someone signed in to your Magpie account asked to change its sign-in email to <strong>${newEmail}</strong>. We sent a confirmation link to that new address. Your sign-in email does not change unless the link is clicked.`,
+      "<strong>If this was not you,</strong> change your password in Settings right away, which signs out every other device, and email hello@magpielocal.com if you need a hand.",
+    ],
+    signoff: "jeff",
+    footer: "You're receiving this because an email change was requested on your Magpie account.",
+  });
+  return { subject, text: lines.join("\n"), html };
+}
+
+function emailChangeDoneEmail(user, oldEmail, newEmail) {
+  const first = greetingName(user);
+  const subject = "Your Magpie sign-in email has changed";
+  const lines = [
+    `Hi ${first},`,
+    "",
+    `Your Magpie sign-in email has changed from ${oldEmail} to ${newEmail}. From now on, sign in with the new address. Your password is unchanged.`,
+    "",
+    "If you did not make this change, email hello@magpielocal.com right away and we will help you secure your account.",
+    "",
+    "National platforms sell reach. We sell regulars.",
+    "Jeff",
+    "Founder, Magpie",
+    "hello@magpielocal.com",
+  ];
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "table-phone-photo.jpg",
+    heroAlt: "A phone on a cafe table",
+    kicker: "Account · Email",
+    headline: `Your sign-in email has changed, ${first}.`,
+    paras: [
+      `Your Magpie sign-in email is now <strong>${newEmail}</strong>. Sign in with the new address from now on. Your password is unchanged.`,
+      "<strong>If you did not make this change,</strong> email hello@magpielocal.com right away and we will help you secure your account.",
+    ],
+    signoff: "jeff",
+    footer: "You're receiving this at your old address because your Magpie sign-in email changed.",
+  });
+  return { subject, text: lines.join("\n"), html };
+}
+
+const emailChangeAttempts = new Map();
+async function handleEmailChangeRequest(event, ctx) {
+  if (!ctx.user) return err(401, "Not signed in");
+  const user = ctx.user;
+  if (isAccountDeleted(user)) return err(403, "This account is closed.");
+  const b = parseBody(event);
+  const newEmail = String(b.email || "").trim().toLowerCase();
+  if (!isEmail(newEmail)) return err(400, "That does not look like a valid email address.");
+  const oldEmail = String(user.email || "").toLowerCase();
+  if (newEmail === oldEmail) return json(200, { ok: true, unchanged: true, email: oldEmail, user: await withFounding(user) });
+  // Throttle, following the sign-in-link pattern (per account +
+  // IP, five an hour); a signed-in self-serve action can say so
+  // plainly instead of answering neutrally.
+  const ip = (event.headers["x-nf-client-connection-ip"] || event.headers["x-forwarded-for"] || "unknown").toString();
+  const key = `${user.id}|${ip}`;
+  const now = Date.now();
+  const attempts = (emailChangeAttempts.get(key) || []).filter((t) => now - t < 60 * 60 * 1000);
+  attempts.push(now);
+  emailChangeAttempts.set(key, attempts);
+  if (attempts.length > 5) return err(429, "Too many email change requests. Wait a little while and try again.");
+  const existing = await store.get(`email:${newEmail}`);
+  if (existing && existing.userId !== user.id) return err(409, "That email already belongs to another account.");
+  const token = await issueEmailChangeToken(user, newEmail);
+  const base = process.env.APP_URL || "https://app.magpielocal.com";
+  const payload = { ok: true, pendingEmail: newEmail };
+  if (!senderProfile("default") || !senderProfile("default").available) payload.emailDown = true;
+  try {
+    const confirmMail = emailChangeConfirmEmail(user, newEmail, `${base}/api/auth/email-change/confirm?token=${token}`);
+    await deliverEmail("email_change_confirm", Object.assign({}, user, { email: newEmail }), confirmMail.subject, confirmMail.text, null, { html: confirmMail.html });
+    const noticeMail = emailChangeNoticeEmail(user, newEmail);
+    await deliverEmail("email_change_notice", user, noticeMail.subject, noticeMail.text, null, { html: noticeMail.html });
+  } catch (e) {
+    console.error(`Magpie email change request mail failed: user=${user.id} error=${String(e && e.message || e).slice(0, 200)}`);
+  }
+  // Test hook, same trust boundary as the reset/sign-in-link
+  // flows: never set in the deploy environment.
+  if (TEST_MODE) payload.devEmailChangeToken = token;
+  payload.user = await withFounding(user);
+  return json(200, payload);
+}
+
+async function handleEmailChangeCancel(event, ctx) {
+  if (!ctx.user) return err(401, "Not signed in");
+  const user = ctx.user;
+  await clearPendingEmailChange(user);
+  return json(200, { ok: true, user: await withFounding(user) });
+}
+
+async function handleEmailChangeConfirm(event) {
+  const base = googleAuth.appBaseUrl();
+  const q = event.queryStringParameters || {};
+  const back = (suffix, headers) => ({ statusCode: 302, headers: Object.assign({ Location: `${base}/?${suffix}` }, headers || {}), body: "" });
+  const token = typeof q.token === "string" ? q.token.trim() : "";
+  if (!token) return back("emailchange=invalid");
+  const hash = resetTokenHash(token);
+  const rec = await store.get(`emailchange:${hash}`);
+  if (!rec) return back("emailchange=invalid");
+  const user = await store.get(`user:${rec.userId}`);
+  if (!user || isAccountDeleted(user)) {
+    await store.del(`emailchange:${hash}`);
+    return back("emailchange=invalid");
+  }
+  if (Date.now() > Date.parse(rec.expiresAt)) {
+    await clearPendingEmailChange(user);
+    return back("emailchange=expired");
+  }
+  const newEmail = String(rec.newEmail || "").toLowerCase();
+  const oldEmail = String(user.email || "").toLowerCase();
+  // Re-check ownership at swap time: the address may have been
+  // claimed by another account while the link was in flight.
+  const existing = await store.get(`email:${newEmail}`);
+  if (existing && existing.userId !== user.id) {
+    await clearPendingEmailChange(user);
+    return back("emailchange=taken");
+  }
+  // The swap, mirroring the admin Correct email editor: the
+  // record's email and the uniqueness index login resolves
+  // through move together, so the old address stops resolving
+  // the moment the new one lands.
+  if (oldEmail && oldEmail !== newEmail) {
+    const oldIdx = await store.get(`email:${oldEmail}`);
+    if (oldIdx && oldIdx.userId === user.id) await store.del(`email:${oldEmail}`);
+  }
+  await store.set(`email:${newEmail}`, { userId: user.id });
+  user.email = newEmail;
+  // Google sign-in after the change: the google:<sub> index is
+  // keyed by Google's subject id, not by email, so it stays
+  // intact and Continue with Google keeps landing on this same
+  // account (the callback also matches by sub first). The stored
+  // user.google.email is left AS IS on purpose: it records the
+  // Google identity's own address (what the Settings row shows
+  // as "connected as"), and rewriting it to the new sign-in
+  // email would misstate which Google account is linked.
+  delete user.pendingEmailChange;
+  user.updatedAt = nowIso();
+  await store.set(`user:${user.id}`, user);
+  // Single-use: the token and its per-user pointer die with the
+  // swap, so a replayed link can never move the email again.
+  await store.del(`emailchange:${hash}`);
+  await store.del(`emailchange-user:${user.id}`);
+  await logEvent({ type: "self_email_change", actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: { role: user.role, oldEmail, newEmail } });
+  try {
+    const doneMail = emailChangeDoneEmail(user, oldEmail, newEmail);
+    await deliverEmail("email_change_done", Object.assign({}, user, { email: oldEmail }), doneMail.subject, doneMail.text, null, { html: doneMail.html });
+  } catch (e) {
+    console.error(`Magpie email change completion mail failed: user=${user.id} error=${String(e && e.message || e).slice(0, 200)}`);
+  }
+  // Sessions: the current session stays valid (same user; the
+  // session is keyed by user id, not email), and the clicked
+  // link is itself proof of control of the new mailbox, so the
+  // landing mints a session exactly like the sign-in link
+  // consume and the Google callback do. No other session is
+  // revoked: nothing about the credential changed.
+  const session = await auth.createSession(user.id);
+  const secure = (event.headers["x-forwarded-proto"] || "").includes("https");
+  return back("emailchange=done", { "Set-Cookie": auth.sessionCookie(session, secure) });
+}
+
 // ---------- main router ----------
 
 // ---------- Stripe Connect paid lane (Jeff, 2026-10-26) ----------
@@ -33711,6 +33971,13 @@ async function route(event) {
   if (method === "POST" && seg[0] === "auth" && seg[1] === "google" && seg[2] === "unlink" && seg.length === 3) return handleGoogleUnlink(event, ctx);
   if (method === "POST" && seg[0] === "auth" && seg[1] === "signin-link" && seg.length === 2) return handleSigninLinkRequest(event);
   if (method === "POST" && seg[0] === "auth" && seg[1] === "signin-link" && seg[2] === "consume" && seg.length === 3) return handleSigninLinkConsume(event);
+  // Self-service email change (Build -346): request + cancel are
+  // signed-in JSON posts; confirm is a full-page navigation from
+  // the emailed link answering a 302 back into the app, exactly
+  // like the Google callback.
+  if (method === "POST" && seg[0] === "auth" && seg[1] === "email-change" && seg.length === 2) return handleEmailChangeRequest(event, ctx);
+  if (method === "POST" && seg[0] === "auth" && seg[1] === "email-change" && seg[2] === "cancel" && seg.length === 3) return handleEmailChangeCancel(event, ctx);
+  if (method === "GET" && seg[0] === "auth" && seg[1] === "email-change" && seg[2] === "confirm" && seg.length === 3) return handleEmailChangeConfirm(event);
   if (method === "GET" && seg[0] === "auth" && seg[1] === "me") {
     if (!user) return err(401, "Not signed in");
     // Build -185 review fix: sessions live 30 days, so sign-in
@@ -48739,4 +49006,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294 };
+module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294 };
