@@ -16124,13 +16124,15 @@ function renderForBusinesses() {
       <ul>${p.features.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
     </div>`).join("");
   app.innerHTML = `
-  <section class="panel form-panel" style="max-width:680px;margin:10px auto">
-    <div class="form-head">
+  <section class="panel form-panel jb352" style="max-width:680px;margin:10px auto">
+    <div class="jb-head">
     <h2 id="jb-headline">For Businesses: create your account</h2>
-    <p><strong id="jb-active-line">Free to join. No card taken. Your account is active as soon as you sign up.</strong></p>
-    <p><strong>Your first campaign is free.</strong> You still pay or comp your creator as normal, we just take nothing.</p>
-    <p id="jb-intro-line">Your account is active right away, and you can build your first campaign now. It opens to creators when your market launches. Founding pricing is locked while you stay subscribed.</p>
-    <p class="small">How this works: one short form, about 2 minutes. First tell us where you operate, then a few facts about your business, then you are done. After you join, you land on a page that explains exactly what happens next.<span id="jb-review-line"> Local business accounts are active right away, with no review wait.</span></p>
+    <p class="jb-sub"><strong id="jb-active-line">Free to join. No card taken. Your account is active as soon as you sign up.</strong></p>
+    <div class="jb-highlights">
+      <div class="jb-hl"><span class="jb-hl-num">Free</span><span class="jb-hl-txt"><strong>Your first campaign is free.</strong> You still pay or comp your creator as normal, we just take nothing.</span></div>
+      <div class="jb-hl"><span class="jb-hl-num">$0</span><span class="jb-hl-txt">Charged today. No card taken, no checkout.</span></div>
+      <div class="jb-hl"><span class="jb-hl-num">2 min</span><span class="jb-hl-txt">One short form. Founding pricing locks while you stay subscribed.</span></div>
+    </div>
     </div>
     <div class="form-body">
     <div id="jb-prefill"></div>
@@ -16138,30 +16140,29 @@ function renderForBusinesses() {
     ${state.googlePrefill ? `<div class="notice blue">You're applying with Google: your name and email are filled in from your Google account. Finish the form and Google stays linked, so signing in later is one tap.</div>` : googleButtonHtml("apply")}
     <form onsubmit="return registerBusiness(event)">
       <div class="fgroup tint">
-        <p class="fg-kicker">Your business</p>
+        <p class="fg-kicker">Step 1 · Your business</p>
         ${stallCapture226Html("business_signup")}
-        <div class="field"><label>Where do you operate?</label>${chipSelectHtml("jb-scope", [{ value: "market", label: "One market: we serve one city area" }, { value: "national", label: "National: we operate across markets" }], "market", "jbScopeSync181", false)}<p class="small muted">National means multi-market: it is for brands whose products ship or sell across many markets at once. Creators see your brand name and logo only, never your name or email. National runs on custom Enterprise pricing, set with the Magpie team. Nothing is charged at signup, and there is no checkout.</p></div>
+        <div class="field"><label>Where do you operate?</label><div class="chiprow jb-cards" data-chipfor="jb-scope"><button type="button" class="rchip jb-card on" data-val="market" onclick="pickChip(this,'jb-scope','jbScopeSync181')"><strong>One market</strong><span>You serve one city area.</span></button><button type="button" class="rchip jb-card" data-val="national" onclick="pickChip(this,'jb-scope','jbScopeSync181')"><strong>National</strong><span>You operate across markets.</span></button></div><input type="hidden" id="jb-scope" value="market"></div>
         <div id="jb-national-fields" style="display:none">
-          <div class="field"><label>Brand name (what creators see)</label><input id="jb-brand" placeholder="Your brand as customers know it, if different from the business name"><p class="small muted">Creators see this brand name. They never see your business name, your name, or your email.</p></div>
-          <div class="field"><label>Your website</label><input id="jb-website" type="url" placeholder="https://yourbrand.com"><p class="small muted">Magpie checks the brand before creators can see it. Until a person on our team verifies your brand, it stays hidden from creators.</p></div>
-          <div class="notice blue">National runs on custom Enterprise pricing, set with the Magpie team. Nothing is charged at signup.</div>
+          <div class="field"><label>Brand name (what creators see)</label><input id="jb-brand" placeholder="Your brand as customers know it, if different from the business name"><p class="small muted">Creators see this name and your logo only, never your name or email.</p></div>
+          <div class="field"><label>Your website</label><input id="jb-website" type="url" placeholder="https://yourbrand.com"><p class="small muted">We verify every national brand by hand before creators can see it.</p></div>
+          <div class="notice blue">National pricing is custom Enterprise pricing, set with the Magpie team. Nothing is charged at signup, and there is no checkout.</div>
         </div>
         <div class="form-2col">
           <div class="field"><label>Your name</label><input id="jb-name" required placeholder="The person running this account" value="${esc(state.googlePrefill ? state.googlePrefill.name : "")}"></div>
           <div class="field"><label>Business name</label><input id="jb-business" required placeholder="Your business as customers know it"></div>
         </div>
-        <p class="small muted" style="margin:-4px 0 10px">Your name and business name stay on your account. If you are a national brand, creators see only the Brand name above, never these.</p>
         <div class="form-2col">
           <div class="field"><label>Email</label><input id="jb-email" type="email" required onchange="startedSignup226('business_signup', this.value)" placeholder="you@yourbusiness.com" value="${esc(state.googlePrefill ? state.googlePrefill.email : "")}"></div>
           <div class="field"><label>${T("Password (10+ characters)", "Contraseña (10 o más caracteres)")}</label><input id="jb-password" type="password" required minlength="10"></div>
         </div>
       </div>
       <div class="fgroup">
-        <p class="fg-kicker">Where + what</p>
-        <div class="field"><label>Category</label>${chipSelectHtml("jb-category", state.boot.businessCategories.map((c) => ({ value: c, label: c })), state.boot.businessCategories[0], null, false)}</div>
+        <p class="fg-kicker">Step 2 · Where and what</p>
+        <div class="field"><label>Category</label><div class="jb-cards-wrap">${chipSelectHtml("jb-category", state.boot.businessCategories.map((c) => ({ value: c, label: c })), state.boot.businessCategories[0], null, false)}</div></div>
         <div class="field" id="jb-market-field"><label>Market</label><input id="jb-market-search" placeholder="Search markets" oninput="filterBizMarketOptions()" style="margin-bottom:6px"><select id="jb-market" onchange="syncBizMarketChoice()">${marketOptions("", true)}</select><p class="small muted">City missing? Pick "Add your city".</p></div>
       <div id="jb-custom-wrap" style="display:none">
-        <div class="notice blue">Your sign-up counts toward opening Magpie in your city. Founding pricing held — we email you at launch.</div>
+        <div class="notice blue">Your sign-up counts toward opening Magpie in your city. Founding pricing held. We email you at launch.</div>
         <div class="form-2col">
           <div class="field"><label>Your city</label><input id="jb-city-text" placeholder="For example: Tulsa"></div>
           <div class="field"><label>Your country</label><input id="jb-country-text" placeholder="For example: United States"></div>
@@ -16171,22 +16172,22 @@ function renderForBusinesses() {
       <div class="form-2col" id="jb-city-row">
         <div class="field"><label>City</label><select id="jb-city"></select></div>
         <div class="field"><label>Neighborhood / area (optional)</label><input id="jb-neighborhood" placeholder="For example: Oceanfront, Ghent"></div>
-        <div class="field"><label>Business ZIP (optional)</label><input id="jb-zip" inputmode="numeric" maxlength="5" placeholder="For example: 23452"><p class="small muted">Used to group nearby creators by distance bands. Bands only, never an exact distance.</p></div>
+        <div class="field"><label>Business ZIP (optional)</label><input id="jb-zip" inputmode="numeric" maxlength="5" placeholder="For example: 23452"><p class="small muted">Only used to group nearby creators. Never an exact distance.</p></div>
       </div>
         <div class="field"><label>About your business (optional)</label><textarea id="jb-about" rows="3" placeholder="What you serve, what the visit feels like, anything Magpie should know"></textarea></div>
-        <div class="field"><label>What do you use at the register? (optional)</label>${chipSelectHtml("jb-pos", [{ value: "", label: "Skip for now" }, { value: "square", label: "Square" }, { value: "clover", label: "Clover" }, { value: "toast", label: "Toast" }, { value: "lightspeed", label: "Lightspeed" }, { value: "other", label: "Another system" }, { value: "none", label: "No register system" }], "", null, false)}<input id="jb-pos-other" placeholder="If another system, which one?" style="margin-top:6px"><p class="small muted">You can skip this; it only changes how visits get counted later. Visit codes count at every till today.</p></div>
+        <div class="field"><label>What do you use at the register? (optional)</label><div class="jb-cards-wrap jb-cards-sm">${chipSelectHtml("jb-pos", [{ value: "", label: "Skip for now" }, { value: "square", label: "Square" }, { value: "clover", label: "Clover" }, { value: "toast", label: "Toast" }, { value: "lightspeed", label: "Lightspeed" }, { value: "other", label: "Another system" }, { value: "none", label: "No register system" }], "", null, false)}</div><input id="jb-pos-other" placeholder="If another system, which one?" style="margin-top:6px"><p class="small muted">Visit codes count at every register today.</p></div>
       </div>
       ${igAssistCardHtml("jb", "business")}
       <input type="hidden" id="jb-plan" value="${esc(state.boot.plans[0].id)}">
       <div id="jb-plans">
-        <p class="fg-kicker">Your founding plan</p>
-        <p class="small muted" style="margin:0 0 8px">Last step. Pick the plan you would start on when your city opens. Nothing is charged today, and founding pricing locks while you stay subscribed.</p>
+        <p class="fg-kicker">Step 3 · Your founding plan</p>
+        <p class="small muted" style="margin:0 0 8px">Pick the plan you would start on when your city opens. Nothing is charged today. Founding pricing locks while you stay subscribed.</p>
         <div class="plan-cards">${plans}</div>
       </div>
       <div class="field"><label class="ckrow"><input type="checkbox" class="ckbox" id="jb-terms" required><span>I agree to the Terms of Service and Privacy Policy, and to account and marketing emails from Magpie. I also agree that booking a creator I met on Magpie off the platform breaks this agreement.</span></label></div>
       <button class="btn mt" type="submit" style="width:100%" id="jb-submit">Create your account</button>
     </form>
-    <p class="small muted" style="margin-top:16px">Rather talk it through? <a class="tlink" href="#" id="jb-convo-start" onclick="jbConvoStart(); return false">Apply by conversation</a>: Maggie asks one question at a time and files the same founding application this form files.</p>
+    <p class="small muted" style="margin-top:16px">Rather talk it through? <a class="tlink" href="#" id="jb-convo-start" onclick="jbConvoStart(); return false">Apply by conversation</a>: Maggie asks one question at a time and files the same application.</p>
     <div id="jb-convo"></div>
     <p class="small muted mt" id="jb-foot-line">Your account is active as soon as you join. You can build your first campaign right away, and it opens to creators when your market launches. Creators join separately: <a href="#" onclick="return go('join-creator')">become a founding creator</a>.</p>
     </div>

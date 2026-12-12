@@ -3784,3 +3784,76 @@ body.v3-on .panel.pf-profile, body.v3-slim .panel.pf-profile {
 /* Connected accounts panel: rows read as a clean list. */
 .pf-conn #ca-rows > div:first-of-type { border-top: none !important; padding-top: 2px !important; }
 .pf-conn #ca-rows .badge { font-weight: 700; }
+
+/* =====================================================================
+   Build -352 (Jeff, 2026-12-12): the business signup, premium pass.
+   Scoped to the signup panel (.jb352) only. The black form-head slab
+   is gone: a light opening with three highlighted-number cards in
+   the blue-to-green language. Every choice in the form (scope,
+   category, register system, founding plan) renders as a clean
+   selectable card or tidy row, never a black pill; the selected
+   state is a light gradient wash with a gradient ring. Presentation
+   only: the pickChip contract, field ids, defaults and payloads are
+   untouched.
+   ===================================================================== */
+.jb352 .jb-head {
+  padding: 30px 28px 4px;
+  background: linear-gradient(180deg, rgba(24, 91, 255, .05), rgba(0, 182, 122, .05) 55%, rgba(255, 255, 255, 0));
+}
+.jb352 .jb-head h2 { margin: 0 0 8px; font-size: clamp(1.7rem, 5vw, 2.1rem); letter-spacing: -.02em; }
+.jb352 .jb-sub { margin: 0 0 18px; color: var(--ink2); line-height: 1.55; }
+.jb352 .jb-highlights { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.jb352 .jb-hl {
+  background: #fff; border: 1.5px solid var(--line); border-radius: 16px;
+  padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 6px;
+}
+.jb352 .jb-hl-num {
+  font-family: "Instrument Sans", sans-serif; font-weight: 900; font-size: 1.55rem; line-height: 1;
+  letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  background: var(--grad); -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+}
+.jb352 .jb-hl-txt { font-size: .86rem; line-height: 1.45; color: var(--ink2); }
+.jb352 .jb-hl-txt strong { color: var(--ink); }
+@media (max-width: 640px) {
+  .jb352 .jb-head { padding: 24px 20px 2px; }
+  .jb352 .jb-highlights { grid-template-columns: 1fr; }
+}
+
+/* stepped sections: more air between groups */
+.jb352 .fgroup { padding: 20px 18px 10px; margin: 0 0 18px; border-radius: 20px; }
+.jb352 .fg-kicker { margin-bottom: 14px; }
+
+/* selectable cards in place of pill clusters (scope / category / register) */
+.jb352 .jb-cards, .jb352 .jb-cards-wrap .chiprow {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;
+}
+.jb352 .jb-cards-sm .chiprow { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.jb352 .rchip {
+  border-radius: 14px; border: 1.5px solid var(--line); background: #fff; color: var(--ink);
+  padding: 13px 14px; min-height: 48px; text-align: left; font-weight: 600; line-height: 1.35;
+}
+.jb352 .rchip:hover { border-color: var(--teal); box-shadow: var(--sh-md); }
+.jb352 .rchip.on {
+  background: linear-gradient(92deg, rgba(24, 91, 255, .09), rgba(0, 182, 122, .12));
+  border-color: transparent; color: var(--ink);
+  box-shadow: inset 0 0 0 2px #0AA6C2;
+}
+.jb352 .jb-card { display: flex; flex-direction: column; gap: 3px; padding: 16px; }
+.jb352 .jb-card strong { font-size: 1rem; font-weight: 800; }
+.jb352 .jb-card span { font-size: .86rem; font-weight: 500; color: var(--ink2); }
+
+/* founding plan cards: the selected plan stays light */
+.jb352 .form-body .plan-card, .jb352 .plan-card { border-radius: 18px; background: #fff; }
+.jb352 .form-body .plan-card.selected, .jb352 .plan-card.selected {
+  background: linear-gradient(92deg, rgba(24, 91, 255, .07), rgba(0, 182, 122, .10));
+  border-color: transparent; color: var(--ink);
+  box-shadow: inset 0 0 0 2px #0AA6C2, var(--sh-md);
+}
+.jb352 .form-body .plan-card.selected .price, .jb352 .plan-card.selected .price {
+  background: var(--grad); -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+}
+.jb352 .form-body .plan-card.selected .muted, .jb352 .plan-card.selected .muted,
+.jb352 .form-body .plan-card.selected ul, .jb352 .plan-card.selected ul { color: var(--ink2); }
+.jb352 .founding-badge { border-radius: 10px; }
