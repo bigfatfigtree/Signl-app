@@ -34702,6 +34702,7 @@ function adminOutcomesHtml330(d, idx) {
       <div class="ah288-card"><div class="ah288-bar green"></div><div class="ah288-label">Business confirmed</div><div class="ah288-num">${fmtNum(t.confirmed || 0)}</div><div class="ah288-sub">businesses who tapped an outcome</div></div>
       <div class="ah288-card"><div class="ah288-bar"></div><div class="ah288-label">Worth it</div><div class="ah288-num">${t.worthItPct === null || t.worthItPct === undefined ? "–" : fmtNum(t.worthItPct) + "%"}</div><div class="ah288-sub">of confirmed outcomes</div></div>
       <div class="ah288-card"><div class="ah288-bar green"></div><div class="ah288-label">Views tracked</div><div class="ah288-num">${fmtNum(t.totalViews || 0)}</div><div class="ah288-sub">${fmtNum(t.totalRedemptions || 0)} counted redemptions</div></div>
+      <div class="ah288-card"><div class="ah288-bar"></div><div class="ah288-label">Walk-ins</div><div class="ah288-num">${fmtNum(t.totalWalkins || 0)}</div><div class="ah288-sub">customers who showed a creator's code at the register</div></div>
     </div>
   </div>`;
   const cards = outcomes.length ? outcomes.map((o) => `
@@ -34712,6 +34713,7 @@ function adminOutcomesHtml330(d, idx) {
         <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${o.cost === null || o.cost === undefined ? "–" : "$" + fmtMoney(o.cost)}</div><div class="small muted">Cost</div></div>
         <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${o.costPer1000Views === null || o.costPer1000Views === undefined ? "–" : "$" + fmtMoney(o.costPer1000Views)}</div><div class="small muted">Cost per 1,000 views</div></div>
         <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${fmtNum(o.redemptions || 0)}</div><div class="small muted">Redemptions</div></div>
+        <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${fmtNum(o.walkins || 0)}</div><div class="small muted">Walk-ins</div></div>
         <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${o.worthIt === "worth_it" ? "Worth it" : o.worthIt === "not_worth_it" ? "Not worth it" : "–"}</div><div class="small muted">Business said${o.outcomeKind ? " · " + esc(o.outcomeKind) + (o.outcomeCount ? ": " + fmtNum(o.outcomeCount) : "") : ""}</div></div>
       </div>
     </div>`).join("") : `<div class="panel" style="margin-top:14px"><strong>No completed campaigns yet.</strong><p class="small muted">Outcome records appear here the moment a visit completes, and fill in as businesses confirm what the visit produced.</p></div>`;
