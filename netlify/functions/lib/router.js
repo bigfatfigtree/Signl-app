@@ -23390,6 +23390,10 @@ async function handleRegister(event, linkCtx) {
       await store.set(startKey226, startRec226);
     }
   } catch (e) { /* stall watching never blocks a signup */ }
+  // Build -324: a completed registration is the Site Traffic
+  // funnel's submitted event for its flow, joined to the
+  // visitor cookie when the browser offers one.
+  try { await recordSiteConversion324(event, { flow: role, stage: "submitted", userId: id }); } catch (e) { /* analytics never blocks a signup */ }
   if (linkPrimary) {
     // Dual-role (Build -180): the email index keeps pointing at
     // the first side; the mutual link is what ties the two records
@@ -25270,6 +25274,239 @@ async function handlePageViewClassify(event) {
   return json(200, { scanned, stamped, alreadyFlagged });
 }
 
+// ---------- Site traffic + conversion tracking (Build -324) ----------
+// Jeff's order (2026-12-11, same evening as the partner
+// tracking): know where website visitors come in from, and
+// what converts. Heat maps are Microsoft Clarity's job (a
+// separate tag on the site); sources and conversions are
+// ours, first-party only. The site beacon (in the marketing
+// site's shared app.js) keeps a random visitor id in a
+// first-party cookie on the parent domain (mp_vid, 30 days)
+// and a per-visit id in session storage, and posts one
+// /api/site-visit per page view: the visit record (keyed
+// sitevisit:{sid}) carries the entry referrer, the UTM
+// parameters, the landing page and the page path. No
+// fingerprinting, no cross-site anything: the cookie is ours,
+// on our domain, and the id is random.
+//
+// Conversions are events, keyed siteconv:{uuid}: a flow
+// (creator or business) and a stage (started or submitted).
+// They are captured where the product already sees the act:
+// /signup-started (first capture only) for starts, the
+// register handler for app submissions, the founding
+// application safety net for site business submissions, and
+// POST /api/site-conversion for the site business form's own
+// start/submit signals. Each event reads the mp_vid cookie
+// when the browser offers it, so the admin summary can join
+// a conversion back to the visit (and therefore the source)
+// that produced it. Where no cookie exists, the conversion
+// still counts, as Unattributed.
+//
+// The -323 automated classifier applies unchanged: a visit
+// whose network is a cloud or security provider is stamped
+// automated at ingest and never counts as a visit or as a
+// conversion source. Test traffic (the beacon forwards
+// ?pvtest=1 as t:1) is stored flagged and excluded from
+// every number, the same discipline as the partner tracking.
+const SITE_ID324 = /^[A-Za-z0-9-]{8,80}$/;
+
+function siteSource324(referrer, utm) {
+  const us = utm && typeof utm.source === "string" ? utm.source.trim().toLowerCase().slice(0, 60) : "";
+  if (us) return us;
+  const ref = typeof referrer === "string" ? referrer.trim() : "";
+  if (!ref) return "Direct";
+  let host = "";
+  try { host = new URL(ref).hostname.toLowerCase().replace(/^www\./, ""); } catch (e) { return "Direct"; }
+  if (!host) return "Direct";
+  if (host === "magpielocal.com" || host === "app.magpielocal.com") return "Internal";
+  if (host.includes("google.")) return "Google";
+  if (host.endsWith("instagram.com")) return "Instagram";
+  if (host.endsWith("facebook.com") || host === "fb.com") return "Facebook";
+  if (host.endsWith("tiktok.com")) return "TikTok";
+  if (host.endsWith("linkedin.com")) return "LinkedIn";
+  if (host.endsWith("youtube.com") || host === "youtu.be") return "YouTube";
+  if (host.endsWith("bing.com")) return "Bing";
+  if (host.endsWith("duckduckgo.com")) return "DuckDuckGo";
+  if (host === "x.com" || host.endsWith("twitter.com")) return "X";
+  return host.slice(0, 60);
+}
+
+function siteVisitorId324(event) {
+  const cookie = (event && event.headers && (event.headers.cookie || event.headers.Cookie)) || "";
+  const m = String(cookie).match(/(?:^|;\s*)mp_vid=([^;]+)/);
+  if (!m) return "";
+  try {
+    const v = decodeURIComponent(m[1]).trim();
+    return SITE_ID324.test(v) ? v : "";
+  } catch (e) { return ""; }
+}
+
+async function handleSiteVisit324(event) {
+  const cors = foundingApplicationCors(event);
+  const b = parseBody(event);
+  const sid = typeof b.sid === "string" ? b.sid.trim() : "";
+  if (!SITE_ID324.test(sid)) return json(400, { error: "A valid session id is required." }, cors);
+  const page = typeof b.page === "string" ? b.page.trim().slice(0, 300) : "";
+  if (!page.startsWith("/")) return json(400, { error: "A valid page path is required." }, cors);
+  const key = `sitevisit:${sid}`;
+  const at = nowIso();
+  const existing = await store.get(key);
+  if (existing) {
+    existing.lastSeenAt = at;
+    existing.pageViews = (Number(existing.pageViews) || 0) + 1;
+    if (Array.isArray(existing.pages) && existing.pages[existing.pages.length - 1] !== page && existing.pages.length < 25) existing.pages.push(page);
+    if (b.t === 1 || b.t === "1" || b.test === true) existing.test = true;
+    await store.set(key, existing);
+    return json(200, { ok: true }, cors);
+  }
+  const utmIn = b.utm && typeof b.utm === "object" ? b.utm : {};
+  const cleanUtm = (v) => (typeof v === "string" ? v.trim().slice(0, 80) : "");
+  const utm = { source: cleanUtm(utmIn.source), medium: cleanUtm(utmIn.medium), campaign: cleanUtm(utmIn.campaign) };
+  const referrer = typeof b.referrer === "string" ? b.referrer.slice(0, 500) : "";
+  const rec = {
+    sid,
+    vid: typeof b.vid === "string" && SITE_ID324.test(b.vid.trim()) ? b.vid.trim() : "",
+    startedAt: at,
+    lastSeenAt: at,
+    landingPage: page,
+    referrer,
+    utm,
+    source: siteSource324(referrer, utm),
+    pages: [page],
+    pageViews: 1,
+    ua: String((event.headers && (event.headers["user-agent"] || event.headers["User-Agent"])) || "").slice(0, 300),
+    geo: await pageViewGeo320(event),
+  };
+  if (pageViewAutomated323(rec)) rec.automated = true;
+  if (b.t === 1 || b.t === "1" || b.test === true) rec.test = true;
+  await store.set(key, rec);
+  return json(200, { ok: true }, cors);
+}
+
+async function recordSiteConversion324(event, spec) {
+  const flow = spec && spec.flow === "business" ? "business" : "creator";
+  const stage = spec && spec.stage === "submitted" ? "submitted" : "started";
+  const rec = {
+    at: nowIso(),
+    flow,
+    stage,
+    vid: siteVisitorId324(event),
+    userId: spec && spec.userId ? String(spec.userId) : null,
+  };
+  if (spec && spec.test === true) rec.test = true;
+  await store.set(`siteconv:${crypto.randomUUID()}`, rec);
+  return rec;
+}
+
+async function handleSiteConversion324(event) {
+  const cors = foundingApplicationCors(event);
+  const b = parseBody(event);
+  const flow = b.flow === "business" ? "business" : (b.flow === "creator" ? "creator" : "");
+  const stage = b.stage === "submitted" ? "submitted" : (b.stage === "started" ? "started" : "");
+  if (!flow || !stage) return json(400, { error: "A valid flow and stage are required." }, cors);
+  const rec = {
+    at: nowIso(),
+    flow,
+    stage,
+    vid: typeof b.vid === "string" && SITE_ID324.test(b.vid.trim()) ? b.vid.trim() : siteVisitorId324(event),
+    sid: typeof b.sid === "string" && SITE_ID324.test(b.sid.trim()) ? b.sid.trim() : "",
+    userId: null,
+    geo: await pageViewGeo320(event),
+  };
+  if (pageViewAutomated323(rec)) rec.automated = true;
+  if (b.t === 1 || b.t === "1" || b.test === true) rec.test = true;
+  await store.set(`siteconv:${crypto.randomUUID()}`, rec);
+  return json(200, { ok: true }, cors);
+}
+
+// The Admin Site Traffic aggregate: computed at read time
+// from the sitevisit: and siteconv: records, the same
+// discipline as the partner summary. Sources carry visits
+// AND submissions AND the conversion rate (the money view:
+// which source produces creators and businesses). A
+// conversion joins to the latest visit carrying its visitor
+// id at or before the conversion; conversions with no
+// joinable visit count under Unattributed. The source,
+// landing and funnel views run over the last 30 days; the
+// headline visit counts are today and the last 7 days.
+function siteTrafficSummary324(visitRows, convRows, nowMs) {
+  const visits = [];
+  for (const r of visitRows || []) {
+    const v = r && r.value;
+    if (!v || typeof v.sid !== "string" || !v.startedAt) continue;
+    if (v.test === true) continue;
+    if (pageViewAutomated323(v)) continue;
+    visits.push(v);
+  }
+  const convs = [];
+  for (const r of convRows || []) {
+    const c = r && r.value;
+    if (!c || !c.at || (c.flow !== "creator" && c.flow !== "business")) continue;
+    if (c.test === true) continue;
+    if (pageViewAutomated323(c)) continue;
+    convs.push(c);
+  }
+  const dayMs = 86400000;
+  const today = new Date(nowMs).toISOString().slice(0, 10);
+  const totals = {
+    visitsToday: visits.filter((v) => String(v.startedAt).slice(0, 10) === today).length,
+    visits7d: visits.filter((v) => nowMs - Date.parse(v.startedAt) <= 7 * dayMs).length,
+    visits30d: visits.filter((v) => nowMs - Date.parse(v.startedAt) <= 30 * dayMs).length,
+    pageViews30d: 0,
+    signups30d: 0,
+  };
+  const win = visits.filter((v) => nowMs - Date.parse(v.startedAt) <= 30 * dayMs);
+  totals.pageViews30d = win.reduce((s, v) => s + (Number(v.pageViews) || 0), 0);
+  const winConvs = convs.filter((c) => nowMs - Date.parse(c.at) <= 30 * dayMs);
+  totals.signups30d = winConvs.filter((c) => c.stage === "submitted").length;
+
+  const byVid = new Map();
+  for (const v of visits) {
+    if (!v.vid) continue;
+    if (!byVid.has(v.vid)) byVid.set(v.vid, []);
+    byVid.get(v.vid).push(v);
+  }
+  for (const arr of byVid.values()) arr.sort((a, b) => (a.startedAt < b.startedAt ? -1 : 1));
+  const sourceOfConv = (c) => {
+    if (!c.vid) return "Unattributed";
+    const arr = byVid.get(c.vid) || [];
+    let best = null;
+    for (const v of arr) { if (v.startedAt <= c.at) best = v; }
+    return best ? (best.source || "Direct") : "Unattributed";
+  };
+
+  const srcMap = new Map();
+  const srcRow = (name) => {
+    if (!srcMap.has(name)) srcMap.set(name, { source: name, visits: 0, creatorSubmitted: 0, businessSubmitted: 0, signups: 0, rate: null });
+    return srcMap.get(name);
+  };
+  for (const v of win) srcRow(v.source || "Direct").visits += 1;
+  for (const c of winConvs) {
+    if (c.stage !== "submitted") continue;
+    const row = srcRow(sourceOfConv(c));
+    if (c.flow === "creator") row.creatorSubmitted += 1; else row.businessSubmitted += 1;
+  }
+  const sources = [...srcMap.values()].map((r) => {
+    r.signups = r.creatorSubmitted + r.businessSubmitted;
+    r.rate = r.visits > 0 ? Math.round((r.signups / r.visits) * 1000) / 10 : null;
+    return r;
+  }).sort((a, b) => (b.visits - a.visits) || (b.signups - a.signups));
+
+  const landMap = new Map();
+  for (const v of win) {
+    const row = landMap.get(v.landingPage) || { page: v.landingPage, visits: 0, pageViews: 0 };
+    row.visits += 1;
+    row.pageViews += Number(v.pageViews) || 0;
+    landMap.set(v.landingPage, row);
+  }
+  const landingPages = [...landMap.values()].sort((a, b) => b.visits - a.visits).slice(0, 10);
+
+  const funnel = { visits: win.length, creator: { started: 0, submitted: 0 }, business: { started: 0, submitted: 0 } };
+  for (const c of winConvs) funnel[c.flow][c.stage] += 1;
+
+  return { totals, sources, landingPages, funnel };
+}
+
 // ---------- Founding business applications (site safety net) ----------
 // The founding business application form lives on magpielocal.com and
 // posts to Netlify Forms as its system of record. On 2026-10-28 a real
@@ -25432,6 +25669,11 @@ async function handleFoundingApplication(event) {
   try {
     await logEvent({ type: "founding_application_received", actorRole: "business", data: { bizappId: rec.id, businessName: rec.businessName, email: rec.email, source: rec.source, emailSent, applicantEmailSent, lang: rec.lang || null } });
   } catch (e) { /* event log is best-effort; the record is saved */ }
+  // Build -324: a saved founding application is the Site
+  // Traffic funnel's business submitted event; the fallback
+  // request is the visitor's own browser, so the visitor
+  // cookie joins it to its source when present.
+  try { await recordSiteConversion324(event, { flow: "business", stage: "submitted" }); } catch (e) { /* analytics never blocks an application */ }
   return json(200, { ok: true, id: rec.id }, cors);
 }
 
@@ -31431,6 +31673,7 @@ function adminGate138(user, seg, method, query) {
     case "manager-invites": return need("approvals"); // Build -309 fix pass: manager batch review rides the approvals permission
     case "audit-leads": return need("stats.view"); // Build -316: the audit follow-up list rides the Stats view permission
     case "page-views": return need("stats.view"); // Build -319: partner page view tracking rides the Stats view permission
+    case "site-traffic": return need("stats.view"); // Build -324: site traffic and conversions ride the Stats view permission
     case "seo-board": return (perms138.hasPerm(user, "learn.view") || perms138.hasPerm(user, "stats.view")) ? null : deny(); // Build -216: the SEO board rides the Learn/Stats view permissions
     default: return deny();
   }
@@ -32497,6 +32740,13 @@ async function route(event) {
     rec.lastSeenAt = ts;
     if (b.lang === "es") rec.lang = "es";
     await store.set(key, rec);
+    // Build -324: the first capture for an email is also the
+    // Site Traffic funnel's started event for that flow,
+    // joined to the visitor cookie when the browser offers
+    // one. Repeat captures update the stall record only.
+    if (!existing) {
+      try { await recordSiteConversion324(event, { flow, stage: "started" }); } catch (e) { /* analytics never blocks a signup */ }
+    }
     return json(200, { ok: true, started: { flow: rec.flow, status: rec.status } }, cors);
   }
 
@@ -32535,6 +32785,26 @@ async function route(event) {
   // stored records (see handlePageViewClassify above).
   if (seg[0] === "page-view-classify" && seg.length === 1 && method === "POST") {
     return handlePageViewClassify(event);
+  }
+
+  // Site traffic beacon (Build -324): public, cross-origin
+  // from magpielocal.com (see handleSiteVisit324 above).
+  if (seg[0] === "site-visit" && seg.length === 1) {
+    if (method === "OPTIONS") {
+      return { statusCode: 204, headers: foundingApplicationCors(event), body: "" };
+    }
+    if (method === "POST") return handleSiteVisit324(event);
+  }
+
+  // Site conversion signal (Build -324): the marketing
+  // site's business form reports its own start and submit
+  // moments here, carrying the visitor id its beacon set
+  // (see handleSiteConversion324 above).
+  if (seg[0] === "site-conversion" && seg.length === 1) {
+    if (method === "OPTIONS") {
+      return { statusCode: 204, headers: foundingApplicationCors(event), body: "" };
+    }
+    if (method === "POST") return handleSiteConversion324(event);
   }
 
   // Netlify Forms webhook (Build -147): the live wire that makes
@@ -37080,6 +37350,17 @@ async function route(event) {
     if (seg[1] === "page-views" && seg.length === 2 && method === "GET") {
       const rows = await store.list("pageview:");
       return json(200, { asOf: nowIso(), pages: pageViewsSummary319(rows, Date.now()) });
+    }
+
+    // Build -324: GET /admin/site-traffic — website visits
+    // by source with submissions and conversion rate per
+    // source, top landing pages, and the application funnel
+    // for creators and businesses, computed at read time
+    // from the sitevisit: and siteconv: records. Read-only.
+    // Admin-gated (adminGate138: stats.view).
+    if (seg[1] === "site-traffic" && seg.length === 2 && method === "GET") {
+      const [visitRows, convRows] = await Promise.all([store.list("sitevisit:"), store.list("siteconv:")]);
+      return json(200, Object.assign({ asOf: nowIso() }, siteTrafficSummary324(visitRows, convRows, Date.now())));
     }
 
     // Build -244: GET /admin/stats-overview serves the stored
