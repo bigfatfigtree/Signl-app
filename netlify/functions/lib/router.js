@@ -24899,6 +24899,9 @@ async function handlePageView(event) {
   if (kind === "view") {
     rec.referrer = typeof b.referrer === "string" ? b.referrer.slice(0, 500) : "";
     rec.geo = await pageViewGeo320(event);
+    // Build -323: stamp scanner traffic at the door (see the
+    // classifier below) so the record itself tells the truth.
+    if (pageViewAutomated323(rec)) rec.automated = true;
   }
   await store.set(`pageview:${slug}:${at}:${crypto.randomUUID()}`, rec);
   return json(200, { ok: true }, cors);
@@ -24924,7 +24927,7 @@ function pageViewLocLabel321(geo) {
 
 function pageViewsSummary319(rows, nowMs) {
   const bySlug = new Map();
-  for (const r of rows || []) {
+  for (const r of pageViewScrubbedRows323(rows)) {
     const v = r && r.value;
     if (!v || typeof v.slug !== "string" || !v.at) continue;
     if (v.test === true) continue; // Build -321: QA loads never count.
@@ -24976,7 +24979,7 @@ function pageViewsSummary319(rows, nowMs) {
 // events are invisible to the feed and consume no flags.
 function pageViewFeed321(rows, sinceIso) {
   const events = [];
-  for (const r of rows || []) {
+  for (const r of pageViewScrubbedRows323(rows)) {
     const v = r && r.value;
     if (!v || typeof v.slug !== "string" || !v.at || v.test === true) continue;
     events.push({ key: r.key || "", slug: v.slug, at: v.at, kind: v.kind === "engaged" ? "engaged" : "view", geo: v.geo || null, referrer: v.referrer || "" });
@@ -25037,6 +25040,138 @@ async function handlePageViewDelete(event) {
     deleted.push(k);
   }
   return json(200, { deleted, missing, refused });
+}
+
+// ---------- Automated traffic classification (Build -323) ----------
+// Found live 2026-12-11 19:35 ET: seconds after the Henneo and
+// Bio Bio partner emails went out, the ping watch reported
+// "first views" that were really Microsoft detonation sandboxes
+// opening the links (org "Microsoft Azure Cloud", Quincy WA and
+// Dublin). The -320 engaged pairing did not stop them: the
+// sandbox executes JavaScript and stays on the page, so it
+// fires the engaged beacon too. The tell is not behavior, it
+// is the network: a view whose organization is a cloud or
+// email-security provider, or whose geo is a data-center-only
+// town, is a machine checking the link, not a partner reading.
+// Automated events stay in the store (stamped automated:true)
+// but they are invisible to the admin summary and to the feed,
+// and they consume no significance flags, so the first HUMAN
+// view of a page still reads as its first view.
+//
+// The lists are data, kept together here so a new provider is
+// a one-line addition. Org matching is a case-insensitive
+// substring test against the stored org name, with one explicit
+// exception: Google Fiber is a residential ISP, not a scanner.
+const PAGE_VIEW_AUTO_ORGS323 = [
+  "microsoft azure", "microsoft corporation", "microsoft",
+  "google cloud", "google llc", "google inc", "google",
+  "amazon", "aws", "cloudflare",
+  "proofpoint", "mimecast", "barracuda", "zscaler", "cisco",
+  "forcepoint", "symantec", "trend micro", "sophos", "fortinet",
+  "palo alto", "akamai", "fastly",
+  "digitalocean", "linode", "vultr", "ovh", "hetzner",
+  "oracle cloud", "ibm cloud", "alibaba cloud", "tencent cloud",
+  "datacamp", "m247", "leaseweb", "choopa", "psychz",
+  "quadranet", "colocrossing", "contabo",
+];
+const PAGE_VIEW_AUTO_ALLOW323 = ["google fiber"];
+// City + region pairs where an IP geo hit almost always means
+// a hyperscaler campus rather than a resident: Microsoft in
+// Quincy and Boydton, Google in The Dalles and Council Bluffs,
+// Meta in Prineville, Forest City and Altoona, Microsoft in
+// Cheyenne. A media owner browsing from one of these small
+// towns on a home connection is the accepted false-positive
+// cost of never pinging Jeff about a sandbox again.
+const PAGE_VIEW_DC_GEO323 = [
+  ["quincy", "wa"], ["boydton", "va"], ["the dalles", "or"],
+  ["council bluffs", "ia"], ["prineville", "or"],
+  ["forest city", "nc"], ["altoona", "ia"], ["cheyenne", "wy"],
+];
+
+function pageViewAutomated323(v) {
+  if (!v || typeof v !== "object") return false;
+  if (v.automated === true) return true;
+  const geo = v.geo || {};
+  const org = String(geo.org || "").toLowerCase();
+  if (org) {
+    if (PAGE_VIEW_AUTO_ALLOW323.some((p) => org.includes(p))) return false;
+    if (PAGE_VIEW_AUTO_ORGS323.some((p) => org.includes(p))) return true;
+  }
+  const city = String(geo.city || "").trim().toLowerCase();
+  const region = String(geo.region || "").trim().toLowerCase();
+  if (city && region) {
+    if (PAGE_VIEW_DC_GEO323.some(([c, r]) => c === city && r === region)) return true;
+  }
+  return false;
+}
+
+// Rows with the automated traffic removed: automated views,
+// plus the engaged events that belong to them (an engaged
+// record carries no geo, so it is matched to its view by slug,
+// user agent and the same three-minute window the summary
+// uses to pair a read). Both read surfaces, the admin summary
+// and the ping feed, run on scrubbed rows, so a scanner can
+// neither inflate a count nor consume a significance flag,
+// whether or not its stored record carries the stamp yet.
+function pageViewScrubbedRows323(rows) {
+  const autoViews = [];
+  const kept = [];
+  for (const r of rows || []) {
+    const v = r && r.value;
+    if (v && pageViewAutomated323(v)) {
+      if (v.kind !== "engaged") autoViews.push(v);
+      continue;
+    }
+    kept.push(r);
+  }
+  if (!autoViews.length) return kept;
+  return kept.filter((r) => {
+    const v = r && r.value;
+    if (!v || v.kind !== "engaged") return true;
+    const t = Date.parse(v.at);
+    return !autoViews.some((av) => av.slug === v.slug && String(av.ua || "") === String(v.ua || "")
+      && Math.abs(t - Date.parse(av.at)) <= 180000);
+  });
+}
+
+// Build -323 scrub: sweep-token gated, stamps automated:true
+// onto every stored page-view record the classifier calls
+// automated (views, and engaged events paired with an
+// automated view), so the stored data itself is truthful and
+// not just the read-time view of it. Idempotent: a record
+// already stamped is reported, never rewritten. Built to clean
+// the 2026-12-11 detonation events (henneo, biobio, rbs) after
+// the fact; safe to run again whenever a new provider appears.
+async function handlePageViewClassify(event) {
+  const token = process.env.SIGNL_SWEEP_TOKEN;
+  const tokenOk = !!token && ((event.headers && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"])) || "") === token;
+  if (!tokenOk) return err(403, "Forbidden");
+  const rows = await store.list("pageview:");
+  const autoViews = [];
+  let scanned = 0;
+  for (const r of rows || []) {
+    const v = r && r.value;
+    if (!v || typeof v.slug !== "string" || !v.at) continue;
+    scanned += 1;
+    if (v.kind !== "engaged" && pageViewAutomated323(v)) autoViews.push(v);
+  }
+  const stamped = [];
+  let alreadyFlagged = 0;
+  for (const r of rows || []) {
+    const v = r && r.value;
+    if (!v || typeof v.slug !== "string" || !v.at) continue;
+    let auto = v.kind !== "engaged" && pageViewAutomated323(v);
+    if (!auto && v.kind === "engaged") {
+      const t = Date.parse(v.at);
+      auto = autoViews.some((av) => av.slug === v.slug && String(av.ua || "") === String(v.ua || "")
+        && Math.abs(t - Date.parse(av.at)) <= 180000);
+    }
+    if (!auto) continue;
+    if (v.automated === true) { alreadyFlagged += 1; continue; }
+    await store.set(r.key, Object.assign({}, v, { automated: true }));
+    stamped.push(r.key);
+  }
+  return json(200, { scanned, stamped, alreadyFlagged });
 }
 
 // ---------- Founding business applications (site safety net) ----------
@@ -32297,6 +32432,13 @@ async function route(event) {
   // handlePageViewDelete above).
   if (seg[0] === "page-view-delete" && seg.length === 1 && method === "POST") {
     return handlePageViewDelete(event);
+  }
+
+  // Partner page view automated-traffic scrub (Build -323):
+  // sweep-token gated; stamps the scanner classification onto
+  // stored records (see handlePageViewClassify above).
+  if (seg[0] === "page-view-classify" && seg.length === 1 && method === "POST") {
+    return handlePageViewClassify(event);
   }
 
   // Netlify Forms webhook (Build -147): the live wire that makes
