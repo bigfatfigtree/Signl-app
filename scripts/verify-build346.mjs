@@ -1,4 +1,4 @@
-// verify-build343.mjs — Build -343 (sign-in redesign + password
+// verify-build346.mjs — Build -346 (sign-in redesign + password
 // toggle + Google button placement + self-service email change).
 //
 // Client-surface pins are static (the rendered QA lives in the
@@ -29,14 +29,14 @@ function check(name, cond, extra) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- static: stamp + sign-in surface ----------
-console.log("== Build -343: stamp + sign-in surface ==");
+console.log("== Build -346: stamp + sign-in surface ==");
 const buildJs = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"), "utf8");
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const appJs = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
 const introCss = fs.readFileSync(path.join(root, "public/intro.css"), "utf8");
 const routerJs = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 
-check("stamp: BUILD_ID is 2026.12.12-343 (lib + shell)", buildJs.includes('exports.BUILD_ID = "2026.12.12-343";') && indexHtml.includes("2026.12.12-343") && !indexHtml.includes("2026.12.12-342"));
+check("stamp: BUILD_ID is 2026.12.12-346 (lib + shell)", buildJs.includes('exports.BUILD_ID = "2026.12.12-346";') && indexHtml.includes("2026.12.12-346") && !indexHtml.includes("2026.12.12-342"));
 
 const seg = (src, a, b) => { const i = src.indexOf(a); const j = src.indexOf(b, i); return i < 0 || j < 0 ? "" : src.slice(i, j); };
 const signinSeg = seg(appJs, "function renderSignin()", "async function doSignin");
@@ -144,7 +144,7 @@ const login = (email, password) => invoke("POST", "/api/auth/login", { body: { e
 const confirmLink = (token, cookie) => invoke("GET", `/api/auth/email-change/confirm?token=${encodeURIComponent(token)}`, { cookie });
 
 // ---------- the email-change matrix ----------
-console.log("== Build -343: self-service email change ==");
+console.log("== Build -346: self-service email change ==");
 const regA = await registerCreator("ec-a@b343.dev", "ecpassword-a1", "ecab343");
 const aId = regA.json.user.id;
 const loginA = await login("ec-a@b343.dev", "ecpassword-a1");
@@ -218,7 +218,7 @@ const meExp = await invoke("GET", "/api/auth/me", { cookie: aCookie2 });
 check("expired link changes nothing and clears the pending state", meExp.json.user.email === "ec-a-final@b343.dev" && !meExp.json.user.pendingEmailChange, JSON.stringify(meExp.json.user));
 
 // ---------- Google-linked account: link alone + sub index intact ----------
-console.log("== Build -343: Google-linked account ==");
+console.log("== Build -346: Google-linked account ==");
 const regG = await registerCreator("ec-g@b343.dev", "ecpassword-g1", "ecgb343");
 const gId = regG.json.user.id;
 const trip1 = await googleTrip("signin", { profile: { sub: "google-sub-343", email: "ec-g@b343.dev" } });
@@ -234,7 +234,7 @@ const meG = await invoke("GET", "/api/auth/me", { cookie: trip2.cb.cookie });
 check("Google sign-in lands on the SAME account, now carrying the new email", meG.json && meG.json.user && meG.json.user.id === gId && meG.json.user.email === "ec-g-new@b343.dev", JSON.stringify(meG.json && meG.json.user));
 
 // ---------- business role shares the flow ----------
-console.log("== Build -343: business role ==");
+console.log("== Build -346: business role ==");
 const bizReg = await invoke("POST", "/api/auth/register", { body: { role: "business", name: "Biz Owner", businessName: "Change Tacos", email: "ec-biz@b343.dev", password: "bizpassword1", market: "Hampton Roads", city: "Norfolk", category: "Restaurants, Cafes & Food Trucks", planId: "launch", agreedTerms: true, agreedPostCompliance: true } });
 check("business registers for the email-change flow", bizReg.status === 200 || bizReg.status === 201, JSON.stringify(bizReg.json));
 const bizLogin = await login("ec-biz@b343.dev", "bizpassword1");
@@ -244,7 +244,7 @@ const bizNewLogin = await login("ec-biz-new@b343.dev", "bizpassword1");
 check("business completes the same change end to end", doneBiz.status === 302 && (doneBiz.headers.location || "").includes("emailchange=done") && bizNewLogin.status === 200, `${doneBiz.status} ${JSON.stringify(bizNewLogin.json)}`);
 
 // ---------- email builders ----------
-console.log("== Build -343: email wording ==");
+console.log("== Build -346: email wording ==");
 {
   const router = require(path.join(root, "netlify/functions/lib/router.js"));
   const u = { name: "Change Tester", email: "old@b343.dev" };
@@ -257,6 +257,6 @@ console.log("== Build -343: email wording ==");
 }
 
 mockServer.close();
-console.log(`\nverify-build343: ${passed} passed, ${failed} failed`);
+console.log(`\nverify-build346: ${passed} passed, ${failed} failed`);
 if (failures.length) console.log("failures:", failures.join(" | "));
 process.exit(failed ? 1 : 0);

@@ -38,13 +38,29 @@
 //     Meta app credentials land in env. Until then the row
 //     renders "In review with Meta", exactly as before. Facebook
 //     stays gated the same way (no lane built).
-//   TikTok — NOT BUILT against an unapproved API. The developer
-//     application packet is files/tiktok-developer-application-
-//     packet-2026-10-28.md (goal workspace). Rows stay Self-reported.
+//   TikTok — BUILT, SHIPS DARK (2026-12-12). The full Login Kit
+//     OAuth + Display API user-info lane exists below, mirroring
+//     YouTube/Instagram; it lights up only when TikTok approves
+//     the Magpie app (Login Kit + user.info.basic /
+//     user.info.profile / user.info.stats) AND the credentials
+//     land in env (TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET).
+//     Until then the row renders "planned" and the start route
+//     bounces back ?tt=unavailable. HONESTY NOTE: the Display API
+//     exposes NO audience geography or demographics for the
+//     connected creator — its user object is profile fields and
+//     counts only — so this lane syncs the follower count and
+//     NOTHING else. It never writes audienceVerification and
+//     never implies a local-share check. (Audience demographics
+//     exist only in the separate TikTok API for Business
+//     Accounts API under user.insights, a different product and
+//     approval Magpie has not applied for; see
+//     docs/tiktok-submission-packet.md.)
 //
 // TEST SEAMS (unset in production): GOOGLE_AUTH_URL, GOOGLE_TOKEN_URL
 // and YOUTUBE_API_BASE_URL override the Google endpoints so the
 // verify suite can run the full flow against a local stub.
+// TikTok mirrors this: TIKTOK_AUTH_URL / TIKTOK_TOKEN_URL /
+// TIKTOK_API_BASE_URL override the TikTok endpoints.
 
 const crypto = require("crypto");
 const store = require("./store");
@@ -519,6 +535,221 @@ async function saveInstagramConnection(userId, tokens, profile) {
   return conn;
 }
 
+// ---------- TikTok OAuth + Display API (2026-12-12) ----------
+// Login Kit for Web (OAuth 2.0 authorization-code flow) plus the
+// Display API's GET /v2/user/info/. TikTok's credential names are
+// client_key / client_secret (NOT client_id): the authorize URL
+// is https://www.tiktok.com/v2/auth/authorize/ with client_key,
+// scope, response_type=code, redirect_uri and state; the token
+// endpoint is POST https://open.tiktokapis.com/v2/oauth/token/
+// (form-encoded). Access tokens live 24 hours; refresh tokens
+// 365 days, and a refresh may return a NEW refresh token, which
+// must replace the stored one. Scopes requested are exactly the
+// three the product demonstrably uses — user.info.basic (open_id,
+// union_id, avatar, display_name), user.info.profile (username,
+// bio_description, profile_deep_link, profile_web_link,
+// is_verified) and user.info.stats (follower_count,
+// following_count, likes_count, video_count). video.list is NOT
+// requested: Magpie reads no videos, and TikTok's review
+// guidelines say to request only the scopes the app needs.
+// There is deliberately NO geography/demographics fetch here:
+// the Display API user object has no such fields.
+
+const TIKTOK_SCOPES = "user.info.basic,user.info.profile,user.info.stats";
+const TIKTOK_USER_FIELDS = "open_id,union_id,avatar_url,display_name,username,bio_description,profile_deep_link,is_verified,follower_count,following_count,likes_count,video_count";
+
+function tiktokClientKey() {
+  return process.env.TIKTOK_CLIENT_KEY || "";
+}
+function tiktokClientSecret() {
+  return process.env.TIKTOK_CLIENT_SECRET || "";
+}
+
+function tiktokConfigured() {
+  return !!(tiktokClientKey() && tiktokClientSecret());
+}
+
+function tiktokRedirectUri() {
+  if (process.env.TIKTOK_REDIRECT_URI) return process.env.TIKTOK_REDIRECT_URI;
+  return `${appBaseUrl()}/api/me/platforms/tiktok/callback`;
+}
+
+function tiktokAuthUrlBase() {
+  return process.env.TIKTOK_AUTH_URL || "https://www.tiktok.com/v2/auth/authorize/";
+}
+function tiktokTokenUrl() {
+  return process.env.TIKTOK_TOKEN_URL || "https://open.tiktokapis.com/v2/oauth/token/";
+}
+function tiktokApiBase() {
+  return (process.env.TIKTOK_API_BASE_URL || "https://open.tiktokapis.com").replace(/\/+$/, "");
+}
+
+function buildTikTokAuthUrl(state) {
+  const params = new URLSearchParams({
+    client_key: tiktokClientKey(),
+    scope: TIKTOK_SCOPES,
+    response_type: "code",
+    redirect_uri: tiktokRedirectUri(),
+    state,
+  });
+  return `${tiktokAuthUrlBase()}?${params.toString()}`;
+}
+
+// The v2 token endpoint answers with the token fields at the top
+// level; older shapes wrapped them in `data`. Accept both, and
+// treat a TikTok error payload (error / error_code) as failure.
+function unwrapTikTokTokenPayload(data) {
+  if (!data || typeof data !== "object") return null;
+  const body = data.data && typeof data.data === "object" && (data.data.access_token || data.data.error_code !== undefined) ? data.data : data;
+  if (body.error && body.error !== "ok") return null;
+  if (typeof body.error_code === "number" && body.error_code !== 0) return null;
+  if (!body.access_token) return null;
+  return body;
+}
+
+async function postTikTokTokenRequest(fields) {
+  const res = await fetch(tiktokTokenUrl(), {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", "Cache-Control": "no-cache" },
+    body: new URLSearchParams(fields).toString(),
+  });
+  const data = await res.json().catch(() => null);
+  const body = unwrapTikTokTokenPayload(data);
+  if (!res.ok || !body) {
+    throw new Error(`TikTok token request failed (HTTP ${res.status})`);
+  }
+  return body;
+}
+
+async function exchangeTikTokCode(code) {
+  return postTikTokTokenRequest({
+    client_key: tiktokClientKey(),
+    client_secret: tiktokClientSecret(),
+    code,
+    grant_type: "authorization_code",
+    redirect_uri: tiktokRedirectUri(),
+  });
+}
+
+async function refreshTikTokAccessToken(conn) {
+  if (!conn.refreshToken) throw new Error("No refresh token stored for this TikTok connection");
+  const data = await postTikTokTokenRequest({
+    client_key: tiktokClientKey(),
+    client_secret: tiktokClientSecret(),
+    grant_type: "refresh_token",
+    refresh_token: conn.refreshToken,
+  });
+  conn.accessToken = data.access_token;
+  // TikTok may rotate the refresh token on refresh; the newly
+  // returned one is the only valid one from that moment.
+  if (data.refresh_token) conn.refreshToken = data.refresh_token;
+  conn.tokenExpiresAt = Date.now() + Math.max(60, data.expires_in || 86400) * 1000;
+  if (data.refresh_expires_in) conn.refreshTokenExpiresAt = Date.now() + Math.max(60, data.refresh_expires_in) * 1000;
+  if (data.open_id) conn.accountId = data.open_id;
+  await saveConnection(conn);
+  return conn;
+}
+
+// Pure parser for the Display API user object, exported for the
+// verify suite. Returns null when the payload carries no user.
+function parseTikTokUserInfo(data) {
+  const user = data && data.data && typeof data.data === "object" ? data.data.user : null;
+  if (!user || typeof user !== "object") return null;
+  const num = (v) => (v === undefined || v === null ? null : Number(v));
+  return {
+    openId: user.open_id || null,
+    unionId: user.union_id || null,
+    displayName: user.display_name || null,
+    username: user.username || null,
+    avatarUrl: user.avatar_url || null,
+    profileDeepLink: user.profile_deep_link || null,
+    isVerified: user.is_verified === true,
+    followerCount: num(user.follower_count),
+    followingCount: num(user.following_count),
+    likesCount: num(user.likes_count),
+    videoCount: num(user.video_count),
+  };
+}
+
+async function fetchTikTokUserInfo(accessToken) {
+  const url = `${tiktokApiBase()}/v2/user/info/?fields=${encodeURIComponent(TIKTOK_USER_FIELDS)}`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!res.ok) throw new Error(`TikTok user info request failed (HTTP ${res.status})`);
+  const data = await res.json().catch(() => null);
+  if (data && data.error && data.error.code && data.error.code !== "ok") {
+    throw new Error(`TikTok user info request failed (${data.error.code})`);
+  }
+  return parseTikTokUserInfo(data);
+}
+
+// The sync fetch, mirroring the YouTube lane: returns
+// { status: "ok", count } and persists the fresh count + sync
+// stamp on the connection record, or { status: "error" } when
+// the provider could not be read. Token refresh happens once,
+// when the stored token is expired or rejected. Counts only —
+// TikTok's Display API has no audience geography to fetch.
+async function fetchTikTokFollowerCount(conn) {
+  try {
+    if (!conn.accessToken || (conn.tokenExpiresAt && Date.now() > conn.tokenExpiresAt - 60000)) {
+      await refreshTikTokAccessToken(conn);
+    }
+    let user;
+    try {
+      user = await fetchTikTokUserInfo(conn.accessToken);
+    } catch (e) {
+      await refreshTikTokAccessToken(conn);
+      user = await fetchTikTokUserInfo(conn.accessToken);
+    }
+    if (!user) {
+      conn.lastSyncStatus = "error";
+      conn.lastSyncAt = new Date().toISOString();
+      await saveConnection(conn);
+      return { status: "error" };
+    }
+    conn.accountId = user.openId || conn.accountId;
+    conn.accountLabel = user.username ? `@${user.username}` : user.displayName || conn.accountLabel;
+    conn.lastSyncAt = new Date().toISOString();
+    if (user.followerCount === null || !Number.isFinite(user.followerCount)) {
+      conn.lastSyncStatus = "error";
+      await saveConnection(conn);
+      return { status: "error" };
+    }
+    conn.lastCount = Math.floor(user.followerCount);
+    conn.lastSyncStatus = "ok";
+    await saveConnection(conn);
+    return { status: "ok", count: conn.lastCount, user };
+  } catch (e) {
+    try {
+      conn.lastSyncStatus = "error";
+      conn.lastSyncAt = new Date().toISOString();
+      await saveConnection(conn);
+    } catch (ignored) { /* the status report below is the contract */ }
+    return { status: "error" };
+  }
+}
+
+async function saveTikTokConnection(userId, tokens, user) {
+  const now = new Date().toISOString();
+  const existing = await getConnection(userId, "tiktok");
+  const conn = {
+    userId,
+    platform: "tiktok",
+    accountId: user.openId || null,
+    accountLabel: user.username ? `@${user.username}` : user.displayName || null,
+    accessToken: tokens.access_token,
+    refreshToken: tokens.refresh_token || (existing && existing.refreshToken) || null,
+    tokenExpiresAt: Date.now() + Math.max(60, tokens.expires_in || 86400) * 1000,
+    refreshTokenExpiresAt: tokens.refresh_expires_in ? Date.now() + Math.max(60, tokens.refresh_expires_in) * 1000 : (existing && existing.refreshTokenExpiresAt) || null,
+    grantedScopes: tokens.scope || TIKTOK_SCOPES,
+    connectedAt: (existing && existing.connectedAt) || now,
+    lastSyncAt: (existing && existing.lastSyncAt) || null,
+    lastCount: existing && typeof existing.lastCount === "number" ? existing.lastCount : null,
+    lastSyncStatus: (existing && existing.lastSyncStatus) || null,
+  };
+  await saveConnection(conn);
+  return conn;
+}
+
 // ---------- public per-platform state (NO tokens, ever) ----------
 
 // The state machine every row of the Connect surface renders from:
@@ -551,7 +782,7 @@ async function publicStates(userId) {
     else if (d.platform === "youtube") state = youtubeConfigured() ? "available" : "enabling";
     else if (d.platform === "instagram") state = instagramConfigured() ? "available" : "in_review";
     else if (d.platform === "facebook") state = "in_review";
-    else if (d.platform === "tiktok") state = "planned";
+    else if (d.platform === "tiktok") state = tiktokConfigured() ? "available" : "planned";
     else state = "manual";
     return {
       platform: d.platform,
@@ -587,6 +818,16 @@ module.exports = {
   fetchInstagramAudienceCities,
   summarizeAudienceCities,
   saveInstagramConnection,
+  tiktokConfigured,
+  tiktokRedirectUri,
+  buildTikTokAuthUrl,
+  exchangeTikTokCode,
+  refreshTikTokAccessToken,
+  fetchTikTokUserInfo,
+  parseTikTokUserInfo,
+  fetchTikTokFollowerCount,
+  saveTikTokConnection,
+  TIKTOK_SCOPES,
   getConnection,
   deleteConnection,
   listConnectionsForUser,

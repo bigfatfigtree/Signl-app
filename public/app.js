@@ -11269,7 +11269,7 @@ function getAppBlockHtml260() {
   } catch (e) { return ""; }
 }
 
-// Password show/hide toggle (Build -343): flips the input type,
+// Password show/hide toggle (Build -346): flips the input type,
 // keeps the button's aria state honest, and never submits (the
 // button is type="button" and the handler returns false).
 function togglePasswordVisibility(inputId, btn) {
@@ -11286,7 +11286,7 @@ function togglePasswordVisibility(inputId, btn) {
   return false;
 }
 
-// The emailed sign-in link, presented quietly (Build -343): one
+// The emailed sign-in link, presented quietly (Build -346): one
 // text link that expands inline. Opening it prefills the link
 // form's email from the sign-in email field when that is filled.
 function toggleSigninLink(btn) {
@@ -11305,7 +11305,7 @@ function toggleSigninLink(btn) {
 }
 
 function renderSignin() {
-  // Build -343 (Jeff's order, 2026-12-12) SUPERSEDES the
+  // Build -346 (Jeff's order, 2026-12-12) SUPERSEDES the
   // 2026-11-20 F2 lock and the 2026-11-30 flying-birds order:
   // Jeff called the old surface boring, all white space on
   // desktop, too much text, no sections, and the animated birds
@@ -11819,7 +11819,7 @@ async function doDeleteAccount() {
   } catch (e) { if (note) note.textContent = e.message; return false; }
 }
 
-// Self-service email change (Build -343): the signed-in user
+// Self-service email change (Build -346): the signed-in user
 // asks, we email a confirmation link to the NEW address (and a
 // notice to the old one), and the sign-in email swaps only when
 // that link is clicked. Settings shows the pending state until
@@ -20462,6 +20462,42 @@ async function igDisconnect() {
   return false;
 }
 
+// TikTok connect (2026-12-12): the YouTube lane's shape. The
+// sync moves the follower count only; TikTok does not share
+// audience city data through this connection, and the copy
+// below never claims it does.
+function ttConnect() {
+  window.location.href = "/api/me/platforms/tiktok/start";
+  return false;
+}
+
+async function ttSyncNow() {
+  const note = document.getElementById("tt-note");
+  if (note) note.textContent = "Syncing...";
+  try {
+    const data = await api("POST", "/me/platforms/tiktok/sync");
+    state.user = data.user;
+    if (data.ok === false) state.ttNotice = "syncerror";
+    rerenderProfileTab();
+  } catch (err) {
+    if (note) note.textContent = err.message;
+  }
+  return false;
+}
+
+async function ttDisconnect() {
+  if (!confirm("Disconnect TikTok? Your last synced follower count stays on your profile as a number you type and can edit, and it stops updating on its own.")) return false;
+  try {
+    const data = await api("POST", "/me/platforms/tiktok/disconnect");
+    state.user = data.user;
+    rerenderProfileTab();
+  } catch (err) {
+    const note = document.getElementById("tt-note");
+    if (note) note.textContent = err.message;
+  }
+  return false;
+}
+
 // The verification state line under a connected Instagram row:
 // per-market truth from the creator's own record.
 function igVerificationLine(c) {
@@ -20487,7 +20523,7 @@ function igVerificationLine(c) {
 // server computes, and the audience rows above keep their own
 // per-count controls.
 function connectedAccountsHtml(u) {
-  return `<div class="panel mt" id="connected-accounts">
+  return `<div class="panel mt pf-conn" id="connected-accounts">
     <h3>Connected accounts</h3>
     <p class="small muted">Connect a platform and Magpie reads your real numbers from it: the count verifies itself, stays up to date on its own, and businesses see a Synced mark next to it. Anything not connected stays typed by you and labeled Self-reported.</p>
     <div id="ca-rows"><p class="small muted">Loading your accounts...</p></div>
@@ -20501,8 +20537,67 @@ async function loadConnectedAccounts() {
     const data = await api("GET", "/me/platforms");
     const rows = (data.platforms || []).filter((p) => ["instagram", "tiktok", "youtube", "facebook"].includes(p.platform));
     host.innerHTML = rows.map(caRowHtml).join("");
+    // Profile cleanup (2026-12-12): the audience grid's rows take
+    // their state from this SAME single /me/platforms load, so the
+    // grid and this panel can never disagree. No second fetch.
+    applyPfPlatformStates(data.platforms || []);
   } catch (e) {
     host.innerHTML = `<p class="small">We could not load your accounts just now. Refresh the page to try again.</p>`;
+  }
+}
+
+// Profile cleanup (2026-12-12): the audience grid's per-platform
+// state, derived ONLY from a GET /me/platforms publicStates entry
+// (the same payload the Connected accounts panel renders from).
+// Returns the caption html for the row's state mount plus whether
+// the count input locks: a connected platform whose count the
+// provider actually reads (lastCount is a number) locks; a
+// connected platform whose count cannot be read stays editable.
+const PF_STACK_INPUTS = { instagram: "p-followers", tiktok: "p-stack-tiktok", facebook: "p-stack-facebook", x: "p-stack-x", linkedin: "p-stack-linkedin", youtube: "p-stack-youtube", snapchat: "p-stack-snapchat" };
+function pfPlatNoteHtml(p, c) {
+  const label = p.label || p.platform;
+  const acct = esc(p.accountLabel || label);
+  if (p.state === "connected") {
+    if (typeof p.lastCount === "number") {
+      let html = `<p class="small pf-note-line"><span class="badge">Synced</span> <span class="muted">${acct} &middot; updated ${esc(fmtDate(p.lastSyncAt))}</span></p>`;
+      if (p.platform === "youtube") html += `<p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return ytSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ytDisconnect()">Disconnect</button> <span class="saved" id="yt-note"></span></p>`;
+      if (p.platform === "instagram") html += `<p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return igSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return igDisconnect()">Disconnect</button> <span class="saved" id="ig-note"></span></p><p class="small muted pf-note-line">${igVerificationLine(c || {})}</p>`;
+      if (p.platform === "tiktok") html += `<p class="small muted pf-note-line">TikTok shares your follower count through this connection, not your audience cities, so your local shares stay self-reported.</p>`;
+      return { html, lock: true };
+    }
+    if (p.platform === "instagram") {
+      const statusLine = p.lastSyncStatus === "below_minimum" ? "Instagram does not share city data for accounts under 100 followers, so your local shares stay self-reported for now." : p.lastSyncStatus === "no_city_data" ? "Instagram has not shared city data yet; it can lag about 48 hours. Your local shares stay self-reported until it lands." : "Connected. Your local shares are checked against Instagram's city data on every sync.";
+      return { html: `<p class="small pf-note-line"><span class="badge info">Connected</span> <span class="muted">${acct}</span></p><p class="small muted pf-note-line">${statusLine}</p><p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return igSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return igDisconnect()">Disconnect</button> <span class="saved" id="ig-note"></span></p>`, lock: false };
+    }
+    if (p.platform === "youtube") {
+      return { html: `<p class="small pf-note-line"><span class="badge info">Connected</span> <span class="muted">${acct} hides its subscriber count, so this one stays typed by you.</span></p><p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return ytSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ytDisconnect()">Disconnect</button> <span class="saved" id="yt-note"></span></p>`, lock: false };
+    }
+    return { html: `<p class="small pf-note-line"><span class="badge info">Connected</span> <span class="muted">${acct}</span></p>`, lock: false };
+  }
+  if (p.state === "available") {
+    if (p.platform === "youtube") return { html: `<p class="small muted pf-note-line">Self-reported. <button type="button" class="btn small-btn" onclick="return ytConnect()">Connect YouTube</button> and this count verifies itself and stays up to date on its own.</p>`, lock: false };
+    if (p.platform === "instagram") return { html: `<p class="small muted pf-note-line">Self-reported. <button type="button" class="btn small-btn" onclick="return igConnect()">Connect Instagram</button> and this count syncs itself, and your local audience shares get checked against Instagram's own city data: markets that match earn the Verified mark.</p>`, lock: false };
+    if (p.platform === "tiktok") return { html: `<p class="small muted pf-note-line">Self-reported. <button type="button" class="btn small-btn" onclick="return ttConnect()">Connect TikTok</button> and your follower count verifies itself and stays up to date on its own.</p>`, lock: false };
+  }
+  if (p.state === "enabling" && p.platform === "youtube") return { html: `<p class="small muted pf-note-line">Self-reported. YouTube connect is being switched on; until it opens, this count stays typed by you.</p>`, lock: false };
+  if (p.state === "in_review" && p.platform === "instagram") return { html: `<p class="small muted pf-note-line">Self-reported. Instagram verification is in review with Meta, and connect opens the day it clears.</p>`, lock: false };
+  if (p.state === "in_review" && p.platform === "facebook") return { html: `<p class="small muted pf-note-line">Self-reported. Facebook is covered by the same Meta review as Instagram.</p>`, lock: false };
+  if (p.state === "planned" && p.platform === "tiktok") return { html: `<p class="small muted pf-note-line">Self-reported. TikTok connect is not open yet; for now, this count stays typed by you.</p>`, lock: false };
+  return { html: `<p class="small muted pf-note-line">Self-reported.</p>`, lock: false };
+}
+
+// Applies one /me/platforms payload to the audience grid rows:
+// each row's state mount (#pf-note-<platform>) is re-rendered from
+// pfPlatNoteHtml and its count input locks/unlocks to match.
+function applyPfPlatformStates(platforms) {
+  const c = (state.user && state.user.creator) || {};
+  for (const p of platforms || []) {
+    const mount = document.getElementById(`pf-note-${p.platform}`);
+    if (!mount) continue;
+    const view = pfPlatNoteHtml(p, c);
+    mount.innerHTML = view.html;
+    const input = document.getElementById(PF_STACK_INPUTS[p.platform] || "");
+    if (input) input.disabled = !!view.lock;
   }
 }
 
@@ -20514,17 +20609,23 @@ function caRowHtml(p) {
     const checked = p.lastSyncAt ? ` · followers last checked ${esc(day(p.lastSyncAt))}` : "";
     const actions = p.platform === "youtube"
       ? `<p class="small" style="margin-top:4px"><button type="button" class="btn small-btn ghost" onclick="return ytSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ytDisconnect()">Disconnect</button></p>`
-      : p.platform === "instagram"
+      : p.platform === "tiktok"
+        ? `<p class="small" style="margin-top:4px"><button type="button" class="btn small-btn ghost" onclick="return ttSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ttDisconnect()">Disconnect</button></p><p class="small muted" style="margin-top:4px">TikTok shares your follower count through this connection, not your audience cities, so your local shares stay self-reported.</p>`
+        : p.platform === "instagram"
         ? `<p class="small" style="margin-top:4px"><button type="button" class="btn small-btn ghost" onclick="return igSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return igDisconnect()">Disconnect</button></p><p class="small muted" style="margin-top:4px">${igVerificationLine(c)}</p>`
         : "";
     body = `<p class="small" style="margin:0"><span class="badge">Connected</span> <span class="muted">as ${esc(p.accountLabel || p.label)}${checked}. This count updates on its own.</span></p>${actions}`;
   } else if (p.state === "available") {
     const go = p.platform === "youtube"
       ? `<button type="button" class="btn small-btn" onclick="return ytConnect()">Connect YouTube</button>`
-      : `<button type="button" class="btn small-btn" onclick="return igConnect()">Connect Instagram</button>`;
+      : p.platform === "tiktok"
+        ? `<button type="button" class="btn small-btn" onclick="return ttConnect()">Connect TikTok</button>`
+        : `<button type="button" class="btn small-btn" onclick="return igConnect()">Connect Instagram</button>`;
     const does = p.platform === "youtube"
       ? "Connect it and your subscriber count verifies itself and stays up to date on its own."
-      : "Connect it and your follower count syncs itself, and your local audience shares get checked against Instagram's own city data: markets that match earn the Verified mark.";
+      : p.platform === "tiktok"
+        ? "Connect it and your follower count verifies itself and stays up to date on its own. TikTok does not share audience cities through this connection, so your local shares stay self-reported."
+        : "Connect it and your follower count syncs itself, and your local audience shares get checked against Instagram's own city data: markets that match earn the Verified mark.";
     body = `<p class="small muted" style="margin:0 0 6px">Not connected. ${does}</p>${go}`;
   } else if (p.platform === "youtube") {
     body = `<p class="small muted" style="margin:0">Coming soon: YouTube connect is being switched on. Until it opens, your subscriber count stays typed by you.</p>`;
@@ -20538,6 +20639,17 @@ function caRowHtml(p) {
     body = `<p class="small muted" style="margin:0">Not connected.</p>`;
   }
   return `<div style="padding:10px 0;border-top:1px solid var(--line)"><p style="margin:0 0 4px"><strong>${esc(p.label)}</strong></p>${body}</div>`;
+}
+
+function ttNoticeHtml() {
+  const v = state.ttNotice;
+  if (!v) return "";
+  state.ttNotice = null;
+  if (v === "connected") return `<div class="notice"><strong>TikTok is connected.</strong> Your follower count now updates on its own and shows to businesses as Synced. Find it in your audience section below.</div>`;
+  if (v === "error") return `<div class="notice"><strong>TikTok connect did not finish.</strong> Nothing changed. You can try again from your audience section below.</div>`;
+  if (v === "unavailable") return `<div class="notice blue"><strong>TikTok connect is being prepared.</strong> Until it opens, your TikTok count stays typed by you and labeled Self-reported.</div>`;
+  if (v === "syncerror") return `<div class="notice"><strong>That sync did not come through.</strong> Your last synced count stands. Try Sync now again in a bit.</div>`;
+  return "";
 }
 
 function igNoticeHtml() {
@@ -21273,7 +21385,7 @@ function pfPresentPlatforms(c) {
   return set;
 }
 function extraStackRowHtml(key, val) {
-  return `<div class="field"><label>${esc(PLATFORM_LABELS_ALL[key] || key)} followers</label><input type="number" id="p-stack-${key}" min="0" value="${val || ""}" oninput="syncStackTotal()"><p class="small muted" style="margin-top:6px">Self-reported.</p></div>`;
+  return `<div class="pf-plat" data-platform="${esc(key)}"><div class="pf-plat-main"><label for="p-stack-${key}">${esc(PLATFORM_LABELS_ALL[key] || key)} followers</label><div class="pf-plat-note"><p class="small muted pf-note-line">Self-reported.</p></div></div><div class="pf-plat-input"><input type="number" id="p-stack-${key}" min="0" value="${val || ""}" oninput="syncStackTotal()"></div></div>`;
 }
 function extraStackRowsHtml(c) {
   const present = pfPresentPlatforms(c);
@@ -21436,45 +21548,37 @@ function creatorProfileHtml(u) {
     ["snapchat", "Snapchat followers", "p-stack-snapchat"],
   ];
   // Connect Accounts (2026-10-28): each audience row carries its
-  // connection state. A verified sync locks the input and shows the
-  // Synced mark with the account and the last update; a connection
-  // whose count the provider cannot read (a YouTube channel hiding
-  // its subscribers) stays editable with the connection named;
-  // everything else is editable and labeled Self-reported, with the
-  // platform's gate stated in plain words where one exists.
+  // connection state. Profile cleanup (2026-12-12): the row is a
+  // platform card in a list, and its state mount (#pf-note-<id>)
+  // is re-rendered by applyPfPlatformStates from the SAME single
+  // GET /me/platforms load the Connected accounts panel uses, so
+  // the two surfaces can never disagree. The first paint mirrors
+  // the record's own sync entry (a verified sync locks the input
+  // and shows the Synced mark with the account and last update; a
+  // connection whose count cannot be read stays editable with the
+  // connection named); every other row paints a plain
+  // Self-reported mount until the shared load lands and fills in
+  // the platform's real state (Connect button, gate, or Synced).
   const stackRowHtml = ([id, label, inputId]) => {
     const sync = (c.platformSync || {})[id] || null;
     let note = "";
     if (sync && sync.verified === true) {
-      note = `<p class="small" style="margin-top:6px"><span class="badge">Synced</span> <span class="muted">${esc(sync.accountLabel || label)} &middot; updated ${esc(fmtDate(sync.lastSyncAt))}</span></p>`
-        + (id === "youtube" ? `<p class="small" style="margin-top:4px"><button type="button" class="btn small-btn ghost" onclick="return ytSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ytDisconnect()">Disconnect</button> <span class="saved" id="yt-note"></span></p>` : "")
-        + (id === "instagram" ? `<p class="small" style="margin-top:4px"><button type="button" class="btn small-btn ghost" onclick="return igSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return igDisconnect()">Disconnect</button> <span class="saved" id="ig-note"></span></p><p class="small muted" style="margin-top:4px">${igVerificationLine(c)}</p>` : "");
+      note = `<p class="small pf-note-line"><span class="badge">Synced</span> <span class="muted">${esc(sync.accountLabel || label)} &middot; updated ${esc(fmtDate(sync.lastSyncAt))}</span></p>`
+        + (id === "youtube" ? `<p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return ytSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ytDisconnect()">Disconnect</button> <span class="saved" id="yt-note"></span></p>` : "")
+        + (id === "instagram" ? `<p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return igSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return igDisconnect()">Disconnect</button> <span class="saved" id="ig-note"></span></p><p class="small muted pf-note-line">${igVerificationLine(c)}</p>` : "");
     } else if (sync) {
       note = id === "instagram"
-        ? `<p class="small" style="margin-top:6px"><span class="badge info">Connected</span> <span class="muted">${esc(sync.accountLabel || label)}</span></p><p class="small muted" style="margin-top:4px">${sync.syncStatus === "below_minimum" ? "Instagram does not share city data for accounts under 100 followers, so your local shares stay self-reported for now." : sync.syncStatus === "no_city_data" ? "Instagram has not shared city data yet; it can lag about 48 hours. Your local shares stay self-reported until it lands." : "Connected. Your local shares are checked against Instagram's city data on every sync."}</p><p class="small" style="margin-top:4px"><button type="button" class="btn small-btn ghost" onclick="return igSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return igDisconnect()">Disconnect</button> <span class="saved" id="ig-note"></span></p>`
-        : `<p class="small" style="margin-top:6px"><span class="badge info">Connected</span> <span class="muted">${esc(sync.accountLabel || label)} hides its subscriber count, so this one stays typed by you.</span></p>`
-        + (id === "youtube" ? `<p class="small" style="margin-top:4px"><button type="button" class="btn small-btn ghost" onclick="return ytSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ytDisconnect()">Disconnect</button> <span class="saved" id="yt-note"></span></p>` : "");
-    } else if (id === "youtube") {
-      const ytCfg = (state.boot && state.boot.platformConnect && state.boot.platformConnect.youtube) || {};
-      note = ytCfg.oauthConfigured
-        ? `<p class="small muted" style="margin-top:6px">Self-reported. <button type="button" class="btn small-btn" onclick="return ytConnect()">Connect YouTube</button> and this count verifies itself and stays up to date on its own.</p>`
-        : `<p class="small muted" style="margin-top:6px">Self-reported. YouTube connect is being switched on; until it opens, this count stays typed by you.</p>`;
-    } else if (id === "instagram") {
-      const igCfg = (state.boot && state.boot.platformConnect && state.boot.platformConnect.instagram) || {};
-      note = igCfg.oauthConfigured
-        ? `<p class="small muted" style="margin-top:6px">Self-reported. <button type="button" class="btn small-btn" onclick="return igConnect()">Connect Instagram</button> and this count syncs itself, and your local audience shares get checked against Instagram's own city data: markets that match earn the Verified mark.</p>`
-        : `<p class="small muted" style="margin-top:6px">Self-reported. Instagram verification is in review with Meta, and connect opens the day it clears.</p>`;
-    } else if (id === "facebook") {
-      note = `<p class="small muted" style="margin-top:6px">Self-reported. Facebook is covered by the same Meta review as Instagram.</p>`;
-    } else if (id === "tiktok") {
-      note = `<p class="small muted" style="margin-top:6px">Self-reported. TikTok connect is being prepared; for now, this count stays typed by you.</p>`;
+        ? `<p class="small pf-note-line"><span class="badge info">Connected</span> <span class="muted">${esc(sync.accountLabel || label)}</span></p><p class="small muted pf-note-line">${sync.syncStatus === "below_minimum" ? "Instagram does not share city data for accounts under 100 followers, so your local shares stay self-reported for now." : sync.syncStatus === "no_city_data" ? "Instagram has not shared city data yet; it can lag about 48 hours. Your local shares stay self-reported until it lands." : "Connected. Your local shares are checked against Instagram's city data on every sync."}</p><p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return igSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return igDisconnect()">Disconnect</button> <span class="saved" id="ig-note"></span></p>`
+        : `<p class="small pf-note-line"><span class="badge info">Connected</span> <span class="muted">${esc(sync.accountLabel || label)} hides its subscriber count, so this one stays typed by you.</span></p>`
+        + (id === "youtube" ? `<p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return ytSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ytDisconnect()">Disconnect</button> <span class="saved" id="yt-note"></span></p>` : "");
     } else {
-      note = `<p class="small muted" style="margin-top:6px">Self-reported.</p>`;
+      note = `<p class="small muted pf-note-line">Self-reported.</p>`;
     }
-    return `<div class="field"><label>${label}</label><input type="number" id="${inputId}" min="0" value="${stackVal(id)}" oninput="syncStackTotal()"${sync && sync.verified === true ? " disabled" : ""}>${note}</div>`;
+    return `<div class="pf-plat" data-platform="${id}"><div class="pf-plat-main"><label for="${inputId}">${label}</label><div class="pf-plat-note" id="pf-note-${id}">${note}</div></div><div class="pf-plat-input"><input type="number" id="${inputId}" min="0" value="${stackVal(id)}" oninput="syncStackTotal()"${sync && sync.verified === true ? " disabled" : ""}></div></div>`;
   };
   return `
-  <div class="panel" oninput="creatorPreviewRefresh()" onchange="creatorPreviewRefresh()">
+  <div class="panel pf-profile" oninput="creatorPreviewRefresh()" onchange="creatorPreviewRefresh()">
+    <div class="pf-card pf-head">
     <div class="flex-between">
       <div>
         <h3 style="margin:0">${esc(u.name)}${handleLabel(c.handle) ? ` <span class="muted">${esc(handleLabel(c.handle))}</span>` : ""}</h3>
@@ -21483,12 +21587,13 @@ function creatorProfileHtml(u) {
       <div id="my-score"><span class="badge info">Loading score...</span></div>
     </div>
     <p class="small muted">How your scores work ${infoBtn290("impactscore", "How your scores work")}</p>
-    <div class="field" style="margin:12px 0">
+    <div class="field" style="margin:12px 0 0">
       <label class="tgl-row"><input type="checkbox" class="sw" id="profile-peek-sw" onchange="return profilePeekToggle(this)"><span><strong>See how businesses view you</strong> — your card in Find creators and your full page, exactly as a business sees them, drawn from the values on this page. There is nothing separate to fill in.</span></label>
+    </div>
     </div>
     <div id="profile-peek" style="display:none"></div>
     <div id="profile-edit-wrap">
-    <div class="field" style="margin:12px 0">
+    <div class="field pf-card" id="pf-market-card">
       <label>${T("Your market", "Tu mercado")}</label>
       ${marketFlash ? `<div class="notice blue" style="margin:0 0 8px">${esc(marketFlash)}</div>` : ""}
       <p class="small muted" style="margin:0 0 8px">${T("Your home market: the place most of your audience lives. Wrong one? Pick the right market and your home city in it, then save. Your audience numbers move with you, and you never need a new approval.", "Tu mercado principal: donde vive la mayoría de tu audiencia. ¿No es el correcto? Elige el mercado correcto y tu ciudad en él, y guarda. Tus números de audiencia se mueven contigo, y nunca necesitas una nueva aprobación.")}</p>
@@ -21501,7 +21606,7 @@ function creatorProfileHtml(u) {
       <p class="small muted" style="margin:6px 0 0">${T("If your city is not in a Magpie market yet, email hello@magpielocal.com and we will set you up.", "Si tu ciudad aún no está en un mercado de Magpie, escribe a hello@magpielocal.com y te ayudamos.")}</p>
     </div>
     ${u.status === "approved" && c.handle ? `
-    <div class="field"><label>Your public profile</label>
+    <div class="field pf-card"><label>Your public profile</label>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <input type="text" readonly value="${esc(publicProfileUrl(u))}" onclick="this.select()" style="flex:1;min-width:220px">
         <button type="button" class="btn small-btn" onclick="return copyPublicProfile()">Copy link</button>
@@ -21514,6 +21619,7 @@ function creatorProfileHtml(u) {
     <div id="form-error"></div>
     ${ytNoticeHtml()}
     ${igNoticeHtml()}
+    ${ttNoticeHtml()}
     ${u.profileCompletion && !u.profileCompletion.complete ? `<div class="notice blue">${T("Your profile is not finished yet. Still needed to go live:", "Tu perfil aún no está terminado. Todavía falta para estar activo:")} ${u.profileCompletion.items.filter((i) => i.required && !i.done).map((i) => esc(i.label)).join(", ")}. ${T("Fill in the fields below and save. Businesses cannot see you, and you cannot take offers, until your profile is finished.", "Llena los campos de abajo y guarda. Los negocios no pueden verte, y no puedes aceptar ofertas, hasta que tu perfil esté terminado.")}</div>` : ""}
     <form onsubmit="return doUpdateCreator(event)">
       <div class="fgroup tint" id="profile-basics">
@@ -21526,7 +21632,7 @@ function creatorProfileHtml(u) {
         : `<div class="field"><label>${T("Home city", "Ciudad")} (${esc(marketDisplayName(u.market))}) <span class="req-badge">${T("Required", "Obligatorio")}</span></label><select id="p-city">${cityOptions(u.market, u.city || "")}</select></div>`}
       <div class="field"><label>${T("Your audience size", "El tamaño de tu audiencia")} <span class="req-badge">${T("Required", "Obligatorio")}</span></label>
         <p class="small muted">Connect a platform and its count is verified: it updates on its own, and businesses see a Synced mark next to it. Counts you type yourself are labeled Self-reported.</p>
-        <div class="form-2col" id="p-stack-grid">
+        <div class="pf-plat-list" id="p-stack-grid">
           ${stackRows.map(stackRowHtml).join("")}
           ${extraStackRowsHtml(c)}
         </div>
@@ -21534,7 +21640,7 @@ function creatorProfileHtml(u) {
         <div id="p-accounts" style="margin-top:10px">${profileAccountRowsHtml(c)}</div>
         <div class="pf-addrow"><select id="p-add-account-platform">${accountPlatformOptions(c)}</select><button type="button" class="btn small-btn ghost" onclick="return pfAddAccount()">Add another account</button></div>
         <p class="small muted">A second account on a platform above, or a platform we do not list: add it here with its name, its handle and its followers. Every account counts toward your total.</p>
-        <p class="small muted">Total audience: <strong id="p-stack-total">${fmtNum(totalAudienceOf(c))}</strong> across every platform you add (Pinterest, Twitch, your own website, any of them). Businesses see the total and the breakdown. <strong>Magpie starts at 500 total followers across your platforms</strong>; until your total reaches 500, businesses cannot see you yet.</p>
+        <p class="small muted pf-total-line">Total audience: <strong class="pf-bignum" id="p-stack-total">${fmtNum(totalAudienceOf(c))}</strong> across every platform you add (Pinterest, Twitch, your own website, any of them). Businesses see the total and the breakdown. <strong>Magpie starts at 500 total followers across your platforms</strong>; until your total reaches 500, businesses cannot see you yet.</p>
       </div>
       <div class="field"><label>${T("What you create in", "En qué categorías creas")} <span class="req-badge">${T("Required", "Obligatorio")}</span></label><div class="catpick">${cats}</div><p class="small muted" style="margin:6px 0 0">${T("More ticked categories means more kinds of businesses can find you. Most creators here are in almost all of them — your followers are people near you, and they'd watch you enjoy almost anything local.", "Más categorías marcadas significa que más tipos de negocios pueden encontrarte. La mayoría de los creadores aquí está en casi todas: tus seguidores son personas cerca de ti, y te verían disfrutar casi cualquier cosa local.")}</p></div>
       <div class="field"><label>${T("Your local reach (local audience share, %)", "Tu alcance local (parte local de tu audiencia, %)")} <span class="req-badge">${T("Required", "Obligatorio")}</span></label><input type="number" id="p-localpct" min="0" max="100" value="${c.localAudiencePct === null || c.localAudiencePct === undefined ? "" : c.localAudiencePct}"><p class="small muted">${LOCAL_PCT_HELP} Once you add a local % for a platform in Your audience below, this number is worked out from those automatically.</p></div>
@@ -41730,6 +41836,14 @@ function previewDashboardHtml(d) {
       state.tab = "Profile";
       try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* cosmetic only */ }
     }
+    // A TikTok connect return (/?tt=<status>, 2026-12-12) lands
+    // the same way, on the same audience section.
+    const ttParam = params.get("tt");
+    if (ttParam && state.user && state.user.role === "creator") {
+      state.ttNotice = ttParam.trim().slice(0, 24);
+      state.tab = "Profile";
+      try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* cosmetic only */ }
+    }
     // A Square connect return (/?sq=<status>, Build -44) leaves
     // a one-shot notice on the business's receipt, where Proof
     // Controls and the register panel live. Consumed and
@@ -41910,7 +42024,7 @@ function previewDashboardHtml(d) {
     else if (googleParam === "error") state.googleNotice = "Something went wrong with Google just now. Sign in with your email and password below, or try Google again.";
     if (googleParam && googleParam !== "signedin" && googleParam !== "linked") state.view = "signin";
     if (googleParam) { try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* cosmetic only */ } }
-    // Build -343: the self-service email-change confirm link
+    // Build -346: the self-service email-change confirm link
     // 302s back here. "done" arrives WITH a fresh session (the
     // confirm handler mints one, the link being the proof), so
     // the user lands signed in and gets a toast; the failure

@@ -92,14 +92,14 @@
   background: linear-gradient(180deg, rgba(255,255,255,0.86) 0%, rgba(255,255,255,0.80) 45%, rgba(255,255,255,0.92) 100%);
 }
 
-/* Build -343 (Jeff's order, 2026-12-12): the flying-birds layer
+/* Build -346 (Jeff's order, 2026-12-12): the flying-birds layer
    is REMOVED. The birds crossed the logo and the form (Jeff's
    screenshot), and the surface is now a clean two-panel layout:
    a blue-to-green brand panel on wide screens (the pop art
    magpie lives INSIDE that panel only) and the white sign-in
    card beside it; a single column on phones. */
 
-/* ---------- Build -343 sign-in layout ---------- */
+/* ---------- Build -346 sign-in layout ---------- */
 
 .signin-shell {
   min-height: 100%;
@@ -170,7 +170,7 @@
 }
 
 /* Google at the top of the card: a full-width outlined button
-   (Build -343; the signin-mode .entry-google is only used here). */
+   (Build -346; the signin-mode .entry-google is only used here). */
 .signin-google { margin: 0 0 4px; }
 .entry-ui .entry-google {
   display: flex;
@@ -205,7 +205,7 @@
   background: #dfe7df;
 }
 
-/* Password show/hide toggle (Build -343): a small text button
+/* Password show/hide toggle (Build -346): a small text button
    riding the field's right edge; the input keeps room for it. */
 .pw-wrap { position: relative; }
 .pw-wrap input { padding-right: 64px !important; box-sizing: border-box; }
