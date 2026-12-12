@@ -15638,7 +15638,7 @@ function postReportFor226(booking, post, redevents) {
     returnMultiple: roi,
     engagement: engagementFor226(post),
     countedByDay: [...byDay.values()].sort((a, b) => (a.date < b.date ? -1 : 1)),
-    post: post ? { id: post.id, url: post.url || null, platform: post.platform || null, submittedAt: post.submittedAt || null, postFile: post.postFile || null, reportPath: post.reportToken ? `/report/${post.reportToken}` : null } : null,
+    post: post ? { id: post.id, url: post.url || null, platform: post.platform || null, submittedAt: post.submittedAt || null, postFile: post.postFile || null, reportToken: post.reportToken || null, reportPath: post.reportToken ? `/report/${post.reportToken}` : null } : null,
   };
 }
 function emptyAgg226() {
@@ -37425,10 +37425,15 @@ async function route(event) {
     if (seg[1] === "campaign-reports" && seg.length === 2 && method === "GET") {
       const rows = await store.list("post:");
       const posts = rows.map((r) => r.value).filter(Boolean);
+      // Legacy token backfill, capped per load so a first open with
+      // many tokenless posts never pays serial write latency for all
+      // of them; the daily sync lane backfills the rest.
+      let backfilled326 = 0;
       for (const p of posts) {
-        if (!p.reportToken) {
+        if (!p.reportToken && backfilled326 < 25) {
           await campaignReport326.ensurePostReportToken326(p, store);
           await store.set(`post:${p.id}`, p);
+          backfilled326++;
         }
       }
       const keys = [...new Set(posts.flatMap((p) => [

@@ -9295,7 +9295,7 @@ function postReport226Html(b, events) {
     ${chart}
     <p class="small muted" style="margin:8px 0 0">Counted means a customer mentioned her post or used her code at your counter. ${J226("Register spend", "Gasto en caja")} is what those visits rang up. Both come from this post only.</p>
     <div class="j226-note"><strong>${J226("How we get this number", "Cómo obtenemos este número")}</strong><br>${J226("Counted customers", "Clientes contados")} are people who mentioned her post or used her code at your counter, and register spend is what those visits rang up. The return is that spend divided by what the visit cost you. ${esc(src.sentence(creator))}</div>
-    ${p.reportToken ? `<div class="j226-note" style="margin-top:12px"><strong>${J226("Share this report", "Comparte este reporte")}</strong><br>${J226("Anyone with this link watches the numbers grow. No login needed.", "Cualquiera con este enlace ve crecer los números. No necesita iniciar sesión.")}<br><a href="/report/${esc(p.reportToken)}" target="_blank" rel="noopener">${J226("Open the live report", "Abrir el reporte en vivo")}</a></div>` : ""}
+    ${(p.reportPath || p.reportToken) ? `<div class="j226-note" style="margin-top:12px"><strong>${J226("Share this report", "Comparte este reporte")}</strong><br>${J226("Anyone with this link watches the numbers grow. No login needed.", "Cualquiera con este enlace ve crecer los números. No necesita iniciar sesión.")}<br><a href="${esc(p.reportPath || ("/report/" + p.reportToken))}" target="_blank" rel="noopener">${J226("Open the live report", "Abrir el reporte en vivo")}</a></div>` : ""}
     <div class="j226-cta"><button class="btn ghost" type="button" onclick="return openBizComplete226('${b.id}')">${J226("Back to the post", "Volver a la publicación")}</button></div>
   </section>`;
 }
@@ -9542,6 +9542,8 @@ async function renderJourney226() {
           if (spendD != null) b.registerSpend = spendD;
           const eng = r.engagement || r.metrics || null;
           if (eng) b.post = Object.assign({}, b.post || {}, { performance: Object.assign({}, (b.post || {}).performance || {}, eng) });
+          const rp326 = r.report && r.report.post ? r.report.post : null;
+          if (rp326 && (rp326.reportPath || rp326.reportToken)) b.post = Object.assign({}, b.post || {}, { reportPath: rp326.reportPath || null, reportToken: rp326.reportToken || null });
           const days = r.countedByDay || r.daily || r.byDay || [];
           events = [];
           for (const row of days) {

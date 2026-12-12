@@ -94,16 +94,17 @@ check("router: sync endpoint runs the public lane; admin gate + handler",
   routerSrc.includes("runPublicPostSync326")
   && routerSrc.includes('case "campaign-reports": return need("stats.view")')
   && routerSrc.includes('seg[1] === "campaign-reports"'));
-check("router: business results payload carries reportPath",
-  routerSrc.includes("reportPath: post.reportToken ? `/report/${post.reportToken}` : null"));
+check("router: business results payload carries reportPath AND reportToken",
+  routerSrc.includes("reportPath: post.reportToken ? `/report/${post.reportToken}` : null")
+  && routerSrc.includes("reportToken: post.reportToken || null"));
 check("netlify: /report/* rewrite lands before the SPA fallback",
   toml.includes('from = "/report/*"') && toml.indexOf('from = "/report/*"') < toml.indexOf('from = "/*"'));
 check("client: Campaign Reports room wired (rail, perms, dispatch, loader)",
   appJs.includes("loadAdminCampaignReports326") && appJs.includes('"/admin/campaign-reports"')
   && appJs.includes('"Campaign Reports": ["stats.view"]')
   && permsSrc.includes('"Campaign Reports": ["stats.view"]'));
-check("client: business post report gains the share block",
-  appJs.includes("Open the live report") && appJs.includes("/report/${esc(p.reportToken)}"));
+check("client: business post report gains the share block (reportPath first, token fallback)",
+  appJs.includes("Open the live report") && appJs.includes("p.reportPath ||") && appJs.includes("rp326.reportPath"));
 check("no em dashes in the -326 lib or its router section",
   !libSrc.includes("—")
   && !routerSrc.slice(routerSrc.indexOf("Campaign report pages (Build -326)"), routerSrc.indexOf("Book-me page: GET /api/c/<handle>")).includes("—"));
@@ -274,6 +275,17 @@ check("pulled metrics labeled from YouTube; shares still labeled reported by May
   page2.raw.includes("from YouTube") && page2.raw.includes("reported by Maya"));
 check("growth + trend render from the snapshot series",
   page2.raw.includes("Still growing") && page2.raw.includes("<svg"));
+
+// --- the business's own post-report payload (review fix: payload and
+// client must agree on the share link, behaviorally, not just by pin) ---
+const bizSession = await auth.createSession(businessId);
+const bizClient = makeClient();
+const bizRes = await bizClient("GET", `/api/business/post-report?bookingId=${bookingId}`, undefined, { Cookie: `signl_session=${bizSession}` });
+check("business post-report payload answers 200", bizRes.status === 200, String(bizRes.status));
+const bizPost = bizRes.data && bizRes.data.report ? bizRes.data.report.post : null;
+check("payload post carries BOTH reportPath and reportToken",
+  !!bizPost && bizPost.reportPath === `/report/${TOKEN}` && bizPost.reportToken === TOKEN,
+  JSON.stringify(bizPost));
 
 const anon = makeClient();
 const anonRes = await anon("GET", "/api/admin/campaign-reports");
