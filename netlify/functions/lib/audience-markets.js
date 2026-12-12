@@ -246,7 +246,22 @@ function verifiedInMarket(user, marketName, nowMs) {
   if (!market) return false;
   if (verificationStatusOf(user, typeof nowMs === "number" ? nowMs : Date.now()) !== "verified") return false;
   const per = (user.creator.audienceVerification || {}).perMarket || {};
-  return !!(per[market] && per[market].withinTolerance === true);
+  if (!(per[market] && per[market].withinTolerance === true)) return false;
+  // Build -327: when the share on display for this market comes
+  // from the creator's confirmed audience screenshot, and that
+  // confirmation is at least as recent as this verification, the
+  // Verified label must not attach to it: the connected check
+  // corroborated an earlier number, not this one. A sync that
+  // runs after the confirmation re-earns the label, because it
+  // compares Instagram against the number now on display.
+  const shot = user.creator.audienceScreenshot;
+  if (shot && shot.perMarket && Object.prototype.hasOwnProperty.call(shot.perMarket, market)) {
+    const shotAt = Date.parse(shot.confirmedAt || "");
+    const av = user.creator.audienceVerification || {};
+    const verAt = Date.parse(av.verifiedAt || av.lastCheckedAt || "");
+    if (Number.isFinite(shotAt) && (!Number.isFinite(verAt) || shotAt >= verAt)) return false;
+  }
+  return true;
 }
 
 // Build the verification record from one Instagram geography

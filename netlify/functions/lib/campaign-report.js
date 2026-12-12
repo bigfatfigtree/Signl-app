@@ -41,6 +41,22 @@
 // or invents a number: a metric the pull does not return keeps
 // its stored value and its stored source label, and a platform
 // with no legitimate public route says so in the sync summary.
+//
+// THE SCREENSHOT BRIDGE (Build -326 follow-on, Jeff, 2026-12-11
+// 22:29 ET, on Brenda's recommendation): creators are not going
+// to type their own numbers, so alongside the post-link paste
+// the creator can upload ONE screenshot of the post's insights
+// (the platform's own analytics screen). A vision read extracts
+// views/likes/comments/shares/saves from the image; the read
+// numbers sit PENDING on the post until the creator confirms or
+// corrects them in one step, and only then do they count, as a
+// snapshot labeled "screenshot" in the same time series and the
+// same per-metric source map the other lanes write. The image
+// itself is kept (postshot:{postId}:{shotId}, the postfile
+// storage pattern) as the receipt behind the numbers, viewable
+// in the admin Campaign Reports room. A number the read cannot
+// see clearly stays null: the read never guesses, and nothing
+// counts before the creator's confirm.
 
 const crypto = require("crypto");
 const { applyPulledMetrics, METRIC_KEYS_226 } = require("./metrics-sync");
@@ -152,6 +168,184 @@ async function fetchPublicPostMetrics326(post, opts) {
   }
   if (!platform) return { status: "not_public", reason: "The platform behind this link is not one Magpie can read" };
   return { status: "not_public", reason: `${platformLabel326(platform)} publishes no per-post counts Magpie can read` };
+}
+
+// ---------- the insights screenshot bridge ----------
+
+const INSIGHTS_IMAGE_TYPES_326 = ["image/png", "image/jpeg", "image/webp"];
+const INSIGHTS_IMAGE_MAX_BYTES_326 = 12 * 1024 * 1024;
+
+// Validate an uploaded insights image (the profile-photo wire
+// shape: { dataUrl } or { dataBase64, contentType }). Images
+// only, screenshot-sized cap. Returns { meta, record } in the
+// postfile storage shape, or { error }.
+function parseInsightsImage326(b) {
+  if (!b || typeof b !== "object") return { error: "Send the screenshot image." };
+  let dataBase64 = null; let contentType = null;
+  if (typeof b.dataUrl === "string") {
+    const m = b.dataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
+    if (!m) return { error: "That image could not be read. Upload the screenshot itself (PNG, JPG or WebP)." };
+    contentType = m[1];
+    dataBase64 = m[2];
+  } else if (typeof b.dataBase64 === "string") {
+    dataBase64 = b.dataBase64;
+    contentType = String(b.contentType || b.type || "");
+    if (!INSIGHTS_IMAGE_TYPES_326.includes(contentType)) return { error: "Upload the screenshot itself (PNG, JPG or WebP)." };
+  }
+  if (!dataBase64) return { error: "Attach the screenshot: send dataUrl or dataBase64 with the image." };
+  const bytes = Math.floor((dataBase64.length * 3) / 4);
+  if (bytes > INSIGHTS_IMAGE_MAX_BYTES_326) return { error: "That image is too large. Screenshots are small: please use one under 12 MB." };
+  if (bytes < 64) return { error: "That image looks empty. Upload the screenshot of your post insights." };
+  return { meta: { contentType, bytes }, record: { contentType, dataBase64, bytes } };
+}
+
+// The same ceiling the performance route's validator has
+// always enforced on typed numbers (2e9). A read above it is
+// a misread (an extra three zeros is all it takes), so it
+// reads as blank, never as a number: the cap lives HERE, at
+// the read boundary, so no caller can land an uncapped value
+// by falling back to the read (review finding D1).
+const READ_METRIC_CAP_326 = 2000000000;
+
+// One number off a vision read: a plain integer, a grouped
+// string ("86,400"), or an abbreviated platform figure
+// ("86.4K", "1.2M", "3B"). Anything else is null, never a
+// guess: the read leaves blank what it cannot see clearly.
+function parseReadNumber326(v) {
+  let n = null;
+  if (typeof v === "number") {
+    n = v;
+  } else if (typeof v === "string") {
+    const s = v.trim().replace(/,/g, "").replace(/\s+/g, "");
+    if (!s) return null;
+    const m = s.match(/^(\d+(?:\.\d+)?)([KMB])?$/i);
+    if (!m) return null;
+    const mult = !m[2] ? 1 : m[2].toUpperCase() === "K" ? 1e3 : m[2].toUpperCase() === "M" ? 1e6 : 1e9;
+    n = Number(m[1]) * mult;
+  }
+  if (n === null || !Number.isFinite(n) || n < 0 || n > READ_METRIC_CAP_326) return null;
+  return Math.floor(n);
+}
+
+function cleanReadMetrics326(raw) {
+  const out = { views: null, likes: null, comments: null, shares: null, saves: null };
+  if (!raw || typeof raw !== "object") return out;
+  for (const k of Object.keys(out)) out[k] = parseReadNumber326(raw[k]);
+  return out;
+}
+
+const INSIGHTS_READ_PROMPT_326 = [
+  "This image is a screenshot of a social media post's insights or analytics screen, the screen the platform itself shows the creator.",
+  "Read ONLY the numbers visibly printed on it for this one post: views (plays, impressions or reach if that is what the screen calls them; prefer the views/plays figure), likes, comments, shares, saves.",
+  "Expand abbreviated figures into full integers: 86.4K means 86400, 1.2M means 1200000.",
+  "If a number is not clearly visible on the screen, answer null for it. Never estimate, never infer one number from another, never use numbers from a different post or a lifetime account total when the screen shows both.",
+  "Reply with JSON only, no other text: {\"views\": <integer or null>, \"likes\": <integer or null>, \"comments\": <integer or null>, \"shares\": <integer or null>, \"saves\": <integer or null>}",
+].join(" ");
+
+// The vision read itself. Default lane: Google Gemini
+// generateContent with the image inline (the same provider
+// family and key conventions as lib/maggie-ai.js). Tests
+// inject opts.readImpl or stub fetch at the boundary.
+// Outcomes mirror the pull lane's honesty: "ok" with at least
+// one number read, "unreadable" when the model answered but
+// no number was legible, "not_configured" with no API key,
+// "unavailable" when the call itself failed. A non-ok outcome
+// carries metrics: null; nothing downstream may count it.
+async function readInsightsScreenshot326(image, opts) {
+  const o = opts || {};
+  if (typeof o.readImpl === "function") {
+    let raw = null;
+    try { raw = await o.readImpl(image); } catch (e) { return { status: "unavailable", metrics: null, reason: "The read failed" }; }
+    const metrics = cleanReadMetrics326(raw);
+    return METRIC_KEYS_226.some((k) => metrics[k] !== null)
+      ? { status: "ok", metrics, model: o.model || "injected" }
+      : { status: "unreadable", metrics: null, reason: "No numbers could be read from that screenshot" };
+  }
+  const apiKey = o.apiKey !== undefined ? o.apiKey : (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "");
+  if (!apiKey) return { status: "not_configured", metrics: null, reason: "The screenshot read needs GEMINI_API_KEY in the environment" };
+  const model = o.model || process.env.INSIGHTS_VISION_MODEL || process.env.GEMINI_MODEL || "gemini-3.8-flash";
+  const base = (o.geminiApiBase || process.env.GEMINI_API_BASE_URL || "https://generativelanguage.googleapis.com").replace(/\/+$/, "");
+  const url = `${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const fetchImpl = o.fetchImpl || fetch;
+  let res;
+  try {
+    res = await fetchImpl(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: INSIGHTS_READ_PROMPT_326 }, { inlineData: { mimeType: image.contentType, data: image.dataBase64 } }] }],
+        generationConfig: { temperature: 0, responseMimeType: "application/json" },
+      }),
+    });
+  } catch (e) {
+    return { status: "unavailable", metrics: null, reason: "The reading service could not be reached" };
+  }
+  if (!res || !res.ok) return { status: "unavailable", metrics: null, reason: `The reading service answered ${res ? res.status : "no response"}`, model };
+  let data = null;
+  try { data = await res.json(); } catch (e) { data = null; }
+  const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content ? data.candidates[0].content.parts : null;
+  const text = Array.isArray(parts) ? parts.map((p) => (p && typeof p.text === "string" ? p.text : "")).join("") : "";
+  let parsed = null;
+  if (text) {
+    try { parsed = JSON.parse(text.replace(/```(?:json)?/gi, "").trim()); } catch (e) { parsed = null; }
+  }
+  if (!parsed || typeof parsed !== "object") return { status: "unavailable", metrics: null, reason: "The reading service answered without readable numbers", model };
+  const metrics = cleanReadMetrics326(parsed);
+  return METRIC_KEYS_226.some((k) => metrics[k] !== null)
+    ? { status: "ok", metrics, model }
+    : { status: "unreadable", metrics: null, reason: "No numbers could be read from that screenshot", model };
+}
+
+// Apply a CONFIRMED screenshot read to a post (mutates and
+// returns the replaced keys). The twin of applyPulledMetrics
+// with the third source label: each confirmed metric replaces
+// the stored value and flips its per-metric source to
+// "screenshot", the set is appended to post.snapshots[] with
+// source "screenshot" (untouched metrics carried forward), and
+// a first confirmed read sets post.reportedAt like a first
+// typed report does. Unconfirmed reads never reach this
+// function: the confirm route is the only caller.
+function applyScreenshotMetrics326(post, confirmed, at) {
+  if (!post || !confirmed || typeof confirmed !== "object") return [];
+  const ts = at || new Date().toISOString();
+  if (!post.metricSources || typeof post.metricSources !== "object") post.metricSources = {};
+  const replaced = [];
+  const snapshot = { at: ts, source: "screenshot" };
+  for (const k of METRIC_KEYS_226) {
+    // parseReadNumber326, not the uncapped numOrNull: the
+    // 2e9 ceiling holds even if a caller hands this function
+    // values that never passed the read cleaner (D1).
+    const v = parseReadNumber326(confirmed[k]);
+    if (v !== null) {
+      post[k] = v;
+      post.metricSources[k] = "screenshot";
+      replaced.push(k);
+    }
+    snapshot[k] = typeof post[k] === "number" && Number.isFinite(post[k]) ? post[k] : null;
+  }
+  if (!replaced.length) return [];
+  if (!Array.isArray(post.snapshots)) post.snapshots = [];
+  post.snapshots.push(snapshot);
+  post.lastSnapshotAt = ts;
+  if (!post.reportedAt) post.reportedAt = ts;
+  return replaced;
+}
+
+// The shot metadata as the API may show it: no storage key, no
+// image bytes, just the read and its state.
+function publicShot326(shot) {
+  if (!shot) return null;
+  return {
+    id: shot.id,
+    at: shot.at || null,
+    contentType: shot.contentType || null,
+    bytes: typeof shot.bytes === "number" ? shot.bytes : null,
+    status: shot.status || null,
+    readStatus: shot.readStatus || null,
+    read: shot.read || null,
+    confirmedAt: shot.confirmedAt || null,
+    confirmedMetrics: shot.confirmedMetrics || null,
+  };
 }
 
 function mintReportToken326() {
@@ -484,7 +678,9 @@ function campaignReportHtml326(model, opts) {
       const mm = m.metrics[key];
       if (!mm || mm.value === null) return "";
       const d = mm.delta ? `<div class="d">+${fmt326(mm.delta.delta)} ${esc326(mm.delta.label)}</div>` : "";
-      const src = mm.source === "platform" ? `<div class="src">from ${esc326(plat)}</div>` : `<div class="src">reported by ${esc326(m.creatorFirstName)}</div>`;
+      const src = mm.source === "platform" ? `<div class="src">from ${esc326(plat)}</div>`
+        : mm.source === "screenshot" ? `<div class="src">from ${esc326(m.creatorFirstName)}'s insights screenshot</div>`
+        : `<div class="src">reported by ${esc326(m.creatorFirstName)}</div>`;
       return `<div class="metric"><div class="ic">${ICONS[key] || ""} ${label}</div><div class="n">${fmt326(mm.value)}</div>${d}${src}</div>`;
     };
     numbersHtml = `${heroHtml}
@@ -531,9 +727,12 @@ function campaignReportHtml326(model, opts) {
   </div>` : "";
 
   const anyPlatform = METRIC_KEYS_226.some((k) => m.metrics[k].source === "platform");
+  const anyScreenshot = METRIC_KEYS_226.some((k) => m.metrics[k].source === "screenshot");
   const srcLine = anyPlatform
     ? `Numbers pulled straight from ${esc326(plat)} and refreshed daily.`
-    : `Numbers reported by ${esc326(m.creatorFirstName)} and refreshed as they come in.`;
+    : anyScreenshot
+      ? `Numbers read from ${esc326(m.creatorFirstName)}'s own insights screenshot, the platform's own analytics screen, confirmed by ${esc326(m.creatorFirstName)}.`
+      : `Numbers reported by ${esc326(m.creatorFirstName)} and refreshed as they come in.`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -613,6 +812,12 @@ module.exports = {
   detectPlatform326,
   youtubeVideoId326,
   fetchPublicPostMetrics326,
+  parseInsightsImage326,
+  parseReadNumber326,
+  cleanReadMetrics326,
+  readInsightsScreenshot326,
+  applyScreenshotMetrics326,
+  publicShot326,
   mintReportToken326,
   ensurePostReportToken326,
   runPublicPostSync326,
