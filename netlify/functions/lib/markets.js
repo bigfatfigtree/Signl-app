@@ -108,6 +108,17 @@
 // markets; the country set is unchanged (the United States
 // is already counted), and Honolulu starts NOT live like
 // every unlaunched market.
+// Build -346 (Jeff, 2026-12-12): three more founding markets
+// join the roster — São Paulo (Brazil) and Bogotá (Colombia)
+// on Jeff's explicit order, and Gqeberha (South Africa) under
+// Jeff's standing new-city rule (a verified Gqeberha creator
+// was waiting on a market string that resolved to nothing;
+// Gqeberha is its own founding market, NOT an alias of any
+// other market — Port Elizabeth is its former name and folds
+// to it, the Hampton Roads pattern). Brazil and Colombia join
+// the country set. The roster is 74 markets across 20
+// countries, and all three start NOT live like every
+// unlaunched market.
 
 const MARKETS = [
   {
@@ -1110,6 +1121,118 @@ const MARKETS = [
     country: "United States",
     cities: ["Honolulu", "Waikiki", "Manoa", "Makiki", "Kalihi", "Kaimuki", "Kahala", "Nuuanu", "Palolo", "Ala Moana", "Moiliili", "McCully", "Aina Haina", "Niu Valley", "Hawaii Kai", "Aiea", "Pearl City", "Waipahu", "Waipio", "Waikele", "Ewa Beach", "Kapolei", "Makakilo", "Mililani", "Mililani Mauka", "Wahiawa", "Whitmore Village", "Schofield Barracks", "Haleiwa", "Waialua", "Mokuleia", "Pupukea", "Kahuku", "Laie", "Hauula", "Punaluu", "Kaaawa", "Kahaluu", "Ahuimanu", "Temple Valley", "Kaneohe", "Kailua", "Waimanalo", "Waianae", "Makaha", "Nanakuli", "Maili"],
   },
+  {
+    // Build -346 (Jeff, 2026-12-12): São Paulo joins the
+    // roster as a founding market on Jeff's explicit order.
+    // The entry carries the genuine São Paulo metro-area
+    // city list (Região Metropolitana de São Paulo): the
+    // city itself plus the commutable municipalities people
+    // actually type, so a sign-up typing Guarulhos or Mogi
+    // das Cruzes files into São Paulo the same way a
+    // Clarksville sign-up files into Nashville. The resolver
+    // does NOT fold diacritics (see the Budapest entry's
+    // note), so every accented name ALSO carries its
+    // unaccented spelling (Sao Paulo, Santo Andre, Maua and
+    // the rest) — both spellings file here and nowhere else.
+    // ("Itapecerica da Serra" is spelled without accents in
+    // Portuguese, so it appears once.) The shared-name
+    // discipline was run programmatically against every
+    // other market's name and city list (case-insensitive)
+    // and the final list has ZERO overlap. Build -338
+    // pattern (Jeff, 2026-12-12: "All should do local
+    // currency"): São Paulo prices from the BRL book at the
+    // stated fixed rate 1 USD = 5.75 BRL (spot 2026-12-12:
+    // Finnhub 5.7448, xe 5.7528): BRL currency, R$ symbol,
+    // R$290 paid floor, BRL_PLANS founding book (see below).
+    // App-side recorded prices only — no Stripe objects.
+    // Like every unlaunched market São Paulo starts NOT
+    // live (the live-flag default lives in router.js): it
+    // files and counts, it does not launch itself. Brazil
+    // joins the country set.
+    id: "sao-paulo",
+    name: "São Paulo",
+    label: "São Paulo, Brazil",
+    country: "Brazil",
+    currency: "BRL",
+    currencySymbol: "R$",
+    paidFloor: 290,
+    cities: ["São Paulo", "Guarulhos", "Osasco", "Santo André", "São Bernardo do Campo", "São Caetano do Sul", "Mauá", "Diadema", "Mogi das Cruzes", "Barueri", "Carapicuíba", "Cotia", "Embu das Artes", "Taboão da Serra", "Itaquaquecetuba", "Suzano", "Poá", "Ferraz de Vasconcelos", "Francisco Morato", "Franco da Rocha", "Caieiras", "Mairiporã", "Arujá", "Santa Isabel", "Itapevi", "Jandira", "Santana de Parnaíba", "Cajamar", "Pirapora do Bom Jesus", "Vargem Grande Paulista", "Ribeirão Pires", "Rio Grande da Serra", "Itapecerica da Serra", "Embu-Guaçu", "Guararema", "Biritiba Mirim", "Salesópolis", "Sao Paulo", "Santo Andre", "Sao Bernardo do Campo", "Sao Caetano do Sul", "Maua", "Carapicuiba", "Taboao da Serra", "Poa", "Mairipora", "Aruja", "Santana de Parnaiba", "Ribeirao Pires", "Embu-Guacu", "Salesopolis"],
+  },
+  {
+    // Build -346 (Jeff, 2026-12-12): Bogotá joins the
+    // roster as a founding market on Jeff's explicit order,
+    // in the same deploy as São Paulo (see the São Paulo
+    // note above for the order). The entry carries the
+    // genuine Bogotá metro-area city list: the city itself
+    // plus the commutable Cundinamarca municipalities
+    // people actually type (Soacha, Chía, Cajicá, Zipaquirá
+    // and the Sabana towns), so a sign-up typing Chía files
+    // into Bogotá the same way a Clarksville sign-up files
+    // into Nashville. The resolver does NOT fold
+    // diacritics, so every accented name ALSO carries its
+    // unaccented spelling (Bogota, Chia, Cajica and the
+    // rest). Madrid (the Cundinamarca town) was checked
+    // programmatically against every other market's name
+    // and city list: it appears nowhere else, so it stays.
+    // The final list has ZERO overlap with any other
+    // market. Build -338 pattern: Bogotá prices from the
+    // COP book at the stated fixed rate 1 USD = 3,488 COP
+    // (Finnhub spot 2026-12-12: 3,487.64): COP currency,
+    // $ symbol (the CAD precedent: the local peso sign),
+    // $174,000 paid floor, COP_PLANS founding book (see
+    // below). App-side recorded prices only — no Stripe
+    // objects. Bogotá starts NOT live like every unlaunched
+    // market. Colombia joins the country set.
+    id: "bogota",
+    name: "Bogotá",
+    label: "Bogotá, Colombia",
+    country: "Colombia",
+    currency: "COP",
+    currencySymbol: "$",
+    paidFloor: 174000,
+    cities: ["Bogotá", "Soacha", "Chía", "Cajicá", "Cota", "Funza", "Mosquera", "Madrid", "Facatativá", "Zipaquirá", "Sopó", "La Calera", "Tabio", "Tenjo", "Tocancipá", "Gachancipá", "El Rosal", "Subachoque", "Bojacá", "Cogua", "Nemocón", "Sesquilé", "Guasca", "Guatavita", "Choachí", "Chipaque", "Sibaté", "Bogota", "Chia", "Cajica", "Facatativa", "Zipaquira", "Sopo", "Tocancipa", "Gachancipa", "Bojaca", "Nemocon", "Sesquile", "Choachi", "Sibate"],
+  },
+  {
+    // Build -346 (Jeff's standing new-city rule, applied
+    // 2026-12-12): Gqeberha joins the roster as its own
+    // founding market. A verified Gqeberha creator
+    // (@samomblogs) was held out of outreach because the
+    // market string "Gqeberha" resolved to nothing: Build
+    // -318's five South Africa markets are Cape Town,
+    // Johannesburg, Durban, Pretoria and Stellenbosch, and
+    // Gqeberha appeared nowhere in this roster. Gqeberha is
+    // the Nelson Mandela Bay metro city formerly named Port
+    // Elizabeth (renamed 2021); it is NOT Stellenbosch
+    // (some 700 km away), so it is registered properly here
+    // rather than aliased to any other market — "Port
+    // Elizabeth" folds to "Gqeberha" in MARKET_NAME_ALIASES
+    // exactly the way "Hampton Roads" folds to "Virginia
+    // Beach". The entry carries the genuine Nelson Mandela
+    // Bay metro city list: both names of the anchor city
+    // (Gqeberha and Port Elizabeth), both spellings of the
+    // renamed town Kariega/Uitenhage, Despatch and the
+    // townships and suburbs people actually type. One
+    // deliberate exclusion, per the shared-name discipline:
+    // New Brighton (a real Gqeberha township) is already in
+    // Christchurch's city list, so it is left out here
+    // rather than made ambiguous; Walmer and Lorraine were
+    // checked programmatically and appear in no other
+    // market's list, so they stay. The final list has ZERO
+    // overlap with any other market. Money is the EXISTING
+    // ZAR book (Build -338): ZAR currency, R symbol, R850
+    // paid floor, ZAR_PLANS founding book (R3,449/R6,099/
+    // R12,199, R1,700 founding credit) — no new book.
+    // Gqeberha starts NOT live like every unlaunched
+    // market. South Africa is already in the country set.
+    id: "gqeberha",
+    name: "Gqeberha",
+    label: "Gqeberha, South Africa",
+    country: "South Africa",
+    currency: "ZAR",
+    currencySymbol: "R",
+    paidFloor: 850,
+    cities: ["Gqeberha", "Port Elizabeth", "Kariega", "Uitenhage", "Despatch", "Motherwell", "KwaZakhele", "Zwide", "Ibhayi", "Bluewater Bay", "Summerstrand", "Walmer", "Lorraine", "Seaview", "Greenbushes", "Cotswold", "Framesby", "Kabega Park", "Rowallan Park", "Kwanobuhle"],
+  },
   // Build -251 (Jeff, 2026-11-22: "Add them as city pages and
   // markets in the app. Not a real blocker if we do that"):
   // Sydney, Melbourne and Vancouver join the canonical roster
@@ -1240,7 +1363,26 @@ const MARKETS = [
   },
 ];
 
-const MARKET_NAME_ALIASES = { "Hampton Roads": "Virginia Beach" };
+const MARKET_NAME_ALIASES = {
+  "Hampton Roads": "Virginia Beach",
+  // Build -346 (Jeff, 2026-12-12): the split-string folds,
+  // fixed at the root. The Dec claim-link incident proved
+  // the prose strings outreach actually uses ("Dallas-Fort
+  // Worth", "Raleigh/The Triangle") were silently dropped
+  // by the parser and defaulted to Virginia Beach; these
+  // folds make every match, count and display of those
+  // strings land on the canonical market. No stored record
+  // is rewritten. "Sao Paulo" / "Bogota" are the unaccented
+  // spellings of the two Build -346 markets (the resolver
+  // does not fold diacritics), and "Port Elizabeth" is
+  // Gqeberha's former name (renamed 2021).
+  "Dallas-Fort Worth": "Dallas",
+  "Raleigh/The Triangle": "Raleigh",
+  "The Triangle": "Raleigh",
+  "Sao Paulo": "São Paulo",
+  "Bogota": "Bogotá",
+  "Port Elizabeth": "Gqeberha",
+};
 
 // Stored records created before the 2026-10-23 rename carry the
 // legacy market name. Every match, count and display of a market
@@ -1277,6 +1419,9 @@ function normalizeMarketName(name) {
 // Ft 17,000; Seoul KRW ₩65,000; Tokyo JPY ¥8,000; Dubai
 // AED 180; Cape Town + Johannesburg + Durban + Pretoria +
 // Stellenbosch ZAR R850.
+// (Build -346, Jeff, 2026-12-12): São Paulo BRL R$290;
+// Bogotá COP $174,000; Gqeberha ZAR R850 (the existing
+// ZAR book).
 const DEFAULT_CURRENCY = { code: "USD", symbol: "$", paidFloor: 50 };
 function currencyForMarket(name) {
   if (!name) return { ...DEFAULT_CURRENCY };
@@ -2176,7 +2321,136 @@ const ZAR_PLANS = [
     ],
   },
 ];
-const PLAN_BOOK = { USD: PLANS, GBP: GBP_PLANS, NZD: NZD_PLANS, CAD: CAD_PLANS, EUR: EUR_PLANS, DKK: DKK_PLANS, MXN: MXN_PLANS, AUD: AUD_PLANS, HUF: HUF_PLANS, KRW: KRW_PLANS, JPY: JPY_PLANS, AED: AED_PLANS, ZAR: ZAR_PLANS };
+// Build -346 (Jeff, 2026-12-12): the São Paulo BRL founding
+// price book, in the Build -338 Canada pattern: converted
+// from the USD canon at the stated fixed rate 1 USD = 5.75
+// BRL (spot 2026-12-12: Finnhub 5.7448, xe 5.7528) and
+// rounded to clean local price points: $50 floor -> R$290
+// (287.50 at rate); $100 credit -> R$575 (exact at rate);
+// tiers $199/$349/$699 -> R$1,149 / R$2,009 / R$4,019
+// (1,144.25 / 2,006.75 / 4,019.25 at rate). First months
+// are price minus credit: R$574 / R$1,434 / R$3,444. Same
+// contract as every local book: plan ids are shared across
+// books, prices are ledger and Admin data, and NO Stripe
+// prices exist for this book or may be created from it —
+// São Paulo money enters as Recorded-class only.
+const BRL_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 1149,
+    foundingCredit: 575,
+    firstMonthPriceMonthly: 574,
+    minMonths: 3,
+    visitsPerMonth: 5,
+    vatNote: "Plus applicable taxes.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 2009,
+    foundingCredit: 575,
+    firstMonthPriceMonthly: 1434,
+    minMonths: 3,
+    visitsPerMonth: 10,
+    vatNote: "Plus applicable taxes.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Managed",
+    priceMonthly: 4019,
+    foundingCredit: 575,
+    firstMonthPriceMonthly: 3444,
+    minMonths: 3,
+    visitsPerMonth: 20,
+    vatNote: "Plus applicable taxes.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -346 (Jeff, 2026-12-12): the Bogotá COP founding
+// price book, in the Build -338 Canada pattern: converted
+// from the USD canon at the stated fixed rate 1 USD =
+// 3,488 COP (Finnhub spot 2026-12-12: 3,487.64) and rounded
+// to clean local price points (thousands): $50 floor ->
+// $174,000 (174,400 at rate); $100 credit -> $348,000
+// (348,800 at rate); tiers $199/$349/$699 -> $694,000 /
+// $1,217,000 / $2,438,000 (694,112 / 1,217,312 / 2,438,112
+// at rate). First months are price minus credit: $346,000
+// / $869,000 / $2,090,000. Same contract as every local
+// book: plan ids are shared across books, prices are
+// ledger and Admin data, and NO Stripe prices exist for
+// this book or may be created from it — Bogotá money
+// enters as Recorded-class only.
+const COP_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 694000,
+    foundingCredit: 348000,
+    firstMonthPriceMonthly: 346000,
+    minMonths: 3,
+    visitsPerMonth: 5,
+    vatNote: "Plus applicable taxes.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 1217000,
+    foundingCredit: 348000,
+    firstMonthPriceMonthly: 869000,
+    minMonths: 3,
+    visitsPerMonth: 10,
+    vatNote: "Plus applicable taxes.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Managed",
+    priceMonthly: 2438000,
+    foundingCredit: 348000,
+    firstMonthPriceMonthly: 2090000,
+    minMonths: 3,
+    visitsPerMonth: 20,
+    vatNote: "Plus applicable taxes.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+const PLAN_BOOK = { USD: PLANS, GBP: GBP_PLANS, NZD: NZD_PLANS, CAD: CAD_PLANS, EUR: EUR_PLANS, DKK: DKK_PLANS, MXN: MXN_PLANS, AUD: AUD_PLANS, HUF: HUF_PLANS, KRW: KRW_PLANS, JPY: JPY_PLANS, AED: AED_PLANS, ZAR: ZAR_PLANS, BRL: BRL_PLANS, COP: COP_PLANS };
 // London district race (Build -106, Tier 3 item 15b): the five
 // Tier 1 districts from the London launch strategy, each mapped
 // to its component areas exactly as they exist in the London
@@ -2355,6 +2629,14 @@ const COUNTRY_ALIASES = {
   "south africa": "South Africa",
   "republic of south africa": "South Africa",
   za: "South Africa",
+  // Build -346: the two new market countries, so a typed
+  // "São Paulo, Brazil" / "Bogotá, Colombia" parses its
+  // country hint (and a contradicting country vetoes the
+  // filing, the standing resolver shape). "Brasil" is the
+  // local-language name, the Build -268 Hungary pattern.
+  brazil: "Brazil",
+  brasil: "Brazil",
+  colombia: "Colombia",
 };
 
 function normalizeCityKey(s) {
@@ -2477,4 +2759,4 @@ function resolveTypedCity(raw, hints, markets) {
   };
 }
 
-module.exports = { MARKETS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, COMP_CATEGORIES, BUSINESS_CATEGORIES, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };
+module.exports = { MARKETS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, COMP_CATEGORIES, BUSINESS_CATEGORIES, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };

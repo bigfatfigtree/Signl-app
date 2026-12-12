@@ -421,6 +421,15 @@ const CLAIM_MARKET_ALIASES_173 = {
   thetriangle: "raleigh",
   triangle: "raleigh",
   dallasfortworth: "dallas",
+  // Build -346: the unaccented spellings of the two new
+  // Latin America markets and Gqeberha's former name. The
+  // key fold strips punctuation AND diacritics, so "São
+  // Paulo" and "Sao Paulo" read as different keys here;
+  // both must land (the server folds the same strings in
+  // MARKET_NAME_ALIASES).
+  saopaulo: "sao-paulo",
+  bogota: "bogota",
+  portelizabeth: "gqeberha",
   dfw: "dallas",
   fortworth: "dallas",
   hamptonroads: "hampton-roads",
