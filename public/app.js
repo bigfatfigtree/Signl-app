@@ -23156,6 +23156,26 @@ function visitCard(b, role) {
       </div>
     </div>`;
   }
+  // Build -334: the walk-in code. Separate from the one-time
+  // visit code above and from the audience code below: this
+  // one is for the customers this visit sends back through
+  // the door. The creator shows it at the business and shares
+  // it in her post; every scan or entry at the register is
+  // one counted walk-in for this visit.
+  if (role === "creator" && b.walkin && b.walkin.code && b.status !== "cancelled" && b.status !== "expired") {
+    html += `
+    <div class="j334-walkin">
+      <p class="ui-kicker" style="margin:0">Your walk-in code</p>
+      <div class="grid cols-2">
+        <div>
+          <div class="code-display">${esc(b.walkin.code)}</div>
+          <p class="small" style="margin:8px 0 0">Show it at the business. Share it in your post too: every customer who shows it there counts as one walk-in for this visit.</p>
+          <p class="small" style="margin:6px 0 0"><strong>${b.walkin.walkins || 0} walk-in${(b.walkin.walkins || 0) === 1 ? "" : "s"}</strong> counted so far.</p>
+        </div>
+        <div class="qr-box"><img src="/api/bookings/${b.id}/walkin-qr" alt="QR code for your walk-in code ${esc(b.walkin.code)}" onerror="this.parentElement.style.display='none'"></div>
+      </div>
+    </div>`;
+  }
   html += visitTimelineHtml(b);
   html += collabVisitHtml(b, role);
   if (role === "business" && b.status === "cancelled") html += swapBlockHtml(b);
@@ -23259,6 +23279,22 @@ function visitCard(b, role) {
   if (role === "business" && b.codeStatus === "issued") {
     html += `<p class="small">Booking code <strong>${esc(b.code)}</strong>. Redeem it at the Counter tab when the creator is with you${b.checkinAt ? ", or confirm the visit below (creator checked in " + fmtDate(b.checkinAt) + ")" : ", or confirm the visit below if the code cannot be scanned"}.</p>
     <button class="btn small-btn" onclick="confirmVisit('${b.id}')">Confirm visit</button> <span class="small muted">Starts the post clock.</span>`;
+  }
+  // Build -334: walk-ins on the business's own booking view.
+  // The big count, then the one redeem action: scan the QR or
+  // type the code, one call, one counted walk-in.
+  if (role === "business" && b.walkin && b.walkin.code) {
+    html += `
+    <div class="j334-walkin">
+      <p class="ui-kicker" style="margin:0">Walk-ins</p>
+      <div class="j334-walkin-num" id="walkin-count-${b.id}">${b.walkin.walkins || 0}</div>
+      <p class="small muted" style="margin:2px 0 0">${(b.walkin.walkins || 0) === 1 ? "customer has" : "customers have"} shown ${esc(b.creatorName || "the creator")}'s walk-in code (${esc(b.walkin.code)}) here.</p>
+      ${"BarcodeDetector" in window && navigator.mediaDevices ? `<p style="margin:10px 0 0"><button class="btn small-btn" type="button" onclick="walkinScanUi('${b.id}')">Scan the QR</button></p>` : ""}
+      <form onsubmit="return walkinRedeemUi(event, '${b.id}')">
+        <div class="field"><label>Or type the walk-in code</label><input id="walkin-code-${b.id}" placeholder="K7QX-9MDP" style="text-transform:uppercase;font-weight:700;letter-spacing:0.06em" autocomplete="off"></div>
+        <button class="btn small-btn" type="submit">Redeem walk-in code</button> <span class="small" id="walkin-note-${b.id}"></span>
+      </form>
+    </div>`;
   }
   if (b.redeemedAt) {
     html += redeemedLine290(b, b.redeemMethod === "business_confirm" ? "business confirmed" : "code at counter");
@@ -31364,6 +31400,16 @@ function renderCounter(prefill) {
       <div id="counter-search-results"></div>
     </div>
     <div id="counter-result" class="mt"></div>
+  </div>
+  <div class="panel" style="max-width:560px;margin-top:16px">
+    <h3 style="margin-top:0">Walk-in codes</h3>
+    <p class="small muted">A customer shows a creator's walk-in code: scan it or type it, and the visit gets one counted walk-in.</p>
+    ${"BarcodeDetector" in window && navigator.mediaDevices ? `<p style="margin:10px 0 0"><button class="btn small-btn" type="button" onclick="walkinScanUi('')">Scan a walk-in QR</button></p>` : ""}
+    <form onsubmit="return walkinCounterRedeemUi(event)">
+      <div class="field"><label>Walk-in code</label><input id="walkin-code-counter" placeholder="K7QX-9MDP" style="text-transform:uppercase;font-weight:700;letter-spacing:0.06em" autocomplete="off"></div>
+      <button class="btn" type="submit" style="width:100%">Redeem walk-in code</button>
+      <p class="small" id="walkin-note-counter" style="margin:8px 0 0"></p>
+    </form>
   </div>`;
   if (code) setTimeout(() => counterLookup(null, code), 30);
 }
@@ -31495,6 +31541,99 @@ async function counterRedeem(code) {
   } catch (err) {
     el.innerHTML = `<div class="error-box">${esc(err.message)}<br><span class="small">What to do: if the window has passed, the visit cannot be redeemed — the creator books a fresh one. Otherwise check the code and try again.</span></div>`;
   }
+}
+
+// ---------- walk-in codes (Build -334) ----------
+// One redemption call for both doors: a typed code from the
+// booking card or the Counter, or a scanned QR payload. The
+// server validates and counts; the client only reports the
+// new total in plain words.
+async function walkinRedeemCall334(body, noteId, countId) {
+  const note = noteId ? document.getElementById(noteId) : null;
+  try {
+    const data = await api("POST", "/walkin/redeem", body);
+    if (countId) {
+      const countEl = document.getElementById(countId);
+      if (countEl) countEl.textContent = String(data.walkins || 0);
+    }
+    if (note) note.textContent = data.deduped ? "Already counted just now: same customer, counts once." : `Counted. ${data.walkins} walk-in${(data.walkins || 0) === 1 ? "" : "s"} for this visit.`;
+    return data;
+  } catch (err) {
+    if (note) note.textContent = err.message;
+    return null;
+  }
+}
+
+function walkinRedeemUi(e, bookingId) {
+  if (e) e.preventDefault();
+  const input = document.getElementById("walkin-code-" + bookingId);
+  const code = input ? input.value.trim() : "";
+  if (!code) { const n = document.getElementById("walkin-note-" + bookingId); if (n) n.textContent = "Type the walk-in code first."; return false; }
+  walkinRedeemCall334({ code }, "walkin-note-" + bookingId, "walkin-count-" + bookingId)
+    .then((d) => { if (d && !d.deduped && input) input.value = ""; });
+  return false;
+}
+
+function walkinCounterRedeemUi(e) {
+  if (e) e.preventDefault();
+  const input = document.getElementById("walkin-code-counter");
+  const code = input ? input.value.trim() : "";
+  if (!code) { const n = document.getElementById("walkin-note-counter"); if (n) n.textContent = "Type the walk-in code first."; return false; }
+  walkinRedeemCall334({ code }, "walkin-note-counter", null)
+    .then((d) => { if (d && !d.deduped && input) input.value = ""; });
+  return false;
+}
+
+// The walk-in scan: same camera pattern as the Counter's own
+// scan, but the QR carries a signed walk-in payload, so the
+// raw value goes to the redeem call untouched.
+let walkinScanStream = null;
+async function walkinScanUi(bookingId) {
+  const overlay = document.createElement("div");
+  overlay.id = "walkin-scan-overlay";
+  overlay.style.cssText = "position:fixed;inset:0;background:rgba(10,10,12,0.92);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px";
+  overlay.innerHTML = `
+    <video id="walkin-scan-video" autoplay playsinline style="width:100%;max-width:480px;border-radius:12px;background:#000"></video>
+    <p class="small" style="color:#fff;margin:14px 0">Point the camera at the walk-in QR code.</p>
+    <button class="btn ghost" onclick="walkinScanStop()">Cancel</button>`;
+  document.body.appendChild(overlay);
+  try {
+    walkinScanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    const video = document.getElementById("walkin-scan-video");
+    video.srcObject = walkinScanStream;
+    const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+    const tick = async () => {
+      if (!document.getElementById("walkin-scan-overlay")) return;
+      try {
+        const codes = await detector.detect(video);
+        if (codes && codes.length) {
+          const raw = String(codes[0].rawValue || "").trim();
+          if (raw) {
+            walkinScanStop();
+            const noteId = bookingId ? "walkin-note-" + bookingId : "walkin-note-counter";
+            const countId = bookingId ? "walkin-count-" + bookingId : null;
+            const note = document.getElementById(noteId);
+            if (note) note.textContent = "Scanning done, counting it now.";
+            walkinRedeemCall334({ payload: raw }, noteId, countId);
+            return;
+          }
+        }
+      } catch (e) { /* keep scanning */ }
+      setTimeout(tick, 350);
+    };
+    tick();
+  } catch (e) {
+    walkinScanStop();
+    alert("The camera could not open here. Type the walk-in code instead.");
+  }
+}
+function walkinScanStop() {
+  if (walkinScanStream) {
+    for (const t of walkinScanStream.getTracks()) t.stop();
+    walkinScanStream = null;
+  }
+  const overlay = document.getElementById("walkin-scan-overlay");
+  if (overlay) overlay.remove();
 }
 
 // ---------- staff mode ----------

@@ -3040,6 +3040,9 @@ h1, h2, h3, h4, strong, b { font-weight: 400 !important; }
 }
 .j250-codehero { margin: 14px 0 0; padding: 14px; border: 1px solid var(--hairline, #dfe7df); border-radius: 18px; background: var(--surface, #fff); }
 .j250-codehero .code-display { margin-top: 8px; }
+.j334-walkin { margin: 14px 0 0; padding: 14px; border: 1px solid var(--hairline, #dfe7df); border-radius: 18px; background: var(--surface, #fff); }
+.j334-walkin .code-display { margin-top: 8px; }
+.j334-walkin-num { font-family: Instrument Sans; font-weight: 900; font-size: 2.6rem; line-height: 1.05; letter-spacing: -0.02em; background: linear-gradient(92deg, #0AA6C2 0%, #00B67A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; font-variant-numeric: tabular-nums; }
 .j250-audsec { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--hairline, #dfe7df); }
 .vt250 { margin: 14px 0 0; }
 .vt250-steps { margin-top: 8px; }
