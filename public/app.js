@@ -11269,100 +11269,107 @@ function getAppBlockHtml260() {
   } catch (e) { return ""; }
 }
 
+// Password show/hide toggle (Build -343): flips the input type,
+// keeps the button's aria state honest, and never submits (the
+// button is type="button" and the handler returns false).
+function togglePasswordVisibility(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (!input) return false;
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  if (btn) {
+    btn.setAttribute("aria-pressed", show ? "true" : "false");
+    btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    btn.textContent = show ? "Hide" : "Show";
+  }
+  input.focus();
+  return false;
+}
+
+// The emailed sign-in link, presented quietly (Build -343): one
+// text link that expands inline. Opening it prefills the link
+// form's email from the sign-in email field when that is filled.
+function toggleSigninLink(btn) {
+  const panel = document.getElementById("sl-panel");
+  if (!panel) return false;
+  const open = panel.hidden;
+  panel.hidden = !open;
+  if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) {
+    const si = document.getElementById("si-email");
+    const sl = document.getElementById("sl-email");
+    if (si && sl && !sl.value && si.value) sl.value = si.value;
+    if (sl) sl.focus();
+  }
+  return false;
+}
+
 function renderSignin() {
-  // UPDATE 2026-11-30 (Jeff's order): the settled film frame and
-  // wash below are REPLACED by clean white with four pop art
-  // magpies flying around the form (see entryBirdsStart). The F2
-  // layout itself (borderless fields, gradient pill, join lines)
-  // is unchanged.
-  // Build -219a (F2 entry, locked by Jeff 2026-11-20): the sign-in
-  // view IS the F2 surface — the real logo over the settled film
-  // frame under a pale wash, footage faintly visible. The frame is
-  // intro-signin-bg.jpg (the film at 8.5s), NOT the film's final
-  // frame: the final frame carries the film's own mock sign-in UI,
-  // which ghosted through the wash behind the real controls
-  // (rendered-walk catch, 2026-11-20). Borderless EMAIL / PASSWORD
-  // fields, the gradient
-  // Sign in pill, Forgot password?, and the join lines at the
-  // bottom. No boxes, cards or panels. Every existing auth route
-  // stays on this surface: password (doSignin), Google and the
-  // emailed sign-in link below the password block in the same
-  // quiet style, forgot/reset via the link, and the staff redeem
-  // door as a quiet line at the bottom.
+  // Build -343 (Jeff's order, 2026-12-12) SUPERSEDES the
+  // 2026-11-20 F2 lock and the 2026-11-30 flying-birds order:
+  // Jeff called the old surface boring, all white space on
+  // desktop, too much text, no sections, and the animated birds
+  // crossed the logo and the form. The redesign is CLEAN, not
+  // flashy: on wide screens a blue-to-green brand panel (logo,
+  // one plain line, the pop art magpie inside the panel only)
+  // beside a white sign-in card; on phones a single column with
+  // the logo on top. Google sits at the TOP of the card with an
+  // "or" divider (it renders only when configured, as before),
+  // the password field carries a show/hide toggle, and the
+  // emailed sign-in link is one quiet expanding link instead of
+  // a second full form. Every existing auth route stays:
+  // password (doSignin), Google, the sign-in link
+  // (doSigninLink, behavior unchanged), forgot/reset, the join
+  // lines, and the staff redeem door as a quiet line at the
+  // bottom. The full-page flying-birds layer is gone from this
+  // view; its starter had no other caller and is removed too.
   introClearTimers();
   const gNotice = state.googleNotice;
   state.googleNotice = "";
+  const gBtn = googleButtonHtml("signin");
   app.innerHTML = `
   <section class="entry-stage entry-signin" aria-label="Sign in to Magpie">
-    <div class="entry-birds" aria-hidden="true">
-      <div class="entry-bird eb1"><div class="eb-flap eb-flip"><img class="eb-pose eb-pose-up" src="/assets/magpie-popart-up.webp" alt=""><img class="eb-pose eb-pose-down" src="/assets/magpie-popart-down.webp" alt=""></div></div>
-      <div class="entry-bird eb2"><div class="eb-flap"><img class="eb-pose eb-pose-up" src="/assets/magpie-popart-up.webp" alt=""><img class="eb-pose eb-pose-down" src="/assets/magpie-popart-down.webp" alt=""></div></div>
-      <div class="entry-bird eb3"><div class="eb-flap eb-flip"><img class="eb-pose eb-pose-up" src="/assets/magpie-popart-up.webp" alt=""><img class="eb-pose eb-pose-down" src="/assets/magpie-popart-down.webp" alt=""></div></div>
-      <div class="entry-bird eb4"><div class="eb-flap eb-flip"><img class="eb-pose eb-pose-up" src="/assets/magpie-popart-up.webp" alt=""><img class="eb-pose eb-pose-down" src="/assets/magpie-popart-down.webp" alt=""></div></div>
-    </div>
-    <div class="entry-ui">
-      <img class="entry-logo" src="/assets/logo.png" alt="Magpie">
-      <div id="form-error">${gNotice ? `<div class="error-box">${esc(gNotice)}</div>` : ""}</div>
-      <form novalidate onsubmit="return doSignin(event)">
-        <div class="entry-field"><label for="si-email">Email</label><input type="email" id="si-email" required autocomplete="email" placeholder="you@example.com"></div>
-        <div class="entry-field"><label for="si-password">Password</label><input type="password" id="si-password" required autocomplete="current-password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"></div>
-        <button class="btn entry-signin-btn" type="submit">Sign in</button>
-      </form>
-      <p class="entry-forgot"><a href="#" onclick="return go('forgot')">Forgot password?</a></p>
-      <p class="entry-stay">You will stay signed in on this device for 30 days.</p>
-      <div class="entry-alt">
-        ${googleButtonHtml("signin")}
-        <p class="entry-alt-note"><strong>No password handy?</strong> We can email you a sign-in link instead. It works once and expires in 30 minutes, and your password stays as it is.</p>
-        <form novalidate onsubmit="return doSigninLink(event)">
-          <div class="entry-field"><label for="sl-email">Email</label><input type="email" id="sl-email" required autocomplete="email" placeholder="you@example.com"></div>
-          <button class="entry-quiet-btn" type="submit">Email me a sign-in link</button>
-        </form>
-        <p class="entry-note" id="sl-note"></p>
+    <div class="signin-shell">
+      <div class="signin-brand">
+        <img class="signin-brand-logo" src="/assets/logo.png" alt="Magpie">
+        <p class="signin-brand-line">Magpie is where local businesses book local creators.</p>
+        <img class="signin-brand-bird" src="/assets/magpie-popart-up.webp" alt="">
       </div>
-      <div class="entry-bottom">
-        <p class="entry-new">New to Magpie?</p>
-        <p class="entry-join"><a href="#" onclick="return go('join-creator')">Join as a creator</a> <span aria-hidden="true">&middot;</span> <a href="#" onclick="return go('for-businesses')">Join as a business</a></p>
-        <p class="entry-more"><a href="#" onclick="return introSkipToHome()">See how Magpie works</a></p>
-        <p class="entry-more"><a href="#" onclick="return goStaff()">Redeem a creator visit</a> <span class="entry-more-note">Staff at a Magpie business: PIN in, creator code in, redeemed.</span></p>
-        ${getAppBlockHtml260()}
+      <div class="signin-main">
+        <div class="entry-ui signin-card">
+          <img class="entry-logo signin-card-logo" src="/assets/logo.png" alt="Magpie">
+          <div id="form-error">${gNotice ? `<div class="error-box">${esc(gNotice)}</div>` : ""}</div>
+          ${gBtn ? `<div class="signin-google">${gBtn}</div>
+          <div class="signin-divider" aria-hidden="true"><span>or</span></div>` : ""}
+          <form novalidate onsubmit="return doSignin(event)">
+            <div class="entry-field"><label for="si-email">Email</label><input type="email" id="si-email" required autocomplete="email" placeholder="you@example.com"></div>
+            <div class="entry-field"><label for="si-password">Password</label><div class="pw-wrap"><input type="password" id="si-password" required autocomplete="current-password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"><button type="button" class="pw-toggle" aria-label="Show password" aria-pressed="false" onclick="return togglePasswordVisibility('si-password', this)">Show</button></div></div>
+            <button class="btn entry-signin-btn" type="submit">Sign in</button>
+          </form>
+          <p class="entry-forgot"><a href="#" onclick="return go('forgot')">Forgot password?</a></p>
+          <p class="entry-stay">You will stay signed in on this device for 30 days.</p>
+          <div class="entry-alt">
+            <button type="button" class="entry-quiet-btn" aria-expanded="false" aria-controls="sl-panel" onclick="return toggleSigninLink(this)">No password handy? Email me a sign-in link</button>
+            <div id="sl-panel" hidden>
+              <p class="entry-alt-note">We email you a link that signs you in. It works once and expires in 30 minutes, and your password stays as it is.</p>
+              <form novalidate onsubmit="return doSigninLink(event)">
+                <div class="entry-field"><label for="sl-email">Email</label><input type="email" id="sl-email" required autocomplete="email" placeholder="you@example.com"></div>
+                <button class="entry-quiet-btn" type="submit">Email me a sign-in link</button>
+              </form>
+              <p class="entry-note" id="sl-note"></p>
+            </div>
+          </div>
+          <div class="entry-bottom">
+            <p class="entry-new">New to Magpie?</p>
+            <p class="entry-join"><a href="#" onclick="return go('join-creator')">Join as a creator</a> <span aria-hidden="true">&middot;</span> <a href="#" onclick="return go('for-businesses')">Join as a business</a></p>
+            <p class="entry-more"><a href="#" onclick="return introSkipToHome()">See how Magpie works</a></p>
+            <p class="entry-more"><a href="#" onclick="return goStaff()">Redeem a creator visit</a> <span class="entry-more-note">Staff at a Magpie business: PIN in, creator code in, redeemed.</span></p>
+            ${getAppBlockHtml260()}
+          </div>
+        </div>
       </div>
     </div>
   </section>`;
-  entryBirdsStart();
-}
-
-// Pop art magpies on the sign-in surface (Jeff's order, 2026-11-30):
-// the settled film frame and its wash are gone; the page is clean
-// white and four pop art magpies fly loops around the form (flight
-// paths in intro.css). They veer away from the pointer or a tap.
-// The loop stops itself when the sign-in stage leaves the DOM, so
-// no cleanup wiring is needed.
-function entryBirdsStart() {
-  const layer = document.querySelector(".entry-birds");
-  if (!layer || !layer.parentElement) return;
-  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const stage = layer.parentElement;
-  const birds = Array.from(layer.querySelectorAll(".entry-bird")).map(el => ({ el, nx: 0, ny: 0, vx: 0, vy: 0 }));
-  let px = -9999, py = -9999, kickUntil = 0;
-  stage.addEventListener("pointermove", e => { const r = layer.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; }, { passive: true });
-  stage.addEventListener("pointerdown", e => { const r = layer.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; kickUntil = performance.now() + 450; }, { passive: true });
-  stage.addEventListener("pointerleave", () => { px = -9999; py = -9999; });
-  const tick = () => {
-    if (!layer.isConnected) return;
-    const kick = performance.now() < kickUntil;
-    const sr = layer.getBoundingClientRect();
-    birds.forEach(b => {
-      const r = b.el.getBoundingClientRect();
-      const cx = r.left - sr.left + r.width / 2, cy = r.top - sr.top + r.height / 2;
-      const dx = cx - px, dy = cy - py, d = Math.hypot(dx, dy);
-      const R = kick ? 210 : 120;
-      if (d < R && d > 0.01) { const f = (R - d) / R * (kick ? 26 : 9); b.vx += dx / d * f * 0.16; b.vy += dy / d * f * 0.16; }
-      b.vx *= 0.90; b.vy *= 0.90; b.nx += b.vx; b.ny += b.vy; b.nx *= 0.96; b.ny *= 0.96;
-      b.el.style.translate = b.nx.toFixed(1) + "px " + b.ny.toFixed(1) + "px";
-    });
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
 }
 
 // Build -238: email deep links (/?open=profile, /?open=status,
@@ -11623,7 +11630,7 @@ function renderReset() {
     <p class="muted">Pick a new password for your Magpie account. Setting it signs out every other device on the account.</p>
     <div id="form-error"></div>
     <form onsubmit="return doReset(event)">
-      <div class="field"><label>New password (10+ characters)</label><input type="password" id="rs-password" required minlength="10" autocomplete="new-password"></div>
+      <div class="field"><label>New password (10+ characters)</label><div class="pw-wrap"><input type="password" id="rs-password" required minlength="10" autocomplete="new-password"><button type="button" class="pw-toggle" aria-label="Show password" aria-pressed="false" onclick="return togglePasswordVisibility('rs-password', this)">Show</button></div></div>
       <div class="field"><label>New password again</label><input type="password" id="rs-password2" required minlength="10" autocomplete="new-password"></div>
       <button class="btn" type="submit" style="width:100%">Set my new password</button>
     </form>
@@ -11720,6 +11727,7 @@ function accountHtml(u) {
     <h3>Your account</h3>
     <p class="small muted">Signed in as <strong>${esc(u.email)}</strong>. This is the email Magpie uses for your account and launch messages.</p>
     ${googleAccountRowHtml(u)}
+    ${emailChangeHtml(u)}
     <div id="acct-error"></div>
     <form onsubmit="return doChangePassword(event)">
       <div class="form-2col">
@@ -11809,6 +11817,66 @@ async function doDeleteAccount() {
     document.body.innerHTML = `<div style="max-width:520px;margin:12vh auto;padding:24px;text-align:center"><h2>Your account is deleted</h2><p>Your Magpie account is off the platform, and every device is signed out. A confirmation email is on its way to the address that was on file. If this was a mistake, contact Magpie and an admin can restore your account.</p></div>`;
     return false;
   } catch (e) { if (note) note.textContent = e.message; return false; }
+}
+
+// Self-service email change (Build -343): the signed-in user
+// asks, we email a confirmation link to the NEW address (and a
+// notice to the old one), and the sign-in email swaps only when
+// that link is clicked. Settings shows the pending state until
+// then, with a Cancel that clears it. The server does the swap
+// (POST /auth/email-change, /cancel, GET .../confirm).
+function emailChangeHtml(u) {
+  const pending = u.pendingEmailChange && u.pendingEmailChange.newEmail ? u.pendingEmailChange : null;
+  if (pending) {
+    return `<div style="margin:10px 0">
+      <p class="small" style="margin:0 0 6px"><strong>Email change pending:</strong> confirm the email we sent to <strong>${esc(pending.newEmail)}</strong>. Your sign-in stays <strong>${esc(u.email)}</strong> until then.</p>
+      <button type="button" class="btn small-btn ghost" onclick="return doCancelEmailChange()">Cancel email change</button> <span class="saved" id="email-change-note"></span>
+    </div>`;
+  }
+  return `<div style="margin:10px 0">
+    <form onsubmit="return doRequestEmailChange(event)">
+      <div class="field"><label>New email address</label><input type="email" id="acct-new-email" autocomplete="email" placeholder="you@example.com"></div>
+      <button class="btn small-btn" type="submit">Change email</button> <span class="saved" id="email-change-note"></span>
+      <p class="small muted" style="margin:6px 0 0">We email a confirmation link to the new address. Your sign-in email does not change until you click it.</p>
+    </form>
+  </div>`;
+}
+
+async function doRequestEmailChange(e) {
+  e.preventDefault();
+  const form = e.target;
+  const note = document.getElementById("email-change-note");
+  const email = (document.getElementById("acct-new-email").value || "").trim();
+  if (!email) { if (note) note.textContent = "Enter the new email address first."; return false; }
+  if (!submitBusy(form, true)) return false;
+  try {
+    const data = await api("POST", "/auth/email-change", { email });
+    submitBusy(form, false);
+    if (data && data.user) state.user = data.user;
+    if (data && data.unchanged) {
+      if (note) note.textContent = "That is already your sign-in email, so nothing to change.";
+      return false;
+    }
+    render();
+    setTimeout(() => showToast("Check the new inbox to confirm"), 300);
+  } catch (err) {
+    submitBusy(form, false);
+    if (note) note.textContent = err.message;
+  }
+  return false;
+}
+
+async function doCancelEmailChange() {
+  const note = document.getElementById("email-change-note");
+  try {
+    const data = await api("POST", "/auth/email-change/cancel", {});
+    if (data && data.user) state.user = data.user;
+    render();
+    setTimeout(() => showToast("Email change cancelled"), 300);
+  } catch (err) {
+    if (note) note.textContent = err.message;
+  }
+  return false;
 }
 
 async function doChangePassword(e) {
@@ -38701,6 +38769,7 @@ const EVENT_LABELS_206 = {
   account_removed: "Account removed", account_deleted: "Account deleted",
   account_side_added: "Account side added", account_side_switched: "Account side switched",
   admin_corrected_account_email: "Admin corrected account email",
+  self_email_change: "Changed own sign-in email",
   admin_sent_signin_link: "Admin sent sign-in link",
   admin_viewed_business_account: "Admin viewed a business account",
   admin_viewed_creator_account: "Admin viewed a creator account",
@@ -41841,6 +41910,27 @@ function previewDashboardHtml(d) {
     else if (googleParam === "error") state.googleNotice = "Something went wrong with Google just now. Sign in with your email and password below, or try Google again.";
     if (googleParam && googleParam !== "signedin" && googleParam !== "linked") state.view = "signin";
     if (googleParam) { try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* cosmetic only */ } }
+    // Build -343: the self-service email-change confirm link
+    // 302s back here. "done" arrives WITH a fresh session (the
+    // confirm handler mints one, the link being the proof), so
+    // the user lands signed in and gets a toast; the failure
+    // outcomes land on the sign-in screen with the reason in
+    // plain words, exactly like the Google returns above.
+    const emailChangeParam = (params.get("emailchange") || "").trim().slice(0, 16);
+    if (emailChangeParam === "done") {
+      if (state.user) setTimeout(() => showToast("Your sign-in email has changed"), 300);
+      else { state.googleNotice = "Your sign-in email has changed. Sign in with the new address."; state.view = "signin"; }
+    } else if (emailChangeParam === "expired") {
+      state.googleNotice = "That email change link has expired. Sign in, go to Settings, and request the change again.";
+      if (!state.user) state.view = "signin";
+    } else if (emailChangeParam === "taken") {
+      state.googleNotice = "That email address now belongs to another Magpie account, so the change did not go through. Sign in and pick a different address in Settings.";
+      if (!state.user) state.view = "signin";
+    } else if (emailChangeParam === "invalid") {
+      state.googleNotice = "That email change link is not valid, or it has already been used. Sign in and request the change again in Settings.";
+      if (!state.user) state.view = "signin";
+    }
+    if (emailChangeParam) { try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* cosmetic only */ } }
     // ?googlelink=<token>: the apply return. Stash the token and
     // prefill for the forms (persisted like ref/src so a refresh
     // keeps them), restore any claim left mid-flight, and land on
