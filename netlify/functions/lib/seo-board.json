@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-11T18:58:18.755Z",
+  "generatedAt": "2026-12-12T18:57:27.511Z",
   "totals": {
     "searchPages": 24,
-    "sitePages": 656,
+    "sitePages": 676,
     "lastUpdated": "2026-11-19"
   },
-  "nextUp": "Business-type Tranche 4 remainder (15 types): boat / jet ski rental, city / ghost tour, farm / pick-your-own, art / pottery class, photo studio, podcast / content studio, axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
+  "nextUp": "Business-type Tranche 4 remainder (9 types): axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
   "queue": [
-    "Business-type Tranche 4 remainder (15 types): boat / jet ski rental, city / ghost tour, farm / pick-your-own, art / pottery class, photo studio, podcast / content studio, axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
+    "Business-type Tranche 4 remainder (9 types): axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
     "Storytime gap pages in phrase-map order.",
     "Magpie vs TryNearby, on trigger only.",
     "Salons x Austin + tier-2.",
@@ -209,7 +209,7 @@
     }
   ],
   "inventory": {
-    "total": 656,
+    "total": 676,
     "groups": [
       {
         "name": "Main pages",
@@ -322,6 +322,11 @@
           {
             "title": "Get Comped: Free Meals, Services and Experiences for Honest Posts",
             "url": "https://magpielocal.com/get-comped.html",
+            "date": null
+          },
+          {
+            "title": "Hotel Influencer Marketing for Hotel Restaurants",
+            "url": "https://magpielocal.com/for-hotel-restaurant.html",
             "date": null
           },
           {
@@ -485,6 +490,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing for Coworking Spaces",
+            "url": "https://magpielocal.com/for-coworking-space.html",
+            "date": null
+          },
+          {
             "title": "Influencer Marketing for CrossFit Gyms",
             "url": "https://magpielocal.com/for-crossfit-hiit-studio.html",
             "date": null
@@ -547,6 +557,26 @@
           {
             "title": "Influencer Marketing for Eyewear Boutiques",
             "url": "https://magpielocal.com/for-eyewear-boutique.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Family Entertainment Centers: Arcades and Barcades",
+            "url": "https://magpielocal.com/for-arcade-barcade.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Family Entertainment Centers: Axe Throwing",
+            "url": "https://magpielocal.com/for-axe-throwing.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Family Entertainment Centers: Go-Karts",
+            "url": "https://magpielocal.com/for-go-karts.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Family Entertainment Centers: Mini Golf",
+            "url": "https://magpielocal.com/for-mini-golf.html",
             "date": null
           },
           {
@@ -1120,6 +1150,11 @@
             "date": "2026-12-04"
           },
           {
+            "title": "Influencer Marketing in Cape Town: Magpie Founding Roster",
+            "url": "https://magpielocal.com/cape-town.html",
+            "date": "2026-12-12"
+          },
+          {
             "title": "Influencer Marketing in Charlotte: Magpie Founding Roster",
             "url": "https://magpielocal.com/charlotte.html",
             "date": "2026-10-22"
@@ -1180,6 +1215,11 @@
             "date": "2026-11-04"
           },
           {
+            "title": "Influencer Marketing in Durban: Magpie Founding Roster",
+            "url": "https://magpielocal.com/durban.html",
+            "date": "2026-12-12"
+          },
+          {
             "title": "Influencer Marketing in Edinburgh: Magpie Founding Roster",
             "url": "https://magpielocal.com/edinburgh.html",
             "date": "2026-12-04"
@@ -1203,6 +1243,11 @@
             "title": "Influencer Marketing in Houston, Texas: Magpie Founding Roster",
             "url": "https://magpielocal.com/houston.html",
             "date": "2026-10-23"
+          },
+          {
+            "title": "Influencer Marketing in Johannesburg: Magpie Founding Roster",
+            "url": "https://magpielocal.com/johannesburg.html",
+            "date": "2026-12-12"
           },
           {
             "title": "Influencer Marketing in Las Vegas, Nevada: Magpie Founding Roster",
@@ -1300,6 +1345,11 @@
             "date": "2026-10-23"
           },
           {
+            "title": "Influencer Marketing in Pretoria: Magpie Founding Roster",
+            "url": "https://magpielocal.com/pretoria.html",
+            "date": "2026-12-12"
+          },
+          {
             "title": "Influencer Marketing in Raleigh, the Triangle: Magpie Founding Roster",
             "url": "https://magpielocal.com/raleigh.html",
             "date": "2026-10-22"
@@ -1335,6 +1385,16 @@
             "date": "2026-10-22"
           },
           {
+            "title": "Influencer Marketing in Seoul: Magpie Founding Roster",
+            "url": "https://magpielocal.com/seoul.html",
+            "date": "2026-12-12"
+          },
+          {
+            "title": "Influencer Marketing in Stellenbosch: Magpie Founding Roster",
+            "url": "https://magpielocal.com/stellenbosch.html",
+            "date": "2026-12-12"
+          },
+          {
             "title": "Influencer Marketing in Sydney: Magpie Founding Roster",
             "url": "https://magpielocal.com/sydney.html",
             "date": "2026-12-04"
@@ -1343,6 +1403,11 @@
             "title": "Influencer Marketing in Tampa: Magpie Founding Roster",
             "url": "https://magpielocal.com/tampa.html",
             "date": "2026-10-22"
+          },
+          {
+            "title": "Influencer Marketing in Tokyo: Magpie Founding Roster",
+            "url": "https://magpielocal.com/tokyo.html",
+            "date": "2026-12-12"
           },
           {
             "title": "Influencer Marketing in Toronto: Magpie Founding Roster",
@@ -1425,6 +1490,11 @@
             "date": null
           },
           {
+            "title": "Local Creator Marketing in Cape Town",
+            "url": "https://magpielocal.com/markets/cape-town.html",
+            "date": null
+          },
+          {
             "title": "Local Creator Marketing in Charlotte",
             "url": "https://magpielocal.com/markets/charlotte.html",
             "date": null
@@ -1485,6 +1555,11 @@
             "date": null
           },
           {
+            "title": "Local Creator Marketing in Durban",
+            "url": "https://magpielocal.com/markets/durban.html",
+            "date": null
+          },
+          {
             "title": "Local Creator Marketing in Edinburgh",
             "url": "https://magpielocal.com/markets/edinburgh.html",
             "date": null
@@ -1502,6 +1577,11 @@
           {
             "title": "Local Creator Marketing in Houston",
             "url": "https://magpielocal.com/markets/houston.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing in Johannesburg",
+            "url": "https://magpielocal.com/markets/johannesburg.html",
             "date": null
           },
           {
@@ -1595,6 +1675,11 @@
             "date": null
           },
           {
+            "title": "Local Creator Marketing in Pretoria",
+            "url": "https://magpielocal.com/markets/pretoria.html",
+            "date": null
+          },
+          {
             "title": "Local Creator Marketing in Raleigh",
             "url": "https://magpielocal.com/markets/raleigh.html",
             "date": null
@@ -1632,6 +1717,11 @@
           {
             "title": "Local Creator Marketing in Seoul",
             "url": "https://magpielocal.com/markets/seoul.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing in Stellenbosch",
+            "url": "https://magpielocal.com/markets/stellenbosch.html",
             "date": null
           },
           {
@@ -1758,6 +1848,11 @@
             "title": "Are Comped Meals and Free Services Taxable Income?",
             "url": "https://magpielocal.com/learn/are-comped-meals-taxable.html",
             "date": "2026-10-30"
+          },
+          {
+            "title": "Austin Restaurants: The Best Way to Work With Local Creators",
+            "url": "https://magpielocal.com/learn/austin-restaurants-best-way-to-work-with-local-creators.html",
+            "date": "2026-12-12"
           },
           {
             "title": "Best Local Influencer Marketing Platforms, Honestly Compared",
@@ -3278,6 +3373,11 @@
             "title": "The Collabstr Alternative Built for Local Businesses",
             "url": "https://magpielocal.com/learn/collabstr-alternative-for-local-businesses.html",
             "date": "2026-11-16"
+          },
+          {
+            "title": "The Creator Invoice Checklist: What to Put on Every Invoice",
+            "url": "https://magpielocal.com/learn/the-creator-invoice-checklist.html",
+            "date": "2026-12-12"
           },
           {
             "title": "The Influencer Took the Free Meal and Never Posted. What Can I Do?",
