@@ -3467,6 +3467,7 @@ const igPrefill = require("./ig-prefill");
 const countLookup = require("./count-lookup");
 const recruiters = require("./recruiters");
 const bizdev = require("./bizdev");
+const saleskit331 = require("./saleskit");
 // National business accounts (Build -178): the module owns the
 // ncampaign/nhand/nfulfill/nshortlist records and the /api/national
 // + /api/admin/national surfaces; cross-cutting helpers from this
@@ -31896,6 +31897,7 @@ function adminGate138(user, seg, method, query) {
     case "site-traffic": return need("stats.view"); // Build -324: site traffic and conversions ride the Stats view permission
     case "campaign-reports": return need("stats.view"); // Build -326: tracked-post campaign reports ride the Stats view permission
     case "outcomes": case "price-index": case "audience-history": case "radar": return need("stats.view"); // Build -330: Data Moat admin views ride Stats view; Build -336: radar rides the same gate
+    case "saleskit": return need("partners.view"); // Build -331: the HQ sales kit rides the Partners view permission
     case "seo-board": return (perms138.hasPerm(user, "learn.view") || perms138.hasPerm(user, "stats.view")) ? null : deny(); // Build -216: the SEO board rides the Learn/Stats view permissions
     default: return deny();
   }
@@ -33291,6 +33293,25 @@ async function route(event) {
     const walkins334n = booking ? await walkin334.countWalkins334(store, booking.id) : null;
     const model = campaignReport326.reportModel326(post, booking, creator, business, Date.now(), walkins334n);
     return { statusCode: 200, headers, body: campaignReport326.campaignReportHtml326(model, { origin, nowMs: Date.now() }) };
+  }
+
+  // Sales kit proposal pages (Build -331): GET /proposal/<token>,
+  // rewritten by netlify.toml to seg ["proposalpage", ...]. The
+  // token is the whole credential, minted when a seller generates
+  // the proposal; the page renders the saved snapshot, so what
+  // the business opens later is exactly what the seller showed
+  // them. No login, noindex; a bad token gets the branded
+  // not-live page, never data.
+  if (method === "GET" && (seg[0] === "proposalpage" || (seg[0] === "proposal" && apiIdx === -1))) {
+    const host = (event.headers && (event.headers["x-forwarded-host"] || event.headers.host)) || "app.magpielocal.com";
+    const origin = `https://${host}`;
+    const headers = { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" };
+    const token = seg.length === 2 ? String(seg[1] || "") : "";
+    const rec = token ? await store.get(`saleskit:${token}`) : null;
+    if (!rec || rec.token !== token || !rec.model) {
+      return { statusCode: 404, headers, body: saleskit331.proposalNotFoundHtml331(origin) };
+    }
+    return { statusCode: 200, headers, body: saleskit331.proposalHtml331(rec.model, { origin }) };
   }
 
   // Book-me page: GET /api/c/<handle>. Opted-in, approved,
@@ -36624,6 +36645,21 @@ async function route(event) {
     // markets at the data layer.
     const gate138 = adminGate138(user, seg, method, query);
     if (gate138) return gate138;
+
+    // Partner Sales Kit, HQ surface (Build -331): Jeff's own
+    // seller view. Every market, business records PLUS the biz
+    // dev lead books (the Nashville book included), so he can
+    // run the exact flow he will run in the room in Nashville.
+    if (seg[1] === "saleskit") {
+      return saleskit331.handleSalesKit331({
+        user, seg: seg.slice(2), method, body: parseBody(event), role: "admin",
+        scope: { markets: null },
+        deps: {
+          allUsers,
+          leads: async () => (await store.list("bdevlead:")).map((r) => r.value),
+        },
+      });
+    }
 
     // National business accounts (Build -178): create / verify /
     // convert / campaign moderation / attributed results + the
@@ -42222,6 +42258,25 @@ async function route(event) {
     return json(200, { done: true, mode: c.managerId ? mgrMode311(user) : null });
   }
 
+  // ---------- Partner Sales Kit (Build -331) ----------
+  // The kit in BOTH seller surfaces. This block is the partner
+  // portal surface: the partner's own session, scoped to the
+  // partner's markets, business records only (the biz dev lead
+  // books are internal and never ride a partner payload). The
+  // HQ surface rides inside the admin dispatch below (search
+  // "admin saleskit"), and the rep surface inside bizdev.js.
+  // Matching itself lives in lib/saleskit.js and reads only
+  // real creator records.
+  if (seg[0] === "partner" && seg[1] === "saleskit") {
+    if (!user || user.role !== "partner" || !user.partner) return err(403, "Partners only");
+    const org331 = await partnerOrgUser(user);
+    const scopeMarkets331 = (org331 && org331.partner && org331.partner.markets) || user.partner.markets || [];
+    return saleskit331.handleSalesKit331({
+      user, seg: seg.slice(2), method, body: parseBody(event), role: "partner",
+      scope: { markets: scopeMarkets331 },
+      deps: { allUsers, leads: null },
+    });
+  }
   // ---------- partner self-service (Jeff, 2026-10-28) ----------
   // A partner reads only their own summary, computed from records
   // stamped with their own code. There is no partner-id parameter

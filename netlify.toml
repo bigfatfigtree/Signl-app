@@ -64,6 +64,15 @@
   to = "/.netlify/functions/api/reportpage/:splat"
   status = 200
 
+# Sales kit proposal pages (Build -331): /proposal/<token> is
+# served by the api function (seg "proposalpage") so a business
+# opens the proposal a seller generated, with no login. Before
+# the SPA fallback so it is not swallowed by it.
+[[redirects]]
+  from = "/proposal/*"
+  to = "/.netlify/functions/api/proposalpage/:splat"
+  status = 200
+
 # SPA fallback: every other route serves the app shell.
 [[redirects]]
   from = "/*"

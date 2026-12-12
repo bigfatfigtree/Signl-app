@@ -3138,6 +3138,7 @@ function moreRowsFor() {
       { icon: "pin", label: "Markets", sub: "Each market's funnel, end to end.", tab: "Markets" },
       { icon: "person", label: "Creators", sub: "The creators your links brought in.", tab: "Creators" },
       { icon: "deck", label: "Businesses", sub: "Businesses your links brought in.", tab: "Businesses" },
+      { icon: "play", label: "Sales Kit", sub: "Pick a business, see its local creators, build the proposal.", tab: "SalesKit" },
       ...(u.partner && u.partner.demo ? [{ icon: "users", label: "Sales", sub: "Your sellers, market by market, and what their books earn.", tab: "Sales" }] : []),
       { icon: "bubble", label: "Messages", sub: "Messages from the Magpie team.", tab: "Messages", badge: b.messages || 0 },
       { icon: "bars", label: "Performance", sub: "Visits, posts, and what they earned.", tab: "Performance" },
@@ -3613,6 +3614,7 @@ function hamburgerGroups137() {
         R("deck", "Businesses", "Businesses your links brought in", "Businesses"),
       ] },
       { title: "Tools", rows: [
+        R("play", "Sales Kit", "Pick a business, see its local creators, build the proposal", "SalesKit"),
         R("play", "Links & assets", "Your tracked links, QR codes, and the one-pager", "Links"),
         R("notice", "Marketing", "One-sheeter, deck, social posts and your QR code", "Marketing"),
         ...(u.partner && u.partner.teamAdmin ? [R("users", "Team", "Your people's seats: invite, resend, revoke", "Team", { tag: "Team admins" })] : []),
@@ -4572,7 +4574,7 @@ function railGroup189(tab) {
     // she is a tool, never a market), Account. The old map
     // filed Maggie, Messages and Performance under "Your
     // market", which Jeff called out as making no sense.
-    partner: { Home: "Overview", Performance: "Overview", Messages: "Overview", Earnings: "Money", Sales: "Money", Markets: "Markets & creators", Creators: "Markets & creators", Businesses: "Markets & creators", Links: "Tools", Marketing: "Tools", Team: "Tools", Sig: "Tools", Account: "Account", Help: "Account" },
+    partner: { Home: "Overview", Performance: "Overview", Messages: "Overview", Earnings: "Money", Sales: "Money", Markets: "Markets & creators", Creators: "Markets & creators", Businesses: "Markets & creators", SalesKit: "Tools", Links: "Tools", Marketing: "Tools", Team: "Tools", Sig: "Tools", Account: "Account", Help: "Account" },
   };
   return (M[u.role] || {})[tab] || "";
 }
@@ -24453,7 +24455,7 @@ function renderBusinessDash() {
 // (GET /partner/summary) computed from the records stamped with
 // the partner's own signup source. A partner with no activity
 // yet gets the fills-in voice, never a grid of zeros.
-const PARTNER_TABS = ["Home", "Markets", "Creators", "Businesses", "Messages", "Performance", "Earnings", "Links", "Account", "Help", "Sig", "Team", "Sales", "Marketing"];
+const PARTNER_TABS = ["Home", "Markets", "Creators", "Businesses", "SalesKit", "Messages", "Performance", "Earnings", "Links", "Account", "Help", "Sig", "Team", "Sales", "Marketing"];
 
 // Co-brand (Build -105): when Admin has set a partner brand,
 // the partner's name and logo lead their shell and "Powered by
@@ -24520,6 +24522,7 @@ function renderPartnerTab(tab) {
   if (tab === "Markets") el.innerHTML = partnerMarketsHtml(d);
   if (tab === "Creators") el.innerHTML = partnerCreatorsHtml(d);
   if (tab === "Businesses") el.innerHTML = partnerBusinessesHtml(d);
+  if (tab === "SalesKit") { el.innerHTML = sk331ShellHtml("skp", wsHead("Sales Kit", { sub: "Pick a business in your market. See its local creators. Build the one-page proposal.", subKey: "pt-saleskit" })); sk331Load("skp", "/partner/saleskit"); }
   if (tab === "Messages") loadThreads();
   if (tab === "Performance") { el.innerHTML = `<div id="pt-stats"></div>` + partnerPerformanceHtml(d); loadPartnerStats(); }
   if (tab === "Earnings") el.innerHTML = partnerEarningsHtml(d);
@@ -24552,6 +24555,113 @@ function renderPartnerTab(tab) {
   if (el.querySelector("[data-sig-hero-media]")) {
     if (tab === "Sig" && !state._ptSigGreeted) { state._ptSigGreeted = 1; sigHeroSet("greet"); }
     else sigHeroSet("idle");
+  }
+}
+
+// ---------- Partner Sales Kit (Build -331) ----------
+// One kit, two seller surfaces: the partner portal (base
+// /partner/saleskit) and the biz dev field shell (base
+// /bdev/saleskit, through bdPath so the working city rides
+// along). The server does the matching against real creator
+// records and real plan prices; this layer only collects the
+// business pick and presents the answer in cards with the big
+// numbers first.
+const sk331State = {};
+function sk331ShellHtml(pfx, headHtml) {
+  return `
+  ${headHtml}
+  <div class="panel">
+    <div class="field"><label>Pick a business</label><select id="${pfx}-pick"><option value="">Loading the list…</option></select></div>
+    <p class="small muted" style="margin:10px 0 6px">Or type a business that is not on the list yet:</p>
+    <div class="form-2col">
+      <div class="field"><label>Business name</label><input type="text" id="${pfx}-name" placeholder="Business name"></div>
+      <div class="field"><label>Address</label><input type="text" id="${pfx}-addr" placeholder="Street address"></div>
+    </div>
+    <div class="field"><label>Market</label><select id="${pfx}-market"></select></div>
+    <button class="btn" onclick="sk331Match('${pfx}')">See the local creators</button> <span id="${pfx}-msg" class="small muted"></span>
+  </div>
+  <div id="${pfx}-results"></div>`;
+}
+async function sk331Load(pfx, base, pathFn) {
+  sk331State[pfx] = { base, pathFn: pathFn || ((p) => p), body: null };
+  const pick = document.getElementById(`${pfx}-pick`);
+  try {
+    const d = await api("GET", sk331State[pfx].pathFn(base));
+    const opts = [`<option value="">Choose a business…</option>`];
+    if ((d.businesses || []).length) opts.push(`<optgroup label="Businesses on Magpie">${d.businesses.map((b) => `<option value="record:${esc(b.id)}">${esc(b.name)}${b.market ? ` · ${esc(b.market)}` : ""}</option>`).join("")}</optgroup>`);
+    if ((d.leads || []).length) opts.push(`<optgroup label="Businesses in the book">${d.leads.map((b) => `<option value="lead:${esc(b.id)}">${esc(b.name)}${b.market ? ` · ${esc(b.market)}` : ""}</option>`).join("")}</optgroup>`);
+    if (pick) pick.innerHTML = opts.join("");
+    const mkt = document.getElementById(`${pfx}-market`);
+    if (mkt) mkt.innerHTML = (d.markets || []).map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+    if (pick && !(d.businesses || []).length && !(d.leads || []).length) pick.innerHTML = `<option value="">No businesses on the list yet. Type one below.</option>`;
+  } catch (e) {
+    if (pick) pick.innerHTML = `<option value="">The list could not load. Type the business below.</option>`;
+  }
+}
+function sk331Body(pfx) {
+  const pick = (document.getElementById(`${pfx}-pick`) || {}).value || "";
+  if (pick.startsWith("record:")) return { businessId: pick.slice("record:".length) };
+  if (pick.startsWith("lead:")) return { leadId: pick.slice("lead:".length) };
+  return {
+    businessName: (document.getElementById(`${pfx}-name`) || {}).value || "",
+    address: (document.getElementById(`${pfx}-addr`) || {}).value || "",
+    market: (document.getElementById(`${pfx}-market`) || {}).value || "",
+  };
+}
+function sk331CardHtml(c) {
+  return `<div class="card" style="padding:14px 16px">
+    <strong>${esc(c.name)}</strong>
+    <p class="small muted" style="margin:2px 0 8px">${esc(c.tierBand || "")}${(c.categories || []).length ? ` · ${esc(c.categories.join(" · "))}` : ""}</p>
+    <div style="font-size:30px;font-weight:800;line-height:1">${fmtNum(c.localFollowers || 0)}</div>
+    <p class="small muted" style="margin:4px 0 0">local followers${c.localPct != null ? ` · ${fmtNum(c.localPct)}% of their audience is local` : ""}${c.paidRate ? ` · paid visits from $${fmtNum(c.paidRate)}` : ""}</p>
+  </div>`;
+}
+async function sk331Match(pfx) {
+  const st = sk331State[pfx];
+  const msg = document.getElementById(`${pfx}-msg`);
+  const host = document.getElementById(`${pfx}-results`);
+  if (!st || !host) return;
+  const body = sk331Body(pfx);
+  st.body = body;
+  if (msg) msg.textContent = "Matching…";
+  try {
+    const d = await api("POST", st.pathFn(st.base + "/match"), body);
+    if (msg) msg.textContent = "";
+    const m = d.match;
+    host.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0">
+      <div class="card" style="padding:16px"><div style="font-size:38px;font-weight:800;line-height:1">${fmtNum(m.creatorCount)}</div><p class="small muted" style="margin:6px 0 0">approved creators in ${esc(m.market)}</p></div>
+      <div class="card" style="padding:16px"><div style="font-size:38px;font-weight:800;line-height:1">${fmtNum(m.combinedLocalFollowers)}</div><p class="small muted" style="margin:6px 0 0">of their followers live in ${esc(m.market)}</p></div>
+    </div>
+    <p class="small muted">For ${esc(d.business.name)}${d.business.address ? `, ${esc(d.business.address)}` : ""}. Market level match: creators listed in ${esc(m.market)} with a real local audience there, ranked by local followers.</p>
+    ${m.creators.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px">${m.creators.slice(0, 12).map(sk331CardHtml).join("")}</div>` : `<div class="panel"><p style="margin:0">No approved creators with a reported local audience in ${esc(m.market)} yet.</p></div>`}
+    <div class="panel mt">
+      <strong>Show them the proposal</strong>
+      <p class="small muted" style="margin:4px 0 10px">One page with the creators, the local numbers, what it costs, and the free first campaign. Built to print or pull up on a phone.</p>
+      <button class="btn" onclick="sk331Proposal('${pfx}')">Build the proposal</button> <span id="${pfx}-propmsg" class="small muted"></span>
+      <div id="${pfx}-prop" style="margin-top:10px"></div>
+    </div>`;
+  } catch (e) {
+    if (msg) msg.textContent = "";
+    host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+  }
+}
+async function sk331Proposal(pfx) {
+  const st = sk331State[pfx];
+  const msg = document.getElementById(`${pfx}-propmsg`);
+  const host = document.getElementById(`${pfx}-prop`);
+  if (!st || !host) return;
+  if (msg) msg.textContent = "Building…";
+  try {
+    const d = await api("POST", st.pathFn(st.base + "/proposal"), st.body || sk331Body(pfx));
+    if (msg) msg.textContent = "";
+    host.innerHTML = `<div class="card" style="padding:14px 16px"><strong>Proposal ready for ${esc(d.proposal.businessName)}</strong>
+      <p class="small muted" style="margin:4px 0 10px">${fmtNum(d.proposal.creatorCount)} creators · ${fmtNum(d.proposal.combinedLocalFollowers)} local followers in ${esc(d.proposal.market)}</p>
+      <a class="btn" href="${esc(d.path)}" target="_blank" rel="noopener">Open the proposal</a>
+      <p class="small muted" style="margin:8px 0 0">Share or print it from the proposal page. The numbers on it are frozen as shown, so what they open later matches what you showed them.</p></div>`;
+  } catch (e) {
+    if (msg) msg.textContent = "";
+    host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
   }
 }
 
@@ -43772,6 +43882,7 @@ async function bdLoadKit(el) {
   <div class="card bd-kit-card"><strong>Founding terms — exactly what you may quote</strong><ul class="bd-terms">${k.foundingTerms.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
   <p style="margin:10px 0 0"><a class="btn ghost small-btn" href="${esc(k.deck.url)}" target="_blank" rel="noopener">Open the seller deck (${esc(k.deck.version)})</a></p></div>
   ${(k.printKit && k.printKit.length) ? `<h3 class="bd-h">Your print kit</h3>${k.printKit.map((p) => `<div class="card bd-kit-card"><strong>${esc(p.label)}</strong><p>${esc(p.note || "")}</p><p style="margin:10px 0 0"><a class="btn ghost small-btn" href="${esc(p.url)}" download>Download the PDF</a></p></div>`).join("")}` : ""}
+  <div id="bd-saleskit"></div>
   <h3 class="bd-h">Objections</h3>
   ${k.objections.map((o) => card(o.q, o.a)).join("")}
   <div id="bd-practice"></div>
@@ -43793,6 +43904,17 @@ async function bdLoadKit(el) {
     <p class="muted small">Send it from the lead's page with <strong>Ask Jeff</strong> — one tap, before you leave the shop.</p>
   </div>`}`;
   bdRenderPractice();
+  bdRenderSalesKit331();
+}
+// Partner Sales Kit in the field shell (Build -331): pick a
+// business from the book (or type one), see the local creators
+// for its market, build the printable proposal. Same kit as
+// the partner portal, scoped to this seat's markets and book.
+function bdRenderSalesKit331() {
+  const host = document.getElementById("bd-saleskit");
+  if (!host) return;
+  host.innerHTML = `<h3 class="bd-h">Sales Kit: build a proposal</h3>` + sk331ShellHtml("skb", "");
+  sk331Load("skb", "/bdev/saleskit", bdPath);
 }
 function bdRenderPractice() {
   const host = document.getElementById("bd-practice");
