@@ -54,6 +54,23 @@ async function listRecords() {
   return records;
 }
 
+// Build -340: the same current-override read, computed from a
+// record the caller ALREADY holds (e.g. from listRecords). The
+// admin message-templates handler used to list every record and
+// then await currentOverride per record — one extra store get
+// per record, strictly serial, on top of a list that had already
+// fetched the full records including their versions. At
+// production Blobs latency that serial loop was a real share of
+// why the Admin Messages home blew its client deadline. This
+// pure form pays zero store reads; currentOverride below stays
+// for callers that hold only a refId.
+function overrideFromRecord(rec) {
+  if (!rec || typeof rec.currentVersion !== "number" || rec.currentVersion < 1 || !Array.isArray(rec.versions)) return null;
+  const ver = rec.versions.find((v) => v && v.v === rec.currentVersion);
+  if (!ver) return null;
+  return { subject: ver.subject != null ? ver.subject : null, text: ver.text != null ? ver.text : "", v: ver.v };
+}
+
 // The wording that would send today for this refId, or null when no
 // override exists (the code builder's own wording sends). Only a
 // record whose currentVersion points at a real version counts.
@@ -258,6 +275,7 @@ module.exports = {
   getRecord,
   listRecords,
   currentOverride,
+  overrideFromRecord,
   saveVersion,
   rollback,
   createTemplate,

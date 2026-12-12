@@ -2143,22 +2143,38 @@ async function refreshAdminStatsSummary244() {
     applications: applications.length,
     postsDelivered: posts.length,
   };
-  // Engagement: the agg's engagement sums (engagementFor226 per
-  // post), labeled creator-reported, with the count of posts
-  // that carry any reported number; the zero state is real
-  // (reportedPosts 0 and the client prints the empty line).
+  // Engagement: labeled creator-reported, with the count of
+  // posts that carry any reported number; the zero state is
+  // real (reportedPosts 0 and the client prints the empty
+  // line). Build -340: the totals are summed HERE, from every
+  // post via engagementFor226 — the same pass that counts
+  // reportedPosts. They used to ride the booking-joined agg
+  // (actAgg), which only ever sees the FIRST post mapped to
+  // each booking in postByBooking: a reported post whose
+  // booking record is missing, or a second post on one
+  // booking, counted toward reportedPosts but contributed
+  // nothing to the totals, so a card (Saves, in the
+  // 2026-12-12 health check) could sit empty while its
+  // siblings showed values. One pass over the posts now feeds
+  // both the count and every total, so the section can never
+  // disagree with itself. The Activity section above keeps
+  // the booking-joined agg exactly as before (its numbers are
+  // per-visit by definition).
   let reportedPosts = 0;
+  const engTotals340 = { views: 0, likes: 0, comments: 0, shares: 0, saves: 0, total: 0 };
   for (const p of posts) {
     const eg = engagementFor226(p);
     if (eg.views != null || eg.likes != null || eg.comments != null || eg.shares != null || eg.saves != null) reportedPosts += 1;
+    for (const k of ["views", "likes", "comments", "shares", "saves"]) engTotals340[k] += eg[k] || 0;
   }
+  engTotals340.total = engTotals340.views + engTotals340.likes + engTotals340.comments + engTotals340.shares + engTotals340.saves;
   const engagement = {
-    views: actAgg.engagement.views,
-    likes: actAgg.engagement.likes,
-    comments: actAgg.engagement.comments,
-    shares: actAgg.engagement.shares,
-    saves: actAgg.engagement.saves,
-    total: actAgg.engagement.total,
+    views: engTotals340.views,
+    likes: engTotals340.likes,
+    comments: engTotals340.comments,
+    shares: engTotals340.shares,
+    saves: engTotals340.saves,
+    total: engTotals340.total,
     reportedPosts,
   };
   // Revenue: the figures the Revenue view already derives
@@ -37930,9 +37946,16 @@ async function route(event) {
       // absent: the client shows the preparing state and the
       // refresh rebuilds the record whole.
       const numOk = (v) => typeof v === "number" && Number.isFinite(v);
+      // Build -340: the engagement check now requires EVERY
+      // engagement field numeric (the -283 guard checked only
+      // saves): a record whose engagement section is partial in
+      // any field counts as absent and rebuilds, instead of
+      // serving a band where one card renders empty.
+      const engOk340 = !!rec && !!rec.engagement && typeof rec.engagement === "object"
+        && ["views", "likes", "comments", "shares", "saves", "total", "reportedPosts"].every((k) => numOk(rec.engagement[k]));
       const recOk = !!rec && typeof rec === "object" && !!rec.creators && typeof rec.creators === "object" && Number.isFinite(Date.parse(rec.computedAt || ""))
         && !!rec.businesses && typeof rec.businesses === "object" && numOk(rec.businesses.approved)
-        && !!rec.engagement && typeof rec.engagement === "object" && numOk(rec.engagement.saves)
+        && engOk340
         && !!rec.activity && typeof rec.activity === "object"
         && !!rec.revenue && typeof rec.revenue === "object";
       if (!recOk) {
@@ -38707,7 +38730,14 @@ async function route(event) {
       const extra = [];
       for (const r of stored) {
         if (r.kind !== "platform_message" || !(r.currentVersion >= 1)) continue;
-        const ov = await templatesLib.currentOverride(r.refId);
+        // Build -340: the override is read from the record
+        // listRecords already fetched (versions ride on it) —
+        // never a serial per-record store get on the request
+        // path (LOADER RULE). This handler is one of the two
+        // reads the Admin Messages home waits on; its old
+        // serial loop helped push that home past the client's
+        // deadline into the "We could not reach Magpie" error.
+        const ov = templatesLib.overrideFromRecord(r);
         if (ov && ov.text) extra.push({ id: r.refId, label: r.displayName, body: ov.text });
       }
       return json(200, { templates: [...MESSAGE_TEMPLATES, ...extra] });
@@ -38728,6 +38758,20 @@ async function route(event) {
         const pmMemoHit = aggMemoPGet(`admin-platform-messages:${user.id}`, ["message", "user", "pmstate"], 30000);
         if (pmMemoHit !== undefined) return json(200, pmMemoHit);
       }
+      // Build -340: the users list and the message list are
+      // independent reads; start BOTH before awaiting either.
+      // They used to run strictly one after the other (the full
+      // message scan, then the full user scan), and at
+      // production Blobs latency the pair alone outran the
+      // Admin Messages client's 12-second deadline — the home
+      // rendered "We could not reach Magpie" and no
+      // conversations (2026-12-12 health check; reproduced at
+      // 14.1s in the -340 perf harness at the calibrated
+      // 35ms/get model). The lists themselves stay list /
+      // getMany based (bounded concurrency in the store layer),
+      // never serial per-key gets (LOADER RULE).
+      const usersPromise340 = allUsers();
+      usersPromise340.catch(() => {}); // the detail path below returns before awaiting it; never leave its rejection unhandled
       const rows = await store.list("message:");
       const byPeer = new Map();
       for (const r of rows) {
@@ -38754,7 +38798,7 @@ async function route(event) {
       // thread evidence and marks deterministically, writing
       // its diagnostic either way.
       await maybeMarkStaff169();
-      const users = await allUsers();
+      const users = await usersPromise340;
       const usersById = new Map(users.map((u) => [u.id, u]));
       // Build -164: a thread the team itself owns — the admin's
       // own creator account (same email as an admin account),
@@ -38771,7 +38815,13 @@ async function route(event) {
       const staffPeer165 = (peer) => !!peer && (peer.role === "admin" || peer.tester === true || peer.isStaff === true || adminIds164.has(peer.id) || (!!peer.email && adminEmails164.has(String(peer.email).toLowerCase())));
       // Read states fetched in parallel (Build -164): one store
       // read per thread, but never one-at-a-time down the list.
-      const stateByPeer164 = new Map(await Promise.all([...byPeer.keys()].map(async (peerId) => [peerId, await store.get(`pmstate:${peerId}`)])));
+      // Build -340: through store.getMany, whose concurrency is
+      // BOUNDED in the store layer — the old Promise.all fired
+      // one live Blobs request per thread peer all at once
+      // (hundreds of simultaneous gets at production scale).
+      const pmKeys340 = [...byPeer.keys()].map((peerId) => `pmstate:${peerId}`);
+      const pmRows340 = pmKeys340.length ? await store.getMany(pmKeys340) : [];
+      const stateByPeer164 = new Map(pmRows340.map((r) => [r.key.slice("pmstate:".length), r.value]));
       const threads = [];
       for (const [peerId, msgs] of byPeer.entries()) {
         const peer = usersById.get(peerId);

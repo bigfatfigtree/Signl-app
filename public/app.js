@@ -33024,11 +33024,25 @@ async function renderAdminMessages() {
     getCache.delete("/admin/platform-messages");
     if (adminMsg.openCreatorId) getCache.delete("/admin/platform-messages?creatorId=" + encodeURIComponent(adminMsg.openCreatorId));
     if (adminMsg.openCreatorId) {
-      const detail = await api("GET", "/admin/platform-messages?creatorId=" + encodeURIComponent(adminMsg.openCreatorId));
+      const detail = await api("GET", "/admin/platform-messages?creatorId=" + encodeURIComponent(adminMsg.openCreatorId), null, { deadlineMs: 60000 });
       adminMsg.threadCreator = detail.creator;
       adminMsg.threadMessages = detail.messages;
     }
-    const [overview, templates] = await Promise.all([api("GET", "/admin/platform-messages"), api("GET", "/admin/message-templates")]);
+    // Build -340: the overview and the template list are
+    // independent reads, and only the overview carries the
+    // conversations. They used to be awaited as one Promise.all
+    // pair under the client's default 12-second GET deadline:
+    // at production scale the pair outran it, the fetch aborted,
+    // and the whole Messages home rendered "We could not reach
+    // Magpie" with no conversations (2026-12-12 health check).
+    // Now each read gets the same 60-second room the bulk
+    // approve chunks use (Build -246 precedent), and a slow or
+    // failed template read can never take the conversation
+    // list down with it — templates only feed the composer.
+    const [overview, templates] = await Promise.all([
+      api("GET", "/admin/platform-messages", null, { deadlineMs: 60000 }),
+      api("GET", "/admin/message-templates", null, { deadlineMs: 60000 }).catch(() => ({ templates: adminMsg.templates || [] })),
+    ]);
     adminMsg.threads = overview.threads || [];
     adminMsg.markets = overview.markets || [];
     adminMsg.templates = templates.templates || [];
@@ -33427,7 +33441,13 @@ async function adminMsgEnsureComposeData166() {
   // empty.
   if ((adminMsg.templates || []).length && (adminMsg.markets || []).length) return;
   try {
-    const [overview, templates] = await Promise.all([api("GET", "/admin/platform-messages"), api("GET", "/admin/message-templates")]);
+    // Build -340: same decoupling as renderAdminMessages — a
+    // failed template read leaves the last known list in place
+    // instead of failing the whole compose-data load.
+    const [overview, templates] = await Promise.all([
+      api("GET", "/admin/platform-messages", null, { deadlineMs: 60000 }),
+      api("GET", "/admin/message-templates", null, { deadlineMs: 60000 }).catch(() => ({ templates: adminMsg.templates || [] })),
+    ]);
     if (overview.threads) adminMsg.threads = overview.threads;
     adminMsg.markets = overview.markets || [];
     adminMsg.templates = templates.templates || [];
@@ -35229,6 +35249,18 @@ async function loadAdminSig(hostId) {
   }
   const { apps, marketsData, partnersData } = summary ? homeSummaryAdapters212(summary) : { apps: null, marketsData: null, partnersData: null };
   const items = adminSigItems(apps, marketsData, partnersData);
+  // Build -340: keep the attention list (and the ONE pending
+  // count behind it) where the admin Maggie fallback bank can
+  // answer "What should I do next?" from the same real items.
+  // Until this build the bank had no next-step topic and
+  // state.waitCounts.adminPending was never written by anyone,
+  // so the probe fell to "I don't know that one yet." while
+  // these exact items sat rendered in the brief above the chat.
+  state.adminAttention340 = items;
+  if (apps && typeof apps.pendingReviewCount === "number") {
+    state.waitCounts = state.waitCounts || {};
+    state.waitCounts.adminPending = apps.pendingReviewCount + (typeof apps.pendingBusinessCount === "number" ? apps.pendingBusinessCount : 0);
+  }
   const sumEl = document.getElementById("admin-summary");
   if (sumEl && !isFallback213) sumEl.innerHTML = adminSummaryHtml121(adminSummaryCounts121(apps, marketsData, partnersData));
   if (summaryOnly218) return;
@@ -36107,7 +36139,23 @@ function renderAdminSig() {
 // counts ride the AI path (the router grounds admin asks in
 // the same records Admin shows); these answers explain the
 // machinery and the locked rules, and never invent a number.
+// Build -340: the admin next-step answer, built from the
+// attention items loadAdminSig computed from the same records
+// Admin shows (state.adminAttention340). The creator bank has
+// answered this probe from real state since Build -218; the
+// admin bank had no next-step topic at all, so the probe fell
+// to the canned fallback. When no attention list has loaded
+// yet on this surface, the answer points at the brief and the
+// Review queue instead of inventing items.
+function sigAdminNextStepsText340() {
+  const items = (typeof state !== "undefined" && state.adminAttention340) || [];
+  if (!items.length) return "Nothing is waiting on you right now: the brief at the top of this tab is your live attention list, and it is clear. Applications are decided, claims are counted, and partners are in order. If that brief has not loaded yet, open Review — the queue there is the first place a next step would show up.";
+  const head = items.length === 1 ? "Here is the one thing open on the console: " : "Here is what is open on the console, in order: ";
+  return head + items.map((it, i) => `${i + 1}. ${it.text}`).join(" ") + " The Review queue under Applications is where the decisions themselves live; this chat stays read-only.";
+}
 const SIG_ADMIN_BANK = [
+  { id: "nextstep", q: "What should I do next?", ph: ["what should i do next", "what do i do next", "whats next", "what's next", "what next", "next step", "next steps", "where do i start", "what should i do", "what do i do", "what do i need to do"], g: [["next", "do", "start"], ["step", "steps", "now", "first", "should"]], s: [],
+    a: () => sigAdminNextStepsText340() },
   { id: "attention", q: "What needs my attention?", ph: ["what needs", "attention", "waiting on me", "whats waiting", "to decide", "decisions"], g: [["pending", "waiting", "queue", "attention"], ["what", "need", "needs", "how many", "count"]], s: ["attention"],
     a: "The brief at the top of this tab is the live list, computed from the same records Admin shows: creator and business applications waiting on a decision, claims that landed today, approved founding businesses waiting on activation, and partner state. The Review queue under Applications is where the decisions themselves live." },
   { id: "approvals", q: "How do approvals work?", ph: ["how do approvals work", "approve", "pending mean", "what does pending mean", "review queue", "reject"], g: [["approv", "pending", "reject", "application"], ["how", "work", "mean", "decide", "long"]], s: [],
@@ -36140,7 +36188,10 @@ function sigAdminRouteAsk(text) {
   const toks = t.split(" ").filter(Boolean);
   const scored = SIG_ADMIN_BANK.map((topic, i) => ({ topic, i, score: sigScoreTopic(topic, t, toks) })).sort((a, b) => b.score - a.score || a.i - b.i);
   const top = scored[0];
-  if (top && top.score >= 8) return { text: top.topic.a, flow: null };
+  // Build -340: a topic's answer may be a function of the live
+  // admin state (the next-step topic reads the attention list);
+  // plain-string answers pass through exactly as before.
+  if (top && top.score >= 8) return { text: typeof top.topic.a === "function" ? top.topic.a() : top.topic.a, flow: null };
   const near = scored.filter((s) => s.score >= 4).slice(0, 3).map((s) => s.topic);
   const reply = { text: "I don't know that one yet.", flow: null, suggest: [] };
   // Build -218: same rule as the member fallback. When the
@@ -39128,7 +39179,11 @@ async function loadAdminOverview244() {
     // server guard refuses such records too; this covers a
     // stale cached payload) and let the retry loop pick up the
     // rebuilt record.
-    const dIncomplete283 = !!d && !d.preparing && (!(d.businesses && typeof d.businesses.approved === "number") || !(d.engagement && typeof d.engagement.saves === "number"));
+    // Build -340: the mirror of the server guard — EVERY
+    // engagement field must be numeric, not just saves, or the
+    // payload counts as preparing and the retry loop picks up
+    // the rebuilt record instead of painting an empty card.
+    const dIncomplete283 = !!d && !d.preparing && (!(d.businesses && typeof d.businesses.approved === "number") || !(d.engagement && ["views", "likes", "comments", "shares", "saves", "total", "reportedPosts"].every((k) => typeof d.engagement[k] === "number")));
     if (!d || d.preparing || dIncomplete283) {
       host.innerHTML = `<div class="panel"><h3 style="margin:0 0 6px">Overview</h3><p class="small muted" style="margin:0">Your numbers are being prepared. This page fills in on its own in a few minutes; nothing is missing, the first count is still running.</p></div>`;
       // The copy above promises the page fills in on its own,

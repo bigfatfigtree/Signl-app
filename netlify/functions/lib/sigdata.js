@@ -948,6 +948,29 @@ function answerAdmin(f, q, t) {
   const row = marketRow(f, market);
   const countAsk = hasPhrase(t, "how many", "total", "count", "number of", "do we have", "do i have", "have we got", "how much of");
 
+  // What should I do next (Build -340): the admin form of the
+  // creator side's next-step answer. Until this build the admin
+  // answerer had NO next-step intent at all: the probe fell
+  // through to the AI path, and when that could not answer the
+  // client's admin fallback bank (which also had no next-step
+  // topic) answered "I don't know that one yet." — while the
+  // creator bank answered the same probe from real state. This
+  // intent answers from the SAME real admin facts as the
+  // attention answer below, ordered as next steps: decisions
+  // first (every applicant is owed an answer), then overdue
+  // posts, founding businesses held at activation, and paused
+  // partners. Nothing here invents a number: every line rides
+  // a fact-sheet count, and a zero count drops its line.
+  if (hasPhrase(t, "what should i do next", "what do i do next", "what should i do", "what do i do", "whats next", "what next", "next step", "next steps", "where do i start", "where should i start", "do next")) {
+    const steps = [];
+    if (f.waiting.total) steps.push(`decide the ${fmt(f.waiting.total)} ${plural(f.waiting.total, "application")} waiting in the Review queue (${fmt(f.waiting.creators)} ${plural(f.waiting.creators, "creator")}, ${fmt(f.waiting.businesses)} ${plural(f.waiting.businesses, "business", "businesses")}) — every applicant is owed an answer within 2 business days`);
+    if (f.visits.overduePosts) steps.push(`look at the ${fmt(f.visits.overduePosts)} ${plural(f.visits.overduePosts, "post")} overdue in Compliance — an overdue visit falls under the Visit Guarantee and is replaced for the business in credits`);
+    if (b.founding) steps.push(`${fmt(b.founding)} approved ${plural(b.founding, "business", "businesses")} ${b.founding === 1 ? "is" : "are"} on the founding list waiting for activation`);
+    if (f.partners.paused) steps.push(`${fmt(f.partners.paused)} ${plural(f.partners.paused, "partner")} ${f.partners.paused === 1 ? "is" : "are"} paused — check whether that is still right`);
+    if (!steps.length) return linked("Nothing is waiting on you right now, so there is no open next step: applications are decided, no posts are overdue, no businesses are held at activation, and partners are in order. Creator sign-ups stand at " + fmt(c.claimsToday) + " today and " + fmt(c.signups7d) + " in the last 7 days.", "Open the Review queue", "admin-applications");
+    return linked(`Here is what to do next, in order: ${steps.map((s, i) => `${i + 1}. ${s}`).join("; ")}. The Review tab holds the decisions; this chat stays read-only.`, "Open the Review queue", "admin-applications");
+  }
+
   // What needs attention
   if (hasPhrase(t, "needs my attention", "need my attention", "needs attention", "waiting on me", "whats waiting", "what is waiting", "to decide", "on my plate")) {
     const bits = [];
