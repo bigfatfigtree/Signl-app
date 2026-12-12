@@ -25007,6 +25007,38 @@ async function handlePageViewFeed(event) {
   return json(200, { asOf: nowIso(), events: pageViewFeed321(rows, q.since || "") });
 }
 
+// Build -322 cleanup (Jeff, 2026-12-11): the three pre-tagging
+// QA proof views from the -321 verification (fired before the
+// ?pvtest=1 self-tagging landed) sit in the store as real views
+// on gannett, caxton and watch, and Jeff reads them on the
+// board as strangers. This sweep-token-gated route deletes
+// page-view records by their EXACT keys, and only keys in the
+// strict pageview:{slug}:{iso}:{uuid} shape: it exists so a
+// verification load that predates the test flag can be removed
+// without touching a single real view. Anything else named in
+// the request is refused and reported, never deleted.
+const PAGE_VIEW_KEY322 = /^pageview:[a-z0-9][a-z0-9-]{0,59}:[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function handlePageViewDelete(event) {
+  const token = process.env.SIGNL_SWEEP_TOKEN;
+  const tokenOk = !!token && ((event.headers && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"])) || "") === token;
+  if (!tokenOk) return err(403, "Forbidden");
+  const b = parseBody(event);
+  const keys = Array.isArray(b.keys) ? b.keys : [];
+  if (!keys.length || keys.length > 50) return err(400, "Provide between 1 and 50 page-view record keys.");
+  const deleted = [];
+  const missing = [];
+  const refused = [];
+  for (const k of keys) {
+    if (typeof k !== "string" || !PAGE_VIEW_KEY322.test(k)) { refused.push(k); continue; }
+    const cur = await store.get(k);
+    if (cur === null || cur === undefined) { missing.push(k); continue; }
+    await store.del(k);
+    deleted.push(k);
+  }
+  return json(200, { deleted, missing, refused });
+}
+
 // ---------- Founding business applications (site safety net) ----------
 // The founding business application form lives on magpielocal.com and
 // posts to Netlify Forms as its system of record. On 2026-10-28 a real
@@ -32258,6 +32290,13 @@ async function route(event) {
   // new views (see handlePageViewFeed above).
   if (seg[0] === "page-view-feed" && seg.length === 1 && method === "GET") {
     return handlePageViewFeed(event);
+  }
+
+  // Partner page view cleanup (Build -322): sweep-token gated,
+  // exact-key deletion of page-view records only (see
+  // handlePageViewDelete above).
+  if (seg[0] === "page-view-delete" && seg.length === 1 && method === "POST") {
+    return handlePageViewDelete(event);
   }
 
   // Netlify Forms webhook (Build -147): the live wire that makes
