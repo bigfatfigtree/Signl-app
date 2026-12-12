@@ -30,6 +30,7 @@
 
 const crypto = require("crypto");
 const storeLib = require("./store");
+const saleskit331 = require("./saleskit");
 const { logEvent: logEventRaw } = require("./events");
 
 let deps = {};
@@ -3256,6 +3257,24 @@ async function handleBizdevApi({ user, seg, method, event, query }) {
   // with no explicit ?mkt= now always means the seat's HOME
   // market; switching is an in-session act (the city chips),
   // never a silent inheritance from a past session.
+
+  // Partner Sales Kit (Build -331): the rep's slice of the kit.
+  // Scoped to the seat's own markets server-side; the picker
+  // offers the seat's own book leads plus real business records
+  // in those markets. The kit module does the matching against
+  // real creator records; this block only lends it the seat's
+  // scope and the lead book.
+  if (seg[1] === "saleskit") {
+    const seatMarkets331 = seatMarkets(seat).map((m) => m.marketName).filter(Boolean);
+    return saleskit331.handleSalesKit331({
+      user, seg: seg.slice(2), method, body: b, role: "bizdev",
+      scope: { markets: seatMarkets331.length ? seatMarkets331 : [effSeat.marketName].filter(Boolean) },
+      deps: {
+        allUsers: async () => (await store().list("user:")).map((r) => r.value).filter((u) => u && !u.accountDeleted),
+        leads: async () => allLeads(),
+      },
+    });
+  }
 
   // GET /bdev/home — the payload builder is shared with HQ's
   // read-only preview (buildRepHome157); behavior is unchanged
