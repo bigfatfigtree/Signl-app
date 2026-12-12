@@ -301,6 +301,15 @@ function storedRef() {
 function storedSrc() {
   try { return localStorage.getItem("signl_src") || ""; } catch (e) { return ""; }
 }
+// Signup source lanes (Build -327): a landing that carries the
+// claim-link prefill params (handle, market, tier: the links
+// outreach emails send) persists a claim marker exactly like
+// the referral and the source above, and every registration
+// payload carries it, so the server can stamp the signup
+// "Email claim link" at birth (lib/signup-source.js).
+function storedClaim() {
+  try { return localStorage.getItem("signl_claim") || ""; } catch (e) { return ""; }
+}
 // First-touch attribution (Build -197): the UTM tags and the
 // referring host of the first landing that carried either,
 // persisted at init (see signl_attr there) and read by every
@@ -15273,6 +15282,7 @@ async function doQuickClaim(e) {
       referredBy: storedRef() || undefined,
       goldenTicket: storedTicket() || undefined,
       signupSource: storedSrc() || undefined,
+      claimLink: storedClaim() ? true : undefined,
       utmSource: storedAttribution().utmSource || undefined,
       utmMedium: storedAttribution().utmMedium || undefined,
       utmCampaign: storedAttribution().utmCampaign || undefined,
@@ -15892,6 +15902,7 @@ async function doRegisterCreator(e) {
       referredBy: storedRef() || undefined,
       goldenTicket: storedTicket() || undefined,
       signupSource: storedSrc() || undefined,
+      claimLink: storedClaim() ? true : undefined,
       utmSource: storedAttribution().utmSource || undefined,
       utmMedium: storedAttribution().utmMedium || undefined,
       utmCampaign: storedAttribution().utmCampaign || undefined,
@@ -16196,6 +16207,7 @@ async function jbConvoFile() {
       applicationSource: "conversation",
       agreedTerms: true, agreedPostCompliance: true,
       signupSource: storedSrc() || undefined,
+      claimLink: storedClaim() ? true : undefined,
       utmSource: storedAttribution().utmSource || undefined,
       utmMedium: storedAttribution().utmMedium || undefined,
       utmCampaign: storedAttribution().utmCampaign || undefined,
@@ -16292,6 +16304,7 @@ async function registerBusiness(e) {
       applicationSource: window.__jbAppSource || undefined,
       agreedTerms: document.getElementById("jb-terms").checked,
       signupSource: storedSrc() || undefined,
+      claimLink: storedClaim() ? true : undefined,
       utmSource: storedAttribution().utmSource || undefined,
       utmMedium: storedAttribution().utmMedium || undefined,
       utmCampaign: storedAttribution().utmCampaign || undefined,
@@ -34027,8 +34040,30 @@ function adminSiteTrafficHtml324(d) {
     return `<div class="ah316-card"><div class="ah316-top"><strong class="ah316-name">${label}</strong></div>${bars}</div>`;
   };
   const funnels = `<div class="ah316-grid">${funnelCard("Creator applications", f.creator || {})}${funnelCard("Business applications", f.business || {})}</div>`;
+  // Build -327: signups by source. Every signup is stamped
+  // with its lane at registration (claim link, invite, audit,
+  // the website source, direct), and the daily ledger keeps
+  // the counts even if a record later changes. All time here
+  // means since the stamping shipped (Dec 11); the signups
+  // before it carry no stamp and are never guessed at.
+  const ss = (d && d.signupSources) || { sinceLabel: "Dec 11", total: 0, rows: [] };
+  const ssCards = (ss.rows || []).map((r) => `
+    <div class="ah316-card">
+      <div class="ah316-top"><strong class="ah316-name">${esc(r.label)}</strong></div>
+      <div style="display:flex;align-items:flex-end;gap:16px;margin:8px 0 4px">
+        <div><span style="font-size:42px;font-weight:800;line-height:1">${fmtNum(r.allTime || 0)}</span> <span class="muted">signups</span></div>
+        <div class="ah316-line" style="margin:0">Last 7 days <strong>${fmtNum(r.last7 || 0)}</strong><br>Last 30 days <strong>${fmtNum(r.last30 || 0)}</strong></div>
+      </div>
+      <div class="ah316-line" style="font-size:15px">Creators <strong>${fmtNum(r.creators || 0)}</strong> · Businesses <strong>${fmtNum(r.businesses || 0)}</strong></div>
+    </div>`).join("");
+  const signupSection = `
+  <div class="ah288-section" style="margin-top:18px">
+    <h3 class="ah288-h">Signups by source</h3>
+    <div class="ah288-ssub">New signups since ${esc(ss.sinceLabel || "Dec 11")}, stamped with the source that brought each one in. Counted once, and kept even if a record changes.</div>
+    ${ssCards ? `<div class="ah316-grid" style="margin-top:10px">${ssCards}</div>` : `<div class="panel" style="margin-top:10px"><strong>No stamped signups yet.</strong><p class="small muted" style="margin:4px 0 0">The first signup stamped with its source lands here.</p></div>`}
+  </div>`;
   if (!sources.length && !landing.length) {
-    return head + funnels + `<div class="panel" style="margin-top:6px"><strong>No site visits recorded yet.</strong><p class="small muted" style="margin:4px 0 0">The first visit to the website shows up here with where it came from.</p></div>` + asOfLine212(d && d.asOf);
+    return head + funnels + signupSection + `<div class="panel" style="margin-top:6px"><strong>No site visits recorded yet.</strong><p class="small muted" style="margin:4px 0 0">The first visit to the website shows up here with where it came from.</p></div>` + asOfLine212(d && d.asOf);
   }
   const srcCards = sources.map((s) => `
     <div class="ah316-card">
@@ -34041,7 +34076,7 @@ function adminSiteTrafficHtml324(d) {
     </div>`).join("");
   const landLines = landing.map((l) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(127,127,127,.18)"><span style="font-size:14px">${esc(l.page)}</span><span style="font-size:14px"><strong>${fmtNum(l.visits || 0)}</strong> <span class="muted">visits</span></span></div>`).join("");
   const landCard = landing.length ? `<div class="ah316-card"><div class="ah316-top"><strong class="ah316-name">Top landing pages</strong></div>${landLines}</div>` : "";
-  return head + funnels + `<div class="ah316-grid">${srcCards}</div>` + (landCard ? `<div class="ah316-grid">${landCard}</div>` : "") + asOfLine212(d && d.asOf);
+  return head + funnels + signupSection + `<div class="ah316-grid">${srcCards}</div>` + (landCard ? `<div class="ah316-grid">${landCard}</div>` : "") + asOfLine212(d && d.asOf);
 }
 
 function renderAdmin() {
@@ -36554,7 +36589,7 @@ function adminUserCardFactsHtml(u) {
         <span><strong>Local audience:</strong> ${typeof c.localAudiencePct === "number" ? c.localAudiencePct + "%" : "not reported"} <span class="muted">(Self-reported)</span></span>
         <span><strong>Categories:</strong> ${(c.categories || []).map(esc).join(", ") || "none yet"}</span>
         <span><strong>Applied:</strong> ${esc(fmtDate(u.createdAt))}</span>
-        <span><strong>Source:</strong> ${esc(u.signupSource || "Direct signup")}${u.referredBy ? ` &middot; Via referral: @${esc(u.referredBy)}` : ""}</span>
+        <span><strong>Source:</strong> ${esc(u.signupLaneLabel || u.signupSource || "Direct signup")}${u.referredBy ? ` &middot; Via referral: @${esc(u.referredBy)}` : ""}</span>
         <span><strong>Email:</strong> ${esc(u.email)}</span>
       </div>`;
   }
@@ -36571,7 +36606,7 @@ function adminUserCardFactsHtml(u) {
         <span><strong>Plan:</strong> ${esc(b.planName || "No plan picked")} &middot; ${u.status === "approved" ? state : esc(u.status || "")}</span>
         <span><strong>Contact:</strong> ${esc(u.name)} &middot; ${esc(u.email)}</span>
         <span><strong>Applied:</strong> ${esc(fmtDate(u.createdAt))}</span>
-        <span><strong>Source:</strong> ${esc(u.signupSource || "Direct signup")}${u.referredBy ? ` &middot; Via referral: @${esc(u.referredBy)}` : ""}</span>
+        <span><strong>Source:</strong> ${esc(u.signupLaneLabel || u.signupSource || "Direct signup")}${u.referredBy ? ` &middot; Via referral: @${esc(u.referredBy)}` : ""}</span>
       </div>`;
   }
   return `<div class="admin-card-head"><span class="admin-card-photo admin-card-mono">${esc((u.name || "").trim().charAt(0).toUpperCase() || "S")}</span>
@@ -40740,6 +40775,10 @@ function previewDashboardHtml(d) {
     const claim = parseClaimParams(params);
     if (claim.handle || claim.market || claim.marketUnrecognized || claim.tier || claim.platform || claim.followers !== undefined || claim.localpct !== undefined || claim.city) {
       state.prefill = claim;
+      // Build -327: this arrival came through a claim link;
+      // remember it like the referral credit, so a signup
+      // later in this browser is stamped with its lane.
+      try { localStorage.setItem("signl_claim", "1"); } catch (e) { /* storage unavailable */ }
       // A claim link is an invitation to the form itself: a logged-out
       // visitor lands on the sign-up, pre-filled. Signed-in visitors
       // keep their normal landing, and nothing ever auto-submits.

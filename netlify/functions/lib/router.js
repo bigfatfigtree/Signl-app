@@ -3424,6 +3424,7 @@ const stripe = require("./stripe");
 const connect = require("./connect");
 const { runMetricsSync, applyCreatorMetrics: applyCreatorMetrics226 } = require("./metrics-sync");
 const campaignReport326 = require("./campaign-report");
+const signupSource327 = require("./signup-source");
 const platformConnect = require("./platform-connect");
 const googleAuth = require("./google-auth");
 const square = require("./square");
@@ -23376,6 +23377,11 @@ async function handleRegister(event, linkCtx) {
     } catch (e) { /* a link problem never blocks a sign-up */ }
   }
 
+  // Build -327: the signup source stamp lands on the record
+  // before its first write, so the record is born stamped and
+  // no later path can restamp it (lib/signup-source.js).
+  try { await stampSignupSource327(event, b, role, user); } catch (e) { /* attribution never blocks a signup */ }
+
   await store.set(`user:${id}`, user);
   // Build -226 (14b): link the front-door start record, if the
   // person began this signup through the early capture. One point
@@ -25381,6 +25387,19 @@ async function handleSiteVisit324(event) {
   if (pageViewAutomated323(rec)) rec.automated = true;
   if (b.t === 1 || b.t === "1" || b.test === true) rec.test = true;
   await store.set(key, rec);
+  // Build -327: the vid pointer. A registration carrying the
+  // visitor cookie resolves its visit with ONE point read of
+  // this record (sitevid:{vid}), never a prefix scan on the
+  // request path (LOADER RULE). Written only at visit creation,
+  // when the source is fixed; a later visit under the same
+  // cookie overwrites it, so the pointer always names the
+  // latest visit, matching the conversion join above. Test and
+  // automated visits never become a signup's source.
+  if (rec.vid && rec.test !== true && rec.automated !== true) {
+    try {
+      await store.set(`sitevid:${rec.vid}`, { vid: rec.vid, sid: rec.sid, source: rec.source, utmCampaign: (rec.utm && rec.utm.campaign) || "", at: rec.startedAt });
+    } catch (e) { /* the pointer is an accelerator; the rollup resolves without it */ }
+  }
   return json(200, { ok: true }, cors);
 }
 
@@ -25418,6 +25437,49 @@ async function handleSiteConversion324(event) {
   if (b.t === 1 || b.t === "1" || b.test === true) rec.test = true;
   await store.set(`siteconv:${crypto.randomUUID()}`, rec);
   return json(200, { ok: true }, cors);
+}
+
+// Build -327: the signup source stamp, written once at
+// registration (see lib/signup-source.js for the full design).
+// Everything resolves from the request and the fresh record:
+// the claim-link marker and referral credit ride the body, the
+// audit and partner lanes read the record's raw signupSource
+// slug, the visitor cookie joins through the sitevid pointer
+// (one point read), and the record's own first-touch fields
+// (Build -197) are the fallback. No prefix scan ever runs
+// here (LOADER RULE). Attribution never blocks a signup: the
+// caller wraps this in try/catch, exactly like the partner
+// stamp above it in handleRegister.
+async function stampSignupSource327(event, b, role, user) {
+  const vid = siteVisitorId324(event);
+  let visitLabel = "";
+  let visitCampaign = "";
+  if (vid) {
+    try {
+      const ptr = await store.get(`sitevid:${vid}`);
+      if (ptr && typeof ptr.source === "string" && ptr.source) {
+        visitLabel = ptr.source;
+        visitCampaign = typeof ptr.utmCampaign === "string" ? ptr.utmCampaign : "";
+      }
+    } catch (e) { /* a pointer miss leaves the stamp to the other lanes */ }
+  }
+  const firstTouchLabel = siteSource324(
+    typeof user.referrerHost === "string" && user.referrerHost ? `https://${user.referrerHost}/` : "",
+    { source: typeof user.utmSource === "string" ? user.utmSource : "" }
+  );
+  const derived = signupSource327.deriveSignupLane327({
+    role,
+    claimLink: !!(b && b.claimLink === true),
+    referredBy: user.referredBy || "",
+    signupSourceRaw: user.signupSource || "",
+    partnerPrefix: PARTNER_SRC_PREFIX,
+    visitLabel,
+    firstTouchLabel,
+    vidPresent: !!vid,
+    market: typeof b.market === "string" ? b.market : user.market || "",
+    utmCampaign: visitCampaign || (typeof user.utmCampaign === "string" ? user.utmCampaign : ""),
+  });
+  signupSource327.applySignupLane327(user, derived, vid, nowIso());
 }
 
 // The Admin Site Traffic aggregate: computed at read time
@@ -33801,7 +33863,19 @@ async function route(event) {
     } catch (e) {
       publicPosts = { enabled: true, error: "public lane failed" };
     }
-    return json(200, { ...summary, publicPosts });
+    // Build -327: the signup source ledger rides the same
+    // daily clock. Each stamped signup folds into the
+    // append-only signuplog ledger exactly once (keyed by
+    // user id), pending stamps resolve from the visit
+    // records, and the per-source aggregates are recomputed
+    // from the ledger. Failure-isolated, like the lane above.
+    let signupSources = null;
+    try {
+      signupSources = await signupSource327.runSignupSourceRollup327({ store, isTester });
+    } catch (e) {
+      signupSources = { error: "signup source rollup failed" };
+    }
+    return json(200, { ...summary, publicPosts, signupSources });
   }
 
   // Square read-back sweep (Build -44). Same auth and placement
@@ -37410,7 +37484,14 @@ async function route(event) {
     // Admin-gated (adminGate138: stats.view).
     if (seg[1] === "site-traffic" && seg.length === 2 && method === "GET") {
       const [visitRows, convRows] = await Promise.all([store.list("sitevisit:"), store.list("siteconv:")]);
-      return json(200, Object.assign({ asOf: nowIso() }, siteTrafficSummary324(visitRows, convRows, Date.now())));
+      // Build -327: signups by source rides the same read: the
+      // per-source signup counts the daily ledger keeps
+      // (signupsrc:totals + the last 30 day records, point
+      // gets only). A ledger read failure degrades to an
+      // empty section, never a broken room.
+      let signupSources = { since: signupSource327.SIGNUP_SOURCE_SINCE_327, sinceLabel: signupSource327.SIGNUP_SOURCE_SINCE_LABEL_327, total: 0, rows: [] };
+      try { signupSources = await signupSource327.signupSourceAdmin327({ store }); } catch (e) { /* the website view above stands on its own */ }
+      return json(200, Object.assign({ asOf: nowIso(), signupSources }, siteTrafficSummary324(visitRows, convRows, Date.now())));
     }
 
     // Build -326: GET /admin/campaign-reports: every tracked
