@@ -3690,3 +3690,82 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
 .ob342-check-disc{width:23px;height:23px;border-radius:50%;background:linear-gradient(92deg,#185BFF 0%,#0AA6C2 38%,#00B67A 72%,#22C55E 100%);flex:none;display:flex;align-items:center;justify-content:center;margin-top:1px;color:#fff;font-size:12px}
 .ob342-checks li span:last-child{font-size:15.5px;line-height:1.45;color:#26231F}
 .ob342-modal .ob342-cta{margin-top:20px}
+
+/* =====================================================================
+   Creator profile cleanup (2026-12-12): the My profile editor reads
+   as calm white cards on the soft app background instead of one giant
+   panel. Scoped to .pf-profile / .pf-conn so no other surface moves.
+   Brand gradient (--grad, blue to green) is reserved for the score
+   highlight, the audience total, and primary actions.
+   ===================================================================== */
+body.v3-on .panel.pf-profile, body.v3-slim .panel.pf-profile {
+  background: transparent; border: none; box-shadow: none; padding: 0;
+}
+.pf-profile .pf-card {
+  background: #fff; border: 1px solid var(--line); border-radius: 18px;
+  padding: 18px; margin: 0 0 14px;
+}
+.pf-profile .pf-card.field { margin-bottom: 14px; }
+.pf-profile .pf-head h3 { font-size: 1.3rem; }
+.pf-profile #my-score { text-align: right; flex: none; }
+.pf-profile #my-score .badge.ok {
+  background: var(--grad); border-color: transparent; color: #fff;
+  font-size: .86rem; font-weight: 800; padding: 7px 13px; border-radius: 999px;
+}
+.pf-profile #my-score .small { margin-top: 6px; max-width: 300px; }
+.pf-profile .fgroup {
+  background: #fff; border: 1px solid var(--line); border-radius: 18px;
+  padding: 20px 18px 10px; margin: 0 0 14px;
+}
+.pf-profile .fgroup .fg-kicker, .pf-profile .fgroup .four-basics-heading {
+  font-size: 1.08rem; font-weight: 750; letter-spacing: -.01em;
+  text-transform: none; color: var(--ink); margin: 0 0 10px;
+}
+.pf-profile .fgroup .opt-badge, .pf-profile .fgroup .req-badge { vertical-align: 2px; }
+.pf-profile .save-bar {
+  background: #fff; border: 1px solid var(--line); border-radius: 18px;
+  padding: 14px 18px; margin-top: 14px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.pf-profile #p-localpct { font-weight: 700; }
+.pf-profile #p-tier-band { font-size: 1.05rem; }
+
+/* Audience grid as a platform card list: one row per platform with
+   its name, its live state mount, and its count input. */
+.pf-plat-list { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 12px; }
+.pf-plat {
+  display: flex; gap: 14px; align-items: flex-start;
+  background: var(--bg2); border: 1px solid var(--line); border-radius: 14px;
+  padding: 12px 14px;
+}
+.pf-plat-main { flex: 1 1 auto; min-width: 0; }
+.pf-plat-main > label { font-weight: 700; margin: 0; }
+.pf-plat-note .pf-note-line { margin: 6px 0 0; }
+.pf-plat-note .pf-note-line:first-child { margin-top: 6px; }
+.pf-plat-input { flex: none; }
+.pf-plat-input input {
+  width: 150px; text-align: right; font-weight: 700; font-size: 1rem;
+  background: #fff;
+}
+.pf-plat-input input:disabled { opacity: .75; }
+.pf-profile .pf-total-line { margin-top: 2px; }
+.pf-bignum {
+  font-size: 1.25rem; font-weight: 800; letter-spacing: -.01em;
+  background: var(--grad); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+}
+.pf-profile .pf-addrow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.pf-profile #p-accounts .acct-row {
+  background: var(--bg2); border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px 12px;
+}
+@media (max-width: 640px) {
+  .pf-plat { flex-direction: column; gap: 8px; }
+  .pf-plat-input, .pf-plat-input input { width: 100%; }
+  .pf-plat-input input { text-align: left; }
+  .pf-profile #my-score { text-align: left; }
+}
+
+/* Connected accounts panel: rows read as a clean list. */
+.pf-conn #ca-rows > div:first-of-type { border-top: none !important; padding-top: 2px !important; }
+.pf-conn #ca-rows .badge { font-weight: 700; }
