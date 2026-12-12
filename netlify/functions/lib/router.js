@@ -24454,7 +24454,7 @@ async function handleSigninLinkConsume(event) {
   return json(200, { user: linkPayload }, { "Set-Cookie": auth.sessionCookie(session, secure) });
 }
 
-// ---------- self-service email change (Build -346) ----------
+// ---------- self-service email change (Build -347) ----------
 // A signed-in creator or business can change their own sign-in
 // email. Until now the only path was the admin "Correct email"
 // editor; this is the self-serve twin, with one deliberate
@@ -33971,7 +33971,7 @@ async function route(event) {
   if (method === "POST" && seg[0] === "auth" && seg[1] === "google" && seg[2] === "unlink" && seg.length === 3) return handleGoogleUnlink(event, ctx);
   if (method === "POST" && seg[0] === "auth" && seg[1] === "signin-link" && seg.length === 2) return handleSigninLinkRequest(event);
   if (method === "POST" && seg[0] === "auth" && seg[1] === "signin-link" && seg[2] === "consume" && seg.length === 3) return handleSigninLinkConsume(event);
-  // Self-service email change (Build -346): request + cancel are
+  // Self-service email change (Build -347): request + cancel are
   // signed-in JSON posts; confirm is a full-page navigation from
   // the emailed link answering a 302 back into the app, exactly
   // like the Google callback.

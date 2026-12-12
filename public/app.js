@@ -421,6 +421,15 @@ const CLAIM_MARKET_ALIASES_173 = {
   thetriangle: "raleigh",
   triangle: "raleigh",
   dallasfortworth: "dallas",
+  // Build -346: the unaccented spellings of the two new
+  // Latin America markets and Gqeberha's former name. The
+  // key fold strips punctuation AND diacritics, so "São
+  // Paulo" and "Sao Paulo" read as different keys here;
+  // both must land (the server folds the same strings in
+  // MARKET_NAME_ALIASES).
+  saopaulo: "sao-paulo",
+  bogota: "bogota",
+  portelizabeth: "gqeberha",
   dfw: "dallas",
   fortworth: "dallas",
   hamptonroads: "hampton-roads",
@@ -11227,7 +11236,7 @@ function googleButtonHtml(mode, label) {
   // (no boxed ghost button, no "or" rule). Apply surfaces keep
   // the original boxed treatment below.
   if (mode === "signin") {
-    // Build -346 revision (Jeff, 2026-12-12): the official
+    // Build -347 revision (Jeff, 2026-12-12): the official
     // multicolor Google "G" (canonical Google G SVG, brand
     // colors #4285F4 / #EA4335 / #FBBC05 / #34A853) replaces
     // the plain text "G" letter on the sign-in button.
@@ -11273,7 +11282,7 @@ function getAppBlockHtml260() {
   } catch (e) { return ""; }
 }
 
-// Password show/hide toggle (Build -346): flips the input type,
+// Password show/hide toggle (Build -347): flips the input type,
 // keeps the button's aria state honest, and never submits (the
 // button is type="button" and the handler returns false).
 function togglePasswordVisibility(inputId, btn) {
@@ -11290,7 +11299,7 @@ function togglePasswordVisibility(inputId, btn) {
   return false;
 }
 
-// The emailed sign-in link, presented quietly (Build -346): one
+// The emailed sign-in link, presented quietly (Build -347): one
 // text link that expands inline. Opening it prefills the link
 // form's email from the sign-in email field when that is filled.
 function toggleSigninLink(btn) {
@@ -11309,7 +11318,7 @@ function toggleSigninLink(btn) {
 }
 
 function renderSignin() {
-  // Build -346 (Jeff's order, 2026-12-12) SUPERSEDES the
+  // Build -347 (Jeff's order, 2026-12-12) SUPERSEDES the
   // 2026-11-20 F2 lock and the 2026-11-30 flying-birds order:
   // Jeff called the old surface boring, all white space on
   // desktop, too much text, no sections, and the animated birds
@@ -11839,7 +11848,7 @@ async function doDeleteAccount() {
   } catch (e) { if (note) note.textContent = e.message; return false; }
 }
 
-// Self-service email change (Build -346): the signed-in user
+// Self-service email change (Build -347): the signed-in user
 // asks, we email a confirmation link to the NEW address (and a
 // notice to the old one), and the sign-in email swaps only when
 // that link is clicked. Settings shows the pending state until
@@ -42044,7 +42053,7 @@ function previewDashboardHtml(d) {
     else if (googleParam === "error") state.googleNotice = "Something went wrong with Google just now. Sign in with your email and password below, or try Google again.";
     if (googleParam && googleParam !== "signedin" && googleParam !== "linked") state.view = "signin";
     if (googleParam) { try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* cosmetic only */ } }
-    // Build -346: the self-service email-change confirm link
+    // Build -347: the self-service email-change confirm link
     // 302s back here. "done" arrives WITH a fresh session (the
     // confirm handler mints one, the link being the proof), so
     // the user lands signed in and gets a toast; the failure

@@ -47,7 +47,7 @@ check("app.js stamp is 2026.12.09-289", indexHtml.includes("/app.js?v=2026.12.09
 console.log("== the three new markets ==");
 const { MARKETS, resolveTypedCity, normalizeMarketName, currencyForMarket } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 const { canonicalMarketName } = require(path.join(ROOT, "netlify/functions/lib/audience-markets.js"));
-check("roster is 65 markets (61 when -268 shipped; Edmonton and Winnipeg added in Build -270; Côte d'Azur added in Build -271; Myrtle Beach added in Build -282; the five South Africa markets added in Build -318; Honolulu added in Build -345)", MARKETS.length === 71, String(MARKETS.length));
+check("roster is 65 markets (61 when -268 shipped; Edmonton and Winnipeg added in Build -270; Côte d'Azur added in Build -271; Myrtle Beach added in Build -282; the five South Africa markets added in Build -318; Honolulu added in Build -345; São Paulo, Bogotá and Gqeberha added in Build -346)", MARKETS.length === 74, String(MARKETS.length));
 const bp = MARKETS.find((m) => m.id === "budapest");
 check("Budapest market record exists", !!bp && bp.name === "Budapest" && bp.label === "Budapest, Hungary" && bp.country === "Hungary");
 check("Budapest city list carries the metro", !!bp && ["Budapest", "Budaörs", "Budakeszi", "Szentendre", "Dunakeszi", "Érd", "Erd", "Gödöllő", "Vác"].every((c) => bp.cities.includes(c)));
@@ -191,8 +191,8 @@ try {
 
   const boot = await client()("GET", "/api/bootstrap");
   const bootNames = (boot.data.markets || []).map((m) => m.name);
-  check("bootstrap serves 71 markets including Budapest, Seoul and Tokyo (70 when -268 shipped; Honolulu added in Build -345)",
-    bootNames.length === 71 && ["Budapest", "Seoul", "Tokyo"].every((n) => bootNames.includes(n)), String(bootNames.length));
+  check("bootstrap serves 71 markets including Budapest, Seoul and Tokyo (70 when -268 shipped; Honolulu added in Build -345; São Paulo, Bogotá and Gqeberha added in Build -346)",
+    bootNames.length === 74 && ["Budapest", "Seoul", "Tokyo"].every((n) => bootNames.includes(n)), String(bootNames.length));
 
   const quickClaim = async (email, handle, market) => {
     const c = client();

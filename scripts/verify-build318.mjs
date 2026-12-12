@@ -51,7 +51,7 @@ check("app.js stamp is 2026.12.11-318", indexHtml.includes("/app.js?v=2026.12.11
 console.log("== the five new markets ==");
 const { MARKETS, resolveTypedCity, normalizeMarketName, parseTypedCity, currencyForMarket } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 const { canonicalMarketName } = require(path.join(ROOT, "netlify/functions/lib/audience-markets.js"));
-check("roster is 71 markets (70 when -318 shipped, exactly 5 more than the 65 of Build -317; Honolulu added in Build -345)", MARKETS.length === 71, String(MARKETS.length));
+check("roster is 71 markets (70 when -318 shipped, exactly 5 more than the 65 of Build -317; Honolulu added in Build -345; São Paulo, Bogotá and Gqeberha added in Build -346)", MARKETS.length === 74, String(MARKETS.length));
 
 const EXPECTED = {
   "cape-town": { name: "Cape Town", cities: ["Cape Town", "Bellville", "Parow", "Goodwood", "Milnerton", "Table View", "Blouberg", "Melkbosstrand", "Durbanville", "Brackenfell", "Kuils River", "Mitchells Plain", "Khayelitsha", "Athlone", "Claremont", "Rondebosch", "Constantia", "Wynberg", "Plumstead", "Tokai", "Hout Bay", "Fish Hoek", "Simon's Town", "Muizenberg", "Noordhoek", "Kommetjie", "Sea Point", "Camps Bay", "Somerset West", "Strand", "Gordon's Bay", "Atlantis"] },
@@ -61,7 +61,7 @@ const EXPECTED = {
   "stellenbosch": { name: "Stellenbosch", cities: ["Stellenbosch", "Kayamandi", "Kylemore", "Pniel", "Idas Valley", "Cloetesville", "Jamestown", "Die Boord", "Welgevonden", "Franschhoek", "Klapmuts", "Koelenhof", "Vlottenburg", "Lynedoch", "Raithby", "Technopark"] },
 };
 const saMarkets = MARKETS.filter((m) => m.country === "South Africa");
-check("exactly five markets carry country South Africa", saMarkets.length === 5, String(saMarkets.length));
+check("exactly six markets carry country South Africa (five when -318 shipped; Gqeberha added in Build -346)", saMarkets.length === 6, String(saMarkets.length));
 for (const [id, exp] of Object.entries(EXPECTED)) {
   const m = MARKETS.find((x) => x.id === id);
   check(`${exp.name} market record exists with exact name, label and country`, !!m && m.name === exp.name && m.label === `${exp.name}, South Africa` && m.country === "South Africa", m ? JSON.stringify([m.name, m.label, m.country]) : "missing");
