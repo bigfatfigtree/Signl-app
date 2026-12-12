@@ -3713,15 +3713,15 @@ body.v3-on .panel.pf-profile, body.v3-slim .panel.pf-profile {
   font-size: .86rem; font-weight: 800; padding: 7px 13px; border-radius: 999px;
 }
 .pf-profile #my-score .small { margin-top: 6px; max-width: 300px; }
-.pf-profile .fgroup.pf-sec {
+.pf-profile .fgroup {
   background: #fff; border: 1px solid var(--line); border-radius: 18px;
   padding: 20px 18px 10px; margin: 0 0 14px;
 }
-.pf-profile .pf-sec .fg-kicker, .pf-profile .pf-sec .four-basics-heading {
+.pf-profile .fgroup .fg-kicker, .pf-profile .fgroup .four-basics-heading {
   font-size: 1.08rem; font-weight: 750; letter-spacing: -.01em;
   text-transform: none; color: var(--ink); margin: 0 0 10px;
 }
-.pf-profile .pf-sec .opt-badge, .pf-profile .pf-sec .req-badge { vertical-align: 2px; }
+.pf-profile .fgroup .opt-badge, .pf-profile .fgroup .req-badge { vertical-align: 2px; }
 .pf-profile .save-bar {
   background: #fff; border: 1px solid var(--line); border-radius: 18px;
   padding: 14px 18px; margin-top: 14px;

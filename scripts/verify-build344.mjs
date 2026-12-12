@@ -49,7 +49,7 @@ check("A1 profile root is .panel.pf-profile", cph.includes('class="panel pf-prof
 check("A2 head card wraps name/score/peek", cph.includes('class="pf-card pf-head"') && cph.includes('id="my-score"') && cph.includes('id="profile-peek-sw"'));
 check("A3 market is its own card", cph.includes('id="pf-market-card"') && cph.includes("saveProfileMarket()"));
 check("A4 public profile card keeps Copy/View/proof", cph.includes('class="field pf-card"') && cph.includes("copyPublicProfile()") && cph.includes("Listing proof sheet"));
-check("A5 five form sections carry .pf-sec", ["profile-basics", "pf-about", "pf-links", "pf-audience", "pf-create"].every((id) => cph.includes(`pf-sec" id="${id}"`)));
+check("A5 five form sections present as .fgroup cards (original class strings kept)", ["profile-basics", "pf-about", "pf-links", "pf-audience", "pf-create"].every((id) => cph.includes(`id="${id}"`)) && css3.includes(".pf-profile .fgroup {"));
 check("A6 segment groups still map to the same section ids",
   app.includes('PROFILE_SEG_GROUPS290 = { basics: "profile-basics", about: "pf-about", photos: "pf-about", links: "pf-links", audience: "pf-audience", create: "pf-create", rates: "pf-create", bio: "pf-create" }'));
 const CONTROL_IDS = ["p-market", "p-market-city", "p-add-platform", "p-add-account-platform", "p-accounts", "p-localpct", "p-stack-total", "p-name", "p-bio", "p-pitch", "p-city", "profile-peek", "profile-edit-wrap", "my-showcase", "form-error", "save-ok"];
@@ -138,7 +138,7 @@ for (const p of [FIX.ttConnected, FIX.ttAvailable, FIX.ttPlanned, FIX.ytConnecte
 check("D13 grid and panel agree for connected/available/unavailable fixtures", agree, agreeDetail);
 
 // ---------- E. CSS ----------
-check("E1 card styles scoped to the profile", css3.includes(".pf-profile .pf-card") && css3.includes(".fgroup.pf-sec"));
+check("E1 card styles scoped to the profile", css3.includes(".pf-profile .pf-card") && css3.includes(".pf-profile .fgroup {"));
 check("E2 platform list styles exist", css3.includes(".pf-plat-list") && css3.includes(".pf-plat-input input"));
 check("E3 highlighted numbers use the brand gradient", css3.includes(".pf-bignum") && /\.pf-bignum\s*\{[^}]*var\(--grad\)/.test(css3) && css3.includes("#my-score .badge.ok"));
 check("E4 phone layout stacks the platform rows", css3.includes("@media (max-width: 640px)") && /\.pf-plat \{ flex-direction: column/.test(css3));

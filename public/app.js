@@ -21554,7 +21554,7 @@ function creatorProfileHtml(u) {
     ${ttNoticeHtml()}
     ${u.profileCompletion && !u.profileCompletion.complete ? `<div class="notice blue">${T("Your profile is not finished yet. Still needed to go live:", "Tu perfil aún no está terminado. Todavía falta para estar activo:")} ${u.profileCompletion.items.filter((i) => i.required && !i.done).map((i) => esc(i.label)).join(", ")}. ${T("Fill in the fields below and save. Businesses cannot see you, and you cannot take offers, until your profile is finished.", "Llena los campos de abajo y guarda. Los negocios no pueden verte, y no puedes aceptar ofertas, hasta que tu perfil esté terminado.")}</div>` : ""}
     <form onsubmit="return doUpdateCreator(event)">
-      <div class="fgroup tint pf-sec" id="profile-basics">
+      <div class="fgroup tint" id="profile-basics">
       <h3 class="four-basics-heading" id="pf-basics" style="margin:0 0 4px">${T("Finish these four to get booked", "Completa estos cuatro datos para que te contraten")}</h3>
       <p class="small" style="margin:0 0 12px">${T("Home city, audience size, at least one category, and your local %. Everything below is optional and can be added any time.", "Tu ciudad, el tamaño de tu audiencia, al menos una categoría y tu % local. Todo lo que sigue es opcional y puedes agregarlo cuando quieras.")}</p>
       ${u.market === unlistedLabel()
@@ -21578,7 +21578,7 @@ function creatorProfileHtml(u) {
       <div class="field"><label>${T("Your local reach (local audience share, %)", "Tu alcance local (parte local de tu audiencia, %)")} <span class="req-badge">${T("Required", "Obligatorio")}</span></label><input type="number" id="p-localpct" min="0" max="100" value="${c.localAudiencePct === null || c.localAudiencePct === undefined ? "" : c.localAudiencePct}"><p class="small muted">${LOCAL_PCT_HELP} Once you add a local % for a platform in Your audience below, this number is worked out from those automatically.</p></div>
       <div class="sec-save189"><button class="btn ghost small-btn" type="submit">Save changes</button></div>
       </div>
-      <div class="fgroup tint pf-sec" id="pf-about">
+      <div class="fgroup tint" id="pf-about">
       <p class="fg-kicker">${T("About you", "Sobre ti")} <span class="opt-badge">${T("Optional", "Opcional")}</span></p>
       <div class="field"><label>${T("Your name", "Tu nombre")}</label><input id="p-name" value="${esc(u.name || "")}"><p class="small muted">${T("Shown to businesses next to your handle. A quick claim starts with your handle here; put your real name in.", "Se muestra a los negocios junto a tu usuario. Un reclamo rápido empieza con tu usuario aquí; pon tu nombre real.")}</p></div>
       <div class="field"><label>${T("Your pronouns (optional)", "Tus pronombres (opcional)")}</label><input id="p-pronouns" value="${esc(c.pronouns || "")}" placeholder="${T("For example: she/her", "Por ejemplo: ella")}" maxlength="40"><p class="small muted">${T("Shown next to your first name on your public profile, only if you set it. Your first name is what the public page shows; never your surname.", "Se muestra junto a tu primer nombre en tu perfil público, solo si lo pones. Tu perfil público muestra tu primer nombre; nunca tu apellido.")}</p></div>
@@ -21608,7 +21608,7 @@ function creatorProfileHtml(u) {
       <div class="field"><label>${T("Student status (optional)", "Estado de estudiante (opcional)")}</label>${universityStatusChipsHtml("p-university-status", c.universityStatus || u.universityStatus || "")}<p class="small muted">${T("The campus badge is for current students only, so it shows while your status is Current student.", "La insignia de campus es solo para estudiantes actuales, así que se muestra mientras tu estado sea Estudiante actual.")}</p></div>
       <div class="sec-save189"><button class="btn ghost small-btn" type="submit">Save changes</button></div>
       </div>
-      <div class="fgroup pf-sec" id="pf-links">
+      <div class="fgroup" id="pf-links">
       <p class="fg-kicker">${T("Your links", "Tus enlaces")} <span class="opt-badge">${T("Optional", "Opcional")}</span></p>
       <div class="form-2col">
         <div class="field"><label>${T("TikTok handle", "Usuario de TikTok")}</label><input id="p-tiktok" value="${esc(c.tiktokHandle || "")}" placeholder="${T("Optional", "Opcional")}"></div>
@@ -21622,7 +21622,7 @@ function creatorProfileHtml(u) {
       <div id="p-extra-links">${extraLinkRowsHtml(c)}</div>
       <div class="sec-save189"><button class="btn ghost small-btn" type="submit">Save changes</button></div>
       </div>
-      <div class="fgroup tint pf-sec" id="pf-audience">
+      <div class="fgroup tint" id="pf-audience">
       <p class="fg-kicker">${T("Your audience", "Tu audiencia")} <span class="opt-badge">${T("Optional", "Opcional")}</span></p>
       <div class="field"><label>${T("Your tier band", "Tu nivel")}</label><p style="margin:6px 0"><strong id="p-tier-band">${esc(c.tierBand || "")}</strong></p><p class="small muted">${T("Set automatically from your total audience across platforms. It updates itself when your counts below change; nobody picks their own band.", "Se fija solo, según tu audiencia total en todas las plataformas. Se actualiza cuando cambian tus conteos de abajo; nadie elige su propio nivel.")}</p></div>
       <div class="field"><label>${T("Max visits per week", "Visitas máximas por semana")}</label>${dragBarHtml("p-maxvisits", 1, 7, `value="${c.maxVisitsPerWeek || 3}"`)}<p class="small muted">Your pace, your call: 1 to 7 comped visits a week. At your max, offers still arrive but accepting waits until next week, and businesses see you as booked up this week.</p></div>
@@ -21639,7 +21639,7 @@ function creatorProfileHtml(u) {
       </div>
       <div class="sec-save189"><button class="btn ghost small-btn" type="submit">Save changes</button></div>
       </div>
-      <div class="fgroup pf-sec" id="pf-create">
+      <div class="fgroup" id="pf-create">
       <p class="fg-kicker">${T("What you create", "Lo que creas")} <span class="opt-badge">${T("Optional", "Opcional")}</span></p>
       <div class="field"><label>${T("Comps you would accept", "Cortesías que aceptarías")}</label><div class="checkrow">${comps}</div></div>
       <div class="field" id="p-paid-wrap" style="display:${c.tierBand === "Headliners" ? "" : "none"}">
