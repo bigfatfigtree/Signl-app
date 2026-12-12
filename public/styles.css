@@ -299,3 +299,12 @@ th { color: var(--muted); font-weight: 600; }
 .uni-results { display:flex; flex-direction:column; gap:6px; margin-top:6px; }
 .uni-opt { text-align:left; background:#fff; border:1px solid #DFE7DF; border-radius:10px; padding:8px 12px; font:inherit; cursor:pointer; }
 .uni-opt:hover { border-color:#0B0D0C; }
+
+/* Street Bundle (Build -332): one card per side, blue to green accent. */
+.sb332-card { border-top: 4px solid transparent; border-image: linear-gradient(90deg, #185BFF, #00B67A) 1; margin-top: 14px; }
+.sb332-big { font-size: 34px; font-weight: 800; line-height: 1.1; margin-top: 6px; }
+.sb332-stops { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.sb332-stop { display: flex; gap: 10px; align-items: flex-start; }
+.sb332-stop-n { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg, #185BFF, #00B67A); color: #fff; font-weight: 700; font-size: 13px; flex: 0 0 auto; }
+.sb332-bizrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--hatch-widget-border, #e5e7eb); }
+.sb332-bundle-row { border: 1px solid #dfe7df; border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
