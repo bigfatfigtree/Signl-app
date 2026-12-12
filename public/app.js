@@ -3287,6 +3287,7 @@ function everythingGroups125() {
         R("stats", "Stats", "Charts, money and the books", "Stats"),
         R("search", "Audit Leads", "Got an audit, not signed up yet", "Audit Leads"),
         R("eye", "Page Views", "Who opened the partner pages", "Page Views"),
+        R("stats", "Site Traffic", "Where site visitors come from, and what converts", "Site Traffic"),
         R("shield", "Compliance", "Posts, deadlines and strikes", "Compliance"),
         R("list", "Event Log", "Everything that happened", "Event Log"),
       ] },
@@ -3691,6 +3692,7 @@ function hamburgerGroups137() {
         R("stats", "Stats", "Charts, money and the books", "Stats"),
         R("search", "Audit Leads", "Got an audit, not signed up yet", "Audit Leads"),
         R("eye", "Page Views", "Who opened the partner pages", "Page Views"),
+        R("stats", "Site Traffic", "Where site visitors come from, and what converts", "Site Traffic"),
         R("shield", "Compliance", "Posts, deadlines and strikes", "Compliance"),
         R("list", "Event Log", "Everything that happened", "Event Log"),
       ] },
@@ -5189,6 +5191,7 @@ function adminTabsAllowed138() {
     "Templates": ["templates.view", "templates.edit"], "Team": ["team.manage"],
     "Messages": ["messages.send"], "Biz Dev": ["bizdev.view"], "National": ["approvals"],
     "Deleted": ["creators.view", "approvals"],
+    "Site Traffic": ["stats.view"],
   };
   return (label) => { const need = ROOMS[label]; if (!need) return true; return need.some(has); };
 }
@@ -5255,6 +5258,8 @@ function railItems() {
     // Build -319: partner page views (who opened the /for pages
     // and /watch, from the site beacons).
     add("b", "eye", "Page Views", "return go('dashboard','Page Views')", t === "Page Views");
+    // Build -324: Site Traffic (sources, landing pages, funnels).
+    add("b", "stats", "Site Traffic", "return go('dashboard','Site Traffic')", t === "Site Traffic");
     add("c", "users", "Team", "return go('dashboard','Team')", t === "Team");
     // Build -227: Deleted (the soft-delete restore view,
     // Build -219c) was reachable only from the hamburger;
@@ -33855,6 +33860,89 @@ function pageViewToggle319(btn) {
   return false;
 }
 
+// ---------- Build -324: Admin Site Traffic ----------
+// Where website visitors come in from, and what converts.
+// The server aggregates the first-party site beacons and
+// the conversion events at read time (GET
+// /admin/site-traffic, siteTrafficSummary324): visits today
+// and this week up top, then one card per source with its
+// visits, its signups and its conversion rate (the money
+// view), the top landing pages, and the application funnel
+// for creators and businesses separately. Cards, never
+// rows; read-only.
+async function loadAdminSiteTraffic324() {
+  const el = document.getElementById("tab-body");
+  if (!el) return;
+  el.innerHTML = skelHtml("Loading site traffic...", 2);
+  try {
+    const d = await api("GET", "/admin/site-traffic");
+    if (!document.getElementById("tab-body")) return;
+    el.innerHTML = adminSiteTrafficHtml324(d);
+  } catch (e) {
+    el.innerHTML = `<div class="panel"><strong>Site traffic could not load just now.</strong><p class="small muted">Nothing is lost. Try again.</p><button type="button" class="btn small-btn" onclick="loadAdminSiteTraffic324()">Retry</button></div>`;
+  }
+}
+function adminSiteTrafficHtml324(d) {
+  const t = (d && d.totals) || {};
+  const sources = (d && d.sources) || [];
+  const landing = (d && d.landingPages) || [];
+  const f = (d && d.funnel) || { visits: 0, creator: { started: 0, submitted: 0 }, business: { started: 0, submitted: 0 } };
+  const best = sources.filter((s) => s.visits > 0).slice().sort((a, b) => (b.signups - a.signups) || (b.visits - a.visits))[0];
+  const head = `
+  <div class="ah288-section" style="margin-top:2px">
+    <h3 class="ah288-h">Site Traffic</h3>
+    <div class="ah288-ssub">Where people come in from, and which of them sign up. Sources, pages and funnels cover the last 30 days.</div>
+    <div class="ah288-grid">
+      <div class="ah288-card"><div class="ah288-bar"></div>
+        <div class="ah288-label">Visits today</div>
+        <div class="ah288-num" data-st324="today">${fmtNum(t.visitsToday || 0)}</div>
+        <div class="ah288-sub">new visits since midnight</div>
+      </div>
+      <div class="ah288-card"><div class="ah288-bar green"></div>
+        <div class="ah288-label">Last 7 days</div>
+        <div class="ah288-num" data-st324="last7d">${fmtNum(t.visits7d || 0)}</div>
+        <div class="ah288-sub">visits this week</div>
+      </div>
+      <div class="ah288-card"><div class="ah288-bar"></div>
+        <div class="ah288-label">Signups, 30 days</div>
+        <div class="ah288-num" data-st324="signups">${fmtNum(t.signups30d || 0)}</div>
+        <div class="ah288-sub">applications submitted</div>
+      </div>
+      <div class="ah288-card"><div class="ah288-bar green"></div>
+        <div class="ah288-label">Best source</div>
+        <div class="ah288-num" data-st324="best" style="font-size:26px;line-height:1.15">${best ? esc(best.source) : "None yet"}</div>
+        <div class="ah288-sub">${best ? `${fmtNum(best.signups)} signups from ${fmtNum(best.visits)} visits` : "no source has produced a signup yet"}</div>
+      </div>
+    </div>
+  </div>`;
+  const funnelCard = (label, flow) => {
+    const stages = [["Visits", f.visits || 0], ["Started", flow.started || 0], ["Submitted", flow.submitted || 0]];
+    const max = Math.max(1, f.visits || 0);
+    const bars = stages.map(([name, n]) => `
+      <div style="margin:8px 0">
+        <div style="display:flex;justify-content:space-between;font-size:13px"><span>${name}</span><strong>${fmtNum(n)}</strong></div>
+        <div style="height:8px;border-radius:99px;background:rgba(127,127,127,.25);margin-top:3px"><div style="height:8px;border-radius:99px;background:#2f9e6e;width:${Math.max(2, Math.round((n / max) * 100))}%"></div></div>
+      </div>`).join("");
+    return `<div class="ah316-card"><div class="ah316-top"><strong class="ah316-name">${label}</strong></div>${bars}</div>`;
+  };
+  const funnels = `<div class="ah316-grid">${funnelCard("Creator applications", f.creator || {})}${funnelCard("Business applications", f.business || {})}</div>`;
+  if (!sources.length && !landing.length) {
+    return head + funnels + `<div class="panel" style="margin-top:6px"><strong>No site visits recorded yet.</strong><p class="small muted" style="margin:4px 0 0">The first visit to the website shows up here with where it came from.</p></div>` + asOfLine212(d && d.asOf);
+  }
+  const srcCards = sources.map((s) => `
+    <div class="ah316-card">
+      <div class="ah316-top"><strong class="ah316-name">${esc(s.source)}</strong></div>
+      <div style="display:flex;align-items:flex-end;gap:16px;margin:8px 0 4px">
+        <div><span style="font-size:42px;font-weight:800;line-height:1" data-st324="src-visits">${fmtNum(s.visits || 0)}</span> <span class="muted">visits</span></div>
+        <div class="ah316-line" style="margin:0">Signups <strong>${fmtNum(s.signups || 0)}</strong><br>Rate <strong>${s.rate === null || s.rate === undefined ? "n/a" : s.rate + "%"}</strong></div>
+      </div>
+      <div class="ah316-line" style="font-size:15px">Creators <strong>${fmtNum(s.creatorSubmitted || 0)}</strong> · Businesses <strong>${fmtNum(s.businessSubmitted || 0)}</strong></div>
+    </div>`).join("");
+  const landLines = landing.map((l) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(127,127,127,.18)"><span style="font-size:14px">${esc(l.page)}</span><span style="font-size:14px"><strong>${fmtNum(l.visits || 0)}</strong> <span class="muted">visits</span></span></div>`).join("");
+  const landCard = landing.length ? `<div class="ah316-card"><div class="ah316-top"><strong class="ah316-name">Top landing pages</strong></div>${landLines}</div>` : "";
+  return head + funnels + `<div class="ah316-grid">${srcCards}</div>` + (landCard ? `<div class="ah316-grid">${landCard}</div>` : "") + asOfLine212(d && d.asOf);
+}
+
 function renderAdmin() {
   const tab = state.tab || "Home";
   state.tab = tab;
@@ -33910,6 +33998,7 @@ function renderAdmin() {
   if (tab === "Stats") loadStats();
   if (tab === "Audit Leads") loadAdminAuditLeads316();
   if (tab === "Page Views") loadAdminPageViews319();
+  if (tab === "Site Traffic") loadAdminSiteTraffic324();
   // Build -138 rooms.
   if (tab === "Marketing") loadAdminMarketing138();
   if (tab === "Learn") loadAdminLearn138();
