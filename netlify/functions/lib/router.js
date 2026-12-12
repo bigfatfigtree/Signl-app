@@ -3423,6 +3423,7 @@ const claimEvidence = require("./claim-evidence");
 const stripe = require("./stripe");
 const connect = require("./connect");
 const { runMetricsSync, applyCreatorMetrics: applyCreatorMetrics226 } = require("./metrics-sync");
+const campaignReport326 = require("./campaign-report");
 const platformConnect = require("./platform-connect");
 const googleAuth = require("./google-auth");
 const square = require("./square");
@@ -15637,7 +15638,7 @@ function postReportFor226(booking, post, redevents) {
     returnMultiple: roi,
     engagement: engagementFor226(post),
     countedByDay: [...byDay.values()].sort((a, b) => (a.date < b.date ? -1 : 1)),
-    post: post ? { id: post.id, url: post.url || null, platform: post.platform || null, submittedAt: post.submittedAt || null, postFile: post.postFile || null } : null,
+    post: post ? { id: post.id, url: post.url || null, platform: post.platform || null, submittedAt: post.submittedAt || null, postFile: post.postFile || null, reportPath: post.reportToken ? `/report/${post.reportToken}` : null } : null,
   };
 }
 function emptyAgg226() {
@@ -31674,6 +31675,7 @@ function adminGate138(user, seg, method, query) {
     case "audit-leads": return need("stats.view"); // Build -316: the audit follow-up list rides the Stats view permission
     case "page-views": return need("stats.view"); // Build -319: partner page view tracking rides the Stats view permission
     case "site-traffic": return need("stats.view"); // Build -324: site traffic and conversions ride the Stats view permission
+    case "campaign-reports": return need("stats.view"); // Build -326: tracked-post campaign reports ride the Stats view permission
     case "seo-board": return (perms138.hasPerm(user, "learn.view") || perms138.hasPerm(user, "stats.view")) ? null : deny(); // Build -216: the SEO board rides the Learn/Stats view permissions
     default: return deny();
   }
@@ -33041,6 +33043,33 @@ async function route(event) {
     return { statusCode: 404, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" }, body: buildRosterNotFoundHtml() };
   }
 
+  // Campaign report pages (Build -326): GET /report/<token>,
+  // rewritten by netlify.toml to seg ["reportpage", ...] (the
+  // /c pattern; the bare "report" seg with no /api in the path
+  // is also accepted). The business's live post report: the
+  // token is the whole credential, an unguessable id minted on
+  // the post record and indexed under postreport:. No login,
+  // noindex, and nothing on the page beyond this one post's
+  // story, the same discipline as the /for/ partner pages.
+  // A bad or stale token gets the branded not-live page, never
+  // data and never raw JSON in a visitor's browser.
+  if (method === "GET" && (seg[0] === "reportpage" || (seg[0] === "report" && apiIdx === -1))) {
+    const host = (event.headers && (event.headers["x-forwarded-host"] || event.headers.host)) || "app.magpielocal.com";
+    const origin = `https://${host}`;
+    const headers = { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" };
+    const token = seg.length === 2 ? String(seg[1] || "") : "";
+    const idx = token ? await store.get(`postreport:${token}`) : null;
+    const post = idx && idx.postId ? await store.get(`post:${idx.postId}`) : null;
+    if (!post || post.reportToken !== token) {
+      return { statusCode: 404, headers, body: campaignReport326.campaignReportNotFoundHtml326(origin) };
+    }
+    const booking = post.bookingId ? await store.get(`booking:${post.bookingId}`) : null;
+    const creator = post.creatorId ? await store.get(`user:${post.creatorId}`) : null;
+    const business = post.businessId ? await store.get(`user:${post.businessId}`) : null;
+    const model = campaignReport326.reportModel326(post, booking, creator, business, Date.now());
+    return { statusCode: 200, headers, body: campaignReport326.campaignReportHtml326(model, { origin, nowMs: Date.now() }) };
+  }
+
   // Book-me page: GET /api/c/<handle>. Opted-in, approved,
   // profile-complete creators only (findPublicProfileUser), and
   // the payload is tiered by viewer (see bookMePayload): the
@@ -33751,7 +33780,28 @@ async function route(event) {
     const tokenOk = !!token && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"]) === token;
     if (!tokenOk && (!user || user.role !== "admin")) return err(403, "Admin only");
     const summary = await runMetricsSync({ syncAudience: syncAllConnectedAudiences });
-    return json(200, summary);
+    // Build -326: the public post-metrics lane rides the same
+    // daily clock (lib/campaign-report.js): YouTube statistics
+    // where a legitimate route exists (API key, or the
+    // creator's connected YouTube account), an honest
+    // not_public answer for the platforms that publish nothing
+    // without a connected account, and a report-token backfill
+    // for older posts. A failure in this lane never fails the
+    // Meta seam's summary above.
+    let publicPosts = null;
+    try {
+      publicPosts = await campaignReport326.runPublicPostSync326({
+        getYouTubeAuth: async (creatorId) => {
+          try {
+            const conn = await platformConnect.getConnection(creatorId, "youtube");
+            return conn && conn.accessToken ? { bearer: conn.accessToken } : null;
+          } catch (e) { return null; }
+        },
+      });
+    } catch (e) {
+      publicPosts = { enabled: true, error: "public lane failed" };
+    }
+    return json(200, { ...summary, publicPosts });
   }
 
   // Square read-back sweep (Build -44). Same auth and placement
@@ -37361,6 +37411,56 @@ async function route(event) {
     if (seg[1] === "site-traffic" && seg.length === 2 && method === "GET") {
       const [visitRows, convRows] = await Promise.all([store.list("sitevisit:"), store.list("siteconv:")]);
       return json(200, Object.assign({ asOf: nowIso() }, siteTrafficSummary324(visitRows, convRows, Date.now())));
+    }
+
+    // Build -326: GET /admin/campaign-reports: every tracked
+    // post as a card: the business, the creator, the platform,
+    // the latest numbers with their per-metric source labels,
+    // the last public-pull status, and the shareable report
+    // link. A post that predates report tokens gets one minted
+    // here (a single write per such post), so the link copied
+    // from this screen always works. Joins ride one getMany
+    // (bounded concurrency), never a serial per-key loop.
+    // Admin-gated (adminGate138: stats.view).
+    if (seg[1] === "campaign-reports" && seg.length === 2 && method === "GET") {
+      const rows = await store.list("post:");
+      const posts = rows.map((r) => r.value).filter(Boolean);
+      for (const p of posts) {
+        if (!p.reportToken) {
+          await campaignReport326.ensurePostReportToken326(p, store);
+          await store.set(`post:${p.id}`, p);
+        }
+      }
+      const keys = [...new Set(posts.flatMap((p) => [
+        p.bookingId ? `booking:${p.bookingId}` : null,
+        p.creatorId ? `user:${p.creatorId}` : null,
+        p.businessId ? `user:${p.businessId}` : null,
+      ].filter(Boolean)))];
+      const recs = keys.length ? await store.getMany(keys) : [];
+      const byKey = new Map(recs.map((r) => [r.key, r.value]));
+      const cards = posts.map((p) => {
+        const booking = p.bookingId ? byKey.get(`booking:${p.bookingId}`) || null : null;
+        const creator = p.creatorId ? byKey.get(`user:${p.creatorId}`) || null : null;
+        const business = p.businessId ? byKey.get(`user:${p.businessId}`) || null : null;
+        const model = campaignReport326.reportModel326(p, booking, creator, business, Date.now());
+        return {
+          postId: p.id,
+          url: p.url || null,
+          platform: model.platform,
+          businessName: model.businessName,
+          creatorName: model.creatorName,
+          postedAt: model.postedAt,
+          updatedAt: model.updatedAt,
+          metrics: model.metrics,
+          growthPct: model.growthPct,
+          lastPullStatus: p.lastPullStatus || null,
+          lastPullReason: p.lastPullReason || null,
+          lastPullAt: p.lastPullAt || null,
+          reportPath: `/report/${p.reportToken}`,
+        };
+      });
+      cards.sort((a, b) => String(b.postedAt || "") < String(a.postedAt || "") ? -1 : 1);
+      return json(200, { asOf: nowIso(), posts: cards });
     }
 
     // Build -244: GET /admin/stats-overview serves the stored
@@ -41577,6 +41677,9 @@ async function route(event) {
     const url = String(b.url || "").trim();
     if (!/^https?:\/\//.test(url)) return err(400, "Paste the full post link (it starts with https://)");
     const post = { id: crypto.randomUUID(), bookingId: booking.id, creatorId: creator.id, businessId: booking.businessId, url, platform: booking.platformRequired || "instagram", createdAt: nowIso(), submittedAt: nowIso(), onTime: true, viaManager: user.id };
+    // Build -326: the shareable campaign-report token is minted
+    // at creation, like the creator route below.
+    await campaignReport326.ensurePostReportToken326(post, store);
     await store.set(`post:${post.id}`, post);
     booking.postSubmittedAt = nowIso();
     booking.updatedAt = nowIso();
@@ -45353,6 +45456,11 @@ async function route(event) {
       post.standardLicence = { recordId: stdLic.id, startsAt: stdLic.startsAt, windowEndsAt: stdLic.windowEndsAt };
       try { await store.set(`stdlicence:${stdLic.id}`, stdLic); } catch (e) { /* the post record still carries the dates */ }
     }
+    // Build -326: every tracked post carries its shareable
+    // campaign-report token from birth (the public /report/<token>
+    // page the business watches). Minted before the save so the
+    // token and its index land with the post.
+    await campaignReport326.ensurePostReportToken326(post, store);
     await store.set(`post:${post.id}`, post);
     // Build -226: the platform the post actually landed on rides
     // the booking, so every later terms read resolves the same

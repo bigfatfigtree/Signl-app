@@ -55,6 +55,15 @@
   to = "/.netlify/functions/api/founding-claim"
   status = 200
 
+# Campaign report pages (Build -326): /report/<token> is served
+# by the api function (seg "reportpage") so a business opens its
+# live post report from the shared link with no login. Before
+# the SPA fallback so it is not swallowed by it.
+[[redirects]]
+  from = "/report/*"
+  to = "/.netlify/functions/api/reportpage/:splat"
+  status = 200
+
 # SPA fallback: every other route serves the app shell.
 [[redirects]]
   from = "/*"

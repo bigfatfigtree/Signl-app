@@ -3287,6 +3287,7 @@ function everythingGroups125() {
         R("stats", "Stats", "Charts, money and the books", "Stats"),
         R("search", "Audit Leads", "Got an audit, not signed up yet", "Audit Leads"),
         R("eye", "Partner Viewer", "Who opened the partner pages", "Partner Viewer"),
+        R("bars", "Campaign Reports", "Every tracked post and its numbers", "Campaign Reports"),
         R("stats", "Site Traffic", "Where site visitors come from, and what converts", "Site Traffic"),
         R("shield", "Compliance", "Posts, deadlines and strikes", "Compliance"),
         R("list", "Event Log", "Everything that happened", "Event Log"),
@@ -3692,6 +3693,7 @@ function hamburgerGroups137() {
         R("stats", "Stats", "Charts, money and the books", "Stats"),
         R("search", "Audit Leads", "Got an audit, not signed up yet", "Audit Leads"),
         R("eye", "Partner Viewer", "Who opened the partner pages", "Partner Viewer"),
+        R("bars", "Campaign Reports", "Every tracked post and its numbers", "Campaign Reports"),
         R("stats", "Site Traffic", "Where site visitors come from, and what converts", "Site Traffic"),
         R("shield", "Compliance", "Posts, deadlines and strikes", "Compliance"),
         R("list", "Event Log", "Everything that happened", "Event Log"),
@@ -5182,7 +5184,7 @@ function adminTabsAllowed138() {
     "Applications": ["approvals"], "Requests": ["requests"], "Markets": ["markets.view"],
     "Creators": ["creators.view"], "Recruiters": ["outreach"], "Outreach": ["outreach"],
     "Partners": ["partners.view"], "Event Log": ["events.view"], "Compliance": ["compliance.view"],
-    "Campaign": ["campaign"], "Stats": ["stats.view"], "Audit Leads": ["stats.view"], "Partner Viewer": ["stats.view"],
+    "Campaign": ["campaign"], "Stats": ["stats.view"], "Audit Leads": ["stats.view"], "Partner Viewer": ["stats.view"], "Campaign Reports": ["stats.view"],
     "Marketing": ["marketing.draft", "marketing.approve"],
     "Learn": ["learn.view", "learn.edit", "learn.publish"],
     "SEO / AI search": ["learn.view", "stats.view"],
@@ -5260,6 +5262,8 @@ function railItems() {
     add("b", "eye", "Partner Viewer", "return go('dashboard','Partner Viewer')", t === "Partner Viewer");
     // Build -324: Site Traffic (sources, landing pages, funnels).
     add("b", "stats", "Site Traffic", "return go('dashboard','Site Traffic')", t === "Site Traffic");
+    // Build -326: Campaign Reports (tracked posts + report links).
+    add("b", "bars", "Campaign Reports", "return go('dashboard','Campaign Reports')", t === "Campaign Reports");
     add("c", "users", "Team", "return go('dashboard','Team')", t === "Team");
     // Build -227: Deleted (the soft-delete restore view,
     // Build -219c) was reachable only from the hamburger;
@@ -9291,6 +9295,7 @@ function postReport226Html(b, events) {
     ${chart}
     <p class="small muted" style="margin:8px 0 0">Counted means a customer mentioned her post or used her code at your counter. ${J226("Register spend", "Gasto en caja")} is what those visits rang up. Both come from this post only.</p>
     <div class="j226-note"><strong>${J226("How we get this number", "Cómo obtenemos este número")}</strong><br>${J226("Counted customers", "Clientes contados")} are people who mentioned her post or used her code at your counter, and register spend is what those visits rang up. The return is that spend divided by what the visit cost you. ${esc(src.sentence(creator))}</div>
+    ${p.reportToken ? `<div class="j226-note" style="margin-top:12px"><strong>${J226("Share this report", "Comparte este reporte")}</strong><br>${J226("Anyone with this link watches the numbers grow. No login needed.", "Cualquiera con este enlace ve crecer los números. No necesita iniciar sesión.")}<br><a href="/report/${esc(p.reportToken)}" target="_blank" rel="noopener">${J226("Open the live report", "Abrir el reporte en vivo")}</a></div>` : ""}
     <div class="j226-cta"><button class="btn ghost" type="button" onclick="return openBizComplete226('${b.id}')">${J226("Back to the post", "Volver a la publicación")}</button></div>
   </section>`;
 }
@@ -33890,6 +33895,80 @@ function pageViewToggle319(btn) {
 // view), the top landing pages, and the application funnel
 // for creators and businesses separately. Cards, never
 // rows; read-only.
+// Build -326: Campaign Reports, every tracked post as a card:
+// the business, the creator, the latest numbers with their
+// source labels, the last public-pull status, and the shareable
+// report link the business watches. Data: GET /admin/campaign-reports.
+async function loadAdminCampaignReports326() {
+  const el = document.getElementById("tab-body");
+  if (!el) return;
+  el.innerHTML = skelHtml("Loading Campaign Reports...", 2);
+  try {
+    const d = await api("GET", "/admin/campaign-reports");
+    if (!document.getElementById("tab-body")) return;
+    el.innerHTML = adminCampaignReportsHtml326(d);
+  } catch (e) {
+    el.innerHTML = `<div class="panel"><strong>Campaign Reports could not load just now.</strong><p class="small muted">Nothing is lost. Try again.</p><button type="button" class="btn small-btn" onclick="loadAdminCampaignReports326()">Retry</button></div>`;
+  }
+}
+function campaignPullWords326(p) {
+  if (!p.lastPullStatus) return "Not pulled yet · numbers are creator-reported until a pull lands";
+  if (p.lastPullStatus === "ok") return "Last pull: numbers came back from the platform";
+  if (p.lastPullStatus === "not_public") return "This platform publishes nothing to pull · numbers stay creator-reported";
+  if (p.lastPullStatus === "not_configured") return "Pull not configured for this platform yet";
+  return "Last pull did not land · will retry on the daily clock";
+}
+function adminCampaignReportsHtml326(d) {
+  const posts = (d && d.posts) || [];
+  const withNums = posts.filter((p) => ["views", "likes", "comments", "shares", "saves"].some((k) => p.metrics && p.metrics[k] && p.metrics[k].value !== null && p.metrics[k].value !== undefined)).length;
+  const pulled = posts.filter((p) => p.lastPullStatus === "ok").length;
+  const head = `
+  <div class="ah288-section" style="margin-top:2px">
+    <h3 class="ah288-h">Campaign Reports</h3>
+    <div class="ah288-ssub">Every creator post Magpie is tracking, the numbers on it, and the live report link each business watches. Pulled numbers say so; the rest are creator-reported, labeled.</div>
+    <div class="ah288-grid">
+      <div class="ah288-card"><div class="ah288-bar"></div>
+        <div class="ah288-label">Tracked posts</div>
+        <div class="ah288-num">${fmtNum(posts.length)}</div>
+        <div class="ah288-sub">post links captured against bookings</div>
+      </div>
+      <div class="ah288-card"><div class="ah288-bar green"></div>
+        <div class="ah288-label">With numbers</div>
+        <div class="ah288-num">${fmtNum(withNums)}</div>
+        <div class="ah288-sub">posts carrying at least one metric</div>
+      </div>
+      <div class="ah288-card"><div class="ah288-bar"></div>
+        <div class="ah288-label">Platform-pulled</div>
+        <div class="ah288-num">${fmtNum(pulled)}</div>
+        <div class="ah288-sub">posts whose last pull came back with numbers</div>
+      </div>
+    </div>
+  </div>`;
+  if (!posts.length) {
+    return head + `<div class="panel" style="margin-top:14px"><strong>No tracked posts yet.</strong><p class="small muted">The first time a creator pastes a post link against a booking, its card and report link land here.</p></div>`;
+  }
+  const cards = posts.map((p) => {
+    const m = p.metrics || {};
+    const cell = (label, k) => {
+      const mm = m[k] || {};
+      const v = mm.value === null || mm.value === undefined ? "–" : fmtNum(mm.value);
+      const src = mm.value === null || mm.value === undefined ? "" : (mm.source === "platform" ? " · platform" : " · creator");
+      return `<div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${v}</div><div class="small muted">${label}${src}</div></div>`;
+    };
+    return `<div class="panel" style="margin-top:12px">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div><strong>${esc(p.businessName || "Business")}</strong> <span class="muted">· ${esc(p.creatorName || "Creator")} · ${esc(p.platform || "")}</span></div>
+        <a class="btn small-btn" href="${esc(p.reportPath)}" target="_blank" rel="noopener">Open report</a>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px">
+        ${cell("Views", "views")}${cell("Likes", "likes")}${cell("Comments", "comments")}${cell("Shares", "shares")}${cell("Saves", "saves")}
+      </div>
+      <p class="small muted" style="margin:8px 0 0">${esc(campaignPullWords326(p))}${p.growthPct ? ` · views +${p.growthPct}% since the first count` : ""}</p>
+    </div>`;
+  }).join("");
+  return head + cards;
+}
+
 async function loadAdminSiteTraffic324() {
   const el = document.getElementById("tab-body");
   if (!el) return;
@@ -34019,6 +34098,7 @@ function renderAdmin() {
   if (tab === "Audit Leads") loadAdminAuditLeads316();
   if (tab === "Partner Viewer") loadAdminPageViews319();
   if (tab === "Site Traffic") loadAdminSiteTraffic324();
+  if (tab === "Campaign Reports") loadAdminCampaignReports326();
   // Build -138 rooms.
   if (tab === "Marketing") loadAdminMarketing138();
   if (tab === "Learn") loadAdminLearn138();
