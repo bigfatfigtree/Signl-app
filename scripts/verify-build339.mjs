@@ -35,7 +35,15 @@
 //      (e) the claim-hook still answers the personal variant
 //          for a seeded checked handle and the generic variant
 //          otherwise, with rank/checkedCount/rankLine stripped
-//          from the client payload.
+//          from the client payload;
+//      (f) REGRESSION (reviewer reproduction, -339 fix pass):
+//          a persisted set computed at alpha=8,000 neighbors
+//          survives invalidateCheckedSets() after alpha's facts
+//          drop her to 1,600 — a normal read still serves the
+//          stale 8,000 — but POST /neighbor/claim-complete for
+//          the not-yet-locked alpha must decide her permanent
+//          founding lock from a LIVE compute (1,600, rank 2),
+//          and a later claim-complete must never move the lock.
 // Run: node scripts/verify-build339.mjs
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -53,6 +61,7 @@ fs.writeFileSync(DB_PATH, "{}");
 
 const require = createRequire(import.meta.url);
 const store = require("../netlify/functions/lib/store.js");
+const auth339 = require("../netlify/functions/lib/auth.js");
 const router = require("../netlify/functions/lib/router.js");
 const { handler } = require("../netlify/functions/api.js");
 const root = process.cwd();
@@ -186,6 +195,67 @@ const storedD = await store.get(KEY);
 check("(d) fresh compute refreshed the stored record",
   !!storedD && storedD.entries.some((e) => e.key === "nashnewbie") && !storedD.entries.some((e) => e.key === "bogusfresh"),
   JSON.stringify(storedD).slice(0, 200));
+
+// (f) REGRESSION: the founding lock must never be decided
+// from the persisted stale set (reviewer's reproduction).
+console.log("== F: regression — claim-complete lock decides from a live compute, not the persisted stale set ==");
+check("(f) source: claim-complete reads { fresh: true } whenever no founding lock exists yet",
+  routerSrc.includes("lockPending339") && routerSrc.includes("? await checkedNeighborSet(marketName, { fresh: true })"));
+const MARKET2 = "Austin";
+const KEY2 = `checkedset:${MARKET2}`;
+async function seedCreator339(id, handle, stack, pct) {
+  await store.set(`user:${id}`, {
+    id, role: "creator", name: `Fix ${handle}`, email: `${id}@example.test`, status: "approved",
+    market: MARKET2, createdAt: new Date().toISOString(),
+    creator: { handle, categories: ["Food & Drink"], localAudiencePct: pct, audienceStack: { instagram: stack }, totalAudience: stack, hasPhoto: false },
+  });
+}
+await seedCreator339("c339-alpha", "alphafix", 10000, 80); // 10,000 x 80% = 8,000 neighbors
+await seedCreator339("c339-beta", "betafix", 3000, 80); // 3,000 x 80% = 2,400 neighbors
+const setF = await T.checkedNeighborSet(MARKET2);
+const storedF = await store.get(KEY2);
+check("(f) set computed + persisted with alpha at 8,000 (rank 1 of 2)",
+  setF.some((e) => e.key === "alphafix" && e.neighborCount === 8000) && setF.some((e) => e.key === "betafix" && e.neighborCount === 2400)
+  && !!storedF && storedF.entries.some((e) => e.key === "alphafix" && e.neighborCount === 8000),
+  JSON.stringify(setF).slice(0, 200));
+// Alpha's facts change (exactly what her profile save writes),
+// then the invalidation her profile save performs.
+const alphaBefore = await store.get("user:c339-alpha");
+alphaBefore.creator.audienceStack = { instagram: 2000 };
+alphaBefore.creator.totalAudience = 2000; // 2,000 x 80% = 1,600 live neighbors
+await store.set("user:c339-alpha", alphaBefore);
+T.invalidateCheckedSets();
+const staleReadF = await T.checkedNeighborSet(MARKET2);
+check("(f) reproduction precondition: after invalidateCheckedSets() the persisted record still serves the stale 8,000",
+  staleReadF.some((e) => e.key === "alphafix" && e.neighborCount === 8000),
+  JSON.stringify(staleReadF).slice(0, 200));
+async function claimComplete339(token) {
+  const res = await handler({ httpMethod: "POST", path: "/api/neighbor/claim-complete", headers: { "Content-Type": "application/json", Cookie: `signl_session=${token}` }, queryStringParameters: {}, body: JSON.stringify({ variant: "personal" }), isBase64Encoded: false });
+  let data = null; try { data = JSON.parse(res.body); } catch (e) { data = res.body; }
+  return { status: res.statusCode, data };
+}
+const tokenF = await auth339.createSession("c339-alpha");
+const ccF = await claimComplete339(tokenF);
+check("(f) claim-complete for alpha succeeds over the real handler", ccF.status === 200, `${ccF.status} ${JSON.stringify(ccF.data).slice(0, 200)}`);
+const alphaLocked = await store.get("user:c339-alpha");
+const lockF = (alphaLocked.creator && alphaLocked.creator.foundingNeighbor) || {};
+check("(f) founding lock carries the LIVE neighborCount 1,600, not the stale 8,000",
+  lockF.neighborCount === 1600, JSON.stringify(lockF));
+check("(f) founding lock carries the LIVE rank 2 of 2, not the stale rank 1",
+  lockF.rank === 2 && lockF.checkedCount === 2, JSON.stringify(lockF));
+// Already locked: facts move again, claim-complete runs again —
+// the lock is first-call-wins and must not move.
+const alphaAgain = await store.get("user:c339-alpha");
+alphaAgain.creator.audienceStack = { instagram: 10000 };
+alphaAgain.creator.totalAudience = 10000;
+await store.set("user:c339-alpha", alphaAgain);
+T.invalidateCheckedSets();
+const ccF2 = await claimComplete339(tokenF);
+const alphaRelocked = await store.get("user:c339-alpha");
+const lockF2 = (alphaRelocked.creator && alphaRelocked.creator.foundingNeighbor) || {};
+check("(f) already-locked creator: a second claim-complete never moves the lock",
+  ccF2.status === 200 && lockF2.neighborCount === 1600 && lockF2.rank === 2 && lockF2.checkedCount === 2 && lockF2.lockedAt === lockF.lockedAt,
+  `${ccF2.status} ${JSON.stringify(lockF2)}`);
 
 console.log(`\nverify-build339: ${passed} passed, ${failed} failed`);
 if (failed) { console.log("FAILURES:", failures.join(" | ")); process.exit(1); }

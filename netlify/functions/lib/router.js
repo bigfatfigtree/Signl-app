@@ -26152,9 +26152,12 @@ function addProspectToCheckedSet(rec, source, byKey) {
 // note above: a number up to 30s old on a dashboard). The one
 // decision that must never ride a stale set is the claim-time
 // FOUNDING LOCK: the claim-complete handler passes { fresh: true }
-// whenever the creator's entry is missing from the memoized set
-// while her own record counts neighbors, so the lock is always
-// decided from a live compute (see the handler).
+// whenever no founding lock exists yet for the creator (Build
+// -339 fix pass: not only when her entry is missing — the
+// persisted checkedset: record survives memo invalidation, so a
+// present-but-stale entry must not decide the lock either), so
+// the lock is always decided from a live compute (see the
+// handler).
 const checkedSetMemo = new Map();
 const CHECKED_SET_TTL_MS = 30 * 1000;
 // Write-side invalidation: any write that can change a market's
@@ -35307,15 +35310,32 @@ async function route(event) {
     // logs the hook conversion exactly once.
     if (method === "POST" && seg[1] === "claim-complete" && seg.length === 2) {
       const b = parseBody(event);
-      let entries = await checkedNeighborSet(marketName);
+      // Build -339 fix pass: the founding lock is a DATA outcome,
+      // so whenever no lock exists yet it is ALWAYS decided from
+      // a { fresh: true } live compute — regardless of whether
+      // her entry was present in a normal read. Since Build -339
+      // the persisted checkedset: record survives
+      // invalidateCheckedSets() (which clears only the in-process
+      // memo), so a normal read can serve the pre-write set; if
+      // her entry exists there with old facts, the old
+      // missing-entry-only fresh branch never fired and the
+      // permanent lock was computed from stale numbers.
+      // Claim-complete is once-per-creator, not the hot landing
+      // path, so the live-compute cost is fine. A creator who
+      // already HAS a lock takes the exact pre-fix path below
+      // (no recompute needed for the lock; the view still
+      // returns).
+      const lockPending339 = !(fresh.creator && fresh.creator.foundingNeighbor);
+      let entries = lockPending339
+        ? await checkedNeighborSet(marketName, { fresh: true })
+        : await checkedNeighborSet(marketName);
       let entry = entries.find((e) => e.userId === fresh.id);
-      // Build -176: the founding lock is a DATA outcome, so it is
-      // never decided from a memoized set that predates this
-      // creator's own facts. When her entry is missing from the
-      // set but her freshly-read record counts neighbors, force
-      // one live compute before deciding — the lock lands exactly
-      // as it would have with no memo at all.
-      if (!entry && neighborCountFor(fresh.creator || {}).count > 0) {
+      // Build -176: when her entry is missing from the set but
+      // her freshly-read record counts neighbors, force one live
+      // compute before deciding — the lock lands exactly as it
+      // would have with no memo at all. (For a lock-pending
+      // creator the read above was already that live compute.)
+      if (!entry && !lockPending339 && neighborCountFor(fresh.creator || {}).count > 0) {
         entries = await checkedNeighborSet(marketName, { fresh: true });
         entry = entries.find((e) => e.userId === fresh.id);
       }
