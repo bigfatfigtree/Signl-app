@@ -99,6 +99,13 @@
    magpie lives INSIDE that panel only) and the white sign-in
    card beside it; a single column on phones. */
 
+/* Build -348 (Jeff's pick, 2026-12-12): the brand panel's
+   gradient + fade is REPLACED by a full-bleed photo — the
+   homepage hero's Option K restaurant selfie, the frame Jeff
+   picked for the homepage hero. Logo top-left, the one-liner
+   at the bottom over a soft bottom scrim, and a clean hard
+   edge against the white form side. Phones unchanged. */
+
 /* ---------- Build -347 sign-in layout ---------- */
 
 .signin-shell {
@@ -132,35 +139,53 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    justify-content: center;
-    gap: 26px;
+    justify-content: space-between;
     flex: 0 0 42%;
     max-width: 560px;
-    padding: 56px 52px;
+    padding: 44px;
     box-sizing: border-box;
     overflow: hidden;
-    position: relative;
-    /* The exact blue-to-green gradient of the Sign in pill. */
-    background: linear-gradient(150deg, #006afc 0%, #019bfc 38%, #03c9ab 74%, #2fe07e 100%);
+    /* The panel pins to the viewport while the form scrolls:
+       the page runs taller than most screens, and the logo +
+       one-liner framing only reads as designed if the panel
+       is exactly one screen tall. */
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    /* Dark fallback while the photo loads; the photo covers it. */
+    background: #101613;
   }
-  /* Revision (Jeff, 2026-12-12): the panel's right edge FADES
-     INTO WHITE — no hard vertical seam where the gradient met
-     the white form side. An overlay strip on the panel's right
-     portion blends from fully transparent to the page's white;
-     the panel's own gradient colors/angle are unchanged under
-     it, and the panel content sits above the fade's start. */
-  .signin-brand::after {
+  /* Build -348: the photo fills the panel edge to edge.
+     object-position keeps her face and the raised phone in
+     frame at any panel aspect: biased left so the phone
+     survives tall viewports, biased up so the bottom scrim
+     zone is what gives when the panel runs short. */
+  .signin-brand-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 40% 30%;
+  }
+  /* Legibility scrim for the one-liner: the BOTTOM of the
+     panel only. Nothing overlays the panel's right edge —
+     it stays a clean hard edge (Jeff rejected the fade). */
+  .signin-brand::before {
     content: "";
     position: absolute;
-    top: 0;
+    left: 0;
     right: 0;
     bottom: 0;
-    width: 150px;
-    background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.55) 55%, rgba(255,255,255,1) 100%);
+    height: 46%;
+    background: linear-gradient(to top, rgba(5, 14, 11, 0.62) 0%, rgba(5, 14, 11, 0.28) 55%, rgba(5, 14, 11, 0) 100%);
     pointer-events: none;
+    z-index: 1;
   }
-  .signin-brand > * { position: relative; z-index: 1; }
   .signin-brand-logo {
+    position: relative;
+    z-index: 2;
     width: 230px;
     max-width: 80%;
     height: auto;
@@ -170,17 +195,15 @@
     box-sizing: border-box;
   }
   .signin-brand-line {
+    position: relative;
+    z-index: 2;
     color: #ffffff;
     font-size: 1.45rem;
     font-weight: 700;
     line-height: 1.3;
     margin: 0;
     max-width: 22ch;
-  }
-  .signin-brand-bird {
-    width: min(300px, 72%);
-    height: auto;
-    margin-top: 10px;
+    text-shadow: 0 1px 14px rgba(0, 0, 0, 0.45);
   }
   .signin-main { align-items: center; justify-content: center; padding: 40px 24px; }
   .entry-ui.signin-card { flex: none; padding: 10px 34px; }

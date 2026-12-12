@@ -11343,6 +11343,13 @@ function renderSignin() {
   // destinations unchanged and still above the staff redeem
   // line), and the Google button carries the real multicolor
   // Google G.
+  // Revision 2 (Jeff, 2026-12-12, evening; Build -348): Jeff
+  // rejected the gradient fade. The brand panel is now a
+  // full-bleed PHOTO — the homepage hero's Option K frame (the
+  // restaurant selfie Jeff picked for the homepage hero) —
+  // logo top-left, one-liner at the bottom over a soft scrim,
+  // clean hard edge against the form side, and the pop-art
+  // magpie is off the panel.
   introClearTimers();
   const gNotice = state.googleNotice;
   state.googleNotice = "";
@@ -11351,9 +11358,9 @@ function renderSignin() {
   <section class="entry-stage entry-signin" aria-label="Sign in to Magpie">
     <div class="signin-shell">
       <div class="signin-brand">
+        <img class="signin-brand-photo" src="/assets/signin-hero.jpg" alt="">
         <img class="signin-brand-logo" src="/assets/logo.png" alt="Magpie">
-        <p class="signin-brand-line">Magpie is where local businesses book local creators.</p>
-        <img class="signin-brand-bird" src="/assets/magpie-popart-up.webp" alt="">
+        <p class="signin-brand-line">Local creators. Local businesses. One place to meet.</p>
       </div>
       <div class="signin-main">
         <div class="entry-ui signin-card">
