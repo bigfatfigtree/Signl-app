@@ -25364,6 +25364,18 @@ async function handleSiteVisit324(event) {
     if (Array.isArray(existing.pages) && existing.pages[existing.pages.length - 1] !== page && existing.pages.length < 25) existing.pages.push(page);
     if (b.t === 1 || b.t === "1" || b.test === true) existing.test = true;
     await store.set(key, existing);
+    // Build -327 (review fix): a visit flagged test AFTER its
+    // creation (a later page view in the same session carried
+    // the pvtest tag) must stop being a signup source: revoke
+    // this visit's vid pointer, but only if the pointer still
+    // names THIS visit (a newer visit under the same cookie
+    // owns it otherwise).
+    if (existing.test === true && existing.vid) {
+      try {
+        const ptr = await store.get(`sitevid:${existing.vid}`);
+        if (ptr && ptr.sid === sid) await store.del(`sitevid:${existing.vid}`);
+      } catch (e) { /* pointer hygiene never blocks a page view */ }
+    }
     return json(200, { ok: true }, cors);
   }
   const utmIn = b.utm && typeof b.utm === "object" ? b.utm : {};

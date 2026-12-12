@@ -245,12 +245,25 @@ async function runSignupSourceRollup327(opts) {
     const logKey = `signuplog:${u.id}`;
     if (await store.get(logKey)) continue; // folded exactly once, by key
     if (u.signupLanePending) {
+      // Resolve against a FRESH point read of the record, not
+      // the list snapshot: the write below replaces the whole
+      // record, and anything edited since the list was taken
+      // must survive it. A record deleted in the meantime is
+      // simply skipped.
+      const fresh = await store.get(`user:${u.id}`);
+      if (!fresh || !fresh.signupLanePending) continue;
       const map = await visitMap327();
-      const visit = u.signupVid ? map.get(u.signupVid) : null;
+      const visit = fresh.signupVid ? map.get(fresh.signupVid) : null;
       const label = visit ? visitSourceLabel327(visit.source) : "";
-      const detail = visit && visit.utm && visit.utm.campaign ? String(visit.utm.campaign).slice(0, 60) : "";
-      if (resolvePendingLane327(u, label && label !== "Internal" ? label : SIGNUP_LANE_LABELS_327.direct, detail, nowIsoStr)) {
-        await store.set(`user:${u.id}`, u);
+      const usable = !!label && label !== "Internal";
+      // The visit's campaign detail rides only a real visit
+      // source; a Direct fallback carries no detail.
+      const detail = usable && visit.utm && visit.utm.campaign ? String(visit.utm.campaign).slice(0, 60) : "";
+      if (resolvePendingLane327(fresh, usable ? label : SIGNUP_LANE_LABELS_327.direct, detail, nowIsoStr)) {
+        await store.set(`user:${u.id}`, fresh);
+        u.signupLane = fresh.signupLane;
+        u.signupLaneLabel = fresh.signupLaneLabel;
+        u.signupLaneDetail = fresh.signupLaneDetail;
         summary.resolved += 1;
       }
     }

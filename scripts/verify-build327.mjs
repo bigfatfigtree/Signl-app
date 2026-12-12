@@ -213,6 +213,39 @@ check("unresolvable cookie join stays pending, never guessed",
   rPend.status === 201 && !!uPend && uPend.signupLanePending === true && !uPend.signupLaneLabel && uPend.signupVid === VID2,
   JSON.stringify(uPend && [uPend.signupLanePending, uPend.signupLaneLabel, uPend.signupVid]));
 
+// Review fix 1: a visit flagged test AFTER creation (a later
+// page view in the same session carried the pvtest tag) loses
+// its pointer, so it can never become a signup's source.
+const VID3 = "33333333-4444-4555-8666-777777777777";
+const SID3 = "cccccccc-dddd-4eee-8fff-000000000000";
+await pub("POST", "/api/site-visit", { sid: SID3, vid: VID3, page: "/", referrer: "https://www.instagram.com/", utm: {} }, RES);
+check("pointer exists for the fresh human visit", !!(await store.get(`sitevid:${VID3}`)));
+await pub("POST", "/api/site-visit", { sid: SID3, vid: VID3, page: "/creators", referrer: "", utm: {}, t: 1 }, RES);
+check("flagging the visit test afterwards revokes its pointer", (await store.get(`sitevid:${VID3}`)) == null);
+const pubT = makeClient();
+const rT = await pubT("POST", "/api/auth/register", {
+  role: "creator", quickClaim: true, followerCount: 1200, localAudiencePct: 45,
+  email: "testflaglane@fixtures.dev", password: PW, market: "Nashville", handle: "testflaglane", ...AGREE,
+}, { Cookie: `mp_vid=${VID3}`, "User-Agent": "Mozilla/5.0" });
+const uT = await userByEmail("testflaglane@fixtures.dev");
+check("a test-flagged visit never becomes a source (stamp stays pending)",
+  rT.status === 201 && !!uT && uT.signupLanePending === true && !uT.signupLaneLabel,
+  JSON.stringify(uT && [uT.signupLanePending, uT.signupLaneLabel]));
+
+// Review fix 2: a pending stamp resolving through an Internal
+// visit lands on Direct with NO visit detail attached.
+const VID4 = "44444444-5555-4666-8777-888888888888";
+await store.set("sitevisit:internalvisit327", { sid: "internalvisit327", vid: VID4, startedAt: new Date().toISOString(), lastSeenAt: new Date().toISOString(), landingPage: "/", referrer: "https://magpielocal.com/", utm: { source: "", medium: "", campaign: "springpush" }, source: "Internal", pages: ["/"], pageViews: 1 });
+const pubI = makeClient();
+const rI = await pubI("POST", "/api/auth/register", {
+  role: "creator", quickClaim: true, followerCount: 1200, localAudiencePct: 45,
+  email: "internallane@fixtures.dev", password: PW, market: "Nashville", handle: "internallane", ...AGREE,
+}, { Cookie: `mp_vid=${VID4}`, "User-Agent": "Mozilla/5.0" });
+const uI = await userByEmail("internallane@fixtures.dev");
+check("an Internal visit leaves the stamp pending, never Internal",
+  rI.status === 201 && !!uI && uI.signupLanePending === true && !uI.signupLaneLabel,
+  JSON.stringify(uI && [uI.signupLanePending, uI.signupLaneLabel]));
+
 // (v) set-once guards, at the unit level.
 const fakeUser = { signupLane: "claim_link", signupLaneLabel: "Email claim link" };
 check("(v) apply refuses to overwrite an existing stamp",
@@ -241,13 +274,19 @@ await store.set("signuplog:oldfixture327", { userId: "oldfixture327", role: "cre
 const isTesterFn = (u) => !!(u && u.tester);
 const run1 = await ss327.runSignupSourceRollup327({ store, isTester: isTesterFn });
 const uPendAfter = await userByEmail("pendinglane@fixtures.dev");
+const uTAfter = await userByEmail("testflaglane@fixtures.dev");
+const uIAfter = await userByEmail("internallane@fixtures.dev");
 check("(vii) rollup resolves the pending stamp from the legacy visit",
-  run1.resolved === 1 && !!uPendAfter && uPendAfter.signupLaneLabel === "Google" && !uPendAfter.signupLanePending,
+  run1.resolved === 3 && !!uPendAfter && uPendAfter.signupLaneLabel === "Google" && !uPendAfter.signupLanePending,
   JSON.stringify([run1, uPendAfter && uPendAfter.signupLaneLabel]));
+check("(vii) the test-flagged visit resolves to Direct, never its platform",
+  !!uTAfter && uTAfter.signupLaneLabel === "Direct" && !uTAfter.signupLanePending, JSON.stringify(uTAfter && uTAfter.signupLaneLabel));
+check("(vii) the Internal visit resolves to Direct with no campaign detail",
+  !!uIAfter && uIAfter.signupLaneLabel === "Direct" && !uIAfter.signupLaneDetail, JSON.stringify(uIAfter && [uIAfter.signupLaneLabel, uIAfter.signupLaneDetail]));
 const totals1 = await store.get("signupsrc:totals");
 const logCount1 = (await store.list("signuplog:")).length;
-check("(vii) rollup folds each stamped signup exactly once (8 lanes + the resolved pending; tester and pre-build excluded; the seeded old entry rides the ledger)",
-  run1.counted === 9 && logCount1 === 10 && !!totals1 && totals1.total === 10,
+check("(vii) rollup folds each stamped signup exactly once (8 lanes + 3 resolved pendings; tester and pre-build excluded; the seeded old entry rides the ledger)",
+  run1.counted === 11 && logCount1 === 12 && !!totals1 && totals1.total === 12,
   JSON.stringify({ run1, logCount1, totals1: totals1 && totals1.total }));
 check("(vii) tester was skipped and never folded",
   run1.skippedTesters >= 1 && (await store.get(`signuplog:${uTester.id}`)) == null && (await store.get("signuplog:prebuild327")) == null);
@@ -255,7 +294,7 @@ const run2 = await ss327.runSignupSourceRollup327({ store, isTester: isTesterFn 
 const run3 = await ss327.runSignupSourceRollup327({ store, isTester: isTesterFn });
 const totals3 = await store.get("signupsrc:totals");
 check("(vii) replays count nothing twice and totals are stable",
-  run2.counted === 0 && run3.counted === 0 && totals3.total === 10 && JSON.stringify(totals3.byLane) === JSON.stringify(totals1.byLane),
+  run2.counted === 0 && run3.counted === 0 && totals3.total === 12 && JSON.stringify(totals3.byLane) === JSON.stringify(totals1.byLane),
   JSON.stringify({ run2, run3, totals3: totals3 && totals3.total }));
 
 // (vi) the admin read.
@@ -270,7 +309,7 @@ const claimRow = rows.find((r) => r.label === "Email claim link");
 const igRow = rows.find((r) => r.label === "Instagram");
 const googleRow = rows.find((r) => r.label === "Google");
 check("(vi) admin section answers with the ledger counts",
-  res.status === 200 && d.signupSources && d.signupSources.total === 10 && rows.length === 9,
+  res.status === 200 && d.signupSources && d.signupSources.total === 12 && rows.length === 10,
   JSON.stringify(d.signupSources).slice(0, 300));
 check("(vi) windows honor the ledger days (20-day-old entry: all time + 30d, not 7d)",
   !!claimRow && claimRow.allTime === 2 && claimRow.last30 === 2 && claimRow.last7 === 1,
