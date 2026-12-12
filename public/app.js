@@ -11227,7 +11227,11 @@ function googleButtonHtml(mode, label) {
   // (no boxed ghost button, no "or" rule). Apply surfaces keep
   // the original boxed treatment below.
   if (mode === "signin") {
-    return `<a class="entry-google" href="/api/auth/google/start?mode=${mode}"><strong style="margin-right:6px">G</strong> ${esc(label || "Continue with Google")}</a>`;
+    // Build -346 revision (Jeff, 2026-12-12): the official
+    // multicolor Google "G" (canonical Google G SVG, brand
+    // colors #4285F4 / #EA4335 / #FBBC05 / #34A853) replaces
+    // the plain text "G" letter on the sign-in button.
+    return `<a class="entry-google" href="/api/auth/google/start?mode=${mode}"><svg class="google-g-icon" width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><g fill="none" fill-rule="evenodd"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.715H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/><path d="M3.964 10.702A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.702V4.966H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.034l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.966L3.964 7.298C4.672 5.167 6.656 3.58 9 3.58z" fill="#EA4335"/><path d="M0 0h18v18H0z"/></g></svg> ${esc(label || "Continue with Google")}</a>`;
   }
   return `<a class="btn ghost" style="width:100%;margin-bottom:10px" href="/api/auth/google/start?mode=${mode}"><strong style="margin-right:6px">G</strong> ${esc(label || "Continue with Google")}</a>
     <p class="small muted" style="text-align:center;margin:0 0 10px">or</p>`;
@@ -11323,6 +11327,13 @@ function renderSignin() {
   // lines, and the staff redeem door as a quiet line at the
   // bottom. The full-page flying-birds layer is gone from this
   // view; its starter had no other caller and is removed too.
+  // Revision (Jeff, 2026-12-12, later the same day): the brand
+  // panel's right edge now fades into white (no hard seam), the
+  // right side is two distinct sections (a Sign in section and
+  // a separate Join section with button-style options, join
+  // destinations unchanged and still above the staff redeem
+  // line), and the Google button carries the real multicolor
+  // Google G.
   introClearTimers();
   const gNotice = state.googleNotice;
   state.googleNotice = "";
@@ -11339,6 +11350,8 @@ function renderSignin() {
         <div class="entry-ui signin-card">
           <img class="entry-logo signin-card-logo" src="/assets/logo.png" alt="Magpie">
           <div id="form-error">${gNotice ? `<div class="error-box">${esc(gNotice)}</div>` : ""}</div>
+          <section class="signin-section" aria-label="Sign in">
+            <h2 class="signin-section-title">Sign in</h2>
           ${gBtn ? `<div class="signin-google">${gBtn}</div>
           <div class="signin-divider" aria-hidden="true"><span>or</span></div>` : ""}
           <form novalidate onsubmit="return doSignin(event)">
@@ -11359,9 +11372,16 @@ function renderSignin() {
               <p class="entry-note" id="sl-note"></p>
             </div>
           </div>
+          </section>
+          <section class="signin-join" aria-label="Join Magpie">
+            <h2 class="signin-join-title">New to Magpie?</h2>
+            <p class="signin-join-note">Join free. Pick the path that fits you.</p>
+            <div class="signin-join-actions">
+              <a class="signin-join-btn" href="#" onclick="return go('join-creator')">Join as a creator</a>
+              <a class="signin-join-btn" href="#" onclick="return go('for-businesses')">Join as a business</a>
+            </div>
+          </section>
           <div class="entry-bottom">
-            <p class="entry-new">New to Magpie?</p>
-            <p class="entry-join"><a href="#" onclick="return go('join-creator')">Join as a creator</a> <span aria-hidden="true">&middot;</span> <a href="#" onclick="return go('for-businesses')">Join as a business</a></p>
             <p class="entry-more"><a href="#" onclick="return introSkipToHome()">See how Magpie works</a></p>
             <p class="entry-more"><a href="#" onclick="return goStaff()">Redeem a creator visit</a> <span class="entry-more-note">Staff at a Magpie business: PIN in, creator code in, redeemed.</span></p>
             ${getAppBlockHtml260()}

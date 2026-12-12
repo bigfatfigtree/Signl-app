@@ -139,9 +139,27 @@
     padding: 56px 52px;
     box-sizing: border-box;
     overflow: hidden;
+    position: relative;
     /* The exact blue-to-green gradient of the Sign in pill. */
     background: linear-gradient(150deg, #006afc 0%, #019bfc 38%, #03c9ab 74%, #2fe07e 100%);
   }
+  /* Revision (Jeff, 2026-12-12): the panel's right edge FADES
+     INTO WHITE — no hard vertical seam where the gradient met
+     the white form side. An overlay strip on the panel's right
+     portion blends from fully transparent to the page's white;
+     the panel's own gradient colors/angle are unchanged under
+     it, and the panel content sits above the fade's start. */
+  .signin-brand::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 150px;
+    background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.55) 55%, rgba(255,255,255,1) 100%);
+    pointer-events: none;
+  }
+  .signin-brand > * { position: relative; z-index: 1; }
   .signin-brand-logo {
     width: 230px;
     max-width: 80%;
@@ -204,6 +222,56 @@
   height: 1px;
   background: #dfe7df;
 }
+
+/* The official multicolor Google G inside the button. */
+.entry-ui .entry-google .google-g-icon { flex: 0 0 auto; display: block; }
+.signin-google .entry-google { gap: 10px; }
+
+/* Distinct sections (Jeff, 2026-12-12 revision): the Sign in
+   section groups Google + divider + email/password + forgot +
+   the quiet sign-in-link option as one block; the Join section
+   is its own separated, bordered block with button-style
+   options, so a first-time visitor sees both paths at a
+   glance. Applies in the single mobile column too. */
+.signin-section { display: block; }
+.signin-section-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #0b0d0c;
+  margin: 0 0 20px;
+  text-align: left;
+}
+.signin-join {
+  margin-top: 36px;
+  padding: 22px 20px 24px;
+  border: 1px solid #dfe7df;
+  border-radius: 18px;
+  background: #f6faf7;
+  text-align: center;
+}
+.signin-join-title {
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #0b0d0c;
+  margin: 0 0 6px;
+}
+.signin-join-note { font-size: 0.92rem; color: #41534a; margin: 0 0 16px; }
+.signin-join-actions { display: flex; flex-direction: column; gap: 10px; }
+.signin-join-btn {
+  display: block;
+  padding: 13px 16px;
+  border: 1px solid #006afc;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #006afc;
+  font-weight: 700;
+  font-size: 1rem;
+  text-decoration: none;
+  text-align: center;
+}
+.signin-join-btn:hover { border-color: #03c9ab; color: #0b0d0c; }
 
 /* Password show/hide toggle (Build -346): a small text button
    riding the field's right edge; the input keeps room for it. */
