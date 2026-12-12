@@ -59,7 +59,7 @@ try {
 } catch (e) { /* the dark splash remains the fallback */ }
 </script>
 <script>
-/* Build -341: early API overlap + claim first paint.
+/* Build -341: early API overlap ONLY.
    This runs in <head>, before any asset loads, so the three
    requests init() always makes first (bootstrap, auth/me, and
    on claim arrivals the claim-hook) start NOW and overlap the
@@ -67,7 +67,11 @@ try {
    api() consumes each stashed promise exactly once, keyed by
    the exact path it requests. Any failure here leaves
    window.__earlyFetch unset (or the entry unconsumed) and the
-   app behaves exactly as before. */
+   app behaves exactly as before. The claim first paint itself
+   is built by the small inline script in <body> immediately
+   after the splash markup (a DOMContentLoaded listener here
+   would only fire after the parser-blocking app.js has run,
+   so the invite would not be the first paint). */
 try {
   var q341 = new URLSearchParams(location.search);
   var handle341 = q341.get("handle") || "";
@@ -81,50 +85,7 @@ try {
     window.__earlyFetch["/claim-hook?handle=" + encodeURIComponent(handle341 || "") + "&market=" + encodeURIComponent(market341 || "")] =
       fetch("/api/claim-hook?handle=" + encodeURIComponent(handle341 || "") + "&market=" + encodeURIComponent(market341 || ""), { credentials: "same-origin" });
   }
-  if (isClaim341) {
-    /* Build the generic invite inside the splash as the first
-       paint, replacing the old "Your invite is on its way"
-       loading text. DOM APIs and textContent ONLY: handle and
-       market are URL params, so a handle containing markup
-       renders as inert text, never as HTML. The button is a
-       visual affordance only; the SPA re-renders the real
-       claim door over this paint within the same boot. */
-    var buildClaimPaint341 = function () {
-      var splash = document.querySelector(".splash-first-paint");
-      if (!splash) return;
-      var wrap = document.createElement("div");
-      wrap.className = "claim-shell-invite";
-      var heading = document.createElement("h1");
-      heading.className = "claim-shell-h";
-      heading.textContent = "You're invited.";
-      wrap.appendChild(heading);
-      var idParts = [];
-      if (handle341) idParts.push("@" + handle341);
-      if (market341) idParts.push(market341);
-      if (idParts.length) {
-        var idLine = document.createElement("p");
-        idLine.className = "claim-shell-id";
-        idLine.textContent = idParts.join(" · ");
-        wrap.appendChild(idLine);
-      }
-      var copy = document.createElement("p");
-      copy.className = "claim-shell-copy";
-      var strong = document.createElement("strong");
-      strong.textContent = "On Magpie, 800 followers who live here beats 90,000 followers who don't.";
-      copy.appendChild(strong);
-      copy.appendChild(document.createTextNode(" Add your platforms in the next step and we count your local followers."));
-      wrap.appendChild(copy);
-      var btn = document.createElement("button");
-      btn.className = "claim-shell-btn";
-      btn.setAttribute("type", "button");
-      btn.textContent = "Claim my page";
-      wrap.appendChild(btn);
-      splash.appendChild(wrap);
-    };
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buildClaimPaint341);
-    else buildClaimPaint341();
-  }
-} catch (e) { /* no early fetch, no shell invite: today's boot is the fallback */ }
+} catch (e) { /* no early fetch: today's boot is the fallback */ }
 </script>
 <script>window.__SIGNL_BUILD__ = "2026.12.12-341";</script>
 </head>
@@ -141,6 +102,59 @@ try {
 <div id="toprow"></div>
 <main id="app">
   <div class="splash-first-paint"><img src="/assets/logo.png" alt="Magpie"></div>
+  <script>
+  /* Build -341: claim first paint. This inline script sits in
+     <body> immediately after the splash markup, so it runs
+     during parsing — the splash element already exists and the
+     parser has not yet reached the app.js tag — and the invite
+     genuinely participates in the first paint. Build the
+     generic invite inside the splash, replacing the old "Your
+     invite is on its way" loading text. DOM APIs and
+     textContent ONLY: handle and market are URL params, so a
+     handle containing markup renders as inert text, never as
+     HTML. The button is a visual affordance only; the SPA
+     re-renders the real claim door over this paint within the
+     same boot. Non-claim arrivals leave the splash untouched. */
+  try {
+    var qPaint341 = new URLSearchParams(location.search);
+    var handlePaint341 = qPaint341.get("handle") || "";
+    var marketPaint341 = qPaint341.get("market") || "";
+    var isClaimPaint341 = qPaint341.has("handle") || qPaint341.has("market") || qPaint341.has("city");
+    if (isClaimPaint341) {
+      var splash = document.querySelector(".splash-first-paint");
+      if (splash) {
+        var wrap = document.createElement("div");
+        wrap.className = "claim-shell-invite";
+        var heading = document.createElement("h1");
+        heading.className = "claim-shell-h";
+        heading.textContent = "You're invited.";
+        wrap.appendChild(heading);
+        var idParts = [];
+        if (handlePaint341) idParts.push("@" + handlePaint341);
+        if (marketPaint341) idParts.push(marketPaint341);
+        if (idParts.length) {
+          var idLine = document.createElement("p");
+          idLine.className = "claim-shell-id";
+          idLine.textContent = idParts.join(" · ");
+          wrap.appendChild(idLine);
+        }
+        var copy = document.createElement("p");
+        copy.className = "claim-shell-copy";
+        var strong = document.createElement("strong");
+        strong.textContent = "On Magpie, 800 followers who live here beats 90,000 followers who don't.";
+        copy.appendChild(strong);
+        copy.appendChild(document.createTextNode(" Add your platforms in the next step and we count your local followers."));
+        wrap.appendChild(copy);
+        var btn = document.createElement("button");
+        btn.className = "claim-shell-btn";
+        btn.setAttribute("type", "button");
+        btn.textContent = "Claim my page";
+        wrap.appendChild(btn);
+        splash.appendChild(wrap);
+      }
+    }
+  } catch (e) { /* no shell invite: today's boot is the fallback */ }
+  </script>
 </main>
 <nav id="tabbar" aria-label="Primary"></nav>
 <footer class="footer">
