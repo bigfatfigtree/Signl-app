@@ -508,6 +508,18 @@ function reportModel326(post, booking, creator, business, nowMs) {
     series,
     roi,
     hasNumbers: METRIC_KEYS_226.some((k) => metrics[k].value !== null),
+    // Build -333, Proof of Visit: the badge data. verified is
+    // true ONLY off the stored geo comparison on the booking
+    // (booking.visitProof.verified, written at check-in by
+    // lib/visit-proof.js). Nothing here infers it: no proof,
+    // an unverified proof, or a missing check-in all read as
+    // plain checked-in (or not checked in) with no badge.
+    visit: {
+      checkedIn: !!(booking && booking.checkinAt),
+      checkinAt: (booking && booking.checkinAt) || null,
+      verified: !!(booking && booking.visitProof && booking.visitProof.verified === true),
+      verifiedAt: (booking && booking.visitProof && booking.visitProof.at) || (booking && booking.checkinAt) || null,
+    },
   };
 }
 
@@ -531,6 +543,12 @@ function dateWords326(iso) {
   if (!iso) return "";
   try {
     return new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "America/New_York" });
+  } catch (e) { return ""; }
+}
+function timeWords333(iso) {
+  if (!iso) return "";
+  try {
+    return new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
   } catch (e) { return ""; }
 }
 function relWords326(iso, nowMs) {
@@ -627,6 +645,11 @@ const REPORT_CSS_326 = `
   .bar i{ display:block; height:100%; background:var(--grad); border-radius:6px; }
   .local .pct{ font-size:26px; font-weight:700; margin-top:10px; }
   .local .pct span{ font-size:13px; color:var(--muted); font-weight:600; }
+  .visitproof{ display:flex; align-items:center; gap:11px; border:1.5px solid #BFE9D2; background:#E9FBF1; }
+  .visitproof .tick{ width:34px; height:34px; border-radius:50%; background:var(--grad); color:#fff; display:flex; align-items:center; justify-content:center; flex:none; }
+  .visitproof .vt{ font-size:15.5px; font-weight:700; }
+  .visitproof .vs{ font-size:12.5px; color:var(--muted); margin-top:1px; }
+  .visitplain{ font-size:13px; color:var(--muted); }
   .waiting{ text-align:center; padding:26px 18px; }
   .waiting .n{ font-size:21px; font-weight:700; }
   .waiting p{ font-size:13.5px; color:var(--muted); margin-top:6px; line-height:1.5; }
@@ -657,6 +680,27 @@ function campaignReportHtml326(model, opts) {
     ? `<p class="caption"><b>&ldquo;${captionText}&rdquo;</b> <span class="when">Posted ${esc326(dateWords326(m.postedAt))}</span></p>`
     : `<p class="caption"><span class="when">Posted ${esc326(dateWords326(m.postedAt))} · ${esc326(plat)}</span></p>`;
   const updated = relWords326(m.updatedAt, now);
+
+  // Build -333: the visit line. The Verified visit badge
+  // renders ONLY when the stored geo proof verified; a
+  // checked-in but unverified visit gets one plain line and
+  // no badge, and a visit that never checked in gets neither.
+  let visitHtml = "";
+  if (m.visit && m.visit.verified) {
+    const when = `${dateWords326(m.visit.verifiedAt)}${timeWords333(m.visit.verifiedAt) ? ` at ${timeWords333(m.visit.verifiedAt)}` : ""}`;
+    visitHtml = `
+  <div class="card visitproof">
+    <div class="tick"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5.2 5L20 6.5" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div>
+      <div class="vt">Verified visit</div>
+      <div class="vs">${esc326(m.creatorFirstName)} checked in at ${esc326(m.businessName)} · ${esc326(when)}</div>
+    </div>
+  </div>`;
+  } else if (m.visit && m.visit.checkedIn) {
+    const when = `${dateWords326(m.visit.checkinAt)}${timeWords333(m.visit.checkinAt) ? ` at ${timeWords333(m.visit.checkinAt)}` : ""}`;
+    visitHtml = `
+  <div class="card visitplain">${esc326(m.creatorFirstName)} checked in · ${esc326(when)}</div>`;
+  }
 
   let numbersHtml = "";
   if (m.hasNumbers) {
@@ -769,6 +813,7 @@ function campaignReportHtml326(model, opts) {
     </a>
     ${captionHtml}
   </div>
+  ${visitHtml}
   ${numbersHtml}
   ${roiHtml}
   ${trendHtml}

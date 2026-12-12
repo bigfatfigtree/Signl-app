@@ -3444,6 +3444,7 @@ const stripe = require("./stripe");
 const connect = require("./connect");
 const { runMetricsSync, applyCreatorMetrics: applyCreatorMetrics226 } = require("./metrics-sync");
 const campaignReport326 = require("./campaign-report");
+const visitProof333 = require("./visit-proof");
 const signupSource327 = require("./signup-source");
 const datamoat330 = require("./datamoat");
 const audienceShot327 = require("./audience-screenshot");
@@ -45653,6 +45654,27 @@ async function route(event) {
     if (booking.status !== "booked") return err(409, "This visit is already under way or complete");
     booking.checkinAt = nowIso();
     booking.updatedAt = nowIso();
+    // Build -333, Proof of Visit: the client sends the
+    // creator's current geolocation with the check-in when
+    // she granted permission (best effort; its absence never
+    // blocks the visit). The server compares it against the
+    // best business location the record honestly supports
+    // (a precise pin if one exists, else the business ZIP
+    // centroid) and stores booking.visitProof. One extra
+    // read of the business record on the check-in write path
+    // only; nothing joins any hot read path.
+    {
+      const b = parseBody(event);
+      let bizUser = null;
+      try { bizUser = await store.get(`user:${booking.businessId}`); } catch (e) { bizUser = null; }
+      const proof = visitProof333.computeVisitProof333(
+        b.geo || b.geolocation || b.location || null,
+        visitProof333.businessLocation333(bizUser),
+        booking.checkinAt,
+      );
+      booking.visitProof = visitProof333.visitProofForStorage333(proof);
+      await logEvent({ type: "visit_proof_recorded", actorId: user.id, actorRole: "creator", subjectId: booking.id, market: booking.market, data: { businessId: booking.businessId, verified: proof.verified, method: proof.method, distanceM: proof.distanceM, reason: proof.reason } });
+    }
     await store.set(`booking:${booking.id}`, booking);
     await logEvent({ type: "creator_checked_in", actorId: user.id, actorRole: "creator", subjectId: booking.id, market: booking.market, data: { businessId: booking.businessId, code: booking.code } });
     await sendStaffNotice(booking, "checkin");
