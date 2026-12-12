@@ -34695,9 +34695,9 @@ async function route(event) {
     // all-set answer either way.
     if ((user.role === "creator" || user.role === "business") && facts && facts.onboarding) {
       const ob342 = facts.onboarding;
-      const wantsList342 = /what.*(left|still)|still need|remains|remaining/i.test(q);
+      const wantsList342 = /what[^.?!,]*\b(still|left)\b[^.?!,]*\b(do|need|finish|complete|set ?up)\b|what[^.?!,]*still need\b|\bstill need to\b|what[^.?!,]*\bremains to\b|what'?s left\b/i.test(q);
       const setupIntent342 = b.setupGuide === true || wantsList342
-        || /how do i (set up|get set up|start)|set up my (account|profile|business)|setting up|getting started|where do i start|how do i start|walk me through|what do i do next/i.test(q);
+        || /how do i (set ?up|get set up)\b|how do i start (setting up|getting started|my (account|profile|business|setup)|with (my )?(setup|account|profile|business))|set ?up my (account|profile|business)|setting up (my|the) (account|profile|business|setup)|getting started|where do i start|walk me through (it|setup|the setup|my (setup|account|profile|business))|what do i do next/i.test(q);
       if (setupIntent342) {
         if (ob342.complete) {
           await logAsk("data");

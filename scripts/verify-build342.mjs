@@ -190,6 +190,21 @@ check("Maggie free-text, partial business: guided next step, not the generic fal
 const cr2Client = await clientFor(CR2);
 const askCr2a = await api("POST", "/api/sig/ask", { q: "what do I still need to do" }, cr2Client);
 check("Maggie, creator 2/5: names the next step (audience)", askCr2a.data.source === "data" && askCr2a.data.text.includes("Add your audience numbers or connect Instagram") && askCr2a.data.link.dest === "cr-ob-audience", JSON.stringify(askCr2a.data).slice(0, 260));
+
+// Reviewer NO-SHIP regression (fix pass): the free-text setup
+// intent must NOT swallow ordinary questions from an incomplete
+// user. Both asks below run against the same 2/5 creator.
+const askBooking = await api("POST", "/api/sig/ask", { q: "how do I start a booking with a business?" }, cr2Client);
+check("Maggie, creator 2/5: 'how do I start a booking' is NOT the guided setup answer", !(askBooking.data.source === "data" && /You have done 2 of 5/.test(askBooking.data.text || "")) && !(askBooking.data.text || "").includes("Next up: Add your audience numbers or connect Instagram") && !(askBooking.data.link && askBooking.data.link.dest === "cr-ob-audience"), JSON.stringify(askBooking.data).slice(0, 260));
+const askStillOpen = await api("POST", "/api/sig/ask", { q: "what is still open near me?" }, cr2Client);
+check("Maggie, creator 2/5: 'what is still open near me' is NOT the setup list", !(askStillOpen.data.text || "").includes("Still to go:") && !(askStillOpen.data.source === "data" && /You have done 2 of 5/.test(askStillOpen.data.text || "")) && !(askStillOpen.data.link && askStillOpen.data.link.dest === "cr-ob-audience"), JSON.stringify(askStillOpen.data).slice(0, 260));
+
+// Positive controls: the brief's intended triggers still route
+// to guided setup for the same incomplete creator.
+for (const [q342, name342] of [["what do I do next", "what do I do next"], ["walk me through it", "walk me through it"], ["how do I start setting up", "how do I start setting up"]]) {
+  const askPos = await api("POST", "/api/sig/ask", { q: q342 }, cr2Client);
+  check(`Maggie, creator 2/5 positive control: "${name342}" still routes to guided setup`, askPos.data.source === "data" && askPos.data.text.includes("You have done 2 of 5. Next up: Add your audience numbers or connect Instagram") && !!askPos.data.link && askPos.data.link.dest === "cr-ob-audience", JSON.stringify(askPos.data).slice(0, 260));
+}
 const rec2 = await store.get(`user:${CR2}`);
 rec2.creator.audienceStack = { instagram: 3000 };
 rec2.creator.totalAudience = 3000;
