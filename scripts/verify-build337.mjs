@@ -109,6 +109,9 @@ check("adapter: no-market call keeps the legacy home-share math",
   radar.snapshotLocal336(snap330) === 9600);
 check("adapter: the original -336 direct shape still reads",
   radar.snapshotLocal336({ userId: "x", at: iso(NOW - 30 * DAY), localAudience: 7000 }, "Nashville") === 7000);
+const nullSnap = dm.audienceSnapshot330({ id: "nullgal", market: "Nashville", creator: { localAudiencePct: null, totalAudience: 5000, audienceMarkets: [], audienceStack: {} } }, iso(NOW - 30 * DAY));
+check("adapter: an explicitly null share is no baseline, never a 0 baseline",
+  nullSnap.localAudiencePct === null && radar.snapshotLocal336(nullSnap, "Nashville") === null && radar.snapshotLocal336(nullSnap) === null);
 const grown = radar.growthFor336(12000, [snap330], NOW, 30, "Nashville");
 check("growth: home market, +25% over the real 30-day span",
   !!grown && grown.pct === 25 && grown.days === 30, JSON.stringify(grown));

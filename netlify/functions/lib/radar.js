@@ -114,15 +114,22 @@ function snapshotLocal336(snap, market) {
   if (market) {
     const want = normalizeMarketName(String(market));
     const home = snap.market ? normalizeMarketName(String(snap.market)) : "";
+    let rawPct = null;
     if (home && want === home) {
-      pct = Number(snap.localAudiencePct);
+      rawPct = snap.localAudiencePct;
     } else if (snap.perMarket && typeof snap.perMarket === "object") {
       for (const k of Object.keys(snap.perMarket)) {
-        if (normalizeMarketName(String(k)) === want) { pct = Number(snap.perMarket[k]); break; }
+        if (normalizeMarketName(String(k)) === want) { rawPct = snap.perMarket[k]; break; }
       }
     }
-    if (pct === null || pct === undefined || !Number.isFinite(pct)) return null;
+    // An explicitly null share (the -330 writer emits null
+    // when a creator has no local %) is NO share, not zero:
+    // Number(null) would otherwise read it as a 0 baseline.
+    if (rawPct === null || rawPct === undefined) return null;
+    pct = Number(rawPct);
+    if (!Number.isFinite(pct)) return null;
   } else {
+    if (snap.localAudiencePct === null || snap.localAudiencePct === undefined) return null;
     pct = Number(snap.localAudiencePct);
     if (!Number.isFinite(pct)) return null;
   }
