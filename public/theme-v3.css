@@ -3644,3 +3644,18 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
 .ptmore:focus-visible { outline: 2px solid var(--mint-deep); outline-offset: 2px; }
 .ptmore-chev { width: 8px; height: 8px; flex: 0 0 auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .18s ease; }
 .ptgrid.open .ptmore-chev { transform: rotate(225deg) translateY(-1px); }
+
+/* Rising-Local Radar (Build -336): per-market heating-up cards
+   in the partner portal and the admin Biz Dev view. Cards, one
+   big highlighted number per creator, plain-words reasons, the
+   blue to green brand gradient as the only accent. No pills. */
+.radar336-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 10px; }
+.radar336-card { background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 14px; }
+.radar336-card::before { content: ""; display: block; height: 4px; border-radius: 4px; background: var(--grad); margin: -2px 0 10px; }
+.radar336-name { font-weight: 700; font-size: 16px; color: var(--ink); line-height: 1.2; }
+.radar336-handle { color: var(--ink2); font-size: 13px; margin-top: 1px; }
+.radar336-num { font-size: 30px; font-weight: 800; line-height: 1.05; margin-top: 10px; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.radar336-num-lbl { font-size: 12px; color: var(--ink2); margin-top: 1px; }
+.radar336-reasons { margin: 10px 0 0; padding: 0; list-style: none; }
+.radar336-reasons li { font-size: 13.5px; color: var(--ink); padding: 3px 0; border-top: 1px solid var(--line); }
+.radar336-reasons li:first-child { border-top: 0; }

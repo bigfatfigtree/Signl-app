@@ -24513,7 +24513,7 @@ function renderPartnerTab(tab) {
   if (tab === "Sig") wireScopedSig(el);
   if (tab === "Home") loadPartnerScopeHeads(d);
   if (tab === "Earnings") loadPartnerPacks();
-  if (tab === "Markets") loadPartnerRace();
+  if (tab === "Markets") { loadPartnerRace(); loadPartnerRadar336(); }
   if (tab === "Team") loadTeamTab();
   // Sig's living face rides the same hero stack as the Sig tab
   // (sigHeroSet): idle on the Overview presence card; a greet
@@ -25355,6 +25355,7 @@ function partnerMarketsHtml(d) {
   <h3 class="ga292-h4" style="margin-top:22px">The rest of Canada, in the same deal</h3>
   <p class="ga292-note" style="max-width:640px">These cities launch through Nimble and digital, under the same exclusivity. The money pages count the markets that are live today; each new city joins the totals when it opens.</p>
   <div class="ga292-mkt-grid">${more}</div>
+  <div id="pt-radar"></div>
   <div id="pt-race"></div>`;
 }
 
@@ -25378,6 +25379,58 @@ async function loadPartnerRace() {
     ${r.districts.map((x) => `
     <p class="small" style="margin:0 0 6px"><strong>${esc(x.name)}:</strong> ${x.creators} of ${r.targets.creators} creators · ${x.businesses} of ${r.targets.businesses} businesses${r.state === "backstop_scored" || r.state === "running" ? ` · score ${x.score}` : ""}${x.qualifies ? ` · <span class="badge ok">Past both targets</span>` : ""}</p>`).join("")}
     <p class="small muted" style="margin:8px 0 0">Outside the race field: ${r.outsideField.creators} creators and ${r.outsideField.businesses} businesses elsewhere in London. They count toward London, just not toward a district.</p>
+  </div>`;
+}
+
+// Rising-Local Radar (Build -336): creators heating up in a
+// market, from Magpie's own flow only (recent signups,
+// completed campaigns, audience growth when snapshot history
+// exists). The server rollup precomputes the lists; this only
+// renders them. A thin market says so plainly and the list is
+// never padded. Shared by the partner Markets tab and the
+// admin Biz Dev view.
+function radar336CardHtml(e) {
+  const num = e.localFollowers != null ? fmtNum(e.localFollowers) : (e.totalAudience ? fmtNum(e.totalAudience) : "");
+  const numLbl = e.localFollowers != null ? "local followers" : "followers";
+  return `
+  <article class="radar336-card">
+    <div class="radar336-name">${esc(e.name || e.handle || "Creator")}</div>
+    ${e.handle ? `<div class="radar336-handle">@${esc(e.handle)}</div>` : ""}
+    ${num ? `<div class="radar336-num">${esc(num)}</div><div class="radar336-num-lbl">${numLbl}</div>` : ""}
+    <ul class="radar336-reasons">${(e.reasons || []).map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
+  </article>`;
+}
+function radar336MarketHtml(m) {
+  if (!m || m.thin || !(m.entries || []).length) {
+    return `
+  <section class="ga292-card">
+    <div class="ga292-card-head"><h3>Heating up in ${esc((m && m.market) || "")}</h3></div>
+    <p class="ga292-note" style="margin:0">Not enough activity yet. When creators here start signing up, finishing campaigns, or growing their local audience, they show up on this list.</p>
+  </section>`;
+  }
+  return `
+  <section class="ga292-card">
+    <div class="ga292-card-head"><h3>Heating up in ${esc(m.market)}</h3></div>
+    <p class="ga292-note" style="margin:0">Creators gaining ground in this market in the last 30 days, from Magpie's own numbers only.</p>
+    <div class="radar336-grid">${m.entries.map(radar336CardHtml).join("")}</div>
+  </section>`;
+}
+async function loadPartnerRadar336() {
+  const host = document.getElementById("pt-radar");
+  if (!host) return;
+  let r = null;
+  try { r = await api("GET", "/partner/radar"); } catch (e) { return; }
+  if (!r || !Array.isArray(r.markets)) return;
+  host.innerHTML = r.markets.map(radar336MarketHtml).join("");
+}
+function abdRadar336Html() {
+  const r = abd.radar;
+  if (!r || !Array.isArray(r.markets) || !r.markets.length) return "";
+  return `<div class="panel"><strong>Rising local radar</strong>
+  <p class="muted small" style="margin:4px 0 0">Creators heating up per market, from Magpie's own flow: recent signups, completed campaigns, and audience growth where snapshot history exists. Thin markets say so; the list is never padded.</p>
+  ${r.markets.map((m) => (m.thin || !(m.entries || []).length)
+    ? `<div class="bd-logrow"><strong>${esc(m.market)}</strong> <span class="muted">· not enough activity yet</span></div>`
+    : `<div style="margin-top:10px"><strong>${esc(m.market)}</strong><div class="radar336-grid">${m.entries.map(radar336CardHtml).join("")}</div></div>`).join("")}
   </div>`;
 }
 
@@ -43703,12 +43756,14 @@ async function loadAdminBizdev155() {
   try {
     // Build -170: the overview and the lead list are independent
     // reads — fetch them together instead of one after the other.
-    const [overviewRes, leadsRes, contactsRes, ordersRes] = await Promise.all([
+    const [overviewRes, leadsRes, contactsRes, ordersRes, radarRes] = await Promise.all([
       api("GET", "/admin/bdev/overview"),
       api("GET", "/admin/bdev/leads"),
       api("GET", "/admin/bdev/contacts").catch(() => ({ contacts: [] })),
       api("GET", "/admin/bdev/orders").catch(() => ({ orders: [] })),
+      api("GET", "/admin/radar").catch(() => ({ markets: [] })),
     ]);
+    abd.radar = radarRes;
     abd.data = overviewRes;
     abd.leads = leadsRes.leads || [];
     abd.contacts = contactsRes.contacts || [];
@@ -44095,6 +44150,7 @@ function abdRender(el) {
     <p class="small muted" style="margin:0">Unique leads ${m.loaded} · touched ${m.touched} · visited ${m.visited} · interested ${m.interested} · claimed ${m.claimed} (confirmed ${m.confirmed}) · active ${m.active}</p>
   </div>`), 3)}
   ${abdRollupHtml(d)}
+  ${abdRadar336Html()}
   ${(d.prewarm && d.prewarm.length) ? `<div class="panel"><strong>Your pre-warm drafts — yours to send</strong><p class="muted small" style="margin:6px 0 10px">Drafts only. Tony never sees these and nothing sends from here — copy one into your own email when you're ready.</p>${d.prewarm.map((item, i) => { const dr = item.draft; const subj = dr && typeof dr === "object" ? (dr.subject || "") : ""; const body = dr && typeof dr === "object" ? (dr.body || dr.text || "") : (dr || ""); const open = !!abd.prewarmOpen[i]; return `<div class="bd-logrow"><strong>${esc(item.business || "")}</strong>${item.toName ? ` · for ${esc(item.toName)}` : ""}${subj ? `<div style="margin:4px 0">${esc(subj)}</div>` : ""}<span style="display:block;margin-top:4px"><button type="button" class="btn ghost small-btn" id="abd-prewarm-btn-${i}" onclick="return abdTogglePrewarm(${i})">${open ? "Hide" : "Read"}</button> <button type="button" class="btn ghost small-btn" onclick="return abdCopyPrewarm(${i})">Copy</button></span><pre class="abd-prewarm-body" id="abd-prewarm-body-${i}" style="display:${open ? "" : "none"}">${esc(body)}</pre></div>`; }).join("")}</div>` : ""}
   <div class="panel">
     <strong>Commission liability</strong>
