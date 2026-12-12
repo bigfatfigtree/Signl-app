@@ -7127,7 +7127,7 @@ async function renderEarningsTab() {
     const releasedBk = paidBookings.filter((b) => b.paidLane.escrowState === "released" || b.paidLane.escrowState === "refunded");
     const pendingBk = paidBookings.filter((b) => b.paidLane.escrowState !== "released" && b.paidLane.escrowState !== "refunded");
     const wseg = ["cash", "comps", "history"].includes(state.walletSeg125) ? state.walletSeg125 : "cash";
-    const licRow = (l, withActions) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(l.businessName || "A business")} wants to license your post</div><div class="lib-meta">Your fee $${fmtPrice(l.fee)} · you keep $${fmtMoney(l.creatorNet)} · 90 days of repost and ad use${l.status === "pending" ? " · starts the day you approve" : l.status === "granted" && l.windowEndsAt ? ` · runs through ${fmtDay(l.windowEndsAt)}` : ""}${l.postUrl ? ` · <a href="${esc(l.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}${l.status !== "pending" ? ` · ${l.status === "granted" ? "Approved" : "Declined"}` : ""}</div></div>${withActions ? `<span class="req-acts"><button type="button" class="btn small-btn ws-primary" onclick="return respondLicenseEarn('${l.id}','approve')">Approve</button> <button type="button" class="btn small-btn ws-outline" onclick="return respondLicenseEarn('${l.id}','decline')">Decline</button></span>` : ""}</div>`;
+    const licRow = (l, withActions) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(l.businessName || "A business")} wants to license your post</div><div class="lib-meta">${l.fee ? `Your fee $${fmtPrice(l.fee)} · you keep $${fmtMoney(l.creatorNet)} · ` : `No fee listed, so no price yet: name your fee on the visit card to grant it · `}90 days of repost and ad use${l.status === "pending" ? " · starts the day you approve" : l.status === "granted" && l.windowEndsAt ? ` · runs through ${fmtDay(l.windowEndsAt)}` : ""}${l.postUrl ? ` · <a href="${esc(l.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}${l.status !== "pending" ? ` · ${l.status === "granted" ? "Approved" : l.status === "countered" ? "Your fee is with the business" : "Declined"}` : ""}</div></div>${withActions ? `<span class="req-acts">${l.fee ? `<button type="button" class="btn small-btn ws-primary" onclick="return respondLicenseEarn('${l.id}','approve')">Approve</button> ` : ""}<button type="button" class="btn small-btn ws-outline" onclick="return respondLicenseEarn('${l.id}','decline')">Decline</button></span>` : ""}</div>`;
     // Comps (Build -125): comped visits you actually made,
     // plus coupon deals at face value. A comp's worth is the
     // visit's dollar cap — value you received, not cash; the
@@ -7147,7 +7147,7 @@ async function renderEarningsTab() {
     // carry value, tagged Comp — the two never add together.
     const hist = [];
     for (const b of paidBookings) hist.push({ at: (b.post && (b.post.firstAt || b.post.submittedAt)) || b.redeemedAt || b.createdAt, title: b.title, meta: `${b.businessName || ""} · Paid booking · ${stateWord(b)}`, kind: "Cash", amt: `${ownCurrencySymbol()}${fmtMoney(b.paidLane.creatorNet)}` });
-    for (const l of lrs) hist.push({ at: l.createdAt, title: `${l.businessName || "A business"} — license`, meta: l.status === "granted" ? "License approved · 90 days" : l.status === "pending" ? "License request waiting on you" : "License declined", kind: "Cash", amt: l.status === "granted" ? `$${fmtMoney(l.creatorNet)}` : `$${fmtMoney(l.creatorNet)} if approved` });
+    for (const l of lrs) hist.push({ at: l.createdAt, title: `${l.businessName || "A business"} — license`, meta: l.status === "granted" ? "License approved · 90 days" : l.status === "pending" ? "License request waiting on you" : "License declined", kind: "Cash", amt: l.status === "granted" ? `$${fmtMoney(l.creatorNet)}` : l.creatorNet ? `$${fmtMoney(l.creatorNet)} if approved` : "Fee on request" });
     for (const b of compBookings) hist.push({ at: b.redeemedAt || (b.post && (b.post.firstAt || b.post.submittedAt)) || b.createdAt, title: b.title, meta: `${b.businessName || ""} · Comped visit${b.whatComped ? " · " + b.whatComped : ""}`, kind: "Comp", amt: b.dollarCap ? `${ownCurrencySymbol()}${fmtMoney(b.dollarCap)} value` : "Comp" });
     for (const b of couponBookings) hist.push({ at: b.redeemedAt || b.createdAt, title: b.title, meta: `${b.businessName || ""} · Coupon deal`, kind: "Comp", amt: couponFace(b) ? (couponSpent(b) > 0 ? `$${fmtMoney(couponSpent(b))} spent of $${fmtMoney(couponFace(b))} store value` : `$${fmtMoney(couponFace(b))} store value, unspent`) : "Coupon" });
     hist.sort((x, y) => String(y.at || "") < String(x.at || "") ? -1 : String(y.at || "") > String(x.at || "") ? 1 : 0);
@@ -8518,7 +8518,7 @@ function startOfferTemplate(kind) {
 // derived server-side from the visit's own terms.
 function licPillHtml(lic) {
   if (!lic || lic.type === "native") return `<span class="lic-pill">Native share only</span>`;
-  const label = lic.type === "licensed" ? "Licensed" : "Standard license";
+  const label = lic.type === "licensed" ? (lic.fee ? `Licensed · $${fmtPrice(lic.fee)}` : "Licensed") : "Standard license";
   if (lic.daysLeft === null || lic.daysLeft === undefined) return `<span class="lic-pill live">${label}</span>`;
   if (lic.daysLeft < 0) return `<span class="lic-pill over">${label} ended</span>`;
   return `<span class="lic-pill live">${label} · ${lic.daysLeft}d left</span>`;
@@ -8578,7 +8578,21 @@ function bizFunnelHtml(h) {
 function bizLibraryHtml(h) {
   const lib = h.contentLibrary || [];
   if (!lib.length) return `<div class="feed-empty"><strong>No posts yet</strong>Delivered posts land here with their license state.</div>`;
-  const row = (r) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(r.title)}</div><div class="lib-meta">@${esc(r.creatorHandle)} · ${r.postedAt ? fmtDay(r.postedAt) : ""} · ${fmtNum(r.views)} views · ${r.onTime ? "on time" : "late"}${r.kind === "coupon" ? " · Coupon post" : r.kind === "paid" ? " · Paid post" : ""}${r.redemptions ? ` · ${r.redemptions.count} code uses · $${fmtMoney(r.redemptions.basketTotal)} rung up` : ""}</div>${licWindowLine(r.license)}</div>${licPillHtml(r.license)}${r.postUrl ? `<a class="btn small-btn ghost" href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}</div>`;
+  const row = (r) => {
+    // Build -335: the License this post action on a native
+    // (comped or coupon) post. Priced at the creator's listed
+    // fee when they listed one; an on-request ask, with no
+    // price, when they did not.
+    const licAct = r.license && r.license.type === "native" && r.postId
+      ? (r.license.fee
+        ? `<button type="button" class="btn small-btn ws-primary" onclick="return requestLicense('${r.postId}', ${r.license.fee})">License this post · $${fmtPrice(r.license.fee)}</button>`
+        : `<button type="button" class="btn small-btn ws-primary" onclick="return requestLicenseNoFee335('${r.postId}')">License this post</button>`)
+      : "";
+    const licNote = r.license && r.license.type === "native"
+      ? `<div class="lib-meta">${r.license.fee ? `License it for 90 days of repost and ad use at ${esc(r.creatorName || "the creator")}'s listed fee. They say yes or no.` : `Licensing is available on request. No fee is listed, so the creator names their fee if they say yes.`}</div>`
+      : "";
+    return `<div class="lib-row" data-lic-post="${esc(r.postId || "")}"><div class="lib-main"><div class="lib-title">${esc(r.title)}</div><div class="lib-meta">@${esc(r.creatorHandle)} · ${r.postedAt ? fmtDay(r.postedAt) : ""} · ${fmtNum(r.views)} views · ${r.onTime ? "on time" : "late"}${r.kind === "coupon" ? " · Coupon post" : r.kind === "paid" ? " · Paid post" : ""}${r.redemptions ? ` · ${r.redemptions.count} code uses · $${fmtMoney(r.redemptions.basketTotal)} rung up` : ""}</div>${licWindowLine(r.license)}${licNote}${licAct ? `<div style="margin-top:9px">${licAct}</div>` : ""}</div>${licPillHtml(r.license)}${r.postUrl ? `<a class="btn small-btn ghost" href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}</div>`;
+  };
   const yours = lib.filter((r) => r.license && r.license.type !== "native");
   return `<div class="view-toggle lib-toggle"><div class="vt-group"><button type="button" class="rchip on" data-libbtn="creator" onclick="return bizLibTab('creator', this)">Creator posts</button><button type="button" class="rchip" data-libbtn="yours" onclick="return bizLibTab('yours', this)">Yours to use</button></div></div>
   <div data-libp="creator"><p class="small muted">Seeing a post here is not the right to reuse it. Comped and coupon posts are native share only, with credit, unless you license them from the creator.</p>${lib.map(row).join("")}</div>
@@ -23318,19 +23332,24 @@ function visitCard(b, role) {
       } else if (licActive) {
         html += `<p class="small"><span class="badge ok">Licensed for ads</span> Through ${fmtDate(lic.windowEndsAt)}: repost and ad use covered.</p><button class="btn small-btn ghost" onclick="declareAdUse('${post.id}', 'license')">Use in an ad</button> <span class="small muted">The creator is notified and earns +25 Momentum.</span>`;
       } else if (licReq && licReq.status === "pending") {
-        html += `<p class="small muted">License requested at $${fmtPrice(licReq.fee)}: waiting on the creator. You pay only if they approve, and the 90 days run from their yes.</p>`;
+        html += licReq.fee
+          ? `<p class="small muted">License requested at $${fmtPrice(licReq.fee)}: waiting on the creator. You pay only if they approve, and the 90 days run from their yes.</p>`
+          : `<p class="small muted">License requested with no price, because this creator has not listed a fee: waiting on the creator. If they name a fee, you accept or pass, and the 90 days run from the grant.</p>`;
       } else if (licReq && licReq.status === "countered") {
         html += `<div class="notice blue"><strong>The creator countered:</strong> $${fmtPrice(licReq.counterFee)} for the same 90 days of repost and ad use (total $${fmtMoney(licReq.counterBusinessTotal)} with fees). The term never moves — only the fee did.<br><button class="btn small-btn" style="margin-top:8px" onclick="licenseCounterDecision('${licReq.id}', 'accept')">Accept $${fmtPrice(licReq.counterFee)}</button> <button class="btn small-btn ghost" style="margin-top:8px" onclick="licenseCounterDecision('${licReq.id}', 'decline')">Decline</button></div>`;
       } else if (b.creatorLicensingFee) {
         html += `<button class="btn small-btn ghost" onclick="requestLicense('${post.id}', ${b.creatorLicensingFee})">License for ads</button> <span class="small muted">This was a comp visit, so it covers native sharing only until licensed. The creator licenses this post for 90 days of repost and ad use at their $${fmtPrice(b.creatorLicensingFee)} fee, only with their approval.</span>${growthNudgeHtml()}`;
       } else {
-        html += `<p class="small muted">This was a comp visit, so it covers native sharing only, with the creator tagged. This creator has not listed a licensing fee, so ad use is not available on this post.</p>`;
+        html += `<button class="btn small-btn ghost" onclick="requestLicenseNoFee335('${post.id}')">License this post</button> <span class="small muted">This was a comp visit, so it covers native sharing only until licensed. This creator has not listed a licensing fee, so licensing is available on request: your ask goes without a price, and the creator names their fee if they say yes.</span>${growthNudgeHtml()}`;
       }
     }
     if (role === "creator" && b.kind !== "paid") {
       if (licReq && licReq.status === "pending") {
-        html += `<div class="notice blue"><strong>License request:</strong> ${esc(licReq.businessName || "A business")} wants to license this post for 90 days of reposting and ad use at your $${fmtPrice(licReq.fee)} fee. You keep $${fmtMoney(licReq.creatorNet)} (97%). If you approve, the 90 days start today and end ${fmtDayFull(new Date(Date.now() + 90 * 86400000).toISOString())}. The 90 days never move — only the fee is yours to counter.<br><button class="btn small-btn" style="margin-top:8px" onclick="respondLicense('${licReq.id}', 'approve')">Approve license</button> <button class="btn small-btn ghost" style="margin-top:8px" onclick="respondLicense('${licReq.id}', 'decline')">Decline</button>
-        <div class="form-2col" style="margin-top:8px"><div class="field"><label>Or counter the fee ($)</label><input type="number" id="lic-counter-${licReq.id}" min="1" step="1" placeholder="${esc(String(licReq.fee || ""))}"></div><div class="field"><label>&nbsp;</label><button class="btn small-btn ghost" type="button" onclick="respondLicense('${licReq.id}', 'counter')">Counter the fee</button></div></div></div>`;
+        html += licReq.fee
+          ? `<div class="notice blue"><strong>License request:</strong> ${esc(licReq.businessName || "A business")} wants to license this post for 90 days of reposting and ad use at your $${fmtPrice(licReq.fee)} fee. You keep $${fmtMoney(licReq.creatorNet)} (97%). If you approve, the 90 days start today and end ${fmtDayFull(new Date(Date.now() + 90 * 86400000).toISOString())}. The 90 days never move — only the fee is yours to counter.<br><button class="btn small-btn" style="margin-top:8px" onclick="respondLicense('${licReq.id}', 'approve')">Approve license</button> <button class="btn small-btn ghost" style="margin-top:8px" onclick="respondLicense('${licReq.id}', 'decline')">Decline</button>
+        <div class="form-2col" style="margin-top:8px"><div class="field"><label>Or counter the fee ($)</label><input type="number" id="lic-counter-${licReq.id}" min="1" step="1" placeholder="${esc(String(licReq.fee || ""))}"></div><div class="field"><label>&nbsp;</label><button class="btn small-btn ghost" type="button" onclick="respondLicense('${licReq.id}', 'counter')">Counter the fee</button></div></div></div>`
+          : `<div class="notice blue"><strong>License request:</strong> ${esc(licReq.businessName || "A business")} wants to license this post for 90 days of reposting and ad use. You have not listed a licensing fee, so this request carries no price. Name the fee you would license at and the business can accept it or pass; if they accept, the 90 days start that day and end ${fmtDayFull(new Date(Date.now() + 90 * 86400000).toISOString())}. You keep 97% of your fee.<br><button class="btn small-btn ghost" style="margin-top:8px" onclick="respondLicense('${licReq.id}', 'decline')">Decline</button>
+        <div class="form-2col" style="margin-top:8px"><div class="field"><label>Your fee to grant this license ($)</label><input type="number" id="lic-counter-${licReq.id}" min="1" step="1" placeholder="Your fee"></div><div class="field"><label>&nbsp;</label><button class="btn small-btn" type="button" onclick="respondLicense('${licReq.id}', 'counter')">Name my fee</button></div></div></div>`;
       } else if (licReq && licReq.status === "countered") {
         html += `<p class="small">You countered this license at <strong>$${fmtPrice(licReq.counterFee)}</strong> (you would keep $${fmtMoney(licReq.counterCreatorNet)}). Waiting on the business — the 90 days stay locked either way.</p>`;
       } else if (licActive) {
@@ -23954,6 +23973,17 @@ async function requestLicense(postId, fee) {
   if (!confirm(`License this post for ads? The creator's fee is $${fmtPrice(fee)}: you pay $${fmtMoney(total)} (fee + 3%), the creator keeps $${fmtMoney(net)} (97%), held until they decide. If they approve, you can repost the post and run it as an ad for 90 days from their yes. Nothing is licensed unless they approve. The end date shows on the post from the day they approve.`)) return;
   try { await api("POST", `/posts/${postId}/license-request`, {}); if (state.tab === "Content") renderContentTab(); else loadMyVisits("business"); }
   catch (err) { alert(err.message); }
+}
+
+// Build -335: a license ask on a post whose creator listed no
+// fee. The request routes without a price; the creator names
+// their fee if they want to license the post, and nothing is
+// held or charged before a price exists.
+async function requestLicenseNoFee335(postId) {
+  if (!confirm("License this post? This creator has not listed a licensing fee, so your request goes without a price. If they want to license it, they name their fee and you accept or pass. An agreed license covers reposting the post and running it as an ad for 90 days from the day it is granted, never longer. Nothing is licensed unless the creator says yes.")) return false;
+  try { await api("POST", `/posts/${postId}/license-request`, {}); if (state.tab === "Content") renderContentTab(); else loadMyVisits("business"); }
+  catch (err) { alert(err.message); }
+  return false;
 }
 
 async function respondLicense(id, decision) {
@@ -26737,11 +26767,20 @@ function libRowsHtml(h, mode, licMap) {
   if (!rows.length) return `<div class="empty-card"><div class="ec-t">${mode === "yours" ? "Nothing licensed yet" : "No posts yet"}</div><div class="ec-s">${mode === "yours" ? "Posts you can repost or run as ads appear here: paid bookings carry one 90-day license, and comped posts can be licensed from the creator." : "When a creator posts about your business, it lands here, and you can license the ones you want to reuse."}</div></div>`;
   return `<div class="wcard" style="padding-top:8px;padding-bottom:8px">${uxCap203(rows.map((r) => {
     const lic = (licMap || {})[r.bookingId];
-    const canLicense = mode === "creator" && r.license && r.license.type === "native" && lic && lic.fee > 0 && lic.postId;
+    // Build -335: the License this post action shows on every
+    // native post. With a listed fee it is priced at that fee;
+    // with no fee listed it sends an on-request ask with no
+    // price, and the creator names their fee if they say yes.
+    const canLicense = mode === "creator" && r.license && r.license.type === "native" && lic && lic.postId;
     const canExtend = r.license && r.license.type !== "native" && lic && lic.postId && !lic.requested;
+    const licBtn = !canLicense ? "" : lic.requested ? `<span class="lic-pill">License requested</span>`
+      : lic.fee > 0 ? `<button type="button" class="btn small-btn ws-primary" onclick="requestLicense('${lic.postId}', ${lic.fee})">License this post · $${fmtPrice(lic.fee)}</button>`
+      : `<button type="button" class="btn small-btn ws-primary" onclick="return requestLicenseNoFee335('${lic.postId}')">License this post</button>`;
+    const licNote = canLicense && !lic.requested && !(lic.fee > 0)
+      ? `<div class="lib-meta">Licensing is available on request. No fee is listed, so the creator names their fee if they say yes.</div>` : "";
     return `
-    <div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(r.title)}</div>
-    <div class="lib-meta">@${esc(r.creatorHandle)} · ${r.postedAt ? fmtDay(r.postedAt) : ""} · ${fmtNum(r.views)} views · ${fmtNum(r.likes)} likes · ${fmtNum(r.localReach || 0)} local reach · ${r.onTime ? "on time" : "late"}${r.kind === "coupon" ? " · Coupon post" : r.kind === "paid" ? " · Paid post" : ""}${r.redemptions && r.redemptions.count ? ` · ${r.redemptions.count} code uses · $${fmtMoney(r.redemptions.basketTotal)} rung up` : ""}${r.postUrl ? ` · <a href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}</div>${licWindowLine(r.license)}</div>${licPillHtml(r.license)}${canLicense ? (lic.requested ? `<span class="lic-pill">License requested</span>` : `<button type="button" class="btn small-btn ws-primary" onclick="requestLicense('${lic.postId}', ${lic.fee})">Request license</button>`) : canExtend ? `<button type="button" class="btn small-btn ws-outline" onclick="return extendLicence('${lic.postId}', ${lic.fee || 0}, '${esc(r.license.windowEndsAt || "")}')">Extend or license separately</button>` : ""}</div>`;
+    <div class="lib-row" data-lic-post="${esc(r.postId || (lic && lic.postId) || "")}"><div class="lib-main"><div class="lib-title">${esc(r.title)}</div>
+    <div class="lib-meta">@${esc(r.creatorHandle)} · ${r.postedAt ? fmtDay(r.postedAt) : ""} · ${fmtNum(r.views)} views · ${fmtNum(r.likes)} likes · ${fmtNum(r.localReach || 0)} local reach · ${r.onTime ? "on time" : "late"}${r.kind === "coupon" ? " · Coupon post" : r.kind === "paid" ? " · Paid post" : ""}${r.redemptions && r.redemptions.count ? ` · ${r.redemptions.count} code uses · $${fmtMoney(r.redemptions.basketTotal)} rung up` : ""}${r.postUrl ? ` · <a href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}</div>${licWindowLine(r.license)}${licNote}${(licBtn || canExtend) ? `<div style="margin-top:9px">${licBtn || `<button type="button" class="btn small-btn ws-outline" onclick="return extendLicence('${lic.postId}', ${lic.fee || 0}, '${esc(r.license.windowEndsAt || "")}')">Extend or license separately</button>`}</div>` : ""}</div>${licPillHtml(r.license)}</div>`;
   }), 8)}</div>`;
 }
 async function renderContentTab() {
@@ -41158,7 +41197,32 @@ function previewDashboardHtml(d) {
       state.view = "dashboard";
     }
     if (payoutsParam || cardParam) { try { history.replaceState(null, "", location.pathname); } catch (e) { /* cosmetic only */ } }
+    // Build -335: the campaign report's License this post
+    // action lands here (/?licensePost=<postId>). A signed-in
+    // business lands on Posts & licenses with that post's row
+    // highlighted; the request itself is sent by the row's own
+    // button, never by the link.
+    const licensePostParam = params.get("licensePost");
+    if (licensePostParam && state.user && state.user.role === "business") {
+      state.tab = "Content";
+      state.view = "dashboard";
+      state.licenseFocus335 = licensePostParam.trim().slice(0, 64);
+      try { history.replaceState(null, "", location.pathname); } catch (e) { /* cosmetic only */ }
+    }
     render();
+    if (state.licenseFocus335) {
+      const focusId = state.licenseFocus335;
+      state.licenseFocus335 = null;
+      // The Content tab loads its rows async; retry briefly
+      // until the row exists, then highlight it.
+      let tries335 = 0;
+      const focusTimer335 = setInterval(() => {
+        tries335 += 1;
+        const el = document.querySelector(`[data-lic-post="${focusId}"]`);
+        if (el) { el.scrollIntoView({ block: "center" }); el.style.outline = "2px solid #00B67A"; el.style.borderRadius = "12px"; clearInterval(focusTimer335); }
+        else if (tries335 > 12) clearInterval(focusTimer335);
+      }, 500);
+    }
     if (state.user) refreshBadges();
     if (state.user) magpieNativeInitPush218();
     if (code && state.user && state.user.role === "business" && state.tab === "Counter") {

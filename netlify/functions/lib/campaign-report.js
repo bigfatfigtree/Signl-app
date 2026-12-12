@@ -486,7 +486,23 @@ function reportModel326(post, booking, creator, business, nowMs) {
   const cc = c.creator || {};
   const b = business || {};
   const bb = b.business || {};
+  // Build -335: the post's license state, in the same terms the
+  // app uses. A granted license on the post wins; a paid booking
+  // carries the standard license; otherwise the post can be
+  // licensed at the creator's listed fee, or on request when the
+  // creator has listed no fee (fee stays null, never invented).
+  const grantedLic335 = post.license && post.license.status === "granted" ? post.license : null;
+  const paidVisit335 = !!(booking && (booking.kind === "paid" || booking.paidLane));
+  const listedFee335 = Number(cc.licensingFee);
+  const license335 = grantedLic335
+    ? { state: "licensed", fee: typeof grantedLic335.fee === "number" ? grantedLic335.fee : null, grantedAt: grantedLic335.grantedAt || null, windowEndsAt: grantedLic335.windowEndsAt || null }
+    : paidVisit335
+      ? { state: "included", fee: null, grantedAt: null, windowEndsAt: post.submittedAt || post.createdAt ? new Date(Date.parse(post.submittedAt || post.createdAt) + 90 * 24 * 3600 * 1000).toISOString() : null }
+      : Number.isFinite(listedFee335) && listedFee335 >= 1
+        ? { state: "available", fee: listedFee335, grantedAt: null, windowEndsAt: null }
+        : { state: "on_request", fee: null, grantedAt: null, windowEndsAt: null };
   return {
+    postId: post.id || null,
     businessName: (booking && booking.businessName) || bb.businessName || b.name || "Your business",
     businessCity: (booking && booking.market) || bb.city || b.city || null,
     creatorName: c.name || (booking && booking.creatorName) || "Your creator",
@@ -507,6 +523,7 @@ function reportModel326(post, booking, creator, business, nowMs) {
     growthPct,
     series,
     roi,
+    license: license335,
     hasNumbers: METRIC_KEYS_226.some((k) => metrics[k].value !== null),
   };
 }
@@ -627,6 +644,10 @@ const REPORT_CSS_326 = `
   .bar i{ display:block; height:100%; background:var(--grad); border-radius:6px; }
   .local .pct{ font-size:26px; font-weight:700; margin-top:10px; }
   .local .pct span{ font-size:13px; color:var(--muted); font-weight:600; }
+  .license .lbl{ font-size:12px; font-weight:700; letter-spacing:.13em; color:var(--muted); }
+  .license .big{ font-size:30px; font-weight:700; letter-spacing:-.02em; margin-top:6px; }
+  .license p{ font-size:13.5px; color:var(--muted); margin-top:6px; line-height:1.55; }
+  .license .act{ display:block; margin-top:13px; text-align:center; background:var(--grad); color:#fff; font-size:15px; font-weight:700; text-decoration:none; border-radius:12px; padding:13px 14px; }
   .waiting{ text-align:center; padding:26px 18px; }
   .waiting .n{ font-size:21px; font-weight:700; }
   .waiting p{ font-size:13.5px; color:var(--muted); margin-top:6px; line-height:1.5; }
@@ -726,6 +747,48 @@ function campaignReportHtml326(model, opts) {
     <div class="pct">${m.localPct}% <span>of ${esc326(m.creatorFirstName)}'s audience lives in ${esc326(m.market)}</span></div>
   </div>` : "";
 
+  // Build -335: the license card. Granted and included states
+  // say so in plain words; available and on-request states carry
+  // the License this post action, which opens the app on this
+  // post in Posts & licenses, where the signed-in business sends
+  // the request (this public page has no session to send from).
+  let licenseHtml = "";
+  if (m.license) {
+    const lic = m.license;
+    const endsLine = lic.windowEndsAt ? ` Through ${esc326(dateWords326(lic.windowEndsAt))}.` : "";
+    if (lic.state === "licensed") {
+      licenseHtml = `
+  <div class="card license">
+    <div class="lbl">LICENSE</div>
+    <div class="big">Licensed · 90 days${lic.fee !== null && lic.fee !== undefined ? ` · ${money326(lic.fee)}` : ""}</div>
+    <p>You can repost this post and run it as an ad.${endsLine} ${esc326(m.creatorFirstName)} owns this content, always.</p>
+  </div>`;
+    } else if (lic.state === "included") {
+      licenseHtml = `
+  <div class="card license">
+    <div class="lbl">LICENSE</div>
+    <div class="big">Standard license included · 90 days</div>
+    <p>This paid booking includes one standard license: repost this post and run it as an ad for 90 days from the post date, never longer.${endsLine} ${esc326(m.creatorFirstName)} owns this content, always.</p>
+  </div>`;
+    } else if (lic.state === "available") {
+      licenseHtml = `
+  <div class="card license">
+    <div class="lbl">LICENSE THIS POST</div>
+    <div class="big">${money326(lic.fee)}</div>
+    <p>${esc326(m.creatorFirstName)}'s listed licensing fee. The license covers the right to repost this post and run it as an ad for 90 days, never longer, and ${esc326(m.creatorFirstName)} says yes or no to your request. The creator owns this content, always.</p>
+    <a class="act" href="${esc326(origin)}/?licensePost=${esc326(m.postId || "")}">License this post</a>
+  </div>`;
+    } else if (lic.state === "on_request") {
+      licenseHtml = `
+  <div class="card license">
+    <div class="lbl">LICENSE THIS POST</div>
+    <div class="big">Available on request</div>
+    <p>Licensing is available on request. ${esc326(m.creatorFirstName)} has not listed a fee, so your request goes without a price and they name their fee if they say yes. The license covers the right to repost this post and run it as an ad for 90 days, never longer. The creator owns this content, always.</p>
+    <a class="act" href="${esc326(origin)}/?licensePost=${esc326(m.postId || "")}">License this post</a>
+  </div>`;
+    }
+  }
+
   const anyPlatform = METRIC_KEYS_226.some((k) => m.metrics[k].source === "platform");
   const anyScreenshot = METRIC_KEYS_226.some((k) => m.metrics[k].source === "screenshot");
   const srcLine = anyPlatform
@@ -769,6 +832,7 @@ function campaignReportHtml326(model, opts) {
     </a>
     ${captionHtml}
   </div>
+  ${licenseHtml}
   ${numbersHtml}
   ${roiHtml}
   ${trendHtml}
