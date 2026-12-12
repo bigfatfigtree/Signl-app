@@ -9293,6 +9293,10 @@ async function withFounding(user) {
     // profile loop, and the stored flag on the payload is the
     // COMPUTED value, never a stale stored one.
     pub.profileCompletion = profileCompletionFor(user);
+    // Build -342: the creator's Getting Started guide block rides
+    // the same own payload Home renders from (one onboarding
+    // record read; every step proof is on the user record).
+    try { pub.onboarding = await onboardingFor(user); } catch (e) { pub.onboarding = null; }
     // Build -221: the creator's own payload carries the same gaps
     // the admin flag and the launch nudge read, so the home prompt
     // renders from the payload and clears itself when complete.
@@ -21286,6 +21290,73 @@ async function setupChecklistFor(bizUser) {
   };
 }
 
+// ---------- Build -342: Onboarding Guide (creators + businesses) ----------
+// ONE step-state function for the Getting Started guide. The Home
+// card, the welcome popup, the Maggie banner and Maggie's guided
+// setup answers all read this same object, so they can never tell
+// different stories. Steps prove from records the payload already
+// carries: the user record itself, the STORED payout state (never
+// a Stripe refresh on this path), and (for businesses) the offers
+// list the caller already loaded. The only store read is the one
+// onboarding:{userId} record holding the guide's own stamps.
+const ONBOARDING_FIELDS342 = ["welcomeSeenAt", "bannerDismissedAt", "cardDismissedAt", "matchesViewedAt"];
+async function onboardingRecordFor(userId) {
+  const rec = (await store.get(`onboarding:${userId}`)) || {};
+  const out = {};
+  for (const f of ONBOARDING_FIELDS342) out[f] = rec[f] || null;
+  return out;
+}
+async function stampOnboarding(userId, patch) {
+  const cur = (await store.get(`onboarding:${userId}`)) || {};
+  const next = { ...cur, ...patch, updatedAt: nowIso() };
+  await store.set(`onboarding:${userId}`, next);
+  return next;
+}
+function onboardingStepsFor(user, opts = {}) {
+  if (!user) return null;
+  const rec = opts.record || {};
+  let steps = null;
+  if (user.role === "creator") {
+    const c = user.creator || {};
+    const igConnected = !!(c.platformSync && c.platformSync.instagram);
+    steps = [
+      { id: "photo", label: "Add a profile photo", done: !!c.hasPhoto, dest: "cr-ob-photo" },
+      { id: "markets", label: "Confirm your markets", done: !!c.audienceMarketsAsOf, dest: "cr-ob-markets" },
+      { id: "audience", label: "Add your audience numbers or connect Instagram", done: audienceTotalOf(c) > 0 || igConnected, dest: "cr-ob-audience" },
+      { id: "rates", label: "Set your rates", done: Number(c.paidRate) > 0, dest: "cr-ob-rates" },
+      { id: "payout", label: "Add payout details", done: storedPayouts(user).ready, dest: "cr-ob-payout" },
+    ];
+  } else if (user.role === "business") {
+    const bz = user.business || {};
+    const packet = assetPacketView(bz);
+    const details = !!(bz.businessName && bz.category && bz.about && ((packet && packet.logoUrl) || businessPhotoCountOf(bz) > 0));
+    const offers = Array.isArray(opts.offers) ? opts.offers : [];
+    steps = [
+      { id: "details", label: "Add your business photo and details", done: details, dest: "biz-profile" },
+      { id: "offer", label: "Create your first offer", done: offers.some((o) => o && o.businessId === user.id), dest: "biz-setup" },
+      { id: "matches", label: "See your matched creators", done: !!rec.matchesViewedAt, dest: "biz-discover" },
+    ];
+  }
+  if (!steps) return null;
+  const doneCount = steps.filter((x) => x.done).length;
+  return { role: user.role, steps, doneCount, total: steps.length, complete: doneCount === steps.length };
+}
+// The payload block: steps plus the three show gates, computed
+// server-side. Only approved creators/businesses get one; a
+// complete guide carries every flag false and never renders.
+async function onboardingFor(user, opts = {}) {
+  if (!user || (user.role !== "creator" && user.role !== "business") || user.status !== "approved") return null;
+  const rec = opts.record || (await onboardingRecordFor(user.id));
+  const base = onboardingStepsFor(user, { ...opts, record: rec });
+  if (!base) return null;
+  return {
+    ...base,
+    showWelcome: !base.complete && !rec.welcomeSeenAt,
+    showBanner: !base.complete && !rec.bannerDismissedAt,
+    showCard: !base.complete && !rec.cardDismissedAt,
+  };
+}
+
 // ---------- Build -95: My Regulars + licence-expiry nudges ----------
 // Tier 2 item 10 (strategy doc).
 // (a) My Regulars: every creator who has completed a visit with
@@ -21884,6 +21955,9 @@ async function businessHome(user) {
     // payload (it carries its own allDone retire state; the
     // Build -91 proof kit's four steps are items inside it).
     setupChecklist: await setupChecklistFor(user),
+    // Build -342: the Getting Started guide block, from the
+    // offers list this payload already loaded (no second scan).
+    onboarding: await onboardingFor(user, { offers }),
     // Build -132: the Proof Kit activation state (the gate:
     // baseline + PIN + counter card + one test redemption) and
     // the notification rail state, so the settings screen can
@@ -22272,6 +22346,10 @@ async function buildSigFacts(user, full) {
       // set up" answers and its checklist chips can never tell
       // a different story from the card.
       setupChecklist: await setupChecklistFor(user),
+      // Build -342: Maggie's guided setup reads the SAME live
+      // onboarding state the Home card renders (offers here are
+      // the list this builder already loaded).
+      onboarding: await onboardingFor(user, { offers }),
       proofKit: await proofKitState(user),
       notifyProviders: notifyLib.providerStatus(),
       deals: await sigDealsSummary(user),
@@ -22418,6 +22496,9 @@ async function buildSigFacts(user, full) {
       // (own data only; other creators' hands never appear).
       nationalHands: await (async () => { try { return await national.sigCreatorNationalHands(user); } catch (e) { return []; } })(),
       missingLabels: (pc.missing || []).map((id) => itemLabels[id] || id),
+      // Build -342: the creator's live Getting Started state,
+      // the same object the Home card renders from.
+      onboarding: await onboardingFor(user),
       // Build -108: whether the Instagram connect lane is open
       // in this environment at all (Meta credentials present);
       // Sig's connect prompt stays silent while the gate stands.
@@ -34604,6 +34685,37 @@ async function route(event) {
       await logAsk("data", { link: true });
       return json(200, { source: "data", text: reminder + warning + route, link });
     }
+    // Build -342: Maggie's guided setup. Deterministic, from the
+    // SAME live onboarding state the Home card renders (carried on
+    // the fact sheet), so completing a step and asking again names
+    // the following step. Trigger A is the explicit setupGuide flag
+    // (the banner CTA and the welcome walk); Trigger B is a
+    // conservative free-text setup intent, and it only routes here
+    // while setup is incomplete. Complete users get the plain
+    // all-set answer either way.
+    if ((user.role === "creator" || user.role === "business") && facts && facts.onboarding) {
+      const ob342 = facts.onboarding;
+      const wantsList342 = /what[^.?!,]*\b(still|left)\b[^.?!,]*\b(do|need|finish|complete|set ?up)\b|what[^.?!,]*still need\b|\bstill need to\b|what[^.?!,]*\bremains to\b|what'?s left\b/i.test(q);
+      const setupIntent342 = b.setupGuide === true || wantsList342
+        || /how do i (set ?up|get set up)\b|how do i start (setting up|getting started|my (account|profile|business|setup)|with (my )?(setup|account|profile|business))|set ?up my (account|profile|business)|setting up (my|the) (account|profile|business|setup)|getting started|where do i start|walk me through (it|setup|the setup|my (setup|account|profile|business))|what do i do next/i.test(q);
+      if (setupIntent342) {
+        if (ob342.complete) {
+          await logAsk("data");
+          return json(200, { source: "data", text: "You are all set. Every step in your Getting Started guide is done, so there is nothing left to set up. If you want a hand with anything else, just ask." });
+        }
+        const next342 = ob342.nextStep;
+        let text342;
+        if (wantsList342 && ob342.doneCount > 0) {
+          text342 = `You have done ${ob342.doneCount} of ${ob342.total}. Still to go: ${ob342.remaining.map((r) => r.label).join("; ")}. Next up: ${next342.label}.`;
+        } else if (ob342.doneCount === 0) {
+          text342 = `Welcome in. Let's get you set up. There are ${ob342.total} steps, and I will take you one at a time. First up: ${next342.label}.`;
+        } else {
+          text342 = `You have done ${ob342.doneCount} of ${ob342.total}. Next up: ${next342.label}.`;
+        }
+        await logAsk("data", { link: true });
+        return json(200, { source: "data", text: text342, link: { label: next342.label, dest: next342.dest } });
+      }
+    }
     // Maggie Real-AI (Jeff, 2026-11-07, ordered after the
     // pattern layer failed his live test): when a real model
     // is configured (MAGGIE_AI_ENABLED + a provider key), the
@@ -43098,6 +43210,15 @@ async function route(event) {
   }
 
   if (method === "GET" && seg[0] === "discover") {
+    // Build -342: opening the matched creators surface stamps the
+    // business's onboarding record, once, so the Getting Started
+    // step flips from the same surface the step points at.
+    if (user && user.role === "business") {
+      try {
+        const rec342 = await onboardingRecordFor(user.id);
+        if (!rec342.matchesViewedAt) await stampOnboarding(user.id, { matchesViewedAt: nowIso() });
+      } catch (e) { /* the stamp never blocks the surface */ }
+    }
     // The query itself lives in discoverCards() so the admin Business
     // Preview answers with the identical roster, filters, and sorts.
     const disc = await discoverCards(query, user);
@@ -45489,11 +45610,44 @@ async function route(event) {
     return err(405, "Method not allowed");
   }
 
+  // ---------- Build -342: Onboarding Guide actions ----------
+  // POST /api/onboarding/act { piece, action } stamps the signed-in
+  // user's OWN onboarding record and returns the fresh guide block.
+  // Welcome: either action ("seen" from the button, "dismiss" from
+  // the X) stamps welcomeSeenAt, so the popup closes forever either
+  // way. Banner/card: "dismiss" stamps their own field.
+  if (method === "POST" && seg[0] === "onboarding" && seg[1] === "act" && seg.length === 2) {
+    if (user.role !== "creator" && user.role !== "business") return err(403, "Creators and businesses only");
+    const b = parseBody(event);
+    const piece = String(b.piece || "");
+    const action = String(b.action || "");
+    const field = piece === "welcome" ? "welcomeSeenAt" : piece === "banner" ? "bannerDismissedAt" : piece === "card" ? "cardDismissedAt" : null;
+    if (!field || !["seen", "dismiss"].includes(action)) return err(400, "piece and action are required");
+    if (piece !== "welcome" && action !== "dismiss") return err(400, "Only dismiss closes the banner or the card");
+    const existing342 = await onboardingRecordFor(user.id);
+    const rec = existing342[field] ? existing342 : await stampOnboarding(user.id, { [field]: nowIso() });
+    const offers342 = user.role === "business" ? await allOffers() : null;
+    return json(200, { onboarding: await onboardingFor(user, { record: rec, ...(offers342 ? { offers: offers342 } : {}) }) });
+  }
+  // POST /api/onboarding/matches-viewed: the fallback stamp for the
+  // business matched-creators step (the Discover GET also stamps
+  // it server-side). Writes at most once.
+  if (method === "POST" && seg[0] === "onboarding" && seg[1] === "matches-viewed" && seg.length === 2) {
+    if (user.role !== "business") return err(403, "Businesses only");
+    const rec = await onboardingRecordFor(user.id);
+    if (!rec.matchesViewedAt) await stampOnboarding(user.id, { matchesViewedAt: nowIso() });
+    return json(200, { onboarding: await onboardingFor(user, { offers: await allOffers() }) });
+  }
+
   // ---------- Build -99: the ONE setup checklist ----------
   if (seg[0] === "me" && seg[1] === "setup-checklist") {
     if (user.role !== "business") return err(403, "Businesses only");
     if (method === "GET" && seg.length === 2) {
-      return json(200, { setupChecklist: await setupChecklistFor(user) });
+      // Build -342: the founding Home renders the Getting
+      // Started guide from this same lazy payload. allOffers is
+      // the memoized list setupChecklistFor already loaded on
+      // this request, so no second prefix scan is added.
+      return json(200, { setupChecklist: await setupChecklistFor(user), onboarding: await onboardingFor(user, { offers: await allOffers() }) });
     }
     return err(405, "Method not allowed");
   }
@@ -48508,4 +48662,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294 };
+module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294 };

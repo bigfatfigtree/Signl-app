@@ -3659,3 +3659,34 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
 .radar336-reasons { margin: 10px 0 0; padding: 0; list-style: none; }
 .radar336-reasons li { font-size: 13.5px; color: var(--ink); padding: 3px 0; border-top: 1px solid var(--line); }
 .radar336-reasons li:first-child { border-top: 0; }
+
+/* ---------- Build -342: Onboarding Guide ---------- */
+.ob342-banner{position:relative;margin-top:16px;padding:16px}
+.ob342-x{position:absolute;top:10px;right:10px;width:28px;height:28px;border:0;border-radius:50%;background:var(--hover,#F7F7F4);color:var(--ink2,#6F6A61);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;line-height:1;z-index:1}
+.ob342-banner-top{display:flex;gap:12px;align-items:flex-start;padding-right:22px}
+.ob342-ava{flex:none;display:block;width:52px;height:52px}
+.ob342-ava .sig-ava{width:52px;height:52px}
+.ob342-ava img{width:52px;height:52px;border-radius:50%;object-fit:cover}
+.ob342-name{font-size:17px;font-weight:700;line-height:1.2}
+.ob342-banner-text p{font-size:15px;line-height:1.45;color:#3C4043;margin-top:2px}
+.ob342-cta{display:block;width:100%;margin-top:14px;background:linear-gradient(92deg,#185BFF 0%,#0AA6C2 38%,#00B67A 72%,#22C55E 100%);color:#fff;border:0;border-radius:12px;padding:14px 16px;font:600 16px 'Inter',sans-serif;cursor:pointer;text-align:center}
+.ob342-card{position:relative;margin-top:14px;padding:18px 16px 10px}
+.ob342-head{display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:6px;padding-right:22px}
+.ob342-label{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent,#006AFC)}
+.ob342-count{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.ob342-count .of{font-size:19px;font-weight:600;color:var(--ink3,#9A958A)}
+.ob342-step{display:flex;align-items:center;gap:12px;width:100%;padding:13px 0;border:0;border-top:1px solid var(--line2,#F0EFEA);background:none;cursor:pointer;text-align:left;font:inherit}
+.ob342-circle{width:26px;height:26px;border-radius:50%;border:2px solid #D9D6CF;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px}
+.ob342-step.done .ob342-circle{border:0;background:#00B67A}
+.ob342-step-label{flex:1;font-size:16px;font-weight:500;line-height:1.35;color:var(--ink,#171512)}
+.ob342-step.done .ob342-step-label{color:var(--ink2,#6F6A61)}
+.ob342-chev{color:var(--ink3,#9A958A);flex:none;font-size:20px}
+.ob342-scrim{position:fixed;inset:0;background:rgba(23,21,18,.48);z-index:1200;display:flex;align-items:flex-start;justify-content:center;padding:120px 20px 20px}
+.ob342-modal{position:relative;background:#fff;border-radius:20px;padding:26px 22px 22px;box-shadow:0 24px 60px rgba(23,21,18,.28);width:100%;max-width:430px}
+.ob342-logo{height:30px;width:auto;display:block;margin:2px auto 0}
+.ob342-modal h2{font-size:27px;font-weight:700;letter-spacing:-.02em;text-align:center;margin-top:16px;color:#171512}
+.ob342-checks{list-style:none;margin-top:18px;padding:0}
+.ob342-checks li{display:flex;gap:11px;align-items:flex-start;padding:7px 0}
+.ob342-check-disc{width:23px;height:23px;border-radius:50%;background:linear-gradient(92deg,#185BFF 0%,#0AA6C2 38%,#00B67A 72%,#22C55E 100%);flex:none;display:flex;align-items:center;justify-content:center;margin-top:1px;color:#fff;font-size:12px}
+.ob342-checks li span:last-child{font-size:15.5px;line-height:1.45;color:#26231F}
+.ob342-modal .ob342-cta{margin-top:20px}
