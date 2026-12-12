@@ -13629,6 +13629,7 @@ function rateCardFor(c) {
   if (!c || typeof c !== "object") return out;
   if (c.compOpen !== false) out.push({ kind: "comp", label: "Comped visit", price: null, detail: "A meal, service, or experience, for one post plus one story" });
   if (c.couponOpen !== false) out.push({ kind: "coupon", label: "Coupon / store credit", price: null, detail: "A coupon or store credit with real spendable value, for one post plus one story" });
+  if (c.affiliateOpen === true) out.push({ kind: "affiliate", label: "Affiliate deal", price: null, detail: "Free product plus a share of the sales my own code and link bring in" });
   if (typeof c.paidRate === "number" && c.paidRate > 0) out.push({ kind: "paid", label: "Paid booking", price: c.paidRate, detail: "Booked at my listed rate: I keep 97%, payment held, then paid within 48 hours after you complete the booking, one 90-day license included" });
   if (typeof c.licensingFee === "number" && c.licensingFee > 0) out.push({ kind: "license", label: "License a post for ads", price: c.licensingFee, detail: "90 days of repost and ad use, I approve each use, I keep 97%" });
   return out;
@@ -14847,7 +14848,7 @@ async function publicCreator(u, viewer, foundingPriority, marketContext, gateOpt
     // defaults true for legacy records, paidRate is a number or
     // null (null = no paid bookings at any price).
     profile: u.creator
-      ? { ...u.creator, university, primaryPlatform: primaryProfileOf(u.creator).platform, primaryPlatformLabel: primaryProfileOf(u.creator).label, primaryProfileUrl: primaryProfileOf(u.creator).url, compOpen: u.creator.compOpen !== false, couponOpen: u.creator.couponOpen !== false, paidRate: typeof u.creator.paidRate === "number" && u.creator.paidRate > 0 ? u.creator.paidRate : null, licensingFee: typeof u.creator.licensingFee === "number" && u.creator.licensingFee > 0 ? u.creator.licensingFee : null, zip: undefined, audienceShots: (Array.isArray(u.creator.audienceShots) ? u.creator.audienceShots : []).map((s) => audienceShot327.publicAudShot327(s)), demographicShots: (Array.isArray(u.creator.demographicShots) ? u.creator.demographicShots : []).map((s) => audienceDemographics350.publicDemShot350(s)), ...(inOtherMarket ? { localAudiencePct: shareHere } : {}) }
+      ? { ...u.creator, university, primaryPlatform: primaryProfileOf(u.creator).platform, primaryPlatformLabel: primaryProfileOf(u.creator).label, primaryProfileUrl: primaryProfileOf(u.creator).url, compOpen: u.creator.compOpen !== false, couponOpen: u.creator.couponOpen !== false, affiliateOpen: u.creator.affiliateOpen === true, paidRate: typeof u.creator.paidRate === "number" && u.creator.paidRate > 0 ? u.creator.paidRate : null, licensingFee: typeof u.creator.licensingFee === "number" && u.creator.licensingFee > 0 ? u.creator.licensingFee : null, zip: undefined, audienceShots: (Array.isArray(u.creator.audienceShots) ? u.creator.audienceShots : []).map((s) => audienceShot327.publicAudShot327(s)), demographicShots: (Array.isArray(u.creator.demographicShots) ? u.creator.demographicShots : []).map((s) => audienceDemographics350.publicDemShot350(s)), ...(inOtherMarket ? { localAudiencePct: shareHere } : {}) }
       : u.creator,
     // Multi-market listing (2026-11-01): every market this
     // creator is listed in, with the share that ranks them
@@ -14989,6 +14990,7 @@ function claimPagePayload(u) {
     categories: c.categories || [],
     compOpen: c.compOpen !== false,
     couponOpen: c.couponOpen !== false,
+    affiliateOpen: c.affiliateOpen === true,
     paidRate: typeof c.paidRate === "number" && c.paidRate > 0 ? c.paidRate : null,
     licensingFee: typeof c.licensingFee === "number" && c.licensingFee > 0 ? c.licensingFee : null,
     status: u.status,
@@ -15216,6 +15218,7 @@ async function publicProfilePayload(u) {
     compCategories: (c.compCategories || []).filter((x) => x !== PAID_COMP),
     compOpen: c.compOpen !== false,
     couponOpen: c.couponOpen !== false,
+    affiliateOpen: c.affiliateOpen === true,
     paidRate: typeof c.paidRate === "number" && c.paidRate > 0 ? c.paidRate : null,
     licensingFee: typeof c.licensingFee === "number" && c.licensingFee > 0 ? c.licensingFee : null,
     localAudiencePct: c.localAudiencePct === undefined ? null : c.localAudiencePct,
@@ -15352,6 +15355,7 @@ async function bookMePayload(u, viewer) {
     compCategories: full.compCategories,
     compOpen: full.compOpen,
     couponOpen: full.couponOpen,
+    affiliateOpen: full.affiliateOpen,
     localAudiencePct: full.localAudiencePct,
     localAudienceSource: full.localAudienceSource,
     localAudienceAsOf: full.localAudienceAsOf,
@@ -26783,6 +26787,7 @@ function lineupMemberView(card, userRec) {
     localPct: c.localAudiencePct === undefined ? null : c.localAudiencePct,
     paidRate: typeof c.paidRate === "number" && c.paidRate > 0 ? c.paidRate : null,
     compOpen: c.compOpen !== false,
+    affiliateOpen: c.affiliateOpen === true,
   };
 }
 function lineupTotals(members) {
@@ -26928,6 +26933,7 @@ function blockMemberView213(bizUser, creatorUser, revealedIds) {
     goodFit: !!(fitCats.length && myCats.some((x) => fitCats.includes(x))),
     paidRate: typeof c.paidRate === "number" && c.paidRate > 0 ? c.paidRate : null,
     compOpen: c.compOpen !== false,
+    affiliateOpen: c.affiliateOpen === true,
   };
 }
 function blockSort213(a, b) {
@@ -36016,6 +36022,16 @@ async function route(event) {
         c.couponOpen = b.couponOpen !== false;
         changes.couponOpen = [user.creator.couponOpen !== false, c.couponOpen];
       }
+      // Build -351: affiliateOpen is the affiliate-deal twin of
+      // compOpen, with the opposite default: it is an extra offer
+      // type the creator opts INTO (default false), beside paid
+      // and comped, never a replacement for either. Same
+      // single-source rule: cards, facets and the national match
+      // all read this one field.
+      if (b.affiliateOpen !== undefined) {
+        c.affiliateOpen = b.affiliateOpen === true;
+        changes.affiliateOpen = [user.creator.affiliateOpen === true, c.affiliateOpen];
+      }
       // Spanish content (Jeff, 2026-10-28): optional creator
       // attribute, simple yes/no (creates content in Spanish at
       // all = yes). Deliberately NOT a completeness field, so
@@ -42486,7 +42502,7 @@ async function route(event) {
         localAudiencePct: typeof c.localAudiencePct === "number" ? c.localAudiencePct : null,
         localAudienceSource: c.localAudienceSource || "", audienceStack: audienceStackOf(c),
         paidRate: c.paidRate || null, licensingFee: c.licensingFee || null, bestWork: c.bestWork || [],
-        compCategories: c.compCategories || [], compOpen: c.compOpen !== false, maxVisitsPerWeek: c.maxVisitsPerWeek || 3,
+        compCategories: c.compCategories || [], compOpen: c.compOpen !== false, affiliateOpen: c.affiliateOpen === true, maxVisitsPerWeek: c.maxVisitsPerWeek || 3,
         commissionPct: mgrCommissionPct311(creator), profilePct: mgrProfilePct311(creator),
       },
       wallet: { balance: Math.round(paidBookings.reduce((s, b) => s + Number(b.cashRate || 0) * 0.97, 0) * 100) / 100, rows: bookings.map((b) => ({ bookingId: b.id, title: b.title, value: b.value, creatorKeeps: b.cashRate ? Math.round(b.cashRate * 0.97 * 100) / 100 : 0, status: b.status })) },
@@ -42590,6 +42606,7 @@ async function route(event) {
     if (Array.isArray(b.bestWork)) { c.bestWork = b.bestWork.map((x) => String(x).slice(0, 300)).slice(0, 10); changed.push("best-work links"); }
     if (Array.isArray(b.compCategories)) c.compCategories = b.compCategories.map((x) => String(x).slice(0, 60)).slice(0, 12);
     if (b.compOpen !== undefined) c.compOpen = b.compOpen !== false;
+    if (b.affiliateOpen !== undefined) c.affiliateOpen = b.affiliateOpen === true;
     if (b.maxVisitsPerWeek !== undefined) { const mv = Math.round(Number(b.maxVisitsPerWeek)); if (Number.isFinite(mv)) c.maxVisitsPerWeek = Math.min(7, Math.max(1, mv)); }
     if (b.commissionPct !== undefined) { const n = Number(b.commissionPct); if (Number.isFinite(n)) c.managerCommissionPct = Math.max(0, Math.min(100, n)); }
     if (b.photoUrl !== undefined && String(b.photoUrl).trim()) { c.photoUrlExternal = String(b.photoUrl).trim().slice(0, 500); changed.push("photo"); }

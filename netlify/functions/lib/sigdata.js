@@ -2096,7 +2096,20 @@ function answerFactsRaw(role, facts, question, history) {
 function buildHomeState(role, f) {
   if (!f || role === "admin") return { chips: [] };
   const chips = [];
-  if (role === "business") {
+  if (role === "business" && f.national) {
+    // Build -351: a national (multi-market) account's noticed
+    // rows come from its own campaigns only. The market-lane
+    // chips below (plan visits, standing hours, the market
+    // setup checklist, a home-market roster) are not this
+    // account's facts and never render for it.
+    const nc = (f.national && f.national.campaigns) || [];
+    const waiting = nc.filter((c) => c.status === "open").reduce((n, c) => n + Math.max(0, (c.hands || 0) - (c.picks || 0)), 0);
+    if (waiting) chips.push(`${fmt(waiting)} ${plural(waiting, "creator")} waiting on your pick`);
+    const natDrafts = nc.filter((c) => c.status === "draft").length;
+    if (natDrafts) chips.push(`${fmt(natDrafts)} draft ${plural(natDrafts, "campaign")} in progress`);
+    const natHeld = nc.filter((c) => c.status === "awaiting_release").length;
+    if (natHeld) chips.push(`${fmt(natHeld)} ${plural(natHeld, "campaign")} with Magpie for review`);
+  } else if (role === "business") {
     // A founding business is on the founding list even in a
     // market that has opened: its own offers still run as
     // drafts until activation, so the founding chip wins.

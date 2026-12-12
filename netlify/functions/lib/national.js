@@ -15,6 +15,34 @@
 //   nfulfill:{campaignId}:{creatorId}     gift fulfillment for a pick
 //   nshortlist:{businessId}:{creatorId}   a business's saved creator
 //
+// Build -351 (Jeff, 2026-12-12): the affiliate + brief layer.
+//   - A campaign can carry a BRIEF (campaign.brief): budget, what
+//     the brand sells, the affiliate commission %, the audience
+//     the brand wants (age bands + gender from the -350 confirmed
+//     demographics, platforms, creator size band, focus markets)
+//     and whether only affiliate-open creators qualify.
+//   - GET /api/national/campaigns/:id/matches scores the whole
+//     discovery population against the brief (match.js discipline:
+//     computed per brief, never stored, plain-words reasons, a
+//     component with no signal scores a stated neutral).
+//   - POST /api/national/campaigns/:id/book-set books a matched
+//     set in ONE action: each chosen creator gets an INVITED hand
+//     (a new nhand status) and a notification. The creator accepts
+//     (hand -> picked, fulfillment created) or passes (hand ->
+//     declined) from their own campaign page. Consent stays with
+//     the creator; the brand's one tap never books anyone who has
+//     not said yes. Invited/declined hands never count as raised
+//     hands on any surface.
+//   - Every pick (hand-raise pick or accepted invite) generates
+//     the creator's own affiliate code + tracked link on the
+//     fulfillment record, making the TRACKING_NOTE promise real:
+//     code from the creator's handle + a campaign suffix, link =
+//     the brand's website with ?ref=CODE.
+//   - Brands enter their own attributed sales (ordersAttributed /
+//     revenueAttributed / resultNote) through the business
+//     fulfillment PATCH — the same fields Admin entered before;
+//     the admin route is unchanged.
+//
 // LOADER RULE: every read here is a single prefix list or a
 // getMany over known keys. No serial per-key store.get loops over
 // a prefix, nothing awaited on any other route's request path.
@@ -24,6 +52,7 @@ const auth = require("./auth");
 const { logEvent } = require("./events");
 const { MARKETS, normalizeMarketName, CREATOR_CATEGORIES, canonicalFromList } = require("./markets");
 const { isListedInMarket, audienceShareInMarket, listedMarketsFor } = require("./audience-markets");
+const { AGE_BANDS_350, publicDemographics350 } = require("./audience-demographics");
 
 const NATIONAL_MARKET = "National";
 
@@ -39,6 +68,8 @@ const HAND_STATE_LINES = {
   picked: "You were picked. Magpie will message you here with the details and next steps.",
   not_picked: "The brand picked its creators for this one. You are first in line for their next campaign.",
   withdrawn: "You took your hand back. You can raise it again while this campaign is open.",
+  invited: "This brand picked you from its matches and is inviting you directly. Accept and the product is on its way. Pass, and nothing changes for you.",
+  declined: "You passed on this campaign. The brand can see that you passed.",
   none: "",
 };
 
@@ -188,6 +219,158 @@ function cleanCategories(input) {
     if (c && !out.includes(c)) out.push(c);
   }
   return out.slice(0, CREATOR_CATEGORIES.length);
+}
+
+// ---------- Build -351: the campaign brief ----------
+// The brief is what a national brand states once: budget, what it
+// sells, the affiliate commission on offer, and who it wants —
+// audience age bands (the -350 band set), audience gender,
+// platforms, a creator size band, and whether only creators who
+// are open to affiliate deals qualify. Cleaned the same way as
+// every other national input: unknown values drop, never throw.
+// An all-empty brief cleans to null, so a campaign with no brief
+// is byte-identical to a pre--351 campaign.
+const BRIEF_PLATFORMS_351 = ["instagram", "tiktok", "youtube", "facebook"];
+const BRIEF_GENDERS_351 = ["everyone", "women", "men"];
+function cleanBrief351(input) {
+  if (!input || typeof input !== "object") return null;
+  const num = (v, lo, hi) => {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return null;
+    const r = Math.round(n * 100) / 100;
+    return r >= lo && r <= hi ? r : null;
+  };
+  const ageBands = Array.isArray(input.ageBands) ? [...new Set(input.ageBands.map((x) => String(x || "")).filter((x) => AGE_BANDS_350.includes(x)))] : [];
+  const platforms = Array.isArray(input.platforms) ? [...new Set(input.platforms.map((x) => String(x || "").toLowerCase()).filter((x) => BRIEF_PLATFORMS_351.includes(x)))] : [];
+  const gender = BRIEF_GENDERS_351.includes(String(input.gender || "")) ? String(input.gender) : "everyone";
+  const brief = {
+    budget: num(input.budget, 0, 100000000),
+    selling: String(input.selling || "").trim().slice(0, 300),
+    commissionPct: num(input.commissionPct, 1, 90),
+    ageBands,
+    gender,
+    platforms,
+    sizeMin: num(input.sizeMin, 0, 1000000000),
+    sizeMax: num(input.sizeMax, 0, 1000000000),
+    affiliateOnly: input.affiliateOnly === true,
+  };
+  if (brief.sizeMin != null && brief.sizeMax != null && brief.sizeMax < brief.sizeMin) brief.sizeMax = brief.sizeMin;
+  const empty = brief.budget == null && !brief.selling && brief.commissionPct == null && !brief.ageBands.length && brief.gender === "everyone" && !brief.platforms.length && brief.sizeMin == null && brief.sizeMax == null && !brief.affiliateOnly;
+  return empty ? null : brief;
+}
+
+// ---------- Build -351: per-creator affiliate code + link ----------
+// Generated once, at pick time, and stored on the fulfillment.
+// The code is the creator's handle plus a short campaign suffix,
+// so two campaigns for the same creator never share a code. The
+// link is the brand's own website carrying the code as ?ref= —
+// for a Shopify brand the code is the sale record in their store,
+// exactly as the TRACKING_NOTE has always promised creators.
+function affiliateCodeFor351(creator, campaign) {
+  const c = (creator && creator.creator) || {};
+  const raw = String(c.handle || (creator && creator.name) || "CREATOR").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  const base = raw.slice(0, 14) || "CREATOR";
+  const suffix = crypto.createHash("sha256").update(String((campaign && campaign.id) || "")).digest("hex").slice(0, 4).toUpperCase();
+  return `${base}-${suffix}`;
+}
+function affiliateLinkFor351(brand, code) {
+  const site = brand && brand.business && brand.business.website ? String(brand.business.website) : "";
+  if (!site || !code) return null;
+  return site + (site.includes("?") ? "&" : "?") + "ref=" + encodeURIComponent(code);
+}
+function ensureAffiliate351(f, campaign, brand, creator) {
+  if (f && !f.affiliateCode) {
+    f.affiliateCode = affiliateCodeFor351(creator, campaign);
+    f.affiliateLink = affiliateLinkFor351(brand, f.affiliateCode);
+  }
+  return f;
+}
+function newFulfillment351(campaign, creatorId, businessId, ts) {
+  return { campaignId: campaign.id, creatorId, businessId, status: "pending", productPicks: [], shippingName: "", shippingAddress: "", phone: "", trackingNumber: null, postLinks: [], resultNote: "", ordersAttributed: null, revenueAttributed: null, affiliateCode: null, affiliateLink: null, createdAt: ts, updatedAt: ts };
+}
+
+// The platforms a creator is actually on, from the audience data
+// they already carry: stacked audience counts and per-platform
+// local shares. Lowercase platform ids, the brief's vocabulary.
+function creatorPlatforms351(c) {
+  const out = new Set();
+  for (const src of [c && c.audienceStack, c && c.platformLocalPct]) {
+    if (src && typeof src === "object") for (const k of Object.keys(src)) out.add(String(k).toLowerCase());
+  }
+  return [...out];
+}
+
+// ---------- Build -351: brief matching ----------
+// Scores one creator against a campaign's brief. Weights (of 100):
+// category 25, audience size 20, demographics 20, focus-market
+// local reach 20, platform 15. The match.js discipline holds: the
+// score is computed per brief and never stored, reasons are plain
+// words and only ride along when they carry real signal, and a
+// component with no signal scores a stated neutral (17.5/25,
+// 14/20, 10.5/15) instead of zeroing a creator out. Demographics
+// read the -350 CONFIRMED record only, and only while it is fresh
+// (45 days); a creator who has not shared theirs scores the
+// neutral, never a penalty.
+function briefScore351(creator, campaign, deps) {
+  const c = (creator && creator.creator) || {};
+  const brief = (campaign && campaign.brief) || {};
+  const reasons = [];
+  const parts = {};
+  // Category (25)
+  const wantCats = (campaign && campaign.categories) || [];
+  const myCats = (c.categories || []).map((x) => canonicalFromList(x, CREATOR_CATEGORIES) || x);
+  if (!wantCats.length) parts.category = 17.5;
+  else if (wantCats.some((w) => myCats.includes(w))) { parts.category = 25; reasons.push(`Creates in ${wantCats.filter((w) => myCats.includes(w)).join(", ")}`); }
+  else parts.category = 7;
+  // Audience size (20)
+  const total = deps.audienceTotalOf(c) || 0;
+  if (brief.sizeMin == null && brief.sizeMax == null) parts.size = 14;
+  else if ((brief.sizeMin == null || total >= brief.sizeMin) && (brief.sizeMax == null || total <= brief.sizeMax)) { parts.size = 20; reasons.push("Audience size fits your brief"); }
+  else parts.size = 6;
+  // Demographics (20)
+  parts.demographics = 14;
+  const demo = publicDemographics350(c.audienceDemographics, Date.now());
+  if (demo && !demo.stale) {
+    const signals = [];
+    if ((brief.ageBands || []).length && Array.isArray(demo.ageBands)) {
+      const share = demo.ageBands.filter((b) => brief.ageBands.includes(b.band)).reduce((n, b) => n + (Number(b.pct) || 0), 0);
+      if (share > 0) { signals.push(share); if (share >= 40) reasons.push(`${Math.round(share)}% of their audience is in your age bands`); }
+    }
+    if (brief.gender && brief.gender !== "everyone" && demo.gender) {
+      const g = brief.gender === "women" ? Number(demo.gender.women) : Number(demo.gender.men);
+      if (Number.isFinite(g) && g > 0) { signals.push(g); if (g >= 55) reasons.push(`Their audience is ${Math.round(g)}% ${brief.gender}`); }
+    }
+    if (signals.length) {
+      const best = Math.max(...signals);
+      parts.demographics = best >= 60 ? 20 : best >= 40 ? 16 : best >= 25 ? 12 : 8;
+    }
+  }
+  // Focus-market local reach (20)
+  const focus = (campaign && campaign.focusMarkets) || [];
+  if (!focus.length) parts.local = 14;
+  else {
+    const lines = listedMarketsFor(creator).filter((e) => focus.includes(e.market));
+    if (!lines.length) parts.local = 4;
+    else {
+      const bestLine = lines.reduce((a, b) => ((b.pct || 0) > (a.pct || 0) ? b : a), lines[0]);
+      const pct = typeof bestLine.pct === "number" ? bestLine.pct : 0;
+      parts.local = Math.round(20 * Math.min(1, pct / 50));
+      if (pct >= 25) reasons.push(`${pct}% of their audience is in ${bestLine.market}`);
+    }
+  }
+  // Platform (15)
+  if (!(brief.platforms || []).length) parts.platform = 10.5;
+  else {
+    const mine = creatorPlatforms351(c);
+    const hit = brief.platforms.filter((p) => mine.includes(p));
+    if (hit.length) { parts.platform = 15; reasons.push(`Active on ${hit.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(", ")}`); }
+    else parts.platform = 4;
+  }
+  // Affiliate openness is a facet, not a fit signal: it rides the
+  // card as its own badge (discoveryCard.affiliateOpen) and gates
+  // affiliate-only briefs, but it never inflates a match score.
+  const score = Math.round(parts.category + parts.size + parts.demographics + parts.local + parts.platform);
+  return { score, parts, reasons: reasons.slice(0, 3) };
 }
 
 // ---------- campaign state (spec §3, §13) ----------
@@ -360,6 +543,7 @@ function newCampaignRecord(bizUser, body, deps) {
     trackingNote: TRACKING_NOTE,
     categories: cleanCategories(body.categories),
     focusMarkets: cleanFocusMarkets(body.focusMarkets),
+    brief: cleanBrief351(body.brief),
     sample: false,
     testOnly: false,
     adminNote: null,
@@ -423,6 +607,7 @@ function campaignCardView(campaign, bizUser, myHand) {
     categories: campaign.categories || [],
     status: campaign.status,
     raiseExplainer: RAISE_EXPLAINER,
+    affiliateLine: campaign.brief && campaign.brief.commissionPct ? `Affiliate: you earn ${campaign.brief.commissionPct}% of every sale made through your own code and link, on top of what you get above. The brand pays it, and Magpie takes no cut of it.` : "",
     pickedLine: "If you are picked, Magpie messages you here with the details and next steps.",
     myHand: myHand ? { status: myHand.status, line: HAND_STATE_LINES[myHand.status] || "" } : { status: "none", line: "" },
     createdAt: campaign.createdAt,
@@ -456,6 +641,7 @@ function discoveryCard(creator, deps, shortlisted) {
     markets: creatorMarketLines(creator, deps),
     shortlisted: !!shortlisted,
     hasPhoto: !!c.hasPhoto,
+    affiliateOpen: c.affiliateOpen === true,
   };
 }
 
@@ -489,6 +675,12 @@ module.exports = {
   raiserEligibility,
   buildNationalBusinessUser,
   newCampaignRecord,
+  cleanBrief351,
+  briefScore351,
+  affiliateCodeFor351,
+  affiliateLinkFor351,
+  BRIEF_PLATFORMS_351,
+  BRIEF_GENDERS_351,
   brandProfileView,
   campaignCardView,
   creatorMarketLines,
@@ -660,7 +852,7 @@ async function handleNationalApi(ctx) {
         pickLine: `The brand picks ${campaign.picksCount} creator${campaign.picksCount === 1 ? "" : "s"} from everyone who raises a hand by the deadline.`,
       },
       brand: brandProfileView(brand, []),
-      fulfillment: fulfillment ? { status: fulfillment.status, productPicks: fulfillment.productPicks || [], shippingName: fulfillment.shippingName || "", shippingAddress: fulfillment.shippingAddress || "", phone: fulfillment.phone || "", trackingNumber: fulfillment.trackingNumber || null, postLinks: fulfillment.postLinks || [] } : null,
+      fulfillment: fulfillment ? { status: fulfillment.status, productPicks: fulfillment.productPicks || [], shippingName: fulfillment.shippingName || "", shippingAddress: fulfillment.shippingAddress || "", phone: fulfillment.phone || "", trackingNumber: fulfillment.trackingNumber || null, postLinks: fulfillment.postLinks || [], affiliateCode: fulfillment.affiliateCode || null, affiliateLink: fulfillment.affiliateLink || null, ordersAttributed: fulfillment.ordersAttributed != null ? fulfillment.ordersAttributed : null, revenueAttributed: fulfillment.revenueAttributed != null ? fulfillment.revenueAttributed : null } : null,
     });
   }
 
@@ -699,6 +891,44 @@ async function handleNationalApi(ctx) {
     return json(200, { hand: { status: "withdrawn", line: HAND_STATE_LINES.withdrawn } });
   }
 
+  // ----- Build -351: a creator answers a direct invitation -----
+  // POST /api/national/campaigns/:id/respond { accept: true|false }
+  // Accepting is the pick: the hand flips to picked and the gift
+  // fulfillment (with the creator's affiliate code + link) is
+  // created in the same step, exactly as a brand-side pick does.
+  if (seg[1] === "campaigns" && seg.length === 4 && seg[3] === "respond" && method === "POST") {
+    if (user.role !== "creator") return err(403, "Creators only");
+    const campaign = await getCampaign(seg[2]);
+    if (!campaign) return err(404, "Campaign not found");
+    const brand = await store.get(`user:${campaign.businessId}`);
+    if (!brand) return err(404, "Campaign not found");
+    const hand = await getHand(campaign.id, user.id);
+    if (!hand || hand.status !== "invited") return err(409, "There is no open invitation waiting on this campaign.");
+    const ts = nowIso();
+    if (b.accept === true) {
+      hand.status = "picked";
+      hand.pickedAt = ts;
+      hand.decidedBy = hand.invitedBy || campaign.businessId;
+      hand.updatedAt = ts;
+      await store.set(`nhand:${campaign.id}:${user.id}`, hand);
+      const existingF = await getFulfillment(campaign.id, user.id);
+      if (!existingF || existingF.status === "withdrawn") {
+        await store.set(`nfulfill:${campaign.id}:${user.id}`, ensureAffiliate351(newFulfillment351(campaign, user.id, campaign.businessId, ts), campaign, brand, user));
+      } else if (!existingF.affiliateCode) {
+        existingF.updatedAt = ts;
+        await store.set(`nfulfill:${campaign.id}:${user.id}`, ensureAffiliate351(existingF, campaign, brand, user));
+      }
+      await deps.notifyUser(campaign.businessId, "national_invite_accepted", `${user.name || "A creator"} accepted your invitation to "${campaign.title}". Their gift and affiliate code are ready on the campaign.`, { campaignId: campaign.id });
+      await logEvent({ type: "national_invite_accepted", actorId: user.id, actorRole: "creator", subjectId: campaign.id, market: null, data: { businessId: campaign.businessId } });
+      return json(200, { hand: { status: "picked", line: HAND_STATE_LINES.picked } });
+    }
+    hand.status = "declined";
+    hand.updatedAt = ts;
+    await store.set(`nhand:${campaign.id}:${user.id}`, hand);
+    await logEvent({ type: "national_invite_declined", actorId: user.id, actorRole: "creator", subjectId: campaign.id, market: null, data: { businessId: campaign.businessId } });
+    return json(200, { hand: { status: "declined", line: HAND_STATE_LINES.declined } });
+  }
+
   // ----- picked creator: gift fulfillment details -----
   if (seg[1] === "campaigns" && seg.length === 4 && seg[3] === "fulfillment" && method === "POST") {
     if (user.role !== "creator") return err(403, "Creators only");
@@ -723,24 +953,56 @@ async function handleNationalApi(ctx) {
 
   // Everything below is the national business's own surfaces.
   if (!isNationalBusiness(user)) {
-    if (seg[1] === "campaigns" || seg[1] === "discover" || seg[1] === "reports" || seg[1] === "shortlist" || seg[1] === "me") {
-      return err(403, "That is a national account surface. Your account reaches creators in its own market.");
+    // Build -351: a team-seat invitation can be seen and accepted
+    // by the business account it was addressed to, before that
+    // account is itself a national account.
+    const seatInvitePath = seg[1] === "seats" && (seg[2] === "invites" || seg[2] === "accept");
+    if (!seatInvitePath) {
+      if (seg[1] === "campaigns" || seg[1] === "discover" || seg[1] === "reports" || seg[1] === "shortlist" || seg[1] === "me") {
+        return err(403, "That is a national account surface. Your account reaches creators in its own market.");
+      }
+      return err(404, "Not found");
     }
-    return err(404, "Not found");
+  }
+
+  // Build -351: team seats. A seat member signs in as themselves
+  // but works inside the OWNER's account: account-scoped reads
+  // and writes below resolve to the owner's record (accountUser),
+  // while actor fields (decidedBy, invitedBy, resultsEnteredBy,
+  // log lines) keep the real signed-in user. The owner alone
+  // manages the seats and the brand profile.
+  let accountUser = user;
+  let seatMember = false;
+  if (user.business && user.business.seatOf && user.business.seatOf !== user.id) {
+    const ownerRec = await store.get(`user:${user.business.seatOf}`);
+    if (ownerRec && isNationalBusiness(ownerRec)) { accountUser = ownerRec; seatMember = true; }
   }
 
   // ----- business home summary -----
   if (seg[1] === "me" && method === "GET") {
-    const campaigns = (await listCampaigns()).map((c) => campaignOnRead(c)).filter((c) => c.businessId === user.id);
-    const hands = (await listAllHands()).filter((h) => h.businessId === user.id);
-    const biz = user.business || {};
+    // A seat member's brand mirror self-heals from the owner's
+    // record, so their header never drifts from the real brand.
+    if (seatMember) {
+      const ob = accountUser.business || {};
+      const mb = user.business || {};
+      const mirror = { brandName: ob.brandName || "", businessName: ob.businessName || "", website: ob.website || "", logoUrl: ob.logoUrl || "", brandAbout: ob.brandAbout || ob.about || "", verifiedAt: ob.verifiedAt || null };
+      if (Object.keys(mirror).some((k) => (mb[k] || "") !== mirror[k])) {
+        user.business = { ...mb, ...mirror };
+        await store.set(`user:${user.id}`, user);
+      }
+    }
+    const campaigns = (await listCampaigns()).map((c) => campaignOnRead(c)).filter((c) => c.businessId === accountUser.id);
+    const hands = (await listAllHands()).filter((h) => h.businessId === accountUser.id);
+    const biz = accountUser.business || {};
     return json(200, {
       account: {
         scope: "national",
-        brandName: brandDisplayName(user),
+        brandName: brandDisplayName(accountUser),
         businessName: biz.businessName || "",
-        status: user.status,
-        accessState: deps.businessAccessState(user),
+        status: accountUser.status,
+        accessState: deps.businessAccessState(accountUser),
+        seatMember,
+        seatOwnerBrand: seatMember ? brandDisplayName(accountUser) : null,
         verified: !!biz.verifiedAt,
         verifiedAt: biz.verifiedAt || null,
         website: biz.website || "",
@@ -766,12 +1028,12 @@ async function handleNationalApi(ctx) {
   // ----- business campaign list / create -----
   if (seg[1] === "campaigns" && seg.length === 2) {
     if (method === "GET") {
-      const campaigns = (await listCampaigns()).map((c) => campaignOnRead(c)).filter((c) => c.businessId === user.id);
-      const hands = (await listAllHands()).filter((h) => h.businessId === user.id);
+      const campaigns = (await listCampaigns()).map((c) => campaignOnRead(c)).filter((c) => c.businessId === accountUser.id);
+      const hands = (await listAllHands()).filter((h) => h.businessId === accountUser.id);
       return json(200, { campaigns: campaigns.map((c) => businessCampaignView(c, hands.filter((h) => h.campaignId === c.id))) });
     }
     if (method === "POST") {
-      const campaign = newCampaignRecord(user, b, deps);
+      const campaign = newCampaignRecord(accountUser, b, deps);
       await store.set(`ncampaign:${campaign.id}`, campaign);
       await logEvent({ type: "national_campaign_created", actorId: user.id, actorRole: "business", subjectId: campaign.id, market: null, data: { title: campaign.title } });
       return json(201, { campaign: businessCampaignView(campaign, []) });
@@ -781,7 +1043,7 @@ async function handleNationalApi(ctx) {
   // ----- one campaign, business side -----
   if (seg[1] === "campaigns" && seg.length >= 3) {
     const campaign = await getCampaign(seg[2]);
-    if (!campaign || campaign.businessId !== user.id) return err(404, "Campaign not found");
+    if (!campaign || campaign.businessId !== accountUser.id) return err(404, "Campaign not found");
 
     if (seg.length === 3 && method === "GET") {
       const hands = await listHandsForCampaign(campaign.id);
@@ -797,6 +1059,7 @@ async function handleNationalApi(ctx) {
       if (b.details !== undefined) campaign.details = String(b.details || "").trim().slice(0, 2000);
       if (b.categories !== undefined) campaign.categories = cleanCategories(b.categories);
       if (b.focusMarkets !== undefined) campaign.focusMarkets = cleanFocusMarkets(b.focusMarkets);
+      if (b.brief !== undefined) campaign.brief = cleanBrief351(b.brief);
       campaign.updatedAt = nowIso();
       await store.set(`ncampaign:${campaign.id}`, campaign);
       return json(200, { campaign: businessCampaignView(campaignOnRead(campaign), await listHandsForCampaign(campaign.id)) });
@@ -804,7 +1067,7 @@ async function handleNationalApi(ctx) {
     if (seg.length === 4 && seg[3] === "publish" && method === "POST") {
       const current = campaignOnRead(campaign);
       if (current.status !== "draft") return err(409, "Only a draft can go out. This campaign is already " + current.status + ".");
-      const errs = publishGateErrors(current, user);
+      const errs = publishGateErrors(current, accountUser);
       if (errs.length) return err(400, errs[0], );
       const ts = nowIso();
       // PL-17 (Build -191): the staging gate is a point read on
@@ -846,8 +1109,8 @@ async function handleNationalApi(ctx) {
     if (seg.length === 4 && seg[3] === "raisers" && method === "GET") {
       const hands = await listHandsForCampaign(campaign.id);
       const creators = await usersByIds(hands.map((h) => h.creatorId));
-      const shortlistRows = await store.list(`nshortlist:${user.id}:`);
-      const shortlisted = new Set(shortlistRows.map((r) => String(r.key).slice(`nshortlist:${user.id}:`.length)));
+      const shortlistRows = await store.list(`nshortlist:${accountUser.id}:`);
+      const shortlisted = new Set(shortlistRows.map((r) => String(r.key).slice(`nshortlist:${accountUser.id}:`.length)));
       const rows = hands.map((h) => {
         const creator = creators.get(h.creatorId);
         const elig = raiserEligibility(creator, campaign, deps);
@@ -865,7 +1128,7 @@ async function handleNationalApi(ctx) {
       const fByCreator = new Map(fulfillments.map((f) => [f.creatorId, f]));
       for (const row of rows) {
         const f = fByCreator.get(row.creatorId);
-        if (f) row.fulfillment = { status: f.status, trackingNumber: f.trackingNumber || null, postLinks: f.postLinks || [], ordersAttributed: f.ordersAttributed != null ? f.ordersAttributed : null, revenueAttributed: f.revenueAttributed != null ? f.revenueAttributed : null, resultNote: f.resultNote || "" };
+        if (f) row.fulfillment = { status: f.status, trackingNumber: f.trackingNumber || null, postLinks: f.postLinks || [], ordersAttributed: f.ordersAttributed != null ? f.ordersAttributed : null, revenueAttributed: f.revenueAttributed != null ? f.revenueAttributed : null, resultNote: f.resultNote || "", affiliateCode: f.affiliateCode || null, affiliateLink: f.affiliateLink || null };
       }
       return json(200, { campaign: businessCampaignView(campaignOnRead(campaign), hands), raisers: rows });
     }
@@ -892,11 +1155,77 @@ async function handleNationalApi(ctx) {
       await store.set(`nhand:${campaign.id}:${creatorId}`, hand);
       const existingF = await getFulfillment(campaign.id, creatorId);
       if (!existingF || existingF.status === "withdrawn") {
-        await store.set(`nfulfill:${campaign.id}:${creatorId}`, { campaignId: campaign.id, creatorId, businessId: user.id, status: "pending", productPicks: [], shippingName: "", shippingAddress: "", phone: "", trackingNumber: null, postLinks: [], resultNote: "", ordersAttributed: null, revenueAttributed: null, createdAt: ts, updatedAt: ts });
+        await store.set(`nfulfill:${campaign.id}:${creatorId}`, ensureAffiliate351(newFulfillment351(campaign, creatorId, accountUser.id, ts), campaign, accountUser, creator));
+      } else if (!existingF.affiliateCode) {
+        existingF.updatedAt = ts;
+        await store.set(`nfulfill:${campaign.id}:${creatorId}`, ensureAffiliate351(existingF, campaign, accountUser, creator));
       }
-      await deps.notifyUser(creatorId, "national_picked", `You were picked for ${brandDisplayName(user)}'s campaign "${campaign.title}". Open the campaign to share where your gift should go.`, { campaignId: campaign.id });
+      await deps.notifyUser(creatorId, "national_picked", `You were picked for ${brandDisplayName(accountUser)}'s campaign "${campaign.title}". Open the campaign to share where your gift should go.`, { campaignId: campaign.id });
       await logEvent({ type: "national_creator_picked", actorId: user.id, actorRole: "business", subjectId: campaign.id, market: null, data: { creatorId } });
       return json(200, { hand: { creatorId, status: "picked" }, picksMade: activePicks + 1, picksCount: campaign.picksCount });
+    }
+    // ----- Build -351: matches for this campaign's brief -----
+    // The whole discovery population scored against the brief,
+    // best first, with the hand state each creator already has on
+    // this campaign. Scores are computed here and never stored.
+    if (seg.length === 4 && seg[3] === "matches" && method === "GET") {
+      if (deps.businessAccessState(accountUser) !== "active") return err(403, "Your account is not active yet. Matches open when Magpie activates your account.");
+      const population = await discoveryPopulation(deps);
+      const shortlistRows = await store.list(`nshortlist:${accountUser.id}:`);
+      const shortlisted = new Set(shortlistRows.map((r) => String(r.key).slice(`nshortlist:${accountUser.id}:`.length)));
+      const hands = await listHandsForCampaign(campaign.id);
+      const handByCreator = new Map(hands.map((h) => [h.creatorId, h.status]));
+      let scored = population.map((cr) => {
+        const s = briefScore351(cr, campaign, deps);
+        return { ...discoveryCard(cr, deps, shortlisted.has(cr.id)), score: s.score, reasons: s.reasons, handStatus: handByCreator.get(cr.id) || "none" };
+      });
+      if (campaign.brief && campaign.brief.affiliateOnly) scored = scored.filter((x) => x.affiliateOpen);
+      scored.sort((a, z) => (z.score - a.score) || ((z.totalAudience || 0) - (a.totalAudience || 0)));
+      const top = scored.slice(0, 50);
+      const focus = campaign.focusMarkets || [];
+      const totals = {
+        matched: scored.length,
+        combinedAudience: top.reduce((n, x) => n + (x.totalAudience || 0), 0),
+        combinedFocusReach: focus.length ? top.reduce((n, x) => n + (x.markets || []).filter((m) => focus.includes(m.market)).reduce((mx, m) => Math.max(mx, m.localCount || 0), 0), 0) : null,
+      };
+      return json(200, { campaign: businessCampaignView(campaignOnRead(campaign), hands), brief: campaign.brief || null, matches: top, totals });
+    }
+    // ----- Build -351: book a matched set in one action -----
+    // Each chosen creator gets an INVITED hand and a notification;
+    // nobody is booked until they accept on their own page. The
+    // campaign's pick count caps picked + invited together, so a
+    // set can never overbook the campaign.
+    if (seg.length === 4 && seg[3] === "book-set" && method === "POST") {
+      const current = campaignOnRead(campaign);
+      if (current.status !== "open") return err(409, "A set can be booked once the campaign is open. Publish it first, then book your matches.");
+      const ids = [...new Set((Array.isArray(b.creatorIds) ? b.creatorIds : []).map((x) => String(x || "")).filter(Boolean))].slice(0, 50);
+      if (!ids.length) return err(400, "Choose at least one creator to book.");
+      const hands = await listHandsForCampaign(campaign.id);
+      const byCreator = new Map(hands.map((h) => [h.creatorId, h]));
+      const cap = campaign.picksCount || 0;
+      let committed = hands.filter((h) => h.status === "picked" || h.status === "invited").length;
+      const results = [];
+      let invited = 0;
+      for (const creatorId of ids) {
+        const existing = byCreator.get(creatorId);
+        if (existing && (existing.status === "picked" || existing.status === "invited" || existing.status === "raised")) { results.push({ creatorId, result: existing.status === "raised" ? "already_raised" : existing.status }); continue; }
+        const creator = await store.get(`user:${creatorId}`);
+        const elig = raiserEligibility(creator, campaign, deps);
+        if (!elig.eligible) { results.push({ creatorId, result: "ineligible", reason: elig.reason }); continue; }
+        if (campaign.brief && campaign.brief.affiliateOnly && !(creator.creator && creator.creator.affiliateOpen === true)) { results.push({ creatorId, result: "not_affiliate_open" }); continue; }
+        if (cap && committed >= cap) { results.push({ creatorId, result: "over_cap" }); continue; }
+        const ts = nowIso();
+        const hand = { campaignId: campaign.id, creatorId, businessId: accountUser.id, status: "invited", createdAt: existing ? existing.createdAt : ts, updatedAt: ts, pickedAt: null, decidedBy: null, invitedAt: ts, invitedBy: user.id };
+        await store.set(`nhand:${campaign.id}:${creatorId}`, hand);
+        byCreator.set(creatorId, hand);
+        committed += 1;
+        invited += 1;
+        await deps.notifyUser(creatorId, "national_invited", `${brandDisplayName(accountUser)} picked you from its matches for "${campaign.title}" and is inviting you directly. Open the campaign to accept or pass.`, { campaignId: campaign.id });
+        await logEvent({ type: "national_creator_invited", actorId: user.id, actorRole: "business", subjectId: campaign.id, market: null, data: { creatorId } });
+        results.push({ creatorId, result: "invited" });
+      }
+      await logEvent({ type: "national_set_booked", actorId: user.id, actorRole: "business", subjectId: campaign.id, market: null, data: { invited, requested: ids.length } });
+      return json(200, { results, invited, campaign: businessCampaignView(campaignOnRead(campaign), await listHandsForCampaign(campaign.id)) });
     }
     if (seg.length === 4 && seg[3] === "complete-picks" && method === "POST") {
       const current = campaignOnRead(campaign);
@@ -905,13 +1234,13 @@ async function handleNationalApi(ctx) {
       const ts = nowIso();
       let flipped = 0;
       for (const h of hands) {
-        if (h.status !== "raised") continue;
+        if (h.status !== "raised" && h.status !== "invited") continue;
         h.status = "not_picked";
         h.decidedBy = user.id;
         h.updatedAt = ts;
         await store.set(`nhand:${campaign.id}:${h.creatorId}`, h);
         flipped += 1;
-        await deps.notifyUser(h.creatorId, "national_not_picked", `${brandDisplayName(user)} picked its creators for "${campaign.title}". You are first in line for their next campaign.`, { campaignId: campaign.id });
+        await deps.notifyUser(h.creatorId, "national_not_picked", `${brandDisplayName(accountUser)} picked its creators for "${campaign.title}". You are first in line for their next campaign.`, { campaignId: campaign.id });
       }
       campaign.status = "completed";
       campaign.completedAt = ts;
@@ -930,7 +1259,18 @@ async function handleNationalApi(ctx) {
       }
       if (b.trackingNumber !== undefined) f.trackingNumber = String(b.trackingNumber || "").trim().slice(0, 80) || null;
       if (b.opsNote !== undefined) f.opsNote = String(b.opsNote || "").trim().slice(0, 500);
+      // Build -351: the brand enters its own attributed sales,
+      // the same fields Admin entered before (the admin route is
+      // unchanged). The numbers are the brand's store's own count
+      // of sales through each creator's code, labeled that way on
+      // every surface that shows them.
+      let resultsTouched = false;
+      if (b.ordersAttributed !== undefined) { const n = Number(b.ordersAttributed); f.ordersAttributed = Number.isFinite(n) && n >= 0 ? Math.round(n) : null; resultsTouched = true; }
+      if (b.revenueAttributed !== undefined) { const n = Number(b.revenueAttributed); f.revenueAttributed = Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null; resultsTouched = true; }
+      if (b.resultNote !== undefined) { f.resultNote = String(b.resultNote || "").trim().slice(0, 500); resultsTouched = true; }
+      if (resultsTouched && (f.ordersAttributed != null || f.revenueAttributed != null)) f.resultsEnteredBy = user.id;
       f.updatedAt = nowIso();
+      if (resultsTouched) await logEvent({ type: "national_results_entered", actorId: user.id, actorRole: "business", subjectId: campaign.id, market: null, data: { creatorId, ordersAttributed: f.ordersAttributed, revenueAttributed: f.revenueAttributed } });
       await store.set(`nfulfill:${campaign.id}:${creatorId}`, f);
       return json(200, { fulfillment: f });
     }
@@ -939,26 +1279,27 @@ async function handleNationalApi(ctx) {
 
   // ----- discovery across all markets (spec §6) -----
   if (seg[1] === "discover" && method === "GET") {
-    if (deps.businessAccessState(user) !== "active") return err(403, "Your account is not active yet. Finding creators opens when Magpie activates your account.");
+    if (deps.businessAccessState(accountUser) !== "active") return err(403, "Your account is not active yet. Finding creators opens when Magpie activates your account.");
     const marketFilter = query.market ? (MARKETS.find((m) => m.name === normalizeMarketName(String(query.market))) || {}).name || null : null;
     if (query.market && !marketFilter) return err(400, "That is not one of the Magpie markets.");
     const catWanted = query.category ? (canonicalFromList(String(query.category), CREATOR_CATEGORIES) || String(query.category)) : null;
     const q = String(query.q || "").trim().toLowerCase();
     const population = await discoveryPopulation(deps);
-    const shortlistRows = await store.list(`nshortlist:${user.id}:`);
-    const shortlisted = new Set(shortlistRows.map((r) => String(r.key).slice(`nshortlist:${user.id}:`.length)));
+    const shortlistRows = await store.list(`nshortlist:${accountUser.id}:`);
+    const shortlisted = new Set(shortlistRows.map((r) => String(r.key).slice(`nshortlist:${accountUser.id}:`.length)));
     let cards = population.map((c) => discoveryCard(c, deps, shortlisted.has(c.id)));
     if (marketFilter) cards = cards.filter((card) => (card.markets || []).some((x) => x.market === marketFilter));
     if (catWanted) cards = cards.filter((card) => (card.categories || []).includes(catWanted));
+    if (query.affiliate === "1" || query.affiliate === "true") cards = cards.filter((card) => card.affiliateOpen);
     if (q) cards = cards.filter((card) => `${card.name} ${card.handle}`.toLowerCase().includes(q));
-    const focus = (campaign0Focus(user)) || [];
+    const focus = (campaign0Focus(accountUser)) || [];
     cards = sortDiscovery(cards, focus, marketFilter);
     return json(200, {
       creators: cards.slice(0, 200),
       total: cards.length,
       markets: MARKETS.map((m) => m.name),
       categories: CREATOR_CATEGORIES,
-      focusMarkets: (user.business && user.business.focusMarkets) || [],
+      focusMarkets: (accountUser.business && accountUser.business.focusMarkets) || [],
       marketFilter: marketFilter || null,
     });
   }
@@ -967,8 +1308,8 @@ async function handleNationalApi(ctx) {
   // It notifies nobody and shows nowhere on the creator's side.
   if (seg[1] === "shortlist") {
     if (method === "GET") {
-      const rows = await store.list(`nshortlist:${user.id}:`);
-      const creators = await usersByIds(rows.map((r) => String(r.key).slice(`nshortlist:${user.id}:`.length)));
+      const rows = await store.list(`nshortlist:${accountUser.id}:`);
+      const creators = await usersByIds(rows.map((r) => String(r.key).slice(`nshortlist:${accountUser.id}:`.length)));
       const cards = [...creators.values()].map((c) => discoveryCard(c, deps, true));
       return json(200, { creators: cards });
     }
@@ -976,16 +1317,16 @@ async function handleNationalApi(ctx) {
       const creatorId = String(b.creatorId || "");
       const target = await store.get(`user:${creatorId}`);
       if (!target || target.role !== "creator") return err(404, "Creator not found");
-      if (b.on === false) { await store.del(`nshortlist:${user.id}:${creatorId}`); return json(200, { creatorId, shortlisted: false }); }
-      await store.set(`nshortlist:${user.id}:${creatorId}`, { businessId: user.id, creatorId, createdAt: nowIso() });
+      if (b.on === false) { await store.del(`nshortlist:${accountUser.id}:${creatorId}`); return json(200, { creatorId, shortlisted: false }); }
+      await store.set(`nshortlist:${accountUser.id}:${creatorId}`, { businessId: accountUser.id, creatorId, createdAt: nowIso() });
       return json(200, { creatorId, shortlisted: true });
     }
   }
 
   // ----- reporting (spec §11) -----
   if (seg[1] === "reports" && method === "GET") {
-    const campaigns = (await listCampaigns()).map((c) => campaignOnRead(c)).filter((c) => c.businessId === user.id);
-    const hands = (await listAllHands()).filter((h) => h.businessId === user.id);
+    const campaigns = (await listCampaigns()).map((c) => campaignOnRead(c)).filter((c) => c.businessId === accountUser.id);
+    const hands = (await listAllHands()).filter((h) => h.businessId === accountUser.id);
     const creators = await usersByIds(hands.map((h) => h.creatorId));
     const perCampaign = [];
     for (const c of campaigns) {
@@ -996,7 +1337,7 @@ async function handleNationalApi(ctx) {
       const attributed = fulfillments.reduce((acc, f) => ({ orders: acc.orders + (Number(f.ordersAttributed) || 0), revenue: acc.revenue + (Number(f.revenueAttributed) || 0) }), { orders: 0, revenue: 0 });
       perCampaign.push({
         id: c.id, title: c.title, status: c.status, picksCount: c.picksCount,
-        hands: ch.filter((h) => h.status !== "withdrawn").length,
+        hands: ch.filter((h) => h.status === "raised" || h.status === "picked" || h.status === "not_picked").length,
         picks: ch.filter((h) => h.status === "picked").length,
         fulfillmentStates: fStates,
         attributed: { orders: attributed.orders, revenue: attributed.revenue, source: "Reported by the brand's store" },
@@ -1007,7 +1348,7 @@ async function handleNationalApi(ctx) {
     const byHome = {};
     const byListed = {};
     for (const h of hands) {
-      if (h.status === "withdrawn") continue;
+      if (h.status === "withdrawn" || h.status === "invited" || h.status === "declined") continue;
       const creator = creators.get(h.creatorId);
       if (!creator) continue;
       const home = isNationalSentinelMarket(creator.market) ? "Not listed yet" : (creator.market || "Not listed yet");
@@ -1024,15 +1365,125 @@ async function handleNationalApi(ctx) {
       campaigns: perCampaign,
       totals: {
         campaigns: campaigns.length,
-        hands: hands.filter((h) => h.status !== "withdrawn").length,
+        hands: hands.filter((h) => h.status === "raised" || h.status === "picked" || h.status === "not_picked").length,
         picks: hands.filter((h) => h.status === "picked").length,
       },
       byHomeMarket: Object.values(byHome).sort((a, z) => z.hands - a.hands),
       byListedMarket: Object.values(byListed).sort((a, z) => z.hands - a.hands),
       homeMarketLabel: "By the market each creator calls home",
       listedMarketLabel: "By every market each creator is listed in (a creator can count in more than one)",
-      resultsLabel: "Sales numbers are reported by the brand's store and entered by the Magpie team. They are not live-synced.",
+      resultsLabel: "Sales numbers are reported by the brand's store and entered by the brand or the Magpie team. They are not live-synced.",
     });
+  }
+
+  // ----- Build -351: team seats -----
+  // The owner invites team members by email. An invited person
+  // signs in (or signs up) with that email, accepts, and from
+  // then on works inside the owner's account: campaigns, briefs,
+  // matches, booking and reports all resolve to the owner above.
+  // The owner alone invites and removes; a member can leave.
+  // v1 has no role matrix: a member can do everything
+  // in the dashboard except manage seats and the brand profile.
+  if (seg[1] === "seats") {
+    const myEmail = String(user.email || "").toLowerCase();
+    if (seg[2] === "invites" && method === "GET") {
+      if (user.role !== "business") return json(200, { invites: [] });
+      const rows = await store.list("nseat:");
+      const mine = [];
+      for (const r of rows) {
+        const s = r.value;
+        if (!s || s.status !== "invited" || s.email !== myEmail) continue;
+        const ownerRec = await store.get(`user:${s.businessId}`);
+        mine.push({ businessId: s.businessId, brand: ownerRec ? brandDisplayName(ownerRec) : "A national brand", invitedAt: s.createdAt });
+      }
+      return json(200, { invites: mine });
+    }
+    if (seg[2] === "accept" && method === "POST") {
+      if (user.role !== "business") return err(400, "Team seats belong to business accounts. Sign in with a business account for this email, then accept from here.");
+      const businessId = String(b.businessId || "");
+      const seat = businessId ? await store.get(`nseat:${businessId}:${myEmail}`) : null;
+      if (!seat || seat.status !== "invited") return err(404, "That invitation is not waiting for this account.");
+      if (user.business && user.business.seatOf) return err(409, "This account already sits on a team. Leave that team first, then accept this one.");
+      const ownerRec = await store.get(`user:${businessId}`);
+      if (!ownerRec || !isNationalBusiness(ownerRec)) return err(404, "That brand account is no longer there.");
+      const ownCampaigns = (await listCampaigns()).filter((c) => c.businessId === user.id);
+      if (isNationalBusiness(user) && ownCampaigns.length) return err(409, "This account runs its own national campaigns, so it cannot also sit on another brand's team. Use a separate account for the seat.");
+      if (user.business && user.business.scope === "market" && user.business.planId) return err(409, "This account runs its own local business on Magpie, so it cannot also sit on a national team. Use a separate account for the seat.");
+      const ob = ownerRec.business || {};
+      user.business = { ...(user.business || {}), scope: "national", seatOf: businessId, brandName: ob.brandName || "", businessName: ob.businessName || "", website: ob.website || "", logoUrl: ob.logoUrl || "", brandAbout: ob.brandAbout || ob.about || "", verifiedAt: ob.verifiedAt || null };
+      await store.set(`user:${user.id}`, user);
+      seat.status = "accepted";
+      seat.memberId = user.id;
+      seat.acceptedAt = nowIso();
+      seat.updatedAt = nowIso();
+      await store.set(`nseat:${businessId}:${myEmail}`, seat);
+      await deps.notifyUser(ownerRec.id, "national_seat_joined", `${user.name || myEmail} joined your team. They can now work in your national dashboard: campaigns, briefs and reports.`, {}).catch(() => {});
+      await logEvent({ type: "national_seat_accepted", actorId: user.id, actorRole: "business", subjectId: businessId, market: null, data: { email: myEmail } });
+      return json(200, { ok: true, brand: brandDisplayName(ownerRec) });
+    }
+    if (seg[2] === "leave" && method === "POST") {
+      if (!seatMember) return err(400, "This account is not sitting on a team.");
+      const key = `nseat:${accountUser.id}:${myEmail}`;
+      const seat = await store.get(key);
+      if (seat) { seat.status = "left"; seat.updatedAt = nowIso(); await store.set(key, seat); }
+      const ub = { ...(user.business || {}) };
+      delete ub.seatOf;
+      user.business = ub;
+      await store.set(`user:${user.id}`, user);
+      await logEvent({ type: "national_seat_left", actorId: user.id, actorRole: "business", subjectId: accountUser.id, market: null, data: { email: myEmail } });
+      return json(200, { ok: true });
+    }
+    // Owner-only seat management.
+    if (!isNationalBusiness(accountUser)) return err(404, "Not found");
+    if (seatMember) return err(403, "Only the account owner manages the team seats.");
+    if (seg.length === 2 && method === "GET") {
+      const rows = await store.list(`nseat:${accountUser.id}:`);
+      const seats = [];
+      for (const r of rows) {
+        const s = r.value;
+        if (!s || s.status === "left" || s.status === "removed") continue;
+        let memberName = "";
+        if (s.memberId) { const m = await store.get(`user:${s.memberId}`); memberName = m ? (m.name || "") : ""; }
+        seats.push({ email: s.email, status: s.status, memberName, invitedAt: s.createdAt, acceptedAt: s.acceptedAt || null });
+      }
+      seats.sort((a, z) => String(a.email).localeCompare(String(z.email)));
+      return json(200, { seats });
+    }
+    if (seg.length === 2 && method === "POST") {
+      const email = String(b.email || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err(400, "Enter the team member's email address.");
+      if (email === String(accountUser.email || "").toLowerCase()) return err(400, "That is your own email. You are already the owner of this account.");
+      const key = `nseat:${accountUser.id}:${email}`;
+      const existing = await store.get(key);
+      if (existing && (existing.status === "invited" || existing.status === "accepted")) return err(409, "That email is already on your team list.");
+      const seat = { businessId: accountUser.id, email, status: "invited", invitedBy: user.id, memberId: null, createdAt: nowIso(), updatedAt: nowIso(), acceptedAt: null };
+      await store.set(key, seat);
+      const idx = await store.get(`email:${email}`).catch(() => null);
+      if (idx && idx.userId) await deps.notifyUser(idx.userId, "national_seat_invite", `${brandDisplayName(accountUser)} invited you to join their team on Magpie. Open your dashboard to accept.`, {}).catch(() => {});
+      await logEvent({ type: "national_seat_invited", actorId: user.id, actorRole: "business", subjectId: accountUser.id, market: null, data: { email } });
+      return json(201, { seat: { email, status: "invited", invitedAt: seat.createdAt } });
+    }
+    if (seg.length === 2 && method === "DELETE") {
+      const email = String(b.email || "").trim().toLowerCase();
+      const key = `nseat:${accountUser.id}:${email}`;
+      const seat = await store.get(key);
+      if (!seat || seat.status === "removed" || seat.status === "left") return err(404, "That email is not on your team list.");
+      seat.status = "removed";
+      seat.updatedAt = nowIso();
+      await store.set(key, seat);
+      if (seat.memberId) {
+        const m = await store.get(`user:${seat.memberId}`);
+        if (m && m.business && m.business.seatOf === accountUser.id) {
+          const mb = { ...m.business };
+          delete mb.seatOf;
+          m.business = mb;
+          await store.set(`user:${m.id}`, m);
+        }
+      }
+      await logEvent({ type: "national_seat_removed", actorId: user.id, actorRole: "business", subjectId: accountUser.id, market: null, data: { email } });
+      return json(200, { ok: true });
+    }
+    return err(404, "Not found");
   }
 
   return err(404, "Not found");
@@ -1060,6 +1511,8 @@ function businessCampaignView(campaign, hands) {
     handCount: list.filter((h) => h.status === "raised" || h.status === "picked").length,
     raisedCount: list.filter((h) => h.status === "raised").length,
     pickedCount: list.filter((h) => h.status === "picked").length,
+    invitedCount: list.filter((h) => h.status === "invited").length,
+    declinedCount: list.filter((h) => h.status === "declined").length,
     notPickedCount: list.filter((h) => h.status === "not_picked").length,
     withdrawnCount: list.filter((h) => h.status === "withdrawn").length,
     publishChecks: null,

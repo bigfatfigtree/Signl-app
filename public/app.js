@@ -7713,13 +7713,13 @@ function sigBankFor(biz) {
       flow: (c) => c.status === "pending" ? null : (c.national ? "Start a campaign" : (c.live ? "Find creators" : "Post an offer")) },
     { id: "cost", q: "What does Magpie cost?", ph: ["how much does it cost", "what does it cost", "how much is it", "how much is", "per month", "cost", "price", "pricing"], g: [["plan", "subscription", "month"], ["cost", "price", "much", "pay"]], s: ["cost", "pricing"],
       a: (c) => c.national
-        ? "Your national account has no plan and no price yet. Magpie has not set national pricing, and nothing is charged: the Magpie team will share plan options before anything is ever billed."
+        ? "National runs on custom Enterprise pricing, set with the Magpie team for the markets you operate in. Nothing is charged at signup, and your pricing is set with you before anything is billed."
         : "Founding plans: Self-Service is $199 a month for 5 creators a month, Growth is $349 for 10, Managed is $699 for 20. Founding businesses get $100 off the first month, so $99, $249, or $599, and keep the founding rate while the plan stays active. The minimum is 3 months, there is no per-location charge, and unused visits roll into the next month, then expire." },
     { id: "plans", q: "What is the difference between the plans?", ph: ["difference between", "which plan", "compare plans", "growth plan", "managed plan"], g: [["growth", "managed", "self-service", "self service", "tiers"], ["difference", "which", "compare", "best", "include", "get"]], s: ["growth", "managed"],
       a: "The difference is volume and how much is done for you. Self-Service is $199 a month for 5 creators and you run it yourself. Growth is $349 for 10, built for businesses doing paid work and reusing posts, with the license library and renewal tracking. Managed is $699 for 20, the most done for you. Paid bookings and licensing are available on every plan." },
     { id: "myplan", q: "What does my plan include?", ph: ["what does my plan include", "what is in my plan", "my plan include", "what do i get with my plan", "what do i get"], g: [["plan"], ["include", "get", "come", "have"]], s: [],
       a: (c) => {
-        if (c.national) return "Your national account has no plan: Magpie has not set national pricing yet, and nothing is charged. What your account does is campaigns: you post what creators get and what you ask, creators across every market raise a hand, and you pick the ones you want.";
+        if (c.national) return "Your national account runs on custom Enterprise pricing, set with the Magpie team; there is no set plan. What your account does is campaigns: you post what creators get and what you ask, creators across every market raise a hand, and you pick the ones you want.";
         const head = c.planName ? `Your plan is ${c.planName}${c.planPrice ? `, $${c.planPrice} a month` : ""}${c.planVisits ? `, with ${c.planVisits} creator visits a month` : ""}.` : "Your founding plan is under Plan & billing, with the exact visits it carries.";
         if (c.founding) return `${head} Your $${c.planCredit} founding credit is banked for your first month, and your founding rate holds while your plan stays active. Nothing is due and nothing is charged while your market is founding. When ${c.market || "your market"} opens, your plan starts: unused visits roll one month, then expire, and the minimum is 3 months.`;
         return `${head} Your founding rate holds while your plan stays active. Unused visits roll one month, then expire, and the minimum is 3 months. Paid bookings and licensing are on every plan.`;
@@ -10048,7 +10048,7 @@ function openTo226Html(profile) {
   const p = (profile && (profile.profile || profile)) || {};
   const sym = typeof currencySymbolForMarket === "function" ? currencySymbolForMarket(p.market) : "$";
   const item = (on, label, sub) => `<span class="j226-openitem${on ? " on" : ""}"><span class="j226-opencheck">${on ? "&#10003;" : ""}</span><span class="j226-openmain"><span class="j226-openlabel">${label}</span>${sub ? `<span class="j226-opensub">${sub}</span>` : ""}</span></span>`;
-  return `<div class="j226-openstrip" data-j226="open-to"><span class="j226-openk">${J226("Open to", "Abierta a")}</span>${item(p.compOpen !== false, J226("Comped visits", "Visitas en cortesía"), "")}${item(p.couponOpen !== false, J226("Coupons", "Cupones"), "")}${item(!!p.paidRate, J226("Paid posts", "Publicaciones pagadas"), p.paidRate ? sym + fmtPrice(p.paidRate) : J226("No listed rate", "Sin tarifa publicada"))}</div>`;
+  return `<div class="j226-openstrip" data-j226="open-to"><span class="j226-openk">${J226("Open to", "Abierta a")}</span>${item(p.compOpen !== false, J226("Comped visits", "Visitas en cortesía"), "")}${item(p.couponOpen !== false, J226("Coupons", "Cupones"), "")}${item(!!p.paidRate, J226("Paid posts", "Publicaciones pagadas"), p.paidRate ? sym + fmtPrice(p.paidRate) : J226("No listed rate", "Sin tarifa publicada"))}${item(p.affiliateOpen === true, J226("Affiliate deals", "Acuerdos de afiliado"), "")}</div>`;
 }
 
 
@@ -10307,6 +10307,7 @@ function creatorChecks226(c) {
     { on: p.compOpen !== false, label: J226("Comped", "Cortesía") },
     { on: p.couponOpen !== false, label: J226("Coupons", "Cupones") },
     { on: !!p.paidRate, label: J226("Paid", "Pagado") },
+    { on: p.affiliateOpen === true, label: J226("Affiliate", "Afiliado") },
   ]);
 }
 function offerChecks226(o) {
@@ -16139,11 +16140,11 @@ function renderForBusinesses() {
       <div class="fgroup tint">
         <p class="fg-kicker">Your business</p>
         ${stallCapture226Html("business_signup")}
-        <div class="field"><label>Where do you operate?</label>${chipSelectHtml("jb-scope", [{ value: "market", label: "One market: we serve one city area" }, { value: "national", label: "National: we operate across markets" }], "market", "jbScopeSync181", false)}<p class="small muted">National is for brands whose products ship or sell across markets. Creators see your brand name and logo only, never your name or email. National accounts have no plan yet, and nothing is charged.</p></div>
+        <div class="field"><label>Where do you operate?</label>${chipSelectHtml("jb-scope", [{ value: "market", label: "One market: we serve one city area" }, { value: "national", label: "National: we operate across markets" }], "market", "jbScopeSync181", false)}<p class="small muted">National means multi-market: it is for brands whose products ship or sell across many markets at once. Creators see your brand name and logo only, never your name or email. National runs on custom Enterprise pricing, set with the Magpie team. Nothing is charged at signup, and there is no checkout.</p></div>
         <div id="jb-national-fields" style="display:none">
           <div class="field"><label>Brand name (what creators see)</label><input id="jb-brand" placeholder="Your brand as customers know it, if different from the business name"><p class="small muted">Creators see this brand name. They never see your business name, your name, or your email.</p></div>
           <div class="field"><label>Your website</label><input id="jb-website" type="url" placeholder="https://yourbrand.com"><p class="small muted">Magpie checks the brand before creators can see it. Until a person on our team verifies your brand, it stays hidden from creators.</p></div>
-          <div class="notice blue">National accounts have no plan yet, and nothing is charged. Magpie shares plan options before anything is ever charged.</div>
+          <div class="notice blue">National runs on custom Enterprise pricing, set with the Magpie team. Nothing is charged at signup.</div>
         </div>
         <div class="form-2col">
           <div class="field"><label>Your name</label><input id="jb-name" required placeholder="The person running this account" value="${esc(state.googlePrefill ? state.googlePrefill.name : "")}"></div>
@@ -20417,6 +20418,7 @@ function laneControlsHtml(c) {
     ${compOn && rate ? "" : `<div class="lane-bothrow"><button type="button" class="btn small-btn" onclick="return laneBothOn()">Turn both on</button></div>`}
     <div class="lrow lane-row"><input type="checkbox" class="sw lane-sw" id="lane-comp" ${compOn ? "checked" : ""} onchange="laneToggleComp(this)"><div><label class="lname" for="lane-comp">I accept comped visits</label> <span class="lline" id="lane-comp-line">— ${esc(laneCompLine(c || {}))}</span></div></div>
     <div class="lrow lane-row"><input type="checkbox" class="sw lane-sw" id="lane-coupon" ${!c || c.couponOpen !== false ? "checked" : ""} onchange="laneToggleCoupon(this)"><div><label class="lname" for="lane-coupon">I accept coupons / store credit</label> <span class="lline" id="lane-coupon-line">— ${esc(laneCouponLine(c || {}))}</span></div></div>
+    <div class="lrow lane-row"><input type="checkbox" class="sw lane-sw" id="lane-affiliate" ${c && c.affiliateOpen === true ? "checked" : ""} onchange="laneToggleAffiliate(this)"><div><label class="lname" for="lane-affiliate">I accept affiliate deals</label> <span class="lline" id="lane-affiliate-line">— ${esc(laneAffiliateLine(c || {}))}</span></div></div>
     <div class="lrow lane-row"><input type="checkbox" class="sw lane-sw" id="lane-paid" ${rate ? "checked" : ""} onchange="laneTogglePaid(this)"><div><label class="lname" for="lane-paid">Paid bookings</label> <span class="lline" id="lane-paid-line">— ${esc(lanePaidLine(c || {}))}</span></div></div>
     <div class="lane-rate" id="lane-rate-row" style="display:${rate ? "block" : "none"}">
       <label for="lane-rate">Your paid rate (min ${ownCurrencySymbol()}${ownPaidFloor()})</label>
@@ -20951,6 +20953,17 @@ function laneToggleComp(input) {
 function laneToggleCoupon(input) {
   laneSave({ couponOpen: !!input.checked });
   return true;
+}
+// Build -351: the affiliate lane toggle. Same single write path
+// as every lane: flips save immediately, with only this field.
+function laneToggleAffiliate(input) {
+  laneSave({ affiliateOpen: !!input.checked });
+  return true;
+}
+function laneAffiliateLine(c) {
+  return c && c.affiliateOpen === true
+    ? "on. Brands can offer you free product plus a share of the sales your posts bring in, paid on top through your own code and link. The brand pays the share, and Magpie takes no cut of it. It sits next to paid and comped, and it never replaces them: your paid rate and comp settings stay exactly as they are."
+    : "off. Turn it on if you want brands to offer you a share of the sales your posts bring in, on top of free product. The brand pays the share, and Magpie takes no cut of it. It is an extra kind of offer, next to paid and comped. Your paid rate and comp settings do not change either way.";
 }
 function laneTypedRate() {
   const inp = document.getElementById("lane-rate");
@@ -45325,7 +45338,10 @@ function nationalCampaignCardHtml(c) {
     <p class="small" style="margin:0 0 4px"><strong>What they ask:</strong> ${esc(c.whatWeAsk)}</p>
     <p class="small muted" style="margin:0 0 4px">The brand picks ${c.picksCount} creator${c.picksCount === 1 ? "" : "s"} from everyone who raises a hand by ${esc(fmtDay(c.raiseByAt))}. ${esc(c.raiseExplainer)}</p>
     <p class="small" style="margin:0 0 8px">${esc(c.pickedLine || "If you are picked, Magpie messages you here with the details and next steps.")}</p>
-    ${hand.status === "raised" ? `<p class="small" style="margin:0 0 8px">${esc(hand.line)}</p>
+    ${c.affiliateLine ? `<p class="small" style="margin:0 0 8px"><strong>${esc(c.affiliateLine)}</strong></p>` : ""}
+    ${hand.status === "invited" ? `<p class="small" style="margin:0 0 8px">${esc(hand.line)}</p>
+      <button type="button" class="btn small-btn" onclick="return openNationalCampaign('${c.id}')">See the invitation</button>`
+    : hand.status === "raised" ? `<p class="small" style="margin:0 0 8px">${esc(hand.line)}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn small-btn" onclick="return openNationalCampaign('${c.id}')">See the campaign</button><button type="button" class="btn ghost small-btn" onclick="return natWithdraw('${c.id}')">Take my hand back</button></div>`
     : hand.status === "picked" ? `<p class="small" style="margin:0 0 8px">${esc(hand.line)}</p>
       <button type="button" class="btn small-btn" onclick="return openNationalCampaign('${c.id}')">Open the campaign</button>`
@@ -45342,6 +45358,12 @@ async function natRaise(id) {
 }
 async function natWithdraw(id) {
   try { await api("POST", `/national/campaigns/${id}/withdraw`, {}); await loadNationalLane(); if (state.view === "national-campaign") renderNationalCampaignPage(); }
+  catch (e) { alert(e.message); }
+  return false;
+}
+// Build -351: accept or pass on a direct invitation.
+async function natRespondInvite(id, accept) {
+  try { await api("POST", `/national/campaigns/${id}/respond`, { accept: !!accept }); if (state.view === "national-campaign") renderNationalCampaignPage(); else await loadNationalLane(); }
   catch (e) { alert(e.message); }
   return false;
 }
@@ -45374,6 +45396,7 @@ async function renderNationalCampaignPage() {
     <p><strong>What they ask:</strong> ${esc(c.whatWeAsk)}</p>
     <p><strong>How picking works:</strong> ${esc(c.pickLine)} ${esc(c.raiseExplainer)}</p>
     <p><strong>If you are picked:</strong> Magpie messages you here with the details and next steps.</p>
+    ${c.affiliateLine ? `<p><strong>${esc(c.affiliateLine)}</strong></p>` : ""}
     ${c.details ? `<p>${esc(c.details)}</p>` : ""}
     <div class="panel" style="margin-top:12px"><strong>How your results are counted</strong><p class="small" style="margin:6px 0 0">${esc(c.trackingNote)}</p></div>
     <div style="margin-top:14px">
@@ -45382,11 +45405,14 @@ async function renderNationalCampaignPage() {
     ${hand.status === "withdrawn" ? `<p>${esc(hand.line)}</p><button type="button" class="btn" onclick="return natRaise('${c.id}')">Raise your hand</button>` : ""}
     ${hand.status === "picked" ? `<p>${esc(hand.line)}</p>` : ""}
     ${hand.status === "not_picked" ? `<p>${esc(hand.line)}</p>` : ""}
+    ${hand.status === "invited" ? `<p>${esc(hand.line)}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" onclick="return natRespondInvite('${c.id}', true)">Accept the invitation</button><button type="button" class="btn ghost" onclick="return natRespondInvite('${c.id}', false)">Pass</button></div>` : ""}
+    ${hand.status === "declined" ? `<p>${esc(hand.line)}</p>` : ""}
     </div>
   </section>
   ${hand.status === "picked" ? `<section class="wcard" style="margin-top:14px">
     <h3 style="margin-top:0">Your gift</h3>
     <p class="small muted">Status: ${esc(natFulfillLabel(f ? f.status : "pending"))}${f && f.trackingNumber ? ` · Tracking: ${esc(f.trackingNumber)}` : ""}</p>
+    ${f && f.affiliateCode ? `<div class="panel" style="margin:0 0 12px"><strong>Your code and link</strong><p class="small" style="margin:6px 0 0">Your discount code: <strong>${esc(f.affiliateCode)}</strong>${f.affiliateLink ? `<br>Your shopping link: <a href="${esc(f.affiliateLink)}" target="_blank" rel="noopener">${esc(f.affiliateLink)}</a>` : ""}<br>Share both with your posts. When someone buys through them, the brand's store counts that sale as coming from you.${f.ordersAttributed != null ? `<br><strong>So far: ${f.ordersAttributed} orders, $${Number(f.revenueAttributed || 0).toLocaleString("en-US")} in sales, reported by the brand's store.</strong>` : ""}</p></div>` : ""}
     <form onsubmit="return natSaveFulfillment(event, '${c.id}')">
       <label class="nfld178"><span>What you would like (from what the brand offers)</span><input id="nf-picks" value="${esc((f && (f.productPicks || []).join(", ")) || "")}" placeholder="Product names, separated by commas"></label>
       <label class="nfld178"><span>Your name for shipping</span><input id="nf-name" value="${esc((f && f.shippingName) || "")}"></label>
@@ -45486,7 +45512,10 @@ function renderNationalBusinessDash() {
   if (tab === "NatNew") { el.innerHTML = head + natComposerHtml(null); natPreviewRefresh187(); }
   if (tab === "NatDiscover") { el.innerHTML = head + `<div id="nat-discover">${skelHtml("Loading creators...", 2)}</div>`; loadNatDiscover(); }
   if (tab === "NatReports") { el.innerHTML = head + `<div id="nat-reports">${skelHtml("Loading your reports...", 1)}</div>`; loadNatReports(); }
-  if (tab === "NatBrand") { el.innerHTML = head + natBrandEditorHtml(u); natMkSync("brand"); }
+  if (tab === "NatBrand") {
+    if (u.business && u.business.seatOf) { el.innerHTML = head + natMemberBrandHtml(u); }
+    else { el.innerHTML = head + natBrandEditorHtml(u) + `<div id="nat-seats">${skelHtml("Loading your team...", 1)}</div>`; natMkSync("brand"); loadNatSeats(); }
+  }
 }
 function natHeadHtml(u) {
   const bz = u.business || {};
@@ -45514,9 +45543,10 @@ function natCampaignRowHtml(c) {
     ${c.status === "awaiting_release" ? `<div class="nat-held191"><strong>With Magpie for review.</strong> Your campaign is not visible to creators yet.</div>` : ""}
     ${c.status === "draft" && c.brandStateLine ? `<div class="nat-held191">${esc(c.brandStateLine)}</div>` : ""}
     <p class="small" style="margin:6px 0"><strong>What creators get:</strong> ${esc(c.whatYouGet || "")}<br><strong>What you ask:</strong> ${esc(c.whatWeAsk || "")}</p>
-    <p class="small muted" style="margin:0 0 8px">${natNoun(c.handCount, "hand")} raised · ${c.pickedCount || 0} of ${c.picksCount || 0} picked · hand-raise deadline ${c.raiseByAt ? esc(fmtDay(c.raiseByAt)) : "not set"}</p>
+    <p class="small muted" style="margin:0 0 8px">${natNoun(c.handCount, "hand")} raised · ${c.pickedCount || 0} of ${c.picksCount || 0} picked${c.invitedCount ? ` · ${natNoun(c.invitedCount, "invitation")} waiting on the creator` : ""} · hand-raise deadline ${c.raiseByAt ? esc(fmtDay(c.raiseByAt)) : "not set"}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="btn small-btn" onclick="return natOpenRaisers('${c.id}')">See who raised a hand</button>
+      ${c.status !== "completed" && c.status !== "cancelled" ? `<button type="button" class="btn small-btn" onclick="return natOpenMatches('${c.id}')">See your matches</button>` : ""}
       ${c.status === "draft" ? `<button type="button" class="btn small-btn ghost" onclick="return natEditCampaign('${c.id}')">Edit</button><button type="button" class="btn small-btn ghost" onclick="return natPublish('${c.id}')">Publish</button>` : ""}
       ${c.status === "open" ? `<button type="button" class="btn small-btn ghost" onclick="return natCloseCampaign('${c.id}')">Close to new hands</button>` : ""}
       ${(c.status === "open" || c.status === "closed") ? `<button type="button" class="btn small-btn ghost" onclick="return natCompletePicks('${c.id}')">Finish picks</button>` : ""}
@@ -45527,6 +45557,13 @@ function natCampaignRowHtml(c) {
 async function loadNatHome() {
   const host = document.getElementById("nat-home");
   if (!host) return;
+  // Build -351: a team-seat invitation waiting for this account
+  // sits at the very top of Home, above everything else.
+  let invitesHtml = "";
+  try {
+    const inv = await api("GET", "/national/seats/invites");
+    if (inv.invites && inv.invites.length) invitesHtml = inv.invites.map((i) => `<div class="panel" style="margin-top:10px"><strong>${esc(i.brand)} invited you to join their team.</strong><p class="small" style="margin:6px 0 8px">Accept and you work inside their national dashboard: their campaigns, briefs and reports. You can leave the team any time from the Brand profile tab.</p><button type="button" class="btn small-btn" onclick="return natAcceptSeat('${i.businessId}')">Join the team</button></div>`).join("");
+  } catch (e) { /* an invitation is an extra; it never blocks Home */ }
   try {
     const d = await api("GET", "/national/me");
     const a = d.account;
@@ -45545,6 +45582,9 @@ async function loadNatHome() {
     state.sigQueueCount = nq.length;
     const zeroCampaigns = !d.counts.campaigns;
     host.innerHTML = `
+      ${invitesHtml}
+      <p class="small muted" style="margin:2px 0 0">National means multi-market: one dashboard for campaigns running across every market you sell in.</p>
+      ${a.seatMember ? `<div class="panel" style="margin-top:10px"><strong>You are working on the ${esc(a.seatOwnerBrand || "brand")} team.</strong><p class="small" style="margin:6px 0 0">Everything here is theirs: campaigns, briefs and reports. The account owner manages the brand profile and the team seats.</p></div>` : ""}
       ${founding ? `<div class="panel" style="margin-top:10px"><strong>Your application is approved. Your account is not active yet.</strong><p class="small" style="margin:6px 0 0">Two steps remain before your campaigns can go out, in this order: brand verification, checked by hand below, and then activation by Magpie. You can write campaign drafts and finish your brand profile now, so you are ready the day both are done.</p></div>` : ""}
       ${!a.verified ? `<div class="panel" style="margin-top:10px"><strong>One step before campaigns can go out: brand verification.</strong><p class="small" style="margin:6px 0 0">A person on the Magpie team checks by hand that your website is really yours and that a real store sits behind it. Creators see the Verified by Magpie mark, and your campaigns open up once it is on.</p></div>` : ""}
       <div class="panel" style="margin-top:10px">
@@ -45552,7 +45592,13 @@ async function loadNatHome() {
         <p class="small muted" style="margin:6px 0 0">Creators raise a hand to say they are interested. Nothing is booked and nothing ships until you pick.</p>
         ${zeroCampaigns
           ? `<p class="small muted" style="margin:6px 0 0">No campaigns yet. Your first one takes a few minutes: say what creators get, what you ask, and how many you will pick.</p>`
-          : `<p class="small muted" style="margin:6px 0 0">${d.counts.open} open · ${d.counts.awaitingRelease ? `${natNoun(d.counts.awaitingRelease, "campaign")} with Magpie for review · ` : ""}${natNoun(d.counts.draft, "draft")} · ${natNoun(d.counts.hands, "hand")} raised across your campaigns · ${natNoun(d.counts.picksToMake, "pick")} still to make</p>`}
+          : `<div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:12px">
+              <div><div style="font-size:22px;font-weight:800;line-height:1.1">${d.counts.open}</div><div class="small muted">open campaigns</div></div>
+              <div><div style="font-size:22px;font-weight:800;line-height:1.1">${d.counts.hands}</div><div class="small muted">hands raised</div></div>
+              <div><div style="font-size:22px;font-weight:800;line-height:1.1">${d.counts.picksToMake}</div><div class="small muted">picks still to make</div></div>
+            </div>
+            ${d.counts.awaitingRelease ? `<p class="small muted" style="margin:8px 0 0">${natNoun(d.counts.awaitingRelease, "campaign")} with Magpie for review.</p>` : ""}
+            ${d.counts.draft ? `<p class="small muted" style="margin:2px 0 0">${natNoun(d.counts.draft, "draft")} waiting in Campaigns.</p>` : ""}`}
       </div>
       ${(d.campaigns || []).map((c) => natCampaignRowHtml(c)).join("")}`;
     loadSigTopNudges();
@@ -45605,11 +45651,12 @@ function natComposerHtml(c) {
     <label class="nfld178"><span>What the creator gets</span><input id="nc-get" value="${esc((c && c.whatYouGet) || "")}" placeholder="For example: 2 products of your choice, free" oninput="natPreviewRefresh187()"><span class="small muted">State it as a thing a person receives, with the count.</span></label>
     <label class="nfld178"><span>What you ask for, in one line</span><input id="nc-ask" value="${esc((c && c.whatWeAsk) || "")}" placeholder="Post 1 video and 1 story about your honest experience, and tag the brand" oninput="natPreviewRefresh187()"><span class="small muted">One line: the posts you want and the tag.</span></label>
     <label class="nfld178"><span>How many creators you will pick</span><input id="nc-picks" type="number" min="1" step="1" value="${c ? c.picksCount : ""}" oninput="natPreviewRefresh187()"><span class="small muted">Creators raise a hand to say they are interested. This is how many of them you will pick and send the product to.</span></label>
-    <label class="nfld178"><span>Creators raise a hand by</span><input id="nc-deadline" type="datetime-local" value="${esc(deadline)}"></label>
-    <label class="nfld178"><span>The details (what you make, when gifts ship, when posts are due after delivery)</span><textarea id="nc-details" rows="4">${esc((c && c.details) || "")}</textarea></label>
+    <label class="nfld178"><span>Creators raise a hand by</span><input id="nc-deadline" type="datetime-local" value="${esc(deadline)}" oninput="natPreviewRefresh187()" onchange="natPreviewRefresh187()"></label>
+    <label class="nfld178"><span>The details (what you make, when gifts ship, when posts are due after delivery)</span><textarea id="nc-details" rows="4" oninput="natPreviewRefresh187()">${esc((c && c.details) || "")}</textarea></label>
     <div class="nfld178"><span>Who it is for (categories — ordering only; every approved creator can still raise a hand)</span>
       <div class="checkrow" style="margin-top:6px">${cats.map((x) => `<label><input type="checkbox" class="nc-cat" value="${esc(x)}" ${picked.has(x) ? "checked" : ""}> ${esc(x)}</label>`).join("")}</div>
     </div>
+    ${natBriefHtml351(c)}
     <div class="panel"><strong>Before it goes out</strong>
       <p class="small" style="margin:6px 0 0">What you get is stated as a thing, not a category. The ask fits in one line. No promise in the details that you cannot keep. Your logo and website are on your brand profile, because creators check both.</p>
     </div>
@@ -45722,6 +45769,56 @@ function natComposerBody() {
     raiseByAt: dl ? new Date(dl).toISOString() : null,
     details: document.getElementById("nc-details").value,
     categories: [...document.querySelectorAll(".nc-cat:checked")].map((x) => x.value),
+    brief: natBriefBody351(),
+  };
+}
+// Build -351: the brief section of the national composer. One
+// statement of the campaign: budget, what the brand sells, the
+// affiliate commission on offer, and who the brand wants. Magpie
+// scores every creator against it on the campaign's matches
+// panel, and the brand books a matched set in one action.
+const NAT_BRIEF_AGES_351 = ["13-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"];
+const NAT_BRIEF_PLATFORMS_351 = [["instagram", "Instagram"], ["tiktok", "TikTok"], ["youtube", "YouTube"], ["facebook", "Facebook"]];
+const NAT_BRIEF_SIZES_351 = [["", "Any size"], ["0-10000", "Under 10,000 followers"], ["10000-50000", "10,000 to 50,000"], ["50000-250000", "50,000 to 250,000"], ["250000-", "250,000 and up"]];
+function natBriefSizeValue351(br) {
+  if (!br || (br.sizeMin == null && br.sizeMax == null)) return "";
+  return `${br.sizeMin == null ? 0 : br.sizeMin}-${br.sizeMax == null ? "" : br.sizeMax}`;
+}
+function natBriefHtml351(c) {
+  const br = (c && c.brief) || {};
+  const ages = new Set(br.ageBands || []);
+  const plats = new Set(br.platforms || []);
+  return `<div class="panel" style="margin-top:12px"><strong>Your brief: who this is for</strong>
+    <p class="small muted" style="margin:6px 0 10px">Fill in what you can. Magpie scores every creator against this brief and shows you the best matches on the campaign, with the reasons in plain words. You can then book a matched set in one action: each creator gets your invitation and accepts or passes on their own page.</p>
+    <label class="nfld178"><span>What you are selling</span><input id="nc-brief-selling" value="${esc(br.selling || "")}" placeholder="For example: Liquid vitamins, sold from our own online store"></label>
+    <label class="nfld178"><span>Your budget for this campaign, in your currency (optional)</span><input id="nc-brief-budget" type="number" min="0" step="1" value="${br.budget != null ? br.budget : ""}"></label>
+    <label class="nfld178"><span>Affiliate commission: the % of each sale the creator earns through their own code (optional)</span><input id="nc-brief-commission" type="number" min="1" max="90" step="1" value="${br.commissionPct != null ? br.commissionPct : ""}" placeholder="For example: 20"><span class="small muted">Affiliate is an extra offer type, on top of the free product. It never replaces a creator's paid rate. The whole commission goes to the creator: Magpie takes no cut of affiliate earnings.</span></label>
+    <div class="nfld178"><span>The audience's ages (from creators who shared their audience numbers)</span>
+      <div class="checkrow" style="margin-top:6px">${NAT_BRIEF_AGES_351.map((x) => `<label><input type="checkbox" class="nc-age" value="${esc(x)}" ${ages.has(x) ? "checked" : ""}> ${esc(x)}</label>`).join("")}</div>
+    </div>
+    <label class="nfld178"><span>The audience is mostly</span><select id="nc-brief-gender"><option value="everyone" ${!br.gender || br.gender === "everyone" ? "selected" : ""}>Everyone</option><option value="women" ${br.gender === "women" ? "selected" : ""}>Women</option><option value="men" ${br.gender === "men" ? "selected" : ""}>Men</option></select></label>
+    <div class="nfld178"><span>Platforms you want posts on</span>
+      <div class="checkrow" style="margin-top:6px">${NAT_BRIEF_PLATFORMS_351.map(([v, l]) => `<label><input type="checkbox" class="nc-plat" value="${v}" ${plats.has(v) ? "checked" : ""}> ${l}</label>`).join("")}</div>
+    </div>
+    <label class="nfld178"><span>Creator size</span><select id="nc-brief-size">${NAT_BRIEF_SIZES_351.map(([v, l]) => `<option value="${v}" ${natBriefSizeValue351(br) === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+    <div class="lrow lane-row" style="margin-top:8px"><input type="checkbox" class="sw lane-sw" id="nc-brief-affonly" ${br.affiliateOnly ? "checked" : ""}><div><label class="lname" for="nc-brief-affonly">Only creators who are open to affiliate deals</label> <span class="lline">— your matches and bookings stick to creators who turned affiliate deals on.</span></div></div>
+  </div>`;
+}
+function natBriefBody351() {
+  const g = (id) => { const el = document.getElementById(id); return el ? el.value : ""; };
+  const sizeRaw = g("nc-brief-size");
+  const [sMin, sMax] = sizeRaw ? sizeRaw.split("-") : ["", ""];
+  const num = (v) => { const n = Number(v); return v !== "" && Number.isFinite(n) ? n : null; };
+  return {
+    selling: g("nc-brief-selling"),
+    budget: num(g("nc-brief-budget")),
+    commissionPct: num(g("nc-brief-commission")),
+    ageBands: [...document.querySelectorAll(".nc-age:checked")].map((x) => x.value),
+    gender: g("nc-brief-gender") || "everyone",
+    platforms: [...document.querySelectorAll(".nc-plat:checked")].map((x) => x.value),
+    sizeMin: sMin === "" ? null : num(sMin),
+    sizeMax: sMax === "" || sMax === undefined ? null : num(sMax),
+    affiliateOnly: !!(document.getElementById("nc-brief-affonly") || {}).checked,
   };
 }
 async function natSaveCampaign(ev, id) {
@@ -45758,7 +45855,7 @@ function natRaiserRowHtml(campaignId, r) {
   const markets = (c.markets || []).map((m) => `${esc(m.market)}: ${m.localCount != null ? Number(m.localCount).toLocaleString("en-US") : "—"} local followers${m.localPct != null ? ` (${m.localPct}%)` : ""}`).join(" · ");
   const f = r.fulfillment;
   return `<div class="panel" style="margin-top:8px">
-    <div class="flex-between"><strong>${esc(c.name || "")} ${handleLabel(c.handle) ? `<span class="muted">${esc(handleLabel(c.handle))}</span>` : ""}</strong><span class="badge ${r.status === "picked" ? "ok" : "info"}">${esc({ raised: "Hand raised", picked: "Picked", not_picked: "Not picked", withdrawn: "Withdrew" }[r.status] || r.status)}</span></div>
+    <div class="flex-between"><strong>${esc(c.name || "")} ${handleLabel(c.handle) ? `<span class="muted">${esc(handleLabel(c.handle))}</span>` : ""}</strong><span class="badge ${r.status === "picked" ? "ok" : "info"}">${esc({ raised: "Hand raised", picked: "Picked", not_picked: "Not picked", withdrawn: "Withdrew", invited: "Invited, waiting on them", declined: "Passed" }[r.status] || r.status)}</span></div>
     <p class="small" style="margin:6px 0">${esc((c.categories || []).join(", "))} · ${Number(c.totalAudience || 0).toLocaleString("en-US")} total followers · home market: ${esc(c.homeMarket || "Not listed yet")}</p>
     ${markets ? `<p class="small muted" style="margin:0 0 6px">Listed in — ${markets} <span>(counts are the creator's own reported numbers)</span></p>` : ""}
     ${!r.eligible ? `<p class="small" style="margin:0 0 6px">Cannot be picked right now: ${esc(r.ineligibleReason)}</p>` : ""}
@@ -45769,17 +45866,86 @@ function natRaiserRowHtml(campaignId, r) {
     ${f ? `<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">
       <p class="small" style="margin:0 0 6px"><strong>Gift:</strong> ${esc(natFulfillLabel(f.status))}${f.trackingNumber ? ` · tracking ${esc(f.trackingNumber)}` : ""}${f.ordersAttributed != null ? ` · ${f.ordersAttributed} orders, $${Number(f.revenueAttributed || 0).toLocaleString("en-US")} — reported by your store` : ""}</p>
       ${f.postLinks && f.postLinks.length ? `<p class="small" style="margin:0 0 6px">Posts: ${f.postLinks.map((x) => `<a href="${esc(x)}" target="_blank" rel="noopener">${esc(x)}</a>`).join(" · ")}</p>` : ""}
+      ${f.affiliateCode ? `<p class="small" style="margin:0 0 6px"><strong>Their code:</strong> ${esc(f.affiliateCode)}${f.affiliateLink ? ` · <strong>their link:</strong> <a href="${esc(f.affiliateLink)}" target="_blank" rel="noopener">${esc(f.affiliateLink)}</a>` : ""}</p>` : ""}
       <span style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center">
         <select id="nf-status-${r.creatorId}">${["pending", "shipped", "delivered", "posted", "reported"].map((s) => `<option value="${s}" ${f.status === s ? "selected" : ""}>${esc(natFulfillLabel(s))}</option>`).join("")}</select>
         <input id="nf-track-${r.creatorId}" placeholder="Tracking number" value="${esc(f.trackingNumber || "")}" style="max-width:180px">
         <button type="button" class="btn small-btn ghost" onclick="return natSaveFulfillmentBiz('${campaignId}','${r.creatorId}')">Save gift update</button>
       </span>
+      <p class="small" style="margin:8px 0 4px"><strong>Sales through their code</strong> <span class="muted">(from your store, and the creator sees these numbers on their campaign page)</span></p>
+      <span style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <input id="nf-orders-${r.creatorId}" type="number" min="0" step="1" placeholder="Orders" value="${f.ordersAttributed != null ? f.ordersAttributed : ""}" style="max-width:110px">
+        <input id="nf-revenue-${r.creatorId}" type="number" min="0" step="0.01" placeholder="Sales $" value="${f.revenueAttributed != null ? f.revenueAttributed : ""}" style="max-width:130px">
+        <button type="button" class="btn small-btn ghost" onclick="return natSaveSalesBiz('${campaignId}','${r.creatorId}')">Save sales</button>
+      </span>
     </div>` : ""}
   </div>`;
+}
+// Build -351: the matches panel. Every approved creator scored
+// against this campaign's brief, best first, each with the plain-
+// words reasons. The brand ticks a set and books it in one action;
+// booked creators get an invitation and accept or pass themselves.
+async function natOpenMatches(id) {
+  const host = document.getElementById(`nat-camp-${id}`);
+  if (!host) return false;
+  host.innerHTML = `<p class="muted small">Scoring your matches...</p>`;
+  try {
+    const d = await api("GET", `/national/campaigns/${id}/matches`);
+    const rows = d.matches || [];
+    const t = d.totals || {};
+    const stateLabel = { picked: "Picked", invited: "Invited, waiting on them", raised: "Raised a hand", declined: "Passed", not_picked: "Not picked last time", withdrawn: "Withdrew" };
+    host.innerHTML = `<div style="margin-top:10px">
+      <strong>Your matches (${t.matched || 0})</strong>
+      <p class="small muted" style="margin:6px 0">Ranked by how well each creator fits your brief${d.brief ? "" : " (no brief on this campaign yet, so matches lean on your categories and focus markets; add a brief in Edit)"}. The ${rows.length} shown reach ${Number(t.combinedAudience || 0).toLocaleString("en-US")} followers combined${t.combinedFocusReach ? `, with ${Number(t.combinedFocusReach).toLocaleString("en-US")} of them in your focus markets` : ""}. Booking sends an invitation: the creator accepts or passes, and nothing ships until they accept.</p>
+      ${rows.length ? rows.map((m) => { const pickable = m.handStatus === "none" || m.handStatus === "declined" || m.handStatus === "withdrawn" || m.handStatus === "not_picked"; return `<div class="panel" style="margin-top:8px">
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          ${pickable ? `<input type="checkbox" class="nat-match-pick" value="${m.creatorId}" checked style="margin-top:4px;width:18px;height:18px;flex:none">` : ""}
+          <span class="avatar-initial" style="width:40px;height:40px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:1rem">${esc((m.name || "?").charAt(0).toUpperCase())}</span>
+          <div style="flex:1;min-width:0">
+            <div class="flex-between"><strong>${esc(m.name || "")}</strong><span class="badge ${m.handStatus === "picked" || m.handStatus === "invited" ? "ok" : "info"}">${m.handStatus && m.handStatus !== "none" ? esc(stateLabel[m.handStatus] || m.handStatus) : `Match ${m.score}`}</span></div>
+            ${handleLabel(m.handle) ? `<div class="small muted">${esc(handleLabel(m.handle))}</div>` : ""}
+            <p class="small" style="margin:6px 0">${esc((m.categories || []).join(", "))} · ${Number(m.totalAudience || 0).toLocaleString("en-US")} total followers · home market: ${esc(m.homeMarket || "Not listed yet")}${m.affiliateOpen ? ` · <strong>Open to affiliate deals</strong>` : ""}</p>
+            ${(m.reasons || []).length ? `<p class="small muted" style="margin:0">Why: ${m.reasons.map(esc).join(" · ")}</p>` : ""}
+          </div>
+        </div>
+      </div>`; }).join("") : `<p class="small muted">No creators match this brief yet. Loosen the brief, or check Discover for the full roster.</p>`}
+      ${rows.length ? `<p style="margin-top:10px"><button type="button" class="btn" onclick="return natBookSet('${id}')">Book the ticked creators</button> <span class="small muted">One action: one campaign, one set, one report. Each creator accepts or passes on their own page.</span></p>` : ""}
+    </div>`;
+  } catch (e) { host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+  return false;
+}
+async function natBookSet(id) {
+  const ids = [...document.querySelectorAll(".nat-match-pick:checked")].map((x) => x.value);
+  if (!ids.length) { alert("Tick at least one creator first."); return false; }
+  try {
+    const d = await api("POST", `/national/campaigns/${id}/book-set`, { creatorIds: ids });
+    const skipped = (d.results || []).filter((r) => r.result !== "invited");
+    alert(d.invited ? `${d.invited} invitation${d.invited === 1 ? "" : "s"} sent. Creators accept or pass on their own page, and your picks fill as they accept.${skipped.length ? ` ${skipped.length} could not be booked (already in the campaign, not eligible, or past your pick count).` : ""}` : "Nobody new was booked: everyone ticked is already in this campaign, not eligible, or past your pick count.");
+    natOpenMatches(id);
+  } catch (e) { alert(e.message); }
+  return false;
 }
 async function natPick(campaignId, creatorId) {
   try { await api("POST", `/national/campaigns/${campaignId}/pick`, { creatorId }); natOpenRaisers(campaignId); }
   catch (e) { alert(e.message); }
+  return false;
+}
+// Build -351: the brand saves its own attributed sales for one
+// creator (the numbers its store counted through that code).
+async function natSaveSalesBiz(campaignId, creatorId) {
+  const body = {};
+  for (const [id, key] of [[`nf-orders-${creatorId}`, "ordersAttributed"], [`nf-revenue-${creatorId}`, "revenueAttributed"]]) {
+    const el = document.getElementById(id);
+    const v = el ? el.value : "";
+    if (v === "") continue;
+    const n = Number(v);
+    if (Number.isFinite(n) && n >= 0) body[key] = n;
+  }
+  if (!Object.keys(body).length) { alert("Type the orders or sales number first."); return false; }
+  try {
+    await api("PATCH", `/national/campaigns/${campaignId}/fulfillment/${creatorId}`, body);
+    natOpenRaisers(campaignId);
+  } catch (e) { alert(e.message); }
   return false;
 }
 async function natSaveFulfillmentBiz(campaignId, creatorId) {
@@ -45801,12 +45967,13 @@ async function natShortlistToggle(creatorId, on, btn) {
 async function loadNatDiscover() {
   const host = document.getElementById("nat-discover");
   if (!host) return;
-  const f = state.natDiscover || (state.natDiscover = { market: "", category: "", q: "" });
+  const f = state.natDiscover || (state.natDiscover = { market: "", category: "", q: "", affiliate: false });
   try {
     const qs = new URLSearchParams();
     if (f.market) qs.set("market", f.market);
     if (f.category) qs.set("category", f.category);
     if (f.q) qs.set("q", f.q);
+    if (f.affiliate) qs.set("affiliate", "1");
     const d = await api("GET", `/national/discover${qs.toString() ? "?" + qs.toString() : ""}`);
     host.innerHTML = `
       <p class="small muted" style="margin:10px 0">Every approved creator with a finished profile, in every market. Pick a market to see who is strong there, ranked by how many of their followers live in that market. Saving someone to your shortlist is just for you — they are not contacted and never see it. Campaigns are how you reach creators: post one and they raise a hand. Nothing is booked and nothing ships until you pick.</p>
@@ -45814,6 +45981,7 @@ async function loadNatDiscover() {
         <input type="search" placeholder="Search a name or handle" value="${esc(f.q)}" oninput="state.natDiscover.q=this.value" onchange="loadNatDiscover()" style="flex:1;min-width:180px">
         <select onchange="state.natDiscover.market=this.value; loadNatDiscover()"><option value="">All markets${d.focusMarkets && d.focusMarkets.length ? " (your focus markets first)" : ""}</option>${(d.markets || []).map((m) => `<option value="${esc(m)}" ${f.market === m ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>
         <select onchange="state.natDiscover.category=this.value; loadNatDiscover()"><option value="">All categories</option>${(d.categories || []).map((m) => `<option value="${esc(m)}" ${f.category === m ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>
+        <label class="small" style="display:inline-flex;gap:8px;align-items:center;flex:none;white-space:nowrap;padding:6px 2px"><input type="checkbox" style="width:18px;height:18px;flex:none" ${f.affiliate ? "checked" : ""} onchange="state.natDiscover.affiliate=this.checked; loadNatDiscover()"> Open to affiliate deals only</label>
       </div>
       <p class="small muted">${d.total} creators</p>
       <div class="mirror-grid">${(d.creators || []).map((c) => natDiscoverCardHtml(c)).join("") || `<p class="muted">No creators match. Loosen the filters.</p>`}</div>`;
@@ -45824,7 +45992,7 @@ function natDiscoverCardHtml(c) {
   return `<article class="mirror-card" style="text-align:left">
     <strong>${esc(c.name || "")}</strong> ${handleLabel(c.handle) ? `<span class="muted">${esc(handleLabel(c.handle))}</span>` : ""}
     <p class="small" style="margin:6px 0">${esc((c.categories || []).join(", "))}</p>
-    <p class="small" style="margin:0 0 4px">${Number(c.totalAudience || 0).toLocaleString("en-US")} total followers · home market: ${esc(c.homeMarket || "Not listed yet")}</p>
+    <p class="small" style="margin:0 0 4px">${Number(c.totalAudience || 0).toLocaleString("en-US")} total followers · home market: ${esc(c.homeMarket || "Not listed yet")}${c.affiliateOpen ? ` · <strong>Open to affiliate deals</strong>` : ""}</p>
     ${markets ? `<p class="small muted" style="margin:0 0 8px">Local followers by market — ${markets}</p>` : ""}
     <button type="button" class="btn small-btn ghost" onclick="return natShortlistToggle('${c.creatorId}', ${c.shortlisted ? "false" : "true"}, this)">${c.shortlisted ? "Shortlisted ✓" : "Shortlist"}</button>
   </article>`;
@@ -45966,6 +46134,64 @@ async function natSaveBrand(ev) {
     state.user = d.user || state.user;
     renderNationalBusinessDash();
   } catch (e) { alert(e.message); }
+  return false;
+}
+
+// ---------- Build -351: team seats (national accounts) ----------
+// The owner invites by email from the Brand profile tab. A member
+// sees the brand read-only, works the campaigns, and can leave.
+function natMemberBrandHtml(u) {
+  const bz = u.business || {};
+  return `<section class="wcard" style="margin-top:12px">
+    <h3 style="margin-top:0">You are on the ${esc(bz.brandName || bz.businessName || "brand")} team</h3>
+    <p>The account owner manages this brand profile and the team seats. You work the campaigns: drafts, briefs, matches, picks and reports are all shared with the whole team.</p>
+    ${bz.website ? `<p class="small" style="margin:6px 0 0"><strong>Website:</strong> ${esc(bz.website)}</p>` : ""}
+    ${(bz.brandAbout || bz.about) ? `<p class="small" style="margin:6px 0 0"><strong>What they sell:</strong> ${esc(bz.brandAbout || bz.about)}</p>` : ""}
+    <div style="margin-top:12px"><button type="button" class="btn small-btn ghost" onclick="return natLeaveSeat()">Leave this team</button></div>
+  </section>`;
+}
+async function loadNatSeats() {
+  const host = document.getElementById("nat-seats");
+  if (!host) return;
+  try {
+    const d = await api("GET", "/national/seats");
+    const rows = (d.seats || []).map((s) => `<div class="flex-between" style="padding:8px 0;border-top:1px solid var(--line)">
+      <div><strong>${esc(s.memberName || s.email)}</strong>${s.memberName ? ` <span class="small muted">${esc(s.email)}</span>` : ""}<div class="small muted">${s.status === "accepted" ? "On the team: they see your campaigns, briefs and reports." : "Invited: the seat is theirs the moment they sign in with this email and accept."}</div></div>
+      <button type="button" class="btn small-btn ghost" onclick="return natRemoveSeat('${esc(s.email)}')">Remove</button>
+    </div>`).join("");
+    host.innerHTML = `<section class="wcard" style="margin-top:16px">
+      <h3 style="margin-top:0">Your team</h3>
+      <p class="small muted" style="margin:0 0 8px">Invite the people who work on your campaigns. A seat lets them sign in and work inside this dashboard: campaigns, briefs and reports. You can remove a seat any time.</p>
+      ${rows || `<p class="small muted">No team seats yet.</p>`}
+      <form onsubmit="return natInviteSeat(event)" style="margin-top:10px">
+        <label class="nfld178"><span>Invite by email</span><input id="nat-seat-email" type="email" placeholder="teammate@yourbrand.com"></label>
+        <button type="submit" class="btn">Send the invitation</button>
+      </form>
+    </section>`;
+  } catch (e) { host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+}
+async function natInviteSeat(ev) {
+  ev.preventDefault();
+  const email = document.getElementById("nat-seat-email").value;
+  try { await api("POST", "/national/seats", { email }); loadNatSeats(); }
+  catch (e) { alert(e.message); }
+  return false;
+}
+async function natRemoveSeat(email) {
+  if (!confirm(`Remove ${email} from your team? They lose access to this dashboard right away.`)) return false;
+  try { await api("DELETE", "/national/seats", { email }); loadNatSeats(); }
+  catch (e) { alert(e.message); }
+  return false;
+}
+async function natAcceptSeat(businessId) {
+  try { await api("POST", "/national/seats/accept", { businessId }); location.reload(); }
+  catch (e) { alert(e.message); }
+  return false;
+}
+async function natLeaveSeat() {
+  if (!confirm("Leave this team? You will lose access to their dashboard right away.")) return false;
+  try { await api("POST", "/national/seats/leave", {}); location.reload(); }
+  catch (e) { alert(e.message); }
   return false;
 }
 
