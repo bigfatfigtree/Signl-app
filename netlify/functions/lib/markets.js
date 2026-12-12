@@ -616,10 +616,24 @@ const MARKETS = [
     cities: ["Mexico City", "Ciudad de México", "CDMX", "Coyoacán", "Tlalpan", "Benito Juárez", "Miguel Hidalgo", "Cuauhtémoc", "Álvaro Obregón", "Azcapotzalco", "Iztapalapa", "Gustavo A. Madero", "Xochimilco", "Tláhuac", "Magdalena Contreras", "Cuajimalpa", "Ecatepec", "Naucalpan", "Tlalnepantla", "Nezahualcóyotl", "Chimalhuacán", "Coacalco", "Cuautitlán Izcalli", "Atizapán de Zaragoza", "Tultitlán", "Huixquilucan", "Tecámac"],
   },
   {
+    // Build -338 (Jeff, 2026-12-12: "All should do local
+    // currency"): Dubai carried no currency override until
+    // this build — Jeff ruled on 2026-12-12 and this build
+    // wires it: Dubai now prices from the AED book: AED
+    // currency, AED symbol, AED 180 paid floor, AED_PLANS
+    // founding book (see below). Money stays Recorded-class
+    // only — no Stripe prices exist for the AED book and
+    // none may be created from it. Like every unlaunched
+    // market Dubai starts NOT live (the live-flag default
+    // lives in router.js): it files and counts, it does not
+    // launch itself.
     id: "dubai",
     name: "Dubai",
     label: "Dubai, United Arab Emirates",
     country: "United Arab Emirates",
+    currency: "AED",
+    currencySymbol: "AED",
+    paidFloor: 180,
     cities: ["Dubai", "Sharjah", "Ajman"],
   },
   {
@@ -638,17 +652,39 @@ const MARKETS = [
     cities: ["Paris", "Saint-Denis", "Boulogne-Billancourt", "Argenteuil", "Montreuil", "Nanterre", "Créteil", "Versailles", "Colombes", "Asnières-sur-Seine", "Aulnay-sous-Bois", "Rueil-Malmaison", "Aubervilliers", "Champigny-sur-Marne", "Issy-les-Moulineaux", "Levallois-Perret", "Noisy-le-Grand", "Neuilly-sur-Seine", "Antony", "Cergy", "Saint-Germain-en-Laye"],
   },
   {
+    // Build -338 (Jeff, 2026-12-12: "All should do local
+    // currency"): Barcelona now prices from the EUR book like
+    // Dublin, Paris, Amsterdam and Côte d'Azur — Jeff ruled on
+    // 2026-12-12 and this build wires it: EUR currency, €45
+    // paid floor, EUR_PLANS founding book. The EUR book already
+    // existed (Build -128); this is wiring only. Money stays
+    // Recorded-class only — no Stripe prices exist for the EUR
+    // book and none may be created from it.
     id: "barcelona",
     name: "Barcelona",
     label: "Barcelona, Spain",
     country: "Spain",
+    currency: "EUR",
+    currencySymbol: "€",
+    paidFloor: 45,
     cities: ["Barcelona", "L'Hospitalet de Llobregat", "Badalona", "Terrassa", "Sabadell", "Mataró", "Santa Coloma de Gramenet", "Sant Cugat del Vallès", "Cornellà de Llobregat", "Sant Boi de Llobregat", "Rubí", "Cerdanyola del Vallès", "Esplugues de Llobregat", "Granollers", "El Prat de Llobregat", "Gavà", "Castelldefels", "Viladecans", "Sant Adrià de Besòs"],
   },
   {
+    // Build -338 (Jeff, 2026-12-12: "All should do local
+    // currency"): Lisbon now prices from the EUR book like
+    // Dublin, Paris, Amsterdam and Côte d'Azur — Jeff ruled on
+    // 2026-12-12 and this build wires it: EUR currency, €45
+    // paid floor, EUR_PLANS founding book. The EUR book already
+    // existed (Build -128); this is wiring only. Money stays
+    // Recorded-class only — no Stripe prices exist for the EUR
+    // book and none may be created from it.
     id: "lisbon",
     name: "Lisbon",
     label: "Lisbon, Portugal",
     country: "Portugal",
+    currency: "EUR",
+    currencySymbol: "€",
+    paidFloor: 45,
     cities: ["Lisbon", "Amadora", "Oeiras", "Loures", "Cascais", "Sintra", "Almada", "Setúbal", "Barreiro", "Seixal", "Odivelas", "Vila Franca de Xira", "Mafra", "Montijo", "Palmela", "Sesimbra", "Moita", "Alcochete"],
   },
   {
@@ -666,9 +702,11 @@ const MARKETS = [
     // both, since the resolver does not fold diacritics), so
     // a sign-up typing a metro town files into Budapest the
     // same way a Clarksville sign-up files into Nashville.
-    // No currency override: like Barcelona and Lisbon,
-    // Budapest prices from the default book until Jeff rules
-    // on a forint book. Like every unlaunched market
+    // Build -338 (Jeff, 2026-12-12: "All should do local
+    // currency"): Jeff ruled on 2026-12-12 and this build
+    // wires it — Budapest now prices from the HUF book:
+    // HUF currency, Ft symbol, Ft 17,000 paid floor,
+    // HUF_PLANS founding book (see below). Like every unlaunched market
     // Budapest starts NOT live (the live-flag default lives
     // in router.js): it files and counts, it does not launch
     // itself. Hungary joins the country set.
@@ -676,6 +714,9 @@ const MARKETS = [
     name: "Budapest",
     label: "Budapest, Hungary",
     country: "Hungary",
+    currency: "HUF",
+    currencySymbol: "Ft",
+    paidFloor: 17000,
     cities: ["Budapest", "Budaörs", "Budaors", "Budakeszi", "Solymár", "Solymar", "Üröm", "Urom", "Pilisvörösvár", "Pilisvorosvar", "Pomáz", "Pomaz", "Szentendre", "Dunakeszi", "Fót", "Fot", "Göd", "God", "Dunaharaszti", "Szigetszentmiklós", "Szigetszentmiklos", "Halásztelek", "Halasztelek", "Diósd", "Diosd", "Érd", "Erd", "Törökbálint", "Torokbalint", "Biatorbágy", "Biatorbagy", "Vecsés", "Vecses", "Gyál", "Gyal", "Pécel", "Pecel", "Csömör", "Csomor", "Kistarcsa", "Gödöllő", "Godollo", "Százhalombatta", "Szazhalombatta", "Vác", "Vac"],
   },
   {
@@ -691,14 +732,20 @@ const MARKETS = [
     // is deliberately NOT in the list: the name is shared
     // with the southwestern metropolitan city, and a bare
     // "Gwangju" must not mis-file its people into Seoul.
-    // No currency override (default book) until Jeff rules
-    // on a won book. Seoul starts NOT live like every
+    // Build -338 (Jeff, 2026-12-12: "All should do local
+    // currency"): Jeff ruled on 2026-12-12 and this build
+    // wires it — Seoul now prices from the KRW book: KRW
+    // currency, ₩ symbol, ₩65,000 paid floor, KRW_PLANS
+    // founding book (see below). Seoul starts NOT live like every
     // unlaunched market: it files and counts, it does not
     // launch itself. South Korea joins the country set.
     id: "seoul",
     name: "Seoul",
     label: "Seoul, South Korea",
     country: "South Korea",
+    currency: "KRW",
+    currencySymbol: "₩",
+    paidFloor: 65000,
     cities: ["Seoul", "서울", "Incheon", "인천", "Suwon", "Seongnam", "Goyang", "Yongin", "Bucheon", "Ansan", "Anyang", "Namyangju", "Hwaseong", "Pyeongtaek", "Uijeongbu", "Siheung", "Paju", "Gimpo", "Gwangmyeong", "Hanam", "Osan", "Yangju", "Icheon", "Guri", "Anseong", "Pocheon", "Dongducheon", "Gwacheon", "Yeoju"],
   },
   {
@@ -706,8 +753,11 @@ const MARKETS = [
     // in the same deploy as Budapest and Seoul (see the
     // Seoul note above for the failed-preflight history).
     // The entry carries the genuine Greater Tokyo commuter
-    // belt city list. No currency override (default book)
-    // until Jeff rules on a yen book. Tokyo starts NOT live
+    // belt city list. Build -338 (Jeff, 2026-12-12: "All
+    // should do local currency"): Jeff ruled on 2026-12-12
+    // and this build wires it — Tokyo now prices from the
+    // JPY book: JPY currency, ¥ symbol, ¥8,000 paid floor,
+    // JPY_PLANS founding book (see below). Tokyo starts NOT live
     // like every unlaunched market: it files and counts, it
     // does not launch itself. Japan joins the country set.
     // The roster is 61 markets.
@@ -715,6 +765,9 @@ const MARKETS = [
     name: "Tokyo",
     label: "Tokyo, Japan",
     country: "Japan",
+    currency: "JPY",
+    currencySymbol: "¥",
+    paidFloor: 8000,
     cities: ["Tokyo", "東京", "Yokohama", "Kawasaki", "Chiba", "Saitama", "Sagamihara", "Funabashi", "Kawaguchi", "Hachioji", "Machida", "Tachikawa", "Chofu", "Mitaka", "Musashino", "Ichikawa", "Matsudo", "Kashiwa", "Urayasu", "Yokosuka", "Fujisawa", "Chigasaki", "Yamato", "Atsugi", "Zama", "Nagareyama", "Kamakura"],
   },
   {
@@ -861,9 +914,11 @@ const MARKETS = [
     // out: the name already files to the Miami and
     // Wellington markets. No other city name here is shared
     // with another market's list, so every typed metro city
-    // resolves uniquely. No currency override: like
-    // Barcelona and Lisbon, Cape Town prices from the
-    // default book until Jeff rules on a rand book. Like
+    // resolves uniquely. Build -338 (Jeff, 2026-12-12: "All
+    // should do local currency"): Jeff ruled on 2026-12-12
+    // and this build wires it — Cape Town now prices from
+    // the ZAR book: ZAR currency, R symbol, R850 paid
+    // floor, ZAR_PLANS founding book (see below). Like
     // every unlaunched market Cape Town starts NOT live
     // (the live-flag default lives in router.js): it files
     // and counts, it does not launch itself. South Africa
@@ -872,6 +927,9 @@ const MARKETS = [
     name: "Cape Town",
     label: "Cape Town, South Africa",
     country: "South Africa",
+    currency: "ZAR",
+    currencySymbol: "R",
+    paidFloor: 850,
     cities: ["Cape Town", "Bellville", "Parow", "Goodwood", "Milnerton", "Table View", "Blouberg", "Melkbosstrand", "Durbanville", "Brackenfell", "Kuils River", "Mitchells Plain", "Khayelitsha", "Athlone", "Claremont", "Rondebosch", "Constantia", "Wynberg", "Plumstead", "Tokai", "Hout Bay", "Fish Hoek", "Simon's Town", "Muizenberg", "Noordhoek", "Kommetjie", "Sea Point", "Camps Bay", "Somerset West", "Strand", "Gordon's Bay", "Atlantis"],
   },
   {
@@ -887,14 +945,21 @@ const MARKETS = [
     // Tshwane) market below, so the name stays unique to
     // Pretoria. No other city name here is shared with
     // another market's list, so every typed metro city
-    // resolves uniquely. No currency override (default
-    // book) until Jeff rules on a rand book. Johannesburg
+    // resolves uniquely. Build -338 (Jeff, 2026-12-12:
+    // "All should do local currency"): Jeff ruled on
+    // 2026-12-12 and this build wires it — Johannesburg
+    // now prices from the ZAR book: ZAR currency, R
+    // symbol, R850 paid floor, ZAR_PLANS founding book
+    // (see below). Johannesburg
     // starts NOT live like every unlaunched market: it
     // files and counts, it does not launch itself.
     id: "johannesburg",
     name: "Johannesburg",
     label: "Johannesburg, South Africa",
     country: "South Africa",
+    currency: "ZAR",
+    currencySymbol: "R",
+    paidFloor: 850,
     cities: ["Johannesburg", "Sandton", "Randburg", "Roodepoort", "Soweto", "Alexandra", "Rosebank", "Fourways", "Bryanston", "Midrand", "Edenvale", "Kempton Park", "Germiston", "Benoni", "Boksburg", "Springs", "Brakpan", "Alberton", "Krugersdorp", "Randfontein", "Tembisa", "Daveyton", "Katlehong", "Vosloorus"],
   },
   {
@@ -912,14 +977,21 @@ const MARKETS = [
     // city list, so both are left out here rather than made
     // ambiguous. No other city name here is shared with
     // another market's list, so every typed metro city
-    // resolves uniquely. No currency override (default
-    // book) until Jeff rules on a rand book. Durban starts
+    // resolves uniquely. Build -338 (Jeff, 2026-12-12:
+    // "All should do local currency"): Jeff ruled on
+    // 2026-12-12 and this build wires it — Durban now
+    // prices from the ZAR book: ZAR currency, R symbol,
+    // R850 paid floor, ZAR_PLANS founding book (see
+    // below). Durban starts
     // NOT live like every unlaunched market: it files and
     // counts, it does not launch itself.
     id: "durban",
     name: "Durban",
     label: "Durban, South Africa",
     country: "South Africa",
+    currency: "ZAR",
+    currencySymbol: "R",
+    paidFloor: 850,
     cities: ["Durban", "Umhlanga", "La Lucia", "Durban North", "Pinetown", "Westville", "Kloof", "Hillcrest", "Gillitts", "Waterfall", "Botha's Hill", "Amanzimtoti", "Ballito", "Salt Rock", "Umdloti", "Tongaat", "Verulam", "KwaMashu", "Umlazi", "Chatsworth", "Queensburgh", "New Germany", "Reservoir Hills", "Glenwood", "Morningside", "Berea", "Musgrave"],
   },
   {
@@ -938,14 +1010,20 @@ const MARKETS = [
     // are left out here rather than made ambiguous. No
     // other city name here is shared with another market's
     // list, so every typed metro city resolves uniquely.
-    // No currency override (default book) until Jeff rules
-    // on a rand book. Pretoria starts NOT live like every
+    // Build -338 (Jeff, 2026-12-12: "All should do local
+    // currency"): Jeff ruled on 2026-12-12 and this build
+    // wires it — Pretoria now prices from the ZAR book:
+    // ZAR currency, R symbol, R850 paid floor, ZAR_PLANS
+    // founding book (see below). Pretoria starts NOT live like every
     // unlaunched market: it files and counts, it does not
     // launch itself.
     id: "pretoria",
     name: "Pretoria",
     label: "Pretoria, South Africa",
     country: "South Africa",
+    currency: "ZAR",
+    currencySymbol: "R",
+    paidFloor: 850,
     cities: ["Pretoria", "Centurion", "Irene", "Rooihuiskraal", "Wierda Park", "Menlo Park", "Waterkloof", "Hatfield", "Sunnyside", "Faerie Glen", "Garsfontein", "Moreleta Park", "Silver Lakes", "Montana", "Akasia", "Soshanguve", "Mamelodi", "Atteridgeville", "Laudium", "Hammanskraal", "Bronkhorstspruit", "Cullinan", "Rayton", "Erasmuskloof"],
   },
   {
@@ -967,15 +1045,21 @@ const MARKETS = [
     // Wellington markets, and Paarl stays unlisted demand
     // rather than a guessed filing. No other city name
     // here is shared with another market's list, so every
-    // typed metro city resolves uniquely. No currency
-    // override (default book) until Jeff rules on a rand
-    // book. Stellenbosch starts NOT live like every
+    // typed metro city resolves uniquely. Build -338
+    // (Jeff, 2026-12-12: "All should do local currency"):
+    // Jeff ruled on 2026-12-12 and this build wires it —
+    // Stellenbosch now prices from the ZAR book: ZAR
+    // currency, R symbol, R850 paid floor, ZAR_PLANS
+    // founding book (see below). Stellenbosch starts NOT live like every
     // unlaunched market: it files and counts, it does not
     // launch itself. The roster is 70 markets.
     id: "stellenbosch",
     name: "Stellenbosch",
     label: "Stellenbosch, South Africa",
     country: "South Africa",
+    currency: "ZAR",
+    currencySymbol: "R",
+    paidFloor: 850,
     cities: ["Stellenbosch", "Kayamandi", "Kylemore", "Pniel", "Idas Valley", "Cloetesville", "Jamestown", "Die Boord", "Welgevonden", "Franschhoek", "Klapmuts", "Koelenhof", "Vlottenburg", "Lynedoch", "Raithby", "Technopark"],
   },
   // Build -251 (Jeff, 2026-11-22: "Add them as city pages and
@@ -1140,6 +1224,11 @@ function normalizeMarketName(name) {
 // (Builds -127/-128): Dublin + Paris + Amsterdam EUR €45;
 // (Build -271): Côte d'Azur EUR €45, matching Paris.
 // Copenhagen DKK kr 300; Mexico City MXN $900.
+// (Build -338, Jeff, 2026-12-12, "All should do local
+// currency"): Barcelona + Lisbon EUR €45; Budapest HUF
+// Ft 17,000; Seoul KRW ₩65,000; Tokyo JPY ¥8,000; Dubai
+// AED 180; Cape Town + Johannesburg + Durban + Pretoria +
+// Stellenbosch ZAR R850.
 const DEFAULT_CURRENCY = { code: "USD", symbol: "$", paidFloor: 50 };
 function currencyForMarket(name) {
   if (!name) return { ...DEFAULT_CURRENCY };
@@ -1743,7 +1832,303 @@ const MXN_PLANS = [
     ],
   },
 ];
-const PLAN_BOOK = { USD: PLANS, GBP: GBP_PLANS, NZD: NZD_PLANS, CAD: CAD_PLANS, EUR: EUR_PLANS, DKK: DKK_PLANS, MXN: MXN_PLANS, AUD: AUD_PLANS };
+// Build -338 (Jeff, 2026-12-12: "All should do local
+// currency"): the HUF, KRW, JPY, AED and ZAR founding books,
+// converted from the USD canon at the December 2026 market
+// rates stated below and rounded to clean local price points
+// the London way (tiers end in 9 or a clean hundred/thousand;
+// floor and credit land on clean points).
+//   HUF — USD/HUF 341 (exchange-rates.org / OANDA,
+//   2026-12-12; Dec 11 close 341.07): $50 floor -> Ft 17,000
+//   (17,050 at rate); $100 credit -> Ft 34,000; tiers
+//   $199/$349/$699 -> Ft 67,900 / 118,900 / 237,900 (67,859 /
+//   118,909 / 238,359 at rate). First months are price minus
+//   credit: Ft 33,900 / 84,900 / 203,900. Serves Budapest.
+//   KRW — USD/KRW 1,325 (ECB reference 1,325.5, 2026-12-11).
+//   ZERO-DECIMAL currency: whole units only. $50 floor ->
+//   ₩65,000 (66,250 at rate); $100 credit -> ₩130,000; tiers
+//   -> ₩259,000 / 459,000 / 919,000 (263,675 / 462,425 /
+//   926,175 at rate). First months: ₩129,000 / 329,000 /
+//   789,000. Serves Seoul.
+//   JPY — USD/JPY 161.2 (ECB reference, 2026-12-11).
+//   ZERO-DECIMAL currency: whole units only. $50 floor ->
+//   ¥8,000 (8,060 at rate); $100 credit -> ¥16,000; tiers ->
+//   ¥31,900 / 55,900 / 111,900 (32,079 / 56,259 / 112,679 at
+//   rate). First months: ¥15,900 / 39,900 / 95,900. Serves
+//   Tokyo.
+//   AED — USD/AED 3.6725 (Central Bank of the UAE peg, held
+//   since 1997): $50 floor -> AED 180 (183.6 at rate); $100
+//   credit -> AED 350; tiers -> AED 729 / 1,279 / 2,549
+//   (730.8 / 1,281.7 / 2,567.1 at rate). First months: AED
+//   379 / 929 / 2,199. Serves Dubai.
+//   ZAR — USD/ZAR 17.47 (ECB reference 17.4730, 2026-12-11):
+//   $50 floor -> R850 (873.5 at rate); $100 credit -> R1,700;
+//   tiers -> R3,449 / 6,099 / 12,199 (3,476.5 / 6,097.0 /
+//   12,211.5 at rate). First months: R1,749 / 4,399 /
+//   10,499. Serves Cape Town, Johannesburg, Durban, Pretoria
+//   and Stellenbosch.
+// Same contract as every non-USD book: plan ids are shared
+// across books, prices are ledger and Admin data, and NO
+// Stripe prices exist for these books or may be created from
+// them — no market is live for money on these books, and
+// HUF / KRW / JPY / AED / ZAR money enters as Recorded-class
+// only until a local partner rail exists.
+const HUF_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 67900,
+    foundingCredit: 34000,
+    firstMonthPriceMonthly: 33900,
+    minMonths: 3,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 118900,
+    foundingCredit: 34000,
+    firstMonthPriceMonthly: 84900,
+    minMonths: 3,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Managed",
+    priceMonthly: 237900,
+    foundingCredit: 34000,
+    firstMonthPriceMonthly: 203900,
+    minMonths: 3,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+const KRW_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 259000,
+    foundingCredit: 130000,
+    firstMonthPriceMonthly: 129000,
+    minMonths: 3,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 459000,
+    foundingCredit: 130000,
+    firstMonthPriceMonthly: 329000,
+    minMonths: 3,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Managed",
+    priceMonthly: 919000,
+    foundingCredit: 130000,
+    firstMonthPriceMonthly: 789000,
+    minMonths: 3,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+const JPY_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 31900,
+    foundingCredit: 16000,
+    firstMonthPriceMonthly: 15900,
+    minMonths: 3,
+    visitsPerMonth: 5,
+    vatNote: "Plus consumption tax where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 55900,
+    foundingCredit: 16000,
+    firstMonthPriceMonthly: 39900,
+    minMonths: 3,
+    visitsPerMonth: 10,
+    vatNote: "Plus consumption tax where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Managed",
+    priceMonthly: 111900,
+    foundingCredit: 16000,
+    firstMonthPriceMonthly: 95900,
+    minMonths: 3,
+    visitsPerMonth: 20,
+    vatNote: "Plus consumption tax where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+const AED_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 729,
+    foundingCredit: 350,
+    firstMonthPriceMonthly: 379,
+    minMonths: 3,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 1279,
+    foundingCredit: 350,
+    firstMonthPriceMonthly: 929,
+    minMonths: 3,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Managed",
+    priceMonthly: 2549,
+    foundingCredit: 350,
+    firstMonthPriceMonthly: 2199,
+    minMonths: 3,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+const ZAR_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 3449,
+    foundingCredit: 1700,
+    firstMonthPriceMonthly: 1749,
+    minMonths: 3,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 6099,
+    foundingCredit: 1700,
+    firstMonthPriceMonthly: 4399,
+    minMonths: 3,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Managed",
+    priceMonthly: 12199,
+    foundingCredit: 1700,
+    firstMonthPriceMonthly: 10499,
+    minMonths: 3,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+const PLAN_BOOK = { USD: PLANS, GBP: GBP_PLANS, NZD: NZD_PLANS, CAD: CAD_PLANS, EUR: EUR_PLANS, DKK: DKK_PLANS, MXN: MXN_PLANS, AUD: AUD_PLANS, HUF: HUF_PLANS, KRW: KRW_PLANS, JPY: JPY_PLANS, AED: AED_PLANS, ZAR: ZAR_PLANS };
 // London district race (Build -106, Tier 3 item 15b): the five
 // Tier 1 districts from the London launch strategy, each mapped
 // to its component areas exactly as they exist in the London
