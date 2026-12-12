@@ -3424,6 +3424,7 @@ const stripe = require("./stripe");
 const connect = require("./connect");
 const { runMetricsSync, applyCreatorMetrics: applyCreatorMetrics226 } = require("./metrics-sync");
 const campaignReport326 = require("./campaign-report");
+const audienceShot327 = require("./audience-screenshot");
 const platformConnect = require("./platform-connect");
 const googleAuth = require("./google-auth");
 const square = require("./square");
@@ -8105,6 +8106,21 @@ function publicUser(u) {
   // when), never the subject id itself.
   if (rest.google) {
     rest.google = { email: rest.google.email || null, linkedAt: rest.google.linkedAt || null };
+  }
+  // Build -327: an audience shot's storage key is server-side
+  // only, the publicShot326 discipline applied to the user
+  // record: client payloads get the shot's read and state,
+  // never the key its receipt bytes live under. Reshaped into
+  // fresh objects so the stored record is never mutated here.
+  if (rest.creator && Array.isArray(rest.creator.audienceShots)) {
+    rest.creator = {
+      ...rest.creator,
+      audienceShots: rest.creator.audienceShots.map((s) => {
+        if (!s || typeof s !== "object") return s;
+        const { storageRef, ...shotRest } = s;
+        return shotRest;
+      }),
+    };
   }
   if (rest.role === "business" && rest.business) {
     rest.business = { ...rest.business, accessState: businessAccessState(rest), channels: channelsForBusiness226(rest), photos: businessPhotoUrlsFor(rest) };
@@ -14748,7 +14764,7 @@ async function publicCreator(u, viewer, foundingPriority, marketContext, gateOpt
     // defaults true for legacy records, paidRate is a number or
     // null (null = no paid bookings at any price).
     profile: u.creator
-      ? { ...u.creator, university, primaryPlatform: primaryProfileOf(u.creator).platform, primaryPlatformLabel: primaryProfileOf(u.creator).label, primaryProfileUrl: primaryProfileOf(u.creator).url, compOpen: u.creator.compOpen !== false, couponOpen: u.creator.couponOpen !== false, paidRate: typeof u.creator.paidRate === "number" && u.creator.paidRate > 0 ? u.creator.paidRate : null, licensingFee: typeof u.creator.licensingFee === "number" && u.creator.licensingFee > 0 ? u.creator.licensingFee : null, zip: undefined, ...(inOtherMarket ? { localAudiencePct: shareHere } : {}) }
+      ? { ...u.creator, university, primaryPlatform: primaryProfileOf(u.creator).platform, primaryPlatformLabel: primaryProfileOf(u.creator).label, primaryProfileUrl: primaryProfileOf(u.creator).url, compOpen: u.creator.compOpen !== false, couponOpen: u.creator.couponOpen !== false, paidRate: typeof u.creator.paidRate === "number" && u.creator.paidRate > 0 ? u.creator.paidRate : null, licensingFee: typeof u.creator.licensingFee === "number" && u.creator.licensingFee > 0 ? u.creator.licensingFee : null, zip: undefined, audienceShots: (Array.isArray(u.creator.audienceShots) ? u.creator.audienceShots : []).map((s) => audienceShot327.publicAudShot327(s)), ...(inOtherMarket ? { localAudiencePct: shareHere } : {}) }
       : u.creator,
     // Multi-market listing (2026-11-01): every market this
     // creator is listed in, with the share that ranks them
@@ -15114,6 +15130,7 @@ async function publicProfilePayload(u) {
     licensingFee: typeof c.licensingFee === "number" && c.licensingFee > 0 ? c.licensingFee : null,
     localAudiencePct: c.localAudiencePct === undefined ? null : c.localAudiencePct,
     localAudienceSource: c.localAudienceSource || "Self-reported",
+    localAudienceAsOf: c.localAudienceAsOf || null,
     // Multi-market listing (2026-11-01): every market this
     // creator is listed in with the share that ranks them
     // there, and the segment breakdown the public page draws
@@ -15247,6 +15264,7 @@ async function bookMePayload(u, viewer) {
     couponOpen: full.couponOpen,
     localAudiencePct: full.localAudiencePct,
     localAudienceSource: full.localAudienceSource,
+    localAudienceAsOf: full.localAudienceAsOf,
     // Multi-market + profile upgrade (2026-11-01): the listed
     // markets, the audience segments for the visual, the rate
     // card as listed offerings, and the creator's past-work
@@ -45502,6 +45520,89 @@ async function route(event) {
         { bookingId: booking.id, postId: post.id });
     }
     return json(200, { post: postWithPerformance(post), shot: campaignReport326.publicShot326(shot) });
+  }
+
+  // Build -327 audience screenshot lane: the creator uploads
+  // ONE screenshot of her Instagram audience page (the
+  // professional dashboard screen listing her followers' top
+  // cities and their shares) instead of waiting on Meta's
+  // connect review or typing her local % by hand. The bytes
+  // land in audshot:{userId}:{shotId} (the postfile storage
+  // pattern) as the receipt; the user record carries shot
+  // metadata only, capped at the latest 3 shots with a trimmed
+  // shot's bytes deleted alongside. A vision read
+  // (lib/audience-screenshot.js) extracts the city rows and
+  // they sit PENDING on the shot: no stated share moves until
+  // the creator confirms or corrects them on the confirm route
+  // below. The routes live under /me and act only on the
+  // signed-in creator's own record: there is no parameter that
+  // names another creator, so a foreign upload cannot exist.
+  if (seg[0] === "me" && seg.length === 2 && seg[1] === "audience-screenshot" && method === "POST") {
+    if (user.role !== "creator") return err(403, "Creators only");
+    const b = parseBody(event);
+    const parsed = audienceShot327.parseInsightsImage326(b);
+    if (parsed.error) return err(400, parsed.error);
+    const fresh = await store.get(`user:${user.id}`);
+    if (!fresh || !fresh.creator) return err(404, "Creator not found");
+    const shotId = crypto.randomUUID();
+    const storageRef = `audshot:${user.id}:${shotId}`;
+    await store.set(storageRef, { ...parsed.record, userId: user.id, uploadedAt: nowIso(), uploadedBy: user.id });
+    const read = await audienceShot327.readAudienceScreenshot327(parsed.record);
+    const shot = {
+      id: shotId, at: nowIso(), contentType: parsed.meta.contentType, bytes: parsed.meta.bytes, storageRef,
+      status: read.status === "ok" ? "pending_confirm" : read.status === "unreadable" ? "unreadable" : "stored_unread",
+      readStatus: read.status, readReason: read.reason || null, read: read.status === "ok" ? read.read : null,
+      readAt: nowIso(), model: read.model || null, confirmedAt: null, confirmedCities: null, confirmedTotalFollowers: null,
+    };
+    if (!Array.isArray(fresh.creator.audienceShots)) fresh.creator.audienceShots = [];
+    for (const s of fresh.creator.audienceShots) if (s && s.status === "pending_confirm") s.status = "superseded";
+    fresh.creator.audienceShots.push(shot);
+    while (fresh.creator.audienceShots.length > audienceShot327.AUDIENCE_SHOT_CAP_327) {
+      const dropped = fresh.creator.audienceShots.shift();
+      if (dropped && dropped.storageRef) { try { await store.del(dropped.storageRef); } catch (e) { /* the receipt trim never fails the upload */ } }
+    }
+    fresh.updatedAt = nowIso();
+    await store.set(`user:${user.id}`, fresh);
+    await logEvent({ type: "audience_screenshot_uploaded", actorId: user.id, actorRole: "creator", subjectId: user.id, market: fresh.market, data: { shotId, readStatus: read.status, bytes: parsed.meta.bytes } });
+    return json(201, { shot: audienceShot327.publicAudShot327(shot), user: publicUser(fresh) });
+  }
+
+  // Build -327 audience screenshot lane, the confirm step: the
+  // creator checks the city rows the read produced, corrects
+  // any of them, and confirms. Only now do the numbers count:
+  // applyAudienceScreenshot327 stores the breakdown of record
+  // (source "screenshot") and lands the per-market shares in
+  // the stated-share fields businesses read, the home share
+  // labeled "Instagram screenshot". A row sent with a blank or
+  // unreadable share drops out; omitting the rows entirely
+  // falls back to the read rows, which pass the same cleaner.
+  if (seg[0] === "me" && seg.length === 3 && seg[1] === "audience-screenshot" && seg[2] === "confirm" && method === "POST") {
+    if (user.role !== "creator") return err(403, "Creators only");
+    const b = parseBody(event);
+    const fresh = await store.get(`user:${user.id}`);
+    if (!fresh || !fresh.creator) return err(404, "Creator not found");
+    const shots = Array.isArray(fresh.creator.audienceShots) ? fresh.creator.audienceShots : [];
+    const shot = shots.find((s) => s && s.id === String(b.shotId || ""));
+    if (!shot) return err(404, "That screenshot is not on your profile");
+    if (shot.status === "confirmed") return err(409, "Those numbers are already counted");
+    if (shot.status !== "pending_confirm" || !shot.read) return err(400, "There is nothing to confirm on that screenshot. Upload a screenshot we can read first.");
+    const cities = b.cities !== undefined ? audienceShot327.cleanAudienceCities327(b.cities) : shot.read.cities;
+    if (!cities.length) return err(400, "Keep at least one city with its share before confirming.");
+    const totalFollowers = b.totalFollowers !== undefined
+      ? campaignReport326.parseReadNumber326(b.totalFollowers)
+      : (typeof shot.read.totalFollowers === "number" ? shot.read.totalFollowers : null);
+    const audienceBefore = audienceSnapshotOf(fresh.creator);
+    const ts = nowIso();
+    const applied = audienceShot327.applyAudienceScreenshot327(fresh, { cities, totalFollowers }, { shotId: shot.id, capturedAt: shot.at, at: ts });
+    shot.status = "confirmed";
+    shot.confirmedAt = ts;
+    shot.confirmedCities = cities;
+    shot.confirmedTotalFollowers = totalFollowers;
+    fresh.updatedAt = ts;
+    await store.set(`user:${user.id}`, fresh);
+    await logAudienceUpdated(fresh, audienceBefore, "screenshot");
+    await logEvent({ type: "audience_screenshot_confirmed", actorId: user.id, actorRole: "creator", subjectId: user.id, market: fresh.market, data: { shotId: shot.id, perMarket: applied.perMarket, homeApplied: applied.homeApplied, totalFollowers } });
+    return json(200, { user: publicUser(fresh), shot: audienceShot327.publicAudShot327(shot), audience: { perMarket: applied.perMarket, elsewherePct: applied.elsewherePct, homeApplied: applied.homeApplied } });
   }
 
   if (seg[0] === "posts" && method === "POST" && seg.length === 1) {

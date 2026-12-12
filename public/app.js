@@ -861,7 +861,7 @@ async function renderPublicProfile() {
       <div style="display:flex;height:14px;border-radius:999px;overflow:hidden;background:#E3F5EA" role="img" aria-label="Where this creator's audience lives">
         ${[...bd.segments].sort((a, b) => (a.market === view.market ? -1 : b.market === view.market ? 1 : b.pct - a.pct)).map((s, i) => `<span style="display:block;width:${s.pct}%;background:${bdSegColors[i] || "#5F7265"}"></span>`).join("")}
       </div>
-      <p class="small muted" style="margin:6px 0 0">Where their audience lives: ${[...bd.segments].sort((a, b) => (a.market === view.market ? -1 : b.market === view.market ? 1 : b.pct - a.pct)).map((s) => { const cnt = followersForPct(s.pct, total); return `${esc(s.market)} ${s.pct}%${cnt ? ` &middot; ${cnt} followers` : ""}`; }).join(" &middot; ")}${bd.elsewherePct > 0 ? ` &middot; everywhere else ${bd.elsewherePct}%` : ""}. ${(() => { const vSegs = bd.segments.filter((s) => s.verified).map((s) => esc(s.market)); return vSegs.length === 0 ? "Self-reported by the creator." : vSegs.length === bd.segments.length ? "Verified from Instagram." : `${vSegs.join(" and ")} verified from Instagram; the rest is self-reported by the creator.`; })()}</p>
+      <p class="small muted" style="margin:6px 0 0">Where their audience lives: ${[...bd.segments].sort((a, b) => (a.market === view.market ? -1 : b.market === view.market ? 1 : b.pct - a.pct)).map((s) => { const cnt = followersForPct(s.pct, total); return `${esc(s.market)} ${s.pct}%${cnt ? ` &middot; ${cnt} followers` : ""}`; }).join(" &middot; ")}${bd.elsewherePct > 0 ? ` &middot; everywhere else ${bd.elsewherePct}%` : ""}. ${(() => { const vSegs = bd.segments.filter((s) => s.verified).map((s) => esc(s.market)); const isShot = (p.localAudienceSource || "") === "Instagram screenshot"; const shotStale = isShot && p.localAudienceAsOf && (Date.now() - Date.parse(p.localAudienceAsOf) > 45 * 86400000); const shotLine = "From the creator's Instagram audience screenshot, confirmed by the creator." + (shotStale ? " That screenshot is more than 45 days old." : ""); return vSegs.length === 0 ? (isShot ? shotLine : "Self-reported by the creator.") : vSegs.length === bd.segments.length ? "Verified from Instagram." : isShot ? `${vSegs.join(" and ")} verified from Instagram; the rest comes from the creator's Instagram audience screenshot, confirmed by the creator.` : `${vSegs.join(" and ")} verified from Instagram; the rest is self-reported by the creator.`; })()}</p>
     </div>` : "";
   const socialsBlock = tier >= 2 ? `
     ${p.socialsHiddenByCreator ? "" : (p.socialLinks && p.socialLinks.length ? `
@@ -17738,7 +17738,7 @@ function renderCreatorDash() {
   if (tab === "Find Offers") body = wsHead("Find offers", { sub: "Open visits from businesses in your markets, stated like prices. Grab the ones that fit.", subKey: "cr-findoffers" }) + `<div id="cr-findoffers">${skelHtml("Loading open offers...", 2)}</div>`;
   if (tab === "Bench") body = `<div id="bench-body">${skelHtml("Loading the bench...", 1)}</div>`;
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
-  if (tab === "Profile") body = wsHead("My profile", { chip: (u.creator && u.creator.publicPage === true) ? livePill("Live") : `<span class="live-pill off">Public page off</span>`, sub: "Your public creator profile. This is what businesses see when they find you.", subKey: "cr-profile" }) + profileSegStrip119() + creatorProfileHtml(u) + connectedAccountsHtml(u) + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
+  if (tab === "Profile") body = wsHead("My profile", { chip: (u.creator && u.creator.publicPage === true) ? livePill("Live") : `<span class="live-pill off">Public page off</span>`, sub: "Your public creator profile. This is what businesses see when they find you.", subKey: "cr-profile" }) + profileSegStrip119() + creatorProfileHtml(u) + connectedAccountsHtml(u) + audienceShotPanel327() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
     <div id="tab-body">${body}</div></div>`;
@@ -17799,7 +17799,7 @@ function renderFoundingHome() {
   if (tab === "Bench") body = `<div id="bench-body">${skelHtml("Loading the bench...", 1)}</div>`;
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
   if (tab === "Status") body = `<h3 style="margin-top:0">Your founding status</h3><div id="founding-body">${skelHtml("Loading your founding profile...", 1)}</div><div id="founding-buzz"></div><div id="founding-depth"></div>`;
-  if (tab === "Profile") body = wsHead("My profile", { sub: "Your public creator profile. Complete profiles get booked first.", subKey: "cr-profile" }) + profileSegStrip119() + creatorProfileHtml(u) + connectedAccountsHtml(u) + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
+  if (tab === "Profile") body = wsHead("My profile", { sub: "Your public creator profile. Complete profiles get booked first.", subKey: "cr-profile" }) + profileSegStrip119() + creatorProfileHtml(u) + connectedAccountsHtml(u) + audienceShotPanel327() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   if (tab === "Status") body = wsHead("Status", { sub: "Where your founding enrollment stands." }) + body;
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
@@ -23703,6 +23703,107 @@ async function confirmInsightsShot326(postId, shotId) {
   } catch (err) { alert(err.message); }
 }
 
+// Build -327 audience screenshot lane (creator side): the
+// post bridge's twin for the audience itself. Instagram
+// connect is still in review with Meta, so the creator
+// uploads ONE screenshot of her Instagram audience page
+// (Insights, then Audience, the Top cities list). The server
+// reads the city rows; they wait in a confirm card
+// (prefilled, correctable) and count only on her confirm,
+// landing as her stated shares labeled "Instagram
+// screenshot", with the screenshot kept as the receipt.
+// Freshness mirrors the connected lane: at 45 days the card
+// asks for a fresh screenshot.
+function audienceShotPanel327() {
+  const u = state.user || {};
+  const c = u.creator || {};
+  const shots = Array.isArray(c.audienceShots) ? c.audienceShots : [];
+  const pending = [...shots].reverse().find((s) => s && s.status === "pending_confirm" && s.read);
+  const latest = shots.length ? shots[shots.length - 1] : null;
+  const bd = c.audienceScreenshot || null;
+  const fileInput = `<input type="file" id="aud-shot-file" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="uploadAudienceShot327(event)">`;
+  if (pending) {
+    const rows = (pending.read.cities || []).concat([{ city: "", pct: null }]);
+    const rowHtml = rows.map((r, i) => `<div class="form-2col" style="gap:8px;margin-bottom:8px"><div class="field" style="margin:0"><label>${i === 0 ? "City" : ""}</label><input type="text" id="aud-city-${i}" value="${esc(r.city || "")}" placeholder="City"></div><div class="field" style="margin:0"><label>${i === 0 ? "Share of followers %" : ""}</label><input type="number" id="aud-pct-${i}" min="0" max="100" step="0.1" value="${r.pct === null || r.pct === undefined ? "" : r.pct}"></div></div>`).join("");
+    return `
+  <div class="panel mt aud-shot-panel">
+    <h3 style="margin:0 0 4px">We read your audience screenshot</h3>
+    <p class="small muted">These are the cities on your screenshot. Fix anything that looks off, then confirm: they count only when you confirm, and the screenshot stays on file as the receipt behind them.</p>
+    ${rowHtml}
+    ${pending.read.totalFollowers ? `<div class="field"><label>Followers on the screenshot</label><input type="number" id="aud-followers" min="0" value="${pending.read.totalFollowers}"></div>` : ""}
+    <button class="btn small-btn" type="button" onclick="confirmAudienceShot327('${pending.id}')">These numbers count</button>
+    <button class="btn small-btn ghost" type="button" onclick="document.getElementById('aud-shot-file').click()">Use a different screenshot</button>
+    ${fileInput}
+    <p class="small" id="aud-shot-note" style="margin:6px 0 0"></p>
+  </div>`;
+  }
+  let statusHtml = "";
+  if (bd && bd.confirmedAt) {
+    const stale = Date.now() - Date.parse(bd.confirmedAt) > 45 * 86400000;
+    const markets = Object.entries(bd.perMarket || {}).sort((a, b) => b[1] - a[1]);
+    statusHtml = `
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:8px 0">
+      <div><div class="stat-num">${c.localAudiencePct === null || c.localAudiencePct === undefined ? "–" : c.localAudiencePct + "%"}</div><div class="stat-lbl">Local audience in ${esc(u.market || "your market")}</div></div>
+      <span class="badge ok">Instagram screenshot</span>
+    </div>
+    ${markets.length ? `<p class="small" style="margin:4px 0">${markets.map(([m, p]) => `${esc(m)} <strong>${p}%</strong>`).join(" &middot; ")}${bd.elsewherePct > 0 ? ` &middot; everywhere else ${bd.elsewherePct}%` : ""}</p>` : ""}
+    <p class="small muted" style="margin:4px 0">From your audience screenshot, confirmed ${esc(fmtDate(bd.confirmedAt))}.${stale ? " That screenshot is over 45 days old. Upload a fresh one to update your numbers." : ""}</p>`;
+  } else if (latest && latest.status === "unreadable") {
+    statusHtml = `<p class="small">We could not read the last screenshot. Try a clearer one, cropped to the Top cities list on your audience page.</p>`;
+  } else if (latest && latest.status === "stored_unread") {
+    statusHtml = `<p class="small">Your last screenshot is on file as the receipt. The automatic read is not switched on yet, so your local % still goes in by hand for now.</p>`;
+  }
+  return `
+  <div class="panel mt aud-shot-panel">
+    <h3 style="margin:0 0 4px">Your audience, from one screenshot</h3>
+    <p class="small muted">Instagram connect is still in review with Meta. Until it clears, one screenshot does the same job: open Instagram, go to Insights, then Audience, and screenshot the Top cities list. We read the cities and shares off it, you check them, and they become the local numbers businesses see, labeled as from your screenshot.</p>
+    ${statusHtml}
+    ${fileInput}
+    <button class="btn small-btn" type="button" onclick="document.getElementById('aud-shot-file').click()">${bd ? "Upload a fresh screenshot" : "Upload audience screenshot"}</button>
+    <span class="small" id="aud-shot-note"></span>
+  </div>`;
+}
+
+async function uploadAudienceShot327(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const note = document.getElementById("aud-shot-note");
+  if (note) note.textContent = "Reading your screenshot...";
+  try {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = () => reject(new Error("That image could not be read"));
+      r.readAsDataURL(file);
+    });
+    const data = await api("POST", "/me/audience-screenshot", { dataUrl });
+    if (data.user) state.user = data.user;
+    rerenderProfileTab();
+  } catch (err) {
+    if (note) note.textContent = err.message;
+  }
+}
+
+async function confirmAudienceShot327(shotId) {
+  try {
+    const cities = [];
+    for (let i = 0; ; i += 1) {
+      const cityEl = document.getElementById(`aud-city-${i}`);
+      if (!cityEl) break;
+      const pctEl = document.getElementById(`aud-pct-${i}`);
+      const city = cityEl.value.trim();
+      const pct = pctEl && pctEl.value !== "" ? parseFloat(pctEl.value) : null;
+      if (city && pct !== null && Number.isFinite(pct)) cities.push({ city, pct });
+    }
+    const folEl = document.getElementById("aud-followers");
+    const body = { shotId, cities };
+    if (folEl && folEl.value !== "") body.totalFollowers = parseInt(folEl.value, 10);
+    const data = await api("POST", "/me/audience-screenshot/confirm", body);
+    if (data.user) state.user = data.user;
+    rerenderProfileTab();
+  } catch (err) { alert(err.message); }
+}
+
 // The counter-side code-use logger on the booking card: one tap
 // per customer who uses the code, feeding the estimate until the
 // owner saves the real tally.
@@ -28046,7 +28147,7 @@ function audienceSpecsHtml(c) {
   // section now (audienceGeoHtml, right below this block).
   for (const m of (c.listedMarkets || []).filter((x) => !x.home)) rows.push(`<div class="pdp-spec"><span>Local to ${esc(m.market)}</span><strong>${m.pct}%</strong></div>`);
   if (!rows.length) return "";
-  return `<div class="pdp-block"><h4>The audience, in numbers</h4><div class="pdp-specs">${rows.join("")}</div><p class="small muted" style="margin:6px 0 0">Local shares are ${esc(String(p.localAudienceSource || "self-reported").toLowerCase())} by the creator.</p></div>`;
+  return `<div class="pdp-block"><h4>The audience, in numbers</h4><div class="pdp-specs">${rows.join("")}</div><p class="small muted" style="margin:6px 0 0">Local shares are ${(p.localAudienceSource || "") === "Instagram screenshot" ? "from the creator's Instagram audience screenshot, confirmed by the creator" : esc(String(p.localAudienceSource || "self-reported").toLowerCase()) + " by the creator"}.</p></div>`;
 }
 function similarCreatorsHtml(c) {
   const p = (c && c.profile) || {};
@@ -28122,7 +28223,7 @@ function audienceGeoHtml(c) {
     <p class="pdp-smallprint" style="margin:0 0 4px">${GEO_BASIS_LINE}</p>
     <div class="pdp-specs" style="grid-template-columns:1fr">${rows.join("")}</div>
     ${cityNote}
-    <p class="pdp-smallprint">${esc(p.localAudienceSource || "Self-reported")} by the creator.</p></div>`;
+    <p class="pdp-smallprint">${(p.localAudienceSource || "") === "Instagram screenshot" ? "From the creator's Instagram audience screenshot, confirmed by the creator." : esc(p.localAudienceSource || "Self-reported") + " by the creator."}</p></div>`;
 }
 // The buy box: lane + day picker, sending into the existing
 // Offer Card flow (openDealSheet) with the lane preset and the
