@@ -11,10 +11,10 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=2026.12.12-340">
+<link rel="stylesheet" href="/styles.css?v=2026.12.12-341">
 <link rel="stylesheet" href="/intro.css?v=design-intro-9">
-<link rel="stylesheet" href="/theme-v2.css?v=2026.12.12-340">
-<link rel="stylesheet" href="/theme-v3.css?v=2026.12.12-340">
+<link rel="stylesheet" href="/theme-v2.css?v=2026.12.12-341">
+<link rel="stylesheet" href="/theme-v3.css?v=2026.12.12-341">
 <style>
 /* Build -227: critical first-paint splash, inline so the very
    first paint is already the designed splash before any
@@ -30,12 +30,23 @@
    bails when the first seconds look like a dead login page. The
    head script below flags claim arrivals (claim params in the
    URL) before the body parses, and these rules swap the splash
-   for a light, branded loading state that says the invite is
-   coming. intro.css carries the same rules for the styled
+   for a light, branded invite state (Build -341: the generic
+   invite itself, built by the head script below). intro.css
+   carries the same rules for the styled
    cascade; the two must agree. Bare /claim and every non-claim
    arrival keep the dark splash exactly as before. */
-html.claim-arrival .splash-first-paint{background:#ffffff;flex-direction:column;gap:20px}
-html.claim-arrival .splash-first-paint::after{content:"Your invite is on its way";font:500 16px/1.4 Inter,system-ui,-apple-system,sans-serif;color:#3c4043}
+html.claim-arrival .splash-first-paint{background:#ffffff;flex-direction:column;gap:20px;padding:24px}
+/* Build -341: the claim first paint is the real generic invite,
+   built by the head script below with DOM APIs and textContent
+   only. These rules style that shell invite; intro.css carries
+   the same rules for the styled cascade and the two must agree.
+   The button mirrors the app's .btn primary (blue-to-green
+   gradient pill) as closely as this inline sheet can. */
+.claim-shell-invite{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:420px;text-align:center}
+.claim-shell-h{font:800 32px/1.1 Inter,system-ui,-apple-system,sans-serif;color:#0b0d0c;margin:0}
+.claim-shell-id{font:600 16px/1.4 Inter,system-ui,-apple-system,sans-serif;color:#3c4043;margin:0}
+.claim-shell-copy{font:400 16px/1.5 Inter,system-ui,-apple-system,sans-serif;color:#3c4043;margin:0}
+.claim-shell-btn{font:700 16px/1 Inter,system-ui,-apple-system,sans-serif;color:#0b0d0c;background:linear-gradient(92deg,#006afc,#0aa6c2,#00b67a,#2fe07e);background-size:160% 100%;border:0;border-radius:999px;padding:13px 26px;width:100%;cursor:pointer}
 </style>
 <script>
 /* Claim-arrival flag: runs in <head>, before first paint. The
@@ -47,7 +58,75 @@ try {
   if (cq.has("handle") || cq.has("market") || cq.has("city")) document.documentElement.classList.add("claim-arrival");
 } catch (e) { /* the dark splash remains the fallback */ }
 </script>
-<script>window.__SIGNL_BUILD__ = "2026.12.12-340";</script>
+<script>
+/* Build -341: early API overlap + claim first paint.
+   This runs in <head>, before any asset loads, so the three
+   requests init() always makes first (bootstrap, auth/me, and
+   on claim arrivals the claim-hook) start NOW and overlap the
+   app.js download/parse instead of waiting for it. app.js's
+   api() consumes each stashed promise exactly once, keyed by
+   the exact path it requests. Any failure here leaves
+   window.__earlyFetch unset (or the entry unconsumed) and the
+   app behaves exactly as before. */
+try {
+  var q341 = new URLSearchParams(location.search);
+  var handle341 = q341.get("handle") || "";
+  var market341 = q341.get("market") || "";
+  var isClaim341 = q341.has("handle") || q341.has("market") || q341.has("city");
+  window.__earlyFetch = {
+    "/bootstrap": fetch("/api/bootstrap", { credentials: "same-origin" }),
+    "/auth/me": fetch("/api/auth/me", { credentials: "same-origin" })
+  };
+  if (isClaim341) {
+    window.__earlyFetch["/claim-hook?handle=" + encodeURIComponent(handle341 || "") + "&market=" + encodeURIComponent(market341 || "")] =
+      fetch("/api/claim-hook?handle=" + encodeURIComponent(handle341 || "") + "&market=" + encodeURIComponent(market341 || ""), { credentials: "same-origin" });
+  }
+  if (isClaim341) {
+    /* Build the generic invite inside the splash as the first
+       paint, replacing the old "Your invite is on its way"
+       loading text. DOM APIs and textContent ONLY: handle and
+       market are URL params, so a handle containing markup
+       renders as inert text, never as HTML. The button is a
+       visual affordance only; the SPA re-renders the real
+       claim door over this paint within the same boot. */
+    var buildClaimPaint341 = function () {
+      var splash = document.querySelector(".splash-first-paint");
+      if (!splash) return;
+      var wrap = document.createElement("div");
+      wrap.className = "claim-shell-invite";
+      var heading = document.createElement("h1");
+      heading.className = "claim-shell-h";
+      heading.textContent = "You're invited.";
+      wrap.appendChild(heading);
+      var idParts = [];
+      if (handle341) idParts.push("@" + handle341);
+      if (market341) idParts.push(market341);
+      if (idParts.length) {
+        var idLine = document.createElement("p");
+        idLine.className = "claim-shell-id";
+        idLine.textContent = idParts.join(" · ");
+        wrap.appendChild(idLine);
+      }
+      var copy = document.createElement("p");
+      copy.className = "claim-shell-copy";
+      var strong = document.createElement("strong");
+      strong.textContent = "On Magpie, 800 followers who live here beats 90,000 followers who don't.";
+      copy.appendChild(strong);
+      copy.appendChild(document.createTextNode(" Add your platforms in the next step and we count your local followers."));
+      wrap.appendChild(copy);
+      var btn = document.createElement("button");
+      btn.className = "claim-shell-btn";
+      btn.setAttribute("type", "button");
+      btn.textContent = "Claim my page";
+      wrap.appendChild(btn);
+      splash.appendChild(wrap);
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buildClaimPaint341);
+    else buildClaimPaint341();
+  }
+} catch (e) { /* no early fetch, no shell invite: today's boot is the fallback */ }
+</script>
+<script>window.__SIGNL_BUILD__ = "2026.12.12-341";</script>
 </head>
 <body>
 <header class="topbar">
@@ -69,6 +148,6 @@ try {
   <p class="muted">Magpie &middot; magpielocal.com &middot; Honest posts only &middot; Comps disclosed, always.</p>
 </footer>
 <script src="/native-bridge.js" defer></script>
-<script src="/app.js?v=2026.12.12-340"></script>
+<script src="/app.js?v=2026.12.12-341"></script>
 </body>
 </html>

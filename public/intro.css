@@ -334,12 +334,23 @@
 
 /* Claim-arrival first paint (2026-12-01): same rules as the
    inline copy in index.html — a claim link opens on a light,
-   branded loading state ("Your invite is on its way"), never
-   the black splash. Keyed to the html.claim-arrival class the
+   branded invite state (Build -341: the generic invite itself,
+   replacing the old "Your invite is on its way" loading text),
+   never the black splash. Keyed to the html.claim-arrival class the
    index.html head script sets from the URL's claim params;
    every other arrival is untouched. */
-html.claim-arrival .splash-first-paint { background: #ffffff; flex-direction: column; gap: 20px; }
-html.claim-arrival .splash-first-paint::after { content: "Your invite is on its way"; font: 500 16px/1.4 Inter, system-ui, -apple-system, sans-serif; color: #3c4043; }
+html.claim-arrival .splash-first-paint { background: #ffffff; flex-direction: column; gap: 20px; padding: 24px; }
+
+/* Build -341: the claim first paint is the real generic invite,
+   built by the index.html head script with DOM APIs and
+   textContent only. Same rules as the inline copy in
+   index.html; the two must agree. The button mirrors the app's
+   .btn primary (blue-to-green gradient pill). */
+.claim-shell-invite { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 420px; text-align: center; }
+.claim-shell-h { font: 800 32px/1.1 Inter, system-ui, -apple-system, sans-serif; color: #0b0d0c; margin: 0; }
+.claim-shell-id { font: 600 16px/1.4 Inter, system-ui, -apple-system, sans-serif; color: #3c4043; margin: 0; }
+.claim-shell-copy { font: 400 16px/1.5 Inter, system-ui, -apple-system, sans-serif; color: #3c4043; margin: 0; }
+.claim-shell-btn { font: 700 16px/1 Inter, system-ui, -apple-system, sans-serif; color: #0b0d0c; background: linear-gradient(92deg, #006afc, #0aa6c2, #00b67a, #2fe07e); background-size: 160% 100%; border: 0; border-radius: 999px; padding: 13px 26px; width: 100%; cursor: pointer; }
 
 /* The splash is exempt from theme-v2's #app > * rise animation:
    it must be at full opacity, solid, from the very first frame,

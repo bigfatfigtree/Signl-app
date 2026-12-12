@@ -192,7 +192,24 @@ async function api(method, path, body, opts) {
     const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, deadlineMs) : null;
     try {
-      res = await fetch("/api" + path, {
+      // Build -341: early API overlap. The index.html head script
+      // starts init's first GETs (bootstrap, auth/me, claim-hook)
+      // before app.js even downloads and stashes the raw fetch
+      // promises on window.__earlyFetch, keyed by exact path.
+      // Consume one here instead of issuing a new fetch: delete
+      // the entry first so it is one-shot only (the GET cache
+      // above keeps handling repeats as always). The early fetch
+      // carries NO AbortController signal — it cannot take this
+      // call's deadline — which is safe because these are init's
+      // first calls and the early fetch started earlier than a
+      // fresh one would, so it settles sooner. All processing
+      // below (noteServerBuild, JSON parse, error shaping)
+      // applies to the early response identically.
+      const early341 = isGet && typeof window !== "undefined" && window.__earlyFetch && Object.prototype.hasOwnProperty.call(window.__earlyFetch, path)
+        ? window.__earlyFetch[path]
+        : null;
+      if (early341) delete window.__earlyFetch[path];
+      res = early341 ? await early341 : await fetch("/api" + path, {
         method,
         headers: body ? { "Content-Type": "application/json" } : {},
         body: body ? JSON.stringify(body) : undefined,
