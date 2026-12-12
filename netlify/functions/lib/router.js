@@ -3445,6 +3445,7 @@ const connect = require("./connect");
 const { runMetricsSync, applyCreatorMetrics: applyCreatorMetrics226 } = require("./metrics-sync");
 const campaignReport326 = require("./campaign-report");
 const visitProof333 = require("./visit-proof");
+const walkin334 = require("./walkin");
 const signupSource327 = require("./signup-source");
 const datamoat330 = require("./datamoat");
 const audienceShot327 = require("./audience-screenshot");
@@ -13778,6 +13779,13 @@ async function createBookingForOffer({ offer, creator, via, applicationId = null
   }
   await store.set(`code:${code}`, { bookingId: booking.id });
   await store.set(`ccode:${creatorCode}`, { bookingId: booking.id });
+  // Build -334: the booking's walk-in code is born with the
+  // booking, the same moment as the visit code above: ONE
+  // code for this creator's visit at this business, which her
+  // customers show at the register. A mint failure never
+  // blocks the booking: the payload lazily ensures the code
+  // for live bookings (walkinViewForBooking334).
+  try { await walkin334.ensureWalkinCode334(store, booking); } catch (e) { /* lazy ensure covers it */ }
   await ensureUnifiedAcode(booking);
   if (booking.couponSpend && booking.couponSpend.code) await store.set(`spendcode:${booking.couponSpend.code}`, { bookingId: booking.id });
   await logEvent({ type: "booking_code_issued", actorId: creator.id, actorRole: "creator", subjectId: booking.id, market: offer.market, data: { code, offerId: offer.id, businessId: offer.businessId, dollarCap: booking.dollarCap, covers: booking.covers, hasBrief: !!booking.paidBrief, via } });
@@ -16388,7 +16396,14 @@ async function withPostState(booking, pre202) {
     postPayload.returnScore = intentLib.returnScoreFor({ views: pi.views, likes: pi.likes, shares: pi.shares, saves: pi.saves, countedCustomers: booking.redemptions ? Math.max(0, Math.floor(Number(booking.redemptions.count) || 0)) : 0 });
   }
   const terms226 = termsFor226(booking, { creator: creatorRec226, post, licensingFee: creatorLicensingFee });
-  return { ...booking, terms: terms226, post: postPayload, creatorLicensingFee, postState: postState(booking, post), compliance: complianceStatusFor(booking, post, creatorStanding), businessReviewLinks, businessReferralProgram, businessReview, creatorReview, roas, collab, collabPrimaryName, adDisclosure: booking.adDisclosure || adDisclosureForMarket(booking.market), deliveryBlockers: deliveryBlockersFor(booking, post), postingTermsLine: booking.postingTermsLine || (isPaidBooking(booking) ? postingTermsLine(booking.postingTerms) : null), storyState, audienceCode, timeline, couponSpend };
+  // Build -334: the walk-in view (the booking's walk-in code
+  // plus its counted walk-ins), lazily minted for live
+  // bookings that predate the build, the couponSpend
+  // discipline above. A failure here reads as no walk-in
+  // block on the card, never a failed payload.
+  let walkin = null;
+  try { walkin = await walkin334.walkinViewForBooking334(store, booking); } catch (e) { walkin = null; }
+  return { ...booking, terms: terms226, post: postPayload, creatorLicensingFee, postState: postState(booking, post), compliance: complianceStatusFor(booking, post, creatorStanding), businessReviewLinks, businessReferralProgram, businessReview, creatorReview, roas, collab, collabPrimaryName, adDisclosure: booking.adDisclosure || adDisclosureForMarket(booking.market), deliveryBlockers: deliveryBlockersFor(booking, post), postingTermsLine: booking.postingTermsLine || (isPaidBooking(booking) ? postingTermsLine(booking.postingTerms) : null), storyState, audienceCode, timeline, couponSpend, walkin };
 }
 
 // ---------- Post compliance (Jeff, 2026-10-19; timeline final) ----------
@@ -33218,7 +33233,10 @@ async function route(event) {
     const booking = post.bookingId ? await store.get(`booking:${post.bookingId}`) : null;
     const creator = post.creatorId ? await store.get(`user:${post.creatorId}`) : null;
     const business = post.businessId ? await store.get(`user:${post.businessId}`) : null;
-    const model = campaignReport326.reportModel326(post, booking, creator, business, Date.now());
+    // Build -334: the booking's walk-ins, counted from its own
+    // walkin: redemption records in one bounded prefix read.
+    const walkins334n = booking ? await walkin334.countWalkins334(store, booking.id) : null;
+    const model = campaignReport326.reportModel326(post, booking, creator, business, Date.now(), walkins334n);
     return { statusCode: 200, headers, body: campaignReport326.campaignReportHtml326(model, { origin, nowMs: Date.now() }) };
   }
 
@@ -45647,6 +45665,27 @@ async function route(event) {
     }
   }
 
+  // Build -334: the walk-in QR. SVG of the SIGNED walk-in
+  // payload for this booking's walk-in code (lib/walkin.js):
+  // the business scans it at the register and the payload
+  // alone, verified server-side against the code record,
+  // redeems one walk-in. Same visibility as the visit QR:
+  // the two sides of the booking, or an admin.
+  if (seg[0] === "bookings" && seg.length === 3 && seg[2] === "walkin-qr" && method === "GET") {
+    const booking = await store.get(`booking:${seg[1]}`);
+    if (!booking) return err(404, "Booking not found");
+    if (user.role !== "admin" && booking.creatorId !== user.id && booking.businessId !== user.id) return err(403, "Not your booking");
+    try {
+      const rec = await walkin334.ensureWalkinCode334(store, booking);
+      if (!rec) return err(404, "Booking not found");
+      const payload = walkin334.signWalkinPayload334({ codeId: rec.codeId, bookingId: booking.id, exp: rec.expiresAt || null });
+      const svg = walkin334.walkinQrSvg334(payload);
+      return { statusCode: 200, headers: { "Content-Type": "image/svg+xml", "Cache-Control": "no-store" }, body: svg };
+    } catch (e) {
+      return err(501, "QR generation is unavailable on this deployment; the walk-in code works on its own.");
+    }
+  }
+
   if (seg[0] === "bookings" && seg.length === 3 && seg[2] === "checkin" && method === "POST") {
     if (user.role !== "creator") return err(403, "Creators only");
     const booking = await store.get(`booking:${seg[1]}`);
@@ -45765,6 +45804,38 @@ async function route(event) {
       await performCounterRedeem(booking, { id: user.id, role: user.role, via: "owner" });
       return json(200, { booking: await withPostState(booking) });
     }
+  }
+
+  // Build -334: walk-in redemption. POST /api/walkin/redeem
+  // { code } (typed entry) or { payload } (a scanned QR: the
+  // signed payload itself). One call validates the code
+  // (real, active, unexpired, and THIS business's booking)
+  // and records one walk-in under walkin:{bookingId}:{id};
+  // a repeat inside 60 seconds is the same customer and
+  // counts once (the lib answers deduped). Businesses redeem
+  // their own bookings only; an admin may redeem for any
+  // business, the Counter discipline.
+  if (seg[0] === "walkin" && seg.length === 2 && seg[1] === "redeem" && method === "POST") {
+    if (user.role !== "business" && user.role !== "admin") return err(403, "Businesses only");
+    const b = parseBody(event);
+    const input = String(b.payload || b.code || b.input || "").trim();
+    const res334 = await walkin334.redeemWalkin334(store, {
+      businessId: user.role === "business" ? user.id : null,
+      input,
+      source: b.payload ? "scan" : "entry",
+    });
+    if (!res334.ok) return err(res334.status || 400, res334.error);
+    if (!res334.deduped) {
+      await logEvent({ type: "walkin_redeemed", actorId: user.id, actorRole: user.role, subjectId: res334.booking.id, market: res334.booking.market, data: { creatorId: res334.booking.creatorId, businessId: res334.booking.businessId, codeId: res334.code.codeId, source: res334.redemption.source, walkins: res334.walkins } });
+    }
+    return json(200, {
+      walkins: res334.walkins,
+      deduped: res334.deduped === true,
+      booking: { id: res334.booking.id, creatorName: res334.booking.creatorName || null, businessName: res334.booking.businessName || null, title: res334.booking.title || null },
+      message: res334.deduped
+        ? "That scan was already counted just now. It is the same customer, so it counts once."
+        : `Walk-in counted. ${res334.walkins} so far for this visit.`,
+    });
   }
 
   // ---------- posts ----------

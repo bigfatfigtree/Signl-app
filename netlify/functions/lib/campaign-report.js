@@ -457,7 +457,7 @@ function metricDelta326(snaps, key, nowMs) {
   return d > 0 ? { delta: d, label: baseLabel } : null;
 }
 
-function reportModel326(post, booking, creator, business, nowMs) {
+function reportModel326(post, booking, creator, business, nowMs, walkins334) {
   const now = nowMs || Date.now();
   const snaps = Array.isArray(post.snapshots) ? post.snapshots : [];
   const sources = post.metricSources || {};
@@ -520,6 +520,11 @@ function reportModel326(post, booking, creator, business, nowMs) {
       verified: !!(booking && booking.visitProof && booking.visitProof.verified === true),
       verifiedAt: (booking && booking.visitProof && booking.visitProof.at) || (booking && booking.checkinAt) || null,
     },
+    // Build -334: walk-ins counted from the booking's own
+    // walkin: redemption records (the router counts them with
+    // one bounded prefix read and hands the number in). Null
+    // when the caller did not count: the card stays off.
+    walkins: typeof walkins334 === "number" && Number.isFinite(walkins334) ? walkins334 : null,
   };
 }
 
@@ -650,6 +655,9 @@ const REPORT_CSS_326 = `
   .visitproof .vt{ font-size:15.5px; font-weight:700; }
   .visitproof .vs{ font-size:12.5px; color:var(--muted); margin-top:1px; }
   .visitplain{ font-size:13px; color:var(--muted); }
+  .walkins .lbl{ font-size:12px; font-weight:700; letter-spacing:.13em; color:var(--muted); }
+  .walkins .num{ font-size:44px; font-weight:700; letter-spacing:-.025em; line-height:1.05; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .walkins .sub{ font-size:13.5px; color:var(--muted); margin-top:4px; line-height:1.5; }
   .waiting{ text-align:center; padding:26px 18px; }
   .waiting .n{ font-size:21px; font-weight:700; }
   .waiting p{ font-size:13.5px; color:var(--muted); margin-top:6px; line-height:1.5; }
@@ -742,6 +750,13 @@ function campaignReportHtml326(model, opts) {
   </div>`;
   }
 
+  const walkinsHtml = m.walkins !== null && m.walkins !== undefined ? `
+  <div class="card walkins">
+    <div class="lbl">WALK-INS</div>
+    <div class="num">${fmt326(m.walkins)}</div>
+    <div class="sub">Walk-ins: ${fmt326(m.walkins)}. ${m.walkins === 1 ? "One customer" : "Customers"} came in with ${esc326(m.creatorFirstName)}'s walk-in code and showed it at the register.</div>
+  </div>` : "";
+
   let roiHtml = "";
   if (m.roi) {
     const costLine = m.roi.paid
@@ -815,6 +830,7 @@ function campaignReportHtml326(model, opts) {
   </div>
   ${visitHtml}
   ${numbersHtml}
+  ${walkinsHtml}
   ${roiHtml}
   ${trendHtml}
   ${localHtml}

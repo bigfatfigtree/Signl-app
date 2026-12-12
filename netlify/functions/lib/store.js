@@ -39,6 +39,12 @@
 //   sqconn:{businessId}          Square Connect register connection (Build -44): OAuth tokens
 //                                ENCRYPTED at rest (server-side ONLY, never on a client payload),
 //                                merchant + locations, code->discount catalog map, sync state
+//   walkcode:{codeId}            per-booking walk-in code record (Build -334):
+//                                { codeId, bookingId, code, createdAt, status, expiresAt }
+//   walkcode-by-code:{NORMAL}    { codeId, bookingId } typed-entry index for a walk-in code
+//   walkcode-booking:{bookingId} { codeId } the booking's one walk-in code
+//   walkin:{bookingId}:{uuid}    one walk-in redemption (Build -334):
+//                                { id, bookingId, creatorId, businessId, market, codeId, redeemedAt, source }
 //   sqloy:{businessId}:{hmac}:{firstEventId}  Square loyalty came-back match key (Build -44):
 //                                an HMAC of the loyalty account id (never the id itself, never
 //                                on any payload) -> the counted first visit it may match
