@@ -15579,8 +15579,10 @@ function performanceReportWindow226(post, atMs) {
 // Post metrics with their labels (Build -226 labeling law): the
 // flat post fields carry the current values; metricSources says
 // per metric whether the number was reported by the creator
-// ("creator") or pulled from the platform ("platform"). Legacy
-// posts with reported numbers and no source map read as creator.
+// ("creator"), pulled from the platform ("platform"), or read
+// from the creator's own insights screenshot and confirmed by
+// her ("screenshot", the Build -326 bridge). Legacy posts with
+// reported numbers and no source map read as creator.
 function engagementFor226(post) {
   const empty = { views: null, likes: null, comments: null, shares: null, saves: null, reportedByCreator: false, source: null, metricSources: {} };
   if (!post) return empty;
@@ -15589,13 +15591,13 @@ function engagementFor226(post) {
   const stored = post.metricSources && typeof post.metricSources === "object" ? post.metricSources : {};
   for (const k of ["views", "likes", "comments", "shares", "saves"]) {
     if (num(post[k]) === null) continue;
-    sources[k] = stored[k] === "platform" ? "platform" : "creator";
+    sources[k] = stored[k] === "platform" ? "platform" : stored[k] === "screenshot" ? "screenshot" : "creator";
   }
   const vals = Object.values(sources);
   return {
     views: num(post.views), likes: num(post.likes), comments: num(post.comments), shares: num(post.shares), saves: num(post.saves),
-    reportedByCreator: vals.includes("creator"),
-    source: vals.length && vals.every((s) => s === "platform") ? "platform" : vals.includes("creator") ? "creator" : null,
+    reportedByCreator: vals.includes("creator") || vals.includes("screenshot"),
+    source: vals.length && vals.every((s) => s === "platform") ? "platform" : vals.includes("creator") ? "creator" : vals.includes("screenshot") ? "screenshot" : null,
     metricSources: sources,
   };
 }
@@ -37448,6 +37450,14 @@ async function route(event) {
         const creator = p.creatorId ? byKey.get(`user:${p.creatorId}`) || null : null;
         const business = p.businessId ? byKey.get(`user:${p.businessId}`) || null : null;
         const model = campaignReport326.reportModel326(p, booking, creator, business, Date.now());
+        // Build -326 screenshot bridge: the latest numbers'
+        // source at a glance, and the insights receipt when
+        // the creator uploaded one (the image itself is
+        // served by the gated route below, never inlined).
+        const srcVals = Object.values(model.metrics).filter((mm) => mm && mm.value !== null && mm.source).map((mm) => mm.source);
+        const latestSource = srcVals.includes("platform") ? "platform" : srcVals.includes("screenshot") ? "screenshot" : srcVals.includes("creator") ? "creator" : null;
+        const shots326 = Array.isArray(p.insightsShots) ? p.insightsShots.filter((s) => s && s.storageRef) : [];
+        const lastShot326 = shots326.length ? shots326[shots326.length - 1] : null;
         return {
           postId: p.id,
           url: p.url || null,
@@ -37458,6 +37468,8 @@ async function route(event) {
           updatedAt: model.updatedAt,
           metrics: model.metrics,
           growthPct: model.growthPct,
+          latestSource,
+          insightsReceipt: lastShot326 ? { at: lastShot326.at || null, status: lastShot326.status || null, readStatus: lastShot326.readStatus || null } : null,
           lastPullStatus: p.lastPullStatus || null,
           lastPullReason: p.lastPullReason || null,
           lastPullAt: p.lastPullAt || null,
@@ -37466,6 +37478,23 @@ async function route(event) {
       });
       cards.sort((a, b) => String(b.postedAt || "") < String(a.postedAt || "") ? -1 : 1);
       return json(200, { asOf: nowIso(), posts: cards });
+    }
+
+    // Build -326 screenshot bridge: GET
+    // /admin/campaign-reports/:postId/screenshot serves the
+    // creator's latest insights screenshot (the receipt behind
+    // screenshot-sourced numbers) as the image itself. Same
+    // admin gate as the cards (stats.view). A post with no
+    // screenshot answers a plain 404.
+    if (seg[1] === "campaign-reports" && seg.length === 4 && seg[3] === "screenshot" && method === "GET") {
+      const post = await store.get(`post:${seg[2]}`);
+      if (!post) return err(404, "Post not found");
+      const shots = (Array.isArray(post.insightsShots) ? post.insightsShots : []).filter((s) => s && s.storageRef);
+      const shot = shots.length ? shots[shots.length - 1] : null;
+      if (!shot) return err(404, "No insights screenshot on this post");
+      const rec = await store.get(shot.storageRef);
+      if (!rec || !rec.dataBase64) return err(404, "That screenshot is no longer stored");
+      return { statusCode: 200, headers: { "Content-Type": rec.contentType || shot.contentType || "image/png", "Cache-Control": "private, no-store" }, body: rec.dataBase64, isBase64Encoded: true };
     }
 
     // Build -244: GET /admin/stats-overview serves the stored
@@ -45380,6 +45409,99 @@ async function route(event) {
     const postFile = await attachPostFile226(post, parsed, user.id);
     await logEvent({ type: "post_file_attached", actorId: user.id, actorRole: "creator", subjectId: post.id, market: booking.market, data: { bookingId: booking.id, name: postFile.name, size: postFile.size } });
     return json(200, { post: postWithPerformance(post), postFile });
+  }
+
+  // Build -326 screenshot bridge: the creator uploads ONE
+  // screenshot of her post's insights (the platform's own
+  // analytics screen) instead of typing her numbers. The image
+  // bytes land in postshot:{postId}:{shotId} (the postfile
+  // storage pattern) as the receipt behind the numbers; the
+  // post record carries the shot metadata. A vision read
+  // (lib/campaign-report.js) extracts the numbers and they sit
+  // PENDING on the shot: nothing counts, no snapshot is
+  // written, until the creator confirms or corrects them on
+  // the confirm route below. A fresh upload supersedes an
+  // older unconfirmed read. Creator only, her own post only.
+  if (seg[0] === "posts" && seg.length === 3 && seg[2] === "insights" && method === "POST") {
+    if (user.role !== "creator") return err(403, "Creators only");
+    const post = await store.get(`post:${seg[1]}`);
+    if (!post || post.creatorId !== user.id) return err(404, "Post not found");
+    const b = parseBody(event);
+    const parsed = campaignReport326.parseInsightsImage326(b);
+    if (parsed.error) return err(400, parsed.error);
+    const booking = post.bookingId ? await store.get(`booking:${post.bookingId}`) : null;
+    const shotId = crypto.randomUUID();
+    const storageRef = `postshot:${post.id}:${shotId}`;
+    await store.set(storageRef, { ...parsed.record, postId: post.id, bookingId: post.bookingId, uploadedAt: nowIso(), uploadedBy: user.id });
+    const read = await campaignReport326.readInsightsScreenshot326(parsed.record);
+    const shot = {
+      id: shotId, at: nowIso(), contentType: parsed.meta.contentType, bytes: parsed.meta.bytes, storageRef,
+      status: read.status === "ok" ? "pending_confirm" : read.status === "unreadable" ? "unreadable" : "stored_unread",
+      readStatus: read.status, readReason: read.reason || null, read: read.status === "ok" ? read.metrics : null,
+      readAt: nowIso(), model: read.model || null, confirmedAt: null, confirmedMetrics: null,
+    };
+    if (!Array.isArray(post.insightsShots)) post.insightsShots = [];
+    for (const s of post.insightsShots) if (s && s.status === "pending_confirm") s.status = "superseded";
+    post.insightsShots.push(shot);
+    if (post.insightsShots.length > 10) post.insightsShots = post.insightsShots.slice(-10);
+    post.updatedAt = nowIso();
+    await store.set(`post:${post.id}`, post);
+    await logEvent({ type: "post_insights_screenshot", actorId: user.id, actorRole: "creator", subjectId: post.id, market: booking ? booking.market : user.market, data: { bookingId: post.bookingId, shotId, readStatus: read.status, bytes: parsed.meta.bytes } });
+    return json(201, { shot: campaignReport326.publicShot326(shot), post: postWithPerformance(post) });
+  }
+
+  // Build -326 screenshot bridge, the confirm step: the creator
+  // checks the numbers the read produced, corrects any of them,
+  // and confirms. Only now do the numbers count: they land as a
+  // "screenshot" snapshot through applyScreenshotMetrics326
+  // (per-metric sources flip to "screenshot", never blended
+  // with the creator or platform labels). A field sent as null
+  // stays blank; a field omitted falls back to the read value.
+  if (seg[0] === "posts" && seg.length === 4 && seg[2] === "insights" && seg[3] === "confirm" && method === "POST") {
+    if (user.role !== "creator") return err(403, "Creators only");
+    const post = await store.get(`post:${seg[1]}`);
+    if (!post || post.creatorId !== user.id) return err(404, "Post not found");
+    const b = parseBody(event);
+    const shots = Array.isArray(post.insightsShots) ? post.insightsShots : [];
+    const shot = shots.find((s) => s && s.id === String(b.shotId || ""));
+    if (!shot) return err(404, "That screenshot is not on this post");
+    if (shot.status === "confirmed") return err(409, "Those numbers are already counted");
+    if (shot.status !== "pending_confirm" || !shot.read) return err(400, "There is nothing to confirm on that screenshot. Upload a screenshot we can read first.");
+    const num = (v) => {
+      if (v === null || v === undefined || v === "") return null;
+      const n = Number(v);
+      if (!Number.isInteger(n) || n < 0 || n > 2000000000) return "invalid";
+      return n;
+    };
+    const finalMetrics = {};
+    for (const k of ["views", "likes", "comments", "shares", "saves"]) {
+      if (Object.prototype.hasOwnProperty.call(b, k)) {
+        const v = num(b[k]);
+        if (v === "invalid") return err(400, "Post numbers must be whole numbers, 0 or more");
+        finalMetrics[k] = v;
+      } else {
+        finalMetrics[k] = typeof shot.read[k] === "number" ? shot.read[k] : null;
+      }
+    }
+    if (!Object.values(finalMetrics).some((v) => v !== null)) return err(400, "Add at least one number before confirming: views, likes, comments, shares, or saves");
+    const booking = post.bookingId ? await store.get(`booking:${post.bookingId}`) : null;
+    const isFirstReport = !post.reportedAt;
+    const ts = nowIso();
+    const replaced = campaignReport326.applyScreenshotMetrics326(post, finalMetrics, ts);
+    if (!replaced.length) return err(400, "Add at least one number before confirming: views, likes, comments, shares, or saves");
+    shot.status = "confirmed";
+    shot.confirmedAt = ts;
+    shot.confirmedMetrics = {};
+    for (const k of replaced) shot.confirmedMetrics[k] = post[k];
+    post.updatedAt = ts;
+    await store.set(`post:${post.id}`, post);
+    await logEvent({ type: "post_insights_confirmed", actorId: user.id, actorRole: "creator", subjectId: post.id, market: booking ? booking.market : user.market, data: { bookingId: post.bookingId, shotId: shot.id, metrics: shot.confirmedMetrics } });
+    if (isFirstReport && booking) {
+      await notifyUser(booking.businessId, "performance_reported",
+        `${user.name} added the numbers on their post for "${booking.title}" from their own insights screenshot (${post.views == null ? "no views figure" : `${post.views} views`}). Your results on this booking are updated.`,
+        { bookingId: booking.id, postId: post.id });
+    }
+    return json(200, { post: postWithPerformance(post), shot: campaignReport326.publicShot326(shot) });
   }
 
   if (seg[0] === "posts" && method === "POST" && seg.length === 1) {

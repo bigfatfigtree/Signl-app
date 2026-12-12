@@ -8690,15 +8690,19 @@ function metricSource226(post) {
   const src = String((post && (post.metricsSource || post.source)) || perf.source || perf.metricsSource || "").toLowerCase();
   const msVals = perf.metricSources && typeof perf.metricSources === "object" ? Object.values(perf.metricSources).map((v) => String(v).toLowerCase()) : [];
   const pulled = ["meta_sync", "pulled", "platform_pull", "platform", "api_sync", "synced", "meta"].includes(src) || msVals.includes("platform");
+  const shot = !pulled && (src === "screenshot" || msVals.includes("screenshot"));
   const plat = (post && (post.platformName || post.platform)) || perf.platform || "the platform";
   const platLabel = typeof plat === "string" && plat.length < 24 ? plat.charAt(0).toUpperCase() + plat.slice(1) : "Instagram";
   return {
     pulled,
-    short: pulled ? "Pulled from " + platLabel : "Creator-reported",
+    shot,
+    short: pulled ? "Pulled from " + platLabel : shot ? "From insights screenshot" : "Creator-reported",
     sentence: function (creatorName) {
       return pulled
         ? "Engagement numbers are pulled from " + platLabel + "."
-        : "Engagement numbers are reported by " + (creatorName || "the creator") + ".";
+        : shot
+          ? "Engagement numbers were read from " + (creatorName || "the creator") + "'s own insights screenshot and confirmed by them."
+          : "Engagement numbers are reported by " + (creatorName || "the creator") + ".";
     },
   };
 }
@@ -23369,6 +23373,9 @@ function visitCard(b, role) {
       html += `<p class="small muted">Story: not confirmed yet. The visit standard is one post and one story; the creator confirms the story on this card.</p>`;
     }
   }
+  if (post && role === "creator") {
+    html += insightsBridgeHtml326(b, post);
+  }
   if (post && role === "creator" && perfUpdateDue(post)) {
     html += perfUpdateFormHtml(b, "visits");
   }
@@ -23621,6 +23628,79 @@ async function submitPostPerformanceUpdate(e, bookingId, ctx) {
     if (ctx === "home") loadCreatorHome(); else loadMyVisits("creator");
   } catch (err) { alert(err.message); }
   return false;
+}
+
+// Build -326 screenshot bridge (creator side): upload ONE
+// screenshot of the post's insights instead of typing the
+// numbers. The server reads it; the read numbers wait in a
+// confirm card (prefilled, correctable) and count only on the
+// creator's confirm. The screenshot stays on file as the
+// receipt behind the numbers.
+function insightsBridgeHtml326(b, post) {
+  const shots = Array.isArray(post.insightsShots) ? post.insightsShots : [];
+  const pending = [...shots].reverse().find((s) => s && s.status === "pending_confirm" && s.read);
+  const latest = shots.length ? shots[shots.length - 1] : null;
+  const fileInput = `<input type="file" id="shot-file-${post.id}" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="uploadInsightsShot326(event, '${post.id}')">`;
+  if (pending) {
+    const rv = (k) => (pending.read[k] === null || pending.read[k] === undefined ? "" : pending.read[k]);
+    const field = (label, k) => `<div class="field"><label>${label}</label><input type="number" id="shot-${k}-${post.id}" min="0" value="${rv(k)}"></div>`;
+    return `
+  <div class="card mb shot-confirm-card">
+    <h4 style="margin:4px 0">We read your insights screenshot</h4>
+    <p class="small muted">These are the numbers on your screenshot. Fix anything that looks off, then confirm: they count only when you confirm, and the screenshot stays on file as the receipt behind them.</p>
+    <div class="form-2col">
+      ${field("Views", "views")}${field("Likes", "likes")}${field("Comments", "comments")}${field("Shares", "shares")}${field("Saves", "saves")}
+    </div>
+    <button class="btn small-btn" type="button" onclick="confirmInsightsShot326('${post.id}', '${pending.id}')">These numbers count</button>
+    <button class="btn small-btn ghost" type="button" onclick="document.getElementById('shot-file-${post.id}').click()">Use a different screenshot</button>
+    ${fileInput}
+    <p class="small" id="shot-note-${post.id}" style="margin:6px 0 0"></p>
+  </div>`;
+  }
+  let statusLine = "";
+  if (latest && latest.status === "confirmed") {
+    statusLine = `<p class="small"><span class="badge ok">Numbers from your insights screenshot</span> Confirmed ${fmtDate(latest.confirmedAt || latest.at)}. Upload a newer screenshot any time to refresh them.</p>`;
+  } else if (latest && latest.status === "unreadable") {
+    statusLine = `<p class="small">We could not read the last screenshot. Try a clearer one, cropped to the numbers on your insights screen.</p>`;
+  } else if (latest && latest.status === "stored_unread") {
+    statusLine = `<p class="small">Your last screenshot is on file as the receipt. The automatic read is not switched on yet, so the numbers still go in with the form for now.</p>`;
+  }
+  return `
+  <div class="card mb shot-upload-card">
+    <h4 style="margin:4px 0">Skip the typing: use a screenshot</h4>
+    <p class="small muted">Open this post's insights on ${esc(post.platform || "the platform")}, screenshot them, and upload the screenshot here. We read the numbers off it and you just check them. No typing, and the screenshot is the receipt behind your numbers.</p>
+    ${statusLine}
+    ${fileInput}
+    <button class="btn small-btn" type="button" onclick="document.getElementById('shot-file-${post.id}').click()">Upload insights screenshot</button>
+    <span class="small" id="shot-note-${post.id}"></span>
+  </div>`;
+}
+
+async function uploadInsightsShot326(ev, postId) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const note = document.getElementById("shot-note-" + postId);
+  if (note) note.textContent = "Reading your screenshot...";
+  try {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = () => reject(new Error("That image could not be read"));
+      r.readAsDataURL(file);
+    });
+    await api("POST", `/posts/${postId}/insights`, { dataUrl });
+    loadMyVisits("creator");
+  } catch (err) {
+    if (note) note.textContent = err.message;
+  }
+}
+
+async function confirmInsightsShot326(postId, shotId) {
+  try {
+    const val = (k) => { const el = document.getElementById(`shot-${k}-${postId}`); return !el || el.value === "" ? null : parseInt(el.value, 10); };
+    await api("POST", `/posts/${postId}/insights/confirm`, { shotId, views: val("views"), likes: val("likes"), comments: val("comments"), shares: val("shares"), saves: val("saves") });
+    loadMyVisits("creator");
+  } catch (err) { alert(err.message); }
 }
 
 // The counter-side code-use logger on the booking card: one tap
@@ -33927,7 +34007,7 @@ function adminCampaignReportsHtml326(d) {
   const head = `
   <div class="ah288-section" style="margin-top:2px">
     <h3 class="ah288-h">Campaign Reports</h3>
-    <div class="ah288-ssub">Every creator post Magpie is tracking, the numbers on it, and the live report link each business watches. Pulled numbers say so; the rest are creator-reported, labeled.</div>
+    <div class="ah288-ssub">Every creator post Magpie is tracking, the numbers on it, and the live report link each business watches. Pulled numbers say so; screenshot numbers carry their receipt; the rest are creator-reported, labeled.</div>
     <div class="ah288-grid">
       <div class="ah288-card"><div class="ah288-bar"></div>
         <div class="ah288-label">Tracked posts</div>
@@ -33954,9 +34034,15 @@ function adminCampaignReportsHtml326(d) {
     const cell = (label, k) => {
       const mm = m[k] || {};
       const v = mm.value === null || mm.value === undefined ? "–" : fmtNum(mm.value);
-      const src = mm.value === null || mm.value === undefined ? "" : (mm.source === "platform" ? " · platform" : " · creator");
+      const src = mm.value === null || mm.value === undefined ? "" : (mm.source === "platform" ? " · platform" : mm.source === "screenshot" ? " · screenshot" : " · creator");
       return `<div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${v}</div><div class="small muted">${label}${src}</div></div>`;
     };
+    const srcLine = p.latestSource === "screenshot" ? "Latest numbers: from the creator's insights screenshot"
+      : p.latestSource === "platform" ? "Latest numbers: pulled from the platform"
+      : p.latestSource === "creator" ? "Latest numbers: creator-reported" : "";
+    const receipt = p.insightsReceipt
+      ? `<p class="small muted" style="margin:6px 0 0">Insights receipt on file (${esc(p.insightsReceipt.status || "")}) · <a href="/api/admin/campaign-reports/${encodeURIComponent(p.postId)}/screenshot" target="_blank" rel="noopener">View screenshot</a></p>`
+      : "";
     return `<div class="panel" style="margin-top:12px">
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
         <div><strong>${esc(p.businessName || "Business")}</strong> <span class="muted">· ${esc(p.creatorName || "Creator")} · ${esc(p.platform || "")}</span></div>
@@ -33965,7 +34051,8 @@ function adminCampaignReportsHtml326(d) {
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px">
         ${cell("Views", "views")}${cell("Likes", "likes")}${cell("Comments", "comments")}${cell("Shares", "shares")}${cell("Saves", "saves")}
       </div>
-      <p class="small muted" style="margin:8px 0 0">${esc(campaignPullWords326(p))}${p.growthPct ? ` · views +${p.growthPct}% since the first count` : ""}</p>
+      <p class="small muted" style="margin:8px 0 0">${esc(campaignPullWords326(p))}${p.growthPct ? ` · views +${p.growthPct}% since the first count` : ""}${srcLine ? ` · ${esc(srcLine)}` : ""}</p>
+      ${receipt}
     </div>`;
   }).join("");
   return head + cards;
