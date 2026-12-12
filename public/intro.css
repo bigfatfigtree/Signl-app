@@ -106,6 +106,14 @@
    at the bottom over a soft bottom scrim, and a clean hard
    edge against the white form side. Phones unchanged. */
 
+/* Build -349 (Jeff, 2026-12-12): the photo is REPLACED by a
+   VIDEO — Option B (Pexels 7234060), a creator filming
+   herself on a phone tripod on a city sidewalk. The logo is
+   now the BARE white wordmark (logo-white.png): Jeff banned
+   backing plates behind the logo on every surface, so the
+   -348 white chip is removed. Scrim, hard edge, sticky
+   viewport pin and phones all unchanged. */
+
 /* ---------- Build -347 sign-in layout ---------- */
 
 .signin-shell {
@@ -153,21 +161,24 @@
     top: 0;
     align-self: flex-start;
     height: 100vh;
-    /* Dark fallback while the photo loads; the photo covers it. */
+    /* Dark fallback while the video/poster loads; the video covers it. */
     background: #101613;
   }
-  /* Build -348: the photo fills the panel edge to edge.
-     object-position keeps her face and the raised phone in
-     frame at any panel aspect: biased left so the phone
-     survives tall viewports, biased up so the bottom scrim
-     zone is what gives when the panel runs short. */
-  .signin-brand-photo {
+  /* Build -349: the video fills the panel edge to edge,
+     styled exactly as the -348 photo was. object-position
+     is tuned for THIS footage: her face sits left-of-center
+     in the upper third and the phone/tripod is just right of
+     her at center. 35% keeps face + phone inside the crop at
+     tall viewports (where the sides give); 20% keeps her
+     face in frame at short viewports (where the bottom,
+     under the scrim, is what gives). */
+  .signin-brand-video {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 40% 30%;
+    object-position: 35% 20%;
   }
   /* Legibility scrim for the one-liner: the BOTTOM of the
      panel only. Nothing overlays the panel's right edge —
@@ -183,16 +194,18 @@
     pointer-events: none;
     z-index: 1;
   }
+  /* Build -349: the logo is BARE — no backing plate (Jeff's
+     standing ban: no white or black box/chip behind the
+     logo on any surface). The white wordmark carries a soft
+     drop shadow that follows its own alpha shape (not a
+     plate) so it stays legible over bright frames. */
   .signin-brand-logo {
     position: relative;
     z-index: 2;
     width: 230px;
     max-width: 80%;
     height: auto;
-    background: #ffffff;
-    border-radius: 18px;
-    padding: 16px 20px;
-    box-sizing: border-box;
+    filter: drop-shadow(0 1px 10px rgba(0, 0, 0, 0.35));
   }
   .signin-brand-line {
     position: relative;

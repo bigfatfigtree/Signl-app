@@ -11350,6 +11350,17 @@ function renderSignin() {
   // logo top-left, one-liner at the bottom over a soft scrim,
   // clean hard edge against the form side, and the pop-art
   // magpie is off the panel.
+  // Revision 3 (Jeff, 2026-12-12, night; Build -349): Jeff
+  // hates the Option K photo and ordered a VIDEO instead —
+  // Option B (Pexels 7234060), a creator filming herself on a
+  // phone tripod on a city sidewalk, unused anywhere else on
+  // the site. The panel is now a muted looping <video> (WebM
+  // first, MP4 second, poster frame for reduced motion and
+  // slow loads). The logo is the BARE white version of the
+  // wordmark (logo-white.png, the logo's own alpha shape
+  // filled white) — Jeff has banned backing plates (any white
+  // or black box/chip behind the logo) on every surface, so
+  // the -348 white chip is gone.
   introClearTimers();
   const gNotice = state.googleNotice;
   state.googleNotice = "";
@@ -11358,8 +11369,11 @@ function renderSignin() {
   <section class="entry-stage entry-signin" aria-label="Sign in to Magpie">
     <div class="signin-shell">
       <div class="signin-brand">
-        <img class="signin-brand-photo" src="/assets/signin-hero.jpg" alt="">
-        <img class="signin-brand-logo" src="/assets/logo.png" alt="Magpie">
+        <video class="signin-brand-video" autoplay muted loop playsinline preload="metadata" poster="/assets/signin-panel-poster.jpg" aria-hidden="true">
+          <source src="/assets/signin-panel.webm" type="video/webm">
+          <source src="/assets/signin-panel.mp4" type="video/mp4">
+        </video>
+        <img class="signin-brand-logo" src="/assets/logo-white.png" alt="Magpie">
         <p class="signin-brand-line">Local creators. Local businesses. One place to meet.</p>
       </div>
       <div class="signin-main">
@@ -11406,6 +11420,14 @@ function renderSignin() {
       </div>
     </div>
   </section>`;
+  // Build -349: prefers-reduced-motion — the panel video does
+  // not autoplay; its poster frame stands in for the clip.
+  try {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const panelVideo = app.querySelector(".signin-brand-video");
+      if (panelVideo) { panelVideo.removeAttribute("autoplay"); panelVideo.pause(); }
+    }
+  } catch (e) { /* matchMedia unavailable: autoplay stands */ }
 }
 
 // Build -238: email deep links (/?open=profile, /?open=status,
