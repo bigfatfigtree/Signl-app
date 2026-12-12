@@ -382,6 +382,20 @@ function buildPilotFacts(d) {
 // ---------------- BUSINESS FACTS ----------------
 // deps: { user, readout, applicantsWaiting, rosterInMarket,
 //         marketLive, plan }
+
+// Build -342: the compact Getting Started state (computed in the
+// router from the same onboardingStepsFor the Home card renders).
+function onboardingCompact(d) {
+  const ob = d && d.onboarding;
+  if (!ob) return null;
+  const next = (ob.steps || []).find((x) => !x.done) || null;
+  return {
+    complete: !!ob.complete, doneCount: ob.doneCount || 0, total: ob.total || 0,
+    nextStep: next ? { id: next.id, label: next.label, dest: next.dest } : null,
+    remaining: (ob.steps || []).filter((x) => !x.done).map((x) => ({ id: x.id, label: x.label })),
+  };
+}
+
 function buildBusinessFacts(d) {
   const u = d.user || {};
   const o = (d.readout && d.readout.overall) || {};
@@ -487,6 +501,7 @@ function buildBusinessFacts(d) {
     // Build -99: the ONE setup checklist (the same builder
     // Home renders): what is left to set up, item by item,
     // and the register's state inside it.
+    onboarding: onboardingCompact(d),
     setup: d.setupChecklist ? {
       remaining: (d.setupChecklist.items || []).filter((i) => !i.done).map((i) => ({ id: i.id, label: i.label })),
       doneCount: d.setupChecklist.doneCount || 0,
@@ -592,6 +607,8 @@ function buildCreatorFacts(d) {
     // Build -140: geography-breakdown state (router-computed
     // from the shared definition), driving the home prompts.
     geoBreakdown: d.geoBreakdown || null,
+    // Build -342: the live Getting Started guide state.
+    onboarding: onboardingCompact(d),
     listedMarkets: d.listedMarkets || [],
     // Build -178: the creator's own national-campaign hands
     // (brand, campaign, own state in plain words). Own data only.
@@ -808,6 +825,9 @@ function factsLines(role, f) {
     if (f.setup) lines.push(f.setup.allDone
       ? `Their setup checklist on Home is fully done, all ${fmt(f.setup.total)} items, so the checklist has retired and Home shows nothing for it.`
       : `Their setup checklist on Home (titled Get the most from Magpie) has ${fmt(f.setup.doneCount)} of ${fmt(f.setup.total)} items done. Still to do: ${f.setup.remaining.map((i) => i.label).join("; ")}. The Square register connects from that checklist on Home, not from Results: Results keeps the register status and the counted numbers, and the connect button lives on the checklist.${f.setup.square && f.setup.square.state === "paused" ? " Their register is PAUSED right now: reconnecting also lives with the connection, in Results under Proof controls, and on the checklist." : ""}${f.setup.square && !f.setup.square.configured ? " Square is not switched on for this account yet: connecting is walked through in writing, and the checklist item says so." : ""}`);
+    if (f.onboarding) lines.push(f.onboarding.complete
+      ? "Their Getting Started guide is complete: every setup step is done."
+      : `Their Getting Started guide on Home has ${fmt(f.onboarding.doneCount)} of ${fmt(f.onboarding.total)} steps done. Next step: ${f.onboarding.nextStep ? f.onboarding.nextStep.label : "none"}. Still to go: ${f.onboarding.remaining.map((r) => r.label).join("; ")}. Maggie guides setup from this same live state, one step at a time.`);
     if (f.setup) lines.push(f.setup.pos
       ? `The till they told us they run: ${f.setup.pos.label}${f.setup.pos.other ? ` (${f.setup.pos.other})` : ""}. Visit codes count at any till today. ${f.setup.pos.provider === "square" ? "Square is the register Magpie can connect directly today." : f.setup.pos.provider === "none" ? "They run no register system; codes are counted by hand at the counter with the staff PIN." : `A direct ${f.setup.pos.label} connection is on the roadmap once enough businesses declare it; no date is promised, and their codes already count at the till in the meantime.`}`
       : "They have not told us which till (register system) they run yet. It is one tap on the setup checklist on Home or on their business page, and it only changes how visits get counted later; codes count at every till today.");
@@ -856,6 +876,9 @@ function factsLines(role, f) {
   if (f.paidRate) lines.push(`Their listed paid rate is ${cmoney(f, f.paidRate)}${f.licenseFee ? ` and their licensing fee is ${cmoney(f, f.licenseFee)}` : ""}.`);
   else if (f.rateStarting) lines.push(`They have not set a paid rate yet. The Profile rate boxes pre-fill a starting point for their ${f.rateStarting.tier} tier: paid rate ${cmoney(f, f.rateStarting.paidRate)} and licensing fee ${cmoney(f, f.rateStarting.licensingFee)}. Those are starting points only, filled in because the fields were blank. They are editable, they are not a price the creator has to use, and nothing is stored until the creator saves.`);
   if (!f.payoutsReady && (f.paidBookings > 0 || f.paidRecordedNet > 0)) lines.push(`Their payouts are not set up yet (status: ${f.payoutsStatus || "not_started"}), and they have paid bookings or recorded earnings on file. Payout setup lives on their Profile, in the paid lane. Before the first setup, an explainer on that surface says what Stripe will ask for and why: identity details, address, bank account, and tax information. Paid bookings are recorded in the app, and a creator's payment lands within 48 hours after they complete the booking, once their payout details are set up.`);
+  if (f.onboarding) lines.push(f.onboarding.complete
+    ? "Their Getting Started guide is complete: every setup step is done."
+    : `Their Getting Started guide on Home has ${fmt(f.onboarding.doneCount)} of ${fmt(f.onboarding.total)} steps done. Next step: ${f.onboarding.nextStep ? f.onboarding.nextStep.label : "none"}. Still to go: ${f.onboarding.remaining.map((r) => r.label).join("; ")}. Maggie guides setup from this same live state, one step at a time.`);
   lines.push("Creator terms in plain words live at https://magpielocal.com/creator-terms.html. When a creator asks about terms, that link goes with the answer.");
   if (f.pendingLicenses && f.pendingLicenses.length) lines.push(`Licence requests waiting on their decision: ${f.pendingLicenses.map((l) => `${l.businessName} at their ${cmoney(f, l.fee)} fee${l.renewal ? " (a renewal of a licence that is ending)" : ""}`).join("; ")}. Each is decided in their Wallet: approve starts a fresh 90 days that day; decline leaves the post native share only.`);
   if (f.paidPostingTerms && f.paidPostingTerms.length) lines.push(`Agreed posting terms on their paid bookings: ${f.paidPostingTerms.map((t) => `${t.businessName} ("${t.title}"): ${t.line}`).join("; ")}. A paid visit's post clock runs off these agreed terms, not the comped 48-hour ladder.`);

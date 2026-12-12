@@ -8004,6 +8004,14 @@ function sigLinkGo(dest) {
     case "biz-settings": state.openDeleteAccount = false; return go("dashboard", "Settings");
     case "cr-terms": window.open("https://magpielocal.com/creator-terms.html", "_blank", "noopener"); return false;
     case "cr-profile": return go("dashboard", "Profile");
+    // Build -342: Getting Started step walks land on the exact
+    // Profile section where the step is done (the earn-row deep
+    // link mechanics: go, then scroll/focus when ready).
+    case "cr-ob-photo": go("dashboard", "Profile"); earnScrollWhenReady("p-gallery"); return false;
+    case "cr-ob-markets": go("dashboard", "Profile"); earnFocusWhenReady(["p-market"], null, false); return false;
+    case "cr-ob-audience": go("dashboard", "Profile"); earnFocusWhenReady(EARN_STACK_IDS, null, true); return false;
+    case "cr-ob-rates": go("dashboard", "Profile"); earnFocusWhenReady(["lane-rate", "lane-controls"], null, false); return false;
+    case "cr-ob-payout": go("dashboard", "Profile"); earnScrollWhenReady("lane-controls"); return false;
     case "admin-applications": return go("dashboard", "Applications");
     case "admin-businesses": ccTab = "businesses"; astView = "businesses"; return go("dashboard", "Stats");
     case "admin-partners": return go("dashboard", "Partners");
@@ -8068,14 +8076,17 @@ function sigChipDest(label) {
   return null;
 }
 
-async function sigAsk(text) {
+let sigSetupGuide342 = false;
+async function sigAsk(text, opts342) {
   const ctx = sigCtx();
   const isAdmin = !!state.user && state.user.role === "admin";
   const history = (state.sigThread || []).filter((turn) => !turn.pending && (turn.who === "user" || turn.who === "sig")).map((turn) => ({ who: turn.who, text: turn.text }));
+  const guide342 = !!((opts342 && opts342.setupGuide) || sigSetupGuide342);
+  sigSetupGuide342 = false;
   if (history.length && history[history.length - 1].who === "user" && history[history.length - 1].text === text) history.pop();
   try {
     const data = await Promise.race([
-      api("POST", "/sig/ask", { q: text, history }),
+      api("POST", "/sig/ask", { q: text, history, ...(guide342 ? { setupGuide: true } : {}) }),
       new Promise((_, reject) => setTimeout(() => reject(new Error("sig timeout")), 10000)),
     ]);
     if (data && (data.source === "ai" || data.source === "data") && data.text) {
@@ -17955,6 +17966,7 @@ async function loadFoundingDashboard() {
     el.innerHTML = `
     ${wsHead("Home", { sub: "Start here.", subKey: "cr-home" })}
     <div class="home-greet"><div class="hg-hi">Hi, ${esc(firstName)}</div><div class="hg-line serif-line">${esc(greet)}. ${isUnl ? `${esc(f.city)} is building right now, and you're early. We email you as it gets close.` : `${esc(marketTalkNameClient(f.market))} is a founding market. We email you the moment it opens.`}</div></div>
+    ${ob342HomeHtml(u.onboarding)}
     ${sigHero137Html(queueItems.length ? queueItems[0].text : "You are a founding creator.")}
     ${pinnedVisit226Html(fBk.bookings || [])}
     ${promptSlotHtml()}
@@ -17969,6 +17981,7 @@ async function loadFoundingDashboard() {
     wireSigQueue(el, queueItems.slice(0, 3), []);
     loadSigTopNudges();
     loadPromptSlot();
+    ob342MaybeWelcome(u.onboarding);
     renderBottomNav();
   } catch (err) {
     el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
@@ -21130,6 +21143,7 @@ async function loadCreatorHome() {
     const q3 = queue.slice(0, 3);
     el.innerHTML = `
     ${wsHead("Home", { sub: "Start here.", subKey: "cr-home" })}
+    ${ob342HomeHtml(u.onboarding)}
     ${completionPrompt221Html(u)}
     <div class="home-greet"><div class="hg-hi">Hi, ${esc(firstName)}</div><div class="hg-line serif-line">${esc(greet)}.</div></div>
     ${strikeStatusHtml(u)}
@@ -21148,6 +21162,7 @@ async function loadCreatorHome() {
     wireSigQueue(el, q3, caughtLinks);
     loadSigTopNudges();
     loadPromptSlot();
+    ob342MaybeWelcome(u.onboarding);
     renderBottomNav();
   } catch (err) {
     el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
@@ -24234,6 +24249,7 @@ async function loadFoundingBusinessHome() {
   el.innerHTML = `
   ${wsHead("Home", { sub: "Start here.", subKey: "biz-home" })}
   <div class="home-greet"><div class="hg-hi">Hi, ${esc(bz137.businessName || u.name || "")}</div><div class="hg-line serif-line">Your founding spot is held. ${esc(foundingBizPlace(u))} opens soon, and we email you the day it does.</div></div>
+  <div id="fbz-onboarding"></div>
   ${sigHero137Html(`You are on the founding roster for ${foundingBizPlace(u)}. Nothing is due and nothing is charged. Get your page ready and draft your first campaign now; it goes out the day your market opens.`)}
   ${planChoiceCard255()}
   ${bizGuideStartersHtml()}
@@ -24276,6 +24292,11 @@ async function loadFoundingBusinessHome() {
   try {
     const cd = await api("GET", "/me/setup-checklist");
     const cl = cd && cd.setupChecklist;
+    // Build -342: the Getting Started guide rides this lazy
+    // payload for a founding business (its Home has no
+    // business-home payload of its own).
+    const obHost = document.getElementById("fbz-onboarding");
+    if (obHost && cd && cd.onboarding) { obHost.innerHTML = ob342HomeHtml(cd.onboarding); ob342MaybeWelcome(cd.onboarding); }
     state._setupChecklist = cl || null;
     const host2 = document.getElementById("biz-setup-checklist");
     if (host2 && cl) host2.innerHTML = setupChecklistHtml(cl);
@@ -26710,6 +26731,7 @@ async function loadBusinessHome() {
     <div data-dash>
     ${wsHead("Home", { sub: "Start here.", subKey: "biz-home" })}
     <div class="home-greet"><div class="hg-hi">Hi, ${esc(bz.businessName || u.name || "")}</div><div class="hg-line serif-line">${esc(greetLine)}</div></div>
+    ${ob342HomeHtml(d.onboarding)}
     ${sqNoticeHtml()}
     ${sigHero137Html(briefBiz)}
     ${promptSlotHtml()}
@@ -26728,6 +26750,7 @@ async function loadBusinessHome() {
     wireSigQueue(el, nq3, caughtLinks);
     loadSigTopNudges();
     loadPromptSlot();
+    ob342MaybeWelcome(d.onboarding);
     renderBottomNav();
   } catch (err) {
     el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
@@ -28166,6 +28189,118 @@ async function wishlistSave(creatorId, btn) {
 // done the server says allDone and this renders nothing: the
 // surface retires. Each item's button runs the step or lands
 // on the real surface where the step lives (SIG LINKING RULE).
+
+// ---------- Build -342: Onboarding Guide (Home) ----------
+// The Maggie banner, the Getting Started card and the welcome
+// popup all render from the server payload block (state.user for
+// creators, the business-home payload for businesses, the lazy
+// setup-checklist payload for founding businesses): the same
+// onboardingStepsFor state Maggie's guided setup answers from.
+const OB342_COPY = {
+  creator: {
+    bannerLine: "I'm Maggie. I can walk you through getting set up, step by step.",
+    welcomeHead: "You're in.",
+    welcomeLines: [
+      "Businesses here book you for your local audience, not your follower count.",
+      "A finished profile is a bookable profile when your market launches.",
+      "Setup takes a few minutes, and Maggie can walk you through it.",
+    ],
+    welcomeBtn: "Set up my profile",
+  },
+  business: {
+    bannerLine: "I'm Maggie. I can help you get set up and find your first creators.",
+    welcomeHead: "Welcome to Magpie.",
+    welcomeLines: [
+      "Every creator is vetted and approved, with their real local numbers shown before you choose.",
+      "Your first campaign is free. You still pay or comp the creator, Magpie takes nothing.",
+      "Maggie can walk you through setup in a few minutes.",
+    ],
+    welcomeBtn: "Set up my business",
+  },
+};
+function ob342StepGo(dest) { return sigLinkGo(dest); }
+async function ob342Act(piece, action) {
+  try {
+    const d = await api("POST", "/onboarding/act", { piece, action });
+    if (d && d.onboarding && state.user) state.user.onboarding = d.onboarding;
+    return d && d.onboarding;
+  } catch (e) { return null; }
+}
+function ob342BannerHtml(ob) {
+  if (!ob || !ob.showBanner) return "";
+  const copy = OB342_COPY[ob.role] || OB342_COPY.creator;
+  return `<div class="card ob342-banner" id="ob342-banner">
+    <button type="button" class="ob342-x" aria-label="Dismiss" onclick="return ob342Dismiss('banner')">&#10005;</button>
+    <div class="ob342-banner-top"><span class="ob342-ava">${SIG_AVATAR_HTML}</span>
+      <div class="ob342-banner-text"><div class="ob342-name">Maggie</div><p>${esc(copy.bannerLine)}</p></div>
+    </div>
+    <button type="button" class="ob342-cta" onclick="return ob342Walk()">Walk me through it</button>
+  </div>`;
+}
+function ob342CardHtml(ob) {
+  if (!ob || !ob.showCard) return "";
+  const rows = (ob.steps || []).map((st) => `<button type="button" class="ob342-step ${st.done ? "done" : ""}" onclick="return ob342StepGo('${esc(st.dest)}')">
+      <span class="ob342-circle">${st.done ? "&#10003;" : ""}</span>
+      <span class="ob342-step-label">${esc(st.label)}</span>
+      <span class="ob342-chev">&#8250;</span>
+    </button>`).join("");
+  return `<div class="card ob342-card" id="ob342-card">
+    <button type="button" class="ob342-x" aria-label="Dismiss" onclick="return ob342Dismiss('card')">&#10005;</button>
+    <div class="ob342-head"><span class="ob342-label">Getting started</span>
+      <span class="ob342-count">${ob.doneCount}<span class="of">/${ob.total}</span></span></div>
+    ${rows}
+  </div>`;
+}
+function ob342HomeHtml(ob) { return ob342BannerHtml(ob) + ob342CardHtml(ob); }
+function ob342Dismiss(piece) {
+  const el = document.getElementById(piece === "banner" ? "ob342-banner" : "ob342-card");
+  if (el) el.remove();
+  ob342Act(piece, "dismiss");
+  return false;
+}
+// The banner CTA: open the Maggie tab and ask the primed setup
+// question through the existing ask flow, flagged as a guided
+// setup ask so the deterministic guide answers it.
+function ob342Walk() {
+  sigSetupGuide342 = true;
+  go("dashboard", "Sig");
+  setTimeout(() => {
+    const input = document.getElementById("sig-ask-input");
+    if (input) { input.value = "Walk me through my setup"; sigAskSubmit({ preventDefault: () => {} }); }
+  }, 400);
+  return false;
+}
+// The welcome popup (renders s2/s5): shown once per the server
+// gate. The X and the button both stamp welcomeSeenAt; the button
+// also walks to the first incomplete step.
+let ob342WelcomeShown = false;
+function ob342MaybeWelcome(ob) {
+  if (!ob || !ob.showWelcome || ob342WelcomeShown) return;
+  ob342WelcomeShown = true;
+  const copy = OB342_COPY[ob.role] || OB342_COPY.creator;
+  const next = (ob.steps || []).find((st) => !st.done);
+  const el = document.createElement("div");
+  el.className = "ob342-scrim";
+  el.id = "ob342-welcome";
+  el.innerHTML = `<div class="ob342-modal" role="dialog" aria-label="${esc(copy.welcomeHead)}">
+    <button type="button" class="ob342-x" aria-label="Close" onclick="return ob342WelcomeClose(false)">&#10005;</button>
+    <img class="ob342-logo" src="/assets/logo.png" alt="Magpie">
+    <h2>${esc(copy.welcomeHead)}</h2>
+    <ul class="ob342-checks">${copy.welcomeLines.map((line) => `<li><span class="ob342-check-disc">&#10003;</span><span>${esc(line)}</span></li>`).join("")}</ul>
+    <button type="button" class="ob342-cta" onclick="return ob342WelcomeClose(true)">${esc(copy.welcomeBtn)}</button>
+  </div>`;
+  el.dataset.dest = next ? next.dest : "";
+  document.body.appendChild(el);
+}
+function ob342WelcomeClose(goNext) {
+  const el = document.getElementById("ob342-welcome");
+  const dest = el ? el.dataset.dest : "";
+  if (el) el.remove();
+  ob342Act("welcome", "seen");
+  if (goNext && dest) sigLinkGo(dest);
+  return false;
+}
+
 function setupChecklistHtml(cl) {
   if (!cl || cl.allDone) return "";
   const reg = cl.register || {};

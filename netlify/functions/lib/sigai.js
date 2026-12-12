@@ -37,6 +37,12 @@ CREATORS
 - A creator can turn on a public book-me page at app.magpielocal.com/c/<their handle> from their Profile. Businesses book through Magpie from that page; the creator's rate shows to signed-in businesses, and businesses with a paid, active account can also see the creator's social channels and message them in the app.
 - Bookings that start on Magpie stay on Magpie: when a business and a creator first connect through Magpie, bookings between them run through Magpie for 12 months from that first start, where the Visit Guarantee and payment protection apply.
 
+GETTING STARTED GUIDE
+- Every approved creator and business has a Getting Started guide on Home, with a Maggie banner above it. Maggie can walk them through it step by step, and she guides from the same live state the card shows. A step gets its check only when the underlying record proves it is done; nothing is checked on a promise.
+- The creator steps, in order: add a profile photo; confirm your markets; add your audience numbers or connect Instagram; set your rates; add payout details.
+- The business steps, in order: add your business photo and details; create your first offer; see your matched creators.
+- When setup is finished, the guide, the banner and the welcome popup all retire on their own. Asking Maggie what is left names the remaining steps from the person's own live record, and her button lands on the exact screen where the next step is done.
+
 BUSINESSES
 - Founding plans: Self-Service $199 a month for 5 creators a month, Growth $349 for 10, Managed $699 for 20. Founding businesses get $100 off the first month (so $99, $249, $599) and keep the founding rate while the plan stays active. Minimum term 3 months. No per-location charge. Unused visits roll into the next month, then expire.
 - Growth is the tier built for paid work and reuse, with the license library and renewal tracking. Paid bookings and licensing are available on every plan.
