@@ -142,6 +142,16 @@ check("apply: confirmed metrics flip to screenshot, snapshot appended, reportedA
 check("image parse: a non-image data URL is refused; a png is accepted",
   !!cr.parseInsightsImage326({ dataUrl: "data:text/plain;base64,aGVsbG8=" }).error
   && !cr.parseInsightsImage326({ dataUrl: knownDataUrl }).error);
+check("D1 regression: the 2e9 ceiling lives in the read cleaner itself",
+  cr.parseReadNumber326(2000000000) === 2000000000
+  && cr.parseReadNumber326(2000000001) === null
+  && cr.parseReadNumber326(999999999999999) === null
+  && cr.parseReadNumber326("999999999999999") === null
+  && cr.parseReadNumber326("3B") === null
+  && cr.cleanReadMetrics326({ views: 999999999999999, likes: 10 }).views === null
+  && cr.cleanReadMetrics326({ views: 999999999999999, likes: 10 }).likes === 10);
+check("D1 regression: applyScreenshotMetrics326 refuses an over-cap value on its own",
+  (() => { const p = { metricSources: {}, snapshots: [] }; const r = cr.applyScreenshotMetrics326(p, { views: 999999999999999, likes: 7 }, "2026-12-11T12:00:00.000Z"); return r.join(",") === "likes" && !p.views && p.likes === 7; })());
 
 // --- C: behavioral ----------------------------------------------
 console.log("== C: behavioral (fixture store) ==");
@@ -165,14 +175,17 @@ function makeClient() {
   };
 }
 const realFetch = globalThis.fetch;
+let stubMode = "normal";
 globalThis.fetch = async (url, init) => {
   const u = String(url);
   if (u.includes("generativelanguage.googleapis.com")) {
     let sent = "";
     try { sent = JSON.parse(init.body).contents[0].parts[1].inlineData.data; } catch (e) { sent = ""; }
-    const payload = sent === knownB64
-      ? { views: 86400, likes: "6,214", comments: 348, shares: 512, saves: 903 }
-      : { views: null, likes: null, comments: null, shares: null, saves: null };
+    const payload = stubMode === "overcap"
+      ? { views: 999999999999999, likes: 6214, comments: null, shares: null, saves: null }
+      : sent === knownB64
+        ? { views: 86400, likes: "6,214", comments: 348, shares: 512, saves: 903 }
+        : { views: null, likes: null, comments: null, shares: null, saves: null };
     return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(payload) }] } }] }) };
   }
   if (u.includes("ip-api.com")) {
@@ -307,6 +320,28 @@ const post2Nc = await store.get(`post:${post2.id}`);
 check("the unconfigured upload still wrote no numbers",
   !post2Nc.views && !(post2Nc.snapshots || []).length);
 process.env.GEMINI_API_KEY = savedKey;
+
+// D1 regression, behaviorally: the reader returns an absurd
+// views figure (a misread with three extra zeros). The read
+// cleaner nulls it at the boundary, and an omitted-field
+// confirm (the exact D1 reproduction) lands only the sane
+// metric, never the capped one.
+stubMode = "overcap";
+const upOc = await creatorClient("POST", `/api/posts/${post2.id}/insights`, { dataUrl: knownDataUrl }, CRE);
+check("D1: an over-cap read value comes back null, the sane one survives, still pending",
+  upOc.status === 201 && upOc.data.shot.status === "pending_confirm"
+  && upOc.data.shot.read.views === null && upOc.data.shot.read.likes === 6214,
+  JSON.stringify(upOc.data && upOc.data.shot && upOc.data.shot.read));
+const confOc = await creatorClient("POST", `/api/posts/${post2.id}/insights/confirm`, { shotId: upOc.data.shot.id }, CRE);
+check("D1: the omitted-field confirm is accepted for the sane metric only",
+  confOc.status === 200, String(confOc.status));
+const post2Oc = await store.get(`post:${post2.id}`);
+check("D1: likes landed labeled screenshot; the absurd views never landed anywhere",
+  post2Oc.likes === 6214 && post2Oc.metricSources.likes === "screenshot"
+  && !post2Oc.views && !(post2Oc.metricSources && post2Oc.metricSources.views)
+  && (post2Oc.snapshots || []).every((s) => !s.views),
+  JSON.stringify({ views: post2Oc.views, likes: post2Oc.likes }));
+stubMode = "normal";
 
 // Admin: cards + the receipt image itself.
 const anon = makeClient();

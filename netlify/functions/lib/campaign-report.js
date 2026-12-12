@@ -199,20 +199,32 @@ function parseInsightsImage326(b) {
   return { meta: { contentType, bytes }, record: { contentType, dataBase64, bytes } };
 }
 
+// The same ceiling the performance route's validator has
+// always enforced on typed numbers (2e9). A read above it is
+// a misread (an extra three zeros is all it takes), so it
+// reads as blank, never as a number: the cap lives HERE, at
+// the read boundary, so no caller can land an uncapped value
+// by falling back to the read (review finding D1).
+const READ_METRIC_CAP_326 = 2000000000;
+
 // One number off a vision read: a plain integer, a grouped
 // string ("86,400"), or an abbreviated platform figure
 // ("86.4K", "1.2M", "3B"). Anything else is null, never a
 // guess: the read leaves blank what it cannot see clearly.
 function parseReadNumber326(v) {
-  if (typeof v === "number") return numOrNull(v);
-  if (typeof v !== "string") return null;
-  const s = v.trim().replace(/,/g, "").replace(/\s+/g, "");
-  if (!s) return null;
-  const m = s.match(/^(\d+(?:\.\d+)?)([KMB])?$/i);
-  if (!m) return null;
-  const mult = !m[2] ? 1 : m[2].toUpperCase() === "K" ? 1e3 : m[2].toUpperCase() === "M" ? 1e6 : 1e9;
-  const n = Number(m[1]) * mult;
-  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+  let n = null;
+  if (typeof v === "number") {
+    n = v;
+  } else if (typeof v === "string") {
+    const s = v.trim().replace(/,/g, "").replace(/\s+/g, "");
+    if (!s) return null;
+    const m = s.match(/^(\d+(?:\.\d+)?)([KMB])?$/i);
+    if (!m) return null;
+    const mult = !m[2] ? 1 : m[2].toUpperCase() === "K" ? 1e3 : m[2].toUpperCase() === "M" ? 1e6 : 1e9;
+    n = Number(m[1]) * mult;
+  }
+  if (n === null || !Number.isFinite(n) || n < 0 || n > READ_METRIC_CAP_326) return null;
+  return Math.floor(n);
 }
 
 function cleanReadMetrics326(raw) {
@@ -300,7 +312,10 @@ function applyScreenshotMetrics326(post, confirmed, at) {
   const replaced = [];
   const snapshot = { at: ts, source: "screenshot" };
   for (const k of METRIC_KEYS_226) {
-    const v = numOrNull(confirmed[k]);
+    // parseReadNumber326, not the uncapped numOrNull: the
+    // 2e9 ceiling holds even if a caller hands this function
+    // values that never passed the read cleaner (D1).
+    const v = parseReadNumber326(confirmed[k]);
     if (v !== null) {
       post[k] = v;
       post.metricSources[k] = "screenshot";

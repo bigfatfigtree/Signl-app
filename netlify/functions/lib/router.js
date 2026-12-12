@@ -45475,13 +45475,13 @@ async function route(event) {
     };
     const finalMetrics = {};
     for (const k of ["views", "likes", "comments", "shares", "saves"]) {
-      if (Object.prototype.hasOwnProperty.call(b, k)) {
-        const v = num(b[k]);
-        if (v === "invalid") return err(400, "Post numbers must be whole numbers, 0 or more");
-        finalMetrics[k] = v;
-      } else {
-        finalMetrics[k] = typeof shot.read[k] === "number" ? shot.read[k] : null;
-      }
+      // Provided fields AND read-fallback fields pass the
+      // same validator: an omitted field may fall back to the
+      // read value, but never past the cap (review D1).
+      const raw = Object.prototype.hasOwnProperty.call(b, k) ? b[k] : (typeof shot.read[k] === "number" ? shot.read[k] : null);
+      const v = num(raw);
+      if (v === "invalid") return err(400, "Post numbers must be whole numbers, 0 or more");
+      finalMetrics[k] = v;
     }
     if (!Object.values(finalMetrics).some((v) => v !== null)) return err(400, "Add at least one number before confirming: views, likes, comments, shares, or saves");
     const booking = post.bookingId ? await store.get(`booking:${post.bookingId}`) : null;
