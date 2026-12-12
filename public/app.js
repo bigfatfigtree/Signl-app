@@ -23681,10 +23681,10 @@ function insightsBridgeHtml326(b, post) {
   return `
   <div class="card mb shot-upload-card">
     <h4 style="margin:4px 0">Skip the typing: use a screenshot</h4>
-    <p class="small muted">Open this post's insights on ${esc(post.platform || "the platform")}, screenshot them, and upload the screenshot here. We read the numbers off it and you just check them. No typing, and the screenshot is the receipt behind your numbers.</p>
+    <p class="small muted">Open this post's insights on ${esc(post.platform || "the platform")}, screenshot them, and upload the screenshot here: the report fills in by itself, no typing numbers, and you just check what we read.</p>
     ${statusLine}
     ${fileInput}
-    <button class="btn small-btn" type="button" onclick="document.getElementById('shot-file-${post.id}').click()">Upload insights screenshot</button>
+    <button class="btn small-btn" type="button" onclick="document.getElementById('shot-file-${post.id}').click()">Upload a screenshot</button>
     <span class="small" id="shot-note-${post.id}"></span>
   </div>`;
 }
@@ -23766,13 +23766,20 @@ function audienceShotPanel327() {
   } else if (latest && latest.status === "stored_unread") {
     statusHtml = `<p class="small">Your last screenshot is on file as the receipt. The automatic read is not switched on yet, so your local % still goes in by hand for now.</p>`;
   }
+  if (!bd && !(latest && (latest.status === "unreadable" || latest.status === "stored_unread"))) {
+    const selfRep = String(c.localAudienceSource || "").toLowerCase().indexOf("self") === 0;
+    statusHtml = selfRep
+      ? `<p class="small">Right now your local % is self-reported: it is the number you typed in yourself, and businesses see it labeled that way.</p>`
+      : (c.localAudiencePct === null || c.localAudiencePct === undefined ? `<p class="small">You have not shown businesses your local % yet.</p>` : "");
+  }
   return `
   <div class="panel mt aud-shot-panel">
-    <h3 style="margin:0 0 4px">Your audience, from one screenshot</h3>
-    <p class="small muted">Instagram connect is still in review with Meta. Until it clears, one screenshot does the same job: open Instagram, go to Insights, then Audience, and screenshot the Top cities list. We read the cities and shares off it, you check them, and they become the local numbers businesses see, labeled as from your screenshot.</p>
+    <h3 style="margin:0 0 4px">Show businesses where your followers live</h3>
+    <p class="small muted">In Instagram, open Insights, then Audience, and screenshot the Top cities list.</p>
+    <p class="small muted">Upload that one screenshot and businesses see your real local percentage, read from the screenshot and confirmed by you.</p>
     ${statusHtml}
     ${fileInput}
-    <button class="btn small-btn" type="button" onclick="document.getElementById('aud-shot-file').click()">${bd ? "Upload a fresh screenshot" : "Upload audience screenshot"}</button>
+    <button class="btn small-btn" type="button" onclick="document.getElementById('aud-shot-file').click()">Upload a screenshot</button>
     <span class="small" id="aud-shot-note"></span>
   </div>`;
 }
@@ -28236,7 +28243,7 @@ function audienceGeoHtml(c) {
     <p class="pdp-smallprint" style="margin:0 0 4px">${GEO_BASIS_LINE}</p>
     <div class="pdp-specs" style="grid-template-columns:1fr">${rows.join("")}</div>
     ${cityNote}
-    <p class="pdp-smallprint">${(p.localAudienceSource || "") === "Instagram screenshot" ? "From the creator's Instagram audience screenshot, confirmed by the creator." : esc(p.localAudienceSource || "Self-reported") + " by the creator."}</p></div>`;
+    <p class="pdp-smallprint">${(p.localAudienceSource || "") === "Instagram screenshot" ? "From the creator's Instagram audience screenshot, confirmed by the creator." + (p.localAudienceAsOf && (Date.now() - Date.parse(p.localAudienceAsOf) > 45 * 86400000) ? " That screenshot is more than 45 days old." : "") : esc(p.localAudienceSource || "Self-reported") + " by the creator."}</p></div>`;
 }
 // The buy box: lane + day picker, sending into the existing
 // Offer Card flow (openDealSheet) with the lane preset and the
