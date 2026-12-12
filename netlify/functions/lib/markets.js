@@ -98,8 +98,16 @@
 // Pretoria and Stellenbosch, each with its genuine metro-area
 // city list below (see the per-market notes at the entries).
 // South Africa joins the country set. The roster is 70
-// markets, and all five start NOT live like every unlaunched
-// market.
+// markets at that build, and all five start NOT live like
+// every unlaunched market.
+// Build -345 (Jeff, 2026-12-12): Honolulu joins the roster
+// as the 71st founding market on Jeff's explicit order
+// ("make it all live and Honolulu our new city" — a
+// founding-market stand-up only, NOT a market launch; see
+// the per-market note at the entry). The roster is 71
+// markets; the country set is unchanged (the United States
+// is already counted), and Honolulu starts NOT live like
+// every unlaunched market.
 
 const MARKETS = [
   {
@@ -1061,6 +1069,46 @@ const MARKETS = [
     currencySymbol: "R",
     paidFloor: 850,
     cities: ["Stellenbosch", "Kayamandi", "Kylemore", "Pniel", "Idas Valley", "Cloetesville", "Jamestown", "Die Boord", "Welgevonden", "Franschhoek", "Klapmuts", "Koelenhof", "Vlottenburg", "Lynedoch", "Raithby", "Technopark"],
+  },
+  {
+    // Build -345 (Jeff, 2026-12-12): Honolulu joins the
+    // roster as the 71st founding market on Jeff's explicit
+    // order, in the Build -282 (Myrtle Beach) shape: a recent
+    // US market with its genuine metro-area city list, the
+    // standard US founding book and no currency fields.
+    // Honolulu is Oahu only: the other Hawaiian islands are
+    // not in this market; they earn their own markets on
+    // genuine interest, per Jeff's standing rule. The entry
+    // carries the genuine Oahu metro-area city list: the
+    // city itself plus the Honolulu neighborhoods and the
+    // commutable Oahu towns people actually type, from
+    // Hawaii Kai in the east through Aiea, Pearl City and
+    // Kapolei, up to Haleiwa and Kahuku on the North Shore,
+    // across to Kaneohe and Kailua on the windward side and
+    // down the Waianae coast, so a sign-up typing a metro
+    // town files into Honolulu the same way a Clarksville
+    // sign-up files into Nashville. The shared-name
+    // discipline was run programmatically against every
+    // other market's name and city list (case-insensitive)
+    // and the final list has ZERO overlap: no Honolulu name
+    // or city is shared with any other market. Two
+    // deliberate exclusions, per that discipline: Sunset
+    // Beach (the Oahu North Shore beach) is already in
+    // Myrtle Beach's city list, and Salt Lake (the Honolulu
+    // neighborhood) is an ambiguous name (Salt Lake City is
+    // the Utah capital), so both are left out here rather
+    // than made ambiguous. Money book is the standard US
+    // founding book: no currency fields, so the USD default
+    // applies (DEFAULT_CURRENCY) with the $50 paid floor
+    // and the $199/$349/$699 plans. Like every unlaunched
+    // market Honolulu starts NOT live (the live-flag
+    // default lives in router.js): it files and counts, it
+    // does not launch itself. The roster is 71 markets.
+    id: "honolulu",
+    name: "Honolulu",
+    label: "Honolulu, Hawaii",
+    country: "United States",
+    cities: ["Honolulu", "Waikiki", "Manoa", "Makiki", "Kalihi", "Kaimuki", "Kahala", "Nuuanu", "Palolo", "Ala Moana", "Moiliili", "McCully", "Aina Haina", "Niu Valley", "Hawaii Kai", "Aiea", "Pearl City", "Waipahu", "Waipio", "Waikele", "Ewa Beach", "Kapolei", "Makakilo", "Mililani", "Mililani Mauka", "Wahiawa", "Whitmore Village", "Schofield Barracks", "Haleiwa", "Waialua", "Mokuleia", "Pupukea", "Kahuku", "Laie", "Hauula", "Punaluu", "Kaaawa", "Kahaluu", "Ahuimanu", "Temple Valley", "Kaneohe", "Kailua", "Waimanalo", "Waianae", "Makaha", "Nanakuli", "Maili"],
   },
   // Build -251 (Jeff, 2026-11-22: "Add them as city pages and
   // markets in the app. Not a real blocker if we do that"):
