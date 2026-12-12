@@ -51,7 +51,7 @@ check("app.js stamp is 2026.12.11-318", indexHtml.includes("/app.js?v=2026.12.11
 console.log("== the five new markets ==");
 const { MARKETS, resolveTypedCity, normalizeMarketName, parseTypedCity, currencyForMarket } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 const { canonicalMarketName } = require(path.join(ROOT, "netlify/functions/lib/audience-markets.js"));
-check("roster is 70 markets, exactly 5 more than the 65 of Build -317", MARKETS.length === 70, String(MARKETS.length));
+check("roster is 71 markets (70 when -318 shipped, exactly 5 more than the 65 of Build -317; Honolulu added in Build -345)", MARKETS.length === 71, String(MARKETS.length));
 
 const EXPECTED = {
   "cape-town": { name: "Cape Town", cities: ["Cape Town", "Bellville", "Parow", "Goodwood", "Milnerton", "Table View", "Blouberg", "Melkbosstrand", "Durbanville", "Brackenfell", "Kuils River", "Mitchells Plain", "Khayelitsha", "Athlone", "Claremont", "Rondebosch", "Constantia", "Wynberg", "Plumstead", "Tokai", "Hout Bay", "Fish Hoek", "Simon's Town", "Muizenberg", "Noordhoek", "Kommetjie", "Sea Point", "Camps Bay", "Somerset West", "Strand", "Gordon's Bay", "Atlantis"] },
