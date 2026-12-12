@@ -3297,6 +3297,7 @@ function everythingGroups125() {
         R("search", "Audit Leads", "Got an audit, not signed up yet", "Audit Leads"),
         R("eye", "Partner Viewer", "Who opened the partner pages", "Partner Viewer"),
         R("bars", "Campaign Reports", "Every tracked post and its numbers", "Campaign Reports"),
+        R("bars", "Outcomes", "What completed campaigns produced, and the price index", "Outcomes"),
         R("stats", "Site Traffic", "Where site visitors come from, and what converts", "Site Traffic"),
         R("shield", "Compliance", "Posts, deadlines and strikes", "Compliance"),
         R("list", "Event Log", "Everything that happened", "Event Log"),
@@ -3703,6 +3704,7 @@ function hamburgerGroups137() {
         R("search", "Audit Leads", "Got an audit, not signed up yet", "Audit Leads"),
         R("eye", "Partner Viewer", "Who opened the partner pages", "Partner Viewer"),
         R("bars", "Campaign Reports", "Every tracked post and its numbers", "Campaign Reports"),
+        R("bars", "Outcomes", "What completed campaigns produced, and the price index", "Outcomes"),
         R("stats", "Site Traffic", "Where site visitors come from, and what converts", "Site Traffic"),
         R("shield", "Compliance", "Posts, deadlines and strikes", "Compliance"),
         R("list", "Event Log", "Everything that happened", "Event Log"),
@@ -5193,7 +5195,7 @@ function adminTabsAllowed138() {
     "Applications": ["approvals"], "Requests": ["requests"], "Markets": ["markets.view"],
     "Creators": ["creators.view"], "Recruiters": ["outreach"], "Outreach": ["outreach"],
     "Partners": ["partners.view"], "Event Log": ["events.view"], "Compliance": ["compliance.view"],
-    "Campaign": ["campaign"], "Stats": ["stats.view"], "Audit Leads": ["stats.view"], "Partner Viewer": ["stats.view"], "Campaign Reports": ["stats.view"],
+    "Campaign": ["campaign"], "Stats": ["stats.view"], "Audit Leads": ["stats.view"], "Partner Viewer": ["stats.view"], "Campaign Reports": ["stats.view"], "Outcomes": ["stats.view"],
     "Marketing": ["marketing.draft", "marketing.approve"],
     "Learn": ["learn.view", "learn.edit", "learn.publish"],
     "SEO / AI search": ["learn.view", "stats.view"],
@@ -5273,6 +5275,7 @@ function railItems() {
     add("b", "stats", "Site Traffic", "return go('dashboard','Site Traffic')", t === "Site Traffic");
     // Build -326: Campaign Reports (tracked posts + report links).
     add("b", "bars", "Campaign Reports", "return go('dashboard','Campaign Reports')", t === "Campaign Reports");
+    add("b", "bars", "Outcomes", "return go('dashboard','Outcomes')", t === "Outcomes");
     add("c", "users", "Team", "return go('dashboard','Team')", t === "Team");
     // Build -227: Deleted (the soft-delete restore view,
     // Build -219c) was reachable only from the hamburger;
@@ -21824,6 +21827,7 @@ async function loadCreatorOffers() {
   let seg = ({ foryou: "new", invited: "new", waiting: "booked" })[state.crOffersSeg] || state.crOffersSeg;
   el.innerHTML = `
     ${wsHead("My offers", { sub: "Invites sent to you, and every deal you are working on.", subKey: "cr-offers" })}
+    <div id="best-matches-330" style="margin-top:12px"></div>
     <div id="cr-offers-segs"></div>
     <div id="cr-seg-body">${skelHtml("Loading offers...", 2)}</div>
     <div id="aud-block"></div>`;
@@ -21852,6 +21856,7 @@ async function loadCreatorOffers() {
   if (segWasDefault) {
     seg = directCount > 0 ? "new" : appliedCount > 0 ? "applied" : bookedCount > 0 ? "booked" : doneCount > 0 ? "done" : "new";
   }
+  loadBestMatches330();
   const segHost = document.getElementById("cr-offers-segs");
   if (!segHost) return;
   segHost.innerHTML = wsTabs([
@@ -23478,6 +23483,7 @@ function visitCard(b, role) {
     ${reviewPrompt226Html(b, "business")}`;
     }
   }
+  if (role === "business" && b.status === "completed") html += outcomeCard330Html(b);
   html += visitActions226Html(b, role);
   html += disputeBlock230Html(b);
   const otherId = role === "creator" ? b.businessId : b.creatorId;
@@ -28772,6 +28778,7 @@ async function loadDiscover() {
     <div class="takeover-bar"><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Home')">← Back to dashboard</button><span class="tb-links"><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Favorites')">Your shortlist</button><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Regulars')">My Regulars</button>${savedFeedButton226Html()}</span></div>
     ${wsHead("Find creators", { sub: "Shop local creators near you. Invite the ones who fit.", subKey: "biz-discover" })}
     <p class="small" style="margin:10px 0 0"><strong>Ranked by how local their audience is, not by follower count.</strong></p>
+    <div id="best-matches-330" style="margin-top:12px"></div>
     ${foundingDisc ? `<p class="small muted" style="margin:4px 0 0">${esc(foundingBizPlace(u))}'s founding roster is still joining. New creators show up here as they finish their pages.</p>` : ""}
     <div class="shop-layout">
     <aside class="shop-rail" id="disc-rail">
@@ -29135,6 +29142,7 @@ function setDiscoverMode(mode) {
   return false;
 }
 function renderDiscoverResults() {
+  loadBestMatches330();
   const el = document.getElementById("discover-results");
   if (!el) return;
   const all = state.discover || [];
@@ -34179,6 +34187,106 @@ function adminCampaignReportsHtml326(d) {
   return head + cards;
 }
 
+
+// ---------- Build -330: Admin Outcomes + Price Index ----------
+// Cards and highlighted numbers only. Every figure traces to a
+// real outcome record (completed booking + its post + register
+// tally + the business's confirmed tap) or a real listed rate;
+// empty states say so plainly. The price index is internal: the
+// public page stays held until a cell reaches the volume gate.
+async function loadAdminOutcomes330() {
+  const el = document.getElementById("tab-body");
+  if (!el) return;
+  el.innerHTML = skelHtml("Loading Outcomes...", 2);
+  try {
+    const [o, idx] = await Promise.all([api("GET", "/admin/outcomes"), api("GET", "/admin/price-index")]);
+    if (!document.getElementById("tab-body")) return;
+    el.innerHTML = adminOutcomesHtml330(o, idx);
+  } catch (e) {
+    el.innerHTML = `<div class="panel"><strong>Outcomes could not load just now.</strong><p class="small muted">Nothing is lost. Try again.</p><button type="button" class="btn small-btn" onclick="loadAdminOutcomes330()">Retry</button></div>`;
+  }
+}
+function adminOutcomesHtml330(d, idx) {
+  const t = (d && d.totals) || {};
+  const outcomes = (d && d.outcomes) || [];
+  const cells = (idx && idx.cells) || [];
+  const eligible = cells.filter((c) => c.publicEligible).length;
+  const head = `
+  <div class="ah288-section" style="margin-top:2px">
+    <h3 class="ah288-h">Outcomes</h3>
+    <div class="ah288-ssub">What completed campaigns actually produced. Cost and views come from the booking and post records; worth it comes from the business's own tap. Nothing here is estimated.</div>
+    <div class="ah288-grid">
+      <div class="ah288-card"><div class="ah288-bar"></div><div class="ah288-label">Completed campaigns</div><div class="ah288-num">${fmtNum(t.completed || 0)}</div><div class="ah288-sub">with an outcome record</div></div>
+      <div class="ah288-card"><div class="ah288-bar green"></div><div class="ah288-label">Business confirmed</div><div class="ah288-num">${fmtNum(t.confirmed || 0)}</div><div class="ah288-sub">businesses who tapped an outcome</div></div>
+      <div class="ah288-card"><div class="ah288-bar"></div><div class="ah288-label">Worth it</div><div class="ah288-num">${t.worthItPct === null || t.worthItPct === undefined ? "–" : fmtNum(t.worthItPct) + "%"}</div><div class="ah288-sub">of confirmed outcomes</div></div>
+      <div class="ah288-card"><div class="ah288-bar green"></div><div class="ah288-label">Views tracked</div><div class="ah288-num">${fmtNum(t.totalViews || 0)}</div><div class="ah288-sub">${fmtNum(t.totalRedemptions || 0)} counted redemptions</div></div>
+    </div>
+  </div>`;
+  const cards = outcomes.length ? outcomes.map((o) => `
+    <div class="panel" style="margin-top:12px">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><strong>${esc(o.businessName || "Business")}</strong> <span class="muted">· ${esc(o.creatorName || "Creator")} · ${esc(o.market || "")}</span></div><span class="small muted">${esc(o.businessCategory || "")}</span></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px">
+        <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${o.views === null || o.views === undefined ? "–" : fmtNum(o.views)}</div><div class="small muted">Views</div></div>
+        <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${o.cost === null || o.cost === undefined ? "–" : "$" + fmtMoney(o.cost)}</div><div class="small muted">Cost</div></div>
+        <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${o.costPer1000Views === null || o.costPer1000Views === undefined ? "–" : "$" + fmtMoney(o.costPer1000Views)}</div><div class="small muted">Cost per 1,000 views</div></div>
+        <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${fmtNum(o.redemptions || 0)}</div><div class="small muted">Redemptions</div></div>
+        <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${o.worthIt === "worth_it" ? "Worth it" : o.worthIt === "not_worth_it" ? "Not worth it" : "–"}</div><div class="small muted">Business said${o.outcomeKind ? " · " + esc(o.outcomeKind) + (o.outcomeCount ? ": " + fmtNum(o.outcomeCount) : "") : ""}</div></div>
+      </div>
+    </div>`).join("") : `<div class="panel" style="margin-top:14px"><strong>No completed campaigns yet.</strong><p class="small muted">Outcome records appear here the moment a visit completes, and fill in as businesses confirm what the visit produced.</p></div>`;
+  const idxCards = cells.length ? cells.map((c) => `
+    <div class="panel" style="margin-top:12px">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><strong>${esc(c.market)}</strong> <span class="muted">· ${esc(c.category)} · ${esc(c.band)}</span></div><span class="small muted">${c.publicEligible ? "Clears the public volume gate" : "Internal only, under the public volume gate"}</span></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px">
+        <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${fmtNum(c.records)}</div><div class="small muted">Records</div></div>
+        <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${c.medianListedRate === null || c.medianListedRate === undefined ? "–" : "$" + fmtMoney(c.medianListedRate)}</div><div class="small muted">Median listed rate</div></div>
+        <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${c.medianPaid === null || c.medianPaid === undefined ? "–" : "$" + fmtMoney(c.medianPaid)}</div><div class="small muted">Median paid</div></div>
+        <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${c.medianCostPer1000Views === null || c.medianCostPer1000Views === undefined ? "–" : "$" + fmtMoney(c.medianCostPer1000Views)}</div><div class="small muted">Median cost per 1,000 views</div></div>
+      </div>
+    </div>`).join("") : `<div class="panel" style="margin-top:14px"><strong>No price records yet.</strong><p class="small muted">The index builds from real listed rates and completed campaigns only.</p></div>`;
+  const idxHead = `<div class="ah288-section" style="margin-top:22px"><h3 class="ah288-h">Price Index (internal)</h3><div class="ah288-ssub">Going rates by market, category and audience size, from real records only. ${fmtNum(cells.length)} cells, ${fmtNum(eligible)} clear the public volume gate (${fmtNum((idx && idx.publicMinN) || 5)} records). The public page stays held until the data is thick enough to publish honestly.</div></div>`;
+  return head + cards + idxHead + idxCards;
+}
+
+// ---------- Build -330: business outcome tap + best matches ----------
+async function submitOutcome330(bookingId, worthIt) {
+  const note = document.getElementById(`outcome-note-${bookingId}`);
+  const countEl = document.getElementById(`outcome-count-${bookingId}`);
+  const kindEl = document.getElementById(`outcome-kind-${bookingId}`);
+  const body = { worthIt };
+  if (kindEl && kindEl.value) body.outcomeKind = kindEl.value;
+  if (countEl && countEl.value !== "") body.outcomeCount = Number(countEl.value);
+  try {
+    await api("POST", `/bookings/${bookingId}/outcome`, body);
+    if (note) note.textContent = "Saved. Thank you, that is the outcome on this campaign's record now.";
+  } catch (e) { if (note) note.textContent = e.message || "Could not save just now."; }
+  return false;
+}
+function outcomeCard330Html(b) {
+  return `<div class="panel" style="margin-top:12px">
+    <h4 style="margin:0 0 4px">What did this visit produce?</h4>
+    <p class="small muted" style="margin:0 0 8px">One tap is enough. It goes on this campaign's record and helps Magpie match you better next time.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn small-btn" onclick="return submitOutcome330('${b.id}','worth_it')">Worth it</button>
+      <button type="button" class="btn small-btn ghost" onclick="return submitOutcome330('${b.id}','not_worth_it')">Not worth it</button>
+    </div>
+    <div class="form-2col" style="margin-top:8px">
+      <div class="field"><label>What it produced</label><select id="outcome-kind-${b.id}"><option value="">Choose one (optional)</option><option value="redemptions">Redemptions</option><option value="bookings">Bookings</option><option value="visits">New visits</option><option value="sales">Sales</option><option value="other">Something else</option></select></div>
+      <div class="field"><label>How many (optional)</label><input type="number" id="outcome-count-${b.id}" min="0" placeholder="0"></div>
+    </div>
+    <p class="small" id="outcome-note-${b.id}" style="margin-top:6px"></p>
+  </div>`;
+}
+async function loadBestMatches330() {
+  const host = document.getElementById("best-matches-330");
+  if (!host) return;
+  try {
+    const d = await api("GET", "/matches");
+    const ms = (d && d.matches) || [];
+    if (!ms.length) { host.innerHTML = `<div class="panel"><strong>Best matches</strong><p class="small muted">No matches to rank yet. As creators and offers land in your market, your best fits show up here with the reasons.</p></div>`; return; }
+    host.innerHTML = `<div class="panel"><strong>Best matches for you</strong><p class="small muted">Ranked by fit for you, with the reasons in plain words.</p>${ms.map((m) => `<div style="margin-top:10px"><strong>${esc(m.name || m.businessName || m.title || "Match")}</strong>${m.localPct !== null && m.localPct !== undefined ? ` <span class="muted">· ${fmtNum(m.localPct)}% local</span>` : ""}${m.quality ? ` <span class="muted">· Quality ${fmtNum(m.quality.score)}</span>` : ""}${m.trend ? `<div class="small muted">${esc(m.trend.line)}</div>` : ""}<div class="small muted">${(m.reasons || []).map(esc).join(" · ")}</div></div>`).join("")}</div>`;
+  } catch (e) { host.innerHTML = ""; }
+}
+
 async function loadAdminSiteTraffic324() {
   const el = document.getElementById("tab-body");
   if (!el) return;
@@ -34331,6 +34439,7 @@ function renderAdmin() {
   if (tab === "Partner Viewer") loadAdminPageViews319();
   if (tab === "Site Traffic") loadAdminSiteTraffic324();
   if (tab === "Campaign Reports") loadAdminCampaignReports326();
+  if (tab === "Outcomes") loadAdminOutcomes330();
   // Build -138 rooms.
   if (tab === "Marketing") loadAdminMarketing138();
   if (tab === "Learn") loadAdminLearn138();

@@ -268,10 +268,30 @@ async function runSnapshotSweep(opts = {}) {
     await store.set(key, rec);
   } catch (e) { /* the summary lands with the next sweep */ }
   try { await backfillCaptureSince(); } catch (e) { /* labels repair on the next sweep */ }
+  try { await snapshotAudiences330(); } catch (e) { /* audience history lands with the next sweep */ }
   // Warm the daily rollups for the full Data range so a section
   // read never pays the one-time per-day build (Build -150).
   try { await rollupsInRange(31); } catch (e) { /* sections compute any missing day on read */ }
   return { day, wrote: true, creators: agg.totals.creators.approved, pageviews };
+}
+
+
+// Build -330: per-creator audience history, written by the same
+// daily snapshot clock. Append-only audsnap:{creatorId}:{day}
+// records, idempotent per day; trend is computed at read time.
+async function snapshotAudiences330() {
+  try {
+    const day = new Date().toISOString().slice(0, 10);
+    const users = (await allUsers()).filter((u) => u.role === "creator" && u.status === "approved");
+    let written = 0;
+    for (const u of users) {
+      const key = `audsnap:${u.id}:${day}`;
+      if (await store.get(key)) continue;
+      await store.set(key, datamoat330.audienceSnapshot330(u, nowIso()));
+      written++;
+    }
+    return { creators: users.length, written, date: day };
+  } catch (e) { return { error: String(e && e.message || e) }; }
 }
 
 let snapshotMemoAt = 0;
@@ -3425,6 +3445,7 @@ const connect = require("./connect");
 const { runMetricsSync, applyCreatorMetrics: applyCreatorMetrics226 } = require("./metrics-sync");
 const campaignReport326 = require("./campaign-report");
 const signupSource327 = require("./signup-source");
+const datamoat330 = require("./datamoat");
 const audienceShot327 = require("./audience-screenshot");
 const platformConnect = require("./platform-connect");
 const googleAuth = require("./google-auth");
@@ -22438,6 +22459,41 @@ function buildMaggieTools(user, facts) {
       },
     });
   }
+  if (user.role === "business") {
+    tools.push({
+      name: "best_matches",
+      description: "Build -330: the business's best creator matches right now, ranked for THIS business by market, category fit, local audience, quality score inputs and rate fit, with the plain-word reasons for each match. Use when the business asks who fits them, who their best matches are, or who they should book.",
+      parameters: { type: "object", properties: { limit: { type: "number", description: "How many matches to return (default 5, max 8)" } } },
+      run: async (args) => {
+        const disc = await discoverCards({}, user);
+        const lim = Math.min(Math.max(parseInt(args && args.limit, 10) || 5, 1), 8);
+        out.cards = (disc.creators || []).slice(0, lim);
+        return { count: (disc.creators || []).length, matches: out.cards.map((c) => ({ name: c.name, handle: (c.profile || {}).handle || null, localPct: (c.profile || {}).localAudiencePct ?? null, paidRate: (c.profile || {}).paidRate ?? null, matchScore: c.match ? c.match.score : null, reasons: (c.match && c.match.reasons) || c.matchReasons || [] })) };
+      },
+    });
+  }
+  if (user.role === "creator") {
+    tools.push({
+      name: "best_businesses",
+      description: "Build -330: the open businesses and offers that fit THIS creator best, in their own market, ranked by category fit with plain-word reasons. Use when the creator asks which businesses fit them or what they should apply to.",
+      parameters: { type: "object", properties: { limit: { type: "number", description: "How many to return (default 5, max 8)" } } },
+      run: async (args) => {
+        const lim = Math.min(Math.max(parseInt(args && args.limit, 10) || 5, 1), 8);
+        const offers = (await allOffers()).filter((o) => o.status === "open" && (!user.market || o.market === user.market));
+        const mine = ((user.creator && user.creator.categories) || []);
+        const ranked = offers.map((o) => {
+          const fit = (CATEGORY_FIT[o.category] && CATEGORY_FIT[o.category].primary) || [];
+          const hit = mine.some((c) => fit.includes(c));
+          const reasons = [];
+          if (hit) reasons.push(`Fits what you post: ${o.category}`);
+          if (o.market) reasons.push(`In your market, ${o.market}`);
+          reasons.push(kindOf(o) === "paid" && Number(o.cashRate) > 0 ? `Paid at $${fmtPriceS(o.cashRate)}` : "Comped visit");
+          return { businessName: o.businessName || null, title: o.title || null, category: o.category || null, reasons, categoryFit: hit };
+        }).sort((a, b) => (b.categoryFit - a.categoryFit)).slice(0, lim);
+        return { count: offers.length, matches: ranked };
+      },
+    });
+  }
   return { tools, out };
 }
 
@@ -31770,6 +31826,7 @@ function adminGate138(user, seg, method, query) {
     case "page-views": return need("stats.view"); // Build -319: partner page view tracking rides the Stats view permission
     case "site-traffic": return need("stats.view"); // Build -324: site traffic and conversions ride the Stats view permission
     case "campaign-reports": return need("stats.view"); // Build -326: tracked-post campaign reports ride the Stats view permission
+    case "outcomes": case "price-index": case "audience-history": return need("stats.view"); // Build -330: Data Moat admin views ride Stats view
     case "seo-board": return (perms138.hasPerm(user, "learn.view") || perms138.hasPerm(user, "stats.view")) ? null : deny(); // Build -216: the SEO board rides the Learn/Stats view permissions
     default: return deny();
   }
@@ -37606,6 +37663,55 @@ async function route(event) {
       const rec = await store.get(shot.storageRef);
       if (!rec || !rec.dataBase64) return err(404, "That screenshot is no longer stored");
       return { statusCode: 200, headers: { "Content-Type": rec.contentType || shot.contentType || "image/png", "Cache-Control": "private, no-store" }, body: rec.dataBase64, isBase64Encoded: true };
+    }
+
+
+    // Build -330: GET /admin/outcomes — every completed campaign's
+    // structured outcome record as cards' data (Admin Outcomes view).
+    if (seg[1] === "outcomes" && seg.length === 2 && method === "GET") {
+      const outcomes = await allOutcomes330();
+      const confirmed = outcomes.filter((o) => o.confirmedAt);
+      const worth = confirmed.filter((o) => o.worthIt === "worth_it").length;
+      return json(200, { asOf: nowIso(), outcomes, totals: { completed: outcomes.length, confirmed: confirmed.length, worthIt: worth, worthItPct: confirmed.length ? Math.round((100 * worth) / confirmed.length) : null, totalViews: outcomes.reduce((a, o) => a + (o.views || 0), 0), totalRedemptions: outcomes.reduce((a, o) => a + (o.redemptions || 0), 0) } });
+    }
+    // Build -330: GET /admin/price-index — internal benchmarks from
+    // real outcome + listed-rate records only. Public display stays
+    // held: cells under the volume gate are flagged publicEligible
+    // false and no public route serves this data.
+    if (seg[1] === "price-index" && seg.length === 2 && method === "GET") {
+      const outcomes = await allOutcomes330();
+      const rows = outcomes.map((o) => ({ market: o.market, category: o.businessCategory || (o.creatorCategories || [])[0] || null, band: o.audienceBand, paidAmount: o.kind === "paid" ? o.cost : null, costCents: o.costCents, views: o.views, cpmCents: o.costPer1000ViewsCents }));
+      const creators = (await allUsers()).filter((u) => u.role === "creator" && u.status === "approved" && !isTester(u));
+      for (const u of creators) {
+        const rate = Number(u.creator && u.creator.paidRate);
+        if (!(rate > 0)) continue;
+        for (const cat of (u.creator.categories || []).slice(0, 3)) rows.push({ market: u.market, category: cat, band: datamoat330.audienceBand(u.creator.totalAudience), listedRate: rate });
+      }
+      const index = datamoat330.computePriceIndex330(rows);
+      return json(200, { asOf: nowIso(), ...index, note: "Internal only. A public index page is held until a cell reaches the volume gate." });
+    }
+    // Build -330: GET /admin/audience-history?creatorId= — the
+    // append-only snapshots + trend for one creator; POST
+    // /admin/audience-history/sweep writes today's snapshot for
+    // every approved creator (idempotent per day).
+    if (seg[1] === "audience-history" && seg.length === 2 && method === "GET") {
+      const cid = (event.queryStringParameters || {}).creatorId || "";
+      if (!cid) return err(400, "creatorId is required");
+      const snaps = (await store.list(`audsnap:${cid}:`)).map((r) => r.value).filter(Boolean).sort((a, b) => String(a.at) < String(b.at) ? -1 : 1);
+      return json(200, { asOf: nowIso(), creatorId: cid, snapshots: snaps, trend: datamoat330.audienceTrend330(snaps) });
+    }
+    if (seg[1] === "audience-history" && seg.length === 3 && seg[2] === "sweep" && method === "POST") {
+      return json(200, { ok: true, ...(await snapshotAllAudiences330()) });
+    }
+    // Build -330: GET /admin/quality?creatorId=&market= — one
+    // creator's quality score with its documented parts.
+    if (seg[1] === "quality" && seg.length === 2 && method === "GET") {
+      const q = event.queryStringParameters || {};
+      const cu = q.creatorId ? await store.get(`user:${q.creatorId}`) : null;
+      if (!cu || cu.role !== "creator") return err(404, "Creator not found");
+      const quality = await qualityFor330(cu, q.market || cu.market, await allOutcomes330(), await allBookings(), await allPosts());
+      const snaps = (await store.list(`audsnap:${cu.id}:`)).map((r) => r.value).filter(Boolean);
+      return json(200, { asOf: nowIso(), creatorId: cu.id, market: q.market || cu.market, quality, trend: datamoat330.audienceTrend330(snaps), weights: datamoat330.QUALITY_WEIGHTS });
     }
 
     // Build -244: GET /admin/stats-overview serves the stored
@@ -45372,6 +45478,147 @@ async function route(event) {
     if (!fileRec || !fileRec.dataBase64) return err(404, "No post file is attached to this booking yet.");
     const safeName = String(post.postFile.name || "post-file").replace(/["\r\n]/g, "");
     return { statusCode: 200, headers: { "Content-Type": fileRec.contentType || post.postFile.type || "application/octet-stream", "Content-Disposition": `attachment; filename="${safeName}"`, "Cache-Control": "private, no-store" }, body: fileRec.dataBase64, isBase64Encoded: true };
+  }
+
+
+  // ---------- Build -330: Data Moat ----------
+  // Outcome assembly from real records only: the -226 post report
+  // (register tally + visit cost), the post's performance summary,
+  // and the business's confirmed outcome tap stored at outcome:{bookingId}.
+  async function outcomeRecord330(booking, existing, pre) {
+    const post = pre && pre.postByBooking ? (pre.postByBooking.get(booking.id) || null) : ((await allPosts()).find((x) => x.bookingId === booking.id) || null);
+    const redevents = pre && pre.redByBooking ? (pre.redByBooking.get(booking.id) || []) : (await store.list("redevent:")).map((r) => r.value).filter((e) => e && e.bookingId === booking.id);
+    const report = postReportFor226(booking, post, redevents);
+    const creator = pre && pre.userByKey ? (pre.userByKey.get(`user:${booking.creatorId}`) || null) : await store.get(`user:${booking.creatorId}`);
+    const business = pre && pre.userByKey ? (pre.userByKey.get(`user:${booking.businessId}`) || null) : await store.get(`user:${booking.businessId}`);
+    const perf = post ? performanceSummary(post) : null;
+    const views = perf ? perf.views : null;
+    const costCents = report.visitCostCents;
+    return {
+      id: booking.id, bookingId: booking.id, postId: post ? post.id : null,
+      creatorId: booking.creatorId, businessId: booking.businessId,
+      creatorName: booking.creatorName || (creator && creator.name) || null,
+      businessName: booking.businessName || (business && business.business && business.business.businessName) || null,
+      market: booking.market || null,
+      businessCategory: (business && business.business && business.business.category) || booking.category || null,
+      creatorCategories: (creator && creator.creator && creator.creator.categories) || [],
+      audienceBand: datamoat330.audienceBand(creator && creator.creator ? creator.creator.totalAudience : null),
+      kind: kindOf(booking),
+      costCents, cost: costCents === null ? null : costCents / 100,
+      views, likes: perf ? perf.likes : null, comments: perf ? perf.comments : null, shares: perf ? perf.shares : null, saves: perf ? perf.saves : null,
+      costPer1000ViewsCents: datamoat330.costPer1000Cents(costCents, views),
+      costPer1000Views: datamoat330.costPer1000Cents(costCents, views) === null ? null : datamoat330.costPer1000Cents(costCents, views) / 100,
+      redemptions: report.countedCustomers, registerSpend: report.registerSpend,
+      worthIt: existing ? existing.worthIt || null : null,
+      outcomeKind: existing ? existing.outcomeKind || null : null,
+      outcomeCount: existing && existing.outcomeCount !== undefined ? existing.outcomeCount : null,
+      confirmedAt: existing ? existing.confirmedAt || null : null,
+      confirmedBy: existing ? existing.confirmedBy || null : null,
+      completedAt: booking.completedAt || booking.updatedAt || null,
+      updatedAt: nowIso(),
+    };
+  }
+  async function allOutcomes330() {
+    const stored = (await store.list("outcome:")).map((r) => r.value).filter(Boolean);
+    const byBooking = new Map(stored.map((o) => [o.bookingId, o]));
+    const bookings = (await allBookings()).filter((b) => b.status === "completed");
+    const postByBooking = new Map(); for (const pp of await allPosts()) if (pp && pp.bookingId && !postByBooking.has(pp.bookingId)) postByBooking.set(pp.bookingId, pp);
+    const redByBooking = new Map(); for (const r of await store.list("redevent:")) { const e = r.value; if (e && e.bookingId) { if (!redByBooking.has(e.bookingId)) redByBooking.set(e.bookingId, []); redByBooking.get(e.bookingId).push(e); } }
+    const userKeys = [...new Set(bookings.flatMap((b) => [`user:${b.creatorId}`, `user:${b.businessId}`]))];
+    const userRecs = userKeys.length ? await store.getMany(userKeys) : [];
+    const userByKey = new Map(userRecs.map((r) => [r.key, r.value]));
+    const pre = { postByBooking, redByBooking, userByKey };
+    const out = [];
+    for (const b of bookings) out.push(await outcomeRecord330(b, byBooking.get(b.id) || null, pre));
+    return out;
+  }
+  async function qualityFor330(creatorUser, market, outcomes, bookings, posts) {
+    const c = creatorUser.creator || {};
+    const localPct = market && market !== creatorUser.market ? audienceShareInMarket(creatorUser, market) : c.localAudiencePct;
+    const mine = (bookings || []).filter((b) => b.creatorId === creatorUser.id);
+    const deliveredPosts = (posts || []).filter((pp) => mine.some((b) => b.id === pp.bookingId));
+    const hist = summarizeHistory(mine, deliveredPosts);
+    const comp = profileCompletionFor(creatorUser);
+    const completeness = comp.requiredTotal ? Math.round((100 * comp.requiredDone) / comp.requiredTotal) : null;
+    return datamoat330.computeQuality330({
+      localPct, creator: c, completeness,
+      delivered: hist.postsOnTime + hist.postsLate, onTime: hist.postsOnTime,
+      responsivenessDen: 0, responsivenessNum: 0,
+      outcomes: (outcomes || []).filter((o) => o.creatorId === creatorUser.id),
+    });
+  }
+  async function snapshotAllAudiences330() {
+    const users = (await allUsers()).filter((u) => u.role === "creator" && u.status === "approved");
+    const day = new Date().toISOString().slice(0, 10);
+    let written = 0;
+    for (const u of users) {
+      const key = `audsnap:${u.id}:${day}`;
+      if (await store.get(key)) continue;
+      await store.set(key, datamoat330.audienceSnapshot330(u, nowIso()));
+      written++;
+    }
+    return { creators: users.length, written, date: day };
+  }
+
+  // POST /bookings/:id/outcome — the business confirms, in one or
+  // two taps, what a completed visit produced. Upserts the outcome
+  // tap on the outcome record; the numbers around it are computed
+  // from the booking/post/register records at read time, never typed.
+  if (method === "POST" && seg[0] === "bookings" && seg.length === 3 && seg[2] === "outcome") {
+    if (user.role !== "business") return err(403, "Only the business on a visit can confirm its outcome");
+    const booking = await store.get(`booking:${seg[1]}`);
+    if (!booking || booking.businessId !== user.id) return err(404, "Booking not found");
+    if (booking.status !== "completed") return err(409, "Outcomes open once the visit is completed");
+    const cleaned = datamoat330.cleanOutcomeInput(parseBody(event));
+    if (!cleaned) return err(400, "Tell us if it was worth it, or what it produced");
+    const rec = { bookingId: booking.id, ...cleaned, confirmedAt: nowIso(), confirmedBy: user.id };
+    await store.set(`outcome:${booking.id}`, rec);
+    await logEvent({ type: "campaign_outcome_confirmed", actorId: user.id, actorRole: "business", subjectId: booking.creatorId, market: booking.market, data: { bookingId: booking.id, worthIt: cleaned.worthIt, outcomeKind: cleaned.outcomeKind, outcomeCount: cleaned.outcomeCount } });
+    return json(200, { outcome: await outcomeRecord330(booking, rec) });
+  }
+  if (method === "GET" && seg[0] === "bookings" && seg.length === 3 && seg[2] === "outcome") {
+    const booking = await store.get(`booking:${seg[1]}`);
+    if (!booking) return err(404, "Booking not found");
+    if (user.role !== "admin" && booking.creatorId !== user.id && booking.businessId !== user.id) return err(403, "Not your booking");
+    const existing = await store.get(`outcome:${booking.id}`);
+    return json(200, { outcome: await outcomeRecord330(booking, existing) });
+  }
+
+  // GET /matches — best matches both ways, ranked by the existing
+  // match engine plus the -330 quality score, with plain reasons.
+  if (method === "GET" && seg[0] === "matches" && seg.length === 1) {
+    const outcomes = await allOutcomes330();
+    const bookings = await allBookings(); const posts = await allPosts();
+    if (user.role === "business") {
+      const disc = await discoverCards({}, user);
+      const cards = [];
+      for (const card of (disc.creators || []).slice(0, 24)) {
+        const cu = await store.get(`user:${card.userId || card.id}`);
+        if (!cu) continue;
+        const q = await qualityFor330(cu, user.market, outcomes, bookings, posts);
+        const reasons = [...((card.match && card.match.reasons) || []), ...((q && q.reasons) || [])].filter((v, i, a) => a.indexOf(v) === i).slice(0, 3);
+        const snaps330 = (await store.list(`audsnap:${card.id}:`)).map((r) => r.value).filter(Boolean);
+        cards.push({ creatorId: card.userId || card.id, name: card.name, handle: (card.profile || {}).handle || null, market: card.market || null, localPct: (card.profile || {}).localAudiencePct ?? null, paidRate: (card.profile || {}).paidRate ?? null, matchScore: card.match ? card.match.score : null, quality: q, reasons, trend: datamoat330.audienceTrend330(snaps330) });
+      }
+      cards.sort((a, b) => ((b.matchScore || 0) + (b.quality ? b.quality.score : 0)) - ((a.matchScore || 0) + (a.quality ? a.quality.score : 0)));
+      return json(200, { asOf: nowIso(), forRole: "business", matches: cards.slice(0, 10) });
+    }
+    if (user.role === "creator") {
+      const offers = (await allOffers()).filter((o) => o.status === "open" && (!user.market || o.market === user.market));
+      const q = await qualityFor330(user, user.market, outcomes, bookings, posts);
+      const matches = offers.slice(0, 50).map((o) => {
+        const fit = (CATEGORY_FIT[o.category] && CATEGORY_FIT[o.category].primary) || [];
+        const catHit = ((user.creator && user.creator.categories) || []).some((c) => fit.includes(c));
+        const reasons = [];
+        if (catHit) reasons.push(`Fits what you post: ${o.category}`);
+        if (o.market) reasons.push(`In your market, ${o.market}`);
+        if (kindOf(o) === "paid" && Number(o.cashRate) > 0) reasons.push(`Paid at $${fmtPriceS(o.cashRate)}`);
+        else reasons.push("Comped visit");
+        return { offerId: o.id, businessName: o.businessName || null, title: o.title || null, category: o.category || null, market: o.market || null, kind: kindOf(o), cashRate: Number(o.cashRate) || null, reasons: reasons.slice(0, 3), categoryFit: catHit };
+      }).sort((a, b) => (b.categoryFit - a.categoryFit));
+      return json(200, { asOf: nowIso(), forRole: "creator", quality: q, matches: matches.slice(0, 10) });
+    }
+    return err(403, "Best matches are for signed-in creators and businesses");
   }
 
   if (seg[0] === "bookings" && seg.length === 2 && method === "GET") {
