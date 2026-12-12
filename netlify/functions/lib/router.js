@@ -3425,6 +3425,7 @@ const connect = require("./connect");
 const { runMetricsSync, applyCreatorMetrics: applyCreatorMetrics226 } = require("./metrics-sync");
 const campaignReport326 = require("./campaign-report");
 const signupSource327 = require("./signup-source");
+const radar336 = require("./radar");
 const audienceShot327 = require("./audience-screenshot");
 const platformConnect = require("./platform-connect");
 const googleAuth = require("./google-auth");
@@ -33907,7 +33908,20 @@ async function route(event) {
     } catch (e) {
       signupSources = { error: "signup source rollup failed" };
     }
-    return json(200, { ...summary, publicPosts, signupSources });
+    // Build -336: the Rising-Local Radar rollup rides the same
+    // daily clock. It recomputes the per-market heating-up lists
+    // from Magpie's own flow (recent signups, completed
+    // campaigns, audience snapshot growth when snapshots exist)
+    // into radar:market records the partner portal and the
+    // admin Biz Dev view read as point gets. Failure-isolated,
+    // like the lanes above.
+    let radar = null;
+    try {
+      radar = await radar336.runRadarRollup336({ store, isTester });
+    } catch (e) {
+      radar = { error: "radar rollup failed" };
+    }
+    return json(200, { ...summary, publicPosts, signupSources, radar });
   }
 
   // Square read-back sweep (Build -44). Same auth and placement
@@ -41121,6 +41135,14 @@ async function route(event) {
       await logEvent({ type: "manager_created", actorId: user.id, actorRole: "admin", subjectId: mgr.id, market: null, data: { email: cleanEmail, emailSent: !!(sent && sent.sent) } });
       return json(201, { manager: { id: mgr.id, email: cleanEmail, name: mgrName } });
     }
+    // Rising-Local Radar, admin side (Build -336): every market
+    // in the rollup index, or one market with ?market=. Same
+    // precomputed records the partner portal reads (radar:
+    // point gets only); admin sees them all.
+    if (seg[1] === "radar" && seg.length === 2 && method === "GET") {
+      const markets = query.market ? [String(query.market)] : [];
+      return json(200, await radar336.radarForMarkets336({ store, markets }));
+    }
     return err(404, "Unknown admin route");
   }
 
@@ -42031,6 +42053,19 @@ async function route(event) {
     if (!user || user.role !== "partner" || !user.partner) return err(403, "Partners only");
     return json(200, await partnerSummary(user));
   }
+  // Rising-Local Radar (Build -336): the partner's own markets'
+  // heating-up creator lists, read from the precomputed radar
+  // rollup (point gets only, never a scan on this path). A team
+  // member reads the org's markets, like the summary above.
+  // Markets are the session's own: there is no market parameter
+  // a partner could use to peek at another partner's city.
+  if (seg[0] === "partner" && seg[1] === "radar" && seg.length === 2 && method === "GET") {
+    if (!user || user.role !== "partner" || !user.partner) return err(403, "Partners only");
+    const orgUser = await partnerOrgUser(user);
+    const markets = ((orgUser && orgUser.partner && orgUser.partner.markets) || user.partner.markets || []).slice();
+    return json(200, await radar336.radarForMarkets336({ store, markets }));
+  }
+
   // Partner month pack (Build -106, item 15a): the partner's
   // own close pack under their own session — there is no
   // partner-id parameter anywhere; the session decides whose
