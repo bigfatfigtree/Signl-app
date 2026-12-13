@@ -673,3 +673,29 @@ a.k357-strip-item.k361-strip-link:hover .k357-strip-pl { text-decoration: underl
 .k362-langs-tick { flex: 0 0 auto; width: 22px; height: 4px; border-radius: 2px; background: var(--k356-grad); }
 .k362-langs-lab { font-size: 10px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; opacity: .75; }
 .k362-langs-vals b { font-weight: 900; }
+/* Build -378: the two-way reviews sections (press-kit pattern,
+   agreeing with the approved v3 concept): a summary block with
+   the big gradient average, then tinted review cards with no
+   nested shadows. Used on the creator profile (reviews from
+   businesses) and both business profile surfaces (reviews from
+   creators). Empty = gone: the renderers emit nothing at all
+   when a profile carries no reviews. */
+.k378-revsum { display: flex; align-items: center; gap: 18px; background: #fff; border-radius: 20px; padding: 18px 20px; box-shadow: 0 5px 22px rgba(30,40,20,.09); }
+.k378-revsum .big { font-size: 54px; font-weight: 900; line-height: .95; letter-spacing: -.02em; background: linear-gradient(92deg, #0A9BDB 0%, #00C2A8 55%, #35D465 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.k378-revsum .stars { font-size: 17px; color: #E8A33D; letter-spacing: 2px; }
+.k378-revsum .cnt { margin-top: 5px; font-size: 14.5px; font-weight: 800; color: #141310; }
+.k378-revsum .note { margin-top: 2px; font-size: 12px; color: #8a8271; font-weight: 500; }
+.k378-revcard { background: #FBF8F1; border: 1px solid #F0EADB; border-radius: 14px; box-shadow: none; padding: 14px 15px 12px; margin-top: 12px; }
+.k378-revcard .rh { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.k378-revcard .stars { font-size: 15px; color: #E8A33D; letter-spacing: 2px; }
+.k378-revcard .stars .off { color: #D8D2C2; }
+.k378-revcard .when { font-size: 12px; color: #8a8271; font-weight: 600; white-space: nowrap; }
+.k378-revcard .rt { margin: 9px 0 0; font-size: 15px; line-height: 1.5; color: #2b2822; font-weight: 500; }
+.k378-revcard .who { margin-top: 10px; font-size: 13px; color: #5c5648; font-weight: 600; }
+.k378-revcard .who b { color: #141310; font-weight: 800; }
+.k378-revcard .chips { margin-top: 9px; display: flex; flex-wrap: wrap; gap: 6px; }
+.k378-chip { display: inline-block; padding: 3px 9px; border-radius: 999px; background: #fff; border: 1px solid #F0EADB; font-size: 11.5px; font-weight: 700; color: #5c5648; }
+/* The business Home review nudge (item C): one quiet card, in
+   the app's plain card language (it renders outside .k356). */
+.k378-nudge { position: relative; }
+.k378-nudge .k378-nudge-x { position: absolute; top: 10px; right: 12px; background: none; border: 0; font-size: 18px; line-height: 1; color: #8a8271; cursor: pointer; padding: 4px; }

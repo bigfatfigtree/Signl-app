@@ -1199,6 +1199,58 @@ function k356QuoteHtml(p) {
   if (!r) return "";
   return `<div class="k356-section"><div class="k356-quote"><div class="mark k356-grad-text">&ldquo;</div><div class="q">${esc(r.comment)}</div><div class="a">Owner &middot; ${esc(r.businessName || "A Magpie business")}</div></div></div>`;
 }
+// Build -378: the two-way reviews section (press-kit pattern,
+// agreeing with the approved v3 concept). This section IS the
+// profile's review surface now: k356QuoteHtml stays defined
+// (a -356 battery pins it) but no profile renders it anymore,
+// so a quote and this section never show for the same reviews.
+// Summary block first (big gradient average, star row, count,
+// the honesty note), then tinted cards with no nested shadows.
+// Renders only what the payload carries: the public payload
+// gates rating + reviews at 3+ (PUBLIC_RATING_MIN_COUNT,
+// server-side), in-app payloads carry reviews from the first
+// one. No reviews, no section, no placeholder (empty = gone).
+function k378RelDate(iso) {
+  const t = Date.parse(iso || "");
+  if (!Number.isFinite(t)) return "";
+  const days = Math.floor((Date.now() - t) / 86400000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  if (days < 30) { const w = Math.floor(days / 7); return w === 1 ? "1 week ago" : `${w} weeks ago`; }
+  if (days < 365) { const m = Math.floor(days / 30); return m === 1 ? "1 month ago" : `${m} months ago`; }
+  const y = Math.floor(days / 365); return y === 1 ? "1 year ago" : `${y} years ago`;
+}
+function k378StarsHtml(n) {
+  const full = Math.max(0, Math.min(5, Math.round(Number(n) || 0)));
+  return `<span class="stars">${"★".repeat(full)}<span class="off">${"★".repeat(5 - full)}</span></span>`;
+}
+function k378SummaryOf378(list) {
+  const rows = Array.isArray(list) ? list : [];
+  if (!rows.length) return { count: 0, average: null };
+  const avg = rows.reduce((s, r) => s + (Number(r && r.stars) || 0), 0) / rows.length;
+  return { count: rows.length, average: Math.round(avg * 10) / 10 };
+}
+// whoKind: "business" = reviews OF a creator, left by businesses
+// (reviewDisplay shape: comment + businessName); "creator" =
+// reviews OF a business, left by creators (businessReviews
+// shape: comment/text + creatorName + creatorHandle).
+function k378ReviewsInner378(list, summary, whoKind) {
+  const rows = (Array.isArray(list) ? list : []).filter((r) => r && Number(r.stars) > 0);
+  if (!rows.length) return "";
+  const sum = summary && summary.count ? summary : k378SummaryOf378(rows);
+  if (!sum.count || sum.average === null || sum.average === undefined) return "";
+  const noun = whoKind === "creator" ? "creator" : "business";
+  const cards = rows.map((r) => {
+    const text = r.comment || r.text || "";
+    const who = whoKind === "creator"
+      ? `<b>${esc(r.creatorName || "A Magpie creator")}</b>${r.creatorHandle ? ` &middot; ${esc(String(r.creatorHandle).startsWith("@") ? r.creatorHandle : "@" + r.creatorHandle)}` : ""}`
+      : `<b>${esc(r.businessName || "A Magpie business")}</b>`;
+    const chips = (Array.isArray(r.chips) ? r.chips : []).filter(Boolean);
+    return `<div class="k378-revcard"><div class="rh">${k378StarsHtml(r.stars)}<span class="when">${esc(k378RelDate(r.createdAt))}</span></div>${text ? `<p class="rt">&ldquo;${esc(text)}&rdquo;</p>` : ""}<div class="who">${who}</div>${chips.length ? `<div class="chips">${chips.map((c) => `<span class="k378-chip">${esc(c)}</span>`).join("")}</div>` : ""}</div>`;
+  }).join("");
+  return `<div class="k378-revsum"><div class="big k356-grad-text">${esc(String(sum.average))}</div><div><div>${k378StarsHtml(sum.average)}</div><div class="cnt">${sum.count} ${noun} review${sum.count === 1 ? "" : "s"}</div><div class="note">Left after completed bookings on Magpie</div></div></div>${cards}`;
+}
 function k356GalleryHtml(photos) {
   const list = (Array.isArray(photos) ? photos : []).filter(Boolean);
   if (list.length < 2) return "";
@@ -1356,6 +1408,11 @@ async function renderPublicProfile() {
     p.engagement && p.engagement.postsWithMetrics >= 3 ? `<div class="wcard k356-card" style="margin:14px 0 0"><p style="margin:0"><span class="badge ok">Post engagement</span></p><p style="margin:8px 0 0"><strong>${Number(p.engagement.totals.views || 0).toLocaleString("en-US")} views &middot; ${Number(p.engagement.totals.likes || 0).toLocaleString("en-US")} likes &middot; ${Number(p.engagement.totals.shares || 0).toLocaleString("en-US")} shares &middot; ${Number(p.engagement.totals.saves || 0).toLocaleString("en-US")} saves</strong></p><p class="small muted" style="margin:4px 0 0">Per post on average: ${Number(p.engagement.averages.views || 0).toLocaleString("en-US")} views, ${Number(p.engagement.averages.likes || 0).toLocaleString("en-US")} likes, ${Number(p.engagement.averages.shares || 0).toLocaleString("en-US")} shares, ${Number(p.engagement.averages.saves || 0).toLocaleString("en-US")} saves. From ${p.engagement.postsWithMetrics} Magpie posts with reported numbers. Recorded: the creator's own reported figures.</p></div>` : "",
   ].join("");
   const proofSection = proofHtml ? k356Section(kNext, "Proof from real visits", proofHtml) : "";
+  // Build -378: the bottom reviews section replaces the single
+  // pull-quote as this profile's review surface. The public
+  // payload only carries reviews at 3+ (server gate), so below
+  // that this is simply absent.
+  const reviewsSection378 = k356Section(kNext, "Reviews from businesses", k378ReviewsInner378(p.reviews, p.reviewSummary, "business"), { cls: "k378-sec-reviews" });
   app.innerHTML = `
   <div class="public-profile k356 k357 theme-${esc(p.pageTheme || "ink")}">
     ${coverHtml357}
@@ -1370,7 +1427,7 @@ async function renderPublicProfile() {
     ${galleryHtml}
     ${proofSection}
     ${socialsBlock ? `<div class="k356-section k357-sec-message">${socialsBlock}</div>` : ""}
-    ${k356QuoteHtml(p)}
+    ${reviewsSection378}
     ${p.viewerIsOwner ? `<div class="k356-section"><p class="small muted">This is your page, exactly as visitors see it. Edit it any time under Profile.</p><p class="small">${shareBlockHtml(p.handle, p.market || "", "Share your invite")}</p></div>` : ""}
     <div class="k356-closing">
       <p class="k356-kicker">${esc(place)}</p>
@@ -9659,6 +9716,34 @@ function reviewEntry250Html(b, side) {
   return `<section class="j226-card j250-rate-row" data-j226="review-entry"><div><p class="j226-kicker">${J226("How was", "¿Cómo fue")} ${esc(who)}?</p><p class="small muted" style="margin:2px 0 0">${J226("One tap, twenty seconds.", "Un toque, veinte segundos.")}</p></div><button class="btn ghost" type="button" onclick="return openReview226('${b.id}')">${J226("Rate this visit", "Califica esta visita")}</button></section>`;
 }
 function openReview226(id) { return j226Go("j226-review", id); }
+// Build -378 (item C): the business Home review nudge. One
+// quiet, closable card, shown only while a completed booking is
+// still missing the business's own review of the creator. It
+// names only the OLDEST due booking (one reminder, no loop) and
+// its button deep-links that booking's review step. Dismissal
+// writes the SAME per-booking skip key the -226 review form
+// uses (j226revskip:business:<id>, via reviewSkipped226 /
+// skipReview226), so a skip anywhere silences it everywhere.
+// The creator side already has this nudge as the Momentum
+// checklist item; this is its mirror for businesses.
+function bizReviewDue378(bookings) {
+  const due = (Array.isArray(bookings) ? bookings : [])
+    .filter((b) => b && b.status === "completed" && !b.creatorReview && !reviewSkipped226(b.id, "business"))
+    .sort((a, b) => String(a.createdAt || "") < String(b.createdAt || "") ? -1 : 1);
+  return due[0] || null;
+}
+function bizReviewNudge378Html(bookings) {
+  const b = bizReviewDue378(bookings);
+  if (!b) return "";
+  const who = firstName226(b.creatorName) || b.creatorName || "the creator";
+  return `<div class="panel k378-nudge" data-k378="biz-review-nudge" style="margin-top:10px"><button type="button" class="k378-nudge-x" aria-label="${J226("Dismiss", "Descartar")}" onclick="return dismissBizReviewNudge378('${b.id}')">&times;</button><strong>${J226("How was", "¿Cómo fue")} ${esc(who)}?</strong><p class="small" style="margin:6px 0 8px">${J226(`Your visit with ${b.creatorName || "the creator"} is complete and your review is still open. It takes about twenty seconds, and it shows on ${who}'s profile, where it helps the next business choose.`, `Tu visita con ${b.creatorName || "la creadora"} está completa y tu reseña sigue abierta. Toma unos veinte segundos y se muestra en el perfil de ${who}, donde ayuda al próximo negocio a elegir.`)}</p><button type="button" class="btn small-btn" onclick="return openReview226('${b.id}')">${J226(`Review ${who}`, `Reseña de ${who}`)}</button> <a class="small" href="/?open=review&booking=${encodeURIComponent(b.id)}" onclick="return openReview226('${b.id}')">${J226("Open the review step", "Abrir el paso de reseña")}</a></div>`;
+}
+function dismissBizReviewNudge378(bookingId) {
+  try { localStorage.setItem("j226revskip:business:" + bookingId, "1"); } catch (e) { /* private mode */ }
+  const el = document.querySelector("[data-k378='biz-review-nudge']");
+  if (el) el.remove();
+  return false;
+}
 function reviewStep226Html(b) {
   const side = state.user && state.user.role === "business" ? "business" : "creator";
   const prompt = reviewPrompt226Html(b, side);
@@ -10945,7 +11030,9 @@ function businessProfile226Html(b) {
     ${photos226Html(b.photos, { app: true })}
     <div class="pdp-block" id="u226-biz-offers"><h4>${J226("Open offers", "Ofertas abiertas")}</h4>
     ${offers.length ? `<div class="u226-feedlist">${cards}</div>` : `<p class="small muted">${J226("No open offers right now. Save this business and its next offer will be easy to find.", "No hay ofertas abiertas ahora. Guarda este negocio y su próxima oferta será fácil de encontrar.")}</p>`}
-    </div></div>`;
+    </div>
+    ${(() => { const inner378 = k378ReviewsInner378(b.reviews, b.reviewSummary, "creator"); return inner378 ? `<div class="pdp-block k378-sec-reviews"><h4>${J226("Reviews from creators", "Reseñas de creadoras")}</h4>${inner378}</div>` : ""; })()}
+    </div>`;
 }
 /* Saved area: one list, same final cards, grouped by kind. */
 function savedNormalize226(data) {
@@ -12077,6 +12164,25 @@ function applyPendingOpen238() {
   if (target === "discover" && state.user.role === "business") {
     state.tab = "Discover";
     state.view = "dashboard";
+    return true;
+  }
+  // Build -378: the review deep link (?open=review&booking=<id>,
+  // stashed as "review:<bookingId>") from the review invite and
+  // reminder notes and emails. Owner guard: the booking must be
+  // loaded and belong to the signed-in user (as its creator or
+  // its business); a non-owner, or a booking that will not load,
+  // just lands normally. The review view itself still gates on
+  // an outstanding review, so a finished review lands on its
+  // "All set" step, never a duplicate form.
+  if (target.startsWith("review:") && (state.user.role === "creator" || state.user.role === "business")) {
+    const bookingId378 = target.slice("review:".length);
+    if (!bookingId378) return false;
+    state.view = "dashboard";
+    j226FetchBooking(bookingId378).then((bk) => {
+      const mine = bk && ((state.user.role === "creator" && bk.creatorId === state.user.id) || (state.user.role === "business" && bk.businessId === state.user.id));
+      if (mine) openReview226(bookingId378);
+      else render();
+    }).catch(() => render());
     return true;
   }
   return false;
@@ -18342,8 +18448,12 @@ function reviewsHtml(card) {
     ${items}</div>`;
 }
 
-function creatorShowcaseHtml(card) {
-  return bestWorkHtml(card.bestWork) + trackRecordHtml(card) + reviewsHtml(card);
+function creatorShowcaseHtml(card, opts) {
+  // Build -378: the press-kit detail composition renders the
+  // new bottom reviews section instead, so it passes noReviews;
+  // the old block keeps its other home (the creator's own
+  // "How businesses see your profile" preview) by default.
+  return bestWorkHtml(card.bestWork) + trackRecordHtml(card) + (opts && opts.noReviews ? "" : reviewsHtml(card));
 }
 
 // The full creator profile view: what a business opens from a
@@ -18416,7 +18526,7 @@ function creatorProfileDetailHtml(c, preview, opts) {
     p.musician && (p.musicPerform || p.musicCreate) ? `<p class="k356-meta-line">${[p.musicPerform ? "Open to live performances" : "", p.musicCreate ? "Open to creating music for businesses" : ""].filter(Boolean).join(" &middot; ")}</p>` : "",
     platformLinksHtml(c),
   ].join("");
-  const workInner = [k356WorkTilesHtml({ kitWork: p.kitWork || [] }), showcase226Html(c, { app: true }), creatorShowcaseHtml(c)].filter(Boolean).join("");
+  const workInner = [k356WorkTilesHtml({ kitWork: p.kitWork || [] }), showcase226Html(c, { app: true }), creatorShowcaseHtml(c, { noReviews: true })].filter(Boolean).join("");
   const galleryInner = k356GalleryHtml((c.photos && c.photos.length ? c.photos : (p.photos || [])));
   return `
   <div class="k356 k357 pdp356">
@@ -18438,7 +18548,7 @@ function creatorProfileDetailHtml(c, preview, opts) {
     ${galleryInner ? k356Section(kNext, "Photos", galleryInner) : ""}
     ${(() => { const extra = [audienceSpecsHtml(c), audienceGeoHtml(c), pdpStandout248Html(c)].filter(Boolean).join(""); return extra ? k356Section(kNext, "The full numbers", extra) : ""; })()}
     ${c.handlesRevealed === false ? `<div class="k356-section"><p class="k356-meta-line" style="margin:0">Social handles unlock when a booking with ${esc(firstName)} is accepted. Their posts and numbers are all here. Everything happens inside Magpie until then.</p></div>` : ""}
-    ${k356QuoteHtml({ reviews: c.reviews || [] })}
+    ${k356Section(kNext, "Reviews from businesses", k378ReviewsInner378(c.reviews, c.reviewSummary, "business"), { cls: "k378-sec-reviews" })}
     ${adminView ? `<div class="cta-row" style="justify-content:flex-start"><button class="btn ghost" onclick="adminBackToRequests()">Back to Applications</button></div>` : preview ? `<div class="cta-row" style="justify-content:flex-start">
       <button class="btn" onclick="previewStartOffer('${c.userId}')">Send offer</button>${p.paidRate ? ` <button class="btn ghost" onclick="previewPaidBooking('${c.userId}')">Preview paid booking (${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)})</button>` : ""}
       <button class="btn small-btn ghost" onclick="profileLater('${c.userId}', true)">Later</button>
@@ -27975,6 +28085,7 @@ async function loadBusinessHome() {
     ${wsHead("Home", { sub: "Start here.", subKey: "biz-home" })}
     <div class="home-greet"><div class="hg-hi">Hi, ${esc(bz.businessName || u.name || "")}</div><div class="hg-line serif-line">${esc(greetLine)}</div></div>
     ${seatInvitesHtml}
+    ${bizReviewNudge378Html(bookings)}
     ${ob342HomeHtml(d.onboarding)}
     ${sqNoticeHtml()}
     ${sigHero137Html(briefBiz)}
@@ -43201,6 +43312,23 @@ function previewDashboardHtml(d) {
       applyPendingOpen238();
       try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* cosmetic only */ }
     }
+    // Build -378: the review deep link (?open=review&booking=<id>)
+    // rides the same stash, carrying the booking id in the stash
+    // value ("review:<bookingId>"). Signed in, it applies now
+    // (applyPendingOpen238 owner-guards it); logged out, it is
+    // stashed, the first paint is the sign-in surface with a
+    // plain-words notice, and the film never starts.
+    const reviewBooking378 = (params.get("booking") || "").trim();
+    if (openParam238 === "review" && reviewBooking378) {
+      stashPendingOpen238("review:" + reviewBooking378);
+      if (state.user) applyPendingOpen238();
+      else {
+        state.view = "signin";
+        state.googleNotice = "Sign in and we will take you straight to the review for that visit.";
+        introMarkSeen();
+      }
+      try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* cosmetic only */ }
+    }
     if (!state.user && OPEN_TARGETS_239.includes(openParam238)) {
       stashPendingOpen238(openParam238);
       state.view = "signin";
@@ -46482,6 +46610,7 @@ async function renderBrandProfilePage() {
     </div>`) : ""}
     ${b.openCampaigns && b.openCampaigns.length ? k356Section(nx, "Open campaigns on Magpie", b.openCampaigns.map((c) => `<div class="k356-card" style="margin-bottom:10px"><p style="margin:0"><button type="button" class="tlink" onclick="return openNationalCampaign('${c.id}')">${esc(c.title)}</button></p><p class="small muted" style="margin:6px 0 0">${esc(c.whatYouGet)} &middot; raise a hand by ${esc(fmtDay(c.raiseByAt))}</p></div>`).join("")) : ""}
     ${b.photos && b.photos.length > 1 ? k356Section(nx, "Photos", k356GalleryHtml(b.photos)) : ""}
+    ${k356Section(nx, "Reviews from creators", k378ReviewsInner378(b.reviews, b.reviewSummary, "creator"), { cls: "k378-sec-reviews" })}
     </div>
   </div>
   </div>`;

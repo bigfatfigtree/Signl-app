@@ -5906,6 +5906,8 @@ const NOTIFY_EMAIL_CATEGORY = {
   performance_ask: "reminders",
   performance_update_ask: "reminders",
   payout_setup_needed: "reminders",
+  review_invite: "reminders",
+  review_reminder: "reminders",
 };
 function notifyEmailAllowed(u, kind) {
   const prefs = (u && u.notifyPrefs) || {};
@@ -14531,6 +14533,39 @@ async function creatorReviews(creatorId) {
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }
 
+// Build -378: the mirror helper — reviews OF a business, left by
+// creators (bizreview:{id} records). The display shape resolves
+// the reviewer's name and @handle from the memoized user list
+// (bizreview records store no creator name). Bounded memoized
+// reads only: allBizReviews() + allUsers() are the -304 memoized
+// lists, the join is in memory. Like creatorReviews, this helper
+// returns the FULL list, newest first: callers aggregate the
+// summary over the full set (reviewSummaryOf) and cap only the
+// display list at 10. No per-request prefix scans (LOADER RULE).
+function bizReviewDisplay(r, creatorRec) {
+  const c = (creatorRec && creatorRec.creator) || {};
+  return {
+    stars: r.stars,
+    comment: r.text || "",
+    text: r.text || "",
+    chips: normalizeChips226(r.chips),
+    creatorName: (creatorRec && creatorRec.name) || "A Magpie creator",
+    creatorHandle: c.handle || (creatorRec && creatorRec.handle) || "",
+    businessName: r.businessName || "A Magpie business",
+    createdAt: r.createdAt,
+  };
+}
+async function businessReviews(businessId) {
+  const all = await allBizReviews();
+  const mine = all
+    .filter((r) => r.businessId === businessId)
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  if (!mine.length) return [];
+  const users = await allUsers();
+  const byId = new Map(users.map((u) => [u.id, u]));
+  return mine.map((r) => bizReviewDisplay(r, byId.get(r.creatorId) || null));
+}
+
 // ---------- matching fit (fit + explain, lib/fit.js) ----------
 // Fit is computed per viewer: the same creator fits two
 // businesses differently, so it is never a stored field. The
@@ -16245,6 +16280,162 @@ async function notifyBilingual226(userId, kind, en, es, data = {}) {
   return rec;
 }
 
+// ---------- Build -378: the completion review prompt ----------
+// One helper owns the whole prompt flow, and idempotency lives
+// here: fireReviewPrompt378(bookingId, source) fires, per side
+// per booking, ONE prompt (kind review_invite) through
+// notifyMilestone, which writes the in-app note AND the email in
+// one call, the email honoring the recipient's reminder switch
+// (both kinds map to "reminders" in NOTIFY_EMAIL_CATEGORY). The
+// email rides the EXISTING designed273 shell with a design spec,
+// exactly like the rating_received milestone: Jeff parked the
+// email restyle on 2026-12-13 ("keep email designs as is"), so
+// this build adds NO new email shell or builder and email.js is
+// untouched. Note, subject, text part and design all deep-link
+// that booking's review step (?open=review&booking=<id>). The
+// booking record carries the only new fields this build adds:
+// stamps, never content — booking.reviewPrompt378 = { firedAt,
+// creator: { noteAt, emailAt, remindedAt }, business: { ... } }.
+// Both channel stamps land in ONE save BEFORE the send runs, so
+// a crash can never double-send (the codebase's claim pattern).
+// Best-effort throughout: a prompt failure never fails the
+// request that completed the booking. Fencing: never for an
+// incomplete booking, never for a sample booking
+// (booking.sample, the seed/demo builders' stamp).
+function reviewPromptLink378(bookingId) {
+  const base = (process.env.APP_URL || "https://app.magpielocal.com").replace(/\/+$/, "");
+  return `${base}/?open=review&booking=${bookingId}`;
+}
+// The full prompt copy for one side, one language: the note
+// text, the email subject, the plain-text part, and the
+// designed273 design spec. Plain words, US spelling, no em
+// dashes. The text part carries the same wording as the design
+// paras (unwrapped) plus the raw deep link.
+function reviewPromptCopy378(booking, sideKey, reminder, lang) {
+  const isCreator = sideKey === "creator";
+  const otherName = isCreator ? (booking.businessName || "the business") : (booking.creatorName || "the creator");
+  const otherFirst = String(otherName).trim().split(" ")[0] || otherName;
+  const link = reviewPromptLink378(booking.id);
+  const c = (lang === "es" ? {
+    note: isCreator
+      ? (reminder ? `Tu reseña de ${otherName} sigue abierta. Se muestra en su página, junto a reseñas de otras creadoras, y dejar una suma +10 de Momentum con cualquier calificación.` : `¿Cómo fue ${otherName}? Tu visita está completa. Deja una reseña rápida y se muestra en su página, junto a reseñas de otras creadoras. Dejar una suma +10 de Momentum, con cualquier calificación.`)
+      : (reminder ? `Tu reseña de ${otherName} sigue abierta. Se muestra en el perfil de ${otherFirst}, donde ayuda al próximo negocio a elegir.` : `¿Cómo fue ${otherName}? Tu visita está completa. Deja una reseña rápida y se muestra en el perfil de ${otherFirst}, donde ayuda al próximo negocio a elegir.`),
+    subject: reminder ? `Sigue abierta: tu reseña de ${otherName}` : `¿Cómo fue ${otherName}? Deja una reseña rápida`,
+    headline: isCreator ? `¿Cómo fue ${otherName}?` : `¿Cómo fue ${otherFirst}?`,
+    paras: isCreator
+      ? [reminder ? "Tu visita está completa y tu reseña sigue abierta." : "Tu visita está completa.", `Una reseña rápida se muestra en la página de ${otherName}, junto a reseñas de otras creadoras. Dejar una suma +10 de Momentum, con cualquier calificación. Toma unos veinte segundos.`]
+      : [reminder ? `Tu visita con ${otherName} está completa y tu reseña sigue abierta.` : `Tu visita con ${otherName} está completa.`, `Una reseña rápida se muestra en el perfil de ${otherFirst} y ayuda al próximo negocio a elegir con números locales reales frente a ellos. Toma unos veinte segundos.`],
+    ctaLabel: `Reseña de ${isCreator ? otherName : otherFirst}`,
+    footer: "Recibes esto porque una visita en Magpie acaba de terminar. Puedes gestionar los correos de recordatorio en Ajustes.",
+    kicker: `${reminder ? "Recordatorio" : "Reseña"} · ${otherName}`,
+    heroAlt: "Una persona dejando una reseña en un teléfono en un restaurante",
+  } : {
+    note: isCreator
+      ? (reminder ? `Your review of ${otherName} is still open. It shows on their page, with reviews from other creators, and leaving one earns +10 Momentum at any star rating.` : `How was ${otherName}? Your visit is complete. Leave a quick review and it shows on their page, with reviews from other creators. Leaving one earns +10 Momentum, at any star rating.`)
+      : (reminder ? `Your review of ${otherName} is still open. It shows on ${otherFirst}'s profile, where it helps the next business choose.` : `How was ${otherName}? Your visit is complete. Leave a quick review and it shows on ${otherFirst}'s profile, where it helps the next business choose.`),
+    subject: reminder ? `Still open: your review of ${otherName}` : `How was ${otherName}? Leave a quick review`,
+    headline: isCreator ? `How was ${otherName}?` : `How was ${otherFirst}?`,
+    paras: isCreator
+      ? [reminder ? "Your visit is complete, and your review is still open." : "Your visit is complete.", `A quick review shows on ${otherName}'s page, with reviews from other creators. Leaving one earns +10 Momentum, at any star rating. It takes about twenty seconds.`]
+      : [reminder ? `Your visit with ${otherName} is complete, and your review is still open.` : `Your visit with ${otherName} is complete.`, `A quick review shows on ${otherFirst}'s profile and helps the next business choose with real local numbers in front of them. It takes about twenty seconds.`],
+    ctaLabel: `Review ${isCreator ? otherName : otherFirst}`,
+    footer: "You are getting this because a visit on Magpie just wrapped up. You can manage reminder emails in Settings.",
+    kicker: `${reminder ? "Reminder" : "Review"} · ${otherName}`,
+    heroAlt: "A guest leaving a review on a phone at a restaurant",
+  });
+  const mailText = [c.headline, "", ...c.paras, "", `${c.ctaLabel}: ${link}`, "", "Jeff", "Founder, Magpie"].join("\n");
+  const design = {
+    hero: hero273("honest-review-restaurant-phone.jpg"), heroAlt: c.heroAlt,
+    kicker: c.kicker,
+    headline: c.headline,
+    paras: c.paras.map((p, i) => (i === 1 ? p.replace(otherName, strong273(otherName)) : p)),
+    cta: { label: c.ctaLabel, href: link },
+    signoff: "jeff",
+    footer: c.footer,
+  };
+  return { note: c.note, subject: c.subject, mailText, design, link };
+}
+// Sends ONE side's prompt for a prompt kind: ONE notifyMilestone
+// call writes the in-app note and sends the email (the email
+// honors the recipient's prefs inside notifyMilestone). The
+// caller owns the stamps; this only sends. Copy is picked in
+// the recipient's language first (langOf226), the same
+// bilingual split the -226 machinery uses for its notes.
+async function sendReviewPromptSide378(booking, sideKey, kind) {
+  const reminder = kind === "review_reminder";
+  const userId = sideKey === "creator" ? booking.creatorId : booking.businessId;
+  if (!userId) return;
+  try {
+    const u = await store.get(`user:${userId}`);
+    if (!u) return;
+    const copy = reviewPromptCopy378(booking, sideKey, reminder, langOf226(u) === "es" ? "es" : "en");
+    await notifyMilestone(userId, kind, copy.note, copy.subject, copy.mailText, { bookingId: booking.id, open: `review:${booking.id}`, link: copy.link }, copy.design);
+  } catch (e) { /* best-effort; the stamps already landed */ }
+}
+async function fireReviewPrompt378(bookingId, source) {
+  try {
+    const booking = await store.get(`booking:${bookingId}`);
+    if (!booking || booking.status !== "completed" || booking.sample) return { fired: 0 };
+    const root = booking.reviewPrompt378 && typeof booking.reviewPrompt378 === "object" ? booking.reviewPrompt378 : {};
+    const due = [];
+    let changed = false;
+    if (!root.firedAt) { root.firedAt = nowIso(); changed = true; }
+    for (const sideKey of ["creator", "business"]) {
+      const st = root[sideKey] && typeof root[sideKey] === "object" ? root[sideKey] : {};
+      // The note and the email are one prompt per side: both
+      // stamps land in the same save, before either send runs.
+      if (!st.noteAt || !st.emailAt) {
+        if (!st.noteAt) st.noteAt = nowIso();
+        if (!st.emailAt) st.emailAt = nowIso();
+        changed = true;
+        due.push({ sideKey });
+      }
+      root[sideKey] = st;
+    }
+    booking.reviewPrompt378 = root;
+    booking.updatedAt = nowIso();
+    if (changed || due.length) await store.set(`booking:${booking.id}`, booking);
+    // Stamps are saved above, BEFORE any send below runs.
+    let fired = 0;
+    for (const d of due) { await sendReviewPromptSide378(booking, d.sideKey, "review_invite"); fired += 1; }
+    return { fired };
+  } catch (e) { return { fired: 0 }; }
+}
+// The ONE reminder: run from the post-followup sweep (off the
+// request path). For each completed booking whose invite fired
+// 72+ hours ago, a side that still has not reviewed gets one
+// reminder (note + email, kind review_reminder, same deep
+// link), stamped remindedAt. Never a second, never for an
+// incomplete or sample booking, never to a side that already
+// reviewed (checked against the memoized review lists).
+async function fireReviewReminders378(nowMs) {
+  let sent = 0;
+  const bookings = await allBookings();
+  const [reviews, bizReviews] = await Promise.all([allReviews(), allBizReviews()]);
+  const businessReviewed = new Set(reviews.map((r) => r.bookingId));
+  const creatorReviewed = new Set(bizReviews.map((r) => r.bookingId));
+  for (const bk of bookings) {
+    if (!bk || bk.status !== "completed" || bk.sample) continue;
+    const root = bk.reviewPrompt378;
+    if (!root || !root.firedAt) continue;
+    if (!(nowMs >= Date.parse(root.firedAt) + 72 * 3600 * 1000)) continue;
+    const dueSides = [];
+    for (const sideKey of ["creator", "business"]) {
+      const st = root[sideKey];
+      if (!st || !st.noteAt || st.remindedAt) continue;
+      if (sideKey === "creator" && creatorReviewed.has(bk.id)) continue;
+      if (sideKey === "business" && businessReviewed.has(bk.id)) continue;
+      st.remindedAt = new Date(nowMs).toISOString();
+      dueSides.push(sideKey);
+    }
+    if (!dueSides.length) continue;
+    bk.updatedAt = new Date(nowMs).toISOString();
+    await store.set(`booking:${bk.id}`, bk);
+    for (const sideKey of dueSides) { await sendReviewPromptSide378(bk, sideKey, "review_reminder"); sent += 1; }
+  }
+  return sent;
+}
+
 // Which lane a booking came from, read off the record itself.
 // Maggie-arranged bookings materialize through these same offer
 // and deal paths, so the universal cancel below covers them too.
@@ -16424,6 +16615,10 @@ async function runPostFollowupSweep226(opts = {}) {
         "Good news: the business did not confirm your post inside the 48 hour window, so Magpie closed the loop for you. Your visit counts as complete.",
         "Buenas noticias: el negocio no confirmó tu publicación dentro del plazo de 48 horas, así que Magpie cerró el proceso por ti. Tu visita cuenta como completada.",
         { bookingId: post.bookingId, postId: post.id });
+      // Build -378: this flip is a completion moment too, so
+      // the review prompt fires here (idempotent helper; it
+      // reloads the booking and checks the status itself).
+      if (bk) await fireReviewPrompt378(bk.id, "sweep_auto_confirm");
       summary.autoConfirmed += 1;
     }
     if (post.url && !post.linkFlaggedAt) {
@@ -16467,6 +16662,9 @@ async function runPostFollowupSweep226(opts = {}) {
       summary.reviewNotes += 1;
     }
   }
+  // Build -378: the one review reminder per side at 72h+ rides
+  // this same off-path sweep (see fireReviewReminders378).
+  try { summary.reviewReminders = await fireReviewReminders378(now); } catch (e) { summary.reviewReminders = 0; }
   return summary;
 }
 
@@ -44665,7 +44863,11 @@ async function route(event) {
       const f = computeFit(fitBusiness, creatorFitInputOf(user));
       fit = { score: f.score, reasons: f.reasons };
     }
-    return json(200, { business: { ...card, fit, openOffers } });
+    // Build -378: reviews FROM creators ride this payload (the
+    // business profile's bottom section renders them; empty list
+    // + zero summary = no section anywhere).
+    const bizReviews378 = await businessReviews(bizTarget.id);
+    return json(200, { business: { ...card, fit, openOffers, reviews: bizReviews378.slice(0, 10), reviewSummary: reviewSummaryOf(bizReviews378) } });
   }
 
   // ---------- favorites ----------
@@ -48363,6 +48565,12 @@ async function route(event) {
     if (standingState(user) === "paused") {
       try { await unpauseIfClear(user, booking.id); } catch (e) { /* unpause is best-effort */ }
     }
+    // Build -378: the post submit IS the completion moment for
+    // both sides (booking.status flipped to "completed" above
+    // and saved), so the review prompt fires here, late in the
+    // route after all compliance bookkeeping. The helper
+    // reloads the booking and is idempotent and best-effort.
+    await fireReviewPrompt378(booking.id, "post_submit");
     // Build -132 soft block: when the caption is missing the
     // audience code line, the post still lands (the link is the
     // proof) and the response carries the warning + the exact
@@ -50164,4 +50372,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294 };
+module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294 };

@@ -500,8 +500,33 @@ function profileBodyHtml(p, place) {
   const galleryList = (Array.isArray(p.photos) ? p.photos : []).filter(Boolean);
   const gallery = galleryList.length > 1 ? section("Photos", `<div class="k356-gallery k357-gallery">${galleryList.slice(1).map((src, i) => `<img class="${i === 0 ? "k357-gal-first" : "k357-gal-item"}" src="${escHtml(src)}" alt="">`).join("")}</div>`, "k357-sec-gallery") : "";
   const proofSec = (proof || engagement) ? section("Proof from real visits", proof + engagement) : "";
-  const quoteR = (Array.isArray(p.reviews) ? p.reviews : []).find((x) => x && x.comment);
-  const quote = quoteR ? `<div class="k356-section"><div class="k356-quote"><div class="mark k356-grad-text">&ldquo;</div><div class="q">${escHtml(quoteR.comment)}</div><div class="a">Owner &middot; ${escHtml(quoteR.businessName || "A Magpie business")}</div></div></div>` : "";
+  // Build -378: the bottom reviews section replaces the single
+  // pull-quote as this profile's review surface (client mirror:
+  // app.js k378ReviewsInner378 — the two must never diverge).
+  // Renders only what the payload carries; the public payload
+  // gates reviews at 3+ server-side, so below that the section
+  // is simply absent. Empty = gone.
+  const relDate378 = (iso) => {
+    const t = Date.parse(iso || "");
+    if (!Number.isFinite(t)) return "";
+    const days = Math.floor((Date.now() - t) / 86400000);
+    if (days <= 0) return "Today";
+    if (days === 1) return "Yesterday";
+    if (days < 7) return `${days} days ago`;
+    if (days < 30) { const w = Math.floor(days / 7); return w === 1 ? "1 week ago" : `${w} weeks ago`; }
+    if (days < 365) { const m = Math.floor(days / 30); return m === 1 ? "1 month ago" : `${m} months ago`; }
+    const y = Math.floor(days / 365); return y === 1 ? "1 year ago" : `${y} years ago`;
+  };
+  const stars378 = (n) => {
+    const full = Math.max(0, Math.min(5, Math.round(Number(n) || 0)));
+    return `<span class="stars">${"★".repeat(full)}<span class="off">${"★".repeat(5 - full)}</span></span>`;
+  };
+  const revRows378 = (Array.isArray(p.reviews) ? p.reviews : []).filter((r) => r && Number(r.stars) > 0);
+  const revSum378 = p.reviewSummary && p.reviewSummary.count ? p.reviewSummary : (revRows378.length ? { count: revRows378.length, average: Math.round((revRows378.reduce((s, r) => s + (Number(r.stars) || 0), 0) / revRows378.length) * 10) / 10 } : { count: 0, average: null });
+  const reviewsInner378 = revRows378.length && revSum378.count && revSum378.average !== null && revSum378.average !== undefined
+    ? `<div class="k378-revsum"><div class="big k356-grad-text">${escHtml(String(revSum378.average))}</div><div><div>${stars378(revSum378.average)}</div><div class="cnt">${revSum378.count} business review${revSum378.count === 1 ? "" : "s"}</div><div class="note">Left after completed bookings on Magpie</div></div></div>${revRows378.map((r) => `<div class="k378-revcard"><div class="rh">${stars378(r.stars)}<span class="when">${escHtml(relDate378(r.createdAt))}</span></div>${r.comment ? `<p class="rt">&ldquo;${escHtml(r.comment)}&rdquo;</p>` : ""}<div class="who"><b>${escHtml(r.businessName || "A Magpie business")}</b></div>${(Array.isArray(r.chips) ? r.chips : []).filter(Boolean).length ? `<div class="chips">${r.chips.filter(Boolean).map((c) => `<span class="k378-chip">${escHtml(c)}</span>`).join("")}</div>` : ""}</div>`).join("")}`
+    : "";
+  const quote = section("Reviews from businesses", reviewsInner378, "k378-sec-reviews");
   const badges = [
     foundingBadge362(),
     p.tierBand ? tierBadge362(p.tierBand) : "",

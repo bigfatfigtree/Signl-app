@@ -61,7 +61,7 @@ check("indeterminate styling present (centred knob)", css.includes(".a308-master
 console.log("== catalog counts / untouched server ==");
 const crit = (catalog.match(/critical: true/g)||[]).length;
 const swCount = (catalog.match(/critical: false/g)||[]).length;
-check("catalog: 57 switchable + 7 critical always-on", swCount===57 && crit===7, `switchable=${swCount} critical=${crit}`);
+check("catalog: 59 switchable + 7 critical always-on", swCount===59 && crit===7, `switchable=${swCount} critical=${crit}`); // -363: +2 switchable (review_invite, review_reminder, per its supplement)
 check("catalog groups order unchanged", catalog.includes('const GROUPS = ["Joining", "Account", "Visits and posts", "Deals and licenses", "Trouble"]'));
 check("welcome follow-ups still in catalog", catalog.includes('id: "welcome_followup_creator"') && catalog.includes('id: "welcome_followup_business"'));
 check("router toggle route unchanged (critical refused)", router.includes('seg[3] === "toggle"') && router.includes("This one can't be turned off."));

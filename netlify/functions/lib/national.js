@@ -612,7 +612,55 @@ function businessPhotoCountOf356(business) {
   if (Number.isInteger(b.photoCount) && b.photoCount >= 0) return Math.min(b.photoCount, 6);
   return b.hasPhoto ? 1 : 0;
 }
-function brandProfileView(bizUser, openCampaigns) {
+// Build -378: reviews FROM creators for the brand profile
+// payload, computed by the route handlers (brandProfileView
+// itself stays synchronous). Bounded reads only: the bizreview:
+// prefix list is MEMOIZED (allBizReviews378 below, same contract
+// as the router's listMemoized210: store.versionFor invalidation
+// + 30s TTL; national.js cannot import the router's memo because
+// router.js requires national.js, so the memo is local) plus one
+// getMany over the capped (10) creator ids on the newest reviews.
+// The summary aggregates the FULL review set for the business;
+// only the display list caps at 10, newest first. Display shape
+// mirrors the router's businessReviews (stars, text, chips,
+// creator name + @handle, when).
+const bizReviewMemo378 = { v: null, at: 0, rows: null };
+async function allBizReviews378() {
+  if (!store.versionFor) return (await store.list("bizreview:")).map((r) => r.value).filter(Boolean);
+  const v = store.versionFor(["bizreview"]);
+  if (bizReviewMemo378.rows && bizReviewMemo378.v === v && Date.now() - bizReviewMemo378.at < 30000) return bizReviewMemo378.rows.slice();
+  const rows = (await store.list("bizreview:")).map((r) => r.value).filter(Boolean);
+  bizReviewMemo378.v = store.versionFor(["bizreview"]);
+  bizReviewMemo378.at = Date.now();
+  bizReviewMemo378.rows = rows;
+  return rows.slice();
+}
+async function brandReviews378(businessId) {
+  const all = await allBizReviews378();
+  const mine = all
+    .filter((r) => r && r.businessId === businessId)
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  if (!mine.length) return { reviews: [], reviewSummary: { count: 0, average: null } };
+  const byId = await usersByIds(mine.slice(0, 10).map((r) => r.creatorId));
+  const reviews = mine.slice(0, 10).map((r) => {
+    const cu = byId.get(r.creatorId) || null;
+    const cc = (cu && cu.creator) || {};
+    const chips = (Array.isArray(r.chips) ? r.chips : []).map((c) => String(c == null ? "" : c).trim().slice(0, 40)).filter(Boolean).slice(0, 6);
+    return {
+      stars: r.stars,
+      comment: r.text || "",
+      text: r.text || "",
+      chips: [...new Set(chips)],
+      creatorName: (cu && cu.name) || "A Magpie creator",
+      creatorHandle: cc.handle || (cu && cu.handle) || "",
+      businessName: r.businessName || "A Magpie business",
+      createdAt: r.createdAt,
+    };
+  });
+  const avg = mine.reduce((s, r) => s + (Number(r.stars) || 0), 0) / mine.length;
+  return { reviews, reviewSummary: { count: mine.length, average: Math.round(avg * 10) / 10 } };
+}
+function brandProfileView(bizUser, openCampaigns, reviewsData378) {
   const b = (bizUser && bizUser.business) || {};
   const national = isNationalBusiness(bizUser);
   return {
@@ -644,6 +692,11 @@ function brandProfileView(bizUser, openCampaigns) {
     verifiedExplainer: national && b.verifiedAt ? "Magpie checked that this is the real brand behind this campaign." : null,
     market: national ? null : (bizUser.market || null),
     openCampaigns: openCampaigns || [],
+    // Build -378: reviews FROM creators + their summary (see
+    // brandReviews378). Callers that do not compute them get
+    // the empty shape, so the section is gone, never a stub.
+    reviews: (reviewsData378 && reviewsData378.reviews) || [],
+    reviewSummary: (reviewsData378 && reviewsData378.reviewSummary) || { count: 0, average: null },
   };
 }
 
@@ -744,6 +797,7 @@ module.exports = {
   BRIEF_PLATFORMS_351,
   BRIEF_GENDERS_351,
   brandProfileView,
+  brandReviews378,
   campaignCardView,
   creatorMarketLines,
   discoveryCard,
@@ -889,7 +943,7 @@ async function handleNationalApi(ctx) {
         open = campaigns.filter((c) => !c.testOnly && !c.sample).map((c) => ({ id: c.id, title: c.title, whatYouGet: c.whatYouGet, raiseByAt: c.raiseByAt }));
       }
     }
-    return json(200, { brand: brandProfileView(target, open) });
+    return json(200, { brand: brandProfileView(target, open, await brandReviews378(target.id)) });
   }
 
   // ----- one campaign, creator side -----
@@ -913,7 +967,7 @@ async function handleNationalApi(ctx) {
         trackingNote: campaign.trackingNote || TRACKING_NOTE,
         pickLine: `The brand picks ${campaign.picksCount} creator${campaign.picksCount === 1 ? "" : "s"} from everyone who raises a hand by the deadline.`,
       },
-      brand: brandProfileView(brand, []),
+      brand: brandProfileView(brand, [], await brandReviews378(brand.id)),
       fulfillment: fulfillment ? { status: fulfillment.status, productPicks: fulfillment.productPicks || [], shippingName: fulfillment.shippingName || "", shippingAddress: fulfillment.shippingAddress || "", phone: fulfillment.phone || "", trackingNumber: fulfillment.trackingNumber || null, postLinks: fulfillment.postLinks || [], affiliateCode: fulfillment.affiliateCode || null, affiliateLink: fulfillment.affiliateLink || null, ordersAttributed: fulfillment.ordersAttributed != null ? fulfillment.ordersAttributed : null, revenueAttributed: fulfillment.revenueAttributed != null ? fulfillment.revenueAttributed : null } : null,
     });
   }
