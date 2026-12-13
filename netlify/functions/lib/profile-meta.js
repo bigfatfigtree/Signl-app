@@ -306,6 +306,25 @@ function profileBodyHtml(p, place) {
   const eng = p.engagement && p.engagement.postsWithMetrics >= 3 ? p.engagement : null;
   const engagement = eng ? `
       <div class="wcard k356-card" style="margin:14px 0 0"><p style="margin:0"><span class="badge ok">Post engagement</span></p><p style="margin:8px 0 0"><strong>${engN(eng.totals.views)} views &middot; ${engN(eng.totals.likes)} likes &middot; ${engN(eng.totals.shares)} shares &middot; ${engN(eng.totals.saves)} saves</strong></p><p class="small muted" style="margin:4px 0 0">Per post on average: ${engN(eng.averages.views)} views, ${engN(eng.averages.likes)} likes, ${engN(eng.averages.shares)} shares, ${engN(eng.averages.saves)} saves. From ${eng.postsWithMetrics} Magpie posts with reported numbers. Recorded: the creator's own reported figures.</p></div>` : "";
+  // Build -359: demographics breakdown block (see app.js
+  // k359DemoHtml). Present only with a confirmed -350 record.
+  const demo359 = (() => {
+    const d = p.audienceDemographics || null;
+    if (!d) return "";
+    const g = d.gender || null;
+    const bands = (Array.isArray(d.ageBands) ? d.ageBands : []).filter((b) => b && typeof b.pct === "number");
+    const hasG = g && (typeof g.women === "number" || typeof g.men === "number");
+    if (!hasG && !bands.length) return "";
+    const grow = (label, pct, cls) => `<div class="k359-drow"><span class="k359-dlab">${escHtml(label)}</span><span class="k359-dbar"><i class="${cls}" style="width:${Math.max(0, Math.min(100, pct))}%"></i></span><span class="k359-dpct">${Math.round(pct)}%</span></div>`;
+    const gender = hasG ? `<div class="k359-dgroup"><div class="k359-dgh">Who follows</div>${typeof g.women === "number" ? grow("Women", g.women, "w") : ""}${typeof g.men === "number" ? grow("Men", g.men, "m") : ""}</div>` : "";
+    const ages = bands.length ? `<div class="k359-dgroup"><div class="k359-dgh">Age groups</div>${bands.map((b) => grow(`Ages ${b.band}`, b.pct, "a")).join("")}</div>` : "";
+    return `<div class="k359-demo"><div class="k359-demo-h">Audience breakdown</div>${gender}${ages}<div class="k359-srcnote">Age and gender from their Instagram audience, confirmed by the creator. A rough guide, not a measurement of every channel.${d.stale ? " This read is over 45 days old." : ""}</div></div>`;
+  })();
+  const compRows359 = (items) => {
+    const list = (Array.isArray(items) ? items : []).filter(Boolean);
+    if (!list.length) return "";
+    return `<div class="k359-openlist"><div class="k359-openlist-h">Open to comps</div>${list.map((x) => `<div class="k359-openrow"><span class="k359-tick">&#10003;</span><span class="k359-openlabel">${escHtml(x)}</span></div>`).join("")}</div>`;
+  };
   // Kit sections, numbered in render order; empty = gone.
   let kNo = 0;
   const kNext = () => String(++kNo).padStart(2, "0");
@@ -322,12 +341,14 @@ function profileBodyHtml(p, place) {
     ? `<div class="k356-section"><p class="k356-meta-line" style="margin:0">Local audience not reported yet</p></div>`
     : `<div class="k356-score k356-ink k356-on-ink">
         <p class="k356-kicker"><span class="no">${kNext()}</span> &nbsp;${escHtml(firstName)}'s local audience</p>
-        <div class="k356-big k356-grad-text">${Number(view.pct) || 0}%</div>
-        <div class="k356-what">of ${escHtml(firstName)}'s followers live in ${escHtml(view.market)}</div>
-        ${total > 0 ? `<div class="k356-nums">${Math.round(((Number(view.pct) || 0) / 100) * total).toLocaleString("en-US")} local followers &middot; ${total.toLocaleString("en-US")} total followers</div>` : ""}
+        ${total > 0 ? `<div class="k356-big k356-grad-text k359-count">${Math.round(((Number(view.pct) || 0) / 100) * total).toLocaleString("en-US")}</div>
+        <div class="k356-what">local followers in ${escHtml(view.market)}</div>
+        <div class="k359-subnums"><span class="k359-pct">${Number(view.pct) || 0}% local</span><span class="k359-sep">&middot;</span><span class="k359-total">${total.toLocaleString("en-US")} total followers</span></div>` : `<div class="k356-big k356-grad-text">${Number(view.pct) || 0}%</div>
+        <div class="k356-what">of ${escHtml(firstName)}'s followers live in ${escHtml(view.market)}</div>`}
         <div class="k356-bar"><i style="width:${Math.max(0, Math.min(100, Number(view.pct) || 0))}%"></i></div>
         <div class="k356-src">${srcLabel}</div>
         ${breakdown}
+        ${demo359}
       </div>`;
   const chans = (Array.isArray(p.channels) ? p.channels : []).filter((ch) => ch && (ch.followers > 0 || ch.handle));
   const everywhere = section(`${firstName} everywhere`, chans.length ? `<div class="k356-card">${chans.map((ch) => `<div class="k356-prow"><div><div class="pl">${escHtml(ch.label || ch.platform)}</div>${ch.handle ? `<div class="ph">${escHtml(String(ch.handle).startsWith("@") || ch.platform === "youtube" || ch.platform === "facebook" ? ch.handle : "@" + ch.handle)}</div>` : ""}</div><div class="pc">${ch.followers > 0 ? `<div class="n">${Number(ch.followers).toLocaleString("en-US")}</div><div class="u">${ch.platform === "youtube" ? "Subscribers" : "Followers"}${ch.localPct !== null && ch.localPct !== undefined ? ` &middot; ${ch.localPct}% local` : ""}</div>` : `<div class="u">Linked</div>`}</div></div>`).join("")}${total > 0 ? `<div class="k356-prow total"><div class="pl">Combined audience</div><div class="pc"><div class="n k356-grad-text">${total.toLocaleString("en-US")}</div></div></div>` : ""}<div class="k356-srcnote">From the creator's account data.</div></div>` : "", "k357-sec-everywhere");
@@ -342,14 +363,14 @@ function profileBodyHtml(p, place) {
   if (p.spanishAudiencePct !== null && p.spanishAudiencePct !== undefined) tiles.push({ n: `${p.spanishAudiencePct}%`, l: "Spanish-speaking audience" });
   const snapshot = section("Audience snapshot", tiles.length ? `<div class="k356-card"><div class="k356-tiles">${tiles.map((t) => `<div class="k356-tile"><div class="n">${t.n}</div><div class="l">${t.l}</div></div>`).join("")}</div>${d && (d.ageBands || []).length > 1 ? `<div style="margin-top:10px">${d.ageBands.map((b) => `<div class="k356-specrow"><span>Ages ${escHtml(b.band)}</span><b>${Math.round(b.pct)}%</b></div>`).join("")}</div>` : ""}${d ? `<div class="k356-srcnote">Age, gender and active times from their Instagram audience, confirmed by the creator. A rough guide, not a measurement of every channel.${d.stale ? " This read is over 45 days old." : ""}</div>` : ""}</div>` : "", "k357-sec-snapshot");
   const aboutInner = [
-    p.bio ? `<p>${escHtml(p.bio)}</p>` : "",
+    p.bio ? `<blockquote class="k359-bio">${escHtml(p.bio)}</blockquote>` : "",
+    compRows359(p.compCategories),
     p.categories && p.categories.length ? `<div class="k356-cats">${p.categories.map((x) => `<span class="badge">${escHtml(x)}</span>`).join(" ")}</div>` : "",
-    Array.isArray(p.compCategories) && p.compCategories.length ? `<p class="k356-meta-line">Open to comps: ${p.compCategories.map((x) => escHtml(x)).join(", ")}</p>` : "",
     Array.isArray(p.streets) && p.streets.length ? `<p class="k356-meta-line">My streets: ${p.streets.map((x) => escHtml(x)).join(", ")}</p>` : "",
     p.isRealtor && Array.isArray(p.farmAreas) && p.farmAreas.length ? `<p class="k356-meta-line">Neighborhoods: ${p.farmAreas.map((x) => escHtml(x)).join(", ")}</p>` : "",
     p.isRealtor && p.brokerage ? `<p class="k356-meta-line">Brokered by ${escHtml(p.brokerage)}</p>` : "",
   ].join("");
-  const about = aboutInner ? `<div class="k356-section k356-about k357-sec-about"><p class="k356-kicker"><span class="no">${kNext()}</span> &nbsp;About ${escHtml(firstName)}</p>${aboutInner}</div>` : "";
+  const about = aboutInner ? `<div class="k356-section k356-about k357-sec-about"><p class="k356-kicker"><span class="no">${kNext()}</span> &nbsp;About ${escHtml(firstName)}</p><div class="k359-aboutcard">${aboutInner}</div></div>` : "";
   const rateRows = (Array.isArray(p.rateCard) ? p.rateCard : []).map((r) => `
         <div class="k356-rrow">
           <span><span class="lbl">${escHtml(r.label)}</span><span class="det">${escHtml(r.detail || "")}</span></span>

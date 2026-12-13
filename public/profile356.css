@@ -453,3 +453,92 @@ body:has(.bookme-sticky) main { padding-bottom: 0; }
   .k357-panel h1.k356-name { font-size: 50px; }
   .k357-panel-score .k356-big { font-size: 72px; }
 }
+
+/* ================================================================
+   Build -359: profile polish (Jeff, 2026-12-13). Scoped under
+   .k357 like -357, so business surfaces sharing this stylesheet
+   (no .k357 root) are untouched.
+   1. Local audience hierarchy inverted: the local follower COUNT
+      is the headline (it keeps the .k356-big slot and its Anton
+      gradient treatment, sized down only so a 5-6 digit count
+      fits the band); the percentage becomes a smaller secondary
+      element and the total sits beside it, clearly readable.
+   2. Demographics breakdown block on the ink audience panel.
+   3. About becomes one designed card: quote-style bio, designed
+      open-to checklist rows, category chips inside the card.
+   4. Photos bigger, cropped toward the top of the frame so
+      subjects and faces are not cut off.
+   ================================================================ */
+
+/* 1. Inverted score hierarchy */
+.k357 .k356-score .k359-count { letter-spacing: 0; }
+.k359-subnums { margin-top: 10px; display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; }
+.k359-subnums .k359-pct { font-size: 30px; font-weight: 900; color: #fff; line-height: 1; }
+.k359-subnums .k359-sep { color: var(--k356-ink-mute); font-size: 20px; }
+.k359-subnums .k359-total { font-size: 19px; font-weight: 700; color: rgba(255,255,255,.88); }
+@media (max-width: 899px) {
+  .public-profile.k357 .k356-score .k359-count { font-size: 19vw; line-height: .95; }
+  .k356.k357:not(.public-profile) .k356-score .k359-count { font-size: 15vw; }
+  .k359-subnums .k359-pct { font-size: 26px; }
+  .k359-subnums .k359-total { font-size: 17px; }
+}
+@media (min-width: 900px) {
+  .k357-panel-score .k359-count { font-size: 60px; }
+}
+
+/* 2. Demographics breakdown block (ink panel) */
+.k359-demo { margin-top: 18px; border-top: 1px solid rgba(255,255,255,.18); padding-top: 14px; }
+.k359-demo-h { font-size: 11.5px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: var(--k356-ink-mute); }
+.k359-dgroup { margin-top: 12px; }
+.k359-dgh { font-size: 13px; font-weight: 800; color: #fff; margin-bottom: 6px; }
+.k359-drow { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
+.k359-dlab { flex: 0 0 74px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.85); }
+.k359-dbar { flex: 1 1 auto; height: 8px; border-radius: 4px; background: rgba(255,255,255,.16); overflow: hidden; }
+.k359-dbar i { display: block; height: 100%; border-radius: 4px; background: rgba(255,255,255,.55); }
+.k359-dbar i.w { background: var(--k356-grad); }
+.k359-dbar i.a { background: var(--k356-grad); }
+.k359-dpct { flex: 0 0 40px; text-align: right; font-size: 13.5px; font-weight: 800; color: #fff; }
+.k359-srcnote { margin-top: 12px; font-size: 12px; line-height: 1.5; color: var(--k356-ink-mute); }
+
+/* 3. About as one premium designed object */
+.k359-aboutcard {
+  background: #fff; border-radius: 20px; padding: 20px 20px 16px;
+  box-shadow: 0 5px 22px rgba(30,40,20,.09); position: relative; overflow: hidden;
+}
+.k359-aboutcard:before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--k356-grad); }
+.k359-bio {
+  margin: 0; font-size: 18.5px; line-height: 1.55; font-weight: 600; color: #23201b;
+  border-left: 4px solid #00C2A8; padding-left: 16px;
+}
+.k359-aboutcard .j226-openstrip { margin-top: 16px; border-top: 1px solid var(--k356-line); padding-top: 14px; }
+.k359-openlist { margin-top: 16px; border-top: 1px solid var(--k356-line); padding-top: 12px; }
+.k359-openlist-h { font-size: 11.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--k356-dim); margin-bottom: 6px; }
+.k359-openrow { display: flex; gap: 11px; align-items: center; padding: 7px 0; font-size: 15.5px; font-weight: 700; color: #33302a; }
+.k359-openrow + .k359-openrow { border-top: 1px solid var(--k356-line); }
+.k359-tick {
+  flex: 0 0 auto; width: 22px; height: 22px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; font-weight: 900;
+  background: var(--k356-grad);
+}
+.k359-aboutcard .k356-cats { margin-top: 16px; border-top: 1px solid var(--k356-line); padding-top: 14px; }
+.k359-aboutcard .k356-meta-line:first-of-type { margin-top: 16px; }
+
+/* 4. Photos: bigger tiles, top-weighted crop */
+.k357 .k356-feat img { height: 300px; object-position: 50% 25%; }
+.k357 .k356-half img { height: 190px; object-position: 50% 25%; }
+.k357-gallery img { object-position: 50% 25%; }
+.k357-gallery .k357-gal-first { height: 320px; }
+.k357-gallery .k357-gal-item { height: 210px; }
+@media (min-width: 900px) {
+  .public-profile.k357 .k357-sec-work .k356-feat img { height: 360px; }
+  .public-profile.k357 .k357-gallery .k357-gal-first { grid-column: span 1; height: 260px; }
+  .public-profile.k357 .k357-gallery .k357-gal-item { height: 260px; }
+}
+/* -359 follow-on: the desktop masthead grows when the panel
+   carries the demographics block, so the panel CTA is never
+   clipped by the fixed 740px height. */
+@media (min-width: 900px) {
+  .public-profile.k357 .k356-cover { height: auto; min-height: 740px; }
+  .public-profile.k357 .k356-cover img.k356-photo { height: 100%; }
+  .public-profile.k357 .k356-cover .k356-nophoto { height: 100%; min-height: 740px; }
+}

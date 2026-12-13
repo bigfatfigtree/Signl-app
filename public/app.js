@@ -892,15 +892,45 @@ function k356ScoreHtml(o) {
   if (o.pct === null || o.pct === undefined || !Number.isFinite(Number(o.pct))) return "";
   const pct = Number(o.pct);
   const localCnt = o.total > 0 ? Math.round((pct / 100) * o.total) : null;
+  // Build -359: hierarchy inverted (Jeff, 2026-12-13). The local
+  // follower COUNT is the headline showpiece; the percentage is a
+  // smaller secondary element and the total sits beside it at a
+  // clearly readable size. Same numbers, re-ordered and re-sized.
   return `<div class="k356-score k356-ink k356-on-ink">
     <p class="k356-kicker"><span class="no">${esc(o.no || "01")}</span> &nbsp;${esc(o.title || "Local audience")}</p>
-    <div class="k356-big k356-grad-text">${pct}%</div>
-    <div class="k356-what">of ${esc(o.possessive || "their")} followers live in ${esc(o.market || "")}</div>
-    ${localCnt !== null ? `<div class="k356-nums">${k356Num(localCnt)} local followers &middot; ${k356Num(o.total)} total followers</div>` : ""}
+    ${localCnt !== null ? `<div class="k356-big k356-grad-text k359-count">${k356Num(localCnt)}</div>
+    <div class="k356-what">local followers in ${esc(o.market || "")}</div>
+    <div class="k359-subnums"><span class="k359-pct">${pct}% local</span><span class="k359-sep">&middot;</span><span class="k359-total">${k356Num(o.total)} total followers</span></div>` : `<div class="k356-big k356-grad-text">${pct}%</div>
+    <div class="k356-what">of ${esc(o.possessive || "their")} followers live in ${esc(o.market || "")}</div>`}
     <div class="k356-bar"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>
     ${o.sourceHtml ? `<div class="k356-src">${o.sourceHtml}</div>` : ""}
     ${o.extraHtml || ""}
   </div>`;
+}
+// Build -359: the demographics breakdown block. Renders only
+// when the creator carries a confirmed -350 demographics record
+// (creator.audienceDemographics, already on the payload); no
+// record, no block, no placeholder (empty = gone). Gender split
+// and age bands as designed bars on the ink panel, with the same
+// honesty label the -356 snapshot carries. Peak activity windows
+// stay in the audience snapshot, where -356 put them.
+function k359DemoHtml(p) {
+  const d = p && p.audienceDemographics;
+  if (!d) return "";
+  const g = d.gender || null;
+  const bands = Array.isArray(d.ageBands) ? d.ageBands.filter((b) => b && typeof b.pct === "number") : [];
+  const hasG = g && (typeof g.women === "number" || typeof g.men === "number");
+  if (!hasG && !bands.length) return "";
+  const grow = (label, pct, cls) => `<div class="k359-drow"><span class="k359-dlab">${esc(label)}</span><span class="k359-dbar"><i class="${cls || ""}" style="width:${Math.max(0, Math.min(100, pct))}%"></i></span><span class="k359-dpct">${Math.round(pct)}%</span></div>`;
+  const gender = hasG ? `<div class="k359-dgroup"><div class="k359-dgh">Who follows</div>${typeof g.women === "number" ? grow("Women", g.women, "w") : ""}${typeof g.men === "number" ? grow("Men", g.men, "m") : ""}</div>` : "";
+  const ages = bands.length ? `<div class="k359-dgroup"><div class="k359-dgh">Age groups</div>${bands.map((b) => grow(`Ages ${b.band}`, b.pct, "a")).join("")}</div>` : "";
+  return `<div class="k359-demo"><div class="k359-demo-h">Audience breakdown</div>${gender}${ages}<div class="k359-srcnote">Age and gender from their Instagram audience, confirmed by the creator. A rough guide, not a measurement of every channel.${d.stale ? " This read is over 45 days old." : ""}</div></div>`;
+}
+// Build -359: the About section's open-to-comps checklist rows.
+function k359CompRowsHtml(items) {
+  const list = (Array.isArray(items) ? items : []).filter(Boolean);
+  if (!list.length) return "";
+  return `<div class="k359-openlist"><div class="k359-openlist-h">Open to comps</div>${list.map((x) => `<div class="k359-openrow"><span class="k359-tick">&#10003;</span><span class="k359-openlabel">${esc(x)}</span></div>`).join("")}</div>`;
 }
 function k356LocalSourceHtml(p, view) {
   const bd = p.audienceBreakdown;
@@ -1087,7 +1117,7 @@ async function renderPublicProfile() {
   const coverSub = `${handleLabel(p.handle) ? `<b>${esc(handleLabel(p.handle))}</b> &middot; ` : ""}${p.pitchLine ? esc(p.pitchLine) : esc(p.primaryPlatformLabel || "Instagram")}`;
   const scoreHtml = view.pct === null || view.pct === undefined
     ? `<div class="k356-section"><p class="k356-meta-line" style="margin:0">${J226("Local audience not reported yet", "Audiencia local a\u00fan no reportada")}</p></div>`
-    : k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: `${esc(firstName356)}'s local audience`, pct: view.pct, total, market: view.market, possessive: `${esc(firstName356)}'s`, sourceHtml: k356LocalSourceHtml(p, view), extraHtml: breakdownHtml });
+    : k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: `${esc(firstName356)}'s local audience`, pct: view.pct, total, market: view.market, possessive: `${esc(firstName356)}'s`, sourceHtml: k356LocalSourceHtml(p, view), extraHtml: breakdownHtml + k359DemoHtml(p) });
   const bookBtn = p.canBook
     ? `<div class="k356-bookwrap"><button type="button" class="k356-book" onclick="return bookMeBook()">Book ${esc(firstName356)}</button></div>`
     : tier === 1 && state.user ? `<div class="k356-bookwrap"><button type="button" class="k356-book" onclick="return bookMeBook()">Book ${esc(firstName356)}</button></div>` : "";
@@ -1101,10 +1131,10 @@ async function renderPublicProfile() {
   const everywhereHtml = k356Section(kNext, `${esc(firstName356)} everywhere`, k356ChannelsHtml(p, total), { cls: "k357-sec-everywhere" });
   const snapshotHtml = k356Section(kNext, "Audience snapshot", k356SnapshotHtml(p), { cls: "k357-sec-snapshot" });
   const aboutInner = [
+    p.bio ? `<blockquote class="k359-bio">${esc(p.bio)}</blockquote>` : "",
     openTo226Html(p),
-    p.bio ? `<p>${esc(p.bio)}</p>` : "",
+    k359CompRowsHtml(p.compCategories),
     p.categories && p.categories.length ? `<div class="k356-cats">${p.categories.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</div>` : "",
-    p.compCategories && p.compCategories.length ? `<p class="k356-meta-line">Open to comps: ${p.compCategories.map(esc).join(", ")}</p>` : "",
     (p.listedMarkets || []).filter((m) => m.market !== view.market).length ? `<p class="k356-meta-line">Also listed in ${(p.listedMarkets || []).filter((m) => m.market !== view.market).map((m) => { const cnt = followersForPct(m.pct, total); return `${esc(m.market)} &middot; ${m.pct}%${cnt ? ` &middot; ${cnt} followers` : " of followers"}`; }).join(" &middot; ")}</p>` : "",
     p.streets && p.streets.length ? `<p class="k356-meta-line">My streets: ${p.streets.map(esc).join(", ")}</p>` : "",
     p.isRealtor && p.farmAreas && p.farmAreas.length ? `<p class="k356-meta-line">Neighborhoods: ${p.farmAreas.map(esc).join(", ")}</p>` : "",
@@ -1112,7 +1142,7 @@ async function renderPublicProfile() {
     p.spanishContent ? `<p class="k356-meta-line">Creates content in Spanish.</p>` : "",
     p.musician ? `<p class="k356-meta-line">Musician${p.musicPerform ? " &middot; open to live performances" : ""}${p.musicCreate ? " &middot; open to creating music for businesses" : ""}</p>` : "",
   ].join("");
-  const aboutHtml = aboutInner ? `<div class="k356-section k356-about k357-sec-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About ${esc(firstName356)}</p>${aboutInner}</div>` : "";
+  const aboutHtml = aboutInner ? `<div class="k356-section k356-about k357-sec-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About ${esc(firstName356)}</p><div class="k359-aboutcard">${aboutInner}</div></div>` : "";
   const ratesInner = `<div class="k356-card">${rateRows || `<p class="small muted" style="margin:0">This creator takes bookings through Magpie; rates are set on their dashboard.</p>`}
     <div class="k356-trust"><p>${BOOKME_GUARANTEE_LINE}</p><p>${BOOKME_STAYS_LINE}</p></div></div>`;
   const ratesHtml = k356Section(kNext, `${esc(firstName356)}'s rates`, ratesInner, { cls: "k357-sec-rates" });
@@ -18094,10 +18124,10 @@ function creatorProfileDetailHtml(c, preview, opts) {
   const everywhereInner = chanRows.length ? `<div class="k356-card">${chanRows.map((r) => `<div class="k356-prow"><div><div class="pl">${esc(r.label)}</div>${r.handle ? `<div class="ph">${esc(String(r.handle).startsWith("@") ? r.handle : "@" + r.handle)}</div>` : ""}</div><div class="pc"><div class="n">${k356Num(r.count)}</div><div class="u">Followers${r.synced ? " &middot; Synced" : ""}</div></div></div>`).join("")}${total > 0 ? `<div class="k356-prow total"><div class="pl">Combined audience</div><div class="pc"><div class="n k356-grad-text">${k356Num(total)}</div></div></div>` : ""}<div class="k356-srcnote">From the creator's account data.</div></div>` : "";
   const snapshotInner = [k356SnapshotHtml({ avgViews: p.avgViews || null, engagementPct: p.engagementPct !== undefined ? p.engagementPct : null, audienceDemographics: c.audienceDemographics || null, spanishAudiencePct: p.spanishAudiencePct }), demographicsStripHtml(c.audienceDemographics, c.userId)].filter(Boolean).join("");
   const aboutInner = [
+    p.bio ? `<blockquote class="k359-bio">${esc(p.bio)}</blockquote>` : "",
     openTo226Html(c),
-    p.bio ? `<p>${esc(p.bio)}</p>` : "",
+    k359CompRowsHtml(p.compCategories ? p.compCategories.filter((x) => x !== PAID_COMP) : []),
     p.categories && p.categories.length ? `<div class="k356-cats">${p.categories.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</div>` : "",
-    p.compCategories && p.compCategories.filter((x) => x !== PAID_COMP).length ? `<p class="k356-meta-line">Open to comps: ${p.compCategories.filter((x) => x !== PAID_COMP).map(esc).join(", ")}</p>` : "",
     p.musician && (p.musicPerform || p.musicCreate) ? `<p class="k356-meta-line">${[p.musicPerform ? "Open to live performances" : "", p.musicCreate ? "Open to creating music for businesses" : ""].filter(Boolean).join(" &middot; ")}</p>` : "",
     platformLinksHtml(c),
   ].join("");
@@ -18109,14 +18139,14 @@ function creatorProfileDetailHtml(c, preview, opts) {
     ${k356CoverHtml({ photoUrl: (c.photos && c.photos[0]) || p.photoUrl || "", placeLine, name: c.name || "", sub: `${handleLabel(p.handle || c.handle) ? `<b>${esc(handleLabel(p.handle || c.handle))}</b> &middot; ` : ""}${p.pitchLine ? esc(p.pitchLine) : esc(p.primaryPlatformLabel || "Instagram")}`, badges: coverBadges, socialsHtml: profileHeaderSocialsHtml(p) })}
     ${pct === null
       ? `<div class="k356-section"><p class="k356-meta-line" style="margin:0">Local audience not reported yet</p></div>`
-      : k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: `${esc(firstName)}'s local audience`, pct, total, market: marketDisplayName(c.market), possessive: `${esc(firstName)}'s`, sourceHtml: p.localAudienceSource === "Self-reported" || !p.localAudienceSource ? "Self-reported: the creator's own number" : esc(p.localAudienceSource) })}
+      : k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: `${esc(firstName)}'s local audience`, pct, total, market: marketDisplayName(c.market), possessive: `${esc(firstName)}'s`, sourceHtml: p.localAudienceSource === "Self-reported" || !p.localAudienceSource ? "Self-reported: the creator's own number" : esc(p.localAudienceSource), extraHtml: k359DemoHtml({ audienceDemographics: typeof demographicsProjection350 === "function" ? demographicsProjection350(c.audienceDemographics) : null }) })}
     <div class="k356-on-cream">
     ${(!adminView && !preview) ? `<div class="k356-bookwrap" style="padding-left:0;padding-right:0"><button type="button" class="k356-book" onclick="startOffer('${c.userId}')">Book ${esc(firstName)}</button></div><div class="pdp-topacts" style="padding:10px 0 0">${c.haveBack && state.user && state.user.role === "business" ? `<button type="button" class="btn" onclick="return haveThemBack('${c.userId}', this)">${esc(c.haveBack.label)}</button>` : ""}<button type="button" class="btn ghost" id="pdp-save-top" onclick="return pdpSaveToggle('${c.userId}')">${c.isFavorite ? "Saved" : "Save"}</button><button type="button" class="btn ghost" onclick="openThread('${c.userId}')">Message</button></div>${c.haveBack && state.user && state.user.role === "business" ? `<p class="small muted" style="margin-top:6px">"${esc(c.haveBack.label)}" copies your last visit's terms into a new draft. Nothing sends until you check it and publish.</p>` : ""}` : ""}
     ${c.standing === "paused" ? `<p><span class="badge warn">Paused: a late post is outstanding</span> <span class="small muted">Greyed out in search and unable to take new offers until the post is delivered.</span></p>` : ""}
     ${c.bookedUp ? `<p><span class="badge info">Booked up this week</span> <span class="small muted">At their weekly visit max. Offers can still be sent; accepting reopens next week.</span></p>` : ""}
     ${k356Section(kNext, `${esc(firstName)} everywhere`, everywhereInner)}
     ${k356Section(kNext, "Audience snapshot", snapshotInner)}
-    ${aboutInner ? `<div class="k356-section k356-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About ${esc(firstName)}</p>${aboutInner}</div>` : ""}
+    ${aboutInner ? `<div class="k356-section k356-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About ${esc(firstName)}</p><div class="k359-aboutcard">${aboutInner}</div></div>` : ""}
     ${k356Section(kNext, `${esc(firstName)}'s rates`, whatYouGetHtml(c))}
     ${k356Section(kNext, "What a booking includes", visitIncludesHtml(p.visitIncludes))}
     ${workInner ? k356Section(kNext, "Recent work", workInner) : ""}
@@ -21924,11 +21954,11 @@ function kit356OwnPreviewHtml(u) {
   const cover = `<div class="k356-editable" data-kit356="cover" onclick="kit356Edit('cover')" title="Tap to edit this section">${k356CoverHtml({ photoUrl: photos[0] || "", placeLine: `${esc(marketDisplayName(u.market))}${c.neighborhood ? ` &middot; ${esc(c.neighborhood)}` : ""}`, name: u.name || "", sub: `${handleLabel(c.handle) ? `<b>${esc(handleLabel(c.handle))}</b> &middot; ` : ""}${c.pitchLine ? esc(c.pitchLine) : esc(c.primaryPlatformLabel || "Instagram")}`, badges: [c.charter ? `<span class="charter-seal sm">Charter Creator</span>` : `<span class="badge">Founding Creator</span>`, c.tierBand ? `<span class="badge">${esc(c.tierBand)}</span>` : ""] })}</div>`;
   const score = c.localAudiencePct === null || c.localAudiencePct === undefined
     ? `<div class="k356-editable" data-kit356="score" onclick="kit356Edit('score')"><div class="k356-section"><p class="k356-meta-line" style="margin:0">Local audience not reported yet. Tap to add yours.</p></div></div>`
-    : wrap("score", k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: "Your local audience", pct: c.localAudiencePct, total, market: view.market, possessive: "your", sourceHtml: c.localAudienceSource === "Self-reported" || !c.localAudienceSource ? "Self-reported: your own number" : esc(c.localAudienceSource) }));
+    : wrap("score", k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: "Your local audience", pct: c.localAudiencePct, total, market: view.market, possessive: "your", sourceHtml: c.localAudienceSource === "Self-reported" || !c.localAudienceSource ? "Self-reported: your own number" : esc(c.localAudienceSource), extraHtml: k359DemoHtml(p) }));
   const everywhere = wrap("everywhere", k356Section(kNext, "You everywhere", k356ChannelsHtml({ channels: channelsOf226(u) }, total)));
   const snapshot = wrap("snapshot", k356Section(kNext, "Audience snapshot", k356SnapshotHtml(p)));
-  const aboutInner = [c.bio ? `<p>${esc(c.bio)}</p>` : "", c.categories && c.categories.length ? `<div class="k356-cats">${c.categories.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</div>` : "", c.compCategories && c.compCategories.length ? `<p class="k356-meta-line">Open to comps: ${c.compCategories.map(esc).join(", ")}</p>` : ""].join("");
-  const about = wrap("about", aboutInner ? `<div class="k356-section k356-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About you</p>${aboutInner}</div>` : "");
+  const aboutInner = [c.bio ? `<blockquote class="k359-bio">${esc(c.bio)}</blockquote>` : "", k359CompRowsHtml(c.compCategories), c.categories && c.categories.length ? `<div class="k356-cats">${c.categories.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</div>` : ""].join("");
+  const about = wrap("about", aboutInner ? `<div class="k356-section k356-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About you</p><div class="k359-aboutcard">${aboutInner}</div></div>` : "");
   const rates = wrap("rates", k356Section(kNext, "Your rates", `<div class="k356-card">${kit356RateRowsClient(c) || `<p class="small muted" style="margin:0">No rates listed yet.</p>`}<div class="k356-trust"><p>${BOOKME_GUARANTEE_LINE}</p><p>${BOOKME_STAYS_LINE}</p></div></div>`));
   const includes = wrap("includes", k356Section(kNext, "What a booking includes", visitIncludesHtml(standardVisit().summary)));
   const workInner = [k356WorkTilesHtml(p), showcase226Html(u, { public: true })].filter(Boolean).join("");
