@@ -4113,3 +4113,6 @@ details.k370-plain > summary { color: #0B3556; font-weight: 800; background: #FD
 .lineup-why374 { white-space: normal; }
 #lineup-slot { margin-top: 22px; }
 #lineup-slot:empty { margin-top: 0; }
+
+/* Build -379: manager page-readiness flags on roster cards. */
+.mgrc-flags379 { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }

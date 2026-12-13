@@ -43196,8 +43196,28 @@ async function route(event) {
     const users = await allUsers();
     return users.filter((u) => u && u.role === "creator" && u.creator && u.creator.managerId === managerId && !u.accountDeleted);
   }
+  // Build -379: per-item page-readiness for the manager roster.
+  // Computed from the creator record already in memory — ZERO new
+  // store reads (channelsFor226 and listedMarketsFor are pure over
+  // the record). Each item mirrors an existing shipped surface.
+  function mgrReadiness379(u) {
+    const c = (u && u.creator) || {};
+    const rows = channelsFor226(u);
+    const handlesDone = rows.length > 0 && !rows.some((r) => r.followers != null && !r.handle && !r.url);
+    return [
+      { id: "photo", label: "Profile photo", done: !!(c.hasPhoto || c.photoUrlExternal) },
+      { id: "handles", label: "Social handles", done: handlesDone },
+      { id: "languages", label: "Languages", done: Array.isArray(c.languages) && c.languages.length > 0 },
+      { id: "topics", label: "Topics they post about", done: Array.isArray(c.categories) && c.categories.length > 0 },
+      { id: "rates", label: "Rates", done: (typeof c.paidRate === "number" && c.paidRate > 0) || (typeof c.licensingFee === "number" && c.licensingFee > 0) || (c.compCategories || []).filter((x) => x !== PAID_COMP).length > 0 },
+      { id: "about", label: "About", done: String(c.bio || "").trim().length >= 40 },
+      { id: "neighborhood", label: "Neighborhood", done: !!String(c.neighborhood || "").trim() },
+      { id: "avgviews", label: "Average views", done: typeof c.avgViews === "number" && c.avgViews > 0 },
+    ];
+  }
   function managerCreatorRow309(u) {
     const c = u.creator || {};
+    const listed379 = listedMarketsFor(u);
     return {
       id: u.id,
       name: u.name || "",
@@ -43205,6 +43225,8 @@ async function route(event) {
       platform: primaryPlatformOf(c),
       platformLabel: primaryPlatformLabel(primaryPlatformOf(c)),
       market: u.market || "",
+      ...(listed379.length > 1 ? { markets: listed379.map((e) => e.market) } : {}),
+      readiness: mgrReadiness379(u),
       status: u.status || "pending",
       localFollowers: managerLocalFollowers309(u),
       totalFollowers: audienceTotalOf(c),
@@ -43321,12 +43343,25 @@ async function route(event) {
       }
     }
     const offers = await managerOfferRows309(rosterUsers);
+    // Build -379: unclaimed = roster seats not yet claimed PLUS the
+    // invited-not-joined rows pushed into roster above (id === null).
+    const unclaimed379 = rosterUsers.filter((u) => ((u.creator && u.creator.seatState) || "claimed") === "seat").length + roster.filter((r) => r.id === null).length;
+    // Build -379: bookingsThisMonth — LOADER RULE: this is the ONE
+    // sanctioned bounded read. allBookings() is the memoized list
+    // read /manager/home already performs and managerOfferRows309
+    // already calls it inside this same handler, so it adds no new
+    // store scan.
+    const rosterIds379 = new Set(rosterUsers.map((u) => u.id));
+    const monthStart379 = new Date();
+    monthStart379.setDate(1);
+    monthStart379.setHours(0, 0, 0, 0);
+    const bookingsThisMonth379 = (await allBookings()).filter((b) => b && rosterIds379.has(b.creatorId) && b.status !== "expired" && b.status !== "cancelled" && Date.parse(b.createdAt) >= monthStart379.getTime()).length;
     return json(200, {
       manager: { name: user.name || "", agencyName: (user.manager && user.manager.agencyName) || "", email: user.email || "", demo: !!(user.manager && user.manager.demo) },
       roster,
       offers,
       invites: inviteRecs.map((r) => ({ id: r.id, status: r.status, createdAt: r.createdAt, count: (r.entries || []).length })),
-      counts: { roster: rosterUsers.length, waitingOffers: offers.filter((o) => o.state === "waiting").length },
+      counts: { roster: rosterUsers.length, waitingOffers: offers.filter((o) => o.state === "waiting").length, unclaimed: unclaimed379, bookingsThisMonth: bookingsThisMonth379 },
     });
   }
   if (seg[0] === "manager" && seg[1] === "creator" && seg.length === 3 && method === "GET") {

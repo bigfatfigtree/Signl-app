@@ -52,9 +52,9 @@ const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const routerJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.js"), "utf8");
 
 console.log("== stamp -376 ==");
-check("BUILD_ID is 2026.12.13-378", buildJs.includes('exports.BUILD_ID = "2026.12.13-378"'));
-check("shell stamp is 2026.12.13-378 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-378"') && (indexHtml.match(/2026\.12\.13-378/g) || []).length >= 5 && !indexHtml.includes("2026.12.13-375"));
-check("app.js stamp is 2026.12.13-378", indexHtml.includes("/app.js?v=2026.12.13-378"));
+check("BUILD_ID is 2026.12.13-379", buildJs.includes('exports.BUILD_ID = "2026.12.13-379"'));
+check("shell stamp is 2026.12.13-379 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-379"') && (indexHtml.match(/2026\.12\.13-379/g) || []).length >= 5 && !indexHtml.includes("2026.12.13-375"));
+check("app.js stamp is 2026.12.13-379", indexHtml.includes("/app.js?v=2026.12.13-379"));
 check("pre-build asset check: every asset index.html references exists on disk", ["/styles.css", "/theme-v2.css", "/theme-v3.css", "/profile356.css", "/app.js"].every((a) => fs.existsSync(path.join(ROOT, "public", a.slice(1)))));
 check("LOADER RULE: router.js untouched by this build (store.get count still the -375 count, 602; + 2 from Build -378: the review prompt flow's single-record gets — one booking: get in fireReviewPrompt378 and one user: get per side in sendReviewPromptSide378, at completion/sweep time only, the same bounded pattern the -378 review audited; zero new reads on any public/request path)", (routerJs.match(/store\.get\(/g) || []).length === 604, String((routerJs.match(/store\.get\(/g) || []).length));
 
@@ -151,7 +151,7 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -376 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-378", String(bootRes.headers.get("x-signl-build")));
+  check("bootstrap carries the -376 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-379", String(bootRes.headers.get("x-signl-build")));
   const boot = await bootRes.json();
   check("bootstrap serves the full 75-market roster", Array.isArray(boot.markets) && boot.markets.length === 75, String(boot.markets && boot.markets.length));
   const bootMed = Array.isArray(boot.markets) ? boot.markets.find((m) => m.id === "medellin") : null;

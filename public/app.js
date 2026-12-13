@@ -47727,6 +47727,14 @@ function mgrStatTile310(value, label) {
   return `<div class="mgrc-tile"><div class="mgrc-tile-num mgrc-grad">${value}</div><div class="mgrc-tile-lab">${label}</div></div>`;
 }
 
+function mgrReadinessChips379(c) {
+  if (!c || !Array.isArray(c.readiness)) return "";
+  const short379 = { photo: "No photo", handles: "Handles missing", languages: "No languages", topics: "No topics", rates: "No rates", about: "No About", neighborhood: "No neighborhood", avgviews: "No avg views" };
+  const missing = c.readiness.filter((r) => !r.done);
+  if (!missing.length) return `<div class="mgrc-flags379"><span class="mgrc-chip mgrc-chip-green"><span class="mgrc-dot"></span>Page ready</span></div>`;
+  return `<div class="mgrc-flags379">${missing.map((r) => `<span class="mgrc-chip mgrc-chip-amber"><span class="mgrc-dot"></span>${esc(short379[r.id] || r.label || r.id)}</span>`).join("")}</div>`;
+}
+
 function mgrMoneyHero310(o) {
   if (o.kind === "paid" && o.cashRate) return { num: `$${fmtNum(o.cashRate)}`, lab: "paid booking" };
   if (o.kind === "coupon") return { num: "Coupon", lab: "coupon offer" };
@@ -47782,7 +47790,7 @@ function mgrRosterHtml309(d) {
       : `<div class="mgrc-drow"><span>Status</span><strong>${esc(c.status === "approved" ? "Approved" : c.status === "pending" ? "In review" : c.status)}${c.pipelineStage ? ` · ${esc(c.pipelineStage)}` : ""}</strong></div>
          <div class="mgrc-drow"><span>Local followers</span><strong>${fmtNum(c.localFollowers)} of ${fmtNum(c.totalFollowers)} total${c.localAudiencePct != null ? ` (${c.localAudiencePct}% local)` : ""}</strong></div>
          <div class="mgrc-drow"><span>Platform</span><strong>${esc(c.platformLabel || "")}</strong></div>
-         <div class="mgrc-drow"><span>Profile</span><strong>${c.profileComplete ? "Finished" : "Not finished yet"}</strong></div>`;
+         <div class="mgrc-drow"><span>Profile</span><strong>${c.profileComplete ? "Finished" : "Not finished yet"}</strong></div>${Array.isArray(c.readiness) ? `<div class="mgrc-dnote">Page readiness</div>${c.readiness.map((r) => `<div class="mgrc-drow"><span>${esc(r.label)}</span><strong>${r.done ? "Done" : "Still missing"}</strong></div>`).join("")}` : ""}`;
     const stats = c.status === "invited" ? "" : `
       <div class="mgrc-strip">
         ${mgrStatTile310(fmtNum(c.localFollowers), "LOCAL FOLLOWERS")}
@@ -47800,7 +47808,7 @@ function mgrRosterHtml309(d) {
       ${mgrAva310(c)}
       <span class="mgrc-who">
         <span class="mgrc-name">${esc(c.name || "")}</span>
-        <span class="mgrc-quiet">@${esc(c.handle || "")} · ${esc(c.market || "")}</span>
+        <span class="mgrc-quiet">@${esc(c.handle || "")} · ${esc(c.markets && c.markets.length > 1 ? (c.markets.length <= 3 ? c.markets.join(" · ") : `${c.markets.slice(0, 2).join(" · ")} +${c.markets.length - 2} more`) : (c.market || ""))}</span>
       </span>
       ${mgrInfoBtn310(did, `More about ${c.name || "this creator"}`)}
     </div>
@@ -47809,6 +47817,7 @@ function mgrRosterHtml309(d) {
       ${c.id ? `<button class="btn mgrc-open" onclick="return mgrOpenCreator309('${c.id}')">Open</button>` : ""}
     </div>
     ${stats}
+    ${c.status === "invited" ? "" : mgrReadinessChips379(c)}
     <div class="mgrc-detail" id="${did}">${detail}</div>
   </div>`;
   }).join("");
@@ -47825,6 +47834,10 @@ function mgrRosterHtml309(d) {
     <div class="mgrc-summary-stats">
       <div class="mgrc-bigtile"><div class="mgrc-bignum mgrc-grad">${(d.counts && d.counts.roster) || 0}</div><div class="mgrc-tile-lab">CREATORS</div></div>
       <div class="mgrc-bigtile"><div class="mgrc-bignum mgrc-grad">${(d.roster || []).filter((c) => c.status === "approved").length}</div><div class="mgrc-tile-lab">LIVE</div></div>
+    </div>
+    <div class="mgrc-summary-stats">
+      <div class="mgrc-bigtile"><div class="mgrc-bignum mgrc-grad">${(d.counts && d.counts.unclaimed) || 0}</div><div class="mgrc-tile-lab">UNCLAIMED</div></div>
+      <div class="mgrc-bigtile"><div class="mgrc-bignum mgrc-grad">${(d.counts && d.counts.bookingsThisMonth) || 0}</div><div class="mgrc-tile-lab">BOOKINGS THIS MONTH</div></div>
     </div>
   </div>
   ${rows || `<div class="mgrc-card"><div class="mgrc-quiet">No creators yet. Add your roster under <strong>Add creators</strong> and they will appear here as they join.</div></div>`}
@@ -47910,6 +47923,11 @@ function mgrCreatorHtml309(data) {
       <div class="mgrc-drow"><span>Audience</span><strong>${fmtNum(c.localFollowers)} local followers of ${fmtNum(c.totalFollowers)} total${c.localAudiencePct != null ? ` · ${c.localAudiencePct}% of their audience is local` : ""}</strong></div>
     </div>
   </div>
+  ${Array.isArray(c.readiness) ? `<h3 class="mgrc-sect">Page readiness</h3>
+  <div class="mgrc-card">
+    <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">${c.readiness.filter((r) => r.done).length}</span> <span class="mgrc-herolab">of 8 ready</span></div>
+    ${c.readiness.map((r) => `<div class="mgrc-drow"><span>${esc(r.label)}</span><strong><span class="mgrc-chip ${r.done ? "mgrc-chip-green" : "mgrc-chip-amber"}"><span class="mgrc-dot"></span>${r.done ? "Done" : "Missing"}</span></strong></div>`).join("")}
+  </div>` : ""}
   <h3 class="mgrc-sect">Their offers</h3>
   ${offers || `<div class="mgrc-card"><div class="mgrc-quiet">No offers for this creator yet.</div></div>`}
   <h3 class="mgrc-sect">Their visits</h3>
@@ -48168,6 +48186,10 @@ function mgrHomeHtml311(d, h) {
       <div class="mgrc-bigtile"><div class="mgrc-bignum mgrc-grad">${a.creators || 0}</div><div class="mgrc-tile-lab">CREATORS</div></div>
       <div class="mgrc-bigtile"><div class="mgrc-bignum mgrc-grad">${fmtNum(a.combinedLocal || 0)}</div><div class="mgrc-tile-lab">COMBINED LOCAL</div></div>
       <div class="mgrc-bigtile"><div class="mgrc-bignum mgrc-grad">${a.live || 0}</div><div class="mgrc-tile-lab">LIVE</div></div>
+    </div>
+    <div class="mgrc-summary-stats">
+      <div class="mgrc-bigtile"><div class="mgrc-bignum mgrc-grad">${(d.counts && d.counts.unclaimed) || 0}</div><div class="mgrc-tile-lab">UNCLAIMED</div></div>
+      <div class="mgrc-bigtile"><div class="mgrc-bignum mgrc-grad">${(d.counts && d.counts.bookingsThisMonth) || 0}</div><div class="mgrc-tile-lab">BOOKINGS THIS MONTH</div></div>
     </div>
     <div class="mgrc-detail" id="mgrc-home-agency"><div class="mgrc-drow"><span>Full run</span><strong>${a.fullRun || 0}</strong></div><div class="mgrc-drow"><span>Monitor</span><strong>${a.monitor || 0}</strong></div><div class="mgrc-drow"><span>Seats not claimed</span><strong>${a.seats || 0}</strong></div></div>
   </div>
