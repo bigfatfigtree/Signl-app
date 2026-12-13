@@ -219,22 +219,28 @@ const router = require("${ROOT}/netlify/functions/lib/router.js");
 const NOW = new Date().toISOString();
 await store.set("user:cris-mig", { id: "cris-mig", role: "creator", name: "Cris Mig", email: "cris@mig.dev", status: "approved", market: "Nashville", city: "Nashville", createdAt: NOW, creator: { handle: "crismig", categories: ${JSON.stringify(cris11)}, compCategories: ["Restaurant meals", "Paid cash campaigns"] } });
 await store.set("user:biz-mig", { id: "biz-mig", role: "business", name: "Biz Mig", email: "biz@mig.dev", status: "approved", market: "Nashville", city: "Nashville", createdAt: NOW, business: { businessName: "Mig Brewery", category: "Brewery & Winery", categories: ["Brewery & Winery", "Other"], categoryOther: "Mead hall" } });
+await store.set("user:unmap-mig", { id: "unmap-mig", role: "creator", name: "Unmapped Mig", email: "unmap@mig.dev", status: "approved", market: "Nashville", city: "Nashville", createdAt: NOW, creator: { handle: "unmapmig", categories: ["Nightlife", "Underwater basket weaving"], compCategories: ["Other", "Mystery comp"] } });
+await store.set("user:bizunmap-mig", { id: "bizunmap-mig", role: "business", name: "Biz Unmapped", email: "bizunmap@mig.dev", status: "approved", market: "Nashville", city: "Nashville", createdAt: NOW, business: { businessName: "Mig Mystery", category: "Restaurant", categories: ["Restaurant", "Mystery trade"], categoryOther: "" } });
 const before = fs.readFileSync(DB_PATH, "utf8");
 const dry = await router.runCategoryFold366({ dryRun: true });
 const afterDry = fs.readFileSync(DB_PATH, "utf8");
 const real = await router.runCategoryFold366({ dryRun: false });
 const recC = await store.get("user:cris-mig");
 const recB = await store.get("user:biz-mig");
+const recU = await store.get("user:unmap-mig");
+const recBU = await store.get("user:bizunmap-mig");
 const again = await router.runCategoryFold366({ dryRun: false });
 const total = (await store.list("user:")).length;
-console.log(JSON.stringify({ dryChanged: dry.changedCount, dryWrote: before !== afterDry, realChanged: real.changedCount, againChanged: again.changedCount, total, crisCats: recC.creator.categories, crisComp: recC.creator.compCategories, crisOther: recC.creator.categoryOther, bizCats: recB.business.categories, bizCat: recB.business.category, bizOther: recB.business.categoryOther, unmapped: real.unmapped }));
+console.log(JSON.stringify({ dryChanged: dry.changedCount, dryWrote: before !== afterDry, realChanged: real.changedCount, againChanged: again.changedCount, total, crisCats: recC.creator.categories, crisComp: recC.creator.compCategories, crisOther: recC.creator.categoryOther, bizCats: recB.business.categories, bizCat: recB.business.category, bizOther: recB.business.categoryOther, unmapCats: recU.creator.categories, unmapComp: recU.creator.compCategories, bizUnmapCats: recBU.business.categories, bizUnmapCat: recBU.business.category, unmapped: real.unmapped }));
 `);
 const migOut = execFileSync("node", [MSCRIPT, MDB], { cwd: ROOT, stdio: "pipe" }).toString().trim().split("\n").pop();
 const mig = JSON.parse(migOut);
-check("dry run reports the changes and writes nothing", mig.dryChanged === 2 && mig.dryWrote === false, migOut.slice(0, 200));
-check("real run folds Cristofer-shape to the 10 topics; comp folds and PAID_COMP survives; categoryOther defaults empty", mig.realChanged === 2 && JSON.stringify(mig.crisCats) === JSON.stringify(crisWant) && JSON.stringify(mig.crisComp) === JSON.stringify(["Food & Drink", "Paid cash campaigns"]) && mig.crisOther === "", migOut.slice(0, 240));
+check("dry run reports the changes and writes nothing", mig.dryChanged === 4 && mig.dryWrote === false, migOut.slice(0, 200));
+check("real run folds Cristofer-shape to the 10 topics; comp folds and PAID_COMP survives; categoryOther defaults empty", mig.realChanged === 4 && JSON.stringify(mig.crisCats) === JSON.stringify(crisWant) && JSON.stringify(mig.crisComp) === JSON.stringify(["Food & Drink", "Paid cash campaigns"]) && mig.crisOther === "", migOut.slice(0, 240));
 check("business folds too; legacy category = first folded pick; Other words kept verbatim", JSON.stringify(mig.bizCats) === JSON.stringify(["Bars & Nightlife", "Other"]) && mig.bizCat === "Bars & Nightlife" && mig.bizOther === "Mead hall", migOut.slice(0, 240));
-check("idempotent + zero records lost: second run changes 0, record count unchanged", mig.againChanged === 0 && mig.total === 2 && mig.unmapped.length === 0, migOut.slice(0, 200));
+check("B1: unmapped creator values SURVIVE a real run verbatim and are reported as unmapped", JSON.stringify(mig.unmapCats) === JSON.stringify(["Bars & Nightlife", "Underwater basket weaving"]) && JSON.stringify(mig.unmapComp) === JSON.stringify(["Other", "Mystery comp"]) && mig.unmapped.includes("Underwater basket weaving") && mig.unmapped.includes("Mystery comp"), migOut.slice(0, 300));
+check("B1: unmapped business category SURVIVES a real run verbatim and is reported as unmapped", JSON.stringify(mig.bizUnmapCats) === JSON.stringify(["Food & Drink", "Mystery trade"]) && mig.bizUnmapCat === "Food & Drink" && mig.unmapped.includes("Mystery trade"), migOut.slice(0, 300));
+check("idempotent + zero records lost: second run changes 0, record count unchanged", mig.againChanged === 0 && mig.total === 4, migOut.slice(0, 200));
 try { fs.unlinkSync(DB); } catch (e) { /* already gone */ }
 try { fs.unlinkSync(MDB); } catch (e) { /* already gone */ }
 

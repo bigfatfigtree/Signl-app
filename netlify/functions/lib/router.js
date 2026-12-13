@@ -17343,12 +17343,17 @@ async function runCategoryFold366({ dryRun = false } = {}) {
   let scannedCreators = 0;
   let scannedBusinesses = 0;
   const foldList = (list, keepPaidComp) => {
+    // B1 fix (review, 2026-12-13): a value with no fold passes
+    // through UNCHANGED and is only recorded in `unmapped` for
+    // the report — the pass never drops a stored value. Order is
+    // deterministic: the record's own stored order, each value
+    // replaced by its fold (or itself when unmapped), deduped.
     const out = [];
     for (const raw of Array.isArray(list) ? list : []) {
       if (keepPaidComp && raw === PAID_COMP) { if (!out.includes(raw)) out.push(raw); continue; }
       const t = canonicalFromList(String(raw || ""), TOPIC_CATEGORIES);
       if (t) { if (!out.includes(t)) out.push(t); }
-      else if (raw) unmapped.push(String(raw));
+      else if (raw) { unmapped.push(String(raw)); if (!out.includes(raw)) out.push(raw); }
     }
     return out;
   };
