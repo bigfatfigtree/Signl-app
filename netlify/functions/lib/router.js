@@ -1823,11 +1823,11 @@ function maybeRefreshAdminHome212() {
 // budget), and stores ONE snapshot record at
 // config:localListSnapshot carrying the EXACT payload per
 // market. The GET serves that record in one store.get and
-// never computes, except the one-time fallback below: with no
-// snapshot stored yet it fires the refresh and computes inline
-// ONCE (the pre--304 behavior), so the first-ever hit is slow
-// and every hit after it is fast. The payload shape is
-// unchanged (Build -31: no counts or totals anywhere).
+// never computes: the pre--305 one-time inline-compute
+// fallback is gone for good (LOADER RULE), so with no
+// snapshot stored yet the GET fires the refresh and answers
+// the 404 shape until the snapshot lands. The payload shape
+// is unchanged (Build -31: no counts or totals anywhere).
 const LOCAL_LIST_SNAPSHOT_KEY = "config:localListSnapshot";
 const LOCAL_LIST_STALE_MS = 5 * 60 * 1000;
 
@@ -34209,20 +34209,51 @@ async function route(event) {
     const cors = Object.assign(foundingApplicationCors(event), { "Access-Control-Allow-Methods": "GET, OPTIONS" });
     if (method === "OPTIONS") return { statusCode: 204, headers: cors, body: "" };
     if (method === "GET") {
-      // Build -305 (Jeff, 2026-12-10): the Local List is DARK.
-      // Jeff's standing ruling (2026-12-02, reaffirmed
-      // 2026-12-10): a creator's public presence stays dark
-      // until Jeff approves them. This public feed is closed
-      // for every market and answers 404, exactly like a
-      // pending creator's profile, until a future build
-      // reopens it on terms Jeff signs off. The Build -304
-      // snapshot machinery (buildLocalListPayload304 and the
-      // local-list-refresh functions) stays in place behind
-      // this gate, unused, for that future build; nothing
-      // else may serve this payload in the meantime. The
-      // magpielocal.com/local-list pages render their "list
-      // is forming" state on a non-200, so they go quiet
-      // with it, no site change needed.
+      // Build -361 (Jeff, 2026-12-13): the Local List is
+      // ADMIN-ONLY. Jeff's ruling today: the market creator
+      // list is for his eyes only for now — creators never get
+      // it, and businesses/partners get it later, only once a
+      // market goes live. This supersedes the Build -305 gate
+      // (2026-12-10), which closed the feed to everyone.
+      // Authorized = an admin session (the session user is
+      // already resolved above as `user`; view-as sessions
+      // replace it with the viewed creator/business account,
+      // so they cannot pass) OR a valid x-signl-sweep-token
+      // header, the exact check handlePageViewFeed uses, so
+      // the standing sweep readers keep working. Everyone
+      // else — anonymous, creator, business, partner, bad
+      // token — gets byte-identical the -305 answer: 404
+      // {"error":"Not found."} with the same CORS headers,
+      // before any store read.
+      const sweepToken361 = process.env.SIGNL_SWEEP_TOKEN;
+      const sweepOk361 = !!sweepToken361 && ((event.headers && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"])) || "") === sweepToken361;
+      const authorized361 = sweepOk361 || !!(user && user.role === "admin");
+      if (!authorized361) return json(404, { error: "Not found." }, cors);
+      const marketName = normalizeMarketName(query.market || "");
+      // Build -178: the national sentinel is not a local list.
+      // canonicalMarketName already resolves it to no market (so
+      // nothing could list under it), and this guard keeps that
+      // exclusion explicit rather than incidental (spec §7.3).
+      if (marketName === NATIONAL_MARKET) return json(200, { market: marketName, allCategories: CREATOR_CATEGORIES, categories: [] }, cors);
+      // Build -304 serve path, restored for authorized callers
+      // only: the PRECOMPUTED snapshot (one store.get; see the
+      // Local List snapshot section). A stale snapshot still
+      // serves — it only kicks the throttled off-path refresh —
+      // so this read never computes.
+      const snap304 = await loadLocalListSnapshot304();
+      const stored304 = snap304 && snap304.markets ? snap304.markets[marketName] : null;
+      if (stored304) {
+        const computedMs304 = Date.parse(snap304.computedAt || "");
+        if (!Number.isFinite(computedMs304) || Date.now() - computedMs304 > LOCAL_LIST_STALE_MS) maybeRefreshLocalList304();
+        return json(200, stored304, cors);
+      }
+      // No snapshot yet (or none for this market): kick the
+      // throttled off-path refresh and answer the same 404
+      // shape. Build -361 drops the pre--305 one-time inline
+      // compute fallback (LOADER RULE: the request path stays
+      // at one store.get); the standing 5-minute scheduled
+      // refresh guarantees the snapshot in production.
+      maybeRefreshLocalList304();
       return json(404, { error: "Not found." }, cors);
     }
   }

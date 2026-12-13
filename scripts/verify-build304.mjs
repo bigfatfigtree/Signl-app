@@ -1,26 +1,41 @@
 #!/usr/bin/env node
-// Build -304 fixture suite: GET /api/public/local-list is
-// PRECOMPUTED. It used to run allUsers() + pointsContext()
-// (five full prefix scans) plus totalPointsFor() for every
-// creator — O(N^2) on the request path behind an in-process
-// memo that is effectively always cold on Netlify (live probe
-// 2026-12-10: Virginia Beach 504 at 31s, Tampa 200 in 30.09s,
-// Denver 504 at 31s; National, which returns before any store
-// read, 0.88s). The compute now runs only in the
-// local-list-refresh background function (5-minute schedule +
-// throttled read-path nudge) and stores one record at
-// config:localListSnapshot; the GET serves that record in one
-// store.get. With no snapshot yet it fires the refresh and
-// falls back to the inline compute ONCE via the single-sourced
-// builder (buildLocalListPayload304), so the payload is
-// byte-for-byte the pre--304 shape (Build -31: no counts).
+// Build -304 fixture suite — UPDATED by Build -363 (2026-12-13,
+// originally numbered -361 before the renumber) to the
+// superseding doctrine. The -304 architecture stands exactly
+// as built: GET /api/public/local-list is PRECOMPUTED. It used
+// to run allUsers() + pointsContext() (five full prefix scans)
+// plus totalPointsFor() for every creator — O(N^2) on the
+// request path behind an in-process memo that is effectively
+// always cold on Netlify (live probe 2026-12-10: Virginia
+// Beach 504 at 31s, Tampa 200 in 30.09s, Denver 504 at 31s;
+// National, which returns before any store read, 0.88s). The
+// compute runs only in the local-list-refresh background
+// function (5-minute schedule + throttled read-path nudge) and
+// stores one record at config:localListSnapshot; the GET
+// serves that record in one store.get.
+//
+// What Build -305 and then Jeff's 2026-12-13 ruling (Build
+// -363) superseded is WHO is served and what happens with no
+// snapshot yet:
+//   - The list is ADMIN-ONLY: an admin session or a valid
+//     x-signl-sweep-token header is served; everyone else
+//     (anonymous, creator, business, partner, bad token) gets
+//     404 {"error":"Not found."} before any store read.
+//   - The pre--305 one-time inline-compute fallback is GONE
+//     for good (LOADER RULE): with no snapshot yet, an
+//     authorized read kicks maybeRefreshLocalList304() and
+//     answers the same 404 shape; the payload, once the
+//     snapshot lands, is byte-for-byte the pre--304 shape
+//     (Build -31: no counts).
 //
 // This suite asserts the ARCHITECTURE (static: the handler
 // serves the snapshot and never runs the points math; the
 // builder is the handler's own predicates) and the BEHAVIOR
-// (live fixture: fallback compute -> background refresh lands
-// the snapshot -> second read serves the snapshot and EQUALS
-// the fallback payload; National + OPTIONS unchanged).
+// (live fixture: anonymous 404 everywhere; authorized
+// no-snapshot read 404s and kicks the refresh -> background
+// refresh lands the snapshot -> second authorized read serves
+// the snapshot and EQUALS the stored record; National +
+// OPTIONS unchanged for their callers).
 // Run: node scripts/verify-build304.mjs
 import { spawn } from "node:child_process";
 import crypto from "node:crypto";
@@ -37,16 +52,21 @@ const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 
 console.log("== stamp ==");
-check("BUILD_ID is 2026.12.10-304", buildJs.includes('exports.BUILD_ID = "2026.12.10-304"'));
-check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.10-304"'));
+check("BUILD_ID is 2026.12.13-363", buildJs.includes('exports.BUILD_ID = "2026.12.13-363"'));
+check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-363"'));
 
 console.log("== architecture (static): the compute is off the read path ==");
 const hStart = routerJs.indexOf('seg[1] === "local-list"');
-const hSlice = hStart >= 0 ? routerJs.slice(hStart, hStart + 2600) : "";
+// Window widened by Build -363: the -361/-363 gate comment
+// block pushed maybeRefreshLocalList304() ~85 chars past the
+// old 2600-char window; the slice must measure the code, not
+// the comment length (same 4600 window verify-build305 uses).
+const hSlice = hStart >= 0 ? routerJs.slice(hStart, hStart + 4600) : "";
 check("GET /public/local-list handler found", hSlice.length > 500, `len=${hSlice.length}`);
+check("unauthorized callers get the 404 before any store read (Build -363 gate)", hSlice.includes('if (!authorized361) return json(404, { error: "Not found." }, cors);') && hSlice.indexOf("if (!authorized361)") < hSlice.indexOf("loadLocalListSnapshot304()"));
 check("GET serves the stored snapshot (loadLocalListSnapshot304)", hSlice.includes("loadLocalListSnapshot304()") && hSlice.includes("snap304.markets[marketName]"));
 check("National guard still returns before any store read", hSlice.indexOf("marketName === NATIONAL_MARKET") > -1 && hSlice.indexOf("marketName === NATIONAL_MARKET") < hSlice.indexOf("loadLocalListSnapshot304()"));
-check("fallback computes ONLY through the single-sourced builder", hSlice.includes("buildLocalListPayload304(users, ctx36, marketName)") && !hSlice.includes("totalPointsFor(") && !hSlice.includes("byCategory"));
+check("no inline-compute fallback on the request path (LOADER RULE, supersedes the -304 fallback pin)", !hSlice.includes("buildLocalListPayload304(") && !hSlice.includes("totalPointsFor(") && !hSlice.includes("allUsers()") && !hSlice.includes("byCategory"));
 check("stale snapshot nudges the background refresh, never computes", hSlice.includes("maybeRefreshLocalList304()"));
 check("builder exists, single-sourced on the handler's own predicates", routerJs.includes("function buildLocalListPayload304(users, ctx36, marketName)") && routerJs.includes('isRosterCreator(u) && profileCompleteOf(u) && standingState(u) !== "banned" && u.creator && u.creator.publicPage === true && isListedInMarket(u, marketName)'));
 check("points map is memoized on the shared ctx (paid once per refresh, not per market)", routerJs.includes("ctx36.__pointsById304"));
@@ -87,33 +107,29 @@ const iso = (ms) => new Date(ms).toISOString();
 
 const PORT = 9314;
 const BASE = `http://127.0.0.1:${PORT}`;
-const env = { ...process.env, SIGNL_LOCAL: "1", SIGNL_LOCAL_DB: DB, SIGNL_MAIL_STUB: "1", APP_URL: BASE, SIGNL_SWEEP_TOKEN: "suite-sweep-token-304" };
+const SWEEP = "suite-sweep-token-304";
+const env = { ...process.env, SIGNL_LOCAL: "1", SIGNL_LOCAL_DB: DB, SIGNL_MAIL_STUB: "1", APP_URL: BASE, SIGNL_SWEEP_TOKEN: SWEEP };
 for (const k of ["SIG_AI_API_KEY", "SIG_AI_BASE_URL", "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "MAGGIE_AI_ENABLED", "NETLIFY_BLOBS_SITE_ID", "NETLIFY_BLOBS_TOKEN"]) delete env[k];
 const server = spawn("node", ["scripts/dev-server.mjs", String(PORT)], { cwd: ROOT, env, stdio: "ignore" });
 const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+const NOT_FOUND_BODY = JSON.stringify({ error: "Not found." });
+const AUTH = { headers: { "x-signl-sweep-token": SWEEP } };
 
 try {
   for (let i = 0; i < 120; i++) { try { const r = await fetch(BASE + "/api/boot"); if (r.status < 500) break; } catch (e) {} await sleepMs(250); }
-  console.log("== behavior (live fixture) ==");
-  const nat = await fetch(BASE + "/api/public/local-list?market=National");
+  console.log("== behavior (live fixture): dark for the unauthorized (Build -363 doctrine) ==");
+  const natAnon = await fetch(BASE + "/api/public/local-list?market=National");
+  check("National sentinel, anonymous: 404, exact error body", natAnon.status === 404 && (await natAnon.text()) === NOT_FOUND_BODY, `${natAnon.status}`);
+  const nat = await fetch(BASE + "/api/public/local-list?market=National", AUTH);
   const natJson = await nat.json();
-  check("National sentinel: 200, categories [], 12 allCategories", nat.status === 200 && Array.isArray(natJson.categories) && natJson.categories.length === 0 && Array.isArray(natJson.allCategories) && natJson.allCategories.length === 12, `${nat.status}`);
+  check("National sentinel, authorized: 200, categories [], 12 allCategories", nat.status === 200 && Array.isArray(natJson.categories) && natJson.categories.length === 0 && Array.isArray(natJson.allCategories) && natJson.allCategories.length === 12, `${nat.status}`);
   const opt = await fetch(BASE + "/api/public/local-list?market=Virginia%20Beach", { method: "OPTIONS" });
   check("OPTIONS: 204 with GET, OPTIONS allowed", opt.status === 204 && (opt.headers.get("access-control-allow-methods") || "").includes("GET"), `${opt.status}`);
 
+  console.log("== behavior (live fixture): authorized serve from the snapshot ==");
   const t0 = Date.now();
-  const r1 = await fetch(BASE + "/api/public/local-list?market=Virginia%20Beach");
-  const j1 = await r1.json();
-  check("first read (no snapshot): 200 via the one-time fallback compute", r1.status === 200, `${r1.status} in ${Date.now() - t0}ms`);
-  const cats1 = (j1 && j1.categories) || [];
-  const food = cats1.find((c) => c.name === "Food & Drink") || { creators: [] };
-  const handles = food.creators.map((c) => c.handle);
-  check("fallback payload lists only the opted-in approved creator", handles.includes("vbfx304") && !handles.includes("hidden304") && !handles.includes("pend304"), JSON.stringify(handles));
-  const entry = food.creators.find((c) => c.handle === "vbfx304") || {};
-  const ENTRY_KEYS = ["categories", "charter", "handle", "homeMarket", "level", "levelName", "localAudiencePct", "neighborhood", "portfolioSample", "primaryPlatform", "primaryPlatformLabel", "streets"];
-  check("entry carries exactly the documented fields", JSON.stringify(Object.keys(entry).sort()) === JSON.stringify(ENTRY_KEYS), JSON.stringify(Object.keys(entry).sort()));
-  check("payload shape: market + 12 allCategories + grouped categories, NO counts/totals anywhere",
-    j1.market === "Virginia Beach" && j1.allCategories.length === 12 && !JSON.stringify(j1).includes('"count"') && !JSON.stringify(j1).includes('"total"'));
+  const r1 = await fetch(BASE + "/api/public/local-list?market=Virginia%20Beach", AUTH);
+  check("first authorized read (no snapshot): 404 shape, no inline compute (kicks the refresh instead)", r1.status === 404 && (await r1.text()) === NOT_FOUND_BODY, `${r1.status} in ${Date.now() - t0}ms`);
 
   // The first read's nudge fires the background refresh; poll
   // the DB file for the snapshot record it stores.
@@ -124,12 +140,24 @@ try {
   check("snapshot covers every market (50+ markets)", snap && Object.keys(snap.markets).length >= 50, snap ? `${Object.keys(snap.markets).length}` : "none");
   check("the compute ran in the background function (runner stamp written)", !!(dbAfter["config:localListSnapshotRefresh"] && dbAfter["config:localListSnapshotRefresh"].ok === true));
 
-  const r2 = await fetch(BASE + "/api/public/local-list?market=Virginia%20Beach");
+  const r2 = await fetch(BASE + "/api/public/local-list?market=Virginia%20Beach", AUTH);
   const j2 = await r2.json();
-  check("second read serves the snapshot and EQUALS the fallback payload", r2.status === 200 && JSON.stringify(j2) === JSON.stringify(j1), `${r2.status}`);
-  const r3 = await fetch(BASE + "/api/public/local-list?market=Tampa");
+  check("second authorized read serves the snapshot and EQUALS the stored record", r2.status === 200 && JSON.stringify(j2) === JSON.stringify(snap.markets["Virginia Beach"]), `${r2.status}`);
+  const cats2 = (j2 && j2.categories) || [];
+  const food = cats2.find((c) => c.name === "Food & Drink") || { creators: [] };
+  const handles = food.creators.map((c) => c.handle);
+  check("snapshot payload lists only the opted-in approved creator", handles.includes("vbfx304") && !handles.includes("hidden304") && !handles.includes("pend304"), JSON.stringify(handles));
+  const entry = food.creators.find((c) => c.handle === "vbfx304") || {};
+  const ENTRY_KEYS = ["categories", "charter", "handle", "homeMarket", "level", "levelName", "localAudiencePct", "neighborhood", "portfolioSample", "primaryPlatform", "primaryPlatformLabel", "streets"];
+  check("entry carries exactly the documented fields", JSON.stringify(Object.keys(entry).sort()) === JSON.stringify(ENTRY_KEYS), JSON.stringify(Object.keys(entry).sort()));
+  check("payload shape: market + 12 allCategories + grouped categories, NO counts/totals anywhere",
+    j2.market === "Virginia Beach" && j2.allCategories.length === 12 && !JSON.stringify(j2).includes('"count"') && !JSON.stringify(j2).includes('"total"'));
+
+  const r3 = await fetch(BASE + "/api/public/local-list?market=Tampa", AUTH);
   const j3 = await r3.json();
   check("another market serves from the same snapshot (empty categories, correct market)", r3.status === 200 && j3.market === "Tampa" && Array.isArray(j3.categories) && j3.categories.length === 0, `${r3.status}`);
+  const anonAfter = await fetch(BASE + "/api/public/local-list?market=Virginia%20Beach");
+  check("anonymous read still 404s once the snapshot exists (the gate is not the snapshot)", anonAfter.status === 404 && (await anonAfter.text()) === NOT_FOUND_BODY, `${anonAfter.status}`);
 
   const bgNoTok = await fetch(BASE + "/.netlify/functions/local-list-refresh-background", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
   check("background function refuses a tokenless call", bgNoTok.status === 403, `${bgNoTok.status}`);
