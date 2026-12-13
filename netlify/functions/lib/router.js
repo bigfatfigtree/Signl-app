@@ -34970,6 +34970,71 @@ async function route(event) {
     return json(200, { ok: true, migration: audit });
   }
 
+  // Admin languages repair (Build -367): the sanctioned way to
+  // set a creator's stored languages list (Build -362 field) on
+  // an existing record — the profile editor and both register
+  // doors only ever write the signed-in / signing-up creator's
+  // own record. Same auth and placement discipline as the
+  // audience correction above: the sweep token (so a one-time
+  // backfill can run from a script right after a deploy) or an
+  // admin session. Body: { userId | email | handle,
+  // languages: [...], dryRun } for a set, or { userId | email |
+  // handle, inspect: true } for a read-only, field-scoped
+  // snapshot of the language-relevant evidence on the record
+  // (no full-record dump ever leaves the server). A set
+  // validates with cleanLanguages362 (an off-list value is
+  // refused, naming the value; null clears), writes ONLY
+  // creator.languages (+ updatedAt), is audit-logged, and the
+  // response reads the record back from the store so the
+  // caller sees what actually landed. Inspect writes nothing
+  // and logs nothing.
+  if (method === "POST" && seg[0] === "admin" && seg[1] === "repairs" && seg[2] === "languages") {
+    const token = process.env.SIGNL_SWEEP_TOKEN;
+    const tokenOk = !!token && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"]) === token;
+    if (!tokenOk && (!user || user.role !== "admin")) return err(403, "Admin only");
+    const b = parseBody(event);
+    let target = null;
+    if (b && b.userId) target = await store.get(`user:${b.userId}`);
+    if (!target && b && b.email) {
+      const idx = await store.get(`email:${String(b.email).toLowerCase()}`);
+      if (idx) target = await store.get(`user:${idx.userId}`);
+    }
+    if (!target && b && b.handle) {
+      const want = normalizeHandle(b.handle);
+      const matches = (await allUsers()).filter((u) => u && u.creator && normalizeHandle(u.creator.handle || "") === want);
+      if (matches.length > 1) return err(409, `Handle ${want} matches ${matches.length} records; correct by userId instead`);
+      target = matches[0] || null;
+    }
+    if (!target) return err(404, "Creator not found");
+    if (target.role === "admin" || !target.creator) return err(400, "Target is not a creator record");
+    const c = target.creator;
+    if (b && b.inspect === true) {
+      return json(200, {
+        userId: target.id, handle: c.handle || null, status: target.status || null, tester: !!target.tester,
+        languages: Array.isArray(c.languages) ? [...c.languages] : null,
+        spanishContent: c.spanishContent === true, spanishAudiencePct: typeof c.spanishAudiencePct === "number" ? c.spanishAudiencePct : null,
+        lang: target.lang || null, bio: c.bio || null,
+      });
+    }
+    const before = Array.isArray(c.languages) ? [...c.languages] : null;
+    const langRes = cleanLanguages362(b ? b.languages : undefined);
+    if (langRes.error) return err(400, langRes.error);
+    const after = langRes.languages;
+    const dryRun = !!(b && b.dryRun === true);
+    if (!dryRun) {
+      c.languages = [...after];
+      target.updatedAt = nowIso();
+      await store.set(`user:${target.id}`, target);
+      await logEvent({ type: "admin_languages_set", actorId: user ? user.id : null, actorRole: "admin", subjectId: target.id, market: target.market || null, data: { handle: c.handle, before, after, via: tokenOk && !user ? "sweep_token" : "admin_session" } });
+    }
+    const saved = dryRun ? target : await store.get(`user:${target.id}`);
+    const sc = (saved && saved.creator) || c;
+    return json(200, {
+      ok: true, dryRun, userId: target.id, handle: sc.handle || null, before, after,
+      readBack: { languages: Array.isArray(sc.languages) ? [...sc.languages] : null },
+    });
+  }
+
   // Market launch (Build -278): the scripted form of the two
   // admin launch actions — the market toggle
   // (POST /admin/markets/toggle) and the bulk business
