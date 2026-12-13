@@ -40,8 +40,8 @@ const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const stylesCss = fs.readFileSync(path.join(ROOT, "public/styles.css"), "utf8");
 
 console.log("== stamp ==");
-check("stamp: -364 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-368";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-368"'));
-check("index.html loads /app.js at the -364 bust", indexHtml.includes('/app.js?v=2026.12.13-368'));
+check("stamp: -364 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-369";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-369"'));
+check("index.html loads /app.js at the -364 bust", indexHtml.includes('/app.js?v=2026.12.13-369'));
 
 console.log("== architecture (static): server ==");
 check("permission case: creator-map rides stats.view", routerJs.includes('case "creator-map": return need("stats.view");'));

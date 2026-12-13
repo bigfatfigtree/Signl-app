@@ -18612,12 +18612,17 @@ async function runProfileCompletionReminderSweep(opts = {}) {
 }
 
 // ---------- Welcome follow-ups (Build -302, Jeff, 2026-12-10) ----------
-// A day or two after sign-up, while the application is still in
-// review, the founder checks in personally (the Tokfluence
-// pattern Jeff approved): a short note that references what the
-// person actually does, asks one question, and invites a written
-// reply. Never a call push, never a demo push. The notes sign
-// "Jeff" (first name only): the full name rode the first email.
+// Retimed in Build -369 (Jeff, 2026-12-13): these notes used to
+// fire a day or two after sign-up, while the application was
+// still in review. Jeff ruled that sending while people wait is
+// tacky, so the follow-up now fires once AFTER approval:
+// creators once they are approved AND have finished their
+// profile, businesses on approval alone. The founder checks in
+// personally (the Tokfluence pattern Jeff approved): a short
+// note that references what the person actually does, asks one
+// question, and invites a written reply. Never a call push,
+// never a demo push. The notes sign "Jeff" (first name only):
+// the full name rode the first email.
 // Jeff's photo never appears here (first email only), so these
 // builders return text only and deliverEmail wraps it in the
 // branded shell. Field guards: the creator note's category /
@@ -18638,7 +18643,7 @@ function creatorWelcomeFollowupEmail(user) {
   const lines = [
     `Hi ${first},`,
     "",
-    `Jeff here, founder of Magpie. Your founding creator profile for ${place} is with a reviewer now, and I wanted to check in personally.`,
+    `Jeff here, founder of Magpie. Your founding creator profile for ${place} is approved and live now, and I wanted to check in personally.`,
     ...(cat && plat ? ["", `I saw you create around ${cat} on ${plat}. That is exactly the kind of local voice we are building the ${place} launch around.`] : []),
     "",
     `Quick question: is there a local business in ${place} you would love to work with? Just reply with the name. I read every reply myself, and the names that keep coming up get my attention as the market gets built.`,
@@ -18661,7 +18666,7 @@ function businessWelcomeFollowupEmail(user) {
   const lines = [
     `Hi ${first},`,
     "",
-    `Jeff here, founder of Magpie. ${bizName} is in the founding review queue for ${place}, and I wanted to say thanks again myself.`,
+    `Jeff here, founder of Magpie. ${bizName} is approved as a founding business for ${place}, and I wanted to say thanks again myself.`,
     "",
     `Most ${cat ? `${cat} ` : ""}owners tell us the hardest part is getting new faces in on the slow days. Is that true for you, or is it something else?`,
     "",
@@ -18673,28 +18678,35 @@ function businessWelcomeFollowupEmail(user) {
   return { subject, text: lines.join("\n") };
 }
 
-// The sweep: pending creators and businesses 1 to 5 days after
-// sign-up get exactly one follow-up (the stamp lands BEFORE the
-// send, the profile-reminder discipline, so a crashed run can
-// never double-send). Decided applicants are out (the approval
-// or rejection email is their next touch), national businesses
-// are out (their queue is brand verification, not founding
-// review), testers and deleted accounts are out. One batched
-// allUsers() read per run, no per-key scans (the -173 rule).
-const WELCOME_FOLLOWUP_WINDOW_DAYS302 = 5;
+// The sweep (retimed in Build -369, Jeff, 2026-12-13):
+// approved creators and businesses get exactly one follow-up,
+// and only once they are in. Creators qualify after approval
+// AND a finished profile (profileCompleteOf); businesses on
+// approval alone. Nobody still waiting for a decision ever
+// gets one, and approvals before the -369 regime date get
+// nothing: the follow-up belongs to the journey, not to a
+// backfill blast. The stamp lands BEFORE the send, the
+// profile-reminder discipline, so a crashed run can never
+// double-send, and a later profile edit can never re-fire it
+// (the stamp, not the state, is the memory). National
+// businesses are out (their post-approval touch is the welcome
+// (active) email), testers and deleted accounts are out. One
+// batched allUsers() read per run, no per-key scans (the -173
+// rule).
+const WELCOME_FOLLOWUP_REGIME_AT369 = Date.parse("2026-12-13T00:00:00Z");
 async function runWelcomeFollowupSweep(opts = {}) {
   const summary = { checked: 0, sent: 0 };
   const now = opts.now ? opts.now.getTime() : Date.now();
   const users = await allUsers();
   for (const u of users) {
     if (u.role !== "creator" && u.role !== "business") continue;
-    if (u.status !== "pending" || isTester(u) || isAccountDeleted(u)) continue;
+    if (u.status !== "approved" || isTester(u) || isAccountDeleted(u)) continue;
     if (standingState(u) === "banned") continue;
     if (u.role === "business" && national.isNationalBusiness(u)) continue;
     if (u.welcomeFollowupSentAt) continue;
-    if (!u.createdAt) continue;
-    const age = now - Date.parse(u.createdAt);
-    if (!(age >= DAY_MS && age <= WELCOME_FOLLOWUP_WINDOW_DAYS302 * DAY_MS)) continue;
+    if (!u.reviewedAt) continue;
+    if (!(Date.parse(u.reviewedAt) >= WELCOME_FOLLOWUP_REGIME_AT369)) continue;
+    if (u.role === "creator" && !profileCompleteOf(u)) continue;
     summary.checked += 1;
     u.welcomeFollowupSentAt = nowIso();
     u.updatedAt = nowIso();

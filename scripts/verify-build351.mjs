@@ -45,7 +45,7 @@ const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const routerSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.js"), "utf8");
 const natSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/national.js"), "utf8");
-check("stamp: -353 in build.js and the shell", buildSrc.includes('2026.12.13-368') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-368"'));
+check("stamp: -353 in build.js and the shell", buildSrc.includes('2026.12.13-369') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-369"'));
 check("server: brief cleaner + scorer + code builders wired", natSrc.includes("cleanBrief351") && natSrc.includes("briefScore351") && natSrc.includes("affiliateCodeFor351") && natSrc.includes("book-set") && natSrc.includes("respond"));
 check("server: router carries affiliateOpen on the profile lane + projections + rate card", routerSrc.includes("b.affiliateOpen !== undefined") && routerSrc.includes("affiliateOpen: c.affiliateOpen === true") && routerSrc.includes('kind: "affiliate"'));
 check("client: lane toggle + brief composer + matches panel + sales entry present", appJs.includes("lane-affiliate") && appJs.includes("natBriefHtml351") && appJs.includes("natOpenMatches") && appJs.includes("natSaveSalesBiz") && appJs.includes("natRespondInvite"));
@@ -130,7 +130,7 @@ try {
   startServer();
   check("dev server boots", await waitUp());
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -353 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-368", String(bootRes.headers.get("x-signl-build")));
+  check("bootstrap carries the -353 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-369", String(bootRes.headers.get("x-signl-build")));
 
   const brand = client();
   const mayaC = client();

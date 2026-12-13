@@ -93,7 +93,7 @@ const routerSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.
 const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const buildSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8");
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
-check("stamp 2026.12.13-368 (lib + shell)", buildSrc.includes('exports.BUILD_ID = "2026.12.13-368"') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-368"'));
+check("stamp 2026.12.13-369 (lib + shell)", buildSrc.includes('exports.BUILD_ID = "2026.12.13-369"') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-369"'));
 check("(a) payload carries the Home-definition headline (platformTotals126 over the scoped list)",
   routerSrc.includes("realCreators: platformTotals126(users).creatorsSignedUp"));
 check("(a) payload carries the business headline on Home's business definition (reviewCounts288)",
