@@ -48396,6 +48396,14 @@ function mgrCreatorHead312(c) {
     ${tab("home", "Profile")}${tab("offers", "Offers")}${tab("visits", "Visits")}${tab("menu", "Menu")}
   </div>`;
 }
+function mgrReadinessCard311(c) {
+  if (!Array.isArray(c.readiness)) return "";
+  return `<h3 class="mgrc-sect">Page readiness</h3>
+  <div class="mgrc-card">
+    <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">${c.readiness.filter((r) => r.done).length}</span> <span class="mgrc-herolab">of 8 ready</span></div>
+    ${c.readiness.map((r) => `<div class="mgrc-drow"><span>${esc(r.label)}</span><strong><span class="mgrc-chip ${r.done ? "mgrc-chip-green" : "mgrc-chip-amber"}"><span class="mgrc-dot"></span>${r.done ? "Done" : "Missing"}</span></strong></div>`).join("")}
+  </div>`;
+}
 function mgrCreatorHtml311(data, full) {
   const c = data.creator || {};
   const mode = full.mode || c.managerMode || "monitor";
@@ -48429,6 +48437,7 @@ function mgrCViewHomeMonitor311(data, full) {
     </div>
     <div class="mgrc-dnote" id="mgrc-claim-link" style="display:none;margin-top:8px"></div>
   </div>
+  ${mgrReadinessCard311(c)}
   ${upcoming ? `<div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Coming up</span></span></div>${upcoming}</div>` : ""}`;
 }
 function mgrCViewHomeFull311(data, full) {
@@ -48454,6 +48463,7 @@ function mgrCViewHomeFull311(data, full) {
       <div class="mgrc-drow"><span>Wallet headline</span><strong>$${fmtNum((full.wallet || {}).balance || 0)} earned</strong></div>
     </div>
   </div>
+  ${mgrReadinessCard311(c)}
   <div class="mgrc-card">
     <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Profile — you run it</span><span class="mgrc-quiet">Every save is logged in their activity feed</span></span></div>
     <div class="mgrc-form">
