@@ -124,9 +124,13 @@ try {
     appJs.includes("Tomado de tu perfil público. No prueba que la cuenta sea tuya."), "");
   // Build -85: the claim door (the old "qc" surface) resolves
   // inline through claimResolve on the same endpoint instead of
-  // mounting the assist card; the other three surfaces keep it.
+  // mounting the assist card; the other surfaces keep it.
+  // Build -354 re-pin: the business SIGNUP surface ("jb") no
+  // longer mounts the card either (Jeff removed the draft setup
+  // block from signup); the creator signup and the business
+  // profile editor keep it.
   check("client: the form surfaces mount the assist card; the claim door resolves inline",
-    ["igAssistCardHtml(\"jc\", \"creator\")", "igAssistCardHtml(\"jb\", \"business\")", "igAssistCardHtml(\"bp\", \"business\")"].every((s) => appJs.includes(s)) && appJs.includes('api("POST", "/ig-prefill", { handle, side: "creator" })'), "");
+    ["igAssistCardHtml(\"jc\", \"creator\")", "igAssistCardHtml(\"bp\", \"business\")"].every((s) => appJs.includes(s)) && !appJs.includes("igAssistCardHtml(\"jb\"") && appJs.includes('api("POST", "/ig-prefill", { handle, side: "creator" })'), "");
   check("client: creator commit never sends a never-prefill field",
     !/sigCSetupCommit[\s\S]{0,900}localAudiencePct/.test(appJs) && !/sigCSetupCommit[\s\S]{0,900}spanishAudiencePct/.test(appJs), "");
 

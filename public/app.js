@@ -1815,6 +1815,37 @@ function pickChip(btn, id, syncName) {
   if (syncName && typeof window[syncName] === "function") window[syncName]();
   return false;
 }
+// ---------- Build -354: multi-select chips ----------
+// Same card face as chipSelectHtml, but a tap toggles: several
+// cards can carry .on at once. The hidden input keeps the field
+// id and stores the picked values as a JSON array, in option
+// order, so every reader sees the full list in a stable order.
+function multiChipSelectHtml(id, options, selectedList, syncName) {
+  const sel = Array.isArray(selectedList) ? selectedList.map(String) : [];
+  return `<div class="chiprow" data-chipfor="${esc(id)}" data-multi="1">${options.map((o) => `<button type="button" class="rchip${sel.includes(String(o.value)) ? " on" : ""}" data-val="${esc(String(o.value))}" onclick="pickMultiChip(this,'${esc(id)}'${syncName ? `,'${esc(syncName)}'` : ""})">${esc(o.label)}</button>`).join("")}</div><input type="hidden" id="${esc(id)}" value="${esc(JSON.stringify(sel))}">`;
+}
+function multiChipValues(id) {
+  const el = document.getElementById(id);
+  if (!el) return [];
+  try { const v = JSON.parse(el.value || "[]"); return Array.isArray(v) ? v.map(String) : []; } catch (e) { return el.value ? [el.value] : []; }
+}
+function pickMultiChip(btn, id, syncName) {
+  const input = document.getElementById(id);
+  if (!input || !btn) return false;
+  btn.classList.toggle("on");
+  const row = btn.closest(".chiprow");
+  const vals = row ? [...row.querySelectorAll(".rchip.on")].map((b) => b.getAttribute("data-val") || "") : [];
+  input.value = JSON.stringify(vals);
+  if (syncName && typeof window[syncName] === "function") window[syncName]();
+  return false;
+}
+// The clean joined label for a business's categories: the full
+// list, with a typed Other value standing in for "Other".
+function bizCategoryLabel(bz) {
+  if (!bz) return "";
+  const list = Array.isArray(bz.categories) && bz.categories.length ? bz.categories : (bz.category ? [bz.category] : []);
+  return list.map((c) => (c === "Other" && bz.categoryOther ? bz.categoryOther : c)).join(", ");
+}
 // Stepper for small-range numeric inputs: buttons adjust the SAME
 // input element and fire its real input/change events, so every
 // existing oninput/onchange handler and validation runs as before.
@@ -6774,7 +6805,7 @@ function renderHelpTab() {
     ${qa("Can I reuse a creator's post?", "A comped visit is native share only: reshare it with credit, nothing more. Paid bookings include one standard license: 90 days from the post date to repost and run ads, never longer. A comped post can be licensed at the creator's listed fee for 90 days from the day the creator approves; the creator approves each use and keeps 97%. Every license shows its end date in Posts & licenses.")}
     ${qa("How fast do I have to answer applicants?", "Every applicant gets an answer within 2 business days. That is the deal. Anyone you do not pick is released with a note, never silence.")}
     ${qa("What if a creator does not show up?", esc(VISIT_GUARANTEE_LINE))}
-    ${qa("What does Magpie cost?", "Founding plans: Self-Service is $199 a month for 5 creators, Growth is $349 for 10, Managed is $699 for 20. Founding businesses get $100 off the first month and keep the founding rate while the plan stays active. The minimum is 3 months, there is no per-location charge, and unused visits roll into the next month, then expire.")}
+    ${qa("What does Magpie cost?", "Signing up is free and no plan is picked at signup. Your first campaign is free when your market opens, and you pick a founding plan only after that. Founding plans: Self-Service is $199 a month for 5 creators, Growth is $349 for 10, Managed is $699 for 20. Founding businesses get $100 off the first month and keep the founding rate while the plan stays active. The minimum is 3 months, there is no per-location charge, and unused visits roll into the next month, then expire.")}
     ${isUkUser() ? qa("I'm in the UK. How is my data handled?", ukPrivacyText()) : ""}
   ` : `
     ${qa("What do I owe after a visit?", "The goal is one post + one story within 48 hours of your visit. Post within 48 hours to be on time; the hard deadline is one week. If your booking sets its own posting terms, those terms are the ones that count. Always disclose the comp, that is the law and the deal.")}
@@ -7714,13 +7745,13 @@ function sigBankFor(biz) {
     { id: "cost", q: "What does Magpie cost?", ph: ["how much does it cost", "what does it cost", "how much is it", "how much is", "per month", "cost", "price", "pricing"], g: [["plan", "subscription", "month"], ["cost", "price", "much", "pay"]], s: ["cost", "pricing"],
       a: (c) => c.national
         ? "National runs on custom Enterprise pricing, set with the Magpie team for the markets you operate in. Nothing is charged at signup, and your pricing is set with you before anything is billed."
-        : "Founding plans: Self-Service is $199 a month for 5 creators a month, Growth is $349 for 10, Managed is $699 for 20. Founding businesses get $100 off the first month, so $99, $249, or $599, and keep the founding rate while the plan stays active. The minimum is 3 months, there is no per-location charge, and unused visits roll into the next month, then expire." },
+        : "Signing up is free and no plan is picked at signup. Your first campaign is free when your market opens, and you pick a founding plan only after that. Founding plans: Self-Service is $199 a month for 5 creators a month, Growth is $349 for 10, Managed is $699 for 20. Founding businesses get $100 off the first month, so $99, $249, or $599, and keep the founding rate while the plan stays active. The minimum is 3 months, there is no per-location charge, and unused visits roll into the next month, then expire." },
     { id: "plans", q: "What is the difference between the plans?", ph: ["difference between", "which plan", "compare plans", "growth plan", "managed plan"], g: [["growth", "managed", "self-service", "self service", "tiers"], ["difference", "which", "compare", "best", "include", "get"]], s: ["growth", "managed"],
       a: "The difference is volume and how much is done for you. Self-Service is $199 a month for 5 creators and you run it yourself. Growth is $349 for 10, built for businesses doing paid work and reusing posts, with the license library and renewal tracking. Managed is $699 for 20, the most done for you. Paid bookings and licensing are available on every plan." },
     { id: "myplan", q: "What does my plan include?", ph: ["what does my plan include", "what is in my plan", "my plan include", "what do i get with my plan", "what do i get"], g: [["plan"], ["include", "get", "come", "have"]], s: [],
       a: (c) => {
         if (c.national) return "Your national account runs on custom Enterprise pricing, set with the Magpie team; there is no set plan. What your account does is campaigns: you post what creators get and what you ask, creators across every market raise a hand, and you pick the ones you want.";
-        const head = c.planName ? `Your plan is ${c.planName}${c.planPrice ? `, $${c.planPrice} a month` : ""}${c.planVisits ? `, with ${c.planVisits} creator visits a month` : ""}.` : "Your founding plan is under Plan & billing, with the exact visits it carries.";
+        const head = c.planName ? `Your plan is ${c.planName}${c.planPrice ? `, $${c.planPrice} a month` : ""}${c.planVisits ? `, with ${c.planVisits} creator visits a month` : ""}.` : "You have not picked a plan yet, and you do not need one yet: your first campaign is free, and you pick a founding plan only after you use it.";
         if (c.founding) return `${head} Your $${c.planCredit} founding credit is banked for your first month, and your founding rate holds while your plan stays active. Nothing is due and nothing is charged while your market is founding. When ${c.market || "your market"} opens, your plan starts: unused visits roll one month, then expire, and the minimum is 3 months.`;
         return `${head} Your founding rate holds while your plan stays active. Unused visits roll one month, then expire, and the minimum is 3 months. Paid bookings and licensing are on every plan.`;
       } },
@@ -12947,6 +12978,11 @@ function ffcAvailableClient() {
 function ffcPlanPromptNeeded() {
   const u = state.user;
   if (!u || u.role !== "business" || !u.business) return false;
+  // Build -354: a planless local business that has used its one
+  // free campaign meets the same picker. No plan was picked at
+  // signup, so this is the first plan decision the account makes.
+  const ent = u.business.freeCampaignEntitlement;
+  if (ent && ent.state === "used" && !u.business.plan && u.business.scope !== "national") return true;
   const c = u.business.freeFirstCampaign;
   if (!c || c.state !== "completed" || !c.completedAt) return false;
   const sel = u.business.planSelectedAt;
@@ -12965,9 +13001,9 @@ function planChoiceRows255() {
 function planChoiceCard255() {
   if (!ffcPlanPromptNeeded()) return "";
   return `<section class="wcard">
-    <p class="ui-kicker">Your first campaign is done</p>
+    <p class="ui-kicker">Your free campaign is used</p>
     <h3>Pick a plan to keep going</h3>
-    <p class="wc-sub">Your free first campaign is complete. Pick a plan to start your next campaign. Nothing is due until your market launches.</p>
+    <p class="wc-sub">Your free campaign is used. Pick a founding plan to start your next campaign. Nothing is charged today, and founding pricing locks while you stay subscribed.</p>
     <div class="rp-plans">${planChoiceRows255()}</div>
   </section>`;
 }
@@ -12977,9 +13013,9 @@ function openPlanChoice255() {
   el.id = "ffc-plan-sheet";
   el.className = "sheet-overlay";
   el.innerHTML = `<div class="sheet" role="dialog" aria-label="Pick a plan">
-    <p class="ui-kicker">Your first campaign is done</p>
+    <p class="ui-kicker">Your free campaign is used</p>
     <h3>Pick a plan to keep going</h3>
-    <p class="wc-sub">Pick a plan to start your next campaign. Nothing is due until your market launches.</p>
+    <p class="wc-sub">Pick a founding plan to start your next campaign. Nothing is charged today, and founding pricing locks while you stay subscribed.</p>
     <div class="rp-plans">${planChoiceRows255()}</div>
     <button type="button" class="btn ghost" onclick="return closePlanChoice255()">Not yet</button>
   </div>`;
@@ -16115,14 +16151,9 @@ async function doRegisterCreator(e) {
 }
 
 function renderForBusinesses() {
-  const plans = state.boot.plans.map((p, i) => `
-    <div class="plan-card ${i === 0 ? "selected" : ""}" id="plan-${esc(p.id)}" onclick="selectPlan('${esc(p.id)}')">
-      <div class="price">$${fmtPrice(p.priceMonthly)}<span class="small muted">/mo</span></div>
-      <div class="founding-badge-row">${foundingBadgeHtml(p)}</div>
-      <strong>${esc(p.name)}</strong>
-      <p class="small muted">${p.minMonths}-month minimum. Founding rate, locked while your plan stays active.</p>
-      <ul>${p.features.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
-    </div>`).join("");
+  // Build -354: no plan picker on this form at all. A local
+  // business signs up with no plan, gets one free campaign, and
+  // meets the founding plan picker only after that campaign.
   app.innerHTML = `
   <section class="panel form-panel jb352" style="max-width:680px;margin:10px auto">
     <div class="jb-head">
@@ -16131,7 +16162,7 @@ function renderForBusinesses() {
     <div class="jb-highlights">
       <div class="jb-hl"><span class="jb-hl-num">Free</span><span class="jb-hl-txt"><strong>Your first campaign is free.</strong> You still pay or comp your creator as normal, we just take nothing.</span></div>
       <div class="jb-hl"><span class="jb-hl-num">$0</span><span class="jb-hl-txt">Charged today. No card taken, no checkout.</span></div>
-      <div class="jb-hl"><span class="jb-hl-num">2 min</span><span class="jb-hl-txt">One short form. Founding pricing locks while you stay subscribed.</span></div>
+      <div class="jb-hl"><span class="jb-hl-num">2 min</span><span class="jb-hl-txt">One short form, and no plan to pick today. You choose a founding plan only after your free campaign, and founding pricing locks while you stay subscribed.</span></div>
     </div>
     </div>
     <div class="form-body">
@@ -16159,7 +16190,8 @@ function renderForBusinesses() {
       </div>
       <div class="fgroup">
         <p class="fg-kicker">Step 2 · Where and what</p>
-        <div class="field"><label>Category</label><div class="jb-cards-wrap">${chipSelectHtml("jb-category", state.boot.businessCategories.map((c) => ({ value: c, label: c })), state.boot.businessCategories[0], null, false)}</div></div>
+        <div class="field"><label>Categories (pick every one that fits)</label><div class="jb-cards-wrap">${multiChipSelectHtml("jb-category", state.boot.businessCategories.map((c) => ({ value: c, label: c })), [state.boot.businessCategories[0]], "jbCategorySync354")}</div></div>
+        <div class="field" id="jb-category-other-wrap" style="display:none"><label>Your kind of business, in your words</label><input id="jb-category-other" placeholder="For example: Food truck"></div>
         <div class="field" id="jb-market-field"><label>Market</label><input id="jb-market-search" placeholder="Search markets" oninput="filterBizMarketOptions()" style="margin-bottom:6px"><select id="jb-market" onchange="syncBizMarketChoice()">${marketOptions("", true)}</select><p class="small muted">City missing? Pick "Add your city".</p></div>
       <div id="jb-custom-wrap" style="display:none">
         <div class="notice blue">Your sign-up counts toward opening Magpie in your city. Founding pricing held. We email you at launch.</div>
@@ -16176,13 +16208,6 @@ function renderForBusinesses() {
       </div>
         <div class="field"><label>About your business (optional)</label><textarea id="jb-about" rows="3" placeholder="What you serve, what the visit feels like, anything Magpie should know"></textarea></div>
         <div class="field"><label>What do you use at the register? (optional)</label><div class="jb-cards-wrap jb-cards-sm">${chipSelectHtml("jb-pos", [{ value: "", label: "Skip for now" }, { value: "square", label: "Square" }, { value: "clover", label: "Clover" }, { value: "toast", label: "Toast" }, { value: "lightspeed", label: "Lightspeed" }, { value: "other", label: "Another system" }, { value: "none", label: "No register system" }], "", null, false)}</div><input id="jb-pos-other" placeholder="If another system, which one?" style="margin-top:6px"><p class="small muted">Visit codes count at every register today.</p></div>
-      </div>
-      ${igAssistCardHtml("jb", "business")}
-      <input type="hidden" id="jb-plan" value="${esc(state.boot.plans[0].id)}">
-      <div id="jb-plans">
-        <p class="fg-kicker">Step 3 · Your founding plan</p>
-        <p class="small muted" style="margin:0 0 8px">Pick the plan you would start on when your city opens. Nothing is charged today. Founding pricing locks while you stay subscribed.</p>
-        <div class="plan-cards">${plans}</div>
       </div>
       <div class="field"><label class="ckrow"><input type="checkbox" class="ckbox" id="jb-terms" required><span>I agree to the Terms of Service and Privacy Policy, and to account and marketing emails from Magpie. I also agree that booking a creator I met on Magpie off the platform breaks this agreement.</span></label></div>
       <button class="btn mt" type="submit" style="width:100%" id="jb-submit">Create your account</button>
@@ -16213,11 +16238,13 @@ function applyBizPrefill() {
   if (bizEl && pre.businessName) bizEl.value = pre.businessName;
   const catEl = document.getElementById("jb-category");
   if (catEl && pre.category) {
-    catEl.value = pre.category;
-    // V4: the category is a chip group over this hidden input —
-    // keep the highlighted chip in step with the prefilled value.
+    // Build -354: the category control is multi-select and its
+    // hidden input carries a JSON list; a wave prefill names one
+    // category, which becomes the single preselected card.
+    catEl.value = JSON.stringify([pre.category]);
     const catRow = document.querySelector('.chiprow[data-chipfor="jb-category"]');
     if (catRow) catRow.querySelectorAll(".rchip").forEach((b) => b.classList.toggle("on", (b.getAttribute("data-val") || "") === pre.category));
+    jbCategorySync354();
   }
   const mktEl = document.getElementById("jb-market");
   if (mktEl && pre.market) {
@@ -16272,6 +16299,14 @@ function syncBizMarketChoice() {
 }
 
 
+// Build -354: picking Other among the signup categories reveals
+// the free-text field where the business names its own kind.
+function jbCategorySync354() {
+  const wrap = document.getElementById("jb-category-other-wrap");
+  if (!wrap) return;
+  wrap.style.display = multiChipValues("jb-category").includes("Other") ? "" : "none";
+}
+
 // Apply by Conversation (Build -32): a Sig-guided version of the
 // founding business application. One question at a time; the
 // answers file through the SAME /auth/register call the form
@@ -16285,7 +16320,8 @@ function jbConvoSteps(a) {
     { key: "name", q: "And your name, the person running this account?", type: "text", ph: "Your name" },
     { key: "email", q: "What email should the account use?", type: "email", ph: "you@yourbusiness.com" },
     { key: "password", q: "Set a password, 10 characters or more.", type: "password", ph: "Password" },
-    { key: "category", q: "What kind of business is it?", type: "chips", options: () => (state.boot.businessCategories || []).map((c) => ({ value: c, label: c })) },
+    { key: "category", q: "What kind of business is it? Tap every kind that fits, then tap Continue.", type: "multichips", options: () => (state.boot.businessCategories || []).map((c) => ({ value: c, label: c })) },
+    ...((Array.isArray(a.category) && a.category.includes("Other")) ? [{ key: "categoryOther", q: "You picked Other. What kind of business is it, in your words?", type: "text", ph: "For example: Food truck" }] : []),
     { key: "market", q: "Which market are you in?", type: "chips", options: () => (state.boot.markets || []).map((m) => ({ value: m.name, label: m.label || m.name })).concat([{ value: unlistedLabel(), label: "My city is not listed yet" }]) },
   ];
   if (a.market === unlistedLabel()) {
@@ -16297,7 +16333,6 @@ function jbConvoSteps(a) {
     steps.push({ key: "city", q: "Which city?", type: "chips", options: () => ((mkt && mkt.cities) || []).map((c) => ({ value: c, label: c })) });
   }
   steps.push({ key: "neighborhood", q: "Neighborhood or area? Optional, leave it empty to skip.", type: "text", optional: true, ph: "For example: Oceanfront, Ghent" });
-  steps.push({ key: "planId", q: "Which founding plan fits? No card is taken, and billing starts at activation.", type: "chips", options: () => (state.boot.plans || []).map((pl) => ({ value: pl.id, label: `${pl.name}: $${pl.priceMonthly}/mo for ${pl.visitsPerMonth} creators a month` })) });
   steps.push({ key: "moment", q: "Last question: what is your first month about? The moment names the play your first month runs.", type: "chips", options: () => momentsClient().map((m) => ({ value: m.id, label: m.label })).concat([{ value: "", label: "Not sure yet" }]) });
   steps.push({ key: "terms", q: "That is everything. Agree to the terms and Maggie files your founding application.", type: "terms" });
   return steps;
@@ -16321,7 +16356,9 @@ function jbConvoRender() {
     : `<p class="small muted" style="margin:6px 0 6px 18px"><strong>You:</strong> ${esc(m.text)}</p>`).join("");
   if (!step) { host.innerHTML = logHtml; return; }
   let inputHtml = "";
-  if (step.type === "chips") {
+  if (step.type === "multichips") {
+    inputHtml = `<div class="chip-row" id="jb-convo-multi">${step.options().map((o) => `<button type="button" class="chip" data-val="${esc(o.value)}" onclick="this.classList.toggle('on')">${esc(o.label)}</button>`).join("")}</div><div style="margin-top:8px"><button class="btn small-btn" type="button" onclick="jbConvoAnswerMulti('${esc(step.key)}')">Continue</button></div>`;
+  } else if (step.type === "chips") {
     inputHtml = `<div class="chip-row">${step.options().map((o) => `<button type="button" class="chip" onclick="jbConvoAnswer('${esc(step.key)}', '${esc(o.value)}', '${esc(o.label)}')">${esc(o.label)}</button>`).join("")}</div>`;
   } else if (step.type === "terms") {
     inputHtml = `<label class="ckrow" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" class="ckbox" id="jb-convo-terms"><span>I agree to the Terms of Service and Privacy Policy, and to account and marketing emails from Magpie. I also agree that booking a creator I met on Magpie off the platform breaks this agreement.</span></label>
@@ -16333,6 +16370,20 @@ function jbConvoRender() {
   host.innerHTML = `${logHtml}<p class="small muted" style="margin:10px 0 0">Question ${st.idx + 1} of ${steps.length}</p><p class="small" style="margin:4px 0 6px"><strong>Maggie:</strong> ${esc(step.q)}</p>${inputHtml}`;
   const inp = document.getElementById("jb-convo-input");
   if (inp) inp.focus();
+}
+function jbConvoAnswerMulti(key) {
+  const st = jbConvoState;
+  if (!st) return;
+  const host = document.getElementById("jb-convo-multi");
+  const vals = host ? [...host.querySelectorAll(".chip.on")].map((b) => b.getAttribute("data-val") || "").filter(Boolean) : [];
+  if (!vals.length) return;
+  const steps = jbConvoSteps(st.answers);
+  const step = steps[st.idx];
+  st.log.push({ who: "sig", text: step.q });
+  st.log.push({ who: "you", text: vals.join(", ") });
+  st.answers[key] = vals;
+  st.idx += 1;
+  jbConvoRender();
 }
 function jbConvoAnswer(key, value, label) {
   const st = jbConvoState;
@@ -16379,9 +16430,10 @@ async function jbConvoFile() {
       customCountry: isUnlisted ? a.customCountry : undefined,
       customState: isUnlisted ? (a.customState || undefined) : undefined,
       city: isUnlisted ? undefined : a.city,
-      category: a.category,
+      categories: Array.isArray(a.category) ? a.category : (a.category ? [a.category] : undefined),
+      category: Array.isArray(a.category) ? a.category[0] : a.category,
+      categoryOther: a.categoryOther || undefined,
       neighborhood: a.neighborhood || "",
-      planId: a.planId,
       moment: a.moment || undefined,
       applicationSource: "conversation",
       agreedTerms: true, agreedPostCompliance: true,
@@ -16470,13 +16522,14 @@ async function registerBusiness(e) {
       customCountry: isUnlisted ? customCountry : undefined,
       customState: isUnlisted ? customState : undefined,
       city: isUnlisted || isNational181 ? undefined : document.getElementById("jb-city").value,
-      category: document.getElementById("jb-category").value,
+      categories: multiChipValues("jb-category"),
+      category: multiChipValues("jb-category")[0] || undefined,
+      categoryOther: (document.getElementById("jb-category-other") || {}).value || undefined,
       posProvider: (document.getElementById("jb-pos") || {}).value || undefined,
       posOther: (document.getElementById("jb-pos-other") || {}).value || undefined,
       neighborhood: isNational181 ? undefined : document.getElementById("jb-neighborhood").value,
       zip: isNational181 ? undefined : document.getElementById("jb-zip").value,
       about: document.getElementById("jb-about").value,
-      planId: isNational181 ? undefined : document.getElementById("jb-plan").value,
       moment: (document.getElementById("jb-moment") || {}).value || undefined,
       baselineDay: (document.getElementById("jb-baseline-day") || {}).value || undefined,
       baselineCount: (document.getElementById("jb-baseline-count") || {}).value || undefined,
@@ -16518,7 +16571,8 @@ function foundingBadgeHtml(p) {
 }
 
 function selectPlan(id) {
-  document.getElementById("jb-plan").value = id;
+  const jbPlan = document.getElementById("jb-plan");
+  if (jbPlan) jbPlan.value = id;
   document.querySelectorAll(".plan-card").forEach((el) => el.classList.remove("selected"));
   const el = document.getElementById("plan-" + id);
   if (el) el.classList.add("selected");
@@ -16554,7 +16608,7 @@ function renderBusinessFoundingStatus() {
   <section class="wcard" id="pending-home" style="margin-top:14px">
     <p><span class="badge info">Application in review</span> <span class="badge">National account</span></p>
     <h2 style="margin-top:8px">Welcome to Magpie, ${esc(bz.brandName || bz.businessName || "your brand")}.</h2>
-    <p><strong>Your application is in review.</strong> ${esc(bz.brandName || bz.businessName || "Your brand")} can reach creators in every Magpie market, not just one city. Every application gets a decision or a clear status within 2 business days. After approval the order is brand verification, then activation, and this page shows where you are.</p>
+    <p><strong>Your profile was submitted to the Magpie team, and your application is in review.</strong> ${esc(bz.brandName || bz.businessName || "Your brand")} can reach creators in every Magpie market, not just one city. Every application gets a decision or a clear status within 2 business days. After approval the order is brand verification, then activation, and this page shows where you are.</p>
     <h3 class="mt">What happens next</h3>
     <ol style="padding-left:20px">
       <li>We review your application. You will get a decision or a clear status within 2 business days.</li>
@@ -16582,8 +16636,8 @@ function renderBusinessFoundingStatus() {
     <p>You joined the <strong>Founding business list, ${esc(bizPlace)}</strong>. Your application is in review, and every founding application gets a decision or a clear status within 2 business days.</p>
     ${marketResolvedNote(u)}
     <div class="panel" style="margin-top:16px">
-      <div class="ui-row"><span class="k">Plan interest</span><span class="v">${esc(bz.planName || "")}</span></div>
-      <div class="ui-row"><span class="k">Category spot</span><span class="v">Your ${esc(bz.category || "business")} spot is held in application order</span></div>
+      <div class="ui-row"><span class="k">Plan</span><span class="v">${bz.planName ? esc(bz.planName) : "No plan picked yet. Your first campaign is free, and you pick a plan only after it."}</span></div>
+      <div class="ui-row"><span class="k">Category spot</span><span class="v">Your ${esc(bizCategoryLabel(bz) || "business")} spot is held in application order</span></div>
       <div class="ui-row"><span class="k">Founding pricing</span><span class="v">Locked while you stay subscribed</span></div>
       <div class="ui-row"><span class="k">First campaign</span><span class="v">Your first campaign is free. You still pay or comp your creator as normal, we just take nothing.</span></div>
       <div class="ui-row"><span class="k">Payment</span><span class="v">Nothing is due now. Payment stays concierge: Jeff, Magpie's founder, sends the payment step by hand at activation</span></div>
@@ -16591,7 +16645,7 @@ function renderBusinessFoundingStatus() {
     <h3 class="mt">What happens next</h3>
     <ol style="padding-left:20px">
       <li>We review your application. You will get a decision or a clear status within 2 business days.</li>
-      <li>When your application is approved, this page opens into the full app: your plan, the creator roster in ${esc(bizPlace)}, and your first campaign, which you can save as a draft for opening day.</li>
+      <li>When your application is approved, this page opens into the full app: the creator roster in ${esc(bizPlace)}, and your first campaign, which is free and which you can save as a draft for opening day. A plan comes only after that campaign.</li>
       <li>When your market opens, we activate founding businesses by hand, in application order.</li>
     </ol>
     <h3 class="mt">What you can do now</h3>
@@ -16799,7 +16853,7 @@ function gradeLastAd() {
     <p style="margin:8px 0 0"><strong>${esc(verdicts[point] || verdicts["Nothing I can point to"])}</strong></p>
     <p style="margin:8px 0 0">${esc(sameDollars)}</p>
     <p class="small muted" style="margin:8px 0 0">What the money buys on Magpie: creator visits from your market's roster, the Visit Guarantee on every visit (a creator who does not post does not burn the visit), and a receipt for every visit: a check-in, a verified post, and code redemptions counted at your register. This is what the money buys, priced. It is not a projection of results, and Magpie does not quote its own stats at you.</p>
-    <p style="margin:10px 0 0"><strong>Your founding plan is priced below, and your spot is held in application order.</strong></p>
+    <p style="margin:10px 0 0"><strong>Founding plans are priced below, and your spot is held in application order. No plan is picked at signup: your first campaign is free, and you choose a plan only after it.</strong></p>
   </div>`;
 }
 
@@ -16822,7 +16876,7 @@ function foundingFirstMonthHtml(u, data) {
   return `<section class="wcard">
     <p class="ui-kicker">Plan preview &middot; ${playName ? esc(playName) : "your first month"}</p>
     <h3>${playName ? `Your first month: ${esc(playName)}` : "Your first month, planned"}</h3>
-    <p class="wc-sub">Five visits across your first month on your founding plan, spread over the categories lining up in ${esc(u.market === unlistedLabel() ? (u.city || "your city") : marketTalkNameClient(u.market))}. Paid slots book at each creator's listed rate, and the creator keeps 97%.${moment ? ` The moment you picked: ${esc(moment.label.toLowerCase())}. The plan runs it as ${esc(playName)}.` : ""}</p>
+    <p class="wc-sub">Five visits across your first month, starting with your free campaign, spread over the categories lining up in ${esc(u.market === unlistedLabel() ? (u.city || "your city") : marketTalkNameClient(u.market))}. Paid slots book at each creator's listed rate, and the creator keeps 97%.${moment ? ` The moment you picked: ${esc(moment.label.toLowerCase())}. The plan runs it as ${esc(playName)}.` : ""}</p>
     <div class="fm-grid">
       ${weeks.map((w) => `<div class="fm-week"><div class="fm-week-h">${w}</div>${slots.filter((s) => s.week === w).map((s) => `<div class="fm-slot"><div class="fm-slot-cat">${esc(s.cat)}</div><div class="fm-slot-type">${esc(s.type)}</div></div>`).join("")}</div>`).join("")}
     </div>
@@ -25642,7 +25696,7 @@ function pt292BizDetailHtml(d, b) {
   <section class="ga292-card" style="margin-top:12px;padding:0;overflow:hidden">
     <div class="ga292-cover">${b.photoUrl ? `<img src="${esc(b.photoUrl)}" alt="" onerror="this.remove()">` : ""}<span class="ga292-cover-mono">${esc(pt292Initials(b.businessName))}</span></div>
     <div style="padding:18px 20px 20px">
-      <div class="ga292-biz-head">${pt292Avatar(b.businessName, b.logoUrl, "lg")}<div><h3 style="margin:0">${esc(b.businessName)}</h3><p class="ga292-note" style="margin:2px 0 0">${esc(b.category || "Local business")} · ${esc(b.market)}${b.groupName ? ` · Part of ${esc(b.groupName)}` : ""}</p></div><span class="ga292-status">${b.accessState === "active" ? "Subscribed" : "Founding list"}</span></div>
+      <div class="ga292-biz-head">${pt292Avatar(b.businessName, b.logoUrl, "lg")}<div><h3 style="margin:0">${esc(b.businessName)}</h3><p class="ga292-note" style="margin:2px 0 0">${esc(bizCategoryLabel(b) || "Local business")} · ${esc(b.market)}${b.groupName ? ` · Part of ${esc(b.groupName)}` : ""}</p></div><span class="ga292-status">${b.accessState === "active" ? "Subscribed" : "Founding list"}</span></div>
       <div class="ga292-kv">
         <div><span>Plan</span><strong>${esc(b.planName || "No plan yet")}</strong></div>
         <div><span>Seller</span><strong>${b.seller ? esc(b.seller) : "Came in direct, credited to you"}</strong></div>
@@ -26276,7 +26330,7 @@ function partnerSalesHtml(d) {
     </div>
   </section>
   <h3 class="ga292-h4" style="font-size:1rem">Book of business</h3>
-  ${book.length ? book.map((b) => `<div class="card mb ga292-tap" role="button" tabindex="0" onclick="state.ptBiz292='${esc(b.id || "")}'; return go('dashboard','Businesses')"><div class="flex-between"><strong>${esc(b.businessName)}</strong><span class="badge ${b.accessState === "active" ? "ok" : "info"}">${esc(b.planName || "No plan")}${b.accessState === "active" ? "" : " &middot; Founding list"}</span></div><p class="small muted" style="margin:6px 0 0">${esc(b.category || "")} &middot; ${esc(b.market)} &middot; ${sym}${pt301M(b.planPriceMonthly || 0)} / mo</p></div>`).join("") : `<p class="ga292-note">No businesses in this book yet.</p>`}`;
+  ${book.length ? book.map((b) => `<div class="card mb ga292-tap" role="button" tabindex="0" onclick="state.ptBiz292='${esc(b.id || "")}'; return go('dashboard','Businesses')"><div class="flex-between"><strong>${esc(b.businessName)}</strong><span class="badge ${b.accessState === "active" ? "ok" : "info"}">${esc(b.planName || "No plan")}${b.accessState === "active" ? "" : " &middot; Founding list"}</span></div><p class="small muted" style="margin:6px 0 0">${esc(bizCategoryLabel(b))} &middot; ${esc(b.market)} &middot; ${sym}${pt301M(b.planPriceMonthly || 0)} / mo</p></div>`).join("") : `<p class="ga292-note">No businesses in this book yet.</p>`}`;
     }
     state.ptSeller292 = null;
   }
@@ -28111,7 +28165,7 @@ function bizProfileCardHtml(bz, market, opts) {
   return `<div class="prof-card biz-profile-card"${opts.rootId ? ` id="${esc(opts.rootId)}"` : ""}><div class="prof-cover"></div><div class="prof-in">
     <div class="prof-ava"><span class="bp-card-ava">${esc((bz.businessName || "").trim().charAt(0).toUpperCase() || "S")}</span></div>
     <div class="prof-name"><span class="bp-card-name">${esc(bz.businessName || "")}</span>${opts.live ? `<span class="verified-dot">${bnIcon("check")}</span>` : ""}</div>
-    <div class="prof-meta"><span class="bp-card-meta">${esc(bz.category || "Business")}${bz.neighborhood ? ` · ${esc(bz.neighborhood)}` : ""} · ${esc(marketDisplayName(market))}</span><br><span class="bp-card-about">${bz.about ? esc(bz.about) : "No about yet. A written-up experience fills offers faster."}</span>${availabilitySummaryClient(bz.standingAvailability) ? `<br><span class="bp-card-avail">${esc(availabilitySummaryClient(bz.standingAvailability))}</span>` : ""}</div>
+    <div class="prof-meta"><span class="bp-card-meta">${esc(bizCategoryLabel(bz) || "Business")}${bz.neighborhood ? ` · ${esc(bz.neighborhood)}` : ""} · ${esc(marketDisplayName(market))}</span><br><span class="bp-card-about">${bz.about ? esc(bz.about) : "No about yet. A written-up experience fills offers faster."}</span>${availabilitySummaryClient(bz.standingAvailability) ? `<br><span class="bp-card-avail">${esc(availabilitySummaryClient(bz.standingAvailability))}</span>` : ""}</div>
     <div class="prof-stats">${stats}</div>
     <div class="bp-card-badges">${bizProfileBadgesHtml(bz)}</div>
     ${matchBadge226Html(bz.match ? bz : (opts.match ? { ...bz, match: opts.match, matchScore: opts.matchScore } : bz))}
@@ -28128,7 +28182,8 @@ function bizProfileFormBiz() {
   const val = (id) => { const el = document.getElementById(id); return el ? el.value : undefined; };
   const chk = (id) => { const el = document.getElementById(id); return el ? !!el.checked : undefined; };
   const name = val("bp-name"); if (name !== undefined) bz.businessName = name;
-  const cat = val("bp-category"); if (cat !== undefined) bz.category = cat;
+  const catEl = document.getElementById("bp-category");
+  if (catEl) { const cats = multiChipValues("bp-category"); bz.categories = cats; bz.category = cats[0] || ""; bz.categoryOther = val("bp-category-other") || ""; }
   const nb = val("bp-neighborhood"); if (nb !== undefined) bz.neighborhood = nb;
   const about = val("bp-about"); if (about !== undefined) bz.about = about;
   const mo = chk("bp-music-open");
@@ -28151,7 +28206,7 @@ function bizProfilePaintCard() {
   const set = (sel, txt) => { const el = card.querySelector(sel); if (el) el.textContent = txt; };
   set(".bp-card-ava", (bz.businessName || "").trim().charAt(0).toUpperCase() || "S");
   set(".bp-card-name", bz.businessName || "");
-  set(".bp-card-meta", `${bz.category || "Business"}${bz.neighborhood ? " · " + bz.neighborhood : ""} · ${marketDisplayName(u.market)}`);
+  set(".bp-card-meta", `${bizCategoryLabel(bz) || "Business"}${bz.neighborhood ? " · " + bz.neighborhood : ""} · ${marketDisplayName(u.market)}`);
   set(".bp-card-about", bz.about ? bz.about : "No about yet. A written-up experience fills offers faster.");
   const avEl = card.querySelector(".bp-card-avail");
   const avSum = availabilitySummaryClient(bz.standingAvailability);
@@ -28251,8 +28306,9 @@ async function renderBizProfileTab() {
         <p class="wc-sub">What creators see when they weigh your offers: your name, category, neighborhood, and a short about. The card above updates as you type, before you save.</p>
         <div class="form-2col">
           <div class="field"><label>Business name</label><input id="bp-name" value="${esc(b.businessName || "")}"></div>
-          <div class="field"><label>Category</label>${chipSelectHtml("bp-category", state.boot.businessCategories.map((c) => ({ value: c, label: c })), b.category, null, false)}</div>
+          <div class="field"><label>Categories (pick every one that fits)</label>${multiChipSelectHtml("bp-category", state.boot.businessCategories.map((c) => ({ value: c, label: c })), Array.isArray(b.categories) && b.categories.length ? b.categories : (b.category ? [b.category] : []), "bpCategorySync354")}</div>
         </div>
+        <div class="field" id="bp-category-other-wrap" style="display:${Array.isArray(b.categories) && b.categories.includes("Other") ? "" : "none"}"><label>Your kind of business, in your words</label><input id="bp-category-other" value="${esc(b.categoryOther || "")}" placeholder="For example: Food truck"></div>
         <div class="form-2col">
           <div class="field"><label>City</label><input id="bp-city" value="${esc(u.city || String(u.market || "").split(" (")[0])}"></div>
           <div class="field"><label>Neighborhood / area</label><input id="bp-neighborhood" value="${esc(b.neighborhood || "")}" placeholder="For example: a neighborhood in ${esc(u.market || "your market")}"></div>
@@ -32269,6 +32325,9 @@ async function createOfferV2(e, draft) {
         ? `<div class="error-box">This offer is already open. <button type="button" class="btn small-btn" onclick="jumpToOffer('${err.data.existingOfferId}')">Jump to that offer</button></div>`
         : `<div class="error-box">${esc(err.message)}</div>`;
     }
+    // Build -354: the free-campaign gate answers with the plan
+    // picker, not just an error line.
+    if (err.data && err.data.code === "plan_choice_required") openPlanChoice255();
     window.scrollTo(0, 0);
   }
   return false;
@@ -33076,6 +33135,12 @@ function packetFromForm() {
 // Build -68: per-card saves. The Basics card sends only its
 // own fields, the Optional card only its own, so one card's
 // save can never clobber the other's unsaved edits.
+function bpCategorySync354() {
+  const wrap = document.getElementById("bp-category-other-wrap");
+  if (!wrap) return;
+  wrap.style.display = multiChipValues("bp-category").includes("Other") ? "" : "none";
+}
+
 async function saveBusinessProfile(scope) {
   const val = (id) => { const el = document.getElementById(id); return el ? el.value : ""; };
   const chk = (id) => { const el = document.getElementById(id); return !!(el && el.checked); };
@@ -33118,7 +33183,9 @@ async function saveBusinessProfile(scope) {
     }
     : {
       businessName: val("bp-name"),
-      category: val("bp-category"),
+      categories: multiChipValues("bp-category"),
+      category: multiChipValues("bp-category")[0] || undefined,
+      categoryOther: val("bp-category-other"),
       city: val("bp-city"),
       neighborhood: val("bp-neighborhood"),
       zip: val("bp-zip"),

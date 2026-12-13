@@ -145,9 +145,9 @@ try {
   const gateSeg = segment(appJs, "function gateCardHtml(u)", "// ---------- Overhaul V2");
   check("checklist finish action lands on the basics card", gateSeg.includes('onclick="return goFinishProfile()"') && appJs.includes('document.getElementById("profile-basics")'));
   const bizSeg = segment(appJs, "function renderForBusinesses()", "// Business-wave prefill");
-  check("business signup frame sits directly under the H2", bizSeg.indexOf("Free to join. No card taken.") > bizSeg.indexOf("<h2>For Businesses") && bizSeg.indexOf("Free to join. No card taken.") < bizSeg.indexOf('<div class="plan-cards">'));
+  check("business signup frame sits directly under the H2", bizSeg.indexOf("Free to join. No card taken.") > bizSeg.indexOf("<h2") && bizSeg.indexOf("Free to join. No card taken.") < bizSeg.indexOf('id="jb-scope"'));
   check("business signup no longer asks first-month or baseline questions", !bizSeg.includes('id="jb-moment"') && !bizSeg.includes('id="jb-baseline-day"') && !bizSeg.includes('id="jb-baseline-count"'));
-  check("Sig draft card sits below the business fields", bizSeg.indexOf('${igAssistCardHtml("jb", "business")}') > bizSeg.indexOf('id="jb-about"'));
+  check("[re-pinned Build -354] the draft setup card is GONE from business signup", !bizSeg.includes('igAssistCardHtml("jb"'));
   check("apply by conversation is a secondary text link", bizSeg.includes('<a class="tlink" href="#" id="jb-convo-start"') && !bizSeg.includes('id="jb-convo-card"'));
   const statusSeg = segment(appJs, "function renderBusinessFoundingStatus()", "// ---------- founding business preview");
   // Build -68 (2026-11-01): the "Set up your first month" panel

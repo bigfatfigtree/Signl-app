@@ -1509,7 +1509,11 @@ const COMP_CATEGORIES = [
 
 const BUSINESS_CATEGORIES = [
   "Restaurant", "Bar", "Coffee & Bakery", "Salon & Barbershop",
-  "Fitness Studio", "Retail", "Attraction", "Local Services", "Other",
+  "Fitness Studio", "Retail", "Attraction", "Local Services",
+  "Brewery & Winery", "Spa & Wellness", "Medical & Dental",
+  "Auto Services", "Home Services", "Pet Services",
+  "Entertainment & Events", "Hotel & Stay", "Nonprofit",
+  "Professional Services", "Other",
 ];
 
 // Taxonomy string integrity (Jeff, 2026-10-28): category values

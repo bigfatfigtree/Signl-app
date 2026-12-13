@@ -41,7 +41,7 @@ const regSeg = appJs.slice(appJs.indexOf("async function registerBusiness"), app
 const scopeSeg = appJs.slice(appJs.indexOf("function jbScopeSync181"), appJs.indexOf("async function registerBusiness"));
 
 console.log("== static: stamp ==");
-check("stamp: -353 in build.js and the shell", buildSrc.includes('2026.12.12-353') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.12-353"'));
+check("stamp: -353 in build.js and the shell", buildSrc.includes('2026.12.12-354') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.12-354"'));
 
 console.log("== static: the black box is dead, the light opening is in ==");
 check("signup segment carries no form-head slab", !seg.includes("form-head"));
@@ -54,13 +54,13 @@ console.log("== static: commercial truths, exact and dash-free ==");
 check("first campaign free, with the pay-or-comp clarifier", seg.includes("Your first campaign is free.") && seg.includes("You still pay or comp your creator as normal, we just take nothing."));
 check("nothing charged today, no card, no checkout", seg.includes("Charged today. No card taken, no checkout."));
 check("national: custom Enterprise pricing, nothing charged, no checkout", seg.includes("National pricing is custom Enterprise pricing, set with the Magpie team. Nothing is charged at signup, and there is no checkout."));
-check("founding pricing locks while subscribed", seg.includes("Founding pricing locks while you stay subscribed.") && seg.includes("Founding pricing locks while you stay subscribed"));
+check("founding pricing locks while subscribed", seg.includes("founding pricing locks while you stay subscribed."));
 check("no em dashes anywhere in the signup segment", !seg.includes("—"));
 
 console.log("== static: pills become cards, selected state stays light ==");
 check("scope renders as two selectable cards on the pickChip contract", seg.includes('class="rchip jb-card on" data-val="market"') && seg.includes('data-val="national"') && seg.includes("pickChip(this,'jb-scope','jbScopeSync181')") && seg.includes('<input type="hidden" id="jb-scope" value="market">'));
-check("category and register choices sit in card wraps, same chipSelect fields", seg.includes('jb-cards-wrap">${chipSelectHtml("jb-category"') && seg.includes('jb-cards-wrap jb-cards-sm">${chipSelectHtml("jb-pos"'));
-check("stepped sections: Step 1, Step 2, Step 3 kickers", seg.includes("Step 1 · Your business") && seg.includes("Step 2 · Where and what") && seg.includes("Step 3 · Your founding plan"));
+check("category and register choices sit in card wraps (Build -354: category is the multi-select)", seg.includes('jb-cards-wrap">${multiChipSelectHtml("jb-category"') && seg.includes('jb-cards-wrap jb-cards-sm">${chipSelectHtml("jb-pos"'));
+check("stepped sections: Step 1 and Step 2 kickers (Build -354 removed the Step 3 plan step)", seg.includes("Step 1 · Your business") && seg.includes("Step 2 · Where and what") && !seg.includes("Step 3"));
 const css352 = v3.slice(v3.indexOf("Build -352"));
 check("scoped CSS exists and paints no black in the signup scope", css352.length > 500 && !css352.includes("var(--black)") && !css352.includes("#000"));
 check("scoped CSS: cards are not pills (no 999px radius in the -352 block)", !css352.includes("999px"));
@@ -69,15 +69,15 @@ check("scoped CSS: highlight numbers ride the blue-to-green gradient", css352.in
 check("no backing plate behind any logo in the -352 block", !/jb352[^{]*\{[^}]*logo/.test(css352));
 
 console.log("== static: substance freeze ==");
-const FIELD_IDS = ["jb-scope", "jb-brand", "jb-website", "jb-name", "jb-business", "jb-email", "jb-password", "jb-category", "jb-market-search", "jb-market", "jb-city-text", "jb-country-text", "jb-state-text", "jb-city", "jb-neighborhood", "jb-zip", "jb-about", "jb-pos", "jb-pos-other", "jb-plan", "jb-plans", "jb-terms", "jb-submit", "jb-error", "jb-prefill", "jb-convo-start", "jb-foot-line", "jb-national-fields", "jb-market-field", "jb-city-row", "jb-custom-wrap"];
+const FIELD_IDS = ["jb-scope", "jb-brand", "jb-website", "jb-name", "jb-business", "jb-email", "jb-password", "jb-category", "jb-category-other", "jb-category-other-wrap", "jb-market-search", "jb-market", "jb-city-text", "jb-country-text", "jb-state-text", "jb-city", "jb-neighborhood", "jb-zip", "jb-about", "jb-pos", "jb-pos-other", "jb-terms", "jb-submit", "jb-error", "jb-prefill", "jb-convo-start", "jb-foot-line", "jb-national-fields", "jb-market-field", "jb-city-row", "jb-custom-wrap"];
 check("every frozen field id is still in the segment", FIELD_IDS.every((id) => seg.includes(`id="${id}"`) || seg.includes(`"${id}"`)), FIELD_IDS.filter((id) => !(seg.includes(`id="${id}"`) || seg.includes(`"${id}"`))).join(","));
 check("the only removed ids are the two copy-only text spans", !seg.includes("jb-intro-line") || scopeSeg.includes("jb-intro-line"));
-check("Maggie fast-setup card still sits below the business fields, unchanged call", seg.indexOf('${igAssistCardHtml("jb", "business")}') > seg.indexOf('id="jb-about"'));
+check("Build -354: the Maggie fast-setup draft block is GONE from signup (no igAssist call in the segment)", !seg.includes('igAssistCardHtml("jb"'));
 check("apply-by-conversation stays a secondary text link", seg.includes('<a class="tlink" href="#" id="jb-convo-start"'));
-check("plan cards still render from state.boot.plans with foundingBadgeHtml", seg.includes("state.boot.plans.map") && seg.includes("foundingBadgeHtml(p)") && seg.includes('id="jb-plan" value="${esc(state.boot.plans[0].id)}"'));
-check("plan order pin: scope before plans before terms", seg.indexOf('"jb-scope"') > 0 && seg.indexOf('id="jb-plans"') > seg.indexOf('"jb-scope"') && seg.indexOf('id="jb-terms"') > seg.indexOf('id="jb-plans"'));
+check("Build -354: no plan cards render on the signup form at all", !seg.includes("state.boot.plans.map") && !seg.includes("jb-plan"));
+check("order pin: scope before terms, no plan block between them", seg.indexOf('"jb-scope"') > 0 && seg.indexOf('id="jb-terms"') > seg.indexOf('"jb-scope"'));
 check("scope sync handler unchanged in behavior: national hides plans + market, swaps copy", scopeSeg.includes('set("jb-plans", !national)') && scopeSeg.includes('set("jb-market-field", !national)') && scopeSeg.includes('set("jb-national-fields", national)') && scopeSeg.includes('setText("jb-submit", national ? "Join founding list" : "Create your account")'));
-check("register payload frozen: scope, brand, website, plan only for local", regSeg.includes('scope: isNational181 ? "national" : undefined') && regSeg.includes("brandName: isNational181") && regSeg.includes("website: isNational181") && regSeg.includes("planId: isNational181 ? undefined : document.getElementById(\"jb-plan\").value"));
+check("register payload: scope, brand, website; Build -354 sends categories and NO planId", regSeg.includes('scope: isNational181 ? "national" : undefined') && regSeg.includes("brandName: isNational181") && regSeg.includes("website: isNational181") && !regSeg.includes("planId") && regSeg.includes("categories: multiChipValues"));
 check("register still posts to /auth/register with agreedTerms from the checkbox", regSeg.includes('api("POST", "/auth/register"') && regSeg.includes("agreedTerms: document.getElementById(\"jb-terms\").checked"));
 check("unlisted-city validation copy intact", regSeg.includes("Tell us your city, so your sign-up counts toward opening Magpie there."));
 
@@ -124,7 +124,7 @@ try {
   startServer();
   check("dev server boots", await waitUp());
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -353 stamp", bootRes.headers.get("x-signl-build") === "2026.12.12-353", String(bootRes.headers.get("x-signl-build")));
+  check("bootstrap carries the -353 stamp", bootRes.headers.get("x-signl-build") === "2026.12.12-354", String(bootRes.headers.get("x-signl-build")));
   const boot = await bootRes.json();
   const plan0 = boot.plans[0];
   const mkt0 = boot.markets[0];

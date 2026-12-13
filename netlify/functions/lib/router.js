@@ -4048,6 +4048,88 @@ function planChoiceRequired255(user) {
   return !(sel && Date.parse(sel) >= Date.parse(credit.completedAt));
 }
 const PLAN_CHOICE_ERROR_255 = "Your first campaign is done. Pick a plan to start your next campaign. Nothing is due until your market launches.";
+
+// ---------- Build -354: signup categories + free campaign gate ----------
+// Categories are MULTI-SELECT on both signup paths and in the
+// profile editor. The record stores the full list on
+// business.categories, the legacy single business.category stays
+// as the FIRST selection (the -353 seat mirror and older displays
+// read it), and a typed Other value rides business.categoryOther.
+function cleanBusinessCategories354(input, fallbackSingle) {
+  let raw = Array.isArray(input) ? input : [];
+  if (!raw.length && fallbackSingle) raw = [fallbackSingle];
+  const list = [];
+  for (const c of raw) {
+    const v = typeof c === "string" ? c.trim() : "";
+    if (v && BUSINESS_CATEGORIES.includes(v) && !list.includes(v)) list.push(v);
+  }
+  return list;
+}
+function cleanCategoryOther354(input, categories) {
+  if (!Array.isArray(categories) || !categories.includes("Other")) return "";
+  return typeof input === "string" ? input.trim().slice(0, 80) : "";
+}
+function businessCategoryLabel354(bz) {
+  if (!bz) return "";
+  const list = Array.isArray(bz.categories) && bz.categories.length ? bz.categories : (bz.category ? [bz.category] : []);
+  return list.map((c) => (c === "Other" && bz.categoryOther ? bz.categoryOther : c)).join(", ");
+}
+// The account-level free-campaign entitlement (Build -354):
+// every NEW local business lands with exactly one free campaign
+// on business.freeCampaignEntitlement:
+//   { state: "available" | "used", grantedAt, usedAt, offerId }
+// CONSUMPTION POINT, pinned: the moment a campaign goes live.
+// That is an offer created straight into "open" status, or a
+// draft offer published through POST /offers/:id/publish.
+// Drafts never consume it, browsing is never gated, and a
+// business carrying a plan never touches it (planned businesses
+// are untouched by the gate). Records born before -354 carry no
+// field and read as available, the same legacy rule
+// freeFirstCreditOf uses. National accounts never get the field:
+// scope decides, so the local no-plan state stays distinguishable
+// from national's plan:null Enterprise state.
+function freeCampaignEntitlementOf354(bizUser) {
+  const b = bizUser && bizUser.business ? bizUser.business : null;
+  if (!b || b.scope === "national") return null;
+  if (b.freeCampaignEntitlement && typeof b.freeCampaignEntitlement === "object" && b.freeCampaignEntitlement.state) return b.freeCampaignEntitlement;
+  return { state: "available", grantedAt: null, usedAt: null, offerId: null, legacy: true };
+}
+function businessHasPlan354(bizUser) {
+  const b = bizUser && bizUser.business ? bizUser.business : null;
+  return !!(b && (b.plan || b.planId));
+}
+// Gate: a planless local business whose one free campaign is
+// already used cannot put another campaign live. Returns the
+// 403 payload object when gated, else null. The payload carries
+// the founding plan book for the business's own currency, the
+// same ladder the old signup Step 3 rendered from bootstrap.
+function freeCampaignGate354(user) {
+  if (!user || user.role !== "business" || !user.business) return null;
+  if (user.business.scope === "national") return null;
+  if (businessHasPlan354(user)) return null;
+  const ent = freeCampaignEntitlementOf354(user);
+  if (!ent || ent.state !== "used") return null;
+  const book = planBookFor(currencyOfBusiness(user));
+  return {
+    error: "Your free campaign is used. Pick a founding plan to start your next campaign. Nothing is charged today, and founding pricing locks while you stay subscribed.",
+    code: "plan_choice_required",
+    plans: book.map((p) => ({ id: p.id, name: p.name, priceMonthly: p.priceMonthly, firstMonthPriceMonthly: p.firstMonthPriceMonthly, visitsPerMonth: p.visitsPerMonth, minMonths: p.minMonths })),
+  };
+}
+// Consume the entitlement against a campaign that just went
+// live. Stamps the business record (caller saves the user) and
+// designates the offer as the free first campaign when the
+// -255 credit is still available, so the fee waiver and the
+// gate never disagree about which campaign was the free one.
+async function consumeFreeCampaign354(user, offer, ts) {
+  const ent = freeCampaignEntitlementOf354(user);
+  if (!ent || ent.state === "used" || businessHasPlan354(user)) return false;
+  user.business.freeCampaignEntitlement = { state: "used", grantedAt: ent.grantedAt || ts, usedAt: ts, offerId: offer.id };
+  const credit = freeFirstCreditOf(user);
+  if (credit && credit.state === "available" && offer.freeFirstCampaign !== true) offer.freeFirstCampaign = true;
+  await logEvent({ type: "free_campaign_entitlement_used", actorId: user.id, actorRole: "business", subjectId: offer.id, market: offer.market, data: { via: "campaign_live" } });
+  return true;
+}
 // Hand the credit back when a free-first booking dies before
 // check-in (cancel, expiry, creator decline — any door). A
 // redeemed booking already completed the credit; completion
@@ -23483,7 +23565,14 @@ async function handleRegister(event, linkCtx) {
     // Free first campaign (Jeff, 2026-11-23): national signups
     // carry the same credit as every other business.
     user.business.freeFirstCampaign = { state: "available", grantedAt: ts, offerId: null, bookingId: null, completedAt: null };
-    user.business.category = BUSINESS_CATEGORIES.includes(b.category) ? b.category : "Other";
+    // Build -354: national builds the same profile as local,
+    // multi-select categories included. National gets NO
+    // freeCampaignEntitlement: that field is local-only, which
+    // is what keeps the two no-plan states distinguishable.
+    const natCats354 = cleanBusinessCategories354(b.categories, b.category);
+    user.business.categories = natCats354.length ? natCats354 : ["Other"];
+    user.business.category = user.business.categories[0];
+    user.business.categoryOther = cleanCategoryOther354(b.categoryOther, user.business.categories);
     user.city = "";
   } else {
     if (b.agreedTerms !== true) return err(400, "Please agree to the Terms of Service and Privacy Policy, and to receiving account and marketing emails from Magpie.");
@@ -23498,11 +23587,20 @@ async function handleRegister(event, linkCtx) {
     // the currency is stamped on the record here — the one
     // moment every later money read trusts.
     const bizCurrency = currencyForMarket(market.name);
-    const plan = planInBook(b.planId || "self-service", bizCurrency.code) || planBookFor(bizCurrency.code)[0];
+    // Build -354: NO PLAN AT SIGNUP. The signup form no longer
+    // sends a plan, so a new local business lands in a clear
+    // no-plan state (plan null, no planSelectedAt) carrying its
+    // one free campaign entitlement. An explicit planId from a
+    // non-signup caller still lands a plan exactly as before, so
+    // existing planned businesses and older flows are untouched.
+    const plan354 = b.planId ? (planInBook(b.planId, bizCurrency.code) || planBookFor(bizCurrency.code)[0]) : null;
+    const signupCats354 = cleanBusinessCategories354(b.categories, b.category);
     user.business = {
       currency: bizCurrency.code,
       businessName: plausibleBizName(b.businessName),
-      category: BUSINESS_CATEGORIES.includes(b.category) ? b.category : "Other",
+      categories: signupCats354.length ? signupCats354 : ["Other"],
+      category: signupCats354.length ? signupCats354[0] : "Other",
+      categoryOther: cleanCategoryOther354(b.categoryOther, signupCats354),
       // Profile fields a creator sees when weighing an offer:
       // neighborhood/area and a short about, editable any time
       // from the profile settings.
@@ -23533,12 +23631,16 @@ async function handleRegister(event, linkCtx) {
       // runs. Optional; invalid stores null.
       baseline: validBaseline(b.baselineDay, b.baselineCount),
       about: typeof b.about === "string" ? b.about.trim().slice(0, 600) : "",
-      plan: plan.id,
-      planName: `${plan.name} ${bizCurrency.symbol}${plan.priceMonthly}/mo`,
-      planPriceMonthly: plan.priceMonthly,
-      planMinMonths: plan.minMonths,
-      billingStatus: "Founding billing: plan recorded, no card charged. Billing starts at launch.",
-      planSelectedAt: ts,
+      plan: plan354 ? plan354.id : null,
+      planName: plan354 ? `${plan354.name} ${bizCurrency.symbol}${plan354.priceMonthly}/mo` : null,
+      planPriceMonthly: plan354 ? plan354.priceMonthly : null,
+      planMinMonths: plan354 ? plan354.minMonths : null,
+      billingStatus: plan354 ? "Founding billing: plan recorded, no card charged. Billing starts at launch." : "No plan yet. Your first campaign is free, and you pick a founding plan only after you use it.",
+      planSelectedAt: plan354 ? ts : null,
+      // Build -354: the one free campaign, granted at signup and
+      // consumed the moment the first campaign goes live (see
+      // freeCampaignEntitlementOf354 for the pinned lifecycle).
+      freeCampaignEntitlement: { state: "available", grantedAt: ts, usedAt: null, offerId: null },
       // Business auto-approval (Jeff, 2026-12-02): a local
       // business is ACTIVE from sign-up — no manual approval and
       // no manual activation stand between sign-up and its first
@@ -36581,7 +36683,28 @@ async function route(event) {
         if (!bn) return err(400, "Give your business its real name — creators see it on your offers.");
         bz.businessName = bn;
       }
-      if (b.category && BUSINESS_CATEGORIES.includes(b.category)) bz.category = b.category;
+      // Build -354: categories are multi-select. A save carrying
+      // the list replaces it whole (legacy category follows as
+      // the first selection, categoryOther follows the Other
+      // pick). A legacy single-category save never truncates a
+      // stored list it did not know about: it only lands when
+      // the value is not already in the list, as the new list.
+      if (Array.isArray(b.categories)) {
+        const cats354 = cleanBusinessCategories354(b.categories, null);
+        if (cats354.length) {
+          bz.categories = cats354;
+          bz.category = cats354[0];
+          bz.categoryOther = cleanCategoryOther354(b.categoryOther !== undefined ? b.categoryOther : bz.categoryOther, cats354);
+        }
+      } else if (b.category && BUSINESS_CATEGORIES.includes(b.category)) {
+        const existing354 = Array.isArray(bz.categories) && bz.categories.length ? bz.categories : (bz.category ? [bz.category] : []);
+        if (!existing354.includes(b.category)) {
+          bz.categories = [b.category];
+          bz.category = b.category;
+          bz.categoryOther = cleanCategoryOther354(b.categoryOther, [b.category]);
+        }
+      }
+      if (b.categoryOther !== undefined && !Array.isArray(b.categories)) bz.categoryOther = cleanCategoryOther354(b.categoryOther, Array.isArray(bz.categories) && bz.categories.length ? bz.categories : (bz.category ? [bz.category] : []));
       if (b.neighborhood !== undefined) bz.neighborhood = String(b.neighborhood || "").trim().slice(0, 80);
       // Business ZIP (Build -31): the business's own address ZIP
       // on file, the anchor proximity bands are measured from.
@@ -44315,7 +44438,29 @@ async function route(event) {
       if (planChoiceRequired255(user)) {
         return json(403, { error: PLAN_CHOICE_ERROR_255, code: "plan_choice_required" });
       }
+      // Build -354 gate: a campaign created straight into "open"
+      // is going live, so it meets the free-campaign gate. A
+      // planless local business whose one free campaign is used
+      // is refused here, before anything is stored, with the
+      // founding plan book in the payload; the client presents
+      // the plan picker on this code and creation proceeds once
+      // a plan lands through POST /me/plan. Drafts never meet
+      // the gate and never consume the entitlement.
+      const gate354 = offer.status === "open" ? freeCampaignGate354(user) : null;
+      if (gate354) return json(403, gate354);
       await store.set(`offer:${offer.id}`, offer);
+      // Build -354 consumption: this campaign just went live, so
+      // a planless local business spends its one free campaign
+      // on it (the helper also designates the offer as the free
+      // first campaign for the fee waiver when that credit is
+      // still available; the reserve below then stamps it).
+      let consumed354 = false;
+      if (offer.status === "open") consumed354 = await consumeFreeCampaign354(user, offer, ts);
+      if (consumed354) {
+        await store.set(`offer:${offer.id}`, offer);
+        user.updatedAt = nowIso();
+        await store.set(`user:${user.id}`, user);
+      }
       if (offer.freeFirstCampaign === true) {
         const credit = freeFirstCreditOf(user);
         user.business.freeFirstCampaign = { state: "reserved", grantedAt: (credit && credit.grantedAt) || ts, offerId: offer.id, bookingId: null, completedAt: null };
@@ -44462,6 +44607,12 @@ async function route(event) {
       // until it happens the draft stays saved for opening day.
       if (isFoundingBusiness(user)) return err(403, "Your business is on the founding list, so this draft stays saved for opening day. It goes out when Magpie activates your business, and we email you that day.");
       if (!(await isMarketLive(user.market))) return err(403, `${marketTalkName(user.market)} has not opened yet. Your draft is saved and goes live the day the market opens. Nothing is due until then.`);
+      // Build -354: publishing is a campaign going live, so the
+      // free-campaign gate and consumption live here too. A
+      // planless local business whose free campaign is used
+      // meets the plan picker instead of a publish.
+      const pubGate354 = freeCampaignGate354(user);
+      if (pubGate354) return json(403, pubGate354);
       if (kindOf(offer) === "comp" && Array.isArray(offer.targetTiers) && offer.targetTiers.length) {
         const block = dignityBlock(offer.dollarCap, offer.targetTiers);
         if (block) return err(400, `A $${fmtMoneyS(offer.dollarCap)} comp is below the dignity floor for ${block.tier} (floor $${fmtPriceS(block.floor)}). Raise the comp value or remove ${block.tier} from who can apply before publishing.`);
@@ -44471,7 +44622,20 @@ async function route(event) {
       offer.publishedAt = ts;
       offer.updatedAt = ts;
       if (laneOf(offer) === "open") Object.assign(offer, offerTimeline(offer, Date.parse(ts)));
+      // Build -354 consumption on publish (see the create path):
+      // the helper designates the free first campaign when the
+      // credit is available, and the credit then reserves
+      // against this offer exactly as a create-time designation.
+      const pubConsumed354 = await consumeFreeCampaign354(user, offer, ts);
       await store.set(`offer:${offer.id}`, offer);
+      if (pubConsumed354) {
+        const credit354 = freeFirstCreditOf(user);
+        if (offer.freeFirstCampaign === true && credit354 && credit354.state === "available") {
+          user.business.freeFirstCampaign = { state: "reserved", grantedAt: credit354.grantedAt || ts, offerId: offer.id, bookingId: null, completedAt: null };
+        }
+        user.updatedAt = nowIso();
+        await store.set(`user:${user.id}`, user);
+      }
       await logEvent({ type: "offer_published", actorId: user.id, actorRole: "business", subjectId: offer.id, market: offer.market, data: { lane: laneOf(offer), kind: kindOf(offer) } });
       if (offer.creatorId) await notifyUser(offer.creatorId, "offer_received", `${user.business.businessName} sent you an offer: "${offer.title}". It is under your Offers.`, { offerId: offer.id });
       // Build -132: an open posting pushes to eligible creators

@@ -125,7 +125,7 @@ check("PL-18: summary derives from LAUNCH_MARKET_ORDER188, Nashville first", rou
 check("PL-13: headline prompt and breakdown prompt are separate wordings", sigJs.includes("Add your local audience %: the share of your followers") && sigJs.includes("What is missing is the breakdown"));
 check("PL-14: chip reads the public-page switch", sigJs.includes('f.publicPage ? "Profile live" : "Profile finished: your public page is off"'));
 check("PL-23: founding Find Offers uses launch framing", appJs.includes("Offers land here the day your market opens"));
-check("PL-24: plan cards render after the scope question, before terms", (() => { const s = seg(appJs, "function renderForBusinesses()", "function applyBizPrefill"); const a = s.indexOf('"jb-scope"'); const b = s.indexOf('id="jb-plans"'); const c = s.indexOf('id="jb-terms"'); return a > 0 && b > a && c > b; })());
+check("PL-24: [re-pinned Build -354: no plan cards at signup at all] the form carries no plan step between scope and terms", (() => { const s = seg(appJs, "function renderForBusinesses()", "function applyBizPrefill"); const a = s.indexOf('"jb-scope"'); const c = s.indexOf('id="jb-terms"'); return a > 0 && c > a && !s.includes('id="jb-plans"') && !s.includes('id="jb-plan"'); })());
 check("PL-01: Admin Markets client pins Nashville then Virginia Beach", appJs.includes('const pin188 = (m) => (m.name === "Nashville" ? 0 : m.name === "Virginia Beach" ? 1 : 2)'));
 check("PL-24: scope note no longer points at plans above", !appJs.includes("ignore the plans above"));
 check("PL-29a: editor button says Maggie", appJs.includes('T("Draft it with Maggie"') && !appJs.includes("Draft it with Sig"));
