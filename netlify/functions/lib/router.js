@@ -44191,6 +44191,13 @@ async function route(event) {
       if (planChoiceRequired255(user)) {
         return json(403, { error: PLAN_CHOICE_ERROR_255, code: "plan_choice_required" });
       }
+      // Build -354 fix pass 2 (re-review B3): rebook always
+      // stores its offer "open" (founding businesses are refused
+      // above and the market must be live, so there is no draft
+      // variant of this route), a campaign going live, so it
+      // meets the free-campaign gate before anything is stored.
+      const rebookGate354 = freeCampaignGate354(user);
+      if (rebookGate354) return json(403, rebookGate354);
       const offer = {
         id: crypto.randomUUID(),
         businessId: user.id,
@@ -44226,6 +44233,22 @@ async function route(event) {
       offer.brief = normalizeBriefInput(b.brief, "comp", briefSeedFromFields(offer));
       if (!offer.whatComped) return err(400, "Say what is comped on the invite. It prefilled from your last visit when there is one; this creator has none yet, so add it.");
       await store.set(`offer:${offer.id}`, offer);
+      // Build -354 fix pass 2 (re-review B3): the rebook offer
+      // just went live, so a planless local business spends its
+      // one free campaign on it. The helper designates the offer
+      // as the free first campaign and the -255 credit reserves
+      // against it exactly as a swap offer designates and
+      // reserves.
+      const rebookConsumed354 = await consumeFreeCampaign354(user, offer, ts);
+      if (rebookConsumed354) {
+        await store.set(`offer:${offer.id}`, offer);
+        if (offer.freeFirstCampaign === true) {
+          const credit354 = freeFirstCreditOf(user);
+          user.business.freeFirstCampaign = { state: "reserved", grantedAt: (credit354 && credit354.grantedAt) || ts, offerId: offer.id, bookingId: null, completedAt: null };
+        }
+        user.updatedAt = nowIso();
+        await store.set(`user:${user.id}`, user);
+      }
       await logEvent({ type: "offer_created", actorId: user.id, actorRole: "business", subjectId: offer.id, market: offer.market, data: { title: offer.title, dollarCap: offer.dollarCap, spots: 1, targeted: true, creatorId: creator.id, category: offer.category, windowMode: offer.windowMode, lane: "direct", kind: "comp", via: "rebook" } });
       await logEvent({ type: "rebook_sent", actorId: user.id, actorRole: "business", subjectId: offer.id, market: offer.market, data: { creatorId: creator.id, fromBookingId: last ? last.id : null, fromFavorite: !!(await store.get(`favorite:${user.id}:${creator.id}`)) } });
       await notifyUser(creator.id, "offer_received", `${user.business.businessName} invited you back: "${offer.title}". It is under your Offers.`, { offerId: offer.id });

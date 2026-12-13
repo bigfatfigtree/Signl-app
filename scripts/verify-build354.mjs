@@ -95,6 +95,9 @@ check("no answer-set survivor: 'pick a plan at sign-up' is gone everywhere", !ap
 const scopeSeg = app.slice(app.indexOf("function jbScopeSync181"), app.indexOf("async function registerBusiness"));
 check("national header cards carry national wording (m1)", seg.includes('id="jb-hl-1"') && seg.includes('id="jb-hl-3"') && scopeSeg.includes("Custom Enterprise pricing") && scopeSeg.includes("submitted to the Magpie team for review"));
 check("planless Wallet rows state the true state (m2)", app.includes('value: "No plan yet"') && app.includes("No plan yet. Your first campaign is free"));
+check("router: rebook meets the -354 gate before storing (B3, fix pass 2)", router.includes("const rebookGate354 = freeCampaignGate354(user);"));
+check("router: rebook consumes on the live rebook offer (B3, fix pass 2)", router.includes("const rebookConsumed354 = await consumeFreeCampaign354(user, offer, ts);"));
+check("admin Business Preview narration states the new model (m5, fix pass 2)", app.includes("not at sign-up. A business joins the founding list with no plan picked and no card charged") && app.includes("it picks one of these plans only after that free campaign is used") && !app.includes("recorded at sign-up"));
 
 part("D. Behavioral over HTTP");
 const PORT = 8954;
@@ -130,6 +133,12 @@ await biz("biz-block-fresh", "blockfresh@fixtures.dev", "BlockFresh!1", AVAIL);
 await biz("biz-block-used", "blockused@fixtures.dev", "BlockUsed!1", USED);
 await biz("biz-swap-fresh", "swapfresh@fixtures.dev", "SwapFresh!1", AVAIL);
 await biz("biz-swap-used", "swapused@fixtures.dev", "SwapUsed!1", USED);
+await biz("biz-rebook-fresh", "rebookfresh@fixtures.dev", "RebookFresh!1", AVAIL);
+await biz("biz-rebook-used", "rebookused@fixtures.dev", "RebookUsed!1", USED);
+await biz("biz-rebook-planned", "rebookplanned@fixtures.dev", "RebookPlanned!1", null);
+const rpRec = await store.get("user:biz-rebook-planned");
+rpRec.business.plan = "growth"; rpRec.business.planName = "Growth"; rpRec.business.planSelectedAt = NOW;
+await store.set("user:biz-rebook-planned", rpRec);
 async function creator(id, email, handle) {
   await store.set("email:" + email, { userId: id });
   await store.set("user:" + id, { id, role: "creator", name: "Seed " + handle, email, ...pw("CreatorPass!1"), status: "approved", market: "Nashville", city: "Nashville", createdAt: NOW, updatedAt: NOW, creator: { handle, categories: CREATOR_CATEGORIES.slice(0, 2), compCategories: [], bio: "Nashville creator.", followerCount: 9000, audienceStack: { instagram: 9000 }, totalAudience: 9000, localAudiencePct: 80, localAudienceSource: "Self-reported", localAudienceAsOf: NOW, compOpen: true, paidRate: 150, profileComplete: true, hasPhoto: false } });
@@ -356,6 +365,33 @@ try {
   check("the gated deal stays pending, nothing materialized", dealView.j && dealView.j.deal && dealView.j.deal.status === "pending", JSON.stringify(dealView.j && dealView.j.deal && dealView.j.deal.status));
   const duBookings = await dealUsed.c("GET", "/api/bookings");
   check("no booking was stored by the gated materializations", ((duBookings.j && duBookings.j.bookings) || []).filter((b) => b.dealId).length === 0);
+
+  part("H. Fix pass 2 B3: rebook meets the gate and consumes");
+  const rebookBody = { creatorId: "creator-b354-1", whatComped: "Dinner for two", dollarCap: 60 };
+  const rf = client();
+  await rf("POST", "/api/auth/login", { email: "rebookfresh@fixtures.dev", password: "RebookFresh!1" });
+  const rb1 = await rf("POST", "/api/offers/rebook", rebookBody);
+  check("fresh planless local: first rebook goes live open", rb1.status === 201 && rb1.j.offer && rb1.j.offer.status === "open", `${rb1.status} ${JSON.stringify(rb1.j).slice(0, 200)}`);
+  const rfMe = await rf("GET", "/api/auth/me");
+  const rfEnt = rfMe.j.user.business.freeCampaignEntitlement;
+  check("the rebook consumed the entitlement against the rebook offer", rfEnt.state === "used" && rfEnt.offerId === rb1.j.offer.id, JSON.stringify(rfEnt));
+  check("the rebook offer is designated the free first campaign", rb1.j.offer.freeFirstCampaign === true);
+  const rb2 = await rf("POST", "/api/offers/rebook", rebookBody);
+  check("second rebook is gated 403 plan_choice_required", rb2.status === 403 && rb2.j && rb2.j.code === "plan_choice_required", `${rb2.status} ${JSON.stringify(rb2.j).slice(0, 200)}`);
+  const ru = client();
+  await ru("POST", "/api/auth/login", { email: "rebookused@fixtures.dev", password: "RebookUsed!1" });
+  const ruBefore = await ru("GET", "/api/offers");
+  const ruCountBefore = ((ruBefore.j && ruBefore.j.offers) || []).length;
+  const ruTry = await ru("POST", "/api/offers/rebook", rebookBody);
+  check("used-entitlement planless local: rebook refused 403 with the plan book", ruTry.status === 403 && ruTry.j && ruTry.j.code === "plan_choice_required" && Array.isArray(ruTry.j.plans) && ruTry.j.plans.length === 3, `${ruTry.status} ${JSON.stringify(ruTry.j).slice(0, 200)}`);
+  const ruAfter = await ru("GET", "/api/offers");
+  check("the refused rebook stored nothing (offer count unchanged)", ((ruAfter.j && ruAfter.j.offers) || []).length === ruCountBefore, `${ruCountBefore} -> ${((ruAfter.j && ruAfter.j.offers) || []).length}`);
+  const rp2 = client();
+  await rp2("POST", "/api/auth/login", { email: "rebookplanned@fixtures.dev", password: "RebookPlanned!1" });
+  const rpTry = await rp2("POST", "/api/offers/rebook", rebookBody);
+  check("planned business rebooks ungated", rpTry.status === 201 && rpTry.j.offer && rpTry.j.offer.status === "open", `${rpTry.status} ${JSON.stringify(rpTry.j).slice(0, 200)}`);
+  const rpMe = await rp2("GET", "/api/auth/me");
+  check("the planned rebook left the plan untouched and materialized no entitlement gate state", rpMe.j.user.business.plan === "growth" && !rpMe.j.user.business.freeCampaignEntitlement, JSON.stringify({ plan: rpMe.j.user.business.plan, ent: rpMe.j.user.business.freeCampaignEntitlement }));
 
   part("D8. Stored record carries it all (admin read-back)");
   const db = JSON.parse(fs.readFileSync(DB, "utf8"));

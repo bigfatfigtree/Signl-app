@@ -41177,7 +41177,7 @@ function previewPlansHtml() {
   return `
   <section class="panel">
     <h3 style="margin-top:0"><span class="preview-tag">PREVIEW</span> The founding plans</h3>
-    <p class="muted">These are the live plan cards from the founding sign-up: a business picks one when it joins the founding list (recorded at sign-up, no card charged during founding), and when their market activates they land in Find creators with the founding roster ready. Pick a plan and a market here, then walk the roster exactly as they would.</p>
+    <p class="muted">These are the live founding plan cards a business sees at the plan pick, not at sign-up. A business joins the founding list with no plan picked and no card charged, its first campaign is free when its market activates, and it picks one of these plans only after that free campaign is used. Pick a plan and a market here, then walk the roster exactly as they would.</p>
     <div class="field"><label>Market to preview</label><select id="pv-market">${state.boot.markets.map((m) => `<option ${pv.market === m.name ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></div>
     <div class="plan-cards">${plans}</div>
     <p class="mt"><button class="btn" onclick="previewToDiscover()">Search the roster &rarr;</button>
