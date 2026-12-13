@@ -30357,9 +30357,9 @@ function renderFindOffers() {
       <button type="button" class="btn small-btn sr-filters" id="fo-rail-btn" onclick="state.foRailOpen=!state.foRailOpen; renderFindOffers()">Filters${foActiveCount() ? ` (${foActiveCount()})` : ""}</button>
     </div>
     <p class="fo-count"><strong>${list.length}</strong> open visit${list.length === 1 ? "" : "s"} near you${applied.length ? ` &middot; <strong>${applied.length}</strong> you applied to, below` : ""}</p>
-    ${ea && ea.opensAt ? `<p class="small" style="margin:0 0 10px">A new offer just posted in your market. Charter creators, the founding class (creators approved before their market launched), see new offers first; this one opens to everyone ${esc(fmtDay(ea.opensAt))}.</p>` : ""}
     ${list.length ? uxGrid203(list.map((o, i) => mirrorOfferCardHtml(o, i === 0 ? { lead: true } : undefined)), 9, "mirror-grid") : applied.length ? `<div class="empty-state fo-empty372"><h3>No other open visits right now</h3><p>${(state.user && state.user.founding && !state.user.founding.marketLive) ? "Your market has not opened yet, so no business can post here yet. Offers land here the day your market opens, and we email you the moment it does." : "The visit you applied to is under You applied below. New offers land here the moment a business posts one in your markets."}</p></div>` : `<div class="empty-state fo-empty372"><h3>No open visits match</h3><p>${(state.user && state.user.founding && !state.user.founding.marketLive) ? "Your market has not opened yet, so no business can post here yet. Offers land here the day your market opens, and we email you the moment it does." : "Loosen the filters, or check back soon: new offers land here the moment a business posts one in your markets."}</p></div>`}
     ${applied.length ? `<h3 style="margin:22px 0 10px">You applied</h3>${uxGrid203(applied.map((o) => mirrorOfferCardHtml(o)), 9, "mirror-grid")}` : ""}
+    ${ea && ea.opensAt ? `<p class="small" style="margin:10px 0 0">A new offer just posted in your market. Charter creators, the founding class (creators approved before their market launched), see new offers first; this one opens to everyone ${esc(fmtDay(ea.opensAt))}.</p>` : ""}
     <div id="cr-national-lane"></div>
     ${q.parked.length ? `<h3 style="margin:22px 0 10px">Saved for later</h3>${uxGrid203(q.parked.filter((o) => !o.myApplication).map((o) => mirrorOfferCardHtml(o, { parked: true })), 9, "mirror-grid")}` : ""}
     </div>
@@ -30607,13 +30607,10 @@ async function loadDiscover() {
   // on the card deck (Jeff: finding creators should feel fun,
   // not like scrolling); the grid stays one tap away behind
   // "See everyone". The mode is only defaulted, never forced.
-  const foundingDisc = isFoundingBusiness(u);
   el.innerHTML = `
     <div class="takeover-bar"><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Home')">← Back to dashboard</button><span class="tb-links"><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Favorites')">Your shortlist</button><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Regulars')">My Regulars</button>${savedFeedButton226Html()}</span></div>
-    ${wsHead("Find creators", { sub: "Shop local creators near you. Invite the ones who fit.", subKey: "biz-discover" })}
-    <p class="small" style="margin:10px 0 0"><strong>Ranked by how local their audience is, not by follower count.</strong></p>
+    ${wsHead("Find creators", { sub: "Shop local creators near you, ranked by how local their audience is, not by follower count.", subKey: "biz-discover" })}
     <div id="best-matches-330" style="margin-top:12px"></div>
-    ${foundingDisc ? `<p class="small muted" style="margin:4px 0 0">${esc(foundingBizPlace(u))}'s founding roster is still joining. New creators show up here as they finish their pages.</p>` : ""}
     <div class="shop-layout">
     <aside class="shop-rail" id="disc-rail">
       <div class="rail-head"><strong>Filters</strong><span><button type="button" class="btn small-btn ghost" onclick="return discClearAll()">Clear all</button> <button type="button" class="rail-x" aria-label="Close filters" onclick="return shopRailToggle('disc-rail')">×</button></span></div>
@@ -30693,11 +30690,11 @@ async function loadDiscover() {
       <span class="sr-q"><input type="search" id="f-q" placeholder="Search name or handle" oninput="discQInput(this)"></span>
       <button type="button" class="btn small-btn sr-filters" id="disc-rail-btn" onclick="return shopRailToggle('disc-rail')">Filters${discActiveCount() ? ` (${discActiveCount()})` : ""}</button>
     </div>
-    <div id="lineup-slot"></div>
     <p id="discover-count" class="disc-count" aria-live="polite"></p>
     <p id="match-hint" class="small muted" style="margin:2px 0 0"></p>
     <div id="discover-toggle"></div>
     <div id="discover-results">${skelHtml("Loading creators...", 2)}</div>
+    <div id="lineup-slot"></div>
     </div>
     </div>`;
   loadDiscCampaigns();
@@ -30730,6 +30727,36 @@ async function loadLineup() {
   state.lineup = lu;
   slot.innerHTML = lineupCardHtml(lu);
 }
+/* Build -374 (Jeff, 2026-12-13): a Lineup member as a compact
+   variant of the wall's final3 creator card (feedCreatorCard226Html):
+   cover/photo forward with name + handle over it, the local
+   follower count as the headline number with % local beside it,
+   the member's why line, paid rate / Open to comps in the card
+   anatomy, and Book / View actions. The Lineup payload carries
+   neighborCount + localPct (not the full discover-card profile),
+   so the headline rides those fields; handles truncate
+   (min-width:0 + ellipsis in the -374 CSS) instead of overlapping
+   the follower count the way the old initial-circle rows did. */
+function lineupMemberCard374Html(c, market) {
+  const sym = ownCurrencySymbol();
+  const initial = esc((c.name || "").trim().charAt(0).toUpperCase() || "M");
+  const handle = handleLabel(c.handle) ? handleLabel(c.handle) : "";
+  const first = firstName226(c.name || "") || "them";
+  return `<article class="u226-card fc372-card lineup-card374" data-u226="lineup-card">
+    <div class="u226-photo fc372-photo lineup-photo374">${c.photoUrl ? `<img src="${esc(c.photoUrl)}" alt="" loading="lazy">` : `<div class="u226-mono">${initial}</div>`}
+      <div class="fc372-scrim"></div>
+      <div class="fc372-id lineup-id374"><div class="fc372-name lineup-name374">${esc(c.name || "")}${blueCheck226Html(c, true)}</div>${handle ? `<div class="fc372-handle lineup-handle374">${esc(handle)}</div>` : ""}</div>
+    </div>
+    <div class="u226-body fc372-body">
+      <div class="fc372-loc"><span class="fc372-locn">${fmtNum(c.neighborCount)}</span>${c.localPct != null ? `<span class="fc372-locp">${esc(String(c.localPct))}% local</span>` : ""}</div>
+      <div class="fc372-loclab">${c.neighborExtrapolated ? "Potential local followers" : "Local followers"}${market ? ` in ${esc(market)}` : ""}</div>
+      ${c.why ? `<div class="fc372-ints lineup-why374">${esc(c.why)}</div>` : ""}
+      ${c.paidRate ? `<div class="fc372-rate"><span class="fc372-ratel">Paid booking</span><span class="fc372-ratev">${sym}${fmtPrice(c.paidRate)}</span></div>` : ""}
+      ${c.compOpen !== false ? `<div class="fc372-comp"><div class="fc372-compl"><span class="fc372-ck">&#10003;</span>Open to comps</div></div>` : ""}
+      <div class="u226-acts"><button type="button" class="btn u226-primary" onclick="startOffer('${c.userId}')">Book ${esc(first)}</button><button type="button" class="btn ghost u226-secondary" onclick="return openCreatorProfile('${c.userId}')">View</button></div>
+    </div>
+  </article>`;
+}
 function lineupCardHtml(lu) {
   const sym = ownCurrencySymbol();
   const nWord = lu.creators.length === 5 ? "five" : String(lu.creators.length);
@@ -30741,24 +30768,13 @@ function lineupCardHtml(lu) {
     : lu.paidCount
       ? `Their listed paid rates add up to ${sym}${fmtPrice(lu.paidTotal)}`
       : `All ${nWord} take comped visits — the experience is the payment`;
-  const rows = lu.creators.map((c) => `
-    <div style="display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--hairline,#DFE7DF)">
-      <span style="flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#E3F5EA;display:flex;align-items:center;justify-content:center">${c.photoUrl ? `<img src="${esc(c.photoUrl)}" alt="" style="width:44px;height:44px;object-fit:cover;display:block">` : `<span style="font-weight:800;font-size:1.1rem">${esc((c.name || "").trim().charAt(0).toUpperCase() || "M")}</span>`}</span>
-      <div style="flex:1;min-width:0">
-        <div style="font-weight:700">${esc(c.name)}${blueCheck226Html(c, true)}</div>
-        ${handleLabel(c.handle) ? `<div class="muted" style="font-weight:600;font-size:.88rem">${esc(handleLabel(c.handle))}</div>` : ""}
-        <div class="small muted">${esc(c.why || "")}</div>
-      </div>
-      <span style="flex:none;text-align:right"><strong>${fmtNum(c.neighborCount)}</strong><br><span class="small muted">${c.neighborExtrapolated ? "potential local followers" : "local followers"}</span></span>
-      <span style="flex:none"><button type="button" class="btn small-btn ghost" onclick="return openCreatorProfile('${c.userId}')">View</button></span>
-    </div>`).join("");
   return `<section class="wcard" id="lineup-card">
     <div class="flex-between" style="flex-wrap:wrap;gap:8px">
       <h3 style="margin:0">Your Lineup</h3>
       <button type="button" class="btn small-btn ghost" onclick="return lineupDismiss()">Not now</button>
     </div>
     <p class="small" style="margin:6px 0 0">Maggie picked the ${nWord} creators who match ${esc(lu.businessName || "your business")} best. <strong>A Lineup is optional:</strong> each creator visits on their own, exactly like any booking — book one, book all ${nWord}, or skip it.</p>
-    <div>${rows}</div>
+    <div class="lineup-grid374">${lu.creators.map((c) => lineupMemberCard374Html(c, lu.market || "")).join("")}</div>
     <p style="margin:10px 0 0"><strong>Together: about ${fmtNum(lu.combinedNeighbors)} ${lu.anyExtrapolated ? "potential local followers" : "local followers"}</strong> <span class="muted">The ${nWord} creators' local audiences added up${lu.anyExtrapolated ? ", and part of that count is estimated at each creator's confirmed local rate, so it is labeled potential" : ""}. ${esc(terms)}.</span></p>
     <p style="margin:12px 0 0"><button type="button" class="btn" onclick="return lineupBookAll()">Book all ${nWord}</button> <span class="small muted">One offer, sent as ${nWord} separate invites. Booking one at a time works exactly as always.</span></p>
   </section>`;

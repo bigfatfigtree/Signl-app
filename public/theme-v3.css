@@ -2940,9 +2940,10 @@ h1, h2, h3, h4, strong, b { font-weight: 400 !important; }
   .rail-search248 input[type="search"] { width: 100%; }
   .rail-clear248 { display: block; padding: 4px 0 14px; }
   .shop-layout:has(> #disc-rail) .shop-searchrow, .shop-layout:has(> #fo-rail) .shop-searchrow { display: none; }
-  /* Jeff (2026-11-21): the Lineup panel is out on desktop
-     Find creators — the card grid leads. */
-  #lineup-slot { display: none; }
+  /* Build -374 (Jeff, 2026-12-13): the Lineup no longer leads
+     the page (it sits BELOW the results grid in the DOM), so
+     the -248 desktop hide is retired: on desktop it shows below
+     the wall with the same visual card treatment. */
   /* Card grids beside the column: two across, cards keep
      the mobile card's proportions (the shared .shelf-grid /
      .mirror-grid step to three across elsewhere at 1280;
@@ -4071,3 +4072,44 @@ details.k370-plain > summary { color: #0B3556; font-weight: 800; background: #FD
   .shop-rail .filters-fold { margin-top: 2px; }
   .shop-rail .filters-fold summary { font-weight: 800; color: #0B3556; padding: 8px 0; cursor: pointer; }
 }
+
+/* ================================================================
+   Build -374 (Jeff, 2026-12-13): Find walls first-screen fix.
+   The approved cards are the first content: slim header (title +
+   one subtext line, in app.js), then a deliberate search +
+   Filters header row, then the card wall. Your Lineup moves
+   below the wall and renders as compact visual cards in the
+   same -372 card family.
+   ================================================================ */
+.shop-layout .shop-searchrow {
+  background: #fff;
+  border: 1.5px solid #C9D9E6;
+  border-radius: 16px;
+  padding: 10px;
+  box-shadow: 0 8px 22px rgba(11, 45, 70, .10);
+  margin: 0 0 14px;
+}
+.shop-layout .shop-searchrow input[type="search"] {
+  border: 1.5px solid #D9E4EC;
+  background: #F4F8FB;
+  border-radius: 12px;
+  font-weight: 600;
+}
+.shop-layout .shop-searchrow .sr-filters {
+  background: #fff;
+  border: 1.5px solid #0B3556;
+  border-radius: 12px;
+  font-weight: 800;
+  color: #0B3556;
+  padding: 10px 16px;
+}
+/* Your Lineup as visual cards (compact fc372 family variant). */
+.lineup-grid374 { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; margin-top: 12px; }
+.lineup-card374 { min-width: 0; }
+.lineup-photo374 img, .lineup-photo374 .u226-mono { height: 168px; }
+.lineup-id374 { min-width: 0; }
+.lineup-name374 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lineup-handle374 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lineup-why374 { white-space: normal; }
+#lineup-slot { margin-top: 22px; }
+#lineup-slot:empty { margin-top: 0; }

@@ -60,8 +60,8 @@ check("desktop feeds: cards two across beside the column, one across on narrow d
   css248.includes('#discover-results .shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }')
   && css248.includes('#cr-findoffers .mirror-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }')
   && css248.includes("@media (min-width: 1024px) and (max-width: 1279px)"));
-check("desktop Find creators: the Lineup panel stays out",
-  css248.includes("#lineup-slot { display: none; }"));
+check("desktop Find creators: Lineup no longer hidden (Build -374 sanctioned change: it sits below the wall, so the -248 hide is retired)",
+  !css248.includes("#lineup-slot { display: none; }"));
 check("the phone rail is still the bottom sheet (base drawer rules intact)",
   css.includes(".shop-rail {\n    display: block; position: fixed; left: 0; right: 0; bottom: 0;"));
 
