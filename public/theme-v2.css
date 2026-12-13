@@ -3549,3 +3549,10 @@ body.profile-view main { margin-left: auto; margin-right: auto; }
 .mktpick380 { max-height: 320px; overflow-y: auto; border: 1px solid #D8D2C4; border-radius: 12px; padding: 10px; background: #fff; }
 .mktpick380-country { margin: 12px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #8a8271); }
 .mktpick380-country:first-child { margin-top: 0; }
+/* Render fix (coordinator QA, 2026-12-13): inside the narrower
+   scroll box, long labels (Charlottesville, Virginia) forced the
+   1fr grid columns past the box and clipped the right column by
+   ~13px. minmax(0, 1fr) + min-width: 0 lets labels wrap instead. */
+.mktpick380 .catpick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mktpick380 .catpick-row { min-width: 0; }
+.mktpick380 .catpick-row span { min-width: 0; }
