@@ -35898,6 +35898,15 @@ async function route(event) {
     if (!contactName) return err(400, "Tell us your name.");
     if (!isEmail(email)) return err(400, "Enter a valid email. That is where the set-password link goes if you are approved.");
     if (!["1", "2-5", "6-20", "21-50", "50+"].includes(creatorsCount)) return err(400, "Pick how many creators you represent.");
+    // Amendment (Jeff, 2026-12-13): markets are a multi-select of
+    // the real roster. marketIds must be an array of MARKETS ids;
+    // stored back in roster order as ids + labels.
+    if (!Array.isArray(b.marketIds)) return err(400, "Pick at least one market your creators post in.");
+    const wantedIds380 = new Set(b.marketIds.map((x) => String(x)));
+    if ([...wantedIds380].some((id) => !MARKETS.some((m) => m.id === id))) return err(400, "Pick your markets from the list.");
+    const pickedMarkets380 = MARKETS.filter((m) => wantedIds380.has(m.id));
+    if (!pickedMarkets380.length) return err(400, "Pick at least one market your creators post in.");
+    const marketsOther = String(b.marketsOther || "").trim().slice(0, 200);
     if (await store.get(`email:${email}`)) {
       return json(200, { ok: true, state: "existing_account", message: "We already have an account for that email. Sign in, or write to hello@magpielocal.com if you need a hand." });
     }
@@ -35911,7 +35920,9 @@ async function route(event) {
     const ts = nowIso();
     const rec = {
       id: crypto.randomUUID(), agencyName, contactName, email, creatorsCount,
-      markets: String(b.markets || "").trim().slice(0, 300),
+      marketIds: pickedMarkets380.map((m) => m.id),
+      markets: pickedMarkets380.map((m) => m.label),
+      marketsOther,
       website: String(b.website || "").trim().slice(0, 300),
       status: "pending", tester: false, createdAt: ts, updatedAt: ts,
     };
@@ -41331,7 +41342,7 @@ async function route(event) {
         realBusinesses: reviewCounts288(users).businessesSignedUp,
       };
       summary.realManagersPending = mgrApps380.filter((a) => a.status === "pending").length;
-      const mgrAppView380 = (a) => ({ id: a.id, agencyName: a.agencyName || "", contactName: a.contactName || "", email: a.email || "", creatorsCount: a.creatorsCount || "", markets: a.markets || "", website: a.website || "", status: a.status || "pending", createdAt: a.createdAt || "", reviewedAt: a.reviewedAt || null, managerId: a.managerId || null });
+      const mgrAppView380 = (a) => ({ id: a.id, agencyName: a.agencyName || "", contactName: a.contactName || "", email: a.email || "", creatorsCount: a.creatorsCount || "", marketIds: Array.isArray(a.marketIds) ? a.marketIds : [], markets: a.markets || "", marketsOther: a.marketsOther || "", website: a.website || "", status: a.status || "pending", createdAt: a.createdAt || "", reviewedAt: a.reviewedAt || null, managerId: a.managerId || null });
       const payload = { pending: pending.map(attach), decided: decided.map(attach), summary, managerApplications: { pending: mgrApps380.filter((a) => a.status === "pending").map(mgrAppView380), decided: mgrApps380.filter((a) => a.status !== "pending").map(mgrAppView380) } };
       aggMemoPSet(`admin-applications:${user.id}`, ["user", "booking", "post", "review", "bizreview", "offer", "config", "mgrapply"], payload);
       return json(200, payload);

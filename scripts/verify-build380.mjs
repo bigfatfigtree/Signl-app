@@ -29,6 +29,8 @@ check("manager application approval reuses the shared helper", routerJs.includes
 check("helper uses teamWelcomeEmail + issuePasswordResetToken (current set-password design)", routerJs.includes('teamWelcomeEmail(mgr, `${base}/?reset=${token}`, "as a Magpie creator manager", {})'));
 check("public apply route present", routerJs.includes('seg[1] === "apply" && seg.length === 2 && method === "POST"'));
 check("apply writes mgrapply: records", routerJs.includes("await store.set(`mgrapply:${rec.id}`, rec)"));
+check("apply validates marketIds against the MARKETS roster (junk id refused)", routerJs.includes("Array.isArray(b.marketIds)") && routerJs.includes("!MARKETS.some((m) => m.id === id)") && routerJs.includes("Pick your markets from the list."));
+check("apply stores marketIds + label array + marketsOther on the record", routerJs.includes("marketIds: pickedMarkets380.map((m) => m.id)") && routerJs.includes("markets: pickedMarkets380.map((m) => m.label)") && routerJs.includes("marketsOther,"));
 check("admin applications payload carries managerApplications + realManagersPending", routerJs.includes("managerApplications: { pending:") && routerJs.includes("summary.realManagersPending"));
 check("manager profile: languages via cleanLanguages362", routerJs.includes("const langRes380 = cleanLanguages362(b.languages)"));
 check("manager profile: avgViews via parseHumanCount (creator-side shape)", routerJs.includes('c.avgViews = Math.max(0, parseHumanCount(b.avgViews) || 0)'));
@@ -57,6 +59,10 @@ if (b380.managerApplicationRejectionEmail380) {
 console.log("== client statics ==");
 check("join door: Manager or agency entry on the sign-in/join screen", appJs.includes("Manager or agency? Start here"));
 check("manager application form present", appJs.includes("function renderJoinManager380()") && appJs.includes('id="ma-agency"') && appJs.includes('id="ma-count"'));
+check("markets field is a multi-select picker (checkbox name ma-mkt in a bounded mktpick380 box)", appJs.includes('name="ma-mkt"') && appJs.includes('class="mktpick380"') && appJs.includes("mgrMktCount380"));
+check("old free-text markets input is GONE (exact id with closing quote)", !appJs.includes('id="ma-markets"'));
+check("optional somewhere-else field present", appJs.includes('id="ma-markets-other"'));
+check("submit posts marketIds + marketsOther, not the old markets string", appJs.includes("marketIds, marketsOther:") && appJs.includes("Pick at least one market your creators post in."));
 check("submitted state copy is the humble approved wording", appJs.includes("Thanks. We read every application ourselves. If it is a fit, you will get an email to set up your account."));
 check("admin Managers tab present", appJs.includes('id="apps-seg-btn-manager"') && appJs.includes("Manager applications") && appJs.includes("reviewMgrApp380"));
 check("manager form: languages picker (pf prefix)", appJs.includes('langPick362Html("pf", p.languages || [])'));
@@ -82,7 +88,9 @@ const iso = (ms) => new Date(ms).toISOString();
   // Seat creator on A's roster, missing languages/avgViews/handles/topics overflow
   mkUser("seat380", { role: "creator", status: "pending", creator: { handle: "seat380", managerId: "mgrA380", managerMode: "full", seatState: "seat", audienceStack: { tiktok: 5000 }, categories: [], languages: [], bio: "A bio that is comfortably over forty characters for readiness.", neighborhood: "East Nashville", localAudiencePct: 30 } });
   mkUser("seatB380", { role: "creator", status: "pending", creator: { handle: "seatb380", managerId: "mgrB380", managerMode: "full", seatState: "seat", audienceStack: { instagram: 2000 } } });
-  // A tester-flagged pending manager application must NOT count in the tab
+  // A tester-flagged pending manager application must NOT count in the tab.
+  // Its markets stay a legacy free-text STRING on purpose: the admin
+  // table must keep rendering that shape readably.
   seed["mgrapply:tester380"] = { id: "tester380", agencyName: "Test Agency", contactName: "Test Person", email: "test380@fixtures.dev", creatorsCount: "1", markets: "Nashville", website: "", status: "pending", tester: true, createdAt: iso(nowMs - 86400000), updatedAt: iso(nowMs - 86400000) };
   fs.writeFileSync(DB, JSON.stringify(seed));
 }
@@ -109,17 +117,27 @@ try {
   for (let i = 0; i < 120; i++) { try { const r = await fetch(BASE + "/api/boot"); if (r.status < 500) break; } catch (e) {} await sleepMs(250); }
 
   console.log("== Part A: application door ==");
-  const app1 = await call("POST", "/api/manager/apply", { body: { agencyName: "Harborlight Talent", contactName: "Dana Whitfield", email: "dana380@fixtures.dev", creatorsCount: "6-20", markets: "Nashville, Austin", website: "https://harborlight.example" } });
+  const app1 = await call("POST", "/api/manager/apply", { body: { agencyName: "Harborlight Talent", contactName: "Dana Whitfield", email: "dana380@fixtures.dev", creatorsCount: "6-20", marketIds: ["austin", "nashville"], marketsOther: "Some Small Town", website: "https://harborlight.example" } });
   check("apply -> 201 submitted", app1.status === 201 && app1.data && app1.data.state === "submitted", `${app1.status} ${app1.text.slice(0, 200)}`);
   let db = readDb();
   const pendingApps = Object.entries(db).filter(([k, v]) => k.startsWith("mgrapply:") && v.status === "pending" && !v.tester);
   check("exactly one real pending mgrapply record created", pendingApps.length === 1 && pendingApps[0][1].email === "dana380@fixtures.dev", JSON.stringify(pendingApps.map(([k]) => k)));
+  const app1Rec = pendingApps.length ? pendingApps[0][1] : {};
+  check("record carries marketIds in roster order (sent austin first, stored nashville first)", JSON.stringify(app1Rec.marketIds) === JSON.stringify(["nashville", "austin"]), JSON.stringify(app1Rec.marketIds));
+  check("record carries markets as the label array", JSON.stringify(app1Rec.markets) === JSON.stringify(["Nashville, Tennessee", "Austin, Texas"]), JSON.stringify(app1Rec.markets));
+  check("marketsOther round-trips onto the record", app1Rec.marketsOther === "Some Small Town", String(app1Rec.marketsOther));
   const appId = pendingApps.length ? pendingApps[0][1].id : null;
-  const dup = await call("POST", "/api/manager/apply", { body: { agencyName: "Harborlight Talent", contactName: "Dana Whitfield", email: "dana380@fixtures.dev", creatorsCount: "6-20", markets: "Nashville" } });
+  const junk = await call("POST", "/api/manager/apply", { body: { agencyName: "Junk Talent", contactName: "Jay Junk", email: "junk380@fixtures.dev", creatorsCount: "1", marketIds: ["nashville", "not-a-market"] } });
+  check("junk market id -> 400, no record created", junk.status === 400 && junk.text.includes("Pick your markets from the list.") && !Object.values(readDb()).some((v) => v && v.email === "junk380@fixtures.dev"), `${junk.status} ${junk.text.slice(0, 160)}`);
+  const emptyMkt = await call("POST", "/api/manager/apply", { body: { agencyName: "Empty Talent", contactName: "Em Empty", email: "empty380@fixtures.dev", creatorsCount: "1", marketIds: [] } });
+  check("empty marketIds -> 400", emptyMkt.status === 400 && emptyMkt.text.includes("Pick at least one market"), `${emptyMkt.status}`);
+  const noMkt = await call("POST", "/api/manager/apply", { body: { agencyName: "None Talent", contactName: "No None", email: "none380@fixtures.dev", creatorsCount: "1" } });
+  check("missing marketIds -> 400", noMkt.status === 400 && noMkt.text.includes("Pick at least one market"), `${noMkt.status}`);
+  const dup = await call("POST", "/api/manager/apply", { body: { agencyName: "Harborlight Talent", contactName: "Dana Whitfield", email: "dana380@fixtures.dev", creatorsCount: "6-20", marketIds: ["nashville"] } });
   check("duplicate pending email -> already_pending, no second record", dup.status === 200 && dup.data && dup.data.state === "already_pending" && Object.keys(readDb()).filter((k) => k.startsWith("mgrapply:") && readDb()[k].email === "dana380@fixtures.dev").length === 1, `${dup.status} ${dup.text.slice(0, 160)}`);
-  const dupAcct = await call("POST", "/api/manager/apply", { body: { agencyName: "Other Agency", contactName: "Mgr A", email: "mgra380@fixtures.dev", creatorsCount: "1", markets: "Nashville" } });
+  const dupAcct = await call("POST", "/api/manager/apply", { body: { agencyName: "Other Agency", contactName: "Mgr A", email: "mgra380@fixtures.dev", creatorsCount: "1", marketIds: ["nashville"] } });
   check("existing manager account email -> existing_account, no record", dupAcct.status === 200 && dupAcct.data && dupAcct.data.state === "existing_account" && !Object.values(readDb()).some((v) => v && v.agencyName === "Other Agency"), `${dupAcct.status}`);
-  const badApply = await call("POST", "/api/manager/apply", { body: { agencyName: "X", contactName: "Y", email: "not-an-email", creatorsCount: "1" } });
+  const badApply = await call("POST", "/api/manager/apply", { body: { agencyName: "X", contactName: "Y", email: "not-an-email", creatorsCount: "1", marketIds: ["nashville"] } });
   check("invalid email refused 400", badApply.status === 400, `${badApply.status}`);
 
   console.log("== Part A2: admin Managers tab ==");
@@ -130,6 +148,7 @@ try {
   const mPend = (queue.data && queue.data.managerApplications.pending) || [];
   check("Managers tab list shows only the real pending application (tester fixture excluded)", mPend.length === 1 && mPend[0].email === "dana380@fixtures.dev", JSON.stringify(mPend.map((a) => a.email)));
   check("Managers count badge source: summary.realManagersPending = 1", !!queue.data && queue.data.summary && queue.data.summary.realManagersPending === 1, JSON.stringify(queue.data && queue.data.summary));
+  check("queue payload carries the application's marketIds + markets labels + marketsOther", mPend.length === 1 && JSON.stringify(mPend[0].marketIds) === JSON.stringify(["nashville", "austin"]) && JSON.stringify(mPend[0].markets) === JSON.stringify(["Nashville, Tennessee", "Austin, Texas"]) && mPend[0].marketsOther === "Some Small Town", JSON.stringify(mPend[0]));
 
   console.log("== approval creates a working manager account ==");
   const appr = await call("POST", `/api/admin/manager-applications/${appId}/review`, { cookie: admin.cookie, body: { decision: "approve" } });
@@ -144,7 +163,7 @@ try {
   check("new manager email is indexed (login reaches password check, not unknown-user)", mgrLogin.status === 401 || mgrLogin.status === 200, `${mgrLogin.status}`);
 
   console.log("== rejection path ==");
-  const app2 = await call("POST", "/api/manager/apply", { body: { agencyName: "Reject Me Talent", contactName: "Rae Reject", email: "rae380@fixtures.dev", creatorsCount: "2-5", markets: "Miami" } });
+  const app2 = await call("POST", "/api/manager/apply", { body: { agencyName: "Reject Me Talent", contactName: "Rae Reject", email: "rae380@fixtures.dev", creatorsCount: "2-5", marketIds: ["miami"] } });
   const app2Id = app2.data && app2.data.application && app2.data.application.id;
   const rej = await call("POST", `/api/admin/manager-applications/${app2Id}/review`, { cookie: admin.cookie, body: { decision: "reject" } });
   db = readDb();

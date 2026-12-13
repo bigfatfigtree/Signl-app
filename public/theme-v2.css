@@ -3542,3 +3542,10 @@ body.profile-view main { margin-left: auto; margin-right: auto; }
 .langpick362-panel input[type="search"] { width: 100%; margin-bottom: 8px; }
 .langpick362-list { max-height: 240px; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 @media (max-width: 600px) { .langpick362-list { grid-template-columns: 1fr; } }
+
+/* Build -380 amendment (Jeff, 2026-12-13): manager application
+   market multi-select. A bounded scroll box of catpick rows,
+   grouped by country, so the full roster stays tidy on a phone. */
+.mktpick380 { max-height: 320px; overflow-y: auto; border: 1px solid #D8D2C4; border-radius: 12px; padding: 10px; background: #fff; }
+.mktpick380-country { margin: 12px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #8a8271); }
+.mktpick380-country:first-child { margin-top: 0; }

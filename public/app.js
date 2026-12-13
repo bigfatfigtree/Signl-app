@@ -16406,6 +16406,23 @@ function renderJoinManager380() {
   </section>`;
     return;
   }
+  // Amendment (Jeff, 2026-12-13): "Make sure they can select
+  // multiple markets." The main-markets field is a multi-select
+  // of the real Magpie roster (state.boot.markets), grouped by
+  // country the same way marketOptions groups its picker.
+  const mktByCountry380 = {};
+  for (const m of (state.boot && state.boot.markets) || []) {
+    const country = m.country || "United States";
+    (mktByCountry380[country] = mktByCountry380[country] || []).push(m);
+  }
+  const mktCountries380 = Object.keys(mktByCountry380).sort((a, b) => (a === "United States" ? -1 : b === "United States" ? 1 : a.localeCompare(b)));
+  const mktPick380 = mktCountries380.map((country) => {
+    const rows = [...mktByCountry380[country]]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((m) => `<label class="catpick-row"><input type="checkbox" name="ma-mkt" value="${esc(m.id)}" onchange="mgrMktCount380()"><span>${esc(m.label)}</span></label>`)
+      .join("");
+    return `<p class="mktpick380-country">${esc(country)}</p><div class="catpick">${rows}</div>`;
+  }).join("");
   app.innerHTML = `
   <section class="panel form-panel" style="max-width:680px;margin:10px auto">
     <div class="form-head">
@@ -16435,7 +16452,12 @@ function renderJoinManager380() {
             <option value="21-50">21 to 50</option>
             <option value="50+">50 or more</option>
           </select></div>
-        <div class="field"><label>Your main markets</label><input id="ma-markets" maxlength="300" placeholder="For example: Nashville, Austin"><p class="small muted">The cities your creators mostly post in. A short list in your own words is fine.</p></div>
+        <div class="field"><label>Your main markets</label>
+          <p class="small muted">The cities your creators mostly post in. Tick as many as apply. Pick at least one.</p>
+          <div class="mktpick380">${mktPick380}</div>
+          <p class="small muted" id="ma-mkt-count">0 picked</p>
+        </div>
+        <div class="field"><label>Somewhere else? (optional)</label><input id="ma-markets-other" maxlength="200" placeholder="A city we have not listed yet"></div>
       </div>
       <div class="fgroup tint">
         <p class="fg-kicker">Find you online</p>
@@ -16447,11 +16469,23 @@ function renderJoinManager380() {
     </div>
   </section>`;
 }
+function mgrMktCount380() {
+  const n = document.querySelectorAll('input[name="ma-mkt"]:checked').length;
+  const el = document.getElementById("ma-mkt-count");
+  if (el) el.textContent = `${n} picked`;
+  return true;
+}
 async function doMgrApply380(event) {
   event.preventDefault();
   const v = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ""; };
+  const marketIds = Array.from(document.querySelectorAll('input[name="ma-mkt"]:checked')).map((b) => b.value);
+  if (!marketIds.length) {
+    const err = document.getElementById("form-error");
+    if (err) err.innerHTML = `<div class="error-box">Pick at least one market your creators post in.</div>`;
+    return false;
+  }
   try {
-    const out = await api("POST", "/manager/apply", { agencyName: v("ma-agency"), contactName: v("ma-name"), email: v("ma-email"), creatorsCount: v("ma-count"), markets: v("ma-markets"), website: v("ma-website") });
+    const out = await api("POST", "/manager/apply", { agencyName: v("ma-agency"), contactName: v("ma-name"), email: v("ma-email"), creatorsCount: v("ma-count"), marketIds, marketsOther: v("ma-markets-other"), website: v("ma-website") });
     mgrApplyState380 = { state: out.state || "submitted", message: out.message || "" };
     render();
   } catch (e) {
@@ -39587,10 +39621,14 @@ async function loadApplications() {
     </section>`;
     };
     const mgrApps380 = data.managerApplications || { pending: [], decided: [] };
+    const mgrMarkets380 = (a) => {
+      const list = Array.isArray(a.markets) ? a.markets.join(", ") : (a.markets || "");
+      return `${esc(list)}${a.marketsOther ? `<br>Also: ${esc(a.marketsOther)}` : ""}`;
+    };
     const mgrRow380 = (a, decided) => `<tr>
         <td><strong class="t289-name">${esc(a.contactName || "")}</strong><br><span class="muted small">${esc(a.email || "")}</span></td>
         <td>${esc(a.agencyName || "")}</td><td>${esc(a.creatorsCount || "")} creators</td>
-        <td class="small">${esc(a.markets || "")}${a.website ? `<br>${esc(a.website)}` : ""}</td>
+        <td class="small">${mgrMarkets380(a)}${a.website ? `<br>${esc(a.website)}` : ""}</td>
         <td data-label="Applied" class="t289-date">${fmtDate(a.createdAt)}</td>
         <td>${decided ? `<span class="badge ${a.status === "approved" ? "ok" : "bad"}">${esc(a.status)}</span>` : `<button class="btn small-btn" onclick="reviewMgrApp380('${a.id}','approve')">Approve</button> <button class="btn small-btn danger" onclick="reviewMgrApp380('${a.id}','reject')">Reject</button>`}</td>
       </tr>`;
