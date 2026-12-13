@@ -24870,6 +24870,117 @@ function teamWelcomeEmail(user, link, rolePhrase, opts273) {
 // token wins, the previous one is deleted, and only the hash is
 // ever stored. Whoever receives the link sets the account's new
 // password through the ordinary reset endpoint.
+// Build -380: the ONE manager-account creation path. Extracted
+// from the Build -309/-313 admin route (POST /admin/managers) so
+// the manager-application approval in the admin review queue
+// creates accounts the exact same way: temp password nobody
+// knows, approved manager record, email index, and a set-password
+// link emailed with teamWelcomeEmail through deliverEmail. The
+// admin route below calls this helper; there is no second path.
+async function createManagerAccount380(adminUser, input) {
+  const cleanEmail = String((input && input.email) || "").trim().toLowerCase();
+  if (!isEmail(cleanEmail)) return { error: { status: 400, message: "A valid email is required" } };
+  if (await store.get(`email:${cleanEmail}`)) return { error: { status: 400, message: "An account with this email already exists" } };
+  const mgrName = String((input && input.name) || "").trim().slice(0, 80) || cleanEmail;
+  const tempPassword = crypto.randomBytes(24).toString("hex");
+  const { salt, hash } = auth.hashPassword(tempPassword);
+  const ts = nowIso();
+  const mgr = {
+    id: crypto.randomUUID(), role: "manager", email: cleanEmail, name: mgrName,
+    passwordSalt: salt, passwordHash: hash, status: "approved", tester: false, market: "",
+    createdAt: ts, updatedAt: ts, reviewedAt: ts, reviewedBy: adminUser ? adminUser.id : null,
+    termsVersion: TERMS_VERSION, termsAcceptedAt: ts,
+    creator: null, business: null, partner: null, invitePending: true,
+    manager: { agencyName: String((input && input.agencyName) || "").trim().slice(0, 80), contactName: mgrName, createdAt: ts, demo: false },
+  };
+  await store.set(`user:${mgr.id}`, mgr);
+  await store.set(`email:${cleanEmail}`, { userId: mgr.id });
+  const token = await issuePasswordResetToken(mgr);
+  const base = process.env.APP_URL || "https://app.magpielocal.com";
+  const rawMail = teamWelcomeEmail(mgr, `${base}/?reset=${token}`, "as a Magpie creator manager", {});
+  const sent = await deliverEmail("team_welcome", mgr, rawMail.subject, rawMail.text, null, { html: rawMail.html });
+  await logEvent({ type: "manager_created", actorId: adminUser ? adminUser.id : null, actorRole: "admin", subjectId: mgr.id, market: null, data: { email: cleanEmail, emailSent: !!(sent && sent.sent) } });
+  return { manager: mgr, emailSent: !!(sent && sent.sent) };
+}
+
+// Build -380: the manager-application rejection email. Manager
+// wording in the standard rejection shape (plain text plus the
+// designed HTML shell the other lifecycle emails use). Humble,
+// no promises, and no em dashes anywhere.
+function managerApplicationRejectionEmail380(appRec) {
+  const first = greetingName({ name: (appRec && appRec.contactName) || "" });
+  const agency = (appRec && appRec.agencyName) || "your agency";
+  const subject = "Your manager application: not a fit for this round";
+  const lines = [
+    `Hi ${first},`,
+    "",
+    `Thank you for applying to run creators on Magpie with ${agency}. We read your application ourselves, and it is not a fit for this round.`,
+    "",
+    "This is not a permanent no. Manager seats open in waves as markets open. You are welcome to apply again when your market expands, or sooner if your roster changes.",
+    "Think we got it wrong? Reply to this email and a person will look again.",
+    "",
+    "National platforms sell reach. We sell regulars.",
+    "Jeff",
+    "Founder, Magpie",
+    "hello@magpielocal.com",
+  ];
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "creator-brief-reading-desk.jpg",
+    heroAlt: "A creator reading at a desk",
+    kicker: "Manager Application",
+    headline: `Not this round, ${first}.`,
+    paras: [
+      `Thank you for applying to run creators on Magpie with ${escapeHtml(agency)}. We read your application ourselves, and it is <strong>not a fit for this round</strong>.`,
+      "<strong>This is not a permanent no.</strong> Manager seats open in waves as markets open. You are welcome to apply again when your market expands, or sooner if your roster changes. Think we got it wrong? Reply to this email and a person will look again.",
+    ],
+    cta: { label: "Reply and ask us to look again", href: "mailto:hello@magpielocal.com" },
+    signoff: "jeff",
+    footer: "You're receiving this because you applied for a Magpie manager account.",
+  });
+  return { subject, text: lines.join("\n"), html };
+}
+
+// Build -380: the seat handoff email. Short, warm, plain. The
+// claim link is the whole point, stated early. No em dashes.
+function mgrHandoffEmail380(creator, manager, claimUrl) {
+  const first = greetingName(creator || {});
+  const mgrName = (manager && manager.name) || "Your manager";
+  const agency = manager && manager.manager && manager.manager.agencyName ? manager.manager.agencyName : "";
+  const subject = "Your Magpie page is ready to claim";
+  const lines = [
+    `Hi ${first},`,
+    "",
+    `${mgrName}${agency ? ` at ${agency}` : ""} has set up your Magpie page. It is yours to claim.`,
+    "",
+    "Claim it here:",
+    claimUrl,
+    "",
+    "You pick your own password. You make your own FTC agreement tap. Nothing about your sign-in is ever shared with your manager.",
+    "",
+    "The link works for 14 days. If it expires, ask your manager to send a fresh one.",
+    "",
+    "National platforms sell reach. We sell regulars.",
+    "Jeff",
+    "Founder, Magpie",
+    "hello@magpielocal.com",
+  ];
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "band-crowd-room.jpg",
+    heroAlt: "A crowd enjoying a live show",
+    kicker: "Your Magpie Page",
+    headline: `Your page is ready, ${first}.`,
+    paras: [
+      `${escapeHtml(mgrName)}${agency ? ` at ${escapeHtml(agency)}` : ""} has set up your Magpie page. It is <strong>yours to claim</strong>.`,
+      "You pick your own password. You make your own FTC agreement tap. Nothing about your sign-in is ever shared with your manager.",
+      "The link works for 14 days. If it expires, ask your manager to send a fresh one.",
+    ],
+    cta: { label: "Claim my page", href: claimUrl },
+    signoff: "jeff",
+    footer: "You're receiving this because your manager set up a Magpie page for you.",
+  });
+  return { subject, text: lines.join("\n"), html };
+}
+
 async function issuePasswordResetToken(targetUser) {
   const token = crypto.randomBytes(32).toString("hex");
   const hash = resetTokenHash(token);
@@ -35770,6 +35881,45 @@ async function route(event) {
     return json(201, { couponSpend: out.view, event: out.event });
   }
 
+  // Build -380: the manager/agency application door (public).
+  // A short application creates ONE pending mgrapply: record for
+  // the admin review queue's Managers tab. No account is created
+  // here: approval (in the queue) runs the shared manager-account
+  // machinery. Duplicate guard: an existing account email, or an
+  // existing pending application for the same email, creates no
+  // second record and answers with the plain state instead.
+  if (seg[0] === "manager" && seg[1] === "apply" && seg.length === 2 && method === "POST") {
+    const b = parseBody(event);
+    const agencyName = String(b.agencyName || "").trim().slice(0, 80);
+    const contactName = String(b.contactName || b.name || "").trim().slice(0, 80);
+    const email = String(b.email || "").trim().toLowerCase();
+    const creatorsCount = String(b.creatorsCount || "").trim();
+    if (!agencyName) return err(400, "Tell us your agency name.");
+    if (!contactName) return err(400, "Tell us your name.");
+    if (!isEmail(email)) return err(400, "Enter a valid email. That is where the set-password link goes if you are approved.");
+    if (!["1", "2-5", "6-20", "21-50", "50+"].includes(creatorsCount)) return err(400, "Pick how many creators you represent.");
+    if (await store.get(`email:${email}`)) {
+      return json(200, { ok: true, state: "existing_account", message: "We already have an account for that email. Sign in, or write to hello@magpielocal.com if you need a hand." });
+    }
+    const existing = (await store.list("mgrapply:")).map((r) => r.value).filter((a) => a && a.email === email);
+    if (existing.some((a) => a.status === "pending")) {
+      return json(200, { ok: true, state: "already_pending", message: "We already have your application. We read every application ourselves, and if it is a fit, you will get an email to set up your account." });
+    }
+    if (existing.some((a) => a.status === "approved")) {
+      return json(200, { ok: true, state: "existing_account", message: "We already have an account for that email. Sign in, or write to hello@magpielocal.com if you need a hand." });
+    }
+    const ts = nowIso();
+    const rec = {
+      id: crypto.randomUUID(), agencyName, contactName, email, creatorsCount,
+      markets: String(b.markets || "").trim().slice(0, 300),
+      website: String(b.website || "").trim().slice(0, 300),
+      status: "pending", tester: false, createdAt: ts, updatedAt: ts,
+    };
+    await store.set(`mgrapply:${rec.id}`, rec);
+    await logEvent({ type: "manager_application_submitted", actorId: null, actorRole: "manager_applicant", subjectId: rec.id, market: null, data: { email, agencyName, creatorsCount } });
+    return json(201, { ok: true, state: "submitted", application: { id: rec.id } });
+  }
+
   // Seat claim (public, token-gated): the creator's own taps only —
   // her email, her password, the FTC agreement, the standing
   // visit-rules tap (offered), and her mode confirmation.
@@ -40990,9 +41140,16 @@ async function route(event) {
       // read it. The memo serves the built payload until any
       // store write lands (an approval writes, so post-action
       // reads are always fresh).
-      const memoHit = aggMemoPGet(`admin-applications:${user.id}`, ["user", "booking", "post", "review", "bizreview", "offer", "config"], 30000);
+      const memoHit = aggMemoPGet(`admin-applications:${user.id}`, ["user", "booking", "post", "review", "bizreview", "offer", "config", "mgrapply"], 30000);
       if (memoHit !== undefined) return json(200, memoHit);
       const all = await allUsers();
+      // Build -380: manager applications for the queue's Managers
+      // tab. One bounded prefix list (the mgrinvite: pattern), real
+      // records only: tester-flagged records are out, exactly like
+      // the pending user queue above (the -368 rule). No per-record
+      // gets (LOADER RULE).
+      const mgrApps380 = (await store.list("mgrapply:")).map((r) => r.value).filter((a) => a && !a.tester)
+        .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
       await ensureBusinessAnchors(all);
       // Build -138: a market-scoped reviewer's queue contains
       // their markets' records only — lists AND counts derive
@@ -41173,8 +41330,10 @@ async function route(event) {
         realCreators: platformTotals126(users).creatorsSignedUp,
         realBusinesses: reviewCounts288(users).businessesSignedUp,
       };
-      const payload = { pending: pending.map(attach), decided: decided.map(attach), summary };
-      aggMemoPSet(`admin-applications:${user.id}`, ["user", "booking", "post", "review", "bizreview", "offer", "config"], payload);
+      summary.realManagersPending = mgrApps380.filter((a) => a.status === "pending").length;
+      const mgrAppView380 = (a) => ({ id: a.id, agencyName: a.agencyName || "", contactName: a.contactName || "", email: a.email || "", creatorsCount: a.creatorsCount || "", markets: a.markets || "", website: a.website || "", status: a.status || "pending", createdAt: a.createdAt || "", reviewedAt: a.reviewedAt || null, managerId: a.managerId || null });
+      const payload = { pending: pending.map(attach), decided: decided.map(attach), summary, managerApplications: { pending: mgrApps380.filter((a) => a.status === "pending").map(mgrAppView380), decided: mgrApps380.filter((a) => a.status !== "pending").map(mgrAppView380) } };
+      aggMemoPSet(`admin-applications:${user.id}`, ["user", "booking", "post", "review", "bizreview", "offer", "config", "mgrapply"], payload);
       return json(200, payload);
     }
     // Find a user (Build -116, Jeff, 2026-11-03): servicing an
@@ -43040,29 +43199,47 @@ async function route(event) {
     if (seg[0] === "admin" && seg[1] === "managers" && seg.length === 2 && method === "POST") {
       if (!user || user.role !== "admin") return err(403, "Admins only");
       const b = parseBody(event);
-      const cleanEmail = String(b.email || "").trim().toLowerCase();
-      if (!isEmail(cleanEmail)) return err(400, "A valid email is required");
-      if (await store.get(`email:${cleanEmail}`)) return err(400, "An account with this email already exists");
-      const mgrName = String(b.name || "").trim().slice(0, 80) || cleanEmail;
-      const tempPassword = crypto.randomBytes(24).toString("hex");
-      const { salt, hash } = auth.hashPassword(tempPassword);
-      const ts = nowIso();
-      const mgr = {
-        id: crypto.randomUUID(), role: "manager", email: cleanEmail, name: mgrName,
-        passwordSalt: salt, passwordHash: hash, status: "approved", tester: false, market: "",
-        createdAt: ts, updatedAt: ts, reviewedAt: ts, reviewedBy: user.id,
-        termsVersion: TERMS_VERSION, termsAcceptedAt: ts,
-        creator: null, business: null, partner: null, invitePending: true,
-        manager: { agencyName: String(b.agencyName || "").trim().slice(0, 80), contactName: mgrName, createdAt: ts, demo: false },
-      };
-      await store.set(`user:${mgr.id}`, mgr);
-      await store.set(`email:${cleanEmail}`, { userId: mgr.id });
-      const token = await issuePasswordResetToken(mgr);
-      const base = process.env.APP_URL || "https://app.magpielocal.com";
-      const rawMail = teamWelcomeEmail(mgr, `${base}/?reset=${token}`, "as a Magpie creator manager", {});
-      const sent = await deliverEmail("team_welcome", mgr, rawMail.subject, rawMail.text, null, { html: rawMail.html });
-      await logEvent({ type: "manager_created", actorId: user.id, actorRole: "admin", subjectId: mgr.id, market: null, data: { email: cleanEmail, emailSent: !!(sent && sent.sent) } });
-      return json(201, { manager: { id: mgr.id, email: cleanEmail, name: mgrName } });
+      // Build -380: the creation + set-password machinery lives in
+      // createManagerAccount380 (shared with the manager-application
+      // approval below); this route is its original caller.
+      const out380 = await createManagerAccount380(user, { email: b.email, name: b.name, agencyName: b.agencyName });
+      if (out380.error) return err(out380.error.status, out380.error.message);
+      return json(201, { manager: { id: out380.manager.id, email: out380.manager.email, name: out380.manager.name } });
+    }
+    // Build -380: deciding a manager application from the review
+    // queue's Managers tab. Approval creates the manager account
+    // through the SAME shared machinery as POST /admin/managers
+    // (which emails the set-password link in the current design);
+    // rejection follows the standard application pattern: the
+    // record is stamped decided and a humble rejection email goes
+    // out, best-effort like the creator and business ones.
+    if (seg[0] === "admin" && seg[1] === "manager-applications" && seg.length === 4 && seg[3] === "review" && method === "POST") {
+      if (!user || user.role !== "admin") return err(403, "Admins only");
+      const rec = await store.get(`mgrapply:${seg[2]}`);
+      if (!rec) return err(404, "Manager application not found");
+      if (rec.status !== "pending") return err(409, "That application has already been decided.");
+      const b = parseBody(event);
+      if (b.decision !== "approve" && b.decision !== "reject") return err(400, "decision must be approve or reject");
+      rec.reviewedAt = nowIso();
+      rec.reviewedBy = user.id;
+      rec.updatedAt = rec.reviewedAt;
+      if (b.decision === "approve") {
+        const out380 = await createManagerAccount380(user, { email: rec.email, name: rec.contactName, agencyName: rec.agencyName });
+        if (out380.error) return err(out380.error.status, out380.error.message);
+        rec.status = "approved";
+        rec.managerId = out380.manager.id;
+        await store.set(`mgrapply:${rec.id}`, rec);
+        await logEvent({ type: "manager_application_approved", actorId: user.id, actorRole: "admin", subjectId: rec.id, market: null, data: { email: rec.email, managerId: out380.manager.id, emailSent: out380.emailSent } });
+        return json(200, { application: rec, manager: { id: out380.manager.id, email: out380.manager.email, name: out380.manager.name } });
+      }
+      rec.status = "rejected";
+      await store.set(`mgrapply:${rec.id}`, rec);
+      await logEvent({ type: "manager_application_rejected", actorId: user.id, actorRole: "admin", subjectId: rec.id, market: null, data: { email: rec.email } });
+      try {
+        const mail = managerApplicationRejectionEmail380(rec);
+        await deliverEmail("manager_application_rejection", { id: rec.id, role: "manager", email: rec.email, name: rec.contactName, market: "" }, mail.subject, mail.text, null, { html: mail.html });
+      } catch (e) { /* email is best-effort, exactly like the creator and business rejections */ }
+      return json(200, { application: rec });
     }
     // Rising-Local Radar, admin side (Build -336): every market
     // in the rollup index, or one market with ?market=. Same
@@ -43643,6 +43820,8 @@ async function route(event) {
         paidRate: c.paidRate || null, licensingFee: c.licensingFee || null, bestWork: c.bestWork || [],
         compCategories: c.compCategories || [], compOpen: c.compOpen !== false, affiliateOpen: c.affiliateOpen === true, maxVisitsPerWeek: c.maxVisitsPerWeek || 3,
         commissionPct: mgrCommissionPct311(creator), profilePct: mgrProfilePct311(creator),
+        languages: Array.isArray(c.languages) ? c.languages : [], avgViews: typeof c.avgViews === "number" ? c.avgViews : null,
+        photoUrlExternal: c.photoUrlExternal || "", audienceAccounts: audienceAccountsOf(c), categoryOther: c.categoryOther || "",
       },
       wallet: { balance: Math.round(paidBookings.reduce((s, b) => s + Number(b.cashRate || 0) * 0.97, 0) * 100) / 100, rows: bookings.map((b) => ({ bookingId: b.id, title: b.title, value: b.value, creatorKeeps: b.cashRate ? Math.round(b.cashRate * 0.97 * 100) / 100 : 0, status: b.status })) },
       stats: { posts: posts.length, visits: bookingsAll.length, delivered: posts.length, standing: standingState(creator) },
@@ -43713,9 +43892,25 @@ async function route(event) {
     const creator = await mgrOwnedCreator311(user, seg[2]);
     if (!creator) return err(404, "That creator is not on your roster");
     if ((creator.creator || {}).seatState !== "seat") return err(409, "This creator already claimed their account, so there is nothing to hand off.");
+    const hb380 = parseBody(event);
+    const creatorEmail380 = String((hb380 && hb380.creatorEmail) || "").trim().toLowerCase();
+    if (creatorEmail380 && !isEmail(creatorEmail380)) return err(400, "That email does not look right. Check it, or leave it blank and send the link yourself.");
     const token = crypto.randomBytes(24).toString("hex");
     await store.set(`seatclaim:${token}`, { token, creatorId: creator.id, managerId: user.id, createdAt: nowIso(), expiresAt: new Date(Date.now() + 14 * 86400000).toISOString() });
-    return json(200, { claimPath: `/?seatclaim=${token}`, expiresInDays: 14 });
+    // Build -380: the manager may also have the claim link emailed
+    // to the creator (address validated above, before the token was
+    // minted). A failed send never traps the handoff: the link
+    // still comes back for manual sending.
+    let emailed380 = false;
+    if (creatorEmail380) {
+      const base = process.env.APP_URL || "https://app.magpielocal.com";
+      try {
+        const mail = mgrHandoffEmail380(creator, user, `${base}/?seatclaim=${token}`);
+        const sent = await deliverEmail("manager_handoff", { id: creator.id, role: "creator", email: creatorEmail380, name: creator.name, market: creator.market || "" }, mail.subject, mail.text, null, { html: mail.html });
+        emailed380 = !!(sent && sent.sent);
+      } catch (e) { emailed380 = false; }
+    }
+    return json(200, { claimPath: `/?seatclaim=${token}`, expiresInDays: 14, ...(creatorEmail380 ? { emailed: emailed380 } : {}) });
   }
 
   // Full-run profile editing (proposal §5 rows 13-22, 26). The
@@ -43734,12 +43929,59 @@ async function route(event) {
     const changed = [];
     if (b.name !== undefined && String(b.name).trim()) { creator.name = String(b.name).trim().slice(0, 80); changed.push("name"); }
     if (b.bio !== undefined) { c.bio = String(b.bio).slice(0, 600); changed.push("bio"); }
-    if (Array.isArray(b.categories)) { c.categories = b.categories.map((x) => String(x).slice(0, 60)).slice(0, 12); changed.push("categories"); }
+    if (Array.isArray(b.categories)) {
+      // Build -380: the -371 canonical 19-topic list, validated the
+      // creator side's way (an off-list value refuses the save,
+      // named; stored shape is the canonical strings, deduped).
+      // NO pick cap on this endpoint (Jeff's ruling: as many as
+      // honestly fit); the old slice(0, 12) cap is lifted.
+      const unknownCats380 = b.categories.map((x) => String(x || "").trim()).filter((x) => x && !canonicalFromList(x, CREATOR_CATEGORIES));
+      if (unknownCats380.length) return err(400, `These categories are not on the list: ${unknownCats380.join(", ")}. Nothing was saved. Pick from: ${CREATOR_CATEGORIES.join(", ")}.`);
+      c.categories = [...new Set(b.categories.map((x) => canonicalFromList(x, CREATOR_CATEGORIES)).filter((x) => !!x))];
+      changed.push("categories");
+    }
+    if (b.categoryOther !== undefined) c.categoryOther = cleanCreatorCategoryOther366(b.categoryOther, Array.isArray(c.categories) ? c.categories : []);
+    if (b.languages !== undefined) {
+      // Build -380: languages, validated by the shared -362 cleaner
+      // (off-list refuses the save, named, exactly like the
+      // creator's own profile save).
+      const langRes380 = cleanLanguages362(b.languages);
+      if (langRes380.error) return err(400, langRes380.error);
+      c.languages = langRes380.languages;
+      changed.push("languages");
+    }
+    if (b.avgViews !== undefined) { c.avgViews = Math.max(0, parseHumanCount(b.avgViews) || 0); changed.push("average views"); }
     if (b.market !== undefined && String(b.market).trim()) { creator.market = String(b.market).trim().slice(0, 60); changed.push("market"); }
     if (b.city !== undefined) creator.city = String(b.city).trim().slice(0, 60);
     if (b.neighborhood !== undefined) { c.neighborhood = String(b.neighborhood).slice(0, 80); changed.push("neighborhood"); }
     if (b.localAudiencePct !== undefined) { const n = Number(b.localAudiencePct); c.localAudiencePct = Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null; c.localAudienceSource = "Manager-entered"; changed.push("local audience share (manager-entered)"); }
     if (b.audienceStack !== undefined && b.audienceStack && typeof b.audienceStack === "object") { c.audienceStack = normalizeAudienceStack(b.audienceStack); c.totalAudience = Object.values(c.audienceStack).reduce((s, n) => s + n, 0); c.followerCount = c.audienceStack.instagram || 0; changed.push("platform accounts"); }
+    if (b.audienceHandles !== undefined && b.audienceHandles && typeof b.audienceHandles === "object") {
+      // Build -380: per-platform handles, stored in the SAME shape
+      // creator-side saves produce: the audienceAccounts detail
+      // (handle on the platform's account entry), the platformLinks
+      // map channelsFor226 merges, and the legacy per-platform
+      // fields. A manager-entered handle therefore makes the
+      // channel row link and clears the -379 handles readiness item.
+      const KNOWN380 = ["instagram", "tiktok", "youtube", "facebook", "x", "linkedin"];
+      let accounts380 = audienceAccountsOf(c);
+      const links380 = { ...normalizePlatformLinks(c.platformLinks) };
+      let touched380 = false;
+      for (const [plat, rawH] of Object.entries(b.audienceHandles)) {
+        if (!KNOWN380.includes(plat)) continue;
+        const h = sanitizeAccountHandle(rawH);
+        if (!h) continue;
+        links380[plat] = { ...(links380[plat] || {}), handle: h };
+        const idx380 = accounts380.findIndex((a) => a.platform === plat);
+        if (idx380 >= 0) accounts380[idx380] = { ...accounts380[idx380], handle: h };
+        else if ((c.audienceStack || {})[plat]) accounts380.push({ platform: plat, count: c.audienceStack[plat], handle: h });
+        if (plat === "tiktok") c.tiktokHandle = h;
+        if (plat === "x") c.xHandle = h;
+        if (plat === "youtube") c.youtubeChannel = h;
+        touched380 = true;
+      }
+      if (touched380) { c.platformLinks = links380; c.audienceAccounts = normalizeAudienceAccounts(accounts380).accounts; changed.push("social handles"); }
+    }
     if (b.paidRate !== undefined) { const old = c.paidRate; c.paidRate = b.paidRate === null || b.paidRate === "" ? null : Math.round(Number(b.paidRate) * 100) / 100; changed.push(`paid rate ($${old || 0} to $${c.paidRate || 0})`); }
     if (b.licensingFee !== undefined) { const old = c.licensingFee; c.licensingFee = b.licensingFee === null || b.licensingFee === "" ? null : Math.round(Number(b.licensingFee) * 100) / 100; changed.push(`license fee ($${old || 0} to $${c.licensingFee || 0})`); }
     if (Array.isArray(b.bestWork)) { c.bestWork = b.bestWork.map((x) => String(x).slice(0, 300)).slice(0, 10); changed.push("best-work links"); }
@@ -50407,4 +50649,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294 };
+module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __buildersForTest380: { mgrHandoffEmail380, managerApplicationRejectionEmail380, createManagerAccount380 }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294 };

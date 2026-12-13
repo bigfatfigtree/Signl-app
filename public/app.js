@@ -11361,6 +11361,7 @@ async function render() {
   const u = state.user;
   if (!u) {
     if (state.view === "join-creator") return renderJoinCreator();
+    if (state.view === "join-manager") return renderJoinManager380();
     if (state.view === "for-businesses" || state.view === "join-business") return renderForBusinesses();
     if (state.view === "signin") return renderSignin();
     if (state.view === "forgot") return renderForgot();
@@ -12012,10 +12013,12 @@ function renderSignin() {
             <div class="signin-join-actions">
               <a class="signin-join-btn" href="#" onclick="return go('join-creator')">Join as a creator</a>
               <a class="signin-join-btn" href="#" onclick="return go('for-businesses')">Join as a business</a>
+              <a class="signin-join-btn" href="#" onclick="return go('join-manager')">Manager or agency? Start here</a>
             </div>
           </section>
           <div class="entry-bottom">
             <p class="entry-more"><a href="#" onclick="return introSkipToHome()">See how Magpie works</a></p>
+            <p class="entry-more"><a href="#" onclick="return go('join-manager')">Manager or agency? Start here</a></p>
             <p class="entry-more"><a href="#" onclick="return goStaff()">Redeem a creator visit</a> <span class="entry-more-note">Staff at a Magpie business: PIN in, creator code in, redeemed.</span></p>
             ${getAppBlockHtml260()}
           </div>
@@ -16381,6 +16384,82 @@ function claimGoDashboard() {
 
 function showFullJoin() { state.joinMode = "full"; render(); return false; }
 function showQuickJoin() { state.joinMode = "quick"; state.claimStep = 1; render(); return false; }
+
+// ---------- Build -380: manager/agency application door ----------
+// A third door beside Creator and Business. Short form, plain
+// words, sections in cards with real separation (never a text
+// wall). Submitting creates a pending manager application for
+// the admin review queue; no account exists until an admin
+// approves it there.
+let mgrApplyState380 = null; // null | { state, message }
+function renderJoinManager380() {
+  if (mgrApplyState380) {
+    app.innerHTML = `
+  <section class="panel form-panel" style="max-width:680px;margin:10px auto">
+    <div class="form-head"><h2>Thank you</h2></div>
+    <div class="form-body">
+      <div class="fgroup tint"><p class="fg-kicker">Your application</p>
+      <p>${mgrApplyState380.state === "submitted" ? "Thanks. We read every application ourselves. If it is a fit, you will get an email to set up your account." : esc(mgrApplyState380.message || "We already have your application.")}</p></div>
+      <p class="small muted">Questions in the meantime? Write to hello@magpielocal.com and a person will answer.</p>
+      <p><a href="#" onclick="return go('signin')">Back to sign in</a></p>
+    </div>
+  </section>`;
+    return;
+  }
+  app.innerHTML = `
+  <section class="panel form-panel" style="max-width:680px;margin:10px auto">
+    <div class="form-head">
+      <h2>Run creators on Magpie</h2>
+      <p><strong>Managers and agencies apply here.</strong></p>
+    </div>
+    <div class="form-body">
+    <p class="muted">You set up each creator's page, run their offers, and hand the account to them when they are ready. They always keep their own sign-in, their own password, and their own payout details.</p>
+    <div id="form-error"></div>
+    <form onsubmit="return doMgrApply380(event)">
+      <div class="fgroup tint">
+        <p class="fg-kicker">Your agency</p>
+        <div class="field"><label>Agency name</label><input id="ma-agency" required maxlength="80" placeholder="For example: Harborlight Talent"></div>
+        <div class="form-2col">
+          <div class="field"><label>Your name</label><input id="ma-name" required maxlength="80" autocomplete="name"></div>
+          <div class="field"><label>Your email</label><input type="email" id="ma-email" required autocomplete="email" placeholder="you@youragency.com"><p class="small muted">If you are approved, the set-password link goes to this email.</p></div>
+        </div>
+      </div>
+      <div class="fgroup">
+        <p class="fg-kicker">Your roster</p>
+        <div class="field"><label>How many creators do you represent?</label>
+          <select id="ma-count" required>
+            <option value="" disabled selected>Pick one</option>
+            <option value="1">1</option>
+            <option value="2-5">2 to 5</option>
+            <option value="6-20">6 to 20</option>
+            <option value="21-50">21 to 50</option>
+            <option value="50+">50 or more</option>
+          </select></div>
+        <div class="field"><label>Your main markets</label><input id="ma-markets" maxlength="300" placeholder="For example: Nashville, Austin"><p class="small muted">The cities your creators mostly post in. A short list in your own words is fine.</p></div>
+      </div>
+      <div class="fgroup tint">
+        <p class="fg-kicker">Find you online</p>
+        <div class="field"><label>Agency website or main social (optional)</label><input id="ma-website" maxlength="300" placeholder="https:// or @youragency"></div>
+      </div>
+      <button class="btn" type="submit" style="width:100%">Send my application</button>
+      <p class="small muted mt">We read every application ourselves. If it is a fit, you will get an email to set up your account.</p>
+    </form>
+    </div>
+  </section>`;
+}
+async function doMgrApply380(event) {
+  event.preventDefault();
+  const v = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ""; };
+  try {
+    const out = await api("POST", "/manager/apply", { agencyName: v("ma-agency"), contactName: v("ma-name"), email: v("ma-email"), creatorsCount: v("ma-count"), markets: v("ma-markets"), website: v("ma-website") });
+    mgrApplyState380 = { state: out.state || "submitted", message: out.message || "" };
+    render();
+  } catch (e) {
+    const err = document.getElementById("form-error");
+    if (err) err.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+  }
+  return false;
+}
 
 function renderJoinCreator() {
   // The claim flow (Build -85) is the default door: three short
@@ -38852,7 +38931,7 @@ function adminAppSetView(v, role) {
 // reopen the room on the section Jeff was looking at.
 function adminAppSetSection195(role) {
   adminAppSection195 = role;
-  for (const r of ["business", "creator"]) {
+  for (const r of ["business", "creator", "manager"]) {
     const sec = document.getElementById(`apps-sec-${r}`);
     if (sec) sec.style.display = r === role ? "" : "none";
     const btn = document.getElementById(`apps-seg-btn-${r}`);
@@ -39350,6 +39429,14 @@ function adminQueueRealCount368(data, role) {
   return rows.filter((u) => u && u.role === role && (u.status === "approved" || u.status === "pending") && !u.tester).length;
 }
 
+async function reviewMgrApp380(id, decision) {
+  try {
+    await api("POST", `/admin/manager-applications/${id}/review`, { decision });
+    showToast(decision === "approve" ? "Manager account created. The set-password email is on its way to them." : "Manager application rejected. They have been emailed.");
+    loadApplications();
+  } catch (e) { showToast(e.message); }
+  return false;
+}
 async function loadApplications() {
   const el = document.getElementById("tab-body");
   try {
@@ -39467,6 +39554,7 @@ async function loadApplications() {
     const toggleHtml195 = `<div class="segsw apps-seg195" role="tablist" aria-label="Application sections">
           <button type="button" id="apps-seg-btn-business" role="tab" aria-selected="${adminAppSection195 === "business" ? "true" : "false"}" class="${adminAppSection195 === "business" ? "on" : ""}" onclick="adminAppSetSection195('business')">Businesses &middot; ${state.adminAppsByRole187.business.pend.length} pending</button>
           <button type="button" id="apps-seg-btn-creator" role="tab" aria-selected="${adminAppSection195 === "creator" ? "true" : "false"}" class="${adminAppSection195 === "creator" ? "on" : ""}" onclick="adminAppSetSection195('creator')">Creators &middot; ${state.adminAppsByRole187.creator.pend.length} pending</button>
+          <button type="button" id="apps-seg-btn-manager" role="tab" aria-selected="${adminAppSection195 === "manager" ? "true" : "false"}" class="${adminAppSection195 === "manager" ? "on" : ""}" onclick="adminAppSetSection195('manager')">Managers &middot; ${((data.managerApplications || {}).pending || []).length} pending</button>
         </div>`;
     // Market choices for Find a user. A failed read keeps the
     // choices already loaded; the queue never depends on it.
@@ -39498,6 +39586,25 @@ async function loadApplications() {
       <div id="apps-body-${role}">${adminAppSectionBody187(role)}</div>
     </section>`;
     };
+    const mgrApps380 = data.managerApplications || { pending: [], decided: [] };
+    const mgrRow380 = (a, decided) => `<tr>
+        <td><strong class="t289-name">${esc(a.contactName || "")}</strong><br><span class="muted small">${esc(a.email || "")}</span></td>
+        <td>${esc(a.agencyName || "")}</td><td>${esc(a.creatorsCount || "")} creators</td>
+        <td class="small">${esc(a.markets || "")}${a.website ? `<br>${esc(a.website)}` : ""}</td>
+        <td data-label="Applied" class="t289-date">${fmtDate(a.createdAt)}</td>
+        <td>${decided ? `<span class="badge ${a.status === "approved" ? "ok" : "bad"}">${esc(a.status)}</span>` : `<button class="btn small-btn" onclick="reviewMgrApp380('${a.id}','approve')">Approve</button> <button class="btn small-btn danger" onclick="reviewMgrApp380('${a.id}','reject')">Reject</button>`}</td>
+      </tr>`;
+    const mgrTable380 = (list, lastTh) => `<div class="table-wrap panel apps-wrap289"><table class="apps-table"><colgroup><col style="width:18%"><col style="width:16%"><col style="width:12%"><col style="width:24%"><col style="width:10%"><col style="width:20%"></colgroup><tr><th>Applicant</th><th>Agency</th><th>Roster</th><th>Markets</th><th>Applied</th><th>${lastTh}</th></tr>${list.map((a) => mgrRow380(a, lastTh === "Status")).join("")}</table></div>`;
+    const managerSectionHtml380 = `<section class="apps-section187 apps-sec288-manager" id="apps-sec-manager"${adminAppSection195 === "manager" ? "" : " style=\"display:none\""}>
+      <div class="apps-sec-head187">
+        <h2 style="margin:0">Manager applications</h2>
+        <span class="muted small"><strong>${typeof (data.summary || {}).realManagersPending === "number" ? data.summary.realManagersPending : mgrApps380.pending.length} pending</strong> &middot; ${mgrApps380.pending.length} pending &middot; ${mgrApps380.decided.length} decided</span>
+      </div>
+      <h3>Pending (${mgrApps380.pending.length})</h3>
+      ${mgrApps380.pending.length ? mgrTable380(mgrApps380.pending, "Decision") : `<p class="muted">No pending manager applications.</p>`}
+      <h3 class="mt">Decided (${mgrApps380.decided.length})</h3>
+      ${mgrApps380.decided.length ? mgrTable380(mgrApps380.decided, "Status") : `<p class="muted">None yet.</p>`}
+    </section>`;
     const other = state.adminAppsByRole187.other;
     const otherHtml = (other.pend.length || other.dec.length) ? `<h3 class="mt">Other accounts (${other.pend.length + other.dec.length})</h3><p class="muted small">Accounts that are neither a business nor a creator application. They stay reachable here and in Find a user.</p>${adminAppListHtml187(other.pend, other.dec)}` : "";
     el.innerHTML = `
@@ -39507,6 +39614,7 @@ async function loadApplications() {
       ${toggleHtml195}
       ${sectionHtml("business", "Business applications")}
       ${sectionHtml("creator", "Creator applications")}
+      ${managerSectionHtml380}
       ${otherHtml}`;
     renderAdminRefilePanel();
     renderAdminUserResults();
@@ -48305,12 +48413,33 @@ async function mgrLinkRequest311(creatorId) {
   catch (e) { showToast(e.message); }
   return false;
 }
-async function mgrHandoff311(creatorId) {
+function mgrHandoff311(creatorId) {
+  // Build -380: hand off asks for the creator's email first. Emailing
+  // is optional: the link always comes back for manual sending too.
+  const el = document.getElementById("mgrc-claim-link");
+  if (el) {
+    el.style.display = "block";
+    el.innerHTML = `<div class="mgrc-form" style="margin-top:6px">
+      <label class="mgrc-flab">Creator's email (optional) <input type="email" id="mgrc-handoff-email" placeholder="them@example.com"></label>
+      <p class="mgrc-dnote">We can email them the claim link for you. Emailing is optional: you can also just take the link and send it yourself.</p>
+      <div class="mgrc-decide"><button class="btn small-btn" onclick="return mgrHandoffSend380('${creatorId}', true)">Email them the link</button> <button class="btn small-btn ghost" onclick="return mgrHandoffSend380('${creatorId}', false)">Just show me the link</button></div>
+    </div>`;
+    const inp = document.getElementById("mgrc-handoff-email");
+    if (inp) inp.focus();
+  } else {
+    return mgrHandoffSend380(creatorId, false);
+  }
+  return false;
+}
+async function mgrHandoffSend380(creatorId, withEmail) {
+  const emailEl = document.getElementById("mgrc-handoff-email");
+  const creatorEmail = withEmail && emailEl ? emailEl.value.trim() : "";
   try {
-    const out = await api("POST", `/manager/creator/${creatorId}/handoff`, {});
-    showToast("Claim link ready: " + (location.origin + out.claimPath));
+    const out = await api("POST", `/manager/creator/${creatorId}/handoff`, creatorEmail ? { creatorEmail } : {});
+    const link = location.origin + out.claimPath;
+    showToast(out.emailed ? "Claim link emailed to them, and shown here too." : "Claim link ready: " + link);
     const el = document.getElementById("mgrc-claim-link");
-    if (el) { el.textContent = location.origin + out.claimPath; el.style.display = "block"; }
+    if (el) { el.textContent = link; el.style.display = "block"; }
   } catch (e) { showToast(e.message); }
   return false;
 }
@@ -48444,7 +48573,11 @@ function mgrCViewHomeFull311(data, full) {
   const c = data.creator || {};
   const p = full.profile || {};
   const stack = p.audienceStack || {};
-  const stackInputs = ["instagram", "tiktok", "youtube", "facebook", "x", "linkedin"].map((pl) => `<label class="mgrc-flab">${pl} <input type="number" id="pf-stack-${pl}" value="${stack[pl] || ""}" min="0"></label>`).join("");
+  const accts380 = Array.isArray(p.audienceAccounts) ? p.audienceAccounts : [];
+  const handle380 = (pl) => { const a = accts380.find((x) => x.platform === pl); return a && a.handle ? a.handle : ""; };
+  const stackInputs = ["instagram", "tiktok", "youtube", "facebook", "x", "linkedin"].map((pl) => `<label class="mgrc-flab">${pl} followers <input type="number" id="pf-stack-${pl}" value="${stack[pl] || ""}" min="0"></label><label class="mgrc-flab">${pl} handle <input type="text" id="pf-handle-${pl}" value="${esc(handle380(pl))}" placeholder="@handle"></label>`).join("");
+  const cats380 = (state.boot && state.boot.creatorCategories) || [];
+  const catPick380 = cats380.map((x) => `<label class="catpick-row"><input type="checkbox" name="pf-cat" value="${esc(x)}" ${(p.categories || []).includes(x) ? "checked" : ""}><span>${esc(x)}</span></label>`).join("");
   const activity = (full.activity || []).map((a) => `<div class="mgrc-drow"><span>${esc(fmtDay(a.at))}</span><strong>${esc(a.text || "")}</strong></div>`).join("");
   const notes = full.managerNotes || { notes: "", tags: [] };
   return `
@@ -48469,7 +48602,11 @@ function mgrCViewHomeFull311(data, full) {
     <div class="mgrc-form">
       <label class="mgrc-flab">Name <input type="text" id="pf-name" value="${esc(p.name || "")}"></label>
       <label class="mgrc-flab">Bio <textarea id="pf-bio" rows="3">${esc(p.bio || "")}</textarea></label>
-      <label class="mgrc-flab">Categories (comma) <input type="text" id="pf-cats" value="${esc((p.categories || []).join(", "))}"></label>
+      <div class="mgrc-flab">Topics they post about <div class="catpick">${catPick380}</div></div>
+      <label class="mgrc-flab">Other topic, in their words <input type="text" id="pf-cat-other" value="${esc(p.categoryOther || "")}" maxlength="80"></label>
+      <div class="mgrc-flab">Languages they speak and can post in ${langPick362Html("pf", p.languages || [])}</div>
+      <label class="mgrc-flab">Average views per post <input type="number" id="pf-avgviews" value="${p.avgViews == null ? "" : p.avgViews}" min="0"></label>
+      <label class="mgrc-flab">Profile photo link (URL) <input type="url" id="pf-photo" value="${esc(p.photoUrlExternal || "")}" placeholder="https://"></label>
       <label class="mgrc-flab">Market <input type="text" id="pf-market" value="${esc(p.market || "")}"></label>
       <label class="mgrc-flab">Neighborhood <input type="text" id="pf-hood" value="${esc(p.neighborhood || "")}"></label>
       <label class="mgrc-flab">Local audience % (manager-entered) <input type="number" id="pf-localpct" value="${p.localAudiencePct == null ? "" : p.localAudiencePct}" min="0" max="100"></label>
@@ -48501,11 +48638,17 @@ async function mgrProfileSave311(creatorId) {
   const num = (id) => { const x = v(id); return x === "" ? null : Number(x); };
   const stack = {};
   for (const pl of ["instagram", "tiktok", "youtube", "facebook", "x", "linkedin"]) { const n = num("pf-stack-" + pl); if (n) stack[pl] = n; }
+  const handles380 = {};
+  for (const pl of ["instagram", "tiktok", "youtube", "facebook", "x", "linkedin"]) { const h = v("pf-handle-" + pl).trim(); if (h) handles380[pl] = h; }
   const body = {
     name: v("pf-name"), bio: v("pf-bio"),
-    categories: v("pf-cats").split(",").map((s) => s.trim()).filter(Boolean),
+    categories: [...document.querySelectorAll('input[name="pf-cat"]:checked')].map((x) => x.value),
+    categoryOther: v("pf-cat-other"),
+    languages: typeof langPick362Values === "function" ? langPick362Values("pf") : [],
+    avgViews: num("pf-avgviews"),
+    photoUrl: v("pf-photo"),
     market: v("pf-market"), neighborhood: v("pf-hood"),
-    localAudiencePct: num("pf-localpct"), audienceStack: stack,
+    localAudiencePct: num("pf-localpct"), audienceStack: stack, audienceHandles: handles380,
     paidRate: num("pf-rate"), licensingFee: num("pf-license"),
     bestWork: v("pf-work").split("\n").map((s) => s.trim()).filter(Boolean),
     compCategories: v("pf-compcats").split(",").map((s) => s.trim()).filter(Boolean),

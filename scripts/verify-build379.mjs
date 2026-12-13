@@ -27,8 +27,8 @@ const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const themeCss = fs.readFileSync(path.join(ROOT, "public/theme-v3.css"), "utf8");
 
 console.log("== stamp ==");
-check("BUILD_ID is 2026.12.13-379", buildJs.includes('exports.BUILD_ID = "2026.12.13-379"'));
-check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-379"'));
+check("BUILD_ID is 2026.12.13-380", buildJs.includes('exports.BUILD_ID = "2026.12.13-380"'));
+check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-380"'));
 
 console.log("== server statics ==");
 check("mgrReadiness379 present", routerJs.includes("function mgrReadiness379(u)"));
@@ -56,7 +56,7 @@ check("summary handler slice contains bookingsThisMonth", sSlice.includes("booki
 check("summary: unclaimed = seatState seat + invited rows (id === null)", sSlice.includes('"seat"') && sSlice.includes("r.id === null"));
 check("summary: sanctioned allBookings usage for bookingsThisMonth", sSlice.includes("await allBookings()") && sSlice.includes("bookingsThisMonth379"));
 check("summary: month-start pattern + expired/cancelled excluded", sSlice.includes("monthStart379.setDate(1)") && sSlice.includes('b.status !== "expired"') && sSlice.includes('b.status !== "cancelled"'));
-check("router store.get( count unchanged from the -378 baseline (604; the -375 base was 602 and Build -378 reviews added exactly 2 bounded gets; this build adds zero)", (routerJs.match(/store\.get\(/g) || []).length === 604, String((routerJs.match(/store\.get\(/g) || []).length));
+check("router store.get( count is 606 (604 at the -379 baseline: the -375 base was 602 and Build -378 reviews added exactly 2 bounded gets; + 2 sanctioned from Build -380: the public manager-application duplicate guard's single email-index get and the admin manager-application review's single mgrapply: get, both bounded single-record gets)", (routerJs.match(/store\.get\(/g) || []).length === 606, String((routerJs.match(/store\.get\(/g) || []).length));
 
 console.log("== client statics ==");
 check("mgrReadinessChips379 present in app.js", appJs.includes("function mgrReadinessChips379(c)"));
