@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-12T18:57:27.511Z",
+  "generatedAt": "2026-12-13T19:02:21.410Z",
   "totals": {
     "searchPages": 24,
-    "sitePages": 676,
+    "sitePages": 689,
     "lastUpdated": "2026-11-19"
   },
-  "nextUp": "Business-type Tranche 4 remainder (9 types): axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
+  "nextUp": "Business-type Tranche 4 remainder (3 types): hotel bar / pool day pass, hotel spa, premium car wash. Building these completes Tranche 4 and the 126-type program.",
   "queue": [
-    "Business-type Tranche 4 remainder (9 types): axe throwing, mini golf, go-karts, arcade / barcade, coworking space, hotel restaurant, hotel bar / pool day pass, hotel spa, premium car wash, a few pages per run.",
+    "Business-type Tranche 4 remainder (3 types): hotel bar / pool day pass, hotel spa, premium car wash. Building these completes Tranche 4 and the 126-type program.",
     "Storytime gap pages in phrase-map order.",
     "Magpie vs TryNearby, on trigger only.",
     "Salons x Austin + tier-2.",
@@ -209,7 +209,7 @@
     }
   ],
   "inventory": {
-    "total": 676,
+    "total": 689,
     "groups": [
       {
         "name": "Main pages",
@@ -325,8 +325,18 @@
             "date": null
           },
           {
+            "title": "Hotel Influencer Marketing for Hotel Bars and Pool Day Passes",
+            "url": "https://magpielocal.com/for-hotel-bar-pool-day-pass.html",
+            "date": null
+          },
+          {
             "title": "Hotel Influencer Marketing for Hotel Restaurants",
             "url": "https://magpielocal.com/for-hotel-restaurant.html",
+            "date": null
+          },
+          {
+            "title": "Hotel Influencer Marketing for Hotel Spas",
+            "url": "https://magpielocal.com/for-hotel-spa.html",
             "date": null
           },
           {
@@ -452,6 +462,11 @@
           {
             "title": "Influencer Marketing for Cafes, Bakeries and Coffee Shops",
             "url": "https://magpielocal.com/for-cafes.html",
+            "date": null
+          },
+          {
+            "title": "Influencer Marketing for Car Washes",
+            "url": "https://magpielocal.com/for-premium-car-wash.html",
             "date": null
           },
           {
@@ -1235,9 +1250,19 @@
             "date": "2026-12-04"
           },
           {
+            "title": "Influencer Marketing in Gqeberha: Magpie Founding Roster",
+            "url": "https://magpielocal.com/gqeberha.html",
+            "date": "2026-12-12"
+          },
+          {
             "title": "Influencer Marketing in Hampton Roads: The Virginia Beach Founding Market",
             "url": "https://magpielocal.com/hampton-roads.html",
             "date": "2026-10-16"
+          },
+          {
+            "title": "Influencer Marketing in Honolulu: Magpie Founding Roster",
+            "url": "https://magpielocal.com/honolulu.html",
+            "date": "2026-12-12"
           },
           {
             "title": "Influencer Marketing in Houston, Texas: Magpie Founding Roster",
@@ -1575,6 +1600,16 @@
             "date": null
           },
           {
+            "title": "Local Creator Marketing in Gqeberha",
+            "url": "https://magpielocal.com/markets/gqeberha.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing in Honolulu",
+            "url": "https://magpielocal.com/markets/honolulu.html",
+            "date": null
+          },
+          {
             "title": "Local Creator Marketing in Houston",
             "url": "https://magpielocal.com/markets/houston.html",
             "date": null
@@ -1797,6 +1832,26 @@
           {
             "title": "London Creators to Watch",
             "url": "https://magpielocal.com/london-creators-to-watch.html",
+            "date": null
+          },
+          {
+            "title": "Marketing com Criadores em São Paulo: Lista Fundadora Magpie",
+            "url": "https://magpielocal.com/sao-paulo.html",
+            "date": "2026-12-12"
+          },
+          {
+            "title": "Marketing com Criadores Locais em São Paulo",
+            "url": "https://magpielocal.com/markets/sao-paulo.html",
+            "date": null
+          },
+          {
+            "title": "Marketing con Creadores en Bogotá: Lista Fundadora Magpie",
+            "url": "https://magpielocal.com/bogota.html",
+            "date": "2026-12-12"
+          },
+          {
+            "title": "Marketing con Creadores Locales en Bogotá",
+            "url": "https://magpielocal.com/markets/bogota.html",
             "date": null
           },
           {
@@ -2163,6 +2218,11 @@
             "title": "How Much Do Local Influencers Charge in Richmond?",
             "url": "https://magpielocal.com/learn/how-much-do-local-influencers-charge-in-richmond.html",
             "date": "2026-12-10"
+          },
+          {
+            "title": "How Much Do Local Influencers Charge in Vancouver?",
+            "url": "https://magpielocal.com/learn/how-much-do-local-influencers-charge-in-vancouver.html",
+            "date": "2026-12-13"
           },
           {
             "title": "How Much Do Local Influencers Charge in Washington DC?",
@@ -3348,6 +3408,11 @@
             "title": "Should I Give Influencers Free Food for Posting?",
             "url": "https://magpielocal.com/learn/should-restaurants-give-influencers-free-food.html",
             "date": "2026-10-30"
+          },
+          {
+            "title": "Story Views vs. Post Reach: Which Number Should a Local Business Pay For?",
+            "url": "https://magpielocal.com/learn/story-views-vs-post-reach.html",
+            "date": "2026-12-13"
           },
           {
             "title": "The $500 Post That Outsold a $50,000 Ad",
