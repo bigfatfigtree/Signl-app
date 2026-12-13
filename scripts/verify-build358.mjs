@@ -53,7 +53,7 @@ const convoSeg = app.slice(app.indexOf("function jbConvoSteps"), app.indexOf("as
 const css358 = v3.slice(v3.indexOf("Build -358"));
 
 part("A. Stamp");
-check("stamp: -358 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-359";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-359"'));
+check("stamp: -358 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-360";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-360"'));
 
 part("B. Sections: every block in its own designed home");
 check("panel carries the jb358 scope alongside jb352", seg.includes('form-panel jb352 jb358'));
@@ -128,7 +128,7 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -358 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-359", String(bootRes.headers.get("x-signl-build")));
+  check("bootstrap carries the -358 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-360", String(bootRes.headers.get("x-signl-build")));
 
   const natBody = (email, website, extra) => ({ role: "business", scope: "national", name: "Nat Owner", businessName: "Nat Fixture " + email, brandName: "Nat Fixture", email, password: "NatPass!358", agreedTerms: true, ...(website !== undefined ? { website } : {}), ...(extra || {}) });
 

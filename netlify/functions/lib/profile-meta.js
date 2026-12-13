@@ -320,6 +320,15 @@ function profileBodyHtml(p, place) {
     const ages = bands.length ? `<div class="k359-dgroup"><div class="k359-dgh">Age groups</div>${bands.map((b) => grow(`Ages ${b.band}`, b.pct, "a")).join("")}</div>` : "";
     return `<div class="k359-demo"><div class="k359-demo-h">Audience breakdown</div>${gender}${ages}<div class="k359-srcnote">Age and gender from their Instagram audience, confirmed by the creator. A rough guide, not a measurement of every channel.${d.stale ? " This read is over 45 days old." : ""}</div></div>`;
   })();
+  // Build -360: categories as a standout designed listing (see
+  // app.js k360CatsHtml): an ink checklist card under its own
+  // "What <First> posts about" section. Same values, presentation
+  // only; no categories, no section.
+  const cats360 = (items) => {
+    const list = (Array.isArray(items) ? items : []).filter(Boolean);
+    if (!list.length) return "";
+    return `<div class="k360-catcard"><div class="k360-cat-h">Open to posting about</div><div class="k360-catlist">${list.map((x) => `<div class="k360-catrow"><span class="k360-tick">&#10003;</span><span class="k360-catlabel">${escHtml(x)}</span></div>`).join("")}</div></div>`;
+  };
   const compRows359 = (items) => {
     const list = (Array.isArray(items) ? items : []).filter(Boolean);
     if (!list.length) return "";
@@ -365,12 +374,12 @@ function profileBodyHtml(p, place) {
   const aboutInner = [
     p.bio ? `<blockquote class="k359-bio">${escHtml(p.bio)}</blockquote>` : "",
     compRows359(p.compCategories),
-    p.categories && p.categories.length ? `<div class="k356-cats">${p.categories.map((x) => `<span class="badge">${escHtml(x)}</span>`).join(" ")}</div>` : "",
     Array.isArray(p.streets) && p.streets.length ? `<p class="k356-meta-line">My streets: ${p.streets.map((x) => escHtml(x)).join(", ")}</p>` : "",
     p.isRealtor && Array.isArray(p.farmAreas) && p.farmAreas.length ? `<p class="k356-meta-line">Neighborhoods: ${p.farmAreas.map((x) => escHtml(x)).join(", ")}</p>` : "",
     p.isRealtor && p.brokerage ? `<p class="k356-meta-line">Brokered by ${escHtml(p.brokerage)}</p>` : "",
   ].join("");
   const about = aboutInner ? `<div class="k356-section k356-about k357-sec-about"><p class="k356-kicker"><span class="no">${kNext()}</span> &nbsp;About ${escHtml(firstName)}</p><div class="k359-aboutcard">${aboutInner}</div></div>` : "";
+  const catsSec360 = p.categories && p.categories.length ? section(`What ${firstName} posts about`, cats360(p.categories), "k357-sec-cats") : "";
   const rateRows = (Array.isArray(p.rateCard) ? p.rateCard : []).map((r) => `
         <div class="k356-rrow">
           <span><span class="lbl">${escHtml(r.label)}</span><span class="det">${escHtml(r.detail || "")}</span></span>
@@ -429,6 +438,7 @@ function profileBodyHtml(p, place) {
     ${everywhere}
     <div class="k357-row3">${snapshot}${rates}${includes}</div>
     ${about}
+    ${catsSec360}
     ${work}
     ${gallery}
     ${proofSec}

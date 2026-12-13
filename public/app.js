@@ -932,6 +932,19 @@ function k359CompRowsHtml(items) {
   if (!list.length) return "";
   return `<div class="k359-openlist"><div class="k359-openlist-h">Open to comps</div>${list.map((x) => `<div class="k359-openrow"><span class="k359-tick">&#10003;</span><span class="k359-openlabel">${esc(x)}</span></div>`).join("")}</div>`;
 }
+// Build -360: categories as a standout designed listing. The
+// creator's categories leave the About chip row and get their own
+// section: an ink checklist card (gradient ticks, one row per
+// category) under a "What <First> posts about" kicker, so a
+// business scanning or searching by category finds it at a
+// glance. Same category values, presentation only; no
+// categories, no section (empty = gone). Kept separate from the
+// open-to-comps checklist, which stays inside About.
+function k360CatsHtml(categories) {
+  const list = (Array.isArray(categories) ? categories : []).filter(Boolean);
+  if (!list.length) return "";
+  return `<div class="k360-catcard"><div class="k360-cat-h">Open to posting about</div><div class="k360-catlist">${list.map((x) => `<div class="k360-catrow"><span class="k360-tick">&#10003;</span><span class="k360-catlabel">${esc(x)}</span></div>`).join("")}</div></div>`;
+}
 function k356LocalSourceHtml(p, view) {
   const bd = p.audienceBreakdown;
   const verified = bd && bd.segments && bd.segments.some((s) => s.market === view.market && s.verified);
@@ -1134,7 +1147,6 @@ async function renderPublicProfile() {
     p.bio ? `<blockquote class="k359-bio">${esc(p.bio)}</blockquote>` : "",
     openTo226Html(p),
     k359CompRowsHtml(p.compCategories),
-    p.categories && p.categories.length ? `<div class="k356-cats">${p.categories.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</div>` : "",
     (p.listedMarkets || []).filter((m) => m.market !== view.market).length ? `<p class="k356-meta-line">Also listed in ${(p.listedMarkets || []).filter((m) => m.market !== view.market).map((m) => { const cnt = followersForPct(m.pct, total); return `${esc(m.market)} &middot; ${m.pct}%${cnt ? ` &middot; ${cnt} followers` : " of followers"}`; }).join(" &middot; ")}</p>` : "",
     p.streets && p.streets.length ? `<p class="k356-meta-line">My streets: ${p.streets.map(esc).join(", ")}</p>` : "",
     p.isRealtor && p.farmAreas && p.farmAreas.length ? `<p class="k356-meta-line">Neighborhoods: ${p.farmAreas.map(esc).join(", ")}</p>` : "",
@@ -1143,6 +1155,7 @@ async function renderPublicProfile() {
     p.musician ? `<p class="k356-meta-line">Musician${p.musicPerform ? " &middot; open to live performances" : ""}${p.musicCreate ? " &middot; open to creating music for businesses" : ""}</p>` : "",
   ].join("");
   const aboutHtml = aboutInner ? `<div class="k356-section k356-about k357-sec-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About ${esc(firstName356)}</p><div class="k359-aboutcard">${aboutInner}</div></div>` : "";
+  const catsHtml360 = p.categories && p.categories.length ? k356Section(kNext, `What ${esc(firstName356)} posts about`, k360CatsHtml(p.categories), { cls: "k357-sec-cats" }) : "";
   const ratesInner = `<div class="k356-card">${rateRows || `<p class="small muted" style="margin:0">This creator takes bookings through Magpie; rates are set on their dashboard.</p>`}
     <div class="k356-trust"><p>${BOOKME_GUARANTEE_LINE}</p><p>${BOOKME_STAYS_LINE}</p></div></div>`;
   const ratesHtml = k356Section(kNext, `${esc(firstName356)}'s rates`, ratesInner, { cls: "k357-sec-rates" });
@@ -1165,6 +1178,7 @@ async function renderPublicProfile() {
     ${everywhereHtml}
     <div class="k357-row3">${snapshotHtml}${ratesHtml}${includesHtml}</div>
     ${aboutHtml}
+    ${catsHtml360}
     ${workHtml}
     ${galleryHtml}
     ${proofSection}
@@ -18127,7 +18141,6 @@ function creatorProfileDetailHtml(c, preview, opts) {
     p.bio ? `<blockquote class="k359-bio">${esc(p.bio)}</blockquote>` : "",
     openTo226Html(c),
     k359CompRowsHtml(p.compCategories ? p.compCategories.filter((x) => x !== PAID_COMP) : []),
-    p.categories && p.categories.length ? `<div class="k356-cats">${p.categories.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</div>` : "",
     p.musician && (p.musicPerform || p.musicCreate) ? `<p class="k356-meta-line">${[p.musicPerform ? "Open to live performances" : "", p.musicCreate ? "Open to creating music for businesses" : ""].filter(Boolean).join(" &middot; ")}</p>` : "",
     platformLinksHtml(c),
   ].join("");
@@ -18147,6 +18160,7 @@ function creatorProfileDetailHtml(c, preview, opts) {
     ${k356Section(kNext, `${esc(firstName)} everywhere`, everywhereInner)}
     ${k356Section(kNext, "Audience snapshot", snapshotInner)}
     ${aboutInner ? `<div class="k356-section k356-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About ${esc(firstName)}</p><div class="k359-aboutcard">${aboutInner}</div></div>` : ""}
+    ${p.categories && p.categories.length ? k356Section(kNext, `What ${esc(firstName)} posts about`, k360CatsHtml(p.categories), { cls: "k357-sec-cats" }) : ""}
     ${k356Section(kNext, `${esc(firstName)}'s rates`, whatYouGetHtml(c))}
     ${k356Section(kNext, "What a booking includes", visitIncludesHtml(p.visitIncludes))}
     ${workInner ? k356Section(kNext, "Recent work", workInner) : ""}
@@ -21957,8 +21971,9 @@ function kit356OwnPreviewHtml(u) {
     : wrap("score", k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: "Your local audience", pct: c.localAudiencePct, total, market: view.market, possessive: "your", sourceHtml: c.localAudienceSource === "Self-reported" || !c.localAudienceSource ? "Self-reported: your own number" : esc(c.localAudienceSource), extraHtml: k359DemoHtml(p) }));
   const everywhere = wrap("everywhere", k356Section(kNext, "You everywhere", k356ChannelsHtml({ channels: channelsOf226(u) }, total)));
   const snapshot = wrap("snapshot", k356Section(kNext, "Audience snapshot", k356SnapshotHtml(p)));
-  const aboutInner = [c.bio ? `<blockquote class="k359-bio">${esc(c.bio)}</blockquote>` : "", k359CompRowsHtml(c.compCategories), c.categories && c.categories.length ? `<div class="k356-cats">${c.categories.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</div>` : ""].join("");
+  const aboutInner = [c.bio ? `<blockquote class="k359-bio">${esc(c.bio)}</blockquote>` : "", k359CompRowsHtml(c.compCategories)].join("");
   const about = wrap("about", aboutInner ? `<div class="k356-section k356-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About you</p><div class="k359-aboutcard">${aboutInner}</div></div>` : "");
+  const cats360 = wrap("categories", c.categories && c.categories.length ? k356Section(kNext, `What ${esc(firstName)} posts about`, k360CatsHtml(c.categories), { cls: "k357-sec-cats" }) : "");
   const rates = wrap("rates", k356Section(kNext, "Your rates", `<div class="k356-card">${kit356RateRowsClient(c) || `<p class="small muted" style="margin:0">No rates listed yet.</p>`}<div class="k356-trust"><p>${BOOKME_GUARANTEE_LINE}</p><p>${BOOKME_STAYS_LINE}</p></div></div>`));
   const includes = wrap("includes", k356Section(kNext, "What a booking includes", visitIncludesHtml(standardVisit().summary)));
   const workInner = [k356WorkTilesHtml(p), showcase226Html(u, { public: true })].filter(Boolean).join("");
@@ -21972,7 +21987,7 @@ function kit356OwnPreviewHtml(u) {
   if (!(c.kitWork || []).length) missing.push("Add a work tile or two and your Recent work section shows photos, captions and view counts.");
   const prompt = missing.length && !state.k356PromptOff
     ? `<div class="k356-prompt"><span><strong>Open sections, only if you want them:</strong> ${esc(missing[0])}</span><button type="button" class="btn small-btn ghost" onclick="state.k356PromptOff=true;kit356PreviewRefresh()">Close</button></div>` : "";
-  return `<div class="k356 k357" id="k356-preview">${cover}${score}<div class="k356-on-cream"><p class="k356-edithint">This is your page in the new design, filled from what you already entered. Tap any section to edit it right here.</p>${prompt}${everywhere}${snapshot}${about}${rates}${includes}${work}${gallery}<div class="k356-closing"><p class="k356-kicker">${esc(marketDisplayName(u.market))}</p><h2>Work with ${esc(firstName)}</h2><span class="k356-book">Book ${esc(firstName)}</span></div><div class="k356-foot">Local audience measured by Magpie from your account data<br><b>magpielocal.com/c/${esc(c.handle || "")}</b></div></div></div><div id="k356-sheet-host"></div>`;
+  return `<div class="k356 k357" id="k356-preview">${cover}${score}<div class="k356-on-cream"><p class="k356-edithint">This is your page in the new design, filled from what you already entered. Tap any section to edit it right here.</p>${prompt}${everywhere}${snapshot}${about}${cats360}${rates}${includes}${work}${gallery}<div class="k356-closing"><p class="k356-kicker">${esc(marketDisplayName(u.market))}</p><h2>Work with ${esc(firstName)}</h2><span class="k356-book">Book ${esc(firstName)}</span></div><div class="k356-foot">Local audience measured by Magpie from your account data<br><b>magpielocal.com/c/${esc(c.handle || "")}</b></div></div></div><div id="k356-sheet-host"></div>`;
 }
 function kit356EditorHtml(u) {
   return `<section class="j226-card" data-k356="editor"><h3 class="j226-h2">Your page, in the new design</h3><div id="k356-preview-host">${kit356OwnPreviewHtml(u)}</div></section>`;
@@ -22033,6 +22048,10 @@ function kit356Edit(key) {
       <p class="small muted">Categories, comp openness, streets and the rest of About live in your profile form.</p>
       <button type="button" class="btn" onclick="return kit356Save({ bio: document.getElementById('k356-bio').value })">Save bio</button>
       <button type="button" class="btn ghost" onclick="return kit356ScrollTo('pf-about')">Open the full About editor</button>`;
+  } else if (key === "categories") {
+    inner = `<h4>What you post about</h4>
+      <p class="small muted">These are the categories on your page, shown as their own checklist section because businesses look for and search by them. They are picked in your profile form, in the About part of the form.</p>
+      <button type="button" class="btn ghost" onclick="return kit356ScrollTo('pf-about')">Open the categories editor</button>`;
   } else if (key === "rates") {
     inner = `<h4>Your rates</h4>
       <div class="field"><label>Paid booking rate ($, blank means no paid bookings)</label><input type="number" id="k356-rate" min="0" value="${c.paidRate || ""}"></div>
