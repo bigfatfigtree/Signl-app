@@ -292,7 +292,7 @@ function profileBodyHtml(p, place) {
       </div>` : "";
   const regularsTotal = p.proof && typeof p.proof.customersCounted === "number" ? p.proof.customersCounted + (typeof p.proof.cameBacks === "number" ? p.proof.cameBacks : 0) : 0;
   const proof = p.proof && (p.proof.visitsCompleted > 0 || regularsTotal > 0) ? `
-      <div class="wcard" style="margin:0"><p style="margin:0"><span class="badge ok">Verified on Magpie</span></p>${p.proof.visitsCompleted > 0 ? `<p style="margin:8px 0 0"><strong>${p.proof.visitsCompleted} visit${p.proof.visitsCompleted === 1 ? "" : "s"} completed</strong> &middot; ${p.proof.onTimePosts} on time</p>` : ""}${regularsTotal > 0 ? `<p style="margin:8px 0 0"><strong>${regularsTotal.toLocaleString("en-US")} Regulars brought in</strong> &middot; real customers counted at the register through this creator's code.</p>` : ""}<p class="small muted" style="margin:6px 0 0">From this creator's real Magpie visits, counted by Magpie, not claimed by the creator.</p></div>` : "";
+      <div class="wcard k356-card" style="margin:0"><p style="margin:0"><span class="badge ok">Verified on Magpie</span></p>${p.proof.visitsCompleted > 0 ? `<p style="margin:8px 0 0"><strong>${p.proof.visitsCompleted} visit${p.proof.visitsCompleted === 1 ? "" : "s"} completed</strong> &middot; ${p.proof.onTimePosts} on time</p>` : ""}${regularsTotal > 0 ? `<p style="margin:8px 0 0"><strong>${regularsTotal.toLocaleString("en-US")} Regulars brought in</strong> &middot; real customers counted at the register through this creator's code.</p>` : ""}<p class="small muted" style="margin:6px 0 0">From this creator's real Magpie visits, counted by Magpie, not claimed by the creator.</p></div>` : "";
   const visitIncludes = p.visitIncludes ? `
       <div class="visit-mint"><h4>Every comped visit includes</h4><div class="deal-rows">
         <div class="drow"><span class="dk">Post</span><span class="dv">1 post/reel + 1 story &middot; within 48h &middot; live 30 days</span></div>
@@ -305,11 +305,11 @@ function profileBodyHtml(p, place) {
   const engN = (v) => Number(v || 0).toLocaleString("en-US");
   const eng = p.engagement && p.engagement.postsWithMetrics >= 3 ? p.engagement : null;
   const engagement = eng ? `
-      <div class="wcard" style="margin:14px 0 0"><p style="margin:0"><span class="badge ok">Post engagement</span></p><p style="margin:8px 0 0"><strong>${engN(eng.totals.views)} views &middot; ${engN(eng.totals.likes)} likes &middot; ${engN(eng.totals.shares)} shares &middot; ${engN(eng.totals.saves)} saves</strong></p><p class="small muted" style="margin:4px 0 0">Per post on average: ${engN(eng.averages.views)} views, ${engN(eng.averages.likes)} likes, ${engN(eng.averages.shares)} shares, ${engN(eng.averages.saves)} saves. From ${eng.postsWithMetrics} Magpie posts with reported numbers. Recorded: the creator's own reported figures.</p></div>` : "";
+      <div class="wcard k356-card" style="margin:14px 0 0"><p style="margin:0"><span class="badge ok">Post engagement</span></p><p style="margin:8px 0 0"><strong>${engN(eng.totals.views)} views &middot; ${engN(eng.totals.likes)} likes &middot; ${engN(eng.totals.shares)} shares &middot; ${engN(eng.totals.saves)} saves</strong></p><p class="small muted" style="margin:4px 0 0">Per post on average: ${engN(eng.averages.views)} views, ${engN(eng.averages.likes)} likes, ${engN(eng.averages.shares)} shares, ${engN(eng.averages.saves)} saves. From ${eng.postsWithMetrics} Magpie posts with reported numbers. Recorded: the creator's own reported figures.</p></div>` : "";
   // Kit sections, numbered in render order; empty = gone.
   let kNo = 0;
   const kNext = () => String(++kNo).padStart(2, "0");
-  const section = (title, inner) => inner ? `<div class="k356-section"><p class="k356-kicker"><span class="no">${kNext()}</span> &nbsp;${escHtml(title)}</p>${inner}</div>` : "";
+  const section = (title, inner, cls) => inner ? `<div class="k356-section${cls ? " " + cls : ""}"><p class="k356-kicker"><span class="no">${kNext()}</span> &nbsp;${escHtml(title)}</p>${inner}</div>` : "";
   const srcLabel = (() => {
     const vSeg = bd && Array.isArray(bd.segments) && bd.segments.some((s) => s.market === view.market && s.verified);
     if (vSeg) return `<span class="badge ok">Verified from Instagram</span>`;
@@ -330,7 +330,7 @@ function profileBodyHtml(p, place) {
         ${breakdown}
       </div>`;
   const chans = (Array.isArray(p.channels) ? p.channels : []).filter((ch) => ch && (ch.followers > 0 || ch.handle));
-  const everywhere = section(`${firstName} everywhere`, chans.length ? `<div class="k356-card">${chans.map((ch) => `<div class="k356-prow"><div><div class="pl">${escHtml(ch.label || ch.platform)}</div>${ch.handle ? `<div class="ph">${escHtml(String(ch.handle).startsWith("@") || ch.platform === "youtube" || ch.platform === "facebook" ? ch.handle : "@" + ch.handle)}</div>` : ""}</div><div class="pc">${ch.followers > 0 ? `<div class="n">${Number(ch.followers).toLocaleString("en-US")}</div><div class="u">${ch.platform === "youtube" ? "Subscribers" : "Followers"}${ch.localPct !== null && ch.localPct !== undefined ? ` &middot; ${ch.localPct}% local` : ""}</div>` : `<div class="u">Linked</div>`}</div></div>`).join("")}${total > 0 ? `<div class="k356-prow total"><div class="pl">Combined audience</div><div class="pc"><div class="n k356-grad-text">${total.toLocaleString("en-US")}</div></div></div>` : ""}<div class="k356-srcnote">From the creator's account data.</div></div>` : "");
+  const everywhere = section(`${firstName} everywhere`, chans.length ? `<div class="k356-card">${chans.map((ch) => `<div class="k356-prow"><div><div class="pl">${escHtml(ch.label || ch.platform)}</div>${ch.handle ? `<div class="ph">${escHtml(String(ch.handle).startsWith("@") || ch.platform === "youtube" || ch.platform === "facebook" ? ch.handle : "@" + ch.handle)}</div>` : ""}</div><div class="pc">${ch.followers > 0 ? `<div class="n">${Number(ch.followers).toLocaleString("en-US")}</div><div class="u">${ch.platform === "youtube" ? "Subscribers" : "Followers"}${ch.localPct !== null && ch.localPct !== undefined ? ` &middot; ${ch.localPct}% local` : ""}</div>` : `<div class="u">Linked</div>`}</div></div>`).join("")}${total > 0 ? `<div class="k356-prow total"><div class="pl">Combined audience</div><div class="pc"><div class="n k356-grad-text">${total.toLocaleString("en-US")}</div></div></div>` : ""}<div class="k356-srcnote">From the creator's account data.</div></div>` : "", "k357-sec-everywhere");
   const d = p.audienceDemographics || null;
   const tiles = [];
   if (p.avgViews) tiles.push({ n: fmtFollowers(p.avgViews), l: "Avg views / post" });
@@ -340,7 +340,7 @@ function profileBodyHtml(p, place) {
   const w0 = d && (d.peakWindows || [])[0];
   if (w0 && (w0.days || w0.hours)) tiles.push({ n: escHtml(w0.hours || w0.days), l: `Most active${w0.hours && w0.days ? " " + escHtml(w0.days) : ""}` });
   if (p.spanishAudiencePct !== null && p.spanishAudiencePct !== undefined) tiles.push({ n: `${p.spanishAudiencePct}%`, l: "Spanish-speaking audience" });
-  const snapshot = section("Audience snapshot", tiles.length ? `<div class="k356-card"><div class="k356-tiles">${tiles.map((t) => `<div class="k356-tile"><div class="n">${t.n}</div><div class="l">${t.l}</div></div>`).join("")}</div>${d && (d.ageBands || []).length > 1 ? `<div style="margin-top:10px">${d.ageBands.map((b) => `<div class="k356-specrow"><span>Ages ${escHtml(b.band)}</span><b>${Math.round(b.pct)}%</b></div>`).join("")}</div>` : ""}${d ? `<div class="k356-srcnote">Age, gender and active times from their Instagram audience, confirmed by the creator. A rough guide, not a measurement of every channel.${d.stale ? " This read is over 45 days old." : ""}</div>` : ""}</div>` : "");
+  const snapshot = section("Audience snapshot", tiles.length ? `<div class="k356-card"><div class="k356-tiles">${tiles.map((t) => `<div class="k356-tile"><div class="n">${t.n}</div><div class="l">${t.l}</div></div>`).join("")}</div>${d && (d.ageBands || []).length > 1 ? `<div style="margin-top:10px">${d.ageBands.map((b) => `<div class="k356-specrow"><span>Ages ${escHtml(b.band)}</span><b>${Math.round(b.pct)}%</b></div>`).join("")}</div>` : ""}${d ? `<div class="k356-srcnote">Age, gender and active times from their Instagram audience, confirmed by the creator. A rough guide, not a measurement of every channel.${d.stale ? " This read is over 45 days old." : ""}</div>` : ""}</div>` : "", "k357-sec-snapshot");
   const aboutInner = [
     p.bio ? `<p>${escHtml(p.bio)}</p>` : "",
     p.categories && p.categories.length ? `<div class="k356-cats">${p.categories.map((x) => `<span class="badge">${escHtml(x)}</span>`).join(" ")}</div>` : "",
@@ -349,15 +349,15 @@ function profileBodyHtml(p, place) {
     p.isRealtor && Array.isArray(p.farmAreas) && p.farmAreas.length ? `<p class="k356-meta-line">Neighborhoods: ${p.farmAreas.map((x) => escHtml(x)).join(", ")}</p>` : "",
     p.isRealtor && p.brokerage ? `<p class="k356-meta-line">Brokered by ${escHtml(p.brokerage)}</p>` : "",
   ].join("");
-  const about = aboutInner ? `<div class="k356-section k356-about"><p class="k356-kicker"><span class="no">${kNext()}</span> &nbsp;About ${escHtml(firstName)}</p>${aboutInner}</div>` : "";
+  const about = aboutInner ? `<div class="k356-section k356-about k357-sec-about"><p class="k356-kicker"><span class="no">${kNext()}</span> &nbsp;About ${escHtml(firstName)}</p>${aboutInner}</div>` : "";
   const rateRows = (Array.isArray(p.rateCard) ? p.rateCard : []).map((r) => `
         <div class="k356-rrow">
           <span><span class="lbl">${escHtml(r.label)}</span><span class="det">${escHtml(r.detail || "")}</span></span>
           <span class="amt">${r.price ? "$" + Number(r.price).toLocaleString("en-US") : "Open"}</span>
         </div>`).join("");
   const rates = section(`${firstName}'s rates`, `<div class="k356-card">${rateRows || `<p class="small muted" style="margin:0">This creator takes bookings through Magpie; rates are set on their dashboard.</p>`}
-        <div class="k356-trust"><p>Bookings through Magpie carry the Visit Guarantee and payment protection: payment is held by Magpie, and payment lands within 48 hours after you complete the booking. Deals arranged outside Magpie carry neither.</p><p>Bookings that start on Magpie stay on Magpie.</p><p><strong>Businesses:</strong> <a class="tlink" href="/">sign in</a> to book on Magpie.</p></div></div>`);
-  const includes = section("What a booking includes", visitIncludes);
+        <div class="k356-trust"><p>Bookings through Magpie carry the Visit Guarantee and payment protection: payment is held by Magpie, and payment lands within 48 hours after you complete the booking. Deals arranged outside Magpie carry neither.</p><p>Bookings that start on Magpie stay on Magpie.</p><p><strong>Businesses:</strong> <a class="tlink" href="/">sign in</a> to book on Magpie.</p></div></div>`, "k357-sec-rates");
+  const includes = section("What a booking includes", visitIncludes, "k357-sec-includes");
   const workHtml = profileWorkHtml(p).replace(/\s*<h3 class="bookme-h">Work<\/h3>/, "");
   const kitTiles = (Array.isArray(p.kitWork) ? p.kitWork : []).filter((t) => t && t.photo && t.caption);
   const kitTilesHtml = kitTiles.length ? (() => {
@@ -370,9 +370,9 @@ function profileBodyHtml(p, place) {
     return `<figure class="k356-feat" style="margin:0"><img src="${escHtml(first.photo)}" alt="">${vw(first)}</figure>${cap(first)}${halves.join("")}`;
   })() : "";
   const workInner = kitTilesHtml + workHtml;
-  const work = workInner ? section("Recent work", workInner) : "";
+  const work = workInner ? section("Recent work", workInner, "k357-sec-work") : "";
   const galleryList = (Array.isArray(p.photos) ? p.photos : []).filter(Boolean);
-  const gallery = galleryList.length > 1 ? section("Photos", `<div class="k356-gallery">${galleryList.slice(1).map((src) => `<img src="${escHtml(src)}" alt="">`).join("")}</div>`) : "";
+  const gallery = galleryList.length > 1 ? section("Photos", `<div class="k356-gallery k357-gallery">${galleryList.slice(1).map((src, i) => `<img class="${i === 0 ? "k357-gal-first" : "k357-gal-item"}" src="${escHtml(src)}" alt="">`).join("")}</div>`, "k357-sec-gallery") : "";
   const proofSec = (proof || engagement) ? section("Proof from real visits", proof + engagement) : "";
   const quoteR = (Array.isArray(p.reviews) ? p.reviews : []).find((x) => x && x.comment);
   const quote = quoteR ? `<div class="k356-section"><div class="k356-quote"><div class="mark k356-grad-text">&ldquo;</div><div class="q">${escHtml(quoteR.comment)}</div><div class="a">Owner &middot; ${escHtml(quoteR.businessName || "A Magpie business")}</div></div></div>` : "";
@@ -383,8 +383,10 @@ function profileBodyHtml(p, place) {
     p.isRealtor ? `<span class="badge">Realtor</span>` : "",
     p.realPeopleChecked ? `<span class="badge ok">Checked by a person</span>` : "",
   ].filter(Boolean).join("");
+  const strip357 = chans.filter((ch) => ch.followers > 0).length ? `<div class="k357-strip">${chans.filter((ch) => ch.followers > 0).map((ch) => `<span class="k357-strip-item"><span class="k357-strip-pl">${escHtml(ch.label || ch.platform)}</span> <b>${fmtFollowers(ch.followers)}</b></span>`).join(`<span class="k357-strip-dot">&middot;</span>`)}</div>` : "";
+  const panel357 = `<div class="k357-panel"><div class="k357-panel-top"><img class="k356-logo" src="/assets/logo-white.png" alt="Magpie"><div class="k356-mk">Media kit <i>&middot;</i> 2026</div></div><div class="k357-panel-id"><div class="k356-city">${escHtml(place)}${p.neighborhood ? ` &middot; ${escHtml(p.neighborhood)}` : ""}</div><h1 class="k356-name">${escHtml(profileDisplayName(p))}</h1><div class="k356-sub">${metaHandle(p.handle) ? `<b>@${escHtml(metaHandle(p.handle))}</b> &middot; ` : ""}${p.pitchLine ? escHtml(p.pitchLine) : escHtml(p.primaryPlatformLabel || "Instagram")}</div><div class="k356-badges">${badges}</div>${profileHeaderSocialsHtml(p) ? `<div class="k357-socials">${profileHeaderSocialsHtml(p)}</div>` : ""}</div>${strip357}${(view.pct === null || view.pct === undefined) ? "" : `<div class="k357-panel-score">${score}</div>`}<a class="k356-book k357-panel-book" href="/">Book ${escHtml(firstName)}</a></div>`;
   return `
-  <div class="public-profile k356 theme-${escHtml(p.pageTheme || "ink")}" data-server-rendered="1" data-profile-handle="${escHtml(p.handle || "")}">
+  <div class="public-profile k356 k357 theme-${escHtml(p.pageTheme || "ink")}" data-server-rendered="1" data-profile-handle="${escHtml(p.handle || "")}">
     <div class="k356-cover">
       ${p.photoUrl ? `<img class="k356-photo" src="${escHtml(p.photoUrl)}" alt="">` : `<div class="k356-nophoto"></div>`}
       <div class="k356-scrim"></div>
@@ -396,29 +398,28 @@ function profileBodyHtml(p, place) {
         <div class="k356-rule"></div>
         <div class="k356-sub">${metaHandle(p.handle) ? `<b>@${escHtml(metaHandle(p.handle))}</b> &middot; ` : ""}${p.pitchLine ? escHtml(p.pitchLine) : escHtml(p.primaryPlatformLabel || "Instagram")}</div>
         <div class="k356-badges">${badges}</div>
+        ${profileHeaderSocialsHtml(p) ? `<div class="k357-socials">${profileHeaderSocialsHtml(p)}</div>` : ""}
       </div>
+      ${panel357}
     </div>
-    ${profileHeaderSocialsHtml(p) ? `<div class="k356-socials-row">${profileHeaderSocialsHtml(p)}</div>` : ""}
     ${score}
     <div class="k356-on-cream">
+    <div class="k356-bookwrap"><a class="k356-book" href="/">Book ${escHtml(firstName)}</a></div>
     ${everywhere}
-    ${snapshot}
+    <div class="k357-row3">${snapshot}${rates}${includes}</div>
     ${about}
-    ${rates}
-    ${includes}
     ${work}
     ${gallery}
     ${proofSec}
-    <div class="k356-section"><div class="bookme-locked"><p style="margin:0">Paying businesses can message this creator right here on Magpie.</p></div></div>
+    <div class="k356-section k357-sec-message"><div class="k356-card k357-msg"><span class="k357-msg-tick">&#10003;</span><p style="margin:0">Paying businesses can message this creator right here on Magpie.</p></div></div>
     ${quote}
     <div class="k356-closing">
       <p class="k356-kicker">${escHtml(place)}</p>
       <h2>Work with ${escHtml(firstName)}</h2>
-      <a class="k356-book" href="/">Book on Magpie</a>
+      <a class="k356-book" href="/">Book ${escHtml(firstName)}</a>
     </div>
     <div class="k356-foot">Local audience measured by Magpie from the creator's account data<br><b>magpielocal.com/c/${escHtml(p.handle || "")}</b></div>
     </div>
-    <div class="bookme-sticky"><span class="bs-name">Book ${escHtml(firstName)} on Magpie</span><a class="btn bs-btn" href="/">Book on Magpie</a></div>
   </div>`;
 }
 
@@ -436,6 +437,15 @@ function buildProfilePageHtml(shellHtml, profile) {
   // the body ships with the page and the app bundle defers, so
   // first paint never waits on app.js. Without a payload the
   // shell goes back exactly as before.
+  // Build -357: the server page shell loads Anton (the app shell
+  // already does; a shell without it must not render the massive
+  // name in a fallback face), and the visitor page opens on the
+  // cover, so the app chrome is suppressed while the
+  // server-rendered profile is on screen (body:has scope; the
+  // client render takes over the same suppression via
+  // body.k357-public for signed-out visitors).
+  if (!html.includes("family=Anton")) html = html.replace(/<\/head>/, '<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet"></head>');
+  if (profile.body) html = html.replace(/<\/head>/, '<style id="k357-shell">body:has(.public-profile[data-server-rendered="1"]) .topbar,body:has(.public-profile[data-server-rendered="1"]) #topbar2,body:has(.public-profile[data-server-rendered="1"]) #rail,body:has(.public-profile[data-server-rendered="1"]) #toprow{display:none!important}body:has(.public-profile[data-server-rendered="1"]){background:#FAF6EE}body:has(.public-profile[data-server-rendered="1"]) #app{padding:0!important;margin:0!important;max-width:none!important}</style></head>');
   if (profile.body) {
     const place = profile.place || "";
     const absolutize = (u) => (u ? (String(u).startsWith("http") ? u : `${origin}${u}`) : u);

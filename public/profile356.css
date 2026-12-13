@@ -211,3 +211,230 @@
   .k356-cover img.k356-photo { height: 480px; }
   .k356-cover h1.k356-name { font-size: 72px; }
 }
+
+/* ================================================================
+   Build -357: profile composition fix. Composition ONLY, matched
+   to the approved v6 concept renders. Every rule is scoped under
+   .k357 (creator public profile in both renderers, the in-app
+   creator detail, and the editor preview root). Business profile
+   surfaces share profile356.css but never carry .k357, so their
+   composition is untouched.
+   ================================================================ */
+
+/* Signed-out visitor chrome suppression (client render): the
+   public profile opens on the cover, no app topbar above it.
+   The server-rendered page gets the same treatment from the
+   body:has style injected by profile-meta.js. */
+body.k357-public .topbar,
+body.k357-public #topbar2,
+body.k357-public #rail,
+body.k357-public #toprow { display: none !important; }
+body.k357-public { background: #FAF6EE; }
+body.k357-public #app { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+body:has(.bookme-sticky) main { padding-bottom: 0; }
+
+/* Anton for the massive name + big numbers, on creator roots. */
+.k357 .k356-cover h1.k356-name,
+.k357 .k357-panel h1.k356-name,
+.k357 .k356-closing h2 {
+  font-family: Anton, Archivo, sans-serif; font-weight: 400;
+  text-transform: uppercase; line-height: .94; letter-spacing: .01em;
+}
+.k357 .k356-score .k356-big { font-family: Anton, Archivo, sans-serif; font-weight: 400; }
+
+/* Social quick links folded onto the cover: glass pills. */
+.k357-socials { margin-top: 12px; }
+.k357-socials .bookme-socials-row { margin: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.k357-socials .bm-soc {
+  background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.35);
+  border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 700; text-decoration: none;
+  text-shadow: 0 1px 6px rgba(0,0,0,.5);
+}
+.k357-panel { display: none; }
+
+/* Designed trust zone inside the rates card: divided tick rows,
+   never loose paragraphs. Same words, designed home. */
+.k357 .k356-trust { margin-top: 14px; border-top: 1px solid var(--k356-line); padding-top: 4px; }
+.k357 .k356-trust p {
+  display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 8px 0;
+  font-size: 13px; line-height: 1.5; color: #5c5648;
+}
+.k357 .k356-trust p + p { border-top: 1px solid var(--k356-line); }
+.k357 .k356-trust p:before {
+  content: "\2713"; flex: 0 0 auto; width: 20px; height: 20px; border-radius: 6px; margin-top: 1px;
+  display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 900;
+  background: var(--k356-grad);
+}
+
+/* Proof cards + message note: card language. */
+.k357 .wcard.k356-card { background: #fff; border-radius: 20px; padding: 16px 18px 14px; box-shadow: 0 5px 22px rgba(30,40,20,.09); }
+.k357 .bookme-locked, .k357 .bookme-message, .k357 .bookme-socials {
+  background: #fff; border-radius: 20px; padding: 16px 18px; box-shadow: 0 5px 22px rgba(30,40,20,.09);
+}
+.k357-msg { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; font-weight: 600; color: #33302a; }
+.k357-msg-tick {
+  flex: 0 0 auto; width: 22px; height: 22px; border-radius: 7px; display: flex; align-items: center;
+  justify-content: center; color: #fff; font-size: 13px; font-weight: 900; background: var(--k356-grad);
+}
+
+/* About meta lines: neat labeled rows, not loose paragraphs. */
+.k357 .k356-meta-line {
+  border-top: 1px solid var(--k356-line); padding: 9px 0 2px; margin-top: 12px;
+  font-size: 14px; color: #44403a;
+}
+
+/* Gallery as posters: first photo large, the rest a grid.
+   No horizontal scroll at any width. */
+.k357-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; overflow: visible; padding-bottom: 0; }
+.k357-gallery img { border-radius: 16px; object-fit: cover; display: block; }
+.k357-gallery .k357-gal-first { grid-column: 1 / -1; width: 100%; height: 240px; }
+.k357-gallery .k357-gal-item { width: 100%; height: 160px; }
+
+/* Quote band at poster scale. */
+.k357 .k356-quote .q { font-size: 30px; line-height: 1.3; }
+.k357 .k356-quote { padding: 28px 24px 24px; }
+
+/* ---------- Mobile / narrow: the public profile is full-bleed ---------- */
+@media (max-width: 899px) {
+  .public-profile.k357 { max-width: none; margin: 0; width: 100%; }
+  .public-profile.k357 .k356-cover {
+    border-radius: 0; height: 78vh; min-height: 540px; max-height: 760px;
+  }
+  .public-profile.k357 .k356-cover img.k356-photo { height: 100%; }
+  .public-profile.k357 .k356-cover .k356-nophoto { height: 100%; }
+  .public-profile.k357 .k356-cover-id { left: 18px; right: 18px; bottom: 22px; }
+  .k357 .k356-cover h1.k356-name { font-size: 17.5vw; }
+  .public-profile.k357 .k356-score {
+    border-radius: 0; margin-left: 0; margin-right: 0; padding: 30px 20px 28px;
+  }
+  .public-profile.k357 .k356-score .k356-big { font-size: 34vw; line-height: .92; }
+  .public-profile.k357 .k356-on-cream { border-radius: 0; }
+  .k357 .k356-bookwrap { padding: 20px 16px 0; }
+  .k357 .k356-book { font-size: 21px; padding: 19px 0 18px; }
+  .k357 .k356-section { padding: 26px 16px 0; }
+}
+/* In-app + editor roots keep a framed cover but take the type scale. */
+@media (max-width: 899px) {
+  .k356.k357:not(.public-profile) .k356-cover h1.k356-name { font-size: 13vw; }
+  .k356.k357:not(.public-profile) .k356-score .k356-big { font-size: 26vw; }
+}
+
+/* ---------- Desktop >=900px ---------- */
+@media (min-width: 900px) {
+  .public-profile.k357 { max-width: 1200px; margin: 0 auto; padding: 28px 28px 0; background: var(--k356-paper); }
+  .public-profile.k357 .k356-on-cream { border-radius: 0; padding-bottom: 8px; }
+
+  /* Split masthead: photo left, ink panel right, one rounded card. */
+  .public-profile.k357 .k356-cover {
+    display: grid; grid-template-columns: 42% 58%; height: 600px;
+    border-radius: 24px; overflow: hidden;
+  }
+  .public-profile.k357 .k356-cover img.k356-photo { height: 600px; }
+  .public-profile.k357 .k356-cover .k356-nophoto { height: 600px; }
+  .public-profile.k357 .k356-cover .k356-scrim,
+  .public-profile.k357 .k356-cover > img.k356-logo,
+  .public-profile.k357 .k356-cover > .k356-mk,
+  .public-profile.k357 .k356-cover-id { display: none; }
+  .public-profile.k357 .k357-panel {
+    display: flex; flex-direction: column; gap: 14px; padding: 34px 38px;
+    background: var(--k356-ink); color: #fff; overflow: hidden;
+  }
+  .k357-panel-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .k357-panel-top img.k356-logo { position: static; width: 118px; }
+  .k357-panel-top .k356-mk { position: static; color: #fff; font-size: 11.5px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+  .k357-panel-top .k356-mk i { color: #FF4FA3; font-style: normal; }
+  .k357-panel .k356-city { color: var(--k356-ink-mute); font-size: 12px; font-weight: 800; letter-spacing: .24em; text-transform: uppercase; }
+  .k357-panel h1.k356-name { font-size: 64px; color: #fff; margin: 8px 0 0; }
+  .k357-panel .k356-sub { color: rgba(255,255,255,.92); font-size: 15.5px; margin-top: 9px; }
+  .k357-panel .k356-badges { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .k357-panel .k356-badges .badge { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.35); }
+  .k357-strip {
+    display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline;
+    font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--k356-ink-mute);
+    border-bottom: 1px solid rgba(255,255,255,.18); padding-bottom: 14px;
+  }
+  .k357-strip b { color: #fff; font-size: 13px; }
+  .k357-panel-score .k356-score { padding: 0; border-radius: 0; background: none; }
+  .k357-panel-score .k356-score:before { display: none; }
+  .k357-panel-score .k356-big { font-size: 92px; }
+  .k357-panel-score .k356-what { font-size: 19px; }
+  .k357-panel .k357-panel-book { margin-top: auto; }
+
+  /* The standalone score band + under-band button are the mobile
+     composition; on desktop both live inside the panel. */
+  .public-profile.k357 > .k356-score { display: none; }
+  .public-profile.k357 .k356-bookwrap { display: none; }
+
+  /* Everywhere as a horizontal stat band. */
+  .public-profile.k357 .k357-sec-everywhere .k356-card { display: flex; align-items: stretch; padding: 20px 22px; }
+  .public-profile.k357 .k357-sec-everywhere .k356-prow {
+    flex: 1 1 0; flex-direction: column; align-items: flex-start; justify-content: flex-start;
+    padding: 2px 18px; gap: 2px;
+  }
+  .public-profile.k357 .k357-sec-everywhere .k356-prow:first-child { padding-left: 0; }
+  .public-profile.k357 .k357-sec-everywhere .k356-prow + .k356-prow { border-top: 0; border-left: 1px solid var(--k356-line); }
+  .public-profile.k357 .k357-sec-everywhere .k356-prow .pc { text-align: left; order: -1; }
+  .public-profile.k357 .k357-sec-everywhere .k356-prow .pc .n { font-size: 30px; }
+  .public-profile.k357 .k357-sec-everywhere .k356-prow .pl { font-size: 11.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--k356-dim); margin-top: 6px; }
+  .public-profile.k357 .k357-sec-everywhere .k356-prow .ph { font-size: 12.5px; }
+  .public-profile.k357 .k357-sec-everywhere .k356-srcnote { display: none; }
+
+  /* Snapshot + rates + includes: one row of three cards. */
+  .public-profile.k357 .k357-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; padding: 26px 20px 0; align-items: start; }
+  .public-profile.k357 .k357-row3 .k356-section { padding: 0; }
+  .public-profile.k357 .k357-sec-about { padding-left: 20px; padding-right: 20px; }
+  .public-profile.k357 .k357-sec-about p { font-size: 19px; }
+
+  /* Work 3-up + gallery multi-up. */
+  .public-profile.k357 .k357-sec-work .k356-feat img { height: 300px; }
+  .public-profile.k357 .k357-gallery { grid-template-columns: repeat(3, 1fr); }
+  .public-profile.k357 .k357-gallery .k357-gal-first { grid-column: span 1; height: 200px; }
+  .public-profile.k357 .k357-gallery .k357-gal-item { height: 200px; }
+
+  /* Desktop close: panel-less, centered on cream. */
+  .public-profile.k357 .k356-closing { background: none; border-radius: 0; padding: 54px 20px 10px; }
+  .public-profile.k357 .k356-closing .k356-kicker { color: var(--k356-dim); }
+  .public-profile.k357 .k356-closing h2 { color: #111; font-size: 52px; }
+  .public-profile.k357 .k356-closing .k356-book { max-width: 430px; margin: 22px auto 0; display: block; }
+}
+/* The row wrapper is a plain stack below desktop widths. */
+@media (max-width: 899px) { .k357-row3 { display: block; } }
+
+/* -357 fix: the panel score carries the showpiece only; the
+   audience breakdown bar + its paragraph stay in the mobile
+   standalone band (they would overflow the 600px panel and push
+   the panel CTA out of the masthead). */
+.k357-panel-score [role="img"] { display: none !important; }
+.k357-panel-score p.small { display: none !important; }
+@media (min-width: 900px) {
+  .k357-panel { gap: 10px; }
+  .k357-panel h1.k356-name { font-size: 56px; }
+  .k357-panel-score .k356-big { font-size: 84px; }
+}
+
+/* -357 fix 2: the masthead grows to fit the panel CTA in full. */
+@media (min-width: 900px) {
+  .public-profile.k357 .k356-cover { height: 660px; }
+  .public-profile.k357 .k356-cover img.k356-photo { height: 660px; }
+  .public-profile.k357 .k356-cover .k356-nophoto { height: 660px; }
+  .public-profile.k357 .k357-panel { padding: 28px 38px; }
+  .k357-panel-score .k356-big { font-size: 76px; }
+}
+
+/* -357 fix 3: theme-v3's Build -230 shell block forces Inter
+   !important on h1/h2; the kit's massive name and close heading
+   are the designed exception, scoped to .k357 roots only. */
+.k357 .k356-cover h1.k356-name,
+.k357 .k357-panel h1.k356-name,
+.k357 .k356-closing h2 { font-family: Anton, Archivo, sans-serif !important; }
+/* No-photo covers do not need a full-viewport ink block. */
+@media (max-width: 899px) {
+  .public-profile.k357 .k356-cover:has(.k356-nophoto) { height: 430px; min-height: 430px; }
+}
+
+/* -357 fix 4: the close heading at concept scale (the shell's
+   #app h2 clamp otherwise shrinks it). */
+.k357 .k356-closing h2 { font-size: 36px !important; }
+@media (min-width: 900px) {
+  .public-profile.k357 .k356-closing h2 { font-size: 52px !important; }
+}

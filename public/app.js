@@ -837,7 +837,33 @@ function k356Section(no, title, inner, opts) {
   // so an absent section never leaves a gap in the tracklist.
   if (!inner) return "";
   const num = String(typeof no === "function" ? no() : no).padStart(2, "0");
-  return `<div class="k356-section"><p class="k356-kicker"><span class="no">${num}</span> &nbsp;${esc(title)}</p>${inner}</div>`;
+  return `<div class="k356-section${opts && opts.cls ? " " + opts.cls : ""}"><p class="k356-kicker"><span class="no">${num}</span> &nbsp;${esc(title)}</p>${inner}</div>`;
+}
+// Build -357: compact platform strip for the desktop masthead panel.
+function k357StripHtml(channels) {
+  const chans = (Array.isArray(channels) ? channels : []).filter((ch) => ch && ch.followers > 0);
+  if (!chans.length) return "";
+  return `<div class="k357-strip">${chans.map((ch) => `<span class="k357-strip-item"><span class="k357-strip-pl">${esc(ch.label || ch.platform)}</span> <b>${fmtFollowers(ch.followers)}</b></span>`).join(`<span class="k357-strip-dot">&middot;</span>`)}</div>`;
+}
+// Build -357: the desktop masthead panel (right cell). It carries a
+// second copy of the identity + score + book markup; CSS shows
+// exactly one copy per viewport (panel at >=900px, cover overlay
+// + standalone score band below that), never both.
+function k357PanelHtml(o) {
+  if (!o) return "";
+  return `<div class="k357-panel">
+    <div class="k357-panel-top"><img class="k356-logo" src="/assets/logo-white.png" alt="Magpie"><div class="k356-mk">Media kit <i>&middot;</i> 2026</div></div>
+    <div class="k357-panel-id">
+      <div class="k356-city">${o.placeLine || ""}</div>
+      <h1 class="k356-name">${esc(o.name || "")}</h1>
+      ${o.sub ? `<div class="k356-sub">${o.sub}</div>` : ""}
+      ${o.badgesHtml ? `<div class="k356-badges">${o.badgesHtml}</div>` : ""}
+      ${o.socialsHtml ? `<div class="k357-socials">${o.socialsHtml}</div>` : ""}
+    </div>
+    ${o.stripHtml || ""}
+    ${o.scoreHtml ? `<div class="k357-panel-score">${o.scoreHtml}</div>` : ""}
+    ${o.bookHtml || ""}
+  </div>`;
 }
 // The cover masthead, shared by creator and business profiles.
 // name on the photo over the ink scrim, city as the top line,
@@ -855,7 +881,9 @@ function k356CoverHtml(o) {
       <div class="k356-rule"></div>
       ${o.sub ? `<div class="k356-sub">${o.sub}</div>` : ""}
       ${badges ? `<div class="k356-badges">${badges}</div>` : ""}
+      ${o.socialsHtml ? `<div class="k357-socials">${o.socialsHtml}</div>` : ""}
     </div>
+    ${o.panelHtml || ""}
   </div>`;
 }
 // Local score showpiece. pct null renders nothing (empty = gone);
@@ -940,10 +968,12 @@ function k356QuoteHtml(p) {
 function k356GalleryHtml(photos) {
   const list = (Array.isArray(photos) ? photos : []).filter(Boolean);
   if (list.length < 2) return "";
-  return `<div class="k356-gallery">${list.slice(1).map((src) => `<img src="${esc(src)}" alt="">`).join("")}</div>`;
+  const gal = list.slice(1);
+  return `<div class="k356-gallery k357-gallery">${gal.map((src, i) => `<img class="${i === 0 ? "k357-gal-first" : "k357-gal-item"}" src="${esc(src)}" alt="">`).join("")}</div>`;
 }
 
 async function renderPublicProfile() {
+  document.body.classList.toggle("k357-public", !state.user);
   const handle = state.publicHandle || "";
   // Hydration (Build -92): when the server already rendered the
   // profile body into the page (profile-meta.js stamps it
@@ -1005,7 +1035,7 @@ async function renderPublicProfile() {
     <h3 class="bookme-h">Rate card</h3>
     <div class="tint-block" style="margin-top:0">
       ${rateRows || `<p class="small muted" style="margin:0">This creator takes bookings through Magpie; rates are set on their dashboard.</p>`}
-      ${p.canBook ? `<div class="cta-row" style="justify-content:flex-start;margin-top:10px"><button class="btn" onclick="return bookMeBook()">Book on Magpie</button></div>` : tier === 0 ? `<p class="small" style="margin:10px 0 0"><strong>Businesses:</strong> ${state.user ? "booking opens from your dashboard." : `<a class="tlink" href="#" onclick="return go('signin')">sign in</a> to book on Magpie.`}</p>` : ""}
+      ${p.canBook ? `<div class="cta-row" style="justify-content:flex-start;margin-top:10px"><button class="btn" onclick="return bookMeBook()">Book ${esc((p.name || "them").trim().split(" ")[0] || "them")}</button></div>` : tier === 0 ? `<p class="small" style="margin:10px 0 0"><strong>Businesses:</strong> ${state.user ? "booking opens from your dashboard." : `<a class="tlink" href="#" onclick="return go('signin')">sign in</a> to book on Magpie.`}</p>` : ""}
       <p class="small muted">${BOOKME_GUARANTEE_LINE}</p>
       <p class="small muted">${BOOKME_STAYS_LINE}</p>
     </div>`;
@@ -1059,10 +1089,17 @@ async function renderPublicProfile() {
     ? `<div class="k356-section"><p class="k356-meta-line" style="margin:0">${J226("Local audience not reported yet", "Audiencia local a\u00fan no reportada")}</p></div>`
     : k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: `${esc(firstName356)}'s local audience`, pct: view.pct, total, market: view.market, possessive: `${esc(firstName356)}'s`, sourceHtml: k356LocalSourceHtml(p, view), extraHtml: breakdownHtml });
   const bookBtn = p.canBook
-    ? `<div class="k356-bookwrap"><button type="button" class="k356-book" onclick="return bookMeBook()">Book ${esc(firstName356)} on Magpie</button></div>`
-    : tier === 1 && state.user ? `<div class="k356-bookwrap"><button type="button" class="k356-book" onclick="return bookMeBook()">Book ${esc(firstName356)} on Magpie</button></div>` : "";
-  const everywhereHtml = k356Section(kNext, `${esc(firstName356)} everywhere`, k356ChannelsHtml(p, total));
-  const snapshotHtml = k356Section(kNext, "Audience snapshot", k356SnapshotHtml(p));
+    ? `<div class="k356-bookwrap"><button type="button" class="k356-book" onclick="return bookMeBook()">Book ${esc(firstName356)}</button></div>`
+    : tier === 1 && state.user ? `<div class="k356-bookwrap"><button type="button" class="k356-book" onclick="return bookMeBook()">Book ${esc(firstName356)}</button></div>` : "";
+  const closingBook = p.canBook || (tier === 1 && state.user)
+    ? `<button type="button" class="k356-book" onclick="return bookMeBook()">Book ${esc(firstName356)}</button>`
+    : `<a class="k356-book" href="#" onclick="return go('signin')">Book ${esc(firstName356)}</a>`;
+  const panelBook = p.canBook || (tier === 1 && state.user)
+    ? `<button type="button" class="k356-book k357-panel-book" onclick="return bookMeBook()">Book ${esc(firstName356)}</button>`
+    : `<a class="k356-book k357-panel-book" href="#" onclick="return go('signin')">Book ${esc(firstName356)}</a>`;
+  const coverHtml357 = k356CoverHtml({ photoUrl: p.photoUrl, placeLine: `${place}${p.neighborhood ? ` &middot; ${esc(p.neighborhood)}` : ""}`, name: profileDisplayName(p), sub: coverSub, badges: coverBadges, socialsHtml: profileHeaderSocialsHtml(p), panelHtml: k357PanelHtml({ placeLine: `${place}${p.neighborhood ? ` &middot; ${esc(p.neighborhood)}` : ""}`, name: profileDisplayName(p), sub: coverSub, badgesHtml: coverBadges.filter(Boolean).join(""), socialsHtml: profileHeaderSocialsHtml(p), stripHtml: k357StripHtml(p.channels), scoreHtml: (view.pct === null || view.pct === undefined) ? "" : scoreHtml, bookHtml: panelBook }) });
+  const everywhereHtml = k356Section(kNext, `${esc(firstName356)} everywhere`, k356ChannelsHtml(p, total), { cls: "k357-sec-everywhere" });
+  const snapshotHtml = k356Section(kNext, "Audience snapshot", k356SnapshotHtml(p), { cls: "k357-sec-snapshot" });
   const aboutInner = [
     openTo226Html(p),
     p.bio ? `<p>${esc(p.bio)}</p>` : "",
@@ -1075,39 +1112,33 @@ async function renderPublicProfile() {
     p.spanishContent ? `<p class="k356-meta-line">Creates content in Spanish.</p>` : "",
     p.musician ? `<p class="k356-meta-line">Musician${p.musicPerform ? " &middot; open to live performances" : ""}${p.musicCreate ? " &middot; open to creating music for businesses" : ""}</p>` : "",
   ].join("");
-  const aboutHtml = aboutInner ? `<div class="k356-section k356-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About ${esc(firstName356)}</p>${aboutInner}</div>` : "";
+  const aboutHtml = aboutInner ? `<div class="k356-section k356-about k357-sec-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About ${esc(firstName356)}</p>${aboutInner}</div>` : "";
   const ratesInner = `<div class="k356-card">${rateRows || `<p class="small muted" style="margin:0">This creator takes bookings through Magpie; rates are set on their dashboard.</p>`}
     <div class="k356-trust"><p>${BOOKME_GUARANTEE_LINE}</p><p>${BOOKME_STAYS_LINE}</p></div></div>`;
-  const ratesHtml = k356Section(kNext, `${esc(firstName356)}'s rates`, ratesInner);
-  const includesHtml = k356Section(kNext, "What a booking includes", visitIncludesHtml(p.visitIncludes));
+  const ratesHtml = k356Section(kNext, `${esc(firstName356)}'s rates`, ratesInner, { cls: "k357-sec-rates" });
+  const includesHtml = k356Section(kNext, "What a booking includes", visitIncludesHtml(p.visitIncludes), { cls: "k357-sec-includes" });
   const workInner = [k356WorkTilesHtml(p), workGridHtml(p), showcase226Html(p, { public: true })].filter(Boolean).join("");
-  const workHtml = workInner ? k356Section(kNext, "Recent work", workInner) : "";
+  const workHtml = workInner ? k356Section(kNext, "Recent work", workInner, { cls: "k357-sec-work" }) : "";
   const galleryInner = k356GalleryHtml(p.photos);
-  const galleryHtml = galleryInner ? k356Section(kNext, "Photos", galleryInner) : "";
+  const galleryHtml = galleryInner ? k356Section(kNext, "Photos", galleryInner, { cls: "k357-sec-gallery" }) : "";
   const proofHtml = [
-    p.proof && (p.proof.visitsCompleted > 0 || regularsTotalOf(p.proof) > 0) ? `<div class="wcard" style="margin:0"><p style="margin:0"><span class="badge ok">Verified on Magpie</span></p>${p.proof.visitsCompleted > 0 ? `<p style="margin:8px 0 0"><strong>${p.proof.visitsCompleted} visit${p.proof.visitsCompleted === 1 ? "" : "s"} completed</strong> &middot; ${p.proof.onTimePosts} on time</p>` : ""}${regularsTotalOf(p.proof) > 0 ? `<p style="margin:8px 0 0"><strong>${fmtNum(regularsTotalOf(p.proof))} Regulars brought in</strong> &middot; real customers counted at the register through this creator's code.</p>` : ""}<p class="small muted" style="margin:6px 0 0">From this creator's real Magpie visits, counted by Magpie, not claimed by the creator.</p></div>` : "",
-    p.engagement && p.engagement.postsWithMetrics >= 3 ? `<div class="wcard" style="margin:14px 0 0"><p style="margin:0"><span class="badge ok">Post engagement</span></p><p style="margin:8px 0 0"><strong>${Number(p.engagement.totals.views || 0).toLocaleString("en-US")} views &middot; ${Number(p.engagement.totals.likes || 0).toLocaleString("en-US")} likes &middot; ${Number(p.engagement.totals.shares || 0).toLocaleString("en-US")} shares &middot; ${Number(p.engagement.totals.saves || 0).toLocaleString("en-US")} saves</strong></p><p class="small muted" style="margin:4px 0 0">Per post on average: ${Number(p.engagement.averages.views || 0).toLocaleString("en-US")} views, ${Number(p.engagement.averages.likes || 0).toLocaleString("en-US")} likes, ${Number(p.engagement.averages.shares || 0).toLocaleString("en-US")} shares, ${Number(p.engagement.averages.saves || 0).toLocaleString("en-US")} saves. From ${p.engagement.postsWithMetrics} Magpie posts with reported numbers. Recorded: the creator's own reported figures.</p></div>` : "",
+    p.proof && (p.proof.visitsCompleted > 0 || regularsTotalOf(p.proof) > 0) ? `<div class="wcard k356-card" style="margin:0"><p style="margin:0"><span class="badge ok">Verified on Magpie</span></p>${p.proof.visitsCompleted > 0 ? `<p style="margin:8px 0 0"><strong>${p.proof.visitsCompleted} visit${p.proof.visitsCompleted === 1 ? "" : "s"} completed</strong> &middot; ${p.proof.onTimePosts} on time</p>` : ""}${regularsTotalOf(p.proof) > 0 ? `<p style="margin:8px 0 0"><strong>${fmtNum(regularsTotalOf(p.proof))} Regulars brought in</strong> &middot; real customers counted at the register through this creator's code.</p>` : ""}<p class="small muted" style="margin:6px 0 0">From this creator's real Magpie visits, counted by Magpie, not claimed by the creator.</p></div>` : "",
+    p.engagement && p.engagement.postsWithMetrics >= 3 ? `<div class="wcard k356-card" style="margin:14px 0 0"><p style="margin:0"><span class="badge ok">Post engagement</span></p><p style="margin:8px 0 0"><strong>${Number(p.engagement.totals.views || 0).toLocaleString("en-US")} views &middot; ${Number(p.engagement.totals.likes || 0).toLocaleString("en-US")} likes &middot; ${Number(p.engagement.totals.shares || 0).toLocaleString("en-US")} shares &middot; ${Number(p.engagement.totals.saves || 0).toLocaleString("en-US")} saves</strong></p><p class="small muted" style="margin:4px 0 0">Per post on average: ${Number(p.engagement.averages.views || 0).toLocaleString("en-US")} views, ${Number(p.engagement.averages.likes || 0).toLocaleString("en-US")} likes, ${Number(p.engagement.averages.shares || 0).toLocaleString("en-US")} shares, ${Number(p.engagement.averages.saves || 0).toLocaleString("en-US")} saves. From ${p.engagement.postsWithMetrics} Magpie posts with reported numbers. Recorded: the creator's own reported figures.</p></div>` : "",
   ].join("");
   const proofSection = proofHtml ? k356Section(kNext, "Proof from real visits", proofHtml) : "";
-  const closingBook = p.canBook || (tier === 1 && state.user)
-    ? `<button type="button" class="k356-book" onclick="return bookMeBook()">Book ${esc(firstName356)} on Magpie</button>`
-    : `<a class="k356-book" href="#" onclick="return go('signin')">Book on Magpie</a>`;
   app.innerHTML = `
-  <div class="public-profile k356 theme-${esc(p.pageTheme || "ink")}">
-    ${k356CoverHtml({ photoUrl: p.photoUrl, placeLine: `${place}${p.neighborhood ? ` &middot; ${esc(p.neighborhood)}` : ""}`, name: profileDisplayName(p), sub: coverSub, badges: coverBadges })}
-    ${profileHeaderSocialsHtml(p) ? `<div class="k356-socials-row">${profileHeaderSocialsHtml(p)}</div>` : ""}
+  <div class="public-profile k356 k357 theme-${esc(p.pageTheme || "ink")}">
+    ${coverHtml357}
     ${scoreHtml}
     <div class="k356-on-cream">
     ${bookBtn}
     ${everywhereHtml}
-    ${snapshotHtml}
+    <div class="k357-row3">${snapshotHtml}${ratesHtml}${includesHtml}</div>
     ${aboutHtml}
-    ${ratesHtml}
-    ${includesHtml}
     ${workHtml}
     ${galleryHtml}
     ${proofSection}
-    ${socialsBlock ? `<div class="k356-section">${socialsBlock}</div>` : ""}
+    ${socialsBlock ? `<div class="k356-section k357-sec-message">${socialsBlock}</div>` : ""}
     ${k356QuoteHtml(p)}
     ${p.viewerIsOwner ? `<div class="k356-section"><p class="small muted">This is your page, exactly as visitors see it. Edit it any time under Profile.</p><p class="small">${shareBlockHtml(p.handle, p.market || "", "Share your invite")}</p></div>` : ""}
     <div class="k356-closing">
@@ -1117,7 +1148,6 @@ async function renderPublicProfile() {
     </div>
     <div class="k356-foot">Local audience measured by Magpie from the creator's account data<br><b>magpielocal.com/c/${esc(p.handle || "")}</b></div>
     </div>
-    ${!state.user ? `<div class="bookme-sticky"><span class="bs-name">Book ${esc(p.firstName || p.name)} on Magpie</span><a class="btn bs-btn" href="#" onclick="return go('signin')">Book on Magpie</a></div>` : ""}
   </div>`;
 }
 
@@ -10919,6 +10949,7 @@ async function render() {
   // (the admin rail otherwise left-anchors it, stranding the
   // profile against the left with a void on the right).
   document.body.classList.toggle("profile-view", state.view === "public-profile");
+  if (state.view !== "public-profile") document.body.classList.remove("k357-public");
   // Build -138 (Jeff, 2026-11-06): the shopping surfaces take
   // over the full screen on desktop — the dashboard rail and
   // top row leave; the surface's own bar carries Back.
@@ -18048,10 +18079,9 @@ function creatorProfileDetailHtml(c, preview, opts) {
   const workInner = [k356WorkTilesHtml({ kitWork: p.kitWork || [] }), showcase226Html(c, { app: true }), creatorShowcaseHtml(c)].filter(Boolean).join("");
   const galleryInner = k356GalleryHtml((c.photos && c.photos.length ? c.photos : (p.photos || [])));
   return `
-  <div class="k356 pdp356">
+  <div class="k356 k357 pdp356">
     <p><button class="btn small-btn ghost" onclick="${adminView ? "adminBackToRequests()" : preview ? "previewBackToResults()" : "backToDiscover()"}">&larr; Back to ${adminView ? "Applications" : "results"}</button></p>
-    ${k356CoverHtml({ photoUrl: (c.photos && c.photos[0]) || p.photoUrl || "", placeLine, name: c.name || "", sub: `${handleLabel(p.handle || c.handle) ? `<b>${esc(handleLabel(p.handle || c.handle))}</b> &middot; ` : ""}${p.pitchLine ? esc(p.pitchLine) : esc(p.primaryPlatformLabel || "Instagram")}`, badges: coverBadges })}
-    ${profileHeaderSocialsHtml(p) ? `<div class="k356-socials-row">${profileHeaderSocialsHtml(p)}</div>` : ""}
+    ${k356CoverHtml({ photoUrl: (c.photos && c.photos[0]) || p.photoUrl || "", placeLine, name: c.name || "", sub: `${handleLabel(p.handle || c.handle) ? `<b>${esc(handleLabel(p.handle || c.handle))}</b> &middot; ` : ""}${p.pitchLine ? esc(p.pitchLine) : esc(p.primaryPlatformLabel || "Instagram")}`, badges: coverBadges, socialsHtml: profileHeaderSocialsHtml(p) })}
     ${pct === null
       ? `<div class="k356-section"><p class="k356-meta-line" style="margin:0">Local audience not reported yet</p></div>`
       : k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: `${esc(firstName)}'s local audience`, pct, total, market: marketDisplayName(c.market), possessive: `${esc(firstName)}'s`, sourceHtml: p.localAudienceSource === "Self-reported" || !p.localAudienceSource ? "Self-reported: the creator's own number" : esc(p.localAudienceSource) })}
@@ -21887,7 +21917,7 @@ function kit356OwnPreviewHtml(u) {
   if (!(c.kitWork || []).length) missing.push("Add a work tile or two and your Recent work section shows photos, captions and view counts.");
   const prompt = missing.length && !state.k356PromptOff
     ? `<div class="k356-prompt"><span><strong>Open sections, only if you want them:</strong> ${esc(missing[0])}</span><button type="button" class="btn small-btn ghost" onclick="state.k356PromptOff=true;kit356PreviewRefresh()">Close</button></div>` : "";
-  return `<div class="k356" id="k356-preview">${cover}${score}<div class="k356-on-cream"><p class="k356-edithint">This is your page in the new design, filled from what you already entered. Tap any section to edit it right here.</p>${prompt}${everywhere}${snapshot}${about}${rates}${includes}${work}${gallery}<div class="k356-closing"><p class="k356-kicker">${esc(marketDisplayName(u.market))}</p><h2>Work with ${esc(firstName)}</h2><span class="k356-book">Book on Magpie</span></div><div class="k356-foot">Local audience measured by Magpie from your account data<br><b>magpielocal.com/c/${esc(c.handle || "")}</b></div></div></div><div id="k356-sheet-host"></div>`;
+  return `<div class="k356 k357" id="k356-preview">${cover}${score}<div class="k356-on-cream"><p class="k356-edithint">This is your page in the new design, filled from what you already entered. Tap any section to edit it right here.</p>${prompt}${everywhere}${snapshot}${about}${rates}${includes}${work}${gallery}<div class="k356-closing"><p class="k356-kicker">${esc(marketDisplayName(u.market))}</p><h2>Work with ${esc(firstName)}</h2><span class="k356-book">Book ${esc(firstName)}</span></div><div class="k356-foot">Local audience measured by Magpie from your account data<br><b>magpielocal.com/c/${esc(c.handle || "")}</b></div></div></div><div id="k356-sheet-host"></div>`;
 }
 function kit356EditorHtml(u) {
   return `<section class="j226-card" data-k356="editor"><h3 class="j226-h2">Your page, in the new design</h3><div id="k356-preview-host">${kit356OwnPreviewHtml(u)}</div></section>`;

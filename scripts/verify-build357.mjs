@@ -1,0 +1,102 @@
+#!/usr/bin/env node
+// verify-build357.mjs — Build -357: profile composition fix
+// (Jeff's rejection of the -356 renders, 2026-12-13). Composition
+// and CTA copy only: the public creator profile matches the
+// approved v6 concept renders (full-bleed mobile cover, Anton
+// massive name, edge-to-edge audience band, desktop split
+// masthead with the panel CTA, everywhere as a stat band,
+// snapshot/rates/includes as a three-card row, gallery as
+// posters, quote at poster scale, desktop close on cream), the
+// black sticky Book bar is gone, every section has a designed
+// home (rates trust wording as tick rows inside the rates card,
+// the message note as a card, proof in card language, About meta
+// as labeled rows), and no booking CTA says "on Magpie" any
+// more: buttons read "Book <FirstName>". No data, gates,
+// visibility, or market state changed.
+// Run: node scripts/verify-build357.mjs
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
+const css = fs.readFileSync(path.join(ROOT, "public/profile356.css"), "utf8");
+const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
+const metaJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/profile-meta.js"), "utf8");
+const buildSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8");
+const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
+
+let passed = 0, failed = 0;
+const failures = [];
+function check(name, cond, extra) {
+  if (cond) { passed++; console.log(`  PASS  ${name}`); }
+  else { failed++; failures.push(name); console.log(`  FAIL  ${name}${extra ? " :: " + String(extra).slice(0, 240) : ""}`); }
+}
+function part(t) { console.log(`\n== ${t}`); }
+
+part("A. Stamp + wiring");
+check("stamp: -357 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-357";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-357"'));
+check("index.html loads /profile356.css at the -357 bust", indexHtml.includes('/profile356.css?v=2026.12.13-357'));
+
+part("B. CTA copy: no 'Book ... on Magpie' CTA anywhere on the profile surface");
+const ctaBad = /(Book [^<"{]*on Magpie<|Book on Magpie<)/;
+check("client renderers carry no 'Book on Magpie' CTA string", !ctaBad.test(appJs.replace(/\/\/[^\n]*Book on Magpie[^\n]*/g, "")));
+check("server renderer carries no 'Book on Magpie' CTA string", !ctaBad.test(metaJs));
+check("client public Book buttons read Book <FirstName>", appJs.includes('>Book ${esc(firstName356)}</button>') && appJs.includes('>Book ${esc(firstName356)}</a>'));
+check("server Book links read Book <FirstName>", metaJs.includes('>Book ${escHtml(firstName)}</a>'));
+check("editor preview closing button reads Book <FirstName>", appJs.includes('<span class="k356-book">Book ${esc(firstName)}</span>'));
+check("legacy book-me card button reads Book <FirstName>", appJs.includes('>Book ${esc((p.name || "them")'));
+check("trust/legal sentences that merely mention Magpie are untouched", appJs.includes("Bookings that start on Magpie stay on Magpie") && metaJs.includes("Bookings that start on Magpie stay on Magpie") && metaJs.includes("Paying businesses can message this creator right here on Magpie."));
+
+part("C. Sticky bar gone");
+check("no bookme-sticky markup in either profile renderer", !appJs.includes("bookme-sticky") && !metaJs.includes("bookme-sticky"));
+
+part("D. Composition pins");
+check("composition is scoped under .k357", css.includes(".public-profile.k357") && css.includes("body.k357-public"));
+check("signed-out chrome suppression is pinned", css.includes("body.k357-public .topbar"));
+check("Anton carries the massive name", css.includes("font-family: Anton") && css.includes(".k357 .k356-cover h1.k356-name"));
+check("mobile cover is full-bleed and viewport tall", css.includes(".public-profile.k357 .k356-cover") && css.includes("height: 78vh"));
+check("mobile name is viewport scaled", css.includes("font-size: 17.5vw"));
+check("mobile score number is viewport scaled", css.includes("font-size: 34vw"));
+check("desktop split masthead grid exists", css.includes("grid-template-columns: 42% 58%"));
+check("desktop panel exists and the cover overlay hides at desktop", css.includes(".k357-panel") && css.includes(".public-profile.k357 .k356-cover-id { display: none; }"));
+check("standalone score + under-band button hide at desktop (panel carries both)", css.includes(".public-profile.k357 > .k356-score { display: none; }"));
+check("everywhere becomes a horizontal stat band at desktop", css.includes(".k357-sec-everywhere .k356-card { display: flex"));
+check("snapshot/rates/includes row exists in both renderers", appJs.includes('class="k357-row3"') && metaJs.includes('class="k357-row3"'));
+check("desktop close is panel-less on cream", css.includes(".public-profile.k357 .k356-closing { background: none"));
+check("gallery is posters, not a scroll strip", css.includes(".k357-gallery { display: grid") && appJs.includes("k357-gal-first") && metaJs.includes("k357-gal-first"));
+check("quote is poster scale", css.includes(".k357 .k356-quote .q { font-size: 30px"));
+check("social quick links fold onto the cover in both renderers", appJs.includes("socialsHtml: profileHeaderSocialsHtml(p)") && metaJs.includes('class="k357-socials"'));
+check("desktop panel is built in both renderers", appJs.includes("function k357PanelHtml") && metaJs.includes("const panel357"));
+check("platform strip is built in both renderers", appJs.includes("function k357StripHtml") && metaJs.includes("const strip357"));
+check("rates trust wording has a designed tick-row home", css.includes(".k357 .k356-trust p:before"));
+check("message note has a designed card home (server)", metaJs.includes('class="k356-card k357-msg"'));
+check("proof cards use card language in both renderers", appJs.includes('class="wcard k356-card"') && metaJs.includes('class="wcard k356-card"'));
+check("server shell loads Anton and suppresses chrome on the served profile", metaJs.includes("family=Anton") && metaJs.includes('id="k357-shell"'));
+check("business surfaces do not carry the .k357 composition root", !appJs.includes('class="k356 k357 biz') && appJs.includes("function bizProfileCardHtml"));
+
+part("E. Served over HTTP (dev server, same handler as production)");
+const PORT = 8957;
+const BASE = `http://127.0.0.1:${PORT}`;
+const DB = path.join(os.tmpdir(), `signl-verify-b357-${Date.now()}.json`);
+fs.writeFileSync(DB, "{}");
+const env = { ...process.env, SIGNL_LOCAL: "1", SIGNL_LOCAL_DB: DB, SIGNL_MAIL_STUB: "1", APP_URL: BASE, ADMIN_EMAIL: "admin@b357.dev", ADMIN_PASSWORD: "qa-admin-pass-357" };
+for (const k of ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM_NUMBER", "RESEND_API_KEY", "POSTMARK_SERVER_TOKEN", "NOTIFY_EMAIL_PROVIDER", "FIREBASE_SERVICE_ACCOUNT_JSON", "STRIPE_SECRET_KEY", "STRIPE_CONNECT_CLIENT_ID"]) delete env[k];
+const server = spawn("node", ["scripts/dev-server.mjs", String(PORT)], { cwd: ROOT, env, stdio: "ignore" });
+try {
+  let up = false;
+  for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
+  check("dev server boots", up);
+  const bootRes = await fetch(BASE + "/api/bootstrap");
+  check("bootstrap carries the -357 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-357", String(bootRes.headers.get("x-signl-build")));
+  const servedCss = await (await fetch(BASE + "/profile356.css?v=2026.12.13-357")).text();
+  check("served profile356.css carries the -357 composition", servedCss.includes(".public-profile.k357") && servedCss.includes("font-family: Anton"));
+  const ghost = await fetch(BASE + "/api/c/no-such-creator-357");
+  check("an unknown creator stays dark (404), visibility rules unchanged", ghost.status === 404, String(ghost.status));
+} finally {
+  server.kill();
+  try { fs.unlinkSync(DB); } catch (e) { /* already gone */ }
+}
+
+console.log(`\nverify-build357: ${passed} passed, ${failed} failed`);
+if (failures.length) { console.log("FAILURES:\n - " + failures.join("\n - ")); process.exit(1); }
