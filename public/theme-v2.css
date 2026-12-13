@@ -3556,3 +3556,9 @@ body.profile-view main { margin-left: auto; margin-right: auto; }
 .mktpick380 .catpick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mktpick380 .catpick-row { min-width: 0; }
 .mktpick380 .catpick-row span { min-width: 0; }
+/* Same render pass, second look: at phone width the two columns
+   leave ~80px of text room, so single long words (Massachusetts)
+   still clipped inside their row. One column under 600px, the
+   same move the -362 language picker makes; the box is
+   height-bounded and scrolls, so the longer list costs nothing. */
+@media (max-width: 600px) { .mktpick380 .catpick { grid-template-columns: minmax(0, 1fr); } }
