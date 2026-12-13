@@ -704,6 +704,18 @@ const REPORT_CSS_326 = `
   .foot{ margin-top:18px; text-align:center; }
   .foot .src{ font-size:11.5px; color:var(--muted); line-height:1.5; }
   .foot .brand{ margin-top:9px; font-size:11px; font-weight:700; letter-spacing:.12em; color:#B9B4A9; }
+  /* Build -370: booking blue system (design-booking-2026-12-13/booking.css), scoped to this page only. */
+  body.k370-report{ background:#FAF6EE; }
+  .k370-report{ --grad:linear-gradient(92deg,#0A9BDB 0%,#00C2A8 55%,#35D465 100%); }
+  .k370-report .card{ border-radius:20px; box-shadow:0 5px 22px rgba(11,45,70,.10); border:none; }
+  .k370-report .title h1{ color:#0B3556; font-family:Archivo,'Helvetica Neue',sans-serif; font-weight:800; }
+  .k370-report .kicker{ color:#8a8271; }
+  .k370-report .hero{ background:linear-gradient(165deg,#0E4066,#0A2E4A 52%,#062137); color:#fff; }
+  .k370-report .hero .lbl,.k370-report .hero .sub{ color:#9FC3DE; }
+  .k370-report .hero .num{ background:linear-gradient(92deg,#39B6F0,#2BDDBE 55%,#5CE67E); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .k370-report .walkins{ background:linear-gradient(165deg,#0E4066,#0A2E4A 52%,#062137); color:#fff; }
+  .k370-report .walkins .lbl,.k370-report .walkins .sub{ color:#9FC3DE; }
+  .k370-report .license .act{ background:linear-gradient(92deg,#0A9BDB,#00C2A8 55%,#35D465); border-radius:14px; box-shadow:0 8px 22px rgba(0,160,140,.35); }
 `;
 
 function campaignReportHtml326(model, opts) {
@@ -911,8 +923,8 @@ function campaignReportHtml326(model, opts) {
 <title>Campaign report · ${esc326(m.businessName)} · Magpie</title>
 <style>${REPORT_CSS_326}</style>
 </head>
-<body>
-<div class="page">
+<body class="k370-report">
+<div class="page k370-report-page">
   <div class="top">
     <img src="${esc326(origin)}/assets/logo.png" alt="Magpie">
     <div class="live"><span class="dot"></span>LIVE REPORT</div>

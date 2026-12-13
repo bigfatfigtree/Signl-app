@@ -3909,3 +3909,79 @@ body.v3-on .panel.pf-profile, body.v3-slim .panel.pf-profile {
 .jb358 .rchip:focus, .jb358 .rchip:focus-visible { outline: none; }
 .jb358 .rchip:not(.on):focus { border-color: var(--line); box-shadow: none; background: #fff; }
 .jb358 .rchip.on:focus { box-shadow: inset 0 0 0 2px #0AA6C2; }
+
+/* ---------- Build -370: booking screens restyle (Jeff-approved blue
+   system, design-booking-2026-12-13/booking.css). Every rule is scoped
+   under a k370 hook class added to the existing render roots, so no
+   style can bleed into other surfaces. Presentation only. ---------- */
+.k370-form { background: #FAF6EE; border-radius: 22px; }
+.k370-form > h3 { font-family: Archivo, "Helvetica Neue", sans-serif; font-weight: 800; color: #0B3556; font-size: 22px; letter-spacing: .01em; }
+.k370-form .fgroup { background: #fff; border: none; border-radius: 20px; box-shadow: 0 5px 22px rgba(11,45,70,.10); padding: 20px 18px 8px; margin: 0 0 16px; }
+.k370-form .fgroup.tint { background: #fff; }
+.k370-form .fg-kicker { font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 19px; font-weight: 800; letter-spacing: .018em; text-transform: uppercase; color: #0B3556; margin: 0 0 14px; }
+.k370-form .field label { color: #0B3556; font-weight: 800; }
+.k370-form input[type="text"], .k370-form input:not([type]), .k370-form input[type="number"], .k370-form input[type="date"], .k370-form textarea, .k370-form select { background: #FDFBF6; border: 1.5px solid #E4DCC8; border-radius: 12px; }
+.k370-form .bookseg { background: #EFE9D8; border: none; border-radius: 13px; padding: 4px; gap: 4px; }
+.k370-form .bookseg button { border-radius: 10px; color: #5c5648; font-weight: 800; padding: 10px 0 9px; }
+.k370-form .bookseg button.on { background: linear-gradient(165deg,#0E4066,#062137); color: #fff; box-shadow: 0 3px 10px rgba(6,33,55,.35); }
+#offer-composer.k370-form .bookseg button.on { background: linear-gradient(165deg,#0E4066,#062137); color: #fff; box-shadow: 0 3px 10px rgba(6,33,55,.35); }
+.k370-form .radio-chip { background: #FDFBF6; border: 1.5px solid #E4DCC8; border-radius: 12px; padding: 11px 13px; font-weight: 700; color: #5c5648; }
+.k370-form .radio-chip::before { border: 2px solid #CFC6AC; background: #fff; }
+.k370-form .radio-chip:has(input:checked) { border-color: #0A9BDB; background: linear-gradient(92deg, rgba(10,155,219,.06), rgba(53,212,101,.07)); color: #141310; font-weight: 800; }
+.k370-form .radio-chip:has(input:checked)::before { border-color: #00B49A; background: radial-gradient(circle at center, #00C2A8 0 5.5px, #fff 6.5px); }
+.k370-form .tier-toggle { background: #FDFBF6; border: 1.5px solid #E4DCC8; border-radius: 12px; }
+.k370-form .tier-toggle:has(input:checked) { border-color: #0A9BDB; background: linear-gradient(92deg, rgba(10,155,219,.06), rgba(53,212,101,.07)); }
+.k370-form input.sw:checked { background: linear-gradient(92deg,#0A9BDB,#35D465); }
+.k370-form input.sw:checked::after { background: #fff; }
+.k370-form .ckbox, .k370-walk .ckbox, .k370-visit .ckbox { border-radius: 7px; }
+.k370-form .cta-row .btn[type="submit"], .k370-form .cta-row button.btn:not(.ghost) { background: linear-gradient(92deg,#0A9BDB,#00C2A8 55%,#35D465); color: #fff; border: none; box-shadow: 0 8px 22px rgba(0,160,140,.35); border-radius: 14px; }
+.k370-form .cta-row .btn.ghost { background: #fff; color: #0B3556; border: 1.5px solid #D9E4EC; border-radius: 14px; box-shadow: none; }
+.k370-guarantee { background: linear-gradient(165deg,#0E4066,#0A2E4A 52%,#062137); color: #fff !important; border-radius: 14px; padding: 13px 16px; font-weight: 600; }
+.k370-rail .df-group { background: #fff; border-radius: 20px; box-shadow: 0 5px 22px rgba(11,45,70,.10); padding: 16px; margin-bottom: 16px; }
+.k370-rail .df-label { font-family: Archivo, "Helvetica Neue", sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .018em; color: #0B3556; margin-bottom: 10px; }
+.k370-invite { border-radius: 20px; box-shadow: 0 5px 22px rgba(11,45,70,.10); border: none; }
+.k370-invite .slot-name { font-family: Archivo, "Helvetica Neue", sans-serif; font-weight: 800; color: #0B3556; }
+.k370-invite .slot-value { background: linear-gradient(165deg,#0E4066,#0A2E4A 52%,#062137); border-radius: 14px; }
+.k370-invite .slot-value .sv-num { background: linear-gradient(92deg,#39B6F0,#2BDDBE 55%,#5CE67E); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.k370-invite .slot-actions .btn.book { background: linear-gradient(92deg,#0A9BDB,#00C2A8 55%,#35D465); color: #fff; border: none; box-shadow: 0 8px 22px rgba(0,160,140,.35); border-radius: 14px; }
+.k370-dealrows .drow { border-top: 1px solid #F0EADB; padding: 9px 0; }
+.k370-dealrows .drow:first-child { border-top: none; }
+.k370-dealrows .dk { color: #8a8271; font-weight: 700; text-transform: none; letter-spacing: 0; font-size: .9rem; }
+.k370-dealrows .dv { font-weight: 800; text-align: right; }
+details.k370-plain > summary { color: #0B3556; font-weight: 800; background: #FDFBF6; border: 1.5px solid #E4DCC8; }
+.k370-plainnote { background: linear-gradient(165deg,#0E4066,#0A2E4A 52%,#062137); color: #fff; border-radius: 20px; }
+.k370-deal { background: #fff; border-radius: 20px; box-shadow: 0 5px 22px rgba(11,45,70,.10); padding: 20px 18px; border: none; }
+.k370-deal-h { font-family: Archivo, "Helvetica Neue", sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .018em; color: #0B3556; font-size: 17px; }
+.k370-lrow { justify-content: space-between; gap: 14px; padding: 9px 0; align-items: flex-start; }
+.k370-lrow + .k370-lrow { border-top: 1px solid #F0EADB; }
+.k370-lrow > span { color: #8a8271; font-weight: 700; flex: 0 0 auto; }
+.k370-lrow > strong { font-weight: 800; text-align: right; line-height: 1.4; }
+.k370-deal .btn.small-btn { background: linear-gradient(92deg,#0A9BDB,#00C2A8 55%,#35D465); color: #fff; border: none; border-radius: 12px; }
+.k370-visit { border-radius: 20px; box-shadow: 0 5px 22px rgba(11,45,70,.10); }
+.k370-codehero { background: linear-gradient(165deg,#0E4066,#0A2E4A 52%,#062137); color: #fff; border: none; border-radius: 18px; padding: 18px; position: relative; overflow: hidden; }
+.k370-codehero::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(92deg,#0A9BDB,#00C2A8,#35D465); }
+.k370-codehero .ui-kicker { color: #9FC3DE; }
+.k370-codehero .code-display { font-size: 52px; letter-spacing: .06em; line-height: 1; margin-top: 8px; }
+.k370-codehero p.small { color: rgba(255,255,255,.85); }
+.k370-codehero .btn.small-btn.ghost { background: linear-gradient(92deg,#0A9BDB,#00C2A8 55%,#35D465); color: #fff; border: none; border-radius: 12px; }
+.k370-walkin { background: #fff; border: 1.5px solid #E4DCC8; border-radius: 18px; padding: 16px; margin-top: 14px; }
+.k370-walkin .ui-kicker { color: #0B3556; }
+.k370-walkin .code-display { color: #0B3556; font-weight: 800; }
+.k370-audsec { background: #fff; border: 1.5px solid #E4DCC8; border-radius: 18px; padding: 16px; margin-top: 14px; }
+.k370-audsec .ui-kicker { color: #0B3556; }
+.j226-card.k370-walk, .j226-card.k370-done, .j226-card.k370-report, .j226-card.k370-review { border-radius: 26px; border: 1.5px solid #E9E2D0; box-shadow: 0 8px 26px rgba(11,45,70,.10); }
+.k370-walk .j226-h, .k370-done .j226-h, .k370-report .j226-h, .k370-review .j226-h { color: #0B3556; font-family: Archivo, "Helvetica Neue", sans-serif; font-weight: 800; }
+.k370-walk .j226-stepn, .k370-done .j226-stepn { background: linear-gradient(135deg,#0A9BDB,#35D465); box-shadow: 0 3px 10px rgba(0,160,140,.35); }
+.k370-walk .j226-wstep { background: #FDFBF6; border: 1.5px solid #E4DCC8; border-radius: 20px; box-shadow: none; }
+.k370-walk .j226-wt { color: #0B3556; font-weight: 900; }
+.k370-walk .btn:not(.ghost), .k370-done .btn:not(.ghost), .k370-review .btn:not(.ghost) { background: linear-gradient(92deg,#0A9BDB,#00C2A8 55%,#35D465); color: #fff; border: none; box-shadow: 0 8px 22px rgba(0,160,140,.35); border-radius: 14px; }
+.k370-walk .btn.ghost, .k370-done .btn.ghost { background: #fff; color: #0B3556; border: 1.5px solid #D9E4EC; border-radius: 14px; box-shadow: none; }
+.k370-report .j226-tnum { color: #0B3556; font-family: Archivo, "Helvetica Neue", sans-serif; font-weight: 800; }
+.k370-report .j226-tile { background: #FDFBF6; border: 1.5px solid #E4DCC8; border-radius: 16px; }
+.k370-report .j226-chip.on, .k370-review .j226-chip.on { color: #fff; border-color: transparent; background: linear-gradient(92deg,#0A9BDB,#00C2A8 55%,#35D465); font-weight: 800; }
+.k370-review .j226-star.on { background: linear-gradient(92deg,#0A9BDB,#00C2A8 55%,#35D465); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.k370-outcome { border-radius: 20px; box-shadow: 0 5px 22px rgba(11,45,70,.10); }
+.k370-outcome h4 { color: #0B3556; font-family: Archivo, "Helvetica Neue", sans-serif; font-weight: 800; }
+.k370-outcome .btn.small-btn:not(.ghost) { background: linear-gradient(92deg,#0A9BDB,#00C2A8 55%,#35D465); color: #fff; border: none; border-radius: 12px; }
+.k370-actions .btn.ghost { background: #fff; color: #0B3556; border: 1.5px solid #D9E4EC; border-radius: 12px; box-shadow: none; }
+.k370-dispute .btn.ghost { background: #fff; color: #B3372F; border: 1.5px solid #EFD5D2; border-radius: 12px; box-shadow: none; }

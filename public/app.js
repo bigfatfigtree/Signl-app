@@ -2734,13 +2734,13 @@ function dealRowsHtml(o) {
   terms.push(["Rights", o.kind === "paid" ? "Share + repost + ads for 90 days &middot; no edits" : "Native share only &middot; no edits, downloads or ads"]);
   if (o.requiresSpanish) terms.push(["Language", "Content in Spanish"]);
   const render = (rows) => rows.map(([k, v]) => `<div class="drow"><span class="dk">${k}</span><span class="dv">${v}</span></div>`).join("");
-  return `<div class="deal-rows deal-main">${render(main)}</div><div class="deal-rows deal-terms">${render(terms)}</div>`;
+  return `<div class="deal-rows deal-main k370-dealrows">${render(main)}</div><div class="deal-rows deal-terms k370-dealrows">${render(terms)}</div>`;
 }
 
 function dealPlainWordsHtml(o) {
   const rights = o.visitRights || rightsForVisit(o.kind);
   const dv84 = deliverablesOfClient(o);
-  return `<details class="deal-details"><summary>${T("The deal, in plain words", "El trato, en palabras simples")}</summary><div class="dd-body">
+  return `<details class="deal-details k370-plain"><summary>${T("The deal, in plain words", "El trato, en palabras simples")}</summary><div class="dd-body">
     <div class="showcase-block">
       ${o.kind === "paid"
         ? `<p class="small"><strong>You get paid:</strong> $${fmtPrice(o.cashRate)} for this paid booking. You keep $${o.paidMath ? fmtMoney(o.paidMath.creatorNet) : ""} (97% of the rate); Magpie holds the payment. Payment lands within 48 hours after you complete the booking, once your payout details are set up.</p>`
@@ -9235,7 +9235,7 @@ function pinnedVisit226Html(bookings) {
   const b = pinnedBooking226(bookings);
   if (!b) return "";
   const t = termsOf226(b);
-  return `<section class="j226-card j226-pin" data-j226="pinned">
+  return `<section class="j226-card j226-pin k370-walk" data-j226="pinned">
     <p class="j226-kicker">${J226("Your visit is done. Now post about it.", "Tu visita terminó. Ahora publica sobre ella.")}</p>
     <h3 class="j226-h">${esc(b.title || "Your visit")} at ${esc(b.businessName || "")}</h3>
     <p class="small muted" style="margin:4px 0 0">${J226("The post is the other half of the deal, and it only takes a minute.", "La publicación es la otra mitad del trato, y solo toma un minuto.")}${t.postDeadlineAt ? ` ${J226("On time until", "A tiempo hasta el")} ${esc(dateFull226(t.postDeadlineAt))}.` : ""}</p>
@@ -9349,7 +9349,7 @@ function reviewPrompt226Html(b, side) {
     ? "Your honest stars. They show on " + (b.businessName || "the business") + "'s page, with reviews from other creators."
     : "She posted about her visit. Your review sits on her page, where other businesses see it.";
   const chips = REVIEW_CHIPS_226[side] || [];
-  return `<section class="j226-card" data-j226="review-${esc(side)}">
+  return `<section class="j226-card k370-review" data-j226="review-${esc(side)}">
     <p class="j226-kicker">${isCreator ? esc(b.businessName || "") : J226("Rate this creator", "Califica a esta creadora")}</p>
     <h3 class="j226-h">${esc(title)}</h3>
     <p class="small muted" style="margin:4px 0 0">${esc(sub)}</p>
@@ -9481,7 +9481,7 @@ function visitDone226Html(b) {
   const t = termsOf226(b);
   const got = b.kind === "coupon" ? (b.couponSummary || couponSummaryClient(b.coupon, b.businessName))
     : (b.whatComped || b.title || "") + (b.dollarCap != null ? J226(", covered by ", ", cubierto por ") + (b.businessName || J226("the business", "el negocio")) + J226(". Worth ", ". Vale ") + money226(b.dollarCap) + J226(". You paid nothing.", ". No pagaste nada.") : ".");
-  return `<section class="j226-card">
+  return `<section class="j226-card k370-walk">
     <p class="j226-kicker">${esc(b.businessName || "")} ${J226("covered your visit", "cubrió tu visita")}${state.user && state.user.name ? ", " + esc(firstName226(state.user.name)) : ""}</p>
     <h2 class="j226-h" style="font-size:1.7rem">${J226("Your visit is done. Now post about it.", "Tu visita terminó. Ahora publica sobre ella.")}</h2>
     <p class="muted" style="margin:6px 0 0">${J226("The post is the other half of the deal, and it only takes a minute.", "La publicación es la otra mitad del trato, y solo toma un minuto.")}</p>
@@ -9527,7 +9527,7 @@ function walkthrough226Html(b) {
   const codeLine = mentionCodeLine226(b);
   const disc = typeof disclosureLine === "function" ? disclosureLine(b) : "#ad";
   const story = typeof deliverablesOfClient === "function" ? deliverablesOfClient(b).story : true;
-  return `<section class="j226-card">
+  return `<section class="j226-card k370-walk">
     <p class="j226-kicker">${J226("Post about your visit", "Publica sobre tu visita")}</p>
     <h2 class="j226-h">${esc(b.businessName || "")} · ${esc(b.title || "")}</h2>
     <p class="small muted" style="margin:4px 0 0">${J226("The same three steps, every visit.", "Los mismos tres pasos, en cada visita.")}${t.postDeadlineAt ? ` ${J226("On time until", "A tiempo hasta el")} ${esc(dateFull226(t.postDeadlineAt))}.` : ""}</p>
@@ -9641,7 +9641,7 @@ function tracked226Html(b) {
   const t = termsOf226(b);
   const p = b.post || {};
   const src = metricSource226(p);
-  return `<section class="j226-card">
+  return `<section class="j226-card k370-done">
     ${successCheckHtml()}
     <h2 class="j226-h" style="text-align:center">${J226("Your post is live.", "Tu publicación está en vivo.")}</h2>
     <p class="muted" style="text-align:center;margin:4px 0 0">${J226("We are tracking this link now. Nothing else you need to do tonight.", "Ya estamos siguiendo este enlace. No tienes que hacer nada más esta noche.")}</p>
@@ -9675,7 +9675,7 @@ function bizComplete226Html(b) {
     : `<div class="j226-rows"><div class="j226-row"><span class="j226-rk">Included with this visit</span><span class="j226-rv">${J226("Share her post", "Comparte su publicación")} from her page, with her tagged. That comes with every comped visit.</span></div>
        <div class="j226-row"><span class="j226-rk">Downloading and ads need her license</span><span class="j226-rv">Downloading the file, reposting it as your own, or running it as an ad takes her license${t.licensePrice != null ? ": " + esc(money226(t.licensePrice)) + ", her listed fee" : ""}. She says yes or no, and there is no download button until she does.</span></div></div>
        ${t.licensePrice != null ? `<div class="j226-cta"><button class="btn" type="button" onclick="return bizCompleteAsk226('${b.id}')">${J226("Ask for the license", "Pedir la licencia")} · ${esc(money226(t.licensePrice))}</button></div><p class="small" id="j226-lic-msg-${b.id}" style="margin:8px 0 0"></p>` : ""}`;
-  return `<section class="j226-card">
+  return `<section class="j226-card k370-done">
     <p class="j226-kicker">New · ${esc(b.businessName || "")}</p>
     <h2 class="j226-h">${esc(creator)}'s post is live.</h2>
     <p class="muted" style="margin:4px 0 0">Her ${esc(b.title || "visit")} is complete. Here is the finished post.</p>
@@ -9759,7 +9759,7 @@ function postReport226Html(b, events) {
   const dayKeys = Object.keys(byDay).sort();
   const maxDay = Math.max(1, ...dayKeys.map((d) => byDay[d]));
   const chart = dayKeys.length ? `<div class="j226-bars">${dayKeys.map((d) => `<div class="j226-bar"><span class="j226-bar-n">${byDay[d]}</span><span class="j226-bar-col" style="height:${Math.max(8, Math.round((byDay[d] / maxDay) * 72))}px"></span><span class="j226-bar-d">${esc(fmtDay(d + "T12:00:00"))}</span></div>`).join("")}</div>` : `<p class="small muted">No counted customers in this range yet. The chart fills in as customers mention the post or use her code at your counter.</p>`;
-  return `<section class="j226-card">
+  return `<section class="j226-card k370-report">
     <p class="j226-kicker">${J226("Post report", "Reporte de la publicación")}</p>
     <h2 class="j226-h">${esc(creator)}'s ${esc(b.title || "post")}</h2>
     <p class="small muted" style="margin:4px 0 0">${p.submittedAt || p.firstAt ? "Live since " + esc(fmtDay(p.submittedAt || p.firstAt)) + " · " : ""}${esc(t.platformName)}${p.url ? ` · <a href="${esc(p.url)}" target="_blank" rel="noopener">${J226("View it live", "Verla en vivo")}</a>` : ""}</p>
@@ -10075,7 +10075,7 @@ function visitActions226Html(b, role) {
     propHtml = `<div class="j226-note" data-j226="moved-line"><strong>${J226("This visit moved.", "Esta visita se movió.")}</strong> ${esc(b.rescheduleNote || (J226("The new time is ", "El nuevo horario es ") + (dateFull226(b.visitDate) || "on the card above") + "."))}</div>`;
   }
   if (!visitBooked226(b)) return propHtml;
-  return `${propHtml}<div class="j226-cta" data-j226="visit-actions" style="justify-content:flex-start">
+  return `${propHtml}<div class="j226-cta k370-actions" data-j226="visit-actions" style="justify-content:flex-start">
     <button type="button" class="btn small-btn ghost" onclick="return openMove226('${b.id}', '${role}')">${J226("Move this visit", "Mover esta visita")}</button>
     <button type="button" class="btn small-btn ghost" onclick="return openCancel226('${b.id}', '${role}')">${J226("Cancel this visit", "Cancelar esta visita")}</button>
   </div>`;
@@ -16288,7 +16288,7 @@ function renderJoinCreator() {
         <div class="field"><label>${T("Short bio", "Biografía corta")}</label><textarea id="jc-bio" rows="2" placeholder="${T("What do you post, where do you go, what do you love locally?", "¿Qué publicas, a dónde vas, qué te encanta de tu ciudad?")}"></textarea></div>
         <div class="field"><label>${T("Profile photo (optional, add now or later)", "Foto de perfil (opcional, ahora o después)")}</label><input type="file" id="jc-photo" accept="image/png,image/jpeg,image/webp"><p class="small muted">${T("PNG, JPEG, or WebP, under 2.5 MB. Businesses see this on your profile when your market opens.", "PNG, JPEG o WebP, menos de 2.5 MB. Los negocios la ven en tu perfil cuando tu mercado abra.")}</p></div>
       </div>
-      <div class="notice blue">${T("The deal, in plain words:", "El trato, en palabras simples:")}
+      <div class="notice blue k370-plainnote">${T("The deal, in plain words:", "El trato, en palabras simples:")}
         <ul style="margin:8px 0 0;padding-left:18px">
           <li>${T("A business comps you a meal or service. The goal is to post your honest experience within 48 hours of the visit and disclose the comp. Nobody can ask you for a positive post. Ever.", "Un negocio te da una comida o un servicio en cortesía. La meta es publicar tu experiencia honesta dentro de 48 horas de la visita y revelar la cortesía. Nadie puede pedirte una publicación positiva. Nunca.")}</li>
           <li>${T("Your check-off is the post link: you paste it in the app under My Visits. The link is the proof.", "Tu marca de visita es el enlace de la publicación: lo pegas en la app, en Mis Visitas. El enlace es la prueba.")}</li>
@@ -19405,14 +19405,14 @@ function dealCardHtml(b, role) {
   const dv84 = deliverablesOfClient(b);
   // Build -250: the same plain-words facts, carried by rows
   // instead of a prose stack: one labelled line each.
-  return `<div class="wcard" style="margin:12px 0 0">
-    <p style="margin:0"><strong>The deal, in plain words</strong></p>
+  return `<div class="wcard k370-deal" style="margin:12px 0 0">
+    <p class="k370-deal-h" style="margin:0"><strong>The deal, in plain words</strong></p>
     <div style="margin-top:4px">
-      <div class="lrow"><span>Posts</span><strong>${dv84.posts} post${dv84.posts === 1 ? "" : "s"}${dv84.story ? " + 1 story" : ""}${b.postDeadline ? `, by ${postDueText(b.postDeadline)}` : `, within ${windowPhraseClient(dv84.windowHours)} of the visit`}</strong></div>
-      <div class="lrow"><span>Edits</span><strong>One round of small fixes if something factual is off. Nobody can require a positive post.</strong></div>
-      <div class="lrow"><span>Rights</span><strong>${rights}</strong></div>
-      <div class="lrow"><span>Money</span><strong>${money}</strong></div>
-      <div class="lrow"><span>Counted</span><strong>${counted.charAt(0).toUpperCase() + counted.slice(1)}.</strong></div>
+      <div class="lrow k370-lrow"><span>Posts</span><strong>${dv84.posts} post${dv84.posts === 1 ? "" : "s"}${dv84.story ? " + 1 story" : ""}${b.postDeadline ? `, by ${postDueText(b.postDeadline)}` : `, within ${windowPhraseClient(dv84.windowHours)} of the visit`}</strong></div>
+      <div class="lrow k370-lrow"><span>Edits</span><strong>One round of small fixes if something factual is off. Nobody can require a positive post.</strong></div>
+      <div class="lrow k370-lrow"><span>Rights</span><strong>${rights}</strong></div>
+      <div class="lrow k370-lrow"><span>Money</span><strong>${money}</strong></div>
+      <div class="lrow k370-lrow"><span>Counted</span><strong>${counted.charAt(0).toUpperCase() + counted.slice(1)}.</strong></div>
     </div>
     <p style="margin:8px 0 0">${mine ? `<span class="badge ok">You confirmed: looks right</span>` : `<button class="btn small-btn" type="button" onclick="dealConfirm('${b.id}')">Looks right</button>`} ${theirs ? `<span class="badge ok">${role === "business" ? "Creator" : "Business"} confirmed</span>` : `<span class="small muted">Waiting on the ${role === "business" ? "creator" : "business"}.</span>`}</p>
   </div>`;
@@ -23216,7 +23216,7 @@ async function loadDirectOffers() {
       return;
     }
     direct.innerHTML = `<div class="vx-stagger">` + mine.map((o) => { const rights = o.visitRights || rightsForVisit(o.kind); const booked = bookedOfferIds.has(o.id); return `
-      <div class="card mb slot-card">
+      <div class="card mb slot-card k370-invite">
         <div class="slot-top">
           ${bizChipHtml(o.businessName)}
           <div class="slot-body">
@@ -23226,7 +23226,7 @@ async function loadDirectOffers() {
           </div>
         </div>
         ${o.lineup ? lineupCreatorBlockHtml(o) : ""}
-        <div class="slot-value"><span class="sv-num">${o.kind === "coupon" ? esc(couponFaceLabelClient(o.coupon)) : `$${fmtPrice(o.kind === "paid" ? o.cashRate : o.dollarCap)}`}</span><span class="sv-lbl">${o.kind === "paid" ? "Your rate · you keep 97%" : o.kind === "coupon" ? "Coupon value" : "Comp value"}</span></div>
+        <div class="slot-value k370-value"><span class="sv-num">${o.kind === "coupon" ? esc(couponFaceLabelClient(o.coupon)) : `$${fmtPrice(o.kind === "paid" ? o.cashRate : o.dollarCap)}`}</span><span class="sv-lbl">${o.kind === "paid" ? "Your rate · you keep 97%" : o.kind === "coupon" ? "Coupon value" : "Comp value"}</span></div>
         <div class="slot-deal">
         ${dealRowsHtml(o)}
         ${o.kind === "paid" && o.paidBrief ? `<p class="small"><strong>Key points:</strong> ${esc(o.paidBrief)}</p>` : ""}
@@ -24121,7 +24121,7 @@ async function submitHonorReport(e, bookingId) {
 function visitCard(b, role) {
   const post = b.post;
   let html = `
-  <div class="card visit-card mb" id="visit-${b.id}">
+  <div class="card visit-card mb k370-visit" id="visit-${b.id}">
     <div class="flex-between"><strong>${esc(b.title)}</strong>${complianceBadge(b)}</div>
     <p class="small muted">${role === "creator" ? esc(b.businessName) : "@" + esc(b.creatorHandle) + " (" + esc(b.creatorName) + ")"} &middot; ${esc(marketDisplayName(b.market))} &middot; ${b.kind === "coupon" ? `Coupon: ${esc(couponSummaryClient(b.coupon, b.businessName))}` : `Comp: ${esc(b.whatComped)} (cap ${currencySymbolForMarket(b.market)}${fmtMoney(b.dollarCap)})`}${b.kind === "paid" || b.paidLane || b.kind === "coupon" ? "" : ` &middot; ${coversLine(b)}`} &middot; Visit: ${esc(b.visitDate || b.visitWindow || "Flexible")}</p>`;
   if (role === "creator" && b.redeemedAt && !post && b.postDeadline) {
@@ -24148,7 +24148,7 @@ function visitCard(b, role) {
   // gradient covers both.
   if (role === "creator" && b.codeStatus === "issued") {
     html += `
-    <div class="j250-codehero">
+    <div class="j250-codehero k370-codehero ink370">
       <p class="ui-kicker" style="margin:0">Your one-time visit code</p>
       <div class="grid cols-2">
         <div>
@@ -24169,7 +24169,7 @@ function visitCard(b, role) {
   // one counted walk-in for this visit.
   if (role === "creator" && b.walkin && b.walkin.code && b.status !== "cancelled" && b.status !== "expired") {
     html += `
-    <div class="j334-walkin">
+    <div class="j334-walkin k370-walkin">
       <p class="ui-kicker" style="margin:0">Your walk-in code</p>
       <div class="grid cols-2">
         <div>
@@ -24222,7 +24222,7 @@ function visitCard(b, role) {
     const audLine250 = role === "creator"
       ? (pct > 0 ? `This code is for your followers, not for your visit: share it in your post, your audience gets ${pct}% off at ${esc(b.businessName)} when they use it at the register, and every use counts back to this visit. Never show this code at the counter for your own visit; that is the visit code above.` : `This code is for your followers, not for your visit: share it in your post, and when followers use it at the register their spend counts back to this visit. No discount rides on this code. Never show this code at the counter for your own visit; that is the visit code above.`)
       : (pct > 0 ? `Your chosen code discount: ${pct}% off for customers who use it, rung up at your own register.` : `A counting code only: no percentage off rides on it. It is rung up at your own register.`);
-    html += `<div class="j250-audsec">
+    html += `<div class="j250-audsec k370-audsec">
       <p class="ui-kicker" style="margin:0 0 8px">For your audience</p>
       <div class="showcase-block">
       <h4>Audience code: ${esc(b.creatorCode)}</h4>
@@ -24290,7 +24290,7 @@ function visitCard(b, role) {
   // type the code, one call, one counted walk-in.
   if (role === "business" && b.walkin && b.walkin.code) {
     html += `
-    <div class="j334-walkin">
+    <div class="j334-walkin k370-walkin">
       <p class="ui-kicker" style="margin:0">Walk-ins</p>
       <div class="j334-walkin-num" id="walkin-count-${b.id}">${b.walkin.walkins || 0}</div>
       <p class="small muted" style="margin:2px 0 0">${(b.walkin.walkins || 0) === 1 ? "customer has" : "customers have"} shown ${esc(b.creatorName || "the creator")}'s walk-in code (${esc(b.walkin.code)}) here.</p>
@@ -24308,7 +24308,7 @@ function visitCard(b, role) {
     if (b.kind === "paid" || b.paidLane) html += `<p class="small"><strong>${esc(postingTermsLineClient(b))}</strong> Paid visits follow the terms agreed on the booking.</p>`;
   }
   if (role === "creator" && b.redeemedAt && !post) {
-    html += `<div class="j226-card" style="margin-top:12px" data-j226="walkthrough-entry"><h3 class="j226-h2" style="margin:0">Post your proof</h3><p class="small" style="margin:4px 0 0"><strong>Your visit is done. Now post about it.</strong></p><p class="small muted" style="margin:4px 0 0">The same three steps, every visit: post it, paste the link, and we track it from there.</p><div class="j226-cta"><button class="btn" type="button" onclick="return openPostWalk226('${b.id}')">Post about my visit</button><button class="btn ghost" type="button" onclick="return openVisitDone226('${b.id}')">See the steps</button></div></div>`;
+    html += `<div class="j226-card k370-walk" style="margin-top:12px" data-j226="walkthrough-entry"><h3 class="j226-h2" style="margin:0">Post your proof</h3><p class="small" style="margin:4px 0 0"><strong>Your visit is done. Now post about it.</strong></p><p class="small muted" style="margin:4px 0 0">The same three steps, every visit: post it, paste the link, and we track it from there.</p><div class="j226-cta"><button class="btn" type="button" onclick="return openPostWalk226('${b.id}')">Post about my visit</button><button class="btn ghost" type="button" onclick="return openVisitDone226('${b.id}')">See the steps</button></div></div>`;
   }
   if (role === "business" && b.compliance && b.compliance.status === "missed") {
     html += `<p class="small">This visit's comp was redeemed and no post was ever delivered. The creator's account has been closed to future offers. ${b.replacementRequestedAt ? "" : "You can request a replacement visit below."}</p>`;
@@ -24537,7 +24537,7 @@ function visitCard(b, role) {
 // automatic strike or pause from this booking while the case is
 // open; the copy says exactly that, in plain words.
 function disputeBlock230Html(b) {
-  return `<div class="mt" id="dispute-${b.id}">
+  return `<div class="mt k370-dispute" id="dispute-${b.id}">
     <div id="dispute-status-${b.id}"></div>
     <button class="btn small-btn ghost" type="button" onclick="return disputeToggle230('${b.id}')">${T("Report a problem", "Reportar un problema")}</button>
     <div id="dispute-form-${b.id}" style="display:none;margin-top:8px">
@@ -32472,7 +32472,7 @@ async function loadCampaignSetup() {
   <div class="camp-wrap"><div class="camp-layout"><div class="camp-main">
   <div id="offers-live-only">
   ${foundingBiz ? `<p class="small" style="margin:14px 0 0"><strong>Building ahead:</strong> build a campaign now and it saves as a draft. Drafts go out the day ${esc(foundingBizPlace(state.user))} opens. Nothing is sent to a creator before then.</p>${sigDraftCardHtml(state.user)}` : ""}
-  <div class="panel camp-form189" id="offer-composer" style="margin-top:18px">
+  <div class="panel camp-form189 k370-form" id="offer-composer" style="margin-top:18px">
     <h3 style="margin-top:0">Create an offer</h3>
     <div id="form-error"></div>
     ${campaignGuideHtml()}
@@ -32596,9 +32596,9 @@ async function loadCampaignSetup() {
       <div id="o2-dignity"></div>
       <div id="o2-strength" class="showcase-block"></div>
       <p class="small muted">Describe the experience, never the opinion.</p>
-      <p class="small muted">${VISIT_GUARANTEE_LINE}</p>
-      <p class="small muted">${BOOKING_STARTED_LINE}</p>
-      <div class="cta-row" style="justify-content:flex-start">
+      <p class="small muted k370-guarantee">${VISIT_GUARANTEE_LINE}</p>
+      <p class="small muted k370-started">${BOOKING_STARTED_LINE}</p>
+      <div class="cta-row k370-ctarow" style="justify-content:flex-start">
         ${foundingBiz
           ? `<button class="btn" type="button" onclick="return createOfferV2(event, true)">${state.lineupTargets && state.lineupTargets.length ? `Save all ${state.lineupTargets.length === 5 ? "five" : state.lineupTargets.length} for opening day` : mode === "direct" ? "Save invite for opening day" : "Save for opening day"}</button>`
           : `<button class="btn" type="submit">${state.lineupTargets && state.lineupTargets.length ? `Send all ${state.lineupTargets.length === 5 ? "five" : state.lineupTargets.length} invites` : mode === "direct" ? "Send invite" : "Create this offer"}</button>
@@ -32612,7 +32612,7 @@ async function loadCampaignSetup() {
   <div id="offer-peek" style="display:none"></div>
   </div>
   </div>
-  <aside class="camp-rail">${campRailHtml(mode, g, myPlan, planObj)}<div id="offer-peek-rail187" style="margin-top:14px"></div></aside>
+  <aside class="camp-rail k370-rail">${campRailHtml(mode, g, myPlan, planObj)}<div id="offer-peek-rail187" style="margin-top:14px"></div></aside>
   </div></div>
   <div id="offer-info-pop" class="sheet-overlay" style="display:none" onclick="if(event.target===this) closeOfferInfo()">
     <div class="sheet">
@@ -36113,7 +36113,7 @@ async function submitOutcome330(bookingId, worthIt) {
   return false;
 }
 function outcomeCard330Html(b) {
-  return `<div class="panel" style="margin-top:12px">
+  return `<div class="panel k370-outcome" style="margin-top:12px">
     <h4 style="margin:0 0 4px">What did this visit produce?</h4>
     <p class="small muted" style="margin:0 0 8px">One tap is enough. It goes on this campaign's record and helps Magpie match you better next time.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">

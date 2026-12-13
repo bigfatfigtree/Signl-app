@@ -4043,7 +4043,22 @@ const PAID_LANE = {
   creatorFeePct: 3,
   minRate: 50,
   escrowHoldHoursAfterProof: 48,
-  paymentNote: "Paid visit recorded, no card charged. Magpie holds the payment, and payment lands within 48 hours after you complete the booking, once your payout details are set up.",
+  // Build -370 trace: this note is the DEFAULT on every paid
+  // booking (offer-accept path and direct path both snapshot it,
+  // and the creator email + visit card + deal surfaces read the
+  // snapshot). attachPaidFunds runs right after creation: with
+  // the Connect rail off it returns null and NO card is charged;
+  // with the rail on and a card on file it authorizes that card
+  // (createHeldCharge, capture_method manual) and OVERWRITES
+  // this note with FUNDS_HELD_NOTE; needs_card / charge_failed
+  // keep this default, and no charge has succeeded in either.
+  // So this wording must be true in BOTH states: it names the
+  // card-on-file authorization that happens when payments are
+  // live, and the recorded / no card charged state until then.
+  // (verify-paidlane + verify-connect pin the gate-off state on
+  // the "no card charged" words; verify-connect pins the held
+  // state's exact FUNDS_HELD_NOTE, which is unchanged.)
+  paymentNote: "Paid visit recorded. When payments are live, the business's card on file is authorized at booking and Magpie holds the payment; while payments are not live, the visit is recorded in the app, no card charged. Payment lands within 48 hours after you complete the booking, once your payout details are set up.",
 };
 function paidMath(rate) {
   const r = Math.round(Number(rate) * 100) / 100;
