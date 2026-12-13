@@ -255,7 +255,13 @@ async function main() {
   // cross-reference in the row, the server-side linkedSide.
   check("applications render two sections (Business first, Creator second)", appJs.includes('sectionHtml("business", "Business applications")') && appJs.includes('sectionHtml("creator", "Creator applications")') && appJs.indexOf('sectionHtml("business"') < appJs.indexOf('sectionHtml("creator"'));
   check("each section carries its own search input + body", appJs.includes('id="apps-search-${role}"') && appJs.includes('id="apps-body-${role}"') && appJs.includes("function adminAppSectionBody187(role)") && appJs.includes("function adminAppSearchApply187(role)"));
-  check("each section shows its own counts (pending first)", appJs.includes("<strong>${d.pend.length} pending</strong> &middot; ${d.dec.length} decided"));
+  // SUPERSEDED by Build -368 (Jeff's ruling, 2026-12-13: real
+  // people only): the section head's HEADLINE count is now the
+  // real-people signed-up number (adminQueueRealCount368 —
+  // approved or pending, testers out, matching Home), printed
+  // first; the pending/decided list counts still follow it and
+  // still describe the lists exactly as rendered.
+  check("each section shows its own counts (real-people headline first, then the list counts)", appJs.includes("<strong>${adminQueueRealCount368(data, role)} signed up</strong> &middot; ${d.pend.length} pending &middot; ${d.dec.length} decided"));
   check("per-section Deck/List views", appJs.includes("adminAppViewByRole187") && appJs.includes("function adminDeckHtml(pend, role)"));
   check("list rows cross-reference the dual-role other side", seg(appJs, "async function loadApplications()", "// ---------- Admin: Applications sections").includes("Dual account") && seg(appJs, "async function loadApplications()", "// ---------- Admin: Applications sections").includes("see ${u.linkedSide.role === \"business\" ? \"Business\" : \"Creator\"} applications"));
   check("per-record actions still render per row (approve, reject, activate, tester)", (() => { const s = seg(appJs, "async function loadApplications()", "// ---------- Admin: Applications sections"); return s.includes("reviewApp('${u.id}','approve')") && s.includes("toggleRejectEditor('${u.id}')") && s.includes("activateBusiness('${u.id}')") && s.includes("setTester('${u.id}'"); })());

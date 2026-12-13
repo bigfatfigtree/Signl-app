@@ -39078,6 +39078,30 @@ function adminAppInFilter(u) {
 }
 function adminAppClearFilter() { adminAppFilter = null; loadApplications(); return false; }
 
+// Build -368 (Jeff's ruling, 2026-12-13: "I only want to see
+// real people always. I don't care about test and deletions."):
+// the Review queue's headline count for one section, on the
+// ONE definition Home uses — approved or pending, tester
+// records excluded. Rejections never count, and deleted
+// records never reach this payload at all (the server's
+// allUsers() filters them). The server computes the count on
+// the applications payload (summary.realCreators /
+// summary.realBusinesses — platformTotals126 /
+// reviewCounts288 over the same scoped list Home's totals
+// read); the fallback recounts the payload's own rows with
+// the identical predicate, for payloads that predate the
+// fields. The queue's LISTS are untouched: the pending and
+// decided counts printed beside the headline still describe
+// the lists exactly as rendered, rejected and tester rows
+// included.
+function adminQueueRealCount368(data, role) {
+  const s = (data && data.summary) || {};
+  if (role === "creator" && typeof s.realCreators === "number") return s.realCreators;
+  if (role === "business" && typeof s.realBusinesses === "number") return s.realBusinesses;
+  const rows = [...((data && data.pending) || []), ...((data && data.decided) || [])];
+  return rows.filter((u) => u && u.role === role && (u.status === "approved" || u.status === "pending") && !u.tester).length;
+}
+
 async function loadApplications() {
   const el = document.getElementById("tab-body");
   try {
@@ -39208,7 +39232,7 @@ async function loadApplications() {
       return `<section class="apps-section187 apps-sec288-${role}" id="apps-sec-${role}"${role === adminAppSection195 ? "" : " style=\"display:none\""}>
       <div class="apps-sec-head187">
         <h2 style="margin:0">${title}</h2>
-        <span class="muted small"><strong>${d.pend.length} pending</strong> &middot; ${d.dec.length} decided</span>
+        <span class="muted small"><strong>${adminQueueRealCount368(data, role)} signed up</strong> &middot; ${d.pend.length} pending &middot; ${d.dec.length} decided</span>
       </div>
       <div class="apps-sec-tools187">
         <input id="apps-search-${role}" type="search" placeholder="Search this section: name, email${role === "business" ? ", business name" : ", @handle"}" value="${esc(adminAppSearch187[role])}" oninput="adminAppSearchApply187('${role}')">

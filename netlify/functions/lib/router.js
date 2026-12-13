@@ -2141,7 +2141,13 @@ async function refreshAdminStatsSummary244() {
     roi: actAgg.roi,
     offersCreated: offers.length,
     applications: applications.length,
-    postsDelivered: posts.length,
+    // postsDelivered is NOT posts.length: the fenced
+    // engagement pass below assigns it the count of REAL
+    // posts only (Build -368 fix pass; independent review
+    // of the -367 draft, §5(i) — the raw count included the
+    // 35 seeded demo posts). Placeholder 0 until that pass
+    // runs, a few lines down in this same function.
+    postsDelivered: 0,
   };
   // Engagement: labeled creator-reported, with the count of
   // posts that carry any reported number; the zero state is
@@ -2162,12 +2168,55 @@ async function refreshAdminStatsSummary244() {
   // per-visit by definition).
   let reportedPosts = 0;
   const engTotals340 = { views: 0, likes: 0, comments: 0, shares: 0, saves: 0, total: 0 };
+  // Build -368 (Jeff's ruling, 2026-12-13: "I only want to see
+  // real people always. I don't care about test and deletions."):
+  // this pass counts REAL posts only. The 2026-12-13 breakdown
+  // proved the live Overview totals (708,386 views) were 100%
+  // seeded demo data: the Build -285 Sample Cafe post and the
+  // Build -291 demo-scenario posts, every one stamped
+  // sample:true and authored by tester-flagged @sample.signl.demo
+  // accounts, while this function's own creator counts above
+  // already exclude tester users via isTester. A post is now
+  // excluded when the post itself is sample-flagged
+  // (post.sample === true) or when its creator is a tester user
+  // (isTester, the same predicate the creator counts use).
+  // The creator lookup rides the user list this function
+  // already loaded (`all`, one allUsers() pass at the top) via
+  // an in-memory id map — zero new store reads, no per-post
+  // store.get (LOADER RULE). reportedPosts counts only the
+  // included posts, so the Overview honestly reads 0 until the
+  // first real campaign post lands. No demo record is deleted
+  // or modified; this is counting only. The rest of the
+  // Activity section above (per-visit, booking-joined) is
+  // unchanged; its postsDelivered field is assigned from this
+  // pass's fenced count just below (fix pass, review §5(i)).
+  const userById368 = new Map();
+  for (const u of all) if (u && u.id) userById368.set(u.id, u);
+  let realPosts368 = 0;
   for (const p of posts) {
+    if (!p || p.sample === true) continue;
+    const postCreator368 = p.creatorId ? userById368.get(p.creatorId) : null;
+    if (postCreator368 && isTester(postCreator368)) continue;
+    realPosts368 += 1;
     const eg = engagementFor226(p);
     if (eg.views != null || eg.likes != null || eg.comments != null || eg.shares != null || eg.saves != null) reportedPosts += 1;
     for (const k of ["views", "likes", "comments", "shares", "saves"]) engTotals340[k] += eg[k] || 0;
   }
   engTotals340.total = engTotals340.views + engTotals340.likes + engTotals340.comments + engTotals340.shares + engTotals340.saves;
+  // Build -368 fix pass (independent review of the -367
+  // draft, §5(i), BLOCKING): activity.postsDelivered was a
+  // raw posts.length — it counted all 35 seeded demo posts
+  // and renders as the "Posts delivered" cell in the Stats
+  // Overview's Activity panel, directly above this
+  // Engagement band. It now carries this pass's fenced
+  // count: every post that passed the sample/tester fence
+  // above, whether or not it carries metrics (that is what
+  // distinguishes it from reportedPosts). The rest of the
+  // Activity band (visits / counted customers / register
+  // spend / ROI) still rides the shared booking aggregate
+  // above, untouched — fencing that is a separate scoping
+  // decision for Jeff, per the same review.
+  activity.postsDelivered = realPosts368;
   const engagement = {
     views: engTotals340.views,
     likes: engTotals340.likes,
@@ -40620,6 +40669,30 @@ async function route(event) {
         markets: LAUNCH_MARKET_LABELS.map(([name, label]) => ({ market: name, label, ...rosterCounts(creatorsAll.filter((u) => normalizeMarketName(u.market) === name)) })),
         all: rosterCounts(creatorsAll),
         auto,
+        // Build -368 (Jeff's ruling, 2026-12-13: "I only want to
+        // see real people always. I don't care about test and
+        // deletions."): the Review queue's HEADLINE counts, on
+        // the ONE real-people definition Home uses, so the two
+        // screens show one number. The -289-era diagnostic
+        // proved the gap: this endpoint's pending + decided
+        // lists count every non-admin record in scope (decided
+        // = any status != pending, no tester filter), so the
+        // queue's implied total always read higher than Home —
+        // the difference was rejected applications and
+        // tester-flagged demo/sample records sitting in the
+        // decided pile. realCreators is platformTotals126 over
+        // this same scoped list (creator, approved or pending,
+        // tester records excluded — the exact Home totals
+        // definition; deleted records never reach this list at
+        // all, allUsers() filters accountDeleted). realBusinesses
+        // is the same shape for businesses (reviewCounts288's
+        // businessesSignedUp: approved or pending, testers out —
+        // Home's business signed-up definition). The pending and
+        // decided LISTS are unchanged: every record they carried
+        // still renders, rejections and tester rows included —
+        // only the headline count's definition changes.
+        realCreators: platformTotals126(users).creatorsSignedUp,
+        realBusinesses: reviewCounts288(users).businessesSignedUp,
       };
       const payload = { pending: pending.map(attach), decided: decided.map(attach), summary };
       aggMemoPSet(`admin-applications:${user.id}`, ["user", "booking", "post", "review", "bizreview", "offer", "config"], payload);
