@@ -39,9 +39,9 @@ function check(name, cond, extra) {
 function part(t) { console.log(`\n== ${t}`); }
 
 part("A. Stamp + wiring");
-check("stamp: -370 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-374";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-374"'));
-check("index.html loads /theme-v3.css at the -370 bust", indexHtml.includes('/theme-v3.css?v=2026.12.13-374'));
-check("index.html loads /app.js at the -370 bust", indexHtml.includes('/app.js?v=2026.12.13-374'));
+check("stamp: -370 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-375";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-375"'));
+check("index.html loads /theme-v3.css at the -370 bust", indexHtml.includes('/theme-v3.css?v=2026.12.13-375'));
+check("index.html loads /app.js at the -370 bust", indexHtml.includes('/app.js?v=2026.12.13-375'));
 
 part("B. Surface 1 — offer composer (both modes, rail, footer)");
 check("composer root carries k370-form", appJs.includes('class="panel camp-form189 k370-form" id="offer-composer"'));
@@ -137,7 +137,7 @@ check("client paymentsLive() branch untouched (live vs recorded wording)", appJs
 
 part("J. Invariants — Spanish, pending-dark, loader rule");
 check("Spanish pins intact (deal + report-problem pairs)", appJs.includes('"El trato, en palabras simples"') && appJs.includes('"Reportar un problema"'));
-check("router store.get count unchanged from the -361 base (598 — zero new store reads)", (routerJs.match(/store\.get\(/g) || []).length === 598, String((routerJs.match(/store\.get\(/g) || []).length));
+check("router store.get count is 602 (598 at the -361 base, still 598 at -374, + 4 from Build -375: the admin languages repair route's single-record gets — userId, email index, indexed user, read-back — on the admin-gated repair path only, the audience-correction pattern; zero new reads on any public/request path)", (routerJs.match(/store\.get\(/g) || []).length === 602, String((routerJs.match(/store\.get\(/g) || []).length));
 check("app.js gains no store reads (client renders over loaded data only)", !appJs.includes("store.get"));
 
 part("K. Served over HTTP (dev server)");
@@ -155,10 +155,10 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -370 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-374", String(bootRes.headers.get("x-signl-build")));
-  const servedCss = await (await fetch(BASE + "/theme-v3.css?v=2026.12.13-374")).text();
+  check("bootstrap carries the -370 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-375", String(bootRes.headers.get("x-signl-build")));
+  const servedCss = await (await fetch(BASE + "/theme-v3.css?v=2026.12.13-375")).text();
   check("served theme-v3.css carries the k370 block", servedCss.includes(".k370-form .fgroup") && servedCss.includes(".k370-codehero") && servedCss.includes(".k370-deal"));
-  const servedApp = await (await fetch(BASE + "/app.js?v=2026.12.13-374")).text();
+  const servedApp = await (await fetch(BASE + "/app.js?v=2026.12.13-375")).text();
   check("served app.js carries every k370 surface hook", ["k370-form", "k370-rail", "k370-invite", "k370-deal", "k370-visit", "k370-codehero", "k370-walk", "k370-done", "k370-report", "k370-outcome"].every((h) => servedApp.includes(h)));
   const pendRes = await fetch(BASE + "/api/c/pend370");
   check("a pending creator stays dark (404)", pendRes.status === 404, String(pendRes.status));
