@@ -137,7 +137,7 @@ console.log("== unit: fld class collision fix (final fix pass) ==");
   const appJsFld = fs.readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
   check("fldfix: zero solo class=\"fld\" label/div uses remain in app.js", !/class="fld"/.test(appJsFld));
   check("fldfix: zero solo class=\"fld\" uses in server lib (national.js)", !/class="fld"/.test(fs.readFileSync(new URL("../netlify/functions/lib/national.js", import.meta.url), "utf8")));
-  check("fldfix: all renamed uses carry class=\"nfld178\" (27 from -178 + 7 brief fields + 1 seat-invite field from -351)", (appJsFld.match(/class="nfld178"/g) || []).length === 35, String((appJsFld.match(/class="nfld178"/g) || []).length));
+  check("fldfix: all renamed uses carry class=\"nfld178\" (27 from -178 + 7 brief fields + 1 seat-invite field from -351 + 3 seat fields from -353)", (appJsFld.match(/class="nfld178"/g) || []).length === 38, String((appJsFld.match(/class="nfld178"/g) || []).length));
   check("fldfix: production band sections untouched (2x class=\"fld fld-mint\")", (appJsFld.match(/class="fld fld-mint"/g) || []).length === 2);
   for (const fn of ["renderNationalCampaignPage", "natComposerHtml", "natBrandEditorHtml", "loadAdminNational178"]) {
     const a = appJsFld.indexOf(`function ${fn}(`);

@@ -3490,6 +3490,7 @@ const saleskit331 = require("./saleskit");
 // + /api/admin/national surfaces; cross-cutting helpers from this
 // file reach it through the deps object built at dispatch.
 const national = require("./national");
+const bizseats = require("./bizseats");
 const pilots = require("./pilots");
 const notifyLib = require("./notify");
 const pushLib = require("./push");
@@ -33114,7 +33115,10 @@ async function route(event) {
   ]);
   preamble202.catch(() => {});
   const ctx = await getAuthUser(event);
-  const user = ctx.user;
+  // Build -353: `user` is a let because the local seat swap
+  // below can re-point it at the seat owner's record for the
+  // working surfaces. The actor always stays on ctx.user.
+  let user = ctx.user;
 
   // Build -138: admin permission migration + activity stamp. An
   // admin record with no adminPerms predates the permission layer
@@ -33150,6 +33154,78 @@ async function route(event) {
   if (viewAs && method !== "GET") {
     const isExitPath = seg[0] === "auth" && (seg[1] === "exit-view" || seg[1] === "logout");
     if (!isExitPath) return err(403, VIEW_AS_READ_ONLY_MESSAGE);
+  }
+
+  // Build -353: business team seats (both lanes). A business
+  // account whose business.seatOf points at another business
+  // works inside that owner's account. Resolution is point
+  // gets only (the owner record + the caller's own seat
+  // record): LOADER RULE clean, and it runs only for the small
+  // set of accounts that carry a seatOf pointer at all.
+  // seat353 = { owner, role: "admin"|"member", lane, seat }.
+  let seat353 = null;
+  if (!viewAs && user && user.role === "business" && user.business && user.business.seatOf && user.business.seatOf !== user.id) {
+    try {
+      const ownerRec353 = await store.get(`user:${user.business.seatOf}`);
+      if (ownerRec353 && ownerRec353.role === "business") {
+        const lane353 = national.isNationalBusiness(ownerRec353) ? "national" : "local";
+        const seatRec353 = await store.get(`${lane353 === "national" ? "nseat" : "bseat"}:${ownerRec353.id}:${String(user.email || "").toLowerCase()}`);
+        seat353 = {
+          owner: ownerRec353,
+          lane: lane353,
+          seat: seatRec353 || null,
+          // A missing seat record (a pre-roles national seat, or
+          // a pointer whose record is gone) reads as the least
+          // privilege: member. The local swap below additionally
+          // requires an ACCEPTED bseat before it engages.
+          role: seatRec353 && seatRec353.status === "accepted" ? (seatRec353.role === "admin" ? "admin" : "member") : "member",
+          accepted: !!(seatRec353 && seatRec353.status === "accepted"),
+        };
+      }
+    } catch (e) { seat353 = null; /* a store hiccup never breaks the request; the actor just works as themselves */ }
+  }
+  ctx.seat353 = seat353;
+
+  // Owner-only fences (Build -353): a seat member or admin, on
+  // EITHER lane, never touches plan/billing, the business or
+  // brand profile, photos, the market, the register connection,
+  // or the staff PIN. Checked here, pre-swap, in plain words.
+  // Creators never carry seat353, so their saves are untouched.
+  if (seat353) {
+    const seatWorkLine = "Your seat covers the daily work: offers and campaigns, bookings, messages and reports.";
+    if (method === "POST" && seg[0] === "me" && seg[1] === "plan") return err(403, `Plan and billing belong to the account owner. ${seatWorkLine}`);
+    if (method === "PATCH" && seg[0] === "me" && seg[1] === "profile" && user.role === "business") return err(403, `The business profile belongs to the account owner. ${seatWorkLine}`);
+    if ((method === "POST" || method === "DELETE") && seg[0] === "me" && seg[1] === "photo") return err(403, `Business photos belong to the account owner. ${seatWorkLine}`);
+    if (method === "POST" && seg[0] === "me" && seg[1] === "market") return err(403, `The market setting belongs to the account owner. ${seatWorkLine}`);
+    if (seg[0] === "me" && seg[1] === "square" && (method === "POST" || seg[2] === "start")) return err(403, `The register connection belongs to the account owner. ${seatWorkLine}`);
+    if (method === "POST" && seg[0] === "me" && seg[1] === "staff" && (seg[2] === "pin" || seg[2] === "signout-all")) return err(403, `The staff PIN belongs to the account owner. ${seatWorkLine}`);
+  }
+
+  // Local team seats (Build -353): /business/seats/* is the
+  // bizseats module's own surface. seg[0] "business" otherwise
+  // only carries the two inline report reads far below
+  // (post-report, stats), which never collide with seg[1]
+  // "seats". The module always receives the ACTOR.
+  if (seg[0] === "business" && seg[1] === "seats") {
+    return bizseats.handleBizSeatsApi({ user, seg, method, event, query, deps: { json, err, parseBody, nowIso, notifyUser } });
+  }
+
+  // The local seat swap (Build -353): for the working surfaces
+  // only, the effective user becomes the seat OWNER's record,
+  // so the inline handlers below read and write the owner's
+  // offers, bookings, messages and reports. Personal /me
+  // subroutes stay the actor's. Module dispatches (recruiter,
+  // bdev, national, pilot, admin, auth, internal, verify) use
+  // seg values outside this allowlist, so they always receive
+  // the actor, never the swap. A client-supplied business id
+  // is never consulted: the swap target comes only from the
+  // actor's own seatOf pointer plus their accepted seat record.
+  if (seat353 && seat353.lane === "local" && seat353.accepted) {
+    const SEAT_WORK_SEGS353 = ["offers", "bookings", "block", "deals", "messages", "creators", "open-offers", "business", "me"];
+    const ME_PERSONAL353 = ["notifications", "push", "account", "payouts", "platforms"];
+    if (SEAT_WORK_SEGS353.includes(seg[0]) && !(seg[0] === "me" && ME_PERSONAL353.includes(seg[1]))) {
+      user = seat353.owner;
+    }
   }
 
   // Staff recruiter console (Build -70): the recruiter's own API.
@@ -34019,6 +34095,25 @@ async function route(event) {
     }
     const meUser = await withFounding(user);
     await withLinkedSide(meUser, user);
+    // Build -353: a business account sitting on a team (either
+    // lane) carries its seat standing on the me payload, so the
+    // client renders the right chrome: the team card and role,
+    // no Plan entries, the admin's team panel. seat353 was
+    // resolved above with point gets; the fallback here covers
+    // a seatOf pointer whose seat record did not resolve.
+    if (user.role === "business" && user.business && user.business.seatOf) {
+      meUser.seatOf = user.business.seatOf;
+      if (seat353) {
+        meUser.seatRole = seat353.role;
+        meUser.seatBusinessName = seat353.lane === "national" ? national.brandDisplayName(seat353.owner) : bizseats.businessDisplayName(seat353.owner);
+      } else {
+        meUser.seatRole = "member";
+        try {
+          const seatOwner353 = await store.get(`user:${user.business.seatOf}`);
+          meUser.seatBusinessName = !seatOwner353 ? "" : national.isNationalBusiness(seatOwner353) ? national.brandDisplayName(seatOwner353) : bizseats.businessDisplayName(seatOwner353);
+        } catch (e) { meUser.seatBusinessName = ""; }
+      }
+    }
     // Build -226 update pass: the viewer's saved ids ride the
     // me payload (savedIds: { creators, businesses, offers }),
     // so feed cards and profiles render the bookmark filled

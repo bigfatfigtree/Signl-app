@@ -152,6 +152,13 @@ function businessScopeOf(user) {
 function isNationalBusiness(user) {
   return !!user && user.role === "business" && businessScopeOf(user) === "national";
 }
+// Build -353: seat roles. A seat record carries "admin" or
+// "member"; a record written before roles existed carries
+// neither and reads as "member". The owner is the account
+// itself and never has a seat record.
+function seatRoleOf(seat) {
+  return seat && seat.role === "admin" ? "admin" : "member";
+}
 function isNationalSentinelMarket(market) {
   return typeof market === "string" && normalizeMarketName(market) === NATIONAL_MARKET;
 }
@@ -660,6 +667,7 @@ module.exports = {
   VERIFY_CHECKLIST_KEYS,
   businessScopeOf,
   isNationalBusiness,
+  seatRoleOf,
   isNationalSentinelMarket,
   countsTowardMarket,
   brandDisplayName,
@@ -994,6 +1002,13 @@ async function handleNationalApi(ctx) {
     const campaigns = (await listCampaigns()).map((c) => campaignOnRead(c)).filter((c) => c.businessId === accountUser.id);
     const hands = (await listAllHands()).filter((h) => h.businessId === accountUser.id);
     const biz = accountUser.business || {};
+    // Build -353: the caller's seat role rides the account
+    // payload (one point get, members only).
+    let seatRole = "owner";
+    if (seatMember) {
+      const mySeat = await store.get(`nseat:${accountUser.id}:${String(user.email || "").toLowerCase()}`);
+      seatRole = seatRoleOf(mySeat);
+    }
     return json(200, {
       account: {
         scope: "national",
@@ -1002,6 +1017,7 @@ async function handleNationalApi(ctx) {
         status: accountUser.status,
         accessState: deps.businessAccessState(accountUser),
         seatMember,
+        seatRole,
         seatOwnerBrand: seatMember ? brandDisplayName(accountUser) : null,
         verified: !!biz.verifiedAt,
         verifiedAt: biz.verifiedAt || null,
@@ -1382,8 +1398,9 @@ async function handleNationalApi(ctx) {
   // then on works inside the owner's account: campaigns, briefs,
   // matches, booking and reports all resolve to the owner above.
   // The owner alone invites and removes; a member can leave.
-  // v1 has no role matrix: a member can do everything
-  // in the dashboard except manage seats and the brand profile.
+  // Build -353 adds roles on the seat record: an admin manages
+  // member seats, a member manages none, and only the owner
+  // changes roles (see the management block below).
   if (seg[1] === "seats") {
     const myEmail = String(user.email || "").toLowerCase();
     if (seg[2] === "invites" && method === "GET") {
@@ -1433,9 +1450,34 @@ async function handleNationalApi(ctx) {
       await logEvent({ type: "national_seat_left", actorId: user.id, actorRole: "business", subjectId: accountUser.id, market: null, data: { email: myEmail } });
       return json(200, { ok: true });
     }
-    // Owner-only seat management.
+    // Seat management (Build -353 roles): the owner manages
+    // everything and is the only one who changes roles or adds
+    // and removes admins. An admin manages MEMBER seats only
+    // (invite as member, remove members). A member manages
+    // nothing. The viewer's own role resolves from their seat
+    // record with one point get; a record with no role reads
+    // as "member" (the pre-roles migration rule).
     if (!isNationalBusiness(accountUser)) return err(404, "Not found");
-    if (seatMember) return err(403, "Only the account owner manages the team seats.");
+    let viewerRole = "owner";
+    if (seatMember) {
+      const mySeat = await store.get(`nseat:${accountUser.id}:${myEmail}`);
+      viewerRole = seatRoleOf(mySeat);
+    }
+    if (seg[2] === "role" && method === "POST") {
+      if (viewerRole !== "owner") return err(403, "Only the account owner changes team roles.");
+      const email = String(b.email || "").trim().toLowerCase();
+      const role = String(b.role || "").trim().toLowerCase();
+      if (role !== "admin" && role !== "member") return err(400, "A seat is an admin or a member. Pick one of those.");
+      const key = `nseat:${accountUser.id}:${email}`;
+      const seat = await store.get(key);
+      if (!seat || seat.status === "removed" || seat.status === "left") return err(404, "That email is not on your team list.");
+      seat.role = role;
+      seat.updatedAt = nowIso();
+      await store.set(key, seat);
+      await logEvent({ type: "national_seat_role", actorId: user.id, actorRole: "business", subjectId: accountUser.id, market: null, data: { email, role } });
+      return json(200, { ok: true, seat: { email, role } });
+    }
+    if (viewerRole === "member") return err(403, "Only the account owner and admins manage the team seats.");
     if (seg.length === 2 && method === "GET") {
       const rows = await store.list(`nseat:${accountUser.id}:`);
       const seats = [];
@@ -1444,30 +1486,34 @@ async function handleNationalApi(ctx) {
         if (!s || s.status === "left" || s.status === "removed") continue;
         let memberName = "";
         if (s.memberId) { const m = await store.get(`user:${s.memberId}`); memberName = m ? (m.name || "") : ""; }
-        seats.push({ email: s.email, status: s.status, memberName, invitedAt: s.createdAt, acceptedAt: s.acceptedAt || null });
+        seats.push({ email: s.email, status: s.status, role: seatRoleOf(s), memberName, invitedAt: s.createdAt, acceptedAt: s.acceptedAt || null });
       }
       seats.sort((a, z) => String(a.email).localeCompare(String(z.email)));
-      return json(200, { seats });
+      return json(200, { seats, viewerRole });
     }
     if (seg.length === 2 && method === "POST") {
       const email = String(b.email || "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err(400, "Enter the team member's email address.");
       if (email === String(accountUser.email || "").toLowerCase()) return err(400, "That is your own email. You are already the owner of this account.");
+      let role = String(b.role || "member").trim().toLowerCase();
+      if (role !== "admin" && role !== "member") return err(400, "A seat is an admin or a member. Pick one of those.");
+      if (role === "admin" && viewerRole !== "owner") return err(403, "Only the account owner adds an admin. Admins can invite members.");
       const key = `nseat:${accountUser.id}:${email}`;
       const existing = await store.get(key);
       if (existing && (existing.status === "invited" || existing.status === "accepted")) return err(409, "That email is already on your team list.");
-      const seat = { businessId: accountUser.id, email, status: "invited", invitedBy: user.id, memberId: null, createdAt: nowIso(), updatedAt: nowIso(), acceptedAt: null };
+      const seat = { businessId: accountUser.id, email, role, status: "invited", invitedBy: user.id, memberId: null, createdAt: nowIso(), updatedAt: nowIso(), acceptedAt: null };
       await store.set(key, seat);
       const idx = await store.get(`email:${email}`).catch(() => null);
       if (idx && idx.userId) await deps.notifyUser(idx.userId, "national_seat_invite", `${brandDisplayName(accountUser)} invited you to join their team on Magpie. Open your dashboard to accept.`, {}).catch(() => {});
-      await logEvent({ type: "national_seat_invited", actorId: user.id, actorRole: "business", subjectId: accountUser.id, market: null, data: { email } });
-      return json(201, { seat: { email, status: "invited", invitedAt: seat.createdAt } });
+      await logEvent({ type: "national_seat_invited", actorId: user.id, actorRole: "business", subjectId: accountUser.id, market: null, data: { email, role } });
+      return json(201, { seat: { email, status: "invited", role, invitedAt: seat.createdAt } });
     }
     if (seg.length === 2 && method === "DELETE") {
       const email = String(b.email || "").trim().toLowerCase();
       const key = `nseat:${accountUser.id}:${email}`;
       const seat = await store.get(key);
       if (!seat || seat.status === "removed" || seat.status === "left") return err(404, "That email is not on your team list.");
+      if (viewerRole === "admin" && seatRoleOf(seat) === "admin") return err(403, "Admins can remove member seats. Only the account owner removes an admin.");
       seat.status = "removed";
       seat.updatedAt = nowIso();
       await store.set(key, seat);

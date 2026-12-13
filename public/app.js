@@ -3128,7 +3128,7 @@ function moreRowsFor() {
       { icon: "play", label: "Posts & licenses", sub: "Every post about you, and the ones you can reuse.", tab: "Content" },
       // Build -178: a national account has no plan — the row
       // never appears in its menus.
-      ...(u.business && u.business.scope === "national" ? [] : [{ icon: "receipt", label: "Plan & billing", sub: "Your plan, your visits, your billing.", tab: "Plan" }]),
+      ...(u.business && (u.business.scope === "national" || u.business.seatOf) ? [] : [{ icon: "receipt", label: "Plan & billing", sub: "Your plan, your visits, your billing.", tab: "Plan" }]),
       { icon: "person", label: "Your business page", sub: "How creators see your business.", tab: "Profile" },
       { icon: "bubble", label: "Messages", sub: "Talk to a creator about a visit or an offer.", tab: "Messages", badge: b.messages || 0 },
       { icon: "sliders", label: "Settings", sub: "Account, staff PIN, notifications.", tab: "Settings" },
@@ -3387,7 +3387,7 @@ function everythingGroups125() {
         R("bars", "Results", "What your campaigns did", "Analytics"),
       ] },
       { title: "Account", rows: [
-        ...(u.business && u.business.scope === "national" ? [] : [R("receipt", "Plan & billing", "In Wallet", "Plan")]),
+        ...(u.business && (u.business.scope === "national" || u.business.seatOf) ? [] : [R("receipt", "Plan & billing", "In Wallet", "Plan")]),
         R("bubble", "Messages", "Talk to a creator about a visit or an offer", "Messages", { badge: b.messages || 0 }),
         R("sliders", "Settings", "Account, staff PIN, notifications", "Settings"),
         R("help", "Help", "How Magpie works, in plain words", "Help"),
@@ -3606,7 +3606,7 @@ function hamburgerGroups137() {
       ] },
       { title: "Account", rows: [
         R("person", "Business profile", "What creators see", "Profile"),
-        R("receipt", "Wallet", "Your plan, your visits, your billing", "Plan"),
+        ...(u.business && u.business.seatOf ? [] : [R("receipt", "Wallet", "Your plan, your visits, your billing", "Plan")]),
         R("bars", "Stats", "What your campaigns did", "Analytics"),
         ...(u.bizdevSeat && u.bizdevSeat.active ? [Object.assign(R("building", "Biz Dev home", "Your seller dashboard", "BD Home"), { act: "return bdGoShell()", tag: "Seat holders" })] : []),
         R("sliders", "Settings", "Account, staff PIN, notifications", "Settings"),
@@ -5358,7 +5358,7 @@ function railItems() {
     add("c", "list", "Visits & Posts", "return go('dashboard','Visits & Posts')", t === "Visits & Posts");
     add("c", "visits", "Counter", "return go('dashboard','Counter')", t === "Counter");
     // Build -178: a national account has no plan — no Plan stop.
-    if (!(u.business && u.business.scope === "national")) add("c", "wallet", "Plan", "return go('dashboard','Plan')", t === "Plan");
+    if (!(u.business && (u.business.scope === "national" || u.business.seatOf))) add("c", "wallet", "Plan", "return go('dashboard','Plan')", t === "Plan");
     return items;
   }
   return null;
@@ -26881,6 +26881,9 @@ async function loadBusinessHome() {
     const receiptPrevPromise = api("GET", `/me/receipt-export?month=${prevMonthKey}`).catch(() => null);
     const offersPromise = api("GET", "/offers").catch(() => null);
     const bookingsPromise = api("GET", "/bookings").catch(() => null);
+    // Build -353: a local team-seat invitation waiting for this
+    // account rides at the top of Home, like the national card.
+    const seatInvitesPromise = api("GET", "/business/seats/invites").catch(() => null);
     const readoutPromise = api("GET", "/me/performance-readout").catch(() => null);
     const d = await api("GET", "/me/business-home");
     const h = d.home;
@@ -27170,10 +27173,16 @@ async function loadBusinessHome() {
     const credit137 = typeof plan137.foundingCredit === "number" ? plan137.foundingCredit : 100;
     const briefBiz = nxQueue.length ? nxQueue[0].text : "You're all caught up.";
     const nq3 = nxQueue.slice(0, 3);
+    let seatInvitesHtml = "";
+    const sid = await seatInvitesPromise;
+    if (sid && (sid.invites || []).length) {
+      seatInvitesHtml = sid.invites.map((i) => `<div class="panel" style="margin-top:10px"><strong>${esc(i.business)} invited you to join their team.</strong><p class="small" style="margin:6px 0 8px">Accept and you work inside their dashboard: their offers, bookings, messages and reports. You can leave the team any time from the Profile tab.</p><button type="button" class="btn small-btn" onclick="return bizAcceptSeat('${i.businessId}')">Join the team</button></div>`).join("");
+    }
     el.innerHTML = `
     <div data-dash>
     ${wsHead("Home", { sub: "Start here.", subKey: "biz-home" })}
     <div class="home-greet"><div class="hg-hi">Hi, ${esc(bz.businessName || u.name || "")}</div><div class="hg-line serif-line">${esc(greetLine)}</div></div>
+    ${seatInvitesHtml}
     ${ob342HomeHtml(d.onboarding)}
     ${sqNoticeHtml()}
     ${sigHero137Html(briefBiz)}
@@ -28219,7 +28228,7 @@ async function renderBizProfileTab() {
     ${live ? "" : `<div class="bp-status-line"><strong>Founding list</strong><span>Your market has not opened yet, so nothing here is sent to a creator until it does.</span></div>`}
     <div class="bp-live-caption">Live preview</div>
     ${bizProfileCardHtml(b, u.market, { live, founding: !live, home: h, reviewsCount: reviews.length, planName: state.bizProfileView.planName, rootId: "biz-profile-live-card" })}
-    ${bizPhotosEditor226Html(u, h)}
+    ${b.seatOf ? "" : bizPhotosEditor226Html(u, h)}
     ${pushReminder226Html("business", "profile")}
     ${wsTabs([
       { label: "Profile", on: bizProfTab === "profile", onclick: "return bizProfSet('profile')" },
@@ -28227,6 +28236,13 @@ async function renderBizProfileTab() {
     ])}`;
     if (bizProfTab === "reviews") {
       el.innerHTML = head + (reviews.length ? `<div class="wcard">${reviews.map((r) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${starsHtml(r.stars)} ${esc(String(r.stars))} — ${esc(r.title || "Visit")}</div><div class="lib-meta">@${esc(r.handle || "")}${r.at ? ` · ${fmtDay(r.at)}` : ""}${r.text ? `<br>${esc(r.text)}` : ""}</div></div></div>`).join("")}</div>` : `<div class="empty-card"><div class="ec-t">No reviews yet</div><div class="ec-s">Reviews come from completed visits.</div></div>`);
+    } else if (b.seatOf) {
+      // Build -353: a seat member or admin works this business
+      // but does not own its profile. They get the team card
+      // (and, for admins, the team panel) instead of the edit
+      // forms; the server fences the saves either way.
+      el.innerHTML = head + bizMemberCardHtml(u) + (u.seatRole === "admin" ? `<div id="biz-seats">${skelHtml("Loading your team...", 1)}</div>` : "");
+      if (u.seatRole === "admin") loadBizSeats();
     } else {
       el.innerHTML = head + `
       ${igAssistCardHtml("bp", "business")}
@@ -28287,8 +28303,10 @@ async function renderBizProfileTab() {
         </div>
         <div class="field"><label>Talking points</label><textarea id="bp-pk-points" rows="3" maxlength="600" placeholder="Family owned since 1998. The patio seats 40 and dogs are welcome.">${esc(pk.talkingPoints || "")}</textarea></div>`; })()}
         <button class="btn ws-primary" onclick="saveBusinessProfile('optional')">Save optional</button> <span id="bp-ok-opt" class="saved"></span>
-      </div>`;
+      </div>
+      <div id="biz-seats">${skelHtml("Loading your team...", 1)}</div>`;
       bindBizProfileWysiwyg();
+      loadBizSeats();
       try { const ch226 = channels226Html(h || b, { business: true }); if (ch226) el.insertAdjacentHTML("beforeend", ch226); } catch (e) {}
     }
   } catch (err) {
@@ -45514,7 +45532,12 @@ function renderNationalBusinessDash() {
   if (tab === "NatDiscover") { el.innerHTML = head + `<div id="nat-discover">${skelHtml("Loading creators...", 2)}</div>`; loadNatDiscover(); }
   if (tab === "NatReports") { el.innerHTML = head + `<div id="nat-reports">${skelHtml("Loading your reports...", 1)}</div>`; loadNatReports(); }
   if (tab === "NatBrand") {
-    if (u.business && u.business.seatOf) { el.innerHTML = head + natMemberBrandHtml(u); }
+    if (u.business && u.business.seatOf) {
+      // Build -353: an admin seat also gets the team panel
+      // (member seats only; the server enforces the limits).
+      el.innerHTML = head + natMemberBrandHtml(u) + (u.seatRole === "admin" ? `<div id="nat-seats">${skelHtml("Loading your team...", 1)}</div>` : "");
+      if (u.seatRole === "admin") loadNatSeats();
+    }
     else { el.innerHTML = head + natBrandEditorHtml(u) + `<div id="nat-seats">${skelHtml("Loading your team...", 1)}</div>`; natMkSync("brand"); loadNatSeats(); }
   }
 }
@@ -46143,9 +46166,10 @@ async function natSaveBrand(ev) {
 // sees the brand read-only, works the campaigns, and can leave.
 function natMemberBrandHtml(u) {
   const bz = u.business || {};
+  const role = u.seatRole === "admin" ? "Admin" : "Member";
   return `<section class="wcard" style="margin-top:12px">
     <h3 style="margin-top:0">You are on the ${esc(bz.brandName || bz.businessName || "brand")} team</h3>
-    <p>The account owner manages this brand profile and the team seats. You work the campaigns: drafts, briefs, matches, picks and reports are all shared with the whole team.</p>
+    <p><strong>Your role: ${role}.</strong> The account owner manages this brand profile${u.seatRole === "admin" ? "; you manage the member seats below" : " and the team seats"}. You work the campaigns: drafts, briefs, matches, picks and reports are all shared with the whole team.</p>
     ${bz.website ? `<p class="small" style="margin:6px 0 0"><strong>Website:</strong> ${esc(bz.website)}</p>` : ""}
     ${(bz.brandAbout || bz.about) ? `<p class="small" style="margin:6px 0 0"><strong>What they sell:</strong> ${esc(bz.brandAbout || bz.about)}</p>` : ""}
     <div style="margin-top:12px"><button type="button" class="btn small-btn ghost" onclick="return natLeaveSeat()">Leave this team</button></div>
@@ -46156,16 +46180,25 @@ async function loadNatSeats() {
   if (!host) return;
   try {
     const d = await api("GET", "/national/seats");
-    const rows = (d.seats || []).map((s) => `<div class="flex-between" style="padding:8px 0;border-top:1px solid var(--line)">
+    const viewerRole = d.viewerRole || "owner";
+    const isOwner = viewerRole === "owner";
+    const rows = (d.seats || []).map((s) => {
+      const roleCell = isOwner
+        ? `<label class="small muted">Role <select onchange="return natSeatRole('${esc(s.email)}', this.value)"><option value="member"${s.role !== "admin" ? " selected" : ""}>Member</option><option value="admin"${s.role === "admin" ? " selected" : ""}>Admin</option></select></label>`
+        : `<span class="small muted">${s.role === "admin" ? "Admin" : "Member"}</span>`;
+      const canRemove = isOwner || s.role !== "admin";
+      return `<div class="flex-between" style="padding:8px 0;border-top:1px solid var(--line)">
       <div><strong>${esc(s.memberName || s.email)}</strong>${s.memberName ? ` <span class="small muted">${esc(s.email)}</span>` : ""}<div class="small muted">${s.status === "accepted" ? "On the team: they see your campaigns, briefs and reports." : "Invited: the seat is theirs the moment they sign in with this email and accept."}</div></div>
-      <button type="button" class="btn small-btn ghost" onclick="return natRemoveSeat('${esc(s.email)}')">Remove</button>
-    </div>`).join("");
+      <div style="display:flex;gap:8px;align-items:center">${roleCell}${canRemove ? `<button type="button" class="btn small-btn ghost" onclick="return natRemoveSeat('${esc(s.email)}')">Remove</button>` : ""}</div>
+    </div>`;
+    }).join("");
     host.innerHTML = `<section class="wcard" style="margin-top:16px">
       <h3 style="margin-top:0">Your team</h3>
-      <p class="small muted" style="margin:0 0 8px">Invite the people who work on your campaigns. A seat lets them sign in and work inside this dashboard: campaigns, briefs and reports. You can remove a seat any time.</p>
+      <p class="small muted" style="margin:0 0 8px">Invite the people who work on your campaigns. A seat lets them sign in and work inside this dashboard: campaigns, briefs and reports. Members do the daily work. Admins also manage the member seats. You can remove a seat any time.</p>
       ${rows || `<p class="small muted">No team seats yet.</p>`}
       <form onsubmit="return natInviteSeat(event)" style="margin-top:10px">
         <label class="nfld178"><span>Invite by email</span><input id="nat-seat-email" type="email" placeholder="teammate@yourbrand.com"></label>
+        ${isOwner ? `<label class="nfld178"><span>Their role</span><select id="nat-seat-role"><option value="member">Member: daily work only</option><option value="admin">Admin: daily work, and manages member seats</option></select></label>` : ""}
         <button type="submit" class="btn">Send the invitation</button>
       </form>
     </section>`;
@@ -46174,8 +46207,14 @@ async function loadNatSeats() {
 async function natInviteSeat(ev) {
   ev.preventDefault();
   const email = document.getElementById("nat-seat-email").value;
-  try { await api("POST", "/national/seats", { email }); loadNatSeats(); }
+  const roleEl = document.getElementById("nat-seat-role");
+  try { await api("POST", "/national/seats", { email, role: roleEl ? roleEl.value : "member" }); loadNatSeats(); }
   catch (e) { alert(e.message); }
+  return false;
+}
+async function natSeatRole(email, role) {
+  try { await api("POST", "/national/seats/role", { email, role }); loadNatSeats(); }
+  catch (e) { alert(e.message); loadNatSeats(); }
   return false;
 }
 async function natRemoveSeat(email) {
@@ -46192,6 +46231,79 @@ async function natAcceptSeat(businessId) {
 async function natLeaveSeat() {
   if (!confirm("Leave this team? You will lose access to their dashboard right away.")) return false;
   try { await api("POST", "/national/seats/leave", {}); location.reload(); }
+  catch (e) { alert(e.message); }
+  return false;
+}
+
+// ---------- Build -353: team seats (local businesses) ----------
+// The same words and layout as the national panel, on the local
+// endpoints. Owners and admins manage seats here (admins manage
+// member seats only); a member sees the team card and Leave.
+function bizMemberCardHtml(u) {
+  const b = u.business || {};
+  const role = u.seatRole === "admin" ? "Admin" : "Member";
+  return `<section class="wcard" style="margin-top:12px">
+    <h3 style="margin-top:0">You are on the ${esc(u.seatBusinessName || b.businessName || "business")} team</h3>
+    <p><strong>Your role: ${role}.</strong> The account owner manages this business profile${u.seatRole === "admin" ? "; you manage the member seats below" : " and the team seats"}. You work the daily side: offers, bookings, messages and reports are all shared with the whole team.</p>
+    <div style="margin-top:12px"><button type="button" class="btn small-btn ghost" onclick="return bizLeaveSeat()">Leave this team</button></div>
+  </section>`;
+}
+async function loadBizSeats() {
+  const host = document.getElementById("biz-seats");
+  if (!host) return;
+  try {
+    const d = await api("GET", "/business/seats");
+    const viewerRole = d.viewerRole || "owner";
+    const isOwner = viewerRole === "owner";
+    const rows = (d.seats || []).map((s) => {
+      const roleCell = isOwner
+        ? `<label class="small muted">Role <select onchange="return bizSeatRole('${esc(s.email)}', this.value)"><option value="member"${s.role !== "admin" ? " selected" : ""}>Member</option><option value="admin"${s.role === "admin" ? " selected" : ""}>Admin</option></select></label>`
+        : `<span class="small muted">${s.role === "admin" ? "Admin" : "Member"}</span>`;
+      const canRemove = isOwner || s.role !== "admin";
+      return `<div class="flex-between" style="padding:8px 0;border-top:1px solid var(--line)">
+      <div><strong>${esc(s.memberName || s.email)}</strong>${s.memberName ? ` <span class="small muted">${esc(s.email)}</span>` : ""}<div class="small muted">${s.status === "accepted" ? "On the team: they see your offers, bookings and reports." : "Invited: the seat is theirs the moment they sign in with this email and accept."}</div></div>
+      <div style="display:flex;gap:8px;align-items:center">${roleCell}${canRemove ? `<button type="button" class="btn small-btn ghost" onclick="return bizRemoveSeat('${esc(s.email)}')">Remove</button>` : ""}</div>
+    </div>`;
+    }).join("");
+    host.innerHTML = `<section class="wcard" style="margin-top:16px">
+      <h3 style="margin-top:0">Your team</h3>
+      <p class="small muted" style="margin:0 0 8px">Invite the people who work on your offers. A seat lets them sign in and work inside this dashboard: offers, bookings, messages and reports. Members do the daily work. Admins also manage the member seats. You can remove a seat any time.</p>
+      ${rows || `<p class="small muted">No team seats yet.</p>`}
+      <form onsubmit="return bizInviteSeat(event)" style="margin-top:10px">
+        <label class="nfld178"><span>Invite by email</span><input id="biz-seat-email" type="email" placeholder="teammate@yourbusiness.com"></label>
+        ${isOwner ? `<label class="nfld178"><span>Their role</span><select id="biz-seat-role"><option value="member">Member: daily work only</option><option value="admin">Admin: daily work, and manages member seats</option></select></label>` : ""}
+        <button type="submit" class="btn">Send the invitation</button>
+      </form>
+    </section>`;
+  } catch (e) { host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+}
+async function bizInviteSeat(ev) {
+  ev.preventDefault();
+  const email = document.getElementById("biz-seat-email").value;
+  const roleEl = document.getElementById("biz-seat-role");
+  try { await api("POST", "/business/seats", { email, role: roleEl ? roleEl.value : "member" }); loadBizSeats(); }
+  catch (e) { alert(e.message); }
+  return false;
+}
+async function bizRemoveSeat(email) {
+  if (!confirm(`Remove ${email} from your team? They lose access to this dashboard right away.`)) return false;
+  try { await api("DELETE", "/business/seats", { email }); loadBizSeats(); }
+  catch (e) { alert(e.message); }
+  return false;
+}
+async function bizSeatRole(email, role) {
+  try { await api("POST", "/business/seats/role", { email, role }); loadBizSeats(); }
+  catch (e) { alert(e.message); loadBizSeats(); }
+  return false;
+}
+async function bizAcceptSeat(businessId) {
+  try { await api("POST", "/business/seats/accept", { businessId }); location.reload(); }
+  catch (e) { alert(e.message); }
+  return false;
+}
+async function bizLeaveSeat() {
+  if (!confirm("Leave this team? You will lose access to their dashboard right away.")) return false;
+  try { await api("POST", "/business/seats/leave", {}); location.reload(); }
   catch (e) { alert(e.message); }
   return false;
 }
