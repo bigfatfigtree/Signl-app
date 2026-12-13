@@ -52,7 +52,7 @@ def open_signup(page):
     page.wait_for_selector(".jb352", timeout=20000)
     page.wait_for_timeout(900)
 
-def signup_dom_pins(page, label):
+def signup_dom_pins(page, label, national=False):
     dom = page.evaluate("""() => {
       const seg = document.querySelector('.jb352');
       const t = seg ? seg.innerText : '';
@@ -67,8 +67,16 @@ def signup_dom_pins(page, label):
     check(label + ": DOM has no Instagram handle field and no draft block", dom["igEls"] == 0 and "Draft my setup" not in dom["text"] and "Instagram handle" not in dom["text"], dom["igEls"])
     check(label + ": DOM has no Step 3", "Step 3" not in dom["text"])
     check(label + ": category grid carries the full 19-card set", dom["catCards"] == 19, dom["catCards"])
-    check(label + ": stranger copy reads sign up free, first campaign free, plan only after",
-          "Your first campaign is free." in dom["text"] and "no plan to pick today" in dom["text"], dom["text"][:200])
+    if national:
+        # Fix pass (review m1): the national path carries its own
+        # stranger copy (custom Enterprise pricing, nothing
+        # charged at signup, profile submitted for review), never
+        # the local founding-plan story.
+        check(label + ": stranger copy reads national: Enterprise pricing, nothing charged, submitted for review",
+              "Custom Enterprise pricing" in dom["text"] and "nothing is charged at signup" in dom["text"] and "submitted to the Magpie team for review" in dom["text"] and "no plan to pick today" not in dom["text"], dom["text"][:200])
+    else:
+        check(label + ": stranger copy reads sign up free, first campaign free, plan only after",
+              "Your first campaign is free." in dom["text"] and "no plan to pick today" in dom["text"], dom["text"][:200])
     return dom
 
 with sync_playwright() as pw:
@@ -97,7 +105,7 @@ with sync_playwright() as pw:
     # ---------- desktop: national path ----------
     page.click('.jb-card[data-val="national"]')
     page.wait_for_timeout(500)
-    signup_dom_pins(page, "national desktop")
+    signup_dom_pins(page, "national desktop", national=True)
     check("national desktop: brand fields show and market hides",
           page.is_visible("#jb-national-fields") and not page.is_visible("#jb-market-field"))
     shot(page, "signup-national-desktop")

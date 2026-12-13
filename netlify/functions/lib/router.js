@@ -4775,6 +4775,17 @@ async function evaluateStandingTerms(deal, creatorUser, businessId) {
 // terms — never a chat transcript.
 async function materializeDeal(deal) {
   const ts = nowIso();
+  // Build -354 fix pass (review M1): acceptance materializes a
+  // live, booked campaign, and no earlier deal step meets the
+  // -354 gate (deal creation is a proposal, like a draft; the
+  // respond/accept step is the other side's action), so the
+  // gate and the consumption live HERE, at the one moment a
+  // deal goes live. A gated business gets the sentinel back and
+  // both callers answer 403 plan_choice_required before any
+  // offer or booking is stored; the deal itself stays pending.
+  const biz354 = await store.get(`user:${deal.businessId}`);
+  const gate354 = biz354 ? freeCampaignGate354(biz354) : null;
+  if (gate354) return { gate354 };
   const cur = dealCurrentProposal(deal);
   const t = cur.terms;
   const offer = {
@@ -4818,6 +4829,20 @@ async function materializeDeal(deal) {
   // Build -148: a deal accepted from a prompt brief closes the
   // prompt's outcome chain the same way a composer create does.
   if (deal.sourceBrief && deal.sourceBrief.promptId) { try { await linkPromptToOffer(deal.sourceBrief.promptId, offer, { id: deal.businessId }); } catch (e) { /* linkage never blocks */ } }
+  // Build -354 fix pass (review M1): this deal campaign just
+  // went live, so a planless local business spends its one free
+  // campaign on it. Consumption runs BEFORE the booking is
+  // created so the helper's free-first designation rides the
+  // offer into createBookingForOffer, which reserves the -255
+  // credit against the booking exactly as on the other lanes.
+  if (biz354) {
+    const consumed354 = await consumeFreeCampaign354(biz354, offer, ts);
+    if (consumed354) {
+      await store.set(`offer:${offer.id}`, offer);
+      biz354.updatedAt = nowIso();
+      await store.set(`user:${biz354.id}`, biz354);
+    }
+  }
   const creator = await store.get(`user:${deal.creatorId}`);
   const booking = await createBookingForOffer({ offer, creator, via: "deal_accept" });
   booking.dealId = deal.id;
@@ -21902,7 +21927,14 @@ async function bundleBookings332(bundle) {
 
 async function businessHome(user) {
   const now = Date.now();
-  const plan = planById(user.business.plan) || PLANS[0];
+  // Build -354 fix pass (review m2): a planless local business
+  // has NO plan, and the old PLANS[0] fallback invented
+  // Self-Service stats for it (allowance, credit, the Wallet
+  // name on Home). The fallback now applies only when the
+  // record carries a plan reference the book cannot resolve; a
+  // truly planless record reads plan null, the allowance reads
+  // zero, and the client states the free-campaign truth.
+  const plan = planById(user.business.plan) || planById(user.business.planId) || (businessHasPlan354(user) ? PLANS[0] : null);
   const bookings = (await allBookings()).filter((b) => b.businessId === user.id);
   const posts = await allPosts();
   const postByBooking = new Map(posts.map((p) => [p.bookingId, p]));
@@ -21918,7 +21950,7 @@ async function businessHome(user) {
   const allowance = planAllowanceFor(bookings, plan, now);
   const delivered = bookings.filter((b) => postByBooking.has(b.id));
   const onTime = delivered.filter((b) => postByBooking.get(b.id).onTime);
-  const planAllocation = plan.priceMonthly / plan.visitsPerMonth;
+  const planAllocation = plan ? plan.priceMonthly / plan.visitsPerMonth : 0;
   const roasInputs = delivered.map((b) => ({ ...b, planAllocation }));
   await enrichRoasEstimateInputs(roasInputs);
   const roasInputById = new Map(roasInputs.map((x) => [x.id, x]));
@@ -22071,8 +22103,8 @@ async function businessHome(user) {
 
   return {
     streetBundle: streetBundleCard332,
-    business: { name: user.business.businessName, category: user.business.category, market: user.market, planId: plan.id, planName: user.business.planName, billingStatus: user.business.billingStatus, accessState: businessAccessState(user), availability: standingAvailabilityView(user.business) },
-    plan: { id: plan.id, name: plan.name, priceMonthly: plan.priceMonthly, foundingCredit: plan.foundingCredit, firstMonthPriceMonthly: plan.firstMonthPriceMonthly, minMonths: plan.minMonths, visitsPerMonth: plan.visitsPerMonth },
+    business: { name: user.business.businessName, category: user.business.category, market: user.market, planId: plan ? plan.id : null, planName: user.business.planName, billingStatus: user.business.billingStatus, accessState: businessAccessState(user), availability: standingAvailabilityView(user.business) },
+    plan: plan ? { id: plan.id, name: plan.name, priceMonthly: plan.priceMonthly, foundingCredit: plan.foundingCredit, firstMonthPriceMonthly: plan.firstMonthPriceMonthly, minMonths: plan.minMonths, visitsPerMonth: plan.visitsPerMonth } : null,
     marketLive: await isMarketLive(user.market),
     // Build -99: the ONE setup checklist rides the home
     // payload (it carries its own allDone retire state; the
@@ -22202,7 +22234,12 @@ async function allLicenses() {
 }
 async function businessPerformanceReadout(user) {
   const now = Date.now();
-  const plan = planById(user.business.plan) || PLANS[0];
+  // Build -354 fix pass (review m2): same derivation fix as
+  // businessHome: a planless record reads plan null (allowance
+  // zero, no invented plan visits for Maggie's notices), never
+  // a derived Self-Service. readoutAggregates already treats a
+  // null plan as no allocation.
+  const plan = planById(user.business.plan) || planById(user.business.planId) || (businessHasPlan354(user) ? PLANS[0] : null);
   const offers = (await allOffers()).filter((o) => o.businessId === user.id);
   const bookings = (await allBookings()).filter((b) => b.businessId === user.id);
   const posts = await allPosts();
@@ -22226,7 +22263,7 @@ async function businessPerformanceReadout(user) {
   if (!delivered.length) {
     recommendation = { type: "next", text: "Your funnel fills in once your campaigns are live.", action: "create_offer" };
   } else {
-    const planAllocation = plan.priceMonthly / plan.visitsPerMonth;
+    const planAllocation = plan ? plan.priceMonthly / plan.visitsPerMonth : 0;
     const candidates = [];
     for (const b of delivered) {
       const post = postByBooking.get(b.id);
@@ -43646,6 +43683,18 @@ async function route(event) {
       if (planChoiceRequired255(user)) {
         return json(403, { error: PLAN_CHOICE_ERROR_255, code: "plan_choice_required" });
       }
+      // Build -354 fix pass (review B1): a Block booking whose
+      // offers go straight to "open" is campaigns going live, so
+      // it meets the same free-campaign gate as POST /offers
+      // before anything is stored. When the market is not live
+      // or the business is still founding, createBlockOffer213
+      // saves drafts instead, and drafts meet the gate later at
+      // publish, exactly like a hand-built draft.
+      const blockLive354 = (await isMarketLive(user.market)) && !isFoundingBusiness(user);
+      if (blockLive354) {
+        const gate354 = freeCampaignGate354(user);
+        if (gate354) return json(403, gate354);
+      }
       const b = parseBody(event);
       const ids = [...new Set((Array.isArray(b.creatorIds) ? b.creatorIds : []).filter((x) => typeof x === "string"))];
       if (!ids.length || ids.length > 5) return err(400, "Pick between 1 and 5 creators for one Block booking.");
@@ -43688,14 +43737,35 @@ async function route(event) {
       const blockRec = { id: crypto.randomUUID(), businessId: user.id, market: user.market, kind, title, memberIds: ids, createdAt: nowIso(), sent: 0, drafted: 0, skipped: 0 };
       const snapshot = { businessName: (user.business || {}).businessName || "", members: memberViews.map((m) => ({ userId: m.userId, name: m.name, handle: m.handle, photoUrl: m.photoUrl, neighborCount: m.neighborCount, neighborExtrapolated: m.neighborExtrapolated })), combinedNeighbors: totals.combinedNeighbors, anyExtrapolated: totals.anyExtrapolated, at: blockRec.createdAt };
       const results = [];
+      let firstOpenOffer354 = null;
       for (const cu of members) {
         const r = await createBlockOffer213(user, cu, spec, blockRec, snapshot);
+        if (r.offer && r.offer.status === "open" && !firstOpenOffer354) firstOpenOffer354 = r.offer;
         // Handle gating (-255 review round 2): results report
         // the gated member view's handle, never the raw record.
         const gatedHandle = bookRevealed.has(cu.id) ? ((cu.creator || {}).handle || "") : "";
         if (r.offer) { results.push({ creatorId: cu.id, handle: gatedHandle, status: r.offer.status, offerId: r.offer.id }); if (r.offer.status === "open") blockRec.sent += 1; else blockRec.drafted += 1; }
         else if (r.skipped) { results.push({ creatorId: cu.id, handle: gatedHandle, status: "skipped", reason: r.skipped, offerId: r.offerId }); blockRec.skipped += 1; }
         else { results.push({ creatorId: cu.id, handle: gatedHandle, status: "refused", reason: r.error || "Could not send" }); blockRec.skipped += 1; }
+      }
+      // Build -354 fix pass (review B1): one Block booking is
+      // ONE campaign going live, however many creators it
+      // carries, so a planless local business spends its one
+      // free campaign once, on the first open offer. The helper
+      // designates that offer as the free first campaign and the
+      // -255 credit reserves against it exactly as a
+      // POST /offers create designates and reserves.
+      if (firstOpenOffer354) {
+        const consumed354 = await consumeFreeCampaign354(user, firstOpenOffer354, nowIso());
+        if (consumed354) {
+          await store.set(`offer:${firstOpenOffer354.id}`, firstOpenOffer354);
+          if (firstOpenOffer354.freeFirstCampaign === true) {
+            const credit354 = freeFirstCreditOf(user);
+            user.business.freeFirstCampaign = { state: "reserved", grantedAt: (credit354 && credit354.grantedAt) || blockRec.createdAt, offerId: firstOpenOffer354.id, bookingId: null, completedAt: null };
+          }
+          user.updatedAt = nowIso();
+          await store.set(`user:${user.id}`, user);
+        }
       }
       await store.set(`block:${blockRec.id}`, blockRec);
       await logEvent({ type: "block_booked", actorId: user.id, actorRole: "business", subjectId: blockRec.id, market: user.market, data: { title, kind, memberIds: ids, sent: blockRec.sent, drafted: blockRec.drafted, skipped: blockRec.skipped } });
@@ -45307,6 +45377,10 @@ async function route(event) {
       if (standing.auto === "accept") {
         deal.autoRule = standing.rule;
         const booking = await materializeDeal(deal);
+        // Build -354 fix pass (review M1): the -354 gate refused
+        // materialization; the deal stays pending and nothing
+        // was stored.
+        if (booking && booking.gate354) return json(403, booking.gate354);
         deal.status = "accepted";
         deal.updatedAt = nowIso();
         await store.set(`vdeal:${deal.id}`, deal);
@@ -45394,6 +45468,10 @@ async function route(event) {
           const dealBiz = await store.get(`user:${deal.businessId}`);
           if (dealBiz && isFoundingBusiness(dealBiz)) return err(403, foundingBusinessMessage187(dealBiz));
           const booking = await materializeDeal(deal);
+          // Build -354 fix pass (review M1): the -354 gate
+          // refused materialization; the deal stays pending and
+          // nothing was stored.
+          if (booking && booking.gate354) return json(403, booking.gate354);
           deal.status = "accepted";
           deal.updatedAt = nowIso();
           await store.set(`vdeal:${deal.id}`, deal);
@@ -49024,6 +49102,11 @@ async function route(event) {
     if (planChoiceRequired255(user)) {
       return json(403, { error: PLAN_CHOICE_ERROR_255, code: "plan_choice_required" });
     }
+    // Build -354 fix pass (review B2): the swap offer below is
+    // stored "open", a campaign going live, so it meets the
+    // free-campaign gate before anything is stored.
+    const swapGate354 = freeCampaignGate354(user);
+    if (swapGate354) return json(403, swapGate354);
     const b = parseBody(event);
     const target = await store.get(`user:${String(b.creatorId || "")}`);
     if (!target || target.role !== "creator" || target.status !== "approved" || !profileCompleteOf(target)) return err(400, "That creator is not available for a swap");
@@ -49041,6 +49124,22 @@ async function route(event) {
       brief: origOffer ? origOffer.brief : null, assetPacketAttached: booking.kind === "paid",
     };
     await store.set(`offer:${offer.id}`, offer);
+    // Build -354 fix pass (review B2): the swap offer just went
+    // live, so a planless local business spends its one free
+    // campaign on it. The helper designates the offer as the
+    // free first campaign and the -255 credit reserves against
+    // it exactly as a POST /offers create designates and
+    // reserves.
+    const swapConsumed354 = await consumeFreeCampaign354(user, offer, ts);
+    if (swapConsumed354) {
+      await store.set(`offer:${offer.id}`, offer);
+      if (offer.freeFirstCampaign === true) {
+        const credit354 = freeFirstCreditOf(user);
+        user.business.freeFirstCampaign = { state: "reserved", grantedAt: (credit354 && credit354.grantedAt) || ts, offerId: offer.id, bookingId: null, completedAt: null };
+      }
+      user.updatedAt = nowIso();
+      await store.set(`user:${user.id}`, user);
+    }
     await logEvent({ type: "swap_offer_sent", actorId: user.id, actorRole: "business", subjectId: offer.id, market: booking.market, data: { fromBookingId: booking.id, toCreatorId: target.id, fromCreatorId: booking.creatorId } });
     return json(201, { offer });
   }

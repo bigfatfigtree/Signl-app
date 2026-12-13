@@ -6799,7 +6799,7 @@ function renderHelpTab() {
   ${wsHead("Help", { sub: "How Magpie works, in plain words.", subKey: "help" })}
   <div class="wcard">
   ${biz ? `
-    ${isFoundingBusiness(u) ? qa("How founding works", `Your market has not opened yet, and your founding spot is held. Right now you can browse the roster in ${esc(foundingBizPlace(u))}, get your business page ready, and save campaigns as drafts. Nothing is sent to a creator before opening day. When your market opens, we email you that day: your account turns on, your drafts can go out, your plan starts, and your founding rate and $100 first-month credit apply. Nothing is due until then.`) : ""}
+    ${isFoundingBusiness(u) ? qa("How founding works", `Your market has not opened yet, and your founding spot is held. Right now you can browse the roster in ${esc(foundingBizPlace(u))}, get your business page ready, and save campaigns as drafts. Nothing is sent to a creator before opening day. When your market opens, we email you that day: your account turns on, your drafts can go out, your first campaign is free, and your founding rate and $100 first-month credit apply when you pick a plan after that free campaign. Nothing is due until then.`) : ""}
     ${qa("How does a visit work?", "You post an offer or invite a creator. When you select an applicant, or a creator accepts your invite, the visit is booked with a code. Your staff redeem the code at the register with the staff PIN. For a comped visit, the goal is a post within 48 hours of the visit and one week is the hard deadline; a paid booking follows the posting terms written on it.")}
     ${qa("What do I owe the creator?", "Exactly what the offer says: the comped meal or service, up to the dollar cap. Paid bookings pay the creator's listed rate instead.")}
     ${qa("Can I reuse a creator's post?", "A comped visit is native share only: reshare it with credit, nothing more. Paid bookings include one standard license: 90 days from the post date to repost and run ads, never longer. A comped post can be licensed at the creator's listed fee for 90 days from the day the creator approves; the creator approves each use and keeps 97%. Every license shows its end date in Posts & licenses.")}
@@ -7752,7 +7752,7 @@ function sigBankFor(biz) {
       a: (c) => {
         if (c.national) return "Your national account runs on custom Enterprise pricing, set with the Magpie team; there is no set plan. What your account does is campaigns: you post what creators get and what you ask, creators across every market raise a hand, and you pick the ones you want.";
         const head = c.planName ? `Your plan is ${c.planName}${c.planPrice ? `, $${c.planPrice} a month` : ""}${c.planVisits ? `, with ${c.planVisits} creator visits a month` : ""}.` : "You have not picked a plan yet, and you do not need one yet: your first campaign is free, and you pick a founding plan only after you use it.";
-        if (c.founding) return `${head} Your $${c.planCredit} founding credit is banked for your first month, and your founding rate holds while your plan stays active. Nothing is due and nothing is charged while your market is founding. When ${c.market || "your market"} opens, your plan starts: unused visits roll one month, then expire, and the minimum is 3 months.`;
+        if (c.founding) return `${head} Your $${c.planCredit} founding credit is banked for your first month, and your founding rate holds while your plan stays active. Nothing is due and nothing is charged while your market is founding. When ${c.market || "your market"} opens, ${c.planName ? "your plan starts: unused visits roll one month, then expire, and the minimum is 3 months." : "your first campaign is free, and you pick a founding plan only after you use it. Once a plan is picked, unused visits roll one month, then expire, and the minimum is 3 months."}`;
         return `${head} Your founding rate holds while your plan stays active. Unused visits roll one month, then expire, and the minimum is 3 months. Paid bookings and licensing are on every plan.`;
       } },
     { id: "howitworks", q: "How does Magpie work for a business?", ph: ["how does magpie work", "how it works", "what is magpie", "how does this work", "how does signl work", "what is signl"], g: [["magpie", "platform", "this", "signl"], ["work", "works", "start", "process"]], s: [],
@@ -7780,11 +7780,11 @@ function sigBankFor(biz) {
     { id: "metrics", q: "How do I see my results?", ph: ["roas", "my results", "analytics", "metrics", "return on", "how am i doing", "track results"], g: [["results", "numbers", "performance", "sales", "returns"], ["see", "track", "measure", "show", "doing"]], s: ["roas", "analytics", "metrics"],
       a: "Your dashboard follows every visit: the post, its reach and engagement, refreshed as a day 7, 14, and 30 series. When a visit code is redeemed, the sale your staff rang up is counted in dollars on your dashboard, so your return on spend is a number, not a guess. Nothing is shown before it is real, so a campaign that has not run shows no numbers at all.", flow: "See your results" },
     { id: "marketbiz", q: "When does my market open?", ph: ["market open", "when can i start", "join now", "launch", "my city"], g: [["market", "city", "launch"], ["when", "open", "start", "live", "join", "coming"]], s: [],
-      a: (c) => c.national ? "Your national account is not in a market queue. The order for your account is: application approved, brand verification (a person on the Magpie team checks your website and store by hand), then activation. When you are activated, Find creators and campaigns open, and we email you." : (c.live ? "Your market is open and your business is active. You can post offers and invite creators now." : "Businesses join the founding list now and pick a plan at sign-up; no card is charged during founding. Businesses sign up when we are ready to launch, market by market as each founding roster completes. When yours activates, you land in Find creators with the founding roster ready, and you get an email the moment it opens.") },
+      a: (c) => c.national ? "Your national account is not in a market queue. The order for your account is: application approved, brand verification (a person on the Magpie team checks your website and store by hand), then activation. When you are activated, Find creators and campaigns open, and we email you." : (c.live ? "Your market is open and your business is active. You can post offers and invite creators now." : "Businesses join the founding list now and sign up free; no plan is picked at sign-up and no card is charged during founding. Businesses sign up when we are ready to launch, market by market as each founding roster completes. When yours activates, your first campaign is free, you land in Find creators with the founding roster ready, and you get an email the moment it opens. You pick a founding plan only after your free campaign is used.") },
     { id: "counting", q: "How will my results be counted?", ph: ["how will my results be counted", "results counted", "how do you count", "how is it counted", "count my results"], g: [["results", "receipt", "count", "sales"], ["counted", "count", "measured", "measure", "work"]], s: ["receipt"],
       a: "Every visit carries a code your staff enter at the counter. That counts the visit and starts the creator's 48 hour post clock, and their post links back to the visit. Your receipt then keeps three lines separate: visits and posts that happened, the sales your register reported on visit days, and any modeled estimate, labeled as one. Counted, recorded, and modeled numbers are never blended into one figure. Set one of your usual open days under Results, in Proof Controls, and visit days measure against it in real dollars.", flow: "See your results" },
     { id: "opens", q: "What happens when my market opens?", ph: ["what happens when my market opens", "what happens when", "market opens", "opening day", "when it opens"], g: [["market", "opening"], ["opens", "open", "happens", "day"]], s: [],
-      a: (c) => c.national ? "Once your brand is verified and Magpie activates your account, your campaigns can go out to creators in every market. We email you the day it happens. Until then your drafts wait, and nothing is sent to a creator." : (c.live ? "Your market is open and your business is active. Campaigns can go out and creators can be booked now." : `We email you the day ${c.market || "your market"} opens. Your account turns on, the campaigns you saved as drafts can go out, your plan starts, and your founding rate and $${c.planCredit || 100} first-month credit apply. Until that day, nothing is due and nothing is sent to a creator.`) },
+      a: (c) => c.national ? "Once your brand is verified and Magpie activates your account, your campaigns can go out to creators in every market. We email you the day it happens. Until then your drafts wait, and nothing is sent to a creator." : (c.live ? "Your market is open and your business is active. Campaigns can go out and creators can be booked now." : `We email you the day ${c.market || "your market"} opens. Your account turns on, the campaigns you saved as drafts can go out, and your first campaign is free. You pick a founding plan only after you use that free campaign, and your founding rate and $${c.planCredit || 100} first-month credit apply to the plan you pick. Until that day, nothing is due and nothing is sent to a creator.`) },
     { id: "delete-account", q: "How do I delete my account?", ph: ["delete my account", "delete account", "remove my account", "close my account", "erase my account"], g: [["delete", "remove", "close", "erase"], ["account"]], s: [],
       a: (c) => "Before you do: keeping your account keeps your founding rate locked for as long as your plan stays active. Deleting gives that up, and any banked founding credit (like the $100 first-month credit) is lost with it." + (c.founding ? " And one thing worth knowing plainly: your market has not launched yet, it is launching soon, and deleting now means losing your early, founding status in it. Signing back up later starts you over as new." : "") + " If you still want to go ahead: open Settings, then Account, and choose \"Delete my account\" at the bottom. That screen says exactly what goes (your profile, sign-in, referral links and notification settings) and what happens to anything still in flight: open offers and deals close, and bookings that have not happened yet are cancelled, with any held amount going back to you. You confirm by typing DELETE, so it cannot happen by accident." },
     { id: "help", q: "How do I reach a person?", ph: ["password", "contact", "human", "support", "talk to someone", "staff pin", "change my email"], g: [["password", "email", "account", "contact", "support", "human", "help", "pin"], ["change", "reset", "forgot", "update", "talk", "reach", "set"]], s: ["support"],
@@ -16160,9 +16160,9 @@ function renderForBusinesses() {
     <h2 id="jb-headline">For Businesses: create your account</h2>
     <p class="jb-sub"><strong id="jb-active-line">Free to join. No card taken. Your account is active as soon as you sign up.</strong></p>
     <div class="jb-highlights">
-      <div class="jb-hl"><span class="jb-hl-num">Free</span><span class="jb-hl-txt"><strong>Your first campaign is free.</strong> You still pay or comp your creator as normal, we just take nothing.</span></div>
+      <div class="jb-hl"><span class="jb-hl-num">Free</span><span class="jb-hl-txt" id="jb-hl-1"><strong>Your first campaign is free.</strong> You still pay or comp your creator as normal, we just take nothing.</span></div>
       <div class="jb-hl"><span class="jb-hl-num">$0</span><span class="jb-hl-txt">Charged today. No card taken, no checkout.</span></div>
-      <div class="jb-hl"><span class="jb-hl-num">2 min</span><span class="jb-hl-txt">One short form, and no plan to pick today. You choose a founding plan only after your free campaign, and founding pricing locks while you stay subscribed.</span></div>
+      <div class="jb-hl"><span class="jb-hl-num">2 min</span><span class="jb-hl-txt" id="jb-hl-3">One short form, and no plan to pick today. You choose a founding plan only after your free campaign, and founding pricing locks while you stay subscribed.</span></div>
     </div>
     </div>
     <div class="form-body">
@@ -16474,6 +16474,18 @@ function jbScopeSync181() {
   setText("jb-intro-line", national ? "Join the founding business list. We hold your place while your market's roster is built. Founding pricing is locked while you stay subscribed, and activation runs in application order." : "Your account is active right away, and you can build your first campaign now. It opens to creators when your market launches. Founding pricing is locked while you stay subscribed.");
   setText("jb-review-line", national ? " We review every national brand by hand before creators can see it." : " Local business accounts are active right away, with no review wait.");
   setText("jb-submit", national ? "Join founding list" : "Create your account");
+  // Build -354 fix pass (review m1): the header highlight cards
+  // follow the scope too. The local cards carry the founding
+  // plan story; a national brand gets its own true wording
+  // (custom Enterprise pricing, nothing charged at signup, the
+  // profile submitted for review) instead of the local story.
+  const setHtml = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+  setHtml("jb-hl-1", national
+    ? "<strong>Custom Enterprise pricing.</strong> Set with the Magpie team for the markets you operate in, and agreed with you before anything is billed."
+    : "<strong>Your first campaign is free.</strong> You still pay or comp your creator as normal, we just take nothing.");
+  setHtml("jb-hl-3", national
+    ? "One short form, and nothing is charged at signup. Your profile is submitted to the Magpie team for review, and we verify every national brand by hand."
+    : "One short form, and no plan to pick today. You choose a founding plan only after your free campaign, and founding pricing locks while you stay subscribed.");
   const foot = document.getElementById("jb-foot-line");
   if (foot) foot.innerHTML = national
     ? `Reviewed by a person. Decision within 2 business days. Once you join, your status page previews your first drafted offer and exactly how Magpie works; booking itself opens at activation. Creators join separately: <a href="#" onclick="return go('join-creator')">become a founding creator</a>.`
@@ -24812,7 +24824,10 @@ async function loadFoundingBusinessHome() {
   if (hlHost) hlHost.innerHTML = highlights137Html([
     { label: "Campaign drafts", sub: "Saved for opening day", value: String(state._fbzOfferCount || 0) },
     { label: "Visits counted", sub: "Counted at your counter", value: String(fbzBk.filter((b) => b.redeemedAt).length) },
-    { label: "Wallet", sub: `$${fmtPrice(credit137f)} founding credit banked`, value: (plan137f ? plan137f.name : null) || bz137.planName || "Founding", tab: "Plan" },
+    // Build -354 fix pass (review m2): same truth on the
+    // founding Home: a planless local account reads no plan and
+    // its free campaign state, not a derived plan name.
+    (plan137f || bz.scope === "national") ? { label: "Wallet", sub: `$${fmtPrice(credit137f)} founding credit banked`, value: (plan137f ? plan137f.name : null) || bz137.planName || "Founding", tab: "Plan" } : { label: "Wallet", sub: bz.freeCampaignEntitlement && bz.freeCampaignEntitlement.state === "used" ? "Free campaign used. Pick a plan to keep going" : "No plan yet. Your first campaign is free", value: "No plan yet", tab: "Plan" },
   ]);
   const host = document.getElementById("fbz-sig-queue");
   if (host && document.getElementById("tab-body")) {
@@ -27247,7 +27262,10 @@ async function loadBusinessHome() {
       { label: "Creators waiting", sub: "Waiting on your answer", value: String(waiting.length) },
       { label: "Visits counted", sub: "Counted at your counter", value: String(countedVisits) },
       { label: "Posts live", sub: "Posts from your visits", value: String(h.postsLive || 0) },
-      { label: "Wallet", sub: `$${fmtPrice(credit137)} founding credit left`, value: plan137.name || bz.planName || "Plan", tab: "Plan" },
+      // Build -354 fix pass (review m2): a planless local
+      // account's Wallet row states the true state (no plan;
+      // free campaign available or used), never a derived plan.
+      (d.plan || bz.scope === "national") ? { label: "Wallet", sub: `$${fmtPrice(credit137)} founding credit left`, value: plan137.name || bz.planName || "Plan", tab: "Plan" } : { label: "Wallet", sub: bz.freeCampaignEntitlement && bz.freeCampaignEntitlement.state === "used" ? "Free campaign used. Pick a plan to keep going" : "No plan yet. Your first campaign is free", value: "No plan yet", tab: "Plan" },
     ])}
     ${nextSteps137Html(nq3, caughtLinks)}
     ${streetBundleBizCard332(d.streetBundle)}
