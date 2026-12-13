@@ -16691,6 +16691,13 @@ function jbScopeSync181() {
     : `Your account is active as soon as you join. You can build your first campaign right away, and it opens to creators when your market launches. Creators join separately: <a href="#" onclick="return go('join-creator')">become a founding creator</a>.`;
   set("jb-plans", !national);
   set("jb-market-field", !national);
+  // Build -358: the market sub-band wrapping the market fields
+  // follows the same show/hide as the fields themselves, so the
+  // national form never shows an empty band where the market
+  // group sits on the local form.
+  const mf358 = document.getElementById("jb-market-field");
+  const band358 = mf358 && mf358.closest ? mf358.closest(".jb-subband") : null;
+  if (band358) band358.style.display = national ? "none" : "";
   set("jb-national-fields", national);
   if (national) {
     set("jb-city-row", false);
