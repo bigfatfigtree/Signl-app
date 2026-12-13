@@ -157,15 +157,15 @@ try {
   check("non-opted-in creator absent from the payload", !handles.includes("hidden361") && !adminRes.body.includes("hidden361"));
   const entry = food.creators.find((c) => c.handle === "vbfx361") || {};
   check("entry carries exactly the documented fields", JSON.stringify(Object.keys(entry).sort()) === JSON.stringify(ENTRY_KEYS), JSON.stringify(Object.keys(entry).sort()));
-  check("payload shape: market + 12 allCategories, NO counts/totals anywhere",
-    !!payload && payload.market === "Virginia Beach" && payload.allCategories.length === 12 && !adminRes.body.includes('"count"') && !adminRes.body.includes('"total"'));
+  check("payload shape: market + 20 allCategories (the Build -366 unified list), NO counts/totals anywhere",
+    !!payload && payload.market === "Virginia Beach" && JSON.stringify(payload.allCategories) === JSON.stringify(["Food & Drink", "Coffee & Bakeries", "Bars & Nightlife", "Beauty & Hair", "Spa & Wellness", "Fitness", "Health & Medical", "Shopping & Retail", "Fashion & Style", "Things To Do & Events", "Hotels & Travel", "Home Services", "Cars & Auto", "Pets", "Family & Kids", "Sports", "Music", "Gaming & Tech", "Local Life", "Other"]) && !adminRes.body.includes('"count"') && !adminRes.body.includes('"total"'));
 
   const sweepRes = await getList(VB, { token: SWEEP });
   check("valid sweep token: 200 with the same payload the admin got", sweepRes.status === 200 && sweepRes.body === adminRes.body, `${sweepRes.status}`);
 
   const adminNat = await getList("?market=National", { cookie: adminLogin.cookie });
   let natPayload = null; try { natPayload = JSON.parse(adminNat.body); } catch (e) {}
-  check("admin NATIONAL: 200 empty payload", adminNat.status === 200 && !!natPayload && Array.isArray(natPayload.categories) && natPayload.categories.length === 0 && Array.isArray(natPayload.allCategories) && natPayload.allCategories.length === 12, `${adminNat.status} ${adminNat.body.slice(0, 120)}`);
+  check("admin NATIONAL: 200 empty payload", adminNat.status === 200 && !!natPayload && Array.isArray(natPayload.categories) && natPayload.categories.length === 0 && Array.isArray(natPayload.allCategories) && natPayload.allCategories.length === 20, `${adminNat.status} ${adminNat.body.slice(0, 120)}`);
   const sweepNat = await getList("?market=National", { token: SWEEP });
   check("sweep token NATIONAL: 200 empty payload", sweepNat.status === 200 && sweepNat.body === adminNat.body, `${sweepNat.status}`);
 

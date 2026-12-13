@@ -246,7 +246,7 @@ try {
 
   // --- business search: the full filter set over stored fields ---
   const nbSet = await creator("PATCH", "/api/me/profile", { neighborhood: "Oceanfront", compCategories: ["Restaurant meals"] });
-  check("creator sets neighborhood + comp fit via profile edit", nbSet.status === 200 && nbSet.data.user.creator.neighborhood === "Oceanfront" && nbSet.data.user.creator.compCategories.includes("Restaurant meals"), JSON.stringify(nbSet.data.user && nbSet.data.user.creator));
+  check("creator sets neighborhood + comp fit via profile edit", nbSet.status === 200 && nbSet.data.user.creator.neighborhood === "Oceanfront" && nbSet.data.user.creator.compCategories.includes("Food & Drink") && !nbSet.data.user.creator.compCategories.includes("Restaurant meals"), JSON.stringify(nbSet.data.user && nbSet.data.user.creator));
   const discNb = await business("GET", "/api/discover?market=Hampton%20Roads&neighborhood=ocean");
   check("discovery filters by neighborhood text (case-insensitive partial)", (discNb.data.creators || []).some((c) => c.userId === creatorId), JSON.stringify((discNb.data.creators || []).length));
   check("discovery card exposes the neighborhood", (discNb.data.creators || []).some((c) => c.userId === creatorId && c.neighborhood === "Oceanfront" && c.profile.neighborhood === "Oceanfront"));

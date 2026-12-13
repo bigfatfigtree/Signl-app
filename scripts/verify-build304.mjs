@@ -122,7 +122,7 @@ try {
   check("National sentinel, anonymous: 404, exact error body", natAnon.status === 404 && (await natAnon.text()) === NOT_FOUND_BODY, `${natAnon.status}`);
   const nat = await fetch(BASE + "/api/public/local-list?market=National", AUTH);
   const natJson = await nat.json();
-  check("National sentinel, authorized: 200, categories [], 12 allCategories", nat.status === 200 && Array.isArray(natJson.categories) && natJson.categories.length === 0 && Array.isArray(natJson.allCategories) && natJson.allCategories.length === 12, `${nat.status}`);
+  check("National sentinel, authorized: 200, categories [], 20 allCategories (the Build -366 unified list)", nat.status === 200 && Array.isArray(natJson.categories) && natJson.categories.length === 0 && JSON.stringify(natJson.allCategories) === JSON.stringify(["Food & Drink", "Coffee & Bakeries", "Bars & Nightlife", "Beauty & Hair", "Spa & Wellness", "Fitness", "Health & Medical", "Shopping & Retail", "Fashion & Style", "Things To Do & Events", "Hotels & Travel", "Home Services", "Cars & Auto", "Pets", "Family & Kids", "Sports", "Music", "Gaming & Tech", "Local Life", "Other"]), `${nat.status}`);
   const opt = await fetch(BASE + "/api/public/local-list?market=Virginia%20Beach", { method: "OPTIONS" });
   check("OPTIONS: 204 with GET, OPTIONS allowed", opt.status === 204 && (opt.headers.get("access-control-allow-methods") || "").includes("GET"), `${opt.status}`);
 
@@ -150,8 +150,8 @@ try {
   const entry = food.creators.find((c) => c.handle === "vbfx304") || {};
   const ENTRY_KEYS = ["categories", "charter", "handle", "homeMarket", "level", "levelName", "localAudiencePct", "neighborhood", "portfolioSample", "primaryPlatform", "primaryPlatformLabel", "streets"];
   check("entry carries exactly the documented fields", JSON.stringify(Object.keys(entry).sort()) === JSON.stringify(ENTRY_KEYS), JSON.stringify(Object.keys(entry).sort()));
-  check("payload shape: market + 12 allCategories + grouped categories, NO counts/totals anywhere",
-    j2.market === "Virginia Beach" && j2.allCategories.length === 12 && !JSON.stringify(j2).includes('"count"') && !JSON.stringify(j2).includes('"total"'));
+  check("payload shape: market + 20 allCategories (the Build -366 unified list) + grouped categories, NO counts/totals anywhere",
+    j2.market === "Virginia Beach" && JSON.stringify(j2.allCategories) === JSON.stringify(["Food & Drink", "Coffee & Bakeries", "Bars & Nightlife", "Beauty & Hair", "Spa & Wellness", "Fitness", "Health & Medical", "Shopping & Retail", "Fashion & Style", "Things To Do & Events", "Hotels & Travel", "Home Services", "Cars & Auto", "Pets", "Family & Kids", "Sports", "Music", "Gaming & Tech", "Local Life", "Other"]) && !JSON.stringify(j2).includes('"count"') && !JSON.stringify(j2).includes('"total"'));
 
   const r3 = await fetch(BASE + "/api/public/local-list?market=Tampa", AUTH);
   const j3 = await r3.json();
