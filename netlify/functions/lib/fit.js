@@ -36,12 +36,28 @@
 //                  >=3.5 -> 4. Below 3 ratings, ratings say
 //                  nothing at all, exactly like the /c/ page.
 //
-// Category vocabulary is the app's own (markets.js
-// CREATOR_CATEGORIES / BUSINESS_CATEGORIES / COMP_CATEGORIES);
-// the maps below translate between them, they do not invent a
-// new taxonomy.
+// Category vocabulary is the app's own ONE topic list
+// (markets.js TOPIC_CATEGORIES, Build -366): both sides store the
+// same strings, so the category block compares shared strings
+// directly plus the TOPIC_NEARBY beats map. The old CATEGORY_FIT /
+// COMP_FIT translation maps are deleted; retired stored strings
+// fold to topics through canonicalFromList (fold-on-read).
 
-const { MARKETS, normalizeMarketName } = require("./markets");
+const { MARKETS, normalizeMarketName, TOPIC_CATEGORIES, TOPIC_NEARBY, canonicalFromList } = require("./markets");
+
+// Fold a stored category list to topics (retired strings fold,
+// unknown values drop), deduped.
+function foldTopics366(list) {
+  const out = [];
+  for (const raw of Array.isArray(list) ? list : []) {
+    const t = canonicalFromList(String(raw || ""), TOPIC_CATEGORIES);
+    if (t && !out.includes(t)) out.push(t);
+  }
+  return out;
+}
+function foldTopic366(value) {
+  return canonicalFromList(String(value || ""), TOPIC_CATEGORIES);
+}
 
 const WEIGHTS = {
   categoryDirect: 36,
@@ -66,37 +82,11 @@ const WEIGHTS = {
   ratingMinCount: 3,
 };
 
-// Business category -> the creator content categories that fit
-// it. "primary" is the creator category that IS the business's
-// trade (a restaurant lives on Food & Drink content); "adjacent"
-// is a neighboring beat that still fits (a restaurant also fits a
-// Nightlife creator: drinks, evenings out).
-const CATEGORY_FIT = {
-  "Restaurant": { primary: ["Food & Drink"], adjacent: ["Nightlife"] },
-  "Bar": { primary: ["Nightlife"], adjacent: ["Food & Drink"] },
-  "Coffee & Bakery": { primary: ["Food & Drink"], adjacent: [] },
-  "Salon & Barbershop": { primary: ["Beauty & Grooming"], adjacent: [] },
-  "Fitness Studio": { primary: ["Fitness & Wellness"], adjacent: ["Health & Wellness"] },
-  "Retail": { primary: ["Retail & Shopping"], adjacent: [] },
-  "Attraction": { primary: ["Attractions & Events"], adjacent: ["Nightlife"] },
-  "Local Services": { primary: ["Local Services"], adjacent: [] },
-  "Other": { primary: [], adjacent: [] },
-};
-
-// Business category -> the comp categories (what a creator says
-// they would accept) that mean the creator is open to this kind
-// of business's comp.
-const COMP_FIT = {
-  "Restaurant": ["Restaurant meals"],
-  "Bar": ["Drinks & nightlife"],
-  "Coffee & Bakery": ["Restaurant meals"],
-  "Salon & Barbershop": ["Beauty services"],
-  "Fitness Studio": ["Fitness classes & passes", "Health & wellness services"],
-  "Retail": ["Retail products"],
-  "Attraction": ["Attractions & experiences"],
-  "Local Services": ["Local Services"],
-  "Other": ["Other"],
-};
+// Build -366: CATEGORY_FIT and COMP_FIT are DELETED. Both sides
+// pick from the one topic list, so there is nothing to translate:
+// an exact shared topic is a direct hit, a TOPIC_NEARBY beat is
+// the adjacent signal, and a shared topic on the creator's comp
+// picks is the comp signal.
 
 // Creator profession (markets.js PROFESSIONS) -> the business
 // categories where that day job is directly on-topic. A real
@@ -104,27 +94,35 @@ const COMP_FIT = {
 // this taxonomy, and a realtor creator's content is homes and
 // neighborhoods, which is a local service's whole story.
 const PROFESSION_FIT = {
-  "Real estate agent": { categories: ["Local Services"], reason: "Real estate agent: posts homes and neighborhoods for a living" },
-  "Food & drink": { categories: ["Restaurant", "Coffee & Bakery", "Bar"], reason: "Works in food & drink" },
-  "Beauty & style": { categories: ["Salon & Barbershop"], reason: "Works in beauty & style" },
-  "Fitness & wellness": { categories: ["Fitness Studio"], reason: "Works in fitness & wellness" },
-  "Photographer / videographer": { categories: ["Attraction", "Retail"], reason: "Photographer / videographer: shoots places and products for a living" },
+  "Real estate agent": { categories: ["Local Life"], reason: "Real estate agent: posts homes and neighborhoods for a living" },
+  "Food & drink": { categories: ["Food & Drink", "Coffee & Bakeries", "Bars & Nightlife"], reason: "Works in food & drink" },
+  "Beauty & style": { categories: ["Beauty & Hair"], reason: "Works in beauty & style" },
+  "Fitness & wellness": { categories: ["Fitness"], reason: "Works in fitness & wellness" },
+  "Photographer / videographer": { categories: ["Things To Do & Events", "Shopping & Retail"], reason: "Photographer / videographer: shoots places and products for a living" },
 };
 
 // Short labels for the creator-side fit note ("Strong fit · Food ·
 // Richmond"): label fragments only, never a sentence (V4).
 const CATEGORY_SHORT = {
   "Food & Drink": "food",
-  "Nightlife": "nightlife",
-  "Beauty & Grooming": "beauty",
-  "Fitness & Wellness": "fitness",
-  "Health & Wellness": "wellness",
-  "Retail & Shopping": "shopping",
-  "Attractions & Events": "events",
-  "Local Services": "local services",
-  "Lifestyle": "lifestyle",
+  "Coffee & Bakeries": "coffee",
+  "Bars & Nightlife": "nightlife",
+  "Beauty & Hair": "beauty",
+  "Spa & Wellness": "wellness",
+  "Fitness": "fitness",
+  "Health & Medical": "health",
+  "Shopping & Retail": "shopping",
+  "Fashion & Style": "style",
+  "Things To Do & Events": "events",
+  "Hotels & Travel": "travel",
+  "Home Services": "home services",
+  "Cars & Auto": "cars",
+  "Pets": "pets",
+  "Family & Kids": "family",
   "Sports": "sports",
   "Music": "music",
+  "Gaming & Tech": "gaming",
+  "Local Life": "local life",
 };
 
 function norm(s) {
@@ -164,14 +162,18 @@ function computeFit(business, creator) {
   };
   let score = 0;
 
-  // ---- category ----
-  const bizCat = b.category || "";
-  const fit = CATEGORY_FIT[bizCat] || { primary: [], adjacent: [] };
-  const cats = Array.isArray(c.creatorCategories) ? c.creatorCategories : (Array.isArray(c.categories) ? c.categories : []);
-  const direct = fit.primary.find((x) => cats.includes(x));
-  const adjacent = !direct ? fit.adjacent.find((x) => cats.includes(x)) : null;
-  const compCats = Array.isArray(c.compCategories) ? c.compCategories : [];
-  const compHit = !direct && !adjacent ? (COMP_FIT[bizCat] || []).find((x) => compCats.includes(x)) : null;
+  // ---- category (Build -366: one list, shared strings) ----
+  // The business side scores the BEST across ALL its picked
+  // topics (b.categories when the caller carries them, else the
+  // legacy single b.category), never first-pick-only. Stored
+  // retired strings fold to topics on read.
+  const bizTopics = foldTopics366(Array.isArray(b.categories) && b.categories.length ? b.categories : (b.category ? [b.category] : []));
+  const bizCat = bizTopics[0] || "";
+  const cats = foldTopics366(Array.isArray(c.creatorCategories) ? c.creatorCategories : (Array.isArray(c.categories) ? c.categories : []));
+  const direct = bizTopics.find((t) => cats.includes(t)) || null;
+  const adjacent = !direct ? cats.find((x) => bizTopics.some((t) => (TOPIC_NEARBY[t] || []).includes(x))) || null : null;
+  const compCats = foldTopics366(c.compCategories);
+  const compHit = !direct && !adjacent ? (bizTopics.find((t) => compCats.includes(t)) || null) : null;
   if (direct) {
     score += WEIGHTS.categoryDirect;
     parts.category = "direct";
@@ -235,7 +237,7 @@ function computeFit(business, creator) {
 
   // ---- profession ----
   const prof = PROFESSION_FIT[c.profession || ""];
-  if (prof && prof.categories.includes(bizCat)) {
+  if (prof && prof.categories.some((t) => bizTopics.includes(t))) {
     score += WEIGHTS.profession;
     parts.profession = true;
     reasons.push(prof.reason);
@@ -317,4 +319,4 @@ function applyLearnedRerank(fit /* , context */) {
   return fit;
 }
 
-module.exports = { computeFit, buildFitNote, applyLearnedRerank, WEIGHTS, CATEGORY_FIT, COMP_FIT, PROFESSION_FIT };
+module.exports = { computeFit, buildFitNote, applyLearnedRerank, WEIGHTS, PROFESSION_FIT, foldTopics366, foldTopic366 };

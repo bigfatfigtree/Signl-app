@@ -121,7 +121,8 @@ function medianOf(nums) {
 // (Build -160: switch ON + gate signal, see gateMarketsFor).
 // Demand = open offers per market,
 // mapped from each offer's business category to creator
-// categories through the platform's own CATEGORY_FIT primaries
+// categories through the offer's own stored topics (Build -366:
+// the one topic list, folded on read)
 // (the same map the match engine scores a business brief with).
 async function buildDataAggregates() {
   const users = (await allUsers()).filter((u) => u.role !== "admin");
@@ -176,7 +177,7 @@ async function buildDataAggregates() {
     if (o.status !== "open") continue;
     const mk = normalizeMarketName(o.market);
     if (!matrix[mk]) continue;
-    const primaries = (CATEGORY_FIT[o.category] && CATEGORY_FIT[o.category].primary) || [];
+    const primaries = topicPrimaries366(o.category, o.categories);
     if (!primaries.length) { demandUnmapped += 1; continue; }
     for (const cat of primaries) if (matrix[mk][cat]) matrix[mk][cat].demand += 1;
   }
@@ -1072,7 +1073,7 @@ async function buildSuggestionCandidates() {
     if (o.kind !== "paid" || !(Number(o.cashRate) > 0)) continue;
     const bizKey = `${mk}|${o.category || "Other"}`;
     (paidByBizCell[bizKey] = paidByBizCell[bizKey] || []).push(Number(o.cashRate));
-    for (const cat of (CATEGORY_FIT[o.category] && CATEGORY_FIT[o.category].primary) || []) {
+    for (const cat of topicPrimaries366(o.category, o.categories)) {
       const key = `${mk}|${cat}`;
       (paidByCreatorCell[key] = paidByCreatorCell[key] || []).push(Number(o.cashRate));
     }
@@ -2916,24 +2917,26 @@ const PROMPT_NEW_BIZ_DAYS = 3;        // spec trigger 1: approved >= 3 days with
 // Template families (spec §6): each family owns its structure —
 // brief skeleton (kind, spots, offer title, what the visit asks)
 // and belongs to one or more business categories. The brief
-// categories come from CATEGORY_FIT at generation time, so the
+// categories come from the one topic list (Build -366), so the
 // match engine does the creator picking.
 const PROMPT_FAMILIES = {
-  "new-menu": { label: "New menu moment", title: "New menu tasting", kind: "comp", spots: 3, ask: "Come in, try what's new on the menu, and post about it.", cats: ["Restaurant", "Coffee & Bakery"] },
-  "weekend-rush": { label: "Weekend rush", title: "Weekend visit", kind: "comp", spots: 3, ask: "Visit this weekend and post about the experience.", cats: ["Restaurant", "Retail", "Attraction"] },
-  "ugc-pack": { label: "Content pack", title: "Photos and clips for our page", kind: "paid", spots: 2, ask: "Visit, shoot photos and short clips, and hand them over for our own channels too.", cats: ["Restaurant", "Bar", "Coffee & Bakery", "Salon & Barbershop", "Fitness Studio", "Retail", "Attraction", "Local Services", "Other"] },
-  "event-night": { label: "Event night", title: "Event night visit", kind: "comp", spots: 3, ask: "Come to our event night and post about it.", cats: ["Bar", "Attraction"] },
-  "date-night": { label: "Date night", title: "Date night for two", kind: "comp", spots: 2, ask: "Bring a plus-one for a date night and post about it.", cats: ["Restaurant", "Bar", "Attraction"] },
-  "before-after": { label: "Before and after", title: "Before-and-after series", kind: "comp", spots: 2, ask: "Show the before and after: a post series of the transformation.", cats: ["Salon & Barbershop", "Local Services"] },
-  "new-service": { label: "New service", title: "New service try-out", kind: "comp", spots: 2, ask: "Try our newest service and post about how it went.", cats: ["Salon & Barbershop", "Local Services", "Fitness Studio"] },
-  "class-launch": { label: "Class launch", title: "New class try-out", kind: "comp", spots: 3, ask: "Take the new class and post about it.", cats: ["Fitness Studio"] },
-  "challenge-week": { label: "Challenge week", title: "Challenge week pass", kind: "comp", spots: 3, ask: "Join the challenge week and post along the way.", cats: ["Fitness Studio"] },
-  "morning-crowd": { label: "Morning crowd", title: "Morning visit", kind: "comp", spots: 3, ask: "Come by in the morning rush and post about it.", cats: ["Coffee & Bakery"] },
-  "new-arrivals": { label: "New arrivals", title: "New arrivals first look", kind: "comp", spots: 2, ask: "Come see what's new in store and post your first look.", cats: ["Retail"] },
+  "new-menu": { label: "New menu moment", title: "New menu tasting", kind: "comp", spots: 3, ask: "Come in, try what's new on the menu, and post about it.", cats: ["Food & Drink", "Coffee & Bakeries"] },
+  "weekend-rush": { label: "Weekend rush", title: "Weekend visit", kind: "comp", spots: 3, ask: "Visit this weekend and post about the experience.", cats: ["Food & Drink", "Shopping & Retail", "Things To Do & Events"] },
+  "ugc-pack": { label: "Content pack", title: "Photos and clips for our page", kind: "paid", spots: 2, ask: "Visit, shoot photos and short clips, and hand them over for our own channels too.", cats: ["Food & Drink", "Bars & Nightlife", "Coffee & Bakeries", "Beauty & Hair", "Fitness", "Shopping & Retail", "Things To Do & Events", "Local Life", "Other"] },
+  "event-night": { label: "Event night", title: "Event night visit", kind: "comp", spots: 3, ask: "Come to our event night and post about it.", cats: ["Bars & Nightlife", "Things To Do & Events"] },
+  "date-night": { label: "Date night", title: "Date night for two", kind: "comp", spots: 2, ask: "Bring a plus-one for a date night and post about it.", cats: ["Food & Drink", "Bars & Nightlife", "Things To Do & Events"] },
+  "before-after": { label: "Before and after", title: "Before-and-after series", kind: "comp", spots: 2, ask: "Show the before and after: a post series of the transformation.", cats: ["Beauty & Hair", "Local Life"] },
+  "new-service": { label: "New service", title: "New service try-out", kind: "comp", spots: 2, ask: "Try our newest service and post about how it went.", cats: ["Beauty & Hair", "Local Life", "Fitness"] },
+  "class-launch": { label: "Class launch", title: "New class try-out", kind: "comp", spots: 3, ask: "Take the new class and post about it.", cats: ["Fitness"] },
+  "challenge-week": { label: "Challenge week", title: "Challenge week pass", kind: "comp", spots: 3, ask: "Join the challenge week and post along the way.", cats: ["Fitness"] },
+  "morning-crowd": { label: "Morning crowd", title: "Morning visit", kind: "comp", spots: 3, ask: "Come by in the morning rush and post about it.", cats: ["Coffee & Bakeries"] },
+  "new-arrivals": { label: "New arrivals", title: "New arrivals first look", kind: "comp", spots: 2, ask: "Come see what's new in store and post your first look.", cats: ["Shopping & Retail"] },
   "first-visit": { label: "First visit", title: "A visit worth posting about", kind: "comp", spots: 3, ask: "Come in for a visit and post about the experience.", cats: ["Other"] },
 };
 function promptFamiliesFor(bizCategory) {
-  return Object.entries(PROMPT_FAMILIES).filter(([, f]) => (f.cats || []).includes(bizCategory)).map(([id, f]) => ({ id, ...f }));
+  // Build -366: the stored business category folds to its topic.
+  const topic = canonicalFromList(bizCategory || "", TOPIC_CATEGORIES) || bizCategory;
+  return Object.entries(PROMPT_FAMILIES).filter(([, f]) => (f.cats || []).includes(topic)).map(([id, f]) => ({ id, ...f }));
 }
 // Seasonal / local moments (spec §6 trigger 4): a SMALL, FIXED
 // calendar table in code — generic seasons only, never a named
@@ -2975,14 +2978,13 @@ function promptWeekCount(state, now) {
 // one (n >= 3), so scores and the budget line read real numbers.
 function promptBriefFor(bizUser, family, medianRate) {
   const biz = bizUser.business || {};
-  const fit = CATEGORY_FIT[biz.category] || { primary: [], adjacent: [] };
   return {
     market: bizUser.market || null,
     category: biz.category || null,
     categoryKind: "business",
     kind: family.kind,
     budget: family.kind === "paid" ? (medianRate || null) : null,
-    categories: fit.primary,
+    categories: offerTopics366(biz),
   };
 }
 function promptWhyLine(card) {
@@ -2995,8 +2997,7 @@ function promptWhyLine(card) {
 // promise of results.
 async function promptRateCell(bizUser) {
   const biz = bizUser.business || {};
-  const fit = CATEGORY_FIT[biz.category] || { primary: [], adjacent: [] };
-  const primaries = fit.primary || [];
+  const primaries = offerTopics366(biz);
   if (!primaries.length || !bizUser.market) return { n: 0, median: null, p25: null, p75: null };
   const users = await allUsers();
   const rates = users
@@ -3123,7 +3124,7 @@ async function currentCampaignPrompt(bizUser, opts) {
     if (fired.trigger === "starving_offer") {
       const offer = await store.get(`offer:${fired.offerId}`);
       if (offer) {
-        const ob = { market: offer.market, category: offer.category, categoryKind: "business", kind: kindOf(offer), budget: kindOf(offer) === "paid" ? (Number(offer.cashRate) || null) : null, categories: (CATEGORY_FIT[offer.category] || {}).primary || [] };
+        const ob = { market: offer.market, category: offer.category, categoryKind: "business", kind: kindOf(offer), budget: kindOf(offer) === "paid" ? (Number(offer.cashRate) || null) : null, categories: topicPrimaries366(offer.category, offer.categories) };
         creators = await promptQualifyingCreators(bizUser, ob, null, PROMPT_QUALIFYING_SCORE, 3);
       }
     }
@@ -3312,8 +3313,7 @@ async function coachRateEvidence(user) {
   const briefInCell = (b) => {
     if (!b || !b.category) return false;
     if (b.categoryKind === "creator") return b.category === cat;
-    const fit = CATEGORY_FIT[b.category];
-    return !!fit && (fit.primary || []).includes(cat);
+    return topicPrimaries366(b.category, b.categories).includes(canonicalFromList(cat, TOPIC_CATEGORIES) || cat);
   };
   const rows = [];
   for (const e of events) {
@@ -3457,7 +3457,7 @@ function catBackfillView(user) {
   if (cats.length >= CREATOR_CATEGORIES.length) return null;
   if (user.creator.categoriesLocked) return null;
   if (user.creator.catPromptSeenAt) return null;
-  return { type: "catbackfill", headline: "Almost everything you post counts here.", why: `You're in ${cats.length} of ${CREATOR_CATEGORIES.length} categories right now. Your followers are mostly people near you, friends and family, and they'd love seeing you enjoy a meal, a haircut, a workout or a night out, not just one kind of post. Most creators here keep nearly all of them, and each one is another kind of local business that can find you.`, catCount: cats.length, catTotal: CREATOR_CATEGORIES.length, target: "categories", evidence: null };
+  return { type: "catbackfill", headline: "Your topics help businesses find you.", why: `You're in ${cats.length} of ${CREATOR_CATEGORIES.length} topics right now. Tick the ones that honestly fit what you post, so the right local businesses can find you.`, catCount: cats.length, catTotal: CREATOR_CATEGORIES.length, target: "categories", evidence: null };
 }
 async function coachAct(user, action) {
   const state = await coachStateFor(user.id);
@@ -3499,9 +3499,19 @@ async function buildPromptingAdmin(days) {
   const coaching = { offered, done, snoozed: count("creator_step_snoozed"), byStep: rollupMerge(rollups, "stepByType"), distribution: dist, ladderComplete: complete, creatorsTracked: coached, completionRate: offered ? Math.round((done / offered) * 100) : null };
   return { campaign, coaching };
 }
-const { MARKETS, MARKET_COORDS, normalizeMarketName, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, PLANS, planBookFor, planInBook, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE, currencyForMarket, paidFloorForMarket, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea } = require("./markets");
+const { MARKETS, MARKET_COORDS, normalizeMarketName, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, TOPIC_CATEGORIES, PLANS, planBookFor, planInBook, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE, currencyForMarket, paidFloorForMarket, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea } = require("./markets");
 const { computeLocalImpactScore, summarizeHistory } = require("./score");
-const { computeFit, buildFitNote, CATEGORY_FIT } = require("./fit");
+const { computeFit, buildFitNote, foldTopics366 } = require("./fit");
+// Build -366: the business topics a brief/offer/display reads —
+// ALL of the business's picked topics folded to the one list,
+// never first-pick-only. The legacy single category folds too.
+function offerTopics366(bz) {
+  if (!bz) return [];
+  return foldTopics366(Array.isArray(bz.categories) && bz.categories.length ? bz.categories : (bz.category ? [bz.category] : []));
+}
+function topicPrimaries366(category, categories) {
+  return foldTopics366(Array.isArray(categories) && categories.length ? categories : (category ? [category] : []));
+}
 const { computeMatchScore } = require("./match");
 const { emailEnabled, sendEmail, senderProfile, SENDER_PROFILE_NAMES, brandedEmailHtml, withAppFooter, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, APP_STORE_URL, GOOGLE_PLAY_URL, designedEmailHtml, welcomeEmailHtml, escapeHtml, emailBadgeRowHtml } = require("./email");
 const claimEvidence = require("./claim-evidence");
@@ -4124,12 +4134,22 @@ function cleanBusinessCategories354(input, fallbackSingle) {
   if (!raw.length && fallbackSingle) raw = [fallbackSingle];
   const list = [];
   for (const c of raw) {
-    const v = typeof c === "string" ? c.trim() : "";
-    if (v && BUSINESS_CATEGORIES.includes(v) && !list.includes(v)) list.push(v);
+    // Build -366: canonicalize against the one topic list, so a
+    // retired business string folds to its topic on save instead
+    // of dropping.
+    const v = typeof c === "string" ? canonicalFromList(c, BUSINESS_CATEGORIES) : null;
+    if (v && !list.includes(v)) list.push(v);
   }
   return list;
 }
 function cleanCategoryOther354(input, categories) {
+  if (!Array.isArray(categories) || !categories.includes("Other")) return "";
+  return typeof input === "string" ? input.trim().slice(0, 80) : "";
+}
+// Build -366: the creator's Other write-in, same discipline as
+// the business one (cleanCategoryOther354): kept only while
+// "Other" is among the picks, trimmed, at most 80 chars.
+function cleanCreatorCategoryOther366(input, categories) {
   if (!Array.isArray(categories) || !categories.includes("Other")) return "";
   return typeof input === "string" ? input.trim().slice(0, 80) : "";
 }
@@ -4640,7 +4660,9 @@ function normalizeAlertPrefs(input, existing) {
   return {
     set: src.set !== undefined ? src.set === true : cur.set === true || input != null,
     enabled: src.enabled !== undefined ? src.enabled === true : cur.enabled !== false,
-    categories: list(src.categories, cur.categories),
+    // Build -366: alert categories speak the one topic list;
+    // retired strings fold on read.
+    categories: [...new Set(list(src.categories, cur.categories).map((x) => canonicalFromList(x, TOPIC_CATEGORIES) || x))],
     markets: list(src.markets, cur.markets),
     minCompValue: num(src.minCompValue, cur.minCompValue),
     paidFloor: num(src.paidFloor, cur.paidFloor),
@@ -4652,7 +4674,10 @@ function alertPrefsOf(creatorUser) {
 function alertMatchesOffer(prefs, offer) {
   if (!prefs.enabled) return false;
   if (prefs.markets.length && !prefs.markets.includes(offer.market)) return false;
-  if (prefs.categories.length && offer.category && !prefs.categories.includes(offer.category)) return false;
+  // Build -366: any shared topic across ALL of the offer's
+  // topics counts (never first-pick-only).
+  const offerTopics366v = offer ? topicPrimaries366(offer.category, offer.categories) : [];
+  if (prefs.categories.length && offerTopics366v.length && !prefs.categories.some((t) => offerTopics366v.includes(t))) return false;
   const kind = kindOf(offer);
   if (kind === "paid" && prefs.paidFloor !== null && Number(offer.cashRate || 0) < prefs.paidFloor) return false;
   if (kind === "comp" && prefs.minCompValue !== null && Number(offer.dollarCap || 0) < prefs.minCompValue) return false;
@@ -14512,6 +14537,7 @@ function businessFitInputOf(viewer) {
   if (!viewer || viewer.role !== "business" || !viewer.business) return null;
   return {
     category: viewer.business.category || "",
+    categories: viewer.business.categories || [],
     market: viewer.market || "",
     city: viewer.city || "",
     neighborhood: viewer.business.neighborhood || "",
@@ -14569,6 +14595,7 @@ async function resolveMatchBrief(query, viewer, marketName, catSet, opts) {
         label: offer.title || "Your campaign",
         market: normalizeMarketName(offer.market) || marketName,
         category: offer.category || null,
+        categories: offer.categories || [],
         categoryKind: "business",
         kind,
         budget: kind === "paid" ? (Number(offer.cashRate) || null) : null,
@@ -14831,7 +14858,9 @@ async function discoverCards(query, viewer, opts) {
   }
   if (query.q) {
     const q = query.q.toLowerCase();
-    creators = creators.filter((u) => u.name.toLowerCase().includes(q) || (u.creator && u.creator.handle.toLowerCase().includes(q)));
+    // Build -366: the creator's Other write-in words and their
+    // topics are searchable text too.
+    creators = creators.filter((u) => u.name.toLowerCase().includes(q) || (u.creator && u.creator.handle.toLowerCase().includes(q)) || (u.creator && String(u.creator.categoryOther || "").toLowerCase().includes(q)) || (u.creator && (u.creator.categories || []).some((x) => String(x).toLowerCase().includes(q))));
   }
   const { approvedRank } = creatorRanks(users);
   const [bookings, posts, reviews, bizReviews] = await Promise.all([allBookings(), allPosts(), allReviews(), allBizReviews()]);
@@ -14958,6 +14987,7 @@ async function discoverCards(query, viewer, opts) {
       const m = computeMatchScore({
         market: matchStatsMarket,
         category: viewer.business ? viewer.business.category || null : null,
+        categories: viewer.business ? (viewer.business.categories || []) : [],
         categoryKind: "business",
         kind: "comp",
         budget: null,
@@ -15293,7 +15323,8 @@ function claimPagePayload(u) {
     market: unlisted ? u.city || "" : normalizeMarketName(u.market),
     unlisted,
     city: u.city || "",
-    categories: c.categories || [],
+    categories: foldTopics366(c.categories || []),
+    categoryOther: c.categoryOther || "",
     compOpen: c.compOpen !== false,
     couponOpen: c.couponOpen !== false,
     affiliateOpen: c.affiliateOpen === true,
@@ -15529,7 +15560,8 @@ async function publicProfilePayload(u) {
     audienceStack: audience.platforms,
     channels: channelsFor226(c),
     showcase: showcaseView226(c),
-    categories: c.categories || [],
+    categories: foldTopics366(c.categories || []),
+    categoryOther: c.categoryOther || "",
     // Spanish content attribute (Jeff, 2026-10-28): a simple
     // yes/no the creator sets on their profile. Optional, never
     // part of the completeness gate.
@@ -15690,6 +15722,7 @@ async function bookMePayload(u, viewer) {
     portfolioSample: full.portfolioSample || null,
     tierBand: full.tierBand,
     categories: full.categories,
+    categoryOther: full.categoryOther || "",
     spanishContent: full.spanishContent,
     spanishAudiencePct: full.spanishAudiencePct,
     languages: full.languages,
@@ -16694,6 +16727,7 @@ async function defaultMatch226(creatorUser, viewer) {
   const m = computeMatchScore({
     market,
     category: viewer.business ? viewer.business.category || null : null,
+    categories: viewer.business ? (viewer.business.categories || []) : [],
     categoryKind: "business",
     kind: "comp",
     budget: null,
@@ -17283,6 +17317,79 @@ async function runHandleRepair151({ dryRun = false } = {}) {
   if (!dryRun) {
     await store.set("config:handleRepair151", audit);
     await logEvent({ type: "handle_repair_151", actorId: null, actorRole: "system", subjectId: null, market: null, data: { changed: changed.length, unrecoverable: unrecoverable.length, scanned } });
+  }
+  return audit;
+}
+
+// ---------- Category fold migration (Build -366) ----------
+// One-time, idempotent fold-in pass for the unified topic list:
+// every stored category value on creator records (categories +
+// compCategories) and business records (categories + category)
+// rewrites through the fixed TOPIC_FOLD table in markets.js,
+// deduped. Creator records gain categoryOther (default "") when
+// the field is absent. Business categoryOther words are kept
+// verbatim. NOTHING is deleted and no record is dropped: a value
+// with no fold and no topic match stays exactly as stored and is
+// reported under `unmapped`. PAID_COMP rides compCategories
+// outside the topic list and is preserved untouched. Runs only
+// through POST /api/admin/repairs/categories (sweep token or
+// admin session, the sanctioned repair route); {dryRun:true}
+// returns the full before/after per-record report and writes
+// nothing. A second run changes nothing (idempotent).
+async function runCategoryFold366({ dryRun = false } = {}) {
+  const users = await allUsers();
+  const changed = [];
+  const unmapped = [];
+  let scannedCreators = 0;
+  let scannedBusinesses = 0;
+  const foldList = (list, keepPaidComp) => {
+    const out = [];
+    for (const raw of Array.isArray(list) ? list : []) {
+      if (keepPaidComp && raw === PAID_COMP) { if (!out.includes(raw)) out.push(raw); continue; }
+      const t = canonicalFromList(String(raw || ""), TOPIC_CATEGORIES);
+      if (t) { if (!out.includes(t)) out.push(t); }
+      else if (raw) unmapped.push(String(raw));
+    }
+    return out;
+  };
+  for (const u of users) {
+    if (!u) continue;
+    if (u.role === "creator" && u.creator) {
+      scannedCreators += 1;
+      const c = u.creator;
+      const before = { categories: Array.isArray(c.categories) ? [...c.categories] : [], compCategories: Array.isArray(c.compCategories) ? [...c.compCategories] : [], categoryOther: c.categoryOther === undefined ? null : c.categoryOther };
+      const after = { categories: foldList(c.categories, false), compCategories: foldList(c.compCategories, true), categoryOther: c.categoryOther === undefined ? "" : c.categoryOther };
+      if (JSON.stringify(before) !== JSON.stringify(after)) {
+        changed.push({ userId: u.id, role: "creator", name: u.name || "", handle: c.handle || "", before, after });
+        if (!dryRun) {
+          c.categories = after.categories;
+          c.compCategories = after.compCategories;
+          c.categoryOther = after.categoryOther;
+          u.updatedAt = nowIso();
+          await store.set(`user:${u.id}`, u);
+        }
+      }
+    } else if (u.role === "business" && u.business) {
+      scannedBusinesses += 1;
+      const bz = u.business;
+      const before = { categories: Array.isArray(bz.categories) ? [...bz.categories] : [], category: bz.category || "" };
+      const folded = foldList(bz.categories && bz.categories.length ? bz.categories : (bz.category ? [bz.category] : []), false);
+      const after = { categories: folded, category: folded.length ? folded[0] : (bz.category || "") };
+      if (JSON.stringify(before) !== JSON.stringify(after)) {
+        changed.push({ userId: u.id, role: "business", name: u.name || "", businessName: bz.businessName || "", before, after });
+        if (!dryRun) {
+          bz.categories = after.categories;
+          bz.category = after.category;
+          u.updatedAt = nowIso();
+          await store.set(`user:${u.id}`, u);
+        }
+      }
+    }
+  }
+  const audit = { ranAt: nowIso(), dryRun, scannedCreators, scannedBusinesses, scanned: scannedCreators + scannedBusinesses, changedCount: changed.length, changed, unmapped: [...new Set(unmapped)] };
+  if (!dryRun) {
+    await store.set("config:categoryFold366", { ranAt: audit.ranAt, changedCount: changed.length, unmapped: audit.unmapped });
+    await logEvent({ type: "category_fold_366", actorId: null, actorRole: "system", subjectId: null, market: null, data: { changed: changed.length, scannedCreators, scannedBusinesses, unmapped: audit.unmapped } });
   }
   return audit;
 }
@@ -23072,7 +23179,7 @@ function buildMaggieTools(user, facts) {
         const offers = (await allOffers()).filter((o) => o.status === "open" && (!user.market || o.market === user.market));
         const mine = ((user.creator && user.creator.categories) || []);
         const ranked = offers.map((o) => {
-          const fit = (CATEGORY_FIT[o.category] && CATEGORY_FIT[o.category].primary) || [];
+          const fit = topicPrimaries366(o.category, o.categories);
           const hit = mine.some((c) => fit.includes(c));
           const reasons = [];
           if (hit) reasons.push(`Fits what you post: ${o.category}`);
@@ -23640,6 +23747,7 @@ async function handleRegister(event, linkCtx) {
       computedTier: tierForFollowers(quickFacts.totalAudience),
       categories: quickFacts.categories,
       languages: signupLanguages.languages,
+      categoryOther: cleanCreatorCategoryOther366(b.categoryOther, quickFacts.categories),
       compCategories: [],
       openToPaidCampaigns: false,
       compOpen: true,
@@ -23769,8 +23877,9 @@ async function handleRegister(event, linkCtx) {
       computedTier: suggestedTier,
       categories,
       languages: signupLanguages.languages,
+      categoryOther: cleanCreatorCategoryOther366(b.categoryOther, categories),
       compCategories: (() => {
-        const list = cleanStringList(b.compCategories, COMP_CATEGORIES, 8);
+        const list = cleanStringList(b.compCategories, COMP_CATEGORIES, COMP_CATEGORIES.length);
         // Paid cash campaigns are a Headliners-tier (15k+) option only.
         if (tier === "Headliners" && Array.isArray(b.compCategories) && b.compCategories.includes(PAID_COMP) && !list.includes(PAID_COMP)) list.push(PAID_COMP);
         return list;
@@ -24123,7 +24232,7 @@ async function handleRegister(event, linkCtx) {
     market: user.market,
     data:
       role === "creator"
-        ? { quickClaim: !!quickClaim, profileComplete: user.creator.profileComplete === true, handle: user.creator.handle, primaryPlatform: primaryPlatformOf(user.creator), city: user.city, neighborhood: user.creator.neighborhood, area: creatorAreaOf(user.creator), university: user.creator.university, state: user.state, country: user.country, unlisted: user.market === UNLISTED, followerCount: user.creator.followerCount, audienceStack: user.creator.audienceStack, totalAudience: user.creator.totalAudience, tierBand: normalizeTierBand(user.creator.tierBand), suggestedTier: normalizeTierBand(user.creator.suggestedTier), localAudiencePct: user.creator.localAudiencePct, localAudienceSource: user.creator.localAudienceSource, categories: user.creator.categories, compCategories: user.creator.compCategories, openToPaidCampaigns: user.creator.openToPaidCampaigns, profession: user.creator.profession || "", agreedPostCompliance: user.creator.agreedPostCompliance === true, postAgreementVersion: user.creator.postAgreementVersion || null, termsVersion: TERMS_VERSION, marketingEmailConsent: true, ...(user.referredBy ? { referredBy: user.referredBy } : {}), ...(user.signupSource ? { signupSource: user.signupSource } : {}) }
+        ? { quickClaim: !!quickClaim, profileComplete: user.creator.profileComplete === true, handle: user.creator.handle, primaryPlatform: primaryPlatformOf(user.creator), city: user.city, neighborhood: user.creator.neighborhood, area: creatorAreaOf(user.creator), university: user.creator.university, state: user.state, country: user.country, unlisted: user.market === UNLISTED, followerCount: user.creator.followerCount, audienceStack: user.creator.audienceStack, totalAudience: user.creator.totalAudience, tierBand: normalizeTierBand(user.creator.tierBand), suggestedTier: normalizeTierBand(user.creator.suggestedTier), localAudiencePct: user.creator.localAudiencePct, localAudienceSource: user.creator.localAudienceSource, categories: user.creator.categories, categoryOther: user.creator.categoryOther || "", compCategories: user.creator.compCategories, openToPaidCampaigns: user.creator.openToPaidCampaigns, profession: user.creator.profession || "", agreedPostCompliance: user.creator.agreedPostCompliance === true, postAgreementVersion: user.creator.postAgreementVersion || null, termsVersion: TERMS_VERSION, marketingEmailConsent: true, ...(user.referredBy ? { referredBy: user.referredBy } : {}), ...(user.signupSource ? { signupSource: user.signupSource } : {}) }
         : { businessName: user.business.businessName, category: user.business.category, plan: user.business.plan, planPriceMonthly: user.business.planPriceMonthly, autoApproved: user.status === "approved", ...(user.referredBy ? { referredBy: user.referredBy } : {}), ...(user.signupSource ? { signupSource: user.signupSource } : {}) },
   });
   if (role === "business") {
@@ -27220,8 +27329,7 @@ async function lineupForBusiness(bizUser) {
   if (!bizUser || bizUser.role !== "business" || !bizUser.market) return null;
   const biz = bizUser.business || {};
   if (!biz.category) return null;
-  const fit = CATEGORY_FIT[biz.category] || { primary: [] };
-  const brief = { source: "lineup", market: bizUser.market, category: biz.category, categoryKind: "business", kind: "comp", budget: null, categories: fit.primary || [] };
+  const brief = { source: "lineup", market: bizUser.market, category: biz.category, categoryKind: "business", kind: "comp", budget: null, categories: offerTopics366(biz) };
   const res = await discoverCards({}, bizUser, { brief, suppressMatchImpression: true });
   const top = (res.creators || []).filter((c) => c.matchScore != null && c.matchScore >= PROMPT_QUALIFYING_SCORE).sort((a, b) => b.matchScore - a.matchScore).slice(0, 5);
   if (top.length < 2) return null;
@@ -27324,7 +27432,7 @@ function blockMemberView213(bizUser, creatorUser, revealedIds) {
   const c = creatorUser.creator || {};
   const lf = canonLocalFollowers250(creatorUser, bizUser.market);
   const nb = neighborCountFor(c);
-  const fitCats = ((CATEGORY_FIT[(bizUser.business || {}).category] || {}).primary) || [];
+  const fitCats = offerTopics366(bizUser.business || {});
   const myCats = (c.categories || []).map((x) => canonicalFromList(x, CREATOR_CATEGORIES) || x);
   return {
     userId: creatorUser.id,
@@ -27392,6 +27500,7 @@ async function createBlockOffer213(bizUser, targetCreator, spec, blockRec, snaps
     businessName: bizUser.business.businessName,
     market: bizUser.market,
     category: bizUser.business.category,
+    categories: offerTopics366(bizUser.business),
     creatorId: targetCreator.id,
     creatorHandle: targetCreator.creator ? targetCreator.creator.handle : null,
     lane: "direct",
@@ -27515,7 +27624,7 @@ async function runBlockPitchSweep213() {
     if (created >= PITCH_PASS_CAP213) break;
     if ((bizWeek.get(biz.id) || 0) >= 3) continue;
     const marketName = (marketByName(biz.market) || {}).name || normalizeMarketName(biz.market);
-    const fitCats = ((CATEGORY_FIT[(biz.business || {}).category] || {}).primary) || [];
+    const fitCats = offerTopics366(biz.business || {});
     const mapped = creators
       .filter((c) => isListedInMarket(c, marketName))
       .map((c) => {
@@ -34784,6 +34893,23 @@ async function route(event) {
     });
   }
 
+  // Category fold migration (Build -366): the one-time fold-in
+  // pass for the unified topic list, on the sanctioned repair
+  // route (same auth discipline as the repairs above: the
+  // x-signl-sweep-token header when SIGNL_SWEEP_TOKEN is set;
+  // without a matching token, only an admin session may run it).
+  // {dryRun:true} reports the full before/after per record and
+  // writes nothing. Idempotent; deletes nothing.
+  if (method === "POST" && seg[0] === "admin" && seg[1] === "repairs" && seg[2] === "categories") {
+    const token = process.env.SIGNL_SWEEP_TOKEN;
+    const tokenOk = !!token && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"]) === token;
+    if (!tokenOk && (!user || user.role !== "admin")) return err(403, "Admin only");
+    const b = parseBody(event);
+    const dryRun = !!(b && b.dryRun === true);
+    const audit = await runCategoryFold366({ dryRun });
+    return json(200, { ok: true, migration: audit });
+  }
+
   // Market launch (Build -278): the scripted form of the two
   // admin launch actions — the market toggle
   // (POST /admin/markets/toggle) and the bulk business
@@ -36719,6 +36845,7 @@ async function route(event) {
         if (unknownCats189.length) return err(400, `These categories are not on the list: ${unknownCats189.join(", ")}. Nothing was saved. Pick from: ${CREATOR_CATEGORIES.join(", ")}.`);
         c.categories = [...new Set(b.categories.map((x) => canonicalFromList(x, CREATOR_CATEGORIES)).filter((x) => !!x))];
       }
+      if (b.categoryOther !== undefined) c.categoryOther = cleanCreatorCategoryOther366(b.categoryOther, Array.isArray(c.categories) ? c.categories : []);
       if (b.categoriesLocked !== undefined) c.categoriesLocked = b.categoriesLocked === true;
       if (b.catPromptSeen === true) { c.catPromptSeenAt = new Date().toISOString(); if (["all", "pick", "onething"].includes(b.catPromptChoice)) c.catPromptChoice = b.catPromptChoice; }
       if (Array.isArray(b.compCategories)) {
@@ -37069,12 +37196,14 @@ async function route(event) {
           bz.category = cats354[0];
           bz.categoryOther = cleanCategoryOther354(b.categoryOther !== undefined ? b.categoryOther : bz.categoryOther, cats354);
         }
-      } else if (b.category && BUSINESS_CATEGORIES.includes(b.category)) {
+      } else if (b.category && canonicalFromList(b.category, BUSINESS_CATEGORIES)) {
+        // Build -366: a retired single string folds to its topic.
+        const single366 = canonicalFromList(b.category, BUSINESS_CATEGORIES);
         const existing354 = Array.isArray(bz.categories) && bz.categories.length ? bz.categories : (bz.category ? [bz.category] : []);
-        if (!existing354.includes(b.category)) {
-          bz.categories = [b.category];
-          bz.category = b.category;
-          bz.categoryOther = cleanCategoryOther354(b.categoryOther, [b.category]);
+        if (!existing354.includes(single366)) {
+          bz.categories = [single366];
+          bz.category = single366;
+          bz.categoryOther = cleanCategoryOther354(b.categoryOther, [single366]);
         }
       }
       if (b.categoryOther !== undefined && !Array.isArray(b.categories)) bz.categoryOther = cleanCategoryOther354(b.categoryOther, Array.isArray(bz.categories) && bz.categories.length ? bz.categories : (bz.category ? [bz.category] : []));
@@ -42125,7 +42254,7 @@ async function route(event) {
           if (!businessName) { invalid.push({ email, reason: "businessName is required" }); continue; }
           if (!greeting) { invalid.push({ email, reason: "greeting is required" }); continue; }
           if (!category) { invalid.push({ email, reason: "category is required" }); continue; }
-          if (!BUSINESS_CATEGORIES.includes(appCategory)) { invalid.push({ email, reason: "appCategory must be one of the app business categories" }); continue; }
+          if (!canonicalFromList(appCategory, BUSINESS_CATEGORIES)) { invalid.push({ email, reason: "appCategory must be one of the app business categories" }); continue; }
           if (!neighborhood) { invalid.push({ email, reason: "neighborhood is required" }); continue; }
           name = businessName;
           bizFields = { businessName, greeting, category, appCategory, neighborhood };
@@ -44403,6 +44532,7 @@ async function route(event) {
     if (user.role === "creator") {
       const fitBusiness = {
         category: bizTarget.business.category || "",
+        categories: bizTarget.business.categories || [],
         market: bizTarget.market || "",
         city: bizTarget.city || "",
         neighborhood: bizTarget.business.neighborhood || "",
@@ -44586,6 +44716,7 @@ async function route(event) {
         businessName: user.business.businessName,
         market: user.market,
         category: user.business.category,
+        categories: offerTopics366(user.business),
         creatorId: creator.id,
         creatorHandle: creator.creator ? creator.creator.handle : null,
         lane: "direct",
@@ -44758,6 +44889,7 @@ async function route(event) {
         businessName: user.business.businessName,
         market: user.market,
         category: user.business.category,
+        categories: offerTopics366(user.business),
         creatorId: targetCreator ? targetCreator.id : null,
         creatorHandle: targetCreator && targetCreator.creator ? targetCreator.creator.handle : null,
         lane,
@@ -45282,6 +45414,7 @@ async function route(event) {
         label: offer.title || "Your campaign",
         market: normalizeMarketName(offer.market),
         category: offer.category || null,
+        categories: offer.categories || [],
         categoryKind: "business",
         kind,
         budget: kind === "paid" ? (Number(offer.cashRate) || null) : null,
@@ -45751,6 +45884,7 @@ async function route(event) {
         title: terms.title,
         market: user.market,
         category: user.business.category,
+        categories: offerTopics366(user.business),
         kind: terms.kind,
         status: "pending",
         turn: "creator",
@@ -46105,6 +46239,7 @@ async function route(event) {
       // filtering above is untouched.
       const fitBusiness = {
         category: o.category || "",
+        categories: o.categories || [],
         market: o.market || "",
         city: biz ? (biz.city || "") : "",
         neighborhood: biz && biz.business ? (biz.business.neighborhood || "") : "",
@@ -46652,6 +46787,7 @@ async function route(event) {
         businessName: user.business.businessName,
         market: user.market,
         category: user.business.category,
+        categories: offerTopics366(user.business),
         creatorId: creator.id,
         creatorHandle: creator.creator ? creator.creator.handle : null,
         lane: "direct",
@@ -46829,6 +46965,7 @@ async function route(event) {
         businessName: user.business.businessName,
         market: user.market,
         category: user.business.category,
+        categories: offerTopics366(user.business),
         creatorId: null,
         creatorName: "Test redemption",
         creatorHandle: null,
@@ -47006,6 +47143,7 @@ async function route(event) {
       creatorHandle: creator.creator ? creator.creator.handle : "",
       market: user.market,
       category: user.business.category,
+      categories: offerTopics366(user.business),
       title: `Paid visit: ${user.business.businessName}`,
       whatComped: String(b.whatComped || "The Standard Visit experience, as agreed with the business").trim().slice(0, 280),
       covers: null,
@@ -47387,7 +47525,7 @@ async function route(event) {
       const offers = (await allOffers()).filter((o) => o.status === "open" && (!user.market || o.market === user.market));
       const q = await qualityFor330(user, user.market, outcomes, bookings, posts);
       const matches = offers.slice(0, 50).map((o) => {
-        const fit = (CATEGORY_FIT[o.category] && CATEGORY_FIT[o.category].primary) || [];
+        const fit = topicPrimaries366(o.category, o.categories);
         const catHit = ((user.creator && user.creator.categories) || []).some((c) => fit.includes(c));
         const reasons = [];
         if (catHit) reasons.push(`Fits what you post: ${o.category}`);
@@ -49901,4 +50039,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294 };
+module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294 };

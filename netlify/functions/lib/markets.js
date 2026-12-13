@@ -1500,11 +1500,98 @@ const CREATOR_LANGUAGES = [
   "Zulu",
 ];
 
-const CREATOR_CATEGORIES = [
-  "Food & Drink", "Nightlife", "Beauty & Grooming", "Fitness & Wellness",
-  "Health & Wellness", "Retail & Shopping", "Attractions & Events",
-  "Local Services", "Lifestyle", "Sports", "Music", "Other",
+// Build -366 (Jeff, 2026-12-13): ONE unified topic list for both
+// sides. The creator ticks "what I post about" from it; the
+// business ticks what it is and what it is looking for from the
+// SAME list, the SAME strings, so a match is a shared string and
+// no translation table exists. 19 topics + "Other" (with a
+// write-in on both sides). CREATOR_CATEGORIES / COMP_CATEGORIES /
+// BUSINESS_CATEGORIES are no longer separate vocabularies: they
+// are this one list, kept as names because older call sites read
+// them, and every picker reads the one list through bootstrap.
+const TOPIC_CATEGORIES = [
+  "Food & Drink", "Coffee & Bakeries", "Bars & Nightlife", "Beauty & Hair",
+  "Spa & Wellness", "Fitness", "Health & Medical", "Shopping & Retail",
+  "Fashion & Style", "Things To Do & Events", "Hotels & Travel", "Home Services",
+  "Cars & Auto", "Pets", "Family & Kids", "Sports", "Music",
+  "Gaming & Tech", "Local Life", "Other",
 ];
+const CREATOR_CATEGORIES = TOPIC_CATEGORIES;
+
+// Build -366 fold-in table (fixed, Jeff-approved 2026-12-13): every
+// value the three retired lists could store folds to exactly one
+// topic. Used by canonicalFromList (fold-on-read, so stored records
+// render and match folded before the one-time migration pass runs),
+// by server validation on save, and by the migration pass itself
+// (POST /api/admin/repairs/categories). Dedupe after folding; no
+// record loses a topic it honestly had.
+const TOPIC_FOLD = {
+  // retired creator ticks
+  "Nightlife": "Bars & Nightlife",
+  "Beauty & Grooming": "Beauty & Hair",
+  "Fitness & Wellness": "Fitness",
+  "Health & Wellness": "Spa & Wellness",
+  "Retail & Shopping": "Shopping & Retail",
+  "Attractions & Events": "Things To Do & Events",
+  "Local Services": "Local Life",
+  "Lifestyle": "Local Life",
+  // retired business picks
+  "Restaurant": "Food & Drink",
+  "Coffee & Bakery": "Coffee & Bakeries",
+  "Brewery & Winery": "Bars & Nightlife",
+  "Bar": "Bars & Nightlife",
+  "Salon & Barbershop": "Beauty & Hair",
+  "Fitness Studio": "Fitness",
+  "Medical & Dental": "Health & Medical",
+  "Retail": "Shopping & Retail",
+  "Attraction": "Things To Do & Events",
+  "Entertainment & Events": "Things To Do & Events",
+  "Hotel & Stay": "Hotels & Travel",
+  "Auto Services": "Cars & Auto",
+  "Pet Services": "Pets",
+  "Professional Services": "Local Life",
+  "Nonprofit": "Local Life",
+  // retired comp ticks
+  "Restaurant meals": "Food & Drink",
+  "Drinks & nightlife": "Bars & Nightlife",
+  "Beauty services": "Beauty & Hair",
+  "Fitness classes & passes": "Fitness",
+  "Health & wellness services": "Spa & Wellness",
+  "Retail products": "Shopping & Retail",
+  "Attractions & experiences": "Things To Do & Events",
+};
+// Fold one stored value to its topic, or return the value itself
+// when it already is a topic (or null when it is neither).
+function foldTopic(value) {
+  const c = canonicalFromList(value, TOPIC_CATEGORIES);
+  return c;
+}
+
+// Build -366 nearby-beats map on the one list (symmetric): a
+// nearby beat is worth less than an exact shared topic in both
+// matching engines (fit.js 20 of 36, match.js 55 of 100).
+const TOPIC_NEARBY = {
+  "Food & Drink": ["Coffee & Bakeries", "Bars & Nightlife"],
+  "Coffee & Bakeries": ["Food & Drink"],
+  "Bars & Nightlife": ["Food & Drink", "Music"],
+  "Beauty & Hair": ["Spa & Wellness", "Fashion & Style"],
+  "Spa & Wellness": ["Beauty & Hair", "Fitness", "Health & Medical"],
+  "Fitness": ["Spa & Wellness", "Health & Medical", "Sports"],
+  "Health & Medical": ["Spa & Wellness", "Fitness"],
+  "Shopping & Retail": ["Fashion & Style"],
+  "Fashion & Style": ["Beauty & Hair", "Shopping & Retail"],
+  "Things To Do & Events": ["Hotels & Travel", "Music", "Sports", "Family & Kids"],
+  "Hotels & Travel": ["Things To Do & Events"],
+  "Home Services": ["Local Life"],
+  "Cars & Auto": ["Local Life"],
+  "Pets": ["Family & Kids", "Local Life"],
+  "Family & Kids": ["Things To Do & Events", "Local Life", "Pets"],
+  "Sports": ["Fitness", "Things To Do & Events"],
+  "Music": ["Things To Do & Events", "Bars & Nightlife", "Gaming & Tech"],
+  "Gaming & Tech": ["Music"],
+  "Local Life": ["Home Services", "Cars & Auto", "Family & Kids", "Pets"],
+  "Other": [],
+};
 
 // What the creator does off-platform (profile builder, Jeff,
 // 2026-10-22: the realtor layer). Optional everyday-language
@@ -1531,22 +1618,12 @@ const LEGACY_PROFESSIONS = [
 ];
 const REALTOR_PROFESSION = "Real estate agent";
 
-// What creators would accept as a comp (profile builder).
-const COMP_CATEGORIES = [
-  "Restaurant meals", "Drinks & nightlife", "Beauty services",
-  "Fitness classes & passes", "Health & wellness services",
-  "Retail products", "Attractions & experiences",
-  "Local Services", "Other",
-];
+// Build -366: comp picks and business picks are the one topic
+// list too (see TOPIC_CATEGORIES above). These names remain as
+// aliases so existing call sites keep reading the one list.
+const COMP_CATEGORIES = TOPIC_CATEGORIES;
 
-const BUSINESS_CATEGORIES = [
-  "Restaurant", "Bar", "Coffee & Bakery", "Salon & Barbershop",
-  "Fitness Studio", "Retail", "Attraction", "Local Services",
-  "Brewery & Winery", "Spa & Wellness", "Medical & Dental",
-  "Auto Services", "Home Services", "Pet Services",
-  "Entertainment & Events", "Hotel & Stay", "Nonprofit",
-  "Professional Services", "Other",
-];
+const BUSINESS_CATEGORIES = TOPIC_CATEGORIES;
 
 // Taxonomy string integrity (Jeff, 2026-10-28): category values
 // must match the canonical lists byte-for-byte on every surface.
@@ -1564,6 +1641,15 @@ function canonicalFromList(value, list) {
   const v = norm(value);
   if (!v) return null;
   for (const item of list || []) if (norm(item) === v) return item;
+  // Build -366 fold-on-read: when the target list is the unified
+  // topic list, a retired-list string folds to its topic instead
+  // of failing validation, so stored records keep working before
+  // the migration pass rewrites them.
+  if (Array.isArray(list) && list.includes("Gaming & Tech") && list.includes("Local Life")) {
+    for (const [oldValue, topic] of Object.entries(TOPIC_FOLD)) {
+      if (norm(oldValue) === v && list.includes(topic)) return topic;
+    }
+  }
   return null;
 }
 
@@ -2882,4 +2968,4 @@ const MARKET_COORDS = {
   "Christchurch": [-43.53, 172.64],
 };
 
-module.exports = { MARKETS, MARKET_COORDS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };
+module.exports = { MARKETS, MARKET_COORDS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, TOPIC_CATEGORIES, TOPIC_FOLD, TOPIC_NEARBY, foldTopic, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };

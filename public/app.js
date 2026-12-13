@@ -947,10 +947,20 @@ function k359CompRowsHtml(items) {
 // glance. Same category values, presentation only; no
 // categories, no section (empty = gone). Kept separate from the
 // open-to-comps checklist, which stays inside About.
-function k360CatsHtml(categories) {
+function k360CatsHtml(categories, categoryOther) {
   const list = (Array.isArray(categories) ? categories : []).filter(Boolean);
   if (!list.length) return "";
-  return `<div class="k360-catcard"><div class="k360-cat-h">Open to posting about</div><div class="k360-catlist">${list.map((x) => `<div class="k360-catrow"><span class="k360-tick">&#10003;</span><span class="k360-catlabel">${esc(x)}</span></div>`).join("")}</div></div>`;
+  // Build -366: an "Other" pick shows the creator's own words.
+  const label366 = (x) => (x === "Other" && categoryOther ? `Other: ${categoryOther}` : x);
+  return `<div class="k360-catcard"><div class="k360-cat-h">Open to posting about</div><div class="k360-catlist">${list.map((x) => `<div class="k360-catrow"><span class="k360-tick">&#10003;</span><span class="k360-catlabel">${esc(label366(x))}</span></div>`).join("")}</div></div>`;
+}
+// Build -366: show/hide a creator Other write-in field from the
+// state of the "Other" tick in a catpick group.
+function catOtherSync366(name, wrapId) {
+  const wrap = document.getElementById(wrapId);
+  if (!wrap) return;
+  const on = Array.from(document.querySelectorAll(`input[name=${name}]:checked`)).some((x) => x.value === "Other");
+  wrap.style.display = on ? "" : "none";
 }
 function k356LocalSourceHtml(p, view) {
   const bd = p.audienceBreakdown;
@@ -1311,7 +1321,7 @@ async function renderPublicProfile() {
     p.musician ? `<p class="k356-meta-line">Musician${p.musicPerform ? " &middot; open to live performances" : ""}${p.musicCreate ? " &middot; open to creating music for businesses" : ""}</p>` : "",
   ].join("");
   const aboutHtml = aboutInner ? `<div class="k356-section k356-about k357-sec-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About ${esc(firstName356)}</p><div class="k359-aboutcard">${aboutInner}</div></div>` : "";
-  const catsHtml360 = p.categories && p.categories.length ? k356Section(kNext, `What ${esc(firstName356)} posts about`, k360CatsHtml(p.categories), { cls: "k357-sec-cats" }) : "";
+  const catsHtml360 = p.categories && p.categories.length ? k356Section(kNext, `What ${esc(firstName356)} posts about`, k360CatsHtml(p.categories, p.categoryOther), { cls: "k357-sec-cats" }) : "";
   const ratesInner = `<div class="k356-card">${rateRows || `<p class="small muted" style="margin:0">This creator takes bookings through Magpie; rates are set on their dashboard.</p>`}
     <div class="k356-trust"><p>${BOOKME_GUARANTEE_LINE}</p><p>${BOOKME_STAYS_LINE}</p></div></div>${visitIncludesHtml(p.visitIncludes)}`;
   const ratesHtml = k356Section(kNext, `${esc(firstName356)}'s rates`, ratesInner, { cls: "k357-sec-rates" });
@@ -15455,10 +15465,11 @@ function renderClaimFacts() {
       </div>
       <div class="c85-fact">
         <p class="fg-kicker">${T("What you post about", "De qué publicas")}</p>
-        <h3 class="c85-cat-head" style="margin:4px 0 6px">${T("Almost everything you post counts here.", "Casi todo lo que publicas cuenta aquí.")}</h3>
-        <p class="small" style="margin:0 0 10px">${T("Your followers are mostly people near you, friends and family, and they'd love seeing you enjoy a meal, a haircut, a workout or a night out, not just one kind of post. Tick everything that fits what you post. If your page is only ever about one thing, just keep that one.", "Tus seguidores son en su mayoría personas cerca de ti, amigos y familia, y les encantaría verte disfrutar una comida, un corte de pelo, un entrenamiento o una noche fuera, no solo un tipo de publicación. Marca todo lo que encaje con lo que publicas. Si tu página es siempre de una sola cosa, deja solo esa.")}</p>
+        <h3 class="c85-cat-head" style="margin:4px 0 6px">${T("What do you post about?", "¿De qué publicas?")}</h3>
+        <p class="small" style="margin:0 0 10px">${T("Tick the topics that honestly fit what you post. If your page is only ever about one thing, just keep that one.", "Marca los temas que de verdad encajen con lo que publicas. Si tu página es siempre de una sola cosa, deja solo esa.")}</p>
         <div class="catpick" id="c85-cats"><label class="catpick-row catpick-allrow"><input type="checkbox" id="c85-cat-all" ${allCats.length && allCats.every((c) => d.cats.includes(c)) ? "checked" : ""} onchange="return claimToggleAllCats(this)"><span>${T("Select all", "Seleccionar todo")}</span></label>${cats}</div>
-        <p class="small muted" style="margin:8px 0 0">${T("Every ticked category is another kind of local business that can find you.", "Cada categoría marcada es otro tipo de negocio local que puede encontrarte.")}</p>
+        <p class="small muted" style="margin:8px 0 0">${T("Businesses find you by these topics.", "Los negocios te encuentran por estos temas.")}</p>
+        <div class="field" id="c85-cat-other-wrap" style="display:${d.cats.includes("Other") ? "" : "none"};margin:8px 0 0"><label>${T("Other, in your words", "Otro, en tus palabras")}</label><input id="c85-cat-other" maxlength="80" placeholder="${T("For example: Anime and gaming videos", "Por ejemplo: Videos de anime y videojuegos")}"></div>
         <p class="small" id="c85-cat-warn" style="display:none;color:#B3261E;margin:8px 0 0">${T("Pick at least one, so businesses can find you.", "Elige al menos una, para que los negocios te encuentren.")}</p>
       </div>
       <div class="c85-fact">
@@ -15507,6 +15518,8 @@ function claimToggleCat(box) {
   if (box.checked && i < 0) d.cats.push(cat);
   if (!box.checked && i >= 0) d.cats.splice(i, 1);
   claimCatAllSync();
+  const wrap366 = document.getElementById("c85-cat-other-wrap");
+  if (wrap366) wrap366.style.display = d.cats.includes("Other") ? "" : "none";
   const warn = document.getElementById("c85-cat-warn");
   if (warn && d.cats.length) warn.style.display = "none";
   return true;
@@ -15518,6 +15531,8 @@ function claimToggleAllCats(box) {
   const all = state.boot.creatorCategories || [];
   d.cats = box.checked ? [...all] : [];
   document.querySelectorAll("#c85-cats input[data-cat]").forEach((b) => { b.checked = box.checked; });
+  const wrap366 = document.getElementById("c85-cat-other-wrap");
+  if (wrap366) wrap366.style.display = box.checked ? "" : "none";
   box.indeterminate = false;
   const warn = document.getElementById("c85-cat-warn");
   if (warn && d.cats.length) warn.style.display = "none";
@@ -15879,6 +15894,7 @@ async function doQuickClaim(e) {
       followerCount: (d.stack && d.stack[d.platform || "instagram"]) || undefined,
       localAudiencePct: d.localTouched && d.localPct !== null && d.localPct !== undefined ? d.localPct : undefined,
       categories: d.cats && d.cats.length ? d.cats.slice() : undefined,
+      categoryOther: (document.getElementById("c85-cat-other") || {}).value || undefined,
       agreedTerms: true, agreedPostCompliance: true, agreedFtcDisclosure: true,
       referredBy: storedRef() || undefined,
       goldenTicket: storedTicket() || undefined,
@@ -16182,7 +16198,7 @@ function renderJoinCreator() {
   // Build -249 (Jeff, 2026-11-21): nothing pre-ticked here
   // either — the full form used to check all twelve categories
   // for her, same as the claim door did. She picks her own.
-  const cats = `<label class="catpick-row catpick-allrow"><input type="checkbox" id="c-cat-all" onchange="profileAllToggle('c-cat', this)"><span>${T("Select all", "Seleccionar todo")}</span></label>` + state.boot.creatorCategories.map((c) => `<label class="catpick-row"><input type="checkbox" name="c-cat" value="${esc(c)}" onchange="profileRowSync('c-cat');proHintSync('jc')"><span>${esc(c)}</span></label>`).join("");
+  const cats = `<label class="catpick-row catpick-allrow"><input type="checkbox" id="c-cat-all" onchange="profileAllToggle('c-cat', this)"><span>${T("Select all", "Seleccionar todo")}</span></label>` + state.boot.creatorCategories.map((c) => `<label class="catpick-row"><input type="checkbox" name="c-cat" value="${esc(c)}" onchange="profileRowSync('c-cat');proHintSync('jc');catOtherSync366('c-cat','c-cat-other-wrap')"><span>${esc(c)}</span></label>`).join("");
   const comps = state.boot.compCategories.map((c) => `<label><input type="checkbox" name="c-comp" value="${esc(c)}"> ${esc(c)}</label>`).join("");
   const pf = state.prefill || {};
   // Build -173: same rule as the claim door — no parsed
@@ -16279,7 +16295,7 @@ function renderJoinCreator() {
       <div class="fgroup">
         <p class="fg-kicker">${T("What you create", "Lo que creas")}</p>
         <div class="field"><label>${T("Languages you speak and can post in (optional)", "Idiomas que hablas y en los que puedes publicar (opcional)")}</label><p class="small muted" style="margin:4px 0 8px">${T("Shown on your profile, spelled out in full, so businesses know the languages you can post in.", "Se muestra en tu perfil, completo, para que los negocios sepan en qué idiomas puedes publicar.")}</p>${langPick362Html("jc", [])}</div>
-        <div class="field"><label>${T("What do you create in? (pick at least one)", "¿En qué categorías creas? (elige al menos una)")}</label><p class="small muted" style="margin:4px 0 8px">${T("Tick everything that fits what you post. Most creators pick a few.", "Marca todo lo que encaje con lo que publicas. La mayoría elige unas cuantas.")}</p><div class="catpick">${cats}</div></div>
+        <div class="field"><label>${T("What do you post about? (pick at least one)", "¿De qué publicas? (elige al menos uno)")}</label><p class="small muted" style="margin:4px 0 8px">${T("Tick the topics that honestly fit what you post.", "Marca los temas que de verdad encajen con lo que publicas.")}</p><div class="catpick">${cats}</div><div class="field" id="c-cat-other-wrap" style="display:none;margin-top:8px"><label>${T("Other, in your words", "Otro, en tus palabras")}</label><input id="c-cat-other" maxlength="80" placeholder="${T("For example: Anime and gaming videos", "Por ejemplo: Videos de anime y videojuegos")}"></div></div>
         <div class="field"><label>${T("Comps you would accept (optional)", "Cortesías que aceptarías (opcional)")}</label><div class="checkrow">${comps}</div></div>
         <div class="field" id="jc-paid-wrap" style="display:none">
           <label class="tgl-row"><input type="checkbox" class="sw" id="jc-paid"><span><strong>${T("Paid cash campaigns", "Campañas pagadas en efectivo")}</strong> ${T("(Headliners tier): separate from comps, businesses can hire me for paid campaigns when a business runs one.", "(nivel Headliners): aparte de las cortesías, los negocios pueden contratarme para campañas pagadas cuando un negocio lance una.")}</span></label>
@@ -16499,6 +16515,7 @@ async function doRegisterCreator(e) {
       topAudienceCities: topCities,
       categories: cats,
       languages: langPick362Values("jc"),
+      categoryOther: (document.getElementById("c-cat-other") || {}).value || undefined,
       compCategories: comps,
       bio: document.getElementById("jc-bio").value,
       agreedTerms: true, agreedPostCompliance: true, agreedFtcDisclosure: true,
@@ -18328,7 +18345,7 @@ function creatorProfileDetailHtml(c, preview, opts) {
     ${k356Section(kNext, `${esc(firstName)} everywhere`, everywhereInner)}
     ${k356Section(kNext, "Audience snapshot", snapshotInner)}
     ${aboutInner ? `<div class="k356-section k356-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About ${esc(firstName)}</p><div class="k359-aboutcard">${aboutInner}</div></div>` : ""}
-    ${p.categories && p.categories.length ? k356Section(kNext, `What ${esc(firstName)} posts about`, k360CatsHtml(p.categories), { cls: "k357-sec-cats" }) : ""}
+    ${p.categories && p.categories.length ? k356Section(kNext, `What ${esc(firstName)} posts about`, k360CatsHtml(p.categories, p.categoryOther), { cls: "k357-sec-cats" }) : ""}
     ${k356Section(kNext, `${esc(firstName)}'s rates`, whatYouGetHtml(c) + visitIncludesHtml(p.visitIncludes))}
     ${workInner ? k356Section(kNext, "Recent work", workInner) : ""}
     ${galleryInner ? k356Section(kNext, "Photos", galleryInner) : ""}
@@ -22140,7 +22157,7 @@ function kit356OwnPreviewHtml(u) {
   const snapshot = wrap("snapshot", k356Section(kNext, "Audience snapshot", k356SnapshotHtml(p)));
   const aboutInner = [c.bio ? `<blockquote class="k359-bio">${esc(c.bio)}</blockquote>` : "", k359CompRowsHtml(c.compCategories)].join("");
   const about = wrap("about", aboutInner ? `<div class="k356-section k356-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About you</p><div class="k359-aboutcard">${aboutInner}</div></div>` : "");
-  const cats360 = wrap("categories", c.categories && c.categories.length ? k356Section(kNext, `What ${esc(firstName)} posts about`, k360CatsHtml(c.categories), { cls: "k357-sec-cats" }) : "");
+  const cats360 = wrap("categories", c.categories && c.categories.length ? k356Section(kNext, `What ${esc(firstName)} posts about`, k360CatsHtml(c.categories, c.categoryOther), { cls: "k357-sec-cats" }) : "");
   const rates = wrap("rates", k356Section(kNext, "Your rates", `<div class="k356-card">${kit356RateRowsClient(c) || `<p class="small muted" style="margin:0">No rates listed yet.</p>`}<div class="k356-trust"><p>${BOOKME_GUARANTEE_LINE}</p><p>${BOOKME_STAYS_LINE}</p></div></div>${visitIncludesHtml(standardVisit().summary)}`));
   const includes = "";
   const workInner = [k356WorkTilesHtml(p), showcase226Html(u, { public: true })].filter(Boolean).join("");
@@ -22288,7 +22305,7 @@ function creatorProfileHtml(u) {
   if (state.profileMarketFlash) state.profileMarketFlash = "";
   const allCatsOn = state.boot.creatorCategories.length > 0 && state.boot.creatorCategories.every((x) => (c.categories || []).includes(x));
   const allCompsOn = state.boot.compCategories.length > 0 && state.boot.compCategories.every((x) => (c.compCategories || []).includes(x));
-  const cats = `<label class="catpick-row catpick-allrow"><input type="checkbox" id="p-cat-all" ${allCatsOn ? "checked" : ""} onchange="profileAllToggle('p-cat', this)"><span>${T("Select all", "Seleccionar todo")}</span></label>` + state.boot.creatorCategories.map((x) => `<label class="catpick-row"><input type="checkbox" name="p-cat" value="${esc(x)}" onchange="profileRowSync('p-cat');proHintSync('p')" ${c.categories && c.categories.includes(x) ? "checked" : ""}><span>${esc(x)}</span></label>`).join("");
+  const cats = `<label class="catpick-row catpick-allrow"><input type="checkbox" id="p-cat-all" ${allCatsOn ? "checked" : ""} onchange="profileAllToggle('p-cat', this)"><span>${T("Select all", "Seleccionar todo")}</span></label>` + state.boot.creatorCategories.map((x) => `<label class="catpick-row"><input type="checkbox" name="p-cat" value="${esc(x)}" onchange="profileRowSync('p-cat');proHintSync('p');catOtherSync366('p-cat','p-cat-other-wrap')" ${c.categories && c.categories.includes(x) ? "checked" : ""}><span>${esc(x)}</span></label>`).join("");
   const comps = `<label><input type="checkbox" id="p-comp-all" ${allCompsOn ? "checked" : ""} onchange="profileAllToggle('p-comp', this)"> All</label>` + state.boot.compCategories.map((x) => `<label><input type="checkbox" name="p-comp" value="${esc(x)}" onchange="profileRowSync('p-comp')" ${c.compCategories && c.compCategories.includes(x) ? "checked" : ""}> ${esc(x)}</label>`).join("");
   // Build -269: the grid carries each platform's FIRST
   // account; further accounts render as rows below it.
@@ -22398,7 +22415,7 @@ function creatorProfileHtml(u) {
         <p class="small muted">A second account on a platform above, or a platform we do not list: add it here with its name, its handle and its followers. Every account counts toward your total.</p>
         <p class="small muted pf-total-line">Total audience: <strong class="pf-bignum" id="p-stack-total">${fmtNum(totalAudienceOf(c))}</strong> across every platform you add (Pinterest, Twitch, your own website, any of them). Businesses see the total and the breakdown. <strong>Magpie starts at 500 total followers across your platforms</strong>; until your total reaches 500, businesses cannot see you yet.</p>
       </div>
-      <div class="field"><label>${T("What you create in", "En qué categorías creas")} <span class="req-badge">${T("Required", "Obligatorio")}</span></label><div class="catpick">${cats}</div><p class="small muted" style="margin:6px 0 0">${T("More ticked categories means more kinds of businesses can find you. Most creators here are in almost all of them — your followers are people near you, and they'd watch you enjoy almost anything local.", "Más categorías marcadas significa que más tipos de negocios pueden encontrarte. La mayoría de los creadores aquí está en casi todas: tus seguidores son personas cerca de ti, y te verían disfrutar casi cualquier cosa local.")}</p></div><div class="field"><label>${T("Languages you speak and can post in (optional)", "Idiomas que hablas y en los que puedes publicar (opcional)")}</label><p class="small muted" style="margin:4px 0 8px">${T("Shown on your profile, spelled out in full, so businesses know the languages you can post in.", "Se muestra en tu perfil, completo, para que los negocios sepan en qué idiomas puedes publicar.")}</p>${langPick362Html("p", c.languages || [])}</div>
+      <div class="field"><label>${T("What do you post about?", "¿De qué publicas?")} <span class="req-badge">${T("Required", "Obligatorio")}</span></label><div class="catpick">${cats}</div><p class="small muted" style="margin:6px 0 0">${T("Tick the topics that honestly fit what you post, so the right businesses find you.", "Marca los temas que de verdad encajen con lo que publicas, para que te encuentren los negocios adecuados.")}</p><div class="field" id="p-cat-other-wrap" style="display:${(c.categories || []).includes("Other") ? "" : "none"};margin-top:8px"><label>${T("Other, in your words", "Otro, en tus palabras")}</label><input id="p-cat-other" maxlength="80" value="${esc(c.categoryOther || "")}" placeholder="${T("For example: Anime and gaming videos", "Por ejemplo: Videos de anime y videojuegos")}"></div></div>
       <div class="field"><label>${T("Your local reach (local audience share, %)", "Tu alcance local (parte local de tu audiencia, %)")} <span class="req-badge">${T("Required", "Obligatorio")}</span></label><input type="number" id="p-localpct" min="0" max="100" value="${c.localAudiencePct === null || c.localAudiencePct === undefined ? "" : c.localAudiencePct}"><p class="small muted">${LOCAL_PCT_HELP} Once you add a local % for a platform in Your audience below, this number is worked out from those automatically.</p></div>
       <div class="sec-save189"><button class="btn ghost small-btn" type="submit">Save changes</button></div>
       </div>
@@ -22714,6 +22731,7 @@ async function doUpdateCreator(e) {
       topAudienceCities: document.getElementById("p-topcities").value.split(",").map((x) => x.trim()).filter(Boolean),
       categories: cats,
       ...(document.getElementById("p-langpick") ? { languages: langPick362Values("p") } : {}),
+      categoryOther: (document.getElementById("p-cat-other") || {}).value || "",
       compCategories: comps,
       bestWork: [0, 1, 2].map((i) => { const el = document.getElementById("p-work-" + i); return el ? el.value : ""; }),
       bio: document.getElementById("p-bio").value,

@@ -59,70 +59,37 @@
 //                    worth less than the local-fit gap between a
 //                    strong and a middling local share.
 
-const { CATEGORY_FIT, COMP_FIT } = require("./fit");
+const { foldTopics366, foldTopic366 } = require("./fit");
+const { TOPIC_NEARBY } = require("./markets");
 
 const WEIGHTS = { local: 0.35, category: 0.2, budget: 0.15, reliability: 0.15, momentum: 0.15 };
 const NEUTRAL = 70;
 const TRACK_CAP = 8;
 const RELIABILITY_MIN_DELIVERIES = 3;
 
-// Creator-category adjacency for creator-vocabulary briefs: two
-// creator categories are adjacent when one business trade claims
-// one as primary and the other as adjacent (or vice versa) in
-// fit.js CATEGORY_FIT — the platform's own map of which beats
-// sit next to each other, reused rather than re-invented.
-const CREATOR_ADJACENT = (() => {
-  const map = new Map();
-  const link = (a, b) => {
-    if (!map.has(a)) map.set(a, new Set());
-    map.get(a).add(b);
-  };
-  for (const fit of Object.values(CATEGORY_FIT)) {
-    for (const p of fit.primary || []) {
-      for (const a of fit.adjacent || []) { link(p, a); link(a, p); }
-    }
-  }
-  return map;
-})();
-
-// For a creator-vocabulary brief category, the comp categories
-// that mean "open to that trade": the comp fits of every
-// business category whose primary creator category IS the
-// brief's category.
-function compCatsForCreatorCategory(cat) {
-  const out = new Set();
-  for (const [bizCat, fit] of Object.entries(CATEGORY_FIT)) {
-    if ((fit.primary || []).includes(cat)) {
-      for (const cc of COMP_FIT[bizCat] || []) out.add(cc);
-    }
-  }
-  return out;
-}
+// Build -366: one topic list on both sides, so category scoring is
+// shared-string comparison plus the TOPIC_NEARBY beats map — the
+// CATEGORY_FIT / COMP_FIT translation layer is deleted. A brief
+// may carry several business topics (brief.categories, or the
+// offer's stored categories); the business side scores the BEST
+// across all of them, never first-pick-only. Retired stored
+// strings fold to topics on read (foldTopics366 / foldTopic366).
 
 function categoryScore(brief, creator) {
-  const want = brief.category || null;
-  if (!want) return { value: NEUTRAL, signal: "neutral", label: null };
-  const cats = Array.isArray(creator.categories) ? creator.categories : [];
-  const compCats = Array.isArray(creator.compCategories) ? creator.compCategories : [];
-  if (brief.categoryKind === "business") {
-    const fit = CATEGORY_FIT[want] || { primary: [], adjacent: [] };
-    const direct = (fit.primary || []).find((x) => cats.includes(x));
-    if (direct) return { value: 100, signal: "direct", label: direct };
-    const adjacent = (fit.adjacent || []).find((x) => cats.includes(x));
-    if (adjacent) return { value: 55, signal: "adjacent", label: adjacent };
-    const compHit = (COMP_FIT[want] || []).find((x) => compCats.includes(x));
-    if (compHit) return { value: 35, signal: "comp", label: compHit };
-    return { value: 0, signal: "none", label: null };
+  const wants = foldTopics366(Array.isArray(brief.categories) && brief.categories.length ? brief.categories : (brief.category ? [brief.category] : []));
+  if (!wants.length) return { value: NEUTRAL, signal: "neutral", label: null };
+  const cats = foldTopics366(creator.categories);
+  const compCats = foldTopics366(creator.compCategories);
+  for (const want of wants) {
+    if (cats.includes(want)) return { value: 100, signal: "direct", label: want };
   }
-  // Creator vocabulary (Find filters carry creator categories).
-  if (cats.includes(want)) return { value: 100, signal: "direct", label: want };
-  const adj = CREATOR_ADJACENT.get(want);
-  if (adj) {
-    const hit = cats.find((x) => adj.has(x));
-    if (hit) return { value: 50, signal: "adjacent", label: hit };
+  for (const want of wants) {
+    const hit = cats.find((x) => (TOPIC_NEARBY[want] || []).includes(x));
+    if (hit) return { value: 55, signal: "adjacent", label: hit };
   }
-  const compHit = [...compCatsForCreatorCategory(want)].find((x) => compCats.includes(x));
-  if (compHit) return { value: 30, signal: "comp", label: compHit };
+  for (const want of wants) {
+    if (compCats.includes(want)) return { value: 35, signal: "comp", label: want };
+  }
   return { value: 0, signal: "none", label: null };
 }
 

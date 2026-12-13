@@ -359,7 +359,9 @@ function briefScore351(creator, campaign, deps) {
   const reasons = [];
   const parts = {};
   // Category (25)
-  const wantCats = (campaign && campaign.categories) || [];
+  // Build -366: campaign categories fold to the one topic list
+  // on read, same as the creator side below.
+  const wantCats = ((campaign && campaign.categories) || []).map((x) => canonicalFromList(x, CREATOR_CATEGORIES) || x);
   const myCats = (c.categories || []).map((x) => canonicalFromList(x, CREATOR_CATEGORIES) || x);
   if (!wantCats.length) parts.category = 17.5;
   else if (wantCats.some((w) => myCats.includes(w))) { parts.category = 25; reasons.push(`Creates in ${wantCats.filter((w) => myCats.includes(w)).join(", ")}`); }
@@ -694,6 +696,7 @@ function discoveryCard(creator, deps, shortlisted) {
     homeMarket: isNationalSentinelMarket(creator.market) ? null : (creator.market || null),
     city: creator.city || "",
     categories: (c.categories || []).map((x) => canonicalFromList(x, CREATOR_CATEGORIES) || x),
+    categoryOther: c.categoryOther || "",
     totalAudience: deps.audienceTotalOf(c),
     markets: creatorMarketLines(creator, deps),
     shortlisted: !!shortlisted,
@@ -1358,7 +1361,7 @@ async function handleNationalApi(ctx) {
     if (marketFilter) cards = cards.filter((card) => (card.markets || []).some((x) => x.market === marketFilter));
     if (catWanted) cards = cards.filter((card) => (card.categories || []).includes(catWanted));
     if (query.affiliate === "1" || query.affiliate === "true") cards = cards.filter((card) => card.affiliateOpen);
-    if (q) cards = cards.filter((card) => `${card.name} ${card.handle}`.toLowerCase().includes(q));
+    if (q) cards = cards.filter((card) => `${card.name} ${card.handle} ${card.categoryOther || ""} ${(card.categories || []).join(" ")}`.toLowerCase().includes(q));
     const focus = (campaign0Focus(accountUser)) || [];
     cards = sortDiscovery(cards, focus, marketFilter);
     return json(200, {

@@ -390,10 +390,12 @@ function profileBodyHtml(p, place) {
   // app.js k360CatsHtml): an ink checklist card under its own
   // "What <First> posts about" section. Same values, presentation
   // only; no categories, no section.
-  const cats360 = (items) => {
+  const cats360 = (items, categoryOther) => {
     const list = (Array.isArray(items) ? items : []).filter(Boolean);
     if (!list.length) return "";
-    return `<div class="k360-catcard"><div class="k360-cat-h">Open to posting about</div><div class="k360-catlist">${list.map((x) => `<div class="k360-catrow"><span class="k360-tick">&#10003;</span><span class="k360-catlabel">${escHtml(x)}</span></div>`).join("")}</div></div>`;
+    // Build -366: an "Other" pick shows the creator's own words.
+    const label366 = (x) => (x === "Other" && categoryOther ? `Other: ${categoryOther}` : x);
+    return `<div class="k360-catcard"><div class="k360-cat-h">Open to posting about</div><div class="k360-catlist">${list.map((x) => `<div class="k360-catrow"><span class="k360-tick">&#10003;</span><span class="k360-catlabel">${escHtml(label366(x))}</span></div>`).join("")}</div></div>`;
   };
   const compRows359 = (items) => {
     const list = (Array.isArray(items) ? items : []).filter(Boolean);
@@ -452,7 +454,7 @@ function profileBodyHtml(p, place) {
     p.isRealtor && p.brokerage ? `<p class="k356-meta-line">Brokered by ${escHtml(p.brokerage)}</p>` : "",
   ].join("");
   const about = aboutInner ? `<div class="k356-section k356-about k357-sec-about"><p class="k356-kicker"><span class="no">${kNext()}</span> &nbsp;About ${escHtml(firstName)}</p><div class="k359-aboutcard">${aboutInner}</div></div>` : "";
-  const catsSec360 = p.categories && p.categories.length ? section(`What ${firstName} posts about`, cats360(p.categories), "k357-sec-cats") : "";
+  const catsSec360 = p.categories && p.categories.length ? section(`What ${firstName} posts about`, cats360(p.categories, p.categoryOther), "k357-sec-cats") : "";
   const rateRows = (Array.isArray(p.rateCard) ? p.rateCard : []).map((r) => `
         <div class="k356-rrow">
           <span><span class="lbl">${escHtml(r.label)}</span><span class="det">${escHtml(r.detail || "")}</span></span>
