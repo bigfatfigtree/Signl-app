@@ -3450,7 +3450,7 @@ async function buildPromptingAdmin(days) {
   const coaching = { offered, done, snoozed: count("creator_step_snoozed"), byStep: rollupMerge(rollups, "stepByType"), distribution: dist, ladderComplete: complete, creatorsTracked: coached, completionRate: offered ? Math.round((done / offered) * 100) : null };
   return { campaign, coaching };
 }
-const { MARKETS, normalizeMarketName, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, PLANS, planBookFor, planInBook, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE, currencyForMarket, paidFloorForMarket, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea } = require("./markets");
+const { MARKETS, MARKET_COORDS, normalizeMarketName, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, PLANS, planBookFor, planInBook, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE, currencyForMarket, paidFloorForMarket, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea } = require("./markets");
 const { computeLocalImpactScore, summarizeHistory } = require("./score");
 const { computeFit, buildFitNote, CATEGORY_FIT } = require("./fit");
 const { computeMatchScore } = require("./match");
@@ -6720,6 +6720,120 @@ function platformTotals126(users) {
     avgLocalPct: localPctCount ? Math.round(localPctSum / localPctCount) : null,
     avgLocalCount: localPctCount,
   };
+}
+
+// ---------- Admin Stats creator map (Build -364, Jeff, 2026-12-13) ----------
+// Jeff's order (2026-12-13 11:41 ET): the creator world map
+// becomes a permanent live view in Admin > Stats, "and it
+// updates as we approve etc". GET /api/admin/creator-map
+// aggregates the live store on every load (behind the short
+// cache below), so an approval anywhere moves the Approved /
+// Pending split on the map with no static data anywhere.
+//
+// Population (Jeff's counts ruling, the same real-people-only
+// rule as platformTotals126): creators, approved or pending,
+// soft-deleted already excluded by allUsers(). Two further
+// fences platformTotals126 does not need but this map does:
+// banned records are out (standingState), and fixture records
+// are out (isCreatorMapFixture364 below) — the totals endpoint
+// still counts the six Dec-13 fixtures named there because
+// they are not tester-flagged, and Jeff's ruling for THIS
+// surface is that they are not real people and never appear.
+
+// Fixture records (Jeff's ruling, 2026-12-13): the six records
+// inside the live count that are QA proof accounts, not real
+// creators: qa328proof (qa328-proof@fixtures.dev, Virginia
+// Beach, pending), qa327proof (qa327-proof@fixtures.dev,
+// Nashville, pending), magpiereviewdemo
+// (app-review-demo@magpielocal.com, Nashville, approved),
+// magpiereviewcreator (app-review-creator@magpielocal.com,
+// Nashville, approved), qa297pinonly
+// (qa297pin@magpielocal.com, Barcelona, approved) and
+// Testcreator (testcreator12345@gmail.com, Dubai, approved,
+// the one stray on a consumer domain, held by id below).
+// The rule going forward: new QA records carry the tester flag
+// or a fixtures.dev address, so they are excluded by the first
+// two fences without a code change; magpielocal.com is
+// Magpie's own domain (staff and QA accounts, never a real
+// creator signup), so its whole domain is out.
+const CREATOR_MAP_FIXTURE_IDS = new Set(["d283779b-6506-429a-b196-cea4c37d6c37"]);
+function isCreatorMapFixture364(u) {
+  if (!u) return true;
+  if (isTester(u)) return true;
+  if (CREATOR_MAP_FIXTURE_IDS.has(u.id)) return true;
+  const email = String(u.email || "").toLowerCase();
+  const domain = email.slice(email.lastIndexOf("@") + 1);
+  return domain === "fixtures.dev" || domain === "magpielocal.com";
+}
+
+// Cache design: module-level, keyed on store.versionFor(["user"])
+// with a 5-minute TTL. The version key means an approval (or any
+// other user write) in this process invalidates the cached
+// payload immediately, so the map moves the moment a review
+// lands; the TTL only bounds the work when the version API is
+// unavailable (mirroring listMemoized210's guard for a missing
+// versionFor, where the cache falls back to TTL-only).
+const creatorMapCache364 = { v: null, at: 0, payload: null };
+async function creatorMapAggregate364() {
+  const hasVersion = !!(store && typeof store.versionFor === "function");
+  const v = hasVersion ? store.versionFor(["user"]) : null;
+  if (creatorMapCache364.payload && Date.now() - creatorMapCache364.at < 5 * 60 * 1000 && (!hasVersion || creatorMapCache364.v === v)) {
+    return creatorMapCache364.payload;
+  }
+  // LOADER RULE: the ONLY store read is allUsers() — the same
+  // single list (listMemoized210) every admin surface already
+  // performs. The aggregation below is in-memory over that
+  // list; no per-key reads, no other store calls.
+  const users = await allUsers();
+  const marketByName = new Map(MARKETS.map((m) => [m.name, m]));
+  const groups = new Map();
+  let total = 0;
+  let approved = 0;
+  let pending = 0;
+  for (const u of users) {
+    if (!u || u.role !== "creator") continue;
+    if (u.status !== "approved" && u.status !== "pending") continue;
+    if (standingState(u) === "banned") continue;
+    if (isCreatorMapFixture364(u)) continue;
+    const marketName = normalizeMarketName(u.market);
+    const market = marketName ? marketByName.get(marketName) : null;
+    let city;
+    let country;
+    let lat = null;
+    let lng = null;
+    if (market) {
+      city = market.name;
+      country = market.country || "";
+      const coords = MARKET_COORDS[market.name];
+      if (Array.isArray(coords)) { lat = coords[0]; lng = coords[1]; }
+    } else {
+      // Not a listed market (including UNLISTED, "Not listed
+      // yet"): the row still ships, list-only, never dropped —
+      // the creator's own typed city and country carry it.
+      city = String(u.city || "").trim() || "Unknown";
+      country = String(u.country || "").trim();
+    }
+    // The key carries the country so a typed city can never
+    // collide with a market of the same name in another
+    // country (or with a same-named typed city elsewhere).
+    const key = city + "|" + country;
+    let g = groups.get(key);
+    if (!g) { g = { city, country, total: 0, approved: 0, pending: 0, lat, lng }; groups.set(key, g); }
+    g.total += 1;
+    if (u.status === "approved") { g.approved += 1; approved += 1; } else { g.pending += 1; pending += 1; }
+    total += 1;
+  }
+  const cities = [...groups.values()].sort((a, b) => (b.total - a.total) || (a.city < b.city ? -1 : a.city > b.city ? 1 : 0));
+  const countries = new Set(cities.map((c) => c.country).filter(Boolean)).size;
+  const payload = {
+    asOf: nowIso(),
+    totals: { total, approved, pending, cities: cities.length, countries },
+    cities: cities.map((c) => ({ city: c.city, country: c.country, total: c.total, approved: c.approved, pending: c.pending, lat: c.lat, lng: c.lng })),
+  };
+  creatorMapCache364.v = v;
+  creatorMapCache364.at = Date.now();
+  creatorMapCache364.payload = payload;
+  return payload;
 }
 
 // Build -138 (open signup everywhere, Jeff 2026-11-06): demand
@@ -32565,6 +32679,7 @@ function adminGate138(user, seg, method, query) {
     case "platform-totals": return null; // the handler scopes its own payload
     case "home-summary": return null; // Build -212: the handler serves the requester's own pre-scoped slice; the shared slices are perm-filtered inside the handler
     case "stats-overview": return need("stats.view"); // Build -244: the Stats Overview record rides the Stats view permission
+    case "creator-map": return need("stats.view"); // Admin Stats creator map (Jeff, 2026-12-13): the live creator map rides the Stats view permission
     case "national": return need("approvals"); // Build -178: national accounts ride the approvals permission
     case "manager-invites": return need("approvals"); // Build -309 fix pass: manager batch review rides the approvals permission
     case "audit-leads": return need("stats.view"); // Build -316: the audit follow-up list rides the Stats view permission
@@ -38836,6 +38951,18 @@ async function route(event) {
       const quality = await qualityFor330(cu, q.market || cu.market, await allOutcomes330(), await allBookings(), await allPosts());
       const snaps = (await store.list(`audsnap:${cu.id}:`)).map((r) => r.value).filter(Boolean);
       return json(200, { asOf: nowIso(), creatorId: cu.id, market: q.market || cu.market, quality, trend: datamoat330.audienceTrend330(snaps), weights: datamoat330.QUALITY_WEIGHTS });
+    }
+
+    // Admin Stats creator map (Build -364, Jeff, 2026-12-13): GET
+    // /admin/creator-map serves the live aggregate built by
+    // creatorMapAggregate364() — real people only (approved +
+    // pending creators, fixtures and banned records out,
+    // market aliases folded), one row per city with its map
+    // point when the city is a listed market. The aggregate's
+    // only store read is allUsers(); its version-keyed cache
+    // means an approval moves the split on the next load.
+    if (seg[1] === "creator-map" && seg.length === 2 && method === "GET") {
+      return json(200, await creatorMapAggregate364());
     }
 
     // Build -244: GET /admin/stats-overview serves the stored

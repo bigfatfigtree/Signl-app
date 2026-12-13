@@ -2795,4 +2795,91 @@ function resolveTypedCity(raw, hints, markets) {
   };
 }
 
-module.exports = { MARKETS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };
+
+// Creator map coordinates (Build -364, Jeff, 2026-12-13): the Admin Stats
+// Map view plots every founding market, so each MARKETS name
+// carries its city-centre point here, keyed by the canonical
+// market name (the same key normalizeMarketName returns).
+// Values are the verified standalone creator map's table plus
+// the coordinator's looked-up points for the markets that map
+// had no creators in yet. A verify check asserts every MARKETS
+// name has a finite in-range pair, so a new market cannot ship
+// without its point.
+const MARKET_COORDS = {
+  "Virginia Beach": [36.85, -75.98],
+  "Richmond": [37.54, -77.44],
+  "Washington DC": [38.91, -77.04],
+  "Raleigh": [35.78, -78.64],
+  "Charlotte": [35.23, -80.84],
+  "Fayetteville": [35.05, -78.88],
+  "Baltimore": [39.29, -76.61],
+  "Atlanta": [33.75, -84.39],
+  "Nashville": [36.16, -86.78],
+  "Austin": [30.27, -97.74],
+  "Dallas": [32.78, -96.8],
+  "Chicago": [41.88, -87.63],
+  "Milwaukee": [43.04, -87.91],
+  "Los Angeles": [34.05, -118.24],
+  "New York City": [40.71, -74.01],
+  "Boston": [42.36, -71.06],
+  "Charlottesville": [38.03, -78.49],
+  "San Diego": [32.72, -117.16],
+  "San Francisco": [37.77, -122.42],
+  "Seattle": [47.61, -122.33],
+  "Tampa": [27.95, -82.46],
+  "Phoenix": [33.45, -112.07],
+  "Denver": [39.74, -104.99],
+  "Minneapolis": [44.98, -93.27],
+  "Philadelphia": [39.95, -75.17],
+  "Pittsburgh": [40.44, -79.99],
+  "Cincinnati": [39.1, -84.51],
+  "Columbus": [39.96, -83],
+  "New Orleans": [29.95, -90.07],
+  "Orlando": [28.54, -81.38],
+  "Miami": [25.76, -80.19],
+  "Houston": [29.76, -95.37],
+  "San Antonio": [29.42, -98.49],
+  "Las Vegas": [36.17, -115.14],
+  "Detroit": [42.33, -83.05],
+  "San Juan": [18.47, -66.11],
+  "London": [51.51, -0.13],
+  "Manchester": [53.48, -2.24],
+  "Edinburgh": [55.95, -3.19],
+  "Belfast": [54.6, -5.93],
+  "Birmingham": [52.48, -1.9],
+  "Dublin": [53.35, -6.26],
+  "Amsterdam": [52.37, 4.9],
+  "Copenhagen": [55.68, 12.57],
+  "Mexico City": [19.43, -99.13],
+  "Dubai": [25.2, 55.27],
+  "Paris": [48.86, 2.35],
+  "Barcelona": [41.39, 2.17],
+  "Lisbon": [38.72, -9.14],
+  "Budapest": [47.5, 19.04],
+  "Seoul": [37.57, 126.98],
+  "Tokyo": [35.68, 139.69],
+  "Edmonton": [53.55, -113.49],
+  "Winnipeg": [49.9, -97.14],
+  "Côte d'Azur": [43.7, 7.27],
+  "Myrtle Beach": [33.69, -78.88],
+  "Cape Town": [-33.92, 18.42],
+  "Johannesburg": [-26.2, 28.05],
+  "Durban": [-29.85, 31.02],
+  "Pretoria": [-25.75, 28.19],
+  "Stellenbosch": [-33.93, 18.86],
+  "Honolulu": [21.31, -157.86],
+  "São Paulo": [-23.55, -46.63],
+  "Bogotá": [4.71, -74.07],
+  "Gqeberha": [-33.96, 25.6],
+  "Sydney": [-33.87, 151.21],
+  "Melbourne": [-37.81, 144.96],
+  "Vancouver": [49.28, -123.12],
+  "Calgary": [51.05, -114.07],
+  "Toronto": [43.65, -79.38],
+  "Montreal": [45.5, -73.57],
+  "Auckland": [-36.85, 174.76],
+  "Wellington": [-41.29, 174.78],
+  "Christchurch": [-43.53, 172.64],
+};
+
+module.exports = { MARKETS, MARKET_COORDS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };

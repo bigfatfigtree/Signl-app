@@ -40550,6 +40550,97 @@ async function loadAdminOverview244() {
   }
 }
 
+// ---------- Admin Stats: Creator map (Build -364, Jeff, 2026-12-13) ----------
+// The Map view: a live interactive world map of Magpie creators
+// by city, in the standalone creator map's style (cream panel,
+// blue-to-green gradient pins with white counts, permanent
+// labels on the biggest cities), fed by GET
+// /admin/creator-map. The endpoint aggregates the live store,
+// so the map updates as creators are approved. Leaflet loads
+// lazily from unpkg on first open; if it cannot load, the
+// headline numbers and the ranked city table still render with
+// a plain note, never a broken view.
+let cmMapInstance = null;
+let cmLeafletPromise = null;
+let cmRenderSeq = 0;
+function cmEnsureLeaflet() {
+  if (window.L) return Promise.resolve(true);
+  if (cmLeafletPromise) return cmLeafletPromise;
+  cmLeafletPromise = new Promise((resolve) => {
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+    document.head.appendChild(css);
+    const js = document.createElement("script");
+    js.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    js.onload = () => resolve(!!window.L);
+    js.onerror = () => resolve(false);
+    document.head.appendChild(js);
+  });
+  return cmLeafletPromise;
+}
+async function loadAdminCreatorMap364() {
+  const host = document.getElementById("ast-map");
+  if (!host) return;
+  if (!host.innerHTML) host.innerHTML = `<p class="muted">Loading the map...</p>`;
+  try {
+    const d = await api("GET", "/admin/creator-map");
+    const t = (d && d.totals) || {};
+    const cities = (d && d.cities) || [];
+    const placed = cities.filter((c) => typeof c.lat === "number" && typeof c.lng === "number");
+    const hasUnplaced = cities.some((c) => typeof c.lat !== "number" || typeof c.lng !== "number");
+    const seq = ++cmRenderSeq;
+    const mapId = "cm364-map-" + seq;
+    host.innerHTML = `
+  ${asOfLine212(d && d.asOf)}
+  <div class="panel" style="margin-top:10px">
+    <h3 style="margin:0 0 4px">Creators by city</h3>
+    <p class="muted small" style="margin:0 0 10px">Every creator on the map, counted live from the platform. Approvals move the split here as they land.</p>
+    <div class="stat-band">
+      ${astDataCell(astFull(t.total || 0), "Creators")}
+      ${astDataCell(astFull(t.approved || 0), "Approved")}
+      ${astDataCell(astFull(t.pending || 0), "Pending")}
+      ${astDataCell(astFull(t.cities || 0), "Cities")}
+      ${astDataCell(astFull(t.countries || 0), "Countries")}
+    </div>
+    <div id="${mapId}" class="cm364-map" style="margin-top:12px"></div>
+    <p class="small muted" id="cm364-map-note" style="margin:8px 0 0">Loading the map...</p>
+  </div>
+  <div class="panel" style="margin-top:14px">
+    <h3 style="margin:0 0 8px">Every city, ranked</h3>
+    ${cities.length ? `<div class="table-wrap ct199"><table>
+      <tr><th>Rank</th><th>City</th><th>Country</th><th>Creators</th><th>Approved</th><th>Pending</th></tr>
+      ${cities.map((c, i) => `<tr><td>${i + 1}</td><td><strong>${esc(c.city)}</strong></td><td data-label="Country">${esc(c.country || "")}</td><td data-label="Creators">${astFull(c.total || 0)}</td><td data-label="Approved">${astFull(c.approved || 0)}</td><td data-label="Pending">${astFull(c.pending || 0)}</td></tr>`).join("")}
+    </table></div>` : `<p class="small muted" style="margin:0">No creators yet.</p>`}
+    <p class="small muted" style="margin:10px 0 0">Real people only: approved and waiting creators. Test and fixture records are not counted.${hasUnplaced ? " Cities without a map point yet are listed here with their counts." : ""}</p>
+  </div>`;
+    const note = document.getElementById("cm364-map-note");
+    const ok = await cmEnsureLeaflet();
+    if (seq !== cmRenderSeq) return;
+    if (!ok || !window.L) {
+      if (note) note.textContent = "The map could not load, so the cities are listed below with their counts.";
+      return;
+    }
+    const el = document.getElementById(mapId);
+    if (!el) return;
+    if (cmMapInstance) { try { cmMapInstance.remove(); } catch (e) {} cmMapInstance = null; }
+    const map = window.L.map(el).setView([31, -27], 3);
+    cmMapInstance = map;
+    window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "Esri, USGS, NOAA", maxZoom: 12 }).addTo(map);
+    window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 12 }).addTo(map);
+    for (const c of placed) {
+      const diam = Math.round(20 + Math.sqrt(c.total) * 5);
+      const icon = window.L.divIcon({ className: "", html: `<div class="cm364-pin" style="width:${diam}px;height:${diam}px;font-size:${Math.max(11, Math.round(diam * 0.42))}px">${c.total}</div>`, iconSize: [diam, diam], iconAnchor: [diam / 2, diam / 2] });
+      const marker = window.L.marker([c.lat, c.lng], { icon }).addTo(map);
+      marker.bindPopup(`<div class="cm364-pop"><b>${esc(c.city)}</b> <span>${esc(c.country || "")}</span><br>${c.total} creators<br><span>${c.approved} approved &middot; ${c.pending} pending</span></div>`);
+      if (c.total >= 8) marker.bindTooltip(`${esc(c.city)} &middot; ${c.total}`, { permanent: true, direction: (c.city === "Los Angeles" || c.city === "San Francisco") ? "left" : "right", offset: [diam / 2 + 2, 0], className: "cm364-city-label" });
+    }
+    if (note) note.textContent = placed.length ? "" : "No city has a map point yet, so the cities are listed below with their counts.";
+  } catch (err) {
+    host.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+  }
+}
+
 async function loadStats() {
   const el = document.getElementById("tab-body");
   try {
@@ -40574,6 +40665,7 @@ async function loadStats() {
       <div id="ast-suggest"><p class="muted small">Loading suggestions…</p></div>
       ${wsTabs([
         { label: "Overview", on: astView === "overview", onclick: "return astSetView('overview')" },
+        { label: "Map", on: astView === "map", onclick: "return astSetView('map')" },
         { label: "Creators", on: astView === "creators", onclick: "return astSetView('creators')" },
         { label: "Businesses", on: astView === "businesses", onclick: "return astSetView('businesses')" },
         { label: "Website", on: astView === "website", onclick: "return astSetView('website')" },
@@ -40582,6 +40674,7 @@ async function loadStats() {
         { label: "Data", on: astView === "data", onclick: "return astSetView('data')" },
       ])}
       <div id="astview-overview"${astView === "overview" ? "" : ' style="display:none"'}><div id="ast-overview"></div></div>
+      <div id="astview-map"${astView === "map" ? "" : ' style="display:none"'}><div id="ast-map"></div></div>
       <div id="astview-creators"${astView === "creators" ? "" : ' style="display:none"'}>
       <div class="panel cc-filters">
         <div class="cc-filter-row">
@@ -40734,6 +40827,9 @@ async function loadStats() {
     if (astView === "data") astLoadData();
     // Build -244: the Overview view fills itself the same way.
     if (astView === "overview") loadAdminOverview244();
+    // Admin Stats creator map (Build -364, Jeff, 2026-12-13): the Map view
+    // fills itself the same way when it is the open view.
+    if (astView === "map") { try { loadAdminCreatorMap364(); } catch (e) {} }
   } catch (err) {
     el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
   }

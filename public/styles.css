@@ -308,3 +308,20 @@ th { color: var(--muted); font-weight: 600; }
 .sb332-stop-n { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg, #185BFF, #00B67A); color: #fff; font-weight: 700; font-size: 13px; flex: 0 0 auto; }
 .sb332-bizrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--hatch-widget-border, #e5e7eb); }
 .sb332-bundle-row { border: 1px solid #dfe7df; border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+
+/* Admin Stats creator map (Jeff, 2026-12-13): the Map view's
+   Leaflet panel, in the standalone creator map's style (cream
+   ground, blue-to-green gradient pins with white counts,
+   pill labels on the biggest cities). All classes carry the
+   cm prefix so nothing collides with the app's own styles. */
+.cm364-map { height: 520px; border-radius: 18px; overflow: hidden; border: 1px solid #E7E0D2; box-shadow: 0 10px 34px rgba(60,50,20,0.08); background: #FAF7F1; }
+.cm364-pin { border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #2F7DF6 0%, #27B98A 100%); color: #fff; font-weight: 800; border: 2.5px solid #fff; box-shadow: 0 3px 12px rgba(30,80,120,0.35); }
+.cm364-city-label { background: rgba(255,255,255,0.92); border: 1px solid #DDD5C4; color: #2A3134; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 20px; box-shadow: 0 2px 8px rgba(60,50,20,0.12); white-space: nowrap; }
+.cm364-city-label::before { display: none; }
+.cm364-map.leaflet-container { background: #EFEDE8; font-family: inherit; }
+.cm364-map .leaflet-popup-content-wrapper { border-radius: 14px; }
+.cm364-pop b { font-size: 16px; }
+.cm364-pop span { color: #8A857B; font-size: 13px; }
+.cm364-map .leaflet-control-attribution { background: rgba(255,255,255,0.65) !important; color: #A39C8D !important; font-size: 9px !important; }
+.cm364-map .leaflet-control-attribution a { color: #A39C8D !important; }
+@media (max-width: 760px) { .cm364-map { height: 420px; } }
