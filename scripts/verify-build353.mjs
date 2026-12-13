@@ -52,6 +52,12 @@ check("server: national seats are role-aware (roleOf, viewerRole, role endpoint,
 check("client: local team panel + member card + accept/leave wired", appJs.includes("loadBizSeats") && appJs.includes("bizMemberCardHtml") && appJs.includes('api("GET", "/business/seats")') && appJs.includes("bizAcceptSeat") && appJs.includes("bizLeaveSeat") && appJs.includes('api("GET", "/business/seats/invites")'));
 check("client: national panel is role-aware (picker for owner, role choice on invite, admin panel)", appJs.includes("natSeatRole") && appJs.includes('id="nat-seat-role"') && appJs.includes('u.seatRole === "admin"'));
 check("client: Plan entries hide for seat members", (appJs.match(/u\.business\.seatOf/g) || []).length >= 4);
+console.log("== static: fix pass (review B1, B2, M1, M2, minors) ==");
+check("fix B1: the router fences the WHOLE billing segment for seat actors", routerSrc.includes('if (seg[0] === "billing") return err(403, `Plan and billing belong to the account owner.'));
+check("fix B2+M1: walkin and license-requests ride the seat swap", routerSrc.includes('"walkin", "license-requests"'));
+check("fix M2: both lanes stash priorBusiness at accept and restore it on removal/leave", bizSrc.includes("seat.priorBusiness") && bizSrc.includes("restoredLocalBusiness") && bizSrc.includes("restoreLocalMember") && natSrc.includes("seat.priorBusiness") && natSrc.includes("restoredNationalBusiness"));
+check("fix minor c: the bizseats header says what the invites read actually does", bizSrc.includes("one full bseat: prefix list for the invitee's") && bizSrc.includes("rows filtered to the caller's email in") && !bizSrc.includes("reads here are point gets or one prefix list"));
+check("fix minors a+b: seat-aware profile head line and role-aware team panel line", appJs.includes("The account owner manages this page") && appJs.includes("Only the account owner removes an admin") && (appJs.match(/Only the account owner removes an admin/g) || []).length === 2);
 check("client: no pill buttons in the -353 additions", !appJs.slice(appJs.indexOf("function bizMemberCardHtml"), appJs.indexOf("async function bizLeaveSeat")).includes("pill") && !appJs.slice(appJs.indexOf("async function loadBizSeats"), appJs.indexOf("async function bizInviteSeat")).includes("pill"));
 
 // ---------------- API end-to-end ----------------
@@ -153,6 +159,18 @@ try {
   const mStaff = await member("GET", "/api/me/staff");
   check("the member can read the staff code surface (the counter team needs it)", mStaff.status === 200 && typeof mStaff.data.staffCode !== "undefined", JSON.stringify(mStaff.data).slice(0, 200));
 
+  console.log("== api: fix pass — walk-in redemption + license requests ride the swap (B2, M1) ==");
+  const mWalk = await member("POST", "/api/walkin/redeem", { code: "K7QX-9MDP" });
+  check("fix B2: the member redeems the OWNER's walk-in code at the counter", mWalk.status === 200 && mWalk.data.walkins === 1 && mWalk.data.deduped === false, JSON.stringify(mWalk.data).slice(0, 250));
+  const oWalk = await owner("POST", "/api/walkin/redeem", { code: "K7QX-9MDP" });
+  check("fix B2: the owner redeems the same code too (success where the member succeeded)", oWalk.status === 200, JSON.stringify(oWalk.data).slice(0, 200));
+  const mLic = await member("GET", "/api/license-requests");
+  check("fix M1: the member's license list shows the OWNER's requests", mLic.status === 200 && (mLic.data.licenseRequests || []).some((l) => l.id === "license-353" && l.status === "countered"), JSON.stringify(mLic.data).slice(0, 250));
+  const mLicDec = await member("POST", "/api/license-requests/license-353/counter-decision", { decision: "accept" });
+  check("fix M1: the member can counter-decide the owner's license request", mLicDec.status === 200 && mLicDec.data.licenseRequest && mLicDec.data.licenseRequest.status === "granted" && mLicDec.data.licenseRequest.fee === 120, JSON.stringify(mLicDec.data).slice(0, 250));
+  const oLic = await owner("GET", "/api/license-requests");
+  check("fix M1: the owner sees the member's decision on the shared list", oLic.status === 200 && (oLic.data.licenseRequests || []).some((l) => l.id === "license-353" && l.status === "granted"));
+
   console.log("== api: fences, member ==");
   check("member: plan pick fenced", fenceHit(await member("POST", "/api/me/plan", { planId: "self-service" })));
   check("member: profile save fenced", fenceHit(await member("PATCH", "/api/me/profile", { businessName: "Nope" })));
@@ -163,6 +181,8 @@ try {
   check("member: square connect start fenced", fenceHit(await member("GET", "/api/me/square/start")));
   const mSqStatus = await member("GET", "/api/me/square");
   check("member: square STATUS read still passes", !fenceHit(mSqStatus), JSON.stringify(mSqStatus.data).slice(0, 150));
+  check("fix B1: member: billing checkout fenced", fenceHit(await member("POST", "/api/billing/checkout", { planId: "self-service" })));
+  check("fix B1: member: billing card fenced", fenceHit(await member("POST", "/api/billing/card", {})));
   check("member: staff PIN rotate fenced", fenceHit(await member("POST", "/api/me/staff/pin", { pin: "1234" })));
   check("member: staff signout-all fenced", fenceHit(await member("POST", "/api/me/staff/signout-all", {})));
   check("member: seat list fenced (manages nothing)", (await member("GET", "/api/business/seats")).status === 403);
@@ -181,6 +201,10 @@ try {
   check("owner: market route is not fenced", !fenceHit(oMarket), JSON.stringify(oMarket.data).slice(0, 150));
   const oSq = await owner("GET", "/api/me/square/start");
   check("owner: square connect start is not fenced", !fenceHit(oSq), JSON.stringify(oSq.data).slice(0, 150));
+  const oBill = await owner("POST", "/api/billing/checkout", { planId: "self-service" });
+  check("fix B1: owner: billing checkout passes the fence (reaches the not-configured answer, not a 403)", !fenceHit(oBill) && oBill.status === 503, JSON.stringify(oBill.data).slice(0, 200));
+  const oCard = await owner("POST", "/api/billing/card", {});
+  check("fix B1: owner: billing card passes the fence (reaches the not-configured answer, not a 403)", !fenceHit(oCard) && oCard.status === 503, JSON.stringify(oCard.data).slice(0, 200));
   const oStaff = await owner("GET", "/api/me/staff");
   const mStaff2 = await member("GET", "/api/me/staff");
   check("the member's staff read is the OWNER's code and PIN state", mStaff2.status === 200 && mStaff2.data.staffCode === oStaff.data.staffCode && mStaff2.data.staffPinSet === true, JSON.stringify(mStaff2.data).slice(0, 200));
@@ -192,6 +216,8 @@ try {
   const aMe = await admin("GET", "/api/auth/me");
   check("/auth/me names the admin role", aMe.data.user.seatRole === "admin" && aMe.data.user.seatOf === "biz-owner353");
   check("admin: plan pick fenced", fenceHit(await admin("POST", "/api/me/plan", { planId: "self-service" })));
+  check("fix B1: admin: billing checkout fenced", fenceHit(await admin("POST", "/api/billing/checkout", { planId: "self-service" })));
+  check("fix B1: admin: billing card fenced", fenceHit(await admin("POST", "/api/billing/card", {})));
   check("admin: profile save fenced", fenceHit(await admin("PATCH", "/api/me/profile", { businessName: "Nope" })));
   check("admin: staff PIN fenced", fenceHit(await admin("POST", "/api/me/staff/pin", { pin: "9999" })));
   const aList = await admin("GET", "/api/business/seats");
@@ -217,12 +243,31 @@ try {
   check("the owner removes the member", rm.status === 200 && rm.data.ok === true);
   const mMeAfter = await member("GET", "/api/auth/me");
   check("after removal the seat standing is gone from /auth/me", !mMeAfter.data.user.seatOf && !mMeAfter.data.user.seatRole, JSON.stringify(mMeAfter.data.user || {}).slice(0, 200));
+  const mBizAfter = (mMeAfter.data.user || {}).business || {};
+  check("fix M2: removal restores the ex-member's OWN business identity (name, category, about, neighborhood, ZIP)", mBizAfter.businessName === "Member Shell LLC" && mBizAfter.category === "Retail" && mBizAfter.about === "The member's own little shop." && mBizAfter.neighborhood === "Shore Drive" && mBizAfter.zip === "23455", JSON.stringify(mBizAfter).slice(0, 300));
+  const mHomeAfter = await member("GET", "/api/me/business-home");
+  check("fix M2: the ex-member's business home no longer wears the owner's name or copy", mHomeAfter.status === 200 && !/Bella Notte/.test(JSON.stringify(mHomeAfter.data)) && !/Italian in Virginia Beach/.test(JSON.stringify(mHomeAfter.data)), JSON.stringify(mHomeAfter.data).slice(0, 250));
   const mOffersAfter = await member("GET", "/api/offers");
   check("after removal the owner's offers are out of reach", !(mOffersAfter.data.offers || []).some((o) => o.id === "offer-353"));
   const aLeave = await admin("POST", "/api/business/seats/leave", {});
   check("the admin can leave the team", aLeave.status === 200 && aLeave.data.ok === true, JSON.stringify(aLeave.data).slice(0, 150));
   const aOffersAfter = await admin("GET", "/api/offers");
   check("after leaving, the owner's offers are out of reach", !(aOffersAfter.data.offers || []).some((o) => o.id === "offer-353"));
+  const aMeAfter = await admin("GET", "/api/auth/me");
+  const aBizAfter = (aMeAfter.data.user || {}).business || {};
+  check("fix M2: LEAVE restores the ex-admin's OWN business identity too", aBizAfter.businessName === "Admin Shell LLC" && aBizAfter.category === "Cafes" && aBizAfter.about === "The admin's own coffee cart." && aBizAfter.neighborhood === "Town Center" && aBizAfter.zip === "23452", JSON.stringify(aBizAfter).slice(0, 300));
+
+  console.log("== api: fix pass — a member with NO prior business keeps none of the owner's identity (M2) ==");
+  const blank = client();
+  check("the blank shell signs in", (await blank("POST", "/api/auth/login", { email: "blank353@fixtures.dev", password: "MemberPass!353" })).status === 200);
+  await owner("POST", "/api/business/seats", { email: "blank353@fixtures.dev" });
+  check("the blank shell accepts a seat", (await blank("POST", "/api/business/seats/accept", { businessId: "biz-owner353" })).status === 200);
+  const bMeSeated = await blank("GET", "/api/auth/me");
+  check("while seated, the blank shell carries the owner's mirror", ((bMeSeated.data.user || {}).business || {}).businessName === "Bella Notte", JSON.stringify((bMeSeated.data.user || {}).business || {}).slice(0, 200));
+  check("the owner removes the blank shell", (await owner("DELETE", "/api/business/seats", { email: "blank353@fixtures.dev" })).status === 200);
+  const bMeAfter = await blank("GET", "/api/auth/me");
+  const bBizAfter = (bMeAfter.data.user || {}).business || {};
+  check("fix M2: after removal the blank shell does NOT present the owner's name or about as its own", bBizAfter.businessName !== "Bella Notte" && bBizAfter.about !== "Italian in Virginia Beach." && !bBizAfter.seatOf, JSON.stringify(bBizAfter).slice(0, 250));
 
   console.log("== api: national roles ==");
   const brand = client();
@@ -232,6 +277,8 @@ try {
   const lMe = await legacy("GET", "/api/national/me");
   check("legacy seat (NO role field) reads as member and still works", lMe.status === 200 && lMe.data.account.seatMember === true && lMe.data.account.seatRole === "member", JSON.stringify(lMe.data.account || {}).slice(0, 250));
   check("legacy member manages no seats", (await legacy("GET", "/api/national/seats")).status === 403);
+  check("fix B1: national member: billing checkout fenced (both lanes)", fenceHit(await legacy("POST", "/api/billing/checkout", { planId: "self-service" })));
+  check("fix B1: national member: billing card fenced (both lanes)", fenceHit(await legacy("POST", "/api/billing/card", {})));
   check("legacy member: brand profile save fenced in the router (either lane)", fenceHit(await legacy("PATCH", "/api/me/profile", { brandName: "Nope" })));
   const naInv = await brand("POST", "/api/national/seats", { email: "nadmin353@fixtures.dev", role: "admin" });
   check("the brand owner invites an ADMIN seat", naInv.status === 201 && naInv.data.seat.role === "admin", JSON.stringify(naInv.data).slice(0, 200));
@@ -251,6 +298,9 @@ try {
   check("national admin: a role change is refused", (await nadmin("POST", "/api/national/seats/role", { email: "legacy353@fixtures.dev", role: "admin" })).status === 403);
   check("national admin: removing an admin seat is refused", (await nadmin("DELETE", "/api/national/seats", { email: "nadmin353@fixtures.dev" })).status === 403);
   check("national admin: removing a member seat works", (await nadmin("DELETE", "/api/national/seats", { email: "legacy353@fixtures.dev" })).status === 200);
+  const lMeAfter = await legacy("GET", "/api/auth/me");
+  const lBizAfter = (lMeAfter.data.user || {}).business || {};
+  check("fix M2: a PRE-FIX national seat (no stash) falls back to clearing the owner's mirror on removal", lBizAfter.brandName !== "Tropic Fixture" && lBizAfter.businessName !== "Fixture Nutrition Inc" && lBizAfter.brandAbout !== "Liquid vitamins and daily wellness drinks, sold from our own online store." && lBizAfter.scope !== "national" && !lBizAfter.seatOf, JSON.stringify(lBizAfter).slice(0, 300));
   check("national admin: brand profile save fenced", fenceHit(await nadmin("PATCH", "/api/me/profile", { brandName: "Nope" })));
   const nmember = client();
   await nmember("POST", "/api/auth/register", { role: "business", scope: "national", email: "nmember353@fixtures.dev", password: "MemberPass!353", name: "Nat Member", businessName: "Nat Member Shell LLC", agreedTerms: true });
@@ -264,6 +314,11 @@ try {
   check("national member: profile save fenced", fenceHit(await nmember("PATCH", "/api/me/profile", { brandName: "Nope" })));
   const bList = await brand("GET", "/api/national/seats");
   check("the owner's national seat list carries roles + viewerRole owner", bList.status === 200 && bList.data.viewerRole === "owner" && (bList.data.seats || []).every((s) => typeof s.role === "string"), JSON.stringify(bList.data).slice(0, 250));
+  check("fix B1: national admin: billing checkout fenced", fenceHit(await nadmin("POST", "/api/billing/checkout", { planId: "self-service" })));
+  check("the brand owner removes the national member", (await brand("DELETE", "/api/national/seats", { email: "nmember353@fixtures.dev" })).status === 200);
+  const nmMeAfter = await nmember("GET", "/api/auth/me");
+  const nmBizAfter = (nmMeAfter.data.user || {}).business || {};
+  check("fix M2: national removal restores the ex-member's OWN business name and drops the owner's brand", nmBizAfter.businessName === "Nat Member Shell LLC" && nmBizAfter.brandName !== "Tropic Fixture" && !nmBizAfter.seatOf, JSON.stringify(nmBizAfter).slice(0, 300));
 } finally {
   await stopServer();
 }

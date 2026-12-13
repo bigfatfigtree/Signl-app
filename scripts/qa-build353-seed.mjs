@@ -63,12 +63,23 @@ await bizUser("biz-other353", "other353@fixtures.dev", "Taco Owner", "OwnerPass!
   scope: "market", businessName: "Taco Truck B", category: "Restaurants",
   about: "Tacos in Virginia Beach.", accessState: "active", planId: null, plan: null,
 });
-// Shell accounts that will hold seats.
+// Shell accounts that will hold seats. Member and admin carry
+// their OWN business identity fields (fix pass, review M2):
+// accepting a seat mirrors the owner's identity over them, and
+// removal/leave must restore exactly these values.
 await bizUser("biz-member353", "member353@fixtures.dev", "Team Member", "MemberPass!353", {
-  scope: "market", businessName: "Member Shell LLC", accessState: "active", planId: null, plan: null,
+  scope: "market", businessName: "Member Shell LLC", category: "Retail", about: "The member's own little shop.",
+  neighborhood: "Shore Drive", zip: "23455", accessState: "active", planId: null, plan: null,
 });
 await bizUser("biz-admin353", "admin353@fixtures.dev", "Team Admin", "MemberPass!353", {
-  scope: "market", businessName: "Admin Shell LLC", accessState: "active", planId: null, plan: null,
+  scope: "market", businessName: "Admin Shell LLC", category: "Cafes", about: "The admin's own coffee cart.",
+  neighborhood: "Town Center", zip: "23452", accessState: "active", planId: null, plan: null,
+});
+// A shell with NO business identity of its own (fix pass,
+// review M2): after its seat ends, the owner's identity must
+// not present as its business.
+await bizUser("biz-blank353", "blank353@fixtures.dev", "Blank Shell", "MemberPass!353", {
+  scope: "market", accessState: "active", planId: null, plan: null,
 });
 await bizUser("biz-member2-353", "member2-353@fixtures.dev", "Second Member", "MemberPass!353", {
   scope: "market", businessName: "Second Shell LLC", accessState: "active", planId: null, plan: null,
@@ -109,6 +120,31 @@ await store.set("booking:booking-353", {
   creatorId: "creator-353", creatorName: "Maya Reyes", creatorHandle: "mayabites757",
   market: "Virginia Beach", title: "Dinner visit", status: "redeemed",
   createdAt: iso(daysAgo(3)), redeemedAt: iso(daysAgo(2)),
+});
+
+// Fix pass fixtures (review B2 + M1): the owner's walk-in code
+// for booking-353 (fixed code text so the battery can type it),
+// and a creator post carrying a COUNTERED license request the
+// business side must answer.
+await store.set("walkcode:walkcode-353", {
+  codeId: "walkcode-353", bookingId: "booking-353", code: "K7QX-9MDP",
+  createdAt: iso(daysAgo(1)), status: "active", expiresAt: iso(new Date(now.getTime() + 30 * 86400000)),
+});
+await store.set("walkcode-by-code:K7QX9MDP", { codeId: "walkcode-353", bookingId: "booking-353" });
+await store.set("walkcode-booking:booking-353", { codeId: "walkcode-353" });
+await store.set("post:post-353", {
+  id: "post-353", bookingId: "booking-353", businessId: "biz-owner353", businessName: "Bella Notte",
+  creatorId: "creator-353", creatorHandle: "mayabites757",
+  url: "https://www.instagram.com/p/fixture353/", createdAt: iso(daysAgo(2)),
+});
+await store.set("license:license-353", {
+  id: "license-353", licenseId: "license-353", postId: "post-353", bookingId: "booking-353",
+  businessId: "biz-owner353", businessName: "Bella Notte",
+  creatorId: "creator-353", creatorHandle: "mayabites757",
+  fee: 100, businessTotal: 103, creatorNet: 97, platformFee: 3, priceState: "listed",
+  status: "countered", counterFee: 120, counterBusinessTotal: 123.6, counterCreatorNet: 116.4, counterPlatformFee: 3.6,
+  escrowState: "held", licenseDays: 90, termsDays: 90, scope: "repost + paid ad use",
+  createdAt: iso(daysAgo(1)), respondedAt: iso(daysAgo(1)), grantedAt: null, windowEndsAt: null,
 });
 
 // The national brand (the -351 seed shape).

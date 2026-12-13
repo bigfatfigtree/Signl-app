@@ -33193,6 +33193,15 @@ async function route(event) {
   // Creators never carry seat353, so their saves are untouched.
   if (seat353) {
     const seatWorkLine = "Your seat covers the daily work: offers and campaigns, bookings, messages and reports.";
+    // Fix pass (Build -353 review B1): the WHOLE billing
+    // surface is fenced, not just the plan pick. /billing/*
+    // (checkout, card, and anything added later under that
+    // segment) treats the caller as the business, so a seat
+    // actor reaching it would run a real Stripe flow for the
+    // seated account. Seat members have no billing surface at
+    // all: any seg[0] "billing" request from a seat actor,
+    // either lane, stops here, pre-swap.
+    if (seg[0] === "billing") return err(403, `Plan and billing belong to the account owner. ${seatWorkLine}`);
     if (method === "POST" && seg[0] === "me" && seg[1] === "plan") return err(403, `Plan and billing belong to the account owner. ${seatWorkLine}`);
     if (method === "PATCH" && seg[0] === "me" && seg[1] === "profile" && user.role === "business") return err(403, `The business profile belongs to the account owner. ${seatWorkLine}`);
     if ((method === "POST" || method === "DELETE") && seg[0] === "me" && seg[1] === "photo") return err(403, `Business photos belong to the account owner. ${seatWorkLine}`);
@@ -33221,7 +33230,13 @@ async function route(event) {
   // is never consulted: the swap target comes only from the
   // actor's own seatOf pointer plus their accepted seat record.
   if (seat353 && seat353.lane === "local" && seat353.accepted) {
-    const SEAT_WORK_SEGS353 = ["offers", "bookings", "block", "deals", "messages", "creators", "open-offers", "business", "me"];
+    // Fix pass (Build -353 review B2 + M1): "walkin" and
+    // "license-requests" ride the swap too. Walk-in redemption
+    // is core counter work (the handler passes user.id as the
+    // business, so unswapped a member was refused the owner's
+    // own codes), and the license-request list + counter
+    // decision filter and check by user.id the same way.
+    const SEAT_WORK_SEGS353 = ["offers", "bookings", "block", "deals", "messages", "creators", "open-offers", "business", "me", "walkin", "license-requests"];
     const ME_PERSONAL353 = ["notifications", "push", "account", "payouts", "platforms"];
     if (SEAT_WORK_SEGS353.includes(seg[0]) && !(seg[0] === "me" && ME_PERSONAL353.includes(seg[1]))) {
       user = seat353.owner;

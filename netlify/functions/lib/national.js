@@ -159,6 +159,28 @@ function isNationalBusiness(user) {
 function seatRoleOf(seat) {
   return seat && seat.role === "admin" ? "admin" : "member";
 }
+// Fix pass (Build -353 review M2): removal and leave must not
+// leave the owner's brand identity mirrored on the ex-member's
+// record. At accept time the member's pre-accept business
+// object is stashed on the seat record as priorBusiness;
+// ending the seat restores exactly that (including the scope
+// the accept overwrote). Seats accepted before the stash
+// existed carry no priorBusiness: fall back to blanking the
+// mirror fields the national accept writes and removing the
+// "national" scope it set, so the ex-member's record no longer
+// presents the owner's brand as their own.
+const NAT_MIRROR_FIELDS353 = ["brandName", "businessName", "website", "logoUrl", "brandAbout"];
+function restoredNationalBusiness(member, seat) {
+  if (seat && Object.prototype.hasOwnProperty.call(seat, "priorBusiness")) {
+    return seat.priorBusiness ? JSON.parse(JSON.stringify(seat.priorBusiness)) : {};
+  }
+  const b = { ...((member && member.business) || {}) };
+  delete b.seatOf;
+  delete b.scope;
+  for (const f of NAT_MIRROR_FIELDS353) b[f] = "";
+  b.verifiedAt = null;
+  return b;
+}
 function isNationalSentinelMarket(market) {
   return typeof market === "string" && normalizeMarketName(market) === NATIONAL_MARKET;
 }
@@ -1426,6 +1448,11 @@ async function handleNationalApi(ctx) {
       const ownCampaigns = (await listCampaigns()).filter((c) => c.businessId === user.id);
       if (isNationalBusiness(user) && ownCampaigns.length) return err(409, "This account runs its own national campaigns, so it cannot also sit on another brand's team. Use a separate account for the seat.");
       if (user.business && user.business.scope === "market" && user.business.planId) return err(409, "This account runs its own local business on Magpie, so it cannot also sit on a national team. Use a separate account for the seat.");
+      // Stash the member's own pre-accept business on the seat
+      // record BEFORE the mirror overwrites it, so removal or
+      // leave can restore exactly what was there (Build -353
+      // fix pass, review M2).
+      seat.priorBusiness = user.business ? JSON.parse(JSON.stringify(user.business)) : null;
       const ob = ownerRec.business || {};
       user.business = { ...(user.business || {}), scope: "national", seatOf: businessId, brandName: ob.brandName || "", businessName: ob.businessName || "", website: ob.website || "", logoUrl: ob.logoUrl || "", brandAbout: ob.brandAbout || ob.about || "", verifiedAt: ob.verifiedAt || null };
       await store.set(`user:${user.id}`, user);
@@ -1443,9 +1470,7 @@ async function handleNationalApi(ctx) {
       const key = `nseat:${accountUser.id}:${myEmail}`;
       const seat = await store.get(key);
       if (seat) { seat.status = "left"; seat.updatedAt = nowIso(); await store.set(key, seat); }
-      const ub = { ...(user.business || {}) };
-      delete ub.seatOf;
-      user.business = ub;
+      user.business = restoredNationalBusiness(user, seat);
       await store.set(`user:${user.id}`, user);
       await logEvent({ type: "national_seat_left", actorId: user.id, actorRole: "business", subjectId: accountUser.id, market: null, data: { email: myEmail } });
       return json(200, { ok: true });
@@ -1520,9 +1545,7 @@ async function handleNationalApi(ctx) {
       if (seat.memberId) {
         const m = await store.get(`user:${seat.memberId}`);
         if (m && m.business && m.business.seatOf === accountUser.id) {
-          const mb = { ...m.business };
-          delete mb.seatOf;
-          m.business = mb;
+          m.business = restoredNationalBusiness(m, seat);
           await store.set(`user:${m.id}`, m);
         }
       }

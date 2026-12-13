@@ -101,6 +101,8 @@ with sync_playwright() as pw:
     panel = page.inner_text("#biz-seats")
     check("local owner: team panel on the Profile tab with the shared words",
           "Your team" in panel and "Invite the people who work on your offers" in panel, panel[:300])
+    check("fix minor b: the owner's team panel line keeps the owner wording",
+          "You can remove a seat any time." in panel, panel[:300])
     check("local owner: the invite form carries a role choice (owner only)",
           page.locator("#biz-seat-role").count() == 1)
     shot(page, "local-owner-team-panel-desktop")
@@ -148,6 +150,8 @@ with sync_playwright() as pw:
           "You are on the Bella Notte team" in prof and "Your role: Member" in prof and "Leave this team" in prof, prof[:400])
     check("local member: no business edit forms on the Profile tab",
           page.locator("#bp-basics").count() == 0 and page.locator("#biz-seats").count() == 0)
+    check("fix minor a: the member's Profile head line is seat-aware (owner manages the page, no 'updates as you edit')",
+          "The account owner manages this page" in prof and "updates as you edit" not in prof, prof[:400])
     shot(page, "local-member-team-card-desktop")
     mt = menu_labels(page)
     check("local member: the Wallet (plan) row is NOT in the member's menu", "Wallet" not in mt, mt)
@@ -176,6 +180,9 @@ with sync_playwright() as pw:
           "You are on the Bella Notte team" in prof and "Your role: Admin" in prof, prof[:400])
     check("local admin: the team panel is there, with NO role picker and NO invite role choice",
           page.locator("#biz-seats").count() == 1 and page.locator("#biz-seats select").count() == 0 and page.locator("#biz-seat-role").count() == 0)
+    apanel = page.inner_text("#biz-seats")
+    check("fix minor b: the admin's team panel line is role-aware (member seats only)",
+          "You can remove a member seat any time. Only the account owner removes an admin." in apanel, apanel[:400])
     shot(page, "local-admin-team-panel-desktop")
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_timeout(500)

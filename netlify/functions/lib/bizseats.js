@@ -22,16 +22,45 @@
 //           changes, never plan/billing or profile ownership.
 //   Owner:  everything, including role changes.
 //
-// LOADER RULE: reads here are point gets or one prefix list
-// scoped to a single business (bseat:{businessId}:), the same
-// shape the national seats use. Nothing here runs on any other
-// route's request path.
+// LOADER RULE: reads here are point gets, one prefix list
+// scoped to a single business (bseat:{businessId}:) for the
+// seat list, and one full bseat: prefix list for the invitee's
+// own invites read (rows filtered to the caller's email in
+// memory), the same shape the national seats use. Nothing
+// here runs on any other route's request path.
 const store = require("./store");
 const { logEvent } = require("./events");
 const national = require("./national");
 
 function seatRoleOf(seat) {
   return seat && seat.role === "admin" ? "admin" : "member";
+}
+
+// Fix pass (Build -353 review M2): removal and leave must not
+// leave the owner's business identity mirrored on the
+// ex-member's record. At accept time the member's pre-accept
+// business object (and market) is stashed on the seat record
+// as priorBusiness / priorMarket; ending the seat restores
+// exactly that. Seats accepted before the stash existed carry
+// no priorBusiness: fall back to blanking the identity fields
+// the local accept mirror writes, so the ex-member's home no
+// longer presents the owner's name and copy as their own.
+const LOCAL_MIRROR_FIELDS353 = ["businessName", "category", "about", "neighborhood", "zip"];
+function restoredLocalBusiness(member, seat) {
+  if (seat && Object.prototype.hasOwnProperty.call(seat, "priorBusiness")) {
+    return seat.priorBusiness ? JSON.parse(JSON.stringify(seat.priorBusiness)) : {};
+  }
+  const b = { ...((member && member.business) || {}) };
+  delete b.seatOf;
+  for (const f of LOCAL_MIRROR_FIELDS353) b[f] = "";
+  return b;
+}
+function restoreLocalMember(member, seat) {
+  member.business = restoredLocalBusiness(member, seat);
+  if (seat && Object.prototype.hasOwnProperty.call(seat, "priorMarket")) {
+    if (seat.priorMarket) member.market = seat.priorMarket;
+    else delete member.market;
+  }
 }
 
 function businessDisplayName(user) {
@@ -95,6 +124,12 @@ async function handleBizSeatsApi(ctx) {
       const ownCampaigns = (await store.list("ncampaign:")).map((r) => r.value).filter((c) => c && c.businessId === user.id);
       if (ownCampaigns.length) return err(409, "This account runs its own national campaigns, so it cannot also sit on a local business's team. Use a separate account for the seat.");
     }
+    // Stash the member's own pre-accept business (and market)
+    // on the seat record BEFORE the mirror overwrites them, so
+    // removal or leave can restore exactly what was there
+    // (Build -353 fix pass, review M2).
+    seat.priorBusiness = user.business ? JSON.parse(JSON.stringify(user.business)) : null;
+    seat.priorMarket = user.market || null;
     // Mirror the owner's business onto the member's record, the
     // way the national accept does: their header and surfaces
     // name the business they work for, and seatOf is the pointer
@@ -129,9 +164,7 @@ async function handleBizSeatsApi(ctx) {
     const key = `bseat:${ownerRec.id}:${myEmail}`;
     const seat = await store.get(key);
     if (seat) { seat.status = "left"; seat.updatedAt = nowIso(); await store.set(key, seat); }
-    const ub = { ...(user.business || {}) };
-    delete ub.seatOf;
-    user.business = ub;
+    restoreLocalMember(user, seat);
     await store.set(`user:${user.id}`, user);
     await logEvent({ type: "business_seat_left", actorId: user.id, actorRole: "business", subjectId: ownerRec.id, market: ownerRec.market || null, data: { email: myEmail } });
     return json(200, { ok: true });
@@ -204,9 +237,7 @@ async function handleBizSeatsApi(ctx) {
     if (seat.memberId) {
       const m = await store.get(`user:${seat.memberId}`);
       if (m && m.business && m.business.seatOf === owner.id) {
-        const mb = { ...m.business };
-        delete mb.seatOf;
-        m.business = mb;
+        restoreLocalMember(m, seat);
         await store.set(`user:${m.id}`, m);
       }
     }

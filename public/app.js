@@ -28224,7 +28224,7 @@ async function renderBizProfileTab() {
     const live = businessAccessState(u) === "active";
     state.bizProfileView = { home: h, reviews, planName: (d.plan && d.plan.name) || b.planName || "" };
     const head = `
-    ${wsHead("Your business page", { chip: live ? livePill("Live") : `<span class="beta-pill">Founding list</span>`, sub: live ? "Your business's home on Magpie. The card below is how creators see you, and it updates as you edit." : "Your business's home on Magpie. Your page is yours to get ready now: the card below is how creators will see you, and it updates as you edit.", action: `<button type="button" class="btn ws-outline" onclick="return openBizProfilePreview()">See it as creators see it</button>` })}
+    ${wsHead("Your business page", { chip: live ? livePill("Live") : `<span class="beta-pill">Founding list</span>`, sub: b.seatOf ? "This business's home on Magpie. The card below is how creators see this business. The account owner manages this page." : live ? "Your business's home on Magpie. The card below is how creators see you, and it updates as you edit." : "Your business's home on Magpie. Your page is yours to get ready now: the card below is how creators will see you, and it updates as you edit.", action: `<button type="button" class="btn ws-outline" onclick="return openBizProfilePreview()">See it as creators see it</button>` })}
     ${live ? "" : `<div class="bp-status-line"><strong>Founding list</strong><span>Your market has not opened yet, so nothing here is sent to a creator until it does.</span></div>`}
     <div class="bp-live-caption">Live preview</div>
     ${bizProfileCardHtml(b, u.market, { live, founding: !live, home: h, reviewsCount: reviews.length, planName: state.bizProfileView.planName, rootId: "biz-profile-live-card" })}
@@ -46194,7 +46194,7 @@ async function loadNatSeats() {
     }).join("");
     host.innerHTML = `<section class="wcard" style="margin-top:16px">
       <h3 style="margin-top:0">Your team</h3>
-      <p class="small muted" style="margin:0 0 8px">Invite the people who work on your campaigns. A seat lets them sign in and work inside this dashboard: campaigns, briefs and reports. Members do the daily work. Admins also manage the member seats. You can remove a seat any time.</p>
+      <p class="small muted" style="margin:0 0 8px">Invite the people who work on your campaigns. A seat lets them sign in and work inside this dashboard: campaigns, briefs and reports. Members do the daily work. Admins also manage the member seats. ${isOwner ? "You can remove a seat any time." : "You can remove a member seat any time. Only the account owner removes an admin."}</p>
       ${rows || `<p class="small muted">No team seats yet.</p>`}
       <form onsubmit="return natInviteSeat(event)" style="margin-top:10px">
         <label class="nfld178"><span>Invite by email</span><input id="nat-seat-email" type="email" placeholder="teammate@yourbrand.com"></label>
@@ -46267,7 +46267,7 @@ async function loadBizSeats() {
     }).join("");
     host.innerHTML = `<section class="wcard" style="margin-top:16px">
       <h3 style="margin-top:0">Your team</h3>
-      <p class="small muted" style="margin:0 0 8px">Invite the people who work on your offers. A seat lets them sign in and work inside this dashboard: offers, bookings, messages and reports. Members do the daily work. Admins also manage the member seats. You can remove a seat any time.</p>
+      <p class="small muted" style="margin:0 0 8px">Invite the people who work on your offers. A seat lets them sign in and work inside this dashboard: offers, bookings, messages and reports. Members do the daily work. Admins also manage the member seats. ${isOwner ? "You can remove a seat any time." : "You can remove a member seat any time. Only the account owner removes an admin."}</p>
       ${rows || `<p class="small muted">No team seats yet.</p>`}
       <form onsubmit="return bizInviteSeat(event)" style="margin-top:10px">
         <label class="nfld178"><span>Invite by email</span><input id="biz-seat-email" type="email" placeholder="teammate@yourbusiness.com"></label>
