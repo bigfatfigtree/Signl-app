@@ -28,7 +28,7 @@ check("shell stamp is 2026.12.09-289 x5", indexHtml.includes('window.__SIGNL_BUI
 
 console.log("== all six Canadian markets on the CAD book ==");
 const { MARKETS, currencyForMarket, paidFloorForMarket, planBookFor, CAD_PLANS } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
-check("roster is 71 markets (65 when -286 shipped; the five South Africa markets added in Build -318; Honolulu added in Build -345; São Paulo, Bogotá and Gqeberha added in Build -346)", MARKETS.length === 74, String(MARKETS.length));
+check("roster is 71 markets (65 when -286 shipped; the five South Africa markets added in Build -318; Honolulu added in Build -345; São Paulo, Bogotá and Gqeberha added in Build -346; Medellín added in Build -376)", MARKETS.length === 75, String(MARKETS.length));
 const CA = ["Vancouver", "Calgary", "Edmonton", "Winnipeg", "Toronto", "Montreal"];
 for (const name of CA) {
   const m = MARKETS.find((x) => x.name === name);

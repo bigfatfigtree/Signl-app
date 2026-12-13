@@ -40,8 +40,8 @@ const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const stylesCss = fs.readFileSync(path.join(ROOT, "public/styles.css"), "utf8");
 
 console.log("== stamp ==");
-check("stamp: -364 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-375";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-375"'));
-check("index.html loads /app.js at the -364 bust", indexHtml.includes('/app.js?v=2026.12.13-375'));
+check("stamp: -364 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-376";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-376"'));
+check("index.html loads /app.js at the -364 bust", indexHtml.includes('/app.js?v=2026.12.13-376'));
 
 console.log("== architecture (static): server ==");
 check("permission case: creator-map rides stats.view", routerJs.includes('case "creator-map": return need("stats.view");'));
@@ -70,7 +70,7 @@ check("fixture comment names the Dec-13 fixtures + the going-forward rule", rout
 
 console.log("== architecture (static): MARKET_COORDS covers every market ==");
 const { MARKETS, MARKET_COORDS } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
-check("MARKETS has 74 founding markets", MARKETS.length === 74, `n=${MARKETS.length}`);
+check("MARKETS has 75 founding markets (74 when -364 shipped; Medellín added in Build -376)", MARKETS.length === 75, `n=${MARKETS.length}`);
 check("MARKET_COORDS is exported from lib/markets", !!MARKET_COORDS && typeof MARKET_COORDS === "object" && marketsJs.includes("MARKET_COORDS"));
 const badCoords = MARKETS.filter((m) => { const c = MARKET_COORDS[m.name]; return !Array.isArray(c) || c.length !== 2 || !Number.isFinite(c[0]) || !Number.isFinite(c[1]) || c[0] < -90 || c[0] > 90 || c[1] < -180 || c[1] > 180; });
 check("every MARKETS name has a finite in-range coord pair", badCoords.length === 0, badCoords.map((m) => m.name).join(","));

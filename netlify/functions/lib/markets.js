@@ -119,6 +119,12 @@
 // the country set. The roster is 74 markets across 20
 // countries, and all three start NOT live like every
 // unlaunched market.
+// Build -376 (Jeff, 2026-12-13): Medellín joins the roster
+// as a founding market on Jeff's explicit order, placed
+// right after Bogotá. Colombia is already in the country
+// set, so the roster is 75 markets across 20 countries,
+// and Medellín starts NOT live like every unlaunched
+// market.
 
 const MARKETS = [
   {
@@ -1193,6 +1199,38 @@ const MARKETS = [
     cities: ["Bogotá", "Soacha", "Chía", "Cajicá", "Cota", "Funza", "Mosquera", "Madrid", "Facatativá", "Zipaquirá", "Sopó", "La Calera", "Tabio", "Tenjo", "Tocancipá", "Gachancipá", "El Rosal", "Subachoque", "Bojacá", "Cogua", "Nemocón", "Sesquilé", "Guasca", "Guatavita", "Choachí", "Chipaque", "Sibaté", "Bogota", "Chia", "Cajica", "Facatativa", "Zipaquira", "Sopo", "Tocancipa", "Gachancipa", "Bojaca", "Nemocon", "Sesquile", "Choachi", "Sibate"],
   },
   {
+    // Build -376 (Jeff, 2026-12-13): Medellín joins the
+    // roster as a founding market on Jeff's explicit order,
+    // placed right after Bogotá (the Build -346 pattern).
+    // The entry carries the genuine Valle de Aburrá metro
+    // city list: the city itself plus the municipalities
+    // of the valley people actually type (Bello, Envigado,
+    // Itagüí, Sabaneta, La Estrella, Caldas, Copacabana,
+    // Girardota, Barbosa), so a sign-up typing Envigado
+    // files into Medellín the same way a Clarksville
+    // sign-up files into Nashville. The resolver does NOT
+    // fold diacritics, so the accented names ALSO carry
+    // their unaccented spellings (Medellin, Itagui). Every
+    // name on the list was checked programmatically
+    // against every other market's name and city list
+    // before finalizing: ZERO overlap, nothing excluded
+    // and nothing renamed. Money is the EXISTING COP book
+    // (Build -346): COP currency, $ symbol, $174,000 paid
+    // floor, COP_PLANS founding book — no new book, the
+    // book is keyed by currency. App-side recorded prices
+    // only — no Stripe objects. Medellín starts NOT live
+    // like every unlaunched market. Colombia is already in
+    // the country set.
+    id: "medellin",
+    name: "Medellín",
+    label: "Medellín, Colombia",
+    country: "Colombia",
+    currency: "COP",
+    currencySymbol: "$",
+    paidFloor: 174000,
+    cities: ["Medellín", "Bello", "Envigado", "Itagüí", "Sabaneta", "La Estrella", "Caldas", "Copacabana", "Girardota", "Barbosa", "Medellin", "Itagui"],
+  },
+  {
     // Build -346 (Jeff's standing new-city rule, applied
     // 2026-12-12): Gqeberha joins the roster as its own
     // founding market. A verified Gqeberha creator
@@ -1382,6 +1420,9 @@ const MARKET_NAME_ALIASES = {
   "Sao Paulo": "São Paulo",
   "Bogota": "Bogotá",
   "Port Elizabeth": "Gqeberha",
+  // Build -376 (Jeff, 2026-12-13): the unaccented spelling
+  // of Medellín, same discipline as "Bogota" above.
+  "Medellin": "Medellín",
 };
 
 // Stored records created before the 2026-10-23 rename carry the
@@ -2956,6 +2997,7 @@ const MARKET_COORDS = {
   "Honolulu": [21.31, -157.86],
   "São Paulo": [-23.55, -46.63],
   "Bogotá": [4.71, -74.07],
+  "Medellín": [6.24, -75.58],
   "Gqeberha": [-33.96, 25.6],
   "Sydney": [-33.87, 151.21],
   "Melbourne": [-37.81, 144.96],
