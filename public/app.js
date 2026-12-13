@@ -818,6 +818,131 @@ function profileHeaderStatsHtml(p) {
   return `<div class="bookme-stats">${stats.join("")}</div>`;
 }
 
+// ---------- Build -356: the press-kit profile (kit) ----------
+// The approved creator-page concept v3 as the app's profile
+// design: album-cover masthead, soft ink score showpiece,
+// tracklist sections, snapshot tiles, rates as rows, booking
+// includes, work tiles, owner pull-quote, closing ink block.
+// DATA PARITY (Jeff, 2026-12-13): this is a new skin over ALL
+// existing profile content. Every section below reads existing
+// stored values as they are; nothing is re-entered, nothing is
+// required, and any section with no content is simply absent
+// (empty = gone). New kit-only fields (engagementPct, kitWork)
+// are optional extras: absent publicly until the creator adds
+// them in the editor, never a gate.
+const K356_GRAD_BAR = "linear-gradient(92deg,#0A9BDB,#00C2A8,#35D465)";
+function k356Num(n) { return Number(n || 0).toLocaleString("en-US"); }
+function k356Section(no, title, inner, opts) {
+  // The number is taken only when the section actually renders,
+  // so an absent section never leaves a gap in the tracklist.
+  if (!inner) return "";
+  const num = String(typeof no === "function" ? no() : no).padStart(2, "0");
+  return `<div class="k356-section"><p class="k356-kicker"><span class="no">${num}</span> &nbsp;${esc(title)}</p>${inner}</div>`;
+}
+// The cover masthead, shared by creator and business profiles.
+// name on the photo over the ink scrim, city as the top line,
+// the white logo directly on the photo (no backing plate).
+function k356CoverHtml(o) {
+  const badges = (o.badges || []).filter(Boolean).join("");
+  return `<div class="k356-cover">
+    ${o.photoUrl ? `<img class="k356-photo" src="${esc(o.photoUrl)}" alt="">` : `<div class="k356-nophoto"></div>`}
+    <div class="k356-scrim"></div>
+    <img class="k356-logo" src="/assets/logo-white.png" alt="Magpie">
+    <div class="k356-mk">Media kit <i>&middot;</i> 2026</div>
+    <div class="k356-cover-id">
+      <div class="k356-city">${o.placeLine || ""}</div>
+      <h1 class="k356-name">${esc(o.name || "")}</h1>
+      <div class="k356-rule"></div>
+      ${o.sub ? `<div class="k356-sub">${o.sub}</div>` : ""}
+      ${badges ? `<div class="k356-badges">${badges}</div>` : ""}
+    </div>
+  </div>`;
+}
+// Local score showpiece. pct null renders nothing (empty = gone);
+// the caller adds the not-reported line where the old page had one.
+function k356ScoreHtml(o) {
+  if (o.pct === null || o.pct === undefined || !Number.isFinite(Number(o.pct))) return "";
+  const pct = Number(o.pct);
+  const localCnt = o.total > 0 ? Math.round((pct / 100) * o.total) : null;
+  return `<div class="k356-score k356-ink k356-on-ink">
+    <p class="k356-kicker"><span class="no">${esc(o.no || "01")}</span> &nbsp;${esc(o.title || "Local audience")}</p>
+    <div class="k356-big k356-grad-text">${pct}%</div>
+    <div class="k356-what">of ${esc(o.possessive || "their")} followers live in ${esc(o.market || "")}</div>
+    ${localCnt !== null ? `<div class="k356-nums">${k356Num(localCnt)} local followers &middot; ${k356Num(o.total)} total followers</div>` : ""}
+    <div class="k356-bar"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>
+    ${o.sourceHtml ? `<div class="k356-src">${o.sourceHtml}</div>` : ""}
+    ${o.extraHtml || ""}
+  </div>`;
+}
+function k356LocalSourceHtml(p, view) {
+  const bd = p.audienceBreakdown;
+  const verified = bd && bd.segments && bd.segments.some((s) => s.market === view.market && s.verified);
+  if (verified) return `<span class="badge ok">Verified from Instagram</span>`;
+  const src = p.localAudienceSource || "Self-reported";
+  if (src === "Self-reported") return "Self-reported: the creator's own number";
+  if (src === "Instagram screenshot") {
+    const stale = p.localAudienceAsOf && (Date.now() - Date.parse(p.localAudienceAsOf) > 45 * 86400000);
+    return "From the creator's Instagram audience screenshot, confirmed by the creator." + (stale ? " That screenshot is more than 45 days old." : "");
+  }
+  return esc(src);
+}
+// Platform tracklist rows from the payload channels (the same
+// channelsFor226 data the old Social accounts block read).
+function k356ChannelsHtml(p, total) {
+  const chans = (Array.isArray(p.channels) ? p.channels : []).filter((ch) => ch && (ch.followers > 0 || ch.handle));
+  if (!chans.length) return "";
+  const unit = (ch) => ch.platform === "youtube" ? "Subscribers" : "Followers";
+  const rows = chans.map((ch) => `<div class="k356-prow"><div><div class="pl">${esc(ch.label || ch.platform)}</div>${ch.handle ? `<div class="ph">${esc(String(ch.handle).startsWith("@") || ch.platform === "youtube" || ch.platform === "facebook" ? ch.handle : "@" + ch.handle)}</div>` : ""}</div><div class="pc">${ch.followers > 0 ? `<div class="n">${k356Num(ch.followers)}</div><div class="u">${unit(ch)}${ch.localPct !== null && ch.localPct !== undefined ? ` &middot; ${ch.localPct}% local` : ""}</div>` : `<div class="u">Linked</div>`}</div></div>`).join("");
+  const totalRow = total > 0 ? `<div class="k356-prow total"><div class="pl">Combined audience</div><div class="pc"><div class="n k356-grad-text">${k356Num(total)}</div></div></div>` : "";
+  return `<div class="k356-card">${rows}${totalRow}<div class="k356-srcnote">From the creator's account data.</div></div>`;
+}
+// Audience snapshot tiles: only tiles with a real source render.
+// avgViews and engagementPct are the creator's own figures;
+// demographics come from the -350 bridge record.
+function k356SnapshotHtml(p) {
+  const tiles = [];
+  if (p.avgViews) tiles.push({ n: fmtFollowers(p.avgViews), l: "Avg views / post" });
+  if (p.engagementPct !== null && p.engagementPct !== undefined) tiles.push({ n: `${p.engagementPct}%`, l: "Engagement" });
+  const d = p.audienceDemographics || null;
+  if (d && d.topAgeBand) tiles.push({ n: esc(d.topAgeBand.band), l: `Top age group &middot; ${Math.round(d.topAgeBand.pct)}%` });
+  if (d && d.gender && d.gender.women !== null && d.gender.women !== undefined) tiles.push({ n: `${Math.round(d.gender.women)}%`, l: "Women" });
+  if (d && d.gender && d.gender.men !== null && d.gender.men !== undefined && !(d.gender.women !== null && d.gender.women !== undefined)) tiles.push({ n: `${Math.round(d.gender.men)}%`, l: "Men" });
+  const w0 = d && (d.peakWindows || [])[0];
+  if (w0 && (w0.days || w0.hours)) tiles.push({ n: esc(w0.hours || w0.days), l: `Most active${w0.hours && w0.days ? " " + esc(w0.days) : ""}` });
+  if (p.spanishAudiencePct !== null && p.spanishAudiencePct !== undefined) tiles.push({ n: `${p.spanishAudiencePct}%`, l: "Spanish-speaking audience" });
+  if (!tiles.length) return "";
+  const bandRows = d && (d.ageBands || []).length > 1
+    ? `<div style="margin-top:10px">${d.ageBands.map((b) => `<div class="k356-specrow"><span>Ages ${esc(b.band)}</span><b>${Math.round(b.pct)}%</b></div>`).join("")}</div>` : "";
+  const srcNote = d ? `<div class="k356-srcnote">Age, gender and active times from their Instagram audience, confirmed by the creator. A rough guide, not a measurement of every channel.${d.stale ? " This read is over 45 days old." : ""}</div>`
+    : (p.avgViews || p.engagementPct ? `<div class="k356-srcnote">Views and engagement are the creator's own reported figures.</div>` : "");
+  return `<div class="k356-card"><div class="k356-tiles">${tiles.map((t) => `<div class="k356-tile"><div class="n">${t.n}</div><div class="l">${t.l}</div></div>`).join("")}</div>${bandRows}${srcNote}</div>`;
+}
+// Recent work: kit tiles first (big tile + two-up), then the
+// existing embed grids (work + showcase) so no post is lost.
+function k356WorkTilesHtml(p) {
+  const tiles = (Array.isArray(p.kitWork) ? p.kitWork : []).filter((t) => t && t.photo && t.caption);
+  if (!tiles.length) return "";
+  const cap = (t) => `<div class="k356-cap">${t.result ? `<b>${esc(t.result)}</b> ` : ""}${esc(t.caption)}</div>`;
+  const views = (t) => t.views ? `<figcaption class="k356-views">&#9654; ${fmtFollowers(t.views)} views</figcaption>` : "";
+  const first = tiles[0];
+  const rest = tiles.slice(1);
+  const halves = [];
+  for (let i = 0; i < rest.length; i += 2) {
+    halves.push(`<div class="k356-halfrow">${rest.slice(i, i + 2).map((t) => `<div class="k356-half"><figure><img src="${esc(t.photo)}" alt="">${views(t)}</figure>${cap(t)}</div>`).join("")}</div>`);
+  }
+  return `<figure class="k356-feat" style="margin:0"><img src="${esc(first.photo)}" alt="">${views(first)}</figure>${cap(first)}${halves.join("")}`;
+}
+function k356QuoteHtml(p) {
+  const r = (Array.isArray(p.reviews) ? p.reviews : []).find((x) => x && x.comment);
+  if (!r) return "";
+  return `<div class="k356-section"><div class="k356-quote"><div class="mark k356-grad-text">&ldquo;</div><div class="q">${esc(r.comment)}</div><div class="a">Owner &middot; ${esc(r.businessName || "A Magpie business")}</div></div></div>`;
+}
+function k356GalleryHtml(photos) {
+  const list = (Array.isArray(photos) ? photos : []).filter(Boolean);
+  if (list.length < 2) return "";
+  return `<div class="k356-gallery">${list.slice(1).map((src) => `<img src="${esc(src)}" alt="">`).join("")}</div>`;
+}
+
 async function renderPublicProfile() {
   const handle = state.publicHandle || "";
   // Hydration (Build -92): when the server already rendered the
@@ -914,59 +1039,84 @@ async function renderPublicProfile() {
     <div class="bookme-locked">
       <p style="margin:0">${BOOKME_LOCKED_LINE}</p>
     </div>`;
+  // Build -356: the kit assembly. Sections are numbered in the
+  // order they render; a section with no content never renders,
+  // so the numbers always run clean (empty = gone).
+  let kNo = 0;
+  const kNext = () => ++kNo;
+  const firstName356 = p.firstName || (p.name || "this creator").trim().split(" ")[0] || "this creator";
+  const coverBadges = [
+    p.charter ? `<span class="charter-seal sm">Charter Creator</span>` : `<span class="badge">Founding Creator</span>`,
+    p.tierBand ? `<span class="badge">${esc(p.tierBand)}</span>` : "",
+    p.campusBadge ? `<span class="badge">${esc(p.campusBadge)}</span>` : "",
+    p.isRealtor ? `<span class="badge">Realtor</span>` : "",
+    p.levelBadge ? `<span class="badge">Level ${p.levelBadge.level} &middot; ${esc(p.levelBadge.name || "")}</span>` : "",
+    p.realPeopleChecked ? `<span class="badge ok">Checked by a person</span>` : "",
+    matchBadge226Html(p),
+  ];
+  const coverSub = `${handleLabel(p.handle) ? `<b>${esc(handleLabel(p.handle))}</b> &middot; ` : ""}${p.pitchLine ? esc(p.pitchLine) : esc(p.primaryPlatformLabel || "Instagram")}`;
+  const scoreHtml = view.pct === null || view.pct === undefined
+    ? `<div class="k356-section"><p class="k356-meta-line" style="margin:0">${J226("Local audience not reported yet", "Audiencia local a\u00fan no reportada")}</p></div>`
+    : k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: `${esc(firstName356)}'s local audience`, pct: view.pct, total, market: view.market, possessive: `${esc(firstName356)}'s`, sourceHtml: k356LocalSourceHtml(p, view), extraHtml: breakdownHtml });
+  const bookBtn = p.canBook
+    ? `<div class="k356-bookwrap"><button type="button" class="k356-book" onclick="return bookMeBook()">Book ${esc(firstName356)} on Magpie</button></div>`
+    : tier === 1 && state.user ? `<div class="k356-bookwrap"><button type="button" class="k356-book" onclick="return bookMeBook()">Book ${esc(firstName356)} on Magpie</button></div>` : "";
+  const everywhereHtml = k356Section(kNext, `${esc(firstName356)} everywhere`, k356ChannelsHtml(p, total));
+  const snapshotHtml = k356Section(kNext, "Audience snapshot", k356SnapshotHtml(p));
+  const aboutInner = [
+    openTo226Html(p),
+    p.bio ? `<p>${esc(p.bio)}</p>` : "",
+    p.categories && p.categories.length ? `<div class="k356-cats">${p.categories.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</div>` : "",
+    p.compCategories && p.compCategories.length ? `<p class="k356-meta-line">Open to comps: ${p.compCategories.map(esc).join(", ")}</p>` : "",
+    (p.listedMarkets || []).filter((m) => m.market !== view.market).length ? `<p class="k356-meta-line">Also listed in ${(p.listedMarkets || []).filter((m) => m.market !== view.market).map((m) => { const cnt = followersForPct(m.pct, total); return `${esc(m.market)} &middot; ${m.pct}%${cnt ? ` &middot; ${cnt} followers` : " of followers"}`; }).join(" &middot; ")}</p>` : "",
+    p.streets && p.streets.length ? `<p class="k356-meta-line">My streets: ${p.streets.map(esc).join(", ")}</p>` : "",
+    p.isRealtor && p.farmAreas && p.farmAreas.length ? `<p class="k356-meta-line">Neighborhoods: ${p.farmAreas.map(esc).join(", ")}</p>` : "",
+    p.isRealtor && p.brokerage ? `<p class="k356-meta-line">Brokered by ${esc(p.brokerage)}</p>` : "",
+    p.spanishContent ? `<p class="k356-meta-line">Creates content in Spanish.</p>` : "",
+    p.musician ? `<p class="k356-meta-line">Musician${p.musicPerform ? " &middot; open to live performances" : ""}${p.musicCreate ? " &middot; open to creating music for businesses" : ""}</p>` : "",
+  ].join("");
+  const aboutHtml = aboutInner ? `<div class="k356-section k356-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About ${esc(firstName356)}</p>${aboutInner}</div>` : "";
+  const ratesInner = `<div class="k356-card">${rateRows || `<p class="small muted" style="margin:0">This creator takes bookings through Magpie; rates are set on their dashboard.</p>`}
+    <div class="k356-trust"><p>${BOOKME_GUARANTEE_LINE}</p><p>${BOOKME_STAYS_LINE}</p></div></div>`;
+  const ratesHtml = k356Section(kNext, `${esc(firstName356)}'s rates`, ratesInner);
+  const includesHtml = k356Section(kNext, "What a booking includes", visitIncludesHtml(p.visitIncludes));
+  const workInner = [k356WorkTilesHtml(p), workGridHtml(p), showcase226Html(p, { public: true })].filter(Boolean).join("");
+  const workHtml = workInner ? k356Section(kNext, "Recent work", workInner) : "";
+  const galleryInner = k356GalleryHtml(p.photos);
+  const galleryHtml = galleryInner ? k356Section(kNext, "Photos", galleryInner) : "";
+  const proofHtml = [
+    p.proof && (p.proof.visitsCompleted > 0 || regularsTotalOf(p.proof) > 0) ? `<div class="wcard" style="margin:0"><p style="margin:0"><span class="badge ok">Verified on Magpie</span></p>${p.proof.visitsCompleted > 0 ? `<p style="margin:8px 0 0"><strong>${p.proof.visitsCompleted} visit${p.proof.visitsCompleted === 1 ? "" : "s"} completed</strong> &middot; ${p.proof.onTimePosts} on time</p>` : ""}${regularsTotalOf(p.proof) > 0 ? `<p style="margin:8px 0 0"><strong>${fmtNum(regularsTotalOf(p.proof))} Regulars brought in</strong> &middot; real customers counted at the register through this creator's code.</p>` : ""}<p class="small muted" style="margin:6px 0 0">From this creator's real Magpie visits, counted by Magpie, not claimed by the creator.</p></div>` : "",
+    p.engagement && p.engagement.postsWithMetrics >= 3 ? `<div class="wcard" style="margin:14px 0 0"><p style="margin:0"><span class="badge ok">Post engagement</span></p><p style="margin:8px 0 0"><strong>${Number(p.engagement.totals.views || 0).toLocaleString("en-US")} views &middot; ${Number(p.engagement.totals.likes || 0).toLocaleString("en-US")} likes &middot; ${Number(p.engagement.totals.shares || 0).toLocaleString("en-US")} shares &middot; ${Number(p.engagement.totals.saves || 0).toLocaleString("en-US")} saves</strong></p><p class="small muted" style="margin:4px 0 0">Per post on average: ${Number(p.engagement.averages.views || 0).toLocaleString("en-US")} views, ${Number(p.engagement.averages.likes || 0).toLocaleString("en-US")} likes, ${Number(p.engagement.averages.shares || 0).toLocaleString("en-US")} shares, ${Number(p.engagement.averages.saves || 0).toLocaleString("en-US")} saves. From ${p.engagement.postsWithMetrics} Magpie posts with reported numbers. Recorded: the creator's own reported figures.</p></div>` : "",
+  ].join("");
+  const proofSection = proofHtml ? k356Section(kNext, "Proof from real visits", proofHtml) : "";
+  const closingBook = p.canBook || (tier === 1 && state.user)
+    ? `<button type="button" class="k356-book" onclick="return bookMeBook()">Book ${esc(firstName356)} on Magpie</button>`
+    : `<a class="k356-book" href="#" onclick="return go('signin')">Book on Magpie</a>`;
   app.innerHTML = `
-  <div class="public-profile bookme theme-${esc(p.pageTheme || "ink")}" style="max-width:720px;margin:20px auto">
-    <div class="bookme-cover${p.photoUrl ? " has-photo" : " no-photo"}">
-      ${p.photoUrl ? `<img class="bookme-banner" src="${esc(p.photoUrl)}" alt="">` : `<div class="cc-mono bookme-mono"><span>${initial}</span></div>`}
-      ${matchBadge226Html(p)}
-      ${state.user && state.user.role === "business" && p.creatorUserId ? favBtn226Html("creator", p.creatorUserId, p.isFavorite) : ""}
-      <div class="bookme-cover-id">
-        <div class="bookme-id-row">
-          <div class="bookme-id-main">
-            <div class="cc-name bookme-name">${esc(profileDisplayName(p))}${blueCheck226Html(p)}</div>
-            <div class="bookme-handle">${handleLabel(p.handle) ? `${esc(handleLabel(p.handle))} &middot; ` : ""}${esc(p.primaryPlatformLabel || "Instagram")}</div>
-            ${profileHeaderSocialsHtml(p)}
-            ${p.charter ? `<span class="charter-seal sm">Charter Creator</span>` : ""}
-          </div>
-          ${profileHeaderStatsHtml(p)}
-        </div>
-      </div>
+  <div class="public-profile k356 theme-${esc(p.pageTheme || "ink")}">
+    ${k356CoverHtml({ photoUrl: p.photoUrl, placeLine: `${place}${p.neighborhood ? ` &middot; ${esc(p.neighborhood)}` : ""}`, name: profileDisplayName(p), sub: coverSub, badges: coverBadges })}
+    ${profileHeaderSocialsHtml(p) ? `<div class="k356-socials-row">${profileHeaderSocialsHtml(p)}</div>` : ""}
+    ${scoreHtml}
+    <div class="k356-on-cream">
+    ${bookBtn}
+    ${everywhereHtml}
+    ${snapshotHtml}
+    ${aboutHtml}
+    ${ratesHtml}
+    ${includesHtml}
+    ${workHtml}
+    ${galleryHtml}
+    ${proofSection}
+    ${socialsBlock ? `<div class="k356-section">${socialsBlock}</div>` : ""}
+    ${k356QuoteHtml(p)}
+    ${p.viewerIsOwner ? `<div class="k356-section"><p class="small muted">This is your page, exactly as visitors see it. Edit it any time under Profile.</p><p class="small">${shareBlockHtml(p.handle, p.market || "", "Share your invite")}</p></div>` : ""}
+    <div class="k356-closing">
+      <p class="k356-kicker">${esc(place)}</p>
+      <h2>Work with ${esc(firstName356)}</h2>
+      ${closingBook}
     </div>
-    ${p.realPeopleChecked ? `<p class="small" style="margin:10px 0 0"><span class="badge ok">Checked by a person</span> Real posts, real local life.</p>` : ""}
-    ${photos226Html(p.photos, { public: true })}
-    <section class="panel bookme-body">
-      <div class="cc-chips">
-        <span class="cc-chip market">${place}</span>
-        ${cityChip}
-        ${p.neighborhood ? `<span class="cc-chip">${esc(p.neighborhood)}</span>` : ""}
-        ${p.campusBadge ? `<span class="cc-chip">${esc(p.campusBadge)}</span>` : ""}
-        ${p.tierBand ? `<span class="cc-chip">${esc(p.tierBand)}</span>` : ""}
-        ${p.isRealtor ? `<span class="cc-chip">Realtor</span>` : ""}
-        ${p.charter ? "" : `<span class="cc-chip">Founding Creator</span>`}
-        ${(p.listedMarkets || []).filter((m) => m.market !== view.market).map((m) => { const cnt = followersForPct(m.pct, total); return `<span class="cc-chip">Also listed in ${esc(m.market)} &middot; ${m.pct}%${cnt ? ` &middot; ${cnt} followers` : " of followers"}</span>`; }).join("")}
-      </div>
-      ${openTo226Html(p)}
-      ${p.pitchLine ? `<p class="bookme-pitch" style="font-size:1.05rem;margin:10px 0 0"><em>${esc(p.pitchLine)}</em></p>` : ""}
-      ${p.bio ? `<p class="bookme-bio">${esc(p.bio)}</p>` : ""}
-      ${view.pct === null || view.pct === undefined
-        ? `<div class="cc-local"><div class="lbl">${J226("Local audience not reported yet", "Audiencia local aún no reportada")}</div></div>`
-        : `${statsRow226Html([{ value: followersForPct(view.pct, total) || String(view.pct) + "%", label: J226("Local followers", "Seguidores locales"), grad: true }, ...(total > 0 ? [{ value: compact226(total), label: J226("Followers in all", "Seguidores en total") }] : [])])}<p class="small muted" style="margin:6px 0 0">${view.pct}% ${J226("of their audience is local to", "de su audiencia es local en")} ${esc(view.market)}. ${bd && bd.segments && bd.segments.some((s) => s.market === view.market && s.verified) ? `<span class="badge ok">Verified from Instagram</span>` : (p.localAudienceSource || "Self-reported") === "Self-reported" ? "Self-reported: the creator's own number" : esc(p.localAudienceSource)}</p>`}
-      ${breakdownHtml}
-      ${p.proof && (p.proof.visitsCompleted > 0 || regularsTotalOf(p.proof) > 0) ? `<div class="wcard" style="margin:14px 0 0"><p style="margin:0"><span class="badge ok">Verified on Magpie</span></p>${p.proof.visitsCompleted > 0 ? `<p style="margin:8px 0 0"><strong>${p.proof.visitsCompleted} visit${p.proof.visitsCompleted === 1 ? "" : "s"} completed</strong> &middot; ${p.proof.onTimePosts} on time</p>` : ""}${regularsTotalOf(p.proof) > 0 ? `<p style="margin:8px 0 0"><strong>${fmtNum(regularsTotalOf(p.proof))} Regulars brought in</strong> — real customers counted at the register through this creator's code.</p>` : ""}<p class="small muted" style="margin:6px 0 0">From this creator's real Magpie visits, counted by Magpie, not claimed by the creator.</p></div>` : ""}
-      ${p.engagement && p.engagement.postsWithMetrics >= 3 ? `<div class="wcard" style="margin:14px 0 0"><p style="margin:0"><span class="badge ok">Post engagement</span></p><p style="margin:8px 0 0"><strong>${Number(p.engagement.totals.views || 0).toLocaleString("en-US")} views &middot; ${Number(p.engagement.totals.likes || 0).toLocaleString("en-US")} likes &middot; ${Number(p.engagement.totals.shares || 0).toLocaleString("en-US")} shares &middot; ${Number(p.engagement.totals.saves || 0).toLocaleString("en-US")} saves</strong></p><p class="small muted" style="margin:4px 0 0">Per post on average: ${Number(p.engagement.averages.views || 0).toLocaleString("en-US")} views, ${Number(p.engagement.averages.likes || 0).toLocaleString("en-US")} likes, ${Number(p.engagement.averages.shares || 0).toLocaleString("en-US")} shares, ${Number(p.engagement.averages.saves || 0).toLocaleString("en-US")} saves. From ${p.engagement.postsWithMetrics} Magpie posts with reported numbers. Recorded: the creator's own reported figures.</p></div>` : ""}
-      ${p.categories && p.categories.length ? `<p class="small">${p.categories.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</p>` : ""}
-      ${p.isRealtor && p.farmAreas && p.farmAreas.length ? `<p class="small">Neighborhoods: ${p.farmAreas.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</p>` : ""}
-      ${p.streets && p.streets.length ? `<p class="small">My streets: ${p.streets.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</p>` : ""}
-      ${p.compCategories && p.compCategories.length ? `<p class="small muted">Open to comps: ${p.compCategories.map(esc).join(", ")}</p>` : ""}
-      ${workGridHtml(p)}
-      ${rateBlock}
-      ${socialsBlock}
-      ${accounts226Html(p, { public: true })}
-      ${showcase226Html(p, { public: true })}
-      ${visitIncludesHtml(p.visitIncludes)}
-      ${p.isRealtor && p.brokerage ? `<p class="small muted">Brokered by ${esc(p.brokerage)}</p>` : ""}
-      ${p.viewerIsOwner ? `<p class="small muted">This is your book-me page, exactly as visitors see it. Edit it any time under Profile.</p><p class="small">${shareBlockHtml(p.handle, p.market || "", "Share your invite")}</p>` : ""}
-    </section>
+    <div class="k356-foot">Local audience measured by Magpie from the creator's account data<br><b>magpielocal.com/c/${esc(p.handle || "")}</b></div>
+    </div>
     ${!state.user ? `<div class="bookme-sticky"><span class="bs-name">Book ${esc(p.firstName || p.name)} on Magpie</span><a class="btn bs-btn" href="#" onclick="return go('signin')">Book on Magpie</a></div>` : ""}
   </div>`;
 }
@@ -17856,49 +18006,69 @@ function creatorProfileDetailHtml(c, preview, opts) {
   // the way back to the queue; everything else is byte-identical.
   const adminView = !!(opts && opts.admin);
   const p = c.profile || {};
-  const localTxt = p.localAudiencePct === null || p.localAudiencePct === undefined
-    ? "Local audience not reported yet"
-    : `${p.localAudiencePct}% local audience <span class="badge info">${esc(p.localAudienceSource || "Self-reported")}</span>`;
-  const initial = esc((c.name || "").trim().charAt(0).toUpperCase() || "S");
-  // 2026-11-06 (Jeff, creator profile rule): ONE clean location
-  // line — neighborhood · city, deduplicated, the market name
-  // only when nothing more specific exists. The old chip row
-  // (market + city + neighborhood + campus + founding pills)
-  // read as soup; the tier tag on the photo stays the one quiet
-  // tag, and founding standing lives in the track record line.
+  const firstName = (c.name || "this creator").trim().split(" ")[0] || "this creator";
+  // Build -356: the in-app profile wears the same press-kit
+  // design as the public page. Every block the old layout
+  // carried keeps a home below (data parity); sections with no
+  // content are absent (empty = gone).
+  const total = totalAudienceOf(c);
+  const pct = (p.localAudiencePct === null || p.localAudiencePct === undefined) ? null : Number(p.localAudiencePct);
   const locParts = [];
   for (const x of [c.neighborhood, c.city]) { const s = String(x || "").trim(); if (s && !locParts.some((y) => y.toLowerCase() === s.toLowerCase())) locParts.push(s); }
-  const locLine = locParts.length ? locParts.join(" · ") : marketDisplayName(c.market);
-  const firstName = (c.name || "this creator").trim().split(" ")[0] || "this creator";
+  const placeLine = locParts.length ? locParts.join(" &middot; ") : esc(marketDisplayName(c.market));
+  const coverBadges = [
+    p.charter ? `<span class="charter-seal sm">Charter Creator</span>` : "",
+    p.tierBand ? `<span class="badge">${esc(p.tierBand)}</span>` : "",
+    p.campusBadge ? `<span class="badge">${esc(p.campusBadge)}</span>` : "",
+    p.spanishContent ? `<span class="badge">Spanish content</span>` : "",
+    p.musician ? `<span class="badge">Musician</span>` : "",
+    c.momentum && c.momentum.points ? `<span class="badge info">Momentum ${c.momentum.points} pts</span>` : "",
+    scoreBadge(c.localImpactScore),
+    badgesHtml(c.badges),
+  ];
+  let kNo = 0;
+  const kNext = () => ++kNo;
+  const chanRows = stackList(c).map((s) => {
+    const rows = [];
+    if (Array.isArray(s.accounts) && s.accounts.length > 1) {
+      for (const a of s.accounts) rows.push({ label: s.label, handle: a.handle || "", count: a.count, synced: s.synced });
+    } else rows.push({ label: s.label, handle: (s.accounts && s.accounts[0] && s.accounts[0].handle) || "", count: s.count, synced: s.synced });
+    return rows;
+  }).flat().filter((r) => r.count > 0 || r.handle);
+  const everywhereInner = chanRows.length ? `<div class="k356-card">${chanRows.map((r) => `<div class="k356-prow"><div><div class="pl">${esc(r.label)}</div>${r.handle ? `<div class="ph">${esc(String(r.handle).startsWith("@") ? r.handle : "@" + r.handle)}</div>` : ""}</div><div class="pc"><div class="n">${k356Num(r.count)}</div><div class="u">Followers${r.synced ? " &middot; Synced" : ""}</div></div></div>`).join("")}${total > 0 ? `<div class="k356-prow total"><div class="pl">Combined audience</div><div class="pc"><div class="n k356-grad-text">${k356Num(total)}</div></div></div>` : ""}<div class="k356-srcnote">From the creator's account data.</div></div>` : "";
+  const snapshotInner = [k356SnapshotHtml({ avgViews: p.avgViews || null, engagementPct: p.engagementPct !== undefined ? p.engagementPct : null, audienceDemographics: c.audienceDemographics || null, spanishAudiencePct: p.spanishAudiencePct }), demographicsStripHtml(c.audienceDemographics, c.userId)].filter(Boolean).join("");
+  const aboutInner = [
+    openTo226Html(c),
+    p.bio ? `<p>${esc(p.bio)}</p>` : "",
+    p.categories && p.categories.length ? `<div class="k356-cats">${p.categories.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</div>` : "",
+    p.compCategories && p.compCategories.filter((x) => x !== PAID_COMP).length ? `<p class="k356-meta-line">Open to comps: ${p.compCategories.filter((x) => x !== PAID_COMP).map(esc).join(", ")}</p>` : "",
+    p.musician && (p.musicPerform || p.musicCreate) ? `<p class="k356-meta-line">${[p.musicPerform ? "Open to live performances" : "", p.musicCreate ? "Open to creating music for businesses" : ""].filter(Boolean).join(" &middot; ")}</p>` : "",
+    platformLinksHtml(c),
+  ].join("");
+  const workInner = [k356WorkTilesHtml({ kitWork: p.kitWork || [] }), showcase226Html(c, { app: true }), creatorShowcaseHtml(c)].filter(Boolean).join("");
+  const galleryInner = k356GalleryHtml((c.photos && c.photos.length ? c.photos : (p.photos || [])));
   return `
-  <div class="panel pdp248">
+  <div class="k356 pdp356">
     <p><button class="btn small-btn ghost" onclick="${adminView ? "adminBackToRequests()" : preview ? "previewBackToResults()" : "backToDiscover()"}">&larr; Back to ${adminView ? "Applications" : "results"}</button></p>
-    ${heroCreator226Html(c, { preview, admin: adminView })}
-    ${photos226Html(c.photos, { app: true })}
-    <div class="creator-card full">
-      <div class="cc-body">
-        <p>${scoreBadge(c.localImpactScore)}${p.openToPaidCampaigns ? ` <span class="badge tier">Open to paid campaigns</span>` : ""}${p.spanishContent ? ` <span class="badge">Spanish content</span>` : ""}${p.musician ? ` <span class="badge">Musician</span>` : ""}${paidLaneBadgesHtml(p)}${c.momentum && c.momentum.points ? ` <span class="badge info">Momentum ${c.momentum.points} pts</span>` : ""}${badgesHtml(c.badges)}</p>
-        ${(() => { const pills = stackList(c).filter((x) => x.hasLink); return pills.length ? `<div class="cc-platforms">${pills.map((x) => `<span class="cc-plat">${esc(x.label)} ${fmtNum(x.count)}${x.synced ? " &middot; Synced" : ""}</span>`).join("")}</div>` : ""; })()}
-      </div>
-    </div>
-    ${(!adminView && !preview) ? `<div class="pdp-topacts"><button type="button" class="btn" onclick="startOffer('${c.userId}')">Book ${esc(firstName)}</button>${c.haveBack && state.user && state.user.role === "business" ? `<button type="button" class="btn" onclick="return haveThemBack('${c.userId}', this)">${esc(c.haveBack.label)}</button>` : ""}<button type="button" class="btn ghost" id="pdp-save-top" onclick="return pdpSaveToggle('${c.userId}')">${c.isFavorite ? "Saved" : "Save"}</button><button type="button" class="btn ghost" onclick="openThread('${c.userId}')">Message</button></div>${c.haveBack && state.user && state.user.role === "business" ? `<p class="small muted" style="margin-top:6px">"${esc(c.haveBack.label)}" copies your last visit's terms into a new draft. Nothing sends until you check it and publish.</p>` : ""}` : ""}
+    ${k356CoverHtml({ photoUrl: (c.photos && c.photos[0]) || p.photoUrl || "", placeLine, name: c.name || "", sub: `${handleLabel(p.handle || c.handle) ? `<b>${esc(handleLabel(p.handle || c.handle))}</b> &middot; ` : ""}${p.pitchLine ? esc(p.pitchLine) : esc(p.primaryPlatformLabel || "Instagram")}`, badges: coverBadges })}
+    ${profileHeaderSocialsHtml(p) ? `<div class="k356-socials-row">${profileHeaderSocialsHtml(p)}</div>` : ""}
+    ${pct === null
+      ? `<div class="k356-section"><p class="k356-meta-line" style="margin:0">Local audience not reported yet</p></div>`
+      : k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: `${esc(firstName)}'s local audience`, pct, total, market: marketDisplayName(c.market), possessive: `${esc(firstName)}'s`, sourceHtml: p.localAudienceSource === "Self-reported" || !p.localAudienceSource ? "Self-reported: the creator's own number" : esc(p.localAudienceSource) })}
+    <div class="k356-on-cream">
+    ${(!adminView && !preview) ? `<div class="k356-bookwrap" style="padding-left:0;padding-right:0"><button type="button" class="k356-book" onclick="startOffer('${c.userId}')">Book ${esc(firstName)}</button></div><div class="pdp-topacts" style="padding:10px 0 0">${c.haveBack && state.user && state.user.role === "business" ? `<button type="button" class="btn" onclick="return haveThemBack('${c.userId}', this)">${esc(c.haveBack.label)}</button>` : ""}<button type="button" class="btn ghost" id="pdp-save-top" onclick="return pdpSaveToggle('${c.userId}')">${c.isFavorite ? "Saved" : "Save"}</button><button type="button" class="btn ghost" onclick="openThread('${c.userId}')">Message</button></div>${c.haveBack && state.user && state.user.role === "business" ? `<p class="small muted" style="margin-top:6px">"${esc(c.haveBack.label)}" copies your last visit's terms into a new draft. Nothing sends until you check it and publish.</p>` : ""}` : ""}
     ${c.standing === "paused" ? `<p><span class="badge warn">Paused: a late post is outstanding</span> <span class="small muted">Greyed out in search and unable to take new offers until the post is delivered.</span></p>` : ""}
     ${c.bookedUp ? `<p><span class="badge info">Booked up this week</span> <span class="small muted">At their weekly visit max. Offers can still be sent; accepting reopens next week.</span></p>` : ""}
-    <div class="pdp248-railslot">${openTo226Html(c)}</div>
-    ${whatYouGetHtml(c)}
-    ${p.categories && p.categories.length ? `<p class="small">${p.categories.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</p>` : ""}
-    ${p.compCategories && p.compCategories.filter((x) => x !== PAID_COMP).length ? `<p class="small muted">Open to comps: ${p.compCategories.filter((x) => x !== PAID_COMP).map(esc).join(", ")}</p>` : ""}
-    ${p.musician && (p.musicPerform || p.musicCreate) ? `<p class="small muted">${[p.musicPerform ? "Open to live performances" : "", p.musicCreate ? "Open to creating music for businesses" : ""].filter(Boolean).join(" &middot; ")}</p>` : ""}
-    ${p.bio ? `<p>${esc(p.bio)}</p>` : ""}
-    ${platformLinksHtml(c)}
-    ${c.handlesRevealed === false ? `<p class="small muted">Social handles unlock when a booking with ${esc(firstName)} is accepted. Their posts and numbers are all here. Everything happens inside Magpie until then.</p>` : ""}
-    <div class="pdp248-railslot">${accounts226Html(c, { app: true })}</div>
-    <div class="pdp248-railslot pdp248-onlyd">${pdpStandout248Html(c)}</div>
-    ${showcase226Html(c, { app: true })}
-    ${creatorShowcaseHtml(c)}
-    ${audienceSpecsHtml(c)}
-    ${audienceGeoHtml(c)}
-    ${demographicsStripHtml(c.audienceDemographics, c.userId)}
+    ${k356Section(kNext, `${esc(firstName)} everywhere`, everywhereInner)}
+    ${k356Section(kNext, "Audience snapshot", snapshotInner)}
+    ${aboutInner ? `<div class="k356-section k356-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About ${esc(firstName)}</p>${aboutInner}</div>` : ""}
+    ${k356Section(kNext, `${esc(firstName)}'s rates`, whatYouGetHtml(c))}
+    ${k356Section(kNext, "What a booking includes", visitIncludesHtml(p.visitIncludes))}
+    ${workInner ? k356Section(kNext, "Recent work", workInner) : ""}
+    ${galleryInner ? k356Section(kNext, "Photos", galleryInner) : ""}
+    ${(() => { const extra = [audienceSpecsHtml(c), audienceGeoHtml(c), pdpStandout248Html(c)].filter(Boolean).join(""); return extra ? k356Section(kNext, "The full numbers", extra) : ""; })()}
+    ${c.handlesRevealed === false ? `<div class="k356-section"><p class="k356-meta-line" style="margin:0">Social handles unlock when a booking with ${esc(firstName)} is accepted. Their posts and numbers are all here. Everything happens inside Magpie until then.</p></div>` : ""}
+    ${k356QuoteHtml({ reviews: c.reviews || [] })}
     ${adminView ? `<div class="cta-row" style="justify-content:flex-start"><button class="btn ghost" onclick="adminBackToRequests()">Back to Applications</button></div>` : preview ? `<div class="cta-row" style="justify-content:flex-start">
       <button class="btn" onclick="previewStartOffer('${c.userId}')">Send offer</button>${p.paidRate ? ` <button class="btn ghost" onclick="previewPaidBooking('${c.userId}')">Preview paid booking (${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)})</button>` : ""}
       <button class="btn small-btn ghost" onclick="profileLater('${c.userId}', true)">Later</button>
@@ -17921,6 +18091,7 @@ function creatorProfileDetailHtml(c, preview, opts) {
       <button class="btn small-btn ghost" onclick="previewAdUse('${c.userId}')">Use in an ad</button> <span id="pv-aduse-note" class="saved"></span>
     </div>` : ""}
     ${similarCreatorsHtml(c)}
+    </div>
   </div>`;
 }
 
@@ -17993,7 +18164,7 @@ function renderCreatorDash() {
   if (tab === "Find Offers") body = wsHead("Find offers", { sub: "Open visits from businesses in your markets, stated like prices. Grab the ones that fit.", subKey: "cr-findoffers" }) + `<div id="cr-findoffers">${skelHtml("Loading open offers...", 2)}</div>`;
   if (tab === "Bench") body = `<div id="bench-body">${skelHtml("Loading the bench...", 1)}</div>`;
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
-  if (tab === "Profile") body = wsHead("My profile", { chip: (u.creator && u.creator.publicPage === true) ? livePill("Live") : `<span class="live-pill off">Public page off</span>`, sub: "Your public creator profile. This is what businesses see when they find you.", subKey: "cr-profile" }) + profileSegStrip119() + creatorProfileHtml(u) + connectedAccountsHtml(u) + audienceShotPanel327() + audienceDemographicsPanel350() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
+  if (tab === "Profile") body = wsHead("My profile", { chip: (u.creator && u.creator.publicPage === true) ? livePill("Live") : `<span class="live-pill off">Public page off</span>`, sub: "Your public creator profile. This is what businesses see when they find you.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + creatorProfileHtml(u) + connectedAccountsHtml(u) + audienceShotPanel327() + audienceDemographicsPanel350() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
     <div id="tab-body">${body}</div></div>`;
@@ -18054,7 +18225,7 @@ function renderFoundingHome() {
   if (tab === "Bench") body = `<div id="bench-body">${skelHtml("Loading the bench...", 1)}</div>`;
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
   if (tab === "Status") body = `<h3 style="margin-top:0">Your founding status</h3><div id="founding-body">${skelHtml("Loading your founding profile...", 1)}</div><div id="founding-buzz"></div><div id="founding-depth"></div>`;
-  if (tab === "Profile") body = wsHead("My profile", { sub: "Your public creator profile. Complete profiles get booked first.", subKey: "cr-profile" }) + profileSegStrip119() + creatorProfileHtml(u) + connectedAccountsHtml(u) + audienceShotPanel327() + audienceDemographicsPanel350() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
+  if (tab === "Profile") body = wsHead("My profile", { sub: "Your public creator profile. Complete profiles get booked first.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + creatorProfileHtml(u) + connectedAccountsHtml(u) + audienceShotPanel327() + audienceDemographicsPanel350() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   if (tab === "Status") body = wsHead("Status", { sub: "Where your founding enrollment stands." }) + body;
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
@@ -21661,6 +21832,181 @@ function pfAddPlatform() {
   if (opt) opt.remove();
   if (typeof creatorPreviewRefresh === "function") creatorPreviewRefresh();
   return false;
+}
+
+// ---------- Build -356: the WYSIWYG kit editor ----------
+// The creator's Profile tab leads with her page itself, in the
+// new design, built entirely from what she already entered
+// (prefill promise: connected accounts, the demographics bridge,
+// signup and profile fields). She taps a section and that
+// section's editor opens in a sheet anchored under the preview;
+// saving updates the preview at once. Nothing here is required
+// and nothing she saved before is asked for again: a section she
+// never filled is simply an open section she can add to later.
+function kit356RateRowsClient(c) {
+  const out = [];
+  const sym = "$";
+  if (c.compOpen !== false) out.push({ label: "Comped visit", detail: "A meal, service, or experience, for one post plus one story", price: null });
+  if (c.couponOpen !== false) out.push({ label: "Coupon / store credit", detail: "A coupon or store credit with real spendable value, for one post plus one story", price: null });
+  if (c.affiliateOpen === true) out.push({ label: "Affiliate deal", detail: "Free product plus a share of the sales my own code and link bring in", price: null });
+  if (typeof c.paidRate === "number" && c.paidRate > 0) out.push({ label: "Paid booking", detail: "Booked at my listed rate: I keep 97%, payment held, then paid within 48 hours after you complete the booking, one 90-day license included", price: c.paidRate });
+  if (typeof c.licensingFee === "number" && c.licensingFee > 0) out.push({ label: "License a post for ads", detail: "90 days of repost and ad use, I approve each use, I keep 97%", price: c.licensingFee });
+  return out.map((r) => `<div class="k356-rrow"><span><span class="lbl">${esc(r.label)}</span><span class="det">${esc(r.detail)}</span></span><span class="amt">${r.price ? sym + fmtPrice(r.price) : "Open"}</span></div>`).join("");
+}
+function kit356OwnPreviewHtml(u) {
+  const c = u.creator || {};
+  const photos = galleryUrlsOf(u);
+  const total = totalAudienceOf(c);
+  const firstName = (u.name || "this creator").trim().split(" ")[0] || "this creator";
+  const view = { market: marketDisplayName(u.market) };
+  const p = {
+    avgViews: c.avgViews || null, engagementPct: c.engagementPct !== undefined ? c.engagementPct : null,
+    audienceDemographics: typeof demographicsProjection350 === "function" ? demographicsProjection350(c.audienceDemographics) : null,
+    spanishAudiencePct: c.spanishAudiencePct, kitWork: c.kitWork || [], reviews: [],
+  };
+  let kNo = 0; const kNext = () => ++kNo;
+  const wrap = (key, inner) => inner ? `<div class="k356-editable" data-kit356="${key}" onclick="kit356Edit('${key}')" title="Tap to edit this section">${inner}</div>` : "";
+  const cover = `<div class="k356-editable" data-kit356="cover" onclick="kit356Edit('cover')" title="Tap to edit this section">${k356CoverHtml({ photoUrl: photos[0] || "", placeLine: `${esc(marketDisplayName(u.market))}${c.neighborhood ? ` &middot; ${esc(c.neighborhood)}` : ""}`, name: u.name || "", sub: `${handleLabel(c.handle) ? `<b>${esc(handleLabel(c.handle))}</b> &middot; ` : ""}${c.pitchLine ? esc(c.pitchLine) : esc(c.primaryPlatformLabel || "Instagram")}`, badges: [c.charter ? `<span class="charter-seal sm">Charter Creator</span>` : `<span class="badge">Founding Creator</span>`, c.tierBand ? `<span class="badge">${esc(c.tierBand)}</span>` : ""] })}</div>`;
+  const score = c.localAudiencePct === null || c.localAudiencePct === undefined
+    ? `<div class="k356-editable" data-kit356="score" onclick="kit356Edit('score')"><div class="k356-section"><p class="k356-meta-line" style="margin:0">Local audience not reported yet. Tap to add yours.</p></div></div>`
+    : wrap("score", k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: "Your local audience", pct: c.localAudiencePct, total, market: view.market, possessive: "your", sourceHtml: c.localAudienceSource === "Self-reported" || !c.localAudienceSource ? "Self-reported: your own number" : esc(c.localAudienceSource) }));
+  const everywhere = wrap("everywhere", k356Section(kNext, "You everywhere", k356ChannelsHtml({ channels: channelsOf226(u) }, total)));
+  const snapshot = wrap("snapshot", k356Section(kNext, "Audience snapshot", k356SnapshotHtml(p)));
+  const aboutInner = [c.bio ? `<p>${esc(c.bio)}</p>` : "", c.categories && c.categories.length ? `<div class="k356-cats">${c.categories.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</div>` : "", c.compCategories && c.compCategories.length ? `<p class="k356-meta-line">Open to comps: ${c.compCategories.map(esc).join(", ")}</p>` : ""].join("");
+  const about = wrap("about", aboutInner ? `<div class="k356-section k356-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About you</p>${aboutInner}</div>` : "");
+  const rates = wrap("rates", k356Section(kNext, "Your rates", `<div class="k356-card">${kit356RateRowsClient(c) || `<p class="small muted" style="margin:0">No rates listed yet.</p>`}<div class="k356-trust"><p>${BOOKME_GUARANTEE_LINE}</p><p>${BOOKME_STAYS_LINE}</p></div></div>`));
+  const includes = wrap("includes", k356Section(kNext, "What a booking includes", visitIncludesHtml(standardVisit().summary)));
+  const workInner = [k356WorkTilesHtml(p), showcase226Html(u, { public: true })].filter(Boolean).join("");
+  const work = wrap("work", workInner ? k356Section(kNext, "Recent work", workInner) : "");
+  const gallery = wrap("gallery", photos.length > 1 ? k356Section(kNext, "Photos", k356GalleryHtml(photos)) : "");
+  const missing = [];
+  if (!photos.length) missing.push("Add a cover photo and your page leads with you, not a blank panel.");
+  if (c.localAudiencePct === null || c.localAudiencePct === undefined) missing.push("Add your local % and the big score band appears. It is the first number businesses read.");
+  if (!c.bio) missing.push("Add a short bio and your About section appears.");
+  if (!p.avgViews && !p.audienceDemographics) missing.push("Add your typical views, or upload an audience screenshot, and the snapshot section appears.");
+  if (!(c.kitWork || []).length) missing.push("Add a work tile or two and your Recent work section shows photos, captions and view counts.");
+  const prompt = missing.length && !state.k356PromptOff
+    ? `<div class="k356-prompt"><span><strong>Open sections, only if you want them:</strong> ${esc(missing[0])}</span><button type="button" class="btn small-btn ghost" onclick="state.k356PromptOff=true;kit356PreviewRefresh()">Close</button></div>` : "";
+  return `<div class="k356" id="k356-preview">${cover}${score}<div class="k356-on-cream"><p class="k356-edithint">This is your page in the new design, filled from what you already entered. Tap any section to edit it right here.</p>${prompt}${everywhere}${snapshot}${about}${rates}${includes}${work}${gallery}<div class="k356-closing"><p class="k356-kicker">${esc(marketDisplayName(u.market))}</p><h2>Work with ${esc(firstName)}</h2><span class="k356-book">Book on Magpie</span></div><div class="k356-foot">Local audience measured by Magpie from your account data<br><b>magpielocal.com/c/${esc(c.handle || "")}</b></div></div></div><div id="k356-sheet-host"></div>`;
+}
+function kit356EditorHtml(u) {
+  return `<section class="j226-card" data-k356="editor"><h3 class="j226-h2">Your page, in the new design</h3><div id="k356-preview-host">${kit356OwnPreviewHtml(u)}</div></section>`;
+}
+function kit356PreviewRefresh() {
+  const host = document.getElementById("k356-preview-host");
+  if (host && state.user) host.innerHTML = kit356OwnPreviewHtml(state.user);
+}
+async function kit356Save(patch, btn) {
+  try {
+    const data = await api("PATCH", "/me/profile", patch);
+    if (data && data.user) state.user = data.user;
+    if (typeof showToast === "function") showToast("Saved. Your page shows it now.");
+    kit356PreviewRefresh();
+  } catch (e) {
+    if (typeof showToast === "function") showToast((e && e.message) || "That did not save. Try again.");
+  }
+  return false;
+}
+function kit356ScrollTo(id) {
+  const el = document.getElementById(id);
+  if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.style.outline = "2px solid #00C2A8"; setTimeout(() => { el.style.outline = ""; }, 1600); }
+  return false;
+}
+function kit356Edit(key) {
+  const host = document.getElementById("k356-sheet-host");
+  if (!host) return false;
+  const u = state.user || {};
+  const c = u.creator || {};
+  const photos = galleryUrlsOf(u);
+  let inner = "";
+  if (key === "cover") {
+    inner = `<h4>Your cover</h4>
+      <div class="field"><label>Your name</label><input id="k356-name" value="${esc(u.name || "")}"></div>
+      <div class="field"><label>Your one line (shows under your name)</label><input id="k356-pitch" value="${esc(c.pitchLine || "")}" maxlength="200" placeholder="For example: Nashville food and local finds"></div>
+      <p class="small muted">Your cover photo is the first photo in your gallery. Add, reorder or remove photos in the Photos section below, or tap your Photos section on the preview.</p>
+      <button type="button" class="btn" onclick="return kit356Save({ name: document.getElementById('k356-name').value, pitchLine: document.getElementById('k356-pitch').value })">Save cover</button>`;
+  } else if (key === "score") {
+    inner = `<h4>Your local audience</h4>
+      <div class="field"><label>Local audience % (your home market)</label><input type="number" id="k356-localpct" min="0" max="100" value="${c.localAudiencePct === null || c.localAudiencePct === undefined ? "" : c.localAudiencePct}"></div>
+      <p class="small muted">This is ${c.localAudienceSource === "Self-reported" || !c.localAudienceSource ? "your own number, labeled Self-reported on your page" : esc(c.localAudienceSource)}. Per-platform local shares and connected accounts live in the audience part of your profile form.</p>
+      <button type="button" class="btn" onclick="return kit356Save({ localAudiencePct: document.getElementById('k356-localpct').value === '' ? null : Number(document.getElementById('k356-localpct').value) })">Save local %</button>
+      <button type="button" class="btn ghost" onclick="return kit356ScrollTo('pf-audience')">Open the full audience editor</button>`;
+  } else if (key === "everywhere") {
+    const rows = channelsOf226(u).map((ch) => `<div class="k356-prow"><div><div class="pl">${esc(ch.label)}</div>${ch.handle ? `<div class="ph">${esc(ch.handle)}</div>` : ""}</div><div class="pc"><div class="n">${ch.followers ? k356Num(ch.followers) : ""}</div></div></div>`).join("");
+    inner = `<h4>You everywhere</h4><div class="k356-card">${rows || `<p class="small muted" style="margin:0">No accounts yet.</p>`}</div>
+      <p class="small muted" style="margin-top:10px">These counts come from your accounts. Connected accounts update on their own; typed counts are labeled Self-reported. Handles and counts are edited in your profile form, and connected accounts are managed in the Connected accounts panel below.</p>
+      <button type="button" class="btn ghost" onclick="return kit356ScrollTo('profile-basics')">Open the accounts editor</button>`;
+  } else if (key === "snapshot") {
+    inner = `<h4>Audience snapshot</h4>
+      <div class="field"><label>Typical views per post</label><input type="number" id="k356-avgviews" min="0" value="${c.avgViews || ""}"></div>
+      <div class="field"><label>Engagement % (optional, your own figure)</label><input type="number" id="k356-eng" min="0" max="100" step="0.1" value="${c.engagementPct === null || c.engagementPct === undefined ? "" : c.engagementPct}"></div>
+      <p class="small muted">Age, gender and active times come from your Instagram audience screenshot, confirmed by you. ${c.audienceDemographics ? "Yours is on file and shows on your page." : "None on file yet: add one in the audience panel below and this section fills in."}</p>
+      <button type="button" class="btn" onclick="return kit356Save({ avgViews: document.getElementById('k356-avgviews').value === '' ? 0 : Number(document.getElementById('k356-avgviews').value), engagementPct: document.getElementById('k356-eng').value === '' ? null : Number(document.getElementById('k356-eng').value) })">Save snapshot</button>`;
+  } else if (key === "about") {
+    inner = `<h4>About you</h4>
+      <div class="field"><label>Bio</label><textarea id="k356-bio" rows="4">${esc(c.bio || "")}</textarea></div>
+      <p class="small muted">Categories, comp openness, streets and the rest of About live in your profile form.</p>
+      <button type="button" class="btn" onclick="return kit356Save({ bio: document.getElementById('k356-bio').value })">Save bio</button>
+      <button type="button" class="btn ghost" onclick="return kit356ScrollTo('pf-about')">Open the full About editor</button>`;
+  } else if (key === "rates") {
+    inner = `<h4>Your rates</h4>
+      <div class="field"><label>Paid booking rate ($, blank means no paid bookings)</label><input type="number" id="k356-rate" min="0" value="${c.paidRate || ""}"></div>
+      <div class="field"><label>License a post for ads, 90 days ($, blank means not listed)</label><input type="number" id="k356-fee" min="0" value="${c.licensingFee || ""}"></div>
+      <div class="field"><label class="tgl-row"><input type="checkbox" class="sw" id="k356-comp" ${c.compOpen !== false ? "checked" : ""}><span>Open to comped visits</span></label></div>
+      <div class="field"><label class="tgl-row"><input type="checkbox" class="sw" id="k356-coupon" ${c.couponOpen !== false ? "checked" : ""}><span>Open to coupon and store credit visits</span></label></div>
+      <p class="small muted">The Visit Guarantee, payment protection and the 97% wording on your page come from these numbers, word for word as businesses see them.</p>
+      <button type="button" class="btn" onclick="return kit356Save({ paidRate: document.getElementById('k356-rate').value === '' ? null : Number(document.getElementById('k356-rate').value), licensingFee: document.getElementById('k356-fee').value === '' ? null : Number(document.getElementById('k356-fee').value), compOpen: document.getElementById('k356-comp').checked, couponOpen: document.getElementById('k356-coupon').checked })">Save rates</button>`;
+  } else if (key === "includes") {
+    inner = `<h4>What a booking includes</h4>
+      <p class="small muted">The Standard Visit is the same for every creator on Magpie, so there is nothing to fill in here: one post plus one story within 48 hours, live at least 30 days, native share only on comped visits, and the 90-day license on paid bookings. Your rates above decide which lanes are open.</p>`;
+  } else if (key === "work") {
+    const tiles = Array.isArray(c.kitWork) ? c.kitWork : [];
+    const row = (t, i) => `<div class="field" style="border-top:1px solid #F0EADB;padding-top:10px"><label>Tile ${i + 1}</label>
+      <select id="k356-w-photo-${i}">${photos.map((src) => `<option value="${esc(src)}" ${t.photo === src ? "selected" : ""}>${esc(src.split("/").slice(-2).join("/"))}</option>`).join("")}</select>
+      <input id="k356-w-cap-${i}" value="${esc(t.caption || "")}" placeholder="Caption, for example: Hot chicken launch, first day" style="margin-top:6px">
+      <div style="display:flex;gap:8px;margin-top:6px"><input type="number" id="k356-w-views-${i}" min="0" value="${t.views || ""}" placeholder="Views (optional)"><input id="k356-w-result-${i}" value="${esc(t.result || "")}" placeholder="Result line (optional)"></div>
+      <button type="button" class="btn small-btn ghost" onclick="return kit356WorkRemove(${i})">Remove tile</button></div>`;
+    inner = `<h4>Recent work</h4>
+      <p class="small muted">Up to 6 tiles. Each tile uses one of your gallery photos, with your caption and, only if you add them, a view count and a result line. Nothing is invented: a tile with no numbers shows none. Your showcase post links are edited in the showcase panel below.</p>
+      ${tiles.map(row).join("")}
+      ${tiles.length < 6 ? `<button type="button" class="btn ghost" onclick="return kit356WorkAdd()">Add a tile</button> ` : ""}
+      ${tiles.length ? `<button type="button" class="btn" onclick="return kit356WorkSave(${tiles.length})">Save work tiles</button>` : ""}
+      <p class="small" id="k356-w-msg"></p>`;
+  } else if (key === "gallery") {
+    inner = `<h4>Your photos</h4><p class="small muted">Up to 6 photos. The first is your cover. Make cover moves a photo to the front; changes save as you make them.</p><div id="k356-gal">${galleryHtml(u)}</div>`;
+  }
+  host.innerHTML = `<div class="k356-sheet" id="k356-sheet">${inner}<p style="margin:12px 0 0"><button type="button" class="btn small-btn ghost" onclick="document.getElementById('k356-sheet-host').innerHTML=''">Close</button></p></div>`;
+  host.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  return false;
+}
+function kit356WorkDraft() {
+  const u = state.user || {};
+  const tiles = Array.isArray((u.creator || {}).kitWork) ? [...u.creator.kitWork] : [];
+  return tiles;
+}
+function kit356WorkAdd() {
+  const tiles = kit356WorkDraft();
+  const photos = galleryUrlsOf(state.user || {});
+  tiles.push({ photo: photos[0] || "", caption: "", views: null, result: null });
+  state.user.creator.kitWork = tiles;
+  return kit356Edit("work");
+}
+function kit356WorkRemove(i) {
+  const tiles = kit356WorkDraft();
+  tiles.splice(i, 1);
+  return kit356Save({ kitWork: tiles }).then(() => kit356Edit("work"));
+}
+async function kit356WorkSave(n) {
+  const tiles = [];
+  for (let i = 0; i < n; i++) {
+    const photo = (document.getElementById(`k356-w-photo-${i}`) || {}).value || "";
+    const caption = (document.getElementById(`k356-w-cap-${i}`) || {}).value || "";
+    const viewsRaw = (document.getElementById(`k356-w-views-${i}`) || {}).value || "";
+    const result = (document.getElementById(`k356-w-result-${i}`) || {}).value || "";
+    if (photo && caption.trim()) tiles.push({ photo, caption: caption.trim(), views: viewsRaw === "" ? null : Number(viewsRaw), result: result.trim() || null });
+  }
+  await kit356Save({ kitWork: tiles });
+  return kit356Edit("work");
 }
 
 function creatorProfileHtml(u) {
@@ -28172,24 +28518,35 @@ function bizProfileCardHtml(bz, market, opts) {
   opts = opts || {};
   const home = opts.home || {};
   // Build -290: the business's plan name no longer prints on the
-  // creator-facing card — it is internal billing info, not
-  // something a creator weighs an offer by.
+  // creator-facing card: it is internal billing info.
+  // Build -356: the card wears the press-kit design: cover
+  // masthead with the name on the cover photo (ink fallback when
+  // there is no photo), honest stats only (the same numbers the
+  // old card carried), about, availability, badges, gallery.
   const stats = opts.founding
     ? `<span class="ps"><b>${esc(marketDisplayName(market))}</b><span>market</span></span>
        <span class="ps"><b>Founding</b><span>status</span></span>`
     : `<span class="ps"><b>${fmtNum(home.localReachDelivered || 0)}</b><span>local audience</span></span>
        <span class="ps"><b>${home.postsLive || 0}</b><span>posts live</span></span>
        <span class="ps"><b>${opts.reviewsCount || 0}</b><span>creator reviews</span></span>`;
-  return `<div class="prof-card biz-profile-card"${opts.rootId ? ` id="${esc(opts.rootId)}"` : ""}><div class="prof-cover"></div><div class="prof-in">
-    <div class="prof-ava"><span class="bp-card-ava">${esc((bz.businessName || "").trim().charAt(0).toUpperCase() || "S")}</span></div>
-    <div class="prof-name"><span class="bp-card-name">${esc(bz.businessName || "")}</span>${opts.live ? `<span class="verified-dot">${bnIcon("check")}</span>` : ""}</div>
-    <div class="prof-meta"><span class="bp-card-meta">${esc(bizCategoryLabel(bz) || "Business")}${bz.neighborhood ? ` · ${esc(bz.neighborhood)}` : ""} · ${esc(marketDisplayName(market))}</span><br><span class="bp-card-about">${bz.about ? esc(bz.about) : "No about yet. A written-up experience fills offers faster."}</span>${availabilitySummaryClient(bz.standingAvailability) ? `<br><span class="bp-card-avail">${esc(availabilitySummaryClient(bz.standingAvailability))}</span>` : ""}</div>
-    <div class="prof-stats">${stats}</div>
-    <div class="bp-card-badges">${bizProfileBadgesHtml(bz)}</div>
-    ${matchBadge226Html(bz.match ? bz : (opts.match ? { ...bz, match: opts.match, matchScore: opts.matchScore } : bz))}
-    ${photos226Html(bizPhotosOf226({ business: bz }, opts.home), { app: true })}
-    ${opts.publicView ? `<div class="u226-acts" style="margin-top:10px"><button type="button" class="btn u226-primary" onclick="return openBusinessSaved226('${esc(bz.businessId || bz.userId || bz.id || "")}')">${J226("See open offers", "Ver ofertas abiertas")}</button></div>` : ""}
-  </div></div>`;
+  const photos = bizPhotosOf226({ business: bz }, opts.home);
+  const coverPhoto = photos.length ? photos[0] : "";
+  return `<div class="k356 prof-card biz-profile-card" style="max-width:none"${opts.rootId ? ` id="${esc(opts.rootId)}"` : ""}>
+    ${k356CoverHtml({ photoUrl: coverPhoto, placeLine: esc(marketDisplayName(market)), name: bz.businessName || "", sub: `<b>${esc(bizCategoryLabel(bz) || "Business")}</b>${bz.neighborhood ? ` &middot; ${esc(bz.neighborhood)}` : ""}`, badges: [opts.live ? `<span class="badge ok">Verified on Magpie</span>` : ""] })}
+    <div class="k356-on-cream">
+    <div class="k356-section">
+      <div class="prof-name" style="display:none"><span class="bp-card-ava">${esc((bz.businessName || "").trim().charAt(0).toUpperCase() || "S")}</span><span class="bp-card-name">${esc(bz.businessName || "")}</span></div>
+      <p class="k356-meta-line bp-card-meta" style="margin:0 0 6px">${esc(bizCategoryLabel(bz) || "Business")}${bz.neighborhood ? ` &middot; ${esc(bz.neighborhood)}` : ""} &middot; ${esc(marketDisplayName(market))}</p>
+      <p style="margin:0;font-size:16.5px;line-height:1.55" ><span class="bp-card-about">${bz.about ? esc(bz.about) : "No about yet. A written-up experience fills offers faster."}</span></p>
+      ${availabilitySummaryClient(bz.standingAvailability) ? `<p class="k356-meta-line">Open: <span class="bp-card-avail">${esc(availabilitySummaryClient(bz.standingAvailability))}</span></p>` : `<span class="bp-card-avail"></span>`}
+      <div class="prof-stats" style="margin-top:14px">${stats}</div>
+      <div class="bp-card-badges">${bizProfileBadgesHtml(bz)}</div>
+      ${matchBadge226Html(bz.match ? bz : (opts.match ? { ...bz, match: opts.match, matchScore: opts.matchScore } : bz))}
+      ${photos.length > 1 ? `<div style="margin-top:14px">${k356GalleryHtml(photos)}</div>` : ""}
+      ${opts.publicView ? `<div class="u226-acts" style="margin-top:10px"><button type="button" class="btn u226-primary" onclick="return openBusinessSaved226('${esc(bz.businessId || bz.userId || bz.id || "")}')">See open offers</button></div>` : ""}
+    </div>
+    </div>
+  </div>`;
 }
 // The business as the page currently shows it: the saved record
 // with whatever is typed into the editor right now laid over it.
@@ -28299,7 +28656,7 @@ async function renderBizProfileTab() {
     const head = `
     ${wsHead("Your business page", { chip: live ? livePill("Live") : `<span class="beta-pill">Founding list</span>`, sub: b.seatOf ? "This business's home on Magpie. The card below is how creators see this business. The account owner manages this page." : live ? "Your business's home on Magpie. The card below is how creators see you, and it updates as you edit." : "Your business's home on Magpie. Your page is yours to get ready now: the card below is how creators will see you, and it updates as you edit.", action: `<button type="button" class="btn ws-outline" onclick="return openBizProfilePreview()">See it as creators see it</button>` })}
     ${live ? "" : `<div class="bp-status-line"><strong>Founding list</strong><span>Your market has not opened yet, so nothing here is sent to a creator until it does.</span></div>`}
-    <div class="bp-live-caption">Live preview</div>
+    <div class="bp-live-caption">Live preview &middot; tap a part of your page to edit it</div>
     ${bizProfileCardHtml(b, u.market, { live, founding: !live, home: h, reviewsCount: reviews.length, planName: state.bizProfileView.planName, rootId: "biz-profile-live-card" })}
     ${b.seatOf ? "" : bizPhotosEditor226Html(u, h)}
     ${pushReminder226Html("business", "profile")}
@@ -28380,12 +28737,28 @@ async function renderBizProfileTab() {
       </div>
       <div id="biz-seats">${skelHtml("Loading your team...", 1)}</div>`;
       bindBizProfileWysiwyg();
+      bindKit356BizCard();
       loadBizSeats();
       try { const ch226 = channels226Html(h || b, { business: true }); if (ch226) el.insertAdjacentHTML("beforeend", ch226); } catch (e) {}
     }
   } catch (err) {
     el.innerHTML = `${wsHead("Your business page")}<div class="error-box">${esc(err.message)}</div>`;
   }
+}
+
+
+// Build -356: tapping a part of the business's kit card scrolls
+// to that part's editor card (the WYSIWYG principle, same as the
+// creator editor). The live card already repaints as they type.
+function bindKit356BizCard() {
+  const card = document.getElementById("biz-profile-live-card");
+  if (!card) return;
+  const cover = card.querySelector(".k356-cover");
+  if (cover) { cover.style.cursor = "pointer"; cover.title = "Tap to edit your name, category and about"; cover.addEventListener("click", () => kit356ScrollTo("bp-basics")); }
+  const stats = card.querySelector(".prof-stats");
+  if (stats) { stats.style.cursor = "pointer"; stats.title = "Your photos sit right below your page preview"; stats.addEventListener("click", () => { const g = document.querySelector("[data-u226='biz-photos-editor']"); if (g) g.scrollIntoView({ behavior: "smooth", block: "start" }); }); }
+  const meta = card.querySelector(".bp-card-meta");
+  if (meta) { meta.style.cursor = "pointer"; meta.addEventListener("click", () => kit356ScrollTo("bp-basics")); }
 }
 
 // One-tap coaching fixes (the 48 hour nudge): raise the comp by
@@ -45551,31 +45924,34 @@ async function natSaveFulfillment(ev, id) {
 function openBrandProfile(id) { state.brandProfileId = id; return go("brand-profile"); }
 async function renderBrandProfilePage() {
   const id = state.brandProfileId;
-  app.innerHTML = `<div class="wrap" style="max-width:720px"><p class="muted">Loading...</p></div>`;
+  app.innerHTML = `<div class="wrap" style="max-width:760px"><p class="muted">Loading...</p></div>`;
   let d;
   try { d = await api("GET", `/national/brands/${id}`); }
-  catch (e) { app.innerHTML = `<div class="wrap" style="max-width:720px"><div class="error-box">${esc(e.message)}</div></div>`; return; }
+  catch (e) { app.innerHTML = `<div class="wrap" style="max-width:760px"><div class="error-box">${esc(e.message)}</div></div>`; return; }
   const b = d.brand;
-  app.innerHTML = `<div class="wrap" style="max-width:720px">
-  <p><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Find Offers')">← Back</button></p>
-  <div style="display:flex;gap:12px;align-items:center;margin-top:6px">
-    ${b.logoUrl ? `<img src="${esc(b.logoUrl)}" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'avatar-initial',textContent:'${esc(b.initial || "M")}',style:'width:56px;height:56px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:1.3rem'}))">` : `<span class="avatar-initial" style="width:56px;height:56px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:1.3rem">${esc(b.initial)}</span>`}
-    <div>
-      <h2 style="margin:0">${esc(b.brandName)}</h2>
-      ${b.scope === "national" ? `<span class="badge info">National brand</span>` : ""}
-      ${b.verified ? `<div class="small" style="color:var(--mint-deep)">Verified by Magpie<br><span class="muted">Magpie checked that this is the real brand behind this campaign.</span></div>` : ""}
+  // Build -356: the brand profile wears the press-kit design.
+  // Every field the old page carried keeps a home; a business
+  // with no cover photo gets the ink masthead, never a broken
+  // image. No stats are invented: a brand page carries only the
+  // facts on its record and its open campaigns.
+  let n = 0; const nx = () => ++n;
+  app.innerHTML = `<div class="wrap" style="max-width:760px">
+  <p><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Find Offers')">&larr; Back</button></p>
+  <div class="k356" style="max-width:none">
+    ${k356CoverHtml({ photoUrl: b.photoUrl || "", placeLine: esc(b.market || (b.scope === "national" ? "National brand" : "")), name: b.brandName || "", sub: b.logoUrl ? `<img src="${esc(b.logoUrl)}" alt="" style="height:34px;width:auto;vertical-align:middle" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'avatar-initial',textContent:'${esc((b.brandName || "M").slice(0, 1))}',style:'width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.95rem;vertical-align:middle'}))">` : esc(b.basedIn || ""), badges: [b.scope === "national" ? `<span class="badge info">National brand</span>` : "", b.verified ? `<span class="badge ok">Verified by Magpie</span>` : ""] })}
+    <div class="k356-on-cream">
+    ${b.about || b.website || b.nationalLine ? k356Section(nx, `About ${esc(b.brandName || "this brand")}`, `<div class="k356-card">
+      ${b.about ? `<p style="margin:0 0 8px"><strong>What they sell:</strong> ${esc(b.about)}</p>` : ""}
+      ${b.website ? `<p style="margin:0 0 8px"><strong>Their website:</strong> <a href="${esc(b.website)}" target="_blank" rel="noopener">${esc(b.websiteHost || b.website)}</a></p>` : ""}
+      ${b.basedIn ? `<p style="margin:0 0 8px">${esc(b.basedIn)}</p>` : ""}
+      ${b.nationalLine ? `<p style="margin:0 0 8px">${esc(b.nationalLine)}</p>` : ""}
+      ${b.market ? `<p class="small muted" style="margin:0">A local business in ${esc(b.market)}.</p>` : ""}
+      ${b.verified ? `<p class="small" style="margin:8px 0 0;color:var(--mint-deep)">Verified by Magpie<br><span class="muted">Magpie checked that this is the real brand behind this campaign.</span></p>` : ""}
+    </div>`) : ""}
+    ${b.openCampaigns && b.openCampaigns.length ? k356Section(nx, "Open campaigns on Magpie", b.openCampaigns.map((c) => `<div class="k356-card" style="margin-bottom:10px"><p style="margin:0"><button type="button" class="tlink" onclick="return openNationalCampaign('${c.id}')">${esc(c.title)}</button></p><p class="small muted" style="margin:6px 0 0">${esc(c.whatYouGet)} &middot; raise a hand by ${esc(fmtDay(c.raiseByAt))}</p></div>`).join("")) : ""}
+    ${b.photos && b.photos.length > 1 ? k356Section(nx, "Photos", k356GalleryHtml(b.photos)) : ""}
     </div>
   </div>
-  <section class="wcard" style="margin-top:14px">
-    ${b.about ? `<p><strong>What they sell:</strong> ${esc(b.about)}</p>` : ""}
-    ${b.website ? `<p><strong>Their website:</strong> <a href="${esc(b.website)}" target="_blank" rel="noopener">${esc(b.websiteHost || b.website)}</a></p>` : ""}
-    ${b.basedIn ? `<p>${esc(b.basedIn)}</p>` : ""}
-    ${b.nationalLine ? `<p>${esc(b.nationalLine)}</p>` : ""}
-    ${b.market ? `<p class="small muted">A local business in ${esc(b.market)}.</p>` : ""}
-  </section>
-  ${b.openCampaigns && b.openCampaigns.length ? `<section class="wcard" style="margin-top:14px"><h3 style="margin-top:0">Their open campaigns on Magpie</h3>
-    ${b.openCampaigns.map((c) => `<p style="margin:6px 0"><button type="button" class="tlink" onclick="return openNationalCampaign('${c.id}')">${esc(c.title)}</button><br><span class="small muted">${esc(c.whatYouGet)} · raise a hand by ${esc(fmtDay(c.raiseByAt))}</span></p>`).join("")}
-  </section>` : ""}
   </div>`;
 }
 
@@ -46211,11 +46587,27 @@ function natMkFilter(uid, q) {
 // Brand profile editor (the profile-settings surface, national
 // fields). Saves through the same /me/profile PATCH every
 // business uses; a website change clears verification server-side.
+
+// Build -356: the national brand editor leads with the kit
+// preview of the brand page, painted from the form as it stands.
+function kit356NatBrandPreviewHtml(u) {
+  const bz = (u && u.business) || {};
+  const name = bz.brandName || bz.businessName || "Your brand";
+  return `<div class="k356" style="max-width:none">${k356CoverHtml({ photoUrl: "", placeLine: "National brand", name, sub: bz.logoUrl ? `<img src="${esc(bz.logoUrl)}" alt="" style="height:34px;width:auto;vertical-align:middle">` : "", badges: [bz.verifiedAt ? `<span class="badge ok">Verified by Magpie</span>` : ""] })}<div class="k356-on-cream"><div class="k356-section"><div class="k356-card"><p style="margin:0" id="k356-nb-about">${esc(bz.brandAbout || bz.about || "What you sell shows here.")}</p><p class="small muted" style="margin:8px 0 0" id="k356-nb-web">${esc(bz.website || "")}</p></div></div></div></div>`;
+}
+function kit356NatBrandPaint() {
+  const host = document.getElementById("k356-natbrand-preview");
+  if (!host) return;
+  const val = (id) => { const el = document.getElementById(id); return el ? el.value : ""; };
+  const u = { business: { ...((state.user && state.user.business) || {}), brandName: val("nb-brandname"), brandAbout: val("nb-about"), website: val("nb-website"), logoUrl: val("nb-logo") } };
+  host.innerHTML = kit356NatBrandPreviewHtml(u);
+}
 function natBrandEditorHtml(u) {
   const bz = u.business || {};
   const markets = (state.boot && state.boot.markets) || [];
   const focus = new Set(bz.focusMarkets || []);
-  return `<form onsubmit="return natSaveBrand(event)">
+  return `<div id="k356-natbrand-preview">${kit356NatBrandPreviewHtml(u)}</div>
+  <form onsubmit="return natSaveBrand(event)" oninput="kit356NatBrandPaint()">
     <h3 style="margin:14px 0 4px">Your brand profile</h3>
     <p class="small muted" style="margin:0 0 10px">This is what a creator sees when they open your brand from a campaign. It is built from what you save here — nothing is invented.</p>
     ${bz.verifiedAt ? `<p><span class="badge ok">Verified by Magpie</span> <span class="small muted">Magpie checked that this is the real brand behind your campaigns.</span></p>` : `<p><span class="badge info">Not verified yet</span> <span class="small muted">Campaigns can go out once Magpie verifies your brand.</span></p>`}

@@ -1,0 +1,213 @@
+/* Build -356: the press-kit profile design system (Jeff's approved
+   creator-page concept v3), applied to the creator public profile,
+   the in-app creator profile, the creator Profile-tab live preview
+   editor, and the business profile surfaces.
+   Brand law: blue-to-green gradient is the brand; pink is a sparing
+   third accent only (the tiny dot in the kit label). Soft ink is a
+   deep blue-green gradient (#1E4A41 -> #173B34 -> #122E2A) with
+   muted text #A7C8BB, never the old near-black. The white Magpie
+   logo sits directly on the cover photo, no backing plate or box
+   behind it, ever. Book buttons are rounded rectangles, never
+   pills. Zero em dashes in visible copy. */
+.k356 {
+  --k356-grad: linear-gradient(92deg, #0A9BDB 0%, #00C2A8 55%, #35D465 100%);
+  --k356-ink: linear-gradient(165deg, #1E4A41 0%, #173B34 52%, #122E2A 100%);
+  --k356-ink-mute: #A7C8BB;
+  --k356-paper: #FAF6EE;
+  --k356-line: #F0EADB;
+  --k356-dim: #8a8271;
+  font-family: Archivo, "Instrument Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  color: #111;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.k356-grad { background: var(--k356-grad); }
+.k356-grad-text {
+  background: var(--k356-grad);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.k356-ink { background: var(--k356-ink); }
+.k356-kicker {
+  font-size: 11.5px; font-weight: 800; letter-spacing: .22em;
+  text-transform: uppercase; color: var(--k356-dim); margin: 0 0 9px;
+}
+.k356-kicker .no { color: #0a9b8a; }
+.k356-on-ink .k356-kicker { color: var(--k356-ink-mute); }
+.k356-on-ink .k356-kicker .no { color: #35D465; }
+
+/* Cover masthead: the album cover. Name massive in white ON the
+   photo over an ink-tinted scrim; city is the top line; the white
+   logo sits directly on the photo. */
+.k356-cover { position: relative; border-radius: 0 0 22px 22px; overflow: hidden; background: var(--k356-ink); }
+.k356-cover img.k356-photo { width: 100%; height: 440px; object-fit: cover; object-position: 50% 18%; display: block; }
+.k356-cover .k356-scrim {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 300px;
+  background: linear-gradient(180deg, rgba(14,32,28,0) 0%, rgba(14,32,28,.34) 55%, rgba(14,32,28,.80) 100%);
+}
+.k356-cover .k356-nophoto { height: 300px; background: var(--k356-ink); }
+.k356-cover img.k356-logo {
+  position: absolute; top: 18px; left: 20px; width: 112px; height: auto;
+  filter: drop-shadow(0 1px 7px rgba(0,0,0,.5)); background: none; border: 0; box-shadow: none;
+}
+.k356-cover .k356-mk {
+  position: absolute; top: 24px; right: 20px; color: #fff; font-size: 11.5px; font-weight: 800;
+  letter-spacing: .2em; text-transform: uppercase; text-shadow: 0 1px 7px rgba(0,0,0,.6);
+}
+.k356-cover .k356-mk i { color: #FF4FA3; font-style: normal; }
+.k356-cover-id { position: absolute; left: 20px; right: 20px; bottom: 20px; }
+.k356-cover .k356-city {
+  color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .24em;
+  text-transform: uppercase; text-shadow: 0 1px 8px rgba(0,0,0,.65);
+}
+.k356-cover h1.k356-name {
+  margin: 7px 0 0; font-size: 56px; font-weight: 900; color: #fff; text-transform: uppercase;
+  line-height: .96; letter-spacing: -.015em; text-shadow: 0 2px 18px rgba(0,0,0,.45);
+}
+.k356-cover .k356-rule { margin-top: 13px; height: 4px; width: 64px; border-radius: 2px; background: var(--k356-grad); }
+.k356-cover .k356-sub { margin-top: 11px; font-size: 15px; color: rgba(255,255,255,.92); font-weight: 500; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+.k356-cover .k356-sub b { color: #fff; font-weight: 800; }
+.k356-cover .k356-badges { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.k356-cover .k356-badges .badge { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.35); }
+
+/* Score showpiece */
+.k356-score { padding: 26px 20px 24px; position: relative; border-radius: 0 0 22px 22px; }
+.k356-score:before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--k356-grad);
+}
+.k356-score .k356-big { margin-top: 8px; font-size: 96px; font-weight: 900; line-height: .95; letter-spacing: -.02em; }
+.k356-score .k356-what { margin-top: 6px; font-size: 21px; font-weight: 800; color: #fff; line-height: 1.25; }
+.k356-score .k356-nums { margin-top: 5px; font-size: 14px; font-weight: 500; color: rgba(255,255,255,.72); }
+.k356-score .k356-src { margin-top: 8px; font-size: 12.5px; color: var(--k356-ink-mute); }
+.k356-bar { margin-top: 14px; height: 9px; border-radius: 5px; background: rgba(255,255,255,.16); overflow: hidden; }
+.k356-bar i { display: block; height: 100%; border-radius: 5px; background: var(--k356-grad); }
+
+/* Book button: rounded rectangle, never a pill */
+.k356-bookwrap { padding: 22px 20px 0; }
+.k356-book {
+  display: block; width: 100%; text-align: center; color: #fff; font-size: 20px; font-weight: 800;
+  padding: 17px 0 16px; border-radius: 14px; letter-spacing: .01em; border: 0; cursor: pointer;
+  background: var(--k356-grad); box-shadow: 0 8px 22px rgba(0,160,140,.38); text-decoration: none;
+}
+.k356-book.ghost {
+  background: #fff; color: #173B34; border: 1.5px solid #173B34; box-shadow: none; font-size: 16px; padding: 13px 0 12px;
+}
+
+/* Sections + cards */
+.k356-section { padding: 26px 20px 0; }
+.k356-card { background: #fff; border-radius: 20px; padding: 16px 18px 14px; box-shadow: 0 5px 22px rgba(30,40,20,.09); }
+.k356-on-cream { background: var(--k356-paper); border-radius: 22px; padding-bottom: 26px; }
+
+/* Tracklist rows (platforms) */
+.k356-prow { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; gap: 12px; }
+.k356-prow + .k356-prow { border-top: 1px solid var(--k356-line); }
+.k356-prow .pl { font-size: 16.5px; font-weight: 800; }
+.k356-prow .ph { font-size: 12.5px; color: var(--k356-dim); font-weight: 500; margin-top: 1px; }
+.k356-prow .pc { text-align: right; }
+.k356-prow .pc .n { font-size: 21px; font-weight: 900; letter-spacing: -.01em; line-height: 1; }
+.k356-prow .pc .u { font-size: 10.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--k356-dim); margin-top: 3px; }
+.k356-prow.total .pl { font-size: 15px; letter-spacing: .06em; text-transform: uppercase; }
+.k356-prow.total .pc .n { font-size: 25px; }
+.k356-srcnote { margin-top: 10px; font-size: 12px; color: var(--k356-dim); }
+
+/* Snapshot tiles */
+.k356-tiles { display: flex; flex-wrap: wrap; }
+.k356-tile { width: 50%; padding: 10px 4px 10px 0; box-sizing: border-box; }
+.k356-tile .n { font-size: 29px; font-weight: 900; letter-spacing: -.01em; line-height: 1.05; }
+.k356-tile .l { margin-top: 3px; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--k356-dim); }
+.k356-specrow { display: flex; justify-content: space-between; padding: 7px 0; font-size: 14.5px; }
+.k356-specrow + .k356-specrow { border-top: 1px solid var(--k356-line); }
+.k356-specrow b { font-weight: 900; }
+
+/* About */
+.k356-about p { font-size: 16.5px; line-height: 1.55; color: #2b2822; font-weight: 500; margin: 0; }
+.k356-cats { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.k356-meta-line { font-size: 13.5px; color: #5c5648; margin-top: 10px; line-height: 1.5; }
+
+/* Rates */
+.k356-rrow { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; font-size: 16px; gap: 14px; }
+.k356-rrow + .k356-rrow { border-top: 1px solid var(--k356-line); }
+.k356-rrow .amt { font-weight: 900; font-size: 17.5px; white-space: nowrap; }
+.k356-rrow .lbl { color: #33302a; font-weight: 700; }
+.k356-rrow .det { display: block; font-size: 12.5px; color: var(--k356-dim); font-weight: 500; margin-top: 2px; }
+.k356-trust { margin-top: 12px; font-size: 13px; color: #5c5648; line-height: 1.55; }
+.k356-trust p { margin: 0 0 8px; }
+
+/* Includes */
+.k356-inc { display: flex; gap: 12px; padding: 8px 0; align-items: flex-start; }
+.k356-inc + .k356-inc { border-top: 1px solid var(--k356-line); }
+.k356-inc .tick {
+  flex: 0 0 auto; width: 22px; height: 22px; border-radius: 7px; margin-top: 2px;
+  display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; font-weight: 900;
+  background: var(--k356-grad);
+}
+.k356-inc .h { font-size: 16px; font-weight: 800; }
+.k356-inc .s { font-size: 13.5px; color: #5c5648; margin-top: 2px; line-height: 1.4; }
+
+/* Gallery + work */
+.k356-gallery { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+.k356-gallery img { width: 148px; height: 148px; object-fit: cover; border-radius: 16px; flex: 0 0 auto; }
+.k356-feat { position: relative; border-radius: 18px; overflow: hidden; box-shadow: 0 5px 22px rgba(30,40,20,.12); }
+.k356-feat img { width: 100%; height: 218px; object-fit: cover; display: block; }
+.k356-views { position: absolute; left: 12px; bottom: 10px; color: #fff; font-size: 14px; font-weight: 800; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+.k356-cap { margin-top: 7px; font-size: 13.5px; color: #5c5648; font-weight: 500; }
+.k356-cap b { color: #111; font-weight: 800; }
+.k356-halfrow { display: flex; gap: 12px; margin-top: 16px; }
+.k356-half { flex: 1 1 0; min-width: 0; }
+.k356-half figure { position: relative; border-radius: 16px; overflow: hidden; box-shadow: 0 5px 18px rgba(30,40,20,.10); margin: 0; }
+.k356-half img { width: 100%; height: 150px; object-fit: cover; display: block; }
+
+/* Quote */
+.k356-quote { border-radius: 20px; padding: 22px 20px 20px; background: var(--k356-ink); }
+.k356-quote .mark { font-size: 44px; font-weight: 900; line-height: .6; }
+.k356-quote .q { margin-top: 14px; font-size: 23px; font-weight: 800; color: #fff; line-height: 1.35; }
+.k356-quote .a { margin-top: 11px; font-size: 12.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--k356-ink-mute); }
+
+/* Closing */
+.k356-closing { margin-top: 30px; padding: 36px 20px 34px; text-align: center; border-radius: 22px 22px 0 0; background: var(--k356-ink); }
+.k356-closing .k356-kicker { color: var(--k356-ink-mute); }
+.k356-closing h2 { margin: 10px 0 0; font-size: 34px; font-weight: 900; letter-spacing: -.01em; text-transform: uppercase; color: #fff; line-height: 1.05; }
+.k356-closing .k356-book { margin-top: 18px; }
+.k356-foot { padding: 24px 30px 30px; text-align: center; font-size: 12px; color: var(--k356-dim); line-height: 1.6; }
+.k356-foot b { color: #5c5648; font-weight: 800; }
+
+/* The audience breakdown rides inside the ink score band in the
+   kit; its legacy text colors are tuned for a light ground, so on
+   ink they take the ink palette. */
+.k356-score .small.muted { color: var(--k356-ink-mute); }
+.k356-score .cc-local .lbl { color: var(--k356-ink-mute); }
+
+/* The creator's own social quick links ride directly under the
+   cover, as they did on the old page (all tiers). */
+.k356-socials-row { padding: 12px 20px 0; }
+.k356-socials-row .bookme-socials-row { margin: 0; }
+
+/* Breakdown bar */
+.k356-bdbar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: rgba(255,255,255,.16); margin-top: 12px; }
+.k356-bdbar span { display: block; height: 100%; }
+
+/* Editor (WYSIWYG) */
+.k356-editable { cursor: pointer; position: relative; border-radius: 18px; }
+.k356-editable:hover { outline: 2px dashed rgba(10,155,138,.55); outline-offset: 3px; }
+.k356-edithint { font-size: 12px; color: var(--k356-dim); margin: 10px 20px 0; }
+.k356-sheet {
+  margin: 14px 20px 0; background: #fff; border-radius: 18px; padding: 16px 18px;
+  box-shadow: 0 8px 26px rgba(30,40,20,.14); border-top: 4px solid #00C2A8;
+}
+.k356-sheet h4 { margin: 0 0 8px; font-size: 17px; font-weight: 900; }
+.k356-sheet .field { margin-bottom: 10px; }
+.k356-prompt {
+  margin: 14px 20px 0; background: #FFF7E8; border: 1px solid #F0E0B8; border-radius: 14px;
+  padding: 12px 14px; font-size: 13.5px; color: #5c5648; display: flex; gap: 10px; align-items: flex-start;
+}
+.k356-prompt button { margin-left: auto; flex: 0 0 auto; }
+
+@media (max-width: 520px) {
+  .k356-cover h1.k356-name { font-size: 44px; }
+  .k356-cover img.k356-photo { height: 380px; }
+  .k356-score .k356-big { font-size: 76px; }
+}
+@media (min-width: 900px) {
+  .k356 { max-width: 880px; }
+  .k356-cover img.k356-photo { height: 480px; }
+  .k356-cover h1.k356-name { font-size: 72px; }
+}

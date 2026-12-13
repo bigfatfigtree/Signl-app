@@ -15241,6 +15241,35 @@ function publicRostersFor(users, user) {
   return out;
 }
 
+// Build -356: recent-work tiles for the press-kit profile. Cap 6.
+// A tile's photo must be one of the creator's own gallery photo
+// URLs (the /api/users/<id>/photo shape) or an https image URL she
+// pasted; caption is plain text; views and result are optional and
+// stay absent when unset (empty = gone on the public page).
+const KIT_WORK_MAX_356 = 6;
+function normalizeKitWork356(input) {
+  if (input === null) return { kitWork: [] };
+  if (!Array.isArray(input)) return { error: "Work tiles must be a list." };
+  if (input.length > KIT_WORK_MAX_356) return { error: `Up to ${KIT_WORK_MAX_356} work tiles. Remove one before adding another.` };
+  const out = [];
+  for (const t of input) {
+    if (!t || typeof t !== "object") return { error: "Each work tile needs a photo and a caption." };
+    const photo = String(t.photo || "").trim().slice(0, 400);
+    const caption = String(t.caption || "").trim().slice(0, 240);
+    if (!photo || !caption) return { error: "Each work tile needs a photo and a caption." };
+    if (!photo.startsWith("/api/users/") && !/^https:\/\//i.test(photo)) return { error: "A work tile photo must be one of your gallery photos or an https image link." };
+    const views = t.views === null || t.views === undefined || t.views === "" ? null : Math.max(0, Math.floor(Number(t.views)) || 0);
+    const result = String(t.result || "").trim().slice(0, 160);
+    out.push({ photo, caption, views, result: result || null });
+  }
+  return { kitWork: out };
+}
+function kitWorkView356(c) {
+  const raw = Array.isArray(c && c.kitWork) ? c.kitWork : [];
+  return raw.filter((t) => t && t.photo && t.caption).slice(0, KIT_WORK_MAX_356)
+    .map((t) => ({ photo: t.photo, caption: t.caption, views: typeof t.views === "number" ? t.views : null, result: t.result || null }));
+}
+
 async function publicProfilePayload(u) {
   const c = u.creator || {};
   const { users, momentum } = await momentumContext();
@@ -15349,6 +15378,15 @@ async function publicProfilePayload(u) {
     // rides beside the local % on the public profile payload.
     spanishAudiencePct: c.spanishAudiencePct === undefined ? null : c.spanishAudiencePct,
     localImpactScore: impact ? impact.score : null,
+    // Build -356: press-kit profile fields. avgViews is the
+    // creator's own typical-views figure (already editable on her
+    // profile); engagementPct and kitWork are hers to set in the
+    // kit editor; audienceDemographics is the -350 bridge record,
+    // projected exactly as the campaign report projects it.
+    avgViews: typeof c.avgViews === "number" && c.avgViews > 0 ? c.avgViews : null,
+    engagementPct: typeof c.engagementPct === "number" ? c.engagementPct : null,
+    kitWork: kitWorkView356(c),
+    audienceDemographics: audienceDemographics350.publicDemographics350(c.audienceDemographics || null, Date.now()),
     momentumPoints: momSummary.points,
     blueCheck: momSummary.blueCheck,
     badges: momentum.badgesFor(u),
@@ -15502,6 +15540,17 @@ async function bookMePayload(u, viewer) {
     // reported metrics; below that it is null and no strip
     // renders anywhere public.
     engagement: full.trackRecord && full.trackRecord.engagement && full.trackRecord.engagement.postsWithMetrics >= 3 ? full.trackRecord.engagement : null,
+    // Build -356: the kit fields ride every tier (they are the
+    // creator's own listed numbers, like the rate card).
+    avgViews: full.avgViews,
+    engagementPct: full.engagementPct,
+    kitWork: full.kitWork,
+    audienceDemographics: full.audienceDemographics,
+    // The owner pull-quote source: real reviews only, already
+    // gated server-side to the public rating threshold (below it
+    // this list is empty and the quote section is absent).
+    reviews: full.reviews,
+    reviewSummary: full.reviewSummary,
   };
   // The listed rate and licensing fee are part of the public
   // rate card now (2026-11-01): they ride at every tier. The
@@ -36248,6 +36297,24 @@ async function route(event) {
         c.tierBand = c.computedTier;
       }
       if (b.avgViews !== undefined) c.avgViews = Math.max(0, parseHumanCount(b.avgViews) || 0);
+      // Build -356: the press-kit profile's own fields. engagementPct
+      // is the creator's own engagement figure for the audience
+      // snapshot (null clears it; the snapshot tile is absent while
+      // unset, never invented). kitWork is the recent-work tile list
+      // (cap 6): each tile names one of her own gallery photo URLs,
+      // a caption, and an optional view count and result line, all
+      // typed by her, never fabricated.
+      if (b.engagementPct !== undefined) {
+        const ep = b.engagementPct === null || b.engagementPct === "" ? NaN : Number(b.engagementPct);
+        c.engagementPct = Number.isFinite(ep) ? Math.max(0, Math.min(100, Math.round(ep * 10) / 10)) : null;
+      }
+      if (b.kitWork !== undefined) {
+        const kw = normalizeKitWork356(b.kitWork);
+        if (kw.error) return err(400, kw.error);
+        const foreign = kw.kitWork.find((t) => t.photo.startsWith("/api/users/") && !t.photo.startsWith(`/api/users/${user.id}/`));
+        if (foreign) return err(400, "A work tile photo must be one of your own gallery photos.");
+        c.kitWork = kw.kitWork;
+      }
       if (b.maxVisitsPerWeek !== undefined) {
         const mv = Math.round(Number(b.maxVisitsPerWeek));
         c.maxVisitsPerWeek = Number.isFinite(mv) ? Math.min(7, Math.max(1, mv)) : 3;

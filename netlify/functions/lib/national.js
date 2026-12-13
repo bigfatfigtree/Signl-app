@@ -589,6 +589,14 @@ function newCampaignRecord(bizUser, body, deps) {
 }
 
 // ---------- views (wire shapes) ----------
+// Build -356: the business photo count rule, mirrored from the
+// router's businessPhotoCountOf (photoCount wins, capped at 6;
+// hasPhoto alone means one).
+function businessPhotoCountOf356(business) {
+  const b = business || {};
+  if (Number.isInteger(b.photoCount) && b.photoCount >= 0) return Math.min(b.photoCount, 6);
+  return b.hasPhoto ? 1 : 0;
+}
 function brandProfileView(bizUser, openCampaigns) {
   const b = (bizUser && bizUser.business) || {};
   const national = isNationalBusiness(bizUser);
@@ -603,6 +611,13 @@ function brandProfileView(bizUser, openCampaigns) {
     // a parent company behind a product brand) is the brand's own
     // data, served on its own /national/me surface, never here.
     logoUrl: b.logoUrl || null,
+    // Build -356: the brand profile page wears the press-kit
+    // cover, so the view carries the business's own photos in
+    // the same URL shape as every other business surface
+    // (photoCount-driven; no new store reads, the record is
+    // already loaded).
+    photoUrl: businessPhotoCountOf356(b) > 0 ? `/api/users/${bizUser.id}/photo` : null,
+    photos: Array.from({ length: businessPhotoCountOf356(b) }, (_, i) => i === 0 ? `/api/users/${bizUser.id}/photo` : `/api/users/${bizUser.id}/photo/${i}`),
     initial: (brandDisplayName(bizUser).charAt(0) || "M").toUpperCase(),
     about: (national ? (b.brandAbout || b.about) : b.about) || "",
     website: national ? (b.website || null) : null,

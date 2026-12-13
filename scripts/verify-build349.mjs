@@ -49,7 +49,7 @@ const appJs = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
 const introCss = fs.readFileSync(path.join(root, "public/intro.css"), "utf8");
 const routerJs = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 
-check("stamp: BUILD_ID is 2026.12.12-355 (lib + shell)", buildJs.includes('exports.BUILD_ID = "2026.12.12-355";') && indexHtml.includes("2026.12.12-355") && !indexHtml.includes("2026.12.12-352"));
+check("stamp: BUILD_ID is 2026.12.12-356 (lib + shell)", buildJs.includes('exports.BUILD_ID = "2026.12.12-356";') && indexHtml.includes("2026.12.12-356") && !indexHtml.includes("2026.12.12-352"));
 
 const seg = (src, a, b) => { const i = src.indexOf(a); const j = src.indexOf(b, i); return i < 0 || j < 0 ? "" : src.slice(i, j); };
 const signinSeg = seg(appJs, "function renderSignin()", "async function doSignin");
@@ -63,7 +63,7 @@ check("signin: video assets exist on disk, lean (pre-build asset check)", fs.exi
 check("signin: poster + white-logo assets exist on disk; the retired hero photo file is removed", fs.existsSync(path.join(root, "public/assets/signin-panel-poster.jpg")) && fs.existsSync(path.join(root, "public/assets/logo-white.png")) && !fs.existsSync(path.join(root, "public/assets/signin-hero.jpg")));
 check("signin: brand panel is a full-bleed video (cover fit, position tuned for this footage); the Sign in pill keeps its gradient", introCss.includes(".signin-brand-video") && introCss.includes("object-fit: cover") && introCss.includes("object-position: 35% 20%") && signinSeg.includes("entry-signin-btn"));
 check("signin: panel logo has NO backing plate (no background, radius or padding on .signin-brand-logo)", (() => { const m = introCss.match(/\.signin-brand-logo \{([^}]*)\}/); return !!m && !/background\s*:/.test(m[1]) && !/border-radius\s*:/.test(m[1]) && !/padding\s*:/.test(m[1]) && m[1].includes("width: 230px"); })());
-check("signin: the panel logo is the ONLY logo-white use; the card logo keeps /assets/logo.png", (appJs.match(/src="\/assets\/logo-white\.png"/g) || []).length === 1 && signinSeg.includes('class="entry-logo signin-card-logo" src="/assets/logo.png"'));
+check("signin: the panel logo is the sign-in surface's only logo-white use; the card logo keeps /assets/logo.png", (signinSeg.match(/src="\/assets\/logo-white\.png"/g) || []).length === 1 && signinSeg.includes('class="entry-logo signin-card-logo" src="/assets/logo.png"'));
 check("signin: prefers-reduced-motion stops the panel autoplay (poster stands in)", signinSeg.includes('matchMedia("(prefers-reduced-motion: reduce)")') && signinSeg.includes('removeAttribute("autoplay")'));
 check("signin: password toggle present with aria state, wired to the sign-in field", signinSeg.includes("togglePasswordVisibility('si-password', this)") && signinSeg.includes('aria-pressed="false"') && signinSeg.includes('aria-label="Show password"'));
 check("signin: reset screen carries the toggle too", appJs.includes("togglePasswordVisibility('rs-password', this)"));

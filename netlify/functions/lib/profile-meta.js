@@ -273,48 +273,26 @@ function profileGalleryHtml(p) {
 }
 
 function profileBodyHtml(p, place) {
+  // Build -356: the server render carries the same press-kit
+  // design as the client render (public/app.js renderPublicProfile),
+  // from the same payload, so the served page and the hydrated
+  // page are one page. Data parity: every block the old body
+  // carried has a home below; a block with no data is absent.
   const initial = escHtml((String(p.name || "?").trim().charAt(0) || "?").toUpperCase());
-  // Market chips, deduped (audit F4): the place chip and the
-  // city chip said the same market twice in two cases. The city
-  // rides only when it adds information the place does not
-  // already carry.
-  const placeNorm = String(place || "").toLowerCase();
-  const cityNorm = String(p.city || "").toLowerCase();
-  const cityChip = p.city && !p.unlisted && cityNorm && !placeNorm.includes(cityNorm) && !cityNorm.includes(placeNorm.replace(/,.*$/, ""))
-    ? `<span class="cc-chip">${escHtml(p.city)}</span>` : "";
-  const rateRows = (Array.isArray(p.rateCard) ? p.rateCard : []).map((r) => `
-        <div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #DFE7DF">
-          <span><strong>${escHtml(r.label)}</strong><br><span class="small muted">${escHtml(r.detail || "")}</span></span>
-          <span style="white-space:nowrap"><strong>${r.price ? "$" + Number(r.price).toLocaleString("en-US") : "Open"}</strong></span>
-        </div>`).join("");
+  const firstName = p.firstName || String(p.name || "this creator").trim().split(" ")[0] || "this creator";
+  const total = Number(p.totalAudience || 0);
+  const view = profileViewOf(p);
   const bd = p.audienceBreakdown;
   const breakdown = bd && Array.isArray(bd.segments) && bd.segments.length ? `
       <div style="margin:14px 0 0">
-        <div style="display:flex;height:14px;border-radius:999px;overflow:hidden;background:#E3F5EA" role="img" aria-label="Where this creator's audience lives">
-          ${[...bd.segments].sort((a, b) => (a.market === profileViewOf(p).market ? -1 : b.market === profileViewOf(p).market ? 1 : b.pct - a.pct)).map((s, i) => `<span style="display:block;width:${Number(s.pct) || 0}%;background:${WORK_SEG_COLORS[i] || "#5F7265"}"></span>`).join("")}
+        <div style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:rgba(255,255,255,.16)" role="img" aria-label="Where this creator's audience lives">
+          ${[...bd.segments].sort((a, b) => (a.market === view.market ? -1 : b.market === view.market ? 1 : b.pct - a.pct)).map((s, i) => `<span style="display:block;width:${Number(s.pct) || 0}%;background:${WORK_SEG_COLORS[i] || "#5F7265"}"></span>`).join("")}
         </div>
-        <p class="small muted" style="margin:6px 0 0">Where their audience lives: ${[...bd.segments].sort((a, b) => (a.market === profileViewOf(p).market ? -1 : b.market === profileViewOf(p).market ? 1 : b.pct - a.pct)).map((s) => { const cnt = followersForPct(s.pct, p.totalAudience); return `${escHtml(s.market)} ${Number(s.pct) || 0}%${cnt ? ` &middot; ${cnt} followers` : ""}`; }).join(" &middot; ")}${bd.elsewherePct > 0 ? ` &middot; everywhere else ${bd.elsewherePct}%` : ""}. ${(() => { const vSegs = bd.segments.filter((s) => s.verified).map((s) => escHtml(s.market)); const isShot = (p.localAudienceSource || "") === "Instagram screenshot"; const shotStale = isShot && p.localAudienceAsOf && (Date.now() - Date.parse(p.localAudienceAsOf) > 45 * 86400000); const shotLine = "From the creator's Instagram audience screenshot, confirmed by the creator." + (shotStale ? " That screenshot is more than 45 days old." : ""); return vSegs.length === 0 ? (isShot ? shotLine : "Self-reported by the creator.") : vSegs.length === bd.segments.length ? "Verified from Instagram." : isShot ? `${vSegs.join(" and ")} verified from Instagram; the rest comes from the creator's Instagram audience screenshot, confirmed by the creator.` : `${vSegs.join(" and ")} verified from Instagram; the rest is self-reported by the creator.`; })()}</p>
+        <p class="small" style="margin:6px 0 0;color:#A7C8BB">Where their audience lives: ${[...bd.segments].sort((a, b) => (a.market === view.market ? -1 : b.market === view.market ? 1 : b.pct - a.pct)).map((s) => { const cnt = followersForPct(s.pct, total); return `${escHtml(s.market)} ${Number(s.pct) || 0}%${cnt ? ` &middot; ${cnt} followers` : ""}`; }).join(" &middot; ")}${bd.elsewherePct > 0 ? ` &middot; everywhere else ${bd.elsewherePct}%` : ""}. ${(() => { const vSegs = bd.segments.filter((s) => s.verified).map((s) => escHtml(s.market)); const isShot = (p.localAudienceSource || "") === "Instagram screenshot"; const shotStale = isShot && p.localAudienceAsOf && (Date.now() - Date.parse(p.localAudienceAsOf) > 45 * 86400000); const shotLine = "From the creator's Instagram audience screenshot, confirmed by the creator." + (shotStale ? " That screenshot is more than 45 days old." : ""); return vSegs.length === 0 ? (isShot ? shotLine : "Self-reported by the creator.") : vSegs.length === bd.segments.length ? "Verified from Instagram." : isShot ? `${vSegs.join(" and ")} verified from Instagram; the rest comes from the creator's Instagram audience screenshot, confirmed by the creator.` : `${vSegs.join(" and ")} verified from Instagram; the rest is self-reported by the creator.`; })()}</p>
       </div>` : "";
-  // Regulars (Build -154): the counted customers this creator
-  // brought through the door, from the same public proof
-  // payload. The payload's forming gate nulls the counts while
-  // they would expose a single business's register, and the
-  // line renders only above zero — pre-launch and pre-first-
-  // redemption, the honest state is that the line is absent.
   const regularsTotal = p.proof && typeof p.proof.customersCounted === "number" ? p.proof.customersCounted + (typeof p.proof.cameBacks === "number" ? p.proof.cameBacks : 0) : 0;
   const proof = p.proof && (p.proof.visitsCompleted > 0 || regularsTotal > 0) ? `
-      <div class="wcard" style="margin:14px 0 0"><p style="margin:0"><span class="badge ok">Verified on Magpie</span></p>${p.proof.visitsCompleted > 0 ? `<p style="margin:8px 0 0"><strong>${p.proof.visitsCompleted} visit${p.proof.visitsCompleted === 1 ? "" : "s"} completed</strong> &middot; ${p.proof.onTimePosts} on time</p>` : ""}${regularsTotal > 0 ? `<p style="margin:8px 0 0"><strong>${regularsTotal.toLocaleString("en-US")} Regulars brought in</strong> — real customers counted at the register through this creator's code.</p>` : ""}<p class="small muted" style="margin:6px 0 0">From this creator's real Magpie visits, counted by Magpie, not claimed by the creator.</p></div>` : "";
-  // Client-parity blocks (Build -92): lines the in-app render
-  // has always shown under the categories — realtor farm areas,
-  // the creator's streets, comp openness — plus, after the rate
-  // card, the tier-0 messaging note and the Standard Visit
-  // block (visitIncludesHtml in public/app.js; the text is the
-  // payload's visitIncludes, which the router fills with the
-  // canonical STANDARD_VISIT summary). Same words, same order,
-  // so the served page and the hydrated page are one page.
-  const farmAreas = p.isRealtor && Array.isArray(p.farmAreas) && p.farmAreas.length ? `<p class="small">Neighborhoods: ${p.farmAreas.map((x) => `<span class="badge">${escHtml(x)}</span>`).join(" ")}</p>` : "";
-  const streets = Array.isArray(p.streets) && p.streets.length ? `<p class="small">My streets: ${p.streets.map((x) => `<span class="badge">${escHtml(x)}</span>`).join(" ")}</p>` : "";
-  const compCats = Array.isArray(p.compCategories) && p.compCategories.length ? `<p class="small muted">Open to comps: ${p.compCategories.map((x) => escHtml(x)).join(", ")}</p>` : "";
+      <div class="wcard" style="margin:0"><p style="margin:0"><span class="badge ok">Verified on Magpie</span></p>${p.proof.visitsCompleted > 0 ? `<p style="margin:8px 0 0"><strong>${p.proof.visitsCompleted} visit${p.proof.visitsCompleted === 1 ? "" : "s"} completed</strong> &middot; ${p.proof.onTimePosts} on time</p>` : ""}${regularsTotal > 0 ? `<p style="margin:8px 0 0"><strong>${regularsTotal.toLocaleString("en-US")} Regulars brought in</strong> &middot; real customers counted at the register through this creator's code.</p>` : ""}<p class="small muted" style="margin:6px 0 0">From this creator's real Magpie visits, counted by Magpie, not claimed by the creator.</p></div>` : "";
   const visitIncludes = p.visitIncludes ? `
       <div class="visit-mint"><h4>Every comped visit includes</h4><div class="deal-rows">
         <div class="drow"><span class="dk">Post</span><span class="dv">1 post/reel + 1 story &middot; within 48h &middot; live 30 days</span></div>
@@ -324,74 +302,123 @@ function profileBodyHtml(p, place) {
       </div>
         <details class="deal-details"><summary>The Standard Visit, in full</summary><div class="dd-body"><p class="small">${escHtml(p.visitIncludes)}</p></div></details>
       </div>` : "";
-  // Engagement strip (Build -83): public only once at least 3
-  // of the creator's posts carry reported metrics (the payload
-  // gates it server-side; the check repeats here so a stray
-  // payload can never render a thin strip). Totals and per-post
-  // averages, labeled recorded, with the post count it rests
-  // on. Below the threshold: absent, never zeros.
   const engN = (v) => Number(v || 0).toLocaleString("en-US");
   const eng = p.engagement && p.engagement.postsWithMetrics >= 3 ? p.engagement : null;
   const engagement = eng ? `
       <div class="wcard" style="margin:14px 0 0"><p style="margin:0"><span class="badge ok">Post engagement</span></p><p style="margin:8px 0 0"><strong>${engN(eng.totals.views)} views &middot; ${engN(eng.totals.likes)} likes &middot; ${engN(eng.totals.shares)} shares &middot; ${engN(eng.totals.saves)} saves</strong></p><p class="small muted" style="margin:4px 0 0">Per post on average: ${engN(eng.averages.views)} views, ${engN(eng.averages.likes)} likes, ${engN(eng.averages.shares)} shares, ${engN(eng.averages.saves)} saves. From ${eng.postsWithMetrics} Magpie posts with reported numbers. Recorded: the creator's own reported figures.</p></div>` : "";
+  // Kit sections, numbered in render order; empty = gone.
+  let kNo = 0;
+  const kNext = () => String(++kNo).padStart(2, "0");
+  const section = (title, inner) => inner ? `<div class="k356-section"><p class="k356-kicker"><span class="no">${kNext()}</span> &nbsp;${escHtml(title)}</p>${inner}</div>` : "";
+  const srcLabel = (() => {
+    const vSeg = bd && Array.isArray(bd.segments) && bd.segments.some((s) => s.market === view.market && s.verified);
+    if (vSeg) return `<span class="badge ok">Verified from Instagram</span>`;
+    const s = p.localAudienceSource || "Self-reported";
+    if (s === "Self-reported") return "Self-reported: the creator's own number";
+    if (s === "Instagram screenshot") { const stale = p.localAudienceAsOf && (Date.now() - Date.parse(p.localAudienceAsOf) > 45 * 86400000); return "From the creator's Instagram audience screenshot, confirmed by the creator." + (stale ? " That screenshot is more than 45 days old." : ""); }
+    return escHtml(s);
+  })();
+  const score = view.pct === null || view.pct === undefined
+    ? `<div class="k356-section"><p class="k356-meta-line" style="margin:0">Local audience not reported yet</p></div>`
+    : `<div class="k356-score k356-ink k356-on-ink">
+        <p class="k356-kicker"><span class="no">${kNext()}</span> &nbsp;${escHtml(firstName)}'s local audience</p>
+        <div class="k356-big k356-grad-text">${Number(view.pct) || 0}%</div>
+        <div class="k356-what">of ${escHtml(firstName)}'s followers live in ${escHtml(view.market)}</div>
+        ${total > 0 ? `<div class="k356-nums">${Math.round(((Number(view.pct) || 0) / 100) * total).toLocaleString("en-US")} local followers &middot; ${total.toLocaleString("en-US")} total followers</div>` : ""}
+        <div class="k356-bar"><i style="width:${Math.max(0, Math.min(100, Number(view.pct) || 0))}%"></i></div>
+        <div class="k356-src">${srcLabel}</div>
+        ${breakdown}
+      </div>`;
+  const chans = (Array.isArray(p.channels) ? p.channels : []).filter((ch) => ch && (ch.followers > 0 || ch.handle));
+  const everywhere = section(`${firstName} everywhere`, chans.length ? `<div class="k356-card">${chans.map((ch) => `<div class="k356-prow"><div><div class="pl">${escHtml(ch.label || ch.platform)}</div>${ch.handle ? `<div class="ph">${escHtml(String(ch.handle).startsWith("@") || ch.platform === "youtube" || ch.platform === "facebook" ? ch.handle : "@" + ch.handle)}</div>` : ""}</div><div class="pc">${ch.followers > 0 ? `<div class="n">${Number(ch.followers).toLocaleString("en-US")}</div><div class="u">${ch.platform === "youtube" ? "Subscribers" : "Followers"}${ch.localPct !== null && ch.localPct !== undefined ? ` &middot; ${ch.localPct}% local` : ""}</div>` : `<div class="u">Linked</div>`}</div></div>`).join("")}${total > 0 ? `<div class="k356-prow total"><div class="pl">Combined audience</div><div class="pc"><div class="n k356-grad-text">${total.toLocaleString("en-US")}</div></div></div>` : ""}<div class="k356-srcnote">From the creator's account data.</div></div>` : "");
+  const d = p.audienceDemographics || null;
+  const tiles = [];
+  if (p.avgViews) tiles.push({ n: fmtFollowers(p.avgViews), l: "Avg views / post" });
+  if (p.engagementPct !== null && p.engagementPct !== undefined) tiles.push({ n: `${p.engagementPct}%`, l: "Engagement" });
+  if (d && d.topAgeBand) tiles.push({ n: escHtml(d.topAgeBand.band), l: `Top age group &middot; ${Math.round(d.topAgeBand.pct)}%` });
+  if (d && d.gender && d.gender.women !== null && d.gender.women !== undefined) tiles.push({ n: `${Math.round(d.gender.women)}%`, l: "Women" });
+  const w0 = d && (d.peakWindows || [])[0];
+  if (w0 && (w0.days || w0.hours)) tiles.push({ n: escHtml(w0.hours || w0.days), l: `Most active${w0.hours && w0.days ? " " + escHtml(w0.days) : ""}` });
+  if (p.spanishAudiencePct !== null && p.spanishAudiencePct !== undefined) tiles.push({ n: `${p.spanishAudiencePct}%`, l: "Spanish-speaking audience" });
+  const snapshot = section("Audience snapshot", tiles.length ? `<div class="k356-card"><div class="k356-tiles">${tiles.map((t) => `<div class="k356-tile"><div class="n">${t.n}</div><div class="l">${t.l}</div></div>`).join("")}</div>${d && (d.ageBands || []).length > 1 ? `<div style="margin-top:10px">${d.ageBands.map((b) => `<div class="k356-specrow"><span>Ages ${escHtml(b.band)}</span><b>${Math.round(b.pct)}%</b></div>`).join("")}</div>` : ""}${d ? `<div class="k356-srcnote">Age, gender and active times from their Instagram audience, confirmed by the creator. A rough guide, not a measurement of every channel.${d.stale ? " This read is over 45 days old." : ""}</div>` : ""}</div>` : "");
+  const aboutInner = [
+    p.bio ? `<p>${escHtml(p.bio)}</p>` : "",
+    p.categories && p.categories.length ? `<div class="k356-cats">${p.categories.map((x) => `<span class="badge">${escHtml(x)}</span>`).join(" ")}</div>` : "",
+    Array.isArray(p.compCategories) && p.compCategories.length ? `<p class="k356-meta-line">Open to comps: ${p.compCategories.map((x) => escHtml(x)).join(", ")}</p>` : "",
+    Array.isArray(p.streets) && p.streets.length ? `<p class="k356-meta-line">My streets: ${p.streets.map((x) => escHtml(x)).join(", ")}</p>` : "",
+    p.isRealtor && Array.isArray(p.farmAreas) && p.farmAreas.length ? `<p class="k356-meta-line">Neighborhoods: ${p.farmAreas.map((x) => escHtml(x)).join(", ")}</p>` : "",
+    p.isRealtor && p.brokerage ? `<p class="k356-meta-line">Brokered by ${escHtml(p.brokerage)}</p>` : "",
+  ].join("");
+  const about = aboutInner ? `<div class="k356-section k356-about"><p class="k356-kicker"><span class="no">${kNext()}</span> &nbsp;About ${escHtml(firstName)}</p>${aboutInner}</div>` : "";
+  const rateRows = (Array.isArray(p.rateCard) ? p.rateCard : []).map((r) => `
+        <div class="k356-rrow">
+          <span><span class="lbl">${escHtml(r.label)}</span><span class="det">${escHtml(r.detail || "")}</span></span>
+          <span class="amt">${r.price ? "$" + Number(r.price).toLocaleString("en-US") : "Open"}</span>
+        </div>`).join("");
+  const rates = section(`${firstName}'s rates`, `<div class="k356-card">${rateRows || `<p class="small muted" style="margin:0">This creator takes bookings through Magpie; rates are set on their dashboard.</p>`}
+        <div class="k356-trust"><p>Bookings through Magpie carry the Visit Guarantee and payment protection: payment is held by Magpie, and payment lands within 48 hours after you complete the booking. Deals arranged outside Magpie carry neither.</p><p>Bookings that start on Magpie stay on Magpie.</p><p><strong>Businesses:</strong> <a class="tlink" href="/">sign in</a> to book on Magpie.</p></div></div>`);
+  const includes = section("What a booking includes", visitIncludes);
+  const workHtml = profileWorkHtml(p).replace(/\s*<h3 class="bookme-h">Work<\/h3>/, "");
+  const kitTiles = (Array.isArray(p.kitWork) ? p.kitWork : []).filter((t) => t && t.photo && t.caption);
+  const kitTilesHtml = kitTiles.length ? (() => {
+    const cap = (t) => `<div class="k356-cap">${t.result ? `<b>${escHtml(t.result)}</b> ` : ""}${escHtml(t.caption)}</div>`;
+    const vw = (t) => t.views ? `<figcaption class="k356-views">&#9654; ${fmtFollowers(t.views)} views</figcaption>` : "";
+    const first = kitTiles[0];
+    const rest = kitTiles.slice(1);
+    const halves = [];
+    for (let i = 0; i < rest.length; i += 2) halves.push(`<div class="k356-halfrow">${rest.slice(i, i + 2).map((t) => `<div class="k356-half"><figure><img src="${escHtml(t.photo)}" alt="">${vw(t)}</figure>${cap(t)}</div>`).join("")}</div>`);
+    return `<figure class="k356-feat" style="margin:0"><img src="${escHtml(first.photo)}" alt="">${vw(first)}</figure>${cap(first)}${halves.join("")}`;
+  })() : "";
+  const workInner = kitTilesHtml + workHtml;
+  const work = workInner ? section("Recent work", workInner) : "";
+  const galleryList = (Array.isArray(p.photos) ? p.photos : []).filter(Boolean);
+  const gallery = galleryList.length > 1 ? section("Photos", `<div class="k356-gallery">${galleryList.slice(1).map((src) => `<img src="${escHtml(src)}" alt="">`).join("")}</div>`) : "";
+  const proofSec = (proof || engagement) ? section("Proof from real visits", proof + engagement) : "";
+  const quoteR = (Array.isArray(p.reviews) ? p.reviews : []).find((x) => x && x.comment);
+  const quote = quoteR ? `<div class="k356-section"><div class="k356-quote"><div class="mark k356-grad-text">&ldquo;</div><div class="q">${escHtml(quoteR.comment)}</div><div class="a">Owner &middot; ${escHtml(quoteR.businessName || "A Magpie business")}</div></div></div>` : "";
+  const badges = [
+    p.charter ? `<span class="charter-seal sm">Charter Creator</span>` : `<span class="badge">Founding Creator</span>`,
+    p.tierBand ? `<span class="badge">${escHtml(p.tierBand)}</span>` : "",
+    p.campusBadge ? `<span class="badge">${escHtml(p.campusBadge)}</span>` : "",
+    p.isRealtor ? `<span class="badge">Realtor</span>` : "",
+    p.realPeopleChecked ? `<span class="badge ok">Checked by a person</span>` : "",
+  ].filter(Boolean).join("");
   return `
-  <div class="public-profile bookme theme-${escHtml(p.pageTheme || "ink")}" data-server-rendered="1" data-profile-handle="${escHtml(p.handle || "")}" style="max-width:720px;margin:20px auto">
-    <div class="bookme-cover${p.photoUrl ? " has-photo" : " no-photo"}">
-      ${p.photoUrl ? `<img class="bookme-banner" src="${escHtml(p.photoUrl)}" alt="">` : `<div class="cc-mono bookme-mono"><span>${initial}</span></div>`}
-      <div class="bookme-cover-id">
-        <div class="bookme-id-row">
-          <div class="bookme-id-main">
-            <div class="cc-name bookme-name">${escHtml(profileDisplayName(p))}</div>
-            <div class="bookme-handle">${metaHandle(p.handle) ? `@${escHtml(metaHandle(p.handle))} &middot; ` : ""}${escHtml(p.primaryPlatformLabel || "Instagram")}</div>
-            ${profileHeaderSocialsHtml(p)}
-            ${p.charter ? `<span class="charter-seal sm">Charter Creator</span>` : ""}
-          </div>
-          ${profileHeaderStatsHtml(p)}
-        </div>
+  <div class="public-profile k356 theme-${escHtml(p.pageTheme || "ink")}" data-server-rendered="1" data-profile-handle="${escHtml(p.handle || "")}">
+    <div class="k356-cover">
+      ${p.photoUrl ? `<img class="k356-photo" src="${escHtml(p.photoUrl)}" alt="">` : `<div class="k356-nophoto"></div>`}
+      <div class="k356-scrim"></div>
+      <img class="k356-logo" src="/assets/logo-white.png" alt="Magpie">
+      <div class="k356-mk">Media kit <i>&middot;</i> 2026</div>
+      <div class="k356-cover-id">
+        <div class="k356-city">${escHtml(place)}${p.neighborhood ? ` &middot; ${escHtml(p.neighborhood)}` : ""}</div>
+        <h1 class="k356-name">${escHtml(profileDisplayName(p))}</h1>
+        <div class="k356-rule"></div>
+        <div class="k356-sub">${metaHandle(p.handle) ? `<b>@${escHtml(metaHandle(p.handle))}</b> &middot; ` : ""}${p.pitchLine ? escHtml(p.pitchLine) : escHtml(p.primaryPlatformLabel || "Instagram")}</div>
+        <div class="k356-badges">${badges}</div>
       </div>
     </div>
-    ${p.realPeopleChecked ? `<p class="small" style="margin:10px 0 0"><span class="badge ok">Checked by a person</span> Real posts, real local life.</p>` : ""}
-    ${profileGalleryHtml(p)}
-    <section class="panel bookme-body">
-      <div class="cc-chips">
-        <span class="cc-chip market">${escHtml(place)}</span>
-        ${cityChip}
-        ${p.neighborhood ? `<span class="cc-chip">${escHtml(p.neighborhood)}</span>` : ""}
-        ${p.campusBadge ? `<span class="cc-chip">${escHtml(p.campusBadge)}</span>` : ""}
-        ${p.tierBand ? `<span class="cc-chip">${escHtml(p.tierBand)}</span>` : ""}
-        ${p.isRealtor ? `<span class="cc-chip">Realtor</span>` : ""}
-        ${p.charter ? "" : `<span class="cc-chip">Founding Creator</span>`}
-        ${(Array.isArray(p.listedMarkets) ? p.listedMarkets : []).filter((m) => m.market !== profileViewOf(p).market).map((m) => { const cnt = followersForPct(m.pct, p.totalAudience); return `<span class="cc-chip">Also listed in ${escHtml(m.market)} &middot; ${Number(m.pct) || 0}%${cnt ? ` &middot; ${cnt} followers` : " of followers"}</span>`; }).join("")}
-      </div>
-      ${p.pitchLine ? `<p class="bookme-pitch" style="font-size:1.05rem;margin:10px 0 0"><em>${escHtml(p.pitchLine)}</em></p>` : ""}
-      ${p.bio ? `<p class="bookme-bio">${escHtml(p.bio)}</p>` : ""}
-      <div class="cc-local">
-        ${profileViewOf(p).pct === null || profileViewOf(p).pct === undefined
-          ? `<div class="lbl">Local audience not reported yet</div>`
-          : `<div class="big">${profileViewOf(p).pct}%</div><div class="lbl">of their audience is local to ${escHtml(profileViewOf(p).market)}</div>${followersForPct(profileViewOf(p).pct, p.totalAudience) ? `<div style="font-weight:800;margin-top:2px">${followersForPct(profileViewOf(p).pct, p.totalAudience)} followers</div>` : ""}${p.totalAudience > 0 ? `<div class="cc-neighbors">That&rsquo;s about ${Math.round((profileViewOf(p).pct / 100) * p.totalAudience).toLocaleString("en-US")} local followers who could actually walk through your door.</div>` : ""}<div class="src">${bd && Array.isArray(bd.segments) && bd.segments.some((s) => s.market === profileViewOf(p).market && s.verified) ? `<span class="badge ok">Verified from Instagram</span>` : (p.localAudienceSource || "Self-reported") === "Self-reported" ? "Self-reported: the creator's own number" : escHtml(p.localAudienceSource)}</div>`}
-      </div>
-      ${breakdown}
-      ${proof}
-      ${engagement}
-      ${p.categories && p.categories.length ? `<p class="small">${p.categories.map((x) => `<span class="badge">${escHtml(x)}</span>`).join(" ")}</p>` : ""}
-      ${farmAreas}
-      ${streets}
-      ${compCats}
-      ${profileWorkHtml(p)}
-      <h3 class="bookme-h">Rate card</h3>
-      <div class="tint-block" style="margin-top:0">
-        ${rateRows || `<p class="small muted" style="margin:0">This creator takes bookings through Magpie; rates are set on their dashboard.</p>`}
-        <p class="small" style="margin:10px 0 0"><strong>Businesses:</strong> <a class="tlink" href="/">sign in</a> to book on Magpie.</p>
-        <p class="small muted">Bookings through Magpie carry the Visit Guarantee and payment protection: payment is held by Magpie, and payment lands within 48 hours after you complete the booking. Deals arranged outside Magpie carry neither.</p>
-        <p class="small muted">Bookings that start on Magpie stay on Magpie.</p>
-      </div>
-      <div class="bookme-locked">
-        <p style="margin:0">Paying businesses can message this creator right here on Magpie.</p>
-      </div>
-      ${visitIncludes}
-      ${p.isRealtor && p.brokerage ? `<p class="small muted">Brokered by ${escHtml(p.brokerage)}</p>` : ""}
-    </section>
-    <div class="bookme-sticky"><span class="bs-name">Book ${escHtml(p.firstName || p.name)} on Magpie</span><a class="btn bs-btn" href="/">Book on Magpie</a></div>
+    ${profileHeaderSocialsHtml(p) ? `<div class="k356-socials-row">${profileHeaderSocialsHtml(p)}</div>` : ""}
+    ${score}
+    <div class="k356-on-cream">
+    ${everywhere}
+    ${snapshot}
+    ${about}
+    ${rates}
+    ${includes}
+    ${work}
+    ${gallery}
+    ${proofSec}
+    <div class="k356-section"><div class="bookme-locked"><p style="margin:0">Paying businesses can message this creator right here on Magpie.</p></div></div>
+    ${quote}
+    <div class="k356-closing">
+      <p class="k356-kicker">${escHtml(place)}</p>
+      <h2>Work with ${escHtml(firstName)}</h2>
+      <a class="k356-book" href="/">Book on Magpie</a>
+    </div>
+    <div class="k356-foot">Local audience measured by Magpie from the creator's account data<br><b>magpielocal.com/c/${escHtml(p.handle || "")}</b></div>
+    </div>
+    <div class="bookme-sticky"><span class="bs-name">Book ${escHtml(firstName)} on Magpie</span><a class="btn bs-btn" href="/">Book on Magpie</a></div>
   </div>`;
 }
 
