@@ -129,7 +129,7 @@ check("report: the model carries the projection and the page renders the full st
   && reportSrc.includes("Who follows")
   && reportSrc.includes("From their Instagram audience"));
 check("stamp: -351 in build.js and the shell",
-  buildSrc.includes('2026.12.13-361') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-361"'));
+  buildSrc.includes('2026.12.13-362') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-362"'));
 check("no em dashes in the new lib, the router lane, the client sections or the report card",
   !libSrc.includes("—")
   && !routerSrc.slice(routerSrc.indexOf("Build -350 audience demographics lane"), routerSrc.indexOf('seg[0] === "posts" && method === "POST" && seg.length === 1')).includes("—")

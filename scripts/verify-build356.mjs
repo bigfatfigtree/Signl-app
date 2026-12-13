@@ -47,8 +47,8 @@ function rule(cssText, selectorHead) {
 }
 
 part("A. Stamp + stylesheet wiring");
-check("stamp: -356 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-361";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-361"'));
-check("index.html loads /profile356.css at the -356 bust", indexHtml.includes('/profile356.css?v=2026.12.13-361'));
+check("stamp: -356 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-362";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-362"'));
+check("index.html loads /profile356.css at the -356 bust", indexHtml.includes('/profile356.css?v=2026.12.13-362'));
 check("the stylesheet exists on disk", fs.existsSync(path.join(ROOT, "public/profile356.css")));
 
 part("B. The design system pins");
@@ -66,7 +66,7 @@ check("sections number lazily: an absent section never leaves a numbering gap", 
 check("the public profile renders the kit", appJs.includes("renderPublicProfile") && appJs.includes("k356CoverHtml({ photoUrl: p.photoUrl"));
 check("the score carries BOTH counts", appJs.includes("local followers") && appJs.includes("total followers"));
 check("honesty labels survive: self-reported wording present", appJs.includes("Self-reported: the creator's own number") && appJs.includes("Self-reported by the creator."));
-check("Charter Creator status renders on the cover", appJs.includes('<span class="charter-seal sm">Charter Creator</span>'));
+check("Founding Creator status renders on the cover (Build -362 sanctioned rename of the -356 Charter pin)", appJs.includes("k362FoundingBadgeHtml()") && metaJs.includes("foundingBadge362()"));
 check("tier standing renders on the cover", appJs.includes("p.tierBand") && appJs.includes("c.tierBand"));
 check("the trust lines ride the new rates section", appJs.includes("BOOKME_GUARANTEE_LINE") && appJs.includes("BOOKME_STAYS_LINE"));
 check("the Standard Visit includes panel is in the kit", appJs.includes("What a booking includes") && appJs.includes("visitIncludesHtml"));
@@ -101,11 +101,11 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -356 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-361", String(bootRes.headers.get("x-signl-build")));
-  const servedCss = await (await fetch(BASE + "/profile356.css?v=2026.12.13-361")).text();
+  check("bootstrap carries the -356 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-362", String(bootRes.headers.get("x-signl-build")));
+  const servedCss = await (await fetch(BASE + "/profile356.css?v=2026.12.13-362")).text();
   check("served profile356.css carries the ink gradient", servedCss.includes("#1E4A41") && servedCss.includes("#122E2A"));
   const servedIndex = await (await fetch(BASE + "/")).text();
-  check("served shell references the kit stylesheet", servedIndex.includes("/profile356.css?v=2026.12.13-361"));
+  check("served shell references the kit stylesheet", servedIndex.includes("/profile356.css?v=2026.12.13-362"));
   const ghost = await fetch(BASE + "/api/c/no-such-creator-356");
   check("an unknown creator stays dark (404), visibility rules unchanged", ghost.status === 404, String(ghost.status));
 } finally {

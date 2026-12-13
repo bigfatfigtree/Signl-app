@@ -3528,3 +3528,17 @@ body.profile-view main { margin-left: auto; margin-right: auto; }
   .admin-card-total-num { font-size: 1.8rem; }
   .mkt-grid { grid-template-columns: 1fr; }
 }
+
+/* Build -362: language picker (signup + profile editor). The
+   field shows picked languages as removable chips; the panel
+   carries a search box over the full canonical list in a
+   scrollable checkbox list (catpick rows). */
+.langpick362-field { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid #D8D2C4; border-radius: 12px; padding: 10px; background: #fff; }
+.langpick362-chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1 1 auto; align-items: center; }
+.langpick362-chip { display: inline-flex; align-items: center; gap: 6px; background: #EEF6F3; border: 1px solid #CBE3D8; border-radius: 999px; padding: 4px 6px 4px 10px; font-weight: 700; font-size: 13px; }
+.langpick362-chip button { border: 0; background: transparent; font-size: 15px; cursor: pointer; line-height: 1; padding: 0 2px; color: inherit; }
+.langpick362-none { color: #8a8271; font-size: 13px; }
+.langpick362-panel { margin-top: 8px; border: 1px solid #D8D2C4; border-radius: 12px; padding: 10px; background: #fff; }
+.langpick362-panel input[type="search"] { width: 100%; margin-bottom: 8px; }
+.langpick362-list { max-height: 240px; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+@media (max-width: 600px) { .langpick362-list { grid-template-columns: 1fr; } }

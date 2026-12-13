@@ -3450,7 +3450,7 @@ async function buildPromptingAdmin(days) {
   const coaching = { offered, done, snoozed: count("creator_step_snoozed"), byStep: rollupMerge(rollups, "stepByType"), distribution: dist, ladderComplete: complete, creatorsTracked: coached, completionRate: offered ? Math.round((done / offered) * 100) : null };
   return { campaign, coaching };
 }
-const { MARKETS, normalizeMarketName, resolveTypedCity, TIERS, CREATOR_CATEGORIES, COMP_CATEGORIES, BUSINESS_CATEGORIES, PLANS, planBookFor, planInBook, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE, currencyForMarket, paidFloorForMarket, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea } = require("./markets");
+const { MARKETS, normalizeMarketName, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, PLANS, planBookFor, planInBook, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE, currencyForMarket, paidFloorForMarket, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea } = require("./markets");
 const { computeLocalImpactScore, summarizeHistory } = require("./score");
 const { computeFit, buildFitNote, CATEGORY_FIT } = require("./fit");
 const { computeMatchScore } = require("./match");
@@ -13045,6 +13045,26 @@ async function maybeSendRecruiterKit() {
   });
 }
 
+// Build -362: languages validation, shared by the profile-update
+// handler and both register builders. Omitted is the caller's
+// concern (keep / empty at signup); here: null clears, an array
+// validates string-by-string against the canonical
+// CREATOR_LANGUAGES list (an off-list value is an error naming
+// it, never a silent drop), dedupes, and caps at 20.
+function cleanLanguages362(raw) {
+  if (raw === null) return { languages: [] };
+  if (!Array.isArray(raw)) return { error: "Languages must be a list of language names." };
+  const out = [];
+  for (const x of raw) {
+    const v = String(x || "").trim();
+    if (!v) continue;
+    if (!CREATOR_LANGUAGES.includes(v)) return { error: `\"${v}\" is not a language on the list. Pick from the language list.` };
+    if (!out.includes(v)) out.push(v);
+  }
+  if (out.length > 20) return { error: "That is more languages than a profile can list. Pick the ones you actually post in." };
+  return { languages: out };
+}
+
 function cleanStringList(value, allowed, maxItems) {
   let list = [];
   if (Array.isArray(value)) list = value;
@@ -15377,6 +15397,9 @@ async function publicProfilePayload(u) {
     // Spanish-speaking audience share (S2): self-reported,
     // rides beside the local % on the public profile payload.
     spanishAudiencePct: c.spanishAudiencePct === undefined ? null : c.spanishAudiencePct,
+    // Build -362: the languages the creator speaks and can post
+    // in, canonical CREATOR_LANGUAGES strings; empty = unset.
+    languages: Array.isArray(c.languages) ? c.languages : [],
     localImpactScore: impact ? impact.score : null,
     // Build -356: press-kit profile fields. avgViews is the
     // creator's own typical-views figure (already editable on her
@@ -15491,6 +15514,7 @@ async function bookMePayload(u, viewer) {
     categories: full.categories,
     spanishContent: full.spanishContent,
     spanishAudiencePct: full.spanishAudiencePct,
+    languages: full.languages,
     musician: full.musician,
     musicPerform: full.musicPerform,
     musicCreate: full.musicCreate,
@@ -23379,6 +23403,11 @@ async function handleRegister(event, linkCtx) {
   const uniResolved = resolveUniversity(b.university);
 
   const signupArea = role === "creator" ? cleanCreatorArea(b, user.market) : "";
+  // Build -362: signup languages (optional, both creator doors):
+  // validated against the canonical list exactly as a profile
+  // save validates them; omitted stores an empty list.
+  const signupLanguages = role === "creator" && b.languages !== undefined ? cleanLanguages362(b.languages) : { languages: [] };
+  if (signupLanguages.error) return err(400, signupLanguages.error);
 
   if (role === "creator" && quickClaim) {
     // Step one of the two-step claim: the record carries the
@@ -23420,6 +23449,7 @@ async function handleRegister(event, linkCtx) {
       suggestedTier: tierForFollowers(quickFacts.totalAudience),
       computedTier: tierForFollowers(quickFacts.totalAudience),
       categories: quickFacts.categories,
+      languages: signupLanguages.languages,
       compCategories: [],
       openToPaidCampaigns: false,
       compOpen: true,
@@ -23548,6 +23578,7 @@ async function handleRegister(event, linkCtx) {
       suggestedTier,
       computedTier: suggestedTier,
       categories,
+      languages: signupLanguages.languages,
       compCategories: (() => {
         const list = cleanStringList(b.compCategories, COMP_CATEGORIES, 8);
         // Paid cash campaigns are a Headliners-tier (15k+) option only.
@@ -28757,6 +28788,7 @@ async function partnerSummary(user) {
         tier: u.creator ? normalizeTierBand(u.creator.tierBand) : "",
         localAudiencePct: u.creator && typeof u.creator.localAudiencePct === "number" ? u.creator.localAudiencePct : null,
         spanishAudiencePct: u.creator && typeof u.creator.spanishAudiencePct === "number" ? u.creator.spanishAudiencePct : null,
+        languages: u.creator && Array.isArray(u.creator.languages) ? u.creator.languages : [],
         status: u.status || "",
         complete: u.status === "approved" && profileCompleteOf(u),
         market: normalizeMarketName(u.market),
@@ -33584,6 +33616,7 @@ async function route(event) {
       markets: MARKETS,
       tiers: TIERS,
       creatorCategories: CREATOR_CATEGORIES,
+      creatorLanguages: CREATOR_LANGUAGES,
       professions: PROFESSIONS,
       compCategories: COMP_CATEGORIES,
       businessCategories: BUSINESS_CATEGORIES,
@@ -36370,6 +36403,18 @@ async function route(event) {
         const pct = Number.isFinite(numPct) ? Math.max(0, Math.min(100, numPct)) : null;
         changes.spanishAudiencePct = [user.creator.spanishAudiencePct === undefined ? null : user.creator.spanishAudiencePct, pct];
         c.spanishAudiencePct = pct;
+      }
+      // Build -362: languages the creator speaks and can post
+      // in. Same write discipline as spanishAudiencePct above:
+      // an omitted field keeps the stored value, null clears,
+      // an array validates against the canonical list (off-list
+      // values refuse the save, named), dedupes and caps.
+      // Deliberately NOT a completeness field.
+      if (b.languages !== undefined) {
+        const langRes = cleanLanguages362(b.languages);
+        if (langRes.error) return err(400, langRes.error);
+        changes.languages = [Array.isArray(user.creator.languages) ? user.creator.languages : [], langRes.languages];
+        c.languages = langRes.languages;
       }
       // Language preference (S1): the profile can also set or
       // clear the stored preference (a claim finished on a

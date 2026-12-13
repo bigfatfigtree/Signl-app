@@ -1468,6 +1468,38 @@ function normalizeTierBand(b) {
 // (join chips, profile editing, Discover chips, preview) reads this
 // one list through bootstrap, and every save path validates against
 // it, so new values land everywhere at once. "Other" stays last.
+// Build -362: the languages a creator speaks and can post in.
+// One canonical list by English name: the signup + profile-editor
+// picker renders it (via bootstrap), and every save path
+// validates against it, so a stored value is always one of these
+// exact strings. Optional field, never a completeness gate.
+const CREATOR_LANGUAGES = [
+  "Afrikaans", "Albanian", "American Sign Language", "Amharic", "Arabic", "Armenian", "Azerbaijani",
+  "Basque", "Bengali", "Bosnian", "Bulgarian", "Burmese",
+  "Cantonese", "Catalan", "Croatian", "Czech",
+  "Danish", "Dutch",
+  "English", "Estonian",
+  "Farsi (Persian)", "Finnish", "French",
+  "Galician", "Georgian", "German", "Greek", "Gujarati",
+  "Hausa", "Hebrew", "Hindi", "Hungarian",
+  "Icelandic", "Igbo", "Indonesian", "Irish", "Italian",
+  "Japanese",
+  "Kannada", "Kazakh", "Khmer", "Korean", "Kurdish",
+  "Lao", "Latvian", "Lithuanian",
+  "Macedonian", "Malay", "Malayalam", "Mandarin", "Marathi", "Mongolian", "Montenegrin",
+  "Nepali", "Norwegian",
+  "Pashto", "Polish", "Portuguese", "Punjabi",
+  "Romanian", "Russian",
+  "Serbian", "Sinhala", "Slovak", "Slovenian", "Somali", "Spanish", "Swahili", "Swedish",
+  "Tagalog (Filipino)", "Tamil", "Telugu", "Thai", "Turkish",
+  "Ukrainian", "Urdu", "Uzbek",
+  "Vietnamese",
+  "Welsh",
+  "Xhosa",
+  "Yoruba",
+  "Zulu",
+];
+
 const CREATOR_CATEGORIES = [
   "Food & Drink", "Nightlife", "Beauty & Grooming", "Fitness & Wellness",
   "Health & Wellness", "Retail & Shopping", "Attractions & Events",
@@ -2763,4 +2795,4 @@ function resolveTypedCity(raw, hints, markets) {
   };
 }
 
-module.exports = { MARKETS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, COMP_CATEGORIES, BUSINESS_CATEGORIES, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };
+module.exports = { MARKETS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };

@@ -302,6 +302,38 @@ function profileGalleryHtml(p) {
   return `<div class="gal-row">${list.slice(1).map((src) => `<img class="gal-row-img" src="${escHtml(src)}" alt="" loading="lazy">`).join("")}</div>`;
 }
 
+// ---------- Build -362: badge emblems + languages (server
+// mirror of app.js k362* — the two must never diverge) ----------
+// The Founding Creator label is ONE string per renderer; the
+// stored charter flag never moves. Tier facts come from the
+// app's own tier table (lib/markets.js TIERS): the band is set
+// automatically from the creator's TOTAL followers across
+// every platform. Explainer copy reuses the app's existing
+// Charter answer (founding class, approved before their market
+// launched, the seal is permanent, new paid offers seen 24
+// hours before everyone else) in plain words.
+const K362_FOUNDING_LABEL = "Founding Creator";
+const K362_TIER_RANGES = { Headliners: "15,000 or more", Locals: "2,000 to 15,000", Neighbors: "500 to 2,000" };
+function badge362(o) {
+  return `<span class="k362-badge"><span class="k362-med"><i>${o.glyph}</i></span><span class="k362-bl"><span class="k362-t">${escHtml(o.label)}</span>${o.sub ? `<span class="k362-s">${escHtml(o.sub)}</span>` : ""}</span><button type="button" class="k362-info" onclick="return k362BadgeInfo(event,this)" aria-label="What the ${escHtml(o.label)} badge means">i</button><span class="k362-pop" hidden>${o.explain}</span></span>`;
+}
+function foundingBadge362() {
+  return badge362({ glyph: "&#10022;", label: K362_FOUNDING_LABEL, sub: "Founding class", explain: `<b>${K362_FOUNDING_LABEL}:</b> one of the first creators approved on Magpie in their market, before it launched. The badge is permanent, and founding creators see new paid offers 24 hours before everyone else.` });
+}
+function tierBadge362(tier) {
+  const range = K362_TIER_RANGES[tier] || "";
+  return badge362({ glyph: "&#9733;", label: tier, sub: range ? `${range} total followers` : "", explain: `<b>${escHtml(tier)}:</b> ${tier === "Headliners" ? "Magpie's top tier. " : ""}Magpie sets each creator's tier automatically from their total followers across all their platforms${range ? `: ${escHtml(range)} total followers is ${escHtml(tier)}` : ""}. Nobody picks their own tier.` });
+}
+// Languages line for the masthead: spelled out in full beside
+// the identity; unset = the element is entirely gone.
+function langs362(languages) {
+  const list = (Array.isArray(languages) ? languages : []).filter(Boolean);
+  if (!list.length) return "";
+  const bold = list.map((x) => `<b>${escHtml(x)}</b>`);
+  const joined = bold.length === 1 ? bold[0] : bold.slice(0, -1).join(", ") + " &amp; " + bold[bold.length - 1];
+  return `<div class="k362-langs"><span class="k362-langs-tick"></span><span class="k362-langs-lab">Posts in</span><span class="k362-langs-vals">${joined}</span></div>`;
+}
+
 function profileBodyHtml(p, place) {
   // Build -356: the server render carries the same press-kit
   // design as the client render (public/app.js renderPublicProfile),
@@ -315,9 +347,6 @@ function profileBodyHtml(p, place) {
   const bd = p.audienceBreakdown;
   const breakdown = bd && Array.isArray(bd.segments) && bd.segments.length ? `
       <div style="margin:14px 0 0">
-        <div style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:rgba(255,255,255,.16)" role="img" aria-label="Where this creator's audience lives">
-          ${[...bd.segments].sort((a, b) => (a.market === view.market ? -1 : b.market === view.market ? 1 : b.pct - a.pct)).map((s, i) => `<span style="display:block;width:${Number(s.pct) || 0}%;background:${WORK_SEG_COLORS[i] || "#5F7265"}"></span>`).join("")}
-        </div>
         <p class="small" style="margin:6px 0 0;color:#A7C8BB">Where their audience lives: ${[...bd.segments].sort((a, b) => (a.market === view.market ? -1 : b.market === view.market ? 1 : b.pct - a.pct)).map((s) => { const cnt = followersForPct(s.pct, total); return `${escHtml(s.market)} ${Number(s.pct) || 0}%${cnt ? ` &middot; ${cnt} followers` : ""}`; }).join(" &middot; ")}${bd.elsewherePct > 0 ? ` &middot; everywhere else ${bd.elsewherePct}%` : ""}. ${(() => { const vSegs = bd.segments.filter((s) => s.verified).map((s) => escHtml(s.market)); const isShot = (p.localAudienceSource || "") === "Instagram screenshot"; const shotStale = isShot && p.localAudienceAsOf && (Date.now() - Date.parse(p.localAudienceAsOf) > 45 * 86400000); const shotLine = "From the creator's Instagram audience screenshot, confirmed by the creator." + (shotStale ? " That screenshot is more than 45 days old." : ""); return vSegs.length === 0 ? (isShot ? shotLine : "Self-reported by the creator.") : vSegs.length === bd.segments.length ? "Verified from Instagram." : isShot ? `${vSegs.join(" and ")} verified from Instagram; the rest comes from the creator's Instagram audience screenshot, confirmed by the creator.` : `${vSegs.join(" and ")} verified from Instagram; the rest is self-reported by the creator.`; })()}</p>
       </div>` : "";
   const regularsTotal = p.proof && typeof p.proof.customersCounted === "number" ? p.proof.customersCounted + (typeof p.proof.cameBacks === "number" ? p.proof.cameBacks : 0) : 0;
@@ -391,7 +420,6 @@ function profileBodyHtml(p, place) {
         <div class="k356-what">local followers in ${escHtml(view.market)}</div>
         <div class="k359-subnums"><span class="k359-pct">${Number(view.pct) || 0}% local</span><span class="k359-sep">&middot;</span><span class="k359-total">${total.toLocaleString("en-US")} total followers</span></div>` : `<div class="k356-big k356-grad-text">${Number(view.pct) || 0}%</div>
         <div class="k356-what">of ${escHtml(firstName)}'s followers live in ${escHtml(view.market)}</div>`}
-        <div class="k356-bar"><i style="width:${Math.max(0, Math.min(100, Number(view.pct) || 0))}%"></i></div>
         <div class="k356-src">${srcLabel}</div>
         ${breakdown}
         ${demo359}
@@ -451,14 +479,15 @@ function profileBodyHtml(p, place) {
   const quoteR = (Array.isArray(p.reviews) ? p.reviews : []).find((x) => x && x.comment);
   const quote = quoteR ? `<div class="k356-section"><div class="k356-quote"><div class="mark k356-grad-text">&ldquo;</div><div class="q">${escHtml(quoteR.comment)}</div><div class="a">Owner &middot; ${escHtml(quoteR.businessName || "A Magpie business")}</div></div></div>` : "";
   const badges = [
-    p.charter ? `<span class="charter-seal sm">Charter Creator</span>` : `<span class="badge">Founding Creator</span>`,
-    p.tierBand ? `<span class="badge">${escHtml(p.tierBand)}</span>` : "",
+    foundingBadge362(),
+    p.tierBand ? tierBadge362(p.tierBand) : "",
     p.campusBadge ? `<span class="badge">${escHtml(p.campusBadge)}</span>` : "",
     p.isRealtor ? `<span class="badge">Realtor</span>` : "",
     p.realPeopleChecked ? `<span class="badge ok">Checked by a person</span>` : "",
   ].filter(Boolean).join("");
-  const strip357 = chans.filter((ch) => ch.followers > 0).length ? `<div class="k357-strip">${chans.filter((ch) => ch.followers > 0).map((ch) => { const inner = `<span class="k357-strip-pl">${escHtml(ch.label || ch.platform)}</span> <b>${fmtFollowers(ch.followers)}</b>`; const href = socialUrl361(ch.platform, ch.handle, ch.url); return href ? `<a class="k357-strip-item k361-strip-link" href="${escHtml(href)}" target="_blank" rel="noopener">${inner}</a>` : `<span class="k357-strip-item">${inner}</span>`; }).join(`<span class="k357-strip-dot">&middot;</span>`)}</div>` : "";
-  const panel357 = `<div class="k357-panel"><div class="k357-panel-top"><img class="k356-logo" src="/assets/logo-white.png" alt="Magpie"><div class="k356-mk">Media kit <i>&middot;</i> 2026</div></div><div class="k357-panel-id"><div class="k356-city">${escHtml(place)}${p.neighborhood ? ` &middot; ${escHtml(p.neighborhood)}` : ""}</div><h1 class="k356-name">${escHtml(profileDisplayName(p))}</h1><div class="k356-sub">${metaHandle(p.handle) ? `<b>@${escHtml(metaHandle(p.handle))}</b> &middot; ` : ""}${p.pitchLine ? escHtml(p.pitchLine) : escHtml(p.primaryPlatformLabel || "Instagram")}</div><div class="k356-badges">${badges}</div>${profileHeaderSocialsHtml(p) ? `<div class="k357-socials">${profileHeaderSocialsHtml(p)}</div>` : ""}</div>${strip357}${(view.pct === null || view.pct === undefined) ? "" : `<div class="k357-panel-score">${score}</div>`}<a class="k356-book k357-panel-book" href="/">Book ${escHtml(firstName)}</a></div>`;
+  const stripChans362 = chans.filter((ch) => ch.followers > 0).slice().sort((a, b) => (b.followers || 0) - (a.followers || 0)).slice(0, 3);
+  const strip357 = stripChans362.length ? `<div class="k357-strip">${stripChans362.map((ch) => { const inner = `<span class="k357-strip-pl">${escHtml(ch.label || ch.platform)}</span> <b>${fmtFollowers(ch.followers)}</b>`; const href = socialUrl361(ch.platform, ch.handle, ch.url); return href ? `<a class="k357-strip-item k361-strip-link" href="${escHtml(href)}" target="_blank" rel="noopener">${inner}</a>` : `<span class="k357-strip-item">${inner}</span>`; }).join(`<span class="k357-strip-dot">&middot;</span>`)}</div>` : "";
+  const panel357 = `<div class="k357-panel"><div class="k357-panel-top"><img class="k356-logo" src="/assets/logo-white.png" alt="Magpie"><div class="k356-mk">Media kit <i>&middot;</i> 2026</div></div><div class="k357-panel-id"><div class="k356-city">${escHtml(place)}${p.neighborhood ? ` &middot; ${escHtml(p.neighborhood)}` : ""}</div><h1 class="k356-name">${escHtml(profileDisplayName(p))}</h1><div class="k356-sub">${metaHandle(p.handle) ? `<b>@${escHtml(metaHandle(p.handle))}</b> &middot; ` : ""}${p.pitchLine ? escHtml(p.pitchLine) : escHtml(p.primaryPlatformLabel || "Instagram")}</div>${langs362(p.languages)}<div class="k356-badges">${badges}</div>${profileHeaderSocialsHtml(p) ? `<div class="k357-socials">${profileHeaderSocialsHtml(p)}</div>` : ""}</div>${strip357}${(view.pct === null || view.pct === undefined) ? "" : `<div class="k357-panel-score">${score}</div>`}<a class="k356-book k357-panel-book" href="/">Book ${escHtml(firstName)}</a></div>`;
   return `
   <div class="public-profile k356 k357 theme-${escHtml(p.pageTheme || "ink")}" data-server-rendered="1" data-profile-handle="${escHtml(p.handle || "")}">
     <div class="k356-cover">
@@ -471,6 +500,7 @@ function profileBodyHtml(p, place) {
         <h1 class="k356-name">${escHtml(profileDisplayName(p))}</h1>
         <div class="k356-rule"></div>
         <div class="k356-sub">${metaHandle(p.handle) ? `<b>@${escHtml(metaHandle(p.handle))}</b> &middot; ` : ""}${p.pitchLine ? escHtml(p.pitchLine) : escHtml(p.primaryPlatformLabel || "Instagram")}</div>
+        ${langs362(p.languages)}
         <div class="k356-badges">${badges}</div>
         ${profileHeaderSocialsHtml(p) ? `<div class="k357-socials">${profileHeaderSocialsHtml(p)}</div>` : ""}
       </div>

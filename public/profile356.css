@@ -640,3 +640,34 @@ a.k357-strip-item.k361-strip-link:hover .k357-strip-pl { text-decoration: underl
   .public-profile.k357 .k357-sec-everywhere .k361-tile-row .pc .n { font-size: 30px; }
   .public-profile.k357 .k357-sec-everywhere .k361-tile-row .pl { margin-top: 6px; }
 }
+
+/* ================================================================
+   Build -362: badge emblems + languages line (Jeff, 2026-12-13).
+   1. Founding Creator + tier badges are emblems/medallions, not
+      pill buttons: a gradient-ring medallion with a dark centre,
+      the label in two lines beside it, and a small (i) that pops
+      a plain-words explanation (.k362-pop, toggled by
+      k362BadgeInfo in app.js; the server render carries the
+      same markup and the same handler name).
+   2. The languages line sits in the masthead under the sub:
+      a gradient tick, a small "Posts in" label, the languages
+      spelled out in full. Unset languages render no element.
+   3. The two percentage bars are gone (local-audience bar in
+      the score showpiece, segmented audience-lives bar): the
+      .k356-bar rule stays for any legacy surface but the kit
+      score no longer emits it; counts and % stay as type.
+   ================================================================ */
+.k356-badges:has(.k362-badge) { gap: 10px 16px; align-items: flex-start; }
+.k362-badge { position: relative; display: inline-flex; align-items: center; gap: 9px; color: #fff; text-shadow: 0 1px 7px rgba(0,0,0,.65); }
+.k362-med { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: var(--k356-grad); padding: 2.5px; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+.k362-med i { display: flex; width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(165deg,#0E4066,#062137); align-items: center; justify-content: center; font-style: normal; font-size: 15px; line-height: 1; color: #35D465; }
+.k362-bl { line-height: 1.15; }
+.k362-t { display: block; font-size: 12.5px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.k362-s { display: block; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .78; margin-top: 2px; white-space: nowrap; }
+.k362-info { flex: 0 0 auto; width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid currentColor; background: transparent; color: inherit; opacity: .85; display: flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 900; font-style: italic; font-family: Georgia, serif; cursor: pointer; padding: 0; }
+.k362-pop { position: absolute; top: calc(100% + 8px); left: 0; z-index: 60; width: min(280px, 78vw); background: #0B3556; color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45; font-weight: 500; text-shadow: none; box-shadow: 0 10px 30px rgba(0,0,0,.35); white-space: normal; }
+.k362-pop[hidden] { display: none; }
+.k362-langs { display: flex; align-items: center; gap: 9px; margin-top: 11px; font-size: 13px; font-weight: 700; color: #fff; text-shadow: 0 1px 7px rgba(0,0,0,.6); }
+.k362-langs-tick { flex: 0 0 auto; width: 22px; height: 4px; border-radius: 2px; background: var(--k356-grad); }
+.k362-langs-lab { font-size: 10px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; opacity: .75; }
+.k362-langs-vals b { font-weight: 900; }

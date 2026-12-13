@@ -844,7 +844,10 @@ function k356Section(no, title, inner, opts) {
 // that platform when it resolves (k361SocialUrl); otherwise it
 // stays a plain span, exactly as before.
 function k357StripHtml(channels) {
-  const chans = (Array.isArray(channels) ? channels : []).filter((ch) => ch && ch.followers > 0);
+  // Build -362: the strip carries the creator's TOP THREE
+  // channels by follower count, not every channel in record
+  // order. Sorting is over a copy; the payload never moves.
+  const chans = (Array.isArray(channels) ? channels : []).filter((ch) => ch && ch.followers > 0).slice().sort((a, b) => (b.followers || 0) - (a.followers || 0)).slice(0, 3);
   if (!chans.length) return "";
   return `<div class="k357-strip">${chans.map((ch) => { const inner = `<span class="k357-strip-pl">${esc(ch.label || ch.platform)}</span> <b>${fmtFollowers(ch.followers)}</b>`; const href = typeof k361SocialUrl === "function" ? k361SocialUrl(ch.platform, ch.handle, ch.url) : ""; return href ? `<a class="k357-strip-item k361-strip-link" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>` : `<span class="k357-strip-item">${inner}</span>`; }).join(`<span class="k357-strip-dot">&middot;</span>`)}</div>`;
 }
@@ -860,6 +863,7 @@ function k357PanelHtml(o) {
       <div class="k356-city">${o.placeLine || ""}</div>
       <h1 class="k356-name">${esc(o.name || "")}</h1>
       ${o.sub ? `<div class="k356-sub">${o.sub}</div>` : ""}
+      ${o.langsHtml || ""}
       ${o.badgesHtml ? `<div class="k356-badges">${o.badgesHtml}</div>` : ""}
       ${o.socialsHtml ? `<div class="k357-socials">${o.socialsHtml}</div>` : ""}
     </div>
@@ -883,6 +887,7 @@ function k356CoverHtml(o) {
       <h1 class="k356-name">${esc(o.name || "")}</h1>
       <div class="k356-rule"></div>
       ${o.sub ? `<div class="k356-sub">${o.sub}</div>` : ""}
+      ${o.langsHtml || ""}
       ${badges ? `<div class="k356-badges">${badges}</div>` : ""}
       ${o.socialsHtml ? `<div class="k357-socials">${o.socialsHtml}</div>` : ""}
     </div>
@@ -905,7 +910,6 @@ function k356ScoreHtml(o) {
     <div class="k356-what">local followers in ${esc(o.market || "")}</div>
     <div class="k359-subnums"><span class="k359-pct">${pct}% local</span><span class="k359-sep">&middot;</span><span class="k359-total">${k356Num(o.total)} total followers</span></div>` : `<div class="k356-big k356-grad-text">${pct}%</div>
     <div class="k356-what">of ${esc(o.possessive || "their")} followers live in ${esc(o.market || "")}</div>`}
-    <div class="k356-bar"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>
     ${o.sourceHtml ? `<div class="k356-src">${o.sourceHtml}</div>` : ""}
     ${o.extraHtml || ""}
   </div>`;
@@ -989,6 +993,96 @@ function k361ChannelRowHtml(inner, href) {
   return href
     ? `<a class="k356-prow k361-prow-link" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>`
     : `<div class="k356-prow">${inner}</div>`;
+}
+// ---------- Build -362: badge emblems + languages ----------
+// The Founding Creator label is ONE string per renderer (this
+// is the client copy; profile-meta.js carries the server copy):
+// renaming the badge is a one-line change here and there, and
+// the stored charter flag never moves.
+const K362_FOUNDING_LABEL = "Founding Creator";
+// Tier facts come from the app's own tier table (lib/markets.js
+// TIERS, mirrored by previewTierFor): the band is set
+// automatically from the creator's TOTAL followers across every
+// platform. Neighbors 500-2,000, Locals 2,000-15,000,
+// Headliners 15,000+.
+const K362_TIER_RANGES = { Headliners: "15,000 or more", Locals: "2,000 to 15,000", Neighbors: "500 to 2,000" };
+// Badge explainer copy reuses the app's existing Charter answer
+// (the Maggie knowledge entry: founding class, approved before
+// their market launched, the seal is permanent, new paid offers
+// seen 24 hours before everyone else) in plain words.
+function k362BadgeHtml(o) {
+  return `<span class="k362-badge"><span class="k362-med"><i>${o.glyph}</i></span><span class="k362-bl"><span class="k362-t">${esc(o.label)}</span>${o.sub ? `<span class="k362-s">${esc(o.sub)}</span>` : ""}</span><button type="button" class="k362-info" onclick="return k362BadgeInfo(event,this)" aria-label="What the ${esc(o.label)} badge means">i</button><span class="k362-pop" hidden>${o.explain}</span></span>`;
+}
+function k362FoundingBadgeHtml() {
+  return k362BadgeHtml({ glyph: "&#10022;", label: K362_FOUNDING_LABEL, sub: "Founding class", explain: `<b>${K362_FOUNDING_LABEL}:</b> one of the first creators approved on Magpie in their market, before it launched. The badge is permanent, and founding creators see new paid offers 24 hours before everyone else.` });
+}
+function k362TierBadgeHtml(tier) {
+  const range = K362_TIER_RANGES[tier] || "";
+  return k362BadgeHtml({ glyph: "&#9733;", label: tier, sub: range ? `${range} total followers` : "", explain: `<b>${esc(tier)}:</b> ${tier === "Headliners" ? "Magpie's top tier. " : ""}Magpie sets each creator's tier automatically from their total followers across all their platforms${range ? `: ${esc(range)} total followers is ${esc(tier)}` : ""}. Nobody picks their own tier.` });
+}
+function k362BadgeInfo(ev, btn) {
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+  const wrap = btn.closest(".k362-badge");
+  const pop = wrap ? wrap.querySelector(".k362-pop") : null;
+  if (!pop) return false;
+  const open = pop.hidden;
+  document.querySelectorAll(".k362-pop").forEach((x) => { x.hidden = true; });
+  pop.hidden = !open;
+  return false;
+}
+// Languages line for the masthead (Build -362): spelled out in
+// full, beside the identity. Unset = the element is entirely
+// gone (no placeholder).
+function k362LangsHtml(languages) {
+  const list = (Array.isArray(languages) ? languages : []).filter(Boolean);
+  if (!list.length) return "";
+  const bold = list.map((x) => `<b>${esc(x)}</b>`);
+  const joined = bold.length === 1 ? bold[0] : bold.slice(0, -1).join(", ") + " &amp; " + bold[bold.length - 1];
+  return `<div class="k362-langs"><span class="k362-langs-tick"></span><span class="k362-langs-lab">Posts in</span><span class="k362-langs-vals">${joined}</span></div>`;
+}
+// Language picker (Build -362): one component for signup and
+// the profile editor. The field shows the picked languages as
+// removable chips; tapping Choose opens a panel with a search
+// box over the full canonical list (bootstrap creatorLanguages,
+// with the same list baked in as a fallback). Checkbox rows are
+// named "<prefix>-lang", so every reader sees the same values.
+const K362_LANGS_FALLBACK = ["Afrikaans","Albanian","American Sign Language","Amharic","Arabic","Armenian","Azerbaijani","Basque","Bengali","Bosnian","Bulgarian","Burmese","Cantonese","Catalan","Croatian","Czech","Danish","Dutch","English","Estonian","Farsi (Persian)","Finnish","French","Galician","Georgian","German","Greek","Gujarati","Hausa","Hebrew","Hindi","Hungarian","Icelandic","Igbo","Indonesian","Irish","Italian","Japanese","Kannada","Kazakh","Khmer","Korean","Kurdish","Lao","Latvian","Lithuanian","Macedonian","Malay","Malayalam","Mandarin","Marathi","Mongolian","Montenegrin","Nepali","Norwegian","Pashto","Polish","Portuguese","Punjabi","Romanian","Russian","Serbian","Sinhala","Slovak","Slovenian","Somali","Spanish","Swahili","Swedish","Tagalog (Filipino)","Tamil","Telugu","Thai","Turkish","Ukrainian","Urdu","Uzbek","Vietnamese","Welsh","Xhosa","Yoruba","Zulu"];
+function k362LangList() {
+  const boot = (state.boot && state.boot.creatorLanguages) || [];
+  return boot.length ? boot : K362_LANGS_FALLBACK;
+}
+function langPick362Chips(prefix, sel) {
+  const list = Array.isArray(sel) ? sel : [];
+  if (!list.length) return `<span class="langpick362-none">No languages picked yet</span>`;
+  return list.map((l) => `<span class="langpick362-chip">${esc(l)}<button type="button" onclick="return langPick362Remove('${prefix}','${esc(l)}')" aria-label="Remove ${esc(l)}">&times;</button></span>`).join("");
+}
+function langPick362Html(prefix, selected) {
+  const sel = Array.isArray(selected) ? selected : [];
+  return `<div class="langpick362" id="${prefix}-langpick"><div class="langpick362-field"><span class="langpick362-chips" id="${prefix}-lang-chips">${langPick362Chips(prefix, sel)}</span><button type="button" class="btn small-btn ghost" onclick="return langPick362Toggle('${prefix}')">${sel.length ? "Edit languages" : "Choose languages"}</button></div><div class="langpick362-panel" id="${prefix}-lang-panel" hidden><input type="search" id="${prefix}-lang-search" placeholder="Search languages" oninput="langPick362Filter('${prefix}')"><div class="langpick362-list">${k362LangList().map((l) => `<label class="catpick-row langpick362-row" data-lang="${esc(l.toLowerCase())}"><input type="checkbox" name="${prefix}-lang" value="${esc(l)}" ${sel.includes(l) ? "checked" : ""} onchange="langPick362Sync('${prefix}')"><span>${esc(l)}</span></label>`).join("")}</div></div></div>`;
+}
+function langPick362Values(prefix) {
+  return [...document.querySelectorAll(`input[name="${prefix}-lang"]:checked`)].map((x) => x.value);
+}
+function langPick362Toggle(prefix) {
+  const panel = document.getElementById(prefix + "-lang-panel");
+  if (panel) { panel.hidden = !panel.hidden; if (!panel.hidden) { const s = document.getElementById(prefix + "-lang-search"); if (s) s.focus(); } }
+  return false;
+}
+function langPick362Filter(prefix) {
+  const q = (document.getElementById(prefix + "-lang-search") || {}).value || "";
+  const needle = q.trim().toLowerCase();
+  document.querySelectorAll(`#${prefix}-lang-panel .langpick362-row`).forEach((row) => { row.style.display = !needle || (row.getAttribute("data-lang") || "").includes(needle) ? "" : "none"; });
+  return false;
+}
+function langPick362Sync(prefix) {
+  const chips = document.getElementById(prefix + "-lang-chips");
+  if (chips) chips.innerHTML = langPick362Chips(prefix, langPick362Values(prefix));
+  return false;
+}
+function langPick362Remove(prefix, lang) {
+  const box = [...document.querySelectorAll(`input[name="${prefix}-lang"]`)].find((x) => x.value === lang);
+  if (box) box.checked = false;
+  return langPick362Sync(prefix);
 }
 // Platform tracklist rows from the payload channels (the same
 // channelsFor226 data the old Social accounts block read).
@@ -1156,9 +1250,6 @@ async function renderPublicProfile() {
   const bd = p.audienceBreakdown;
   const breakdownHtml = bd && bd.segments && bd.segments.length ? `
     <div style="margin:14px 0 0">
-      <div style="display:flex;height:14px;border-radius:999px;overflow:hidden;background:#E3F5EA" role="img" aria-label="Where this creator's audience lives">
-        ${[...bd.segments].sort((a, b) => (a.market === view.market ? -1 : b.market === view.market ? 1 : b.pct - a.pct)).map((s, i) => `<span style="display:block;width:${s.pct}%;background:${bdSegColors[i] || "#5F7265"}"></span>`).join("")}
-      </div>
       <p class="small muted" style="margin:6px 0 0">Where their audience lives: ${[...bd.segments].sort((a, b) => (a.market === view.market ? -1 : b.market === view.market ? 1 : b.pct - a.pct)).map((s) => { const cnt = followersForPct(s.pct, total); return `${esc(s.market)} ${s.pct}%${cnt ? ` &middot; ${cnt} followers` : ""}`; }).join(" &middot; ")}${bd.elsewherePct > 0 ? ` &middot; everywhere else ${bd.elsewherePct}%` : ""}. ${(() => { const vSegs = bd.segments.filter((s) => s.verified).map((s) => esc(s.market)); const isShot = (p.localAudienceSource || "") === "Instagram screenshot"; const shotStale = isShot && p.localAudienceAsOf && (Date.now() - Date.parse(p.localAudienceAsOf) > 45 * 86400000); const shotLine = "From the creator's Instagram audience screenshot, confirmed by the creator." + (shotStale ? " That screenshot is more than 45 days old." : ""); return vSegs.length === 0 ? (isShot ? shotLine : "Self-reported by the creator.") : vSegs.length === bd.segments.length ? "Verified from Instagram." : isShot ? `${vSegs.join(" and ")} verified from Instagram; the rest comes from the creator's Instagram audience screenshot, confirmed by the creator.` : `${vSegs.join(" and ")} verified from Instagram; the rest is self-reported by the creator.`; })()}</p>
     </div>` : "";
   const socialsBlock = tier >= 2 ? `
@@ -1184,8 +1275,8 @@ async function renderPublicProfile() {
   const kNext = () => ++kNo;
   const firstName356 = p.firstName || (p.name || "this creator").trim().split(" ")[0] || "this creator";
   const coverBadges = [
-    p.charter ? `<span class="charter-seal sm">Charter Creator</span>` : `<span class="badge">Founding Creator</span>`,
-    p.tierBand ? `<span class="badge">${esc(p.tierBand)}</span>` : "",
+    k362FoundingBadgeHtml(),
+    p.tierBand ? k362TierBadgeHtml(p.tierBand) : "",
     p.campusBadge ? `<span class="badge">${esc(p.campusBadge)}</span>` : "",
     p.isRealtor ? `<span class="badge">Realtor</span>` : "",
     p.levelBadge ? `<span class="badge">Level ${p.levelBadge.level} &middot; ${esc(p.levelBadge.name || "")}</span>` : "",
@@ -1205,7 +1296,7 @@ async function renderPublicProfile() {
   const panelBook = p.canBook || (tier === 1 && state.user)
     ? `<button type="button" class="k356-book k357-panel-book" onclick="return bookMeBook()">Book ${esc(firstName356)}</button>`
     : `<a class="k356-book k357-panel-book" href="#" onclick="return go('signin')">Book ${esc(firstName356)}</a>`;
-  const coverHtml357 = k356CoverHtml({ photoUrl: p.photoUrl, placeLine: `${place}${p.neighborhood ? ` &middot; ${esc(p.neighborhood)}` : ""}`, name: profileDisplayName(p), sub: coverSub, badges: coverBadges, socialsHtml: profileHeaderSocialsHtml(p), panelHtml: k357PanelHtml({ placeLine: `${place}${p.neighborhood ? ` &middot; ${esc(p.neighborhood)}` : ""}`, name: profileDisplayName(p), sub: coverSub, badgesHtml: coverBadges.filter(Boolean).join(""), socialsHtml: profileHeaderSocialsHtml(p), stripHtml: k357StripHtml(p.channels), scoreHtml: (view.pct === null || view.pct === undefined) ? "" : scoreHtml, bookHtml: panelBook }) });
+  const coverHtml357 = k356CoverHtml({ photoUrl: p.photoUrl, placeLine: `${place}${p.neighborhood ? ` &middot; ${esc(p.neighborhood)}` : ""}`, name: profileDisplayName(p), sub: coverSub, badges: coverBadges, langsHtml: k362LangsHtml(p.languages), socialsHtml: profileHeaderSocialsHtml(p), panelHtml: k357PanelHtml({ placeLine: `${place}${p.neighborhood ? ` &middot; ${esc(p.neighborhood)}` : ""}`, name: profileDisplayName(p), sub: coverSub, langsHtml: k362LangsHtml(p.languages), badgesHtml: coverBadges.filter(Boolean).join(""), socialsHtml: profileHeaderSocialsHtml(p), stripHtml: k357StripHtml(p.channels), scoreHtml: (view.pct === null || view.pct === undefined) ? "" : scoreHtml, bookHtml: panelBook }) });
   const everywhereHtml = k356Section(kNext, `${esc(firstName356)} everywhere`, k356ChannelsHtml(p, total, k361SnapshotRowsHtml(p)), { cls: "k357-sec-everywhere" });
   const snapshotHtml = k356Section(kNext, "Audience snapshot", k356SnapshotHtml(p), { cls: "k357-sec-snapshot" });
   const aboutInner = [
@@ -16187,6 +16278,7 @@ function renderJoinCreator() {
       </div>
       <div class="fgroup">
         <p class="fg-kicker">${T("What you create", "Lo que creas")}</p>
+        <div class="field"><label>${T("Languages you speak and can post in (optional)", "Idiomas que hablas y en los que puedes publicar (opcional)")}</label><p class="small muted" style="margin:4px 0 8px">${T("Shown on your profile, spelled out in full, so businesses know the languages you can post in.", "Se muestra en tu perfil, completo, para que los negocios sepan en qué idiomas puedes publicar.")}</p>${langPick362Html("jc", [])}</div>
         <div class="field"><label>${T("What do you create in? (pick at least one)", "¿En qué categorías creas? (elige al menos una)")}</label><p class="small muted" style="margin:4px 0 8px">${T("Tick everything that fits what you post. Most creators pick a few.", "Marca todo lo que encaje con lo que publicas. La mayoría elige unas cuantas.")}</p><div class="catpick">${cats}</div></div>
         <div class="field"><label>${T("Comps you would accept (optional)", "Cortesías que aceptarías (opcional)")}</label><div class="checkrow">${comps}</div></div>
         <div class="field" id="jc-paid-wrap" style="display:none">
@@ -16406,6 +16498,7 @@ async function doRegisterCreator(e) {
       localAudiencePct: Number(document.getElementById("jc-localpct").value),
       topAudienceCities: topCities,
       categories: cats,
+      languages: langPick362Values("jc"),
       compCategories: comps,
       bio: document.getElementById("jc-bio").value,
       agreedTerms: true, agreedPostCompliance: true, agreedFtcDisclosure: true,
@@ -18188,8 +18281,8 @@ function creatorProfileDetailHtml(c, preview, opts) {
   for (const x of [c.neighborhood, c.city]) { const s = String(x || "").trim(); if (s && !locParts.some((y) => y.toLowerCase() === s.toLowerCase())) locParts.push(s); }
   const placeLine = locParts.length ? locParts.join(" &middot; ") : esc(marketDisplayName(c.market));
   const coverBadges = [
-    p.charter ? `<span class="charter-seal sm">Charter Creator</span>` : "",
-    p.tierBand ? `<span class="badge">${esc(p.tierBand)}</span>` : "",
+    p.charter ? k362FoundingBadgeHtml() : "",
+    p.tierBand ? k362TierBadgeHtml(p.tierBand) : "",
     p.campusBadge ? `<span class="badge">${esc(p.campusBadge)}</span>` : "",
     p.spanishContent ? `<span class="badge">Spanish content</span>` : "",
     p.musician ? `<span class="badge">Musician</span>` : "",
@@ -18224,7 +18317,7 @@ function creatorProfileDetailHtml(c, preview, opts) {
   return `
   <div class="k356 k357 pdp356">
     <p><button class="btn small-btn ghost" onclick="${adminView ? "adminBackToRequests()" : preview ? "previewBackToResults()" : "backToDiscover()"}">&larr; Back to ${adminView ? "Applications" : "results"}</button></p>
-    ${k356CoverHtml({ photoUrl: (c.photos && c.photos[0]) || p.photoUrl || "", placeLine, name: c.name || "", sub: `${handleLabel(p.handle || c.handle) ? `<b>${esc(handleLabel(p.handle || c.handle))}</b> &middot; ` : ""}${p.pitchLine ? esc(p.pitchLine) : esc(p.primaryPlatformLabel || "Instagram")}`, badges: coverBadges, socialsHtml: profileHeaderSocialsHtml(p) })}
+    ${k356CoverHtml({ photoUrl: (c.photos && c.photos[0]) || p.photoUrl || "", placeLine, name: c.name || "", sub: `${handleLabel(p.handle || c.handle) ? `<b>${esc(handleLabel(p.handle || c.handle))}</b> &middot; ` : ""}${p.pitchLine ? esc(p.pitchLine) : esc(p.primaryPlatformLabel || "Instagram")}`, badges: coverBadges, langsHtml: k362LangsHtml(p.languages), socialsHtml: profileHeaderSocialsHtml(p) })}
     ${pct === null
       ? `<div class="k356-section"><p class="k356-meta-line" style="margin:0">Local audience not reported yet</p></div>`
       : k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: `${esc(firstName)}'s local audience`, pct, total, market: marketDisplayName(c.market), possessive: `${esc(firstName)}'s`, sourceHtml: p.localAudienceSource === "Self-reported" || !p.localAudienceSource ? "Self-reported: the creator's own number" : esc(p.localAudienceSource), extraHtml: k359DemoHtml({ audienceDemographics: typeof demographicsProjection350 === "function" ? demographicsProjection350(c.audienceDemographics) : null }) })}
@@ -22039,7 +22132,7 @@ function kit356OwnPreviewHtml(u) {
   };
   let kNo = 0; const kNext = () => ++kNo;
   const wrap = (key, inner) => inner ? `<div class="k356-editable" data-kit356="${key}" onclick="kit356Edit('${key}')" title="Tap to edit this section">${inner}</div>` : "";
-  const cover = `<div class="k356-editable" data-kit356="cover" onclick="kit356Edit('cover')" title="Tap to edit this section">${k356CoverHtml({ photoUrl: photos[0] || "", placeLine: `${esc(marketDisplayName(u.market))}${c.neighborhood ? ` &middot; ${esc(c.neighborhood)}` : ""}`, name: u.name || "", sub: `${handleLabel(c.handle) ? `<b>${esc(handleLabel(c.handle))}</b> &middot; ` : ""}${c.pitchLine ? esc(c.pitchLine) : esc(c.primaryPlatformLabel || "Instagram")}`, badges: [c.charter ? `<span class="charter-seal sm">Charter Creator</span>` : `<span class="badge">Founding Creator</span>`, c.tierBand ? `<span class="badge">${esc(c.tierBand)}</span>` : ""] })}</div>`;
+  const cover = `<div class="k356-editable" data-kit356="cover" onclick="kit356Edit('cover')" title="Tap to edit this section">${k356CoverHtml({ photoUrl: photos[0] || "", placeLine: `${esc(marketDisplayName(u.market))}${c.neighborhood ? ` &middot; ${esc(c.neighborhood)}` : ""}`, name: u.name || "", sub: `${handleLabel(c.handle) ? `<b>${esc(handleLabel(c.handle))}</b> &middot; ` : ""}${c.pitchLine ? esc(c.pitchLine) : esc(c.primaryPlatformLabel || "Instagram")}`, badges: [k362FoundingBadgeHtml(), c.tierBand ? k362TierBadgeHtml(c.tierBand) : ""], langsHtml: k362LangsHtml(c.languages) })}</div>`;
   const score = c.localAudiencePct === null || c.localAudiencePct === undefined
     ? `<div class="k356-editable" data-kit356="score" onclick="kit356Edit('score')"><div class="k356-section"><p class="k356-meta-line" style="margin:0">Local audience not reported yet. Tap to add yours.</p></div></div>`
     : wrap("score", k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: "Your local audience", pct: c.localAudiencePct, total, market: view.market, possessive: "your", sourceHtml: c.localAudienceSource === "Self-reported" || !c.localAudienceSource ? "Self-reported: your own number" : esc(c.localAudienceSource), extraHtml: k359DemoHtml(p) }));
@@ -22305,7 +22398,7 @@ function creatorProfileHtml(u) {
         <p class="small muted">A second account on a platform above, or a platform we do not list: add it here with its name, its handle and its followers. Every account counts toward your total.</p>
         <p class="small muted pf-total-line">Total audience: <strong class="pf-bignum" id="p-stack-total">${fmtNum(totalAudienceOf(c))}</strong> across every platform you add (Pinterest, Twitch, your own website, any of them). Businesses see the total and the breakdown. <strong>Magpie starts at 500 total followers across your platforms</strong>; until your total reaches 500, businesses cannot see you yet.</p>
       </div>
-      <div class="field"><label>${T("What you create in", "En qué categorías creas")} <span class="req-badge">${T("Required", "Obligatorio")}</span></label><div class="catpick">${cats}</div><p class="small muted" style="margin:6px 0 0">${T("More ticked categories means more kinds of businesses can find you. Most creators here are in almost all of them — your followers are people near you, and they'd watch you enjoy almost anything local.", "Más categorías marcadas significa que más tipos de negocios pueden encontrarte. La mayoría de los creadores aquí está en casi todas: tus seguidores son personas cerca de ti, y te verían disfrutar casi cualquier cosa local.")}</p></div>
+      <div class="field"><label>${T("What you create in", "En qué categorías creas")} <span class="req-badge">${T("Required", "Obligatorio")}</span></label><div class="catpick">${cats}</div><p class="small muted" style="margin:6px 0 0">${T("More ticked categories means more kinds of businesses can find you. Most creators here are in almost all of them — your followers are people near you, and they'd watch you enjoy almost anything local.", "Más categorías marcadas significa que más tipos de negocios pueden encontrarte. La mayoría de los creadores aquí está en casi todas: tus seguidores son personas cerca de ti, y te verían disfrutar casi cualquier cosa local.")}</p></div><div class="field"><label>${T("Languages you speak and can post in (optional)", "Idiomas que hablas y en los que puedes publicar (opcional)")}</label><p class="small muted" style="margin:4px 0 8px">${T("Shown on your profile, spelled out in full, so businesses know the languages you can post in.", "Se muestra en tu perfil, completo, para que los negocios sepan en qué idiomas puedes publicar.")}</p>${langPick362Html("p", c.languages || [])}</div>
       <div class="field"><label>${T("Your local reach (local audience share, %)", "Tu alcance local (parte local de tu audiencia, %)")} <span class="req-badge">${T("Required", "Obligatorio")}</span></label><input type="number" id="p-localpct" min="0" max="100" value="${c.localAudiencePct === null || c.localAudiencePct === undefined ? "" : c.localAudiencePct}"><p class="small muted">${LOCAL_PCT_HELP} Once you add a local % for a platform in Your audience below, this number is worked out from those automatically.</p></div>
       <div class="sec-save189"><button class="btn ghost small-btn" type="submit">Save changes</button></div>
       </div>
@@ -22620,6 +22713,7 @@ async function doUpdateCreator(e) {
       } : {}),
       topAudienceCities: document.getElementById("p-topcities").value.split(",").map((x) => x.trim()).filter(Boolean),
       categories: cats,
+      ...(document.getElementById("p-langpick") ? { languages: langPick362Values("p") } : {}),
       compCategories: comps,
       bestWork: [0, 1, 2].map((i) => { const el = document.getElementById("p-work-" + i); return el ? el.value : ""; }),
       bio: document.getElementById("p-bio").value,
