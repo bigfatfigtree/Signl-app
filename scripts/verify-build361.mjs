@@ -37,8 +37,8 @@ function check(name, cond, extra) {
 function part(t) { console.log(`\n== ${t}`); }
 
 part("A. Stamp + wiring");
-check("stamp: -361 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-372";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-372"'));
-check("index.html loads /profile356.css at the -361 bust", indexHtml.includes('/profile356.css?v=2026.12.13-372'));
+check("stamp: -361 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-373";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-373"'));
+check("index.html loads /profile356.css at the -361 bust", indexHtml.includes('/profile356.css?v=2026.12.13-373'));
 
 part("B. Item A — one shared URL builder per renderer, identical rules");
 const HOSTS = ["https://instagram.com/", "https://tiktok.com/@", "https://youtube.com/@", "https://facebook.com/", "https://x.com/", "https://snapchat.com/add/"];
@@ -46,13 +46,13 @@ check("client builder k361SocialUrl exists with all six canonical patterns", app
 check("server builder socialUrl361 exists with all six canonical patterns", metaJs.includes("function socialUrl361") && HOSTS.every((h) => metaJs.includes(h)));
 check("both builders treat a handle-shaped stored url as a handle", appJs.includes('if (u && !/^https?:\\/\\//i.test(u)) { if (!h) h = u; u = ""; }') && metaJs.includes('if (u && !/^https?:\\/\\//i.test(u)) { if (!h) h = u; u = ""; }'));
 check("both builders normalize a leading @ and refuse non-handle shapes", appJs.includes('h.replace(/^@+/, "")') && metaJs.includes('h.replace(/^@+/, "")') && appJs.includes('/[\\s/]/.test(bare)') && metaJs.includes('/[\\s/]/.test(bare)'));
-check("client channel rows wrap in an anchor via k361ChannelRowHtml (whole row is the tap target)", appJs.includes("function k361ChannelRowHtml") && appJs.includes('`<a class="k356-prow k361-prow-link" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>`') && appJs.includes("k361ChannelRowHtml(`<div><div class=\"pl\">"));
+check("client channel rows wrap in an anchor via k361ChannelRowHtml (whole row is the tap target)", appJs.includes("function k361ChannelRowHtml") && appJs.includes('`<a class="k356-prow k361-prow-link" href="${esc(href)}" target="_blank" rel="noopener">${inner}${K373_ARROW}</a>`') && appJs.includes("k361ChannelRowHtml(`<div><div class=\"pl\">"));
 check("server channel rows wrap in an anchor via channelRow361", metaJs.includes("function channelRow361") && metaJs.includes("channelRow361(`<div><div class=\"pl\">"));
 check("public + editor everywhere renders go through k356ChannelsHtml with the builder inside", (appJs.match(/k356ChannelsHtml\(/g) || []).length >= 3);
 check("in-app detail everywhere rows use the shared builder", appJs.includes("k361SocialUrl(r.platform, r.handle, r.url)"));
 check("masthead strip items link out in both renderers", appJs.includes("k361-strip-link") && metaJs.includes("k361-strip-link"));
 check("'Their channels' block falls back to handle-built links", appJs.includes("const href = k361SocialUrl(k, l.handle, l.url);"));
-check("channel anchors carry target _blank + rel noopener in both renderers", appJs.includes('target="_blank" rel="noopener">${inner}</a>') && metaJs.includes('target="_blank" rel="noopener">${inner}</a>'));
+check("channel anchors carry target _blank + rel noopener in both renderers", appJs.includes('target="_blank" rel="noopener">${inner}${K373_ARROW}</a>') && metaJs.includes('target="_blank" rel="noopener">${inner}${ARROW_373}</a>'));
 
 part("C. Item B1 — snapshot demotion");
 check("client snapshot tiles are built by one shared k361SnapshotTiles", appJs.includes("function k361SnapshotTiles") && appJs.includes("function k361SnapshotDemoted") && appJs.includes("function k361SnapshotRowsHtml"));
@@ -96,8 +96,9 @@ const now = new Date().toISOString();
 const mkUser = (id, name, handle, creator) => ({ id, role: "creator", name, email: `${id}@qa361.test`, status: "approved", market: "Nashville", city: "Nashville", createdAt: now, creator: { handle, publicPage: true, compOpen: true, couponOpen: true, categories: ["Food & Drink"], localAudiencePct: 40, localAudienceSource: "Self-reported", ...creator } });
 // Shape (i): avgViews only. Channels exercise every URL rule:
 // instagram handle-only; tiktok stored URL beats a wrong handle;
-// youtube @-handle; facebook + linkedin handle-less/plain (no
-// pattern for linkedin, no handle for facebook); x stored url
+// youtube @-handle; facebook handle-less/plain (no handle);
+// linkedin handle-only (Build -373: links via /in/ pattern);
+// x stored url
 // is handle-shaped; snapchat handle-only.
 const cris = mkUser("qa361-cris", "Cris Tofer", "cris361", {
   paidRate: 150, licensingFee: 280, avgViews: 50000, xUrl: "xhandle361",
@@ -137,8 +138,8 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -361 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-372", String(bootRes.headers.get("x-signl-build")));
-  const servedCss = await (await fetch(BASE + "/profile356.css?v=2026.12.13-372")).text();
+  check("bootstrap carries the -361 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-373", String(bootRes.headers.get("x-signl-build")));
+  const servedCss = await (await fetch(BASE + "/profile356.css?v=2026.12.13-373")).text();
   check("served profile356.css carries the -361 demotion styles", servedCss.includes(".k361-visitprint") && servedCss.includes(":has(.k357-sec-snapshot)") && servedCss.includes("k361-prow-link"));
 
   const crisHtml = await (await fetch(BASE + "/c/cris361")).text();
@@ -148,7 +149,7 @@ try {
   check("shape (i): handle-shaped stored x url is treated as a handle", crisHtml.includes('href="https://x.com/xhandle361"'));
   check("shape (i): snapchat row builds the /add/ pattern", crisHtml.includes('href="https://snapchat.com/add/snap361"'));
   check("shape (i): facebook row (no handle, no url) stays plain — no facebook.com href", !crisHtml.includes("facebook.com/"));
-  check("shape (i): linkedin row (handle only, no canonical pattern) stays plain — no linkedin.com href", !crisHtml.includes("linkedin.com/"));
+  check("shape (i): linkedin row links from the handle (Build -373 pattern table)", crisHtml.includes('href="https://www.linkedin.com/in/crisli"'));
   check("shape (i): channel anchors open in a new tab with rel noopener", crisHtml.includes('target="_blank" rel="noopener"'));
   check("shape (i): avg-views figure rides the everywhere card as a row", crisHtml.includes("k361-tile-row") && crisHtml.includes("Avg views / post") && crisHtml.includes("50K"));
   check("shape (i): no standalone snapshot card/section", !crisHtml.includes("k357-sec-snapshot") && !crisHtml.includes("Audience snapshot"));

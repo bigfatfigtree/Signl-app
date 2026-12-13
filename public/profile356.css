@@ -620,6 +620,8 @@ body:has(.bookme-sticky) main { padding-bottom: 0; }
       :has() rules below size the grid to what is actually in
       the row, so no empty or half-empty feature card remains.
    ================================================================ */
+/* Build -373: out-link affordance on linked channel rows/items */
+.k373-arrow { font-size: 11px; line-height: 1; opacity: .55; margin-left: 6px; flex: none; align-self: center; }
 a.k356-prow.k361-prow-link { text-decoration: none; color: inherit; cursor: pointer; }
 a.k356-prow.k361-prow-link:hover .pl { text-decoration: underline; }
 a.k357-strip-item.k361-strip-link { text-decoration: none; color: inherit; cursor: pointer; }

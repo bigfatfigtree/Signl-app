@@ -2855,6 +2855,9 @@ body.v3-slim .ham137-panel .more-row, body.v3-slim .ev125-panel .more-row, body.
 .u226-herorate { color: #0B2B4F; font-weight: 700; margin-top: 4px; }
 .u226-herobio { color: #22334D; margin: 8px 0 0; line-height: 1.5; }
 .u226-herorow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 12px; }
+/* Build -373: out-link affordance on linked channel rows/items */
+.k373-arrow { font-size: 11px; line-height: 1; opacity: .55; margin-left: 6px; flex: none; align-self: center; }
+.k373-soc-arrow { font-size: 9px; line-height: 1; opacity: .6; margin-left: 2px; vertical-align: top; }
 .u226-socials { display: inline-flex; gap: 6px; }
 .u226-soc { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-size: .62rem; font-weight: 800; }
 .u226-soc svg.chan-glyph { width: 16px; height: 16px; display: block; }

@@ -243,7 +243,7 @@ function profileDisplayName(p) {
 function profileHeaderSocialsHtml(p) {
   const links = (Array.isArray(p.socialLinks) ? p.socialLinks : []).filter((s) => s && s.url && s.label);
   if (!links.length) return "";
-  return `<div class="bookme-socials-row">${links.map((s) => `<a class="bm-soc" href="${escHtml(s.url)}" target="_blank" rel="noopener">${escHtml(s.label)}</a>`).join("")}</div>`;
+  return `<div class="bookme-socials-row">${links.map((s) => `<a class="bm-soc" href="${escHtml(s.url)}" target="_blank" rel="noopener">${escHtml(s.label)}${ARROW_373}</a>`).join("")}</div>`;
 }
 
 // Build -361: one shared social URL builder (server mirror of
@@ -254,7 +254,18 @@ function profileHeaderSocialsHtml(p) {
 // canonical per-platform pattern. Handles may be stored with
 // or without a leading @. Anything else returns "" and the row
 // stays plain text — a URL is never invented.
-const SOCIAL_HOSTS_361 = { instagram: "https://instagram.com/", tiktok: "https://tiktok.com/@", youtube: "https://youtube.com/@", facebook: "https://facebook.com/", x: "https://x.com/", snapchat: "https://snapchat.com/add/" };
+// Build -373: the pattern table is complete (Jeff's standing
+// rule: every channel shows the handle AND links out). LinkedIn,
+// Twitch, Pinterest, Reddit, Kick, Threads, Bluesky, Patreon,
+// Substack and website join the original six; custom platforms
+// link when the handle is URL/domain-shaped. Discord and
+// Spotify CANNOT be formed from a handle (they need a numeric
+// user ID / an artist ID), so those rows stay plain — a link is
+// never faked.
+const SOCIAL_HOSTS_361 = { instagram: "https://instagram.com/", tiktok: "https://tiktok.com/@", youtube: "https://youtube.com/@", facebook: "https://facebook.com/", x: "https://x.com/", snapchat: "https://snapchat.com/add/", linkedin: "https://www.linkedin.com/in/", twitch: "https://www.twitch.tv/", pinterest: "https://www.pinterest.com/", reddit: "https://www.reddit.com/user/", kick: "https://kick.com/", threads: "https://www.threads.net/@", patreon: "https://www.patreon.com/" };
+function domainHref373(bare) {
+  return /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(bare) ? "https://" + bare : "";
+}
 function socialUrl361(platform, handle, url) {
   let u = String(url || "").trim();
   let h = String(handle || "").trim();
@@ -263,16 +274,27 @@ function socialUrl361(platform, handle, url) {
   if (!h) return "";
   if (/^https?:\/\//i.test(h)) return h;
   const bare = h.replace(/^@+/, "").replace(/\/+$/, "");
-  if (!bare || /[\s/]/.test(bare)) return "";
-  const host = SOCIAL_HOSTS_361[String(platform || "").toLowerCase()];
-  return host ? host + bare : "";
+  if (!bare) return "";
+  const p = String(platform || "").toLowerCase();
+  if (p === "substack") return /^[A-Za-z0-9-]+$/.test(bare) ? "https://" + bare + ".substack.com" : "";
+  if (p === "bluesky") { if (/[\s/]/.test(bare)) return ""; return "https://bsky.app/profile/" + (bare.includes(".") ? bare : bare + ".bsky.social"); }
+  if (p === "website") return domainHref373(bare);
+  const host = SOCIAL_HOSTS_361[p];
+  if (host) { if (/[\s/]/.test(bare)) return ""; return host + bare; }
+  if (p === "discord" || p === "spotify") return "";
+  // Custom platform: a URL/domain-shaped handle links; a plain
+  // handle stays plain text.
+  return domainHref373(bare);
 }
+// Build -373: the out-link affordance carried by every linked
+// channel row/item, so a linked row reads as a link at a glance.
+const ARROW_373 = `<span class="k373-arrow" aria-hidden="true">&#8599;</span>`;
 // One everywhere row: the whole row is the tap target when the
 // channel resolves to a real URL (Build -361); otherwise the
 // row renders exactly as before, as plain text.
 function channelRow361(inner, href) {
   return href
-    ? `<a class="k356-prow k361-prow-link" href="${escHtml(href)}" target="_blank" rel="noopener">${inner}</a>`
+    ? `<a class="k356-prow k361-prow-link" href="${escHtml(href)}" target="_blank" rel="noopener">${inner}${ARROW_373}</a>`
     : `<div class="k356-prow">${inner}</div>`;
 }
 
@@ -488,7 +510,7 @@ function profileBodyHtml(p, place) {
     p.realPeopleChecked ? `<span class="badge ok">Checked by a person</span>` : "",
   ].filter(Boolean).join("");
   const stripChans362 = chans.filter((ch) => ch.followers > 0).slice().sort((a, b) => (b.followers || 0) - (a.followers || 0)).slice(0, 3);
-  const strip357 = stripChans362.length ? `<div class="k357-strip">${stripChans362.map((ch) => { const inner = `<span class="k357-strip-pl">${escHtml(ch.label || ch.platform)}</span> <b>${fmtFollowers(ch.followers)}</b>`; const href = socialUrl361(ch.platform, ch.handle, ch.url); return href ? `<a class="k357-strip-item k361-strip-link" href="${escHtml(href)}" target="_blank" rel="noopener">${inner}</a>` : `<span class="k357-strip-item">${inner}</span>`; }).join(`<span class="k357-strip-dot">&middot;</span>`)}</div>` : "";
+  const strip357 = stripChans362.length ? `<div class="k357-strip">${stripChans362.map((ch) => { const inner = `<span class="k357-strip-pl">${escHtml(ch.label || ch.platform)}</span> <b>${fmtFollowers(ch.followers)}</b>`; const href = socialUrl361(ch.platform, ch.handle, ch.url); return href ? `<a class="k357-strip-item k361-strip-link" href="${escHtml(href)}" target="_blank" rel="noopener">${inner}${ARROW_373}</a>` : `<span class="k357-strip-item">${inner}</span>`; }).join(`<span class="k357-strip-dot">&middot;</span>`)}</div>` : "";
   const panel357 = `<div class="k357-panel"><div class="k357-panel-top"><img class="k356-logo" src="/assets/logo-white.png" alt="Magpie"><div class="k356-mk">Media kit <i>&middot;</i> 2026</div></div><div class="k357-panel-id"><div class="k356-city">${escHtml(place)}${p.neighborhood ? ` &middot; ${escHtml(p.neighborhood)}` : ""}</div><h1 class="k356-name">${escHtml(profileDisplayName(p))}</h1><div class="k356-sub">${metaHandle(p.handle) ? `<b>@${escHtml(metaHandle(p.handle))}</b> &middot; ` : ""}${p.pitchLine ? escHtml(p.pitchLine) : escHtml(p.primaryPlatformLabel || "Instagram")}</div>${langs362(p.languages)}<div class="k356-badges">${badges}</div>${profileHeaderSocialsHtml(p) ? `<div class="k357-socials">${profileHeaderSocialsHtml(p)}</div>` : ""}</div>${strip357}${(view.pct === null || view.pct === undefined) ? "" : `<div class="k357-panel-score">${score}</div>`}<a class="k356-book k357-panel-book" href="/">Book ${escHtml(firstName)}</a></div>`;
   return `
   <div class="public-profile k356 k357 theme-${escHtml(p.pageTheme || "ink")}" data-server-rendered="1" data-profile-handle="${escHtml(p.handle || "")}">

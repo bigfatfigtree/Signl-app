@@ -750,7 +750,7 @@ function fmtFollowers(n) {
 function profileHeaderSocialsHtml(p) {
   const links = (Array.isArray(p.socialLinks) ? p.socialLinks : []).filter((s) => s && s.url && s.label);
   if (!links.length) return "";
-  return `<div class="bookme-socials-row">${links.map((s) => `<a class="bm-soc" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join("")}</div>`;
+  return `<div class="bookme-socials-row">${links.map((s) => `<a class="bm-soc" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}${K373_ARROW}</a>`).join("")}</div>`;
 }
 
 // The viewed market (Build -68): the headline local number
@@ -849,7 +849,7 @@ function k357StripHtml(channels) {
   // order. Sorting is over a copy; the payload never moves.
   const chans = (Array.isArray(channels) ? channels : []).filter((ch) => ch && ch.followers > 0).slice().sort((a, b) => (b.followers || 0) - (a.followers || 0)).slice(0, 3);
   if (!chans.length) return "";
-  return `<div class="k357-strip">${chans.map((ch) => { const inner = `<span class="k357-strip-pl">${esc(ch.label || ch.platform)}</span> <b>${fmtFollowers(ch.followers)}</b>`; const href = typeof k361SocialUrl === "function" ? k361SocialUrl(ch.platform, ch.handle, ch.url) : ""; return href ? `<a class="k357-strip-item k361-strip-link" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>` : `<span class="k357-strip-item">${inner}</span>`; }).join(`<span class="k357-strip-dot">&middot;</span>`)}</div>`;
+  return `<div class="k357-strip">${chans.map((ch) => { const inner = `<span class="k357-strip-pl">${esc(ch.label || ch.platform)}</span> <b>${fmtFollowers(ch.followers)}</b>`; const href = typeof k361SocialUrl === "function" ? k361SocialUrl(ch.platform, ch.handle, ch.url) : ""; return href ? `<a class="k357-strip-item k361-strip-link" href="${esc(href)}" target="_blank" rel="noopener">${inner}${K373_ARROW}</a>` : `<span class="k357-strip-item">${inner}</span>`; }).join(`<span class="k357-strip-dot">&middot;</span>`)}</div>`;
 }
 // Build -357: the desktop masthead panel (right cell). It carries a
 // second copy of the identity + score + book markup; CSS shows
@@ -983,7 +983,18 @@ function k356LocalSourceHtml(p, view) {
 // or without a leading @. Anything else (no usable URL, no
 // handle, a platform with no canonical pattern) returns "" and
 // the row stays plain text — a URL is never invented.
-const K361_SOCIAL_HOSTS = { instagram: "https://instagram.com/", tiktok: "https://tiktok.com/@", youtube: "https://youtube.com/@", facebook: "https://facebook.com/", x: "https://x.com/", snapchat: "https://snapchat.com/add/" };
+// Build -373: the pattern table is complete (Jeff's standing
+// rule: every channel shows the handle AND links out). LinkedIn,
+// Twitch, Pinterest, Reddit, Kick, Threads, Bluesky, Patreon,
+// Substack and website join the original six; custom platforms
+// link when the handle is URL/domain-shaped. Discord and
+// Spotify CANNOT be formed from a handle (they need a numeric
+// user ID / an artist ID), so those rows stay plain — a link is
+// never faked.
+const K361_SOCIAL_HOSTS = { instagram: "https://instagram.com/", tiktok: "https://tiktok.com/@", youtube: "https://youtube.com/@", facebook: "https://facebook.com/", x: "https://x.com/", snapchat: "https://snapchat.com/add/", linkedin: "https://www.linkedin.com/in/", twitch: "https://www.twitch.tv/", pinterest: "https://www.pinterest.com/", reddit: "https://www.reddit.com/user/", kick: "https://kick.com/", threads: "https://www.threads.net/@", patreon: "https://www.patreon.com/" };
+function k373DomainHref(bare) {
+  return /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(bare) ? "https://" + bare : "";
+}
 function k361SocialUrl(platform, handle, url) {
   let u = String(url || "").trim();
   let h = String(handle || "").trim();
@@ -992,16 +1003,27 @@ function k361SocialUrl(platform, handle, url) {
   if (!h) return "";
   if (/^https?:\/\//i.test(h)) return h;
   const bare = h.replace(/^@+/, "").replace(/\/+$/, "");
-  if (!bare || /[\s/]/.test(bare)) return "";
-  const host = K361_SOCIAL_HOSTS[String(platform || "").toLowerCase()];
-  return host ? host + bare : "";
+  if (!bare) return "";
+  const p = String(platform || "").toLowerCase();
+  if (p === "substack") return /^[A-Za-z0-9-]+$/.test(bare) ? "https://" + bare + ".substack.com" : "";
+  if (p === "bluesky") { if (/[\s/]/.test(bare)) return ""; return "https://bsky.app/profile/" + (bare.includes(".") ? bare : bare + ".bsky.social"); }
+  if (p === "website") return k373DomainHref(bare);
+  const host = K361_SOCIAL_HOSTS[p];
+  if (host) { if (/[\s/]/.test(bare)) return ""; return host + bare; }
+  if (p === "discord" || p === "spotify") return "";
+  // Custom platform: a URL/domain-shaped handle links; a plain
+  // handle stays plain text.
+  return k373DomainHref(bare);
 }
+// Build -373: the out-link affordance carried by every linked
+// channel row/item, so a linked row reads as a link at a glance.
+const K373_ARROW = `<span class="k373-arrow" aria-hidden="true">&#8599;</span>`;
 // One everywhere row: the whole row is the tap target when the
 // channel resolves to a real URL (Build -361); otherwise the
 // row renders exactly as before, as plain text.
 function k361ChannelRowHtml(inner, href) {
   return href
-    ? `<a class="k356-prow k361-prow-link" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>`
+    ? `<a class="k356-prow k361-prow-link" href="${esc(href)}" target="_blank" rel="noopener">${inner}${K373_ARROW}</a>`
     : `<div class="k356-prow">${inner}</div>`;
 }
 // ---------- Build -362: badge emblems + languages ----------
@@ -10373,10 +10395,19 @@ function channelsOf226(profile) {
       list = rec.socialLinks.map((s) => ({ platform: String(s.platform || s.label || "").toLowerCase(), label: s.label || s.platform || "", handle: s.handle || "", followers: s.followers != null ? s.followers : null, localPct: s.localPct != null ? s.localPct : null, url: s.url || "" }));
     }
   }
+  // Build -373: every channel row resolves its link centrally.
+  // A stored URL wins; otherwise the shared builder derives one
+  // from the handle (all platforms in the -373 pattern table).
+  // Channels whose platform cannot be formed from a handle
+  // (discord, spotify) keep an empty url and stay plain.
+  for (const c of list) {
+    if (!c.url && typeof k361SocialUrl === "function") c.url = k361SocialUrl(c.platform, c.handle, c.url) || "";
+  }
   return list.filter((c) => c.label || c.platform).sort((a, b) => (Number(b.followers) || 0) - (Number(a.followers) || 0));
 }
 function channels226Html(profile, opts) {
   opts = opts || {};
+  const arrow373 = typeof K373_ARROW !== "undefined" ? K373_ARROW : "";
   const list = channelsOf226(profile);
   if (!list.length) return "";
   const rows = list.map((c) => {
@@ -10384,7 +10415,7 @@ function channels226Html(profile, opts) {
     const handle = c.handle ? (String(c.handle).startsWith("@") || c.platform === "website" ? String(c.handle) : "@" + c.handle) : "";
     const meta = [c.followers != null ? fmtNum(c.followers) + " " + J226("followers", "seguidores") : "", (!opts.business && c.localPct != null ? c.localPct + "% " + J226("local", "local") : "")].filter(Boolean).join(" · ");
     const inner = `<span class="j226-chanmark" style="background:${mark[1]}">${chanGlyph226(c.platform)}</span><span class="j226-chanmain"><span class="j226-chanplat">${esc(c.label)}</span>${handle ? `<span class="j226-chanhandle">${esc(handle)}</span>` : ""}</span>${meta ? `<span class="j226-chanmeta">${esc(meta)}</span>` : ""}`;
-    return c.url ? `<a class="j226-chanrow" href="${esc(c.url)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="j226-chanrow">${inner}</div>`;
+    return c.url ? `<a class="j226-chanrow" href="${esc(c.url)}" target="_blank" rel="noopener">${inner}${arrow373}</a>` : `<div class="j226-chanrow">${inner}</div>`;
   }).join("");
   if (opts.public) return `<div style="margin-top:18px"><h3 class="bookme-h">${J226("Social accounts", "Cuentas sociales")}</h3><div class="j226-chans">${rows}</div></div>`;
   if (opts.app) return `<div class="pdp-block"><h4>${J226("Social accounts", "Cuentas sociales")}</h4><div class="j226-chans">${rows}</div></div>`;
@@ -10994,7 +11025,7 @@ function savedFeedButton226Html() {
 function socialIcons226Html(x) {
   const chans = channelsOf226(x);
   if (!chans.length) return "";
-  return `<span class="u226-socials">${chans.slice(0, 5).map((c) => { const inner = `<span class="u226-soc" style="background:${chanColor226(c.platform)}">${chanGlyph226(c.platform)}</span>`; return c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener" aria-label="${esc(c.label)}">${inner}</a>` : inner; }).join("")}</span>`;
+  return `<span class="u226-socials">${chans.slice(0, 5).map((c) => { const inner = `<span class="u226-soc" style="background:${chanColor226(c.platform)}">${chanGlyph226(c.platform)}</span>`; return c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener" aria-label="${esc(c.label)}">${inner}<span class="k373-soc-arrow" aria-hidden="true">&#8599;</span></a>` : inner; }).join("")}</span>`;
 }
 function statsRow226Html(stats) {
   const list = (stats || []).filter((s) => s && s.value != null && s.value !== "");
@@ -11077,7 +11108,7 @@ function accounts226Html(x, opts) {
     const handle = c.handle ? (String(c.handle).startsWith("@") || c.platform === "website" ? String(c.handle) : "@" + c.handle) : "";
     const local = c.followers != null && c.localPct != null ? Math.round((Number(c.followers) * Number(c.localPct)) / 100) : null;
     const cells = `<span class="u226-acccell plat"><span class="u226-accicon" style="background:${chanColor226(c.platform)}">${chanGlyph226(c.platform)}</span>${esc(c.label)}</span><span class="u226-acccell handle">${esc(handle)}</span><span class="u226-acccell num">${c.followers != null ? fmtFull(c.followers) : ""}</span><span class="u226-acccell num grad">${local != null ? fmtFull(local) + " " + J226("local", "local") : ""}</span>`;
-    return c.url ? `<a class="u226-accrow" href="${esc(c.url)}" target="_blank" rel="noopener">${cells}</a>` : `<div class="u226-accrow">${cells}</div>`;
+    return c.url ? `<a class="u226-accrow" href="${esc(c.url)}" target="_blank" rel="noopener">${cells}${typeof K373_ARROW !== "undefined" ? K373_ARROW : ""}</a>` : `<div class="u226-accrow">${cells}</div>`;
   }).join("");
   const head = total > 0 ? `<p class="small muted" style="margin:0 0 8px">${fmtFull(total)} ${J226("followers in all", "seguidores en total")}${localTotal != null ? ` · <span class="u226-gradtext">${fmtFull(localTotal)} ${J226("local followers", "seguidores locales")}</span>` : ""}</p>` : "";
   const inner = `${head}<div class="u226-accounts">${rows}</div>`;
@@ -22272,7 +22303,7 @@ function kit356Edit(key) {
       <button type="button" class="btn" onclick="return kit356Save({ localAudiencePct: document.getElementById('k356-localpct').value === '' ? null : Number(document.getElementById('k356-localpct').value) })">Save local %</button>
       <button type="button" class="btn ghost" onclick="return kit356ScrollTo('pf-audience')">Open the full audience editor</button>`;
   } else if (key === "everywhere") {
-    const rows = channelsOf226(u).map((ch) => `<div class="k356-prow"><div><div class="pl">${esc(ch.label)}</div>${ch.handle ? `<div class="ph">${esc(ch.handle)}</div>` : ""}</div><div class="pc"><div class="n">${ch.followers ? k356Num(ch.followers) : ""}</div></div></div>`).join("");
+    const rows = channelsOf226(u).map((ch) => k361ChannelRowHtml(`<div><div class="pl">${esc(ch.label)}</div>${ch.handle ? `<div class="ph">${esc(ch.handle)}</div>` : ""}</div><div class="pc"><div class="n">${ch.followers ? k356Num(ch.followers) : ""}</div></div>`, ch.url)).join("");
     inner = `<h4>You everywhere</h4><div class="k356-card">${rows || `<p class="small muted" style="margin:0">No accounts yet.</p>`}</div>
       <p class="small muted" style="margin-top:10px">These counts come from your accounts. Connected accounts update on their own; typed counts are labeled Self-reported. Handles and counts are edited in your profile form, and connected accounts are managed in the Connected accounts panel below.</p>
       <button type="button" class="btn ghost" onclick="return kit356ScrollTo('profile-basics')">Open the accounts editor</button>`;
@@ -29989,7 +30020,7 @@ function platformLinksHtml(c) {
     // Build -361: handle-only entries link out too, via the
     // shared builder (stored URL still wins inside it).
     const href = k361SocialUrl(k, l.handle, l.url);
-    if (href) return `<a href="${esc(href)}" target="_blank" rel="noopener"><span class="pdp-link-plat">${esc(label)}</span><span class="pdp-link-handle">${esc(handleTx || "Open profile")}</span></a>`;
+    if (href) return `<a href="${esc(href)}" target="_blank" rel="noopener"><span class="pdp-link-plat">${esc(label)}</span><span class="pdp-link-handle">${esc(handleTx || "Open profile")}</span>${K373_ARROW}</a>`;
     return `<div class="pdp-link-row"><span class="pdp-link-plat">${esc(label)}</span><span>${esc(handleTx)}</span></div>`;
   });
   if (!rows.length) return "";
