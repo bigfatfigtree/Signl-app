@@ -69,7 +69,7 @@ check("(a) card carries the everything-below-is-optional line",
 check("(a) card holds the home-city field", basicsSeg.includes('id="p-city"') || basicsSeg.includes('id="p-city-text"'));
 check("(a) card holds the audience/stacked-followers fields",
   basicsSeg.includes("Your audience size") && basicsSeg.includes('id="p-stack-total"') && basicsSeg.includes("SIGNL starts at 500 total followers across your platforms"));
-check("(a) card holds the categories picker", basicsSeg.includes("What you create in") && basicsSeg.includes("${cats}"));
+check("(a) card holds the categories picker", basicsSeg.includes("What do you post about?") && basicsSeg.includes("${cats}"));
 check("(a) card holds the local % field", basicsSeg.includes('id="p-localpct"'));
 check("(a) the four gate fields render once (no duplicate gate inputs below)",
   (appJs.match(/id="p-localpct"/g) || []).length === 1 && (appJs.match(/id="p-stack-total"/g) || []).length === 1);

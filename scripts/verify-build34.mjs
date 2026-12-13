@@ -235,7 +235,7 @@ try {
     pf.customersCounted === 5 && pf.cameBacks === 1 && pf.trackedSpend === 122.5 && pf.mentions === 2 && pf.verified === true,
     JSON.stringify(pf).slice(0, 300));
   check("M7: the per-business line is anonymized (category + city) by default and carries no spend",
-    (pf.lines || []).length === 1 && pf.lines[0].label === "Restaurant in Richmond" && pf.lines[0].named === false && !("spend" in pf.lines[0]),
+    (pf.lines || []).length === 1 && pf.lines[0].label === "Food & Drink in Richmond" && pf.lines[0].named === false && !("spend" in pf.lines[0]),
     JSON.stringify(pf.lines));
   await kitchen.client("PATCH", "/api/me/profile", { proofNameOptIn: true });
   const proof2 = await rita.client("GET", "/api/me/proof-card");

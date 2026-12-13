@@ -137,17 +137,17 @@ try {
   const everyone = [...(apps.data.pending || []), ...(apps.data.decided || [])];
   const byId = (id) => everyone.find((u) => u.id === id) || {};
   check("anchor: Admin sees the permanent badge on the FIRST founding business in the category + neighborhood",
-    ((byId(anchorA.id).business || {}).anchor || {}).label === "Founding Anchor — Bar, Downtown",
+    ((byId(anchorA.id).business || {}).anchor || {}).label === "Founding Anchor — Bars & Nightlife, Downtown",
     JSON.stringify((byId(anchorA.id).business || {}).anchor || null));
   check("anchor: the second business in the same category + neighborhood carries NO badge (and joined normally)",
     !((byId(anchorB.id).business || {}).anchor) && (byId(anchorB.id).business || {}).businessName === "Second Saloon",
     JSON.stringify((byId(anchorB.id).business || {})).slice(0, 200));
   check("anchor: a different neighborhood earns its own badge",
-    ((byId(anchorC.id).business || {}).anchor || {}).label === "Founding Anchor — Bar, Uptown",
+    ((byId(anchorC.id).business || {}).anchor || {}).label === "Founding Anchor — Bars & Nightlife, Uptown",
     JSON.stringify((byId(anchorC.id).business || {}).anchor || null));
   const prevA = await anchorA.client("GET", "/api/me/roster-preview");
   check("anchor: the founding preview returns viewerAnchor for the badge holder",
-    prevA.status === 200 && ((prevA.data.viewerAnchor || {}).label === "Founding Anchor — Bar, Downtown"),
+    prevA.status === 200 && ((prevA.data.viewerAnchor || {}).label === "Founding Anchor — Bars & Nightlife, Downtown"),
     JSON.stringify(prevA.data.viewerAnchor || null));
   const prevB = await anchorB.client("GET", "/api/me/roster-preview");
   check("anchor: the founding preview returns no anchor for the second business",
@@ -156,7 +156,7 @@ try {
   const everyone2 = [...(apps2.data.pending || []), ...(apps2.data.decided || [])];
   const a2 = everyone2.find((u) => u.id === anchorA.id) || {};
   check("anchor: the stamp is permanent across recomputation (same label, same stamped time)",
-    ((a2.business || {}).anchor || {}).label === "Founding Anchor — Bar, Downtown" && ((a2.business || {}).anchor || {}).at === ((byId(anchorA.id).business || {}).anchor || {}).at,
+    ((a2.business || {}).anchor || {}).label === "Founding Anchor — Bars & Nightlife, Downtown" && ((a2.business || {}).anchor || {}).at === ((byId(anchorA.id).business || {}).anchor || {}).at,
     JSON.stringify((a2.business || {}).anchor || null));
 
   // ---------- 4) Your Three Streets ----------
