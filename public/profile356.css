@@ -601,3 +601,42 @@ body:has(.bookme-sticky) main { padding-bottom: 0; }
 }
 .k357 .k357-sec-work .work-grid { gap: 14px; }
 .k357 .k357-sec-work .work-cell { border-radius: 16px; box-shadow: 0 5px 18px rgba(30,40,20,.10); }
+
+/* ================================================================
+   Build -361: social links + box demotions (Jeff, 2026-12-13).
+   1. Everywhere channel rows (and masthead strip items) are
+      real links: the anchor carries the row layout unchanged,
+      so it needs only link resets (no underline, inherit color).
+   2. A one/two-tile snapshot no longer renders as a big card;
+      its figures ride the everywhere card as .k361-tile-row
+      rows in the same prow layout.
+   3. The green booking-includes panel is gone; its full
+      wording lives in .k361-visitprint, a quiet small-print
+      block directly under the Rates card: small type, hairline
+      separation, no fill, no card of its own.
+   4. The old three-card row rebalances: with the includes
+      panel gone the row is two cards when a full snapshot
+      stands, or just the Rates card when it does not. The
+      :has() rules below size the grid to what is actually in
+      the row, so no empty or half-empty feature card remains.
+   ================================================================ */
+a.k356-prow.k361-prow-link { text-decoration: none; color: inherit; cursor: pointer; }
+a.k356-prow.k361-prow-link:hover .pl { text-decoration: underline; }
+a.k357-strip-item.k361-strip-link { text-decoration: none; color: inherit; cursor: pointer; }
+a.k357-strip-item.k361-strip-link:hover .k357-strip-pl { text-decoration: underline; }
+.k361-tile-row .pl { font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--k356-dim); }
+.k361-visitprint { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--k356-line); font-size: 12.5px; line-height: 1.55; color: var(--k356-dim); }
+.k361-visitprint .k361-vp-h { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--k356-dim); margin-bottom: 4px; }
+.k361-visitprint .deal-rows { margin-top: 0; }
+.k361-visitprint .drow { display: flex; gap: 10px; padding: 4px 0; border-top: 0; }
+.k361-visitprint .dk { font-size: 10.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--k356-dim); min-width: 84px; flex: none; padding-top: 2px; }
+.k361-visitprint .dv { font-size: 12.5px; font-weight: 600; color: var(--k356-dim); }
+.k361-visitprint .k361-vp-fullh { margin-top: 10px; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--k356-dim); }
+.k361-visitprint .k361-vp-full { margin: 4px 0 0; font-size: 12.5px; }
+@media (min-width: 900px) {
+  .public-profile.k357 .k357-row3:has(.k357-sec-snapshot) { grid-template-columns: 1fr 1fr; }
+  .public-profile.k357 .k357-row3:not(:has(.k357-sec-snapshot)) { grid-template-columns: 1fr; }
+  .public-profile.k357 .k357-sec-everywhere .k361-tile-row .pc { order: -1; text-align: left; }
+  .public-profile.k357 .k357-sec-everywhere .k361-tile-row .pc .n { font-size: 30px; }
+  .public-profile.k357 .k357-sec-everywhere .k361-tile-row .pl { margin-top: 6px; }
+}

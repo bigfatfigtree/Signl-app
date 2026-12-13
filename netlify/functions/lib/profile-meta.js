@@ -246,6 +246,36 @@ function profileHeaderSocialsHtml(p) {
   return `<div class="bookme-socials-row">${links.map((s) => `<a class="bm-soc" href="${escHtml(s.url)}" target="_blank" rel="noopener">${escHtml(s.label)}</a>`).join("")}</div>`;
 }
 
+// Build -361: one shared social URL builder (server mirror of
+// app.js k361SocialUrl — the two must never diverge). Source
+// order: (1) a stored platform link URL that is a real http(s)
+// URL wins; a stored "url" that is only handle-shaped is
+// treated as a handle; (2) build from the handle with the
+// canonical per-platform pattern. Handles may be stored with
+// or without a leading @. Anything else returns "" and the row
+// stays plain text — a URL is never invented.
+const SOCIAL_HOSTS_361 = { instagram: "https://instagram.com/", tiktok: "https://tiktok.com/@", youtube: "https://youtube.com/@", facebook: "https://facebook.com/", x: "https://x.com/", snapchat: "https://snapchat.com/add/" };
+function socialUrl361(platform, handle, url) {
+  let u = String(url || "").trim();
+  let h = String(handle || "").trim();
+  if (u && !/^https?:\/\//i.test(u)) { if (!h) h = u; u = ""; }
+  if (u) return u;
+  if (!h) return "";
+  if (/^https?:\/\//i.test(h)) return h;
+  const bare = h.replace(/^@+/, "").replace(/\/+$/, "");
+  if (!bare || /[\s/]/.test(bare)) return "";
+  const host = SOCIAL_HOSTS_361[String(platform || "").toLowerCase()];
+  return host ? host + bare : "";
+}
+// One everywhere row: the whole row is the tap target when the
+// channel resolves to a real URL (Build -361); otherwise the
+// row renders exactly as before, as plain text.
+function channelRow361(inner, href) {
+  return href
+    ? `<a class="k356-prow k361-prow-link" href="${escHtml(href)}" target="_blank" rel="noopener">${inner}</a>`
+    : `<div class="k356-prow">${inner}</div>`;
+}
+
 function profileHeaderStatsHtml(p) {
   const stats = [];
   const view = profileViewOf(p);
@@ -293,14 +323,21 @@ function profileBodyHtml(p, place) {
   const regularsTotal = p.proof && typeof p.proof.customersCounted === "number" ? p.proof.customersCounted + (typeof p.proof.cameBacks === "number" ? p.proof.cameBacks : 0) : 0;
   const proof = p.proof && (p.proof.visitsCompleted > 0 || regularsTotal > 0) ? `
       <div class="wcard k356-card" style="margin:0"><p style="margin:0"><span class="badge ok">Verified on Magpie</span></p>${p.proof.visitsCompleted > 0 ? `<p style="margin:8px 0 0"><strong>${p.proof.visitsCompleted} visit${p.proof.visitsCompleted === 1 ? "" : "s"} completed</strong> &middot; ${p.proof.onTimePosts} on time</p>` : ""}${regularsTotal > 0 ? `<p style="margin:8px 0 0"><strong>${regularsTotal.toLocaleString("en-US")} Regulars brought in</strong> &middot; real customers counted at the register through this creator's code.</p>` : ""}<p class="small muted" style="margin:6px 0 0">From this creator's real Magpie visits, counted by Magpie, not claimed by the creator.</p></div>` : "";
+  // Build -361: the booking-includes panel is demoted. The
+  // green .visit-mint feature panel is gone; its FULL wording
+  // (the heading, every Standard Visit row, and the complete
+  // Standard Visit summary text) moves verbatim into this
+  // quiet small-print block, placed directly under the Rates
+  // card below. No green fill, no poster treatment.
   const visitIncludes = p.visitIncludes ? `
-      <div class="visit-mint"><h4>Every comped visit includes</h4><div class="deal-rows">
+      <div class="k361-visitprint"><div class="k361-vp-h">Every comped visit includes</div><div class="deal-rows">
         <div class="drow"><span class="dk">Post</span><span class="dv">1 post/reel + 1 story &middot; within 48h &middot; live 30 days</span></div>
         <div class="drow"><span class="dk">Comp rights</span><span class="dv">Native share only, creator tagged</span></div>
         <div class="drow"><span class="dk">Paid adds</span><span class="dv">Repost + ad use for 90 days</span></div>
         <div class="drow"><span class="dk">Ownership</span><span class="dv">Creators own their content. Nobody edits it.</span></div>
       </div>
-        <details class="deal-details"><summary>The Standard Visit, in full</summary><div class="dd-body"><p class="small">${escHtml(p.visitIncludes)}</p></div></details>
+        <div class="k361-vp-fullh">The Standard Visit, in full</div>
+        <p class="k361-vp-full">${escHtml(p.visitIncludes)}</p>
       </div>` : "";
   const engN = (v) => Number(v || 0).toLocaleString("en-US");
   const eng = p.engagement && p.engagement.postsWithMetrics >= 3 ? p.engagement : null;
@@ -360,7 +397,6 @@ function profileBodyHtml(p, place) {
         ${demo359}
       </div>`;
   const chans = (Array.isArray(p.channels) ? p.channels : []).filter((ch) => ch && (ch.followers > 0 || ch.handle));
-  const everywhere = section(`${firstName} everywhere`, chans.length ? `<div class="k356-card">${chans.map((ch) => `<div class="k356-prow"><div><div class="pl">${escHtml(ch.label || ch.platform)}</div>${ch.handle ? `<div class="ph">${escHtml(String(ch.handle).startsWith("@") || ch.platform === "youtube" || ch.platform === "facebook" ? ch.handle : "@" + ch.handle)}</div>` : ""}</div><div class="pc">${ch.followers > 0 ? `<div class="n">${Number(ch.followers).toLocaleString("en-US")}</div><div class="u">${ch.platform === "youtube" ? "Subscribers" : "Followers"}${ch.localPct !== null && ch.localPct !== undefined ? ` &middot; ${ch.localPct}% local` : ""}</div>` : `<div class="u">Linked</div>`}</div></div>`).join("")}${total > 0 ? `<div class="k356-prow total"><div class="pl">Combined audience</div><div class="pc"><div class="n k356-grad-text">${total.toLocaleString("en-US")}</div></div></div>` : ""}<div class="k356-srcnote">From the creator's account data.</div></div>` : "", "k357-sec-everywhere");
   const d = p.audienceDemographics || null;
   const tiles = [];
   if (p.avgViews) tiles.push({ n: fmtFollowers(p.avgViews), l: "Avg views / post" });
@@ -370,7 +406,16 @@ function profileBodyHtml(p, place) {
   const w0 = d && (d.peakWindows || [])[0];
   if (w0 && (w0.days || w0.hours)) tiles.push({ n: escHtml(w0.hours || w0.days), l: `Most active${w0.hours && w0.days ? " " + escHtml(w0.days) : ""}` });
   if (p.spanishAudiencePct !== null && p.spanishAudiencePct !== undefined) tiles.push({ n: `${p.spanishAudiencePct}%`, l: "Spanish-speaking audience" });
-  const snapshot = section("Audience snapshot", tiles.length ? `<div class="k356-card"><div class="k356-tiles">${tiles.map((t) => `<div class="k356-tile"><div class="n">${t.n}</div><div class="l">${t.l}</div></div>`).join("")}</div>${d && (d.ageBands || []).length > 1 ? `<div style="margin-top:10px">${d.ageBands.map((b) => `<div class="k356-specrow"><span>Ages ${escHtml(b.band)}</span><b>${Math.round(b.pct)}%</b></div>`).join("")}</div>` : ""}${d ? `<div class="k356-srcnote">Age, gender and active times from their Instagram audience, confirmed by the creator. A rough guide, not a measurement of every channel.${d.stale ? " This read is over 45 days old." : ""}</div>` : ""}</div>` : "", "k357-sec-snapshot");
+  // Build -361: a snapshot with only one or two tiles no longer
+  // renders as a big standalone card; its figures move into the
+  // everywhere card as extra rows, so no figure is lost. A
+  // fuller snapshot keeps the card. The -359 demographics
+  // breakdown block keeps its audience-panel home either way.
+  const snapDemoted361 = tiles.length > 0 && tiles.length <= 2;
+  const snapRows361 = snapDemoted361 ? tiles.map((t) => `<div class="k356-prow k361-tile-row"><div class="pl">${t.l}</div><div class="pc"><div class="n">${t.n}</div></div></div>`).join("") : "";
+  const snapNote361 = snapDemoted361 && d ? `<div class="k356-srcnote">Age, gender and active times from their Instagram audience, confirmed by the creator. A rough guide, not a measurement of every channel.${d.stale ? " This read is over 45 days old." : ""}</div>` : "";
+  const everywhere = section(`${firstName} everywhere`, (chans.length || snapRows361) ? `<div class="k356-card">${chans.map((ch) => channelRow361(`<div><div class="pl">${escHtml(ch.label || ch.platform)}</div>${ch.handle ? `<div class="ph">${escHtml(String(ch.handle).startsWith("@") || ch.platform === "youtube" || ch.platform === "facebook" ? ch.handle : "@" + ch.handle)}</div>` : ""}</div><div class="pc">${ch.followers > 0 ? `<div class="n">${Number(ch.followers).toLocaleString("en-US")}</div><div class="u">${ch.platform === "youtube" ? "Subscribers" : "Followers"}${ch.localPct !== null && ch.localPct !== undefined ? ` &middot; ${ch.localPct}% local` : ""}</div>` : `<div class="u">Linked</div>`}</div>`, socialUrl361(ch.platform, ch.handle, ch.url))).join("")}${total > 0 ? `<div class="k356-prow total"><div class="pl">Combined audience</div><div class="pc"><div class="n k356-grad-text">${total.toLocaleString("en-US")}</div></div></div>` : ""}${snapRows361}<div class="k356-srcnote">From the creator's account data.</div>${snapNote361}</div>` : "", "k357-sec-everywhere");
+  const snapshot = section("Audience snapshot", (tiles.length && !snapDemoted361) ? `<div class="k356-card"><div class="k356-tiles">${tiles.map((t) => `<div class="k356-tile"><div class="n">${t.n}</div><div class="l">${t.l}</div></div>`).join("")}</div>${d && (d.ageBands || []).length > 1 ? `<div style="margin-top:10px">${d.ageBands.map((b) => `<div class="k356-specrow"><span>Ages ${escHtml(b.band)}</span><b>${Math.round(b.pct)}%</b></div>`).join("")}</div>` : ""}${d ? `<div class="k356-srcnote">Age, gender and active times from their Instagram audience, confirmed by the creator. A rough guide, not a measurement of every channel.${d.stale ? " This read is over 45 days old." : ""}</div>` : ""}</div>` : "", "k357-sec-snapshot");
   const aboutInner = [
     p.bio ? `<blockquote class="k359-bio">${escHtml(p.bio)}</blockquote>` : "",
     compRows359(p.compCategories),
@@ -386,8 +431,7 @@ function profileBodyHtml(p, place) {
           <span class="amt">${r.price ? "$" + Number(r.price).toLocaleString("en-US") : "Open"}</span>
         </div>`).join("");
   const rates = section(`${firstName}'s rates`, `<div class="k356-card">${rateRows || `<p class="small muted" style="margin:0">This creator takes bookings through Magpie; rates are set on their dashboard.</p>`}
-        <div class="k356-trust"><p>Bookings through Magpie carry the Visit Guarantee and payment protection: payment is held by Magpie, and payment lands within 48 hours after you complete the booking. Deals arranged outside Magpie carry neither.</p><p>Bookings that start on Magpie stay on Magpie.</p><p><strong>Businesses:</strong> <a class="tlink" href="/">sign in</a> to book on Magpie.</p></div></div>`, "k357-sec-rates");
-  const includes = section("What a booking includes", visitIncludes, "k357-sec-includes");
+        <div class="k356-trust"><p>Bookings through Magpie carry the Visit Guarantee and payment protection: payment is held by Magpie, and payment lands within 48 hours after you complete the booking. Deals arranged outside Magpie carry neither.</p><p>Bookings that start on Magpie stay on Magpie.</p><p><strong>Businesses:</strong> <a class="tlink" href="/">sign in</a> to book on Magpie.</p></div></div>${visitIncludes}`, "k357-sec-rates");
   const workHtml = profileWorkHtml(p).replace(/\s*<h3 class="bookme-h">Work<\/h3>/, "");
   const kitTiles = (Array.isArray(p.kitWork) ? p.kitWork : []).filter((t) => t && t.photo && t.caption);
   const kitTilesHtml = kitTiles.length ? (() => {
@@ -413,7 +457,7 @@ function profileBodyHtml(p, place) {
     p.isRealtor ? `<span class="badge">Realtor</span>` : "",
     p.realPeopleChecked ? `<span class="badge ok">Checked by a person</span>` : "",
   ].filter(Boolean).join("");
-  const strip357 = chans.filter((ch) => ch.followers > 0).length ? `<div class="k357-strip">${chans.filter((ch) => ch.followers > 0).map((ch) => `<span class="k357-strip-item"><span class="k357-strip-pl">${escHtml(ch.label || ch.platform)}</span> <b>${fmtFollowers(ch.followers)}</b></span>`).join(`<span class="k357-strip-dot">&middot;</span>`)}</div>` : "";
+  const strip357 = chans.filter((ch) => ch.followers > 0).length ? `<div class="k357-strip">${chans.filter((ch) => ch.followers > 0).map((ch) => { const inner = `<span class="k357-strip-pl">${escHtml(ch.label || ch.platform)}</span> <b>${fmtFollowers(ch.followers)}</b>`; const href = socialUrl361(ch.platform, ch.handle, ch.url); return href ? `<a class="k357-strip-item k361-strip-link" href="${escHtml(href)}" target="_blank" rel="noopener">${inner}</a>` : `<span class="k357-strip-item">${inner}</span>`; }).join(`<span class="k357-strip-dot">&middot;</span>`)}</div>` : "";
   const panel357 = `<div class="k357-panel"><div class="k357-panel-top"><img class="k356-logo" src="/assets/logo-white.png" alt="Magpie"><div class="k356-mk">Media kit <i>&middot;</i> 2026</div></div><div class="k357-panel-id"><div class="k356-city">${escHtml(place)}${p.neighborhood ? ` &middot; ${escHtml(p.neighborhood)}` : ""}</div><h1 class="k356-name">${escHtml(profileDisplayName(p))}</h1><div class="k356-sub">${metaHandle(p.handle) ? `<b>@${escHtml(metaHandle(p.handle))}</b> &middot; ` : ""}${p.pitchLine ? escHtml(p.pitchLine) : escHtml(p.primaryPlatformLabel || "Instagram")}</div><div class="k356-badges">${badges}</div>${profileHeaderSocialsHtml(p) ? `<div class="k357-socials">${profileHeaderSocialsHtml(p)}</div>` : ""}</div>${strip357}${(view.pct === null || view.pct === undefined) ? "" : `<div class="k357-panel-score">${score}</div>`}<a class="k356-book k357-panel-book" href="/">Book ${escHtml(firstName)}</a></div>`;
   return `
   <div class="public-profile k356 k357 theme-${escHtml(p.pageTheme || "ink")}" data-server-rendered="1" data-profile-handle="${escHtml(p.handle || "")}">
@@ -436,7 +480,7 @@ function profileBodyHtml(p, place) {
     <div class="k356-on-cream">
     <div class="k356-bookwrap"><a class="k356-book" href="/">Book ${escHtml(firstName)}</a></div>
     ${everywhere}
-    <div class="k357-row3">${snapshot}${rates}${includes}</div>
+    <div class="k357-row3">${snapshot}${rates}</div>
     ${about}
     ${catsSec360}
     ${work}

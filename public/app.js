@@ -840,10 +840,13 @@ function k356Section(no, title, inner, opts) {
   return `<div class="k356-section${opts && opts.cls ? " " + opts.cls : ""}"><p class="k356-kicker"><span class="no">${num}</span> &nbsp;${esc(title)}</p>${inner}</div>`;
 }
 // Build -357: compact platform strip for the desktop masthead panel.
+// Build -361: a strip item links out to the creator's page on
+// that platform when it resolves (k361SocialUrl); otherwise it
+// stays a plain span, exactly as before.
 function k357StripHtml(channels) {
   const chans = (Array.isArray(channels) ? channels : []).filter((ch) => ch && ch.followers > 0);
   if (!chans.length) return "";
-  return `<div class="k357-strip">${chans.map((ch) => `<span class="k357-strip-item"><span class="k357-strip-pl">${esc(ch.label || ch.platform)}</span> <b>${fmtFollowers(ch.followers)}</b></span>`).join(`<span class="k357-strip-dot">&middot;</span>`)}</div>`;
+  return `<div class="k357-strip">${chans.map((ch) => { const inner = `<span class="k357-strip-pl">${esc(ch.label || ch.platform)}</span> <b>${fmtFollowers(ch.followers)}</b>`; const href = typeof k361SocialUrl === "function" ? k361SocialUrl(ch.platform, ch.handle, ch.url) : ""; return href ? `<a class="k357-strip-item k361-strip-link" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>` : `<span class="k357-strip-item">${inner}</span>`; }).join(`<span class="k357-strip-dot">&middot;</span>`)}</div>`;
 }
 // Build -357: the desktop masthead panel (right cell). It carries a
 // second copy of the identity + score + book markup; CSS shows
@@ -957,20 +960,55 @@ function k356LocalSourceHtml(p, view) {
   }
   return esc(src);
 }
+// Build -361: one shared social URL builder (client mirror of
+// profile-meta.js socialUrl361 — the two must never diverge).
+// Source order: (1) a stored platform link URL that is a real
+// http(s) URL wins; a stored "url" that is only handle-shaped
+// is treated as a handle; (2) build from the handle with the
+// canonical per-platform pattern. Handles may be stored with
+// or without a leading @. Anything else (no usable URL, no
+// handle, a platform with no canonical pattern) returns "" and
+// the row stays plain text — a URL is never invented.
+const K361_SOCIAL_HOSTS = { instagram: "https://instagram.com/", tiktok: "https://tiktok.com/@", youtube: "https://youtube.com/@", facebook: "https://facebook.com/", x: "https://x.com/", snapchat: "https://snapchat.com/add/" };
+function k361SocialUrl(platform, handle, url) {
+  let u = String(url || "").trim();
+  let h = String(handle || "").trim();
+  if (u && !/^https?:\/\//i.test(u)) { if (!h) h = u; u = ""; }
+  if (u) return u;
+  if (!h) return "";
+  if (/^https?:\/\//i.test(h)) return h;
+  const bare = h.replace(/^@+/, "").replace(/\/+$/, "");
+  if (!bare || /[\s/]/.test(bare)) return "";
+  const host = K361_SOCIAL_HOSTS[String(platform || "").toLowerCase()];
+  return host ? host + bare : "";
+}
+// One everywhere row: the whole row is the tap target when the
+// channel resolves to a real URL (Build -361); otherwise the
+// row renders exactly as before, as plain text.
+function k361ChannelRowHtml(inner, href) {
+  return href
+    ? `<a class="k356-prow k361-prow-link" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>`
+    : `<div class="k356-prow">${inner}</div>`;
+}
 // Platform tracklist rows from the payload channels (the same
 // channelsFor226 data the old Social accounts block read).
-function k356ChannelsHtml(p, total) {
+// Build -361: every row links out to the creator's page on
+// that platform (k361SocialUrl over the channel's stored url /
+// handle), and a demoted snapshot's tiles arrive as extra rows
+// (extraRowsHtml, see k361SnapshotRowsHtml).
+function k356ChannelsHtml(p, total, extraRowsHtml) {
   const chans = (Array.isArray(p.channels) ? p.channels : []).filter((ch) => ch && (ch.followers > 0 || ch.handle));
-  if (!chans.length) return "";
+  if (!chans.length && !extraRowsHtml) return "";
   const unit = (ch) => ch.platform === "youtube" ? "Subscribers" : "Followers";
-  const rows = chans.map((ch) => `<div class="k356-prow"><div><div class="pl">${esc(ch.label || ch.platform)}</div>${ch.handle ? `<div class="ph">${esc(String(ch.handle).startsWith("@") || ch.platform === "youtube" || ch.platform === "facebook" ? ch.handle : "@" + ch.handle)}</div>` : ""}</div><div class="pc">${ch.followers > 0 ? `<div class="n">${k356Num(ch.followers)}</div><div class="u">${unit(ch)}${ch.localPct !== null && ch.localPct !== undefined ? ` &middot; ${ch.localPct}% local` : ""}</div>` : `<div class="u">Linked</div>`}</div></div>`).join("");
+  const rows = chans.map((ch) => k361ChannelRowHtml(`<div><div class="pl">${esc(ch.label || ch.platform)}</div>${ch.handle ? `<div class="ph">${esc(String(ch.handle).startsWith("@") || ch.platform === "youtube" || ch.platform === "facebook" ? ch.handle : "@" + ch.handle)}</div>` : ""}</div><div class="pc">${ch.followers > 0 ? `<div class="n">${k356Num(ch.followers)}</div><div class="u">${unit(ch)}${ch.localPct !== null && ch.localPct !== undefined ? ` &middot; ${ch.localPct}% local` : ""}</div>` : `<div class="u">Linked</div>`}</div>`, k361SocialUrl(ch.platform, ch.handle, ch.url))).join("");
   const totalRow = total > 0 ? `<div class="k356-prow total"><div class="pl">Combined audience</div><div class="pc"><div class="n k356-grad-text">${k356Num(total)}</div></div></div>` : "";
-  return `<div class="k356-card">${rows}${totalRow}<div class="k356-srcnote">From the creator's account data.</div></div>`;
+  const extraNote = extraRowsHtml ? k361SnapshotSrcNote(p) : "";
+  return `<div class="k356-card">${rows}${totalRow}${extraRowsHtml || ""}<div class="k356-srcnote">From the creator's account data.</div>${extraNote ? `<div class="k356-srcnote">${extraNote}</div>` : ""}</div>`;
 }
 // Audience snapshot tiles: only tiles with a real source render.
 // avgViews and engagementPct are the creator's own figures;
 // demographics come from the -350 bridge record.
-function k356SnapshotHtml(p) {
+function k361SnapshotTiles(p) {
   const tiles = [];
   if (p.avgViews) tiles.push({ n: fmtFollowers(p.avgViews), l: "Avg views / post" });
   if (p.engagementPct !== null && p.engagementPct !== undefined) tiles.push({ n: `${p.engagementPct}%`, l: "Engagement" });
@@ -981,11 +1019,38 @@ function k356SnapshotHtml(p) {
   const w0 = d && (d.peakWindows || [])[0];
   if (w0 && (w0.days || w0.hours)) tiles.push({ n: esc(w0.hours || w0.days), l: `Most active${w0.hours && w0.days ? " " + esc(w0.days) : ""}` });
   if (p.spanishAudiencePct !== null && p.spanishAudiencePct !== undefined) tiles.push({ n: `${p.spanishAudiencePct}%`, l: "Spanish-speaking audience" });
+  return tiles;
+}
+function k361SnapshotSrcNote(p) {
+  const d = p.audienceDemographics || null;
+  if (d) return `Age, gender and active times from their Instagram audience, confirmed by the creator. A rough guide, not a measurement of every channel.${d.stale ? " This read is over 45 days old." : ""}`;
+  if (p.avgViews || p.engagementPct) return "Views and engagement are the creator's own reported figures.";
+  return "";
+}
+// Build -361: a snapshot with only one or two tiles no longer
+// renders as a big standalone card; its figures move into the
+// everywhere card as extra rows (k361SnapshotRowsHtml), so no
+// figure is lost. A fuller snapshot keeps the card. The -359
+// demographics breakdown block keeps its audience-panel home
+// either way; the age-band rows a demoted snapshot carried are
+// the same bands that block already shows.
+function k361SnapshotDemoted(p) {
+  const n = k361SnapshotTiles(p).length;
+  return n > 0 && n <= 2;
+}
+function k361SnapshotRowsHtml(p) {
+  if (!k361SnapshotDemoted(p)) return "";
+  return k361SnapshotTiles(p).map((t) => `<div class="k356-prow k361-tile-row"><div class="pl">${t.l}</div><div class="pc"><div class="n">${t.n}</div></div></div>`).join("");
+}
+function k356SnapshotHtml(p) {
+  const tiles = k361SnapshotTiles(p);
   if (!tiles.length) return "";
+  if (k361SnapshotDemoted(p)) return "";
+  const d = p.audienceDemographics || null;
   const bandRows = d && (d.ageBands || []).length > 1
     ? `<div style="margin-top:10px">${d.ageBands.map((b) => `<div class="k356-specrow"><span>Ages ${esc(b.band)}</span><b>${Math.round(b.pct)}%</b></div>`).join("")}</div>` : "";
-  const srcNote = d ? `<div class="k356-srcnote">Age, gender and active times from their Instagram audience, confirmed by the creator. A rough guide, not a measurement of every channel.${d.stale ? " This read is over 45 days old." : ""}</div>`
-    : (p.avgViews || p.engagementPct ? `<div class="k356-srcnote">Views and engagement are the creator's own reported figures.</div>` : "");
+  const note = k361SnapshotSrcNote(p);
+  const srcNote = note ? `<div class="k356-srcnote">${note}</div>` : "";
   return `<div class="k356-card"><div class="k356-tiles">${tiles.map((t) => `<div class="k356-tile"><div class="n">${t.n}</div><div class="l">${t.l}</div></div>`).join("")}</div>${bandRows}${srcNote}</div>`;
 }
 // Recent work: kit tiles first (big tile + two-up), then the
@@ -1141,7 +1206,7 @@ async function renderPublicProfile() {
     ? `<button type="button" class="k356-book k357-panel-book" onclick="return bookMeBook()">Book ${esc(firstName356)}</button>`
     : `<a class="k356-book k357-panel-book" href="#" onclick="return go('signin')">Book ${esc(firstName356)}</a>`;
   const coverHtml357 = k356CoverHtml({ photoUrl: p.photoUrl, placeLine: `${place}${p.neighborhood ? ` &middot; ${esc(p.neighborhood)}` : ""}`, name: profileDisplayName(p), sub: coverSub, badges: coverBadges, socialsHtml: profileHeaderSocialsHtml(p), panelHtml: k357PanelHtml({ placeLine: `${place}${p.neighborhood ? ` &middot; ${esc(p.neighborhood)}` : ""}`, name: profileDisplayName(p), sub: coverSub, badgesHtml: coverBadges.filter(Boolean).join(""), socialsHtml: profileHeaderSocialsHtml(p), stripHtml: k357StripHtml(p.channels), scoreHtml: (view.pct === null || view.pct === undefined) ? "" : scoreHtml, bookHtml: panelBook }) });
-  const everywhereHtml = k356Section(kNext, `${esc(firstName356)} everywhere`, k356ChannelsHtml(p, total), { cls: "k357-sec-everywhere" });
+  const everywhereHtml = k356Section(kNext, `${esc(firstName356)} everywhere`, k356ChannelsHtml(p, total, k361SnapshotRowsHtml(p)), { cls: "k357-sec-everywhere" });
   const snapshotHtml = k356Section(kNext, "Audience snapshot", k356SnapshotHtml(p), { cls: "k357-sec-snapshot" });
   const aboutInner = [
     p.bio ? `<blockquote class="k359-bio">${esc(p.bio)}</blockquote>` : "",
@@ -1157,9 +1222,8 @@ async function renderPublicProfile() {
   const aboutHtml = aboutInner ? `<div class="k356-section k356-about k357-sec-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About ${esc(firstName356)}</p><div class="k359-aboutcard">${aboutInner}</div></div>` : "";
   const catsHtml360 = p.categories && p.categories.length ? k356Section(kNext, `What ${esc(firstName356)} posts about`, k360CatsHtml(p.categories), { cls: "k357-sec-cats" }) : "";
   const ratesInner = `<div class="k356-card">${rateRows || `<p class="small muted" style="margin:0">This creator takes bookings through Magpie; rates are set on their dashboard.</p>`}
-    <div class="k356-trust"><p>${BOOKME_GUARANTEE_LINE}</p><p>${BOOKME_STAYS_LINE}</p></div></div>`;
+    <div class="k356-trust"><p>${BOOKME_GUARANTEE_LINE}</p><p>${BOOKME_STAYS_LINE}</p></div></div>${visitIncludesHtml(p.visitIncludes)}`;
   const ratesHtml = k356Section(kNext, `${esc(firstName356)}'s rates`, ratesInner, { cls: "k357-sec-rates" });
-  const includesHtml = k356Section(kNext, "What a booking includes", visitIncludesHtml(p.visitIncludes), { cls: "k357-sec-includes" });
   const workInner = [k356WorkTilesHtml(p), workGridHtml(p), showcase226Html(p, { public: true })].filter(Boolean).join("");
   const workHtml = workInner ? k356Section(kNext, "Recent work", workInner, { cls: "k357-sec-work" }) : "";
   const galleryInner = k356GalleryHtml(p.photos);
@@ -1176,7 +1240,7 @@ async function renderPublicProfile() {
     <div class="k356-on-cream">
     ${bookBtn}
     ${everywhereHtml}
-    <div class="k357-row3">${snapshotHtml}${ratesHtml}${includesHtml}</div>
+    <div class="k357-row3">${snapshotHtml}${ratesHtml}</div>
     ${aboutHtml}
     ${catsHtml360}
     ${workHtml}
@@ -2370,10 +2434,17 @@ function standardVisitRowsHtml() {
   </div>`;
 }
 
+// Build -361: the "What a booking includes" panel is demoted.
+// The green .visit-mint feature panel is gone; its FULL wording
+// (the heading, every Standard Visit row, and the complete
+// Standard Visit summary text) moves verbatim into this quiet
+// small-print block, which the profile renderers place directly
+// under the Rates card. No green fill, no poster treatment.
 function visitIncludesHtml(summary) {
   const text = summary || standardVisit().summary;
-  return `<div class="visit-mint"><h4>Every comped visit includes</h4>${standardVisitRowsHtml()}
-    <details class="deal-details"><summary>The Standard Visit, in full</summary><div class="dd-body"><p class="small">${esc(text)}</p></div></details>
+  return `<div class="k361-visitprint"><div class="k361-vp-h">Every comped visit includes</div>${standardVisitRowsHtml()}
+    <div class="k361-vp-fullh">The Standard Visit, in full</div>
+    <p class="k361-vp-full">${esc(text)}</p>
   </div>`;
 }
 
@@ -18131,11 +18202,15 @@ function creatorProfileDetailHtml(c, preview, opts) {
   const chanRows = stackList(c).map((s) => {
     const rows = [];
     if (Array.isArray(s.accounts) && s.accounts.length > 1) {
-      for (const a of s.accounts) rows.push({ label: s.label, handle: a.handle || "", count: a.count, synced: s.synced });
-    } else rows.push({ label: s.label, handle: (s.accounts && s.accounts[0] && s.accounts[0].handle) || "", count: s.count, synced: s.synced });
+      s.accounts.forEach((a, ai) => rows.push({ label: s.label, platform: s.platform, url: ai === 0 ? (s.url || "") : "", handle: a.handle || "", count: a.count, synced: s.synced }));
+    } else rows.push({ label: s.label, platform: s.platform, url: s.url || "", handle: (s.accounts && s.accounts[0] && s.accounts[0].handle) || s.handle || "", count: s.count, synced: s.synced });
     return rows;
   }).flat().filter((r) => r.count > 0 || r.handle);
-  const everywhereInner = chanRows.length ? `<div class="k356-card">${chanRows.map((r) => `<div class="k356-prow"><div><div class="pl">${esc(r.label)}</div>${r.handle ? `<div class="ph">${esc(String(r.handle).startsWith("@") ? r.handle : "@" + r.handle)}</div>` : ""}</div><div class="pc"><div class="n">${k356Num(r.count)}</div><div class="u">Followers${r.synced ? " &middot; Synced" : ""}</div></div></div>`).join("")}${total > 0 ? `<div class="k356-prow total"><div class="pl">Combined audience</div><div class="pc"><div class="n k356-grad-text">${k356Num(total)}</div></div></div>` : ""}<div class="k356-srcnote">From the creator's account data.</div></div>` : "";
+  // Build -361: channel rows link out (k361SocialUrl), and a
+  // demoted snapshot's figures ride this card as extra rows.
+  const snapObj361 = { avgViews: p.avgViews || null, engagementPct: p.engagementPct !== undefined ? p.engagementPct : null, audienceDemographics: c.audienceDemographics || null, spanishAudiencePct: p.spanishAudiencePct };
+  const snapRows361 = k361SnapshotRowsHtml(snapObj361);
+  const everywhereInner = (chanRows.length || snapRows361) ? `<div class="k356-card">${chanRows.map((r) => k361ChannelRowHtml(`<div><div class="pl">${esc(r.label)}</div>${r.handle ? `<div class="ph">${esc(String(r.handle).startsWith("@") ? r.handle : "@" + r.handle)}</div>` : ""}</div><div class="pc"><div class="n">${k356Num(r.count)}</div><div class="u">Followers${r.synced ? " &middot; Synced" : ""}</div></div>`, k361SocialUrl(r.platform, r.handle, r.url))).join("")}${total > 0 ? `<div class="k356-prow total"><div class="pl">Combined audience</div><div class="pc"><div class="n k356-grad-text">${k356Num(total)}</div></div></div>` : ""}${snapRows361}<div class="k356-srcnote">From the creator's account data.</div>${snapRows361 ? (() => { const n = k361SnapshotSrcNote(snapObj361); return n ? `<div class="k356-srcnote">${n}</div>` : ""; })() : ""}</div>` : "";
   const snapshotInner = [k356SnapshotHtml({ avgViews: p.avgViews || null, engagementPct: p.engagementPct !== undefined ? p.engagementPct : null, audienceDemographics: c.audienceDemographics || null, spanishAudiencePct: p.spanishAudiencePct }), demographicsStripHtml(c.audienceDemographics, c.userId)].filter(Boolean).join("");
   const aboutInner = [
     p.bio ? `<blockquote class="k359-bio">${esc(p.bio)}</blockquote>` : "",
@@ -18161,8 +18236,7 @@ function creatorProfileDetailHtml(c, preview, opts) {
     ${k356Section(kNext, "Audience snapshot", snapshotInner)}
     ${aboutInner ? `<div class="k356-section k356-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About ${esc(firstName)}</p><div class="k359-aboutcard">${aboutInner}</div></div>` : ""}
     ${p.categories && p.categories.length ? k356Section(kNext, `What ${esc(firstName)} posts about`, k360CatsHtml(p.categories), { cls: "k357-sec-cats" }) : ""}
-    ${k356Section(kNext, `${esc(firstName)}'s rates`, whatYouGetHtml(c))}
-    ${k356Section(kNext, "What a booking includes", visitIncludesHtml(p.visitIncludes))}
+    ${k356Section(kNext, `${esc(firstName)}'s rates`, whatYouGetHtml(c) + visitIncludesHtml(p.visitIncludes))}
     ${workInner ? k356Section(kNext, "Recent work", workInner) : ""}
     ${galleryInner ? k356Section(kNext, "Photos", galleryInner) : ""}
     ${(() => { const extra = [audienceSpecsHtml(c), audienceGeoHtml(c), pdpStandout248Html(c)].filter(Boolean).join(""); return extra ? k356Section(kNext, "The full numbers", extra) : ""; })()}
@@ -21969,13 +22043,13 @@ function kit356OwnPreviewHtml(u) {
   const score = c.localAudiencePct === null || c.localAudiencePct === undefined
     ? `<div class="k356-editable" data-kit356="score" onclick="kit356Edit('score')"><div class="k356-section"><p class="k356-meta-line" style="margin:0">Local audience not reported yet. Tap to add yours.</p></div></div>`
     : wrap("score", k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: "Your local audience", pct: c.localAudiencePct, total, market: view.market, possessive: "your", sourceHtml: c.localAudienceSource === "Self-reported" || !c.localAudienceSource ? "Self-reported: your own number" : esc(c.localAudienceSource), extraHtml: k359DemoHtml(p) }));
-  const everywhere = wrap("everywhere", k356Section(kNext, "You everywhere", k356ChannelsHtml({ channels: channelsOf226(u) }, total)));
+  const everywhere = wrap("everywhere", k356Section(kNext, "You everywhere", k356ChannelsHtml({ channels: channelsOf226(u), avgViews: p.avgViews, engagementPct: p.engagementPct, audienceDemographics: p.audienceDemographics, spanishAudiencePct: p.spanishAudiencePct }, total, k361SnapshotRowsHtml(p))));
   const snapshot = wrap("snapshot", k356Section(kNext, "Audience snapshot", k356SnapshotHtml(p)));
   const aboutInner = [c.bio ? `<blockquote class="k359-bio">${esc(c.bio)}</blockquote>` : "", k359CompRowsHtml(c.compCategories)].join("");
   const about = wrap("about", aboutInner ? `<div class="k356-section k356-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About you</p><div class="k359-aboutcard">${aboutInner}</div></div>` : "");
   const cats360 = wrap("categories", c.categories && c.categories.length ? k356Section(kNext, `What ${esc(firstName)} posts about`, k360CatsHtml(c.categories), { cls: "k357-sec-cats" }) : "");
-  const rates = wrap("rates", k356Section(kNext, "Your rates", `<div class="k356-card">${kit356RateRowsClient(c) || `<p class="small muted" style="margin:0">No rates listed yet.</p>`}<div class="k356-trust"><p>${BOOKME_GUARANTEE_LINE}</p><p>${BOOKME_STAYS_LINE}</p></div></div>`));
-  const includes = wrap("includes", k356Section(kNext, "What a booking includes", visitIncludesHtml(standardVisit().summary)));
+  const rates = wrap("rates", k356Section(kNext, "Your rates", `<div class="k356-card">${kit356RateRowsClient(c) || `<p class="small muted" style="margin:0">No rates listed yet.</p>`}<div class="k356-trust"><p>${BOOKME_GUARANTEE_LINE}</p><p>${BOOKME_STAYS_LINE}</p></div></div>${visitIncludesHtml(standardVisit().summary)}`));
+  const includes = "";
   const workInner = [k356WorkTilesHtml(p), showcase226Html(u, { public: true })].filter(Boolean).join("");
   const work = wrap("work", workInner ? k356Section(kNext, "Recent work", workInner) : "");
   const gallery = wrap("gallery", photos.length > 1 ? k356Section(kNext, "Photos", k356GalleryHtml(photos)) : "");
@@ -29744,7 +29818,10 @@ function platformLinksHtml(c) {
     const l = links[k];
     const label = PLATFORM_LABELS_ALL[k] || k;
     const handleTx = k === "website" ? (l.handle || l.url || "") : (l.handle ? (String(l.handle).startsWith("@") ? l.handle : `@${l.handle}`) : "");
-    if (l.url) return `<a href="${esc(l.url)}" target="_blank" rel="noopener"><span class="pdp-link-plat">${esc(label)}</span><span class="pdp-link-handle">${esc(handleTx || "Open profile")}</span></a>`;
+    // Build -361: handle-only entries link out too, via the
+    // shared builder (stored URL still wins inside it).
+    const href = k361SocialUrl(k, l.handle, l.url);
+    if (href) return `<a href="${esc(href)}" target="_blank" rel="noopener"><span class="pdp-link-plat">${esc(label)}</span><span class="pdp-link-handle">${esc(handleTx || "Open profile")}</span></a>`;
     return `<div class="pdp-link-row"><span class="pdp-link-plat">${esc(label)}</span><span>${esc(handleTx)}</span></div>`;
   });
   if (!rows.length) return "";
