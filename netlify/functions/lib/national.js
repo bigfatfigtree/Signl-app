@@ -225,6 +225,19 @@ function websiteHostOf(url) {
   return v.ok ? v.host : "";
 }
 
+// Build -358: website normalization. A bare domain, a www.
+// address, or a full URL all store as one full URL: trim, empty
+// stays empty, https:// is prepended when no scheme is present,
+// and an existing scheme URL is left exactly as typed. A pure
+// string transform on submitted data; validation stays with
+// validateWebsiteUrl above.
+function normalizeWebsite358(raw) {
+  const value = String(raw || "").trim();
+  if (!value) return "";
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) return value;
+  return `https://${value}`;
+}
+
 // Focus markets: real market names only, canonicalized, deduped.
 // The sentinel and unknown names drop out by construction —
 // canonical names come from the MARKETS list itself.
@@ -531,7 +544,7 @@ function buildNationalBusinessUser(input, deps) {
       zip: "",
       about: String(input.about || "").trim().slice(0, 600),
       brandAbout: String(input.brandAbout || input.about || "").trim().slice(0, 600),
-      website: website.ok ? website.url : "",
+      website: website.ok ? normalizeWebsite358(input.website) : "",
       logoUrl: String(input.logoUrl || "").trim().slice(0, 500),
       focusMarkets: cleanFocusMarkets(input.focusMarkets),
       verifiedAt: null,
@@ -710,6 +723,7 @@ module.exports = {
   brandDisplayName,
   validateWebsiteUrl,
   websiteHostOf,
+  normalizeWebsite358,
   cleanFocusMarkets,
   cleanCategories,
   campaignStatusOnRead,

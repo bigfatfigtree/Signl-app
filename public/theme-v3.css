@@ -3857,3 +3857,55 @@ body.v3-on .panel.pf-profile, body.v3-slim .panel.pf-profile {
 .jb352 .form-body .plan-card.selected .muted, .jb352 .plan-card.selected .muted,
 .jb352 .form-body .plan-card.selected ul, .jb352 .plan-card.selected ul { color: var(--ink2); }
 .jb352 .founding-badge { border-radius: 10px; }
+
+/* =====================================================================
+   Build -358 (Jeff, 2026-12-13): the business signup, sections.
+   Jeff's standing law: no text walls, every block in its own
+   clearly separated designed section. Scoped to the signup panel
+   (.jb358) only. The form body becomes a light wash ground and
+   every block (stall capture, Step 1, Step 2, terms and submit)
+   is its own white designed card with real spacing and a ruled
+   section header; inside a step, sub-bands divide the groups.
+   The national pricing copy leaves the pale notice family for a
+   soft ink gradient band. Category chips: an unselected chip is
+   plain, with no focus ring left behind after a tap; a selected
+   chip keeps the -352 gradient wash and ring. Presentation only:
+   field ids, order, handlers and payloads are untouched.
+   ===================================================================== */
+.jb358 { background: linear-gradient(180deg, #FBFDFC, #F2F7F4); }
+.jb358 .form-body { background: transparent; }
+.jb358 .jb-sec {
+  background: #fff; border: 1.5px solid var(--line); border-radius: 20px;
+  padding: 20px 18px 12px; margin: 0 0 18px; box-shadow: var(--sh-sm);
+}
+.jb358 .jb-sec-stall {
+  background: linear-gradient(92deg, rgba(24, 91, 255, .05), rgba(0, 182, 122, .07));
+  border-style: dashed;
+}
+.jb358 .jb-sec .fg-kicker {
+  display: block; margin: 0 0 16px; padding-bottom: 10px;
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(92deg, #185BFF, #00B67A) 1;
+  font-size: .82rem; letter-spacing: .08em; text-transform: uppercase;
+}
+.jb358 .jb-subband {
+  background: #F7FAF8; border: 1px solid var(--line); border-radius: 16px;
+  padding: 16px 14px 6px; margin: 0 0 14px;
+}
+.jb358 .jb-subband:last-child { margin-bottom: 8px; }
+.jb358 .jb-sec-submit { background: linear-gradient(180deg, #fff, #F7FAF8); }
+.jb358 .jb-sec-after { box-shadow: none; background: #F7FAF8; }
+.jb358 .jb-pricing-band {
+  background: linear-gradient(120deg, #1E4A41, #173B34 55%, #122E2A);
+  color: #fff; border-radius: 16px; padding: 16px 18px; margin: 4px 0 14px;
+  box-shadow: var(--sh-sm);
+}
+.jb358 .jb-pricing-band p { margin: 0; line-height: 1.55; font-size: .95rem; }
+.jb358 .jb-pricing-tag {
+  display: inline-block; margin-bottom: 8px; padding: 3px 10px; border-radius: 8px;
+  background: linear-gradient(92deg, #185BFF, #00B67A); color: #fff;
+  font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+}
+.jb358 .rchip:focus, .jb358 .rchip:focus-visible { outline: none; }
+.jb358 .rchip:not(.on):focus { border-color: var(--line); box-shadow: none; background: #fff; }
+.jb358 .rchip.on:focus { box-shadow: inset 0 0 0 2px #0AA6C2; }

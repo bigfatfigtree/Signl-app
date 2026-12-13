@@ -23635,7 +23635,9 @@ async function handleRegister(event, linkCtx) {
     if (b.website) {
       const w = national.validateWebsiteUrl(b.website);
       if (!w.ok) return err(400, w.error);
-      websiteUrl = w.url;
+      // Build -358: store the normalized form (bare domain and
+      // www. addresses gain https://, a full URL stays as typed).
+      websiteUrl = national.normalizeWebsite358(b.website);
     }
     const natRec = national.buildNationalBusinessUser({
       email,
@@ -36879,11 +36881,21 @@ async function route(event) {
           bz.brandName = bn;
         }
         if (b.website !== undefined) {
-          const v = national.validateWebsiteUrl(b.website);
+          // Build -358: an empty website stays empty (it clears
+          // the field); anything else is normalized to a full
+          // URL before the host validation runs.
+          const normalized358 = national.normalizeWebsite358(b.website);
+          if (!normalized358) {
+            const hostChanged = !!bz.website;
+            bz.website = "";
+            if (hostChanged && bz.verifiedAt) { bz.verifiedAt = null; bz.verifiedBy = null; bz.verifyChecklist = null; bz.websiteChangedAfterVerify = true; }
+          } else {
+          const v = national.validateWebsiteUrl(normalized358);
           if (!v.ok) return err(400, v.error);
           const hostChanged = national.websiteHostOf(bz.website) !== v.host;
-          bz.website = v.url;
+          bz.website = normalized358;
           if (hostChanged && bz.verifiedAt) { bz.verifiedAt = null; bz.verifiedBy = null; bz.verifyChecklist = null; bz.websiteChangedAfterVerify = true; }
+          }
         }
         if (b.logoUrl !== undefined) bz.logoUrl = String(b.logoUrl || "").trim().slice(0, 500);
         if (b.brandAbout !== undefined) bz.brandAbout = String(b.brandAbout || "").trim().slice(0, 600);
