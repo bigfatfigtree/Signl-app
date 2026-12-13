@@ -438,3 +438,18 @@ body:has(.bookme-sticky) main { padding-bottom: 0; }
 @media (min-width: 900px) {
   .public-profile.k357 .k356-closing h2 { font-size: 52px !important; }
 }
+
+/* -357 fix 5: the audience breakdown is parity content; it stays
+   visible inside the desktop panel (fix 1 hid it, which dropped
+   the breakdown line from the desktop page). The masthead grows
+   and the panel tightens so breakdown + CTA both fit in full. */
+.k357-panel-score [role="img"] { display: flex !important; }
+.k357-panel-score p.small { display: block !important; font-size: 12px; line-height: 1.45; }
+@media (min-width: 900px) {
+  .public-profile.k357 .k356-cover { height: 740px; }
+  .public-profile.k357 .k356-cover img.k356-photo { height: 740px; }
+  .public-profile.k357 .k356-cover .k356-nophoto { height: 740px; }
+  .public-profile.k357 .k357-panel { padding: 24px 36px; gap: 8px; }
+  .k357-panel h1.k356-name { font-size: 50px; }
+  .k357-panel-score .k356-big { font-size: 72px; }
+}
