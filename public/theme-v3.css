@@ -3985,3 +3985,86 @@ details.k370-plain > summary { color: #0B3556; font-weight: 800; background: #FD
 .k370-outcome .btn.small-btn:not(.ghost) { background: linear-gradient(92deg,#0A9BDB,#00C2A8 55%,#35D465); color: #fff; border: none; border-radius: 12px; }
 .k370-actions .btn.ghost { background: #fff; color: #0B3556; border: 1.5px solid #D9E4EC; border-radius: 12px; box-shadow: none; }
 .k370-dispute .btn.ghost { background: #fff; color: #B3372F; border: 1.5px solid #EFD5D2; border-radius: 12px; box-shadow: none; }
+/* ================================================================
+   Build -372 (Jeff, 2026-12-13): Find walls visual rebuild.
+   The final3 card anatomy on the shared -226 card family: photo
+   forward, name + handle + one identity line over the photo,
+   -362 badge emblems on the photo, the LOCAL FOLLOWER COUNT as
+   the headline number with % local as type beside it, total
+   followers labeled under, languages spelled out, one interests
+   line, "Paid booking $NNN" plain, the check chip beside Open to
+   comps, and the top channel at the foot. The .cc-chip pill strip
+   is gone from these cards. Palette: headline ink #0B3556, deep
+   blue surfaces #0E4066 -> #0A2E4A -> #062137 (badge medallions,
+   popovers), Anton only as white type over photos.
+   ================================================================ */
+.fc372-photo { position: relative; }
+.fc372-scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; background: linear-gradient(to top, rgba(6, 33, 55, .78), rgba(6, 33, 55, 0)); pointer-events: none; }
+.fc372-badges { position: absolute; left: 10px; bottom: 64px; z-index: 5; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.fc372-badge .k362-med { width: 26px; height: 26px; }
+.fc372-badge .k362-med i { font-size: 12px; }
+.fc372-badge .k362-t { font-size: 10.5px; }
+.fc372-badge .k362-s { display: none; }
+.fc372-photo .u226-matchbadge { top: 12px; left: auto; right: 62px; }
+.fc372-id { position: absolute; left: 12px; right: 12px; bottom: 10px; z-index: 4; color: #fff; line-height: 1.25; }
+.fc372-name { font-family: Anton, "Archivo", sans-serif; font-size: 1.32rem; letter-spacing: .02em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, .5); line-height: 1.05; }
+.fc372-name .u226-namelink { color: #fff; }
+.fc372-handle { font-size: .78rem; font-weight: 600; color: rgba(255, 255, 255, .9); margin-top: 3px; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc372-body { padding: 12px 14px 14px; }
+.fc372-loc { display: flex; align-items: baseline; gap: 8px; }
+.fc372-locn { font-size: 1.45rem; font-weight: 800; letter-spacing: -.015em; color: #0B3556; line-height: 1.1; }
+.fc372-locp { font-size: .85rem; font-weight: 800; color: #0B7A6A; }
+.fc372-loclab { font-size: .66rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: #0B3556; opacity: .62; margin-top: 3px; }
+.fc372-tot { font-size: .78rem; font-weight: 600; color: #44536A; margin-top: 5px; }
+.fc372-tot b { color: #0B3556; font-weight: 800; }
+.fc372-body .k362-langs { color: #0B3556; text-shadow: none; margin-top: 9px; font-size: .8rem; }
+.fc372-body .k362-langs-lab { display: none; }
+.fc372-body .k362-langs-tick { background: var(--grad); }
+.fc372-ints { font-size: .74rem; font-weight: 600; color: #44536A; margin-top: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc372-rate { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 10px; font-size: .85rem; }
+.fc372-ratel { font-weight: 700; color: #22334D; }
+.fc372-ratev { font-size: 1.05rem; font-weight: 800; color: #0B3556; }
+.fc372-comp { margin-top: 9px; padding: 7px 9px 8px; border-radius: 9px; background: linear-gradient(92deg, rgba(24, 91, 255, .08), rgba(0, 182, 122, .10)); }
+.fc372-compl { display: flex; align-items: center; gap: 7px; font-size: .8rem; font-weight: 800; color: #0B3556; }
+.fc372-ck { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: .62rem; font-weight: 900; background: var(--grad); }
+.fc372-compv { font-size: .72rem; font-weight: 600; color: #44536A; margin-top: 2px; margin-left: 23px; }
+.fc372-foot { margin-top: 11px; padding-top: 9px; border-top: 1px solid #EAF0F6; display: flex; justify-content: space-between; align-items: center; }
+.fc372-top { font-size: .82rem; font-weight: 800; color: #0B3556; }
+.fc372-topn { color: #7A879C; font-weight: 600; }
+/* Offer cards: the labeled Open campaigns panel. */
+.fc372-camps { border: 1px solid #EAF0F6; border-radius: 14px; padding: 12px 13px 13px; background: #FBFDFE; }
+.fc372-chead { display: flex; justify-content: space-between; align-items: baseline; }
+.fc372-ck2 { font-size: .68rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: #0B3556; }
+.fc372-ccount { font-size: .74rem; font-weight: 700; color: #0B7A6A; }
+.fc372-ct { font-weight: 800; color: #0B3556; margin-top: 7px; line-height: 1.3; }
+.fc372-hl { display: flex; gap: 7px; align-items: flex-start; font-size: .85rem; color: #22334D; margin-top: 7px; line-height: 1.4; }
+.fc372-tick { flex: 0 0 auto; width: 15px; height: 4px; border-radius: 2px; background: var(--grad); margin-top: 8px; }
+.fc372-hlsub { color: #7A879C; }
+.btn.fc372-apply { display: block; width: 100%; text-align: center; margin-top: 12px; font-size: 1rem; padding: 12px 0 11px; border-radius: 12px; }
+/* The honest empty state, in the new clean design. */
+.fo-empty372 { background: linear-gradient(180deg, #0E4066, #0A2E4A); color: #fff; border-radius: 18px; padding: 26px 20px; text-align: left; }
+.fo-empty372 h3 { color: #fff; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; margin: 0 0 8px; }
+.fo-empty372 p { color: rgba(255, 255, 255, .86); margin: 0; line-height: 1.55; }
+
+@media (max-width: 899px) {
+  /* The best-matches text panel leaves the mobile face: the
+     wall becomes a flex column and the panel orders BELOW the
+     shop layout (search + cards), reachable by scrolling, never
+     the first screen. Scoped by :has(> #best-matches-330), so
+     only the Discover composition is affected; desktop keeps
+     its DOM order and composition untouched. */
+  #tab-body:has(> #best-matches-330) { display: flex; flex-direction: column; }
+  #tab-body:has(> #best-matches-330) > .shop-layout { order: 2; }
+  #tab-body:has(> #best-matches-330) > #best-matches-330 { order: 3; }
+  /* The filter rails as clean sheets: grouped sections with
+     plain labels and simple rows, generous spacing, no pill
+     clusters (the book-mode segment becomes full-width rows). */
+  .shop-rail .df-group { margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid #EAF0F6; }
+  .shop-rail .df-group:last-of-type { border-bottom: 0; }
+  .shop-rail .df-label { color: #0B3556; font-size: .72rem; letter-spacing: .12em; margin-bottom: 9px; }
+  .shop-rail .rail-row { padding: 10px 8px; font-size: .95rem; }
+  .shop-rail .bookseg { display: grid; gap: 6px; }
+  .shop-rail .bookseg-btn { width: 100%; text-align: left; border-radius: 10px; padding: 10px 12px; }
+  .shop-rail .filters-fold { margin-top: 2px; }
+  .shop-rail .filters-fold summary { font-weight: 800; color: #0B3556; padding: 8px 0; cursor: pointer; }
+}

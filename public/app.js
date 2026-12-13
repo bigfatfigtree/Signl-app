@@ -10748,6 +10748,39 @@ function offerChecks226(o) {
 function placeParts226(city, neighborhood) {
   return [neighborhood, city].filter(Boolean);
 }
+/* Build -372 (Jeff, 2026-12-13): the final3 card anatomy helpers.
+   Badge emblems on the photo reuse the -362 emblem components
+   (k362FoundingBadgeHtml / k362TierBadgeHtml, popovers included);
+   the founding flag and tier band ride the card payload's profile
+   (the discover card spreads the creator record into profile). */
+function cardBadges372Html(c) {
+  const p = (c && c.profile) || {};
+  const founding = p.charter === true || (c && c.charter === true);
+  const tier = p.tierBand || (c && c.tierBand) || "";
+  const bits = [];
+  if (founding && typeof k362FoundingBadgeHtml === "function") bits.push(`<span class="fc372-badge">${k362FoundingBadgeHtml()}</span>`);
+  if (tier && typeof k362TierBadgeHtml === "function") bits.push(`<span class="fc372-badge">${k362TierBadgeHtml(tier)}</span>`);
+  return bits.length ? `<div class="fc372-badges">${bits.join("")}</div>` : "";
+}
+/* The foot line: the creator's biggest channel, by followers. */
+function topChannel372Html(c) {
+  const chans = channelsOf226(c);
+  if (!chans.length) return "";
+  const top = chans[0];
+  const label = top.label || top.platform || "";
+  if (!label) return "";
+  return `<div class="fc372-foot"><span class="fc372-top">${esc(label)}${top.followers != null ? ` <span class="fc372-topn">· ${compact226(top.followers)}</span>` : ""}</span></div>`;
+}
+/* "Open to comps" always carries its check chip (Jeff's standing
+   rule), with the comp named from the creator's own comp
+   categories when they listed any. Paid-only creators get the
+   plain paid line instead, never a fake check. */
+function compChip372Html(c) {
+  const p = (c && c.profile) || {};
+  if (p.compOpen === false) return "";
+  const named = (Array.isArray(p.compCategories) ? p.compCategories : []).filter((x) => x && !/paid/i.test(String(x)));
+  return `<div class="fc372-comp"><div class="fc372-compl"><span class="fc372-ck">&#10003;</span>${J226("Open to comps", "Acepta cortesías")}</div>${named.length ? `<div class="fc372-compv">${esc(named.slice(0, 3).join(" · "))}</div>` : ""}</div>`;
+}
 function feedCreatorCard226Html(c, opts) {
   opts = opts || {};
   const p = c.profile || {};
@@ -10759,21 +10792,38 @@ function feedCreatorCard226Html(c, opts) {
   const cats = (p.categories || []).slice(0, 2).join(" · ");
   const place = placeParts226(c.city, c.neighborhood);
   const placeTxt = place.length ? place.join(", ") : (c.market || "");
-  const priceLine = p.paidRate ? `${sym}${fmtPrice(p.paidRate)} · ${J226("paid visit rate", "tarifa por visita pagada")}` : (p.compOpen !== false ? J226("Comped visits open", "Visitas en cortesía abiertas") : J226("Paid bookings only", "Solo reservas pagadas"));
+  const handle372 = typeof handleLabel === "function" ? handleLabel(p.handle || c.handle || "") : "";
+  const ident372 = [handle372, cats].filter(Boolean).join(" · ");
+  const marketName372 = (c.marketContext && c.marketContext.market) || c.market || placeTxt;
   const initial = esc((c.name || "").trim().charAt(0).toUpperCase() || "S");
-  return `<article class="u226-card${opts.topMatch ? " top-match" : ""}" data-u226="creator-card">${opts.topMatch ? `<span class="top-match-tag">${J226("Top match", "Mejor coincidencia")}</span>` : ""}
-    <div class="u226-photo">${c.photoUrl ? `<img src="${esc(c.photoUrl)}" alt="" loading="lazy">` : `<div class="u226-mono">${initial}</div>`}
+  return `<article class="u226-card fc372-card${opts.topMatch ? " top-match" : ""}" data-u226="creator-card">${opts.topMatch ? `<span class="top-match-tag">${J226("Top match", "Mejor coincidencia")}</span>` : ""}
+    <div class="u226-photo fc372-photo">${c.photoUrl ? `<img src="${esc(c.photoUrl)}" alt="" loading="lazy">` : `<div class="u226-mono">${initial}</div>`}
+      <div class="fc372-scrim"></div>
+      ${cardBadges372Html(c)}
       ${matchBadge226Html(c)}
       ${opts.preview ? "" : favBtn226Html("creator", c.userId, c.isFavorite)}
+      <div class="fc372-id j226-heroid"><div class="fc372-name">${esc(c.name || "")}${blueCheck226Html(c)}</div>${ident372 ? `<div class="fc372-handle">${esc(ident372)}</div>` : ""}</div>
     </div>
-    <div class="u226-straddle j226-heroid"><div class="u226-name">${esc(c.name || "")}${blueCheck226Html(c)}</div><div class="u226-meta">${cats ? `${esc(cats)} · ` : ""}<span class="u226-citygrad">${esc(placeTxt)}</span></div></div>
-    <div class="u226-body">
-      <div class="u226-price">${esc(priceLine)}</div>
-      <div class="u226-chips j226-chipstrip">${pct != null ? `<span class="cc-chip">${pct}% ${J226("local", "local")}</span>` : ""}${localCount != null ? `<span class="cc-chip">${fmtFull(localCount)} ${J226("local followers", "seguidores locales")}</span>` : ""}${total > 0 ? `<span class="cc-chip">${compact226(total)} ${J226("total followers", "seguidores en total")}</span>` : ""}</div>
-      ${creatorChecks226(c)}
+    <div class="u226-body fc372-body">
+      ${localCount != null ? `<div class="fc372-loc"><span class="fc372-locn">${fmtFull(localCount)}</span>${pct != null ? `<span class="fc372-locp">${pct}% ${J226("local", "local")}</span>` : ""}</div><div class="fc372-loclab">${J226("Local followers", "Seguidores locales")}${marketName372 ? ` ${J226("in", "en")} ${esc(marketName372)}` : ""}</div>` : pct != null ? `<div class="fc372-loc"><span class="fc372-locn">${pct}%</span><span class="fc372-locp">${J226("local", "local")}</span></div><div class="fc372-loclab">${J226("Local audience share", "Parte local de la audiencia")}${marketName372 ? ` ${J226("in", "en")} ${esc(marketName372)}` : ""}</div>` : `<div class="fc372-loclab">${J226("Local audience not reported yet", "Audiencia local aún no reportada")}</div>`}
+      ${total > 0 ? `<div class="fc372-tot"><b>${fmtFull(total)}</b> ${J226("total followers", "seguidores en total")}</div>` : ""}
+      ${typeof k362LangsHtml === "function" ? k362LangsHtml(p.languages) : ""}
+      ${cats ? `<div class="fc372-ints">${esc(cats)}</div>` : ""}
+      ${p.paidRate ? `<div class="fc372-rate"><span class="fc372-ratel">${J226("Paid booking", "Reserva pagada")}</span><span class="fc372-ratev">${sym}${fmtPrice(p.paidRate)}</span></div>` : `<div class="fc372-rate"><span class="fc372-ratel">${p.compOpen !== false ? J226("Comped visits open", "Visitas en cortesía abiertas") : J226("Paid bookings only", "Solo reservas pagadas")}</span></div>`}
+      ${compChip372Html(c)}
       ${opts.preview ? "" : `<div class="u226-acts"><button type="button" class="btn u226-primary" onclick="startOffer('${c.userId}')">${J226("Book", "Reservar")} ${esc(first)}</button><button type="button" class="btn ghost u226-secondary" onclick="openCreatorProfile('${c.userId}')">${J226("See profile", "Ver perfil")}</button></div>`}
+      ${topChannel372Html(c)}
     </div>
   </article>`;
+}
+/* Build -372: the "When" highlight for an offer's Open campaigns
+   panel, from fields the payload already carries. */
+function offerWhen372(o) {
+  const t = new Date((o && (o.windowStartAt || o.redeemBy)) || 0).getTime();
+  if (t && typeof fmtDay === "function") return `${J226("Starts", "Empieza")} ${fmtDay(t)}`;
+  const spotsLeft = (Number(o && o.spots) || 0) - (Number(o && o.filledCount) || 0);
+  if (o && o.spots) return spotsLeft > 0 ? `${spotsLeft} ${J226("of", "de")} ${o.spots} ${J226("spots left", "lugares libres")}` : J226("Filled", "Completo");
+  return J226("Open until filled", "Abierto hasta completarse");
 }
 function feedOfferCard226Html(o, opts) {
   opts = opts || {};
@@ -10790,19 +10840,25 @@ function feedOfferCard226Html(o, opts) {
     tr.creatorsReturned > 0 ? `<span><strong>${tr.creatorsReturned}</strong> creator${tr.creatorsReturned === 1 ? "" : "s"} came back for a second visit</span>` : "",
     tr.onTimePct !== null && tr.onTimePct !== undefined ? `<span><strong>${tr.onTimePct}%</strong> of visits ended with the post up on time</span>` : "",
   ].filter(Boolean).join("") : "";
-  return `<article class="u226-card" data-u226="offer-card">
-    <div class="u226-photo">${o.businessImageUrl ? `<img src="${esc(o.businessImageUrl)}" alt="" loading="lazy">` : `<div class="u226-mono">${initial}</div>`}
+  const visit372 = price.main ? `<div class="fc372-hl"><span class="fc372-tick">&#10003;</span><span><b>${J226("The visit:", "La visita:")}</b> ${esc(price.main)}${price.sub ? ` <span class="fc372-hlsub">(${esc(price.sub)})</span>` : ""}</span></div>` : "";
+  const post372 = (typeof deliverablePhraseClient === "function" && o.kind) ? `<div class="fc372-hl"><span class="fc372-tick">&#10003;</span><span><b>${J226("The post:", "La publicación:")}</b> ${esc(deliverablePhraseClient(o))}</span></div>` : "";
+  return `<article class="u226-card fc372-card" data-u226="offer-card">
+    <div class="u226-photo fc372-photo">${o.businessImageUrl ? `<img src="${esc(o.businessImageUrl)}" alt="" loading="lazy">` : `<div class="u226-mono">${initial}</div>`}
+      <div class="fc372-scrim"></div>
       ${rating != null ? `<span class="j226-ratebadge">&#9733; ${rating.toFixed(1)}</span>` : ""}
       ${preview ? "" : favBtn226Html("offer", o.id, o.viewerSaved != null ? o.viewerSaved : o.isFavorite)}
+      <div class="fc372-id j226-heroid"><div class="fc372-name">${!preview && o.businessId ? `<button type="button" class="u226-namelink" onclick="return openBusiness226('${esc(o.businessId)}')">${esc(o.businessName || "")}</button>` : esc(o.businessName || "")}</div><div class="fc372-handle">${esc(o.category || "")}${place ? ` · ${esc(place)}` : ""}</div></div>
     </div>
-    <div class="u226-straddle j226-heroid"><div class="u226-name">${!preview && o.businessId ? `<button type="button" class="u226-namelink" onclick="return openBusiness226('${esc(o.businessId)}')">${esc(o.businessName || "")}</button>` : esc(o.businessName || "")}</div><div class="u226-meta">${esc(o.category || "")}${place ? ` · <span class="u226-citygrad">${esc(place)}</span>` : ""}</div></div>
-    <div class="u226-body">
-      <div class="u226-price">${esc(price.main)}</div>
-      ${o.title ? `<div class="u226-title">${esc(o.title)}</div>` : ""}
-      ${o.distanceBand ? `<div class="u226-sub">${esc(o.distanceBand)} ${J226("away", "de distancia")}${spotsLeft > 0 && o.spots ? ` · ${spotsLeft} ${J226("of", "de")} ${o.spots} ${J226("spots left", "lugares libres")}` : ""}</div>` : ""}
-      ${offerChecks226(o)}
+    <div class="u226-body fc372-body">
+      <div class="fc372-camps" data-u226="open-campaigns">
+        <div class="fc372-chead"><span class="fc372-ck2">${J226("Open campaigns", "Campañas abiertas")}</span><span class="fc372-ccount">${o.spots && spotsLeft <= 0 ? J226("Filled", "Completa") : J226("1 open", "1 abierta")}</span></div>
+        ${o.title ? `<div class="fc372-ct">${esc(o.title)}</div>` : ""}
+        ${visit372}
+        ${post372}
+        <div class="fc372-hl"><span class="fc372-tick">&#10003;</span><span><b>${J226("When:", "Cuándo:")}</b> ${esc(offerWhen372(o))}${o.distanceBand ? ` · ${esc(o.distanceBand)} ${J226("away", "de distancia")}` : ""}</span></div>
+        ${preview ? "" : o.myApplication ? `<div class="u226-acts"><span class="badge ok">${J226("Applied", "Aplicado")}</span><button type="button" class="btn ghost u226-secondary" onclick="state.crOffersSeg='applied'; return go('dashboard','Offers')">See it in My offers</button><button type="button" class="btn ghost u226-secondary" onclick="return openOffer226('${o.id}')">${J226("See full offer", "Ver oferta completa")}</button></div>` : `<button type="button" class="btn u226-primary fc372-apply" onclick="findOffersGrab('${o.id}')">${J226("Apply for this opportunity", "Postularme a esta oportunidad")}</button><div class="u226-quiet"><button type="button" class="u226-textbtn" onclick="return openOffer226('${o.id}')">${J226("See full offer", "Ver oferta completa")}</button>${parked ? `<button type="button" class="u226-textbtn" onclick="findOffersUnlater('${o.id}')">${J226("Move back", "Volver a mover")}</button>` : `<button type="button" class="u226-textbtn" onclick="findOffersLater('${o.id}')">${J226("Save for later", "Guardar para después")}</button><button type="button" class="u226-textbtn" onclick="findOffersHide('${o.id}')">${J226("Not for me", "No es para mí")}</button>`}</div>`}
+      </div>
       ${trackCells ? `<div class="mirror-track">${trackCells}</div>` : ""}
-      ${preview ? "" : o.myApplication ? `<div class="u226-acts"><span class="badge ok">${J226("Applied", "Aplicado")}</span><button type="button" class="btn ghost u226-secondary" onclick="state.crOffersSeg='applied'; return go('dashboard','Offers')">See it in My offers</button><button type="button" class="btn ghost u226-secondary" onclick="return openOffer226('${o.id}')">${J226("See full offer", "Ver oferta completa")}</button></div>` : `<div class="u226-acts"><button type="button" class="btn u226-primary" onclick="findOffersGrab('${o.id}')">${J226("Apply", "Aplicar")}</button><button type="button" class="btn ghost u226-secondary" onclick="return openOffer226('${o.id}')">${J226("See full offer", "Ver oferta completa")}</button></div>${parked ? `<div class="u226-quiet"><button type="button" class="u226-textbtn" onclick="findOffersUnlater('${o.id}')">${J226("Move back", "Volver a mover")}</button></div>` : `<div class="u226-quiet"><button type="button" class="u226-textbtn" onclick="findOffersLater('${o.id}')">${J226("Save for later", "Guardar para después")}</button><button type="button" class="u226-textbtn" onclick="findOffersHide('${o.id}')">${J226("Not for me", "No es para mí")}</button></div>`}`}
     </div>
   </article>`;
 }
@@ -30156,6 +30212,19 @@ function foClearAll() {
   return false;
 }
 function foKnowAll() { state.foFit = false; state.foSpots = false; renderFindOffers(); return false; }
+/* Build -372 (Jeff, 2026-12-13): the Find offers DEFAULT order:
+   OPEN first (spots remaining > 0, the foSpots predicate), then
+   NEAREST (the "close" sort's distanceBand rank: Same neighborhood
+   < Under 2 miles < Under 5 miles < unbanded). Render order only,
+   over fields the payload already carries; the Sort control still
+   re-orders to Newest / Closest / Highest value exactly as today
+   when the creator picks one. */
+function foDefaultOrder372(list) {
+  const rank = { "Same neighborhood": 0, "Under 2 miles": 1, "Under 5 miles": 2 };
+  const open = (o) => ((Number(o.spots) || 0) - (Number(o.filledCount) || 0) > 0 ? 0 : 1);
+  const band = (o) => (rank[o.distanceBand] === undefined ? 3 : rank[o.distanceBand]);
+  return [...(list || [])].sort((a, b) => (open(a) - open(b)) || (band(a) - band(b)));
+}
 function foCatSet(btn) { state.foCategory = btn.getAttribute("data-cat") || ""; renderFindOffers(); return false; }
 let foQT138 = null;
 function foQInput(el) {
@@ -30185,7 +30254,7 @@ function renderFindOffers() {
   const kind = state.foKind || "all";
   const cat = state.foCategory || "";
   const dist = state.foDistance || "";
-  const sort = state.foSort || "new";
+  const sort = state.foSort || "open372";
   const cats = [...new Set(all.map((o) => o.category).filter(Boolean))].sort();
   const hasDistance = all.some((o) => o.distanceBand);
   const base = q.visible.filter((o) => !o.myApplication);
@@ -30203,9 +30272,10 @@ function renderFindOffers() {
   if (foQ) list = list.filter((o) => `${o.businessName || ""} ${o.title || ""} ${o.category || ""}`.toLowerCase().includes(foQ));
   if (sort === "value") list = [...list].sort((a, b) => mirrorOfferValue(b) - mirrorOfferValue(a));
   if (sort === "close") { const rank = { "Same neighborhood": 0, "Under 2 miles": 1, "Under 5 miles": 2 }; list = [...list].sort((a, b) => (rank[a.distanceBand] === undefined ? 3 : rank[a.distanceBand]) - (rank[b.distanceBand] === undefined ? 3 : rank[b.distanceBand])); }
+  if (sort === "open372") list = foDefaultOrder372(list);
   const applied = q.visible.filter((o) => o.myApplication);
   const ea = state.findOffersEarly;
-  const sortSel = (cls) => `<label class="fo-selfilter">Sort <select class="ctl189" onchange="state.foSort=this.value; renderFindOffers()"><option value="new"${sort === "new" ? " selected" : ""}>Newest first</option>${hasDistance ? `<option value="close"${sort === "close" ? " selected" : ""}>Closest first</option>` : ""}<option value="value"${sort === "value" ? " selected" : ""}>Highest value</option></select></label>`;
+  const sortSel = (cls) => `<label class="fo-selfilter">Sort <select class="ctl189" onchange="state.foSort=this.value; renderFindOffers()"><option value="open372"${sort === "open372" ? " selected" : ""}>Open first, nearest first</option><option value="new"${sort === "new" ? " selected" : ""}>Newest first</option>${hasDistance ? `<option value="close"${sort === "close" ? " selected" : ""}>Closest first</option>` : ""}<option value="value"${sort === "value" ? " selected" : ""}>Highest value</option></select></label>`;
   el.innerHTML = `
   <div class="takeover-bar"><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Home')">← Back to dashboard</button><span class="tb-links"><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Visits')">My visits</button><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Offers')">My offers</button>${savedFeedButton226Html()}</span></div>
   <div class="shop-layout">
@@ -30257,7 +30327,7 @@ function renderFindOffers() {
     </div>
     <p class="fo-count"><strong>${list.length}</strong> open visit${list.length === 1 ? "" : "s"} near you${applied.length ? ` &middot; <strong>${applied.length}</strong> you applied to, below` : ""}</p>
     ${ea && ea.opensAt ? `<p class="small" style="margin:0 0 10px">A new offer just posted in your market. Charter creators, the founding class (creators approved before their market launched), see new offers first; this one opens to everyone ${esc(fmtDay(ea.opensAt))}.</p>` : ""}
-    ${list.length ? uxGrid203(list.map((o, i) => mirrorOfferCardHtml(o, i === 0 ? { lead: true } : undefined)), 9, "mirror-grid") : applied.length ? `<div class="empty-state"><h3>No other open visits right now</h3><p>${(state.user && state.user.founding && !state.user.founding.marketLive) ? "Your market has not opened yet, so no business can post here yet. Offers land here the day your market opens, and we email you the moment it does." : "The visit you applied to is under You applied below. New offers land here the moment a business posts one in your markets."}</p></div>` : `<div class="empty-state"><h3>No open visits match</h3><p>${(state.user && state.user.founding && !state.user.founding.marketLive) ? "Your market has not opened yet, so no business can post here yet. Offers land here the day your market opens, and we email you the moment it does." : "Loosen the filters, or check back soon: new offers land here the moment a business posts one in your markets."}</p></div>`}
+    ${list.length ? uxGrid203(list.map((o, i) => mirrorOfferCardHtml(o, i === 0 ? { lead: true } : undefined)), 9, "mirror-grid") : applied.length ? `<div class="empty-state fo-empty372"><h3>No other open visits right now</h3><p>${(state.user && state.user.founding && !state.user.founding.marketLive) ? "Your market has not opened yet, so no business can post here yet. Offers land here the day your market opens, and we email you the moment it does." : "The visit you applied to is under You applied below. New offers land here the moment a business posts one in your markets."}</p></div>` : `<div class="empty-state fo-empty372"><h3>No open visits match</h3><p>${(state.user && state.user.founding && !state.user.founding.marketLive) ? "Your market has not opened yet, so no business can post here yet. Offers land here the day your market opens, and we email you the moment it does." : "Loosen the filters, or check back soon: new offers land here the moment a business posts one in your markets."}</p></div>`}
     ${applied.length ? `<h3 style="margin:22px 0 10px">You applied</h3>${uxGrid203(applied.map((o) => mirrorOfferCardHtml(o)), 9, "mirror-grid")}` : ""}
     <div id="cr-national-lane"></div>
     ${q.parked.length ? `<h3 style="margin:22px 0 10px">Saved for later</h3>${uxGrid203(q.parked.filter((o) => !o.myApplication).map((o) => mirrorOfferCardHtml(o, { parked: true })), 9, "mirror-grid")}` : ""}
@@ -30992,14 +31062,16 @@ function discoverStackCard(c) {
   return `<div class="dcard deck2-card j226-hero-card u226-card${c.standing === "paused" ? " paused" : ""}" data-u226="creator-card">
     <div class="dcard-photo u226-photo${c.photoUrl ? "" : " no-photo"}">
       ${c.photoUrl ? `<img src="${esc(c.photoUrl)}" alt="">` : `<div class="dcard-mono">${initial}</div>`}
+      ${cardBadges372Html(c)}
       ${matchBadge || (ratingAvg226 !== null ? `<span class="j226-ratebadge">&#9733; ${ratingAvg226.toFixed(1)}</span>` : "")}
       ${favBtn226Html("creator", c.userId, c.isFavorite)}
     </div>
     <div class="dcard-scrim j226-heroid u226-straddle"><div class="dcard-name u226-name">${esc(c.name || "")}${blueCheck226Html(c)}</div><div class="u226-meta">${cats ? `${esc(cats)} \u00b7 ` : ""}<span class="u226-citygrad">${esc(place)}</span></div></div>
-    <div class="dcard-body u226-body">
+    <div class="dcard-body u226-body fc372-body">
+      ${localCount != null ? `<div class="fc372-loc"><span class="fc372-locn">${fmtFull(localCount)}</span>${pct != null ? `<span class="fc372-locp">${pct}% ${J226("local", "local")}</span>` : ""}</div><div class="fc372-loclab">${J226("Local followers", "Seguidores locales")}${c.market ? ` ${J226("in", "en")} ${esc(c.market)}` : ""}</div>` : pct != null ? `<div class="fc372-loc"><span class="fc372-locn">${pct}%</span><span class="fc372-locp">${J226("local", "local")}</span></div><div class="fc372-loclab">${J226("Local audience share", "Parte local de la audiencia")}</div>` : ""}
+      ${total > 0 ? `<div class="fc372-tot"><b>${fmtFull(total)}</b> ${J226("total followers", "seguidores en total")}</div>` : ""}
       <div class="u226-price">${esc(priceLine)}</div>
-      <div class="dcard-chips j226-chipstrip u226-chips">${pct != null ? `<span class="cc-chip">${pct}% ${J226("local", "local")}</span>` : ""}${localCount != null ? `<span class="cc-chip">${fmtFull(localCount)} ${J226("local followers", "seguidores locales")}</span>` : ""}${total > 0 ? `<span class="cc-chip">${compact226(total)} ${J226("total followers", "seguidores en total")}</span>` : ""}${p.spanishContent ? `<span class="cc-chip">Spanish content</span>` : ""}${p.musician ? `<span class="cc-chip">Musician</span>` : ""}</div>
-      ${creatorChecks226(c)}
+      ${compChip372Html(c)}
       ${thumbs.length > 1 ? `<div class="deck2-thumbs">${thumbs.map((t) => `<img src="${esc(t)}" alt="" loading="lazy">`).join("")}</div>` : ""}
       ${c.bookedUp ? `<p class="small muted" style="margin:8px 0 0">Booked up this week. Invites still land, accepting reopens next week.</p>` : ""}
       ${c.standing === "paused" ? `<p class="small muted" style="margin:8px 0 0">Paused: a late post is outstanding, so this creator cannot take new offers yet.</p>` : ""}
