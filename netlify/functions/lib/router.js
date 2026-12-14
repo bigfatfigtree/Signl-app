@@ -46075,10 +46075,20 @@ async function route(event) {
         out = out.filter((o) => o.status === "open" && (o.creatorId === user.id || (!o.creatorId && o.market === user.market)));
         // No-self-matching (Jeff, 2026-12-14): offers from the
         // creator's own business side never reach their feed,
-        // direct or open. One sibling point get; no new list reads.
+        // direct or open. The family set covers the linked pair;
+        // the pair check against each offer's business record
+        // (one bounded getMany over the distinct business ids
+        // already in this feed) also catches a same-email pair
+        // whose link is damaged, where the family set collapses
+        // to the creator's own id. No new list reads.
         {
           const selfFam = await selfFamilyIds(user);
-          if (selfFam.size) out = out.filter((o) => !selfFam.has(o.businessId));
+          const bizIdsFeed = [...new Set(out.map((o) => o.businessId).filter(Boolean))];
+          const bizMapFeed = new Map();
+          if (bizIdsFeed.length) {
+            try { for (const r of await store.getMany(bizIdsFeed.map((id) => `user:${id}`))) { if (r.value && r.value.id) bizMapFeed.set(r.value.id, r.value); } } catch (e) { /* pair check degrades to the family set */ }
+          }
+          out = out.filter((o) => !selfFam.has(o.businessId) && !selfPairSame(user, bizMapFeed.get(o.businessId)));
         }
         // Build -162: the shared creator fence (testOnly door for
         // testers; sample records, tester-owned businesses and
@@ -46516,8 +46526,17 @@ async function route(event) {
       // not-yet-launched markets' offers are equally unavailable.
       if (await offerFencedForCreators(offer, user)) return err(404, "Offer not available");
       // No-self-matching (Jeff, 2026-12-14): never apply to your
-      // own business side's offer.
+      // own business side's offer. Family set for the linked
+      // pair, plus the pair check against the offer's business
+      // record (one bounded single-record getMany, the pattern
+      // the deal-respond path uses) for a same-email pair whose
+      // link is damaged.
       if ((await selfFamilyIds(user)).has(offer.businessId)) return err(403, SELF_MATCH_CREATOR_MSG);
+      {
+        const bizRecs = await store.getMany([`user:${offer.businessId}`]);
+        const bizRec = bizRecs && bizRecs[0] && bizRecs[0].value;
+        if (bizRec && selfPairSame(user, bizRec)) return err(403, SELF_MATCH_CREATOR_MSG);
+      }
       // Charter early access (Build -31): inside the window the
       // offer is not available to a non-Charter creator at all,
       // exactly as if it were not posted yet.
@@ -46604,8 +46623,16 @@ async function route(event) {
       // accepted either.
       if (await offerFencedForCreators(offer, user)) return err(404, "Offer not available");
       // No-self-matching (Jeff, 2026-12-14): never accept your
-      // own business side's offer.
+      // own business side's offer. Family set for the linked
+      // pair, plus the pair check against the offer's business
+      // record (one bounded single-record getMany) for a
+      // same-email pair whose link is damaged.
       if ((await selfFamilyIds(user)).has(offer.businessId)) return err(403, SELF_MATCH_CREATOR_MSG);
+      {
+        const bizRecs = await store.getMany([`user:${offer.businessId}`]);
+        const bizRec = bizRecs && bizRecs[0] && bizRecs[0].value;
+        if (bizRec && selfPairSame(user, bizRec)) return err(403, SELF_MATCH_CREATOR_MSG);
+      }
       if (offer.creatorId && offer.creatorId !== user.id) return err(403, "This offer was sent to a different creator");
       if (!isListedInMarket(user, offer.market)) return err(403, "This offer is in a market you are not listed in. Add your audience share for that market under Profile, in Your audience, and flip its switch on, and its offers open to you.");
       const b = parseBody(event);
@@ -47160,10 +47187,21 @@ async function route(event) {
     const out = [];
     let earlyAccessOpensAtMs = null;
     // No-self-matching (Jeff, 2026-12-14): the board never shows
-    // a creator their own business side's offers.
+    // a creator their own business side's offers. Family set for
+    // the linked pair, plus the pair check against each offer's
+    // business record (one bounded getMany over the distinct
+    // business ids on this board) for a same-email pair whose
+    // link is damaged.
     const selfFamBoard = await selfFamilyIds(user);
+    const bizMapBoard = new Map();
+    {
+      const bizIdsBoard = [...new Set(offers.map((o) => o.businessId).filter(Boolean))];
+      if (bizIdsBoard.length) {
+        try { for (const r of await store.getMany(bizIdsBoard.map((id) => `user:${id}`))) { if (r.value && r.value.id) bizMapBoard.set(r.value.id, r.value); } } catch (e) { /* pair check degrades to the family set */ }
+      }
+    }
     for (const o of offers) {
-      if (selfFamBoard.has(o.businessId)) continue;
+      if (selfFamBoard.has(o.businessId) || selfPairSame(user, bizMapBoard.get(o.businessId))) continue;
       // Test offers (2026-11-06): testOnly offers are visible
       // ONLY to tester-flagged creators — for everyone else they
       // do not exist on this board: not listed, not counted in

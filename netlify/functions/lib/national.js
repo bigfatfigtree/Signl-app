@@ -528,6 +528,14 @@ function raiserEligibility(creator, campaign, deps) {
   // campaign's business side's sibling lands here too.
   if (deps && deps.buyerSelfFamily && deps.buyerSelfFamily.has(creator.id)) return { eligible: false, reason: "That creator is your own account on the other side, so it cannot be picked for your campaign." };
   if (campaign && campaign.businessId && creator.linkedAccountId && creator.linkedAccountId === campaign.businessId) return { eligible: false, reason: "That creator is your own account on the other side, so it cannot be picked for your campaign." };
+  // Pair check against the brand record itself (deps.buyerAccount
+  // = the resolved accountUser, threaded by handleNationalApi):
+  // catches a same-email pair whose link is damaged, where the
+  // family set (built without a users array, so no email scan)
+  // collapses to the brand's own id. This is the check pick and
+  // book-set rely on, and it lands before either handler can
+  // reach ensureAffiliate351.
+  if (deps && deps.buyerAccount && selfPairSameNat(creator, deps.buyerAccount)) return { eligible: false, reason: "That creator is your own account on the other side, so it cannot be picked for your campaign." };
   if (creator.status !== "approved") return { eligible: false, reason: "Their account is not approved right now." };
   if (!deps.profileCompleteOf(creator)) return { eligible: false, reason: "Their profile is not finished right now." };
   if (deps.isTester(creator) && !(campaign && campaign.testOnly)) return { eligible: false, reason: "Tester accounts are not picked for real campaigns." };
@@ -1174,6 +1182,10 @@ async function handleNationalApi(ctx) {
   // raiserEligibility (pick, book-set, raisers) and the discovery
   // filters below as deps.buyerSelfFamily.
   try { deps.buyerSelfFamily = await familyForNat(deps, accountUser, null, seatMember ? user : null); } catch (e) { deps.buyerSelfFamily = new Set([accountUser.id]); }
+  // The brand record itself rides deps too, so raiserEligibility
+  // can run its pair check (same id / link / same email) against
+  // the actual other side, not just the precomputed family set.
+  deps.buyerAccount = accountUser;
 
   // ----- business home summary -----
   if (seg[1] === "me" && method === "GET") {

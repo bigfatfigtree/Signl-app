@@ -145,8 +145,8 @@ await store.set("offer:of-mgr-self", offerRec("of-mgr-self", "biz-mgr", "Managed
 await store.set("offer:of-mgr-control", offerRec("of-mgr-control", "biz-control", "Other Eats", { lane: "direct", creatorId: "cr-mgr" }));
 
 // --- client -------------------------------------------------------
-function makeClient() {
-  const jar = new Map();
+function makeClient(seedCookies) {
+  const jar = new Map(Object.entries(seedCookies || {}));
   return async function api(method, p, body) {
     const headers = { "Content-Type": "application/json" };
     const cookie = [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
@@ -304,6 +304,59 @@ const shortSelf = await brandSelf("POST", "/api/national/shortlist", { creatorId
 check("national shortlist of own creator refused 403", shortSelf.status === 403, `${shortSelf.status} ${JSON.stringify(shortSelf.data).slice(0, 160)}`);
 const shortCtl = await brandSelf("POST", "/api/national/shortlist", { creatorId: "ncr-control" });
 check("control: shortlist an unrelated creator succeeds", shortCtl.status === 200 && shortCtl.data.shortlisted === true, `${shortCtl.status} ${JSON.stringify(shortCtl.data).slice(0, 160)}`);
+
+// --- unlinked same-email pair (damaged/absent link) ----------------
+// Reviewer follow-up (2026-12-14): with linkedAccountId missing on
+// BOTH sides, the family set collapses to each record's own id, so
+// the pair check against the other side's record is what must
+// refuse. These pairs sign in through directly seeded sessions
+// (one email index can only point at one side, which is exactly
+// the damaged state being tested).
+console.log("== G: unlinked same-email pair (damaged link) ==");
+await seedUser(creatorRec("cr-unlinked", "unlinked@example.test", "Uma Unlinked", "umaunlinked"));
+await seedUser(bizRec("biz-unlinked", "unlinked@example.test", "Uma Unlinked", "Unlinked Eats"));
+await store.set("offer:of-unlinked-open", offerRec("of-unlinked-open", "biz-unlinked", "Unlinked Eats"));
+await store.set("offer:of-unlinked-direct", offerRec("of-unlinked-direct", "biz-unlinked", "Unlinked Eats", { lane: "direct", creatorId: "cr-unlinked" }));
+await seedUser(creatorRec("ncr-unlinked", "natunlinked@example.test", "Ned Natunlinked", "nednatunlinked"));
+await seedUser(creatorRec("ncr-unlinked-b", "natunlinked@example.test", "Ned Natunlinked", "nednatunlinkedb"));
+await seedUser(bizRec("brand-unlinked", "natunlinked@example.test", "Ned Natunlinked", "Unlinked Brand Inc", { business: { scope: "national", focusMarkets: ["Miami"] } }));
+{ const b = await store.get("user:brand-unlinked"); b.market = "National"; b.city = ""; await store.set("user:brand-unlinked", b); }
+const sessionClient = async (uid) => makeClient({ signl_session: await auth.createSession(uid) });
+const crUnl = await sessionClient("cr-unlinked");
+const ncrUnl = await sessionClient("ncr-unlinked");
+const brandUnl = await sessionClient("brand-unlinked");
+
+const feedUnl = await crUnl("GET", "/api/offers");
+check("unlinked: creator feed excludes own (unlinked) business's open offer", feedUnl.status === 200 && !((feedUnl.data && feedUnl.data.offers) || []).some((o) => o.id === "of-unlinked-open"), JSON.stringify(((feedUnl.data || {}).offers || []).map((o) => o.id)));
+const boardUnl = await crUnl("GET", "/api/open-offers");
+check("unlinked: board excludes own (unlinked) business's offer", boardUnl.status === 200 && !((boardUnl.data && boardUnl.data.offers) || []).some((o) => o.id === "of-unlinked-open"), JSON.stringify(((boardUnl.data || {}).offers || []).map((o) => o.id)));
+const feedCtlUnl = await crCtl("GET", "/api/offers");
+check("unlinked control: an unrelated creator still sees the unlinked business's offer", ((feedCtlUnl.data && feedCtlUnl.data.offers) || []).some((o) => o.id === "of-unlinked-open"));
+const applyUnl = await crUnl("POST", "/api/offers/of-unlinked-open/apply", {});
+check("unlinked: apply to own (unlinked) business's offer refused 403", applyUnl.status === 403, `${applyUnl.status} ${JSON.stringify(applyUnl.data).slice(0, 160)}`);
+const acceptUnl = await crUnl("POST", "/api/offers/of-unlinked-direct/accept", { agreedVisitRules: true });
+check("unlinked: direct accept of own (unlinked) business's offer refused 403", acceptUnl.status === 403, `${acceptUnl.status} ${JSON.stringify(acceptUnl.data).slice(0, 160)}`);
+check("unlinked: NO self booking created (biz-unlinked x cr-unlinked)", (await bookingsFor("biz-unlinked", "cr-unlinked")).length === 0);
+
+const c2 = await brandUnl("POST", "/api/national/campaigns", { ...CAMP, title: "Unlinked brand campaign, free" });
+const camp2Id = c2.data && c2.data.campaign && c2.data.campaign.id;
+const pub2 = await brandUnl("POST", `/api/national/campaigns/${camp2Id}/publish`, {});
+check("unlinked national: campaign published open", pub2.status === 200 && pub2.data.campaign.status === "open", `${pub2.status} ${JSON.stringify(pub2.data).slice(0, 200)}`);
+const nfeedUnl = await ncrUnl("GET", "/api/national/feed");
+check("unlinked national: feed excludes own (unlinked) brand's campaign", nfeedUnl.status === 200 && !((nfeedUnl.data && nfeedUnl.data.campaigns) || []).some((c) => c.id === camp2Id));
+const raiseUnl = await ncrUnl("POST", `/api/national/campaigns/${camp2Id}/raise`, {});
+check("unlinked national: raise on own (unlinked) brand's campaign refused", raiseUnl.status === 403, `${raiseUnl.status}`);
+// A hand record that predates the damage (the reviewer's probe
+// shape): seeded directly, so pick must refuse on eligibility,
+// before any fulfillment can be minted.
+await store.set(`nhand:${camp2Id}:ncr-unlinked`, { campaignId: camp2Id, creatorId: "ncr-unlinked", businessId: "brand-unlinked", status: "raised", createdAt: iso(NOW - 86400000), updatedAt: iso(NOW - 86400000), pickedAt: null, decidedBy: null });
+const pickUnl = await brandUnl("POST", `/api/national/campaigns/${camp2Id}/pick`, { creatorId: "ncr-unlinked" });
+check("unlinked national: pick of own (unlinked) creator refused", pickUnl.status === 400 || pickUnl.status === 403, `${pickUnl.status} ${JSON.stringify(pickUnl.data).slice(0, 160)}`);
+check("unlinked national: NO fulfillment/affiliate code minted on the refused pick", !(await store.get(`nfulfill:${camp2Id}:ncr-unlinked`)));
+const bsUnl = await brandUnl("POST", `/api/national/campaigns/${camp2Id}/book-set`, { creatorIds: ["ncr-unlinked-b"] });
+const bsUnlRow = ((bsUnl.data && bsUnl.data.results) || []).find((r) => r.creatorId === "ncr-unlinked-b");
+check("unlinked national: book-set of own (unlinked) creator not invited", bsUnl.status === 200 && bsUnlRow && bsUnlRow.result !== "invited", JSON.stringify(bsUnl.data).slice(0, 200));
+check("unlinked national: book-set created no hand for the unlinked creator", !(await store.get(`nhand:${camp2Id}:ncr-unlinked-b`)));
 
 console.log(`\nverify-selfmatch: ${passed} passed, ${failed} failed`);
 if (failures.length) console.log("failures:", failures.join(" | "));
