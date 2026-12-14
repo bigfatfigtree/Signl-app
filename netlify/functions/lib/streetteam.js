@@ -78,6 +78,7 @@ function sanitizeMusicProfile(src, kind) {
   return {
     displayName: cleanStr(s.displayName, 80),
     contactName: cleanStr(s.contactName, 80),
+    secondSeat: cleanStr(s.secondSeat, 80),
     genre: cleanStr(s.genre, 60),
     homeBase: cleanStr(s.homeBase, 80),
     musicLinks: cleanStr(s.musicLinks, 300),
@@ -99,6 +100,7 @@ function musicPayloadFor(user) {
     label: kind === "label" ? "Label account" : kind === "promoter" ? "Promoter account" : "Artist account",
     displayName: p.displayName || user.business.businessName || user.name || "",
     contactName: p.contactName || user.name || "",
+    secondSeat: p.secondSeat || "",
     genre: p.genre,
     homeBase: p.homeBase || user.city || "",
     musicLinks: p.musicLinks,

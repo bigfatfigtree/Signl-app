@@ -12053,6 +12053,38 @@ const ST_CSS = `
 .st-tab.on{color:#0B3556}
 .st-addrow{display:flex;align-items:center;gap:11px;border:1.5px dashed #E3DED2;border-radius:13px;padding:10px 13px;color:#0B3556;font-size:14px;font-weight:800;margin-top:9px;width:100%;background:#fff;cursor:pointer;font:inherit;text-align:left}
 .st-big{font-size:26px;font-weight:800;color:#0B3556;line-height:1}
+.st-doorwrap{max-width:560px;margin:0 auto;padding:20px 16px 28px}
+.st-doorkick{display:none;font-size:11.5px;font-weight:800;letter-spacing:.2em;color:#0B3556;text-transform:uppercase}
+.st-doorcards{margin-top:14px}
+.st-doorphoto{display:none}
+@media(min-width:900px){
+.st-doorwrap{max-width:1180px;padding:44px 26px 28px}
+.st-doorgrid{display:flex;gap:54px;align-items:flex-start}
+.st-doorleft{width:470px;flex:none}
+.st-doorright{flex:1;padding-top:6px;min-width:0}
+.st-doorright .st-doorcards{margin-top:0}
+.st-doorkick{display:block}
+.st-doorleft .st-ptitle{font-size:31px;line-height:1.14;margin-top:10px}
+.st-doorleft .st-psub{font-size:15px;line-height:1.55;margin-top:12px}
+.st-doorphoto{display:block;width:100%;height:252px;object-fit:cover;border-radius:20px;margin-top:24px}
+.st-doorright .st-doorcard{padding:16px 18px}
+.st-doorright .st-doorcard + .st-doorcard{margin-top:11px}
+.st-doorright .st-doorcard .h{font-size:16.5px}
+.st-doorright .st-doorcard .s{font-size:13px}
+.st-doorright .st-btn{margin-top:14px}
+}
+.st-mcard{border:1.5px solid #E3DED2;border-radius:16px;padding:3px 14px;background:#fff;margin-top:11px}
+.st-micon{width:38px;height:38px;border-radius:12px;background:#EAF6F1;display:flex;align-items:center;justify-content:center;flex:none}
+.st-micon svg{width:19px;height:19px;stroke:#0B3556;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.st-signout{display:block;width:100%;text-align:center;font-size:13px;font-weight:700;color:#6F6A5E;background:none;border:none;padding:14px 0 4px;cursor:pointer;font:inherit}
+.st-selrow{display:flex;gap:11px;align-items:center;border:1.5px solid #E3DED2;border-radius:14px;padding:10px 13px;background:#fff;width:100%;text-align:left;cursor:pointer;font:inherit}
+.st-selrow + .st-selrow{margin-top:8px}
+.st-selrow.on{background:#EAF6F1;border-color:#BFE3D2}
+.st-selrow .h{font-size:15px;font-weight:800;color:#14181D;line-height:1.25}
+.st-selrow .s{font-size:12.5px;color:#6F6A5E;line-height:1.42;margin-top:2px}
+.st-radio{width:22px;height:22px;border-radius:50%;border:2px solid #D8D2C2;flex:none;display:flex;align-items:center;justify-content:center}
+.st-selrow.on .st-radio{border-color:#0E7C66}
+.st-selrow.on .st-radio::after{content:"";width:10px;height:10px;border-radius:50%;background:linear-gradient(92deg,#006AFC,#03C9AB 55%,#2FE07E)}
 `;
 function stStyle() { return `<style>${ST_CSS}</style>`; }
 function stTick() { return `<span class="st-tick"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></span>`; }
@@ -12066,6 +12098,28 @@ const ST_ICONS = {
   shows: `<path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>`,
 };
 function musicPayloadOf(u) { return u && u.role === "business" && u.music ? u.music : null; }
+// Menu row icons, verbatim from artist-menu-v4 / label-menu-v5 /
+// promoter-menu-v3 (mint chip, ink stroke).
+const ST_MICONS = {
+  swap: `<path d="M4 8h13l-3-3M20 16H7l3 3"/>`,
+  music: `<path d="M9 18V6l10-2v11.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>`,
+  calendar: `<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>`,
+  flag: `<path d="M5 21V4h11l-2 4 2 4H5"/>`,
+  search: `<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>`,
+  heart: `<path d="M12 20.5C7 16.5 3 13.3 3 9.3A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 9 3.3c0 4-4 7.2-9 11.2z"/>`,
+  chart: `<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>`,
+  link: `<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>`,
+  wallet: `<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>`,
+  people: `<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.8-5 6.5-5s5.5 1.5 6.5 5"/><path d="M16 5.5a3.5 3.5 0 0 1 0 6M17.5 15.3c2 .6 3.4 2 4 4.7"/>`,
+  plus: `<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>`,
+  pin: `<path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>`,
+  mail: `<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>`,
+  star: `<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/>`,
+  doc: `<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h6M9 16h6"/>`,
+  gear: `<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>`,
+  help: `<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 0 1 12 8a2.5 2.5 0 0 1 0 5c-.8 0-1 .4-1 1v.5"/><circle cx="11" cy="17.5" r=".5"/>`,
+};
+function stMIcon(paths) { return `<span class="st-micon"><svg viewBox="0 0 24 24">${paths}</svg></span>`; }
 
 // ---------- THE DOOR (door-v6) ----------
 function renderDoor() {
@@ -12076,19 +12130,30 @@ function renderDoor() {
       <div style="flex:1"><div class="h">${h}</div><div class="s">${sHtml}</div></div>
       ${pick === key ? stTick() : ""}
     </button>`;
+  // Desktop matches door-v6-desktop: two columns, GET STARTED
+  // kicker + headline + photo on the left, cards on the right.
+  // Mobile stays the single column. No in-page logo: the app
+  // shell header already carries the one logo (design has one).
   app.innerHTML = `${stStyle()}
-  <div class="st-page">
-    <img src="/assets/logo.png" alt="Magpie" style="height:34px">
-    <div class="st-ptitle" style="margin-top:14px">What brings you to Magpie?</div>
-    <div class="st-psub">Four doors, one login. Pick the one that sounds like you. You can add another later, on the same login.</div>
-    <div style="margin-top:14px">
-    ${card("creator", "creator", "I'm a creator / influencer", "Post content and get offers from businesses and music.")}
-    ${card("business", "business", "I'm a business", "Book local creators to post about your business or your brand. A local shop, a national brand.")}
-    ${card("manager", "manager", "I manage creators &amp; influencers", "Run their offers, bookings, and payouts from one login.")}
-    ${card("music", "music", "I want creators to promote my music", `<b style="color:#14181D">Magpie Street Team.</b> For an artist, a label, or an artist manager. Local creators posting about your songs, your releases, and your shows.`)}
+  <div class="st-doorwrap">
+    <div class="st-doorgrid">
+      <div class="st-doorleft">
+        <div class="st-doorkick">Get started</div>
+        <div class="st-ptitle">What brings you to Magpie?</div>
+        <div class="st-psub">Four doors, one login. Pick the one that sounds like you. You can add another later, on the same login.</div>
+        <img class="st-doorphoto" src="/assets/streetteam-door.webp" alt="">
+      </div>
+      <div class="st-doorright">
+        <div class="st-doorcards">
+        ${card("creator", "creator", "I'm a creator / influencer", "Post content and get offers from businesses and music.")}
+        ${card("business", "business", "I'm a business", "Book local creators to post about your business or your brand. A local shop, a national brand.")}
+        ${card("manager", "manager", "I manage creators &amp; influencers", "Run their offers, bookings, and payouts from one login.")}
+        ${card("music", "music", "I want creators to promote my music", `<b style="color:#14181D">Magpie Street Team.</b> For an artist, a label, or an artist manager. Local creators posting about your songs, your releases, and your shows.`)}
+        </div>
+        <button type="button" class="st-btn" onclick="return doorContinue()">Continue</button>
+        <p class="st-note">Already have an account? <a href="#" onclick="return go('signin')">Sign in</a></p>
+      </div>
     </div>
-    <button type="button" class="st-btn" onclick="return doorContinue()">Continue</button>
-    <p class="st-note">Already have an account? <a href="#" onclick="return go('signin')">Sign in</a></p>
   </div>`;
   return false;
 }
@@ -12131,6 +12196,12 @@ function renderMusicSplit() {
   return false;
 }
 function musicPickSet(key) { state.musicPick = key; renderMusicSplit(); return false; }
+function stDatePick(el) {
+  const wrap = el && el.parentElement;
+  if (wrap) wrap.querySelectorAll(".st-selrow").forEach((r) => r.classList.remove("on"));
+  if (el) el.classList.add("on");
+  return false;
+}
 
 // ---------- THE THREE MUSIC SIGNUPS ----------
 function stMarketOptions() {
@@ -12154,7 +12225,7 @@ function stAccountFields(emailPh) {
     <div class="st-field"><label for="st-password">Password</label><input type="password" id="st-password" autocomplete="new-password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"></div>
     <p class="st-note">This email and password are how you sign back in.</p>
     <div class="st-field"><label for="st-market">Market</label><select id="st-market">${stMarketOptions()}</select></div>
-    <label style="display:flex;gap:9px;align-items:flex-start;margin-top:14px;font-size:13px;line-height:1.45;color:#14181D"><input type="checkbox" id="st-terms" style="margin-top:2px"> I agree to the Terms of Service and Privacy Policy, and to receiving account and marketing emails from Magpie.</label>`;
+    <label style="display:flex;gap:9px;align-items:flex-start;margin-top:14px;font-size:13px;line-height:1.45;color:#14181D"><input type="checkbox" id="st-terms" style="margin-top:2px"> I agree to the Terms of Service and Privacy Policy, and to account and marketing emails from Magpie. I also agree that booking a creator I met on Magpie off the platform breaks this agreement.</label>`;
 }
 function renderMusicSignup() {
   const kind = state.musicPick || "artist";
@@ -12171,6 +12242,7 @@ function renderMusicSignup() {
         <div class="st-sec">The label</div>
         <div class="st-field"><label for="st-bizname">Label name</label><input id="st-bizname" type="text" placeholder="Harborline Records"></div>
         <div class="st-field"><label for="st-name">Team contact</label><input id="st-name" type="text" placeholder="Alex Rowe"></div>
+        <div class="st-field"><label for="st-seat2">Second team seat</label><input id="st-seat2" type="text" placeholder="Sam Ortiz &middot; Marketing"></div>
         <div class="st-field"><label for="st-homebase">Where the team sits</label><input id="st-homebase" type="text" placeholder="Nashville, TN"></div>
         <p class="st-note">Artists can live anywhere. Campaigns run city by city, wherever their dates are.</p>
         ${stAccountFields("alex@harborlinerecords.com")}
@@ -12214,10 +12286,11 @@ function renderMusicSignup() {
       <p class="st-note">So a creator can hear the songs before they say yes to an offer.</p>
       ${stAccountFields("june@juneharbor.com")}
       <div class="st-sec">Your first date &middot; Optional</div>
-      <div class="st-card">
-        <div class="st-tlrow"><div style="flex:1"><div class="cn">A release</div><div class="cs">A song or a record, with its date. Pre-save starts the moment you add it.</div></div></div>
-        <div class="st-tlrow"><div style="flex:1"><div class="cn">A show</div><div class="cs">A date, a venue, a city. Presale and on-sale sit on the same date.</div></div></div>
-        <div class="st-tlrow"><div style="flex:1"><div class="cn">A merch drop</div><div class="cs">A piece, a drop date, and creators wearing it on the day.</div></div></div>
+      <div id="st-datepicks">
+        <button type="button" class="st-selrow on" onclick="return stDatePick(this)"><span class="st-radio"></span><div style="flex:1"><div class="h">A release</div><div class="s">&ldquo;Neon Weather,&rdquo; out Fri Feb 27. Pre-save starts the moment you add it.</div></div></button>
+        <button type="button" class="st-selrow" onclick="return stDatePick(this)"><span class="st-radio"></span><div style="flex:1"><div class="h">A show</div><div class="s">A date, a venue, a city. Presale and on-sale sit on the same date.</div></div></button>
+        <button type="button" class="st-selrow" onclick="return stDatePick(this)"><span class="st-radio"></span><div style="flex:1"><div class="h">Two shows / a short tour</div><div class="s">A few dates in a row. Add them together and they sit on your home as one tour.</div></div></button>
+        <button type="button" class="st-selrow" onclick="return stDatePick(this)"><span class="st-radio"></span><div style="flex:1"><div class="h">A merch drop</div><div class="s">A piece, a drop date, and creators wearing it on the day.</div></div></button>
       </div>
       <p class="st-note">Pick where you start. You can add the others right after, and dates can be added together as one route. No date yet? Skip it. Your first campaign is free when you run it.</p>
       <button type="submit" class="st-btn">Create my account</button>
@@ -12232,7 +12305,7 @@ async function doMusicSignup(event, kind) {
   if (!document.getElementById("st-terms").checked) { fail("Please agree to the Terms of Service and Privacy Policy, and to receiving account and marketing emails from Magpie."); return false; }
   const profile = {
     displayName: val("st-bizname"), contactName: val("st-name"), homeBase: val("st-homebase"),
-    genre: val("st-genre"), musicLinks: val("st-links"), roster: [], rooms: [], dates: [],
+    genre: val("st-genre"), musicLinks: val("st-links"), secondSeat: val("st-seat2"), roster: [], rooms: [], dates: [],
   };
   if (kind === "label") {
     for (let i = 0; i < 3; i++) {
@@ -12340,67 +12413,77 @@ function renderMusicDash() {
 }
 function renderMusicMenu(m) {
   const u = state.user;
-  const row = (h, sHtml) => `<button type="button" class="st-mrow" onclick="return stGo('home')"><div style="flex:1"><div class="h">${h}</div><div class="s">${sHtml}</div></div><span class="chev">&rsaquo;</span></button>`;
-  let rows = "";
+  const row = (icon, h, sHtml) => `<button type="button" class="st-mrow" onclick="return stGo('home')">${stMIcon(ST_MICONS[icon])}<div style="flex:1"><div class="h">${h}</div><div class="s">${sHtml}</div></div><span class="chev">&rsaquo;</span></button>`;
+  const card = (rowsHtml) => `<div class="st-mcard">${rowsHtml}</div>`;
+  // Switch hat rides INSIDE the identity card as a menu row
+  // (artist-menu-v4), never a big gradient button.
+  let switchRow = "";
   if (u.linkedSide && u.linkedSide.role === "creator") {
-    rows += `<div class="st-card" style="margin-bottom:10px"><div class="h" style="font-size:14.5px;font-weight:800">Switch hat: your creator side</div><p class="st-note" style="margin-top:3px">You also take offers as a creator. Flip over to see them; your music account stays as it is.</p><button type="button" class="st-btn" onclick="return switchSide180()">Switch to your creator side</button></div>`;
+    switchRow = `<div style="border-top:1px solid #EAE6DA;margin-top:11px;padding-top:4px"><button type="button" class="st-mrow" onclick="return switchSide180()">${stMIcon(ST_MICONS.swap)}<div style="flex:1"><div class="h">Switch hat: your creator side</div><div class="s">You also take offers as a creator. Flip over to see them; your music account stays as it is.</div></div><span class="chev">&rsaquo;</span></button></div>`;
   }
+  let groups = "";
   if (m.kind === "label") {
-    rows += row("Your artists", `${(m.roster || []).map((a) => esc(a.name)).join(", ") || "Your roster"}: dates and campaigns per artist`);
-    rows += row("Add an artist", "Name, home base, and music links. They never need their own login");
-    rows += row("Dates across the roster", "Every release, show, and drop in the next eight weeks, gaps first");
-    rows += row("Campaigns across the roster", "Running and finished pushes, grouped by artist");
-    rows += row("Find creators", "Ranked by local followers in the city a date is in");
-    rows += row("Saved creators", "Benches the label books again, by artist and city");
-    rows += row("Reports", "Rolled up for the label, and per artist, ready to forward");
-    rows += row("Connections", "Ticketing, tour dates, and stores for every artist on the roster");
-    rows += row("Wallet &amp; payments", "Spend by artist, budgets and approvals, receipts");
-    rows += row("Team", "Who on the label can run campaigns, and for which artists");
-    rows += `<div class="st-sec">Between dates</div>`;
-    rows += row("Grow a city", "A standing bench in a city for any artist on the roster, before a date is booked there");
-    rows += row("Fan list", "Signups by city from giveaways, drops, and show nights, for any artist on the roster");
-    rows += row("Moments worth amplifying", "A radio add, a press piece, a vote for any artist on the roster: push it in its city while it is fresh");
-    rows += row("Your proof file", "Every post using a roster artist&rsquo;s songs, by city, ready for pitching and brand talks");
-    rows += row("Settings", "Label account and notifications");
-    rows += row("Help &amp; support", "Talk to Maggie, or read the short guides");
+    groups = card(
+      row("people", "Your artists", `${(m.roster || []).map((a) => esc(a.name)).join(", ") || "Your roster"}: dates and campaigns per artist`)
+      + row("plus", "Add an artist", "Name, home base, and music links. They never need their own login")
+      + row("calendar", "Dates across the roster", "Every release, show, and drop in the next eight weeks, gaps first")
+      + row("flag", "Campaigns across the roster", "Running and finished pushes, grouped by artist")
+      + row("search", "Find creators", "Ranked by local followers in the city a date is in")
+      + row("heart", "Saved creators", "Benches the label books again, by artist and city")
+      + row("chart", "Reports", "Rolled up for the label, and per artist, ready to forward")
+      + row("link", "Connections", "Ticketing, tour dates, and stores for every artist on the roster")
+      + row("wallet", "Wallet &amp; payments", "Spend by artist, budgets and approvals, receipts")
+      + row("people", "Team", "Who on the label can run campaigns, and for which artists"))
+      + `<div class="st-sec">Between dates</div>`
+      + card(
+        row("pin", "Grow a city", "A standing bench in a city for any artist on the roster, before a date is booked there")
+        + row("mail", "Fan list", "Signups by city from giveaways, drops, and show nights, for any artist on the roster")
+        + row("star", "Moments worth amplifying", "A radio add, a press piece, a vote for any artist on the roster: push it in its city while it is fresh")
+        + row("doc", "Your proof file", "Every post using a roster artist&rsquo;s songs, by city, ready for pitching and brand talks")
+        + row("gear", "Settings", "Label account and notifications")
+        + row("help", "Help &amp; support", "Talk to Maggie, or read the short guides"));
   } else if (m.kind === "promoter") {
-    rows += row("Your venues &amp; rooms", `${(m.rooms || []).map((r) => `${esc(r.name)} (${esc(String(r.capacity || ""))})`).join(" and ") || "Your rooms"}, capacities and house rules`);
-    rows += row("Your dates", "Every date across your rooms, slowest selling first");
-    rows += row("Campaigns", "Running, booked, and finished pushes, date by date");
-    rows += row("Find creators", "Ranked by local followers in the city the date is in");
-    rows += row("Reports per date", "Posts, clicks, entries, and door check-ins for each date on its own");
-    rows += row("Settlement &amp; closeout", "What each date cost and what it brought in, ready for the artist&rsquo;s agent");
-    rows += row("Connections", "Eventbrite and your rooms, so each date carries its own ticket links");
-    rows += row("Wallet &amp; payments", "What you have spent, what is held, and receipts");
-    rows += row("Settings", "Account, notifications, rooms, and your team");
-    rows += row("Help &amp; support", "Talk to Maggie, or read the short guides");
+    groups = card(
+      row("pin", "Your venues &amp; rooms", `${(m.rooms || []).map((r) => `${esc(r.name)} (${esc(String(r.capacity || ""))})`).join(" and ") || "Your rooms"}, capacities and house rules`)
+      + row("calendar", "Your dates", "Every date across your rooms, slowest selling first")
+      + row("flag", "Campaigns", "Running, booked, and finished pushes, date by date")
+      + row("search", "Find creators", "Ranked by local followers in the city the date is in")
+      + row("chart", "Reports per date", "Posts, clicks, entries, and door check-ins for each date on its own")
+      + row("doc", "Settlement &amp; closeout", "What each date cost and what it brought in, ready for the artist&rsquo;s agent")
+      + row("link", "Connections", "Eventbrite and your rooms, so each date carries its own ticket links")
+      + row("wallet", "Wallet &amp; payments", "What you have spent, what is held, and receipts")
+      + row("gear", "Settings", "Account, notifications, rooms, and your team")
+      + row("help", "Help &amp; support", "Talk to Maggie, or read the short guides"));
   } else {
-    rows += row("Your music &amp; profile", "Artist page, songs, and your Spotify, Apple Music, and social links");
-    rows += row("Your dates", "Releases, shows, and merch drops, each with its phases and countdown");
-    rows += row("Campaigns", "Running, booked, and finished pushes, date by date");
-    rows += row("Find creators", "Ranked by local followers in the city your date is in");
-    rows += row("Saved creators", "The voices you book again, city by city");
-    rows += row("Reports", "Posts, clicks, entries, and seats proven, ready to forward");
-    rows += row("Connections", "Eventbrite, Spotify, your store, and your tour dates, in one place");
-    rows += row("Wallet &amp; payments", "What you have spent, what is held, and receipts");
-    rows += `<div class="st-sec">Between dates</div>`;
-    rows += row("Grow a city", "A standing bench in a city before a date is booked there");
-    rows += row("Fan list", "Signups by city from giveaways, drops, and show nights");
-    rows += row("Moments worth amplifying", "A radio add, a press piece, a vote: push it in its city while it is fresh");
-    rows += row("Your proof file", "Every post using your songs, by city, ready for pitching and brand talks");
-    rows += row("Settings", "Account, notifications, and your team, if you add one");
-    rows += row("Help &amp; support", "Talk to Maggie, or read the short guides");
+    groups = card(
+      row("music", "Your music &amp; profile", "Artist page, songs, and your Spotify, Apple Music, and social links")
+      + row("calendar", "Your dates", "Releases, shows, and merch drops, each with its phases and countdown")
+      + row("flag", "Campaigns", "Running, booked, and finished pushes, date by date")
+      + row("search", "Find creators", "Ranked by local followers in the city your date is in")
+      + row("heart", "Saved creators", "The voices you book again, city by city")
+      + row("chart", "Reports", "Posts, clicks, entries, and seats proven, ready to forward")
+      + row("link", "Connections", "Eventbrite, Spotify, your store, and your tour dates, in one place")
+      + row("wallet", "Wallet &amp; payments", "What you have spent, what is held, and receipts"))
+      + `<div class="st-sec">Between dates</div>`
+      + card(
+        row("pin", "Grow a city", "A standing bench in a city before a date is booked there")
+        + row("mail", "Fan list", "Signups by city from giveaways, drops, and show nights")
+        + row("star", "Moments worth amplifying", "A radio add, a press piece, a vote: push it in its city while it is fresh")
+        + row("doc", "Your proof file", "Every post using your songs, by city, ready for pitching and brand talks")
+        + row("gear", "Settings", "Account, notifications, and your team, if you add one")
+        + row("help", "Help &amp; support", "Talk to Maggie, or read the short guides"));
   }
   app.innerHTML = `${stStyle()}
   <div class="st-page">
-    ${stHead(m)}
-    <div style="margin-top:12px">${rows}</div>
-    <button type="button" class="st-mrow" onclick="return signOut()"><div style="flex:1"><div class="h">Sign out</div></div></button>
+    <div class="st-ptitle">Menu</div>
+    <div class="st-kick">Magpie Street Team</div>
+    <div class="st-card" style="margin-top:12px"><div class="st-idblock"><div class="st-avatar">${esc((m.displayName || "M").slice(0, 1).toUpperCase())}</div><div><div class="nm">${esc(m.displayName)}</div><div class="rl">${esc(m.label)}${m.homeBase ? ` &middot; ${esc(m.homeBase)}` : ""}</div></div></div>${switchRow}</div>
+    ${groups}
+    <button type="button" class="st-signout" onclick="return signOut()">Sign out</button>
     ${stBotBar("menu")}
   </div>`;
   return false;
 }
-
 
 function renderSignin() {
   // Build -347 (Jeff's order, 2026-12-12) SUPERSEDES the

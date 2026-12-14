@@ -41,6 +41,13 @@ check("signups: three kinds on the same register", ["doMusicSignup(event, 'label
 check("dashboards: three kinds render from the server music payload", appJs.includes("musicPayloadOf") && appJs.includes('m.kind === "label"') && appJs.includes('m.kind === "promoter"'));
 check("menus: label/promoter/artist rows verbatim anchors", ["Dates across the roster", "Settlement &amp; closeout", "Your venues &amp; rooms", "Moments worth amplifying", "Your proof file"].every((t) => appJs.includes(t)));
 check("dual-hat: music menu carries the switch-hat row riding switchSide180", appJs.includes("Switch hat: your creator side") && appJs.includes("return switchSide180()"));
+console.log("== fix pass (review F1/F2/F3/F5/F6 + double logo) ==");
+check("F5 desktop door: GET STARTED kicker + photo + two-column grid in renderDoor, no in-page logo", doorSeg.includes("Get started") && doorSeg.includes("/assets/streetteam-door.webp") && doorSeg.includes("st-doorgrid") && !doorSeg.includes("/assets/logo.png"));
+check("F5 desktop door: photo asset exists on disk", fs.existsSync(path.join(ROOT, "public/assets/streetteam-door.webp")));
+check("F1 artist signup: four date rows with design wording", appJs.includes("Two shows / a short tour") && appJs.includes("A few dates in a row. Add them together and they sit on your home as one tour.") && appJs.includes("&ldquo;Neon Weather,&rdquo; out Fri Feb 27. Pre-save starts the moment you add it."));
+check("F2 label signup: Second team seat row restored and captured", appJs.includes("Second team seat") && appJs.includes('val("st-seat2")') && stSrc.includes("secondSeat"));
+check("F3 terms checkbox matches the standing business signup verbatim", appJs.includes("I agree to the Terms of Service and Privacy Policy, and to account and marketing emails from Magpie. I also agree that booking a creator I met on Magpie off the platform breaks this agreement."));
+check("F6 menus: Menu title + kick, card grouping, per-row icon chips, sign-out text row", appJs.includes('<div class="st-ptitle">Menu</div>') && appJs.includes("st-mcard") && appJs.includes("stMIcon(ST_MICONS") && appJs.includes('class="st-signout"'));
 check("NO Will promote music switch anywhere in the client", !appJs.includes("Will promote music"));
 check("no creator counts on music screens (no N creators strings in the Street Team block)", (() => { const blk = appJs.slice(appJs.indexOf("Magpie Street Team (music door)"), appJs.indexOf("function renderSignin()")); return !/\d[\d,]*\s+creators/.test(blk) && !/—/.test(blk); })());
 check("terms on the music home payload: 97% / 90-day / first campaign free with clarifier", stSrc.includes("creatorKeepsPct: 97") && stSrc.includes("licenseDays: 90") && stSrc.includes("You still pay or comp the creator."));
