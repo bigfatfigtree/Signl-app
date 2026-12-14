@@ -20,8 +20,8 @@ const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const themeCss = fs.readFileSync(path.join(ROOT, "public/theme-v2.css"), "utf8");
 
 console.log("== stamp ==");
-check("BUILD_ID is 2026.12.13-386", buildJs.includes('exports.BUILD_ID = "2026.12.13-386"'));
-check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-386"'));
+check("BUILD_ID is 2026.12.13-387", buildJs.includes('exports.BUILD_ID = "2026.12.13-387"'));
+check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-387"'));
 
 console.log("== server statics ==");
 check("createManagerAccount380 shared helper present", routerJs.includes("async function createManagerAccount380(adminUser, input)"));

@@ -61,7 +61,7 @@ const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const routerSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.js"), "utf8");
 const libSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/affiliate-local.js"), "utf8");
-check("stamp: production -386 untouched in build.js and the shell (this lane bumps no stamp; base moved -382 -> -386 while the build waited to ship)", buildSrc.includes('2026.12.13-386') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-386"'));
+check("stamp: production -387 in build.js and the shell (the ship bump; this lane itself bumped no stamp)", buildSrc.includes('2026.12.13-387') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-387"'));
 check("router store.get( count is 608 (607 at production -386 + 1 sanctioned bounded get: the business record behind an accept)", (routerSrc.match(/store\.get\(/g) || []).length === 608, String((routerSrc.match(/store\.get\(/g) || []).length));
 check("server: lib required + all affiliate routes wired", routerSrc.includes('require("./affiliate-local")') && routerSrc.includes('seg[1] === "offers"') && routerSrc.includes('seg[1] === "redeem"') && routerSrc.includes('seg[1] === "mine"') && routerSrc.includes('"affiliate-redeem"'));
 check("server: codes ride the -351 builders", libSrc.includes("national.affiliateCodeFor351") && libSrc.includes("national.affiliateLinkFor351"));
@@ -162,7 +162,7 @@ try {
   startServer();
   check("dev server boots", await waitUp());
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -386 stamp (unchanged by this lane)", bootRes.headers.get("x-signl-build") === "2026.12.13-386", String(bootRes.headers.get("x-signl-build")));
+  check("bootstrap carries the -387 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-387", String(bootRes.headers.get("x-signl-build")));
 
   const biz = client();
   const biz2 = client();
