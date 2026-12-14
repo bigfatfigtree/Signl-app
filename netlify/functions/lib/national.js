@@ -441,8 +441,30 @@ function campaignOnRead(c, nowMs) {
 // in any market — listed, unlaunched, or "Not listed yet" — sees
 // it. Pure function of the three records so it unit-tests without
 // a store.
+// No-self-matching (Jeff, 2026-12-14): are these two records the
+// same person/entity? Pure pair check over the records in hand
+// (same id, a linkedAccountId pointing at the other, or the same
+// lowercased email). The router's fuller family set rides deps
+// (creatorSelfFamily / buyerSelfFamily) where a handler computed
+// one; this pair check keeps the pure fence correct on its own.
+function selfPairSameNat(a, b) {
+  if (!a || !b) return false;
+  if (a.id && a.id === b.id) return true;
+  if (a.linkedAccountId && a.linkedAccountId === b.id) return true;
+  if (b.linkedAccountId && b.linkedAccountId === a.id) return true;
+  const ea = String(a.email || "").toLowerCase();
+  const eb = String(b.email || "").toLowerCase();
+  return !!ea && ea === eb;
+}
+
 function campaignVisibleToCreator(campaign, brand, creator, deps) {
   if (!campaign || !brand || !creator) return false;
+  // No-self-matching (Jeff, 2026-12-14): a creator never sees
+  // their own brand's campaign. The precomputed family set
+  // (deps.creatorSelfFamily, threaded by handleNationalApi) and
+  // the pure pair check over the records in hand both apply.
+  if (deps && deps.creatorSelfFamily && deps.creatorSelfFamily.has(brand.id)) return false;
+  if (selfPairSameNat(brand, creator)) return false;
   // PL-17: "awaiting_release" is excluded here, by status, like
   // every other non-open state. The staging gate adds no other
   // fence and no call site checks for it.
@@ -466,6 +488,7 @@ function campaignHiddenReason(campaign, brand, creator, deps) {
   if (!campaign) return "This campaign is not here anymore.";
   if (campaignVisibleToCreator(campaign, brand, creator, deps)) return "";
   if (campaign.status !== "open") return "This campaign is not open right now.";
+  if (brand && ((deps && deps.creatorSelfFamily && deps.creatorSelfFamily.has(brand.id)) || selfPairSameNat(brand, creator))) return "This is your own business's campaign, so you cannot take part in it yourself.";
   if (creator.status !== "approved") return "Your account is still being reviewed, so campaigns open up once you are approved.";
   if (!deps.profileCompleteOf(creator)) return "Finish your profile and campaigns like this one open up for you.";
   return "This campaign is not open right now.";
@@ -496,6 +519,15 @@ function publishGateErrors(campaign, bizUser) {
 // on record whatever happens; eligibility is recomputed at read.
 function raiserEligibility(creator, campaign, deps) {
   if (!creator) return { eligible: false, reason: "That account is not on Magpie anymore." };
+  // No-self-matching (Jeff, 2026-12-14): the acting business's
+  // own creator side is never eligible to be picked or invited.
+  // deps.buyerSelfFamily is the precomputed family of the
+  // resolved business account (accountUser), threaded by
+  // handleNationalApi; the campaign's own businessId is in the
+  // family by construction, and a candidate whose id is the
+  // campaign's business side's sibling lands here too.
+  if (deps && deps.buyerSelfFamily && deps.buyerSelfFamily.has(creator.id)) return { eligible: false, reason: "That creator is your own account on the other side, so it cannot be picked for your campaign." };
+  if (campaign && campaign.businessId && creator.linkedAccountId && creator.linkedAccountId === campaign.businessId) return { eligible: false, reason: "That creator is your own account on the other side, so it cannot be picked for your campaign." };
   if (creator.status !== "approved") return { eligible: false, reason: "Their account is not approved right now." };
   if (!deps.profileCompleteOf(creator)) return { eligible: false, reason: "Their profile is not finished right now." };
   if (deps.isTester(creator) && !(campaign && campaign.testOnly)) return { eligible: false, reason: "Tester accounts are not picked for real campaigns." };
@@ -874,11 +906,50 @@ function sortDiscovery(cards, focusMarkets, marketFilter) {
 }
 
 // ---------- the /api/national/* handler ----------
+// No-self-matching fallback (Jeff, 2026-12-14): when the caller
+// did not thread the router's selfFamilyIds helper through deps
+// (unit callers only — the router always threads it), build the
+// family from the records in hand: the id, the linked sibling
+// (one point get, mutual + same-email validated like the
+// router's linkedSiblingOf), and the optional extra record (a
+// seat member acting for the owner) with its sibling.
+async function selfFamilyFallbackNat(user, extra) {
+  const fam = new Set();
+  const bases = [user];
+  if (extra && extra.id !== (user && user.id)) bases.push(extra);
+  for (const base of bases) {
+    if (!base || !base.id) continue;
+    fam.add(base.id);
+    if (base.linkedAccountId) {
+      try {
+        const sib = await store.get(`user:${base.linkedAccountId}`);
+        if (sib && sib.id !== base.id && sib.linkedAccountId === base.id
+          && String(sib.email || "").toLowerCase() === String(base.email || "").toLowerCase()) fam.add(sib.id);
+      } catch (e) { /* a store hiccup degrades to the pair checks */ }
+    }
+  }
+  return fam;
+}
+async function familyForNat(deps, user, users, extra) {
+  if (deps && typeof deps.selfFamilyIds === "function") return deps.selfFamilyIds(user, users, extra);
+  return selfFamilyFallbackNat(user, extra);
+}
+
 async function handleNationalApi(ctx) {
-  const { user, seg, method, event, query, deps } = ctx;
+  const { user, seg, method, event, query } = ctx;
+  // No-self-matching (Jeff, 2026-12-14): work on a per-request
+  // copy of deps so the family sets threaded below never leak
+  // across requests sharing a deps object.
+  const deps = ctx.deps ? { ...ctx.deps } : ctx.deps;
   const { json, err, parseBody, nowIso } = deps;
   if (!user) return err(401, "Sign in required");
   const b = method === "GET" ? {} : parseBody(event);
+  // The viewing creator's family, computed once per request (one
+  // sibling point get). campaignVisibleToCreator and the raise /
+  // respond paths read it as deps.creatorSelfFamily.
+  if (user.role === "creator") {
+    try { deps.creatorSelfFamily = await familyForNat(deps, user); } catch (e) { deps.creatorSelfFamily = new Set([user.id]); }
+  }
 
   // ----- creator lane: the national feed -----
   // GET /api/national/feed — open campaigns this creator may see,
@@ -1020,6 +1091,10 @@ async function handleNationalApi(ctx) {
     if (!brand) return err(404, "Campaign not found");
     const hand = await getHand(campaign.id, user.id);
     if (!hand || hand.status !== "invited") return err(409, "There is no open invitation waiting on this campaign.");
+    // No-self-matching (Jeff, 2026-12-14): an invitation from
+    // your own brand never books, even if a hand record predates
+    // the rule (book-set now refuses to create one).
+    if (b.accept === true && ((deps.creatorSelfFamily && deps.creatorSelfFamily.has(campaign.businessId)) || selfPairSameNat(brand, user))) return err(403, "This is your own business's campaign, so you cannot take part in it yourself.");
     const ts = nowIso();
     if (b.accept === true) {
       hand.status = "picked";
@@ -1093,6 +1168,12 @@ async function handleNationalApi(ctx) {
     const ownerRec = await store.get(`user:${user.business.seatOf}`);
     if (ownerRec && isNationalBusiness(ownerRec)) { accountUser = ownerRec; seatMember = true; }
   }
+  // No-self-matching (Jeff, 2026-12-14): the acting business's
+  // family is computed on the resolved OWNER (accountUser), with
+  // the signed-in seat member's own family included too. Read by
+  // raiserEligibility (pick, book-set, raisers) and the discovery
+  // filters below as deps.buyerSelfFamily.
+  try { deps.buyerSelfFamily = await familyForNat(deps, accountUser, null, seatMember ? user : null); } catch (e) { deps.buyerSelfFamily = new Set([accountUser.id]); }
 
   // ----- business home summary -----
   if (seg[1] === "me" && method === "GET") {
@@ -1294,7 +1375,11 @@ async function handleNationalApi(ctx) {
     // this campaign. Scores are computed here and never stored.
     if (seg.length === 4 && seg[3] === "matches" && method === "GET") {
       if (deps.businessAccessState(accountUser) !== "active") return err(403, "Your account is not active yet. Matches open when Magpie activates your account.");
-      const population = await discoveryPopulation(deps);
+      // No-self-matching (Jeff, 2026-12-14): the campaign's own
+      // business family never appears in its matches. The
+      // population array is already loaded here, so the family
+      // set extends over it by email at no new store cost.
+      const population = (await discoveryPopulation(deps)).filter((c) => !(deps.buyerSelfFamily && deps.buyerSelfFamily.has(c.id)) && !selfPairSameNat(accountUser, c));
       const shortlistRows = await store.list(`nshortlist:${accountUser.id}:`);
       const shortlisted = new Set(shortlistRows.map((r) => String(r.key).slice(`nshortlist:${accountUser.id}:`.length)));
       const hands = await listHandsForCampaign(campaign.id);
@@ -1408,7 +1493,9 @@ async function handleNationalApi(ctx) {
     if (query.market && !marketFilter) return err(400, "That is not one of the Magpie markets.");
     const catWanted = query.category ? (canonicalFromList(String(query.category), CREATOR_CATEGORIES) || String(query.category)) : null;
     const q = String(query.q || "").trim().toLowerCase();
-    const population = await discoveryPopulation(deps);
+    // No-self-matching (Jeff, 2026-12-14): the brand never
+    // discovers its own creator side.
+    const population = (await discoveryPopulation(deps)).filter((c) => !(deps.buyerSelfFamily && deps.buyerSelfFamily.has(c.id)) && !selfPairSameNat(accountUser, c));
     const shortlistRows = await store.list(`nshortlist:${accountUser.id}:`);
     const shortlisted = new Set(shortlistRows.map((r) => String(r.key).slice(`nshortlist:${accountUser.id}:`.length)));
     let cards = population.map((c) => discoveryCard(c, deps, shortlisted.has(c.id)));
@@ -1441,6 +1528,9 @@ async function handleNationalApi(ctx) {
       const creatorId = String(b.creatorId || "");
       const target = await store.get(`user:${creatorId}`);
       if (!target || target.role !== "creator") return err(404, "Creator not found");
+      // No-self-matching (Jeff, 2026-12-14): no shortlisting your
+      // own creator side.
+      if (b.on !== false && ((deps.buyerSelfFamily && deps.buyerSelfFamily.has(creatorId)) || selfPairSameNat(accountUser, target))) return err(403, "That creator is your own account on the other side, so it cannot be shortlisted for your brand.");
       if (b.on === false) { await store.del(`nshortlist:${accountUser.id}:${creatorId}`); return json(200, { creatorId, shortlisted: false }); }
       await store.set(`nshortlist:${accountUser.id}:${creatorId}`, { businessId: accountUser.id, creatorId, createdAt: nowIso() });
       return json(200, { creatorId, shortlisted: true });

@@ -5181,7 +5181,15 @@ async function fanoutOpenOffer(offer) {
   const business = await store.get(`user:${offer.businessId}`);
   const kind = kindOf(offer);
   let sent = 0;
-  const creators = (await allUsers()).filter((u) => u.role === "creator" && u.status === "approved" && !isTester(u) && u.id !== offer.businessId);
+  // No-self-matching (Jeff, 2026-12-14): the business's own
+  // creator side never hears about its own offer. The family set
+  // replaces the old same-record id check, which could never
+  // fire for a dual-role pair (the two sides are two records).
+  // The email scan runs over the allUsers() array this fan-out
+  // already loaded.
+  const allU = await allUsers();
+  const selfFam = await selfFamilyIds(business, allU);
+  const creators = allU.filter((u) => u.role === "creator" && u.status === "approved" && !isTester(u) && !selfFam.has(u.id));
   for (const c of creators) {
     if (sent >= 200) break;
     if (!profileCompleteOf(c)) continue;
@@ -8695,6 +8703,58 @@ async function linkedSiblingOf(user) {
   if (sib.linkedAccountId !== user.id) return null;
   return sib;
 }
+
+// ---------- no-self-matching (Jeff, 2026-12-14) ----------
+// A person or company holding more than one Magpie account must
+// NEVER be matched to themselves, platform-wide, checked on
+// identity (same record, linked sibling, same email), not just
+// the login. selfFamilyIds(user, users?, extra?) returns the set
+// of user ids that ARE this caller: their own id, their linked
+// sibling's id (one point get, via linkedSiblingOf), the optional
+// extra record's family (a business seat's signed-in member, when
+// the working record is the seat OWNER), and — only where the
+// caller already loaded a user array — every record sharing the
+// caller's lowercased email. LOADER RULE: the sibling lookup is
+// one point get per base record; the email scan runs only over
+// an array the surface already loaded, never a new store read.
+// No-op (empty set) for viewers who are not a creator or a
+// business — admin, the "__preview__" showcase viewer and demo
+// viewers neither gain nor lose rows.
+async function selfFamilyIds(user, users, extra) {
+  const fam = new Set();
+  if (!user || (user.role !== "creator" && user.role !== "business")) return fam;
+  if (user.id === "__preview__") return fam;
+  const bases = [user];
+  if (extra && extra.id !== user.id && (extra.role === "creator" || extra.role === "business")) bases.push(extra);
+  for (const base of bases) {
+    fam.add(base.id);
+    const sib = await linkedSiblingOf(base);
+    if (sib) fam.add(sib.id);
+    const em = String(base.email || "").toLowerCase();
+    if (em && Array.isArray(users)) {
+      for (const u of users) {
+        if (u && u.id && String(u.email || "").toLowerCase() === em) fam.add(u.id);
+      }
+    }
+  }
+  return fam;
+}
+
+// Two records in hand, are they the same person/entity? The pure
+// form of the family check (same id, mutual linkedAccountId, or
+// same lowercased email) for gates that already hold both sides.
+function selfPairSame(a, b) {
+  if (!a || !b) return false;
+  if (a.id && a.id === b.id) return true;
+  if (a.linkedAccountId && a.linkedAccountId === b.id) return true;
+  if (b.linkedAccountId && b.linkedAccountId === a.id) return true;
+  const ea = String(a.email || "").toLowerCase();
+  const eb = String(b.email || "").toLowerCase();
+  return !!ea && ea === eb;
+}
+
+const SELF_MATCH_MSG = "That is your own account on the other side, so Magpie cannot match you with yourself. Pick a different creator to work with.";
+const SELF_MATCH_CREATOR_MSG = "That offer is from your own business, so you cannot take it yourself. It stays open for other creators.";
 
 // Decorates a client payload (withFounding/publicUser output) with
 // the other side's role + status, so the client can render the
@@ -14856,6 +14916,20 @@ async function discoverCards(query, viewer, opts) {
   if (demoShowcaseVisibleTo(viewer)) {
     const demos = users.filter((u) => isDemoShowcaseCreator(u) && u.status === "approved" && profileCompleteOf(u) && standingState(u) !== "banned");
     if (demos.length) creators = creators.concat(demos);
+  }
+  // No-self-matching (Jeff, 2026-12-14): a business viewer never
+  // discovers its own creator side. The family set is computed on
+  // the viewer record (the seat OWNER after the router's seat
+  // swap; opts.actor carries the signed-in seat member, whose own
+  // linked family counts too) over the user array this function
+  // already loaded. Business viewers only: a creator browsing
+  // this roster is not being matched with anyone, and keeps
+  // seeing the full roster exactly as before. This one drop
+  // covers Find creators, campaign matches, the prompt engine
+  // and the Sig discover reads.
+  if (viewer && viewer.role === "business") {
+    const selfFam = await selfFamilyIds(viewer, users, opts && opts.actor);
+    if (selfFam.size) creators = creators.filter((u) => !selfFam.has(u.id));
   }
   const market = query.market || (viewer && viewer.role === "business" ? viewer.market : null);
   const marketName = market ? ((marketByName(market) || {}).name || null) : null;
@@ -23604,6 +23678,11 @@ async function managerApproveGate309(offer, creator, bookings) {
   if (lateStreakPaused(creator)) return { status: 403, error: `${creator.name}'s new offers are paused for two weeks after three late posts in a row. The pause lifts on its own; this offer can be approved after it does.` };
   if (!profileCompleteOf(creator)) return { status: 403, error: `${creator.name} has not finished their Magpie profile yet, so businesses cannot book them yet. They finish it from their own dashboard.` };
   const biz = offer.businessId ? await store.get(`user:${offer.businessId}`) : null;
+  // No-self-matching (Jeff, 2026-12-14): a manager approval never
+  // books a creator with their own business side. Both records
+  // are in hand here, so the pure pair check covers it (same id,
+  // mutual link, or same email).
+  if (biz && selfPairSame(creator, biz)) return { status: 403, error: "That offer is from this creator's own business, so it cannot be booked for them. A person cannot be matched with their own business on Magpie." };
   const fullyDemo = isTester(creator) && isTester(biz);
   if (!fullyDemo && (await offerFencedForCreators(offer, creator))) return { status: 404, error: "Offer not available" };
   if (offer.creatorId && offer.creatorId !== creator.id) return { status: 403, error: "This offer was sent to a different creator" };
@@ -34235,6 +34314,13 @@ async function route(event) {
       deps: {
         json, err, parseBody, nowIso, profileCompleteOf, isTester, allUsers, publicUser,
         businessAccessState, notifyUser, audienceTotalOf, plausibleBizName,
+        // No-self-matching (Jeff, 2026-12-14): national.js
+        // precomputes the caller's family set from this helper
+        // and threads it through its own deps (creatorSelfFamily
+        // for creator viewers, buyerSelfFamily for the resolved
+        // business account), the way the activation builds thread
+        // deps.activationOn.
+        selfFamilyIds,
         // PL-17 (Build -191): the national staging gate reads the
         // market launch RECORD (the raw config:markets flags, the
         // same discipline as the Charter stamp), never the
@@ -43389,7 +43475,7 @@ async function route(event) {
     await ensureBusinessAnchors(await allUsers());
     const freshMe = await store.get(`user:${user.id}`);
     const myAnchor = (freshMe && freshMe.business && freshMe.business.anchor) || (user.business && user.business.anchor) || null;
-    const disc = await discoverCards({ market: user.market }, user);
+    const disc = await discoverCards({ market: user.market }, user, { actor: ctx.user });
     const present = new Set();
     for (const c of disc.creators) {
       for (const raw of (c.profile && c.profile.categories) || []) {
@@ -45238,7 +45324,7 @@ async function route(event) {
     }
     // The query itself lives in discoverCards() so the admin Business
     // Preview answers with the identical roster, filters, and sorts.
-    const disc = await discoverCards(query, user);
+    const disc = await discoverCards(query, user, { actor: ctx.user });
     // Data capture #2 (Data Audit 2026-11-07): every search is a
     // demand signal — the filters as sent, how many creators came
     // back, and the zero-result flag that maps the supply gaps.
@@ -45448,6 +45534,9 @@ async function route(event) {
         // exist, favorites included.
         const wantSave = forceRemove ? false : (typeof b.saved === "boolean" ? b.saved : !existing);
         if (wantSave && !existing) {
+          // No-self-matching (Jeff, 2026-12-14): no saving your
+          // own creator side as a favorite.
+          if ((await selfFamilyIds(user, null, ctx.user)).has(creator.id) || selfPairSame(user, creator)) return err(403, SELF_MATCH_MSG);
           if (isDemoShowcaseCreator(creator) && !demoShowcaseVisibleTo(user)) return err(404, "Creator not found");
           if (!profileCompleteOf(creator)) return err(404, "Creator not found");
           await store.set(key, { createdAt: nowIso() });
@@ -45468,6 +45557,9 @@ async function route(event) {
         const existing = await store.get(key);
         const wantSave = forceRemove ? false : (typeof b.saved === "boolean" ? b.saved : !existing);
         if (wantSave && !existing) {
+          // No-self-matching (Jeff, 2026-12-14): no saving your
+          // own business side as a favorite.
+          if ((await selfFamilyIds(user)).has(bizTarget.id) || selfPairSame(user, bizTarget)) return err(403, SELF_MATCH_CREATOR_MSG);
           await store.set(key, { createdAt: nowIso() });
           await logEvent({ type: "favorite_added", actorId: user.id, actorRole: user.role, subjectId: bizTarget.id, market: bizTarget.market, data: { kind } });
         }
@@ -45486,6 +45578,9 @@ async function route(event) {
       const existing = await store.get(key);
       const wantSave = forceRemove ? false : (typeof b.saved === "boolean" ? b.saved : !existing);
       if (wantSave && !existing) {
+        // No-self-matching (Jeff, 2026-12-14): no saving your own
+        // business side's offer as a favorite.
+        if ((await selfFamilyIds(user)).has(offer.businessId)) return err(403, SELF_MATCH_CREATOR_MSG);
         await store.set(key, { createdAt: nowIso() });
         await logEvent({ type: "favorite_added", actorId: user.id, actorRole: user.role, subjectId: offer.id, market: offer.market, data: { kind } });
       }
@@ -45511,6 +45606,9 @@ async function route(event) {
       const b = parseBody(event);
       const creator = await store.get(`user:${b.creatorId}`);
       if (!creator || creator.role !== "creator" || creator.status !== "approved") return err(400, "That creator is not on the roster");
+      // No-self-matching (Jeff, 2026-12-14): no rebooking your
+      // own creator side.
+      if ((await selfFamilyIds(user, null, ctx.user)).has(creator.id) || selfPairSame(user, creator)) return err(403, SELF_MATCH_MSG);
       if (!profileCompleteOf(creator)) return err(400, "That creator has not finished their founding profile yet, so they cannot take offers. They get the checklist and a reminder from us; pick another creator for now.");
       if (standingState(creator) === "banned") return err(400, "That creator redeemed a comp and never posted, so they cannot be booked again.");
       if (standingState(creator) === "paused") return err(400, pausedPickMessage(creator));
@@ -45648,6 +45746,12 @@ async function route(event) {
         if (!profileCompleteOf(targetCreator)) return err(400, "That creator has not finished their founding profile yet, so they cannot receive offers. They get the checklist and a reminder from us; pick another creator for now.");
         if (standingState(targetCreator) === "banned") return err(400, "That creator redeemed a comp and never posted, so they cannot be booked again.");
         if (standingState(targetCreator) === "paused") return err(400, pausedPickMessage(targetCreator));
+        // No-self-matching (Jeff, 2026-12-14): a business never
+        // sends a direct offer to its own creator side. `user` is
+        // the seat OWNER here after the router's seat swap;
+        // ctx.user is the signed-in seat member, whose own family
+        // counts too.
+        if ((await selfFamilyIds(user, null, ctx.user)).has(targetCreator.id) || selfPairSame(user, targetCreator)) return err(403, SELF_MATCH_MSG);
         if (lateStreakPaused(targetCreator)) return err(400, "That creator's new offers are paused for two weeks after three late posts in a row. Pick another creator for now.");
       }
       if (kind === "comp") {
@@ -45969,6 +46073,13 @@ async function route(event) {
         // on address alone, without the home-market condition
         // the unaddressed open lane keeps.
         out = out.filter((o) => o.status === "open" && (o.creatorId === user.id || (!o.creatorId && o.market === user.market)));
+        // No-self-matching (Jeff, 2026-12-14): offers from the
+        // creator's own business side never reach their feed,
+        // direct or open. One sibling point get; no new list reads.
+        {
+          const selfFam = await selfFamilyIds(user);
+          if (selfFam.size) out = out.filter((o) => !selfFam.has(o.businessId));
+        }
         // Build -162: the shared creator fence (testOnly door for
         // testers; sample records, tester-owned businesses and
         // not-yet-launched markets never reach a creator's feed).
@@ -46246,7 +46357,7 @@ async function route(event) {
         kind,
         budget: kind === "paid" ? (Number(offer.cashRate) || null) : null,
       };
-      const disc = await discoverCards({ market: offer.market }, user, { brief, suppressMatchImpression: true });
+      const disc = await discoverCards({ market: offer.market }, user, { brief, suppressMatchImpression: true, actor: ctx.user });
       const scored = disc.creators
         .filter((c) => c.userId !== offer.creatorId)
         .sort((a, b) => ((b.matchScore || 0) - (a.matchScore || 0)) || (a.createdAt < b.createdAt ? -1 : 1));
@@ -46303,6 +46414,9 @@ async function route(event) {
       if (!profileCompleteOf(creator)) return err(400, "That creator has not finished their founding profile yet, so they cannot take a visit. Pick the next applicant.");
       if (standingState(creator) === "banned" || standingState(creator) === "paused") return err(400, "That creator cannot take a visit right now (compliance standing). Pick the next applicant.");
       if (lateStreakPaused(creator)) return err(400, "That creator's new offers are paused for two weeks after three late posts in a row. Pick the next applicant.");
+      // No-self-matching (Jeff, 2026-12-14): a business never
+      // selects its own creator side from the applicant stack.
+      if ((await selfFamilyIds(user, null, ctx.user)).has(creator.id) || selfPairSame(user, creator)) return err(403, SELF_MATCH_MSG);
       const cap = maxVisitsPerWeekOf(creator);
       if (visitsThisWeek(bookings, creator.id, Date.now()) >= cap) return err(409, `That creator is at their max of ${cap} visits this week. Pick the next applicant, or wait for next week.`);
       const booking = await createBookingForOffer({ offer, creator, via: "selection", applicationId: app.id });
@@ -46401,6 +46515,9 @@ async function route(event) {
       // sample records, tester-owned businesses' offers and
       // not-yet-launched markets' offers are equally unavailable.
       if (await offerFencedForCreators(offer, user)) return err(404, "Offer not available");
+      // No-self-matching (Jeff, 2026-12-14): never apply to your
+      // own business side's offer.
+      if ((await selfFamilyIds(user)).has(offer.businessId)) return err(403, SELF_MATCH_CREATOR_MSG);
       // Charter early access (Build -31): inside the window the
       // offer is not available to a non-Charter creator at all,
       // exactly as if it were not posted yet.
@@ -46486,6 +46603,9 @@ async function route(event) {
       // market, or a testOnly offer for a non-tester) cannot be
       // accepted either.
       if (await offerFencedForCreators(offer, user)) return err(404, "Offer not available");
+      // No-self-matching (Jeff, 2026-12-14): never accept your
+      // own business side's offer.
+      if ((await selfFamilyIds(user)).has(offer.businessId)) return err(403, SELF_MATCH_CREATOR_MSG);
       if (offer.creatorId && offer.creatorId !== user.id) return err(403, "This offer was sent to a different creator");
       if (!isListedInMarket(user, offer.market)) return err(403, "This offer is in a market you are not listed in. Add your audience share for that market under Profile, in Your audience, and flip its switch on, and its offers open to you.");
       const b = parseBody(event);
@@ -46690,6 +46810,10 @@ async function route(event) {
       if (standingState(creator) === "banned") return err(400, "That creator redeemed a comp and never posted, so they cannot be booked again.");
       if (standingState(creator) === "paused") return err(400, pausedPickMessage(creator));
       if (lateStreakPaused(creator)) return err(400, "That creator's new offers are paused for two weeks after three late posts in a row. Pick another creator for now.");
+      // No-self-matching (Jeff, 2026-12-14): no deals with your
+      // own creator side (covers the rebookOfDealId path too,
+      // since the creator is resolved above either way).
+      if ((await selfFamilyIds(user, null, ctx.user)).has(creator.id) || selfPairSame(user, creator)) return err(403, SELF_MATCH_MSG);
       if (!isListedInMarket(creator, user.market)) return err(400, "That creator is not listed in your market.");
       if (!terms) {
         const checked = normalizeDealTerms(b, { market: user.market, creatorTier: normalizeTierBand(creator.creator ? creator.creator.tierBand : "") });
@@ -46827,6 +46951,11 @@ async function route(event) {
         if (action === "accept") {
           const creator = await store.get(`user:${deal.creatorId}`);
           if (!creator) return err(404, "Creator not found");
+          // No-self-matching (Jeff, 2026-12-14): a deal between
+          // two sides of one person never books, whichever side
+          // accepts. (New self deals are refused at create; this
+          // covers any deal record that predates the rule.)
+          if (selfPairSame(creator, await store.get(`user:${deal.businessId}`))) return err(403, SELF_MATCH_CREATOR_MSG);
           if (standingState(creator) === "banned") return err(403, "That creator cannot take bookings right now.");
           if (standingState(creator) === "paused") return err(403, pausedPickMessage(creator));
           if (lateStreakPaused(creator)) return err(403, "That creator's new offers are paused for two weeks after three late posts in a row.");
@@ -47030,7 +47159,11 @@ async function route(event) {
     const now = Date.now();
     const out = [];
     let earlyAccessOpensAtMs = null;
+    // No-self-matching (Jeff, 2026-12-14): the board never shows
+    // a creator their own business side's offers.
+    const selfFamBoard = await selfFamilyIds(user);
     for (const o of offers) {
+      if (selfFamBoard.has(o.businessId)) continue;
       // Test offers (2026-11-06): testOnly offers are visible
       // ONLY to tester-flagged creators — for everyone else they
       // do not exist on this board: not listed, not counted in
@@ -48289,7 +48422,7 @@ async function route(event) {
     const outcomes = await allOutcomes330();
     const bookings = await allBookings(); const posts = await allPosts();
     if (user.role === "business") {
-      const disc = await discoverCards({}, user);
+      const disc = await discoverCards({}, user, { actor: ctx.user });
       const cards = [];
       for (const card of (disc.creators || []).slice(0, 24)) {
         const cu = await store.get(`user:${card.userId || card.id}`);
