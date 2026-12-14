@@ -11435,6 +11435,9 @@ async function render() {
   if (state.view && state.view.indexOf("j226-") === 0) return renderJourney226();
   const u = state.user;
   if (!u) {
+    if (state.view === "join") return renderDoor();
+    if (state.view === "music-split") return renderMusicSplit();
+    if (state.view === "music-signup") return renderMusicSignup();
     if (state.view === "join-creator") return renderJoinCreator();
     if (state.view === "join-manager") return renderJoinManager380();
     if (state.view === "for-businesses" || state.view === "join-business") return renderForBusinesses();
@@ -11996,6 +11999,409 @@ function toggleSigninLink(btn) {
   return false;
 }
 
+
+// ================= Magpie Street Team (music door) =================
+// The front door (four cards, Jeff's order, Creator preselected),
+// the music split, the three music signups, and the three buyer
+// dashboards + menus. Copy is verbatim from the design files in
+// ~/workspace/music-arm-2026-12-14/ (door-v6, split-v3,
+// split-label-v3, artist/label/promoter signup + home + menu).
+// Music is a setting on the business side of the same account:
+// the server sends user.music ONLY when business.musicSetting is
+// on, so no other account ever renders these surfaces.
+const ST_CSS = `
+.st-page{max-width:560px;margin:0 auto;padding:20px 16px 28px}
+.st-page-wide{max-width:880px}
+.st-ptitle{font-size:21px;font-weight:800;letter-spacing:-.015em;line-height:1.12;color:#14181D}
+.st-psub{font-size:13px;color:#6F6A5E;margin-top:5px;line-height:1.42}
+.st-kick{font-size:10.5px;font-weight:800;letter-spacing:.2em;color:#0B3556;margin-top:5px;text-transform:uppercase}
+.st-doorcard,.st-splitcard{display:flex;gap:13px;align-items:flex-start;border:1.5px solid #E3DED2;border-radius:16px;padding:12px 14px;background:#fff;width:100%;text-align:left;cursor:pointer;font:inherit}
+.st-doorcard + .st-doorcard,.st-splitcard + .st-splitcard{margin-top:9px}
+.st-doorcard.on,.st-splitcard.on{background:#EAF6F1;border-color:#BFE3D2}
+.st-doorcard .h,.st-splitcard .h{font-size:15.5px;font-weight:800;color:#14181D}
+.st-doorcard .s,.st-splitcard .s{font-size:12.5px;color:#6F6A5E;line-height:1.42;margin-top:3px}
+.st-gchip{width:40px;height:40px;border-radius:12px;background:linear-gradient(92deg,#006AFC,#03C9AB 55%,#2FE07E);display:flex;align-items:center;justify-content:center;flex:none}
+.st-gchip svg{width:21px;height:21px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.st-tick{width:24px;height:24px;border-radius:8px;background:linear-gradient(92deg,#006AFC,#03C9AB 55%,#2FE07E);display:inline-flex;align-items:center;justify-content:center;flex:none;margin-left:auto}
+.st-tick svg{width:13px;height:13px;stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.st-btn{display:block;width:100%;margin-top:12px;background:linear-gradient(92deg,#006AFC,#03C9AB 55%,#2FE07E);color:#fff;border:none;border-radius:14px;padding:13px;font-size:15px;font-weight:800;cursor:pointer;text-align:center;text-decoration:none}
+.st-sec{font-size:11.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#0B3556;margin:16px 0 7px}
+.st-card{border:1.5px solid #E3DED2;border-radius:16px;padding:13px 14px;background:#fff}
+.st-mrow{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid #EAE6DA;width:100%;background:none;border-top:none;border-left:none;border-right:none;text-align:left;cursor:pointer;font:inherit}
+.st-mrow:last-child{border-bottom:none}
+.st-mrow .h{font-size:14.5px;font-weight:800;color:#14181D}
+.st-mrow .s{font-size:12px;color:#6F6A5E;margin-top:1px;line-height:1.35}
+.st-mrow .chev{margin-left:auto;color:#A39A86;font-size:18px;font-weight:700;flex:none}
+.st-field{margin-top:12px}
+.st-field label{display:block;font-size:12.5px;font-weight:700;color:#0B3556;margin-bottom:5px}
+.st-field input,.st-field select{width:100%;box-sizing:border-box;border:1.5px solid #E3DED2;border-radius:12px;padding:11px 12px;font-size:14.5px;font:inherit;background:#fff;color:#14181D}
+.st-note{font-size:12.5px;color:#6F6A5E;line-height:1.5;margin-top:12px}
+.st-err{background:#FDECEA;border:1px solid #F2C4BE;color:#8C2B1F;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:12px}
+.st-idblock{display:flex;align-items:center;gap:12px}
+.st-avatar{width:52px;height:52px;border-radius:50%;background:linear-gradient(92deg,#006AFC,#03C9AB 55%,#2FE07E);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;flex:none}
+.st-idblock .nm{font-size:17px;font-weight:800;color:#14181D}
+.st-idblock .rl{font-size:12.5px;color:#6F6A5E;margin-top:2px}
+.st-tlrow{display:flex;gap:12px;padding:10px 2px;border-bottom:1px solid #EAE6DA;align-items:flex-start}
+.st-tlrow:last-child{border-bottom:none}
+.st-tlrow .cn{font-size:15px;font-weight:800;line-height:1.25;color:#14181D}
+.st-tlrow .cs{font-size:12.5px;color:#6F6A5E;margin-top:3px;line-height:1.42}
+.st-cd{flex:none;text-align:right}
+.st-cd .n{font-size:15px;font-weight:800;color:#0B3556;line-height:1}
+.st-cd .l{font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#A39A86;margin-top:4px}
+.st-botbar{display:flex;align-items:flex-end;justify-content:space-between;padding:7px 10px 11px;border-top:1px solid #EDEAE0;background:#fff;margin-top:14px}
+.st-tab{display:flex;flex-direction:column;align-items:center;gap:3px;color:#8A8271;font-size:10.5px;font-weight:700;padding:6px 13px;background:none;border:none;cursor:pointer;font:inherit}
+.st-tab.on{color:#0B3556}
+.st-addrow{display:flex;align-items:center;gap:11px;border:1.5px dashed #E3DED2;border-radius:13px;padding:10px 13px;color:#0B3556;font-size:14px;font-weight:800;margin-top:9px;width:100%;background:#fff;cursor:pointer;font:inherit;text-align:left}
+.st-big{font-size:26px;font-weight:800;color:#0B3556;line-height:1}
+`;
+function stStyle() { return `<style>${ST_CSS}</style>`; }
+function stTick() { return `<span class="st-tick"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></span>`; }
+function stChip(paths) { return `<div class="st-gchip"><svg viewBox="0 0 24 24">${paths}</svg></div>`; }
+const ST_ICONS = {
+  creator: `<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3"/>`,
+  business: `<rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M9 8V6.5A1.5 1.5 0 0 1 10.5 5h3A1.5 1.5 0 0 1 15 6.5V8"/><path d="M3 13.5h18"/>`,
+  manager: `<circle cx="9" cy="8" r="3.4"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 15.2c2.3.2 3.9 1.8 4.4 4.3"/>`,
+  music: `<path d="M9 18V6l10-2v11.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>`,
+  roster: `<path d="M4 6h16M4 12h16M4 18h10"/>`,
+  shows: `<path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>`,
+};
+function musicPayloadOf(u) { return u && u.role === "business" && u.music ? u.music : null; }
+
+// ---------- THE DOOR (door-v6) ----------
+function renderDoor() {
+  const pick = state.doorPick || "creator";
+  const card = (key, icon, h, sHtml) => `
+    <button type="button" class="st-doorcard ${pick === key ? "on" : ""}" data-door="${key}" onclick="return doorPickSet('${key}')" aria-pressed="${pick === key}">
+      ${stChip(ST_ICONS[icon])}
+      <div style="flex:1"><div class="h">${h}</div><div class="s">${sHtml}</div></div>
+      ${pick === key ? stTick() : ""}
+    </button>`;
+  app.innerHTML = `${stStyle()}
+  <div class="st-page">
+    <img src="/assets/logo.png" alt="Magpie" style="height:34px">
+    <div class="st-ptitle" style="margin-top:14px">What brings you to Magpie?</div>
+    <div class="st-psub">Four doors, one login. Pick the one that sounds like you. You can add another later, on the same login.</div>
+    <div style="margin-top:14px">
+    ${card("creator", "creator", "I'm a creator / influencer", "Post content and get offers from businesses and music.")}
+    ${card("business", "business", "I'm a business", "Book local creators to post about your business or your brand. A local shop, a national brand.")}
+    ${card("manager", "manager", "I manage creators &amp; influencers", "Run their offers, bookings, and payouts from one login.")}
+    ${card("music", "music", "I want creators to promote my music", `<b style="color:#14181D">Magpie Street Team.</b> For an artist, a label, or an artist manager. Local creators posting about your songs, your releases, and your shows.`)}
+    </div>
+    <button type="button" class="st-btn" onclick="return doorContinue()">Continue</button>
+    <p class="st-note">Already have an account? <a href="#" onclick="return go('signin')">Sign in</a></p>
+  </div>`;
+  return false;
+}
+function doorPickSet(key) { state.doorPick = key; renderDoor(); return false; }
+function doorContinue() {
+  const pick = state.doorPick || "creator";
+  if (pick === "creator") return go("join-creator");
+  if (pick === "business") return go("for-businesses");
+  if (pick === "manager") return go("join-manager");
+  return go("music-split");
+}
+
+// ---------- THE MUSIC SPLIT (split-v3 / split-label-v3) ----------
+function renderMusicSplit() {
+  const pick = state.musicPick || "artist";
+  const card = (key, icon, h, sHtml) => `
+    <button type="button" class="st-splitcard ${pick === key ? "on" : ""}" data-split="${key}" onclick="return musicPickSet('${key}')" aria-pressed="${pick === key}">
+      ${stChip(ST_ICONS[icon])}
+      <div style="flex:1"><div class="h">${h}</div><div class="s">${sHtml}</div></div>
+      ${pick === key ? stTick() : ""}
+    </button>`;
+  const foot = pick === "label"
+    ? { note: "Next, one short form: the label name, who on the team runs this, and your artists. Each artist keeps their own dates, campaigns, and reports under the one login.", btn: "Continue with a roster" }
+    : pick === "promoter"
+      ? { note: "Next, one short form: your promoter or venue name, your city, and your rooms. A date does not need an artist on a roster.", btn: "Continue as a promoter" }
+      : { note: "Next, one short form: your artist name, your home base, and your music links. Your first date is optional, and you can add it whenever it is set.", btn: "Continue as an artist" };
+  app.innerHTML = `${stStyle()}
+  <div class="st-page">
+    <p class="st-note" style="margin-top:0">Music signup &middot; <b style="color:#14181D">Magpie Street Team</b></p>
+    <div class="st-ptitle">Just you, a roster, or shows?</div>
+    <div class="st-psub">One artist signs up as themselves. A label or an artist manager brings the whole roster under one account. A promoter or venue brings its rooms and dates. You can switch later.</div>
+    <div style="margin-top:12px">
+    ${card("artist", "music", "Just me", "One artist. Your songs, your dates, your campaigns, one simple home built around what is coming up next.")}
+    ${card("label", "roster", "A roster", "A label or an artist manager. Many artists, one account, every artist&rsquo;s dates and campaigns in one place.")}
+    ${card("promoter", "shows", "I put on shows", "A promoter or a venue. Your rooms, your dates, and how each date is selling, slowest first, with a push built for the slow ones.")}
+    </div>
+    <p class="st-note">${foot.note}</p>
+    <button type="button" class="st-btn" onclick="return go('music-signup')">${foot.btn}</button>
+  </div>`;
+  return false;
+}
+function musicPickSet(key) { state.musicPick = key; renderMusicSplit(); return false; }
+
+// ---------- THE THREE MUSIC SIGNUPS ----------
+function stMarketOptions() {
+  const markets = (state.boot && state.boot.markets) || [];
+  return markets.map((m) => `<option value="${esc(m.name)}">${esc(m.label || m.name)}</option>`).join("");
+}
+function stSignupShell(title, sub, inner) {
+  return `${stStyle()}
+  <div class="st-page">
+    <p class="st-note" style="margin-top:0">Music signup &middot; <b style="color:#14181D">Magpie Street Team</b></p>
+    <div class="st-ptitle">${title}</div>
+    <div class="st-psub">${sub}</div>
+    <div id="st-signup-error"></div>
+    ${inner}
+  </div>`;
+}
+function stAccountFields(emailPh) {
+  return `
+    <div class="st-sec">Your account</div>
+    <div class="st-field"><label for="st-email">Email</label><input type="email" id="st-email" autocomplete="email" placeholder="${emailPh}"></div>
+    <div class="st-field"><label for="st-password">Password</label><input type="password" id="st-password" autocomplete="new-password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"></div>
+    <p class="st-note">This email and password are how you sign back in.</p>
+    <div class="st-field"><label for="st-market">Market</label><select id="st-market">${stMarketOptions()}</select></div>
+    <label style="display:flex;gap:9px;align-items:flex-start;margin-top:14px;font-size:13px;line-height:1.45;color:#14181D"><input type="checkbox" id="st-terms" style="margin-top:2px"> I agree to the Terms of Service and Privacy Policy, and to receiving account and marketing emails from Magpie.</label>`;
+}
+function renderMusicSignup() {
+  const kind = state.musicPick || "artist";
+  if (kind === "label") {
+    const rosterRows = [0, 1, 2].map((i) => `
+      <div class="st-card" style="margin-top:9px">
+        <div class="st-field" style="margin-top:0"><label for="st-roster-name-${i}">Artist name</label><input id="st-roster-name-${i}" type="text" placeholder="Artist ${i + 1}"></div>
+        <div class="st-field"><label for="st-roster-genre-${i}">Music</label><input id="st-roster-genre-${i}" type="text" placeholder="Genre &middot; Home base"></div>
+        <p class="st-note">Music links: Spotify &middot; Apple Music &middot; Instagram, so a creator can hear the songs before they say yes</p>
+      </div>`).join("");
+    app.innerHTML = stSignupShell("Sign up as a label",
+      "One login for the whole roster. Every artist keeps their own dates, campaigns, and reports, and the results roll up at the top for the label.",
+      `<form novalidate onsubmit="return doMusicSignup(event, 'label')">
+        <div class="st-sec">The label</div>
+        <div class="st-field"><label for="st-bizname">Label name</label><input id="st-bizname" type="text" placeholder="Harborline Records"></div>
+        <div class="st-field"><label for="st-name">Team contact</label><input id="st-name" type="text" placeholder="Alex Rowe"></div>
+        <div class="st-field"><label for="st-homebase">Where the team sits</label><input id="st-homebase" type="text" placeholder="Nashville, TN"></div>
+        <p class="st-note">Artists can live anywhere. Campaigns run city by city, wherever their dates are.</p>
+        ${stAccountFields("alex@harborlinerecords.com")}
+        <div class="st-sec">Add your artists</div>
+        ${rosterRows}
+        <p class="st-note">Artists never need their own login. Your team runs their campaigns here, and each artist&rsquo;s report is ready to forward to them as it is.</p>
+        <button type="submit" class="st-btn">Create the label account</button>
+      </form>`);
+    return false;
+  }
+  if (kind === "promoter") {
+    const roomRows = [0, 1].map((i) => `
+      <div class="st-card" style="margin-top:9px">
+        <div class="st-field" style="margin-top:0"><label for="st-room-name-${i}">Room ${i + 1}</label><input id="st-room-name-${i}" type="text" placeholder="Room name"></div>
+        <div class="st-field"><label for="st-room-cap-${i}">Capacity</label><input id="st-room-cap-${i}" type="number" min="0" placeholder="500"></div>
+      </div>`).join("");
+    app.innerHTML = stSignupShell("Sign up as a promoter",
+      "Magpie Street Team is where promoters and venues book local creators to post about a date. Your rooms and your dates first, slowest selling at the top.",
+      `<form novalidate onsubmit="return doMusicSignup(event, 'promoter')">
+        <div class="st-sec">The promoter</div>
+        <div class="st-field"><label for="st-bizname">Promoter / venue name</label><input id="st-bizname" type="text" placeholder="Riverline Presents"></div>
+        <div class="st-field"><label for="st-name">Your name</label><input id="st-name" type="text" placeholder="Dan Whitfield"></div>
+        <div class="st-field"><label for="st-homebase">City</label><input id="st-homebase" type="text" placeholder="Nashville, TN"></div>
+        ${stAccountFields("dan@riverlinepresents.com")}
+        <div class="st-sec">Your rooms</div>
+        ${roomRows}
+        <p class="st-note">A date does not need an artist on a roster. Add the date, name the artist playing it, and the push is built for that room on that night.</p>
+        <button type="submit" class="st-btn">Create my account</button>
+      </form>`);
+    return false;
+  }
+  app.innerHTML = stSignupShell("Sign up as an artist",
+    "Magpie Street Team is where artists book local creators to post about a release, a show, or a merch drop. One account, your dates first.",
+    `<form novalidate onsubmit="return doMusicSignup(event, 'artist')">
+      <div class="st-sec">The artist</div>
+      <div class="st-field"><label for="st-bizname">Artist name</label><input id="st-bizname" type="text" placeholder="June Harbor"></div>
+      <div class="st-field"><label for="st-name">Your name</label><input id="st-name" type="text" placeholder="June Calloway"></div>
+      <div class="st-field"><label for="st-homebase">Home base</label><input id="st-homebase" type="text" placeholder="Nashville, TN"></div>
+      <div class="st-field"><label for="st-genre">Your music</label><input id="st-genre" type="text" placeholder="Americana &middot; Country"></div>
+      <div class="st-field"><label for="st-links">Your music links</label><input id="st-links" type="text" placeholder="Spotify &middot; Apple Music &middot; Instagram"></div>
+      <p class="st-note">So a creator can hear the songs before they say yes to an offer.</p>
+      ${stAccountFields("june@juneharbor.com")}
+      <div class="st-sec">Your first date &middot; Optional</div>
+      <div class="st-card">
+        <div class="st-tlrow"><div style="flex:1"><div class="cn">A release</div><div class="cs">A song or a record, with its date. Pre-save starts the moment you add it.</div></div></div>
+        <div class="st-tlrow"><div style="flex:1"><div class="cn">A show</div><div class="cs">A date, a venue, a city. Presale and on-sale sit on the same date.</div></div></div>
+        <div class="st-tlrow"><div style="flex:1"><div class="cn">A merch drop</div><div class="cs">A piece, a drop date, and creators wearing it on the day.</div></div></div>
+      </div>
+      <p class="st-note">Pick where you start. You can add the others right after, and dates can be added together as one route. No date yet? Skip it. Your first campaign is free when you run it.</p>
+      <button type="submit" class="st-btn">Create my account</button>
+    </form>`);
+  return false;
+}
+async function doMusicSignup(event, kind) {
+  event.preventDefault();
+  const val = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ""; };
+  const errBox = document.getElementById("st-signup-error");
+  const fail = (msg) => { if (errBox) errBox.innerHTML = `<div class="st-err">${esc(msg)}</div>`; window.scrollTo(0, 0); };
+  if (!document.getElementById("st-terms").checked) { fail("Please agree to the Terms of Service and Privacy Policy, and to receiving account and marketing emails from Magpie."); return false; }
+  const profile = {
+    displayName: val("st-bizname"), contactName: val("st-name"), homeBase: val("st-homebase"),
+    genre: val("st-genre"), musicLinks: val("st-links"), roster: [], rooms: [], dates: [],
+  };
+  if (kind === "label") {
+    for (let i = 0; i < 3; i++) {
+      const name = val(`st-roster-name-${i}`);
+      if (name) profile.roster.push({ name, genre: val(`st-roster-genre-${i}`), homeBase: "", musicLinks: "" });
+    }
+  }
+  if (kind === "promoter") {
+    for (let i = 0; i < 2; i++) {
+      const name = val(`st-room-name-${i}`);
+      if (name) profile.rooms.push({ name, capacity: parseInt(val(`st-room-cap-${i}`), 10) || 0 });
+    }
+  }
+  try {
+    const data = await api("POST", "/auth/register", {
+      role: "business",
+      businessName: val("st-bizname"),
+      name: val("st-name"),
+      email: val("st-email"),
+      password: document.getElementById("st-password").value,
+      market: val("st-market"),
+      city: val("st-homebase"),
+      agreedTerms: true,
+      musicDoor: "streetteam",
+      musicKind: kind,
+      musicProfile: profile,
+    });
+    state.user = data.user;
+    try { const me = await api("GET", "/auth/me"); if (me && me.user) state.user = me.user; } catch (e) { /* the register payload already carries the account */ }
+    state.view = "dashboard"; state.tab = null; window.__stView = "home";
+    render(); window.scrollTo(0, 0);
+    showToast("Your Street Team account is ready.");
+  } catch (e) {
+    fail(e.message || "That sign-up did not go through. Try again.");
+  }
+  return false;
+}
+
+// ---------- THE THREE BUYER DASHBOARDS + MENUS ----------
+function stBotBar(active) {
+  // The app shell already carries the Home / Find / Maggie /
+  // Notifications / Menu bottom bar for every business account,
+  // music included. The Street Team footer is therefore a single
+  // row into (or out of) the music menu, never a second bar.
+  if (active === "menu") return `<button type="button" class="st-mrow" onclick="return stGo('home')"><div style="flex:1"><div class="h">Back to Street Team home</div></div><span class="chev">&rsaquo;</span></button>`;
+  return `<button type="button" class="st-mrow" onclick="return stGo('menu')"><div style="flex:1"><div class="h">Street Team menu</div><div class="s">Your music, your dates, campaigns, reports, and settings</div></div><span class="chev">&rsaquo;</span></button>`;
+}
+function stGo(view) {
+  if (view === "maggie" || view === "notifications" || view === "find") {
+    // These ride the account's existing business shell tabs; the
+    // music home stays one tap back from the Menu.
+    window.__stView = view; render(); window.scrollTo(0, 0); return false;
+  }
+  window.__stView = view; render(); window.scrollTo(0, 0); return false;
+}
+function stHead(m) {
+  return `<div class="st-idblock"><div class="st-avatar">${esc((m.displayName || "M").slice(0, 1).toUpperCase())}</div><div><div class="st-kick">Magpie Street Team</div><div class="nm">${esc(m.displayName)}</div><div class="rl">${esc(m.label)}${m.homeBase ? ` &middot; ${esc(m.homeBase)}` : ""}</div></div></div>`;
+}
+function stDatesHtml(m) {
+  if (!m.dates || !m.dates.length) return `<div><div class="cn" style="font-size:15px;font-weight:800">No dates yet</div><p class="st-note" style="margin-top:4px">Add a release, a show, or a merch drop and it sits here, next date first. Your first campaign is free when you run it. You still pay or comp the creator.</p></div>`;
+  return m.dates.map((d) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(d.title)}</div><div class="cs">${esc(d.kind === "release" ? "Release" : d.kind === "merch" ? "Merch drop" : "Show")}${d.venue ? ` &middot; ${esc(d.venue)}` : ""}${d.city ? ` &middot; ${esc(d.city)}` : ""}</div></div>${d.date ? `<div class="st-cd"><div class="n">${esc(d.date)}</div><div class="l">Date</div></div>` : ""}</div>`).join("");
+}
+function stTermsLine() {
+  return `<p class="st-note">Same rails as every Magpie business: creators keep 97% of paid bookings, paid bookings carry one 90-day license, and offers are open. Any offer type, never a fixed set.</p>`;
+}
+function renderMusicDash() {
+  const m = musicPayloadOf(state.user);
+  if (!m) return renderBusinessDash();
+  const view = window.__stView || "home";
+  if (view === "menu") return renderMusicMenu(m);
+  if (view === "find") {
+    app.innerHTML = `${stStyle()}<div class="st-page">${stHead(m)}<div class="st-sec">Find creators</div><div class="st-card"><p class="st-note" style="margin-top:0">Ranked by local followers in the city your date is in. Music fit is computed for buyers only, and it rides this surface when the full Find surface ships.</p></div>${stTermsLine()}${stBotBar("find")}</div>`;
+    return false;
+  }
+  if (view === "maggie" || view === "notifications") {
+    app.innerHTML = `${stStyle()}<div class="st-page">${stHead(m)}<div class="st-sec">${view === "maggie" ? "Maggie" : "Notifications"}</div><div class="st-card"><p class="st-note" style="margin-top:0">${view === "maggie" ? "Talk to Maggie from your business home. Your music account rides the same login and the same inbox." : "Your notifications ride the same bell as every Magpie account."}</p></div>${stBotBar(view)}</div>`;
+    return false;
+  }
+  let body = "";
+  if (m.kind === "label") {
+    const roster = (m.roster || []).map((a) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(a.name)}</div><div class="cs">${esc([a.genre, a.homeBase].filter(Boolean).join(" \u00b7 ") || "On your roster")}</div></div><div class="st-cd"><div class="n">&rsaquo;</div></div></div>`).join("");
+    body = `<div class="st-sec">Needs you &middot; Across the roster</div>
+      <div class="st-card"><p class="st-note" style="margin-top:0">Nothing needs you right now. New dates, posts, and results across the roster land here first.</p></div>
+      <div class="st-sec">Your artists &middot; Next dates first</div>
+      <div class="st-card">${roster || `<p class="st-note" style="margin-top:0">No artists yet. Add an artist from your Menu and their dates and campaigns sit here.</p>`}</div>
+      <div class="st-sec">Coming up &middot; Your dates</div><div class="st-card">${stDatesHtml(m)}</div>`;
+  } else if (m.kind === "promoter") {
+    const rooms = (m.rooms || []).map((r) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(r.name)}</div><div class="cs">Capacity ${esc(String(r.capacity || ""))}</div></div></div>`).join("");
+    body = `<div class="st-sec">Your dates &middot; Slowest selling first</div><div class="st-card">${stDatesHtml(m)}</div>
+      <div class="st-sec">Your rooms</div><div class="st-card">${rooms || `<p class="st-note" style="margin-top:0">No rooms yet. Add a room from your Menu.</p>`}</div>
+      <p class="st-note">The rescue push is the front door for a slow date: fresh local voices and a giveaway pair first, spent only in this city. Dates here carry the artist&rsquo;s name only. The artist does not need to be on any roster.</p>`;
+  } else {
+    body = `<div class="st-sec">Coming up &middot; Your dates</div><div class="st-card">${stDatesHtml(m)}</div>
+      <div class="st-sec">Your tour</div><div class="st-card"><p class="st-note" style="margin-top:0">A few dates in a row sit here as one tour: same offers, next city, worked city by city.</p><button type="button" class="st-btn" onclick="return stGo('menu')">Start a campaign</button></div>
+      <div class="st-sec">Needs you</div><div class="st-card"><p class="st-note" style="margin-top:0">Nothing needs you right now. Accepted offers, posts due, and slow dates land here first.</p></div>`;
+  }
+  app.innerHTML = `${stStyle()}
+  <div class="st-page">
+    ${stHead(m)}
+    ${body}
+    ${stTermsLine()}
+    ${stBotBar("home")}
+  </div>`;
+  return false;
+}
+function renderMusicMenu(m) {
+  const u = state.user;
+  const row = (h, sHtml) => `<button type="button" class="st-mrow" onclick="return stGo('home')"><div style="flex:1"><div class="h">${h}</div><div class="s">${sHtml}</div></div><span class="chev">&rsaquo;</span></button>`;
+  let rows = "";
+  if (u.linkedSide && u.linkedSide.role === "creator") {
+    rows += `<div class="st-card" style="margin-bottom:10px"><div class="h" style="font-size:14.5px;font-weight:800">Switch hat: your creator side</div><p class="st-note" style="margin-top:3px">You also take offers as a creator. Flip over to see them; your music account stays as it is.</p><button type="button" class="st-btn" onclick="return switchSide180()">Switch to your creator side</button></div>`;
+  }
+  if (m.kind === "label") {
+    rows += row("Your artists", `${(m.roster || []).map((a) => esc(a.name)).join(", ") || "Your roster"}: dates and campaigns per artist`);
+    rows += row("Add an artist", "Name, home base, and music links. They never need their own login");
+    rows += row("Dates across the roster", "Every release, show, and drop in the next eight weeks, gaps first");
+    rows += row("Campaigns across the roster", "Running and finished pushes, grouped by artist");
+    rows += row("Find creators", "Ranked by local followers in the city a date is in");
+    rows += row("Saved creators", "Benches the label books again, by artist and city");
+    rows += row("Reports", "Rolled up for the label, and per artist, ready to forward");
+    rows += row("Connections", "Ticketing, tour dates, and stores for every artist on the roster");
+    rows += row("Wallet &amp; payments", "Spend by artist, budgets and approvals, receipts");
+    rows += row("Team", "Who on the label can run campaigns, and for which artists");
+    rows += `<div class="st-sec">Between dates</div>`;
+    rows += row("Grow a city", "A standing bench in a city for any artist on the roster, before a date is booked there");
+    rows += row("Fan list", "Signups by city from giveaways, drops, and show nights, for any artist on the roster");
+    rows += row("Moments worth amplifying", "A radio add, a press piece, a vote for any artist on the roster: push it in its city while it is fresh");
+    rows += row("Your proof file", "Every post using a roster artist&rsquo;s songs, by city, ready for pitching and brand talks");
+    rows += row("Settings", "Label account and notifications");
+    rows += row("Help &amp; support", "Talk to Maggie, or read the short guides");
+  } else if (m.kind === "promoter") {
+    rows += row("Your venues &amp; rooms", `${(m.rooms || []).map((r) => `${esc(r.name)} (${esc(String(r.capacity || ""))})`).join(" and ") || "Your rooms"}, capacities and house rules`);
+    rows += row("Your dates", "Every date across your rooms, slowest selling first");
+    rows += row("Campaigns", "Running, booked, and finished pushes, date by date");
+    rows += row("Find creators", "Ranked by local followers in the city the date is in");
+    rows += row("Reports per date", "Posts, clicks, entries, and door check-ins for each date on its own");
+    rows += row("Settlement &amp; closeout", "What each date cost and what it brought in, ready for the artist&rsquo;s agent");
+    rows += row("Connections", "Eventbrite and your rooms, so each date carries its own ticket links");
+    rows += row("Wallet &amp; payments", "What you have spent, what is held, and receipts");
+    rows += row("Settings", "Account, notifications, rooms, and your team");
+    rows += row("Help &amp; support", "Talk to Maggie, or read the short guides");
+  } else {
+    rows += row("Your music &amp; profile", "Artist page, songs, and your Spotify, Apple Music, and social links");
+    rows += row("Your dates", "Releases, shows, and merch drops, each with its phases and countdown");
+    rows += row("Campaigns", "Running, booked, and finished pushes, date by date");
+    rows += row("Find creators", "Ranked by local followers in the city your date is in");
+    rows += row("Saved creators", "The voices you book again, city by city");
+    rows += row("Reports", "Posts, clicks, entries, and seats proven, ready to forward");
+    rows += row("Connections", "Eventbrite, Spotify, your store, and your tour dates, in one place");
+    rows += row("Wallet &amp; payments", "What you have spent, what is held, and receipts");
+    rows += `<div class="st-sec">Between dates</div>`;
+    rows += row("Grow a city", "A standing bench in a city before a date is booked there");
+    rows += row("Fan list", "Signups by city from giveaways, drops, and show nights");
+    rows += row("Moments worth amplifying", "A radio add, a press piece, a vote: push it in its city while it is fresh");
+    rows += row("Your proof file", "Every post using your songs, by city, ready for pitching and brand talks");
+    rows += row("Settings", "Account, notifications, and your team, if you add one");
+    rows += row("Help &amp; support", "Talk to Maggie, or read the short guides");
+  }
+  app.innerHTML = `${stStyle()}
+  <div class="st-page">
+    ${stHead(m)}
+    <div style="margin-top:12px">${rows}</div>
+    <button type="button" class="st-mrow" onclick="return signOut()"><div style="flex:1"><div class="h">Sign out</div></div></button>
+    ${stBotBar("menu")}
+  </div>`;
+  return false;
+}
+
+
 function renderSignin() {
   // Build -347 (Jeff's order, 2026-12-12) SUPERSEDES the
   // 2026-11-20 F2 lock and the 2026-11-30 flying-birds order:
@@ -12089,6 +12495,7 @@ function renderSignin() {
               <a class="signin-join-btn" href="#" onclick="return go('join-creator')">Join as a creator</a>
               <a class="signin-join-btn" href="#" onclick="return go('for-businesses')">Join as a business</a>
               <a class="signin-join-btn" href="#" onclick="return go('join-manager')">Manager or agency? Start here</a>
+              <a class="signin-join-btn" href="#" onclick="return go('join')">All four ways in: pick your door</a>
             </div>
           </section>
           <div class="entry-bottom">
@@ -18221,6 +18628,12 @@ function renderDashboard() {
   // same shell, national content. Its market-business surfaces
   // (plan, market offers, visits) never render for it.
   if (u.role === "business" && u.business && u.business.scope === "national") return renderNationalBusinessDash();
+  // Street Team: a business with the music setting on lands on
+  // its music home (artist / label / promoter). Plain business
+  // accounts never reach this branch: musicPayloadOf reads the
+  // server payload (user.music), which the server only sends
+  // when business.musicSetting is on.
+  if (u.role === "business" && musicPayloadOf(u)) return renderMusicDash();
   return renderBusinessDash();
 }
 

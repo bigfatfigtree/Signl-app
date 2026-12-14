@@ -3475,6 +3475,7 @@ const campaignReport326 = require("./campaign-report");
 const visitProof333 = require("./visit-proof");
 const walkin334 = require("./walkin");
 const affiliateLocal383 = require("./affiliate-local");
+const streetteam = require("./streetteam");
 const streetBundle332 = require("./street-bundle");
 const signupSource327 = require("./signup-source");
 const datamoat330 = require("./datamoat");
@@ -23862,6 +23863,10 @@ async function handleRegister(event, linkCtx) {
   // surface treats the two identically and the verification gate
   // has no self-serve bypass.
   const nationalSignup = role === "business" && b.scope === "national";
+  // Street Team door: a business signup that came through the
+  // music door. Same register, same login system; the music
+  // setting lands on the business record below.
+  const musicSignup = role === "business" && b.musicDoor === "streetteam" && streetteam.isMusicKind(b.musicKind);
   // A business in a not-yet-listed city joins the founding list
   // exactly the way a creator signals a city (UX audit fix,
   // 2026-10-22): the record carries their typed city, the account
@@ -24523,6 +24528,17 @@ async function handleRegister(event, linkCtx) {
     // self-serve sign-ups (the branch above) are also unchanged:
     // their brand verification gate is a separate feature.
     user.status = "approved";
+  }
+
+  // Street Team: stamp the music setting on the business record
+  // the branches above built (local shape for artist/promoter;
+  // a label carries its roster under the one login). No second
+  // flag: business.musicSetting is the activation build's field.
+  if (musicSignup && user.business) {
+    user.business.musicSetting = true;
+    user.business.musicKind = b.musicKind;
+    user.business.musicProfile = streetteam.sanitizeMusicProfile(b.musicProfile || b, b.musicKind);
+    if (!user.signupSource) user.signupSource = "streetteam";
   }
 
   if (role === "creator") {
@@ -35200,6 +35216,12 @@ async function route(event) {
     }
     const meUser = await withFounding(user);
     await withLinkedSide(meUser, user);
+    // Street Team: music payload rides /auth/me ONLY for a
+    // business with the music setting on (pure read of the
+    // already-loaded record; zero new store reads). Every other
+    // account's payload carries no music key at all.
+    const musicPayloadST = streetteam.musicPayloadFor(meUser);
+    if (musicPayloadST) meUser.music = musicPayloadST;
     // Build -353: a business account sitting on a team (either
     // lane) carries its seat standing on the me payload, so the
     // client renders the right chrome: the team card and role,
@@ -35262,6 +35284,45 @@ async function route(event) {
     // read-only); the admin's token never leaves the server.
     if (viewAs) meUser.viewAs = { businessName: viewAs.businessName || null, label: viewAs.label || viewAs.businessName || null, role: viewAs.role || (viewAs.businessId ? "business" : null), readOnly: true };
     return json(200, { user: meUser });
+  }
+
+  // Street Team home + roster/dates writes. Session business
+  // with the music setting on only; every other account gets a
+  // plain 403 and no music data. The session user is already
+  // loaded by the auth preamble: these routes add ZERO store.get
+  // calls (the router store.get count stays at the -388 pin);
+  // writes are single-record sets of the caller's own record.
+  if (seg[0] === "streetteam" && seg[1] === "home" && method === "GET") {
+    if (!user) return err(401, "Not signed in");
+    const home = streetteam.musicHomeFor(user);
+    if (!home) return err(403, "The Street Team is for music accounts. Turn on the music setting from your business account, or join through the music door.");
+    return json(200, { music: home });
+  }
+  if (seg[0] === "streetteam" && (seg[1] === "artists" || seg[1] === "dates" || seg[1] === "rooms") && method === "POST") {
+    if (!user) return err(401, "Not signed in");
+    if (!streetteam.musicSettingOf(user)) return err(403, "The Street Team is for music accounts.");
+    const kind = streetteam.musicKindOf(user);
+    const b2 = parseBody(event);
+    const prof = streetteam.sanitizeMusicProfile(user.business.musicProfile, kind);
+    if (seg[1] === "artists") {
+      if (kind !== "label") return err(403, "Only a label account holds a roster of artists.");
+      const row = streetteam.cleanArtistRow(b2.artist || b2);
+      if (!row) return err(400, "Give the artist a name.");
+      prof.roster = [...prof.roster, row].slice(0, 60);
+    } else if (seg[1] === "rooms") {
+      if (kind !== "promoter") return err(403, "Only a promoter account holds rooms.");
+      const row = streetteam.cleanRoomRow(b2.room || b2);
+      if (!row) return err(400, "Give the room a name.");
+      prof.rooms = [...prof.rooms, row].slice(0, 40);
+    } else {
+      const row = streetteam.cleanDateRow(b2.date || b2);
+      if (!row) return err(400, "Give the date a title.");
+      prof.dates = [...prof.dates, row].slice(0, 120);
+    }
+    user.business = { ...user.business, musicProfile: prof };
+    user.updatedAt = nowIso();
+    await store.set(`user:${user.id}`, user);
+    return json(200, { music: streetteam.musicHomeFor(user) });
   }
 
   // Campaign sweep trigger. This route deliberately sits BEFORE the
@@ -37263,7 +37324,7 @@ async function route(event) {
     if (user.role === "business" && isFoundingBusiness(user)) {
       // "moment" rides along: the standing Menu of Moments pick is
       // a founding-page profile field, set pre-launch by design.
-      const PAGE_FIELDS = ["businessName", "category", "city", "neighborhood", "zip", "about", "preferredLanguage", "musicOpen", "musicLive", "musicCreated", "studentOpen", "assetPacket", "moment", "standingAvailability", "posProvider", "posOther", "musicSetting"];
+      const PAGE_FIELDS = ["businessName", "category", "city", "neighborhood", "zip", "about", "preferredLanguage", "musicOpen", "musicLive", "musicCreated", "musicSetting", "musicKind", "musicProfile", "studentOpen", "assetPacket", "moment", "standingAvailability", "posProvider", "posOther"]; (Build -389 (local): Magpie Street Team door, Phase 1 — four-card front door (Jeff's order, Creator preselected), music split, artist/label/promoter signups on the standing register, role-fenced music dashboards + menus riding business.musicSetting (the activation build's field, no second flag), streetteam home/roster/rooms/dates routes with zero new store reads (router store.get count pinned at 608); verify-build389 48/0; Phase 2 surfaces left out cleanly; NOT pushed, NOT deployed, stamp untouched at 2026.12.14-388)
       // Build -187 (scope addition 3): a NATIONAL account's page
       // fields are its brand fields — the brand editor on its
       // founding Home sends exactly these, and the national branch
@@ -37877,6 +37938,12 @@ async function route(event) {
     }
     if (user.role === "business" && user.business) {
       const bz = { ...user.business };
+      // Street Team (music setting on the business side): the
+      // musicSetting field name and semantics are the activation
+      // build's; this build adds the kind + profile beside it.
+      if (b.musicSetting !== undefined) bz.musicSetting = b.musicSetting === true;
+      if (b.musicKind !== undefined && streetteam.isMusicKind(b.musicKind)) bz.musicKind = b.musicKind;
+      if (b.musicProfile !== undefined) bz.musicProfile = streetteam.sanitizeMusicProfile(b.musicProfile, streetteam.isMusicKind(bz.musicKind) ? bz.musicKind : "artist");
       if (b.businessName) {
         // Build -151: same plausibility bar as sign-up.
         const bn = plausibleBizName(b.businessName);
@@ -37907,10 +37974,6 @@ async function route(event) {
         }
       }
       if (b.categoryOther !== undefined && !Array.isArray(b.categories)) bz.categoryOther = cleanCategoryOther354(b.categoryOther, Array.isArray(bz.categories) && bz.categories.length ? bz.categories : (bz.category ? [bz.category] : []));
-      // Two-switch activation (2026-12-14): the music setting is a
-      // plain boolean on the business sub-record, absent = false.
-      // Record-level only in this build; no new visible UI.
-      if (b.musicSetting !== undefined) bz.musicSetting = b.musicSetting === true;
       if (b.neighborhood !== undefined) bz.neighborhood = String(b.neighborhood || "").trim().slice(0, 80);
       // Business ZIP (Build -31): the business's own address ZIP
       // on file, the anchor proximity bands are measured from.
