@@ -3545,10 +3545,16 @@ body.profile-view main { margin-left: auto; margin-right: auto; }
 
 /* Build -380 amendment (Jeff, 2026-12-13): manager application
    market multi-select. A bounded scroll box of catpick rows,
-   grouped by country, so the full roster stays tidy on a phone. */
-.mktpick380 { max-height: 320px; overflow-y: auto; border: 1px solid #D8D2C4; border-radius: 12px; padding: 10px; background: #fff; }
+   grouped by country, so the full roster stays tidy on a phone.
+   Second amendment (Jeff, 2026-12-13 20:18 ET): the box is now a
+   fixed head (search + the two all-markets group rows) over a
+   scrolling list, so search stays reachable without scrolling. */
+.mktpick380 { border: 1px solid #D8D2C4; border-radius: 12px; padding: 10px; background: #fff; display: flex; flex-direction: column; }
+.mktpick380-head input[type="search"] { width: 100%; margin-bottom: 8px; }
+.mktpick380-list { max-height: 260px; overflow-y: auto; min-height: 0; }
+.mktpick380-nomatch { margin: 8px 0 2px; font-size: 13px; color: var(--muted, #8a8271); }
 .mktpick380-country { margin: 12px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #8a8271); }
-.mktpick380-country:first-child { margin-top: 0; }
+.mktpick380-group:first-child .mktpick380-country { margin-top: 0; }
 /* Render fix (coordinator QA, 2026-12-13): inside the narrower
    scroll box, long labels (Charlottesville, Virginia) forced the
    1fr grid columns past the box and clipped the right column by

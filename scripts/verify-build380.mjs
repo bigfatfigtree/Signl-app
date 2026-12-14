@@ -17,10 +17,11 @@ const routerJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.j
 const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8");
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
+const themeCss = fs.readFileSync(path.join(ROOT, "public/theme-v2.css"), "utf8");
 
 console.log("== stamp ==");
-check("BUILD_ID is 2026.12.13-380", buildJs.includes('exports.BUILD_ID = "2026.12.13-380"'));
-check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-380"'));
+check("BUILD_ID is 2026.12.13-381", buildJs.includes('exports.BUILD_ID = "2026.12.13-381"'));
+check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-381"'));
 
 console.log("== server statics ==");
 check("createManagerAccount380 shared helper present", routerJs.includes("async function createManagerAccount380(adminUser, input)"));
@@ -60,6 +61,15 @@ console.log("== client statics ==");
 check("join door: Manager or agency entry on the sign-in/join screen", appJs.includes("Manager or agency? Start here"));
 check("manager application form present", appJs.includes("function renderJoinManager380()") && appJs.includes('id="ma-agency"') && appJs.includes('id="ma-count"'));
 check("markets field is a multi-select picker (checkbox name ma-mkt in a bounded mktpick380 box)", appJs.includes('name="ma-mkt"') && appJs.includes('class="mktpick380"') && appJs.includes("mgrMktCount380"));
+check("picker search: input pinned at the top, wired to mgrMktSearch380", appJs.includes('id="ma-mkt-search"') && appJs.includes('type="search"') && appJs.includes('oninput="mgrMktSearch380(this.value)"') && appJs.includes("function mgrMktSearch380(q)"));
+check("picker search: rows carry data-search (name + label + country, lowercased)", appJs.includes('data-search="${esc((m.name + " " + m.label + " " + country).toLowerCase())}"'));
+check("picker search: country groups wrapped so empty groups hide (mktpick380-group + data-country)", appJs.includes('class="mktpick380-group" data-country="${esc(country)}"'));
+check("picker search: 'No markets match' line present, hidden by default", appJs.includes('id="ma-mkt-nomatch"') && appJs.includes("No markets match"));
+check("picker search: filtering never touches checkbox state (no .checked writes in mgrMktSearch380)", (() => { const s = appJs.indexOf("function mgrMktSearch380"); const body = s >= 0 ? appJs.slice(s, s + 900) : ""; return s >= 0 && !body.includes(".checked ="); })());
+check("picker groups: United States — all markets row present, wired to mgrMktGroup380('us')", appJs.includes('id="ma-mkt-us"') && appJs.includes("United States — all markets") && appJs.includes(`onchange="mgrMktGroup380('us', this)"`));
+check("picker groups: International — all markets row present, wired to mgrMktGroup380('intl')", appJs.includes('id="ma-mkt-intl"') && appJs.includes("International — all markets") && appJs.includes(`onchange="mgrMktGroup380('intl', this)"`));
+check("picker groups: sync keeps honest checked/indeterminate states (mgrMktSync380) and rows call it", appJs.includes("function mgrMktSync380()") && appJs.includes("gel.indeterminate") && appJs.includes('onchange="mgrMktSync380()"') && appJs.includes("function mgrMktGroup380(group, el)"));
+check("picker CSS: fixed head + scrolling list scoped under .mktpick380", themeCss.includes(".mktpick380-list {") && themeCss.includes("overflow-y: auto") && themeCss.includes('.mktpick380-head input[type="search"]') && themeCss.includes(".mktpick380-nomatch"));
 check("old free-text markets input is GONE (exact id with closing quote)", !appJs.includes('id="ma-markets"'));
 check("optional somewhere-else field present", appJs.includes('id="ma-markets-other"'));
 check("submit posts marketIds + marketsOther, not the old markets string", appJs.includes("marketIds, marketsOther:") && appJs.includes("Pick at least one market your creators post in."));

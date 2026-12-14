@@ -16410,6 +16410,15 @@ function renderJoinManager380() {
   // multiple markets." The main-markets field is a multi-select
   // of the real Magpie roster (state.boot.markets), grouped by
   // country the same way marketOptions groups its picker.
+  // Second amendment (Jeff, 2026-12-13 20:18 ET): "Make it so
+  // they can search - at the top - and give another option at
+  // top that says United States or something so they know it's
+  // national and all markets on US ans international below that
+  // for that and then it goes into cities." So the picker head
+  // (never scrolls) carries a search box and two all-markets
+  // group rows; the country groups and cities scroll below.
+  // Filtering only hides rows: checkbox state is never touched,
+  // so ticked markets stay ticked while searching.
   const mktByCountry380 = {};
   for (const m of (state.boot && state.boot.markets) || []) {
     const country = m.country || "United States";
@@ -16419,10 +16428,19 @@ function renderJoinManager380() {
   const mktPick380 = mktCountries380.map((country) => {
     const rows = [...mktByCountry380[country]]
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map((m) => `<label class="catpick-row"><input type="checkbox" name="ma-mkt" value="${esc(m.id)}" onchange="mgrMktCount380()"><span>${esc(m.label)}</span></label>`)
+      .map((m) => `<label class="catpick-row"><input type="checkbox" name="ma-mkt" value="${esc(m.id)}" data-search="${esc((m.name + " " + m.label + " " + country).toLowerCase())}" onchange="mgrMktSync380()"><span>${esc(m.label)}</span></label>`)
       .join("");
-    return `<p class="mktpick380-country">${esc(country)}</p><div class="catpick">${rows}</div>`;
+    return `<div class="mktpick380-group" data-country="${esc(country)}"><p class="mktpick380-country">${esc(country)}</p><div class="catpick">${rows}</div></div>`;
   }).join("");
+  const mktHead380 = `
+        <div class="mktpick380-head">
+          <input type="search" id="ma-mkt-search" placeholder="Search markets" autocomplete="off" oninput="mgrMktSearch380(this.value)">
+          <div class="catpick mktpick380-groups">
+            <label class="catpick-row catpick-allrow"><input type="checkbox" id="ma-mkt-us" data-group="us" onchange="mgrMktGroup380('us', this)"><span>United States — all markets</span></label>
+            <label class="catpick-row catpick-allrow"><input type="checkbox" id="ma-mkt-intl" data-group="intl" onchange="mgrMktGroup380('intl', this)"><span>International — all markets</span></label>
+          </div>
+        </div>
+        <div class="mktpick380-list">${mktPick380}<p class="mktpick380-nomatch" id="ma-mkt-nomatch" hidden>No markets match</p></div>`;
   app.innerHTML = `
   <section class="panel form-panel" style="max-width:680px;margin:10px auto">
     <div class="form-head">
@@ -16454,7 +16472,7 @@ function renderJoinManager380() {
           </select></div>
         <div class="field"><label>Your main markets</label>
           <p class="small muted">The cities your creators mostly post in. Tick as many as apply. Pick at least one.</p>
-          <div class="mktpick380">${mktPick380}</div>
+          <div class="mktpick380">${mktHead380}</div>
           <p class="small muted" id="ma-mkt-count">0 picked</p>
         </div>
         <div class="field"><label>Somewhere else? (optional)</label><input id="ma-markets-other" maxlength="200" placeholder="A city we have not listed yet"></div>
@@ -16469,10 +16487,53 @@ function renderJoinManager380() {
     </div>
   </section>`;
 }
-function mgrMktCount380() {
+function mgrMktBoxes380(group) {
+  const boxes = Array.from(document.querySelectorAll('input[name="ma-mkt"]'));
+  if (!group) return boxes;
+  return boxes.filter((b) => {
+    const g = b.closest(".mktpick380-group");
+    const isUs = !!g && g.getAttribute("data-country") === "United States";
+    return group === "us" ? isUs : !isUs;
+  });
+}
+function mgrMktSync380() {
   const n = document.querySelectorAll('input[name="ma-mkt"]:checked').length;
   const el = document.getElementById("ma-mkt-count");
   if (el) el.textContent = `${n} picked`;
+  // Honest group states: checked only when every market in the
+  // group is ticked, indeterminate when some are.
+  for (const [gid, group] of [["ma-mkt-us", "us"], ["ma-mkt-intl", "intl"]]) {
+    const gel = document.getElementById(gid);
+    if (!gel) continue;
+    const gb = mgrMktBoxes380(group);
+    const gc = gb.filter((b) => b.checked).length;
+    gel.checked = gb.length > 0 && gc === gb.length;
+    gel.indeterminate = gc > 0 && gc < gb.length;
+  }
+  return true;
+}
+function mgrMktCount380() { return mgrMktSync380(); }
+function mgrMktGroup380(group, el) {
+  for (const b of mgrMktBoxes380(group)) b.checked = el.checked;
+  mgrMktSync380();
+  return true;
+}
+function mgrMktSearch380(q) {
+  const needle = String(q || "").trim().toLowerCase();
+  let anyVisible = false;
+  document.querySelectorAll(".mktpick380-group").forEach((g) => {
+    let groupVisible = false;
+    g.querySelectorAll('input[name="ma-mkt"]').forEach((b) => {
+      const row = b.closest("label");
+      const hit = !needle || (b.getAttribute("data-search") || "").includes(needle);
+      if (row) row.style.display = hit ? "" : "none";
+      if (hit) groupVisible = true;
+    });
+    g.style.display = groupVisible ? "" : "none";
+    if (groupVisible) anyVisible = true;
+  });
+  const nm = document.getElementById("ma-mkt-nomatch");
+  if (nm) nm.hidden = anyVisible;
   return true;
 }
 async function doMgrApply380(event) {
