@@ -17985,6 +17985,24 @@ async function saveClaimRate() {
   return false;
 }
 
+// Two-switch activation status card (2026-12-14, dormant).
+// Renders ONLY when the server payload says show:true (the
+// national activation flag is ON). Flag OFF: state.user.activation
+// is { show: false } (or absent) and this returns "", so nothing
+// new appears anywhere. Plain words, no counts, no pill buttons.
+function activationCardHtml() {
+  const a = state.user && state.user.activation;
+  if (!a || !a.show) return "";
+  const city = a.homeMarket ? esc(a.homeMarket) : "Your city";
+  const row1 = a.activated
+    ? `<p style="margin:0 0 6px"><span aria-hidden="true">&#10003;</span> <strong>National brands and music campaigns: you're live</strong></p>`
+    : `<p style="margin:0 0 6px"><strong>Finish your profile to get activated for national brands and music campaigns</strong></p>`;
+  return `<section class="panel" data-activation-card="1" style="text-align:left;margin:16px 0">
+    ${row1}
+    <p class="muted" style="margin:0">${city} businesses: opening soon</p>
+  </section>`;
+}
+
 function renderPending() {
   const u = state.user;
   if (u.role === "business") return renderBusinessFoundingStatus();
@@ -18015,6 +18033,7 @@ function renderPending() {
     <p class="muted" style="text-align:left">${T("Your profile is not finished yet, and that is by design: when you are approved, we email you, and you finish your profile from the checklist on your dashboard (your home city, your audience counts, what share of it is local, your photo). A finished profile is what businesses see, so that step is what makes you bookable.", "Tu perfil aún no está terminado, y es así a propósito: cuando te aprobemos, te escribimos por correo, y terminas tu perfil desde la lista de tu panel (tu ciudad, tus conteos de audiencia, qué parte es local, tu foto). Un perfil terminado es lo que ven los negocios, así que ese paso es lo que te hace contratable.")}</p>`
       : `<p>${T("Thanks,", "Gracias,")} ${esc(u.name)}. ${T("Your founding creator profile for", "Tu perfil de creador fundador para")} <strong>${place}</strong> ${T("is built and in the review queue. Every founding application gets a decision or a clear status within 2 business days.", "está creado y en la fila de revisión. Cada solicitud fundadora recibe una decisión o un estado claro en 2 días laborables.")}</p>`}
     ${pendingNote226Html(u)}
+    ${activationCardHtml()}
     ${isCreator ? `<div style="text-align:left;margin-top:14px" id="pending-home">
       <h3 style="margin:0 0 6px">${T("What happens next", "Qué sigue")}</h3>
       <ol style="padding-left:20px;margin:0">
@@ -19072,6 +19091,7 @@ async function loadFoundingDashboard() {
     <div class="home-greet"><div class="hg-hi">Hi, ${esc(firstName)}</div><div class="hg-line serif-line">${esc(greet)}. ${isUnl ? `${esc(f.city)} is building right now, and you're early. We email you as it gets close.` : `${esc(marketTalkNameClient(f.market))} is a founding market. We email you the moment it opens.`}</div></div>
     ${ob342HomeHtml(u.onboarding)}
     ${sigHero137Html(queueItems.length ? queueItems[0].text : "You are a founding creator.")}
+    ${activationCardHtml()}
     ${pinnedVisit226Html(fBk.bookings || [])}
     ${promptSlotHtml()}
     ${highlights137Html([
@@ -22379,6 +22399,7 @@ async function loadCreatorHome() {
     ${postNudge226Html(bkData.postNudge || (bkData.postNudges || [])[0] || fData.postNudge || (fData.postNudges || [])[0] || null)}
     ${pushReminder226Html("creator", "home")}
     ${sigHero137Html(brief137)}
+    ${activationCardHtml()}
     ${promptSlotHtml()}
     ${highlights137Html([
       { label: "Momentum", sub: `Your score for showing up and posting on time. Businesses see it when they pick a creator. ${momNext ? `${standingLevelName(momPts)} \u00b7 ${fmtNum(momNext - momPts)} pts to ${standingLevelName(momNext)}` : `${standingLevelName(momPts)} \u00b7 top level`}`, value: `${fmtNum(momPts)} pts` },

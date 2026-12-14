@@ -3503,6 +3503,7 @@ const saleskit331 = require("./saleskit");
 // + /api/admin/national surfaces; cross-cutting helpers from this
 // file reach it through the deps object built at dispatch.
 const national = require("./national");
+const nationalActivation = require("./national-activation");
 const bizseats = require("./bizseats");
 const pilots = require("./pilots");
 const notifyLib = require("./notify");
@@ -35235,6 +35236,15 @@ async function route(event) {
       meUser.reviewOverdue = true;
       meUser.reviewStatusLine = reviewStatusLine226(user);
     }
+    // Two-switch activation (2026-12-14): the creator status
+    // card payload. One single-key flag read, on this payload
+    // only. Flag OFF => { show: false } and nothing new renders.
+    if (user.role === "creator") {
+      try {
+        const actOn = await nationalActivation.nationalActivationOn();
+        meUser.activation = nationalActivation.activationPayloadForCreator(user, { profileCompleteOf, isTester }, actOn);
+      } catch (e) { meUser.activation = { show: false }; }
+    }
     if (user.role === "creator") {
       try {
         const nudges226 = postNudgesFor226(user.id, await allBookings(), await allPosts());
@@ -37249,7 +37259,7 @@ async function route(event) {
     if (user.role === "business" && isFoundingBusiness(user)) {
       // "moment" rides along: the standing Menu of Moments pick is
       // a founding-page profile field, set pre-launch by design.
-      const PAGE_FIELDS = ["businessName", "category", "city", "neighborhood", "zip", "about", "preferredLanguage", "musicOpen", "musicLive", "musicCreated", "studentOpen", "assetPacket", "moment", "standingAvailability", "posProvider", "posOther"];
+      const PAGE_FIELDS = ["businessName", "category", "city", "neighborhood", "zip", "about", "preferredLanguage", "musicOpen", "musicLive", "musicCreated", "studentOpen", "assetPacket", "moment", "standingAvailability", "posProvider", "posOther", "musicSetting"];
       // Build -187 (scope addition 3): a NATIONAL account's page
       // fields are its brand fields — the brand editor on its
       // founding Home sends exactly these, and the national branch
@@ -37893,6 +37903,10 @@ async function route(event) {
         }
       }
       if (b.categoryOther !== undefined && !Array.isArray(b.categories)) bz.categoryOther = cleanCategoryOther354(b.categoryOther, Array.isArray(bz.categories) && bz.categories.length ? bz.categories : (bz.category ? [bz.category] : []));
+      // Two-switch activation (2026-12-14): the music setting is a
+      // plain boolean on the business sub-record, absent = false.
+      // Record-level only in this build; no new visible UI.
+      if (b.musicSetting !== undefined) bz.musicSetting = b.musicSetting === true;
       if (b.neighborhood !== undefined) bz.neighborhood = String(b.neighborhood || "").trim().slice(0, 80);
       // Business ZIP (Build -31): the business's own address ZIP
       // on file, the anchor proximity bands are measured from.

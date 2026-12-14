@@ -48,6 +48,7 @@
 // a prefix, nothing awaited on any other route's request path.
 const crypto = require("crypto");
 const store = require("./store");
+const activation = require("./national-activation");
 const auth = require("./auth");
 const { logEvent } = require("./events");
 const { MARKETS, normalizeMarketName, CREATOR_CATEGORIES, canonicalFromList } = require("./markets");
@@ -115,21 +116,28 @@ function gateStoredOn(rec) {
 async function nationalPublishGateState(deps) {
   const rec = await getNationalPublishGateRecord();
   const storedOn = gateStoredOn(rec);
+  // Two-switch activation (2026-12-14): when national activation
+  // is ON, the hold is released by activation even with no market
+  // live. One extra single-key get, on this path only.
+  let activationOn = false;
+  try { activationOn = await activation.nationalActivationOn(deps); } catch (e) { activationOn = false; }
   let anyLive = false;
   try {
     anyLive = deps && typeof deps.anyMarketLiveByFlag === "function"
       ? !!(await deps.anyMarketLiveByFlag())
       : await anyMarketLiveByFlag();
   } catch (e) { anyLive = false; }
-  const effectiveOn = storedOn && !anyLive;
+  const effectiveOn = storedOn && !anyLive && !activationOn;
   return {
     storedOn,
     anyMarketLive: anyLive,
+    activationOn,
     effectiveOn,
     holds: effectiveOn,
     releasedByLaunch: storedOn && anyLive,
+    releasedByActivation: storedOn && !anyLive && activationOn,
     state: effectiveOn ? "on" : "off",
-    effectiveState: effectiveOn ? "holding" : (storedOn ? "released_by_launch" : "off"),
+    effectiveState: effectiveOn ? "holding" : (storedOn && !anyLive && activationOn ? "released_by_activation" : (storedOn ? "released_by_launch" : "off")),
     updatedAt: rec && rec.updatedAt ? rec.updatedAt : null,
     updatedBy: rec && rec.updatedBy ? rec.updatedBy : null,
     isDefault: !rec,
@@ -469,7 +477,7 @@ function campaignVisibleToCreator(campaign, brand, creator, deps) {
   // every other non-open state. The staging gate adds no other
   // fence and no call site checks for it.
   if (campaign.status !== "open") return false;
-  if (!isNationalBusiness(brand)) return false;
+  if (!isNationalBusiness(brand) && !activation.isMusicCampaignForBrand(campaign, brand, !!(deps && deps.activationOn))) return false;
   if (brand.status !== "approved") return false;
   if (!brand.business.verifiedAt) return false;
   if (creator.role !== "creator" || creator.status !== "approved") return false;
@@ -497,9 +505,10 @@ function campaignHiddenReason(campaign, brand, creator, deps) {
 // ---------- publish gates (spec §5.2, §2.2, §13) ----------
 // Every refusal names the specific missing thing. Drafts save
 // freely; publishing is where legitimacy is enforced.
-function publishGateErrors(campaign, bizUser) {
+function publishGateErrors(campaign, bizUser, opts) {
   const errs = [];
-  if (!bizUser || !isNationalBusiness(bizUser)) { errs.push("Only a national account can publish a national campaign."); return errs; }
+  const musicAllowed = !!(opts && opts.musicAllowed);
+  if (!bizUser || (!isNationalBusiness(bizUser) && !musicAllowed)) { errs.push("Only a national account can publish a national campaign."); return errs; }
   if (bizUser.status !== "approved") errs.push("Your account is still being reviewed. Campaigns can go out once Magpie approves your account.");
   if (!bizUser.business || bizUser.business.accessState !== "active") errs.push("Your account is not active yet. Campaigns go out when Magpie activates your account.");
   if (!bizUser.business || !bizUser.business.verifiedAt) errs.push("Magpie has not verified your brand yet. A person on the Magpie team checks your website and your store by hand, and then your campaigns can go out.");
@@ -628,6 +637,10 @@ function newCampaignRecord(bizUser, body, deps) {
     categories: cleanCategories(body.categories),
     focusMarkets: cleanFocusMarkets(body.focusMarkets),
     brief: cleanBrief351(body.brief),
+    // Two-switch activation: a campaign from a business with the
+    // music setting on carries vertical "music"; every other
+    // national campaign carries "general".
+    vertical: bizUser && bizUser.business && bizUser.business.musicSetting === true ? "music" : "general",
     sample: false,
     testOnly: false,
     adminNote: null,
@@ -947,10 +960,17 @@ async function handleNationalApi(ctx) {
   const { user, seg, method, event, query } = ctx;
   // No-self-matching (Jeff, 2026-12-14): work on a per-request
   // copy of deps so the family sets threaded below never leak
-  // across requests sharing a deps object.
-  const deps = ctx.deps ? { ...ctx.deps } : ctx.deps;
+  // across requests sharing a deps object. (let: the activation
+  // flag read below reassigns deps with activationOn threaded on.)
+  let deps = ctx.deps ? { ...ctx.deps } : ctx.deps;
   const { json, err, parseBody, nowIso } = deps;
   if (!user) return err(401, "Sign in required");
+  // Two-switch activation: one single-key flag read per national
+  // request, carried on deps for the feed fence + publish gates.
+  let activationOn = false;
+  try { activationOn = await activation.nationalActivationOn(deps); } catch (e) { activationOn = false; }
+  deps = { ...deps, activationOn };
+  const musicLane = activation.canUseMusicNationalLane(user, activationOn);
   const b = method === "GET" ? {} : parseBody(event);
   // The viewing creator's family, computed once per request (one
   // sibling point get). campaignVisibleToCreator and the raise /
@@ -1152,10 +1172,18 @@ async function handleNationalApi(ctx) {
 
   // Everything below is the national business's own surfaces.
   if (!isNationalBusiness(user)) {
+    // Music lane (activation ON + music setting): campaigns and
+    // discovery only; every other national surface stays closed.
+    if (musicLane && (seg[1] === "campaigns" || seg[1] === "discover")) {
+      // fall through to the business surfaces below
+    } else {
     // Build -351: a team-seat invitation can be seen and accepted
     // by the business account it was addressed to, before that
     // account is itself a national account.
     const seatInvitePath = seg[1] === "seats" && (seg[2] === "invites" || seg[2] === "accept");
+    if (musicLane && seg[1] !== "campaigns" && seg[1] !== "discover") {
+      return err(403, "That is a national account surface. Your account reaches creators in its own market.");
+    }
     if (!seatInvitePath) {
       if (seg[1] === "campaigns" || seg[1] === "discover" || seg[1] === "reports" || seg[1] === "shortlist" || seg[1] === "me") {
         return err(403, "That is a national account surface. Your account reaches creators in its own market.");
@@ -1164,6 +1192,7 @@ async function handleNationalApi(ctx) {
     }
   }
 
+  }
   // Build -351: team seats. A seat member signs in as themselves
   // but works inside the OWNER's account: account-scoped reads
   // and writes below resolve to the owner's record (accountUser),
@@ -1284,7 +1313,7 @@ async function handleNationalApi(ctx) {
     if (seg.length === 4 && seg[3] === "publish" && method === "POST") {
       const current = campaignOnRead(campaign);
       if (current.status !== "draft") return err(409, "Only a draft can go out. This campaign is already " + current.status + ".");
-      const errs = publishGateErrors(current, accountUser);
+      const errs = publishGateErrors(current, accountUser, { musicAllowed: activationOn && activation.businessMusicSetting(accountUser) && current.vertical === "music" });
       if (errs.length) return err(400, errs[0], );
       const ts = nowIso();
       // PL-17 (Build -191): the staging gate is a point read on
