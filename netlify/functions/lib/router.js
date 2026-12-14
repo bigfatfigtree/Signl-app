@@ -3474,6 +3474,7 @@ const { runMetricsSync, applyCreatorMetrics: applyCreatorMetrics226 } = require(
 const campaignReport326 = require("./campaign-report");
 const visitProof333 = require("./visit-proof");
 const walkin334 = require("./walkin");
+const affiliateLocal383 = require("./affiliate-local");
 const streetBundle332 = require("./street-bundle");
 const signupSource327 = require("./signup-source");
 const datamoat330 = require("./datamoat");
@@ -36042,6 +36043,43 @@ async function route(event) {
     return json(201, { couponSpend: out.view, event: out.event });
   }
 
+  // Build -383: staff affiliate redemption. A customer says a
+  // creator's affiliate code at the register; staff type the
+  // code and the ticket total, and the tap is the record (the
+  // local affiliate lane, lib/affiliate-local.js). Same staff
+  // session ground as every staff route: this business only,
+  // active business, live market, the lookup limiter.
+  if (method === "POST" && seg[0] === "staff" && seg[1] === "affiliate-redeem") {
+    if (!staffCtx) return err(401, "Your staff session has ended. Enter the staff PIN to keep going.");
+    const biz = staffCtx.business;
+    if (businessAccessState(biz) !== "active" || !(await isMarketLive(biz.market))) {
+      return err(403, "Staff mode is not open for this business right now.");
+    }
+    if (!staffLookupAllowed(staffCtx.token)) return err(429, "Too many code entries in a row. Wait a few minutes and try again.");
+    const b = parseBody(event);
+    const res383 = await affiliateLocal383.redeemAffiliate383(store, {
+      businessId: biz.id,
+      actorId: biz.id,
+      code: b.code,
+      codes: b.codes,
+      ticketTotal: b.ticketTotal,
+      via: "staff",
+    });
+    if (!res383.ok) return err(res383.status || 400, res383.error);
+    if (!res383.deduped) {
+      await logEvent({ type: "affiliate_redeemed", actorId: biz.id, actorRole: "business", subjectId: res383.offer.id, market: res383.offer.market, data: { creatorId: res383.acceptance.creatorId, businessId: biz.id, code: res383.acceptance.code, ticketTotal: res383.redemption.ticketTotal, commissionOwed: res383.redemption.commissionOwed, magpieCut: 0, via: "staff" } });
+    }
+    return json(200, {
+      deduped: res383.deduped === true,
+      creatorName: res383.acceptance.creatorName || null,
+      code: res383.acceptance.code,
+      totals: res383.totals,
+      message: res383.deduped
+        ? "That ticket was already counted just now. One code per ticket, so it counts once."
+        : `Counted. ${res383.acceptance.creatorName || "The creator"} has ${res383.totals.visits} affiliate visit${res383.totals.visits === 1 ? "" : "s"} and $${res383.totals.commissionOwed.toFixed(2)} earned here.`,
+    });
+  }
+
   // Build -380: the manager/agency application door (public).
   // A short application creates ONE pending mgrapply: record for
   // the admin review queue's Managers tab. No account is created
@@ -48687,6 +48725,147 @@ async function route(event) {
         ? "That scan was already counted just now. It is the same customer, so it counts once."
         : `Walk-in counted. ${res334.walkins} so far for this visit.`,
     });
+  }
+
+  // ---------- local affiliate lane (Build -383) ----------
+  // lib/affiliate-local.js owns the records and the math; these
+  // routes own auth and shape. A local business turns an offer
+  // on with PRESET perk + PRESET commission (5/10/15, 10 the
+  // standard); creators accept and get codes on the -351 rails;
+  // the Counter redemption takes a ticket total; the report is
+  // the same totals function on both sides; Magpie's cut is
+  // zero and the copy says so. No payout machinery: the
+  // business pays the creator monthly off the report.
+  if (seg[0] === "affiliate") {
+    // Business: create an offer. Local lane only — a national
+    // account runs the -351 lane, never this one.
+    if (method === "POST" && seg.length === 2 && seg[1] === "offers") {
+      if (user.role !== "business") return err(403, "Businesses only");
+      if (user.business && user.business.scope === "national") return err(403, "National brands run affiliate through their campaigns. This lane is for local businesses.");
+      const built383 = affiliateLocal383.buildOffer383(user, parseBody(event), nowIso());
+      if (built383.error) return err(built383.status || 400, built383.error);
+      await affiliateLocal383.saveOffer383(store, built383.offer);
+      await logEvent({ type: "affiliate_offer_created", actorId: user.id, actorRole: "business", subjectId: built383.offer.id, market: built383.offer.market, data: { perkId: built383.offer.perk.id, commissionPct: built383.offer.commissionPct, magpieCut: 0 } });
+      const rep383 = await affiliateLocal383.reportForOffer383(store, built383.offer);
+      return json(201, { offer: rep383.offer, presets: { perks: affiliateLocal383.AFFILIATE_PERK_PRESETS_383, commissions: affiliateLocal383.AFFILIATE_COMMISSION_PRESETS_383, standardCommission: affiliateLocal383.AFFILIATE_COMMISSION_STANDARD_383 } });
+    }
+    // Business: my offers, each with its report totals.
+    if (method === "GET" && seg.length === 2 && seg[1] === "offers") {
+      if (user.role !== "business") return err(403, "Businesses only");
+      const mine383 = await affiliateLocal383.offersForBusiness383(store, user.id);
+      const out383 = await Promise.all(mine383.map((o) => affiliateLocal383.reportForOffer383(store, o)));
+      return json(200, { offers: out383, presets: { perks: affiliateLocal383.AFFILIATE_PERK_PRESETS_383, commissions: affiliateLocal383.AFFILIATE_COMMISSION_PRESETS_383, standardCommission: affiliateLocal383.AFFILIATE_COMMISSION_STANDARD_383 } });
+    }
+    // Business: turn my offer off or back on, or re-pick its
+    // preset perk / commission. Presets enforced identically
+    // to create; nothing free-form ever lands.
+    if (method === "PATCH" && seg.length === 3 && seg[1] === "offers") {
+      if (user.role !== "business") return err(403, "Businesses only");
+      const offer383 = await affiliateLocal383.offerById383(store, seg[2]);
+      if (!offer383 || offer383.businessId !== user.id) return err(404, "Affiliate offer not found");
+      const b = parseBody(event);
+      if (b.status !== undefined) {
+        if (b.status !== "open" && b.status !== "off") return err(400, "An affiliate offer is either open or off.");
+        offer383.status = b.status;
+      }
+      if (b.perk !== undefined || b.perkId !== undefined) {
+        const perk383 = affiliateLocal383.cleanPerk383(b.perk !== undefined ? b.perk : b.perkId);
+        if (!perk383) return err(400, "Pick a customer perk from the preset list.");
+        offer383.perk = perk383;
+      }
+      if (b.commissionPct !== undefined) {
+        const comm383 = affiliateLocal383.cleanCommission383(b.commissionPct);
+        if (comm383 === null) return err(400, "Pick a commission from the presets: 5%, 10% (the standard) or 15%.");
+        offer383.commissionPct = comm383;
+      }
+      offer383.updatedAt = nowIso();
+      await store.set(`affoffer:${offer383.id}`, offer383);
+      await logEvent({ type: "affiliate_offer_updated", actorId: user.id, actorRole: "business", subjectId: offer383.id, market: offer383.market, data: { status: offer383.status, perkId: offer383.perk.id, commissionPct: offer383.commissionPct } });
+      const rep383 = await affiliateLocal383.reportForOffer383(store, offer383);
+      return json(200, { offer: rep383.offer, totals: rep383.totals, creators: rep383.creators });
+    }
+    // The shared report: the owning business reads every
+    // creator's row; an accepted creator reads the same report
+    // (her row is computed by the same totals over the same
+    // records). Anyone else gets a plain 404.
+    if (method === "GET" && seg.length === 4 && seg[1] === "offers" && seg[3] === "report") {
+      const offer383 = await affiliateLocal383.offerById383(store, seg[2]);
+      if (!offer383) return err(404, "Affiliate offer not found");
+      const isOwner383 = user.role === "business" && offer383.businessId === user.id;
+      const myAcc383 = user.role === "creator" ? await affiliateLocal383.acceptanceFor383(store, offer383.id, user.id) : null;
+      if (!isOwner383 && !myAcc383 && user.role !== "admin") return err(404, "Affiliate offer not found");
+      const rep383 = await affiliateLocal383.reportForOffer383(store, offer383);
+      if (isOwner383 || user.role === "admin") return json(200, rep383);
+      const myRow383 = rep383.creators.find((c) => c.creatorId === user.id) || { visits: 0, sales: 0, commissionOwed: 0 };
+      return json(200, { offer: rep383.offer, totals: myRow383, creators: [myRow383.creatorId ? myRow383 : { creatorId: user.id, creatorName: myAcc383.creatorName, creatorHandle: myAcc383.creatorHandle, code: myAcc383.code, link: myAcc383.link, visits: 0, sales: 0, commissionOwed: 0 }], settleLine: rep383.settleLine });
+    }
+    // Creator: accept an open offer, get her code + link.
+    if (method === "POST" && seg.length === 4 && seg[1] === "offers" && seg[3] === "accept") {
+      if (user.role !== "creator") return err(403, "Creators only");
+      const offer383 = await affiliateLocal383.offerById383(store, seg[2]);
+      if (!offer383 || offer383.status !== "open") return err(404, "That affiliate offer is not open.");
+      if (offer383.businessId === user.id) return err(403, "A business cannot accept its own offer.");
+      const biz383 = await store.get(`user:${offer383.businessId}`);
+      const acc383 = await affiliateLocal383.acceptOffer383(store, offer383, user, biz383, nowIso());
+      if (acc383.created) {
+        await logEvent({ type: "affiliate_offer_accepted", actorId: user.id, actorRole: "creator", subjectId: offer383.id, market: offer383.market, data: { businessId: offer383.businessId, code: acc383.acceptance.code, commissionPct: offer383.commissionPct } });
+        if (biz383) await notifyUser(biz383.id, "affiliate_accepted", `${user.name || "A creator"} accepted your affiliate offer and got her code (${acc383.acceptance.code}). When a customer says it at the counter, tap it in on the Counter tab with the ticket total.`, { offerId: offer383.id }).catch(() => {});
+      }
+      const totals383 = await affiliateLocal383.totalsForAcceptance383(store, offer383.id, user.id);
+      return json(200, { acceptance: { ...acc383.acceptance, totals: totals383 }, offer: affiliateLocal383.offerView383(offer383) });
+    }
+    // Creator: my affiliate home — open offers in the markets
+    // she is listed in (with her accepted state) and her own
+    // codes with the earnings line (visits, sales, earned).
+    if (method === "GET" && seg.length === 2 && seg[1] === "mine") {
+      if (user.role !== "creator") return err(403, "Creators only");
+      const myAccs383 = await affiliateLocal383.acceptancesForCreator383(store, user.id);
+      const accByOffer383 = new Map(myAccs383.map((a) => [a.offerId, a]));
+      const open383 = await affiliateLocal383.openOffers383(store);
+      const offers383 = [];
+      for (const o of open383) {
+        if (!isListedInMarket(user, o.market) && !accByOffer383.has(o.id)) continue;
+        const acc383 = accByOffer383.get(o.id) || null;
+        offers383.push({ offer: affiliateLocal383.offerView383(o), accepted: !!acc383, code: acc383 ? acc383.code : null });
+      }
+      const mine383 = [];
+      for (const a of myAccs383) {
+        const o383 = await affiliateLocal383.offerById383(store, a.offerId);
+        if (!o383) continue;
+        const t383 = await affiliateLocal383.totalsForAcceptance383(store, a.offerId, user.id);
+        mine383.push({ offer: affiliateLocal383.offerView383(o383), code: a.code, link: a.link, acceptedAt: a.acceptedAt, visits: t383.visits, sales: t383.sales, earned: t383.commissionOwed });
+      }
+      return json(200, { offers: offers383, mine: mine383 });
+    }
+    // Counter redemption (owner / admin): one code + the
+    // ticket total; the tap is the record. Staff ride the
+    // /staff/affiliate-redeem route on their PIN session.
+    if (method === "POST" && seg.length === 2 && seg[1] === "redeem") {
+      if (user.role !== "business" && user.role !== "admin") return err(403, "Businesses only");
+      const b = parseBody(event);
+      const res383 = await affiliateLocal383.redeemAffiliate383(store, {
+        businessId: user.role === "business" ? user.id : null,
+        actorId: user.id,
+        code: b.code,
+        codes: b.codes,
+        ticketTotal: b.ticketTotal,
+        via: user.role === "admin" ? "admin" : "owner",
+      });
+      if (!res383.ok) return err(res383.status || 400, res383.error);
+      if (!res383.deduped) {
+        await logEvent({ type: "affiliate_redeemed", actorId: user.id, actorRole: user.role, subjectId: res383.offer.id, market: res383.offer.market, data: { creatorId: res383.acceptance.creatorId, businessId: res383.offer.businessId, code: res383.acceptance.code, ticketTotal: res383.redemption.ticketTotal, commissionOwed: res383.redemption.commissionOwed, magpieCut: 0, via: res383.redemption.via } });
+      }
+      return json(200, {
+        deduped: res383.deduped === true,
+        creatorName: res383.acceptance.creatorName || null,
+        code: res383.acceptance.code,
+        totals: res383.totals,
+        message: res383.deduped
+          ? "That ticket was already counted just now. One code per ticket, so it counts once."
+          : `Counted. ${res383.acceptance.creatorName || "The creator"} has ${res383.totals.visits} affiliate visit${res383.totals.visits === 1 ? "" : "s"} and $${res383.totals.commissionOwed.toFixed(2)} earned here.`,
+      });
+    }
+    return err(404, "Not found");
   }
 
   // ---------- posts ----------

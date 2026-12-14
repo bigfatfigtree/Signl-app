@@ -7791,8 +7791,10 @@ async function renderEarningsTab() {
     { label: "Comps", on: wseg === "comps", onclick: "return walletSetSeg125('comps')" },
     { label: "History", on: wseg === "history", onclick: "return walletSetSeg125('history')" },
   ])}
-  ${wseg === "cash" ? cashHtml : wseg === "comps" ? compsHtml : historyHtml}`;
+  ${wseg === "cash" ? cashHtml : wseg === "comps" ? compsHtml : historyHtml}
+  ${state.user && state.user.role === "creator" ? `<div id="affiliate-creator-383"></div>` : ""}`;
     renderBottomNav();
+    if (state.user && state.user.role === "creator") loadAffiliateCreator383();
   } catch (err) {
     el.innerHTML = `${wsHead("Wallet")}<div class="error-box">${esc(err.message)}</div>`;
   }
@@ -33413,8 +33415,9 @@ async function loadMyOffers() {
     renderRequestsTab(true);
     return;
   }
-  el.innerHTML = `${wsHead("Your campaigns", { sub: "Current and past campaigns, who applied, and what they did.", subKey: "biz-campaigns", action: `<button type="button" class="btn ws-primary" onclick="return go('dashboard','Campaign Setup')">+ Start a campaign</button>` })}<div id="offers-segs"></div><div id="camp-prompts"></div><div id="offer-list">${skelHtml("Loading your campaigns...", 2)}</div><div id="aud-block"></div>`;
+  el.innerHTML = `${wsHead("Your campaigns", { sub: "Current and past campaigns, who applied, and what they did.", subKey: "biz-campaigns", action: `<button type="button" class="btn ws-primary" onclick="return go('dashboard','Campaign Setup')">+ Start a campaign</button>` })}<div id="offers-segs"></div><div id="camp-prompts"></div><div id="offer-list">${skelHtml("Loading your campaigns...", 2)}</div><div id="aud-block"></div><div id="affiliate-biz-383"></div>`;
   renderOffersSegTabs();
+  loadAffiliateBiz383();
   // Build -190 (PL-09): Audience offers and the redemption log
   // live here now, with the campaigns they belong to, not on
   // the composer.
@@ -33855,6 +33858,16 @@ function renderCounter(prefill) {
       <button class="btn" type="submit" style="width:100%">Redeem walk-in code</button>
       <p class="small" id="walkin-note-counter" style="margin:8px 0 0"></p>
     </form>
+  </div>
+  <div class="panel" style="max-width:560px;margin-top:16px">
+    <h3 style="margin-top:0">Affiliate codes</h3>
+    <p class="small muted">A customer says a creator's affiliate code: type the code and the ticket total from the register. The tap is the record, and the creator earns the offer's commission on that ticket. Magpie takes no cut of it.</p>
+    <form onsubmit="return affiliateCounterRedeem383(event)">
+      <div class="field"><label>Creator's affiliate code</label><input id="affiliate-code-counter" placeholder="MAYASOL-A1B2" style="text-transform:uppercase;font-weight:700;letter-spacing:0.06em" autocomplete="off"></div>
+      <div class="field"><label>Ticket total ($)</label><input id="affiliate-ticket-counter" type="number" min="0" step="0.01" placeholder="13.50"></div>
+      <button class="btn" type="submit" style="width:100%">Count this ticket</button>
+      <p class="small" id="affiliate-note-counter" style="margin:8px 0 0"></p>
+    </form>
   </div>`;
   if (code) setTimeout(() => counterLookup(null, code), 30);
 }
@@ -34081,6 +34094,144 @@ function walkinScanStop() {
   if (overlay) overlay.remove();
 }
 
+// ---------- local affiliate lane (Build -383) ----------
+// The business setup + report on My Offers, the creator code
+// card + earnings line in the Wallet, and the Counter / staff
+// ticket tap. All money math is the server's (lib/affiliate-
+// local.js); the client only renders what the report returns.
+// Magpie's cut is zero and the copy says so on every surface.
+
+async function loadAffiliateBiz383() {
+  const host = document.getElementById("affiliate-biz-383");
+  if (!host) return;
+  try {
+    const d = await api("GET", "/affiliate/offers");
+    if (!document.getElementById("affiliate-biz-383")) return;
+    host.innerHTML = affiliateBizHtml383(d);
+  } catch (e) { host.innerHTML = ""; }
+}
+
+function affiliateBizHtml383(d) {
+  const presets = (d && d.presets) || { perks: [], commissions: [5, 10, 15], standardCommission: 10 };
+  const offers = (d && d.offers) || [];
+  const perkOpts = presets.perks.map((p) => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join("");
+  const commOpts = presets.commissions.map((c) => `<option value="${c}"${c === presets.standardCommission ? " selected" : ""}>${c}%${c === presets.standardCommission ? " (the standard)" : ""}</option>`).join("");
+  const rows = offers.map((r) => {
+    const o = r.offer || {};
+    const t = r.totals || { visits: 0, sales: 0, commissionOwed: 0 };
+    const creatorRows = (r.creators || []).map((c) => `<div class="lrow" style="align-items:center"><span><strong>${esc(c.creatorName || "Creator")}</strong> <span class="muted">@${esc(c.creatorHandle || "")}</span><br><span class="small muted">Code ${esc(c.code || "")} &middot; ${c.visits} visit${c.visits === 1 ? "" : "s"} &middot; $${fmtMoney(c.sales || 0)} in sales</span></span><span class="badge ${c.commissionOwed > 0 ? "ok" : "info"}">$${fmtMoney(c.commissionOwed || 0)} owed</span></div>`).join("");
+    return `<div class="card mt">
+      <div class="flex-between"><strong>Affiliate offer: ${esc(o.perkLabel || "")} for customers, ${o.commissionPct}% to the creator</strong><span class="badge ${o.status === "open" ? "ok" : "warn"}">${o.status === "open" ? "On" : "Off"}</span></div>
+      <p class="small muted">${t.visits} visit${t.visits === 1 ? "" : "s"} &middot; $${fmtMoney(t.sales || 0)} in ticket sales &middot; $${fmtMoney(t.commissionOwed || 0)} commission owed. You pay each creator monthly off this report. Magpie takes no cut of affiliate earnings.</p>
+      ${creatorRows || `<p class="small muted">No creator has accepted yet. Creators see this offer in their Wallet and accept it there.</p>`}
+      <p style="margin:10px 0 0"><button class="btn small-btn" onclick="return affiliateToggleOffer383('${o.id}', '${o.status === "open" ? "off" : "open"}')">${o.status === "open" ? "Turn off" : "Turn back on"}</button></p>
+    </div>`;
+  }).join("");
+  return `<div class="panel" style="margin-top:16px">
+    <h3 style="margin-top:0">Affiliate offer</h3>
+    <p class="small muted">Turn on affiliate and creators get their own code for your business. A customer says the code at the counter, gets the perk, and your staff tap the code in on the Counter tab with the ticket total. The creator earns the commission on every ticket her code brings in. No sales, no cost. Magpie takes no cut of it: the commission is yours to the creator, in full.</p>
+    <div class="card">
+      <strong>Staff briefing card</strong>
+      <p style="margin:6px 0 0">When someone says a creator's name, tap it in.</p>
+      <p class="small muted" style="margin:6px 0 0">Print this line at the register. Untrained staff are the number one reason codes go unrecorded.</p>
+    </div>
+    <form onsubmit="return affiliateCreateOffer383(event)" style="margin-top:12px">
+      <div class="form-2col">
+        <div class="field"><label>Customer perk (presets)</label><select id="aff-perk-383">${perkOpts}</select></div>
+        <div class="field"><label>Creator commission (presets)</label><select id="aff-comm-383">${commOpts}</select></div>
+      </div>
+      <p class="small muted">Percent off leads the preset list. 10% commission is the standard local programs pay.</p>
+      <button class="btn" type="submit" style="width:100%">Turn on affiliate</button>
+      <p class="small" id="aff-biz-note-383" style="margin:8px 0 0"></p>
+    </form>
+    ${rows}
+  </div>`;
+}
+
+async function affiliateCreateOffer383(e) {
+  if (e) e.preventDefault();
+  const note = document.getElementById("aff-biz-note-383");
+  try {
+    await api("POST", "/affiliate/offers", { perkId: document.getElementById("aff-perk-383").value, commissionPct: Number(document.getElementById("aff-comm-383").value) });
+    loadAffiliateBiz383();
+  } catch (err) { if (note) note.textContent = err.message; }
+  return false;
+}
+
+async function affiliateToggleOffer383(offerId, status) {
+  try { await api("PATCH", "/affiliate/offers/" + offerId, { status }); loadAffiliateBiz383(); }
+  catch (err) { alert(err.message); }
+  return false;
+}
+
+async function loadAffiliateCreator383() {
+  const host = document.getElementById("affiliate-creator-383");
+  if (!host) return;
+  try {
+    const d = await api("GET", "/affiliate/mine");
+    if (!document.getElementById("affiliate-creator-383")) return;
+    host.innerHTML = affiliateCreatorHtml383(d);
+  } catch (e) { host.innerHTML = ""; }
+}
+
+function affiliateCreatorHtml383(d) {
+  const mine = (d && d.mine) || [];
+  const offers = ((d && d.offers) || []).filter((o) => !o.accepted);
+  const cards = mine.map((m) => {
+    const o = m.offer || {};
+    return `<div class="card mt">
+      <div class="flex-between"><strong>${esc(o.businessName || "A local business")}</strong><span class="badge ok">${o.commissionPct}% commission</span></div>
+      <p class="small muted">Your code at ${esc(o.businessName || "the business")}: customers get ${esc(o.perkLabel || "")} when they say it at the counter.</p>
+      <p style="font-family:Manrope;font-weight:800;font-size:1.5rem;letter-spacing:0.04em;margin:6px 0">${esc(m.code || "")}</p>
+      ${m.link ? `<p class="small">Your tracked link: <a href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.link)}</a></p>` : ""}
+      <p class="small"><strong>${m.visits} visit${m.visits === 1 ? "" : "s"} &middot; $${fmtMoney(m.sales || 0)} in sales &middot; $${fmtMoney(m.earned || 0)} earned</strong> &middot; The business pays you monthly off the shared report. Magpie takes no cut of affiliate earnings.</p>
+    </div>`;
+  }).join("");
+  const open = offers.map((row) => {
+    const o = row.offer || {};
+    return `<div class="lrow" style="align-items:center"><span><strong>${esc(o.businessName || "A local business")}</strong><br><span class="small muted">${esc(o.perkLabel || "")} for your followers, ${o.commissionPct}% of every ticket to you</span></span><button class="btn small-btn" onclick="return affiliateAccept383('${o.id}')">Accept and get my code</button></div>`;
+  }).join("");
+  if (!cards && !open) return "";
+  return `<div class="wcard" style="margin-top:16px">
+    <h3 style="margin-top:0">Affiliate codes</h3>
+    <p class="small muted">Post the places you love. When your followers go there and say your code, you earn a cut of what they spend. No business has to approve a budget first.</p>
+    ${cards}
+    ${open ? `<h4 style="margin:16px 0 6px">Open affiliate offers near you</h4>${open}` : ""}
+  </div>`;
+}
+
+async function affiliateAccept383(offerId) {
+  try { await api("POST", "/affiliate/offers/" + offerId + "/accept", {}); loadAffiliateCreator383(); }
+  catch (err) { alert(err.message); }
+  return false;
+}
+
+function affiliateCounterRedeem383(e) {
+  if (e) e.preventDefault();
+  const note = document.getElementById("affiliate-note-counter");
+  const code = (document.getElementById("affiliate-code-counter").value || "").trim();
+  const ticketTotal = Number(document.getElementById("affiliate-ticket-counter").value);
+  if (!code) { if (note) note.textContent = "Type the creator's affiliate code first."; return false; }
+  if (!(ticketTotal > 0)) { if (note) note.textContent = "Type the ticket total from the register."; return false; }
+  api("POST", "/affiliate/redeem", { code, ticketTotal })
+    .then((d) => { if (note) note.textContent = d.message || "Counted."; if (!d.deduped) { document.getElementById("affiliate-code-counter").value = ""; document.getElementById("affiliate-ticket-counter").value = ""; } })
+    .catch((err) => { if (note) note.textContent = err.message; });
+  return false;
+}
+
+async function staffAffiliateRedeem383(e) {
+  if (e) e.preventDefault();
+  const el = document.getElementById("staff-affiliate-result");
+  try {
+    const data = await api("POST", "/staff/affiliate-redeem", { code: document.getElementById("staff-affiliate-code").value.trim(), ticketTotal: Number(document.getElementById("staff-affiliate-ticket").value) });
+    el.innerHTML = `<div class="notice blue"><strong>${data.deduped ? "Already counted." : "Counted."}</strong> ${esc(data.message || "")}</div>`;
+    if (!data.deduped) { document.getElementById("staff-affiliate-code").value = ""; document.getElementById("staff-affiliate-ticket").value = ""; }
+  } catch (err) {
+    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+  }
+  return false;
+}
+
 // ---------- staff mode ----------
 // Staff redemption (Jeff, 2026-10-20 late): the register screen.
 // Three taps and no menus: PIN in, creator code in (typed or
@@ -34219,6 +34370,18 @@ function staffCodeScreen() {
         <button class="btn" type="submit" style="width:100%">Record the spend</button>
       </form>
       <div id="staff-spend-result" class="mt"></div>
+    </div>
+    <div class="card mt">
+      <strong>Affiliate code</strong>
+      <p class="small muted">When someone says a creator's name, tap it in. Type the creator's affiliate code and the ticket total: the creator earns the offer's commission on that ticket, and Magpie takes no cut of it.</p>
+      <form onsubmit="return staffAffiliateRedeem383(event)">
+        <div class="form-2col">
+          <div class="field"><label>Affiliate code</label><input id="staff-affiliate-code" placeholder="MAYASOL-A1B2" style="text-transform:uppercase" autocomplete="off" required></div>
+          <div class="field"><label>Ticket total ($)</label><input id="staff-affiliate-ticket" type="number" min="0" step="0.01" required></div>
+        </div>
+        <button class="btn" type="submit" style="width:100%">Count this ticket</button>
+      </form>
+      <div id="staff-affiliate-result" class="mt"></div>
     </div>
     <p class="small mt"><button class="linklike" onclick="staffExit()">End staff session</button></p>
   </section>`;
