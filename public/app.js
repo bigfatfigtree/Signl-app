@@ -3085,6 +3085,7 @@ function bnIcon(name) {
     search: `<circle cx="11" cy="11" r="6.5"/><path d="m20.5 20.5-4.6-4.6"/>`,
     eye: `<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>`,
     check: `<path d="m4.5 12.5 5 5 10-11"/>`,
+    bell: `<path d="M6 16.5v-5a6 6 0 0 1 12 0v5l1.3 2.7a.6.6 0 0 1-.55.9H5.25a.6.6 0 0 1-.55-.9Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>`,
     // Overhaul V3 icon set (spec §3): single-weight line glyphs
     // drawn for Magpie. None of these reuse the V2/Grin glyphs
     // (pulse wave, inbox tray, chart arrow, two people,
@@ -3516,6 +3517,7 @@ function tabItemsFor() {
       return [
         ...bizHead189,
         { icon: "deck", label: "Campaigns", tab: "NatCampaigns", on: t === "NatCampaigns" },
+        { icon: "bell", label: "Notifications", tab: "Notifications", on: t === "Notifications", badge: b.total || 0 },
         { icon: "notice", label: "New campaign", tab: "NatNew", on: t === "NatNew" },
         { icon: "users", label: "Find creators", tab: "NatDiscover", on: t === "NatDiscover" },
         { icon: "bars", label: "Reports", tab: "NatReports", on: t === "NatReports" },
@@ -3534,6 +3536,7 @@ function tabItemsFor() {
     return [
       ...bizHead189,
       { icon: "deck", label: "Find creators", tab: "Discover", on: t === "Discover" || t === "Favorites" },
+      { icon: "bell", label: "Notifications", tab: "Notifications", on: t === "Notifications", badge: b.total || 0 },
       ...counterItem290,
       ...extraIn137(rows, ["Block", "Campaign Setup", "My Offers", "Visits & Posts", "Profile", "Plan", "Analytics", "Regulars", "Content", "Favorites", "Messages", "Settings", "Help"], ["Home", "Sig", "Discover"]),
     ];
@@ -3546,6 +3549,7 @@ function tabItemsFor() {
       { icon: "home", label: "Home", tab: "Dashboard", on: t === "Dashboard" || !t },
       { icon: "sig", label: "Maggie", tab: "Sig", on: t === "Sig", badge: sigBadge },
       { icon: "deck", label: "My offers", tab: "Offers", on: t === "Offers", badge: wc.crInvites != null ? wc.crInvites : (b.offers || 0) },
+      { icon: "bell", label: "Notifications", tab: "Notifications", on: t === "Notifications", badge: b.total || 0 },
       ...extraIn137(rows, ["Earnings", "My Visits", "Profile", "Numbers", "Momentum", "Bench", "Messages", "Settings", "Help"], ["Dashboard", "Sig", "Offers"]),
     ];
   }
@@ -3565,6 +3569,7 @@ function tabItemsFor() {
       { icon: "home", label: "Home", tab: "Home", on: t === "Home" || !t },
       ...pick300("Performance"), ...pick300("Messages"),
       { icon: "banknote", label: "Wallet", tab: "Earnings", on: t === "Earnings" },
+      { icon: "bell", label: "Notifications", tab: "Notifications", on: t === "Notifications", badge: b.total || 0 },
       ...pick300("Sales"), ...pick300("Markets"), ...pick300("Creators"), ...pick300("Businesses"),
       ...pick300("Links"), ...pick300("Marketing"), ...pick300("Team"), ...pick300("Sig"),
       ...pick300("Account"), ...pick300("Help"),
@@ -3598,6 +3603,7 @@ function tabItemsFor() {
       { icon: "building", label: "Businesses", short: "Business", tab: "Businesses", on: t === "Businesses" },
       { icon: "bars", label: "Results", tab: "Results", on: t === "Results" },
       { icon: "receipt", label: "Report", tab: "Report", on: t === "Report" },
+      { icon: "bell", label: "Notifications", tab: "Notifications", on: t === "Notifications", badge: b.total || 0 },
       { icon: "sig", label: "Maggie", tab: "Sig", on: t === "Sig", badge: sigBadge },
       ...extra(["Overview", "Businesses", "Results", "Report", "Sig"]),
     ];
@@ -3609,6 +3615,7 @@ function tabItemsFor() {
       { icon: "home", label: "Home", tab: "Home", on: t === "Home" || !t },
       { icon: "users", label: "Roster", tab: "Roster", on: t === "Roster" },
       { icon: "deck", label: "Offers", tab: "Offers", on: t === "Offers" },
+      { icon: "bell", label: "Notifications", tab: "Notifications", on: t === "Notifications", badge: b.total || 0 },
       { icon: "banknote", label: "Money", tab: "Money", on: t === "Money" },
       { icon: "profile", label: "Menu", tab: "Menu", on: t === "Menu" },
       { icon: "help", label: "Help", tab: "Help", on: t === "Help" },
@@ -3760,7 +3767,7 @@ const PRIMARY_TABS_125 = {
   // "Stats"); Menu is the hamburger slot the partner bar already
   // uses. The old fifth stops (Wallet, Offers, Start) stay one tap
   // away in the Menu panel and on the desktop rail.
-  business: ["Home", "Discover", "Sig", "Analytics", "__menu137"],
+  business: ["Home", "Discover", "Sig", "Notifications", "__menu137"],
   // Build -290 (role-dashboard cleanup, Jeff's locked pattern): the
   // creator bar carries the daily jobs — Home / Find / Maggie /
   // My offers / Menu. Stats (Numbers) is a monthly archive and
@@ -3768,19 +3775,25 @@ const PRIMARY_TABS_125 = {
   // desktop rail. The partner bar carries Home / Wallet / Maggie /
   // Links / Menu: Businesses and Performance leave the bar
   // (Performance's money tiles merged into Wallet, Build -290).
-  creator: ["Dashboard", "Find Offers", "Sig", "Offers", "__menu137"],
-  partner: ["Home", "Earnings", "Sig", "Links", "__menu137"],
-  pilot: ["Overview", "Businesses", "Results", "Report"],
+  // Build -383 (Jeff, 2026-12-13): the bell takes the FOURTH slot
+  // on every bar: My offers yields for creators, Stats for
+  // businesses, Money for managers, Links for partners. Home,
+  // Find and Maggie never move; Menu stays last with the full
+  // destination set, and every yielded destination stays in the
+  // Menu and on the desktop rail.
+  creator: ["Dashboard", "Find Offers", "Sig", "Notifications", "__menu137"],
+  partner: ["Home", "Earnings", "Sig", "Notifications", "__menu137"],
+  pilot: ["Overview", "Businesses", "Results", "Report", "Notifications"],
   recruiter: ["Queue", "Outreach", "Results", "Sig", "Help"],
   // Build -309: the manager bar — Roster / Offers / Add / Account / Menu.
-  manager: ["Home", "Roster", "Offers", "Money", "__menu137"],
+  manager: ["Home", "Roster", "Offers", "Notifications", "__menu137"],
 };
 function primaryTabs125() {
   const u = state.user;
   if (!u) return [];
   // Build -189 (PL-08): a national account's phone bar carries
   // its own daily stops, the national set, not the market set.
-  if (u.role === "business" && u.business && u.business.scope === "national") return ["Home", "NatCampaigns", "Sig", "NatDiscover", "NatBrand"];
+  if (u.role === "business" && u.business && u.business.scope === "national") return ["Home", "NatCampaigns", "Sig", "Notifications", "NatDiscover"];
   if (u.role === "pilot_partner" || (u.role === "partner" && state.pilotScopeId)) return PRIMARY_TABS_125.pilot;
   // Build -290: while a business has a visit upcoming (today, needs a
   // time, or waiting on its post — the bizVisits count the Sig queue
@@ -3922,6 +3935,7 @@ function everythingGroups125() {
         R("home", "Home", "Maggie, your highlights, your next steps", "Home"),
         R("bars", "Performance", "Visits, posts, and what they earned", "Performance"),
         R("bubble", "Messages", "Messages from the Magpie team", "Messages", { badge: b.messages || 0 }),
+        R("bell", "Notifications", "Signups in your markets and your getting started list", "Notifications", { badge: b.total || 0 }),
       ] },
       { title: "Money", rows: [
         R("banknote", "Wallet", "Money and packs: fund terms and the payout schedule live inside", "Earnings"),
@@ -3972,6 +3986,7 @@ function everythingGroups125() {
       { title: "Your roster", rows: [
         R("users", "Roster", "Every creator you manage, in one place", "Roster"),
         R("deck", "Offers", "Offers for your creators. You decide", "Offers"),
+        R("bell", "Notifications", "Invites, picks and roster news, plus your getting started list", "Notifications", { badge: b.total || 0 }),
         R("notice", "Add creators", "Send us more of your roster for founding review", "Invites"),
       ] },
       { title: "Account", rows: [
@@ -4062,6 +4077,7 @@ function hamburgerGroups137() {
         R("calendar", "Visits", "Your visits and post deadlines", "My Visits", { badge: wc.crVisits || 0 }),
         Object.assign(R("heart", "Saved", "Your saved businesses and offers", "Favorites"), { act: "return openSaved226()" }),
         R("bubble", "Messages", "Talk to a business about a visit or an offer", "Messages", { badge: b.messages || 0 }),
+        R("bell", "Notifications", "Offers, visits, messages and your getting started list", "Notifications", { badge: b.total || 0 }),
       ] },
       { title: "Money & page", rows: [
         R("banknote", "Wallet", "Cash, comps and history, kept separate", "Earnings", { badge: wc.crLicense || 0 }),
@@ -4092,6 +4108,7 @@ function hamburgerGroups137() {
       { title: "Start", rows: [
         R("home", "Home", "Maggie, your highlights, your next steps", "Home"),
         R("sig", "Maggie", "Your attention list", "Sig"),
+        R("bell", "Notifications", "Campaign news and your getting started list", "Notifications", { badge: b.total || 0 }),
       ] },
       { title: "Campaigns", rows: [
         R("deck", "Campaigns", "Your campaigns and the hands they raised", "NatCampaigns", { badge: wc.bizApps || 0 }),
@@ -4112,6 +4129,7 @@ function hamburgerGroups137() {
       { title: "Sell", rows: [
         R("home", "Home", "Maggie, your highlights, your next steps", "Home"),
         R("sig", "Maggie", "Your attention list", "Sig"),
+        R("bell", "Notifications", "Applications, visits, messages and your getting started list", "Notifications", { badge: b.total || 0 }),
         R("deck", "Find creators", "Shop local creators near you", "Discover"),
         R("pin", "Book the Block", "The creators closest to your door, booked together", "Block", { status: "Near your door" }),
         R("bars", "Your campaigns", "Current and past campaigns, who applied, and what they did", "My Offers", { badge: wc.bizApps != null ? wc.bizApps : (b.offers || 0) }),
@@ -4149,6 +4167,7 @@ function hamburgerGroups137() {
         R("home", "Home", "Maggie, your highlights, your next steps", "Home"),
         R("bars", "Performance", "Visits, posts, and what they earned", "Performance"),
         R("bubble", "Messages", "Messages from the Magpie team", "Messages", { badge: b.messages || 0 }),
+        R("bell", "Notifications", "Signups in your markets and your getting started list", "Notifications", { badge: b.total || 0 }),
       ] },
       { title: "Money", rows: [
         R("banknote", "Wallet", "Money and packs: fund terms and the payout schedule live inside", "Earnings"),
@@ -4185,6 +4204,7 @@ function hamburgerGroups137() {
         R("building", "Businesses", "The businesses in your pilot", "Businesses"),
         R("bars", "Results", "What the visits did", "Results", { status: "Your numbers" }),
         R("receipt", "Report", "The report you take to your board", "Report", { status: "To share" }),
+        R("bell", "Notifications", "News from your pilot and your getting started list", "Notifications", { badge: b.total || 0 }),
         R("sig", "Maggie", "Your pilot's numbers, in plain sentences", "Sig"),
         ...((u.teamAdmin || (u.partner && u.partner.teamAdmin)) ? [R("users", "Team", "Your pilot team's seats: invite, resend, revoke", "Team", { tag: "Team admins" })] : []),
         R("help", "Help", "How the pilot works, in plain words", "Help"),
@@ -4232,6 +4252,7 @@ function hamburgerGroups137() {
       { title: "Start", rows: [
         R("home", "Home", "Maggie, your highlights, your next steps", "Home"),
         R("sig", "Maggie", "Your attention list", "Sig"),
+        R("bell", "Notifications", "Platform messages and news for the admin account", "Notifications", { badge: b.total || 0 }),
       ] },
       { title: "Review & people", rows: [
         R("inbox", "Review", "Creators waiting on your review", "Applications", { badge: wc.adminPending || 0 }),
@@ -5310,6 +5331,7 @@ function renderTopBar2(full) {
     </button>
     ${full ? `<button type="button" class="tb2-btn tb2-help130" onclick="return go('dashboard','Help')" aria-label="Help">${bnIcon("help")}</button>` : `<a class="tb2-btn tb2-help130" href="mailto:hello@magpielocal.com" aria-label="Help">${bnIcon("help")}</a>`}
     <span class="tb2-brand mbrand"><span class="brand-lockup tb2-lockup"><img src="/assets/logo.png" alt="Magpie"></span></span>
+    ${u.role !== "admin" && !state.preview ? `<button type="button" class="tb2-btn ntf-topbell383" onclick="return ntfBellTap383()" aria-label="Notifications" title="Notifications">${bnIcon("bell")}${b.total ? `<span class="tab-badge">${b.total > 99 ? "99+" : b.total}</span>` : ""}</button>` : ""}
     <span class="tb2-actions">
       ${full && (live || u.role === "creator") ? `<button type="button" class="tb2-btn" onclick="return go('dashboard','Messages')" aria-label="Messages">${bnIcon("bubble")}${b.messages ? `<span class="tab-badge">${b.messages > 99 ? "99+" : b.messages}</span>` : ""}</button>` : ""}
       ${bdMenuDrawerApplies() ? `<button type="button" class="tb2-btn tb2-burger137" onclick="return bdOpenDrawer168()" aria-label="Menu — all sections" title="Menu">${bnIcon("menu")}</button>` : `<button type="button" class="tb2-btn tb2-burger137" onclick="return openHamburger137()" aria-label="Menu — all sections" title="Menu">${bnIcon("menu")}</button>`}
@@ -5329,6 +5351,8 @@ async function refreshBadges() {
     const data = await api("GET", "/notifications");
     state.badges = data.badges || null;
     renderBottomNav();
+    // Build -383: the header bell carries the same count.
+    try { renderTopRow(); } catch (e) { /* the bell repaints on the next render */ }
   } catch (e) { /* badges are an enhancement, never a blocker */ }
 }
 
@@ -5780,6 +5804,7 @@ function railItems() {
     // Applications keeps its queue, first in its group.
     add("a", "home", "Home", "return go('dashboard','Home')", t === "Home" || !t);
     add("a", "inbox", "Applications", "return go('dashboard','Applications')", t === "Applications");
+    add("a", "bell", "Notifications", "return go('dashboard','Notifications')", t === "Notifications", (state.badges || {}).total || 0);
     add("a", "requests", "Requests", "return go('dashboard','Requests')", t === "Requests");
     // Build -152: the Messages room — Jeff's own broadcast
     // composer (segments or named people, into their in-app
@@ -5979,7 +6004,7 @@ function renderTopRow() {
   // Settings / Sign out), and the spelled-out controls are
   // icons — Everything keeps its name as the panel's title and
   // this button's title/aria-label; help is a help icon.
-  el.innerHTML = `<div class="wrap tr-in"><button type="button" class="tr-id" onclick="return openIdentityMenu126()" aria-label="Your account menu" title="Your account">${avaHtml122("tr-ava", "tr-ava", photo, initial)}<span class="tr-name">${esc(name || "")}</span></button><span class="tr-brand mbrand"><span class="brand-lockup tb2-lockup"><img src="/assets/logo.png" alt="Magpie"></span></span><span class="tr-right"><button type="button" onclick="${statsGo}" title="Your numbers" aria-label="Your numbers">${bnIcon("stats")}</button><button type="button" class="tr-ev125" onclick="return openHamburger137()" aria-label="Menu — all sections" title="Menu">${bnIcon("menu")}</button><a class="tr-help126" href="mailto:hello@magpielocal.com" aria-label="Need help?" title="Need help?">${bnIcon("help")}</a></span></div>`;
+  el.innerHTML = `<div class="wrap tr-in"><button type="button" class="tr-id" onclick="return openIdentityMenu126()" aria-label="Your account menu" title="Your account">${avaHtml122("tr-ava", "tr-ava", photo, initial)}<span class="tr-name">${esc(name || "")}</span></button><span class="tr-brand mbrand"><span class="brand-lockup tb2-lockup"><img src="/assets/logo.png" alt="Magpie"></span></span><span class="tr-right"><button type="button" class="tr-bell383" onclick="return ntfBellTap383()" aria-label="Notifications" title="Notifications">${bnIcon("bell")}${(state.badges || {}).total ? `<span class="tr-bell-badge383">${(state.badges || {}).total > 99 ? "99+" : (state.badges || {}).total}</span>` : ""}</button><button type="button" onclick="${statsGo}" title="Your numbers" aria-label="Your numbers">${bnIcon("stats")}</button><button type="button" class="tr-ev125" onclick="return openHamburger137()" aria-label="Menu — all sections" title="Menu">${bnIcon("menu")}</button><a class="tr-help126" href="mailto:hello@magpielocal.com" aria-label="Need help?" title="Need help?">${bnIcon("help")}</a></span></div>`;
 }
 
 // Build -119: the greeting hour comes from the user's own
@@ -8543,6 +8568,14 @@ function sigLinkGo(dest) {
     case "cr-ob-audience": go("dashboard", "Profile"); earnFocusWhenReady(EARN_STACK_IDS, null, true); return false;
     case "cr-ob-rates": go("dashboard", "Profile"); earnFocusWhenReady(["lane-rate", "lane-controls"], null, false); return false;
     case "cr-ob-payout": go("dashboard", "Profile"); earnScrollWhenReady("lane-controls"); return false;
+    // Build -383: the notifications Getting started steps land
+    // on the exact editor field each step is finished in.
+    case "cr-ob-handles": go("dashboard", "Profile"); earnFocusWhenReady(["p-handle", "p-tiktok"], null, false); return false;
+    case "cr-ob-languages": go("dashboard", "Profile"); earnScrollWhenReady("p-langpick"); return false;
+    case "cr-ob-topics": go("dashboard", "Profile"); earnScrollWhenReady("p-cat-all"); return false;
+    case "cr-ob-about": go("dashboard", "Profile"); earnFocusWhenReady(["p-bio"], null, false); return false;
+    case "cr-ob-neighborhood": go("dashboard", "Profile"); earnFocusWhenReady(["p-neighborhood"], null, false); return false;
+    case "cr-ob-avgviews": go("dashboard", "Profile"); earnFocusWhenReady(["p-avgviews"], null, false); return false;
     case "admin-applications": return go("dashboard", "Applications");
     case "admin-businesses": ccTab = "businesses"; astView = "businesses"; return go("dashboard", "Stats");
     case "admin-partners": return go("dashboard", "Partners");
@@ -17431,6 +17464,7 @@ function renderBusinessFoundingStatus() {
   if (bz.scope === "national") {
     app.innerHTML = `<div class="wrap" style="max-width:680px">
   ${wsHead("Home", { sub: "You are signed up. Here is what happens next." })}
+  ${ntfPendingBellHtml383()}
   <section class="wcard" id="pending-home" style="margin-top:14px">
     <p><span class="badge info">Application in review</span> <span class="badge">National account</span></p>
     <h2 style="margin-top:8px">Welcome to Magpie, ${esc(bz.brandName || bz.businessName || "your brand")}.</h2>
@@ -17451,10 +17485,12 @@ function renderBusinessFoundingStatus() {
     <div class="mt"><button class="btn" onclick="signOut()">Sign out for now</button></div>
     <p class="muted small" style="margin-top:12px">Questions: hello@magpielocal.com</p>
   </section></div>`;
+    ntfPendingCount383();
     return;
   }
   const bizPlace = u.market === unlistedLabel() ? (u.city || "your city") : marketTalkNameClient(u.market);
   app.innerHTML = `<div class="wrap" style="max-width:680px">
+  ${ntfPendingBellHtml383()}
   ${wsHead("Home", { sub: "You are signed up. Here is what happens next." })}
   <section class="wcard" id="pending-home" style="margin-top:14px">
     <p><span class="badge info">Application in review</span></p>
@@ -17484,6 +17520,7 @@ function renderBusinessFoundingStatus() {
     <div class="mt"><button class="btn" onclick="signOut()">Sign out for now</button></div>
     <p class="muted small" style="margin-top:12px">Questions: hello@magpielocal.com</p>
   </section></div>`;
+  ntfPendingCount383();
 }
 
 // ---------- founding business preview (first 60 seconds, Jeff, 2026-10-29) ----------
@@ -17943,6 +17980,7 @@ function renderPending() {
   const celebAva = state.sigCelebrate ? `<div style="display:flex;justify-content:center;margin-bottom:12px">${sigCelebMediaHtml()}</div>` : "";
   if (state.sigCelebrate) { state.sigCelebrate = false; setTimeout(sigCelebKick, 30); }
   app.innerHTML = `
+  ${ntfPendingBellHtml383()}
   <section class="panel center" style="max-width:560px;margin:40px auto">
     ${celebAva}
     <p class="small muted" style="margin:0 0 4px">${T("Welcome to Magpie — you are signed up.", "Bienvenido a Magpie: ya estás registrado.")}</p>
@@ -18007,6 +18045,7 @@ function renderPending() {
     <div class="mt"><button class="btn ghost" onclick="signOut()">Sign out</button></div>
   </section>`;
   if (isCreator) initPendingMarket();
+  ntfPendingCount383();
 }
 
 async function uploadPendingPhoto(e) {
@@ -18812,14 +18851,14 @@ function creatorCard(c, viewer, opts) {
 
 // ---------- creator ----------
 
-const LIVE_CREATOR_TABS = ["Dashboard", "Profile", "Offers", "Find Offers", "My Visits", "Messages", "Earnings", "Momentum", "Numbers", "Settings", "Help", "Sig", "Bench", "Manager"];
+const LIVE_CREATOR_TABS = ["Dashboard", "Profile", "Offers", "Find Offers", "My Visits", "Messages", "Earnings", "Momentum", "Numbers", "Settings", "Help", "Sig", "Bench", "Manager", "Notifications"];
 // V4.1: founding creators get the SAME tab set as live ones.
 // The old founding whitelist hid Offers / My Visits / Earnings
 // until the market launched — paired with the old 2-item tab
 // bar, a founding creator (Jeff's own account) had no way to
 // even see the explore door. The screens themselves carry the
 // honest pre-launch states (completion gate, empty decks).
-const FOUNDING_TABS = ["Dashboard", "Profile", "Status", "Momentum", "Numbers", "Messages", "Settings", "Help", "Offers", "Find Offers", "My Visits", "Earnings", "Sig", "Bench", "Manager"];
+const FOUNDING_TABS = ["Dashboard", "Profile", "Status", "Momentum", "Numbers", "Messages", "Settings", "Help", "Offers", "Find Offers", "My Visits", "Earnings", "Sig", "Bench", "Manager", "Notifications"];
 
 function renderCreatorDash() {
   const u = state.user;
@@ -18834,6 +18873,7 @@ function renderCreatorDash() {
   if (tab === "Find Offers") body = wsHead("Find offers", { sub: "Open visits from businesses in your markets, stated like prices. Grab the ones that fit.", subKey: "cr-findoffers" }) + `<div id="cr-findoffers">${skelHtml("Loading open offers...", 2)}</div>`;
   if (tab === "Bench") body = `<div id="bench-body">${skelHtml("Loading the bench...", 1)}</div>`;
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
+  if (tab === "Notifications") body = notifPageHtml383();
   if (tab === "Profile") body = wsHead("My profile", { chip: (u.creator && u.creator.publicPage === true) ? livePill("Live") : `<span class="live-pill off">Public page off</span>`, sub: "Your public creator profile. This is what businesses see when they find you.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + creatorProfileHtml(u) + connectedAccountsHtml(u) + audienceShotPanel327() + audienceDemographicsPanel350() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
@@ -18852,6 +18892,7 @@ function renderCreatorDash() {
   if (tab === "Sig") renderSigTab();
   if (tab === "Bench") loadBench();
   if (tab === "Manager") loadMyManager311();
+  if (tab === "Notifications") loadNotificationsPage();
 }
 
 // The approved creator's home before their market activates. It is
@@ -18894,6 +18935,7 @@ function renderFoundingHome() {
   if (tab === "Find Offers") body = wsHead("Find offers", { sub: "Offers land here the day your market opens. When it opens, this is where businesses post visits and you grab the ones that fit.", subKey: "cr-findoffers" }) + `<div id="cr-findoffers">${skelHtml("Loading open offers...", 2)}</div>`;
   if (tab === "Bench") body = `<div id="bench-body">${skelHtml("Loading the bench...", 1)}</div>`;
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
+  if (tab === "Notifications") body = notifPageHtml383();
   if (tab === "Status") body = `<h3 style="margin-top:0">Your founding status</h3><div id="founding-body">${skelHtml("Loading your founding profile...", 1)}</div><div id="founding-buzz"></div><div id="founding-depth"></div>`;
   if (tab === "Profile") body = wsHead("My profile", { sub: "Your public creator profile. Complete profiles get booked first.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + creatorProfileHtml(u) + connectedAccountsHtml(u) + audienceShotPanel327() + audienceDemographicsPanel350() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   if (tab === "Status") body = wsHead("Status", { sub: "Where your founding enrollment stands." }) + body;
@@ -18915,6 +18957,7 @@ function renderFoundingHome() {
   if (tab === "Sig") renderSigTab();
   if (tab === "Bench") loadBench();
   if (tab === "Manager") loadMyManager311();
+  if (tab === "Notifications") loadNotificationsPage();
 }
 
 // The founding Dashboard tab: greeting, a compact founding status
@@ -25985,7 +26028,7 @@ function renderFoundingMessagesTab() {
   </section>`;
 }
 
-const BUSINESS_TABS = ["Home", "Requests", "Discover", "Block", "Favorites", "Campaign Setup", "My Offers", "Counter", "Visits & Posts", "Regulars", "Content", "Analytics", "Plan", "Messages", "Profile", "Settings", "Help", "Sig"];
+const BUSINESS_TABS = ["Home", "Requests", "Discover", "Block", "Favorites", "Campaign Setup", "My Offers", "Counter", "Visits & Posts", "Regulars", "Content", "Analytics", "Plan", "Messages", "Profile", "Settings", "Help", "Sig", "Notifications"];
 
 function renderBusinessDash() {
   const u = state.user;
@@ -26020,6 +26063,7 @@ function renderBusinessDash() {
   if (tab === "Settings") renderSettingsTab();
   if (tab === "Help") renderHelpTab();
   if (tab === "Sig") renderSigTab();
+  if (tab === "Notifications") mountNotifications383();
 }
 
 // ---------- partner dashboard (Jeff, 2026-10-28) ----------
@@ -26028,7 +26072,7 @@ function renderBusinessDash() {
 // (GET /partner/summary) computed from the records stamped with
 // the partner's own signup source. A partner with no activity
 // yet gets the fills-in voice, never a grid of zeros.
-const PARTNER_TABS = ["Home", "Markets", "Creators", "Businesses", "SalesKit", "Messages", "Performance", "Earnings", "Links", "Account", "Help", "Sig", "Team", "Sales", "Marketing"];
+const PARTNER_TABS = ["Home", "Markets", "Creators", "Businesses", "SalesKit", "Messages", "Performance", "Earnings", "Links", "Account", "Help", "Sig", "Team", "Sales", "Marketing", "Notifications"];
 
 // Co-brand (Build -105): when Admin has set a partner brand,
 // the partner's name and logo lead their shell and "Powered by
@@ -26105,6 +26149,7 @@ function renderPartnerTab(tab) {
   if (tab === "Team") el.innerHTML = teamTabHtml();
   if (tab === "Sales") el.innerHTML = partnerSalesHtml(d);
   if (tab === "Marketing") { el.innerHTML = partnerMarketingHtml(d); pt292RenderQr(); }
+  if (tab === "Notifications") { el.innerHTML = notifPageHtml383(); loadNotificationsPage(); }
   if (tab === "Sig") el.innerHTML = partnerSigHtml(d);
   // Co-brand (Build -105): the partner's brand leads every tab
   // of their shell; no brand set, nothing changes.
@@ -27572,11 +27617,264 @@ async function loadNotificationsInto(elId) {
     // Badges (Wave 3c fix): do NOT mark notes read here. This loader runs on
     // every dashboard render, so marking read on load wiped the tab badges
     // in the same paint they appeared (rendered QA 2026-10-24: business
-    // badges never survived to a screenshot). Notes count as read once the
-    // user navigates away from the dashboard showing the Updates panel;
-    // go() flushes the pending read.
-    if (data.unreadCount) state.notesReadPending = true;
+    // badges never survived to a screenshot).
+    // Build -383: the Home panel is a preview only. Notes count
+    // as read when the user has SEEN the notifications list
+    // itself (the Notifications page or the desktop panel), never
+    // for having opened a dashboard. loadNotificationsPage and
+    // the panel own state.notesReadPending now.
   } catch (e) { /* notifications are an enhancement, never a blocker */ }
+}
+
+// ---------- Build -383: the Notifications section ----------
+// One list for every role (Jeff's ship order, 2026-12-13, on the
+// approved design): a Getting started group while any step
+// remains, then New / This week / Earlier. Photo with a colored
+// kind badge, one sentence, one action. Read is marked when the
+// list has been SEEN: this page sets state.notesReadPending
+// (go() flushes it on the way out) and the desktop panel flushes
+// when it closes. Home previews never mark read.
+const NTF383_KIND = {
+  offer_received: { icon: "deck", color: "#0A9BDB" },
+  roster_invite: { icon: "deck", color: "#0A9BDB" },
+  application_received: { icon: "inbox", color: "#0A9BDB" },
+  application_selected: { icon: "check", color: "#00B894" },
+  roster_picked: { icon: "check", color: "#00B894" },
+  booking_confirmed: { icon: "check", color: "#00B894" },
+  collab_booked: { icon: "check", color: "#00B894" },
+  post_verified: { icon: "check", color: "#00B894" },
+  roster_creator_live: { icon: "check", color: "#00B894" },
+  roster_offer_review: { icon: "eye", color: "#E8A33D" },
+  post_clock_12h: { icon: "notice", color: "#E8A33D", ink: true },
+  licence_expiring: { icon: "book", color: "#E8A33D" },
+  message_received: { icon: "bubble", color: "#00C2A8" },
+  rating_received: { icon: "star", color: "#E8A33D" },
+  proof_submitted: { icon: "image", color: "#0A9BDB" },
+  payout_setup_needed: { icon: "wallet", color: "#0B3556", ink: true },
+  paid_booking_received: { icon: "banknote", color: "", grad: true },
+  roster_seat_claimed: { icon: "users", color: "#0A9BDB" },
+  roster_page_done: { icon: "profile", color: "#0A9BDB" },
+  partner_creator_joined: { icon: "users", color: "#0A9BDB" },
+  partner_business_joined: { icon: "building", color: "#0A9BDB" },
+  partner_share_landed: { icon: "banknote", color: "", grad: true },
+  roster_digest: { icon: "users", color: "#0A9BDB" },
+};
+function ntfKind383(n) {
+  if (n.data && (n.data.platform || n.data.fromId === "signl-team")) return { icon: "star", color: "", grad: true };
+  return NTF383_KIND[n.kind] || { icon: "bell", color: "#0B3556", ink: true };
+}
+function ntfWhen383(iso) {
+  const ms = Date.now() - Date.parse(iso || "");
+  if (!Number.isFinite(ms) || ms < 0) return "";
+  const m = Math.floor(ms / 60000);
+  if (m < 1) return "now";
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h`;
+  const d = Math.floor(h / 24);
+  if (d < 7) return `${d}d`;
+  const w = Math.floor(d / 7);
+  if (w < 5) return `${w}w`;
+  try { return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" }); } catch (e) { return ""; }
+}
+function ntfGo383(tab) { closeNtfPanel383(); return go("dashboard", tab); }
+function ntfDest383(dest) { closeNtfPanel383(); return sigLinkGo(dest); }
+function ntfAction383(n) {
+  const role = state.user ? state.user.role : "";
+  const tab = (label, t, solid) => ({ label, solid: !!solid, act: `return ntfGo383('${t}')` });
+  switch (n.kind) {
+    case "offer_received": return tab("View offer", "Offers", true);
+    case "roster_invite": return tab("View", "Offers");
+    case "roster_offer_review": return tab("Review", "Offers", true);
+    case "roster_picked": return tab("See roster", "Roster");
+    case "roster_seat_claimed": return tab("See roster", "Roster");
+    case "roster_creator_live": return tab("See roster", "Roster");
+    case "roster_page_done": return tab("See roster", "Roster");
+    case "partner_creator_joined": return role === "partner" ? tab("View", "Creators") : tab("View", "Overview");
+    case "partner_business_joined": return tab("View", "Businesses");
+    case "partner_share_landed": return tab("See earnings", "Earnings");
+    case "application_received": return tab("View", "My Offers", true);
+    case "application_selected": return tab("See booking", "My Visits");
+    case "booking_confirmed": return role === "business" ? tab("View", "Visits & Posts") : tab("See booking", "My Visits");
+    case "collab_booked": return tab("See booking", "My Visits");
+    case "post_clock_12h": return tab("Post now", "My Visits", true);
+    case "proof_submitted": return tab("Verify post", "Visits & Posts");
+    case "message_received": return tab("Reply", "Messages");
+    case "payout_setup_needed": return { label: "Add", solid: false, act: "return ntfDest383('cr-ob-payout')" };
+    case "licence_expiring": return role === "business" ? tab("View", "Content") : tab("View", "Earnings");
+    case "rating_received": return tab("View", "Profile");
+    case "paid_booking_received": return tab("View", "Earnings");
+    case "roster_digest": return tab("View", "Discover");
+    default: {
+      const t226 = { Dashboard: 1, Offers: 1, "My Visits": 1, "Visits & Posts": 1, Messages: 1, Earnings: 1, Discover: 1, Numbers: 1, Profile: 1, Content: 1, "My Offers": 1, Roster: 1, Creators: 1, Businesses: 1 };
+      const d = notif226(n);
+      return d && t226[d.tab] ? tab("View", d.tab) : null;
+    }
+  }
+}
+function ntfRow383(n) {
+  const k = ntfKind383(n);
+  const unread = !n.readAt;
+  const a = n.actor || null;
+  const initial = a && a.name ? esc(String(a.name).trim().charAt(0).toUpperCase() || "") : "";
+  const glyph = `<span class="ntf-glyph383">${bnIcon(k.icon)}</span>`;
+  const ava = a && a.photoUrl
+    ? `<span class="ntf-ava383"><img src="${esc(a.photoUrl)}" alt="" onerror="this.remove()">${initial}<span class="ntf-badge383" style="background:${k.grad ? "" : k.color}" ${k.grad ? "data-grad=\"1\"" : ""}>${glyph}</span></span>`
+    : `<span class="ntf-ava383 ntf-disc383" style="background:${k.grad ? "" : (k.ink ? "#0B3556" : k.color)}" ${k.grad ? "data-grad=\"1\"" : ""}>${glyph}</span>`;
+  const act = ntfAction383(n);
+  return `<div class="ntf-row383 ${unread ? "unread" : ""}">
+    ${ava}
+    <div class="ntf-tx383"><p class="ntf-text383">${esc(n.text || "")}</p><span class="ntf-when383">${esc(ntfWhen383(n.createdAt))}</span></div>
+    ${act ? `<button type="button" class="ntf-act383 ${act.solid ? "solid" : ""}" onclick="${act.act}">${esc(act.label)}</button>` : ""}
+  </div>`;
+}
+function ntfStepRow383(s) {
+  const act = s.dest && s.dest.indexOf("tab:") === 0 ? `return ntfGo383('${esc(s.dest.slice(4))}')` : `return ntfDest383('${esc(s.dest || "")}')`;
+  return `<button type="button" class="ntf-step383 ${s.done ? "done" : ""}" onclick="${act}">
+    <span class="ntf-check383 ${s.done ? "on" : ""}">${s.done ? bnIcon("check") : ""}</span>
+    <span class="ntf-step-tx383">${esc(s.label || "")}</span>
+    ${s.done ? "" : `<span class="ntf-step-arrow383" aria-hidden="true">›</span>`}
+  </button>`;
+}
+function ntfGroupsHtml383(data) {
+  const gs = data.gettingStarted;
+  const notes = data.notifications || [];
+  const now = Date.now();
+  const weekMs = 7 * 24 * 3600 * 1000;
+  const g = { fresh: [], week: [], earlier: [] };
+  for (const n of notes) {
+    if (!n.readAt) g.fresh.push(n);
+    else if (now - Date.parse(n.createdAt || "") <= weekMs) g.week.push(n);
+    else g.earlier.push(n);
+  }
+  let h = "";
+  if (gs && gs.remaining > 0) h += `<div class="ntf-group383">Getting started</div><div class="ntf-steps383">${gs.steps.map((s) => ntfStepRow383(s)).join("")}</div>`;
+  if (g.fresh.length) h += `<div class="ntf-group383">New</div>${g.fresh.map((n) => ntfRow383(n)).join("")}`;
+  if (g.week.length) h += `<div class="ntf-group383">This week</div>${g.week.map((n) => ntfRow383(n)).join("")}`;
+  if (g.earlier.length) h += `<div class="ntf-group383">Earlier</div>${g.earlier.map((n) => ntfRow383(n)).join("")}`;
+  if (!h) h = `<div class="ntf-empty383"><h3>Nothing here yet</h3><p>When something needs you, an offer, a visit, a message, it lands here.</p></div>`;
+  return h;
+}
+function notifPageHtml383() {
+  return `<div class="ntf-head383"><h2>Notifications</h2><button type="button" class="ntf-markall383" onclick="return ntfMarkAllRead383()">Mark all read</button></div>
+  <div id="ntf-list383"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading your notifications...", 2)}</div>`;
+}
+async function loadNotificationsPage() {
+  const el = document.getElementById("ntf-list383");
+  if (!el) return;
+  try {
+    const data = await api("GET", "/notifications?full=1");
+    const el2 = document.getElementById("ntf-list383");
+    if (!el2) return;
+    if (data.badges) { state.badges = data.badges; renderBottomNav(); try { renderTopRow(); } catch (e) {} }
+    el2.innerHTML = ntfGroupsHtml383(data);
+    // Seen: the read flush rides the next navigation (go()).
+    if (data.unreadCount) state.notesReadPending = true;
+  } catch (e) {
+    const el2 = document.getElementById("ntf-list383");
+    if (el2) el2.innerHTML = `<div class="error-box">${esc(e.message || "Notifications did not load.")}</div>`;
+  }
+}
+function mountNotifications383() {
+  const el = document.getElementById("tab-body");
+  if (!el) return;
+  el.innerHTML = notifPageHtml383();
+  loadNotificationsPage();
+}
+async function ntfMarkAllRead383() {
+  try { await api("POST", "/notifications/read"); } catch (e) { /* the list re-renders either way */ }
+  state.notesReadPending = false;
+  if (state.badges) state.badges = { ...state.badges, total: 0, offers: 0, visits: 0 };
+  renderBottomNav();
+  try { renderTopRow(); } catch (e) {}
+  if (document.getElementById("ntf-list383")) loadNotificationsPage();
+  if (document.getElementById("ntf-panel-list383")) loadNtfPanel383();
+  return false;
+}
+// The desktop bell: a panel over the page, Mark all read on
+// top, See all at the foot. On a phone the bell goes to the
+// page instead. Closing the panel marks what was seen as read.
+let ntfPanelSeen383 = false;
+function ntfBellTap383() {
+  if (window.innerWidth < 900) return go("dashboard", "Notifications");
+  const existing = document.getElementById("ntf-panel383");
+  if (existing) { closeNtfPanel383(); return false; }
+  const el = document.createElement("div");
+  el.id = "ntf-panel383";
+  el.className = "ntf-panel383";
+  el.innerHTML = `<div class="ntf-panel-card383" role="dialog" aria-label="Notifications">
+    <div class="ntf-panel-head383"><strong>Notifications</strong><button type="button" class="ntf-markall383" onclick="return ntfMarkAllRead383()">Mark all read</button></div>
+    <div class="ntf-panel-list383" id="ntf-panel-list383"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading...", 1)}</div>
+    <button type="button" class="ntf-panel-foot383" onclick="return ntfGo383('Notifications')">See all notifications</button>
+  </div>`;
+  el.addEventListener("click", (e) => { if (e.target === el) closeNtfPanel383(); });
+  document.body.appendChild(el);
+  loadNtfPanel383();
+  return false;
+}
+async function loadNtfPanel383() {
+  const el = document.getElementById("ntf-panel-list383");
+  if (!el) return;
+  try {
+    const data = await api("GET", "/notifications?full=1");
+    const el2 = document.getElementById("ntf-panel-list383");
+    if (!el2) return;
+    if (data.badges) { state.badges = data.badges; renderBottomNav(); try { renderTopRow(); } catch (e) {} }
+    el2.innerHTML = ntfGroupsHtml383(data);
+    if (data.unreadCount) ntfPanelSeen383 = true;
+  } catch (e) {
+    const el2 = document.getElementById("ntf-panel-list383");
+    if (el2) el2.innerHTML = `<div class="error-box">${esc(e.message || "Notifications did not load.")}</div>`;
+  }
+}
+function closeNtfPanel383() {
+  const el = document.getElementById("ntf-panel383");
+  if (el) el.remove();
+  if (ntfPanelSeen383) {
+    ntfPanelSeen383 = false;
+    // Seen in the panel: flush the read now, no navigation follows.
+    api("POST", "/notifications/read").then(() => refreshBadges()).catch(() => {});
+  }
+  return false;
+}
+// Pending shells have no tab system: the bell on their header
+// paints the same list standalone, over the status page, with a
+// way back.
+function ntfPendingBellHtml383() {
+  const gs = state.ntfPendingSteps || 0;
+  const unread = (state.badges || {}).total || 0;
+  const count = unread + gs;
+  return `<div class="ntf-pending-head383"><span class="brand-lockup"><img src="/assets/logo.png" alt="Magpie"></span><button type="button" class="tr-bell383" id="ntf-pending-bell383" onclick="return ntfStandalone383()" aria-label="Notifications" title="Notifications">${bnIcon("bell")}${count ? `<span class="tr-bell-badge383">${count > 99 ? "99+" : count}</span>` : ""}</button></div>`;
+}
+// A pending shell's badge counts unread notes PLUS the steps
+// still open (the design's pending rule). One full read on
+// shell paint keeps the count honest; the list itself is the
+// same fetch when the bell is tapped.
+async function ntfPendingCount383() {
+  try {
+    const data = await api("GET", "/notifications?full=1");
+    state.ntfPendingSteps = data.gettingStarted ? data.gettingStarted.remaining || 0 : 0;
+    if (data.badges) state.badges = data.badges;
+    const btn = document.getElementById("ntf-pending-bell383");
+    if (btn) {
+      const count = ((state.badges || {}).total || 0) + (state.ntfPendingSteps || 0);
+      btn.innerHTML = `${bnIcon("bell")}${count ? `<span class="tr-bell-badge383">${count > 99 ? "99+" : count}</span>` : ""}`;
+    }
+  } catch (e) { /* the badge is an enhancement on a pending shell */ }
+}
+function ntfStandalone383() {
+  app.innerHTML = `<div class="wrap"><button type="button" class="ntf-back383" onclick="return ntfStandaloneBack383()">‹ Back</button>${notifPageHtml383()}</div>`;
+  loadNotificationsPage();
+  return false;
+}
+function ntfStandaloneBack383() {
+  // The list was seen, so the read flush go() would have done
+  // on navigate-away happens here too before the shell repaints.
+  if (state.notesReadPending) {
+    state.notesReadPending = false;
+    api("POST", "/notifications/read", {}).then(() => refreshBadges()).catch(() => {});
+  }
+  render(); return false;
 }
 
 // The real Business Home: the Preview home's computations fed by
@@ -27984,7 +28282,8 @@ async function loadBusinessHome() {
     const nd = await notesPromise;
     if (nd) {
       notes = nd.notifications || [];
-      if (nd.unreadCount) state.notesReadPending = true;
+      // Build -383: Home shows the notes, it does not read them.
+      // Read is marked in the Notifications section itself.
       if (nd.badges) state.badges = nd.badges;
     } /* else the feed degrades to content events only */
     let offers = [];
@@ -36712,6 +37011,7 @@ function renderAdmin() {
     <div id="tab-body">${skelHtml("Loading this room...", 2)}</div>`}`;
   if (landing) { loadAdminSig(); loadAdminMgrInvites309(); }
   if (tab === "Account") renderAdminAccount126();
+  if (tab === "Notifications") mountNotifications383();
   if (tab === "Sig") renderAdminSig();
   if (tab === "Applications") loadApplications();
   if (tab === "Requests") loadAdminRequests();
@@ -44212,7 +44512,7 @@ function recruiterHelpHtml() {
 // one long page, and the portal is read-only: every number comes
 // from the pilot's ledger and the businesses' real records.
 
-const PILOT_TABS = ["Overview", "Businesses", "Results", "Report", "Sig", "Team", "Help"];
+const PILOT_TABS = ["Overview", "Businesses", "Results", "Report", "Sig", "Team", "Help", "Notifications"];
 
 // Pilot API calls carry the open scope (Build -106): a legacy
 // pilot_partner login needs no parameter (the server reads the
@@ -44262,6 +44562,7 @@ function renderPilotTab(tab) {
   if (tab === "Businesses") { loadPilotBusinesses(el); return; }
   if (tab === "Results") { loadPilotResults(el); return; }
   if (tab === "Report") { loadPilotReport(el); return; }
+  if (tab === "Notifications") { el.innerHTML = coBrandHeadHtml(pBrand) + notifPageHtml383(); loadNotificationsPage(); return; }
   loadPilotOverview(el);
 }
 
@@ -46862,7 +47163,7 @@ function renderNationalBusinessDash() {
   // actually lives, never on a silent Home.
   const map = { "Campaign Setup": "NatNew", "My Offers": "NatCampaigns", "Discover": "NatDiscover", "Favorites": "NatDiscover", "Analytics": "NatReports", "Profile": "NatBrand", "Plan": "NatBrand", "Counter": "Home", "Visits & Posts": "NatCampaigns", "Regulars": "NatDiscover", "Content": "NatCampaigns" };
   if (map[tab]) tab = map[tab];
-  if (![...NAT_TABS, "Sig", "Settings", "Help", "Messages"].includes(tab)) tab = "Home";
+  if (![...NAT_TABS, "Sig", "Settings", "Help", "Messages", "Notifications"].includes(tab)) tab = "Home";
   state.tab = tab;
   app.innerHTML = `<div class="wrap"><div id="tab-body"></div></div>`;
   if (tab === "Sig") return renderSigTab();
@@ -46876,6 +47177,7 @@ function renderNationalBusinessDash() {
   if (tab === "NatNew") { el.innerHTML = head + natComposerHtml(null); natPreviewRefresh187(); }
   if (tab === "NatDiscover") { el.innerHTML = head + `<div id="nat-discover">${skelHtml("Loading creators...", 2)}</div>`; loadNatDiscover(); }
   if (tab === "NatReports") { el.innerHTML = head + `<div id="nat-reports">${skelHtml("Loading your reports...", 1)}</div>`; loadNatReports(); }
+  if (tab === "Notifications") { el.innerHTML = head + notifPageHtml383(); loadNotificationsPage(); }
   if (tab === "NatBrand") {
     if (u.business && u.business.seatOf) {
       // Build -353: an admin seat also gets the team panel
@@ -47869,7 +48171,7 @@ async function adminNatResults(id) {
 // creator view) — no separate logins, and the creator's own
 // account is never touched.
 // =====================================================================
-const MANAGER_TABS = ["Home", "Roster", "Offers", "Money", "Menu", "Invites", "Account", "Help", "SeatNew", "Search"];
+const MANAGER_TABS = ["Home", "Roster", "Offers", "Money", "Menu", "Invites", "Account", "Help", "SeatNew", "Search", "Notifications"];
 
 function renderManagerDash() {
   const u = state.user;
@@ -47977,6 +48279,7 @@ function renderManagerTab(tab) {
   if (tab === "Offers") el.innerHTML = mgrOffersHtml309(d);
   if (tab === "Money") { el.innerHTML = skelHtml("Loading your money...", 2); mgrLoadHome311().then((h) => { const e2 = document.getElementById("tab-body"); if (e2 && state.tab === "Money") e2.innerHTML = mgrMoneyHtml311(h); }).catch((e) => { const e2 = document.getElementById("tab-body"); if (e2) e2.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }); }
   if (tab === "Menu") el.innerHTML = mgrMenuHtml311(d);
+  if (tab === "Notifications") { el.innerHTML = notifPageHtml383(); loadNotificationsPage(); }
   if (tab === "SeatNew") el.innerHTML = mgrSeatNewHtml311();
   if (tab === "Search") el.innerHTML = mgrSearchHtml311();
   if (tab === "Invites") el.innerHTML = mgrInvitesHtml309(d);

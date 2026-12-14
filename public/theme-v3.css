@@ -4116,3 +4116,62 @@ details.k370-plain > summary { color: #0B3556; font-weight: 800; background: #FD
 
 /* Build -379: manager page-readiness flags on roster cards. */
 .mgrc-flags379 { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+
+/* Build -383: the Notifications section (all roles) + header bell.
+   The approved design's list: group heads in deep blue, unread
+   rows on a soft blue-to-green tint, a 46px photo with a colored
+   kind badge, one sentence, one action button. */
+.tr-bell383 { position: relative; }
+.tr-bell-badge383 { position: absolute; top: -5px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #E8384F; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 17px; text-align: center; box-sizing: border-box; }
+.ntf-head383 { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 2px; }
+.ntf-head383 h2 { margin: 0; }
+.ntf-markall383 { font-size: 12.5px; font-weight: 800; color: #0A6EBD; background: none; border: none; cursor: pointer; padding: 6px 4px; }
+.ntf-group383 { padding: 18px 4px 2px; font-size: 13px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: #0B3556; }
+.ntf-row383 { display: flex; gap: 12px; align-items: center; padding: 11px 10px; position: relative; border-radius: 14px; }
+.ntf-row383.unread { background: linear-gradient(92deg, rgba(10,155,219,.07), rgba(53,212,101,.06)); }
+.ntf-ava383 { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%; position: relative; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 17px; background: #0B3556; }
+.ntf-ava383 img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+.ntf-ava383[data-grad="1"], .ntf-badge383[data-grad="1"] { background: linear-gradient(135deg, #0A9BDB, #00C2A8 55%, #35D465); }
+.ntf-badge383 { position: absolute; right: -2px; bottom: -2px; width: 19px; height: 19px; border-radius: 50%; border: 2px solid #FDFBF7; display: flex; align-items: center; justify-content: center; color: #fff; z-index: 1; }
+.ntf-badge383 svg { width: 10px; height: 10px; display: block; }
+.ntf-disc383 .ntf-glyph383 svg { width: 21px; height: 21px; display: block; }
+.ntf-glyph383 { display: flex; align-items: center; justify-content: center; }
+.ntf-tx383 { flex: 1; min-width: 0; }
+.ntf-text383 { display: inline; font-size: 14px; line-height: 1.38; color: #2b2822; font-weight: 500; margin: 0; }
+.ntf-when383 { display: inline; margin-left: 6px; color: #9a927e; font-weight: 600; font-size: 13px; white-space: nowrap; }
+.ntf-act383 { flex: 0 0 auto; font-size: 12.5px; font-weight: 800; color: #0B3556; border: 1.5px solid #0B3556; border-radius: 10px; padding: 7px 11px; background: #fff; cursor: pointer; }
+.ntf-act383.solid { background: linear-gradient(92deg, #0A9BDB, #00C2A8 55%, #35D465); color: #fff; border: none; box-shadow: 0 4px 12px rgba(0,160,140,.3); }
+.ntf-steps383 { padding: 2px 4px 0; }
+.ntf-step383 { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 11px 6px; background: none; border: none; border-top: 1px solid #F5EFE0; cursor: pointer; }
+.ntf-step383:first-child { border-top: none; }
+.ntf-check383 { flex: 0 0 auto; width: 23px; height: 23px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; background: #fff; border: 2px solid #DAD2BC; box-sizing: border-box; }
+.ntf-check383.on { background: linear-gradient(135deg, #0A9BDB, #00C2A8 55%, #35D465); border: none; }
+.ntf-check383 svg { width: 13px; height: 13px; display: block; }
+.ntf-step-tx383 { flex: 1; font-size: 15px; font-weight: 700; color: #141310; }
+.ntf-step383.done .ntf-step-tx383 { color: #6d675a; }
+.ntf-step-arrow383 { flex: 0 0 auto; font-size: 20px; font-weight: 700; color: #0A6EBD; line-height: 1; }
+.ntf-empty383 { padding: 34px 10px; text-align: center; }
+.ntf-empty383 h3 { margin: 0 0 6px; color: #0B3556; }
+.ntf-empty383 p { margin: 0; color: #6d675a; }
+.ntf-back383 { font-size: 14px; font-weight: 800; color: #0A6EBD; background: none; border: none; cursor: pointer; padding: 8px 0; }
+.ntf-pending-head383 { display: flex; align-items: center; justify-content: space-between; max-width: 680px; margin: 14px auto 0; padding: 0 6px; }
+.ntf-pending-head383 .tr-bell383 { background: none; border: none; cursor: pointer; color: #0B3556; padding: 6px; }
+.ntf-pending-head383 .tr-bell383 svg { width: 24px; height: 24px; display: block; }
+.ntf-panel383 { position: fixed; inset: 0; z-index: 1200; background: rgba(9, 30, 48, .28); }
+.ntf-panel-card383 { position: absolute; top: 64px; right: 22px; width: 400px; max-width: calc(100vw - 32px); max-height: calc(100vh - 96px); display: flex; flex-direction: column; background: #FDFBF7; border-radius: 18px; box-shadow: 0 24px 60px rgba(6, 33, 55, .35); overflow: hidden; }
+.ntf-panel-head383 { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 8px; font-size: 16px; color: #0B3556; }
+.ntf-panel-list383 { overflow-y: auto; padding: 0 8px 8px; }
+.ntf-panel-foot383 { border: none; border-top: 1px solid #EFE9D8; background: #fff; padding: 13px; font-size: 13.5px; font-weight: 800; color: #0A6EBD; cursor: pointer; }
+
+/* Build -383: the desktop bell for the non-admin shells lives in
+   the topbar2 strip (the rail top row is admin-only chrome). On
+   v3-on phones the bell lives in the bottom bar, so the strip
+   copy stays hidden below 1024px; at desktop widths the strip is
+   a floated lockup at the top right and the bell joins it there,
+   first in that cluster, clickable despite the strip's
+   pointer-events:none. */
+.ntf-topbell383 { display: inline-flex; }
+body.v3-on .ntf-topbell383 { display: none; }
+@media (min-width: 1024px) {
+  body.v3-on .ntf-topbell383 { display: inline-flex; pointer-events: auto; }
+}

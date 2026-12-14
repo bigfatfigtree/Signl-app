@@ -5879,6 +5879,113 @@ async function notifyUser(userId, kind, text, data = {}) {
   return rec;
 }
 
+// ---------- Build -383: notifications section helpers ----------
+// The notifications page (every role) reads the same note records
+// notifyUser writes. These helpers feed it: manager mirrors for
+// roster moments, partner notes for market signups, and actor
+// enrichment so each row can carry the other side's photo.
+
+// A creator's manager hears the roster moments the creator hears,
+// in manager words. Best-effort by construction: a mirror never
+// blocks the moment that caused it.
+async function notifyCreatorManager383(creatorUser, kind, text, data = {}) {
+  const mid = creatorUser && creatorUser.creator && creatorUser.creator.managerId;
+  if (!mid) return;
+  try { await notifyUser(mid, kind, text, data); } catch (e) { /* best-effort */ }
+}
+
+// The markets a partner covers: their stamped market list when
+// they carry one, else their home market. Normalized so "Virginia
+// Beach" and "virginia beach" are the same market.
+function partnerMarkets383(u) {
+  const ms = u && u.partner && Array.isArray(u.partner.markets) && u.partner.markets.length ? u.partner.markets : [u && u.market];
+  return ms.map((m) => normalizeMarketName(m || "")).filter(Boolean);
+}
+
+// Every partner covering a market hears about signups in it. The
+// user list rides allUsers() (the platform's shared list read);
+// partners are few, so the note writes stay bounded.
+async function notifyMarketPartners383(market, kind, text, data = {}) {
+  const want = normalizeMarketName(market || "");
+  if (!want) return 0;
+  const users = await allUsers();
+  const partners = users.filter((u) => (u.role === "partner" || u.role === "pilot_partner") && !isAccountDeleted(u) && partnerMarkets383(u).includes(want));
+  let n = 0;
+  for (const p of partners) { await notifyUser(p.id, kind, text, data); n += 1; }
+  return n;
+}
+
+// Signup fan-out hook: a creator joining or a business signing up
+// is a partner moment in that market. The stamp makes it exactly
+// once per account even if the fan-out job is re-claimed.
+async function partnerSignupNote383(user) {
+  if (!user || (user.role !== "creator" && user.role !== "business")) return;
+  const stampKey = `notif383:signup:${user.id}`;
+  const seen = await store.getMany([stampKey]);
+  if (seen[0] && seen[0].value) return;
+  if (user.role === "creator") {
+    await notifyMarketPartners383(user.market, "partner_creator_joined", `${user.name || "A creator"} joined Magpie in ${user.market || "your market"}.`, { creatorId: user.id });
+  } else {
+    const bn = (user.business && (user.business.brandName || user.business.businessName)) || user.name || "A business";
+    await notifyMarketPartners383(user.market, "partner_business_joined", `${bn} signed up in ${user.market || "your market"}.`, { businessId: user.id });
+  }
+  await store.set(stampKey, { userId: user.id, at: nowIso() });
+}
+
+function actorName383(a) {
+  if (!a) return "";
+  if (a.role === "business") return (a.business && (a.business.brandName || a.business.businessName)) || a.name || "";
+  return a.name || "";
+}
+function actorPhoto383(a) {
+  if (!a) return null;
+  if (a.role === "business") return businessPhotoUrlsFor(a)[0] || null;
+  if (a.role === "creator") return a.creator && a.creator.hasPhoto ? `/api/users/${a.id}/photo` : (a.creator && a.creator.photoUrlExternal) || null;
+  return null;
+}
+
+// Attach the other side's {id, name, photoUrl} to each note so
+// the list can show a face, not a glyph. Batched throughout: one
+// getMany per record type over the page's distinct ids, then one
+// for the resolved users. Never a per-note read.
+async function enrichNoteActors383(notes, owner) {
+  if (!Array.isArray(notes) || !notes.length || !owner) return notes;
+  const offerIds = new Set(), bookingIds = new Set(), appIds = new Set(), userIds = new Set();
+  for (const n of notes) {
+    const d = n.data || {};
+    if (d.offerId) offerIds.add(d.offerId);
+    if (d.bookingId) bookingIds.add(d.bookingId);
+    if (d.applicationId) appIds.add(d.applicationId);
+    for (const k of ["creatorId", "businessId", "fromId", "actorId", "managerId"]) if (d[k] && d[k] !== owner.id) userIds.add(d[k]);
+  }
+  const load = async (ids, prefix) => {
+    const arr = [...ids];
+    if (!arr.length) return new Map();
+    const rows = await store.getMany(arr.map((id) => `${prefix}:${id}`));
+    // getMany returns rows SORTED BY KEY with missing keys
+    // omitted (both store adapters), so rows are matched back
+    // by their key, never by position.
+    const map = new Map();
+    for (const row of rows) { if (row && row.value) map.set(row.key.slice(prefix.length + 1), row.value); }
+    return map;
+  };
+  const [offers, bookings, apps] = await Promise.all([load(offerIds, "offer"), load(bookingIds, "booking"), load(appIds, "application")]);
+  for (const o of offers.values()) { if (o.businessId && o.businessId !== owner.id) userIds.add(o.businessId); if (o.creatorId && o.creatorId !== owner.id) userIds.add(o.creatorId); }
+  for (const b of bookings.values()) { if (b.creatorId && b.creatorId !== owner.id) userIds.add(b.creatorId); if (b.businessId && b.businessId !== owner.id) userIds.add(b.businessId); }
+  for (const a of apps.values()) { if (a.creatorId && a.creatorId !== owner.id) userIds.add(a.creatorId); if (a.businessId && a.businessId !== owner.id) userIds.add(a.businessId); }
+  const users = await load(userIds, "user");
+  return notes.map((n) => {
+    const d = n.data || {};
+    let aid = null;
+    for (const k of ["creatorId", "businessId", "fromId", "actorId", "managerId"]) if (d[k] && d[k] !== owner.id) { aid = d[k]; break; }
+    if (!aid && d.offerId && offers.has(d.offerId)) { const o = offers.get(d.offerId); aid = (owner.role === "business" ? o.creatorId : o.businessId) || o.businessId || o.creatorId || null; }
+    if (!aid && d.bookingId && bookings.has(d.bookingId)) { const b = bookings.get(d.bookingId); aid = (owner.role === "business" ? b.creatorId : b.businessId) || null; }
+    if (!aid && d.applicationId && apps.has(d.applicationId)) { const a = apps.get(d.applicationId); aid = (owner.role === "business" ? a.creatorId : a.businessId) || null; }
+    const a = aid ? users.get(aid) : null;
+    return a ? { ...n, actor: { id: a.id, name: actorName383(a), photoUrl: actorPhoto383(a) } } : n;
+  });
+}
+
 // Milestone fan-out (UX teardown, 2026-10-24): the visit loop's
 // state changes were silent for the other side. A business heard
 // nothing when a creator accepted its offer; a creator heard
@@ -10623,6 +10730,9 @@ async function runSignupFanout249() {
       }
       const id = user.id;
       const quickClaim = job.quickClaim === true;
+      // Build -383: partners covering this market hear about
+      // the signup in their notifications (stamped, once).
+      try { await partnerSignupNote383(user); } catch (e) { /* best-effort */ }
       let autoDecision = null;
       if (user.role === "creator") {
         // Recruiter credit (Build -70), exactly as register ran
@@ -10684,6 +10794,10 @@ async function runSignupFanout249() {
           // Finish Engine (BUILD -50): exactly once; the record
           // stamp guards it.
           try { await maybeFireFinishMoment(user, "signup"); } catch (e) { console.error("finish moment (signup) failed", e && e.message); }
+          // Build -383: a roster creator finishing their page
+          // is a manager moment (this block only runs for a
+          // full-form complete profile, once per signup job).
+          await notifyCreatorManager383(user, "roster_page_done", `${user.name || "Your creator"} finished setting up their page. It is complete and ready to review.`, { creatorId: user.id });
         }
         // Build -91: wishlist "claimed" moment + roster drop,
         // best-effort, fenced inside their helpers.
@@ -22514,6 +22628,14 @@ async function runLicenceExpirySweep(opts = {}) {
         postTitle: lic.title,
         endsOn: new Date(end).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" }),
       });
+      // Build -383: the in-app note, written beside the rail
+      // send. Until this build the licence-ending warning rode
+      // the mail rail only and reached nobody in the app. The
+      // threshold stamp above already landed, so this fires
+      // exactly once per threshold.
+      try {
+        await notifyUser(biz.id, "licence_expiring", `Your license for ${lic.creatorName || (lic.creatorHandle ? `@${lic.creatorHandle}` : "a creator")}'s post "${lic.title}" ends ${new Date(end).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" })}. Renew it from Content before it closes.`, { creatorId: lic.creatorId || null, threshold });
+      } catch (e) { /* one note never blocks the sweep */ }
       if (result.fenced) summary.fenced += 1;
       else if (result.suppressed) summary.suppressed += 1;
       else if (threshold === "d1") summary.fired1 += 1;
@@ -27917,7 +28039,7 @@ async function createBlockOffer213(bizUser, targetCreator, spec, blockRec, snaps
   }
   await store.set(`offer:${offer.id}`, offer);
   await logEvent({ type: "offer_created", actorId: bizUser.id, actorRole: "business", subjectId: offer.id, market: offer.market, data: { title: offer.title, dollarCap: offer.dollarCap, spots: 1, targeted: true, creatorId: offer.creatorId, category: offer.category, windowMode: offer.windowMode, lane: "direct", kind, cashRate: offer.cashRate, covers: offer.covers, status: offer.status, via: "block", blockId: blockRec.id } });
-  if (offer.status === "open") await notifyUser(targetCreator.id, "offer_received", `${bizUser.business.businessName} invited you as part of a Block booking: "${offer.title}". It is under your Offers.`, { offerId: offer.id });
+  if (offer.status === "open") { await notifyUser(targetCreator.id, "offer_received", `${bizUser.business.businessName} invited you as part of a Block booking: "${offer.title}". It is under your Offers.`, { offerId: offer.id }); await notifyCreatorManager383(targetCreator, "roster_invite", `${bizUser.business.businessName} invited ${targetCreator.name || "your creator"} as part of a Block booking: "${offer.title}".`, { creatorId: targetCreator.id, offerId: offer.id }); }
   return { offer };
 }
 // The proof board: the business's own bookings, counted from the
@@ -35976,6 +36098,9 @@ async function route(event) {
       try { await completeManagerApprovals309(creator, null); } catch (e) {}
     }
     await logEvent({ type: "manager_seat_claimed", actorId: creator.id, actorRole: "creator", subjectId: creator.id, market: creator.market || null, data: { managerId: rec.managerId, mode: creator.creator.managerMode } });
+    // Build -383: the manager hears the claim in their
+    // notifications the moment it lands.
+    try { await notifyUser(rec.managerId, "roster_seat_claimed", `${creator.name || "A creator"} claimed their seat and set up their sign-in. They are on your roster now.`, { creatorId: creator.id }); } catch (e) { /* best-effort */ }
     return json(200, { claimed: true, mode: creator.creator.managerMode, email });
   }
 
@@ -38321,6 +38446,12 @@ async function route(event) {
     const b = parseBody(event);
     const opts = {};
     if (TEST_MODE && b.now) { const d = new Date(b.now); if (!Number.isNaN(d.getTime())) opts.now = d; }
+    // Build -383: the post clock's in-app note. Until this build
+    // the 12-hour warning rode the mail rail only, and a fenced
+    // or suppressed send meant the creator saw nothing anywhere.
+    // The sweep writes the note through this callback the moment
+    // each booking is stamped, so the note lands with the stamp.
+    opts.onFiredNote = async (fn) => { await notifyUser(fn.creatorId, "post_clock_12h", `About 12 hours left to post your ${fn.businessName} visit. The window closes ${fn.deadlineText}.`, { bookingId: fn.bookingId, businessId: fn.businessId }); };
     const sweep = await notifyLib.runPostClockSweep(opts);
     // Build -95: the licence-expiry thresholds (14 days, 1 day)
     // ride the same hourly clock and the same sandbox rail.
@@ -41639,6 +41770,13 @@ async function route(event) {
         // emailed a business twice.
         try { fanoutOutcome284 = await queueApprovalFanout246(target, user); } catch (e) { console.error("Magpie approval fan-out queue failed:", e); }
       }
+      // Build -383: a first approval is a roster moment for the
+      // creator's manager. The fan-out queue outcome is the
+      // guard: queued-and-not-a-resend means this approval is
+      // the record's first, so the note fires exactly once.
+      if (b.decision === "approve" && target.role === "creator" && fanoutOutcome284 && fanoutOutcome284.queued && !fanoutOutcome284.resend) {
+        await notifyCreatorManager383(target, "roster_creator_live", `${target.name || "Your creator"} is approved and live on Magpie. Their page is ready for businesses.`, { creatorId: target.id });
+      }
       // Build -284: an approval's email outcome is stated in
       // the response, never left for the record's silence to
       // report. The note is built from the fan-out queue
@@ -42100,6 +42238,14 @@ async function route(event) {
       };
       await store.set(`payout:${payout.id}`, payout);
       await logEvent({ type: "partner_payout_recorded", actorId: user.id, actorRole: "admin", subjectId: partnerUser.id, data: { payoutId: payout.id, amount: payout.amount, dealId: payout.dealId, period: payout.period } });
+      // Build -383: the partner's "your monthly share landed"
+      // moment. Recording the payout IS the event, so the note
+      // written beside the record is exactly once by construction.
+      const shareMonths383 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      const sharePeriod383 = payout.period ? `${shareMonths383[Number(payout.period.slice(5, 7)) - 1]} ${payout.period.slice(0, 4)}` : null;
+      await notifyUser(partnerUser.id, "partner_share_landed", sharePeriod383
+        ? `Your ${sharePeriod383} partner share landed: ${payout.currency} ${payout.amount}. See Earnings for the full picture.`
+        : `Your partner share landed: ${payout.currency} ${payout.amount}. See Earnings for the full picture.`, { payoutId: payout.id, period: payout.period });
       const all = await allPayouts();
       return json(201, { payout, paidTotal: partnerPayoutTotals(all, partnerUser.id) });
     }
@@ -43345,6 +43491,73 @@ async function route(event) {
     return err(403, foundingBusinessMessage187(user));
   }
 
+  // ---------- notifications ----------
+  // Build -383: this block sits ABOVE the approved-account gate
+  // on purpose. The notifications list is also the home of the
+  // getting-started list, and a brand-new account is pending by
+  // definition: it must be able to read its own notes and steps
+  // (and mark them read) from day one. The block only ever reads
+  // and writes the caller's own note records.
+  if (seg[0] === "notifications") {
+    if (method === "GET" && seg.length === 1) {
+      // Build -170: prefix memo (see memoAggP) — the badge pass
+      // rides every tab render, and its thread scan re-read the
+      // whole message store each time.
+      // Build -383: ?full=1 is the notifications PAGE read (and
+      // the desktop panel): it bypasses the memo for the list
+      // itself and adds the getting-started steps, computed
+      // fresh so a step checks off the moment it is done. The
+      // badge pass (no flag) keeps the memoized shape untouched.
+      const full383 = (event.queryStringParameters || {}).full === "1";
+      const ntMemoHit = aggMemoPGet(`notifications:${user.id}`, ["note", "message", "msgstate", "pmstate"], 30000);
+      if (ntMemoHit !== undefined && !full383) return json(200, ntMemoHit);
+      // Build -383 (review fix): the full read always recomputes
+      // below. Serving the memo here would show the page a list
+      // and badge count up to 30s stale, right when a fresh note
+      // is the reason the user opened it.
+      const rows = await store.list(`note:${user.id}:`);
+      const all = rows.map((r) => r.value).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+      const notes = await enrichNoteActors383(all.slice(0, 40), user);
+      // Tab badges (UX redesign section 2, 2026-10-24): unread
+      // counts by surface, computed over ALL of the user's unread
+      // notifications (not just the 40 the list returns), grouped
+      // by kind. Only kinds that exist in the code are mapped;
+      // unmapped kinds count toward the total only. Messages are
+      // the exception (Jeff, 2026-11-07): the badge counts
+      // CONVERSATIONS with something unread in them, computed
+      // from per-participant thread state — never from the
+      // message_received notes, which outlived the reading and
+      // left the alert stuck on after Jeff had read the thread.
+      const BADGE_OFFER_KINDS = user.role === "business"
+        ? ["application_received", "offer_declined", "creator_declined", "backfill_filled", "offer_deadline", "offer_nudge"]
+        : ["offer_received", "backfill_offered", "application_selected", "application_received", "offer_declined", "creator_declined", "backfill_filled", "offer_deadline", "offer_nudge"];
+      const BADGE_VISIT_KINDS = ["booking_confirmed", "clock_started", "proof_submitted", "post_verified", "rating_received", "performance_reported", "performance_updated", "register_tally", "paid_booking_received"];
+      const unread = all.filter((n) => !n.readAt);
+      const countKinds = (kinds) => unread.filter((n) => kinds.includes(n.kind)).length;
+      const badges = {
+        offers: countKinds(BADGE_OFFER_KINDS),
+        visits: countKinds(BADGE_VISIT_KINDS),
+        messages: await unreadThreadCount(user),
+        total: unread.length,
+      };
+      const ntPayload = { notifications: notes, unreadCount: unread.length, badges };
+      aggMemoPSet(`notifications:${user.id}`, ["note", "message", "msgstate", "pmstate"], ntPayload);
+      if (full383) return json(200, { ...ntPayload, gettingStarted: await gettingStarted383(user) });
+      return json(200, ntPayload);
+    }
+    if (method === "POST" && seg.length === 2 && seg[1] === "read") {
+      const rows = await store.list(`note:${user.id}:`);
+      for (const r of rows) {
+        if (!r.value.readAt) {
+          r.value.readAt = nowIso();
+          await store.set(r.key, r.value);
+        }
+      }
+      return json(200, { ok: true });
+    }
+  }
+
+
   // Everything below requires an approved account.
   if (!requireApproved(user) && user.role !== "admin") {
     return err(403, "Your application is still under review");
@@ -43402,6 +43615,51 @@ async function route(event) {
       { id: "neighborhood", label: "Neighborhood", done: !!String(c.neighborhood || "").trim() },
       { id: "avgviews", label: "Average views", done: typeof c.avgViews === "number" && c.avgViews > 0 },
     ];
+  }
+  // Build -383: the getting-started list that lives at the top
+  // of the notifications section (Jeff, 2026-12-13: "this can
+  // also be the place that lists their getting started list when
+  // they first join"). Computed fresh from the live record on
+  // every full notifications read, with NO status gate: a pending
+  // account sees its steps from day one, each step checks off as
+  // the record completes it, and the group leaves the payload
+  // (remaining 0) when the list is finished. Creator steps are
+  // the -379 readiness items, the same eight the launch checklist
+  // carries; business steps are the onboarding steps; manager and
+  // partner carry their own short lists. It complements the
+  // onboarding popup, banner and card; this list is the
+  // persistent home.
+  async function gettingStarted383(user) {
+    if (!user || isAccountDeleted(user)) return null;
+    let steps = null;
+    if (user.role === "creator") {
+      const dests = { photo: "cr-ob-photo", handles: "cr-ob-handles", languages: "cr-ob-languages", topics: "cr-ob-topics", rates: "cr-ob-rates", about: "cr-ob-about", neighborhood: "cr-ob-neighborhood", avgviews: "cr-ob-avgviews" };
+      steps = mgrReadiness379(user).map((r) => ({ key: r.id, label: r.label, done: !!r.done, dest: dests[r.id] || "cr-ob-photo" }));
+    } else if (user.role === "business") {
+      const rec = await onboardingRecordFor(user.id).catch(() => ({}));
+      const base = onboardingStepsFor(user, { offers: await allOffers(), record: rec || {} });
+      if (base) steps = base.steps.map((s) => ({ key: s.id, label: s.label, done: !!s.done, dest: s.dest }));
+    } else if (user.role === "manager") {
+      const m = user.manager || {};
+      const invites = await managerInvites309(user.id).catch(() => []);
+      const roster = (await allUsers()).filter((x) => x.role === "creator" && x.creator && x.creator.managerId === user.id && !isAccountDeleted(x));
+      steps = [
+        { key: "profile", label: "Add your agency name and profile details", done: !!(m.agencyName && user.name), dest: "tab:Account" },
+        { key: "invite", label: "Invite your first creator", done: invites.length > 0 || roster.length > 0, dest: "tab:Invites" },
+        { key: "roster", label: "Get a creator live on your roster", done: roster.some((x) => x.status === "approved"), dest: "tab:Roster" },
+      ];
+    } else if (user.role === "partner" || user.role === "pilot_partner") {
+      const p = user.partner || {};
+      const src = p.code ? partnerSrcFor(p.code) : null;
+      const attributed = (await allUsers()).filter((x) => (x.role === "creator" || x.role === "business") && x.id !== user.id && !isAccountDeleted(x) && (x.partnerId === user.id || (!!src && x.signupSource === src)));
+      steps = [
+        { key: "brand", label: "Add your name and logo", done: !!(p.brand && (p.brand.displayName || p.brand.logoUrl)), dest: "tab:Account" },
+        { key: "share", label: "Share your signup link and land your first signup", done: attributed.length > 0, dest: "tab:Links" },
+      ];
+    }
+    if (!steps) return null;
+    const remaining = steps.filter((s) => !s.done).length;
+    return { role: user.role, steps, remaining, total: steps.length };
   }
   function managerCreatorRow309(u) {
     const c = u.creator || {};
@@ -45380,6 +45638,7 @@ async function route(event) {
       await logEvent({ type: "offer_created", actorId: user.id, actorRole: "business", subjectId: offer.id, market: offer.market, data: { title: offer.title, dollarCap: offer.dollarCap, spots: 1, targeted: true, creatorId: creator.id, category: offer.category, windowMode: offer.windowMode, lane: "direct", kind: "comp", via: "rebook" } });
       await logEvent({ type: "rebook_sent", actorId: user.id, actorRole: "business", subjectId: offer.id, market: offer.market, data: { creatorId: creator.id, fromBookingId: last ? last.id : null, fromFavorite: !!(await store.get(`favorite:${user.id}:${creator.id}`)) } });
       await notifyUser(creator.id, "offer_received", `${user.business.businessName} invited you back: "${offer.title}". It is under your Offers.`, { offerId: offer.id });
+      await notifyCreatorManager383(creator, "roster_invite", `${user.business.businessName} invited ${creator.name || "your creator"} back: "${offer.title}".`, { creatorId: creator.id, offerId: offer.id });
       return json(201, { offer });
     }
 
@@ -45698,7 +45957,7 @@ async function route(event) {
       // draft (a founding business's saved-for-opening-day
       // invite above all) is invisible to the creator until it
       // is published.
-      if (targetCreator && offer.status === "open") await notifyUser(targetCreator.id, "offer_received", `${user.business.businessName} sent you an offer: "${offer.title}". It is under your Offers.`, { offerId: offer.id });
+      if (targetCreator && offer.status === "open") { await notifyUser(targetCreator.id, "offer_received", `${user.business.businessName} sent you an offer: "${offer.title}". It is under your Offers.`, { offerId: offer.id }); await notifyCreatorManager383(targetCreator, "roster_invite", `${user.business.businessName} sent ${targetCreator.name || "your creator"} an offer: "${offer.title}".`, { creatorId: targetCreator.id, offerId: offer.id }); }
       // Build -132: an open-lane posting created straight into
       // "open" pushes to eligible creators (and matching saved
       // alerts) — the board is no longer pull-only.
@@ -45859,7 +46118,7 @@ async function route(event) {
         await store.set(`user:${user.id}`, user);
       }
       await logEvent({ type: "offer_published", actorId: user.id, actorRole: "business", subjectId: offer.id, market: offer.market, data: { lane: laneOf(offer), kind: kindOf(offer) } });
-      if (offer.creatorId) await notifyUser(offer.creatorId, "offer_received", `${user.business.businessName} sent you an offer: "${offer.title}". It is under your Offers.`, { offerId: offer.id });
+      if (offer.creatorId) { await notifyUser(offer.creatorId, "offer_received", `${user.business.businessName} sent you an offer: "${offer.title}". It is under your Offers.`, { offerId: offer.id }); const pubCreator383 = (await store.getMany([`user:${offer.creatorId}`]))[0]; await notifyCreatorManager383(pubCreator383 && pubCreator383.value, "roster_invite", `${user.business.businessName} sent an offer to your creator: "${offer.title}".`, { creatorId: offer.creatorId, offerId: offer.id }); }
       // Build -132: an open posting pushes to eligible creators
       // (and to matching saved alerts) instead of waiting to be
       // found on the board.
@@ -46118,6 +46377,7 @@ async function route(event) {
       await logEvent({ type: "application_selected", actorId: user.id, actorRole: "business", subjectId: app.id, market: offer.market, data: { offerId: offer.id, creatorId: creator.id, bookingId: booking.id } });
       await logEvent({ type: "offer_accepted", actorId: creator.id, actorRole: "creator", subjectId: offer.id, market: offer.market, data: { businessId: offer.businessId, visitDate: "", via: "selection" } });
       await notifyUser(creator.id, "application_selected", `You were picked for "${offer.title}" at ${offer.businessName}. Your visit code is in My Visits; redeem it inside the window and post within 48 hours of the visit.${companion ? ` Your +1, ${companion.creatorName}, is booked on the same visit with their own code.` : ""}`, { offerId: offer.id, applicationId: app.id, bookingId: booking.id });
+      await notifyCreatorManager383(creator, "roster_picked", `${creator.name || "Your creator"} was picked for "${offer.title}" at ${offer.businessName}. The visit is booked.`, { creatorId: creator.id, offerId: offer.id, bookingId: booking.id });
       const after = await allBookings();
       if (filledCountFor(offer.id, after) >= offer.spots) {
         offer.status = "filled";
@@ -46249,6 +46509,7 @@ async function route(event) {
       await store.set(`application:${app.id}`, app);
       await logEvent({ type: "application_submitted", actorId: user.id, actorRole: "creator", subjectId: app.id, market: offer.market, data: { offerId: offer.id, businessId: offer.businessId, tierBand: tier, localAudiencePct: app.snapshot.localAudiencePct, totalAudience: app.snapshot.totalAudience } });
       await notifyUser(offer.businessId, "application_received", `${user.name} (@${app.snapshot.handle}) applied to "${offer.title}"${plusOne ? ` and is bringing a +1, ${plusOne.name} (@${plusOne.handle})` : ""}. The stack is under My Offers.`, { offerId: offer.id, applicationId: app.id });
+      await notifyCreatorManager383(user, "roster_offer_review", `${user.name || "Your creator"} applied to "${offer.title}" at ${offer.businessName}. It is in your Offers inbox.`, { creatorId: user.id, offerId: offer.id, applicationId: app.id });
       return json(201, { application: app });
     }
 
@@ -46973,6 +47234,7 @@ async function route(event) {
       await logEvent({ type: "backfill_accepted", actorId: user.id, actorRole: "creator", subjectId: app.id, market: offer.market, data: { offerId: offer.id, businessId: offer.businessId, bookingId: booking.id } });
       await logEvent({ type: "application_selected", actorId: null, actorRole: "system", subjectId: app.id, market: offer.market, data: { offerId: offer.id, creatorId: user.id, bookingId: booking.id, via: "backfill" } });
       await notifyUser(offer.businessId, "backfill_filled", `${user.name} took the backfilled spot on "${offer.title}". The visit is booked and the code is issued.`, { offerId: offer.id, applicationId: app.id, bookingId: booking.id });
+      await notifyCreatorManager383(user, "roster_picked", `${user.name} took the backfilled spot on "${offer.title}". The visit is booked.`, { offerId: offer.id, applicationId: app.id, bookingId: booking.id, businessId: offer.businessId });
       const after = await allBookings();
       if (filledCountFor(offer.id, after) >= offer.spots && offer.status !== "filled") {
         offer.status = "filled";
@@ -47076,55 +47338,6 @@ async function route(event) {
       await store.set(`application:${app.id}`, app);
       await logEvent({ type: "collab_plusone_removed", actorId: user.id, actorRole: "creator", subjectId: app.id, market: app.market, data: { offerId: app.offerId, businessId: app.businessId, plusOneCreatorId: dropped.creatorId, via: "application" } });
       return json(200, { application: app });
-    }
-  }
-
-  // ---------- notifications ----------
-  if (seg[0] === "notifications") {
-    if (method === "GET" && seg.length === 1) {
-      // Build -170: prefix memo (see memoAggP) — the badge pass
-      // rides every tab render, and its thread scan re-read the
-      // whole message store each time.
-      const ntMemoHit = aggMemoPGet(`notifications:${user.id}`, ["note", "message", "msgstate", "pmstate"], 30000);
-      if (ntMemoHit !== undefined) return json(200, ntMemoHit);
-      const rows = await store.list(`note:${user.id}:`);
-      const all = rows.map((r) => r.value).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
-      const notes = all.slice(0, 40);
-      // Tab badges (UX redesign section 2, 2026-10-24): unread
-      // counts by surface, computed over ALL of the user's unread
-      // notifications (not just the 40 the list returns), grouped
-      // by kind. Only kinds that exist in the code are mapped;
-      // unmapped kinds count toward the total only. Messages are
-      // the exception (Jeff, 2026-11-07): the badge counts
-      // CONVERSATIONS with something unread in them, computed
-      // from per-participant thread state — never from the
-      // message_received notes, which outlived the reading and
-      // left the alert stuck on after Jeff had read the thread.
-      const BADGE_OFFER_KINDS = user.role === "business"
-        ? ["application_received", "offer_declined", "creator_declined", "backfill_filled", "offer_deadline", "offer_nudge"]
-        : ["offer_received", "backfill_offered", "application_selected", "application_received", "offer_declined", "creator_declined", "backfill_filled", "offer_deadline", "offer_nudge"];
-      const BADGE_VISIT_KINDS = ["booking_confirmed", "clock_started", "proof_submitted", "post_verified", "rating_received", "performance_reported", "performance_updated", "register_tally", "paid_booking_received"];
-      const unread = all.filter((n) => !n.readAt);
-      const countKinds = (kinds) => unread.filter((n) => kinds.includes(n.kind)).length;
-      const badges = {
-        offers: countKinds(BADGE_OFFER_KINDS),
-        visits: countKinds(BADGE_VISIT_KINDS),
-        messages: await unreadThreadCount(user),
-        total: unread.length,
-      };
-      const ntPayload = { notifications: notes, unreadCount: unread.length, badges };
-      aggMemoPSet(`notifications:${user.id}`, ["note", "message", "msgstate", "pmstate"], ntPayload);
-      return json(200, ntPayload);
-    }
-    if (method === "POST" && seg.length === 2 && seg[1] === "read") {
-      const rows = await store.list(`note:${user.id}:`);
-      for (const r of rows) {
-        if (!r.value.readAt) {
-          r.value.readAt = nowIso();
-          await store.set(r.key, r.value);
-        }
-      }
-      return json(200, { ok: true });
     }
   }
 
@@ -50660,4 +50873,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __buildersForTest380: { mgrHandoffEmail380, managerApplicationRejectionEmail380, createManagerAccount380 }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294 };
+module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __buildersForTest380: { mgrHandoffEmail380, managerApplicationRejectionEmail380, createManagerAccount380 }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294, __notifForTest383: { notifyMarketPartners383, partnerMarkets383, enrichNoteActors383, partnerSignupNote383, notifyCreatorManager383 } };

@@ -402,7 +402,7 @@ async function notifyById(userId, eventType, payload = {}) {
 const TWELVE_HOURS_MS = 12 * 3600 * 1000;
 async function runPostClockSweep(opts = {}) {
   const now = opts.now ? new Date(opts.now).getTime() : Date.now();
-  const summary = { checked: 0, fired: 0, alreadyStamped: 0, fenced: 0, suppressed: 0 };
+  const summary = { checked: 0, fired: 0, alreadyStamped: 0, fenced: 0, suppressed: 0, firedNotes: [] };
   const bookings = (await store.list("booking:")).map((r) => r.value).filter(Boolean);
   const posts = (await store.list("post:")).map((r) => r.value).filter(Boolean);
   const postByBooking = new Set(posts.map((p) => p.bookingId));
@@ -424,6 +424,15 @@ async function runPostClockSweep(opts = {}) {
       businessName: booking.businessName || "the business",
       deadlineText: new Date(deadlineMs).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }) + " ET",
     });
+    // Build -383: the in-app notification record is written by
+    // the caller (the router sweep endpoint) through the
+    // onFiredNote callback, awaited immediately below, one tick
+    // after the stamp above lands, so a fired moment and its
+    // in-app note land together. Whatever the rail decided
+    // (fenced or preference-suppressed mail never erases the
+    // in-app fact), the moment is owed exactly one note.
+    summary.firedNotes.push({ creatorId: booking.creatorId, businessId: booking.businessId || null, businessName: booking.businessName || "the business", bookingId: booking.id, deadlineText: new Date(deadlineMs).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }) + " ET" });
+    if (typeof opts.onFiredNote === "function") { try { await opts.onFiredNote(summary.firedNotes[summary.firedNotes.length - 1]); } catch (e) { /* the note never blocks the sweep */ } }
     if (result.fenced) summary.fenced += 1;
     else if (result.suppressed) summary.suppressed += 1;
     else summary.fired += 1;
