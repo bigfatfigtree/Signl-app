@@ -38,7 +38,7 @@ function check(name, cond, extra) {
 function part(t) { console.log(`\n== ${t}`); }
 
 part("A. Stamp + wiring");
-check("stamp: -373 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-385";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-385"'));
+check("stamp: -373 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-386";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-386"'));
 
 part("B. Pattern table present in all three builders");
 const HOSTS = ["https://www.linkedin.com/in/", "https://www.twitch.tv/", "https://www.pinterest.com/", "https://www.reddit.com/user/", "https://kick.com/", "https://www.threads.net/@", "https://www.patreon.com/", "https://bsky.app/profile/", ".substack.com"];
@@ -158,7 +158,7 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -373 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-385", String(bootRes.headers.get("x-signl-build")));
+  check("bootstrap carries the -373 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-386", String(bootRes.headers.get("x-signl-build")));
 
   const crisHtml = await (await fetch(BASE + "/c/cris373")).text();
   check("served profile: linkedin row links from the handle, with the arrow", crisHtml.includes('href="https://www.linkedin.com/in/crisli"') && crisHtml.includes('class="k373-arrow"'));
