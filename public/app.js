@@ -440,6 +440,11 @@ const CLAIM_MARKET_ALIASES_173 = {
   hamptonroads: "hampton-roads",
   nyc: "new-york-city",
   newyork: "new-york-city",
+  // Build -388: Jacksonville's local nickname, client parity
+  // for the server fold in MARKET_NAME_ALIASES ("Jax" does
+  // not direct-match the name or the stable id, so the claim
+  // parser needs the alias to land a "Jax" claim string).
+  jax: "jacksonville",
 };
 function claimMarketKey173(raw) {
   return String(raw || "").toLowerCase().replace(/[^a-z0-9]+/g, "");

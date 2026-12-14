@@ -125,6 +125,20 @@
 // set, so the roster is 75 markets across 20 countries,
 // and Medellín starts NOT live like every unlaunched
 // market.
+// Build -388 (Jeff, 2026-12-14): Jacksonville, Florida joins
+// the roster as a founding market on Jeff's explicit order,
+// placed right after Miami, in the Tampa/Orlando/Miami shape
+// (a US entry: no currency/currencySymbol/paidFloor fields).
+// The United States is already in the country set, so the
+// roster is 76 markets across 20 countries, and Jacksonville
+// starts NOT live like every unlaunched market. Two of its
+// genuine metro cities are deliberate SHARED names under the
+// existing Columbia/Bellevue tie pattern: "Atlantic Beach"
+// (also Atlantic Beach, South Carolina, in Myrtle Beach's
+// list) and "Hilliard" (also Hilliard, Ohio, in Columbus's
+// list). Bare typed resolution for those two strings is
+// ambiguous; the state hint breaks the tie (FL files
+// Jacksonville, SC files Myrtle Beach, OH files Columbus).
 
 const MARKETS = [
   {
@@ -438,6 +452,26 @@ const MARKETS = [
     label: "Miami, Florida",
     country: "United States",
     cities: ["Miami", "Miami Beach", "Hialeah", "Miami Gardens", "Doral", "Coral Gables", "Kendall", "Homestead", "Florida City", "North Miami", "North Miami Beach", "Aventura", "Sunny Isles Beach", "Miami Lakes", "Hialeah Gardens", "Sweetwater", "Cutler Bay", "Pinecrest", "Palmetto Bay", "Miami Springs", "Opa-locka", "Key Biscayne", "Fort Lauderdale", "Hollywood", "Pembroke Pines", "Miramar", "Coral Springs", "Pompano Beach", "Davie", "Plantation", "Sunrise", "Weston", "Coconut Creek", "Margate", "Lauderhill", "Tamarac", "Deerfield Beach", "Cooper City", "West Palm Beach", "Boca Raton", "Delray Beach", "Boynton Beach", "Lake Worth Beach", "Palm Beach Gardens", "Jupiter", "Wellington", "Riviera Beach", "Greenacres"],
+  },
+  {
+    // Build -388 (Jeff, 2026-12-14): Jacksonville joins the
+    // roster as a founding market, placed immediately after
+    // Miami, in the Tampa/Orlando/Miami shape: a US entry
+    // carrying no currency/currencySymbol/paidFloor fields
+    // (the standard USD book and $50 floor apply). The city
+    // list is the genuine metro: Duval County plus Nassau,
+    // St. Johns, Clay, Baker and Bradford-side suburbs.
+    // "Atlantic Beach" and "Hilliard" are deliberate shared
+    // names (see the header note): Atlantic Beach, Florida
+    // here, Atlantic Beach, South Carolina in Myrtle Beach's
+    // list; Hilliard, Florida here, Hilliard, Ohio in
+    // Columbus's list. Jacksonville starts NOT live like
+    // every unlaunched market.
+    id: "jacksonville",
+    name: "Jacksonville",
+    label: "Jacksonville, Florida",
+    country: "United States",
+    cities: ["Jacksonville", "Jacksonville Beach", "Neptune Beach", "Atlantic Beach", "Orange Park", "Fleming Island", "Middleburg", "Fruit Cove", "Ponte Vedra Beach", "Nocatee", "St. Augustine", "St. Augustine Beach", "Fernandina Beach", "Yulee", "Callahan", "Green Cove Springs", "Macclenny", "Baldwin", "Hilliard"],
   },
   {
     id: "houston",
@@ -1446,6 +1480,10 @@ const MARKET_NAME_ALIASES = {
   // but the server did not, so a raw string reaching a server
   // path (the claim hook, a typed city) split from the
   // client's answer. Same markets, both sides, now.
+  // Build -388 (Jeff, 2026-12-14): Jacksonville's local
+  // nickname, same shorthand discipline as "DFW" / "NYC" /
+  // "Triangle" below.
+  "Jax": "Jacksonville",
   "DFW": "Dallas-Fort Worth",
   "Fort Worth": "Dallas-Fort Worth",
   "NYC": "New York City",
@@ -2768,6 +2806,17 @@ const MARKET_STATES = {
   "new-orleans": ["LA"],
   orlando: ["FL"],
   miami: ["FL"],
+  // Build -388: Jacksonville carries ["FL"] so the FL state
+  // hint steers the shared-name ties ("Atlantic Beach",
+  // "Hilliard") to Jacksonville. Myrtle Beach gains its entry
+  // in the same build for the other side of the "Atlantic
+  // Beach" tie: its Grand Strand footprint is South Carolina
+  // plus the North Carolina Brunswick County towns already in
+  // its city list (Calabash, Sunset Beach, Ocean Isle Beach),
+  // so it carries ["SC", "NC"] and an SC hint files
+  // "Atlantic Beach" to Myrtle Beach.
+  jacksonville: ["FL"],
+  "myrtle-beach": ["SC", "NC"],
   houston: ["TX"],
   "san-antonio": ["TX"],
   "las-vegas": ["NV"],
@@ -2992,6 +3041,7 @@ const MARKET_COORDS = {
   "New Orleans": [29.95, -90.07],
   "Orlando": [28.54, -81.38],
   "Miami": [25.76, -80.19],
+  "Jacksonville": [30.33, -81.66],
   "Houston": [29.76, -95.37],
   "San Antonio": [29.42, -98.49],
   "Las Vegas": [36.17, -115.14],

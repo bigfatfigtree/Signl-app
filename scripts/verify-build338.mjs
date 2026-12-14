@@ -21,7 +21,7 @@
 //      markets.js before the -338 edit and hard-coded here.
 //   F. San Juan stays USD with the $50 floor; roster is
 //      still 75 markets (70 when -338 shipped;
-//      Honolulu added in Build -345; São Paulo, Bogotá and Gqeberha added in Build -346; Medellín added in Build -376).
+//      Honolulu added in Build -345; São Paulo, Bogotá and Gqeberha added in Build -346; Medellín added in Build -376; Jacksonville added in Build -388).
 // Run: node scripts/verify-build338.mjs
 import fs from "node:fs";
 import path from "node:path";
@@ -45,7 +45,7 @@ check("shell stamp is 2026.12.12-338 (all occurrences, no -337 left)", (indexHtm
 const { MARKETS, currencyForMarket, paidFloorForMarket, planBookFor, PLAN_BOOK } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 
 console.log("== B: the 11 changed markets ==");
-check("roster is 71 markets (70 when -338 shipped; Honolulu added in Build -345; São Paulo, Bogotá and Gqeberha added in Build -346; Medellín added in Build -376)", MARKETS.length === 75, String(MARKETS.length));
+check("roster is 71 markets (70 when -338 shipped; Honolulu added in Build -345; São Paulo, Bogotá and Gqeberha added in Build -346; Medellín added in Build -376; Jacksonville added in Build -388)", MARKETS.length === 76, String(MARKETS.length));
 const CHANGED = {
   "barcelona": { name: "Barcelona", code: "EUR", symbol: "€", paidFloor: 45 },
   "lisbon": { name: "Lisbon", code: "EUR", symbol: "€", paidFloor: 45 },

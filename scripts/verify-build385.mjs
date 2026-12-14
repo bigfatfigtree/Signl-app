@@ -78,7 +78,7 @@ const crSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/campaign-re
 const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const buildSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8");
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
-const STAMP = "2026.12.13-387";
+const STAMP = "2026.12.14-388";
 check(`stamp ${STAMP} (lib + shell)`, buildSrc.includes(`exports.BUILD_ID = "${STAMP}"`) && indexHtml.includes(`window.__SIGNL_BUILD__ = "${STAMP}"`));
 check("(1) campaign-report exports the shared post totals helper", typeof campaignReport326.postTotals385 === "function" && crSrc.includes("function postTotals385(posts)"));
 check("(1) the stats compute reads the shared helper over the same posts list",

@@ -42,7 +42,7 @@ check("app.js stamp is 2026.12.09-289", indexHtml.includes("/app.js?v=2026.12.09
 console.log("== the new market ==");
 const { MARKETS, resolveTypedCity, normalizeMarketName, currencyForMarket, planBookFor } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 const { canonicalMarketName } = require(path.join(ROOT, "netlify/functions/lib/audience-markets.js"));
-check("roster is 65 markets (64 when -271 shipped; Myrtle Beach added in Build -282; the five South Africa markets added in Build -318; Honolulu added in Build -345; São Paulo, Bogotá and Gqeberha added in Build -346; Medellín added in Build -376)", MARKETS.length === 75, String(MARKETS.length));
+check("roster is 65 markets (64 when -271 shipped; Myrtle Beach added in Build -282; the five South Africa markets added in Build -318; Honolulu added in Build -345; São Paulo, Bogotá and Gqeberha added in Build -346; Medellín added in Build -376; Jacksonville added in Build -388)", MARKETS.length === 76, String(MARKETS.length));
 const ca = MARKETS.find((m) => m.id === "cote-dazur");
 check("Côte d'Azur market record exists", !!ca && ca.name === "Côte d'Azur" && ca.label === "Côte d'Azur, France" && ca.country === "France");
 check("Côte d'Azur city list carries the Riviera metro", !!ca && ["Nice", "Cannes", "Antibes", "Juan-les-Pins", "Menton", "Grasse", "Cagnes-sur-Mer", "Saint-Laurent-du-Var", "Villeneuve-Loubet", "Vallauris", "Le Cannet", "Mandelieu-la-Napoule", "Fréjus", "Frejus", "Saint-Raphaël", "Sainte-Maxime", "Saint-Tropez", "Vence", "Mougins", "Valbonne", "Èze", "Eze", "Beaulieu-sur-Mer", "Villefranche-sur-Mer", "Côte d'Azur", "Cote d'Azur"].every((c) => ca.cities.includes(c)));
@@ -182,7 +182,7 @@ try {
   const bootMarkets = boot.data.markets || [];
   const bootNames = bootMarkets.map((m) => m.name);
   check("bootstrap serves 71 markets including Côte d'Azur (70 when -271 shipped; Honolulu added in Build -345; São Paulo, Bogotá and Gqeberha added in Build -346)",
-    bootNames.length === 75 && bootNames.includes("Côte d'Azur"), String(bootNames.length));
+    bootNames.length === 76 && bootNames.includes("Côte d'Azur"), String(bootNames.length));
   const caBoot = bootMarkets.find((m) => m.name === "Côte d'Azur");
   check("bootstrap carries the exact label 'Côte d'Azur, France'", !!caBoot && caBoot.label === "Côte d'Azur, France", JSON.stringify(caBoot));
 

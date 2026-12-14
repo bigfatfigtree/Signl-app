@@ -47,7 +47,7 @@ check("app.js stamp is 2026.12.12-345", indexHtml.includes("/app.js?v=2026.12.12
 console.log("== the new market ==");
 const { MARKETS, resolveTypedCity, normalizeMarketName, parseTypedCity, currencyForMarket, planBookFor } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 const { canonicalMarketName } = require(path.join(ROOT, "netlify/functions/lib/audience-markets.js"));
-check("roster is 75 markets (71 when -345 shipped; São Paulo, Bogotá and Gqeberha added in Build -346; Medellín added in Build -376)", MARKETS.length === 75, String(MARKETS.length));
+check("roster is 76 markets (71 when -345 shipped; São Paulo, Bogotá and Gqeberha added in Build -346; Medellín added in Build -376; Jacksonville added in Build -388)", MARKETS.length === 76, String(MARKETS.length));
 
 const CITIES = ["Honolulu", "Waikiki", "Manoa", "Makiki", "Kalihi", "Kaimuki", "Kahala", "Nuuanu", "Palolo", "Ala Moana", "Moiliili", "McCully", "Aina Haina", "Niu Valley", "Hawaii Kai", "Aiea", "Pearl City", "Waipahu", "Waipio", "Waikele", "Ewa Beach", "Kapolei", "Makakilo", "Mililani", "Mililani Mauka", "Wahiawa", "Whitmore Village", "Schofield Barracks", "Haleiwa", "Waialua", "Mokuleia", "Pupukea", "Kahuku", "Laie", "Hauula", "Punaluu", "Kaaawa", "Kahaluu", "Ahuimanu", "Temple Valley", "Kaneohe", "Kailua", "Waimanalo", "Waianae", "Makaha", "Nanakuli", "Maili"];
 const m = MARKETS.find((x) => x.id === "honolulu");

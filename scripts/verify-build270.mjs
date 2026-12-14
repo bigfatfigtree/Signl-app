@@ -44,7 +44,7 @@ check("app.js stamp is 2026.12.09-289", indexHtml.includes("/app.js?v=2026.12.09
 console.log("== the two new markets ==");
 const { MARKETS, resolveTypedCity, normalizeMarketName, currencyForMarket } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 const { canonicalMarketName } = require(path.join(ROOT, "netlify/functions/lib/audience-markets.js"));
-check("roster is 65 markets (63 when -270 shipped; Côte d'Azur added in Build -271; Myrtle Beach added in Build -282; the five South Africa markets added in Build -318; Honolulu added in Build -345; São Paulo, Bogotá and Gqeberha added in Build -346; Medellín added in Build -376)", MARKETS.length === 75, String(MARKETS.length));
+check("roster is 65 markets (63 when -270 shipped; Côte d'Azur added in Build -271; Myrtle Beach added in Build -282; the five South Africa markets added in Build -318; Honolulu added in Build -345; São Paulo, Bogotá and Gqeberha added in Build -346; Medellín added in Build -376; Jacksonville added in Build -388)", MARKETS.length === 76, String(MARKETS.length));
 const ed = MARKETS.find((m) => m.id === "edmonton");
 check("Edmonton market record exists", !!ed && ed.name === "Edmonton" && ed.label === "Edmonton, Canada" && ed.country === "Canada");
 check("Edmonton city list carries the capital region", !!ed && ["Edmonton", "St. Albert", "Sherwood Park", "Spruce Grove", "Stony Plain", "Leduc", "Beaumont", "Fort Saskatchewan", "Devon", "Morinville", "Strathcona County", "Parkland County", "Leduc County"].every((c) => ed.cities.includes(c)));
@@ -200,7 +200,7 @@ try {
   const boot = await client()("GET", "/api/bootstrap");
   const bootNames = (boot.data.markets || []).map((m) => m.name);
   check("bootstrap serves 71 markets including Edmonton and Winnipeg (70 when -270 shipped; Honolulu added in Build -345; São Paulo, Bogotá and Gqeberha added in Build -346)",
-    bootNames.length === 75 && ["Edmonton", "Winnipeg"].every((n) => bootNames.includes(n)), String(bootNames.length));
+    bootNames.length === 76 && ["Edmonton", "Winnipeg"].every((n) => bootNames.includes(n)), String(bootNames.length));
 
   const quickClaim = async (email, handle, market) => {
     const c = client();

@@ -28,8 +28,8 @@ const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 
 console.log("== stamp ==");
-check("BUILD_ID is 2026.12.13-387", buildJs.includes('exports.BUILD_ID = "2026.12.13-387"'));
-check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-387"'));
+check("BUILD_ID is 2026.12.14-388", buildJs.includes('exports.BUILD_ID = "2026.12.14-388"'));
+check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.14-388"'));
 
 console.log("== architecture (static): the superseding gate ==");
 const hStart = routerJs.indexOf('seg[1] === "local-list"');
