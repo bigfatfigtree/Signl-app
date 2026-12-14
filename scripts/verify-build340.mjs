@@ -91,8 +91,8 @@ check("router: pmstate reads go through store.getMany (bounded), no unbounded pe
 check("client: Messages reads carry the 60s deadline and the templates read is decoupled with a catch",
   appJs.includes('api("GET", "/admin/platform-messages", null, { deadlineMs: 60000 })')
   && appJs.includes('api("GET", "/admin/message-templates", null, { deadlineMs: 60000 }).catch(() => ({ templates: adminMsg.templates || [] }))'));
-check("router: stats compute sums engagement from every post in the reportedPosts pass",
-  routerSrc.includes("engTotals340") && routerSrc.includes("saves: engTotals340.saves"));
+check("router: stats compute sums engagement from every post in the reportedPosts pass [as amended by Build -385: the single pass is now the shared postTotals385, which feeds both the count and every total exactly as this pin protected]",
+  routerSrc.includes("const postTotals = campaignReport326.postTotals385(posts);") && routerSrc.includes("saves: postTotals.saves"));
 check("router: stats-overview guard requires every engagement field numeric",
   routerSrc.includes('["views", "likes", "comments", "shares", "saves", "total", "reportedPosts"].every((k) => numOk(rec.engagement[k]))'));
 check("client: stats-overview mirror guard requires every engagement field numeric",

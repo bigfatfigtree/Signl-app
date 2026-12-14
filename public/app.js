@@ -6487,14 +6487,23 @@ async function loadBizWalletBookings125() {
   // with no Wallet structure around it. Render the explained
   // pre-launch empty state instead, the same shape the Plan and
   // Receipts segments show, and never fire the fetch.
-  if (isFoundingBusiness(state.user)) {
+  // Build -385 (2026-12-14 health failure): the guard now also
+  // covers businessPreLaunch — a business born ACTIVE at
+  // sign-up in a market that has not launched yet (the -283
+  // case Visits and Messages were fixed for, but this loader
+  // never got). Such an account slipped past the founding
+  // check, fired the fetch, and hit the server's launch gate,
+  // leaving the Bookings tab with no real content under the
+  // banner. Both pre-launch shapes now render the explained
+  // empty state, exactly like the sibling tabs.
+  if (isFoundingBusiness(state.user) || businessPreLaunch(state.user)) {
     host.innerHTML = `<div class="empty-card"><div class="ec-t">Bookings open when ${esc(foundingBizPlace(state.user))} opens</div><div class="ec-s">Your business is on the founding list, so no creator can be booked yet and nothing has been charged. When your market opens and you book a creator paid, at their rate, charged to your card on file and held by Magpie, each booking shows up here with its cost and its status.</div></div>`;
     return;
   }
   try {
     const data = await api("GET", "/bookings");
     if (!document.getElementById("biz-wallet-bookings")) return;
-    const bookings = data.bookings || [];
+    const bookings = (data && data.bookings) || [];
     const paid = bookings.filter((b) => b.paidLane);
     const coupons = bookings.filter((b) => b.kind === "coupon");
     const stWord = (b) => b.paidLane.escrowState === "released" ? "Paid out" : b.paidLane.escrowState === "refunded" ? "Refunded" : b.post ? "Post live — held" : "Booked — held";
@@ -6504,7 +6513,11 @@ async function loadBizWalletBookings125() {
   <p class="small muted" style="margin:8px 2px 0">Visits you paid with a coupon instead of cash. The value is store value at your business, and it counts as spent only when the creator spends it — the spend code on the visit card is how it gets recorded.</p>
   <div class="wcard" style="padding-top:8px;padding-bottom:8px">${coupons.map((b) => { const cs = b.couponSpend || {}; return `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(b.title)}</div><div class="lib-meta">${esc(b.creatorName || "")} &middot; ${esc(couponSummaryClient(b.coupon, b.businessName))}${cs.face ? ` &middot; <strong>$${fmtMoney(cs.spent || 0)} spent</strong> of $${fmtMoney(cs.face)}` : ""}${cs.status === "expired" || cs.status === "closed" ? " &middot; closed at expiry" : ""}</div></div><span class="badge ${cs.status === "spent" ? "ok" : cs.status === "expired" || cs.status === "closed" ? "warn" : b.post ? "ok" : "info"}">${cs.status === "spent" ? "Fully spent" : cs.status === "expired" || cs.status === "closed" ? "Closed" : cs.status === "partly_spent" ? "Partly spent" : b.post ? "Post live" : "Booked"}</span></div>`; }).join("")}</div>` : ""}`;
   } catch (err) {
-    host.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    // Build -385: never a silent blank and never a dead end —
+    // whatever went wrong (the fetch or one odd record in the
+    // render), the tab says so in plain words and offers the
+    // retry that reloads just this segment.
+    host.innerHTML = `<div class="empty-card"><div class="ec-t">Your bookings could not load just now</div><div class="ec-s">Nothing is lost — your bookings are still on your account. ${esc((err && err.message) || "")}</div><button type="button" class="btn small-btn" style="margin-top:10px" onclick="loadBizWalletBookings125()">Retry</button></div>`;
   }
 }
 // Build -136: the strip is a complete jump-nav — every real

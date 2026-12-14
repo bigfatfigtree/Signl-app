@@ -2142,90 +2142,43 @@ async function refreshAdminStatsSummary244() {
     roi: actAgg.roi,
     offersCreated: offers.length,
     applications: applications.length,
-    // postsDelivered is NOT posts.length: the fenced
-    // engagement pass below assigns it the count of REAL
-    // posts only (Build -368 fix pass; independent review
-    // of the -367 draft, §5(i) — the raw count included the
-    // 35 seeded demo posts). Placeholder 0 until that pass
-    // runs, a few lines down in this same function.
+    // postsDelivered is assigned by the shared post-series
+    // pass below (Build -385): the count of every tracked
+    // post, the same records Campaign Reports lists.
+    // Placeholder 0 until that pass runs, a few lines down
+    // in this same function.
     postsDelivered: 0,
   };
-  // Engagement: labeled creator-reported, with the count of
-  // posts that carry any reported number; the zero state is
-  // real (reportedPosts 0 and the client prints the empty
-  // line). Build -340: the totals are summed HERE, from every
-  // post via engagementFor226 — the same pass that counts
-  // reportedPosts. They used to ride the booking-joined agg
-  // (actAgg), which only ever sees the FIRST post mapped to
-  // each booking in postByBooking: a reported post whose
-  // booking record is missing, or a second post on one
-  // booking, counted toward reportedPosts but contributed
-  // nothing to the totals, so a card (Saves, in the
-  // 2026-12-12 health check) could sit empty while its
-  // siblings showed values. One pass over the posts now feeds
-  // both the count and every total, so the section can never
-  // disagree with itself. The Activity section above keeps
-  // the booking-joined agg exactly as before (its numbers are
-  // per-visit by definition).
-  let reportedPosts = 0;
-  const engTotals340 = { views: 0, likes: 0, comments: 0, shares: 0, saves: 0, total: 0 };
-  // Build -368 (Jeff's ruling, 2026-12-13: "I only want to see
-  // real people always. I don't care about test and deletions."):
-  // this pass counts REAL posts only. The 2026-12-13 breakdown
-  // proved the live Overview totals (708,386 views) were 100%
-  // seeded demo data: the Build -285 Sample Cafe post and the
-  // Build -291 demo-scenario posts, every one stamped
-  // sample:true and authored by tester-flagged @sample.signl.demo
-  // accounts, while this function's own creator counts above
-  // already exclude tester users via isTester. A post is now
-  // excluded when the post itself is sample-flagged
-  // (post.sample === true) or when its creator is a tester user
-  // (isTester, the same predicate the creator counts use).
-  // The creator lookup rides the user list this function
-  // already loaded (`all`, one allUsers() pass at the top) via
-  // an in-memory id map — zero new store reads, no per-post
-  // store.get (LOADER RULE). reportedPosts counts only the
-  // included posts, so the Overview honestly reads 0 until the
-  // first real campaign post lands. No demo record is deleted
-  // or modified; this is counting only. The rest of the
-  // Activity section above (per-visit, booking-joined) is
-  // unchanged; its postsDelivered field is assigned from this
-  // pass's fenced count just below (fix pass, review §5(i)).
-  const userById368 = new Map();
-  for (const u of all) if (u && u.id) userById368.set(u.id, u);
-  let realPosts368 = 0;
-  for (const p of posts) {
-    if (!p || p.sample === true) continue;
-    const postCreator368 = p.creatorId ? userById368.get(p.creatorId) : null;
-    if (postCreator368 && isTester(postCreator368)) continue;
-    realPosts368 += 1;
-    const eg = engagementFor226(p);
-    if (eg.views != null || eg.likes != null || eg.comments != null || eg.shares != null || eg.saves != null) reportedPosts += 1;
-    for (const k of ["views", "likes", "comments", "shares", "saves"]) engTotals340[k] += eg[k] || 0;
-  }
-  engTotals340.total = engTotals340.views + engTotals340.likes + engTotals340.comments + engTotals340.shares + engTotals340.saves;
-  // Build -368 fix pass (independent review of the -367
-  // draft, §5(i), BLOCKING): activity.postsDelivered was a
-  // raw posts.length — it counted all 35 seeded demo posts
-  // and renders as the "Posts delivered" cell in the Stats
-  // Overview's Activity panel, directly above this
-  // Engagement band. It now carries this pass's fenced
-  // count: every post that passed the sample/tester fence
-  // above, whether or not it carries metrics (that is what
-  // distinguishes it from reportedPosts). The rest of the
-  // Activity band (visits / counted customers / register
-  // spend / ROI) still rides the shared booking aggregate
-  // above, untouched — fencing that is a separate scoping
-  // decision for Jeff, per the same review.
-  activity.postsDelivered = realPosts368;
+  // Engagement + Posts delivered: ONE shared post series.
+  // Build -385 (Jeff's fix order, 2026-12-14, on the platform
+  // health check): the Overview's post numbers now come from
+  // campaignReport326.postTotals385 — the same helper family
+  // Campaign Reports reads (reportModel326), over the same
+  // post records and the same top-level metric fields — so
+  // the Overview can never again disagree with Campaign
+  // Reports. This replaces the Build -368 sample/tester
+  // fence for the POST numbers only: that fence left the
+  // Overview reading "No post reports yet" and a zero Posts
+  // delivered while Campaign Reports listed every tracked
+  // post with its numbers (the 2026-12-14 health failure).
+  // The fence was counting-only, so no record changes here;
+  // the PEOPLE counts in this same function (creators,
+  // businesses) keep their tester exclusions untouched, and
+  // the rest of the Activity band (visits / counted
+  // customers / register spend / ROI) still rides the shared
+  // booking aggregate above, untouched. A metric no tracked
+  // post carries (Saves, on the live store today) sums to 0:
+  // the honest state of the source data.
+  const postTotals = campaignReport326.postTotals385(posts);
+  activity.postsDelivered = postTotals.postsDelivered;
   const engagement = {
-    views: engTotals340.views,
-    likes: engTotals340.likes,
-    comments: engTotals340.comments,
-    shares: engTotals340.shares,
-    saves: engTotals340.saves,
-    total: engTotals340.total,
-    reportedPosts,
+    views: postTotals.views,
+    likes: postTotals.likes,
+    comments: postTotals.comments,
+    shares: postTotals.shares,
+    saves: postTotals.saves,
+    total: postTotals.total,
+    reportedPosts: postTotals.reportedPosts,
   };
   // Revenue: the figures the Revenue view already derives
   // (ccPrep + ccMoneyAgg over the charge ledger and the books).

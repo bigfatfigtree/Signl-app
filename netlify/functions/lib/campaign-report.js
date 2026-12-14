@@ -457,6 +457,32 @@ function metricDelta326(snaps, key, nowMs) {
   return d > 0 ? { delta: d, label: baseLabel } : null;
 }
 
+// Build -385: the ONE post-series totals every admin surface
+// shares. Campaign Reports (reportModel326 above) reads each
+// post's top-level metric fields; this helper sums those exact
+// fields over the exact same post records, so any surface that
+// totals posts through here can never disagree with the
+// Campaign Reports cards. postsDelivered counts every tracked
+// post; reportedPosts counts the posts carrying at least one
+// recorded metric; a metric no post carries sums to 0 (the
+// honest state of the source data, never a hidden number).
+function postTotals385(posts) {
+  const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const totals = { postsDelivered: 0, reportedPosts: 0, views: 0, likes: 0, comments: 0, shares: 0, saves: 0, total: 0 };
+  for (const p of posts || []) {
+    if (!p) continue;
+    totals.postsDelivered += 1;
+    let any = false;
+    for (const k of METRIC_KEYS_226) {
+      const v = num(p[k]);
+      if (v !== null) { totals[k] += v; any = true; }
+    }
+    if (any) totals.reportedPosts += 1;
+  }
+  totals.total = totals.views + totals.likes + totals.comments + totals.shares + totals.saves;
+  return totals;
+}
+
 function reportModel326(post, booking, creator, business, nowMs, walkins334) {
   const now = nowMs || Date.now();
   const snaps = Array.isArray(post.snapshots) ? post.snapshots : [];
@@ -1007,6 +1033,7 @@ module.exports = {
   runPublicPostSync326,
   reportCostBasis326,
   reportModel326,
+  postTotals385,
   campaignReportHtml326,
   campaignReportNotFoundHtml326,
 };

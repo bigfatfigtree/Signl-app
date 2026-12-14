@@ -55,6 +55,10 @@
 //       assigned from this pass. The rest of the Activity
 //       band (the shared booking aggregate) is untouched,
 //       per the reviewer's scoping ruling.
+//       [Build -385 amendment, 2026-12-14: the part (b) fence
+//       was reversed for the post numbers only — see section
+//       C's amendment note. Part (a) and the people counts
+//       stand exactly as built here.]
 // Run: node scripts/verify-build368.mjs
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -93,7 +97,7 @@ const routerSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.
 const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const buildSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8");
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
-check("stamp 2026.12.13-384 (lib + shell)", buildSrc.includes('exports.BUILD_ID = "2026.12.13-384"') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-384"'));
+check("stamp 2026.12.13-385 (lib + shell)", buildSrc.includes('exports.BUILD_ID = "2026.12.13-385"') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-385"'));
 check("(a) payload carries the Home-definition headline (platformTotals126 over the scoped list)",
   routerSrc.includes("realCreators: platformTotals126(users).creatorsSignedUp"));
 check("(a) payload carries the business headline on Home's business definition (reviewCounts288)",
@@ -109,13 +113,18 @@ check("(a) client fallback recounts with the identical predicate (approved|pendi
   appJs.includes('(u.status === "approved" || u.status === "pending") && !u.tester'));
 check("(a) section head prints the real-people headline first, list counts after",
   appJs.includes("<strong>${adminQueueRealCount368(data, role)} signed up</strong> &middot; ${d.pend.length} pending &middot; ${d.dec.length} decided"));
-const engSliceStart = routerSrc.indexOf("const userById368 = new Map();");
-const engSlice = engSliceStart >= 0 ? routerSrc.slice(engSliceStart, routerSrc.indexOf("engTotals340.total", engSliceStart)) : "";
-check("(b) engagement pass fences sample-flagged posts", engSlice.includes("p.sample === true"));
-check("(b) engagement pass fences tester creators via the function's own isTester predicate", engSlice.includes("isTester(postCreator368)"));
-check("(b) creator lookup rides the already-loaded user list (in-memory map)", engSlice.includes("userById368.get(p.creatorId)"));
-check("(b) LOADER RULE: the fenced pass adds no store reads and no fresh bulk loads",
-  !!engSlice && !engSlice.includes("store.get") && !engSlice.includes("allUsers(") && !engSlice.includes("allPosts("));
+// Build -385 amendment: the (b) fence pins below originally
+// asserted the sample/tester fence's code shape. -385 removed
+// that fence for the post numbers (see section C's note); the
+// pins now assert the shared-series shape that replaced it.
+check("(b) [as amended by -385] the stats compute reads the shared post series (postTotals385)",
+  routerSrc.includes("const postTotals = campaignReport326.postTotals385(posts);"));
+check("(b) [as amended by -385] the -368 fenced pass is gone (no second series in the compute)",
+  !routerSrc.includes("realPosts368") && !routerSrc.includes("userById368"));
+check("(b) [as amended by -385] postsDelivered is assigned from the shared pass",
+  routerSrc.includes("activity.postsDelivered = postTotals.postsDelivered;"));
+check("(b) LOADER RULE: the stats compute adds no per-post store reads in the post pass",
+  !routerSrc.slice(routerSrc.indexOf("const postTotals = campaignReport326.postTotals385(posts);"), routerSrc.indexOf("const engagement = {")).includes("store.get"));
 check("(b) creator counts in the same function still use the untouched totals pass",
   routerSrc.includes("const totals = platformTotals126(all);"));
 
@@ -240,7 +249,20 @@ await business("tbiz368", { status: "approved", tester: true });
 }
 
 // --- C: Part (b) — Stats Overview engagement ------------------
-console.log("== C: Stats Overview engagement (demo posts fenced) ==");
+// Build -385 AMENDMENT (2026-12-14): the demo-post fence this
+// section originally asserted was REVERSED by Build -385 on
+// Jeff's fix order after the 2026-12-14 platform health check:
+// the fenced Overview read "No post reports yet" / 0 delivered
+// while Campaign Reports listed every tracked post with its
+// numbers, and Jeff ordered the disagreement fixed. The
+// Overview's post numbers now come from the shared post
+// series (campaignReport326.postTotals385 — the same records
+// and fields Campaign Reports reads), so the demo posts count
+// here exactly as they do there. The PEOPLE counts (queue
+// headline above, creator counts below) keep their -368
+// real-people fences untouched. Expected values in this
+// section are the shared-series sums.
+console.log("== C: Stats Overview engagement (shared post series, -385) ==");
 // Demo posts in the production pattern (Build -291/-285
 // seeders): sample:true, authored by the tester-flagged
 // sample creator, placeholder URL, deterministic metrics.
@@ -258,12 +280,12 @@ await runAdminStatsSummary244({ force: true });
   const stats = await admin("GET", "/api/admin/stats-overview");
   const eng = (stats.data && stats.data.engagement) || {};
   check("stats-overview serves a ready payload", stats.status === 200 && stats.data && stats.data.preparing === false, `${stats.status}`);
-  check("demo-only store: every engagement total is honestly 0",
-    eng.views === 0 && eng.likes === 0 && eng.comments === 0 && eng.shares === 0 && eng.saves === 0 && eng.total === 0, JSON.stringify(eng));
-  check("demo-only store: reportedPosts is 0", eng.reportedPosts === 0, JSON.stringify(eng));
+  check("demo-only store: engagement totals are the shared-series sums (the same numbers Campaign Reports shows)",
+    eng.views === 55476 && eng.likes === 3875 && eng.comments === 332 && eng.shares === 168 && eng.saves === 0 && eng.total === 59851, JSON.stringify(eng));
+  check("demo-only store: reportedPosts is 4 (every tracked post with metrics)", eng.reportedPosts === 4, JSON.stringify(eng));
   const act0 = (stats.data && stats.data.activity) || {};
-  check("demo-only store: activity.postsDelivered is 0 (same fence as the engagement pass — fix pass, review §5(i))",
-    act0.postsDelivered === 0, JSON.stringify(act0));
+  check("demo-only store: activity.postsDelivered is 4 (every tracked post, as Campaign Reports lists)",
+    act0.postsDelivered === 4, JSON.stringify(act0));
   const cr = (stats.data && stats.data.creators) || {};
   check("creator counts in the same compute are the real-people counts (signedUp 3, approved 1, pending 2)",
     cr.signedUp === 3 && cr.approved === 1 && cr.pending === 2, JSON.stringify(cr));
@@ -275,12 +297,12 @@ await runAdminStatsSummary244({ force: true });
 {
   const stats = await admin("GET", "/api/admin/stats-overview");
   const eng = (stats.data && stats.data.engagement) || {};
-  check("one real post: totals equal exactly that post's numbers",
-    eng.views === 1234 && eng.likes === 56 && eng.comments === 7 && eng.shares === 3 && eng.saves === 2 && eng.total === 1302, JSON.stringify(eng));
-  check("one real post: reportedPosts is 1", eng.reportedPosts === 1, JSON.stringify(eng));
+  check("one real post added: totals are the shared-series sums including it",
+    eng.views === 56710 && eng.likes === 3931 && eng.comments === 339 && eng.shares === 171 && eng.saves === 2 && eng.total === 61153, JSON.stringify(eng));
+  check("one real post added: reportedPosts is 5", eng.reportedPosts === 5, JSON.stringify(eng));
   const act1 = (stats.data && stats.data.activity) || {};
-  check("one real post: activity.postsDelivered is 1 (fix pass, review §5(i))",
-    act1.postsDelivered === 1, JSON.stringify(act1));
+  check("one real post added: activity.postsDelivered is 5",
+    act1.postsDelivered === 5, JSON.stringify(act1));
   const cr = (stats.data && stats.data.creators) || {};
   check("creator counts unchanged by the engagement edit (signedUp 3, approved 1, pending 2)",
     cr.signedUp === 3 && cr.approved === 1 && cr.pending === 2, JSON.stringify(cr));

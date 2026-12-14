@@ -49,7 +49,7 @@ const appJs = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
 const introCss = fs.readFileSync(path.join(root, "public/intro.css"), "utf8");
 const routerJs = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 
-check("stamp: BUILD_ID is 2026.12.13-384 (lib + shell)", buildJs.includes('exports.BUILD_ID = "2026.12.13-384";') && indexHtml.includes("2026.12.13-384") && !indexHtml.includes("2026.12.12-352"));
+check("stamp: BUILD_ID is 2026.12.13-385 (lib + shell)", buildJs.includes('exports.BUILD_ID = "2026.12.13-385";') && indexHtml.includes("2026.12.13-385") && !indexHtml.includes("2026.12.12-352"));
 
 const seg = (src, a, b) => { const i = src.indexOf(a); const j = src.indexOf(b, i); return i < 0 || j < 0 ? "" : src.slice(i, j); };
 const signinSeg = seg(appJs, "function renderSignin()", "async function doSignin");
