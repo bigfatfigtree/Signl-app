@@ -48804,8 +48804,18 @@ async function route(event) {
       if (user.role !== "creator") return err(403, "Creators only");
       const offer383 = await affiliateLocal383.offerById383(store, seg[2]);
       if (!offer383 || offer383.status !== "open") return err(404, "That affiliate offer is not open.");
-      if (offer383.businessId === user.id) return err(403, "A business cannot accept its own offer.");
       const biz383 = await store.get(`user:${offer383.businessId}`);
+      // No-self-matching addendum (SELF-MATCH-REVIEW S6, Jeff,
+      // 2026-12-14): the old same-id 403 here could never fire
+      // for a dual-account pair (the caller's creator id never
+      // equals their business record's id). The family set
+      // covers the linked pair; the pair check against the
+      // business record behind the offer (the bounded get
+      // above, already this route's one sanctioned get) also
+      // catches a same-email pair whose link is damaged. No
+      // code is minted for a self-accept: acceptOffer383 never
+      // runs on this path.
+      if ((await selfFamilyIds(user)).has(offer383.businessId) || selfPairSame(user, biz383)) return err(403, SELF_MATCH_CREATOR_MSG);
       const acc383 = await affiliateLocal383.acceptOffer383(store, offer383, user, biz383, nowIso());
       if (acc383.created) {
         await logEvent({ type: "affiliate_offer_accepted", actorId: user.id, actorRole: "creator", subjectId: offer383.id, market: offer383.market, data: { businessId: offer383.businessId, code: acc383.acceptance.code, commissionPct: offer383.commissionPct } });
@@ -48822,8 +48832,22 @@ async function route(event) {
       const myAccs383 = await affiliateLocal383.acceptancesForCreator383(store, user.id);
       const accByOffer383 = new Map(myAccs383.map((a) => [a.offerId, a]));
       const open383 = await affiliateLocal383.openOffers383(store);
+      // No-self-matching addendum (SELF-MATCH-REVIEW S6): the
+      // board never shows the creator offers from her own
+      // business side. Family set covers the linked pair; the
+      // pair check against each offer's business record (one
+      // bounded getMany over the distinct business ids already
+      // on this board) also catches a same-email pair whose
+      // link is damaged. Same pattern as the creator feed.
+      const selfFamAff383 = await selfFamilyIds(user);
+      const bizIdsAff383 = [...new Set(open383.map((o) => o.businessId).filter(Boolean))];
+      const bizMapAff383 = new Map();
+      if (bizIdsAff383.length) {
+        try { for (const r of await store.getMany(bizIdsAff383.map((id) => `user:${id}`))) { if (r.value && r.value.id) bizMapAff383.set(r.value.id, r.value); } } catch (e) { /* pair check degrades to the family set */ }
+      }
       const offers383 = [];
       for (const o of open383) {
+        if (selfFamAff383.has(o.businessId) || selfPairSame(user, bizMapAff383.get(o.businessId))) continue;
         if (!isListedInMarket(user, o.market) && !accByOffer383.has(o.id)) continue;
         const acc383 = accByOffer383.get(o.id) || null;
         offers383.push({ offer: affiliateLocal383.offerView383(o), accepted: !!acc383, code: acc383 ? acc383.code : null });

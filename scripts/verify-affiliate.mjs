@@ -23,6 +23,11 @@
 //      (commission owed == the full preset % of the entered
 //      ticket totals, magpieCut 0 on the stored records),
 //      own-code redemption refused, one code per ticket.
+//   4. SELF-MATCH ADDENDUM (SELF-MATCH-REVIEW S6): dual-pair
+//      cases, linked AND unlinked same-email — self-accept
+//      refused with NO affiliate code minted, own offers
+//      absent from the creator board, and an unrelated
+//      creator's accept + board flow still working.
 // Run: node scripts/verify-affiliate.mjs
 import { spawn, execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -63,6 +68,7 @@ check("server: codes ride the -351 builders", libSrc.includes("national.affiliat
 check("client: setup + briefing card + counter + staff + creator card present", appJs.includes("affiliateBizHtml383") && appJs.includes("When someone says a creator's name, tap it in.") && appJs.includes("affiliateCounterRedeem383") && appJs.includes("staffAffiliateRedeem383") && appJs.includes("affiliateCreatorHtml383") && appJs.includes("loadAffiliateCreator383"));
 check("client + server copy: Magpie takes no cut", appJs.includes("Magpie takes no cut of it") && appJs.includes("Magpie takes no cut of affiliate earnings") && libSrc.includes("Magpie takes no cut"));
 check("no skim field or platform percentage anywhere in the lane", !/platformPct|magpieCut:\s*[1-9]|skimPct|platformCommission/.test(libSrc) && !/platformPct|skimPct|platformCommission/.test(routerSrc.slice(routerSrc.indexOf("local affiliate lane (Build -383)"), routerSrc.indexOf("local affiliate lane (Build -383)") + 12000)));
+check("addendum wiring: accept guard is the family/pair check (not the dead same-id check) and the board filters by family", routerSrc.includes("selfPairSame(user, biz383)") && routerSrc.includes("selfFamAff383") && !routerSrc.includes("A business cannot accept its own offer."));
 
 // ---------------- unit checks ----------------
 console.log("== unit: presets ==");
@@ -257,6 +263,58 @@ try {
   check("the owner turns it back on", on.status === 200 && on.data.offer.status === "open");
   const foreignPatch = await biz2("PATCH", `/api/affiliate/offers/${offerId}`, { status: "off" });
   check("another business cannot touch the offer", foreignPatch.status === 404, String(foreignPatch.status));
+
+  console.log("== api: SELF-MATCH ADDENDUM — dual pairs (linked + unlinked) ==");
+  const dbKeys = () => Object.keys(JSON.parse(fs.readFileSync(DB, "utf8")));
+  const noSelfAcceptance = (oid, cid) => !dbKeys().some((k) => k === `affaccept:${oid}:${cid}` || k === `affacceptbycreator:${cid}:${oid}`);
+
+  // LINKED pair: biz-dual383 <-> cr-dual383 (mutual link, same email).
+  const dualBizC = client();
+  const dualCrC = client();
+  check("linked pair: business side signs in", (await dualBizC("POST", "/api/auth/login", { email: "dual383@fixtures.dev", password: "BizPass!383" })).status === 200);
+  await dualCrC("POST", "/api/auth/login", { email: "dual383@fixtures.dev", password: "BizPass!383" });
+  const meDual0 = await dualCrC("GET", "/api/auth/me");
+  if (meDual0.data.user && meDual0.data.user.role !== "creator") await dualCrC("POST", "/api/auth/switch-side", {});
+  const meDual = await dualCrC("GET", "/api/auth/me");
+  check("linked pair: second sign-in switches to the creator side", meDual.data.user && meDual.data.user.role === "creator" && meDual.data.user.id === "cr-dual383", JSON.stringify(meDual.data).slice(0, 200));
+  const dualCreated = await dualBizC("POST", "/api/affiliate/offers", { perkId: "pct10", commissionPct: 10 });
+  const dualOfferId = dualCreated.data.offer && dualCreated.data.offer.id;
+  check("linked pair: the business side creates its affiliate offer", dualCreated.status === 201 && !!dualOfferId, JSON.stringify(dualCreated.data).slice(0, 200));
+  const dualBoard = await dualCrC("GET", "/api/affiliate/mine");
+  check("linked pair: own business's offer is ABSENT from the creator board", dualBoard.status === 200 && !((dualBoard.data.offers || []).some((o) => o.offer.id === dualOfferId)), JSON.stringify((dualBoard.data.offers || []).map((o) => o.offer.id)));
+  check("linked pair: an unrelated business's offer IS on her board (board still works)", (dualBoard.data.offers || []).some((o) => o.offer.id === offerId));
+  const dualAccept = await dualCrC("POST", `/api/affiliate/offers/${dualOfferId}/accept`, {});
+  check("linked pair: self-accept refused 403", dualAccept.status === 403, `${dualAccept.status} ${JSON.stringify(dualAccept.data).slice(0, 160)}`);
+  check("linked pair: NO affiliate code minted for the self-accept (no acceptance records in the store)", noSelfAcceptance(dualOfferId, "cr-dual383"));
+  const dualReport = await dualBizC("GET", `/api/affiliate/offers/${dualOfferId}/report`);
+  check("linked pair: the business report shows no creator row for its own creator side", dualReport.status === 200 && !((dualReport.data.creators || []).some((c) => c.creatorId === "cr-dual383")), JSON.stringify(dualReport.data.creators || []).slice(0, 200));
+  const mayaDual = await maya("POST", `/api/affiliate/offers/${dualOfferId}/accept`, {});
+  check("linked pair control: an unrelated creator CAN accept the dual business's offer", mayaDual.status === 200 && /^MAYA383-/.test((mayaDual.data.acceptance || {}).code || ""), JSON.stringify(mayaDual.data).slice(0, 200));
+  const mayaBoard2 = await maya("GET", "/api/affiliate/mine");
+  check("linked pair control: the dual offer is on the unrelated creator's board as accepted", (mayaBoard2.data.offers || []).some((o) => o.offer.id === dualOfferId && o.accepted === true));
+
+  // UNLINKED pair: biz-dualu383 + cr-dualu383 (same email, NO link —
+  // the damaged-link case; sessions seeded directly by the seed).
+  const sessTokens = JSON.parse(fs.readFileSync(DB + ".sessions.json", "utf8"));
+  async function sessCall(token, method, p, body) {
+    const res = await fetch(BASE + p, { method, headers: { "Content-Type": "application/json", Cookie: `signl_session=${token}` }, body: body ? JSON.stringify(body) : undefined });
+    const text = await res.text();
+    let data; try { data = JSON.parse(text); } catch (e) { data = { raw: text }; }
+    return { status: res.status, data };
+  }
+  const unlBiz = (m, p, b) => sessCall(sessTokens["biz-dualu383"], m, p, b);
+  const unlCr = (m, p, b) => sessCall(sessTokens["cr-dualu383"], m, p, b);
+  const unlCreated = await unlBiz("POST", "/api/affiliate/offers", { perkId: "pct10", commissionPct: 10 });
+  const unlOfferId = unlCreated.data.offer && unlCreated.data.offer.id;
+  check("unlinked pair: the business side creates its affiliate offer (seeded session)", unlCreated.status === 201 && !!unlOfferId, JSON.stringify(unlCreated.data).slice(0, 200));
+  const unlBoard = await unlCr("GET", "/api/affiliate/mine");
+  check("unlinked pair: own business's offer is ABSENT from the creator board", unlBoard.status === 200 && !((unlBoard.data.offers || []).some((o) => o.offer.id === unlOfferId)), JSON.stringify((unlBoard.data.offers || []).map((o) => o.offer.id)));
+  check("unlinked pair: an unrelated business's offer IS on her board", (unlBoard.data.offers || []).some((o) => o.offer.id === offerId));
+  const unlAccept = await unlCr("POST", `/api/affiliate/offers/${unlOfferId}/accept`, {});
+  check("unlinked pair: self-accept refused 403 (pair check catches what the family set cannot)", unlAccept.status === 403, `${unlAccept.status} ${JSON.stringify(unlAccept.data).slice(0, 160)}`);
+  check("unlinked pair: NO affiliate code minted for the self-accept", noSelfAcceptance(unlOfferId, "cr-dualu383"));
+  const benUnl = await ben("POST", `/api/affiliate/offers/${unlOfferId}/accept`, {});
+  check("unlinked pair control: an unrelated creator CAN accept the unlinked business's offer", benUnl.status === 200 && /^BEN383-/.test((benUnl.data.acceptance || {}).code || ""), JSON.stringify(benUnl.data).slice(0, 200));
 } finally {
   await stopServer();
 }
