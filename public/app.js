@@ -39498,6 +39498,11 @@ function renderAdminActivation387() {
   const people = state.act387People || { rows: [], total: 0, page: 1, pages: 1 };
   const f = state.act387Filter || { q: "", market: "", page: 1 };
   const marketNames = (d.markets || []).map((m) => m.name);
+  const picked = (state.act387CityPick || []).filter((n) => marketNames.includes(n));
+  state.act387CityPick = picked;
+  const totalMarkets = (d.markets || []).length;
+  const labelOf = {};
+  (d.markets || []).forEach((m) => { labelOf[m.name] = m.label || m.name; });
   const sel = f.market || "";
   const selCounts = sel && d.marketActivation ? d.marketActivation[sel] : null;
   el.innerHTML = `
@@ -39510,10 +39515,25 @@ function renderAdminActivation387() {
     </section>
     <h3 style="margin:18px 0 8px">Markets</h3>
     <p class="muted small" style="margin:0 0 10px">Each market and whether it is live. This is the same live state the Markets room shows.</p>
+    <div style="text-align:left;margin:0 0 4px">
+      <p style="margin:0 0 2px"><strong>Show cities</strong></p>
+      <p class="muted small" style="margin:0 0 8px">Pick one or more cities to see just those.</p>
+      <div id="act387-picker" style="position:relative;width:100%;max-width:520px">
+        <button class="btn small-btn ghost" id="act387-picker-btn" onclick="return act387CityPickerToggle()">Choose cities</button>
+        <div id="act387-picker-panel" style="display:none;position:absolute;z-index:40;top:calc(100% + 6px);left:0;right:0;background:#fff;border:1px solid #d8d8d8;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.14);padding:10px">
+          <input id="act387-city-search" type="text" placeholder="Type a city name" autocomplete="off" style="width:100%;margin:0 0 6px">
+          <div id="act387-city-list" style="max-height:260px;overflow:auto">
+          ${(d.markets || []).map((m) => `<label data-act387-optrow style="display:flex;gap:8px;align-items:center;padding:8px 6px;cursor:pointer"><input type="checkbox" data-act387-opt="${esc(m.name)}"${picked.includes(m.name) ? " checked" : ""}><span>${esc(m.label || m.name)}</span></label>`).join("")}
+          </div>
+        </div>
+      </div>
+      <div id="act387-chips" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 0">${act387ChipsHtml(picked, labelOf)}</div>
+      <p id="act387-city-count" class="muted small" style="margin:8px 0 0">${act387CityCountLine(picked.length, totalMarkets)}</p>
+    </div>
     <div class="mkt-grid">
     ${(d.markets || []).map((m) => {
       const a = (d.marketActivation || {})[m.name] || {};
-      return `<div class="panel mkt-card"><div class="mkt-card-head"><div><strong class="mkt-name">${esc(m.label || m.name)}</strong></div>${m.live ? `<span class="badge ok">Live</span>` : `<span class="badge info">Not live</span>`}</div>
+      return `<div class="panel mkt-card" data-act387-market="${esc(m.name)}"><div class="mkt-card-head"><div><strong class="mkt-name">${esc(m.label || m.name)}</strong></div>${m.live ? `<span class="badge ok">Live</span>` : `<span class="badge info">Not live</span>`}</div>
       <div class="mkt288-nums">
         <div class="mkt288-cell"><span class="mkt288-num">${fmtNum(m.creatorsApproved || 0)}</span><span class="mkt288-lbl">Approved creators</span></div>
         <div class="mkt288-cell"><span class="mkt288-num">${fmtNum(m.creatorsApprovedComplete || 0)}</span><span class="mkt288-lbl">Finished profiles</span></div>
@@ -39536,6 +39556,82 @@ function renderAdminActivation387() {
     ${(people.rows || []).map((r) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(r.name)}</strong>${r.handle ? ` <span class="muted">@${esc(r.handle)}</span>` : ""}<span class="small muted">${esc(r.market || "")} · ${r.status === "approved" ? "Approved" : "Pending"} · ${r.profileComplete ? "Profile finished" : "Profile not finished"}</span><span class="small"><strong>${esc(act387NationalLine(r))}</strong>${r.nationalState !== "activated" && r.reason ? ` <span class="muted">${esc(r.reason)}</span>` : ""}</span></div><div class="a138-row-side" style="display:flex;gap:6px;flex-wrap:wrap">${r.status === "approved" && !r.tester ? `<button class="btn small-btn" onclick="return act387Override('${esc(r.id)}','on')">Activate</button>` : `<span class="small muted">${r.status !== "approved" ? "Activate needs an approved creator" : "Tester accounts cannot be activated"}</span>`}<button class="btn small-btn ghost" onclick="return act387Override('${esc(r.id)}','off')">Hold back</button>${r.override ? `<button class="btn small-btn ghost" onclick="return act387Override('${esc(r.id)}',null)">Clear</button>` : ""}</div></div>`).join("") || `<p class="muted">No creators match that search.</p>`}
     </div>
     <div style="display:flex;gap:10px;align-items:center;margin:12px 0"><span class="muted small">${fmtNum(people.total || 0)} creators · page ${fmtNum(people.page || 1)} of ${fmtNum(people.pages || 1)}</span>${(people.page || 1) < (people.pages || 1) ? `<button class="btn small-btn ghost" onclick="return act387More()">More</button>` : ""}${(people.page || 1) > 1 ? `<button class="btn small-btn ghost" onclick="return act387Prev()">Back</button>` : ""}</div>`;
+  act387WireCityPicker();
+  act387ApplyCityPick();
+}
+function act387ChipsHtml(picked, labels) {
+  if (!picked.length) return "";
+  return picked.map((n) => `<span style="display:inline-flex;align-items:center;gap:6px;border:1px solid #c9c9c9;border-radius:14px;padding:3px 6px 3px 11px;font-size:13px;background:#fff">${esc(labels[n] || n)}<button type="button" data-act387-remove="${esc(n)}" aria-label="Remove ${esc(labels[n] || n)}" style="border:0;background:none;cursor:pointer;font-size:15px;line-height:1;padding:2px 4px">×</button></span>`).join("") + `<button type="button" class="btn small-btn ghost" data-act387-clearall="1">Clear all</button>`;
+}
+function act387CityCountLine(n, total) {
+  return n ? `Showing ${fmtNum(n)} of ${fmtNum(total)} cities.` : `Showing all ${fmtNum(total)} cities.`;
+}
+function act387ApplyCityPick() {
+  const picked = state.act387CityPick || [];
+  document.querySelectorAll("[data-act387-market]").forEach((card) => {
+    card.style.display = !picked.length || picked.includes(card.getAttribute("data-act387-market")) ? "" : "none";
+  });
+  document.querySelectorAll("#act387-city-list [data-act387-opt]").forEach((cb) => {
+    cb.checked = picked.includes(cb.getAttribute("data-act387-opt"));
+  });
+  const chips = document.getElementById("act387-chips");
+  if (chips) {
+    const labels = {};
+    document.querySelectorAll("#act387-city-list [data-act387-opt]").forEach((cb) => {
+      const s = cb.parentElement ? cb.parentElement.querySelector("span") : null;
+      labels[cb.getAttribute("data-act387-opt")] = s ? s.textContent : cb.getAttribute("data-act387-opt");
+    });
+    chips.innerHTML = act387ChipsHtml(picked, labels);
+  }
+  const count = document.getElementById("act387-city-count");
+  if (count) count.textContent = act387CityCountLine(picked.length, document.querySelectorAll("[data-act387-market]").length);
+}
+function act387WireCityPicker() {
+  const search = document.getElementById("act387-city-search");
+  if (search) search.addEventListener("input", () => {
+    const q = search.value.trim().toLowerCase();
+    document.querySelectorAll("#act387-city-list [data-act387-optrow]").forEach((row) => {
+      row.style.display = !q || row.textContent.toLowerCase().includes(q) ? "" : "none";
+    });
+  });
+  const list = document.getElementById("act387-city-list");
+  if (list) list.addEventListener("change", (ev) => {
+    const cb = ev.target && ev.target.closest ? ev.target.closest("[data-act387-opt]") : null;
+    if (!cb) return;
+    const name = cb.getAttribute("data-act387-opt");
+    const cur = (state.act387CityPick || []).slice();
+    if (cb.checked && !cur.includes(name)) cur.push(name);
+    if (!cb.checked) { const i = cur.indexOf(name); if (i > -1) cur.splice(i, 1); }
+    state.act387CityPick = cur;
+    act387ApplyCityPick();
+  });
+  const chips = document.getElementById("act387-chips");
+  if (chips) chips.addEventListener("click", (ev) => {
+    const t = ev.target;
+    if (!t || !t.closest) return;
+    if (t.closest("[data-act387-clearall]")) { state.act387CityPick = []; act387ApplyCityPick(); return; }
+    const rm = t.closest("[data-act387-remove]");
+    if (rm) { const name = rm.getAttribute("data-act387-remove"); state.act387CityPick = (state.act387CityPick || []).filter((n) => n !== name); act387ApplyCityPick(); }
+  });
+  if (!window.__act387PickerDoc) {
+    window.__act387PickerDoc = true;
+    document.addEventListener("click", (ev) => {
+      const wrap = document.getElementById("act387-picker");
+      const panel = document.getElementById("act387-picker-panel");
+      if (wrap && panel && panel.style.display !== "none" && !wrap.contains(ev.target)) panel.style.display = "none";
+    });
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") { const panel = document.getElementById("act387-picker-panel"); if (panel) panel.style.display = "none"; }
+    });
+  }
+}
+function act387CityPickerToggle() {
+  const panel = document.getElementById("act387-picker-panel");
+  if (!panel) return false;
+  const open = panel.style.display !== "none";
+  panel.style.display = open ? "none" : "block";
+  if (!open) { const s = document.getElementById("act387-city-search"); if (s) s.focus(); }
+  return false;
 }
 async function act387ToggleMaster(on) {
   const msg = on ? "Turn national campaigns on. Every approved creator with a finished profile becomes activated for national brands and music, in every market." : "Turn national campaigns off. National campaigns close and creators go back to seeing local work in live markets only.";

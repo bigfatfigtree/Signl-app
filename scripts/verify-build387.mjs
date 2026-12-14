@@ -34,6 +34,9 @@ check("gate has the activation case", routerSrc.includes('case "activation"'));
 check("client: Activation room gated on markets.view + rail item + render dispatch", appJs.includes('"Activation": ["markets.view"]') && appJs.includes("go('dashboard','Activation')") && appJs.includes('tab === "Activation"'));
 check("client: master OFF and ON plain lines present", appJs.includes("Off. National campaigns are closed. Creators only see local work in live markets.") && appJs.includes("On. Every approved creator with a finished profile is activated for national brands and music, in every market."));
 check("client: inert note present", appJs.includes("While the master switch is off, the settings below are saved but nothing reaches creators."));
+check("client: city picker present (Show cities label, helper, selection state, card hook)", appJs.includes("Show cities") && appJs.includes("Pick one or more cities to see just those.") && appJs.includes("act387CityPick") && appJs.includes("data-act387-market=") && appJs.includes("act387ApplyCityPick"));
+check("client: city picker has in-dropdown search, removable chips and Clear all", appJs.includes('id="act387-city-search"') && appJs.includes("Type a city name") && appJs.includes("data-act387-remove=") && appJs.includes("data-act387-clearall") && appJs.includes("Clear all"));
+check("client: city picker reads the same markets payload (no new endpoint)", appJs.includes('id="act387-city-list"') && !appJs.slice(appJs.indexOf("Admin: Activation (Build -387)"), appJs.indexOf("async function activateMarketBusinesses")).includes("/admin/activation/markets"));
 check("client: no pill buttons and no em dashes in the Activation room", (() => { const f = appJs.slice(appJs.indexOf("Admin: Activation (Build -387)"), appJs.indexOf("async function activateMarketBusinesses")); return !/pill/.test(f) && !f.includes("—"); })());
 
 console.log("== unit: override precedence ==");
