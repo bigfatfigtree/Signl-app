@@ -212,9 +212,20 @@ const MARKETS = [
     cities: ["Austin", "Round Rock", "Cedar Park", "Pflugerville", "Georgetown", "Leander", "San Marcos", "Kyle", "Buda", "Lakeway", "Bee Cave", "Dripping Springs", "Manor", "Elgin", "Taylor", "Hutto", "Liberty Hill", "West Lake Hills", "Sunset Valley"],
   },
   {
+    // Build -384 (Jeff, via the Signup Dip audit, 2026-12-13):
+    // this market IS the Dallas–Fort Worth metroplex — Fort Worth
+    // is its second city — so its canonical name is the full
+    // metro name and its label names both anchors. Before this
+    // build the roster called it just "Dallas", so a claim link
+    // carrying "Dallas-Fort Worth" (the string outreach uses)
+    // rendered an invite naming only Dallas, and the link could
+    // never pass the claim-link preflight. The short string
+    // "Dallas" now folds INTO the full name in
+    // MARKET_NAME_ALIASES, exactly the way legacy "Hampton Roads"
+    // folds into "Virginia Beach"; no stored record is rewritten.
     id: "dallas",
-    name: "Dallas",
-    label: "Dallas, Texas",
+    name: "Dallas-Fort Worth",
+    label: "Dallas-Fort Worth, Texas",
     country: "United States",
     cities: ["Dallas", "Fort Worth", "Arlington", "Plano", "Irving", "Garland", "Grand Prairie", "McKinney", "Frisco", "Richardson", "Mesquite", "Carrollton", "Denton", "Lewisville", "Allen", "Flower Mound", "Mansfield", "Grapevine", "Coppell", "Rockwall", "Keller", "The Colony", "Duncanville", "Southlake", "Hurst"],
   },
@@ -1414,7 +1425,13 @@ const MARKET_NAME_ALIASES = {
   // spellings of the two Build -346 markets (the resolver
   // does not fold diacritics), and "Port Elizabeth" is
   // Gqeberha's former name (renamed 2021).
-  "Dallas-Fort Worth": "Dallas",
+  // Build -384 (Jeff, via the Signup Dip audit, 2026-12-13):
+  // the Dallas fold REVERSES. "Dallas-Fort Worth" is now the
+  // canonical market name (see the roster entry), so the
+  // short string folds into the full one — the Hampton Roads
+  // pattern — and a Dallas-Fort Worth claim link renders the
+  // market's full label instead of a folded "Dallas".
+  "Dallas": "Dallas-Fort Worth",
   "Raleigh/The Triangle": "Raleigh",
   "The Triangle": "Raleigh",
   "Sao Paulo": "São Paulo",
@@ -1423,6 +1440,17 @@ const MARKET_NAME_ALIASES = {
   // Build -376 (Jeff, 2026-12-13): the unaccented spelling
   // of Medellín, same discipline as "Bogota" above.
   "Medellin": "Medellín",
+  // Build -384: server parity for the shorthand strings the
+  // client claim parser already resolved (CLAIM_MARKET_
+  // ALIASES_173 in public/app.js). The client folded these
+  // but the server did not, so a raw string reaching a server
+  // path (the claim hook, a typed city) split from the
+  // client's answer. Same markets, both sides, now.
+  "DFW": "Dallas-Fort Worth",
+  "Fort Worth": "Dallas-Fort Worth",
+  "NYC": "New York City",
+  "New York": "New York City",
+  "Triangle": "Raleigh",
 };
 
 // Stored records created before the 2026-10-23 rename carry the
@@ -2943,7 +2971,7 @@ const MARKET_COORDS = {
   "Atlanta": [33.75, -84.39],
   "Nashville": [36.16, -86.78],
   "Austin": [30.27, -97.74],
-  "Dallas": [32.78, -96.8],
+  "Dallas-Fort Worth": [32.78, -96.8],
   "Chicago": [41.88, -87.63],
   "Milwaukee": [43.04, -87.91],
   "Los Angeles": [34.05, -118.24],

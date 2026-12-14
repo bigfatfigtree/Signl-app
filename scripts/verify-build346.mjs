@@ -84,7 +84,11 @@ check("Gqeberha prices from the existing ZAR book (3449/6099/12199, credit 1700)
 check("currencyForMarket folds the unaccented spellings too (Sao Paulo -> BRL, Bogota -> COP, Port Elizabeth -> ZAR)", currencyForMarket("Sao Paulo").code === "BRL" && currencyForMarket("Bogota").code === "COP" && currencyForMarket("Port Elizabeth").code === "ZAR");
 
 console.log("== aliases: the split-string fold at the root ==");
-const ALIASES = { "Hampton Roads": "Virginia Beach", "Dallas-Fort Worth": "Dallas", "Raleigh/The Triangle": "Raleigh", "The Triangle": "Raleigh", "Sao Paulo": "São Paulo", "Bogota": "Bogotá", "Port Elizabeth": "Gqeberha" };
+// Build -384 amendment (2026-12-13): the Dallas entry below
+// reverses — "Dallas-Fort Worth" became the canonical market
+// name in -384, so "Dallas" is the fold now. The -346 folds
+// otherwise stand as shipped.
+const ALIASES = { "Hampton Roads": "Virginia Beach", "Dallas": "Dallas-Fort Worth", "Raleigh/The Triangle": "Raleigh", "The Triangle": "Raleigh", "Sao Paulo": "São Paulo", "Bogota": "Bogotá", "Port Elizabeth": "Gqeberha" };
 check("MARKET_NAME_ALIASES carries every Build -346 fold", Object.entries(ALIASES).every(([k, v]) => MARKET_NAME_ALIASES[k] === v), JSON.stringify(MARKET_NAME_ALIASES));
 for (const [raw, want] of Object.entries(ALIASES)) {
   check(`normalizeMarketName folds "${raw}" -> "${want}"`, normalizeMarketName(raw) === want, String(normalizeMarketName(raw)));
@@ -113,7 +117,7 @@ function claimResolve(raw) {
   if (aliasId) { const m = MARKETS.find((x) => x.id === aliasId); if (m) return m.name; }
   return null;
 }
-const CLAIM_CASES = { "Hampton Roads": "Virginia Beach", "Dallas-Fort Worth": "Dallas", "Raleigh/The Triangle": "Raleigh", "The Triangle": "Raleigh", "Sao Paulo": "São Paulo", "São Paulo": "São Paulo", "Bogota": "Bogotá", "Bogotá": "Bogotá", "Port Elizabeth": "Gqeberha", "Gqeberha": "Gqeberha" };
+const CLAIM_CASES = { "Hampton Roads": "Virginia Beach", "Dallas-Fort Worth": "Dallas-Fort Worth", "Dallas": "Dallas-Fort Worth", "DFW": "Dallas-Fort Worth", "Fort Worth": "Dallas-Fort Worth", "Raleigh/The Triangle": "Raleigh", "The Triangle": "Raleigh", "Sao Paulo": "São Paulo", "São Paulo": "São Paulo", "Bogota": "Bogotá", "Bogotá": "Bogotá", "Port Elizabeth": "Gqeberha", "Gqeberha": "Gqeberha" };
 for (const [raw, want] of Object.entries(CLAIM_CASES)) {
   check(`claim market="${raw}" lands on ${want}`, claimResolve(raw) === want, String(claimResolve(raw)));
 }

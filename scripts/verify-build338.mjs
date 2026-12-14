@@ -197,7 +197,7 @@ const BASELINE = {
     "rawFloor": null
   },
   "dallas": {
-    "name": "Dallas",
+    "name": "Dallas-Fort Worth",
     "code": "USD",
     "symbol": "$",
     "paidFloor": 50,

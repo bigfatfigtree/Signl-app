@@ -52,7 +52,7 @@ const FOUR_DAYS_MS = 4 * 24 * 60 * 60 * 1000;
 const SEED_FLAG_KEY = "config:recruiterSeedsV1";
 // Jeff's own markets for the Admin outreach workspace: the four
 // brain-store markets plus the three seeded cities.
-const OWNER_MARKETS = ["Austin", "Nashville", "Richmond", "Virginia Beach", "Denver", "Dallas", "Chicago"];
+const OWNER_MARKETS = ["Austin", "Nashville", "Richmond", "Virginia Beach", "Denver", "Dallas-Fort Worth", "Chicago"];
 const PROSPECT_STATUSES = ["to_contact", "sent", "replied", "claimed", "approved", "not_interested", "do_not_contact"];
 const ADVERTISER_PERMIT_STATUSES = ["not_started", "in_progress", "done"];
 const DUBAI_PERMIT_LINE = "Dubai note: the UAE requires an Advertiser Permit before your first paid or gifted post. You do not need it to claim your page, and Magpie walks founding creators through it.";
@@ -695,7 +695,7 @@ async function ensureSeeds(force) {
       ["recruiter-seed-brain.json", null],
       ["recruiter-seed-austin.json", "Austin"],
       ["recruiter-seed-denver.json", "Denver"],
-      ["recruiter-seed-dallas.json", "Dallas"],
+      ["recruiter-seed-dallas.json", "Dallas-Fort Worth"],
       ["recruiter-seed-chicago.json", "Chicago"],
     ];
     for (const [file, fixedMarket] of ownerFiles) {

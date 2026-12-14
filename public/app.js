@@ -403,7 +403,8 @@ function normalizeHandleClient(raw) {
 // Build -173: claim-link market names as the world writes
 // them. Outreach composes market names in prose shape
 // ("Raleigh/The Triangle", "Dallas-Fort Worth"); the bootstrap
-// names them canonically ("Raleigh", "Dallas"). Before this
+// names them canonically ("Raleigh", "Dallas-Fort Worth" since
+// Build -384 made the full metro name canonical). Before this
 // build the parser kept only an exact name/id match and
 // silently dropped everything else; the claim draft then
 // defaulted to Virginia Beach, so 88 emailed creators were
@@ -420,6 +421,10 @@ const CLAIM_MARKET_ALIASES_173 = {
   raleighthetriangle: "raleigh",
   thetriangle: "raleigh",
   triangle: "raleigh",
+  // Build -384: "Dallas-Fort Worth" is the canonical market
+  // name now, so this key direct-matches the name key first;
+  // the alias stays as a belt-and-braces landing on the same
+  // market id. "Dallas" alone direct-matches the id key.
   dallasfortworth: "dallas",
   // Build -346: the unaccented spellings of the two new
   // Latin America markets and Gqeberha's former name. The
@@ -15120,7 +15125,7 @@ const CLAIM_STACK_PLATFORMS = [
 // pedestrian shopping street off Oxford Street) - the site
 // library carries no London city shot, so it was sourced the
 // same way that library itself was: real stock, never generated.
-const CLAIM_CITY_PHOTOS = ["atlanta", "austin", "chicago", "dallas", "denver", "london", "miami", "nashville", "new-york-city", "tampa", "virginia-beach", "washington-dc"];
+const CLAIM_CITY_PHOTOS = ["atlanta", "austin", "chicago", "dallas-fort-worth", "denver", "london", "miami", "nashville", "new-york-city", "tampa", "virginia-beach", "washington-dc"];
 function claimPhotoFor(market) {
   const slug = String(market || "").trim().toLowerCase().replace(/\s+/g, "-");
   return CLAIM_CITY_PHOTOS.includes(slug) ? `/assets/claim/city-${slug}.jpg` : "/assets/claim/welcome.jpg";
@@ -44946,7 +44951,7 @@ async function apRemoveSpend(pilotId, spendId) {
 // -72): state.boot.markets is the app's own market list; this
 // static copy (names exactly as lib/markets.js) only matters if
 // the form is opened before the bootstrap lands.
-const SR_FALLBACK_MARKET_NAMES = ["Virginia Beach", "Richmond", "Washington DC", "Raleigh", "Charlotte", "Myrtle Beach", "Baltimore", "Atlanta", "Nashville", "Austin", "Dallas", "Chicago", "Los Angeles", "San Diego", "San Francisco", "Seattle", "Tampa", "Phoenix", "Denver", "Minneapolis", "Philadelphia", "Pittsburgh", "Cincinnati", "Columbus", "New Orleans", "Orlando", "Miami", "Houston", "San Antonio", "Las Vegas", "Detroit", "San Juan", "London", "Manchester", "Edinburgh", "Belfast", "Birmingham", "Dubai", "Paris", "Côte d'Azur", "Barcelona", "Lisbon", "Budapest", "Seoul", "Tokyo", "Sydney", "Melbourne", "Vancouver", "Calgary", "Edmonton", "Winnipeg", "Toronto", "Montreal"];
+const SR_FALLBACK_MARKET_NAMES = ["Virginia Beach", "Richmond", "Washington DC", "Raleigh", "Charlotte", "Myrtle Beach", "Baltimore", "Atlanta", "Nashville", "Austin", "Dallas-Fort Worth", "Chicago", "Los Angeles", "San Diego", "San Francisco", "Seattle", "Tampa", "Phoenix", "Denver", "Minneapolis", "Philadelphia", "Pittsburgh", "Cincinnati", "Columbus", "New Orleans", "Orlando", "Miami", "Houston", "San Antonio", "Las Vegas", "Detroit", "San Juan", "London", "Manchester", "Edinburgh", "Belfast", "Birmingham", "Dubai", "Paris", "Côte d'Azur", "Barcelona", "Lisbon", "Budapest", "Seoul", "Tokyo", "Sydney", "Melbourne", "Vancouver", "Calgary", "Edmonton", "Winnipeg", "Toronto", "Montreal"];
 
 function srMarketOptionsHtml(names, selectedName) {
   return (names || []).map((name) => `<option value="${esc(name)}" ${name === selectedName ? "selected" : ""}>${esc(name)}</option>`).join("");

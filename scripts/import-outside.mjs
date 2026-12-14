@@ -102,7 +102,10 @@ if (want("sends")) {
 }
 
 // ---------- 2. roster prospects ----------
-const MARKET_ALIAS = { "Dallas-Fort Worth": "Dallas" };
+// Build -384: "Dallas-Fort Worth" is the canonical name now;
+// the short string folds into it (the server folds "Dallas"
+// the same way, so either spelling files correctly).
+const MARKET_ALIAS = { "Dallas": "Dallas-Fort Worth" };
 const ROSTER_FILES = [
   "atlanta-roster-2026-11-07.json", "charlotte-roster-2026-11-07.json", "copenhagen-roster-2026-11-07.json",
   "dallas-fort-worth-roster-2026-11-07.json", "los-angeles-roster-2026-11-07.json", "orlando-roster-2026-11-07.json",

@@ -146,10 +146,10 @@ check("city + state recombine (Washington, DC -> Washington DC)", rWash.status =
 // Arlington TX in Dallas's), so the tie and both state-broken
 // resolutions pin against the real lists, no synthetic set.
 const rArl = resolveTypedCity("Arlington");
-check("on the real roster Arlington is ambiguous (Washington DC + Dallas)",
-  rArl.status === "ambiguous" && rArl.markets.length === 2 && rArl.markets.includes("Washington DC") && rArl.markets.includes("Dallas"), JSON.stringify(rArl));
+check("on the real roster Arlington is ambiguous (Washington DC + Dallas-Fort Worth)",
+  rArl.status === "ambiguous" && rArl.markets.length === 2 && rArl.markets.includes("Washington DC") && rArl.markets.includes("Dallas-Fort Worth"), JSON.stringify(rArl));
 const rArlTx = resolveTypedCity("Arlington, TX");
-check("Arlington, TX resolves to Dallas", rArlTx.status === "unique" && rArlTx.market === "Dallas", JSON.stringify(rArlTx));
+check("Arlington, TX resolves to Dallas-Fort Worth", rArlTx.status === "unique" && rArlTx.market === "Dallas-Fort Worth", JSON.stringify(rArlTx));
 const rArlVa = resolveTypedCity("Arlington, Virginia");
 check("Arlington, Virginia resolves to Washington DC", rArlVa.status === "unique" && rArlVa.market === "Washington DC", JSON.stringify(rArlVa));
 

@@ -156,7 +156,7 @@ const TIES = [
   ["Springfield", ["Nashville", "Washington DC"]],
   ["London", ["Columbus", "London"]],
   ["Georgetown", ["Austin", "Toronto"]],
-  ["Denton", ["Dallas", "Manchester"]],
+  ["Denton", ["Dallas-Fort Worth", "Manchester"]],
   ["Kirkland", ["Montreal", "Seattle"]],
 ];
 for (const [town, markets] of TIES) {
@@ -174,7 +174,7 @@ check("Aurora, CO picks Denver", isU(U("Aurora, CO"), "Denver"));
 check("Lakewood, CA picks Los Angeles", isU(U("Lakewood, CA"), "Los Angeles"));
 check("London + United Kingdom picks London", isU(U("London", { country: "United Kingdom" }), "London"));
 check("London, OH picks Columbus", isU(U("London, OH"), "Columbus"));
-check("Denton + United States picks Dallas", isU(U("Denton", { country: "United States" }), "Dallas"));
+check("Denton + United States picks Dallas-Fort Worth", isU(U("Denton", { country: "United States" }), "Dallas-Fort Worth"));
 check("Covington, LA picks New Orleans", isU(U("Covington, LA"), "New Orleans"));
 check("Pasadena, MD picks Baltimore (the founding list's own Pasadena)", isU(U("Pasadena, MD"), "Baltimore"));
 check("Pasadena, TX picks Houston", isU(U("Pasadena, TX"), "Houston"));
@@ -189,7 +189,7 @@ check("Portsmouth with a Canada hint reads none (country veto)", U("Portsmouth",
 // Spot resolutions across the new lists, one or more per region.
 const SPOTS = [
   ["Hendersonville", null, "Nashville"], ["Mt. Juliet", null, "Nashville"], ["Murfreesboro", null, "Nashville"],
-  ["Fort Worth", null, "Dallas"], ["Round Rock", null, "Austin"], ["Sugar Land", null, "Houston"], ["Boerne", null, "San Antonio"],
+  ["Fort Worth", null, "Dallas-Fort Worth"], ["Round Rock", null, "Austin"], ["Sugar Land", null, "Houston"], ["Boerne", null, "San Antonio"],
   ["Tacoma", null, "Seattle"], ["Long Beach", null, "Los Angeles"], ["Chula Vista", null, "San Diego"],
   ["St. Paul", null, "Minneapolis"], ["Boulder", null, "Denver"], ["Scottsdale", null, "Phoenix"],
   ["Metairie", null, "New Orleans"], ["Kissimmee", null, "Orlando"], ["Dearborn", null, "Detroit"],
