@@ -44,7 +44,14 @@ async function setNationalActivation(on, actorId, nowIsoFn) {
 function isNationallyActivated(creator, deps) {
   if (!creator || creator.role !== "creator") return false;
   const { raiserEligibility } = require("./national");
-  return raiserEligibility(creator, null, deps).eligible === true;
+  // Build -387: this predicate is only ever invoked in a
+  // flag-ON context (activationPayloadForCreator returns
+  // { show: false } before calling it when the flag is off),
+  // so when the caller did not carry deps.activationOn we set
+  // it here: the per-creator override applies on this surface
+  // through the raiserEligibility change itself.
+  const d = deps && typeof deps.activationOn === "boolean" ? deps : { ...(deps || {}), activationOn: true };
+  return raiserEligibility(creator, null, d).eligible === true;
 }
 
 function homeMarketName(creator) {

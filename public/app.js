@@ -5776,7 +5776,7 @@ function adminTabsAllowed138() {
   const flags = p.flags || {};
   const has = (f) => !!flags[f];
   const ROOMS = {
-    "Applications": ["approvals"], "Requests": ["requests"], "Markets": ["markets.view"],
+    "Applications": ["approvals"], "Requests": ["requests"], "Markets": ["markets.view"], "Activation": ["markets.view"],
     "Creators": ["creators.view"], "Recruiters": ["outreach"], "Outreach": ["outreach"],
     "Partners": ["partners.view"], "Event Log": ["events.view"], "Compliance": ["compliance.view"],
     "Campaign": ["campaign"], "Stats": ["stats.view"], "Audit Leads": ["stats.view"], "Partner Viewer": ["stats.view"], "Campaign Reports": ["stats.view"], "Outcomes": ["stats.view"],
@@ -5828,6 +5828,7 @@ function railItems() {
     // brand verification, campaign moderation.
     add("a", "building", "National", "return go('dashboard','National')", t === "National");
     add("a", "pin", "Markets", "return go('dashboard','Markets')", t === "Markets");
+    add("a", "bolt", "Activation", "return go('dashboard','Activation')", t === "Activation");
     add("a", "users", "Creators", "return go('dashboard','Creators')", t === "Creators");
     add("a", "heart", "Recruiters", "return go('dashboard','Recruiters')", t === "Recruiters");
     add("a", "users", "Outreach", "return go('dashboard','Outreach')", t === "Outreach");
@@ -37223,6 +37224,7 @@ function renderAdmin() {
   if (tab === "Applications") loadApplications();
   if (tab === "Requests") loadAdminRequests();
   if (tab === "Markets") loadMarkets();
+  if (tab === "Activation") loadAdminActivation387();
   if (tab === "Creators") loadAdminCreators130();
   if (tab === "Partners") loadAdminPartners();
   if (tab === "Recruiters") loadLeaderboard();
@@ -39459,6 +39461,115 @@ async function toggleMarket(market, live) {
     await api("POST", "/admin/markets/toggle", { market, live });
     loadMarkets();
   } catch (err) { alert(err.message); }
+}
+
+
+// ---------- Admin: Activation (Build -387) ----------
+// One room for the switches that turn work on: the master
+// switch for national campaigns, each market's live switch
+// (flipped through the same markets toggle the Markets room
+// uses), and per person settings for national campaigns.
+// Plain words throughout. Counts live only in this room.
+async function loadAdminActivation387() {
+  const el = document.getElementById("tab-body");
+  try {
+    state.act387State = await api("GET", "/admin/activation/state");
+    if (!state.act387People) await act387LoadPeople();
+    renderAdminActivation387();
+  } catch (err) {
+    if (el) el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+  }
+}
+async function act387LoadPeople() {
+  const f = state.act387Filter || { q: "", market: "", page: 1 };
+  const qs = `?q=${encodeURIComponent(f.q || "")}&market=${encodeURIComponent(f.market || "")}&page=${f.page || 1}`;
+  state.act387People = await api("GET", "/admin/activation/people" + qs);
+}
+function act387NationalLine(row) {
+  if (row.nationalState === "held") return "Held back";
+  if (row.nationalState === "activated") return row.override === "on" && !row.profileComplete ? "Activated by you" : "Activated";
+  return "Not activated";
+}
+function renderAdminActivation387() {
+  const el = document.getElementById("tab-body");
+  const d = state.act387State;
+  if (!el || !d) return;
+  const on = !!(d.activation && d.activation.on);
+  const people = state.act387People || { rows: [], total: 0, page: 1, pages: 1 };
+  const f = state.act387Filter || { q: "", market: "", page: 1 };
+  const marketNames = (d.markets || []).map((m) => m.name);
+  const sel = f.market || "";
+  const selCounts = sel && d.marketActivation ? d.marketActivation[sel] : null;
+  el.innerHTML = `
+    <h3 style="margin:0 0 10px">Activation</h3>
+    <section class="panel" style="text-align:left;margin:0 0 16px">
+      <h3 style="margin:0 0 6px">National campaigns</h3>
+      <p style="margin:0 0 8px"><strong>${on ? "On. Every approved creator with a finished profile is activated for national brands and music, in every market." : "Off. National campaigns are closed. Creators only see local work in live markets."}</strong></p>
+      ${d.activation && d.activation.updatedAt ? `<p class="muted small" style="margin:0 0 8px">Last changed ${esc(d.activation.updatedAt)}</p>` : ""}
+      <button class="btn ${on ? "danger" : ""}" onclick="return act387ToggleMaster(${on ? "false" : "true"})">${on ? "Turn national campaigns off" : "Turn national campaigns on"}</button>
+    </section>
+    <h3 style="margin:18px 0 8px">Markets</h3>
+    <p class="muted small" style="margin:0 0 10px">Each market and whether it is live. This is the same live state the Markets room shows.</p>
+    <div class="mkt-grid">
+    ${(d.markets || []).map((m) => {
+      const a = (d.marketActivation || {})[m.name] || {};
+      return `<div class="panel mkt-card"><div class="mkt-card-head"><div><strong class="mkt-name">${esc(m.label || m.name)}</strong></div>${m.live ? `<span class="badge ok">Live</span>` : `<span class="badge info">Not live</span>`}</div>
+      <div class="mkt288-nums">
+        <div class="mkt288-cell"><span class="mkt288-num">${fmtNum(m.creatorsApproved || 0)}</span><span class="mkt288-lbl">Approved creators</span></div>
+        <div class="mkt288-cell"><span class="mkt288-num">${fmtNum(m.creatorsApprovedComplete || 0)}</span><span class="mkt288-lbl">Finished profiles</span></div>
+        <div class="mkt288-cell"><span class="mkt288-num">${fmtNum(m.creatorsPending || 0)}</span><span class="mkt288-lbl">Pending</span></div>
+        <div class="mkt288-cell"><span class="mkt288-num">${fmtNum(a.activatedNow || 0)}</span><span class="mkt288-lbl">Activated for national</span></div>
+      </div>
+      ${m.derived ? `<p class="muted small" style="margin:8px 0 0">Signup city, not a market yet, so there is no switch here.</p>` : `<div class="mkt-actions"><button class="btn small-btn ${m.live ? "danger" : ""}" onclick="return act387ToggleMarket('${esc(m.name)}', ${m.live ? "false" : "true"})">${m.live ? "Turn off" : "Turn live"}</button></div>`}
+      </div>`;
+    }).join("")}
+    </div>
+    <h3 style="margin:22px 0 8px">People</h3>
+    ${on ? "" : `<div class="notice blue" style="text-align:left;margin:0 0 10px">While the master switch is off, the settings below are saved but nothing reaches creators.</div>`}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px">
+      <input id="act387-q" type="text" placeholder="Search by name or handle" value="${esc(f.q || "")}" style="flex:1;min-width:200px">
+      <select id="act387-market"><option value="">All markets</option>${marketNames.map((n) => `<option value="${esc(n)}"${n === sel ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
+      <button class="btn small-btn" onclick="return act387Search()">Search</button>
+    </div>
+    ${sel && selCounts ? `<div class="panel" style="text-align:left;margin:0 0 12px"><p style="margin:0 0 8px"><strong>Activate everyone eligible in ${esc(sel)}</strong></p><p class="muted" style="margin:0 0 8px">${fmtNum(selCounts.approved || 0)} approved creators in this market, ${fmtNum(selCounts.activatedNow || 0)} already activated, ${fmtNum(selCounts.overrideOff || 0)} held back. Anyone held back is never touched by this.</p><button class="btn small-btn" onclick="return act387Bulk('${esc(sel)}')">Activate everyone eligible in ${esc(sel)}</button></div>` : ""}
+    <div>
+    ${(people.rows || []).map((r) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(r.name)}</strong>${r.handle ? ` <span class="muted">@${esc(r.handle)}</span>` : ""}<span class="small muted">${esc(r.market || "")} · ${r.status === "approved" ? "Approved" : "Pending"} · ${r.profileComplete ? "Profile finished" : "Profile not finished"}</span><span class="small"><strong>${esc(act387NationalLine(r))}</strong>${r.nationalState !== "activated" && r.reason ? ` <span class="muted">${esc(r.reason)}</span>` : ""}</span></div><div class="a138-row-side" style="display:flex;gap:6px;flex-wrap:wrap">${r.status === "approved" && !r.tester ? `<button class="btn small-btn" onclick="return act387Override('${esc(r.id)}','on')">Activate</button>` : `<span class="small muted">${r.status !== "approved" ? "Activate needs an approved creator" : "Tester accounts cannot be activated"}</span>`}<button class="btn small-btn ghost" onclick="return act387Override('${esc(r.id)}','off')">Hold back</button>${r.override ? `<button class="btn small-btn ghost" onclick="return act387Override('${esc(r.id)}',null)">Clear</button>` : ""}</div></div>`).join("") || `<p class="muted">No creators match that search.</p>`}
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;margin:12px 0"><span class="muted small">${fmtNum(people.total || 0)} creators · page ${fmtNum(people.page || 1)} of ${fmtNum(people.pages || 1)}</span>${(people.page || 1) < (people.pages || 1) ? `<button class="btn small-btn ghost" onclick="return act387More()">More</button>` : ""}${(people.page || 1) > 1 ? `<button class="btn small-btn ghost" onclick="return act387Prev()">Back</button>` : ""}</div>`;
+}
+async function act387ToggleMaster(on) {
+  const msg = on ? "Turn national campaigns on. Every approved creator with a finished profile becomes activated for national brands and music, in every market." : "Turn national campaigns off. National campaigns close and creators go back to seeing local work in live markets only.";
+  if (!confirm(msg)) return false;
+  try { await api("POST", "/admin/activation/master", { on }); state.act387People = null; loadAdminActivation387(); }
+  catch (err) { alert(err.message); }
+  return false;
+}
+async function act387ToggleMarket(market, live) {
+  const msg = live ? `Turn ${market} live. Creators in ${market} who are approved but have not finished their profiles get an in-app message telling them what to finish. Businesses in ${market} can then be activated, which stays a separate action on the Markets room. National campaigns stop being held for this market.` : `Turn ${market} off. It goes back to founding only, with no new offers or bookings there.`;
+  if (!confirm(msg)) return false;
+  try { await api("POST", "/admin/markets/toggle", { market, live }); loadAdminActivation387(); }
+  catch (err) { alert(err.message); }
+  return false;
+}
+function act387Search() {
+  const q = (document.getElementById("act387-q") || {}).value || "";
+  const market = (document.getElementById("act387-market") || {}).value || "";
+  state.act387Filter = { q: q.trim(), market, page: 1 };
+  act387LoadPeople().then(() => renderAdminActivation387()).catch((e) => alert(e.message));
+  return false;
+}
+async function act387More() { state.act387Filter = { ...(state.act387Filter || { q: "", market: "" }), page: ((state.act387Filter || {}).page || 1) + 1 }; try { await act387LoadPeople(); renderAdminActivation387(); } catch (e) { alert(e.message); } return false; }
+async function act387Prev() { state.act387Filter = { ...(state.act387Filter || { q: "", market: "" }), page: Math.max(1, ((state.act387Filter || {}).page || 1) - 1) }; try { await act387LoadPeople(); renderAdminActivation387(); } catch (e) { alert(e.message); } return false; }
+async function act387Override(id, override) {
+  try { await api("POST", "/admin/activation/override", { creatorId: id, override }); state.act387State = await api("GET", "/admin/activation/state"); await act387LoadPeople(); renderAdminActivation387(); }
+  catch (err) { alert(err.message); }
+  return false;
+}
+async function act387Bulk(market) {
+  if (!confirm(`Activate everyone eligible in ${market}. Approved creators with no setting yet get switched on for national campaigns. Anyone you held back stays held back.`)) return false;
+  try { const d = await api("POST", "/admin/activation/bulk", { market }); alert(`Done. ${d.changed} creator${d.changed === 1 ? "" : "s"} activated, ${d.alreadyOn} already on, ${d.heldOff} held back and untouched, ${d.skipped} skipped.`); state.act387State = await api("GET", "/admin/activation/state"); await act387LoadPeople(); renderAdminActivation387(); }
+  catch (err) { alert(err.message); }
+  return false;
 }
 
 async function activateMarketBusinesses(market) {

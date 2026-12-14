@@ -481,7 +481,12 @@ function campaignVisibleToCreator(campaign, brand, creator, deps) {
   if (brand.status !== "approved") return false;
   if (!brand.business.verifiedAt) return false;
   if (creator.role !== "creator" || creator.status !== "approved") return false;
-  if (!deps.profileCompleteOf(creator)) return false;
+  // Build -387: per-creator national override, consulted ONLY
+  // when the master activation flag is on (deps.activationOn).
+  // "off" beats everything; "on" skips ONLY the finished-profile
+  // check below. Status and tester checks are unchanged.
+  if (deps.activationOn && creator.nationalOverride === "off") return false;
+  if (!deps.profileCompleteOf(creator) && !(deps.activationOn && creator.nationalOverride === "on")) return false;
   const testerViewer = deps.isTester(creator);
   if (campaign.testOnly) return testerViewer;
   if (campaign.sample) return false;
@@ -498,7 +503,11 @@ function campaignHiddenReason(campaign, brand, creator, deps) {
   if (campaign.status !== "open") return "This campaign is not open right now.";
   if (brand && ((deps && deps.creatorSelfFamily && deps.creatorSelfFamily.has(brand.id)) || selfPairSameNat(brand, creator))) return "This is your own business's campaign, so you cannot take part in it yourself.";
   if (creator.status !== "approved") return "Your account is still being reviewed, so campaigns open up once you are approved.";
-  if (!deps.profileCompleteOf(creator)) return "Finish your profile and campaigns like this one open up for you.";
+  // Build -387: a held creator gets the plain generic line (no
+  // admin internals leak), and an override-on creator is never
+  // told to finish their profile for visibility.
+  if (deps && deps.activationOn && creator.nationalOverride === "off") return "This campaign is not open right now.";
+  if (!deps.profileCompleteOf(creator) && !(deps && deps.activationOn && creator.nationalOverride === "on")) return "Finish your profile and campaigns like this one open up for you.";
   return "This campaign is not open right now.";
 }
 
@@ -545,8 +554,14 @@ function raiserEligibility(creator, campaign, deps) {
   // book-set rely on, and it lands before either handler can
   // reach ensureAffiliate351.
   if (deps && deps.buyerAccount && selfPairSameNat(creator, deps.buyerAccount)) return { eligible: false, reason: "That creator is your own account on the other side, so it cannot be picked for your campaign." };
+  // Build -387: per-creator national override, consulted ONLY
+  // when deps.activationOn (the master flag is on). "off" beats
+  // everything. A pending creator is never activated by an
+  // override: the status check below always stands, and the
+  // "on" branch only skips the finished-profile check.
+  if (deps && deps.activationOn && creator.nationalOverride === "off") return { eligible: false, reason: "They are held back from national campaigns right now." };
   if (creator.status !== "approved") return { eligible: false, reason: "Their account is not approved right now." };
-  if (!deps.profileCompleteOf(creator)) return { eligible: false, reason: "Their profile is not finished right now." };
+  if (!deps.profileCompleteOf(creator) && !(deps && deps.activationOn && creator.nationalOverride === "on")) return { eligible: false, reason: "Their profile is not finished right now." };
   if (deps.isTester(creator) && !(campaign && campaign.testOnly)) return { eligible: false, reason: "Tester accounts are not picked for real campaigns." };
   return { eligible: true, reason: "" };
 }
@@ -852,6 +867,7 @@ module.exports = {
   brandProfileView,
   brandReviews378,
   campaignCardView,
+  discoveryPopulation,
   creatorMarketLines,
   discoveryCard,
   businessCampaignView,
@@ -905,6 +921,12 @@ async function getFulfillment(campaignId, creatorId) {
 // memoized all-users read where the router passes one in.
 async function discoveryPopulation(deps) {
   const users = await deps.allUsers();
+  if (deps && deps.activationOn) {
+    // Build -387: with the master flag on, an override "on"
+    // includes an approved non-tester creator whose profile is
+    // unfinished, and an override "off" excludes its creator.
+    return users.filter((u) => u.role === "creator" && u.status === "approved" && !deps.isTester(u) && u.nationalOverride !== "off" && (deps.profileCompleteOf(u) || u.nationalOverride === "on"));
+  }
   return users.filter((u) => u.role === "creator" && u.status === "approved" && !deps.isTester(u) && deps.profileCompleteOf(u));
 }
 

@@ -3498,6 +3498,7 @@ const countLookup = require("./count-lookup");
 const recruiters = require("./recruiters");
 const bizdev = require("./bizdev");
 const saleskit331 = require("./saleskit");
+const activationAdmin387 = require("./activation-admin");
 // National business accounts (Build -178): the module owns the
 // ncampaign/nhand/nfulfill/nshortlist records and the /api/national
 // + /api/admin/national surfaces; cross-cutting helpers from this
@@ -33382,6 +33383,9 @@ function adminGate138(user, seg, method, query) {
     case "markets":
       if (method === "GET") return need("markets.view");
       return deny("Market settings are Jeff's to change in this version.");
+    case "activation":
+      if (method === "GET") return need("markets.view");
+      return deny("Activation settings are Jeff's to change in this version.");
     case "compliance": return need("compliance.view");
     case "events": return need("events.view");
     case "email-health": return need("connections.view");
@@ -38679,6 +38683,18 @@ async function route(event) {
     // seller view. Every market, business records PLUS the biz
     // dev lead books (the Nashville book included), so he can
     // run the exact flow he will run in the room in Nashville.
+    // Admin Activation tab (Build -387): the master switch for
+    // national campaigns, per-market live state (read only here;
+    // flips go through the existing markets toggle route), and
+    // per-creator national overrides. All store reads for this
+    // room happen inside the module; this dispatch adds no new
+    // store reads to router.js.
+    if (seg[1] === "activation") {
+      return activationAdmin387.handleActivationAdmin({
+        user, seg: seg.slice(2), method, query, body: parseBody(event),
+        deps: { allUsers, profileCompleteOf, isTester, adminMarketRows, nowIso },
+      });
+    }
     if (seg[1] === "saleskit") {
       return saleskit331.handleSalesKit331({
         user, seg: seg.slice(2), method, body: parseBody(event), role: "admin",
