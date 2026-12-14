@@ -369,26 +369,27 @@ function profileBodyHtml(p, place) {
   const bd = p.audienceBreakdown;
   const breakdown = bd && Array.isArray(bd.segments) && bd.segments.length ? `
       <div style="margin:14px 0 0">
-        <p class="small" style="margin:6px 0 0;color:#A7C8BB">Where their audience lives: ${[...bd.segments].sort((a, b) => (a.market === view.market ? -1 : b.market === view.market ? 1 : b.pct - a.pct)).map((s) => { const cnt = followersForPct(s.pct, total); return `${escHtml(s.market)} ${Number(s.pct) || 0}%${cnt ? ` &middot; ${cnt} followers` : ""}`; }).join(" &middot; ")}${bd.elsewherePct > 0 ? ` &middot; everywhere else ${bd.elsewherePct}%` : ""}. ${(() => { const vSegs = bd.segments.filter((s) => s.verified).map((s) => escHtml(s.market)); const isShot = (p.localAudienceSource || "") === "Instagram screenshot"; const shotStale = isShot && p.localAudienceAsOf && (Date.now() - Date.parse(p.localAudienceAsOf) > 45 * 86400000); const shotLine = "From the creator's Instagram audience screenshot, confirmed by the creator." + (shotStale ? " That screenshot is more than 45 days old." : ""); return vSegs.length === 0 ? (isShot ? shotLine : "Self-reported by the creator.") : vSegs.length === bd.segments.length ? "Verified from Instagram." : isShot ? `${vSegs.join(" and ")} verified from Instagram; the rest comes from the creator's Instagram audience screenshot, confirmed by the creator.` : `${vSegs.join(" and ")} verified from Instagram; the rest is self-reported by the creator.`; })()}</p>
+        <p class="small" style="margin:6px 0 0;color:#A9C6DE">Where their audience lives: ${[...bd.segments].sort((a, b) => (a.market === view.market ? -1 : b.market === view.market ? 1 : b.pct - a.pct)).map((s) => { const cnt = followersForPct(s.pct, total); return `${escHtml(s.market)} ${Number(s.pct) || 0}%${cnt ? ` &middot; ${cnt} followers` : ""}`; }).join(" &middot; ")}${bd.elsewherePct > 0 ? ` &middot; everywhere else ${bd.elsewherePct}%` : ""}. ${(() => { const vSegs = bd.segments.filter((s) => s.verified).map((s) => escHtml(s.market)); const isShot = (p.localAudienceSource || "") === "Instagram screenshot"; const shotStale = isShot && p.localAudienceAsOf && (Date.now() - Date.parse(p.localAudienceAsOf) > 45 * 86400000); const shotLine = "From the creator's Instagram audience screenshot, confirmed by the creator." + (shotStale ? " That screenshot is more than 45 days old." : ""); return vSegs.length === 0 ? (isShot ? shotLine : "Self-reported by the creator.") : vSegs.length === bd.segments.length ? "Verified from Instagram." : isShot ? `${vSegs.join(" and ")} verified from Instagram; the rest comes from the creator's Instagram audience screenshot, confirmed by the creator.` : `${vSegs.join(" and ")} verified from Instagram; the rest is self-reported by the creator.`; })()}</p>
       </div>` : "";
   const regularsTotal = p.proof && typeof p.proof.customersCounted === "number" ? p.proof.customersCounted + (typeof p.proof.cameBacks === "number" ? p.proof.cameBacks : 0) : 0;
   const proof = p.proof && (p.proof.visitsCompleted > 0 || regularsTotal > 0) ? `
       <div class="wcard k356-card" style="margin:0"><p style="margin:0"><span class="badge ok">Verified on Magpie</span></p>${p.proof.visitsCompleted > 0 ? `<p style="margin:8px 0 0"><strong>${p.proof.visitsCompleted} visit${p.proof.visitsCompleted === 1 ? "" : "s"} completed</strong> &middot; ${p.proof.onTimePosts} on time</p>` : ""}${regularsTotal > 0 ? `<p style="margin:8px 0 0"><strong>${regularsTotal.toLocaleString("en-US")} Regulars brought in</strong> &middot; real customers counted at the register through this creator's code.</p>` : ""}<p class="small muted" style="margin:6px 0 0">From this creator's real Magpie visits, counted by Magpie, not claimed by the creator.</p></div>` : "";
-  // Build -361: the booking-includes panel is demoted. The
-  // green .visit-mint feature panel is gone; its FULL wording
-  // (the heading, every Standard Visit row, and the complete
-  // Standard Visit summary text) moves verbatim into this
-  // quiet small-print block, placed directly under the Rates
-  // card below. No green fill, no poster treatment.
+  // Build -382: the Standard Visit is a ONE-LINER (Jeff,
+  // 2026-12-13), same as the client renderer: one line under
+  // the Rates card, with the FULL wording (the heading, every
+  // Standard Visit row, and the complete Standard Visit
+  // summary text) in the .svpop popover. The server page has
+  // no JS toggle, so the popover renders open (no hidden
+  // attribute) and the info glyph is a plain span here.
   const visitIncludes = p.visitIncludes ? `
-      <div class="k361-visitprint"><div class="k361-vp-h">Every comped visit includes</div><div class="deal-rows">
+      <div class="svline"><span class="sv-i">i</span><span><b>The Standard Visit</b> &mdash; what a comped visit includes</span></div><div class="svpop"><div class="svh">Every comped visit includes</div><div class="deal-rows">
         <div class="drow"><span class="dk">Post</span><span class="dv">1 post/reel + 1 story &middot; within 48h &middot; live 30 days</span></div>
         <div class="drow"><span class="dk">Comp rights</span><span class="dv">Native share only, creator tagged</span></div>
         <div class="drow"><span class="dk">Paid adds</span><span class="dv">Repost + ad use for 90 days</span></div>
         <div class="drow"><span class="dk">Ownership</span><span class="dv">Creators own their content. Nobody edits it.</span></div>
       </div>
-        <div class="k361-vp-fullh">The Standard Visit, in full</div>
-        <p class="k361-vp-full">${escHtml(p.visitIncludes)}</p>
+        <div class="svfullh">The Standard Visit, in full</div>
+        <p class="svfull">${escHtml(p.visitIncludes)}</p>
       </div>` : "";
   const engN = (v) => Number(v || 0).toLocaleString("en-US");
   const eng = p.engagement && p.engagement.postsWithMetrics >= 3 ? p.engagement : null;

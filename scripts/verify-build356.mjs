@@ -4,8 +4,8 @@
 // in-app creator profile, the WYSIWYG profile editor, and the
 // business profiles move to the approved media-kit system: album
 // cover masthead with the white logo directly on the photo (no
-// backing plate, ever), the soft ink gradient #1E4A41 -> #173B34
-// -> #122E2A (never the old near-black), the local score as the
+// backing plate, ever), the soft ink gradient #0E4066 -> #0A2E4A
+// -> #062137 (blue since Build -382, never the old near-black), the local score as the
 // blue-to-green gradient showpiece carrying BOTH the local and
 // the total follower counts, numbered tracklist sections, and
 // empty = gone on every public surface. All existing content is
@@ -47,13 +47,13 @@ function rule(cssText, selectorHead) {
 }
 
 part("A. Stamp + stylesheet wiring");
-check("stamp: -356 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-381";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-381"'));
-check("index.html loads /profile356.css at the -356 bust", indexHtml.includes('/profile356.css?v=2026.12.13-381'));
+check("stamp: -356 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-382";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-382"'));
+check("index.html loads /profile356.css at the -356 bust", indexHtml.includes('/profile356.css?v=2026.12.13-382'));
 check("the stylesheet exists on disk", fs.existsSync(path.join(ROOT, "public/profile356.css")));
 
 part("B. The design system pins");
-check("soft ink gradient is the three approved stops", css.includes("#1E4A41") && css.includes("#173B34") && css.includes("#122E2A"));
-check("muted ink text is #A7C8BB", css.includes("#A7C8BB"));
+check("soft ink gradient is the three approved stops (blue, Build -382)", css.includes("#0E4066") && css.includes("#0A2E4A") && css.includes("#062137"));
+check("muted ink text is #A9C6DE (blue, Build -382)", css.includes("#A9C6DE"));
 check("the old near-black ink never appears in the kit stylesheet", !css.includes("#0D130F"));
 check("brand gradient runs blue to green", css.includes("linear-gradient(92deg, #0A9BDB 0%, #00C2A8 55%, #35D465 100%)"));
 check("the cover logo sits directly on the photo: no backing plate on .k356-logo", (() => { const r = rule(css, ".k356-cover img.k356-logo {"); return r.length > 0 && r.includes("background: none") && !r.includes("background: #"); })());
@@ -101,11 +101,11 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -356 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-381", String(bootRes.headers.get("x-signl-build")));
-  const servedCss = await (await fetch(BASE + "/profile356.css?v=2026.12.13-381")).text();
-  check("served profile356.css carries the ink gradient", servedCss.includes("#1E4A41") && servedCss.includes("#122E2A"));
+  check("bootstrap carries the -356 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-382", String(bootRes.headers.get("x-signl-build")));
+  const servedCss = await (await fetch(BASE + "/profile356.css?v=2026.12.13-382")).text();
+  check("served profile356.css carries the ink gradient", servedCss.includes("#0E4066") && servedCss.includes("#062137"));
   const servedIndex = await (await fetch(BASE + "/")).text();
-  check("served shell references the kit stylesheet", servedIndex.includes("/profile356.css?v=2026.12.13-381"));
+  check("served shell references the kit stylesheet", servedIndex.includes("/profile356.css?v=2026.12.13-382"));
   const ghost = await fetch(BASE + "/api/c/no-such-creator-356");
   check("an unknown creator stays dark (404), visibility rules unchanged", ghost.status === 404, String(ghost.status));
 } finally {

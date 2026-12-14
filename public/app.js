@@ -1062,6 +1062,20 @@ function k362BadgeInfo(ev, btn) {
   pop.hidden = !open;
   return false;
 }
+// Build -382: the Standard Visit info popover toggle, following
+// the k362BadgeInfo pattern exactly. The popover is the .svpop
+// sibling of the .svline within the same parent; opening one
+// closes every other .svpop on the page.
+function k382SvInfo(ev, btn) {
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+  const line = btn.closest(".svline");
+  const pop = line && line.parentElement ? line.parentElement.querySelector(".svpop") : null;
+  if (!pop) return false;
+  const open = pop.hidden;
+  document.querySelectorAll(".svpop").forEach((x) => { x.hidden = true; });
+  pop.hidden = !open;
+  return false;
+}
 // Languages line for the masthead (Build -362): spelled out in
 // full, beside the identity. Unset = the element is entirely
 // gone (no placeholder).
@@ -2614,17 +2628,19 @@ function standardVisitRowsHtml() {
   </div>`;
 }
 
-// Build -361: the "What a booking includes" panel is demoted.
-// The green .visit-mint feature panel is gone; its FULL wording
-// (the heading, every Standard Visit row, and the complete
-// Standard Visit summary text) moves verbatim into this quiet
-// small-print block, which the profile renderers place directly
-// under the Rates card. No green fill, no poster treatment.
+// Build -382: the Standard Visit is a ONE-LINER (Jeff, 2026-12-13).
+// The -361 small-print block is gone; under the Rates card there is
+// now a single line ("The Standard Visit, what a comped visit
+// includes") with an info button, and the FULL wording (the heading,
+// every Standard Visit row, and the complete summary text) lives in
+// the .svpop popover the button toggles (k382SvInfo). The rows still
+// come from standardVisitRowsHtml(), whose .deal-rows wrapper rides
+// inside the popover; the .svpop .drow/.dk/.dv rules style its rows.
 function visitIncludesHtml(summary) {
   const text = summary || standardVisit().summary;
-  return `<div class="k361-visitprint"><div class="k361-vp-h">Every comped visit includes</div>${standardVisitRowsHtml()}
-    <div class="k361-vp-fullh">The Standard Visit, in full</div>
-    <p class="k361-vp-full">${esc(text)}</p>
+  return `<div class="svline"><button type="button" class="sv-i" onclick="return k382SvInfo(event,this)" aria-label="What the Standard Visit includes">i</button><span><b>The Standard Visit</b> \u2014 what a comped visit includes</span></div><div class="svpop" hidden><div class="svh">Every comped visit includes</div>${standardVisitRowsHtml()}
+    <div class="svfullh">The Standard Visit, in full</div>
+    <p class="svfull">${esc(text)}</p>
   </div>`;
 }
 
@@ -20586,7 +20602,7 @@ async function loadFoundingStatus() {
           ${p.categories && p.categories.length ? `<p class="small">${p.categories.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}${campusBadgeHtml(card)}</p>` : campusBadgeHtml(card) ? `<p class="small">${campusBadgeHtml(card)}</p>` : ""}
           ${p.openToPaidCampaigns ? `<p class="small"><span class="badge tier">Open to paid campaigns</span></p>` : ""}
           <p class="small">${paidLaneBadgesHtml(p)}</p>
-          ${p.compCategories && p.compCategories.filter((x) => x !== PAID_COMP).length ? `<p class="small muted">Open to comps: ${p.compCategories.filter((x) => x !== PAID_COMP).map(esc).join(", ")}</p>` : ""}
+          ${p.compCategories && p.compCategories.filter((x) => x !== PAID_COMP).length ? `<p class="small muted"><span style="color:#0a9b8a;font-weight:900">&#10003;</span> Open to comps: ${p.compCategories.filter((x) => x !== PAID_COMP).map(esc).join(", ")}</p>` : ""}
           ${p.neighborhood ? `<p class="small muted">Neighborhood: ${esc(p.neighborhood)}</p>` : ""}
           ${p.topAudienceCities && p.topAudienceCities.length ? `<p class="small muted">Top audience cities: ${p.topAudienceCities.map(esc).join(", ")}</p>` : ""}
           ${listedMarketsLineHtml(card)}

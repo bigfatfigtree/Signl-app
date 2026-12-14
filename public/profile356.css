@@ -4,15 +4,15 @@
    editor, and the business profile surfaces.
    Brand law: blue-to-green gradient is the brand; pink is a sparing
    third accent only (the tiny dot in the kit label). Soft ink is a
-   deep blue-green gradient (#1E4A41 -> #173B34 -> #122E2A) with
-   muted text #A7C8BB, never the old near-black. The white Magpie
+   deep blue gradient (#0E4066 -> #0A2E4A -> #062137) with
+   muted text #A9C6DE, never the old near-black. The white Magpie
    logo sits directly on the cover photo, no backing plate or box
    behind it, ever. Book buttons are rounded rectangles, never
    pills. Zero em dashes in visible copy. */
 .k356 {
   --k356-grad: linear-gradient(92deg, #0A9BDB 0%, #00C2A8 55%, #35D465 100%);
-  --k356-ink: linear-gradient(165deg, #1E4A41 0%, #173B34 52%, #122E2A 100%);
-  --k356-ink-mute: #A7C8BB;
+  --k356-ink: linear-gradient(165deg, #0E4066 0%, #0A2E4A 52%, #062137 100%);
+  --k356-ink-mute: #A9C6DE;
   --k356-paper: #FAF6EE;
   --k356-line: #F0EADB;
   --k356-dim: #8a8271;
@@ -89,7 +89,7 @@
   background: var(--k356-grad); box-shadow: 0 8px 22px rgba(0,160,140,.38); text-decoration: none;
 }
 .k356-book.ghost {
-  background: #fff; color: #173B34; border: 1.5px solid #173B34; box-shadow: none; font-size: 16px; padding: 13px 0 12px;
+  background: #fff; color: #0B3556; border: 1.5px solid #0B3556; box-shadow: none; font-size: 16px; padding: 13px 0 12px;
 }
 
 /* Sections + cards */
@@ -575,7 +575,7 @@ body:has(.bookme-sticky) main { padding-bottom: 0; }
 /* 2. Categories: standout ink checklist listing */
 .k360-catcard {
   background: var(--k356-ink); border-radius: 20px; padding: 20px 20px 14px;
-  box-shadow: 0 8px 26px rgba(18,46,42,.28); position: relative; overflow: hidden;
+  box-shadow: 0 8px 26px rgba(6,33,55,.28); position: relative; overflow: hidden;
 }
 .k360-catcard:before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--k356-grad); }
 .k360-cat-h { font-size: 11.5px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: var(--k356-ink-mute); margin-bottom: 8px; }
@@ -611,9 +611,11 @@ body:has(.bookme-sticky) main { padding-bottom: 0; }
       its figures ride the everywhere card as .k361-tile-row
       rows in the same prow layout.
    3. The green booking-includes panel is gone; its full
-      wording lives in .k361-visitprint, a quiet small-print
-      block directly under the Rates card: small type, hairline
-      separation, no fill, no card of its own.
+      wording lived in a quiet small-print block under the
+      Rates card in -361. Build -382 replaces that block with
+      the Standard Visit one-liner (.svline) plus its info
+      popover (.svpop): one line under Rates, full wording
+      behind the info button.
    4. The old three-card row rebalances: with the includes
       panel gone the row is two cards when a full snapshot
       stands, or just the Rates card when it does not. The
@@ -627,14 +629,34 @@ a.k356-prow.k361-prow-link:hover .pl { text-decoration: underline; }
 a.k357-strip-item.k361-strip-link { text-decoration: none; color: inherit; cursor: pointer; }
 a.k357-strip-item.k361-strip-link:hover .k357-strip-pl { text-decoration: underline; }
 .k361-tile-row .pl { font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--k356-dim); }
-.k361-visitprint { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--k356-line); font-size: 12.5px; line-height: 1.55; color: var(--k356-dim); }
-.k361-visitprint .k361-vp-h { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--k356-dim); margin-bottom: 4px; }
-.k361-visitprint .deal-rows { margin-top: 0; }
-.k361-visitprint .drow { display: flex; gap: 10px; padding: 4px 0; border-top: 0; }
-.k361-visitprint .dk { font-size: 10.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--k356-dim); min-width: 84px; flex: none; padding-top: 2px; }
-.k361-visitprint .dv { font-size: 12.5px; font-weight: 600; color: var(--k356-dim); }
-.k361-visitprint .k361-vp-fullh { margin-top: 10px; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--k356-dim); }
-.k361-visitprint .k361-vp-full { margin: 4px 0 0; font-size: 12.5px; }
+/* Build -382: the Standard Visit is ONE line under Rates with an
+   info popover (Jeff, 2026-12-13), ported from the approved final
+   design set. The line carries an info button; the popover carries
+   the full -361 wording (heading, rows, complete summary text).
+   Bare .svline/.svpop names match the approved design exactly;
+   collision-checked against every stylesheet in public/ (no other
+   .svline/.svpop/.sv-i/.svh/.svfull rules exist in the app). */
+.svline { display: flex; align-items: center; gap: 8px; margin-top: 12px;
+  font-size: 13px; font-weight: 600; color: #5c5648; }
+.svline .sv-i { flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%;
+  border: 1.5px solid #0A6EBD; color: #0A6EBD; background: none; cursor: pointer; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  font: inherit; font-size: 11px; font-weight: 900; font-style: italic; font-family: Georgia, serif; }
+.svline b { color: #141310; font-weight: 800; }
+.svpop { margin-top: 10px; background: #fff; border: 1px solid #EFE7D2; border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(11,53,86,.14); padding: 16px 18px 14px 18px; position: relative; }
+.svpop[hidden] { display: none; }
+.svpop:before { content: ""; position: absolute; top: -6px; left: 22px; width: 11px; height: 11px;
+  background: #fff; border-left: 1px solid #EFE7D2; border-top: 1px solid #EFE7D2; transform: rotate(45deg); }
+.svpop .svh { font-family: Archivo, "Helvetica Neue", sans-serif; font-weight: 800; font-size: 12.5px;
+  letter-spacing: .14em; text-transform: uppercase; color: #0B3556; }
+.svpop .drow { display: flex; gap: 14px; padding: 7px 0; font-size: 13.5px; line-height: 1.45; }
+.svpop .drow + .drow { border-top: 1px solid #F5EFE0; }
+.svpop .dk { flex: 0 0 92px; font-weight: 800; color: #141310; }
+.svpop .dv { color: #2b2822; font-weight: 500; }
+.svpop .svfullh { margin-top: 12px; font-family: Archivo, "Helvetica Neue", sans-serif; font-weight: 800;
+  font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; color: #0B3556; }
+.svpop .svfull { margin-top: 7px; font-size: 13.5px; line-height: 1.6; color: #2b2822; font-weight: 500; }
 @media (min-width: 900px) {
   .public-profile.k357 .k357-row3:has(.k357-sec-snapshot) { grid-template-columns: 1fr 1fr; }
   .public-profile.k357 .k357-row3:not(:has(.k357-sec-snapshot)) { grid-template-columns: 1fr; }

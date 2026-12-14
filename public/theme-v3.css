@@ -3900,7 +3900,7 @@ body.v3-on .panel.pf-profile, body.v3-slim .panel.pf-profile {
 .jb358 .jb-sec-submit { background: linear-gradient(180deg, #fff, #F7FAF8); }
 .jb358 .jb-sec-after { box-shadow: none; background: #F7FAF8; }
 .jb358 .jb-pricing-band {
-  background: linear-gradient(120deg, #1E4A41, #173B34 55%, #122E2A);
+  background: linear-gradient(120deg, #0E4066, #0A2E4A 55%, #062137);
   color: #fff; border-radius: 16px; padding: 16px 18px; margin: 4px 0 14px;
   box-shadow: var(--sh-sm);
 }

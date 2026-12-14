@@ -53,7 +53,7 @@ const convoSeg = app.slice(app.indexOf("function jbConvoSteps"), app.indexOf("as
 const css358 = v3.slice(v3.indexOf("Build -358"));
 
 part("A. Stamp");
-check("stamp: -358 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-381";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-381"'));
+check("stamp: -358 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-382";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-382"'));
 
 part("B. Sections: every block in its own designed home");
 check("panel carries the jb358 scope alongside jb352", seg.includes('form-panel jb352 jb358'));
@@ -98,7 +98,7 @@ check("normalize: empty stays empty and whitespace trims", national.normalizeWeb
 part("F. National pricing band");
 check("pricing band carries the exact standing words", seg.includes('class="jb-pricing-band"') && seg.includes("National pricing is custom Enterprise pricing, set with the Magpie team. Nothing is charged at signup, and there is no checkout."));
 check("pricing no longer renders as a pale notice in the flow", !seg.includes('<div class="notice blue">National pricing'));
-check("pricing band uses the soft ink gradient family", css358.includes(".jb358 .jb-pricing-band") && css358.includes("linear-gradient(120deg, #1E4A41, #173B34 55%, #122E2A)"));
+check("pricing band uses the soft ink gradient family", css358.includes(".jb358 .jb-pricing-band") && css358.includes("linear-gradient(120deg, #0E4066, #0A2E4A 55%, #062137)"));
 check("pricing band sits inside the national fields, in its standing position", seg.indexOf("jb-pricing-band") > seg.indexOf('id="jb-website"') && seg.indexOf("jb-pricing-band") < seg.indexOf('id="jb-name"'));
 
 part("G. Behavioral over HTTP");
@@ -128,7 +128,7 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -358 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-381", String(bootRes.headers.get("x-signl-build")));
+  check("bootstrap carries the -358 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-382", String(bootRes.headers.get("x-signl-build")));
 
   const natBody = (email, website, extra) => ({ role: "business", scope: "national", name: "Nat Owner", businessName: "Nat Fixture " + email, brandName: "Nat Fixture", email, password: "NatPass!358", agreedTerms: true, ...(website !== undefined ? { website } : {}), ...(extra || {}) });
 

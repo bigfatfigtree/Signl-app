@@ -37,8 +37,8 @@ function check(name, cond, extra) {
 function part(t) { console.log(`\n== ${t}`); }
 
 part("A. Stamp + wiring");
-check("stamp: -361 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-381";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-381"'));
-check("index.html loads /profile356.css at the -361 bust", indexHtml.includes('/profile356.css?v=2026.12.13-381'));
+check("stamp: -361 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.13-382";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.13-382"'));
+check("index.html loads /profile356.css at the -361 bust", indexHtml.includes('/profile356.css?v=2026.12.13-382'));
 
 part("B. Item A — one shared URL builder per renderer, identical rules");
 const HOSTS = ["https://instagram.com/", "https://tiktok.com/@", "https://youtube.com/@", "https://facebook.com/", "https://x.com/", "https://snapchat.com/add/"];
@@ -66,19 +66,19 @@ check("server snapshot section is suppressed when demoted", metaJs.includes('(ti
 check("the -359 demographics block keeps its audience-panel home in both renderers (not moved into the snapshot logic)", appJs.includes("breakdownHtml + k359DemoHtml(p)") && metaJs.includes("${demo359}"));
 
 part("D. Item B2/B3 — includes panel demoted under Rates; row rebalanced");
-check("client visitIncludesHtml now renders the small-print block, not the mint panel", appJs.includes('class="k361-visitprint"') && appJs.includes('class="k361-vp-h">Every comped visit includes</div>') && !appJs.includes('class="visit-mint"'));
-check("server visit includes renders the small-print block, not the mint panel", metaJs.includes('class="k361-visitprint"') && metaJs.includes('class="k361-vp-h">Every comped visit includes</div>') && !metaJs.includes('class="visit-mint"'));
-check("the full Standard Visit summary text still renders in the block (client)", appJs.includes('class="k361-vp-full">${esc(text)}</p>'));
-check("the full Standard Visit summary text still renders in the block (server)", metaJs.includes('class="k361-vp-full">${escHtml(p.visitIncludes)}</p>'));
+check("client visitIncludesHtml now renders the -382 Standard Visit one-liner + popover, not the mint panel or the -361 small print", appJs.includes('class="svline"') && appJs.includes('class="svpop" hidden') && appJs.includes('class="svh">Every comped visit includes</div>') && !appJs.includes('class="visit-mint"') && !appJs.includes("k361-visitprint"));
+check("server visit includes renders the -382 one-liner + popover, not the mint panel or the -361 small print", metaJs.includes('class="svline"') && metaJs.includes('class="svpop"') && metaJs.includes('class="svh">Every comped visit includes</div>') && !metaJs.includes('class="visit-mint"') && !metaJs.includes("k361-visitprint"));
+check("the full Standard Visit summary text still renders in the popover (client)", appJs.includes('class="svfull">${esc(text)}</p>'));
+check("the full Standard Visit summary text still renders in the popover (server)", metaJs.includes('class="svfull">${escHtml(p.visitIncludes)}</p>'));
 check("the four Standard Visit rows survive verbatim in both renderers", ["1 post/reel + 1 story", "Native share only, creator tagged", "Repost + ad use for 90 days", "Creators own their content. Nobody edits it."].every((s) => appJs.includes(s) && metaJs.includes(s)));
-check("the 'The Standard Visit, in full' line survives verbatim in both renderers", appJs.includes('class="k361-vp-fullh">The Standard Visit, in full</div>') && metaJs.includes('class="k361-vp-fullh">The Standard Visit, in full</div>'));
-check("public profile places the small print inside the Rates section", appJs.includes('</div></div>${visitIncludesHtml(p.visitIncludes)}`'));
-check("in-app detail places the small print inside the Rates section", appJs.includes("whatYouGetHtml(c) + visitIncludesHtml(p.visitIncludes)"));
-check("editor preview places the small print inside the Rates section", appJs.includes('</div></div>${visitIncludesHtml(standardVisit().summary)}`'));
-check("server places the small print inside the Rates section", metaJs.includes('</div></div>${visitIncludes}`'));
+check("the 'The Standard Visit, in full' line survives verbatim in both renderers", appJs.includes('class="svfullh">The Standard Visit, in full</div>') && metaJs.includes('class="svfullh">The Standard Visit, in full</div>'));
+check("public profile places the one-liner inside the Rates section", appJs.includes('</div></div>${visitIncludesHtml(p.visitIncludes)}`'));
+check("in-app detail places the one-liner inside the Rates section", appJs.includes("whatYouGetHtml(c) + visitIncludesHtml(p.visitIncludes)"));
+check("editor preview places the one-liner inside the Rates section", appJs.includes('</div></div>${visitIncludesHtml(standardVisit().summary)}`'));
+check("server places the one-liner inside the Rates section", metaJs.includes('</div></div>${visitIncludes}`'));
 check("no standalone 'What a booking includes' kit section remains in the public/server renderers", !appJs.includes('k356Section(kNext, "What a booking includes"') && !metaJs.includes('section("What a booking includes"'));
 check("row3 markup is unchanged in both renderers (rebalance lives in CSS)", appJs.includes('class="k357-row3"') && metaJs.includes('class="k357-row3"'));
-check("CSS: small-print block is quiet (hairline, small type, no fill)", css.includes(".k361-visitprint {") && css.includes("border-top: 1px solid var(--k356-line)") && !/\.k361-visitprint \{[^}]*background/.test(css));
+check("CSS: -382 one-liner + popover styles present, popover hides when [hidden]", css.includes(".svline {") && css.includes(".svpop {") && css.includes(".svpop[hidden] { display: none; }") && !css.includes(".k361-visitprint"));
 check("CSS: row3 rebalances by content at desktop (two columns with a snapshot, one without)", css.includes(".k357-row3:has(.k357-sec-snapshot) { grid-template-columns: 1fr 1fr; }") && css.includes(".k357-row3:not(:has(.k357-sec-snapshot)) { grid-template-columns: 1fr; }"));
 check("CSS: linked rows keep the row layout (link resets only)", css.includes("a.k356-prow.k361-prow-link { text-decoration: none; color: inherit;"));
 
@@ -138,9 +138,9 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -361 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-381", String(bootRes.headers.get("x-signl-build")));
-  const servedCss = await (await fetch(BASE + "/profile356.css?v=2026.12.13-381")).text();
-  check("served profile356.css carries the -361 demotion styles", servedCss.includes(".k361-visitprint") && servedCss.includes(":has(.k357-sec-snapshot)") && servedCss.includes("k361-prow-link"));
+  check("bootstrap carries the -361 stamp", bootRes.headers.get("x-signl-build") === "2026.12.13-382", String(bootRes.headers.get("x-signl-build")));
+  const servedCss = await (await fetch(BASE + "/profile356.css?v=2026.12.13-382")).text();
+  check("served profile356.css carries the -361 demotion styles + the -382 one-liner styles", servedCss.includes(".svline") && servedCss.includes(".svpop") && servedCss.includes(":has(.k357-sec-snapshot)") && servedCss.includes("k361-prow-link"));
 
   const crisHtml = await (await fetch(BASE + "/c/cris361")).text();
   check("shape (i): instagram row links from the handle", crisHtml.includes('href="https://instagram.com/cris361"'));
@@ -155,7 +155,7 @@ try {
   check("shape (i): no standalone snapshot card/section", !crisHtml.includes("k357-sec-snapshot") && !crisHtml.includes("Audience snapshot"));
   check("shape (i): row3 holds only the Rates section (CSS :has sizes it to one column)", /class="k357-row3">[^]*?k357-sec-rates/.test(crisHtml) && !/class="k357-row3">[^]*?k357-sec-snapshot/.test(crisHtml));
   check("shape (i): no .visit-mint panel in the served page", !crisHtml.includes("visit-mint"));
-  check("shape (i): small print sits under Rates with the full Standard Visit wording", crisHtml.includes("k361-visitprint") && crisHtml.includes("Every comped visit includes") && crisHtml.includes("Every Magpie comped visit includes: 1 post or reel + 1 story"));
+  check("shape (i): the -382 one-liner sits under Rates with the full Standard Visit wording in its popover", crisHtml.includes("svline") && crisHtml.includes("svpop") && crisHtml.includes("Every comped visit includes") && crisHtml.includes("Every Magpie comped visit includes: 1 post or reel + 1 story"));
   check("shape (i): the four Standard Visit rows are present", ["1 post/reel + 1 story", "Native share only", "Repost + ad use for 90 days", "Creators own their content"].every((s) => crisHtml.includes(s)));
   check("shape (i): CTA still reads Book Cris", crisHtml.includes("Book Cris"));
 
