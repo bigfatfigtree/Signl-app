@@ -2660,9 +2660,11 @@ function visitIncludesHtml(summary) {
 // lines, so the composer, Sig and the creator's deal cards can
 // never disagree with what the server stored.
 const DELIVERABLE_STANDARDS_CLIENT = {
-  comp: { posts: 1, story: true, windowHours: 48 },
-  paid: { posts: 1, story: true, windowHours: 48 },
-  coupon: { posts: 1, story: false, windowHours: 48 },
+  // Build -416: the posting window is optional and per-booking;
+  // the standard carries NO window (mirror of the server).
+  comp: { posts: 1, story: true, windowHours: null },
+  paid: { posts: 1, story: true, windowHours: null },
+  coupon: { posts: 1, story: false, windowHours: null },
 };
 function kindOfClient(x) {
   return x && x.kind === "paid" ? "paid" : x && x.kind === "coupon" ? "coupon" : "comp";
@@ -2677,9 +2679,11 @@ function deliverablesOfClient(x) {
   if (!Number.isFinite(posts)) posts = std.posts;
   posts = Math.min(5, Math.max(1, posts));
   const story = typeof d.story === "boolean" ? d.story : std.story;
-  let windowHours = Math.floor(Number(d.windowHours));
-  if (!Number.isFinite(windowHours)) windowHours = std.windowHours;
-  windowHours = Math.min(336, Math.max(12, windowHours));
+  let windowHours = null;
+  if (d.windowHours !== null && d.windowHours !== undefined && d.windowHours !== "none") {
+    const w = Math.floor(Number(d.windowHours));
+    if (Number.isFinite(w)) windowHours = Math.min(336, Math.max(12, w));
+  }
   return { posts, story, windowHours };
 }
 function deliverablesEditedClient(x) {
@@ -2688,6 +2692,7 @@ function deliverablesEditedClient(x) {
   return d.posts !== std.posts || d.story !== std.story || d.windowHours !== std.windowHours;
 }
 function windowPhraseClient(hours) {
+  if (hours === null || hours === undefined || !Number.isFinite(Number(hours))) return null;
   if (hours === 48) return "48 hours";
   if (hours === 24) return "24 hours";
   if (hours % 24 === 0) return `${hours / 24} days`;
@@ -2841,7 +2846,7 @@ function dealRowsHtml(o) {
   // Phase A4 (M1): a paid deal's Post row never states a window —
   // its timing is the agreed posting terms on the row right
   // below, not the comped 48-hour standard. Comped rows unchanged.
-  terms.push(["Post", o.kind === "paid" ? `${deliverablePhraseClient(o)} &middot; live 30 days` : `${deliverablePhraseClient(o)} &middot; ${windowPhraseClient(dv84.windowHours)} &middot; honest, disclosed &middot; live 30 days`]);
+  terms.push(["Post", o.kind === "paid" ? `${deliverablePhraseClient(o)} &middot; live 30 days` : `${deliverablePhraseClient(o)}${dv84.windowHours ? ` &middot; post within ${windowPhraseClient(dv84.windowHours)}` : " &middot; no posting deadline"} &middot; honest, disclosed &middot; live 30 days`]);
   // Phase C: a paid deal's agreed posting terms, in the exact
   // words from the booking record, on the offer before accepting
   // and on both sides' visit views after.
@@ -7965,7 +7970,7 @@ async function renderCreatorNumbers() {
     ${reachCard}
     <div class="kpi-grid c3">
       ${kpiCard("Posts delivered", fmtNum(tr.postsDelivered || delivered.length), { sub: "Posts live from your visits" })}
-      ${kpiCard("On time", tr.onTimePct === null || tr.onTimePct === undefined ? "New" : tr.onTimePct + "%", { sub: "Inside the 48 hour standard" })}
+      ${kpiCard("On time", tr.onTimePct === null || tr.onTimePct === undefined ? "New" : tr.onTimePct + "%", { sub: "Against each booking's own deadline" })}
       ${kpiCard("Momentum", fmtNum(m.points || 0), { sub: POINTS_WHY_SHORT })}
     </div>
     ${intentCard}
@@ -8381,13 +8386,13 @@ function sigBankFor(biz) {
     { id: "honesty", q: "Can I ask for a positive post?", ph: ["positive post", "good review", "approve the post", "what to say", "negative post", "bad post"], g: [["post", "review"], ["positive", "negative", "approve", "require", "script", "say", "honest"]], s: [],
       a: "No, and that is deliberate. Creators post honestly, in their own words. A business can never require a positive post, a rating, or specific words, and posts are never pre-approved. A brief can give key points, never a script. That honesty is why local posts work. If a post is factually wrong about your business, email hello@magpielocal.com and a person looks at it." },
     { id: "redeem", q: "How does redeeming a visit work?", ph: ["redeem", "visit code", "check in", "check-in", "counter code"], g: [["code", "counter", "redeem", "pin"], ["enter", "work", "staff", "scan", "check"]], s: ["redeem"],
-      a: "The creator arrives with a visit code. Your staff enter it at the counter, which checks the creator in and starts the 48 hour posting clock. If the code does not work, staff can confirm the visit from your side instead. Keeping your staff PIN set keeps the counter quick.", flow: "Redeem a visit" },
+      a: "The creator arrives with a visit code. Your staff enter it at the counter, which checks the creator in and starts the post clock on the deadline in the booking's terms, when it has one. If the code does not work, staff can confirm the visit from your side instead. Keeping your staff PIN set keeps the counter quick.", flow: "Redeem a visit" },
     { id: "metrics", q: "How do I see my results?", ph: ["roas", "my results", "analytics", "metrics", "return on", "how am i doing", "track results"], g: [["results", "numbers", "performance", "sales", "returns"], ["see", "track", "measure", "show", "doing"]], s: ["roas", "analytics", "metrics"],
       a: "Your dashboard follows every visit: the post, its reach and engagement, refreshed as a day 7, 14, and 30 series. When a visit code is redeemed, the sale your staff rang up is counted in dollars on your dashboard, so your return on spend is a number, not a guess. Nothing is shown before it is real, so a campaign that has not run shows no numbers at all.", flow: "See your results" },
     { id: "marketbiz", q: "When does my market open?", ph: ["market open", "when can i start", "join now", "launch", "my city"], g: [["market", "city", "launch"], ["when", "open", "start", "live", "join", "coming"]], s: [],
       a: (c) => c.national ? "Your national account is not in a market queue. The order for your account is: application approved, brand verification (a person on the Magpie team checks your website and store by hand), then activation. When you are activated, Find creators and campaigns open, and we email you." : (c.live ? "Your market is open and your business is active. You can post offers and invite creators now." : "Businesses join the founding list now and sign up free; no plan is picked at sign-up and no card is charged during founding. Businesses sign up when we are ready to launch, market by market as each founding roster completes. When yours activates, your first campaign is free, you land in Find creators with the founding roster ready, and you get an email the moment it opens. You pick a founding plan only after your free campaign is used.") },
     { id: "counting", q: "How will my results be counted?", ph: ["how will my results be counted", "results counted", "how do you count", "how is it counted", "count my results"], g: [["results", "receipt", "count", "sales"], ["counted", "count", "measured", "measure", "work"]], s: ["receipt"],
-      a: "Every visit carries a code your staff enter at the counter. That counts the visit and starts the creator's 48 hour post clock, and their post links back to the visit. Your receipt then keeps three lines separate: visits and posts that happened, the sales your register reported on visit days, and any modeled estimate, labeled as one. Counted, recorded, and modeled numbers are never blended into one figure. Set one of your usual open days under Results, in Proof Controls, and visit days measure against it in real dollars.", flow: "See your results" },
+      a: "Every visit carries a code your staff enter at the counter. That counts the visit and starts the creator's post clock on the deadline in the booking's terms, when it has one, and their post links back to the visit. Your receipt then keeps three lines separate: visits and posts that happened, the sales your register reported on visit days, and any modeled estimate, labeled as one. Counted, recorded, and modeled numbers are never blended into one figure. Set one of your usual open days under Results, in Proof Controls, and visit days measure against it in real dollars.", flow: "See your results" },
     { id: "opens", q: "What happens when my market opens?", ph: ["what happens when my market opens", "what happens when", "market opens", "opening day", "when it opens"], g: [["market", "opening"], ["opens", "open", "happens", "day"]], s: [],
       a: (c) => c.national ? "Once your brand is verified and Magpie activates your account, your campaigns can go out to creators in every market. We email you the day it happens. Until then your drafts wait, and nothing is sent to a creator." : (c.live ? "Your market is open and your business is active. Campaigns can go out and creators can be booked now." : `We email you the day ${c.market || "your market"} opens. Your account turns on, the campaigns you saved as drafts can go out, and your first campaign is free. You pick a founding plan only after you use that free campaign, and your founding rate and $${c.planCredit || 100} first-month credit apply to the plan you pick. Until that day, nothing is due and nothing is sent to a creator.`) },
     { id: "delete-account", q: "How do I delete my account?", ph: ["delete my account", "delete account", "remove my account", "close my account", "erase my account"], g: [["delete", "remove", "close", "erase"], ["account"]], s: [],
@@ -9193,7 +9198,7 @@ function startOfferTemplate(kind) {
     const std = deliverableStandardClient(state.offerDraft.kind);
     state.offerDraft.dposts = String(std.posts);
     state.offerDraft.dstory = std.story;
-    state.offerDraft.dwindow = String(std.windowHours);
+    state.offerDraft.dwindow = std.windowHours === null ? "none" : String(std.windowHours);
     state.offerDraft.deliverablesTouched = false;
   }
   state.tab = "Campaign Setup";
@@ -9278,7 +9283,7 @@ function bizLibraryHtml(h) {
     const licNote = r.license && r.license.type === "native"
       ? `<div class="lib-meta">${r.license.fee ? `License it for 90 days of repost and ad use at ${esc(r.creatorName || "the creator")}'s listed fee. They say yes or no.` : `Licensing is available on request. No fee is listed, so the creator names their fee if they say yes.`}</div>`
       : "";
-    return `<div class="lib-row" data-lic-post="${esc(r.postId || "")}"><div class="lib-main"><div class="lib-title">${esc(r.title)}</div><div class="lib-meta">@${esc(r.creatorHandle)} · ${r.postedAt ? fmtDay(r.postedAt) : ""} · ${fmtNum(r.views)} views · ${r.onTime ? "on time" : "late"}${r.kind === "coupon" ? " · Coupon post" : r.kind === "paid" ? " · Paid post" : ""}${r.redemptions ? ` · ${r.redemptions.count} code uses · $${fmtMoney(r.redemptions.basketTotal)} rung up` : ""}</div>${licWindowLine(r.license)}${licNote}${licAct ? `<div style="margin-top:9px">${licAct}</div>` : ""}</div>${licPillHtml(r.license)}${r.postUrl ? `<a class="btn small-btn ghost" href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}</div>`;
+    return `<div class="lib-row" data-lic-post="${esc(r.postId || "")}"><div class="lib-main"><div class="lib-title">${esc(r.title)}</div><div class="lib-meta">@${esc(r.creatorHandle)} · ${r.postedAt ? fmtDay(r.postedAt) : ""} · ${fmtNum(r.views)} views · ${r.onTime === null || r.onTime === undefined ? "delivered" : r.onTime ? "on time" : "late"}${r.kind === "coupon" ? " · Coupon post" : r.kind === "paid" ? " · Paid post" : ""}${r.redemptions ? ` · ${r.redemptions.count} code uses · $${fmtMoney(r.redemptions.basketTotal)} rung up` : ""}</div>${licWindowLine(r.license)}${licNote}${licAct ? `<div style="margin-top:9px">${licAct}</div>` : ""}</div>${licPillHtml(r.license)}${r.postUrl ? `<a class="btn small-btn ghost" href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}</div>`;
   };
   const yours = lib.filter((r) => r.license && r.license.type !== "native");
   return `<div class="view-toggle lib-toggle"><div class="vt-group"><button type="button" class="rchip on" data-libbtn="creator" onclick="return bizLibTab('creator', this)">Creator posts</button><button type="button" class="rchip" data-libbtn="yours" onclick="return bizLibTab('yours', this)">Yours to use</button></div></div>
@@ -9296,7 +9301,7 @@ function bizActivityFeedHtml(h) {
   if (!lib.length) return `<div class="feed-empty"><strong>Nothing here yet</strong>Posts and licenses land here as visits complete.</div>`;
   const cards = [];
   for (const r of lib) {
-    cards.push(`<div class="feed-card" data-fk="posts"><div class="feed-dot">${bnIcon("visits")}</div><div class="feed-main"><div class="feed-title">Post live: ${esc(r.title)}</div><div class="feed-meta">@${esc(r.creatorHandle)} · ${r.postedAt ? fmtDay(r.postedAt) : ""} · ${fmtNum(r.views)} views · ${r.onTime ? "on time" : "late"}</div></div>${r.postUrl ? `<span class="feed-act"><a class="btn small-btn ghost" href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a></span>` : ""}</div>`);
+    cards.push(`<div class="feed-card" data-fk="posts"><div class="feed-dot">${bnIcon("visits")}</div><div class="feed-main"><div class="feed-title">Post live: ${esc(r.title)}</div><div class="feed-meta">@${esc(r.creatorHandle)} · ${r.postedAt ? fmtDay(r.postedAt) : ""} · ${fmtNum(r.views)} views · ${r.onTime === null || r.onTime === undefined ? "delivered" : r.onTime ? "on time" : "late"}</div></div>${r.postUrl ? `<span class="feed-act"><a class="btn small-btn ghost" href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a></span>` : ""}</div>`);
     if (r.license && r.license.type !== "native") {
       cards.push(`<div class="feed-card" data-fk="licenses"><div class="feed-dot acc">${bnIcon("offers")}</div><div class="feed-main"><div class="feed-title">${r.license.type === "licensed" ? "Licensed post" : "Standard license"}: ${esc(r.title)}</div><div class="feed-meta">${r.license.daysLeft === null || r.license.daysLeft === undefined ? "90-day license window" : r.license.daysLeft < 0 ? `The reuse window ended ${r.license.windowEndsAt ? fmtDay(r.license.windowEndsAt) : ""}` : `${r.license.daysLeft} days left to repost and run ads${r.license.windowEndsAt ? ` · ends ${fmtDay(r.license.windowEndsAt)}` : ""}`}</div></div><span class="feed-act"><button type="button" class="btn small-btn ghost" onclick="return go('dashboard','Visits &amp; Posts')">Open</button></span></div>`);
     }
@@ -9324,7 +9329,7 @@ function termsOf226(x) {
     try { delivText = deliverablePhraseClient(x); } catch (e) { delivText = ""; }
   }
   if (!delivText) delivText = "1 post + 1 story";
-  const winHours = t.postWindowHours != null ? Number(t.postWindowHours) : (typeof deliverablesOfClient === "function" ? deliverablesOfClient(x).windowHours : 48);
+  const winHours = t.postWindowHours != null ? Number(t.postWindowHours) : (typeof deliverablesOfClient === "function" ? deliverablesOfClient(x).windowHours : null);
   const deadlineAt = t.postDeadlineAt || x.postDeadline || (x.compliance && x.compliance.deadline) || "";
   const keepDays = t.keepUpDays != null ? Number(t.keepUpDays) : 30;
   const postAt = x.post && (x.post.submittedAt || x.post.firstAt || x.post.createdAt);
@@ -9386,7 +9391,8 @@ function money226(n) {
   return "$" + fmtPrice(Number(n));
 }
 function windowWords226(hours) {
-  const h = Number(hours) || 48;
+  if (hours === null || hours === undefined || !Number.isFinite(Number(hours))) return null;
+  const h = Number(hours);
   if (h === 48) return "two days";
   if (h === 24) return "one day";
   if (h % 24 === 0) return (h / 24) + " days";
@@ -9658,7 +9664,8 @@ function deliverablesEs250(text) {
   return out;
 }
 function windowWordsEs250(hours) {
-  const h = Number(hours) || 48;
+  if (hours === null || hours === undefined || !Number.isFinite(Number(hours))) return null;
+  const h = Number(hours);
   if (h === 48) return "dos días";
   if (h === 24) return "un día";
   if (h % 24 === 0) return (h / 24) + " días";
@@ -9678,9 +9685,13 @@ function offerDetail226Html(o) {
   const platLine = t.platformSource === "business"
     ? J226("On " + t.platformName + ", the platform " + biz + " picked for this visit.", "En " + t.platformName + ", la plataforma que " + biz + " eligió para esta visita.")
     : J226("On " + t.platformName + ", where your local audience is biggest.", "En " + t.platformName + ", donde tu audiencia local es mayor.");
-  const postLine = J226(
-    `${t.deliverablesText} within ${windowWords226(t.postWindowHours)} of your visit. ${platLine} Tag ${bizHandle226(o)} in both. Keep the post up for at least ${t.keepUpDays} days.`,
-    `${deliverablesEs250(t.deliverablesText)} dentro de ${windowWordsEs250(t.postWindowHours)} de tu visita. ${platLine} Etiqueta a ${bizHandle226(o)} en ambas. Mantén la publicación activa por lo menos ${t.keepUpDays} días.`);
+  const postLine = t.postWindowHours
+    ? J226(
+      `${t.deliverablesText} within ${windowWords226(t.postWindowHours)} of your visit. ${platLine} Tag ${bizHandle226(o)} in both. Keep the post up for at least ${t.keepUpDays} days.`,
+      `${deliverablesEs250(t.deliverablesText)} dentro de ${windowWordsEs250(t.postWindowHours)} de tu visita. ${platLine} Etiqueta a ${bizHandle226(o)} en ambas. Mantén la publicación activa por lo menos ${t.keepUpDays} días.`)
+    : J226(
+      `${t.deliverablesText}. This booking has no posting deadline. ${platLine} Tag ${bizHandle226(o)} in both. Keep the post up for at least ${t.keepUpDays} days.`,
+      `${deliverablesEs250(t.deliverablesText)}. Esta reserva no tiene fecha límite de publicación. ${platLine} Etiqueta a ${bizHandle226(o)} en ambas. Mantén la publicación activa por lo menos ${t.keepUpDays} días.`);
   return `<div class="j226-hero">
       <p class="j226-hero-k">${o.businessId ? `<a href="#" onclick="return openBusiness226('${esc(o.businessId)}')">${esc(biz)}</a>` : esc(biz)}</p>
       <h2 class="j226-hero-h">${esc(o.title || "Visit")}</h2>
@@ -14239,12 +14250,12 @@ function sigB1AskDeliverables() {
   const cur = sigB1DeliverablesOf();
   const std = deliverableStandardClient(d.kind || "comp");
   const isStd = cur.posts === std.posts && cur.story === std.story && cur.windowHours === std.windowHours;
-  const winCycle = [24, 48, 72, 168];
-  sigOpAsk(ST(`What does the creator owe? Right now: ${deliverablePhraseClient({ kind: d.kind, deliverables: cur })}, post within ${windowPhraseClient(cur.windowHours)}.${isStd ? " That is Magpie's recommended standard for this kind of deal." : ""}${d.kind === "paid" ? " A paid booking also includes the standard license (repost and ad use for 90 days from the post date); that part is set by Magpie and cannot be changed." : " Rights on this deal: native share only."} Tap a chip to change a piece, or keep it as shown.`, `¿Qué debe entregar el creador? Ahora: ${deliverablePhraseClient({ kind: d.kind, deliverables: cur })}, publicar en ${windowPhraseClient(cur.windowHours)}.${isStd ? " Es el estándar recomendado de Magpie para este tipo de trato." : ""}${d.kind === "paid" ? " Una reserva pagada también incluye la licencia estándar (republicar y anuncios por noventa días desde la publicación); esa parte la fija Magpie y no se puede cambiar." : " Derechos en este trato: solo compartir nativo."} Toca una opción para cambiar algo, o déjalo así.`), [
+  const winCycle = [null, 24, 48, 72, 168];
+  sigOpAsk(ST(`What does the creator owe? Right now: ${deliverablePhraseClient({ kind: d.kind, deliverables: cur })}${cur.windowHours ? `, post within ${windowPhraseClient(cur.windowHours)}` : ", with no posting deadline"}.${isStd ? " That is Magpie's standard for this kind of deal." : ""}${d.kind === "paid" ? " A paid booking also includes the standard license (repost and ad use for 90 days from the post date); that part is set by Magpie and cannot be changed." : " Rights on this deal: native share only."} Tap a chip to change a piece, or keep it as shown.`, `¿Qué debe entregar el creador? Ahora: ${deliverablePhraseClient({ kind: d.kind, deliverables: cur })}${cur.windowHours ? `, publicar en ${windowPhraseClient(cur.windowHours)}` : ", sin fecha límite de publicación"}.${isStd ? " Es el estándar de Magpie para este tipo de trato." : ""}${d.kind === "paid" ? " Una reserva pagada también incluye la licencia estándar (republicar y anuncios por noventa días desde la publicación); esa parte la fija Magpie y no se puede cambiar." : " Derechos en este trato: solo compartir nativo."} Toca una opción para cambiar algo, o déjalo así.`), [
     { label: ST("Keep as shown", "Dejar así"), primary: true, run: () => sigOpPick(ST("Keep as shown", "Dejar así"), async () => { if (d.kind === "paid") sigB1AskPostingTerms(); else sigB1AskBriefGoal(); }) },
     { label: `${ST("Story", "Historia")}: ${cur.story ? ST("yes", "sí") : ST("no", "no")}`, run: () => sigOpPick(ST("Story", "Historia"), async () => { cur.story = !cur.story; sigB1AskDeliverables(); }) },
     { label: `${ST("Posts", "Publicaciones")}: ${cur.posts}`, run: () => sigOpPick(ST("Posts", "Publicaciones"), async () => { cur.posts = cur.posts >= 3 ? 1 : cur.posts + 1; sigB1AskDeliverables(); }) },
-    { label: `${ST("Post within", "Publicar en")}: ${windowPhraseClient(cur.windowHours)}`, run: () => sigOpPick(ST("Post within", "Publicar en"), async () => { cur.windowHours = winCycle[(winCycle.indexOf(cur.windowHours) + 1) % winCycle.length]; sigB1AskDeliverables(); }) },
+    { label: `${ST("Post within", "Publicar en")}: ${cur.windowHours ? windowPhraseClient(cur.windowHours) : ST("no deadline", "sin fecha límite")}`, run: () => sigOpPick(ST("Post within", "Publicar en"), async () => { cur.windowHours = winCycle[(winCycle.indexOf(cur.windowHours) + 1) % winCycle.length]; sigB1AskDeliverables(); }) },
   ]);
 }
 // The posting-terms step (Phase C): paid offers only, the same
@@ -14368,7 +14379,7 @@ function sigB1DraftBrief() {
     `${ST("Hook", "Gancho")}: ${d.briefHook || "—"}`,
     `${ST("Must mention", "Debe mencionar")}: ${(d.briefMust || []).join(" · ") || "—"}`,
     ...(d.briefDont && d.briefDont.length ? [`${ST("Do not say", "No decir")}: ${d.briefDont.join(" · ")}`] : []),
-    `${ST("Deliverable", "Entrega")}: ${d.kind === "paid" ? ST("set in the booking terms; post on the agreed posting terms, live at least 30 days", "según los términos de la reserva; publicar en los términos acordados, activo al menos 30 días") : `${deliverablePhraseClient({ kind: d.kind, deliverables: sigB1DeliverablesOf() })}; ${ST("post within", "publicar en")} ${windowPhraseClient(sigB1DeliverablesOf().windowHours)}`}`,
+    `${ST("Deliverable", "Entrega")}: ${d.kind === "paid" ? ST("set in the booking terms; post on the agreed posting terms, live at least 30 days", "según los términos de la reserva; publicar en los términos acordados, activo al menos 30 días") : `${deliverablePhraseClient({ kind: d.kind, deliverables: sigB1DeliverablesOf() })}${sigB1DeliverablesOf().windowHours ? `; ${ST("post within", "publicar en")} ${windowPhraseClient(sigB1DeliverablesOf().windowHours)}` : `; ${ST("no posting deadline", "sin fecha límite de publicación")}`}`}`,
     ...(d.briefTiming ? [`${ST("Timing", "Tiempo")}: ${d.briefTiming}`] : []),
     ...(d.briefCta ? [`${ST("Call to action", "Llamada a la acción")}: ${d.briefCta}`] : []),
   ];
@@ -14491,7 +14502,7 @@ function sigB1SummaryText() {
     ...(d.play && sigPlay(d.play) ? [`Play: ${sigPlay(d.play).name}`] : []),
     `${ST("Offer", "Oferta")}: "${d.title}" (${d.lane === "direct" ? ST(`direct to ${d.creatorName || "one creator"}`, `directa a ${d.creatorName || "un creador"}`) : ST("open to your market", "abierta a tu mercado")})`,
     d.kind === "paid" ? `${ST("Paid", "Pago")}: $${fmtPrice(d.rate)} cash${d.lane === "direct" && d.creatorRate ? ST(" at their listed rate", " a su tarifa publicada") : ""}` : d.kind === "coupon" ? `${ST("Coupon", "Cupón")}: ${couponSummaryClient(sigB1CouponOf(), bizName)}${d.cexpires ? ` · ${ST("expires", "vence")} ${fmtDay(d.cexpires)}` : ""}` : `${ST("Comp", "Cortesía")}: ${d.comped} (cap $${fmtMoney(d.cap)}, covers ${d.covers})`,
-    `${ST("Deliverables", "Entregas")}: ${deliverablePhraseClient({ kind: d.kind, deliverables: sigB1DeliverablesOf() })}${d.kind === "paid" ? "" : ` · ${ST("post within", "publicar en")} ${windowPhraseClient(sigB1DeliverablesOf().windowHours)}`}${d.kind === "paid" ? ST(" · standard license included (90 days)", " · licencia estándar incluida (noventa días)") : ST(" · native share only", " · solo compartir nativo")}`,
+    `${ST("Deliverables", "Entregas")}: ${deliverablePhraseClient({ kind: d.kind, deliverables: sigB1DeliverablesOf() })}${d.kind === "paid" ? "" : (sigB1DeliverablesOf().windowHours ? ` · ${ST("post within", "publicar en")} ${windowPhraseClient(sigB1DeliverablesOf().windowHours)}` : ` · ${ST("no posting deadline", "sin fecha límite de publicación")}`)}${d.kind === "paid" ? ST(" · standard license included (90 days)", " · licencia estándar incluida (noventa días)") : ST(" · native share only", " · solo compartir nativo")}`,
     ...(d.kind === "paid" ? [`${postingTermsLineClient({ postingTerms: d.postingTerms || { type: "standard" } })}`] : []),
     `${ST("Spots", "Cupos")}: ${d.spots}${d.lane === "open" && (d.tiers || []).length ? ` · ${ST("tiers", "niveles")}: ${d.tiers.join(", ")}` : ""}`,
     d.lane === "open" ? `${ST("Timing", "Tiempo")}: ${ST("applications", "aplicaciones")} ${d.applyDays || 3}d · ${ST("visits within", "visitas en")} ${d.windowDays || 7}d` : `${ST("Timing", "Tiempo")}: ${d.timingWindow ? timingLabel137(d.timingWindow, d.visitDate) : (d.windowMode === "thisweek" ? ST("this week", "esta semana") : ST("within 7 days", "en 7 días"))}`,
@@ -15577,7 +15588,7 @@ function sigC1Confirm(p) {
   const kindLine = o.kind === "paid"
     ? `$${fmtPrice(o.cashRate)} ${ST("paid; you keep 97%", "pagada; te quedas con el 97%")}`
     : o.kind === "coupon"
-      ? `${ST("You'd get", "Recibirías")}: ${o.couponSummary || couponSummaryClient(o.coupon, o.businessName)}${o.coupon && o.coupon.expiresAt ? `, ${ST("expires", "vence")} ${fmtDay(o.coupon.expiresAt)}` : ""}. ${ST("You'd owe", "Debes")}: ${deliverablePhraseClient(o)} ${ST("within", "en")} ${windowPhraseClient(dv84.windowHours)}. ${ST("The coupon is the payment. No cash changes hands. Rights: native share only; ad use would be a separate license at your fee, with your approval.", "El cupón es el pago. No cambia dinero en efectivo. Derechos: solo compartir nativo; el uso en anuncios sería una licencia aparte a tu tarifa, con tu aprobación.")}`
+      ? `${ST("You'd get", "Recibirías")}: ${o.couponSummary || couponSummaryClient(o.coupon, o.businessName)}${o.coupon && o.coupon.expiresAt ? `, ${ST("expires", "vence")} ${fmtDay(o.coupon.expiresAt)}` : ""}. ${ST("You'd owe", "Debes")}: ${deliverablePhraseClient(o)}${dv84.windowHours ? ` ${ST("within", "en")} ${windowPhraseClient(dv84.windowHours)}` : ""}. ${ST("The coupon is the payment. No cash changes hands. Rights: native share only; ad use would be a separate license at your fee, with your approval.", "El cupón es el pago. No cambia dinero en efectivo. Derechos: solo compartir nativo; el uso en anuncios sería una licencia aparte a tu tarifa, con tu aprobación.")}`
       : `${o.whatComped} (${ST("comp value", "valor")} $${fmtMoney(o.dollarCap)})`;
   // Visit rules (Build -60): a first acceptance through Sig shows
   // the combined rules inside this same yes-step; the yes carries
@@ -20720,7 +20731,7 @@ function dealCardHtml(b, role) {
   return `<div class="wcard k370-deal" style="margin:12px 0 0">
     <p class="k370-deal-h" style="margin:0"><strong>The deal, in plain words</strong></p>
     <div style="margin-top:4px">
-      <div class="lrow k370-lrow"><span>Posts</span><strong>${dv84.posts} post${dv84.posts === 1 ? "" : "s"}${dv84.story ? " + 1 story" : ""}${b.postDeadline ? `, by ${postDueText(b.postDeadline)}` : `, within ${windowPhraseClient(dv84.windowHours)} of the visit`}</strong></div>
+      <div class="lrow k370-lrow"><span>Posts</span><strong>${dv84.posts} post${dv84.posts === 1 ? "" : "s"}${dv84.story ? " + 1 story" : ""}${b.postDeadline ? `, by ${postDueText(b.postDeadline)}` : (dv84.windowHours ? `, within ${windowPhraseClient(dv84.windowHours)} of the visit` : "")}</strong></div>
       <div class="lrow k370-lrow"><span>Edits</span><strong>One round of small fixes if something factual is off. Nobody can require a positive post.</strong></div>
       <div class="lrow k370-lrow"><span>Rights</span><strong>${rights}</strong></div>
       <div class="lrow k370-lrow"><span>Money</span><strong>${money}</strong></div>
@@ -21619,6 +21630,7 @@ function homeStreak(bookings) {
     .sort((a, b) => (String(a.submittedAt) < String(b.submittedAt) ? -1 : 1));
   let streak = 0;
   for (let i = posts.length - 1; i >= 0; i--) {
+    if (posts[i].onTime === null || posts[i].onTime === undefined) continue; // Build -416: no-deadline posts neither build nor break the streak
     if (posts[i].onTime) streak += 1; else break;
   }
   return { delivered: posts.length, streak };
@@ -21673,7 +21685,7 @@ function showBookingCard(booking, heading, note) {
       <button type="button" class="linklike" onclick="dismissBookingCard()">Dismiss</button>
     </div>
     ${booking.title || booking.businessName ? `<p class="small muted" style="margin:6px 0 0">${booking.title ? esc(booking.title) : ""}${booking.title && booking.businessName ? " at " : ""}${booking.businessName ? esc(booking.businessName) : ""}</p>` : ""}
-    <p class="small" style="margin:10px 0 0">The one-time visit code. The creator shows it at the visit; staff redeem it in the app and the 48 hour post clock starts at that moment.</p>
+    <p class="small" style="margin:10px 0 0">The one-time visit code. The creator shows it at the visit; staff redeem it in the app and the post clock in the booking's terms starts at that moment.</p>
     <div class="code-display">${esc(booking.code)}</div>
     ${booking.id ? `<div class="qr-box" style="margin:0 auto"><img src="/api/bookings/${esc(booking.id)}/qr" alt="QR code for ${esc(booking.code)}" onerror="this.parentElement.style.display='none'"></div>` : ""}
     ${booking.redeemBy ? `<p class="small"><strong>Use by ${esc(fmtDate(booking.redeemBy))}</strong>. Come any time inside the window; no appointment needed.</p>` : ""}
@@ -21702,15 +21714,18 @@ function homeActiveVisitHtml(b) {
   const clockRunning = !!b.redeemedAt && !b.post;
   const awaitingRedeem = !b.redeemedAt && b.codeStatus === "issued";
   let clockBlock = "";
-  if (clockRunning) {
+  if (clockRunning && b.postDeadline) {
     const diff = Date.parse(b.postDeadline || "") - Date.now();
     clockBlock = `
     <p class="ui-kicker" style="margin-top:14px">Time left to post</p>
     <div class="home-count home-tick" data-mode="post" data-target="${esc(b.postDeadline || "")}">${esc(homeDurCore(diff))}${diff < 0 ? " late" : ""}</div>
     <p class="small muted">Post by ${esc(fmtDate(b.postDeadline))}. Paste the link in My Visits.</p>`;
+  } else if (clockRunning) {
+    clockBlock = `
+    <p class="small" style="margin-top:12px">Your visit is redeemed. Post about it and paste the link in My Visits. This booking has no posting deadline.</p>`;
   } else if (awaitingRedeem) {
     clockBlock = `
-    <p class="small" style="margin-top:12px">Window closes <strong>${esc(fmtDate(b.redeemBy))}</strong> (<span class="countdown home-tick" data-target="${esc(b.redeemBy || "")}">${esc(homeDurCore(Date.parse(b.redeemBy || "") - Date.now()))}</span> left). Walk in any time. Your 48h clock starts at redemption.</p>`;
+    <p class="small" style="margin-top:12px">Window closes <strong>${esc(fmtDate(b.redeemBy))}</strong> (<span class="countdown home-tick" data-target="${esc(b.redeemBy || "")}">${esc(homeDurCore(Date.parse(b.redeemBy || "") - Date.now()))}</span> left). Walk in any time. If this booking has a post deadline, its clock starts at redemption.</p>`;
   } else if (b.post && lane && lane.escrowState === "held") {
     clockBlock = `
     <p class="small" style="margin-top:12px"><strong>Post is in.</strong> Payment lands within 48 hours after you complete the booking.</p>`;
@@ -21718,7 +21733,7 @@ function homeActiveVisitHtml(b) {
   const codeBlock = b.codeStatus === "issued" ? `
     <div class="home-visit-grid">
       <div>
-        <p class="small muted" style="margin-bottom:0">Show at the visit — staff redeem it and your 48h clock starts.</p>
+        <p class="small muted" style="margin-bottom:0">Show at the visit — staff redeem it, and a post deadline in the booking's terms starts then.</p>
         <div class="code-display">${esc(b.code)}</div>
         ${b.redeemBy ? `<p class="small"><strong>Use by ${esc(fmtDate(b.redeemBy))}</strong> — unused counts as a no-show.</p>` : ""}
       </div>
@@ -24326,7 +24341,7 @@ function couponFaceOfTerms(terms) {
 }
 function dealDeliverablesLine(d) {
   if (!d) return "1 post + 1 story";
-  return `${d.posts || 1} post${(d.posts || 1) === 1 ? "" : "s"}${d.story ? " + 1 story" : ""}, within ${d.windowHours || 48} hours of the visit`;
+  return `${d.posts || 1} post${(d.posts || 1) === 1 ? "" : "s"}${d.story ? " + 1 story" : ""}${d.windowHours ? `, within ${d.windowHours} hours of the visit` : ""}`;
 }
 function dealPostingLine(pt) {
   if (!pt || pt.type === "standard") return "Post within 7 days of the visit";
@@ -25899,9 +25914,11 @@ function visitCard(b, role) {
     ${closeoutPacketHtml(b)}`;
   }
   if (role === "business" && b.postState === "overdue" && !b.replacementRequestedAt && b.compliance && b.compliance.pauseAt && Date.now() >= Date.parse(b.compliance.pauseAt)) {
-    // The Visit Guarantee replacement opens at the week, not at
-    // 48 hours (Jeff's reframe, 2026-10-26): inside the week the
-    // post is late, not failed, and still counts when it lands.
+    // The Visit Guarantee replacement opens at the booking's own
+    // hard stop (Build -416): before it the post is late, not
+    // failed, and still counts when it lands. A booking with no
+    // deadline never reaches this state (postState stays
+    // awaiting_post and compliance.pauseAt stays null).
     html += `<button class="btn small-btn danger" onclick="requestReplacement('${b.id}')">Request replacement</button>`;
   }
   if (b.replacementRequestedAt) html += `<p class="small">Replacement requested ${fmtDate(b.replacementRequestedAt)}. Magpie will line up a substitute creator.</p>`;
@@ -26001,7 +26018,7 @@ async function checkIn(bookingId) {
 }
 
 async function confirmVisit(bookingId) {
-  if (!confirm("Confirm this visit happened? This starts the creator's 48 hour post clock.")) return;
+  if (!confirm("Confirm this visit happened? This starts the creator's post clock, on the deadline in the booking's terms when it has one.")) return;
   try { await api("POST", `/bookings/${bookingId}/confirm`, {}); loadMyVisits("business"); }
   catch (err) { alert(err.message); }
 }
@@ -28921,7 +28938,7 @@ function bizDashPipelineHtml(h) {
     [h.pipeline.invited, "Invited", "Bookings created"],
     [h.pipeline.claimed, "Claimed", "Codes issued"],
     [h.pipeline.visitSet, "Visit set", "Windows open"],
-    [h.pipeline.clockRunning, "48h clock", "Visits redeemed"],
+    [h.pipeline.clockRunning, "Post clock", "Visits redeemed"],
     [h.pipeline.live, "Live", "Posts delivered"],
   ];
   return `<h4>Visit pipeline</h4>
@@ -28936,7 +28953,7 @@ function bizDashPaceHtml(h, planName, billingStatus) {
 }
 function bizDashContentRowsHtml(h) {
   return (h.topContent || []).map((c) => `
-    <div class="ui-row"><span class="k"><strong>${esc(c.title)}</strong> with @${esc(c.creatorHandle)}<br><span class="small muted">${fmtNum(c.views)} views &middot; ${fmtNum(c.likes)} likes &middot; ${c.onTime ? "posted on time" : "posted late"}${c.roasScore !== null && c.roasScore !== undefined && c.redemptions && c.redemptions.count > 0 ? ` &middot; modeled est. ${c.roasScore.toFixed(2)}&times;` : ""}${c.performanceUpdatedAt ? `<br>${perfSourceLabel(c.performanceSource)}, updated ${fmtDay(c.performanceUpdatedAt)}` : ""}</span></span><span class="v">${c.redemptions ? `${c.redemptions.count} code uses<br>$${fmtMoney(c.redemptions.basketTotal)} rung up` : "No tally yet"}</span></div>`).join("");
+    <div class="ui-row"><span class="k"><strong>${esc(c.title)}</strong> with @${esc(c.creatorHandle)}<br><span class="small muted">${fmtNum(c.views)} views &middot; ${fmtNum(c.likes)} likes &middot; ${c.onTime === null || c.onTime === undefined ? "posted" : c.onTime ? "posted on time" : "posted late"}${c.roasScore !== null && c.roasScore !== undefined && c.redemptions && c.redemptions.count > 0 ? ` &middot; modeled est. ${c.roasScore.toFixed(2)}&times;` : ""}${c.performanceUpdatedAt ? `<br>${perfSourceLabel(c.performanceSource)}, updated ${fmtDay(c.performanceUpdatedAt)}` : ""}</span></span><span class="v">${c.redemptions ? `${c.redemptions.count} code uses<br>$${fmtMoney(c.redemptions.basketTotal)} rung up` : "No tally yet"}</span></div>`).join("");
 }
 function bizDashNextRowsHtml(h, tickWhen) {
   return (h.nextVisits || []).map((n) => `
@@ -28970,7 +28987,7 @@ function bizFeedEvents(h, notes) {
     evs.push({ kind, at: n.createdAt, title: esc(n.text), meta: kindLabel, icon: kind === "messages" ? "chat" : kind === "applications" ? "inbox" : "visits", act: actFor(kind) });
   }
   for (const r of h.contentLibrary || []) {
-    evs.push({ kind: "posts", at: r.postedAt, title: `Post live: ${esc(r.title)}`, meta: `@${esc(r.creatorHandle)} · ${fmtNum(r.views || 0)} views · ${r.onTime ? "on time" : "late"}`, icon: "image", acc: true, act: actFor("posts") });
+    evs.push({ kind: "posts", at: r.postedAt, title: `Post live: ${esc(r.title)}`, meta: `@${esc(r.creatorHandle)} · ${fmtNum(r.views || 0)} views · ${r.onTime === null || r.onTime === undefined ? "delivered" : r.onTime ? "on time" : "late"}`, icon: "image", acc: true, act: actFor("posts") });
     if (r.license && r.license.type !== "native") {
       evs.push({ kind: "licenses", at: r.postedAt, title: `${r.license.type === "licensed" ? "Licensed post" : "Standard license"}: ${esc(r.title)}`, meta: r.license.daysLeft === null || r.license.daysLeft === undefined ? "90-day license window" : r.license.daysLeft < 0 ? `The reuse window ended ${r.license.windowEndsAt ? fmtDay(r.license.windowEndsAt) : ""}` : `${r.license.daysLeft} days left to repost and run ads${r.license.windowEndsAt ? ` · ends ${fmtDay(r.license.windowEndsAt)}` : ""}`, icon: "shield", acc: true, act: actFor("licenses") });
     }
@@ -29968,7 +29985,7 @@ function libRowsHtml(h, mode, licMap) {
       ? `<div class="lib-meta">Licensing is available on request. No fee is listed, so the creator names their fee if they say yes.</div>` : "";
     return `
     <div class="lib-row" data-lic-post="${esc(r.postId || (lic && lic.postId) || "")}"><div class="lib-main"><div class="lib-title">${esc(r.title)}</div>
-    <div class="lib-meta">@${esc(r.creatorHandle)} · ${r.postedAt ? fmtDay(r.postedAt) : ""} · ${fmtNum(r.views)} views · ${fmtNum(r.likes)} likes · ${fmtNum(r.localReach || 0)} local reach · ${r.onTime ? "on time" : "late"}${r.kind === "coupon" ? " · Coupon post" : r.kind === "paid" ? " · Paid post" : ""}${r.redemptions && r.redemptions.count ? ` · ${r.redemptions.count} code uses · $${fmtMoney(r.redemptions.basketTotal)} rung up` : ""}${r.postUrl ? ` · <a href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}</div>${licWindowLine(r.license)}${licNote}${(licBtn || canExtend) ? `<div style="margin-top:9px">${licBtn || `<button type="button" class="btn small-btn ws-outline" onclick="return extendLicence('${lic.postId}', ${lic.fee || 0}, '${esc(r.license.windowEndsAt || "")}')">Extend or license separately</button>`}</div>` : ""}</div>${licPillHtml(r.license)}</div>`;
+    <div class="lib-meta">@${esc(r.creatorHandle)} · ${r.postedAt ? fmtDay(r.postedAt) : ""} · ${fmtNum(r.views)} views · ${fmtNum(r.likes)} likes · ${fmtNum(r.localReach || 0)} local reach · ${r.onTime === null || r.onTime === undefined ? "delivered" : r.onTime ? "on time" : "late"}${r.kind === "coupon" ? " · Coupon post" : r.kind === "paid" ? " · Paid post" : ""}${r.redemptions && r.redemptions.count ? ` · ${r.redemptions.count} code uses · $${fmtMoney(r.redemptions.basketTotal)} rung up` : ""}${r.postUrl ? ` · <a href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}</div>${licWindowLine(r.license)}${licNote}${(licBtn || canExtend) ? `<div style="margin-top:9px">${licBtn || `<button type="button" class="btn small-btn ws-outline" onclick="return extendLicence('${lic.postId}', ${lic.fee || 0}, '${esc(r.license.windowEndsAt || "")}')">Extend or license separately</button>`}</div>` : ""}</div>${licPillHtml(r.license)}</div>`;
   }), 8)}</div>`;
 }
 async function renderContentTab() {
@@ -29996,7 +30013,7 @@ async function renderContentTab() {
     ${wsHead("Posts & licenses", { sub: "Every post about you, and the ones you can reuse.", subKey: "biz-content" })}
     <div id="biz-lic-expiry"></div>
     <div class="rights-line">${bnIcon("shield")}<span><strong>Seeing a post here is not the right to reuse it.</strong> Paid bookings include one 90-day license. ${infoBtn290("licenses", "About posts and licenses")}</span></div>
-    ${lib.length ? `<div class="track-card"><span class="feed-dot acc">${bnIcon("image")}</span><div class="tc-main"><div class="tc-t">Post tracking is on</div><div class="tc-s">${h.postsTracked30 || 0} post${(h.postsTracked30 || 0) === 1 ? "" : "s"} tracked in the last 30 days. Magpie tracks every visit's post from the creator's report, timed against the 48 hour standard.</div></div><button type="button" class="btn small-btn ws-outline" onclick="return go('dashboard','Visits & Posts')">Visits</button></div>`
+    ${lib.length ? `<div class="track-card"><span class="feed-dot acc">${bnIcon("image")}</span><div class="tc-main"><div class="tc-t">Post tracking is on</div><div class="tc-s">${h.postsTracked30 || 0} post${(h.postsTracked30 || 0) === 1 ? "" : "s"} tracked in the last 30 days. Magpie tracks every visit's post from the creator's report, timed against each booking's own deadline, when it has one.</div></div><button type="button" class="btn small-btn ws-outline" onclick="return go('dashboard','Visits & Posts')">Visits</button></div>`
       : `<div class="track-card"><span class="feed-dot acc">${bnIcon("image")}</span><div class="tc-main"><div class="tc-t">Post tracking</div><div class="tc-s">Post tracking starts with your first visit.</div></div></div>`}
     ${wsTabs([
       { label: "Creator posts", count: lib.length, on: contentTab === "creator", onclick: "return contentSetTab('creator')" },
@@ -32091,7 +32108,7 @@ function offerPreviewOffer() {
     businessImageUrl: biz.hasPhoto ? `/api/users/${u.id}/photo` : (biz.assetPacket && biz.assetPacket.logoUrl) || null,
     businessImageIsLogo: !biz.hasPhoto && !!(biz.assetPacket && biz.assetPacket.logoUrl),
     coupon: kind === "coupon" ? { type: d.ctype || "store_credit", amount: Number(d.camount) || 0, percent: Number(d.cpercent) || 0, cap: Number(d.ccap) || 0, appliesTo: d.capplies || "" } : null,
-    deliverables: { posts: Number(d.dposts) || 1, story: d.dstory !== false, windowHours: 48 },
+    deliverables: { posts: Number(d.dposts) || 1, story: d.dstory !== false, windowHours: d.dwindow && d.dwindow !== "none" ? parseInt(d.dwindow, 10) : null },
     businessAbout: biz.about || "",
   };
   if (kind === "coupon") o.couponSummary = couponSummaryClient(o.coupon, o.businessName);
@@ -32817,7 +32834,7 @@ function duplicateOffer(offerId) {
     cexpires: o.coupon && o.coupon.expiresAt ? String(o.coupon.expiresAt).slice(0, 10) : "",
     dposts: o.deliverables ? String(deliverablesOfClient(o).posts) : "",
     dstory: o.deliverables ? deliverablesOfClient(o).story : undefined,
-    dwindow: o.deliverables ? String(deliverablesOfClient(o).windowHours) : "",
+    dwindow: o.deliverables ? (deliverablesOfClient(o).windowHours === null ? "none" : String(deliverablesOfClient(o).windowHours)) : "",
     deliverablesTouched: !!o.deliverables,
     // Phase C: a duplicated or edited paid offer brings its
     // posting terms into the draft, in the control's fields.
@@ -33350,7 +33367,7 @@ const INFO290 = {
   upgrades291: { title: "Upgrades", body: "Businesses that started on a lower plan and moved up. The Businesses list shows the starting plan and the current plan on the business's own row, from its plan history." },
   accruing: { title: "Building up", body: "Building up is the subscription revenue from businesses in your markets that has not been paid out yet. Payouts begin once partner payments are switched on; until then your Wallet is the ledger, and built-up amounts are never shown as paid." },
   licenses: { title: "Posts and licenses", body: "Seeing a post here is not the right to reuse it. You may always reshare the post inside Instagram, with credit. Paid bookings include one standard license: 90 days to repost and run ads. A comped post can be licensed at the creator's listed fee, and the creator approves each use. Every license shows its end date, and no license ever runs longer than 90 days." },
-  counter: { title: "The Counter", body: "Camera first: scan the creator's QR and the visit looks itself up. No QR? Type the short code and it looks up on its own as soon as it is complete, or find the visit by the creator's name. One tap burns the code and starts the 48 hour post clock. Your register is never involved: ring the comp in your own system the way you normally do." },
+  counter: { title: "The Counter", body: "Camera first: scan the creator's QR and the visit looks itself up. No QR? Type the short code and it looks up on its own as soon as it is complete, or find the visit by the creator's name. One tap burns the code and starts the post clock on the deadline in the booking's terms, when it has one. Your register is never involved: ring the comp in your own system the way you normally do." },
   staffmode: { title: "Staff mode", body: "Handing this device to staff? They work in staff mode: PIN in, code in, done. They never see anything but the visit in front of them: no offers, no money, no messages." },
   staffpin: { title: "Staff PIN", body: "Your team at the register redeems creator visits without your login: they open the staff screen, enter this PIN, then the creator's code. A staff session lasts one shift (12 hours) and can only redeem visits. Change the PIN any time; the old one stops working at once." },
   folders: { title: "Folders", body: "Folders are labels you make: file any conversation under a name you choose. Inbox holds the ones you have not filed." },
@@ -33418,7 +33435,7 @@ function draftDeliverables(d, kind) {
   return {
     posts: dd.dposts !== undefined && dd.dposts !== "" ? Math.min(5, Math.max(1, parseInt(dd.dposts, 10) || std.posts)) : std.posts,
     story: dd.dstory !== undefined ? !!dd.dstory : std.story,
-    windowHours: dd.dwindow !== undefined && dd.dwindow !== "" ? parseInt(dd.dwindow, 10) || std.windowHours : std.windowHours,
+    windowHours: dd.dwindow === "none" ? null : (dd.dwindow !== undefined && dd.dwindow !== "" ? (parseInt(dd.dwindow, 10) || null) : std.windowHours),
   };
 }
 function deliverablesEditorHtml(d, kind) {
@@ -33426,11 +33443,12 @@ function deliverablesEditorHtml(d, kind) {
   const cur = draftDeliverables(d, kind);
   const rec = (id, on) => `<span class="badge info" id="${id}"${on ? "" : ` style="display:none"`}>Recommended</span>`;
   return `<div class="field"><label>What the creator owes</label>
-    <p class="small muted" style="margin:0 0 8px">These start at Magpie's recommended standard for this kind of deal, marked Recommended. Change anything and the creator sees exactly what you set before they accept.</p>
+    <p class="small muted" style="margin:0 0 8px">These start at Magpie's standard for this kind of deal. The posting deadline starts at No deadline: pick a window only when this booking needs one. Change anything and the creator sees exactly what you set before they accept.</p>
     <div class="form-2col">
       <div class="field"><label>Posts ${rec("o2-drec-posts", cur.posts === std.posts)}</label><input type="number" id="o2-dposts" min="1" max="5" step="1" value="${cur.posts}" oninput="offerDeliverablesTouch()"></div>
-      <div class="field"><label>Post within ${rec("o2-drec-window", cur.windowHours === std.windowHours)}</label>
+      <div class="field"><label>Post deadline ${rec("o2-drec-window", false)}</label>
         <select id="o2-dwindow" onchange="offerDeliverablesTouch()">
+          <option value="none" ${cur.windowHours === null ? "selected" : ""}>No deadline</option>
           ${[24, 48, 72, 168].map((h) => `<option value="${h}" ${cur.windowHours === h ? "selected" : ""}>${h === 24 ? "24 hours" : h === 48 ? "48 hours" : h === 72 ? "3 days" : "1 week"}</option>`).join("")}
         </select></div>
     </div>
@@ -33444,7 +33462,7 @@ function offerDeliverablesBadges() {
   const std = deliverableStandardClient(kind);
   const set = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? "" : "none"; };
   set("o2-drec-posts", parseInt((document.getElementById("o2-dposts") || {}).value, 10) === std.posts);
-  set("o2-drec-window", parseInt((document.getElementById("o2-dwindow") || {}).value, 10) === std.windowHours);
+  set("o2-drec-window", false); // Build -416: the window carries no Recommended badge anymore
   const storyEl = document.getElementById("o2-dstory");
   set("o2-drec-story", !!storyEl && storyEl.checked === std.story);
 }
@@ -33460,7 +33478,7 @@ function offerDeliverablesReset() {
   state.offerDraft = state.offerDraft || {};
   state.offerDraft.dposts = String(std.posts);
   state.offerDraft.dstory = std.story;
-  state.offerDraft.dwindow = String(std.windowHours);
+  state.offerDraft.dwindow = std.windowHours === null ? "none" : String(std.windowHours);
   state.offerDraft.deliverablesTouched = false;
   loadCampaignSetup();
   return false;
@@ -33497,7 +33515,7 @@ function offerKindChanged() {
     const std = deliverableStandardClient(d.kind || "comp");
     d.dposts = String(std.posts);
     d.dstory = std.story;
-    d.dwindow = String(std.windowHours);
+    d.dwindow = std.windowHours === null ? "none" : String(std.windowHours);
   }
   loadCampaignSetup();
 }
@@ -33801,11 +33819,11 @@ function campaignGuideNext() {
   if (!d.deliverablesSeen) {
     cg.step = "deliverables";
     const cur = draftDeliverables(d, d.kind);
-    campaignGuideSay(`What the creator owes: ${deliverablePhraseClient({ kind: d.kind, deliverables: cur })}, post within ${windowPhraseClient(cur.windowHours)}. That is the recommended setup for this kind of campaign${d.kind === "paid" ? ". A paid booking also includes the standard licence: repost and ad use for 90 days. That part is set and cannot be changed" : ""}. Keep it, or change one part.`, [
+    campaignGuideSay(`What the creator owes: ${deliverablePhraseClient({ kind: d.kind, deliverables: cur })}${cur.windowHours ? `, post within ${windowPhraseClient(cur.windowHours)}` : ", with no posting deadline"}. That is the standard setup for this kind of campaign${d.kind === "paid" ? ". A paid booking also includes the standard licence: repost and ad use for 90 days. That part is set and cannot be changed" : ""}. Keep it, or change one part.`, [
       { label: "Keep as shown", field: "deliverables", value: "keep", primary: true },
       { label: `Story: ${cur.story ? "yes" : "no"}`, field: "deliverables", value: "story" },
       { label: `Posts: ${cur.posts}`, field: "deliverables", value: "posts" },
-      { label: `Post within: ${windowPhraseClient(cur.windowHours)}`, field: "deliverables", value: "window" },
+      { label: `Post within: ${cur.windowHours ? windowPhraseClient(cur.windowHours) : "no deadline"}`, field: "deliverables", value: "window" },
     ]);
     return;
   }
@@ -33852,7 +33870,7 @@ function campaignGuideSummary() {
     ...(d.musician ? ["Musicians: yes. Musicians line up first when you review the creators who match."] : []),
     ...(d.includes ? [`Included: ${d.includes}`] : []),
     `When: ${d.windowNote}.`,
-    `What the creator owes: ${deliverablePhraseClient({ kind: d.kind, deliverables: cur })}, post within ${windowPhraseClient(cur.windowHours)}${d.kind === "paid" ? ". The standard licence is included: repost and ad use for 90 days" : ""}.`,
+    `What the creator owes: ${deliverablePhraseClient({ kind: d.kind, deliverables: cur })}${cur.windowHours ? `, post within ${windowPhraseClient(cur.windowHours)}` : ", with no posting deadline"}${d.kind === "paid" ? ". The standard licence is included: repost and ad use for 90 days" : ""}.`,
     ...(d.kind === "paid" ? [`${postingTermsLineClient({ postingTerms: d.postingTerms || { type: "standard" } })} The creator sees these terms before accepting.`] : []),
     `From: ${known.businessName || "your business"}${known.visits ? `. Your plan includes ${known.visits} visits a month` : ""}.`,
     ...(isFoundingBusiness(state.user) ? ["Your market has not opened yet, so this saves as a draft for opening day. Nothing sends to a creator until then."] : ["It saves as a draft. You can check it, change it, or send it from Your campaigns."]),
@@ -33921,7 +33939,7 @@ function campaignGuidePick(field, value) {
       d.deliverablesTouched = true;
       if (value === "story") d.dstory = !cur.story;
       if (value === "posts") d.dposts = String(cur.posts >= 3 ? 1 : cur.posts + 1);
-      if (value === "window") { const cyc = [24, 48, 72, 168]; d.dwindow = String(cyc[(cyc.indexOf(cur.windowHours) + 1) % cyc.length]); }
+      if (value === "window") { const cyc = [null, 24, 48, 72, 168]; const nxt = cyc[(cyc.indexOf(cur.windowHours) + 1) % cyc.length]; d.dwindow = nxt === null ? "none" : String(nxt); }
       campaignGuideNext();
     }
   }
@@ -34767,7 +34785,7 @@ function renderCounter(prefill) {
   const el = document.getElementById("tab-body");
   const code = prefill || state.counterCode || "";
   el.innerHTML = `
-  ${wsHead("Counter", { sub: "Check a creator in at the register. One tap burns the code and starts the 48 hour post clock." })}
+  ${wsHead("Counter", { sub: "Check a creator in at the register. One tap burns the code and starts the booking's post clock, when it has a deadline." })}
   <div class="panel" style="max-width:560px">
     <h3 style="margin-top:0">Counter check-in ${infoBtn290("counter", "How the Counter works")}</h3>
     ${"BarcodeDetector" in window && navigator.mediaDevices ? `<button class="btn" style="width:100%;margin-bottom:12px" onclick="counterScan()">Scan the creator's QR</button>` : ""}
@@ -34904,7 +34922,7 @@ async function counterLookup(e, preset) {
         <div class="flex-between"><strong>${esc(b.creatorName)}</strong><span class="badge tier">@${esc(b.creatorHandle)}</span></div>
         <p>${esc(b.title)}: ${esc(b.whatComped)}</p>
         <p class="small muted">Comp cap $${fmtMoney(b.dollarCap)}${b.kind === "paid" || b.paidLane ? "" : ` &middot; ${coversLine(b)}`} &middot; Visit date: ${esc(b.visitDate || b.visitWindow || "Flexible")} &middot; Code ${esc(b.code)}</p>
-        <p class="small">Check the person in front of you matches the creator, then redeem. The code burns and the 48 hour post clock starts now.</p>
+        <p class="small">Check the person in front of you matches the creator, then redeem. The code burns at redemption, and a post deadline in the booking's terms starts then.</p>
         <button class="btn" style="width:100%" onclick="counterRedeem('${esc(code)}')">Redeem visit</button>
       </div>`;
   } catch (err) {
@@ -35352,7 +35370,7 @@ async function staffConfirmVisit(bookingId) {
       <div class="success-hero">
         ${successCheckHtml()}
         <h3>Confirmed.</h3>
-        <p>${esc(b.creatorName)}'s visit is in (confirmed by name), and their 48-hour post clock started. Their post is due by <strong>${fmtDate(b.postDeadline)}</strong>.</p>
+        <p>${esc(b.creatorName)}'s visit is in (confirmed by name)${b.postDeadline ? `, and their post clock started. Their post is due by <strong>${fmtDate(b.postDeadline)}</strong>` : ". This booking has no posting deadline"}.</p>
         <div class="mt"><button class="btn" style="width:100%" onclick="staffDone()">Done</button></div>
       </div>`;
     const host = document.getElementById("staff-search-results");
@@ -35409,7 +35427,7 @@ async function staffLookup(e, preset) {
         <div class="flex-between"><strong>${esc(b.creatorName)}</strong><span class="badge tier">@${esc(b.creatorHandle)}</span></div>
         <p>${esc(b.title)}: ${esc(b.whatComped)}</p>
         <p class="small muted">Comp cap $${fmtMoney(b.dollarCap)}${b.covers ? ` &middot; ${coversLine(b)}` : ""} &middot; Visit: ${esc(b.visitDate || b.visitWindow || "Flexible")}${b.redeemBy ? ` &middot; Redeem by ${fmtDate(b.redeemBy)}` : ""}</p>
-        <p class="small">Check the person in front of you matches the creator, then redeem. The code burns and the 48 hour post clock starts now.</p>
+        <p class="small">Check the person in front of you matches the creator, then redeem. The code burns at redemption, and a post deadline in the booking's terms starts then.</p>
         <button class="btn" style="width:100%" onclick="staffRedeem('${esc(code)}')">REDEEM</button>
       </div>`;
   } catch (err) {
@@ -35427,7 +35445,7 @@ async function staffRedeem(code) {
       <div class="success-hero">
         ${successCheckHtml()}
         <h3>Redeemed.</h3>
-        <p>${esc(b.creatorName)}'s visit is in, and their 48-hour post clock started. Their post is due by <strong>${fmtDate(b.postDeadline)}</strong>. Ring the comp in your own register, up to the $${fmtMoney(b.dollarCap)} cap.</p>
+        <p>${esc(b.creatorName)}'s visit is in${b.postDeadline ? `, and their post clock started. Their post is due by <strong>${fmtDate(b.postDeadline)}</strong>` : ". This booking has no posting deadline"}. Ring the comp in your own register, up to the $${fmtMoney(b.dollarCap)} cap.</p>
         <div class="mt"><button class="btn" style="width:100%" onclick="staffDone()">Done</button></div>
       </div>`;
   } catch (err) {
@@ -39523,7 +39541,7 @@ const SIG_ADMIN_BANK = [
   { id: "recruitersadmin", q: "How does the Recruiters leaderboard work?", ph: ["recruiter", "leaderboard", "momentum points"], g: [["recruiter", "leaderboard", "momentum"], ["how", "work", "rank", "points"]], s: ["leaderboard"],
     a: "Recruiters ranks creators by Momentum earned from recruiting: +3 when a creator signs up through their invite link, +10 more when that creator is approved, with badge bonuses up the ladder. Points are priority, not money: they order the list businesses see." },
   { id: "complianceadmin", q: "What does Compliance do?", ph: ["compliance", "sweep", "post checks"], g: [["compliance", "sweep"], ["what", "how", "work", "run"]], s: ["compliance", "sweep"],
-    a: "Compliance watches delivered visits: the 48-hour reminder, the day-5 reminder, and the one-week hard deadline. The sweep runs on a schedule; Run sweep now forces a pass. A visit with no post after the week falls under the Visit Guarantee and is replaced for the business, in credits, not cash." },
+    a: "Compliance watches delivered visits that carry a posting deadline in their own terms: a reminder at the booking's deadline, then two more as its hard stop (deadline plus 5 days) approaches, a pause at the hard stop, and the final determination 23 days after that. A booking with no deadline has no clock and is never chased. The sweep runs on a schedule; Run sweep now forces a pass. A visit past its hard stop with no post falls under the Visit Guarantee and is replaced for the business, in credits, not cash." },
   { id: "campaignadmin", q: "How do campaigns send?", ph: ["campaign", "outreach sends", "email lanes"], g: [["campaign", "campaigns", "sends"], ["how", "work", "lane", "send"]], s: ["campaign"],
     a: "Campaign runs the founding creator outreach: both campaigns send through the same sweep, up to 8 emails per campaign every 30 minutes, split across the creators@signlteam.com and hello@magpielocal.com lanes. Sends, bounces, and skips are counted from the stored recipient records." },
   { id: "eventsadmin", q: "What is the Event Log?", ph: ["event log", "audit", "history"], g: [["event", "events", "log", "audit"], ["what", "show", "history"]], s: [],
@@ -39531,7 +39549,7 @@ const SIG_ADMIN_BANK = [
   { id: "statsadmin", q: "What does Stats count?", ph: ["stats", "totals", "platform numbers"], g: [["stats", "numbers", "totals"], ["what", "count", "show", "mean"]], s: ["stats"],
     a: "Stats counts the whole platform from stored records: creators, businesses, pending applications, offers, visits, and posts. Testers are excluded from roster counts and shown on their own line, so the headline numbers are always the real roster." },
   { id: "visitsrules", q: "What does a creator owe for a visit?", ph: ["visit owe", "deliverable", "48 hours", "post deadline", "visit guarantee", "no show"], g: [["visit", "post"], ["owe", "deadline", "late", "guarantee", "replace"]], s: [],
-    a: "A comped visit is one post plus one story that shares the post. Post within 48 hours is on time; one week is the hard deadline. If a booked creator does not show or does not post, the visit does not count against the business's monthly visits: it is replaced under the Visit Guarantee, in credits, not cash." },
+    a: "A comped visit is one post plus one story that shares the post. The posting deadline, when a booking has one, is the one in that booking's terms; a booking with no deadline has no clock. If a booked creator does not show or does not post, the visit does not count against the business's monthly visits: it is replaced under the Visit Guarantee, in credits, not cash." },
   { id: "rights", q: "What are the usage rights?", ph: ["rights", "license", "reuse", "ad use", "native share"], g: [["rights", "license", "licensing"], ["what", "how", "work", "mean"]], s: ["licensing"],
     a: "A comped visit is native share only on every plan: the business may reshare the post inside Instagram, with credit, and gets no ad use. A paid booking includes one standard license: 90 days to repost the post and run it as an ad, never perpetuity. Licensing a comped post runs at the creator's listed fee for 90 days; the creator approves each use and keeps 97%." },
   { id: "help", q: "How do I reach a person?", ph: ["human", "contact", "support", "real person"], g: [["human", "person", "contact", "support"], ["reach", "talk", "email"]], s: ["support"],
@@ -39994,7 +40012,7 @@ async function dfSave(partnerId, key) {
 // ceiling of 40 sends per ET day across all campaigns (it
 // protects the sending domain).
 const CAMPAIGN_SECTIONS = [
-  { key: "founding", suffix: "", kind: "creator", campaignId: "founding-creators-2026-10", title: "Founding creators", blurb: "The founding creator email: a founding spot in their market, comped local experiences for honest posts within 48 hours, and a live founding profile from day one." },
+  { key: "founding", suffix: "", kind: "creator", campaignId: "founding-creators-2026-10", title: "Founding creators", blurb: "The founding creator email: a founding spot in their market, comped local experiences for honest posts, and a live founding profile from day one." },
   { key: "founding-hello", suffix: "-hello", kind: "creator", campaignId: "founding-creators-hello-2026-10", title: "Founding creators (hello@ lane)", blurb: "The same founding creator email as the Founding creators campaign, sent from the default hello@magpielocal.com mailbox instead of creators@signlteam.com: a second lane, so founding outreach volume is not capped by the creators@ warm-up." },
   { key: "crossover", suffix: "-crossover", kind: "creator", campaignId: "founding-crossover-2026-10", title: "Platform crossover creators", blurb: "For creators already working national platforms like Grin, Cohley, or Momfluence. The pitch is additive and non-exclusive: keep those deals, Magpie is the local layer on top. Imports skip any address the founding campaign already holds, so nobody receives both emails." },
   { key: "business", suffix: "-business", kind: "business", campaignId: "founding-businesses-2026-10", title: "Founding businesses", blurb: "The founding business wave: local businesses get a founding spot with their registration prebuilt, claimed through their own signup link. It asks nothing today and commits them to nothing; claiming just puts them in early for launch updates." },
@@ -40247,7 +40265,7 @@ async function loadCompliance() {
       </div>`).join("");
     el.innerHTML = `
       <div class="flex-between"><h3 style="margin:0">Post compliance</h3><button class="btn small-btn" onclick="runSweepNow()">Run sweep now</button></div>
-      <p class="small muted" style="margin-top:8px">The sweep runs on a schedule and sends the 48-hour reminder, the day-5 reminder, and the day-6 final warning; it pauses creators at the one-week hard stop, and a redeemed comp with no post one month after the visit makes the account no longer active (the paid-visit posting-terms rules). A hard stop with no post and no word from the creator counts a silent no-show strike; two strikes remove the creator. Paid visits run on their agreed posting terms instead. Counts: ${Object.entries(data.counts || {}).map(([k, v]) => `${esc(statusLabel[k] || k)} ${v}`).join(" &middot; ") || "none yet"}</p>
+      <p class="small muted" style="margin-top:8px">The sweep runs on a schedule, per booking: for a booking with a posting deadline it sends the deadline reminder, then the two warnings before its hard stop (the deadline plus 5 days); it pauses the creator at the hard stop, and a redeemed comp still unposted 23 days after the hard stop makes the account no longer active. A booking with no deadline has no clock: no reminders, no pause, no ban. A hard stop with no post and no word from the creator counts a silent no-show strike; two strikes remove the creator. Paid visits run on their agreed posting terms instead. Counts: ${Object.entries(data.counts || {}).map(([k, v]) => `${esc(statusLabel[k] || k)} ${v}`).join(" &middot; ") || "none yet"}</p>
       <div id="sweep-note" class="small saved"></div>
       ${rows || `<p class="muted">No redeemed visits yet. Compliance rows appear here the moment a comp is redeemed.</p>`}
       <div id="admin-cases-230"></div>
@@ -44617,7 +44635,7 @@ function pvBookingCard(b) {
     html += `
     <div class="grid cols-2">
       <div>
-        <p class="small muted" style="margin-bottom:0">The visit credential, exactly as issued. The creator shows the code or the QR; staff redeem it in the app and the 48 hour post clock starts at that moment.</p>
+        <p class="small muted" style="margin-bottom:0">The visit credential, exactly as issued. The creator shows the code or the QR; staff redeem it in the app and the post clock in the booking's terms starts at that moment.</p>
         <div class="code-display">${esc(b.code)}</div>
         <p class="small"><strong>Redeem by ${esc(fmtDate(b.redeemBy))}</strong>. Any time inside the window, no appointment. If the window passes unused, the booking expires as a no-show.</p>
       </div>
@@ -44628,7 +44646,7 @@ function pvBookingCard(b) {
     html += `<p class="small muted">Redeemed ${esc(fmtDate(b.redeemedAt))} (${esc(methodLabel)}). Code ${esc(b.code)} is burned.${b.postDeadline ? ` Post deadline: <strong>${esc(postDueText(b.postDeadline))}</strong>.` : ""}</p>`;
   }
   if (b.state === "post_due") {
-    html += `<p class="small">Post clock: <span class="countdown pv-tick" data-kind="left" data-target="${esc(b.postDeadline)}"></span> of the 48 hours. The creator sees the same countdown in My Visits.</p>`;
+    html += `<p class="small">Post clock: <span class="countdown pv-tick" data-kind="left" data-target="${esc(b.postDeadline)}"></span> left in this booking's own post window. The creator sees the same countdown in My Visits.</p>`;
   }
   if (b.state === "overdue") {
     html += `<div class="notice"><strong>This visit needs attention.</strong> ${(b.alerts || []).map((a) => `<br>${esc(a)}`).join("")}<br>Hard stop <span class="countdown pv-tick" data-kind="until" data-target="${esc(b.pauseAt)}"></span> (${esc(fmtDate(b.pauseAt))}).</div>
@@ -44636,7 +44654,7 @@ function pvBookingCard(b) {
   }
   if (b.post) {
     const p = b.post;
-    html += `<p class="small">Post: <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url)}</a> &middot; submitted ${esc(fmtDate(p.submittedAt))}${hoursAfterText290(p, b)} &middot; ${p.onTime ? `<span class="saved">On time</span>` : `<span style="color:var(--amber)">Delivered late</span>`} &middot; comp disclosed</p>`;
+    html += `<p class="small">Post: <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url)}</a> &middot; submitted ${esc(fmtDate(p.submittedAt))}${hoursAfterText290(p, b)} &middot; ${p.onTime === null || p.onTime === undefined ? `<span class="saved">Delivered</span>` : p.onTime ? `<span class="saved">On time</span>` : `<span style="color:var(--amber)">Delivered late</span>`} &middot; comp disclosed</p>`;
     if (p.reportedAt) {
       html += `<p class="small">Your comp produced <strong>${fmtNum(p.views)} views &middot; ${fmtNum(p.likes)} likes &middot; ${fmtNum(p.comments || 0)} comments &middot; ${fmtNum(p.shares || 0)} shares</strong> (creator-reported ${esc(fmtDate(p.reportedAt))}).</p>`;
     }
@@ -44680,7 +44698,7 @@ function pvStaffPanelHtml(d) {
   return `
   <section class="panel">
     <h3 style="margin-top:0"><span class="preview-tag">PREVIEW</span> What staff see at the counter</h3>
-    <p class="muted small">The Counter screen: code or QR, one tap redeems, the 48h clock starts. The register is never involved.</p>
+    <p class="muted small">The Counter screen: code or QR, one tap redeems, and the booking's post clock starts when it has a deadline. The register is never involved.</p>
     ${demo ? `
     <div class="notice blue">
       <strong>Try the staff login yourself (simulation).</strong> This demo runs the full staff flow against ${esc(demo.businessName)} in preview: PIN screen, code lookup, redeem. Nothing is saved and no real record changes.
@@ -44702,7 +44720,7 @@ function pvStaffPanelHtml(d) {
           <div class="flex-between"><strong>${esc(booked.creatorName)}</strong><span class="badge tier">@${esc(booked.creatorHandle)}</span></div>
           <p class="small">${esc(booked.title)}: ${esc(booked.whatComped)}</p>
           <p class="small muted">Comp cap $${fmtMoney(booked.dollarCap)} &middot; ${coversLine(booked)} &middot; Window: ${esc(booked.visitWindow || "Flexible")} &middot; Code ${esc(booked.code)}</p>
-          <p class="small">Check the person in front of you matches the creator, then redeem. The code burns and the 48 hour post clock starts now.</p>
+          <p class="small">Check the person in front of you matches the creator, then redeem. The code burns at redemption, and a post deadline in the booking's terms starts then.</p>
           <button class="btn" style="width:100%" onclick="return pvStaffEnter()">Try it in the demo above</button>
           <p class="small muted" style="margin-bottom:0">The live Redeem button is disabled on this read-only card; the demo at the top of this panel runs the real flow in simulation.</p>
         </div>
@@ -44712,7 +44730,7 @@ function pvStaffPanelHtml(d) {
         <p class="small muted">That is what staff see if a burned code is entered again, here for ${esc(redeemed.title)} (@${esc(redeemed.creatorHandle)}). One code, one visit, no double comps. Try it in the demo: enter this code after the PIN.</p>` : ""}
         <div class="card">
           <strong>No code? No problem.</strong>
-          <p class="small">If the creator is standing there but the code cannot be scanned, staff confirm the visit from the booking instead. The same 48 hour clock starts, and the booking is marked "business confirmed", like the Sunday supper club visit in the list below. The creator also gets an "I am here" check-in button on their side.</p>
+          <p class="small">If the creator is standing there but the code cannot be scanned, staff confirm the visit from the booking instead. The same post clock starts, on the deadline in the booking's terms when it has one, and the booking is marked "business confirmed", like the Sunday supper club visit in the list below. The creator also gets an "I am here" check-in button on their side.</p>
         </div>
       </div>
     </div>
@@ -44807,7 +44825,7 @@ function pvStaffDemoHtml() {
   <section class="panel center" style="max-width:520px;margin:10px auto">
     <h2 style="margin-top:0">Visit redeemed</h2>
     ${banner}
-    <p><strong>${esc(s.redeemedName || "The creator")}</strong> is redeemed in this simulation. Their 48 hour post clock would start now, and the owner would get the staff notice email.</p>
+    <p><strong>${esc(s.redeemedName || "The creator")}</strong> is redeemed in this simulation. Their post clock, on the deadline in the booking's terms when it has one, would start now, and the owner would get the staff notice email.</p>
     <p class="muted">In the live app the code burns for real. Here nothing was saved: run it again any time.</p>
     <button class="btn" onclick="return pvStaffAgain()">Redeem another</button>
     <button class="btn ghost" onclick="return pvStaffExit()">Back to dashboard</button>
@@ -44828,7 +44846,7 @@ function pvStaffFoundHtml(found) {
     <div class="flex-between"><strong>${esc(v.creatorName)}</strong><span class="badge tier">@${esc(v.creatorHandle)}</span></div>
     <p class="small">${esc(v.title)}: ${esc(v.whatComped)}</p>
     <p class="small muted">Comp cap $${fmtMoney(v.dollarCap)} &middot; ${coversLine(v)} &middot; Visit: ${esc(v.visitWindow || "Flexible")}${v.redeemBy ? ` &middot; Redeem by ${fmtDate(v.redeemBy)}` : ""}</p>
-    <p class="small">Check the person in front of you matches the creator, then redeem. The code burns and the 48 hour post clock starts now.</p>
+    <p class="small">Check the person in front of you matches the creator, then redeem. The code burns at redemption, and a post deadline in the booking's terms starts then.</p>
     <button class="btn" style="width:100%" onclick="return pvStaffRedeem()">Redeem and start the clock</button>
   </div>`;
 }

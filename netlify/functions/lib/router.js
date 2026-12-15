@@ -140,7 +140,7 @@ async function buildDataAggregates() {
     businesses: { signedUp: businesses.length, pending: businesses.filter((u) => u.status === "pending").length, approved: businesses.filter((u) => u.status === "approved").length },
     offers: { total: offers.length, open: offers.filter((o) => o.status === "open").length },
     bookings: { total: bookings.length, redeemed: bookings.filter((b) => b.redeemedAt).length, completed: bookings.filter((b) => b.status === "completed").length },
-    posts: { total: posts.length, onTime: posts.filter((p) => p.onTime).length, late: posts.filter((p) => p.submittedAt && !p.onTime).length },
+    posts: { total: posts.length, onTime: posts.filter((p) => p.onTime).length, late: posts.filter((p) => p.submittedAt && p.onTime === false).length },
   };
   const postsByBooking = new Map();
   for (const p of posts) { if (!postsByBooking.has(p.bookingId)) postsByBooking.set(p.bookingId, []); postsByBooking.get(p.bookingId).push(p); }
@@ -2817,7 +2817,7 @@ async function buildExportDataset(dataset, days) {
   if (dataset === "offers") return flat((await allOffers()).map((o) => ({ id: o.id, businessId: o.businessId || null, creatorId: o.creatorId || null, title: o.title || null, market: o.market || null, category: o.category || null, status: o.status || null, kind: o.kind || null, createdAt: o.createdAt || null, expiresAt: o.expiresAt || null, sourceBrief: o.sourceBrief || null })));
   if (dataset === "applications") return flat((await allApplications()).map((a) => ({ id: a.id, offerId: a.offerId || null, creatorId: a.creatorId || null, businessId: a.businessId || null, status: a.status || null, createdAt: a.createdAt || null, decidedAt: a.decidedAt || null, snapshotLocalPct: a.snapshot && a.snapshot.localAudiencePct != null ? a.snapshot.localAudiencePct : null, snapshotTotalAudience: a.snapshot && a.snapshot.totalAudience != null ? a.snapshot.totalAudience : null })));
   if (dataset === "bookings") return flat((await allBookings()).map((b) => ({ id: b.id, offerId: b.offerId || null, businessId: b.businessId || null, creatorId: b.creatorId || null, market: b.market || null, status: b.status || null, createdAt: b.createdAt || null, redeemedAt: b.redeemedAt || null })));
-  if (dataset === "posts") return flat((await allPosts()).map((p) => ({ id: p.id, bookingId: p.bookingId || null, creatorId: p.creatorId || null, url: p.url || null, submittedAt: p.submittedAt || p.createdAt || null, onTime: !!p.onTime })));
+  if (dataset === "posts") return flat((await allPosts()).map((p) => ({ id: p.id, bookingId: p.bookingId || null, creatorId: p.creatorId || null, url: p.url || null, submittedAt: p.submittedAt || p.createdAt || null, onTime: p.onTime === null ? null : !!p.onTime })));
   if (dataset === "snapshots") return flat((await store.list("snapshot:")).map((r) => r.value).filter(Boolean));
   if (dataset === "suggestions") return flat((await store.list("suggestion:")).map((r) => r.value).filter(Boolean).map((s) => ({ id: s.id, type: s.type || null, kind: s.kind || null, headline: s.headline || null, market: s.market || null, category: s.category || null, status: s.status || null, score: s.score != null ? s.score : null, receipt: s.receipt || null, createdAt: s.createdAt || null, shownAt: s.shownAt || null, actedAt: s.actedAt || null, dismissedAt: s.dismissedAt || null, timesSurfaced: s.timesSurfaced || 0, outcome: s.outcome || null })));
   if (dataset === "pageviews") return flat((await store.list("pageview:")).map((r) => r.value).filter(Boolean).map((r) => ({ date: r.date, userId: r.userId, views: r.views || 0, claimViews: r.claimViews || 0, firstViewAt: r.firstViewAt || null, lastViewAt: r.lastViewAt || null })));
@@ -3988,8 +3988,9 @@ const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 // ---------- The Standard Visit (Jeff, 2026-10-19) ----------
 // The comped package, identical for every creator and every business,
 // so a comped selection is never a negotiation: the creator posts
-// within 48 hours of the visit and the post stays live at least 30
-// days. Deliverables (Jeff, 2026-10-25): a comped visit is 1 post or
+// honestly about the visit and the post stays live at least 30
+// days. (Build -416: no universal posting deadline; a booking's
+// deadline, when it has one, is set in that booking's own terms.) Deliverables (Jeff, 2026-10-25): a comped visit is 1 post or
 // reel + 1 story that shares the post. PAID bookings are negotiated,
 // so their deliverables are set in the booking's own terms, never by
 // this package. What the
@@ -4382,9 +4383,13 @@ function coversText(record) {
 // repost and ad use from the post date). That is a term of paid
 // bookings, period, and no deliverables edit touches it.
 const DELIVERABLE_STANDARDS = {
-  comp: { posts: 1, story: true, windowHours: 48 },
-  paid: { posts: 1, story: true, windowHours: 48 },
-  coupon: { posts: 1, story: false, windowHours: 48 },
+  // Build -416 (Jeff, 2026-12-15): the posting window is OPTIONAL
+  // and per-booking. The standard carries NO window: a booking
+  // only runs a post clock when the business picked a window for
+  // that booking in the composer.
+  comp: { posts: 1, story: true, windowHours: null },
+  paid: { posts: 1, story: true, windowHours: null },
+  coupon: { posts: 1, story: false, windowHours: null },
 };
 function deliverableStandard(kind) {
   return DELIVERABLE_STANDARDS[kind] || DELIVERABLE_STANDARDS.comp;
@@ -4399,15 +4404,21 @@ function validateDeliverables(input, kind) {
   if (!Number.isFinite(posts)) posts = std.posts;
   posts = Math.min(5, Math.max(1, posts));
   const story = typeof input.story === "boolean" ? input.story : std.story;
-  let windowHours = Math.floor(Number(input.windowHours));
-  if (!Number.isFinite(windowHours)) windowHours = std.windowHours;
-  windowHours = Math.min(336, Math.max(12, windowHours));
+  // Build -416: the window is optional. Null, missing, or the
+  // composer's "none" sentinel means NO posting deadline for this
+  // booking; a present number keeps the 12-336 clamp.
+  let windowHours = null;
+  if (input.windowHours !== null && input.windowHours !== undefined && input.windowHours !== "none") {
+    const w = Math.floor(Number(input.windowHours));
+    if (Number.isFinite(w)) windowHours = Math.min(336, Math.max(12, w));
+  }
   return { posts, story, windowHours };
 }
 function deliverablesOf(record) {
   return validateDeliverables(record && record.deliverables, kindOf(record || {}));
 }
 function windowPhrase(hours) {
+  if (hours === null || hours === undefined || !Number.isFinite(Number(hours))) return null;
   if (hours === 48) return "48 hours";
   if (hours === 24) return "24 hours";
   if (hours % 24 === 0) return `${hours / 24} days`;
@@ -4420,11 +4431,13 @@ function deliverableLineFor(deliverables, kind) {
   const d = validateDeliverables(deliverables, kind);
   return `${d.posts} post${d.posts === 1 ? "" : "s"}${d.story ? " + 1 story that shares the post" : ""}.`;
 }
-// The post clock a booking runs on: the deal's own window when
-// the business set one, the 48-hour standard otherwise.
+// The post clock a booking runs on (Build -416): the deal's OWN
+// window when the business set one for this booking, or null.
+// There is no universal fallback clock anymore: a booking whose
+// deliverables carry no window has no posting deadline at all.
 function postWindowHours(booking) {
   const h = booking && booking.deliverables ? Math.floor(Number(booking.deliverables.windowHours)) : NaN;
-  return Number.isFinite(h) && h >= 12 && h <= 336 ? h : COMPLIANCE.onTimeHours;
+  return Number.isFinite(h) && h >= 12 && h <= 336 ? h : null;
 }
 
 // ---------- Phase C: paid-visit posting terms (Jeff, 2026-11-03) ----------
@@ -5187,7 +5200,7 @@ function visitTimeline(booking, post) {
     if (booking.story && booking.story.confirmedAt) push("story", "Story that shares the post — confirmed by the creator", booking.story.confirmedAt, "done");
     else push("story", "Story that shares the post — not yet confirmed", null, booking.redeemedAt ? "waiting" : "upcoming");
   }
-  if (post) push("post", post.onTime ? "Post submitted on time" : "Post submitted (late)", post.submittedAt, "done");
+  if (post) push("post", post.onTime === null || post.onTime === undefined ? "Post submitted" : post.onTime ? "Post submitted on time" : "Post submitted (late)", post.submittedAt, "done");
   else if (booking.redeemedAt) push("post_due", `Post due ${booking.postDeadline ? milestoneDeadlineText(booking.postDeadline) : ""}`.trim(), null, "waiting");
   if (post && post.verifiedAt) push("verified", "Business confirmed the post is live", post.verifiedAt, "done");
   const counted = (booking.redemptions ? Number(booking.redemptions.count) || 0 : 0) + (Number(booking.codeUseCount) || 0);
@@ -5981,7 +5994,7 @@ async function enrichNoteActors383(notes, owner) {
 // Milestone fan-out (UX teardown, 2026-10-24): the visit loop's
 // state changes were silent for the other side. A business heard
 // nothing when a creator accepted its offer; a creator heard
-// nothing when their code was redeemed and the 48 hour clock
+// nothing when their code was redeemed and the post clock
 // started; proof, verification, ratings, performance reports and
 // paid bookings all landed with no signal at all. Jeff's harness
 // run proved it end to end: across the full loop the creator got
@@ -9419,6 +9432,10 @@ function createMomentum(data) {
     let streak = 0;
     const bookingById = new Map(bookings.map((b) => [b.id, b]));
     for (const p of myPosts) {
+      // Build -416: a no-deadline post (onTime null) earns no
+      // timeliness points either way and does not touch the
+      // reliability streak: it is delivered, full stop.
+      if (p.onTime === null || p.onTime === undefined) continue;
       if (p.onTime) {
         push("post_on_time", "Post delivered on time", MOMENTUM_POINTS.postOnTime, p.submittedAt);
         streak += 1;
@@ -9431,7 +9448,15 @@ function createMomentum(data) {
         // penalty; inside the ban fuse (days 7-14) it pays +0 with
         // the same -10, and the missed deadline stays on the record.
         const bk = bookingById.get(p.bookingId);
-        const inFuse = bk && bk.redeemedAt && Date.parse(p.submittedAt) > Date.parse(bk.redeemedAt) + COMPLIANCE.hardStopDays * DAY_MS;
+        // Build -416: the fuse tier keys off the booking's own
+        // hard stop (its deadline + 5 days). For a booking on the
+        // old 48-hour standard that is redeemedAt + 7 days,
+        // identical to the previous geometry; a stored post
+        // deadline covers records whose booking has since changed.
+        const dlMs = bk ? Date.parse(bk.postDeadline || p.deadline || "") : NaN;
+        const inFuse = bk && bk.redeemedAt && (Number.isFinite(dlMs)
+          ? Date.parse(p.submittedAt) > dlMs + COMPLIANCE.pauseAfterDeadlineDays * DAY_MS
+          : Date.parse(p.submittedAt) > Date.parse(bk.redeemedAt) + 7 * DAY_MS);
         if (inFuse) {
           push("post_late_fuse", "Post delivered after the hard stop (inside the ban fuse: counts, no delivery points)", 0, p.submittedAt);
         } else {
@@ -13025,13 +13050,13 @@ function consumedCompEmail(creator, booking) {
     kicker: "Account · No Longer Active",
     headline: `Your account is no longer active, ${first}.`,
     paras: [
-      `It has been a month since your visit to ${strong273(biz)} was redeemed, and no post ever landed. The day-7 pause came first; a month with nothing is the final call.`,
+      `The deadline on your visit to ${strong273(biz)} passed, the catch-up window closed, and no post ever landed. The pause came first; this is the final call.`,
       "Your account is no longer active for further opportunities, so businesses cannot send you new offers. What you already posted stays on your record.",
       "<strong>If something went wrong, reply to this email and tell us.</strong> A person reads every reply, and Magpie can reinstate an account when the story checks out.",
     ],
     cta: { label: "Reply and tell us what happened", href: "mailto:hello@magpielocal.com" },
     signoff: "jeff",
-    footer: "You're receiving this because a redeemed comp never got its post within a month.",
+    footer: "You're receiving this because a redeemed comp never got its post.",
   });
   return { subject, text, html };
 }
@@ -13045,7 +13070,7 @@ function lateStreakPauseEmail(creator) {
     "",
     "Your last three comped posts in a row landed late. Late posts still count as delivered, but three in a row pauses new offers for 14 days so the pattern can reset.",
     "",
-    `New offers are paused until ${until}. Visits you already have booked are not affected, and the pause lifts on its own on that date. An on-time post is what keeps this from happening: the goal is one post and one story within 48 hours of the visit.`,
+    `New offers are paused until ${until}. Visits you already have booked are not affected, and the pause lifts on its own on that date. An on-time post is what keeps this from happening: the goal is one post and one story by the deadline in each booking's terms.`,
     "",
     "The Magpie team",
     "hello@magpielocal.com",
@@ -13062,7 +13087,7 @@ function lateStreakPauseEmail(creator) {
     cta: { label: "See my account", href: "https://app.magpielocal.com/?open=visits" },
     perks: [
       { b: "Booked visits are safe.", t: "Visits you already have booked are not affected." },
-      { b: "The fix is simple.", t: "An on-time post keeps this from happening: one post and one story within 48 hours of the visit." },
+      { b: "The fix is simple.", t: "An on-time post keeps this from happening: one post and one story by the deadline in the booking's terms." },
     ],
     signoff: "team",
     footer: "You're receiving this because three comped posts in a row landed late on your Magpie account.",
@@ -13144,13 +13169,28 @@ function clockStartedDesign273(booking, paidVisit, clockH, via) {
       footer: "You're receiving this because your Magpie visit was redeemed and your post clock started. You can manage milestone emails in Settings.",
     };
   }
+  if (!booking.postDeadline) {
+    return {
+      hero: hero273("chef-flame.jpg"), heroAlt: "A chef working over flame",
+      kicker: "Visit · Redeemed",
+      headline: cn ? `You're in, ${cn}.` : "You're in.",
+      paras: [
+        `Your visit to ${strong273(biz)} ${happened}.`,
+        "Post honestly, disclose the comp, then paste the full Instagram post or reel link in the app as your proof. This booking has no posting deadline, so post when it suits you.",
+      ],
+      bigfact: null,
+      cta: { label: "Open My Visits", href: "https://app.magpielocal.com/?open=visits" },
+      signoff: "jeff",
+      footer: "You're receiving this because your Magpie visit was redeemed. You can manage milestone emails in Settings.",
+    };
+  }
   return {
     hero: hero273("chef-flame.jpg"), heroAlt: "A chef working over flame",
     kicker: "Post Clock · Running",
     headline: cn ? `Clock's running, ${cn}.` : "Clock's running.",
     paras: [
       `Your visit to ${strong273(biz)} ${happened}, so your ${esc273(clockH)}-hour post clock is running.`,
-      "Post honestly, disclose the comp, then paste the full Instagram post or reel link in the app as your proof. A post inside the week still counts, as a late delivery.",
+      "Post honestly, disclose the comp, then paste the full Instagram post or reel link in the app as your proof. A late post inside the catch-up window still counts.",
     ],
     bigfact: { val: deadline, lab: "Post by then for full credit." },
     cta: { label: "Open My Visits", href: "https://app.magpielocal.com/?open=visits" },
@@ -14846,13 +14886,14 @@ function businessTrackRecordFor(businessId, bookings, posts) {
   const ids = new Set(visited.map((b) => b.id));
   const myPosts = posts.filter((p) => ids.has(p.bookingId));
   const onTime = myPosts.filter((p) => p.onTime).length;
+  const timedPosts14848 = myPosts.filter((p) => typeof p.onTime === "boolean");
   const perCreator = {};
   for (const b of visited) perCreator[b.creatorId] = (perCreator[b.creatorId] || 0) + 1;
   const returned = Object.values(perCreator).filter((n) => n >= 2).length;
   return {
     visitsHosted: visited.length,
     postsDelivered: myPosts.length,
-    onTimePct: myPosts.length ? Math.round((onTime / myPosts.length) * 100) : null,
+    onTimePct: timedPosts14848.length ? Math.round((onTime / timedPosts14848.length) * 100) : null,
     creatorsReturned: returned,
   };
 }
@@ -14874,6 +14915,7 @@ function summarizeTrackRecord(bookings, posts, creatorId) {
   const visited = mine.filter((b) => b.redeemedAt && !b.honorReportedAt);
   const myPosts = posts.filter((p) => p.creatorId === creatorId);
   const onTime = myPosts.filter((p) => p.onTime).length;
+  const timedPosts14876 = myPosts.filter((p) => typeof p.onTime === "boolean");
   const names = [];
   for (const b of visited) {
     const n = String(b.businessName || "").trim();
@@ -14900,7 +14942,7 @@ function summarizeTrackRecord(bookings, posts, creatorId) {
   return {
     visitsCompleted: visited.length,
     postsDelivered: myPosts.length,
-    onTimePct: myPosts.length ? Math.round((onTime / myPosts.length) * 100) : null,
+    onTimePct: timedPosts14876.length ? Math.round((onTime / timedPosts14876.length) * 100) : null,
     businessesWorkedWith: names,
     isNew: visited.length === 0 && myPosts.length === 0,
     ...(hasContentViews ? { contentViews } : {}),
@@ -15425,7 +15467,7 @@ async function discoverCards(query, viewer, opts) {
       if (bk.redeemedAt) st.redeemed += 1;
       const post = firstPostByBooking.get(bk.id);
       if (post) {
-        if (post.onTime) st.onTime += 1; else st.late += 1;
+        if (post.onTime) st.onTime += 1; else if (post.onTime === false) st.late += 1;
         if (briefKey && normalizeMarketName(bk.market || "") === briefKey) st.trackPosts += 1;
       }
       if (bk.redeemedAt && briefKey && normalizeMarketName(bk.market || "") === briefKey) {
@@ -15873,7 +15915,7 @@ function claimPagePayload(u) {
 // rejected, incomplete, unknown, and deeper paths like
 // /c/<handle>/proof) gets the app shell back byte-identical, so
 // human UX is unchanged and the profile API keeps its 404.
-const FALLBACK_APP_SHELL = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>Magpie - Local Creator Marketing Platform</title>\n<meta name=\"description\" content=\"Magpie connects local businesses with local creators. Businesses comp a meal or service, creators post honestly within 48 hours, and every post is tracked.\">\n<meta name=\"robots\" content=\"noindex\">\n<link rel=\"stylesheet\" href=\"/styles.css\">\n<link rel=\"stylesheet\" href=\"/theme-v2.css\">\n</head>\n<body>\n<main id=\"app\"><div class=\"loading\">Loading Magpie...</div></main>\n<script src=\"/app.js\"></script>\n</body>\n</html>";
+const FALLBACK_APP_SHELL = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>Magpie - Local Creator Marketing Platform</title>\n<meta name=\"description\" content=\"Magpie connects local businesses with local creators. Businesses comp a meal or service, creators post honestly, and every post is tracked.\">\n<meta name=\"robots\" content=\"noindex\">\n<link rel=\"stylesheet\" href=\"/styles.css\">\n<link rel=\"stylesheet\" href=\"/theme-v2.css\">\n</head>\n<body>\n<main id=\"app\"><div class=\"loading\">Loading Magpie...</div></main>\n<script src=\"/app.js\"></script>\n</body>\n</html>";
 let appShellCache = null;
 async function loadAppShell(event) {
   if (appShellCache) return appShellCache;
@@ -16383,9 +16425,14 @@ async function bookMePayload(u, viewer) {
 }
 
 function postState(booking, post) {
-  if (post) return post.onTime ? "submitted_on_time" : "submitted_late";
+  // Build -416: a post on a no-deadline booking carries
+  // onTime === null and reads as a neutral "posted", never late.
+  if (post) return post.onTime === null || post.onTime === undefined ? "posted" : post.onTime ? "submitted_on_time" : "submitted_late";
   if (booking.status === "completed") return "submitted_on_time";
   if (booking.redeemedAt) {
+    // No postDeadline means no clock: the visit is simply
+    // awaiting its post, never overdue.
+    if (!booking.postDeadline) return "awaiting_post";
     return Date.now() > Date.parse(booking.postDeadline) ? "overdue" : "awaiting_post";
   }
   return "booked";
@@ -16539,7 +16586,10 @@ function termsFor226(record, opts) {
   const deliverablesText = deliverableLineFor(deliverables, kind);
   let postDeadlineAt = (record && record.postDeadline) || null;
   if (!postDeadlineAt && record && record.redeemedAt) {
-    postDeadlineAt = isPaidBooking(record) ? postingDeadlineFor(record) : new Date(Date.parse(record.redeemedAt) + postWindowHours(record) * 3600 * 1000).toISOString();
+    // Build -416: a comped booking with no window has no deadline
+    // to recompute; the fallback only lands for windowed bookings.
+    const winH = postWindowHours(record);
+    postDeadlineAt = isPaidBooking(record) ? postingDeadlineFor(record) : (winH ? new Date(Date.parse(record.redeemedAt) + winH * 3600 * 1000).toISOString() : null);
   }
   const keepUpDays = record && Number.isFinite(Number(record.keepUpDays)) && Number(record.keepUpDays) > 0 ? Math.floor(Number(record.keepUpDays)) : STANDARD_VISIT.postStaysLiveDays;
   const keepUpUntil = post && post.submittedAt ? new Date(Date.parse(post.submittedAt) + keepUpDays * DAY_MS).toISOString() : null;
@@ -16580,6 +16630,9 @@ function termsFor226(record, opts) {
 // point reached. Stage day2 covers days 2 to 4, day5 from day 5.
 function postNudgeFor226(booking, post, nowMs) {
   if (!booking || !booking.redeemedAt || post) return null;
+  // Build -416: a comped booking with no deadline has no due time
+  // to nudge about; its post is never past due.
+  if (isCompedLane(booking) && !booking.postDeadline) return null;
   if (["completed", "cancelled", "expired"].includes(booking.status)) return null;
   const now = nowMs || Date.now();
   const ageDays = (now - Date.parse(booking.redeemedAt)) / DAY_MS;
@@ -17455,7 +17508,7 @@ async function defaultMatch226(creatorUser, viewer) {
     if (bk.redeemedAt) redeemed += 1;
     const post = firstPostByBooking.get(bk.id);
     if (post) {
-      if (post.onTime) onTime += 1; else late += 1;
+      if (post.onTime) onTime += 1; else if (post.onTime === false) late += 1;
       if (briefKey && normalizeMarketName(bk.market || "") === briefKey) trackPosts += 1;
     }
     if (bk.redeemedAt && briefKey && normalizeMarketName(bk.market || "") === briefKey) {
@@ -17607,21 +17660,31 @@ async function withPostState(booking, pre202) {
 }
 
 // ---------- Post compliance (Jeff, 2026-10-19; timeline final) ----------
-// The deal is simple and the enforcement is automatic. The 48-hour
-// post clock starts at redemption. The creator checks off by pasting
-// the post link (the link IS the proof; a bare checkbox would prove
-// nothing). The ladder (Jeff's pick, 2026-10-19 01:34):
-//   post within onTimeHours of redemption      ON TIME (+20)
-//   post after that, within hardStopDays       DELIVERED LATE (+5, -10)
-//   reminders at 48h, day 5, day 6 ("your account pauses tomorrow")
-//   day hardStopDays, no proof                 PAUSED (greyed, blocked
-//                                              from offers; the visit is
-//                                              recorded as a missed deadline)
-//   during the ban fuse (hardStopDays .. hardStopDays+banFuseDays)
+// The deal is simple and the enforcement is automatic, but since
+// Build -416 (Jeff, 2026-12-15) the clock is PER-BOOKING: a booking
+// only runs a post clock when the business set a posting window
+// for that booking in its terms. The deadline is the booking's own
+// (redemption + its window), stored on booking.postDeadline. A
+// booking with NO window has NO clock at all: no deadline, no
+// reminders, no late marks, no pause, no ban, and its proof counts
+// as delivered with no timeliness scoring. The creator checks off
+// by pasting the post link (the link IS the proof; a bare checkbox
+// would prove nothing). The ladder for a deadline-bearing booking
+// (geometry preserved from Jeff's 2026-10-19 pick, re-anchored to
+// the booking's own deadline in -416):
+//   post by the booking's deadline             ON TIME (+20)
+//   post after that, before the hard stop      DELIVERED LATE (+5, -10)
+//   reminders at the deadline, then 2 days and
+//   1 day before the hard stop ("your account pauses tomorrow")
+//   deadline + pauseAfterDeadlineDays, no proof PAUSED (greyed,
+//                                              blocked from offers; the
+//                                              visit is recorded as a
+//                                              missed deadline)
+//   during the ban fuse (hard stop .. hard stop + banFuseDays)
 //                                              a proof still lands, counts
 //                                              delivered-late at +0/-10,
 //                                              unpauses; the missed mark stays
-//   day hardStopDays+banFuseDays, still none   NO LONGER ACTIVE (-50);
+//   hard stop + banFuseDays, still none        NO LONGER ACTIVE (-50);
 //                                              admin reinstatement only
 // If the comp was never redeemed, this ladder never runs: the
 // redemption window (Part 5) expires the booking as a no-show.
@@ -17630,21 +17693,21 @@ async function withPostState(booking, pre202) {
 // THE timeline (Jeff, 2026-10-19): every number the engine runs on
 // lives in this ONE object, so a timeline decision is a one-line
 // edit here and nowhere else.
-// Phase C (Jeff, 2026-11-03): the fuse now runs to ONE MONTH after
-// the visit, superseding the old day-14 ban timing for the
-// consumed-comp case. The day-7 pause still fires first; the
-// one-month mark is the final determination: a creator who
-// redeemed and consumed the comp and has posted NOTHING one month
-// after the visit is set no longer active for further
-// opportunities (standing "banned", source "consumed_comp"). A
-// post landing any time inside that month resolves the visit as
-// delivered, extremely late (compliance.extremelyLateAt marks a
-// delivery more than 14 days after redemption).
+// Phase C (Jeff, 2026-11-03): on the old universal clock the fuse
+// ran to ONE MONTH after the visit (pause at day 7, final
+// determination at day 30). Build -416 keeps that geometry but
+// anchors it to the BOOKING'S OWN deadline: pause at deadline + 5
+// days, final determination 23 days after the pause. For a booking
+// whose window made its deadline land 2 days after redemption
+// (the old 48-hour standard) the moments are identical to the old
+// ladder: pause at day 7, ban at day 30. A post landing any time
+// inside the fuse resolves the visit as delivered, extremely late
+// (compliance.extremelyLateAt marks a delivery more than 14 days
+// after redemption).
 const COMPLIANCE = {
   visitWindowDays: 7, // an accepted offer redeems within this window (Part 5)
-  onTimeHours: 48, // post within this of redemption = on time
-  hardStopDays: 7, // one week after redemption: the hard stop (pause)
-  banFuseDays: 23, // days after the hard stop before the final determination lands (day 30 = one month)
+  pauseAfterDeadlineDays: 5, // days after the booking's own deadline: the hard stop (pause)
+  banFuseDays: 23, // days after the hard stop before the final determination lands
 };
 // Phase C ladder additions (Jeff, 2026-11-03), COMPED LANE ONLY
 // (comp + coupon deals; paid visits run on their agreed posting
@@ -17666,11 +17729,11 @@ const LATE_STREAK_LIMIT = 3;
 const LATE_STREAK_PAUSE_DAYS = 14;
 const SILENT_STRIKE_LIMIT = 2;
 const EXTREMELY_LATE_DAYS = 14; // a delivery later than this (inside the month) is marked extremely late
-// Reminder offsets derive from the timeline: stage 2 lands two days
-// before the hard stop (day 5), the final warning one day before
-// (day 6, "your account pauses tomorrow").
-const REMINDER2_DAYS = COMPLIANCE.hardStopDays - 2;
-const REMINDER3_DAYS = COMPLIANCE.hardStopDays - 1;
+// Reminder offsets derive from the timeline: stage 1 lands at the
+// booking's deadline, stage 2 lands two days before the hard stop,
+// the final warning one day before it ("your account pauses
+// tomorrow"). The sweep computes them off pauseAtFor, so they
+// follow each booking's own deadline automatically.
 // The post-performance email ("How did your post do?") asks seven
 // days after proof; a separate feature's timing, kept named here.
 const PERFORMANCE_ASK_DAYS = 7;
@@ -17687,7 +17750,10 @@ function pauseAtFor(booking) {
   // Phase C: a paid visit's clock runs off its agreed posting
   // terms, so its hard stop is the agreed deadline itself.
   if (isPaidBooking(booking) && booking.postDeadline) return booking.postDeadline;
-  return new Date(Date.parse(booking.redeemedAt) + COMPLIANCE.hardStopDays * DAY_MS).toISOString();
+  // Build -416: the comped hard stop is the booking's OWN deadline
+  // plus 5 days. No deadline means no clock, so no hard stop.
+  if (!booking.postDeadline) return null;
+  return new Date(Date.parse(booking.postDeadline) + COMPLIANCE.pauseAfterDeadlineDays * DAY_MS).toISOString();
 }
 
 function banAtFor(booking) {
@@ -17697,7 +17763,10 @@ function banAtFor(booking) {
   // plus the same 7-day fuse the paid lane has always run on
   // (deadline + 7 days), never the comped ladder's month.
   if (isPaidBooking(booking) && booking.postDeadline) return new Date(Date.parse(booking.postDeadline) + 7 * DAY_MS).toISOString();
-  return new Date(Date.parse(booking.redeemedAt) + (COMPLIANCE.hardStopDays + COMPLIANCE.banFuseDays) * DAY_MS).toISOString();
+  // Build -416: the comped final determination is the hard stop
+  // (deadline + 5 days) plus the 23-day fuse. No deadline, no ban.
+  if (!booking.postDeadline) return null;
+  return new Date(Date.parse(booking.postDeadline) + (COMPLIANCE.pauseAfterDeadlineDays + COMPLIANCE.banFuseDays) * DAY_MS).toISOString();
 }
 
 function standingState(user) {
@@ -18592,12 +18661,15 @@ async function bookedUpCreatorIds(users, bookings) {
 // The one status every surface agrees on. Business labels: Redeemed,
 // Post due, Posted, Late, Missed. Internal states:
 //   booked          visit not redeemed yet
-//   post_due        redeemed, inside the 48 hours
+//   post_due        redeemed, post not in yet (inside the booking's
+//                   own window when it has one; a no-deadline booking
+//                   sits here with no clock at all)
+//   posted          proof in on a no-deadline booking (no timeliness)
 //   posted_on_time  proof in by the deadline
 //   posted_late     proof in after the deadline (counts delivered)
 //   overdue         deadline passed, no proof, hard stop not reached
-//   paused          hard stop (day 7) reached with no proof
-//   missed          ban fuse burned down with no proof (one month)
+//   paused          the booking's hard stop reached with no proof
+//   missed          ban fuse burned down with no proof
 //   expired         redemption window passed unused (a no-show)
 //   honor_reported  creator reported the business did not honor the
 //                   comp; the compliance clock is void for this visit
@@ -18621,7 +18693,11 @@ function complianceStatusFor(booking, post, creatorStanding) {
   };
   if (booking.honorReportedAt && !post) return { ...base, status: "honor_reported" };
   if (!booking.redeemedAt) return { ...base, status: booking.status === "expired" ? "expired" : "booked" };
-  if (post) return { ...base, status: post.onTime ? "posted_on_time" : "posted_late" };
+  if (post) return { ...base, status: post.onTime === null || post.onTime === undefined ? "posted" : post.onTime ? "posted_on_time" : "posted_late" };
+  // Build -416: a redeemed, unposted booking with NO deadline has
+  // no clock: it sits at post_due forever, never overdue, paused,
+  // or missed, and pauseAt/banAt stay null.
+  if (!booking.postDeadline) return { ...base, status: "post_due", pauseAt: null, banAt: null };
   const now = Date.now();
   if (now <= Date.parse(booking.postDeadline)) return { ...base, status: "post_due" };
   if (now < Date.parse(base.pauseAt)) return { ...base, status: "overdue" };
@@ -18738,7 +18814,7 @@ function complianceReminderEmail(creator, booking, stage) {
       text: [
         `Hi ${first},`,
         "",
-        `The 48 hours for your full-credit post about ${biz} are up (it was due ${deadline}), and we do not have your post link yet. No stress: a late post inside the catch-up window still counts.`,
+        `The deadline for your full-credit post about ${biz} has passed (it was due ${deadline}), and we do not have your post link yet. No stress: a late post inside the catch-up window still counts.`,
         "",
         ...howTo,
         "",
@@ -18757,7 +18833,7 @@ function complianceReminderEmail(creator, booking, stage) {
         kicker: `Post Due · ${biz}`,
         headline: `Your post is due, ${first}.`,
         paras: [
-          `The 48 hours for your full-credit post about ${strong273(biz)} are up (it was due ${esc273(deadline)}), and we don't have your post link yet.`,
+          `The deadline for your full-credit post about ${strong273(biz)} has passed (it was due ${esc273(deadline)}), and we don't have your post link yet.`,
           `<strong style="color:#FFFFFF;">No stress:</strong> a late post inside the catch-up window still counts. Here is the 20-second check-off.`,
         ],
         cta: { label: "Open My Visits", href: "https://app.magpielocal.com/?open=visits" },
@@ -18925,10 +19001,79 @@ async function bookingHasOpenCase230(bookingId) {
   return ids.has(bookingId);
 }
 
+// ---------- Build -416 clock migration (one-time, flag-guarded) ----------
+// Before -416 every comped/coupon booking ran the universal
+// 48-hour clock: the composer preselected 48 and validateDeliverables
+// defaulted a missing window to 48, so a stored windowHours of 48
+// (or a missing window) was the universal standard, never a
+// business's own choice. The only windows a business could actually
+// have picked in the composer were 24, 72, or 168. This pass,
+// riding the compliance sweep's existing booking/offer iteration
+// (LOADER RULE: no new list patterns; the flag read is ONE bounded
+// getMany point read by primary key, so the router point-get
+// count does not increase), normalizes the old standard away:
+//   - paid bookings: skipped, byte-untouched;
+//   - comped/coupon with an explicit non-default window (24, 72,
+//     168, or any other value that is not 48): keeps its clock;
+//     its stored postDeadline already equals redeemedAt + window;
+//   - comped/coupon with windowHours 48 or missing: window becomes
+//     null, and an in-flight booking (redeemed, unposted, not
+//     completed/cancelled) loses its postDeadline and any stored
+//     compliance.banAt derived from the old clock.
+// Recorded history is never touched: past events, post.onTime
+// values, late marks, strikes, and pauses all stay as they are.
+// Open offers that can still become bookings get the same
+// deliverables normalization, so a pre-416 offer cannot resurrect
+// the universal clock at redemption.
+const CLOCK416_FLAG_KEY = "config:clockRewire416";
+async function runClockMigration416(bookings, posts) {
+  const rows = await store.getMany([CLOCK416_FLAG_KEY]);
+  const flag = rows && rows[0] ? rows[0].value : null;
+  if (flag && flag.done) return null;
+  const counts = { scanned: 0, clearedInFlight: 0, keptOwnWindow: 0, paidSkipped: 0, offersNormalized: 0 };
+  const postByBooking = new Map((posts || []).map((p) => [p.bookingId, p]));
+  for (const booking of bookings || []) {
+    counts.scanned += 1;
+    if (isPaidBooking(booking)) { counts.paidSkipped += 1; continue; }
+    const rawWin = booking.deliverables ? booking.deliverables.windowHours : undefined;
+    const win = rawWin === null || rawWin === undefined ? NaN : Math.floor(Number(rawWin));
+    if (Number.isFinite(win) && win !== 48) { counts.keptOwnWindow += 1; continue; }
+    // The old universal standard (48 or missing): clear the window.
+    booking.deliverables = { ...validateDeliverables(booking.deliverables, kindOf(booking)), windowHours: null };
+    const inFlight = !!booking.redeemedAt && !postByBooking.has(booking.id) && booking.status !== "completed" && booking.status !== "cancelled";
+    if (inFlight) {
+      booking.postDeadline = null;
+      if (booking.compliance && booking.compliance.banAt) booking.compliance.banAt = null;
+      counts.clearedInFlight += 1;
+    }
+    booking.updatedAt = nowIso();
+    await store.set(`booking:${booking.id}`, booking);
+  }
+  const offers = await allOffers();
+  for (const offer of offers || []) {
+    if (!offer || offer.status !== "open") continue;
+    if (offer.kind === "paid" || offer.paidLane) continue;
+    const rawWin = offer.deliverables ? offer.deliverables.windowHours : undefined;
+    if (rawWin === null) continue;
+    const win = rawWin === undefined ? NaN : Math.floor(Number(rawWin));
+    if (Number.isFinite(win) && win !== 48) continue;
+    offer.deliverables = { ...validateDeliverables(offer.deliverables, kindOf(offer)), windowHours: null };
+    offer.updatedAt = nowIso();
+    await store.set(`offer:${offer.id}`, offer);
+    counts.offersNormalized += 1;
+  }
+  await store.set(CLOCK416_FLAG_KEY, { done: true, at: nowIso(), counts });
+  await logEvent({ type: "clock_rewire_416", actorId: null, actorRole: "system", subjectId: null, market: null, data: { ...counts } });
+  return counts;
+}
+
 async function runComplianceSweep() {
   const summary = { checked: 0, reminder1: 0, reminder2: 0, reminder3: 0, lateMarked: 0, paused: 0, banned: 0, performance: 0, performanceUpdates: 0, expired: 0, escrowReleased: 0, escrowRefunded: 0 };
   const bookings = await allBookings();
   const posts = await allPosts();
+  // Build -416: the one-time per-booking clock migration rides
+  // this pass (flag-guarded; a no-op read once it has run).
+  try { const mig = await runClockMigration416(bookings, posts); if (mig) summary.clockMigration416 = mig; } catch (e) { /* the migration never blocks the sweep */ }
   const openCases230 = await openCaseBookingIds230();
   const postByBooking = new Map(posts.map((p) => [p.bookingId, p]));
   const now = Date.now();
@@ -18943,6 +19088,11 @@ async function runComplianceSweep() {
     if (openCases230.has(booking.id)) { summary.disputeHeld = (summary.disputeHeld || 0) + 1; continue; }
     if (!booking.redeemedAt || booking.status === "completed") continue;
     if (postByBooking.has(booking.id)) continue;
+    // Build -416: a comped/coupon booking with no postDeadline has
+    // no clock. The sweep skips it entirely: no banAt stamp, no
+    // visit_late, no reminder stages, no missed deadline, no
+    // silent-strike assessment, no pause, no ban.
+    if (isCompedLane(booking) && !booking.postDeadline) continue;
     summary.checked += 1;
     const creator = await store.get(`user:${booking.creatorId}`);
     if (!creator || creator.role !== "creator") continue;
@@ -20607,7 +20757,7 @@ function campaignEmail(recipient) {
     "",
     `I'm Jeff, founder of Magpie. I found you through ${String(recipient.opener || "").trim()}. You're exactly the kind of local voice we're building around.`,
     "",
-    "Local businesses book creators two ways on Magpie: they comp you a meal, service or experience for an honest post, or they pay your own listed rate (you keep 97%). Most founding creators do both. Either way, you post honestly about it within 48 hours. No script, no required praise, full disclosure. Businesses get real local posts, and your founding profile is live and shareable from day one.",
+    "Local businesses book creators two ways on Magpie: they comp you a meal, service or experience for an honest post, or they pay your own listed rate (you keep 97%). Most founding creators do both. Either way, you post honestly about it. No script, no required praise, full disclosure. Businesses get real local posts, and your founding profile is live and shareable from day one.",
     "",
     "We don't rank you by followers. We rank you by how much of your audience actually lives here. That share is your local reach, and it is the number businesses look at first. Every post you deliver on time earns Momentum points, and those points raise your visibility to businesses.",
     "",
@@ -20631,7 +20781,7 @@ function campaignEmail(recipient) {
     headline: `A founding spot has your name on it, ${campaignFirstName(recipient.name)}.`,
     paras: [
       `I'm Jeff, founder of Magpie. I found you through ${esc273(String(recipient.opener || "").trim())}. You're exactly the kind of local voice we're building around.`,
-      `Local businesses book creators two ways on Magpie: they <strong style="color:#FFFFFF;">comp you a meal, a service, or an experience</strong> for an honest post, or they <strong style="color:#FFFFFF;">pay your own listed rate</strong>, and you keep 97%. Most founding creators do both. You post honestly within 48 hours. No script, no required praise, full disclosure. Businesses get real local posts, and your founding profile is live and shareable from day one.`,
+      `Local businesses book creators two ways on Magpie: they <strong style="color:#FFFFFF;">comp you a meal, a service, or an experience</strong> for an honest post, or they <strong style="color:#FFFFFF;">pay your own listed rate</strong>, and you keep 97%. Most founding creators do both. You post honestly about it. No script, no required praise, full disclosure. Businesses get real local posts, and your founding profile is live and shareable from day one.`,
       `We don't rank you by followers. We rank you by <strong style="color:#FFFFFF;">how much of your audience actually lives here</strong>. That share is your local reach, and it is the number businesses look at first.`,
       esc273(marketParagraph),
     ],
@@ -20663,7 +20813,7 @@ function crossoverEmail(recipient) {
     "",
     "You already know how the national platforms work, platforms like Grin, Cohley, or Momfluence. Magpie is not asking you to leave any of them, and nothing about Magpie is exclusive. Keep every national deal you have. Magpie is the local layer on top: the work in your own city that the national platforms cannot see.",
     "",
-    `Here is what that layer looks like in ${market}. Local businesses comp you a meal, a service, or an experience, and you post honestly about it within 48 hours. No script, no required praise, full disclosure. Every visit is tracked, and your delivered posts build a public track record that businesses near you can see.`,
+    `Here is what that layer looks like in ${market}. Local businesses comp you a meal, a service, or an experience, and you post honestly about it. No script, no required praise, full disclosure. Every visit is tracked, and your delivered posts build a public track record that businesses near you can see.`,
     "",
     "There is local money in it too, two ways. First, you can set a paid rate on your Magpie profile for direct local bookings: you keep 97 percent of your rate, the business covers another 3 percent on their side, and Magpie holds the payment. Payment lands within 48 hours after you complete the booking, once your payout details are set up. Second, creators with 15k+ followers are first in line for paid cash campaigns when local businesses run them.",
     "",
@@ -20690,7 +20840,7 @@ function crossoverEmail(recipient) {
     paras: [
       `I'm Jeff, founder of Magpie. I found you through ${esc273(String(recipient.opener || "").trim())}.`,
       `You already know how the national platforms work, platforms like Grin, Cohley, or Momfluence. Magpie is <strong style="color:#FFFFFF;">not asking you to leave any of them</strong>, and nothing here is exclusive. Keep every national deal you have. Magpie is the local layer on top: the work in your own city that national platforms cannot see.`,
-      `In ${esc273(market)}, local businesses comp you a meal, a service, or an experience, and you post honestly about it within 48 hours. No script, no required praise, full disclosure. Every visit is tracked, and your delivered posts build a public track record businesses near you can see.`,
+      `In ${esc273(market)}, local businesses comp you a meal, a service, or an experience, and you post honestly about it. No script, no required praise, full disclosure. Every visit is tracked, and your delivered posts build a public track record businesses near you can see.`,
       esc273("There is local money in it too, two ways. First, you can set a paid rate on your Magpie profile for direct local bookings: you keep 97 percent of your rate, the business covers another 3 percent on their side, and Magpie holds the payment. Payment lands within 48 hours after you complete the booking, once your payout details are set up. Second, creators with 15k+ followers are first in line for paid cash campaigns when local businesses run them."),
       esc273("Why local pays differently: the followers who live near you are the customers local businesses actually want, and a national platform cannot tell a business what share of a creator's audience lives in its market. Magpie leads with exactly that number."),
       esc273(campaignMarketParagraph(market)),
@@ -21092,7 +21242,7 @@ function staffNoticeEmail(creator, booking, trigger) {
       `Comp: ${booking.whatComped} (cap $${fmtMoneyS(booking.dollarCap)})`,
       `Booking code: ${booking.code}`,
       "",
-      "How it works: the creator shows this code, you redeem it in the app at the Counter tab, and their 48 hour post clock starts at that moment. Ring the comp in your own system the way you normally do; Magpie never touches your register.",
+      "How it works: the creator shows this code, you redeem it in the app at the Counter tab, and the post clock in the booking's terms starts at that moment, when the booking has a deadline. Ring the comp in your own system the way you normally do; Magpie never touches your register.",
       "",
       "Open the Counter: https://app.magpielocal.com/?open=counter",
       "",
@@ -21108,7 +21258,7 @@ function staffNoticeEmail(creator, booking, trigger) {
           ? `${strong273(`${creator.name} (@${c.handle || ""})`)} just checked in at your business on Magpie.`
           : `${strong273(`${creator.name} (@${c.handle || ""})`)} is redeeming their Magpie comp right now.`,
       ],
-      bigfact: { val: booking.code, lab: "The booking code. The creator shows it, you redeem it in the app at the Counter tab, and their 48-hour post clock starts at that moment." },
+      bigfact: { val: booking.code, lab: "The booking code. The creator shows it, you redeem it in the app at the Counter tab, and the post clock in the booking's terms starts at that moment, when the booking has a deadline." },
       cta: { label: "Open the Counter", href: "https://app.magpielocal.com/?open=counter" },
       perks: [
         { b: "The comp:", t: `${booking.whatComped} (cap $${fmtMoneyS(booking.dollarCap)})` },
@@ -21139,7 +21289,7 @@ async function sendStaffNotice(booking, trigger) {
 }
 
 // The ONE counter redemption (Jeff, 2026-10-20 late): burn the
-// code, start the 48 hour post clock, log it, and send the owner
+// code, start the booking's post clock (when it has a deadline), log it, and send the owner
 // the staff notice. The owner Counter tab and staff mode both run
 // through here, so a redemption means exactly the same thing
 // whoever taps the button. actor.via is "owner" or "staff" and is
@@ -21186,10 +21336,10 @@ async function performCounterRedeem(booking, actor) {
   booking.codeStatus = "burned";
   booking.status = "redeemed";
   // Build -84: the clock runs on the deal's own post window
-  // (the business's edited deliverables), 48 hours at the
-  // recommended standard. Phase C: a PAID booking's clock runs
-  // off its agreed posting terms instead.
-  booking.postDeadline = isPaidBooking(booking) ? postingDeadlineFor(booking) : new Date(Date.parse(ts) + postWindowHours(booking) * 3600 * 1000).toISOString();
+  // (the business's edited deliverables). Build -416: no window
+  // on the deal means no deadline at all. Phase C: a PAID
+  // booking's clock runs off its agreed posting terms instead.
+  booking.postDeadline = isPaidBooking(booking) ? postingDeadlineFor(booking) : (postWindowHours(booking) ? new Date(Date.parse(ts) + postWindowHours(booking) * 3600 * 1000).toISOString() : null);
   booking.updatedAt = ts;
   await store.set(`booking:${booking.id}`, booking);
   // Free first campaign completes at check-in: the visit code
@@ -21209,16 +21359,26 @@ async function performCounterRedeem(booking, actor) {
     // stated as the terms, never as the comped 48-hour clock.
     const clockH = postWindowHours(booking);
     const paidVisit = isPaidBooking(booking);
+    // Build -416: a comped booking with no window has no clock to
+    // announce; the redemption note simply says to post and paste
+    // the link, with no deadline language at all.
+    const noClock = !paidVisit && !booking.postDeadline;
     await notifyMilestone(booking.creatorId, "clock_started",
       paidVisit
         ? `Your visit to ${booking.businessName || "the business"} is redeemed. ${postingTermsLine(booking.postingTerms)} Post by ${milestoneDeadlineText(booking.postDeadline)}, then paste the Instagram link in the app.`
-        : `Your visit to ${booking.businessName || "the business"} is redeemed and your ${clockH} hour post clock is running. Post by ${milestoneDeadlineText(booking.postDeadline)}, then paste the Instagram link in the app. A post inside the week still counts, as a late delivery.`,
+        : noClock
+          ? `Your visit to ${booking.businessName || "the business"} is redeemed. Post about it, then paste the Instagram link in the app. This booking has no posting deadline.`
+          : `Your visit to ${booking.businessName || "the business"} is redeemed and your ${clockH} hour post clock is running. Post by ${milestoneDeadlineText(booking.postDeadline)}, then paste the Instagram link in the app. A late post inside the catch-up window still counts.`,
       paidVisit
         ? `Your post is due under the agreed terms: ${booking.businessName || "your Magpie visit"}`
-        : `Your ${clockH} hour post clock started: ${booking.businessName || "your Magpie visit"}`,
+        : noClock
+          ? `Your visit is redeemed: ${booking.businessName || "your Magpie visit"}`
+          : `Your ${clockH} hour post clock started: ${booking.businessName || "your Magpie visit"}`,
       paidVisit
         ? [`Your visit to ${booking.businessName || "the business"} was just redeemed at the counter.`, "", `${postingTermsLine(booking.postingTerms)} Post by ${milestoneDeadlineText(booking.postDeadline)}, then paste the full Instagram post or reel link in the app as your proof. Paid visits follow the terms agreed on the booking.`, "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Jeff", "Founder, Magpie"].join("\n")
-        : [`Your visit to ${booking.businessName || "the business"} was just redeemed at the counter, so your post clock is running.`, "", `Post within ${clockH} hours, by ${milestoneDeadlineText(booking.postDeadline)}, then paste the full Instagram post or reel link in the app as your proof. On time is what keeps your Momentum climbing, and a post inside the week still counts, as a late delivery.`, "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Jeff", "Founder, Magpie"].join("\n"),
+        : noClock
+          ? [`Your visit to ${booking.businessName || "the business"} was just redeemed at the counter.`, "", "Post about it, then paste the full Instagram post or reel link in the app as your proof. This booking has no posting deadline, so post when it suits you.", "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Jeff", "Founder, Magpie"].join("\n")
+          : [`Your visit to ${booking.businessName || "the business"} was just redeemed at the counter, so your post clock is running.`, "", `Post within ${clockH} hours, by ${milestoneDeadlineText(booking.postDeadline)}, then paste the full Instagram post or reel link in the app as your proof. On time is what keeps your Momentum climbing, and a late post inside the catch-up window still counts.`, "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Jeff", "Founder, Magpie"].join("\n"),
       { bookingId: booking.id }, clockStartedDesign273(booking, paidVisit, clockH, "counter"));
   }
   return booking;
@@ -21431,7 +21591,7 @@ async function genCode() {
 // The business home Jeff asked to walk through end to end: one
 // simulated business on the Growth plan, a roster of bookings across
 // the REAL approved creators, and every lifecycle state on one
-// screen - code issued, redeemed with the 48 hour clock running,
+// screen - code issued, redeemed with its own post clock running,
 // posted on time with performance and a review, posted late, and one
 // visit sitting in the late window so a problem surfaces the way a
 // business actually sees it. Every timestamp is computed relative to
@@ -21560,7 +21720,7 @@ function previewDashChecklist(b) {
       label: "1 post or reel + 1 story that shares the post",
       state: b.post ? "done" : b.state === "overdue" || b.state === "paused" ? "overdue" : "pending",
       detail: b.post
-        ? `Posted ${previewFmtDate(b.post.submittedAt)} · ${b.post.hoursAfterRedeem}h after redemption · ${b.post.onTime ? "on time" : "delivered late"}`
+        ? `Posted ${previewFmtDate(b.post.submittedAt)} · ${b.post.hoursAfterRedeem}h after redemption · ${b.post.onTime === null || b.post.onTime === undefined ? "delivered" : b.post.onTime ? "on time" : "delivered late"}`
         : b.redeemedAt
           ? `Due by ${previewFmtDate(b.postDeadline)}`
           : "The clock starts at redemption",
@@ -21685,21 +21845,28 @@ async function previewDashboard() {
       b.redeemMethod = "counter_code";
       b.codeStatus = "burned";
       b.status = "redeemed";
-      b.postDeadline = hoursFrom(now, -5 + COMPLIANCE.onTimeHours);
+      // This demo booking carries its own 3-day window.
+      b.deliverables = { posts: 1, story: true, windowHours: 72 };
+      b.postDeadline = hoursFrom(now, -5 + 72);
       b.state = "post_due";
       b.stateLabel = "Redeemed · post clock running";
-      b.alerts = ["On track: the post is due inside the 48 hour window."];
+      b.alerts = ["On track: the post is due inside this booking's 3 day window."];
     } else if (brief.kind === "complete_on_time" || brief.kind === "complete_late") {
       const onTime = brief.kind === "complete_on_time";
       const redeemedAgoH = onTime ? 9 * 24 : 12 * 24;
       const afterH = onTime ? 21 : 70;
+      // Each demo booking carries its own window: the on-time one
+      // 48 hours (posted at 21h), the late one 24 hours (posted at
+      // 70h, late but inside its catch-up window).
+      const demoWinH = onTime ? 48 : 24;
       b.createdAt = hoursFrom(now, -(redeemedAgoH + 48));
       b.redeemBy = hoursFrom(now, -(redeemedAgoH + 48) + COMPLIANCE.visitWindowDays * 24);
       b.redeemedAt = hoursFrom(now, -redeemedAgoH);
       b.redeemMethod = onTime ? "counter_code" : "business_confirm";
       b.codeStatus = "burned";
       b.status = "completed";
-      b.postDeadline = hoursFrom(now, -redeemedAgoH + COMPLIANCE.onTimeHours);
+      b.deliverables = { posts: 1, story: true, windowHours: demoWinH };
+      b.postDeadline = hoursFrom(now, -redeemedAgoH + demoWinH);
       b.post = {
         url: onTime ? "https://www.instagram.com/p/C8kQ2mPxT4a/" : "https://www.instagram.com/reel/C9rT7wKdN2s/",
         submittedAt: hoursFrom(now, -redeemedAgoH + afterH),
@@ -21714,7 +21881,7 @@ async function previewDashboard() {
       };
       b.review = onTime
         ? { stars: 5, text: "Posted right on time and the reel is still bringing people in.", createdAt: hoursFrom(now, -4 * 24) }
-        : { stars: 4, text: "Great post, a couple of days past the 48 hours but worth it.", createdAt: hoursFrom(now, -3 * 24) };
+        : { stars: 4, text: "Great post, a couple of days past this booking's 24 hour deadline but worth it.", createdAt: hoursFrom(now, -3 * 24) };
       b.state = onTime ? "posted_on_time" : "posted_late";
       b.stateLabel = onTime ? "Posted on time · complete" : "Posted late · delivered, complete";
     } else if (brief.kind === "overdue") {
@@ -21724,15 +21891,19 @@ async function previewDashboard() {
       b.redeemMethod = "business_confirm";
       b.codeStatus = "burned";
       b.status = "redeemed";
-      b.postDeadline = hoursFrom(now, -84 + COMPLIANCE.onTimeHours);
-      b.pauseAt = hoursFrom(now, -84 + COMPLIANCE.hardStopDays * 24);
+      // This demo booking carries its own 24-hour window: its
+      // deadline passed 60 hours ago, and its hard stop (deadline
+      // + 5 days) is still ahead.
+      b.deliverables = { posts: 1, story: true, windowHours: 24 };
+      b.postDeadline = hoursFrom(now, -84 + 24);
+      b.pauseAt = hoursFrom(now, -84 + 24 + COMPLIANCE.pauseAfterDeadlineDays * 24);
       b.state = "overdue";
       b.stateLabel = "Post overdue · in the late window";
       b.replacementAvailable = false;
       b.alerts = [
-        `The 48 hour deadline passed ${Math.round((now - Date.parse(b.postDeadline)) / 3600000)} hours ago with no post link yet. Reminder emails went out automatically at the deadline.`,
+        `This booking's 24 hour deadline passed ${Math.round((now - Date.parse(b.postDeadline)) / 3600000)} hours ago with no post link yet. Reminder emails went out automatically at the deadline.`,
         `The visit still counts if the post lands before the hard stop on ${previewFmtDate(b.pauseAt)}; after that the creator's account pauses until it does.`,
-        "If the week passes with no post, this is where you request a replacement visit under the Visit Guarantee. Nothing about the creator's standing is ever shown publicly.",
+        "If the hard stop passes with no post, this is where you request a replacement visit under the Visit Guarantee. Nothing about the creator's standing is ever shown publicly.",
       ];
     }
     b.checklist = previewDashChecklist(b);
@@ -21843,7 +22014,7 @@ async function previewDashboard() {
   const homeAttention = [];
   for (const b of bookings) {
     if (b.state === "overdue") {
-      homeAttention.push({ kind: "overdue", bookingId: b.id, label: "A post is past its deadline", detail: `${b.title} with @${b.creatorHandle}: the 48 hour deadline passed and no post link is in yet. The hard stop is ${previewFmtDate(b.pauseAt)}.` });
+      homeAttention.push({ kind: "overdue", bookingId: b.id, label: "A post is past its deadline", detail: `${b.title} with @${b.creatorHandle}: this booking's post deadline passed and no post link is in yet. The hard stop is ${previewFmtDate(b.pauseAt)}.` });
     }
   }
   for (const b of bookings) {
@@ -23496,7 +23667,7 @@ async function creatorPerformanceReadout(user) {
         saves: typeof p.saves === "number" && Number.isFinite(p.saves) ? p.saves : null,
         intent: intentLib.postIntent(p).intent,
         intentRatePer1k: intentLib.postIntent(p).intentRatePer1k,
-        onTime: !!p.onTime,
+        onTime: p.onTime === null ? null : !!p.onTime,
         series: postSeries(p),
       };
     });
@@ -30490,7 +30661,7 @@ async function createCollabCompanion({ offer, primaryBooking, applicationId = nu
     createdAt: ts,
   };
   await store.set(`message:${sys.id}`, sys);
-  await notifyUser(target.id, "collab_booked", `${primary.name} is bringing you as their +1 to "${oTitle}" at ${oBizName}. Your own visit code is in My Visits: redeem it at the visit and post within 48 hours, same as any visit.`, { offerId: oId, applicationId, bookingId: booking.id });
+  await notifyUser(target.id, "collab_booked", `${primary.name} is bringing you as their +1 to "${oTitle}" at ${oBizName}. Your own visit code is in My Visits: redeem it at the visit and post about it, same as any visit.`, { offerId: oId, applicationId, bookingId: booking.id });
   await logEvent({ type: "collab_booked", actorId: primary.id, actorRole: "creator", subjectId: booking.id, market: oMarket, data: { offerId: oId, applicationId, primaryBookingId: primaryBooking.id, primaryCreatorId: primary.id, plusOneCreatorId: target.id, businessId: oBizId } });
   return booking;
 }
@@ -44703,7 +44874,7 @@ async function route(event) {
           redeemed: bookings.filter((b) => b.redeemedAt).length,
           completed: bookings.filter((b) => b.status === "completed").length,
         },
-        posts: { total: posts.length, onTime, late: posts.length - onTime, onTimeRate: posts.length ? Math.round((onTime / posts.length) * 100) : null },
+        posts: { total: posts.length, onTime, late: posts.filter((p) => p.onTime === false).length, onTimeRate: posts.length ? Math.round((onTime / posts.length) * 100) : null },
         perMarket,
         unlistedByCity,
         layers,
@@ -45966,7 +46137,7 @@ async function route(event) {
     }
     const posts = (await allPosts()).filter((p) => p && p.creatorId === creator.id)
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, 20)
-      .map((p) => ({ id: p.id, bookingId: p.bookingId, url: p.url || "", platform: p.platform || "", createdAt: p.createdAt || "", onTime: p.onTime !== false }));
+      .map((p) => ({ id: p.id, bookingId: p.bookingId, url: p.url || "", platform: p.platform || "", createdAt: p.createdAt || "", onTime: p.onTime === undefined ? true : p.onTime }));
     const bookings = bookingsAll.slice(0, 20).map((b) => ({ id: b.id, offerId: b.offerId, businessId: b.businessId, businessName: b.businessName || "", title: b.title || "", market: b.market || "", status: b.status, code: b.code || "", visitDate: b.visitDate || "", redeemBy: b.redeemBy || "", postDeadline: b.postDeadline || null, value: mgrBookingValue311(b), cashRate: b.cashRate || null, createdAt: b.createdAt || "", hasPost: posts.some((p) => p.bookingId === b.id) }));
     const notes = (await store.list(`note:${creator.id}:`)).map((r) => r.value).filter(Boolean)
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, 20)
@@ -46230,7 +46401,8 @@ async function route(event) {
     if (!booking || booking.creatorId !== creator.id) return err(404, "That visit is not on this creator's calendar");
     const url = String(b.url || "").trim();
     if (!/^https?:\/\//.test(url)) return err(400, "Paste the full post link (it starts with https://)");
-    const post = { id: crypto.randomUUID(), bookingId: booking.id, creatorId: creator.id, businessId: booking.businessId, url, platform: booking.platformRequired || "instagram", createdAt: nowIso(), submittedAt: nowIso(), onTime: true, viaManager: user.id };
+    const mgrNoDeadline416 = isCompedLane(booking) && !booking.postDeadline;
+    const post = { id: crypto.randomUUID(), bookingId: booking.id, creatorId: creator.id, businessId: booking.businessId, url, platform: booking.platformRequired || "instagram", createdAt: nowIso(), submittedAt: nowIso(), onTime: mgrNoDeadline416 ? null : (booking.postDeadline ? Date.now() <= Date.parse(booking.postDeadline) : true), ...(mgrNoDeadline416 ? { noDeadline: true } : {}), viaManager: user.id };
     // Build -326: the shareable campaign-report token is minted
     // at creation, like the creator route below.
     await campaignReport326.ensurePostReportToken326(post, store);
@@ -48336,7 +48508,7 @@ async function route(event) {
       }
       await logEvent({ type: "application_selected", actorId: user.id, actorRole: "business", subjectId: app.id, market: offer.market, data: { offerId: offer.id, creatorId: creator.id, bookingId: booking.id } });
       await logEvent({ type: "offer_accepted", actorId: creator.id, actorRole: "creator", subjectId: offer.id, market: offer.market, data: { businessId: offer.businessId, visitDate: "", via: "selection" } });
-      await notifyUser(creator.id, "application_selected", `You were picked for "${offer.title}" at ${offer.businessName}. Your visit code is in My Visits; redeem it inside the window and post within 48 hours of the visit.${companion ? ` Your +1, ${companion.creatorName}, is booked on the same visit with their own code.` : ""}`, { offerId: offer.id, applicationId: app.id, bookingId: booking.id });
+      await notifyUser(creator.id, "application_selected", `You were picked for "${offer.title}" at ${offer.businessName}. Your visit code is in My Visits; redeem it inside the window and post about the visit.${companion ? ` Your +1, ${companion.creatorName}, is booked on the same visit with their own code.` : ""}`, { offerId: offer.id, applicationId: app.id, bookingId: booking.id });
       await notifyCreatorManager383(creator, "roster_picked", `${creator.name || "Your creator"} was picked for "${offer.title}" at ${offer.businessName}. The visit is booked.`, { creatorId: creator.id, offerId: offer.id, bookingId: booking.id });
       const after = await allBookings();
       if (filledCountFor(offer.id, after) >= offer.spots) {
@@ -48559,14 +48731,14 @@ async function route(event) {
       await notifyMilestone(offer.businessId, "booking_confirmed",
         `${user.name} (@${(user.creator && user.creator.handle) || "creator"}) accepted "${offer.title}". Visit code ${booking.code} is live: redeem it at the counter when they visit.${companion ? ` They are bringing a +1, ${companion.creatorName} (@${companion.creatorHandle}), who is booked on the same visit with their own code and posts their own post and story.` : ""}`,
         `Booked: ${user.name} accepted your Magpie offer`,
-        [`Good news: ${user.name} (@${(user.creator && user.creator.handle) || "creator"}) accepted your offer "${offer.title}" and the visit is booked.`, "", `Their visit code is ${booking.code}. When they visit, redeem the code at the counter (the Counter tab, or staff mode with your PIN). Redemption starts their 48 hour post clock.`, "", "Open the Counter: https://app.magpielocal.com/?open=counter", "", "Magpie"].join("\n"),
+        [`Good news: ${user.name} (@${(user.creator && user.creator.handle) || "creator"}) accepted your offer "${offer.title}" and the visit is booked.`, "", `Their visit code is ${booking.code}. When they visit, redeem the code at the counter (the Counter tab, or staff mode with your PIN). Redemption starts the clock on the post deadline in the booking's terms, when that booking has one.`, "", "Open the Counter: https://app.magpielocal.com/?open=counter", "", "Magpie"].join("\n"),
         { bookingId: booking.id, offerId: offer.id }, {
         hero: hero273("chef-flame-panel.jpg"), heroAlt: "A chef at work",
         kicker: `Booked · ${booking.businessName || "Magpie"}`,
         headline: "You're booked.",
         paras: [
           `Good news: ${strong273(`${user.name} (@${(user.creator && user.creator.handle) || "creator"})`)} accepted your offer ${strong273(offer.title)} and the visit is booked.${companion ? ` They are bringing a +1, ${esc273(companion.creatorName)} (@${esc273(companion.creatorHandle)}), who is booked on the same visit with their own code and posts their own post and story.` : ""}`,
-          "When they visit, redeem the code at the counter (the Counter tab, or staff mode with your PIN). Redemption starts their 48-hour post clock.",
+          "When they visit, redeem the code at the counter (the Counter tab, or staff mode with your PIN). Redemption starts the clock on the post deadline in the booking's terms, when that booking has one.",
         ],
         bigfact: { val: booking.code, lab: "The visit code, live now." },
         cta: { label: "Open the Counter", href: "https://app.magpielocal.com/?open=counter" },
@@ -50466,7 +50638,7 @@ async function route(event) {
     booking.status = "redeemed";
     // Build -84: the clock runs on the deal's own post window.
     // Phase C: a PAID booking's clock runs off its agreed terms.
-    booking.postDeadline = isPaidBooking(booking) ? postingDeadlineFor(booking) : new Date(Date.parse(ts) + postWindowHours(booking) * 3600 * 1000).toISOString();
+    booking.postDeadline = isPaidBooking(booking) ? postingDeadlineFor(booking) : (postWindowHours(booking) ? new Date(Date.parse(ts) + postWindowHours(booking) * 3600 * 1000).toISOString() : null);
     booking.updatedAt = ts;
     await store.set(`booking:${booking.id}`, booking);
     // Free first campaign completes at check-in (business
@@ -50477,16 +50649,23 @@ async function route(event) {
     await sendStaffNotice(booking, "redeem");
     const clockH = postWindowHours(booking);
     const paidVisit = isPaidBooking(booking);
+    const noClock = !paidVisit && !booking.postDeadline;
     await notifyMilestone(booking.creatorId, "clock_started",
       paidVisit
         ? `Your visit to ${booking.businessName || "the business"} is redeemed. ${postingTermsLine(booking.postingTerms)} Post by ${milestoneDeadlineText(booking.postDeadline)}, then paste the Instagram link in the app.`
-        : `Your visit to ${booking.businessName || "the business"} is redeemed and your ${clockH} hour post clock is running. Post by ${milestoneDeadlineText(booking.postDeadline)}, then paste the Instagram link in the app. A post inside the week still counts, as a late delivery.`,
+        : noClock
+          ? `Your visit to ${booking.businessName || "the business"} is redeemed. Post about it, then paste the Instagram link in the app. This booking has no posting deadline.`
+          : `Your visit to ${booking.businessName || "the business"} is redeemed and your ${clockH} hour post clock is running. Post by ${milestoneDeadlineText(booking.postDeadline)}, then paste the Instagram link in the app. A late post inside the catch-up window still counts.`,
       paidVisit
         ? `Your post is due under the agreed terms: ${booking.businessName || "your Magpie visit"}`
-        : `Your ${clockH} hour post clock started: ${booking.businessName || "your Magpie visit"}`,
+        : noClock
+          ? `Your visit is redeemed: ${booking.businessName || "your Magpie visit"}`
+          : `Your ${clockH} hour post clock started: ${booking.businessName || "your Magpie visit"}`,
       paidVisit
         ? [`Your visit to ${booking.businessName || "the business"} was just confirmed.`, "", `${postingTermsLine(booking.postingTerms)} Post by ${milestoneDeadlineText(booking.postDeadline)}, then paste the full Instagram post or reel link in the app as your proof. Paid visits follow the terms agreed on the booking.`, "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Jeff", "Founder, Magpie"].join("\n")
-        : [`Your visit to ${booking.businessName || "the business"} was just confirmed, so your post clock is running.`, "", `Post within ${clockH} hours, by ${milestoneDeadlineText(booking.postDeadline)}, then paste the full Instagram post or reel link in the app as your proof. On time is what keeps your Momentum climbing, and a post inside the week still counts, as a late delivery.`, "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Jeff", "Founder, Magpie"].join("\n"),
+        : noClock
+          ? [`Your visit to ${booking.businessName || "the business"} was just confirmed.`, "", "Post about it, then paste the full Instagram post or reel link in the app as your proof. This booking has no posting deadline, so post when it suits you.", "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Jeff", "Founder, Magpie"].join("\n")
+          : [`Your visit to ${booking.businessName || "the business"} was just confirmed, so your post clock is running.`, "", `Post within ${clockH} hours, by ${milestoneDeadlineText(booking.postDeadline)}, then paste the full Instagram post or reel link in the app as your proof. On time is what keeps your Momentum climbing, and a late post inside the catch-up window still counts.`, "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Jeff", "Founder, Magpie"].join("\n"),
       { bookingId: booking.id }, clockStartedDesign273(booking, paidVisit, clockH, "confirmed"));
     return json(200, { booking: await withPostState(booking) });
   }
@@ -50496,13 +50675,15 @@ async function route(event) {
     const booking = await store.get(`booking:${seg[1]}`);
     if (!booking || booking.businessId !== user.id) return err(404, "Booking not found");
     const state = await withPostState(booking);
-    // The Visit Guarantee trigger is the week, not the 48 hours
-    // (Jeff's reframe, 2026-10-26): 48 hours is the standard a post
-    // is due by, and a post inside the week still counts as a late
-    // delivery. A replacement opens only once the hard stop (one
-    // week after redemption) passes with no post.
+    // The Visit Guarantee trigger is the booking's own hard stop
+    // (Build -416): its deadline plus the 5-day catch-up window.
+    // A replacement opens only once that hard stop passes with no
+    // post. A booking with no deadline has no hard stop, so the
+    // gate simply never opens for it (postState never reads
+    // overdue and pauseAtFor is null, which parses to NaN and
+    // fails the comparison closed).
     const pastHardStop = !!booking.redeemedAt && Date.now() >= Date.parse(pauseAtFor(booking));
-    if (state.postState !== "overdue" || !pastHardStop) return err(409, "Replacements open when a full week passes with no post. Creators have up to a week; 48 hours is the standard they are held to.");
+    if (state.postState !== "overdue" || !pastHardStop) return err(409, "Replacements open when a booking's post deadline and its catch-up window pass with no post.");
     booking.replacementRequestedAt = nowIso();
     booking.updatedAt = nowIso();
     await store.set(`booking:${booking.id}`, booking);
@@ -51060,7 +51241,12 @@ async function route(event) {
     }
     const myPlatformLabel = proofPlatform;
     const ts = nowIso();
-    const onTime = Date.parse(ts) <= Date.parse(booking.postDeadline);
+    // Build -416: a comped booking with no deadline scores no
+    // timeliness at all: onTime is null (delivered, full stop) and
+    // the post carries the noDeadline marker. Deadline-bearing and
+    // paid bookings score exactly as before.
+    const noDeadline416 = isCompedLane(booking) && !booking.postDeadline;
+    const onTime = noDeadline416 ? null : Date.parse(ts) <= Date.parse(booking.postDeadline);
     // Build -89: the post's caption is stored with the proof.
     // For a London booking the ad label is read from the stored
     // caption: #ad present verifies the label; absent, the post
@@ -51081,6 +51267,7 @@ async function route(event) {
       redeemedAt: booking.redeemedAt,
       hoursAfterRedeem: Math.round(((Date.parse(ts) - Date.parse(booking.redeemedAt)) / 360000) ) / 10,
       onTime,
+      ...(noDeadline416 ? { noDeadline: true } : {}),
       includesDisclosure: !!b.includesDisclosure,
       caption,
       adLabelVerified: londonPost ? captionHasAdLabel(caption) : null,
@@ -51148,18 +51335,18 @@ async function route(event) {
     // month is recorded for the business but never saves the
     // account.
     booking.compliance = booking.compliance || {};
-    if (!booking.compliance.banAt) booking.compliance.banAt = banAtFor(booking);
+    if (!noDeadline416 && !booking.compliance.banAt) booking.compliance.banAt = banAtFor(booking);
     const banMs = Date.parse(booking.compliance.banAt);
     const submittedMs = Date.parse(ts);
     const wasBanned = standingState(user) === "banned";
-    const extremelyLate = !onTime && !!booking.redeemedAt && submittedMs > Date.parse(booking.redeemedAt) + EXTREMELY_LATE_DAYS * DAY_MS;
+    const extremelyLate = onTime === false && !!booking.redeemedAt && submittedMs > Date.parse(booking.redeemedAt) + EXTREMELY_LATE_DAYS * DAY_MS;
     if (extremelyLate && submittedMs <= banMs) booking.compliance.extremelyLateAt = ts;
     await logEvent({ type: "proof_submitted", actorId: user.id, actorRole: "creator", subjectId: post.id, market: booking.market, data: { bookingId: booking.id, businessId: booking.businessId, url, onTime, withinFuse: submittedMs <= banMs, whileBanned: wasBanned, extremelyLate } });
-    if (!onTime && submittedMs <= banMs) {
+    if (onTime === false && submittedMs <= banMs) {
       // Delivered late, inside the fuse: counts, marked late.
       booking.compliance.lateDeliveredAt = ts;
       await logEvent({ type: "proof_late_accepted", actorId: user.id, actorRole: "creator", subjectId: post.id, market: booking.market, data: { bookingId: booking.id, businessId: booking.businessId, withinFuse: true, extremelyLate } });
-    } else if (!onTime && submittedMs > banMs) {
+    } else if (onTime === false && submittedMs > banMs) {
       // The proof arrived after the ban moment. It is recorded for
       // the business (the visit counts as delivered, late), but it
       // does not save the account: the ban the sweep would apply
@@ -51190,10 +51377,13 @@ async function route(event) {
         const compedIds = new Set(allBkC.filter((x) => x.creatorId === user.id && isCompedLane(x)).map((x) => x.id));
         const mine = allPostsC.filter((p) => p.creatorId === user.id && compedIds.has(p.bookingId)).sort((a, b) => (a.submittedAt < b.submittedAt ? -1 : 1));
         let run = 0;
-        for (const p of mine) run = p.onTime ? 0 : run + 1;
+        // Build -416: only deadline-bearing posts enter the run. A
+        // no-deadline post (onTime null) is skipped entirely: it
+        // neither increments nor resets the streak.
+        for (const p of mine) { if (p.onTime === null || p.onTime === undefined) continue; run = p.onTime ? 0 : run + 1; }
         user.lateStreakCount = run;
         if (run < LATE_STREAK_LIMIT && user.lateStreakPauseUntil) user.lateStreakPauseUntil = null;
-        if (!onTime && run >= LATE_STREAK_LIMIT && !lateStreakPaused(user) && !(await bookingHasOpenCase230(booking.id))) {
+        if (onTime === false && run >= LATE_STREAK_LIMIT && !lateStreakPaused(user) && !(await bookingHasOpenCase230(booking.id))) {
           user.lateStreakPauseUntil = new Date(Date.parse(ts) + LATE_STREAK_PAUSE_DAYS * DAY_MS).toISOString();
           user.updatedAt = ts;
           await store.set(`user:${user.id}`, user);
@@ -51217,15 +51407,15 @@ async function route(event) {
       `${user.name} envió la publicación de "${booking.title}". Confirma que está en vivo dentro de 48 horas, por favor. Si no sabemos de ti, Magpie cerrará la visita como completada por su cuenta.`,
       { bookingId: booking.id, postId: post.id });
     await notifyMilestone(booking.businessId, "proof_submitted",
-      `${user.name} posted for "${booking.title}"${post.onTime ? " (on time)" : " (late)"}. Open the link, confirm it is live under Posts, then report register tallies as they come in.`,
+      `${user.name} posted for "${booking.title}"${post.onTime === null ? "" : post.onTime ? " (on time)" : " (late)"}. Open the link, confirm it is live under Posts, then report register tallies as they come in.`,
       `${user.name} posted for your Magpie visit`,
-      [`${user.name} just submitted their post for "${booking.title}"${post.onTime ? ", on time" : ", late"}.`, "", `Post: ${url}`, "", "Open it, confirm it is live in the app under Posts, and report register tallies as customers use the creator's code: the tally is what builds this visit's modeled estimate.", "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Magpie"].join("\n"),
+      [`${user.name} just submitted their post for "${booking.title}"${post.onTime === null ? "" : post.onTime ? ", on time" : ", late"}.`, "", `Post: ${url}`, "", "Open it, confirm it is live in the app under Posts, and report register tallies as customers use the creator's code: the tally is what builds this visit's modeled estimate.", "", "Open My Visits: https://app.magpielocal.com/?open=visits", "", "Magpie"].join("\n"),
       { bookingId: booking.id, postId: post.id }, {
         hero: hero273("sushi-bar-chef.jpg"), heroAlt: "A chef at a sushi bar",
         kicker: `Proof In · ${booking.businessName || "Magpie visit"}`,
         headline: `${firstNameOf273(user.name) || user.name} posted.`,
         paras: [
-          `${strong273(user.name)} just submitted their post for ${strong273(booking.title)}${post.onTime ? ", on time" : ", late"}.`,
+          `${strong273(user.name)} just submitted their post for ${strong273(booking.title)}${post.onTime === null ? "" : post.onTime ? ", on time" : ", late"}.`,
           `Post: <a href="${esc273(url)}" style="color:#8B98A3;">${esc273(url)}</a>`,
           "Open it, confirm it is live in the app under Posts, and report register tallies as customers use the creator's code. The tally is what builds this visit's modeled estimate.",
         ],

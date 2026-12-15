@@ -61,8 +61,10 @@ function summarizeHistory(bookings, posts) {
   for (const b of mine) {
     const post = posts.find((p) => p.bookingId === b.id);
     if (post) {
+      // Build -416: a no-deadline post (onTime null) is neither on
+      // time nor late; it counts in neither bucket.
       if (post.onTime) postsOnTime += 1;
-      else postsLate += 1;
+      else if (post.onTime === false) postsLate += 1;
     }
   }
   return { redeemed, postsOnTime, postsLate };
