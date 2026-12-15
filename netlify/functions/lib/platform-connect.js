@@ -12,8 +12,9 @@
 // may only be labeled "Synced" when a real provider fetch produced
 // it. Nothing here scrapes, guesses, or simulates a count. A
 // platform whose provider is not live reports its gate plainly
-// (Meta: in review; TikTok: application being prepared) and its
-// rows stay Self-reported until a real fetch lands.
+// (Meta: approved 2026-12-15, credentials landing; TikTok:
+// application being prepared) and its rows stay Self-reported
+// until a real fetch lands.
 //
 // TOKEN STORAGE: OAuth tokens live ONLY in platconn: records
 // (server-side store), never on any client payload. The creator
@@ -31,12 +32,16 @@
 //     {APP_URL}/api/me/platforms/youtube/callback). With the env
 //     absent the connect button renders an honest "being enabled"
 //     state instead of a dead OAuth link.
-//   Instagram — BUILT, SHIPS DARK (Build -108, 2026-11-03). The
-//     full OAuth + audience-city lane exists below; it lights up
-//     when Meta App Review approves the insights scope (gate G4:
-//     Access Verification In Review since 2026-10-18) AND the
-//     Meta app credentials land in env. Until then the row
-//     renders "In review with Meta", exactly as before.
+//   Instagram — BUILT (Build -108, 2026-11-03), GOING LIVE
+//     (Build -403, 2026-12-15). The full OAuth + audience-city
+//     lane exists below. Meta App Review APPROVED both scopes
+//     (instagram_business_basic + instagram_business_manage_
+//     insights) on 2026-12-15 with zero required actions, so
+//     gate G4 is cleared and the only remaining switch is the
+//     Meta app credentials landing in env: with META_APP_ID /
+//     META_APP_SECRET set the row renders "available"; without
+//     them it renders "enabling" (being switched on), the same
+//     honest placeholder YouTube uses pre-credentials.
 //   Facebook — BUILT, SHIPS DARK (Build -404, merged from the
 //     Dec 12 Facebook connect lane). The full OAuth + Page lane
 //     exists below, mirroring the Instagram lane: standard
@@ -313,14 +318,12 @@ async function saveYouTubeConnection(userId, tokens, channel) {
 // ---------- Instagram OAuth + Graph API (Build -108, item 12) ----------
 // The full lane is built, mirroring YouTube: OAuth (Instagram
 // Login), long-lived tokens stored server-side only, refresh,
-// profile + audience-city fetches. It ships DARK: until Meta's
-// App Review approves instagram_business_manage_insights on the
-// Magpie app (gate G4, Access Verification in review since
-// 2026-10-18) no real creator can grant the insights scope, and
-// with the Meta app credentials absent from the environment the
-// row renders "in_review" and the start route bounces back
-// ?ig=unavailable. Setting META_APP_ID / META_APP_SECRET after
-// approval is the whole flip. TEST SEAMS (unset in production):
+// profile + audience-city fetches. It shipped DARK behind gate
+// G4 until Meta's App Review approved both scopes on 2026-12-15
+// (Build -403); from that approval, with the Meta app credentials
+// absent from the environment the row renders "enabling" and
+// the start route bounces back ?ig=unavailable. Setting
+// META_APP_ID / META_APP_SECRET is the whole flip. TEST SEAMS (unset in production):
 // INSTAGRAM_AUTH_URL / INSTAGRAM_TOKEN_URL / INSTAGRAM_GRAPH_BASE
 // override the Meta endpoints so the verify suite can run the
 // whole flow against a local stub, exactly like the YouTube
@@ -402,7 +405,7 @@ async function refreshInstagramAccessToken(conn) {
 }
 
 async function fetchInstagramProfile(accessToken) {
-  const res = await fetch(`${instagramGraphBase()}/me?fields=id,username,followers_count&access_token=${encodeURIComponent(accessToken)}`);
+  const res = await fetch(`${instagramGraphBase()}/me?fields=id,username,followers_count,profile_picture_url&access_token=${encodeURIComponent(accessToken)}`);
   if (!res.ok) throw new Error(`Instagram profile request failed (HTTP ${res.status})`);
   const data = await res.json().catch(() => null);
   if (!data || !data.id) return null;
@@ -410,6 +413,10 @@ async function fetchInstagramProfile(accessToken) {
     id: String(data.id),
     username: data.username || null,
     followersCount: data.followers_count === undefined || data.followers_count === null ? null : Number(data.followers_count),
+    // Display-only (Build -403): the connected row shows the
+    // account's own avatar next to its handle. It rides the
+    // connection record and publicStates, never a payload secret.
+    profilePictureUrl: data.profile_picture_url || null,
   };
 }
 
@@ -541,6 +548,7 @@ async function saveInstagramConnection(userId, tokens, profile) {
     platform: "instagram",
     accountId: profile.id || null,
     accountLabel: profile.username ? `@${profile.username}` : null,
+    accountAvatarUrl: profile.profilePictureUrl || (existing && existing.accountAvatarUrl) || null,
     accessToken: tokens.access_token,
     refreshToken: null, // Instagram long-lived tokens refresh in place; there is no separate refresh token.
     tokenExpiresAt: Date.now() + Math.max(60, tokens.expires_in || 5184000) * 1000,
@@ -1005,7 +1013,7 @@ async function saveTikTokConnection(userId, tokens, user) {
 //                the Google OAuth env is set)
 //   enabling   — the provider works but its credentials are not in
 //                this environment yet (honest placeholder, no button)
-//   in_review  — gated on Meta's Access Verification (IG + FB)
+//   in_review  — no lane open yet (Facebook: no connect lane built)
 //   planned    — the developer application is being prepared (TikTok)
 //   manual     — no connect exists for this platform (X, LinkedIn,
 //                Snapchat); the count stays typed and Self-reported
@@ -1027,7 +1035,7 @@ async function publicStates(userId) {
     let state;
     if (conn) state = "connected";
     else if (d.platform === "youtube") state = youtubeConfigured() ? "available" : "enabling";
-    else if (d.platform === "instagram") state = instagramConfigured() ? "available" : "in_review";
+    else if (d.platform === "instagram") state = instagramConfigured() ? "available" : "enabling";
     else if (d.platform === "facebook") state = facebookConfigured() ? "available" : "in_review";
     else if (d.platform === "tiktok") state = tiktokConfigured() ? "available" : "planned";
     else state = "manual";
@@ -1038,6 +1046,7 @@ async function publicStates(userId) {
       connected: !!conn,
       accountId: conn ? conn.accountId || null : null,
       accountLabel: conn ? conn.accountLabel || null : null,
+      accountAvatarUrl: conn ? conn.accountAvatarUrl || null : null,
       lastSyncAt: conn ? conn.lastSyncAt || null : null,
       lastCount: conn && typeof conn.lastCount === "number" ? conn.lastCount : null,
       lastSyncStatus: conn ? conn.lastSyncStatus || null : null,

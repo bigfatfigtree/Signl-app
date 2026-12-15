@@ -8117,6 +8117,7 @@ async function syncInstagramForConnection(conn) {
   if (!profile) return { ok: false, status: "error" };
   fresh.accountId = profile.id || fresh.accountId;
   fresh.accountLabel = profile.username ? `@${profile.username}` : fresh.accountLabel;
+  if (profile.profilePictureUrl) fresh.accountAvatarUrl = profile.profilePictureUrl;
   if (typeof profile.followersCount === "number" && profile.followersCount > 0) {
     fresh.lastCount = Math.floor(profile.followersCount);
   }
@@ -8128,7 +8129,7 @@ async function syncInstagramForConnection(conn) {
     // geography is unavailable at this size.
     fresh.lastSyncAt = nowIso();
     fresh.lastSyncStatus = "below_minimum";
-    await platformConnect.saveInstagramConnection(conn.userId, { access_token: fresh.accessToken, expires_in: Math.max(60, Math.floor(((fresh.tokenExpiresAt || Date.now() + 3600000) - Date.now()) / 1000)) }, { id: fresh.accountId, username: profile.username });
+    await platformConnect.saveInstagramConnection(conn.userId, { access_token: fresh.accessToken, expires_in: Math.max(60, Math.floor(((fresh.tokenExpiresAt || Date.now() + 3600000) - Date.now()) / 1000)) }, { id: fresh.accountId, username: profile.username, profilePictureUrl: profile.profilePictureUrl || null });
     if (followers > 0) await applySyncedAudienceCount(conn.userId, fresh, followers);
     const rec = computeAudienceVerification(userRec, null, { state: "below_100", followerCount: followers });
     await applyAudienceVerification(conn.userId, rec);
@@ -22440,10 +22441,17 @@ function onboardingStepsFor(user, opts = {}) {
   if (user.role === "creator") {
     const c = user.creator || {};
     const igConnected = !!(c.platformSync && c.platformSync.instagram);
+    // Build -403 (Jeff, 2026-12-15): connecting is its own setup
+    // step, not just an "or" inside the audience step — the walk
+    // names it and lands on the Connected accounts panel. Done
+    // when any live platform connection's mirror is on the
+    // record (Instagram, TikTok, or YouTube).
+    const anyConnected = !!(c.platformSync && (c.platformSync.instagram || c.platformSync.tiktok || c.platformSync.youtube));
     steps = [
       { id: "photo", label: "Add a profile photo", done: !!c.hasPhoto, dest: "cr-ob-photo" },
       { id: "markets", label: "Confirm your markets", done: !!c.audienceMarketsAsOf, dest: "cr-ob-markets" },
       { id: "audience", label: "Add your audience numbers or connect Instagram", done: audienceTotalOf(c) > 0 || igConnected, dest: "cr-ob-audience" },
+      { id: "connect", label: "Connect Instagram or TikTok so your counts verify themselves", done: anyConnected, dest: "cr-ob-connect" },
       { id: "rates", label: "Set your rates", done: Number(c.paidRate) > 0, dest: "cr-ob-rates" },
       { id: "payout", label: "Add payout details", done: storedPayouts(user).ready, dest: "cr-ob-payout" },
     ];
@@ -35553,14 +35561,17 @@ async function route(event) {
       privacy: { icoNumber: process.env.SIGNL_ICO_NUMBER || null },
       // Connect Accounts (2026-10-28): which audience platforms a
       // creator can actually connect today. YouTube is live when
-      // the Google OAuth env is set; Meta stays "in_review" until
-      // its Access Verification clears. The client renders the
-      // Connect surface from these flags, never from a guess.
+      // the Google OAuth env is set. Meta's App Review APPROVED
+      // both Instagram scopes on 2026-12-15 (Build -403), so the
+      // Meta gate state is now derived, never hardcoded: "live"
+      // once the app credentials are in env, "approved" while
+      // they are still landing. The client renders the Connect
+      // surface from these flags, never from a guess.
       platformConnect: {
         youtube: { oauthConfigured: platformConnect.youtubeConfigured() },
         // Instagram (Build -108): the connect + verification lane
-        // is built and ships dark; oauthConfigured flips true only
-        // when the Meta app credentials are in env (post-G4).
+        // is built; oauthConfigured flips true only when the Meta
+        // app credentials are in env (the whole post-approval flip).
         instagram: { oauthConfigured: platformConnect.instagramConfigured() },
         // Facebook (Build -404): built and ships dark behind
         // its OWN Meta App Review (separate from Instagram's);
@@ -35569,7 +35580,7 @@ async function route(event) {
         // are in env after the Pages permissions clear review.
         facebook: { oauthConfigured: platformConnect.facebookConfigured() },
         tiktok: { oauthConfigured: platformConnect.tiktokConfigured() },
-        meta: { state: "in_review" },
+        meta: { state: platformConnect.instagramConfigured() ? "live" : "approved" },
         // Square Connect (Build -44): configured only when the
         // server carries the Square app credentials; env names
         // the Square environment so a sandbox connection is
@@ -38116,11 +38127,11 @@ async function route(event) {
 
   // Instagram connect + local-% verification (Build -108, item
   // 12): the same shape as the YouTube lane above. The lane
-  // ships DARK behind gate G4: with the Meta app credentials
-  // absent, start bounces back ?ig=unavailable and the Profile
-  // row keeps its "in review with Meta" wording; nothing here
-  // can run against real Meta until App Review approves the
-  // insights scope and the credentials land in env.
+  // shipped DARK behind gate G4 until Meta's App Review approved
+  // both scopes on 2026-12-15 (Build -403): with the Meta app
+  // credentials absent, start bounces back ?ig=unavailable and
+  // the Profile row keeps its "being switched on" wording; with
+  // META_APP_ID / META_APP_SECRET in env the lane is live.
 
   if (method === "GET" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "instagram" && seg[3] === "start" && seg.length === 4) {
     if (user.role !== "creator" || !user.creator) return err(403, "Creators only");

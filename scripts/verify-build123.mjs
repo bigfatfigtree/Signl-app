@@ -353,7 +353,7 @@ console.log("== Connected accounts hub states ==");
   const by = Object.fromEntries((plats.json.platforms || []).map((p) => [p.platform, p]));
   check("hub lists all four networks", ["instagram", "tiktok", "youtube", "facebook"].every((p) => !!by[p]));
   check("YouTube reads available (same Google env, not yet connected)", by.youtube && by.youtube.state === "available", by.youtube && by.youtube.state);
-  check("Instagram reads in_review (Meta App Review pending)", by.instagram && by.instagram.state === "in_review", by.instagram && by.instagram.state);
+  check("Instagram reads enabling (Meta approved 2026-12-15, credentials landing)", by.instagram && by.instagram.state === "enabling", by.instagram && by.instagram.state);
   check("TikTok reads planned (no developer app yet)", by.tiktok && by.tiktok.state === "planned", by.tiktok && by.tiktok.state);
   check("Facebook reads in_review alongside Instagram", by.facebook && by.facebook.state === "in_review", by.facebook && by.facebook.state);
 }
@@ -413,7 +413,7 @@ console.log("== Client surfaces (static) ==");
   check("Connected accounts hub renders + loads on the Profile tab", appJs.includes('id="connected-accounts"') && appJs.includes("loadConnectedAccounts") && appJs.includes("connectedAccountsHtml(u)"));
   check("Settings carries the Google link/unlink row", appJs.includes("googleAccountRowHtml(u)") && appJs.includes("googleUnlink()"));
   check("init consumes google / googlelink / signinlink landings", appJs.includes('params.get("googlelink")') && appJs.includes('params.get("signinlink")') && appJs.includes("/auth/signin-link/consume"));
-  check("hub copy is honest (coming soon states, no fake connects)", appJs.includes("Instagram connect is in review with Meta") && appJs.includes("TikTok connect is being prepared"));
+  check("hub copy is honest (coming soon states, no fake connects)", appJs.includes("Instagram connect is being switched on") && appJs.includes("TikTok connect is being prepared"));
 }
 
 console.log("== Env off: production stays exactly as it was ==");

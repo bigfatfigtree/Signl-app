@@ -3,7 +3,7 @@
 // syncs from the provider, overwrites the typed number, recomputes
 // the total and the automatic tier band, and shows businesses a
 // Synced mark, while every unconnected platform stays Self-reported
-// with its gate stated (Meta in review, TikTok planned).
+// with its gate stated (Meta approved, credentials landing; TikTok planned).
 //
 // Google is impersonated by a local stub (the module's documented
 // test seams: GOOGLE_AUTH_URL / GOOGLE_TOKEN_URL /
@@ -154,7 +154,7 @@ try {
 
   const boot = await client()("GET", "/api/bootstrap");
   check("bootstrap flags YouTube OAuth as configured (stub env)", boot.data.platformConnect && boot.data.platformConnect.youtube.oauthConfigured === true, JSON.stringify(boot.data.platformConnect));
-  check("bootstrap carries the Meta gate state", boot.data.platformConnect && boot.data.platformConnect.meta.state === "in_review");
+  check("bootstrap carries the Meta gate state (approved 2026-12-15, pre-credentials)", boot.data.platformConnect && boot.data.platformConnect.meta.state === "approved");
 
   const anon = await client()("GET", "/api/me/platforms");
   check("signed-out /api/me/platforms is 401", anon.status === 401, String(anon.status));
@@ -180,8 +180,8 @@ try {
 
   const states = await c1.client("GET", "/api/me/platforms");
   const st = Object.fromEntries((states.data.platforms || []).map((p) => [p.platform, p.state]));
-  check("platform states: youtube available, meta in review, tiktok planned, x manual",
-    st.youtube === "available" && st.instagram === "in_review" && st.facebook === "in_review" && st.tiktok === "planned" && st.x === "manual" && st.linkedin === "manual" && st.snapchat === "manual",
+  check("platform states: youtube available, instagram enabling, facebook in review, tiktok planned, x manual",
+    st.youtube === "available" && st.instagram === "enabling" && st.facebook === "in_review" && st.tiktok === "planned" && st.x === "manual" && st.linkedin === "manual" && st.snapchat === "manual",
     JSON.stringify(st));
 
   // ---------- OAuth legs ----------

@@ -198,8 +198,8 @@ try {
 
   const states = await c1.client("GET", "/api/me/platforms");
   const st = Object.fromEntries((states.data.platforms || []).map((p) => [p.platform, p.state]));
-  check("platform states: tiktok available with credentials present, youtube enabling, meta in review",
-    st.tiktok === "available" && st.youtube === "enabling" && st.instagram === "in_review" && st.facebook === "in_review",
+  check("platform states: tiktok available with credentials present, youtube enabling, instagram enabling, facebook in review",
+    st.tiktok === "available" && st.youtube === "enabling" && st.instagram === "enabling" && st.facebook === "in_review",
     JSON.stringify(st));
   check("/me/platforms reports tiktokConfigured true", states.data.tiktokConfigured === true, JSON.stringify(Object.keys(states.data)));
 

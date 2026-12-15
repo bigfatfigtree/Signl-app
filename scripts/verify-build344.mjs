@@ -93,7 +93,7 @@ const FIX = {
   ttPlanned: { platform: "tiktok", label: "TikTok", state: "planned", connected: false, accountLabel: null, lastSyncAt: null, lastCount: null, lastSyncStatus: null },
   ytConnectedHidden: { platform: "youtube", label: "YouTube", state: "connected", connected: true, accountLabel: "@hiddenchan", lastSyncAt: "2026-12-10T10:00:00Z", lastCount: null, lastSyncStatus: "ok" },
   ytEnabling: { platform: "youtube", label: "YouTube", state: "enabling", connected: false, accountLabel: null, lastSyncAt: null, lastCount: null, lastSyncStatus: null },
-  igInReview: { platform: "instagram", label: "Instagram", state: "in_review", connected: false, accountLabel: null, lastSyncAt: null, lastCount: null, lastSyncStatus: null },
+  igEnabling: { platform: "instagram", label: "Instagram", state: "enabling", connected: false, accountLabel: null, lastSyncAt: null, lastCount: null, lastSyncStatus: null },
   igAvailable: { platform: "instagram", label: "Instagram", state: "available", connected: false, accountLabel: null, lastSyncAt: null, lastCount: null, lastSyncStatus: null },
   fbInReview: { platform: "facebook", label: "Facebook", state: "in_review", connected: false, accountLabel: null, lastSyncAt: null, lastCount: null, lastSyncStatus: null },
   xManual: { platform: "x", label: "X", state: "manual", connected: false, accountLabel: null, lastSyncAt: null, lastCount: null, lastSyncStatus: null },
@@ -105,9 +105,9 @@ check("D2 TikTok available: Connect TikTok button from state", n(FIX.ttAvailable
 check("D3 TikTok planned: honest not-open caption, no stale text", n(FIX.ttPlanned).html.includes("not open yet") && !n(FIX.ttPlanned).html.includes("being prepared"));
 check("D4 YouTube connected-but-unreadable: Connected, stays editable", n(FIX.ytConnectedHidden).html.includes("Connected") && n(FIX.ytConnectedHidden).html.includes("hides its subscriber count") && n(FIX.ytConnectedHidden).lock === false);
 check("D5 YouTube enabling: switched-on caption", n(FIX.ytEnabling).html.includes("being switched on"));
-check("D6 Instagram in_review: Meta review caption", n(FIX.igInReview).html.includes("in review with Meta"));
+check("D6 Instagram enabling: switched-on caption (Build -403)", n(FIX.igEnabling).html.includes("being switched on"));
 check("D7 Instagram available: Connect Instagram button", n(FIX.igAvailable).html.includes("igConnect()"));
-check("D8 Facebook in_review: same-Meta-review caption", n(FIX.fbInReview).html.includes("same Meta review as Instagram"));
+check("D8 Facebook in_review: not-open caption (Build -403)", n(FIX.fbInReview).html.includes("Facebook connect is not open yet"));
 check("D9 X manual: plain Self-reported, editable", n(FIX.xManual).html.includes("Self-reported.") && n(FIX.xManual).lock === false);
 
 // Fake DOM: applyPfPlatformStates writes mounts + lock states.
@@ -118,17 +118,17 @@ for (const p of Object.values(FIX)) {
 }
 ctx.document = { getElementById: (id) => mounts[id] || inputs[id] || null };
 // One state per platform, as a real payload carries.
-T.applyPfPlatformStates([FIX.ttConnected, FIX.ytConnectedHidden, FIX.igInReview, FIX.fbInReview, FIX.xManual]);
+T.applyPfPlatformStates([FIX.ttConnected, FIX.ytConnectedHidden, FIX.igEnabling, FIX.fbInReview, FIX.xManual]);
 check("D10 apply: TikTok mount shows Synced @rooneytune and its input is locked",
   mounts["pf-note-tiktok"].innerHTML.includes("Synced") && mounts["pf-note-tiktok"].innerHTML.includes("@rooneytune") && inputs["p-stack-tiktok"].disabled === true);
 check("D11 apply: YouTube mount Connected, input stays enabled", mounts["pf-note-youtube"].innerHTML.includes("Connected") && inputs["p-stack-youtube"].disabled === false);
-check("D12 apply: Instagram mount carries the Meta-review state", mounts["pf-note-instagram"].innerHTML.includes("in review with Meta") && inputs["p-followers"].disabled === false);
+check("D12 apply: Instagram mount carries the switched-on state", mounts["pf-note-instagram"].innerHTML.includes("being switched on") && inputs["p-followers"].disabled === false);
 
 // Grid/panel agreement on the same payload: for every fixture the
 // panel row (caRowHtml) and the grid note agree on connected-ness
 // and on whether a Connect action exists.
 let agree = true, agreeDetail = "";
-for (const p of [FIX.ttConnected, FIX.ttAvailable, FIX.ttPlanned, FIX.ytConnectedHidden, FIX.ytEnabling, FIX.igInReview, FIX.igAvailable, FIX.fbInReview]) {
+for (const p of [FIX.ttConnected, FIX.ttAvailable, FIX.ttPlanned, FIX.ytConnectedHidden, FIX.ytEnabling, FIX.igEnabling, FIX.igAvailable, FIX.fbInReview]) {
   const grid = n(p).html, panel = T.caRowHtml(p);
   const gridConn = /Synced|Connected/.test(grid), panelConn = /Connected|Synced/.test(panel) && p.state === "connected";
   if (p.state === "connected" && !(gridConn && panelConn)) { agree = false; agreeDetail = p.platform + " connected mismatch"; }

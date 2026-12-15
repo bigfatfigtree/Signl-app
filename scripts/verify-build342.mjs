@@ -76,7 +76,7 @@ const buildSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 check("stamp: BUILD_ID is 2026.12.12-342 (lib + shell)", buildSrc.includes('exports.BUILD_ID = "2026.12.12-342";') && indexHtml.includes("2026.12.12-342") && !indexHtml.includes("2026.12.12-341"));
 check("router: onboardingStepsFor is the single step-state function, exported for test", !!T && typeof T.onboardingStepsFor === "function" && typeof T.onboardingFor === "function");
-for (const label of ["Add a profile photo", "Confirm your markets", "Add your audience numbers or connect Instagram", "Set your rates", "Add payout details", "Add your business photo and details", "Create your first offer", "See your matched creators"]) {
+for (const label of ["Add a profile photo", "Confirm your markets", "Add your audience numbers or connect Instagram", "Connect Instagram or TikTok so your counts verify themselves", "Set your rates", "Add payout details", "Add your business photo and details", "Create your first offer", "See your matched creators"]) {
   check(`router: exact step label "${label}"`, routerSrc.includes(`label: "${label}"`));
 }
 for (const copy of [
@@ -114,22 +114,22 @@ const CR0 = "cr342-zero", CR2 = "cr342-two", CRF = "cr342-full";
 const baseCreator = (id, creator) => ({ id, role: "creator", name: "Test Creator", email: `${id}@example.test`, status: "approved", market: "Nashville", city: "Nashville", createdAt: new Date().toISOString(), creator });
 await store.set(`user:${CR0}`, baseCreator(CR0, { handle: "zero342", categories: [], hasPhoto: false }));
 await store.set(`user:${CR2}`, baseCreator(CR2, { handle: "two342", categories: [], hasPhoto: true, audienceMarketsAsOf: "2026-12-12" }));
-await store.set(`user:${CRF}`, baseCreator(CRF, { handle: "full342", categories: ["Food & Drink"], hasPhoto: true, audienceMarketsAsOf: "2026-12-12", audienceStack: { instagram: 5000 }, totalAudience: 5000, paidRate: 150, payouts: { accountId: "acct_342", status: "ready", ready: true, missing: [] } }));
+await store.set(`user:${CRF}`, baseCreator(CRF, { handle: "full342", categories: ["Food & Drink"], hasPhoto: true, audienceMarketsAsOf: "2026-12-12", audienceStack: { instagram: 5000 }, totalAudience: 5000, platformSync: { instagram: { lastSyncAt: "2026-12-12T10:00:00.000Z", lastCount: 5000, accountLabel: "@full342", verified: true, syncStatus: "ok" } }, paidRate: 150, payouts: { accountId: "acct_342", status: "ready", ready: true, missing: [] } }));
 
 const cr0Client = await clientFor(CR0);
 const me0 = await api("GET", "/api/auth/me", undefined, cr0Client);
 const ob0 = me0.data && me0.data.user && me0.data.user.onboarding;
-check("creator 0/5: payload carries onboarding 0/5, incomplete", !!ob0 && ob0.doneCount === 0 && ob0.total === 5 && ob0.complete === false, JSON.stringify(ob0).slice(0, 200));
-check("creator 0/5: showWelcome, showBanner, showCard all true", !!ob0 && ob0.showWelcome === true && ob0.showBanner === true && ob0.showCard === true);
-check("creator 0/5: step order and dests are the spec's", !!ob0 && ob0.steps.map((x) => x.id).join(",") === "photo,markets,audience,rates,payout" && ob0.steps[0].dest === "cr-ob-photo" && ob0.steps[4].dest === "cr-ob-payout");
+check("creator 0/6: payload carries onboarding 0/6, incomplete", !!ob0 && ob0.doneCount === 0 && ob0.total === 6 && ob0.complete === false, JSON.stringify(ob0).slice(0, 200));
+check("creator 0/6: showWelcome, showBanner, showCard all true", !!ob0 && ob0.showWelcome === true && ob0.showBanner === true && ob0.showCard === true);
+check("creator 0/6: step order and dests are the spec's (connect step added, Build -403)", !!ob0 && ob0.steps.map((x) => x.id).join(",") === "photo,markets,audience,connect,rates,payout" && ob0.steps[0].dest === "cr-ob-photo" && ob0.steps[3].dest === "cr-ob-connect" && ob0.steps[5].dest === "cr-ob-payout");
 
 const me2 = await api("GET", "/api/auth/me", undefined, await clientFor(CR2));
 const ob2 = me2.data.user.onboarding;
-check("creator partial: photo + markets stamped reads 2/5", !!ob2 && ob2.doneCount === 2 && ob2.steps[0].done === true && ob2.steps[1].done === true && ob2.steps[2].done === false && ob2.steps[3].done === false && ob2.steps[4].done === false, JSON.stringify(ob2).slice(0, 200));
+check("creator partial: photo + markets stamped reads 2/6", !!ob2 && ob2.doneCount === 2 && ob2.steps[0].done === true && ob2.steps[1].done === true && ob2.steps[2].done === false && ob2.steps[3].done === false && ob2.steps[4].done === false && ob2.steps[5].done === false, JSON.stringify(ob2).slice(0, 200));
 
 const meF = await api("GET", "/api/auth/me", undefined, await clientFor(CRF));
 const obF = meF.data.user.onboarding;
-check("creator complete: all proofs read complete, every show flag false", !!obF && obF.complete === true && obF.doneCount === 5 && obF.showWelcome === false && obF.showBanner === false && obF.showCard === false, JSON.stringify(obF).slice(0, 200));
+check("creator complete: all proofs read complete, every show flag false", !!obF && obF.complete === true && obF.doneCount === 6 && obF.showWelcome === false && obF.showBanner === false && obF.showCard === false, JSON.stringify(obF).slice(0, 200));
 
 // --- C: business payloads + stamps ------------------------------
 console.log("== C: business payloads and stamps ==");
@@ -175,8 +175,8 @@ check("act endpoint: an unknown piece is refused", badAct.status === 400);
 // --- D: Maggie guided setup -------------------------------------
 console.log("== D: Maggie guided setup ==");
 const askCr0 = await api("POST", "/api/sig/ask", { q: "Walk me through my setup", setupGuide: true }, cr0Client);
-check("Maggie setupGuide, creator 0/5: guided greeting names the first step", askCr0.data.source === "data" && askCr0.data.text.includes("Welcome in. Let's get you set up.") && askCr0.data.text.includes("First up: Add a profile photo."), JSON.stringify(askCr0.data).slice(0, 260));
-check("Maggie setupGuide, creator 0/5: the answer link is the first step with its dest", !!askCr0.data.link && askCr0.data.link.label === "Add a profile photo" && askCr0.data.link.dest === "cr-ob-photo");
+check("Maggie setupGuide, creator 0/6: guided greeting names the first step", askCr0.data.source === "data" && askCr0.data.text.includes("Welcome in. Let's get you set up.") && askCr0.data.text.includes("First up: Add a profile photo."), JSON.stringify(askCr0.data).slice(0, 260));
+check("Maggie setupGuide, creator 0/6: the answer link is the first step with its dest", !!askCr0.data.link && askCr0.data.link.label === "Add a profile photo" && askCr0.data.link.dest === "cr-ob-photo");
 
 const bz1Client = await clientFor(BZ1);
 // BZ1 is complete after the matches stamp above; BZ0 carries
@@ -189,28 +189,32 @@ check("Maggie free-text, partial business: guided next step, not the generic fal
 // Completing the named step moves the guide to the following step.
 const cr2Client = await clientFor(CR2);
 const askCr2a = await api("POST", "/api/sig/ask", { q: "what do I still need to do" }, cr2Client);
-check("Maggie, creator 2/5: names the next step (audience)", askCr2a.data.source === "data" && askCr2a.data.text.includes("Add your audience numbers or connect Instagram") && askCr2a.data.link.dest === "cr-ob-audience", JSON.stringify(askCr2a.data).slice(0, 260));
+check("Maggie, creator 2/6: names the next step (audience)", askCr2a.data.source === "data" && askCr2a.data.text.includes("Add your audience numbers or connect Instagram") && askCr2a.data.link.dest === "cr-ob-audience", JSON.stringify(askCr2a.data).slice(0, 260));
 
 // Reviewer NO-SHIP regression (fix pass): the free-text setup
 // intent must NOT swallow ordinary questions from an incomplete
-// user. Both asks below run against the same 2/5 creator.
+// user. Both asks below run against the same 2/6 creator.
 const askBooking = await api("POST", "/api/sig/ask", { q: "how do I start a booking with a business?" }, cr2Client);
-check("Maggie, creator 2/5: 'how do I start a booking' is NOT the guided setup answer", !(askBooking.data.source === "data" && /You have done 2 of 5/.test(askBooking.data.text || "")) && !(askBooking.data.text || "").includes("Next up: Add your audience numbers or connect Instagram") && !(askBooking.data.link && askBooking.data.link.dest === "cr-ob-audience"), JSON.stringify(askBooking.data).slice(0, 260));
+check("Maggie, creator 2/6: 'how do I start a booking' is NOT the guided setup answer", !(askBooking.data.source === "data" && /You have done 2 of 6/.test(askBooking.data.text || "")) && !(askBooking.data.text || "").includes("Next up: Add your audience numbers or connect Instagram") && !(askBooking.data.link && askBooking.data.link.dest === "cr-ob-audience"), JSON.stringify(askBooking.data).slice(0, 260));
 const askStillOpen = await api("POST", "/api/sig/ask", { q: "what is still open near me?" }, cr2Client);
-check("Maggie, creator 2/5: 'what is still open near me' is NOT the setup list", !(askStillOpen.data.text || "").includes("Still to go:") && !(askStillOpen.data.source === "data" && /You have done 2 of 5/.test(askStillOpen.data.text || "")) && !(askStillOpen.data.link && askStillOpen.data.link.dest === "cr-ob-audience"), JSON.stringify(askStillOpen.data).slice(0, 260));
+check("Maggie, creator 2/6: 'what is still open near me' is NOT the setup list", !(askStillOpen.data.text || "").includes("Still to go:") && !(askStillOpen.data.source === "data" && /You have done 2 of 6/.test(askStillOpen.data.text || "")) && !(askStillOpen.data.link && askStillOpen.data.link.dest === "cr-ob-audience"), JSON.stringify(askStillOpen.data).slice(0, 260));
 
 // Positive controls: the brief's intended triggers still route
 // to guided setup for the same incomplete creator.
 for (const [q342, name342] of [["what do I do next", "what do I do next"], ["walk me through it", "walk me through it"], ["how do I start setting up", "how do I start setting up"]]) {
   const askPos = await api("POST", "/api/sig/ask", { q: q342 }, cr2Client);
-  check(`Maggie, creator 2/5 positive control: "${name342}" still routes to guided setup`, askPos.data.source === "data" && askPos.data.text.includes("You have done 2 of 5. Next up: Add your audience numbers or connect Instagram") && !!askPos.data.link && askPos.data.link.dest === "cr-ob-audience", JSON.stringify(askPos.data).slice(0, 260));
+  check(`Maggie, creator 2/6 positive control: "${name342}" still routes to guided setup`, askPos.data.source === "data" && askPos.data.text.includes("You have done 2 of 6. Next up: Add your audience numbers or connect Instagram") && !!askPos.data.link && askPos.data.link.dest === "cr-ob-audience", JSON.stringify(askPos.data).slice(0, 260));
 }
 const rec2 = await store.get(`user:${CR2}`);
 rec2.creator.audienceStack = { instagram: 3000 };
 rec2.creator.totalAudience = 3000;
 await store.set(`user:${CR2}`, rec2);
 const askCr2b = await api("POST", "/api/sig/ask", { q: "what do I still need to do" }, cr2Client);
-check("Maggie, after the audience step lands: the next ask names rates", askCr2b.data.source === "data" && askCr2b.data.text.includes("Set your rates") && askCr2b.data.link.dest === "cr-ob-rates", JSON.stringify(askCr2b.data).slice(0, 260));
+check("Maggie, after the audience step lands: the next ask names the connect step (Build -403)", askCr2b.data.source === "data" && askCr2b.data.text.includes("Connect Instagram or TikTok so your counts verify themselves") && askCr2b.data.link.dest === "cr-ob-connect", JSON.stringify(askCr2b.data).slice(0, 260));
+rec2.creator.platformSync = { tiktok: { lastSyncAt: "2026-12-12T10:00:00.000Z", lastCount: 3000, accountLabel: "@two342", verified: true, syncStatus: "ok" } };
+await store.set(`user:${CR2}`, rec2);
+const askCr2c = await api("POST", "/api/sig/ask", { q: "what do I still need to do" }, cr2Client);
+check("Maggie, after the connect step lands: the next ask names rates", askCr2c.data.source === "data" && askCr2c.data.text.includes("Set your rates") && askCr2c.data.link.dest === "cr-ob-rates", JSON.stringify(askCr2c.data).slice(0, 260));
 
 const askFull = await api("POST", "/api/sig/ask", { q: "Walk me through my setup", setupGuide: true }, await clientFor(CRF));
 check("Maggie, complete creator: the all-set answer, no link", askFull.data.source === "data" && askFull.data.text.includes("You are all set.") && !askFull.data.link, JSON.stringify(askFull.data).slice(0, 260));

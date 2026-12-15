@@ -39,7 +39,7 @@ CREATORS
 
 GETTING STARTED GUIDE
 - Every approved creator and business has a Getting Started guide on Home, with a Maggie banner above it. Maggie can walk them through it step by step, and she guides from the same live state the card shows. A step gets its check only when the underlying record proves it is done; nothing is checked on a promise.
-- The creator steps, in order: add a profile photo; confirm your markets; add your audience numbers or connect Instagram; set your rates; add payout details.
+- The creator steps, in order: add a profile photo; confirm your markets; add your audience numbers or connect Instagram; connect Instagram or TikTok so your counts verify themselves; set your rates; add payout details.
 - The business steps, in order: add your business photo and details; create your first offer; see your matched creators.
 - When setup is finished, the guide, the banner and the welcome popup all retire on their own. Asking Maggie what is left names the remaining steps from the person's own live record, and her button lands on the exact screen where the next step is done.
 

@@ -8592,6 +8592,7 @@ function sigLinkGo(dest) {
     case "cr-ob-photo": go("dashboard", "Profile"); earnScrollWhenReady("p-gallery"); return false;
     case "cr-ob-markets": go("dashboard", "Profile"); earnFocusWhenReady(["p-market"], null, false); return false;
     case "cr-ob-audience": go("dashboard", "Profile"); earnFocusWhenReady(EARN_STACK_IDS, null, true); return false;
+    case "cr-ob-connect": go("dashboard", "Profile"); earnScrollWhenReady("connected-accounts"); return false;
     case "cr-ob-rates": go("dashboard", "Profile"); earnFocusWhenReady(["lane-rate", "lane-controls"], null, false); return false;
     case "cr-ob-payout": go("dashboard", "Profile"); earnScrollWhenReady("lane-controls"); return false;
     // Build -383: the notifications Getting started steps land
@@ -22334,8 +22335,9 @@ function igVerificationLine(c) {
 // platforms together — Instagram, TikTok, YouTube, Facebook —
 // each with its honest state in plain words: connected as
 // @handle with the last check date, a live Connect button, or
-// the real reason it is not open yet (Meta review, TikTok in
-// preparation). No dead clicks and no pretend connections: the
+// the real reason it is not open yet (Instagram switching on,
+// TikTok in preparation). No dead clicks and no pretend
+// connections: the
 // rows render from GET /me/platforms, the same publicStates the
 // server computes, and the audience rows above keep their own
 // per-count controls.
@@ -22376,7 +22378,8 @@ function pfPlatNoteHtml(p, c) {
   const acct = esc(p.accountLabel || label);
   if (p.state === "connected") {
     if (typeof p.lastCount === "number") {
-      let html = `<p class="small pf-note-line"><span class="badge">Synced</span> <span class="muted">${acct} &middot; updated ${esc(fmtDate(p.lastSyncAt))}</span></p>`;
+      const avatar = p.accountAvatarUrl ? `<img src="${esc(p.accountAvatarUrl)}" alt="" width="20" height="20" style="border-radius:50%;vertical-align:-5px;margin-right:5px">` : "";
+      let html = `<p class="small pf-note-line"><span class="badge">Synced</span> <span class="muted">${avatar}${acct} &middot; updated ${esc(fmtDate(p.lastSyncAt))}</span></p>`;
       if (p.platform === "youtube") html += `<p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return ytSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ytDisconnect()">Disconnect</button> <span class="saved" id="yt-note"></span></p>`;
       if (p.platform === "instagram") html += `<p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return igSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return igDisconnect()">Disconnect</button> <span class="saved" id="ig-note"></span></p><p class="small muted pf-note-line">${igVerificationLine(c || {})}</p>`;
       if (p.platform === "tiktok") html += `<p class="small muted pf-note-line">TikTok shares your follower count through this connection, not your audience cities, so your local shares stay self-reported.</p>`;
@@ -22402,7 +22405,7 @@ function pfPlatNoteHtml(p, c) {
     if (p.platform === "facebook") return { html: `<p class="small muted pf-note-line">Self-reported. <button type="button" class="btn small-btn" onclick="return fbConnect()">Connect Facebook</button> and this count syncs itself, and your local audience shares get checked against Facebook's own city data: markets that match earn the Verified mark.</p>`, lock: false };
   }
   if (p.state === "enabling" && p.platform === "youtube") return { html: `<p class="small muted pf-note-line">Self-reported. YouTube connect is being switched on; until it opens, this count stays typed by you.</p>`, lock: false };
-  if (p.state === "in_review" && p.platform === "instagram") return { html: `<p class="small muted pf-note-line">Self-reported. Instagram verification is in review with Meta, and connect opens the day it clears.</p>`, lock: false };
+  if (p.state === "enabling" && p.platform === "instagram") return { html: `<p class="small muted pf-note-line">Self-reported. Instagram connect is being switched on; until it opens, this count stays typed by you.</p>`, lock: false };
   if (p.state === "in_review" && p.platform === "facebook") return { html: `<p class="small muted pf-note-line">Self-reported. Facebook connect is in review with Meta under its own App Review, separate from Instagram.</p>`, lock: false };
   if (p.state === "planned" && p.platform === "tiktok") return { html: `<p class="small muted pf-note-line">Self-reported. TikTok connect is not open yet; for now, this count stays typed by you.</p>`, lock: false };
   return { html: `<p class="small muted pf-note-line">Self-reported.</p>`, lock: false };
@@ -22438,7 +22441,8 @@ function caRowHtml(p) {
         : p.platform === "facebook"
           ? `<p class="small" style="margin-top:4px"><button type="button" class="btn small-btn ghost" onclick="return fbSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return fbDisconnect()">Disconnect</button></p>${(p.pages || []).length > 1 ? `<p class="small" style="margin-top:4px"><label class="muted">Page: <select onchange="return fbSelectPage(this.value)">${p.pages.map((pg) => `<option value="${esc(pg.id)}"${pg.id === p.accountId ? " selected" : ""}>${esc(pg.name || pg.id)}</option>`).join("")}</select></label></p>` : ""}<p class="small muted" style="margin-top:4px">${igVerificationLine(c)}</p>`
           : "";
-    body = `<p class="small" style="margin:0"><span class="badge">Connected</span> <span class="muted">as ${esc(p.accountLabel || p.label)}${checked}. This count updates on its own.</span></p>${actions}`;
+    const avatar = p.accountAvatarUrl ? `<img src="${esc(p.accountAvatarUrl)}" alt="" width="22" height="22" style="border-radius:50%;vertical-align:-6px;margin-right:5px">` : "";
+    body = `<p class="small" style="margin:0"><span class="badge">Connected</span> <span class="muted">${avatar}as ${esc(p.accountLabel || p.label)}${checked}. This count updates on its own.</span></p>${actions}`;
   } else if (p.state === "available") {
     const go = p.platform === "youtube"
       ? `<button type="button" class="btn small-btn" onclick="return ytConnect()">Connect YouTube</button>`
@@ -22458,7 +22462,7 @@ function caRowHtml(p) {
   } else if (p.platform === "youtube") {
     body = `<p class="small muted" style="margin:0">Coming soon: YouTube connect is being switched on. Until it opens, your subscriber count stays typed by you.</p>`;
   } else if (p.platform === "instagram") {
-    body = `<p class="small muted" style="margin:0">Coming soon: Instagram connect is in review with Meta. Until it clears, your follower count and local shares stay typed by you.</p>`;
+    body = `<p class="small muted" style="margin:0">Coming soon: Instagram connect is being switched on. Until it opens, your follower count and local shares stay typed by you.</p>`;
   } else if (p.platform === "tiktok") {
     body = `<p class="small muted" style="margin:0">Coming soon: TikTok connect is being prepared. For now your TikTok count stays typed by you.${c.tiktokHandle ? ` Your TikTok handle on file: @${esc(String(c.tiktokHandle).replace(/^@/, ""))}.` : ""}</p>`;
   } else if (p.platform === "facebook") {
@@ -22556,7 +22560,7 @@ function igNoticeHtml() {
   if (v === "below") return `<div class="notice blue"><strong>Instagram is connected.</strong> Accounts under 100 followers do not get city data from Meta, so your local shares stay self-reported for now; your follower count is synced.</div>`;
   if (v === "nodata") return `<div class="notice blue"><strong>Instagram is connected.</strong> It has not shared city data yet (that can lag about 48 hours), so your local shares stay self-reported until it lands.</div>`;
   if (v === "error") return `<div class="notice"><strong>Instagram connect did not finish.</strong> Nothing changed. You can try again from your audience section below.</div>`;
-  if (v === "unavailable") return `<div class="notice blue"><strong>Instagram connect is in review with Meta.</strong> Until it clears, your local shares stay typed by you and labeled Self-reported.</div>`;
+  if (v === "unavailable") return `<div class="notice blue"><strong>Instagram connect is being switched on.</strong> Until it opens, your local shares stay typed by you and labeled Self-reported.</div>`;
   if (v === "syncerror") return `<div class="notice"><strong>That sync did not come through.</strong> Your last checked state stands. Try Sync now again in a bit.</div>`;
   return "";
 }
@@ -26097,8 +26101,10 @@ async function confirmInsightsShot326(postId, shotId) {
 }
 
 // Build -327 audience screenshot lane (creator side): the
-// post bridge's twin for the audience itself. Instagram
-// connect is still in review with Meta, so the creator
+// post bridge's twin for the audience itself. Built while
+// Instagram connect was still in review with Meta (approved
+// 2026-12-15, Build -403; the lane stays as the fallback for
+// creators who have not connected), the creator
 // uploads ONE screenshot of her Instagram audience page
 // (Insights, then Audience, the Top cities list). The server
 // reads the city rows; they wait in a confirm card

@@ -26,7 +26,7 @@
 //     answers for creator + business read the same record, the
 //     home chips fire, and disconnect removes the record;
 //   - flag-off: no credentials -> start bounces ?ig=unavailable,
-//     the row reads in_review, bootstrap says not configured;
+//     the row reads enabling, bootstrap says not configured;
 //   - canon locks: stamp -108, rank weights untouched,
 //     founding prices unarmed.
 //
@@ -213,7 +213,7 @@ check("bootstrap says Instagram is not configured", bootB.platformConnect && boo
 const mainB = await loginAs(BASEB, "cr-main@b108.dev");
 const platsB = await mainB.req("GET", "/api/me/platforms");
 const igRowB = (platsB.data.platforms || []).find((p) => p.platform === "instagram");
-check("without credentials the Instagram row reads in_review", !!igRowB && igRowB.state === "in_review", JSON.stringify(igRowB || {}));
+check("without credentials the Instagram row reads enabling (Build -403: Meta approved, credentials landing)", !!igRowB && igRowB.state === "enabling", JSON.stringify(igRowB || {}));
 const startB = await mainB.raw("/api/me/platforms/instagram/start");
 check("start bounces back ?ig=unavailable (no dead OAuth)", startB.status === 302 && startB.location.includes("?ig=unavailable"), `${startB.status} ${startB.location}`);
 
