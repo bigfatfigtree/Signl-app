@@ -39,9 +39,9 @@ function check(name, cond, extra) {
 function part(t) { console.log(`\n== ${t}`); }
 
 part("A. Stamp + wiring");
-check("stamp: -370 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.15-404";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-404"'));
-check("index.html loads /theme-v3.css at the -370 bust", indexHtml.includes('/theme-v3.css?v=2026.12.15-404'));
-check("index.html loads /app.js at the -370 bust", indexHtml.includes('/app.js?v=2026.12.15-404'));
+check("stamp: -370 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.15-405";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-405"'));
+check("index.html loads /theme-v3.css at the -370 bust", indexHtml.includes('/theme-v3.css?v=2026.12.15-405'));
+check("index.html loads /app.js at the -370 bust", indexHtml.includes('/app.js?v=2026.12.15-405'));
 
 part("B. Surface 1 — offer composer (both modes, rail, footer)");
 check("composer root carries k370-form", appJs.includes('class="panel camp-form189 k370-form" id="offer-composer"'));
@@ -155,10 +155,10 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -370 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-404", String(bootRes.headers.get("x-signl-build")));
-  const servedCss = await (await fetch(BASE + "/theme-v3.css?v=2026.12.15-404")).text();
+  check("bootstrap carries the -370 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-405", String(bootRes.headers.get("x-signl-build")));
+  const servedCss = await (await fetch(BASE + "/theme-v3.css?v=2026.12.15-405")).text();
   check("served theme-v3.css carries the k370 block", servedCss.includes(".k370-form .fgroup") && servedCss.includes(".k370-codehero") && servedCss.includes(".k370-deal"));
-  const servedApp = await (await fetch(BASE + "/app.js?v=2026.12.15-404")).text();
+  const servedApp = await (await fetch(BASE + "/app.js?v=2026.12.15-405")).text();
   check("served app.js carries every k370 surface hook", ["k370-form", "k370-rail", "k370-invite", "k370-deal", "k370-visit", "k370-codehero", "k370-walk", "k370-done", "k370-report", "k370-outcome"].every((h) => servedApp.includes(h)));
   const pendRes = await fetch(BASE + "/api/c/pend370");
   check("a pending creator stays dark (404)", pendRes.status === 404, String(pendRes.status));

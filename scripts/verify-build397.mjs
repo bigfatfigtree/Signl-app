@@ -64,9 +64,9 @@ const buildJs = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const routerSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 
-check("BUILD_ID is 2026.12.15-404", buildJs.includes('exports.BUILD_ID = "2026.12.15-404"'));
+check("BUILD_ID is 2026.12.15-405", buildJs.includes('exports.BUILD_ID = "2026.12.15-405"'));
 check("shell stamp matches, no stale -396 in shell/build",
-  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-404"')
+  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-405"')
   && (indexHtml.match(/2026\.12\.15-404/g) || []).length >= 5
   && !indexHtml.includes("2026.12.14-396") && !buildJs.includes("2026.12.14-396"));
 
