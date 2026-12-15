@@ -10590,23 +10590,78 @@ function fanoutJobView409(job) {
   if (job.resend284 !== undefined) view.resend284 = !!job.resend284;
   return view;
 }
+// Build -411: the read-only link state for one account, built
+// ONLY from the pwreset index record (presence + createdAt)
+// and the token record it points to (its expiresAt). The token
+// and its hash are never exposed. live means the token record
+// exists and has not expired (a null expiresAt never expires).
+function linkStateView411(idx, tok) {
+  if (!idx) return { indexPresent: false, createdAt: null, expiresAt: null, live: false };
+  const expiresAt = tok ? (tok.expiresAt === undefined ? null : tok.expiresAt) : null;
+  const live = !!tok && (expiresAt === null || Date.parse(expiresAt) > Date.now());
+  return { indexPresent: true, createdAt: idx.createdAt || null, expiresAt, live };
+}
+async function readLinkState411(userId) {
+  const idxRows = await store.getMany([`pwreset-user:${userId}`]);
+  const idx = (idxRows[0] && idxRows[0].value) || null;
+  if (!idx || !idx.tokenHash) return linkStateView411(idx, null);
+  const tokRows = await store.getMany([`pwreset:${idx.tokenHash}`]);
+  return linkStateView411(idx, (tokRows[0] && tokRows[0].value) || null);
+}
 async function approveBizappSend409(userIds, opts) {
   const dryRun = !!(opts && opts.dryRun);
+  const relink = !!(opts && opts.relink);
   const ids = (Array.isArray(userIds) ? userIds : []).map((x) => String(x || "").trim()).filter(Boolean).slice(0, 100);
   const rows = ids.length ? await store.getMany(ids.flatMap((id) => [`user:${id}`, approvalFanoutKey246(id)])) : [];
   const byKey = new Map(rows.map((r) => [r.key, r.value]));
+  // Build -411: linkState for every id rides two more getMany
+  // batches (all pwreset index records, then all token records
+  // those indexes point to). No token or hash ever leaves here.
+  const linkStates = new Map();
+  if (ids.length) {
+    const idxRows = await store.getMany(ids.map((id) => `pwreset-user:${id}`));
+    const idxById = new Map(idxRows.map((r) => [r.key.slice("pwreset-user:".length), r.value]));
+    const tokHashes = [];
+    for (const id of ids) { const idx = idxById.get(id); if (idx && idx.tokenHash) tokHashes.push(idx.tokenHash); }
+    const tokRows = tokHashes.length ? await store.getMany(tokHashes.map((h) => `pwreset:${h}`)) : [];
+    const tokByHash = new Map(tokRows.map((r) => [r.key.slice("pwreset:".length), r.value]));
+    for (const id of ids) {
+      const idx = idxById.get(id) || null;
+      const tok = idx && idx.tokenHash ? (tokByHash.get(idx.tokenHash) || null) : null;
+      linkStates.set(id, linkStateView411(idx, tok));
+    }
+  }
   const results = [];
   for (const userId of ids) {
     const target = byKey.get(`user:${userId}`) || null;
     let fanout = fanoutJobView409(byKey.get(approvalFanoutKey246(userId)) || null);
+    let linkState = linkStates.get(userId) || { indexPresent: false, createdAt: null, expiresAt: null, live: false };
     const plan = await approvalEmailPlan284(userId).catch(() => ({ alreadySentAt: null, regressionBlockedAt: null, resendPermitted: false, suppressed: false }));
     const planView = { alreadySentAt: plan.alreadySentAt, regressionBlockedAt: plan.regressionBlockedAt, resendPermitted: !!plan.resendPermitted, suppressed: !!plan.suppressed };
-    if (!target) { results.push({ userId, approved: false, reason: "missing", plan: planView, fanout }); continue; }
-    if (target.role !== "business") { results.push({ userId, approved: false, reason: "not_business", role: target.role || null, status: target.status || null, plan: planView, fanout }); continue; }
-    if (target.status === "approved") { results.push({ userId, approved: false, alreadyApproved: true, reason: "already_approved", status: target.status, plan: planView, fanout }); continue; }
-    if (target.status !== "pending") { results.push({ userId, approved: false, reason: "not_pending", status: target.status || null, plan: planView, fanout }); continue; }
+    if (!target) { results.push({ userId, approved: false, reason: "missing", plan: planView, fanout, linkState: { indexPresent: false, createdAt: null, expiresAt: null, live: false } }); continue; }
+    if (relink) {
+      // Build -411 RELINK mode: mint a fresh never-expiring
+      // set-password link for an account that is ALREADY
+      // approved and still invite-pending (its emailed link
+      // died, per Jeff: "links stay until they sign up"). The
+      // only writes are the pwreset pair the mint itself makes:
+      // no status change, no events, no fan-out queueing, no
+      // user-record write.
+      if (target.role !== "business") { results.push({ userId, relinked: false, approved: false, reason: "not_business", role: target.role || null, status: target.status || null, plan: planView, fanout, linkState }); continue; }
+      if (target.status !== "approved") { results.push({ userId, relinked: false, approved: false, reason: "not_approved", status: target.status || null, plan: planView, fanout, linkState }); continue; }
+      if (!(target.business && target.business.fromBizappId && target.invitePending)) { results.push({ userId, relinked: false, approved: false, reason: "not_invite_pending", status: target.status || null, plan: planView, fanout, linkState }); continue; }
+      if (dryRun) { results.push({ userId, wouldRelink: true, linkType: "set_password", email: target.email || null, market: target.market || null, plan: planView, fanout, linkState }); continue; }
+      const token = await issuePasswordResetToken(target, { neverExpires: true });
+      const link = `${process.env.APP_URL || "https://app.magpielocal.com"}/?open=profile&reset=${token}`;
+      linkState = await readLinkState411(target.id);
+      results.push({ userId, relinked: true, linkType: "set_password", link, email: target.email || null, market: target.market || null, plan: planView, fanout, linkState });
+      continue;
+    }
+    if (target.role !== "business") { results.push({ userId, approved: false, reason: "not_business", role: target.role || null, status: target.status || null, plan: planView, fanout, linkState }); continue; }
+    if (target.status === "approved") { results.push({ userId, approved: false, alreadyApproved: true, reason: "already_approved", status: target.status, plan: planView, fanout, linkState }); continue; }
+    if (target.status !== "pending") { results.push({ userId, approved: false, reason: "not_pending", status: target.status || null, plan: planView, fanout, linkState }); continue; }
     const linkType = target.business && target.business.fromBizappId && target.invitePending ? "set_password" : "profile";
-    if (dryRun) { results.push({ userId, wouldApprove: true, linkType, email: target.email || null, market: target.market || null, plan: planView, fanout }); continue; }
+    if (dryRun) { results.push({ userId, wouldApprove: true, linkType, email: target.email || null, market: target.market || null, plan: planView, fanout, linkState }); continue; }
     // Real run, in order: decision writes (mirroring
     // applyReviewDecision243's business branch, with the
     // established machine-approval reviewedBy), the approval
@@ -10628,12 +10683,13 @@ async function approveBizappSend409(userIds, opts) {
     fanout = fanoutJobView409((jobRows[0] && jobRows[0].value) || null);
     let link;
     if (linkType === "set_password") {
-      const token = await issuePasswordResetToken(target);
+      const token = await issuePasswordResetToken(target, { neverExpires: true });
       link = `${process.env.APP_URL || "https://app.magpielocal.com"}/?open=profile&reset=${token}`;
+      linkState = await readLinkState411(target.id);
     } else {
       link = "https://app.magpielocal.com/?open=profile";
     }
-    results.push({ userId, approved: true, linkType, link, email: target.email || null, market: target.market || null, plan: planView, fanoutOutcome, fanout });
+    results.push({ userId, approved: true, linkType, link, email: target.email || null, market: target.market || null, plan: planView, fanoutOutcome, fanout, linkState });
   }
   return results;
 }
@@ -10775,6 +10831,7 @@ async function runApprovalFanout246() {
       } else {
         let mail = null;
         let band = null;
+        let deferBizappSetPassword411 = false;
         if (target.role === "creator") {
           if (!ranks246) ranks246 = creatorRanks(await allUsers());
           band = foundingBand(ranks246.approvedRank.get(target.id));
@@ -10789,13 +10846,18 @@ async function runApprovalFanout246() {
           // to their profile editor the moment they sign in.
           // Businesses that registered in-app already have a
           // password and get the standard wording.
-          let mailOpts;
+          // Build -411: do NOT mint here. Minting while the
+          // mail is built runs BEFORE the final suppression
+          // check below (plan284b), and every mint deletes the
+          // account's previous token record, so a job that ends
+          // up suppressed would silently kill the link Jeff
+          // already emailed. Defer: mint and build the mail
+          // only after plan284b passes, inside the final else.
           if (target.business && target.business.fromBizappId && target.invitePending) {
-            const token = await issuePasswordResetToken(target);
-            const appBase = process.env.APP_URL || "https://app.magpielocal.com";
-            mailOpts = { setPasswordUrl: `${appBase}/?open=profile&reset=${token}` };
+            deferBizappSetPassword411 = true;
+          } else {
+            mail = businessApprovalEmail(target);
           }
-          mail = businessApprovalEmail(target, mailOpts);
         } else {
           mail = businessApprovalEmail(target);
         }
@@ -10827,6 +10889,12 @@ async function runApprovalFanout246() {
           out.alreadySent += 1;
           try { await logEvent({ type: "approval_email_suppressed", actorId: null, actorRole: "system", subjectId: target.id, market: target.market, data: { originalSentAt: plan284b.alreadySentAt, guard: "build_239_one_per_creator", via: "approval_fanout" } }); } catch (e) { /* best-effort */ }
         } else {
+          if (deferBizappSetPassword411) {
+            const token = await issuePasswordResetToken(target);
+            const appBase = process.env.APP_URL || "https://app.magpielocal.com";
+            const mailOpts = { setPasswordUrl: `${appBase}/?open=profile&reset=${token}` };
+            mail = businessApprovalEmail(target, mailOpts);
+          }
           const res = await deliverEmail("approval", target, mail.subject, mail.text, band, {
             html: mail && mail.html,
             preSendCheck: async () => {
@@ -25440,13 +25508,13 @@ function mgrHandoffEmail380(creator, manager, claimUrl) {
   return { subject, text: lines.join("\n"), html };
 }
 
-async function issuePasswordResetToken(targetUser) {
+async function issuePasswordResetToken(targetUser, opts) {
   const token = crypto.randomBytes(32).toString("hex");
   const hash = resetTokenHash(token);
   const prev = await store.get(`pwreset-user:${targetUser.id}`);
   if (prev && prev.tokenHash && prev.tokenHash !== hash) await store.del(`pwreset:${prev.tokenHash}`);
   const created = new Date().toISOString();
-  await store.set(`pwreset:${hash}`, { userId: targetUser.id, email: targetUser.email, createdAt: created, expiresAt: new Date(Date.now() + RESET_TTL_MS).toISOString() });
+  await store.set(`pwreset:${hash}`, { userId: targetUser.id, email: targetUser.email, createdAt: created, expiresAt: opts && opts.neverExpires === true ? null : new Date(Date.now() + RESET_TTL_MS).toISOString() });
   await store.set(`pwreset-user:${targetUser.id}`, { tokenHash: hash, createdAt: created });
   return token;
 }
@@ -25508,7 +25576,7 @@ async function handleReset(event) {
   const hash = resetTokenHash(token);
   const rec = await store.get(`pwreset:${hash}`);
   if (!rec) return err(400, "That reset link is not valid, or it has already been used. Request a new one from the sign-in page.");
-  if (Date.now() > Date.parse(rec.expiresAt)) {
+  if (rec.expiresAt && Date.now() > Date.parse(rec.expiresAt)) {
     await store.del(`pwreset:${hash}`);
     const idxRec = await store.get(`pwreset-user:${rec.userId}`);
     if (idxRec && idxRec.tokenHash === hash) await store.del(`pwreset-user:${rec.userId}`);
@@ -35650,6 +35718,9 @@ async function route(event) {
   // stamp lands before the fan-out job is queued, so the drain
   // closes the job without sending) and returns each account's
   // genuine profile / set-password link for Jeff's custom email.
+  // Build -411 adds { relink: true }: a fresh never-expiring
+  // set-password link for an already-approved invite-pending
+  // account, with no other writes (see the function).
   // Auth mirrors the convert route above exactly: the sweep
   // token, or an admin session. A dry run writes nothing and
   // never mints a token; it reports wouldApprove, the linkType,
@@ -35662,7 +35733,7 @@ async function route(event) {
     const b = parseBody(event);
     const cleanIds409 = (v) => (Array.isArray(v) ? v.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 100) : []);
     const dryRun = !!(b && b.dryRun);
-    const results = await approveBizappSend409(cleanIds409(b && b.userIds), { dryRun });
+    const results = await approveBizappSend409(cleanIds409(b && b.userIds), { dryRun, relink: !!(b && b.relink) });
     return json(200, { ok: true, dryRun, results });
   }
 

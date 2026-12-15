@@ -7,7 +7,7 @@
 // music accounts. One tap from the view goes out to Magpie's
 // Trustpilot review page. Proven here (static, because the build
 // is static UI with zero server behaviour):
-//   A. Stamp pins — 2026.12.15-410 in build.js + the shell.
+//   A. Stamp pins — 2026.12.15-411 in build.js + the shell.
 //   B. The view — heading, the one honest line, the Trustpilot
 //      URL + target _blank, the music flavour, no G2 URL.
 //   C. The entries — review410Row() rides the Everything panel
@@ -48,8 +48,8 @@ function fnWindow(name) {
 
 // --- A: stamp ---------------------------------------------------
 console.log("== A: stamp ==");
-check("BUILD_ID is 2026.12.15-410", buildJs.includes('exports.BUILD_ID = "2026.12.15-410"'));
-check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-410"') && (indexHtml.match(/2026\.12\.15-410/g) || []).length >= 5);
+check("BUILD_ID is 2026.12.15-411", buildJs.includes('exports.BUILD_ID = "2026.12.15-411"'));
+check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-411"') && (indexHtml.match(/2026\.12\.15-411/g) || []).length >= 5);
 
 // --- B: the view ------------------------------------------------
 console.log("== B: the review view ==");
