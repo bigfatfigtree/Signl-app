@@ -15,7 +15,7 @@
 //   A. Source pins — stamp, converter + test gate + batch
 //      runner + admin route, both intake hooks, the fan-out's
 //      set-password branch, the builder's link wording, the
-//      LOADER RULE count (616: 613 + the converter's 3 keyed
+//      LOADER RULE count (619: 613 + the converter's 3 keyed
 //      point gets).
 //   B. Behavioral, fixture store, mail stub on — the fallback
 //      application converts at intake (listed market + unlisted
@@ -68,8 +68,8 @@ const buildJs = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const routerSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 
-check("BUILD_ID is 2026.12.15-402", buildJs.includes('exports.BUILD_ID = "2026.12.15-402"'));
-check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-402"') && (indexHtml.match(/2026\.12\.15-402/g) || []).length >= 5 && !indexHtml.includes("2026.12.15-401"));
+check("BUILD_ID is 2026.12.15-404", buildJs.includes('exports.BUILD_ID = "2026.12.15-404"'));
+check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-404"') && (indexHtml.match(/2026\.12\.15-404/g) || []).length >= 5 && !indexHtml.includes("2026.12.15-401"));
 check("converter + test gate + batch runner exist",
   routerSrc.includes("async function convertBizappToBusinessAccount402(rec)")
   && routerSrc.includes("function bizappLooksTest402(rec)")
@@ -100,8 +100,8 @@ check("builder carries the set-password wording + the fill-in list",
 check("no em dashes in the -402 copy",
   !routerSrc.slice(routerSrc.indexOf("Build -402: business applications become accounts"), routerSrc.indexOf("async function runBizappConversion402")).includes("—")
   && !routerSrc.slice(routerSrc.indexOf("const setPw = opts"), routerSrc.indexOf("function businessRejectionEmail")).includes("—"));
-check("LOADER RULE: router store.get( count is 616 (613 through -401 + 3 sanctioned from Build -402: the bizapp converter's point gets of the bizapp record, the prior converted user, and the email index; keyed reads in the intake/admin conversion path only, no prefix scans)",
-  (routerSrc.match(/store\.get\(/g) || []).length === 616,
+check("LOADER RULE: router store.get( count is 619 (613 through -401 + 3 sanctioned from Build -402: the bizapp converter's point gets of the bizapp record, the prior converted user, and the email index; keyed reads in the intake/admin conversion path only, no prefix scans); + 3 sanctioned from Build -404: the Facebook lane's point gets (the sync pass's user-record read and the sync/page routes' fresh user-record re-reads; single-record reads by primary key, no prefix scans)",
+  (routerSrc.match(/store\.get\(/g) || []).length === 619,
   String((routerSrc.match(/store\.get\(/g) || []).length));
 
 // --- B: behavioral --------------------------------------------

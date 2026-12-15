@@ -19,7 +19,7 @@
 //      call sites, the full prefix list surviving at
 //      exactly its two untouched sites (classify sweep +
 //      pageviews dataset export), the LOADER RULE count
-//      still 616 after Build -402 (613 through -401 + the -402 converter's 3 sanctioned point gets; see the pin below), and the -397 registry hash pins unchanged.
+//      still 619 after Build -402 (613 through -401 + the -402 converter's 3 sanctioned point gets; see the pin below), and the -397 registry hash pins unchanged.
 //   B. Behavioral — against a fixture store: seeded beacon
 //      rows report the right totals / longest dwell and the
 //      directory still serves 201 entries (145/43/13);
@@ -68,10 +68,10 @@ const buildJs = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const routerSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 
-check("BUILD_ID is 2026.12.15-402", buildJs.includes('exports.BUILD_ID = "2026.12.15-402"'));
+check("BUILD_ID is 2026.12.15-404", buildJs.includes('exports.BUILD_ID = "2026.12.15-404"'));
 check("shell stamp matches, no stale -397 in shell/build",
-  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-402"')
-  && (indexHtml.match(/2026\.12\.15-402/g) || []).length >= 5
+  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-404"')
+  && (indexHtml.match(/2026\.12\.15-404/g) || []).length >= 5
   && !indexHtml.includes("2026.12.15-397") && !buildJs.includes("2026.12.15-397"));
 check("loader exists and scopes by the beacon key shape via listKeys + getMany",
   routerSrc.includes("async function pageViewBeaconRows399()")
@@ -85,8 +85,8 @@ check("both named call sites use the loader",
 check('store.list("pageview:") occurs exactly twice (classify + dataset export only)',
   (routerSrc.match(/store\.list\("pageview:"\)/g) || []).length === 2,
   String((routerSrc.match(/store\.list\("pageview:"\)/g) || []).length));
-check("LOADER RULE: router store.get( count still 616 (612 at -398 + 1 sanctioned from Build -399: the pageview beacon-rows snapshot point get of PAGE_VIEW_SNAPSHOT_KEY399; a single-record read by primary key, no prefix scan)",
-  (routerSrc.match(/store\.get\(/g) || []).length === 616, String((routerSrc.match(/store\.get\(/g) || []).length));
+check("LOADER RULE: router store.get( count still 619 (612 at -398 + 1 sanctioned from Build -399: the pageview beacon-rows snapshot point get of PAGE_VIEW_SNAPSHOT_KEY399; a single-record read by primary key, no prefix scan); + 3 sanctioned from Build -404: the Facebook lane's point gets (the sync pass's user-record read and the sync/page routes' fresh user-record re-reads; single-record reads by primary key, no prefix scans)",
+  (routerSrc.match(/store\.get\(/g) || []).length === 619, String((routerSrc.match(/store\.get\(/g) || []).length));
 
 const regStart = routerSrc.indexOf("const PAGE_DIRECTORY396 = [");
 const regEnd = routerSrc.indexOf("];", regStart);

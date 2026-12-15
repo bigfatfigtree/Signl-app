@@ -58,10 +58,10 @@ const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const routerSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 const appSrc = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
 
-check("BUILD_ID is 2026.12.15-402", buildJs.includes('exports.BUILD_ID = "2026.12.15-402"'));
+check("BUILD_ID is 2026.12.15-404", buildJs.includes('exports.BUILD_ID = "2026.12.15-404"'));
 check("shell stamp matches, no stale -395 in shell/build",
-  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-402"')
-  && (indexHtml.match(/2026\.12\.15-402/g) || []).length >= 5
+  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-404"')
+  && (indexHtml.match(/2026\.12\.15-404/g) || []).length >= 5
   && !indexHtml.includes("2026.12.14-395") && !buildJs.includes("2026.12.14-395"));
 check("server: static registry + merge function exist",
   routerSrc.includes("const PAGE_DIRECTORY396 = [")
@@ -79,8 +79,8 @@ check("server: endpoint carries the directory, pages and tracking untouched besi
   routerSrc.includes("directory: pageDirectory396(pages)")
   && routerSrc.includes("const pages = pageViewsSummary319(rows, Date.now());")
   && routerSrc.includes("tracking: await pageTrackingState394()"));
-check("LOADER RULE: router store.get( count still 616 (612 through -398 + 1 sanctioned from Build -399: the pageview beacon-rows snapshot point get of PAGE_VIEW_SNAPSHOT_KEY399; a single-record read by primary key, no prefix scan)",
-  (routerSrc.match(/store\.get\(/g) || []).length === 616, String((routerSrc.match(/store\.get\(/g) || []).length));
+check("LOADER RULE: router store.get( count still 619 (612 through -398 + 1 sanctioned from Build -399: the pageview beacon-rows snapshot point get of PAGE_VIEW_SNAPSHOT_KEY399; a single-record read by primary key, no prefix scan); + 3 sanctioned from Build -404: the Facebook lane's point gets (the sync pass's user-record read and the sync/page routes' fresh user-record re-reads; single-record reads by primary key, no prefix scans)",
+  (routerSrc.match(/store\.get\(/g) || []).length === 619, String((routerSrc.match(/store\.get\(/g) || []).length));
 check("client: directory section + toggle + zero state exist",
   appSrc.includes("Outreach directory")
   && appSrc.includes("function adminDirectoryHtml396(")

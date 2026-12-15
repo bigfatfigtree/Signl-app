@@ -261,7 +261,8 @@
     "verify-build397": "node scripts/verify-build397.mjs",
     "verify-build399": "node scripts/verify-build399.mjs",
     "verify-build400": "node scripts/verify-build400.mjs",
-    "verify-build401": "node scripts/verify-build401.mjs"
+    "verify-build401": "node scripts/verify-build401.mjs",
+    "verify-build404": "node scripts/verify-build404.mjs"
   },
   "type": "commonjs",
   "version": "1.0.0"

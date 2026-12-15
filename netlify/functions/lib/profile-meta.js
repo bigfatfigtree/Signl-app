@@ -369,7 +369,7 @@ function profileBodyHtml(p, place) {
   const bd = p.audienceBreakdown;
   const breakdown = bd && Array.isArray(bd.segments) && bd.segments.length ? `
       <div style="margin:14px 0 0">
-        <p class="small" style="margin:6px 0 0;color:#A9C6DE">Where their audience lives: ${[...bd.segments].sort((a, b) => (a.market === view.market ? -1 : b.market === view.market ? 1 : b.pct - a.pct)).map((s) => { const cnt = followersForPct(s.pct, total); return `${escHtml(s.market)} ${Number(s.pct) || 0}%${cnt ? ` &middot; ${cnt} followers` : ""}`; }).join(" &middot; ")}${bd.elsewherePct > 0 ? ` &middot; everywhere else ${bd.elsewherePct}%` : ""}. ${(() => { const vSegs = bd.segments.filter((s) => s.verified).map((s) => escHtml(s.market)); const isShot = (p.localAudienceSource || "") === "Instagram screenshot"; const shotStale = isShot && p.localAudienceAsOf && (Date.now() - Date.parse(p.localAudienceAsOf) > 45 * 86400000); const shotLine = "From the creator's Instagram audience screenshot, confirmed by the creator." + (shotStale ? " That screenshot is more than 45 days old." : ""); return vSegs.length === 0 ? (isShot ? shotLine : "Self-reported by the creator.") : vSegs.length === bd.segments.length ? "Verified from Instagram." : isShot ? `${vSegs.join(" and ")} verified from Instagram; the rest comes from the creator's Instagram audience screenshot, confirmed by the creator.` : `${vSegs.join(" and ")} verified from Instagram; the rest is self-reported by the creator.`; })()}</p>
+        <p class="small" style="margin:6px 0 0;color:#A9C6DE">Where their audience lives: ${[...bd.segments].sort((a, b) => (a.market === view.market ? -1 : b.market === view.market ? 1 : b.pct - a.pct)).map((s) => { const cnt = followersForPct(s.pct, total); return `${escHtml(s.market)} ${Number(s.pct) || 0}%${cnt ? ` &middot; ${cnt} followers` : ""}`; }).join(" &middot; ")}${bd.elsewherePct > 0 ? ` &middot; everywhere else ${bd.elsewherePct}%` : ""}. ${(() => { const vSegs = bd.segments.filter((s) => s.verified).map((s) => escHtml(s.market)); const isShot = (p.localAudienceSource || "") === "Instagram screenshot"; const shotStale = isShot && p.localAudienceAsOf && (Date.now() - Date.parse(p.localAudienceAsOf) > 45 * 86400000); const shotLine = "From the creator's Instagram audience screenshot, confirmed by the creator." + (shotStale ? " That screenshot is more than 45 days old." : ""); const vSrc = p.verificationSource || "Instagram"; return vSegs.length === 0 ? (isShot ? shotLine : "Self-reported by the creator.") : vSegs.length === bd.segments.length ? `Verified from ${vSrc}.` : isShot ? `${vSegs.join(" and ")} verified from Instagram; the rest comes from the creator's Instagram audience screenshot, confirmed by the creator.` : `${vSegs.join(" and ")} verified from ${vSrc}; the rest is self-reported by the creator.`; })()}</p>
       </div>` : "";
   const regularsTotal = p.proof && typeof p.proof.customersCounted === "number" ? p.proof.customersCounted + (typeof p.proof.cameBacks === "number" ? p.proof.cameBacks : 0) : 0;
   const proof = p.proof && (p.proof.visitsCompleted > 0 || regularsTotal > 0) ? `
@@ -431,7 +431,7 @@ function profileBodyHtml(p, place) {
   const section = (title, inner, cls) => inner ? `<div class="k356-section${cls ? " " + cls : ""}"><p class="k356-kicker"><span class="no">${kNext()}</span> &nbsp;${escHtml(title)}</p>${inner}</div>` : "";
   const srcLabel = (() => {
     const vSeg = bd && Array.isArray(bd.segments) && bd.segments.some((s) => s.market === view.market && s.verified);
-    if (vSeg) return `<span class="badge ok">Verified from Instagram</span>`;
+    if (vSeg) return `<span class="badge ok">Verified from ${escHtml(p.verificationSource || "Instagram")}</span>`;
     const s = p.localAudienceSource || "Self-reported";
     if (s === "Self-reported") return "Self-reported: the creator's own number";
     if (s === "Instagram screenshot") { const stale = p.localAudienceAsOf && (Date.now() - Date.parse(p.localAudienceAsOf) > 45 * 86400000); return "From the creator's Instagram audience screenshot, confirmed by the creator." + (stale ? " That screenshot is more than 45 days old." : ""); }
@@ -686,7 +686,7 @@ function rosterCardHtml(card, origin) {
     <span class="card-body">
       <span class="card-name">${escHtml(card.name || "")}${card.blueCheck ? ROSTER_BLUE_CHECK_245 : ""}</span>
       <span class="card-handle">@${escHtml(card.handle || "")}</span>
-      ${pct !== null ? `<span class="card-local"><strong>${pct}% local</strong> in ${escHtml(card.marketName || "")}${card.verified ? ` <span class="verified">Verified from Instagram</span>` : ""}</span>` : ""}
+      ${pct !== null ? `<span class="card-local"><strong>${pct}% local</strong> in ${escHtml(card.marketName || "")}${card.verified ? ` <span class="verified">Verified from ${escHtml(card.verificationSource || "Instagram")}</span>` : ""}</span>` : ""}
       <span class="card-meta">${card.followers ? `${escHtml(fmtFollowers(card.followers))} followers` : ""}${card.categories && card.categories.length ? `${card.followers ? " · " : ""}${escHtml(card.categories.slice(0, 3).join(" · "))}` : ""}</span>
       ${typeof card.paidRate === "number" && card.paidRate > 0 ? `<span class="card-rate">Paid bookings from $${escHtml(String(card.paidRate))}</span>` : ""}
     </span>

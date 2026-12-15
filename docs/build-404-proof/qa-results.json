@@ -1,0 +1,154 @@
+{
+ "build404-desktop": {
+  "clicked": true,
+  "caExists": true,
+  "fbRow": "Facebook\n\nFacebook connect is in review with Meta under its own App Review, separate from Instagram, so it is not open yet. Add your Facebook profile or Page link under Your links on this page. Your Facebook count stays typed by you until the review clears.",
+  "pfNote": "Self-reported. Facebook connect is in review with Meta under its own App Review, separate from Instagram.",
+  "hasConnectFbButton": false,
+  "imgs": [
+   {
+    "src": "/assets/logo.png",
+    "ok": true
+   },
+   {
+    "src": "/assets/logo.png",
+    "ok": true
+   },
+   {
+    "src": "/assets/logo-white.png",
+    "ok": true
+   },
+   {
+    "src": "/assets/logo.png",
+    "ok": true
+   },
+   {
+    "src": "/assets/maggie-logo-navy/curious.jpg",
+    "ok": true
+   },
+   {
+    "src": "/assets/maggie-logo-navy/curious.jpg",
+    "ok": true
+   },
+   {
+    "src": "/assets/logo.png",
+    "ok": true
+   }
+  ],
+  "title": "Magpie - Local Creator Marketing Platform"
+ },
+ "build404-390": {
+  "clicked": true,
+  "caExists": true,
+  "fbRow": "Facebook\n\nFacebook connect is in review with Meta under its own App Review, separate from Instagram, so it is not open yet. Add your Facebook profile or Page link under Your links on this page. Your Facebook count stays typed by you until the review clears.",
+  "pfNote": "Self-reported. Facebook connect is in review with Meta under its own App Review, separate from Instagram.",
+  "hasConnectFbButton": false,
+  "imgs": [
+   {
+    "src": "/assets/logo.png",
+    "ok": true
+   },
+   {
+    "src": "/assets/logo.png",
+    "ok": true
+   },
+   {
+    "src": "/assets/logo-white.png",
+    "ok": true
+   },
+   {
+    "src": "/assets/logo.png",
+    "ok": true
+   },
+   {
+    "src": "/assets/maggie-logo-navy/curious.jpg",
+    "ok": true
+   },
+   {
+    "src": "/assets/maggie-logo-navy/curious.jpg",
+    "ok": true
+   },
+   {
+    "src": "/assets/logo.png",
+    "ok": true
+   }
+  ],
+  "title": "Magpie - Local Creator Marketing Platform"
+ },
+ "prod402-desktop": {
+  "clicked": true,
+  "caExists": true,
+  "fbRow": "Facebook\n\nFacebook connect is covered by the same Meta review as Instagram, so it is not open yet. Add your Facebook profile or Page link under Your links on this page. Your Facebook count stays typed by you until the review clears.",
+  "pfNote": "Self-reported. Facebook is covered by the same Meta review as Instagram.",
+  "hasConnectFbButton": false,
+  "imgs": [
+   {
+    "src": "/assets/logo.png",
+    "ok": true
+   },
+   {
+    "src": "/assets/logo.png",
+    "ok": true
+   },
+   {
+    "src": "/assets/logo-white.png",
+    "ok": true
+   },
+   {
+    "src": "/assets/logo.png",
+    "ok": true
+   },
+   {
+    "src": "/assets/maggie-logo-navy/curious.jpg",
+    "ok": true
+   },
+   {
+    "src": "/assets/maggie-logo-navy/curious.jpg",
+    "ok": true
+   },
+   {
+    "src": "/assets/logo.png",
+    "ok": true
+   }
+  ],
+  "title": "Magpie - Local Creator Marketing Platform"
+ },
+ "prod402-390": {
+  "clicked": true,
+  "caExists": true,
+  "fbRow": "Facebook\n\nFacebook connect is covered by the same Meta review as Instagram, so it is not open yet. Add your Facebook profile or Page link under Your links on this page. Your Facebook count stays typed by you until the review clears.",
+  "pfNote": "Self-reported. Facebook is covered by the same Meta review as Instagram.",
+  "hasConnectFbButton": false,
+  "imgs": [
+   {
+    "src": "/assets/logo.png",
+    "ok": true
+   },
+   {
+    "src": "/assets/logo.png",
+    "ok": true
+   },
+   {
+    "src": "/assets/logo-white.png",
+    "ok": true
+   },
+   {
+    "src": "/assets/logo.png",
+    "ok": true
+   },
+   {
+    "src": "/assets/maggie-logo-navy/curious.jpg",
+    "ok": true
+   },
+   {
+    "src": "/assets/maggie-logo-navy/curious.jpg",
+    "ok": true
+   },
+   {
+    "src": "/assets/logo.png",
+    "ok": true
+   }
+  ],
+  "title": "Magpie - Local Creator Marketing Platform"
+ }
+}

@@ -29,7 +29,7 @@ let pass = 0, fail = 0;
 const failures = [];
 const check = (name, ok, extra = "") => { if (ok) { pass++; console.log(`  PASS  ${name}`); } else { fail++; failures.push(name); console.log(`  FAIL  ${name}${extra ? ` — ${extra}` : ""}`); } };
 
-const STAMP = "2026.12.15-402";
+const STAMP = "2026.12.15-404";
 const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8");
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 const routerJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.js"), "utf8");
@@ -37,10 +37,10 @@ const marketsJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/markets
 
 console.log("== stamp -401 ==");
 check(`BUILD_ID is ${STAMP}`, buildJs.includes(`exports.BUILD_ID = "${STAMP}"`));
-check(`shell stamp is ${STAMP} x5`, indexHtml.includes(`window.__SIGNL_BUILD__ = "${STAMP}"`) && (indexHtml.match(/2026\.12\.15-402/g) || []).length >= 5 && !indexHtml.includes("2026.12.15-400"));
+check(`shell stamp is ${STAMP} x5`, indexHtml.includes(`window.__SIGNL_BUILD__ = "${STAMP}"`) && (indexHtml.match(/2026\.12\.15-404/g) || []).length >= 5 && !indexHtml.includes("2026.12.15-400"));
 check(`app.js stamp is ${STAMP}`, indexHtml.includes(`/app.js?v=${STAMP}`));
 check("pre-build asset check: every asset index.html references exists on disk", ["/styles.css", "/theme-v2.css", "/theme-v3.css", "/profile356.css", "/app.js"].every((a) => fs.existsSync(path.join(ROOT, "public", a.slice(1)))));
-check("LOADER RULE: router.js untouched by this build (store.get count 616, the -399 count; this build adds none); + 3 sanctioned from Build -402: the bizapp converter's point gets (bizapp record, prior converted user, email index), keyed reads in the intake/admin conversion path only, no prefix scans", (routerJs.match(/store\.get\(/g) || []).length === 616, String((routerJs.match(/store\.get\(/g) || []).length));
+check("LOADER RULE: router.js untouched by this build (store.get count 619, the -399 count; this build adds none); + 3 sanctioned from Build -402: the bizapp converter's point gets (bizapp record, prior converted user, email index), keyed reads in the intake/admin conversion path only, no prefix scans; + 3 sanctioned from Build -404: the Facebook lane's point gets (the sync pass's user-record read and the sync/page routes' fresh user-record re-reads; single-record reads by primary key, no prefix scans)", (routerJs.match(/store\.get\(/g) || []).length === 619, String((routerJs.match(/store\.get\(/g) || []).length));
 
 console.log("== the SGD book ==");
 const { MARKETS, SGD_PLANS, PLAN_BOOK, currencyForMarket, paidFloorForMarket, planBookFor, planInBook } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));

@@ -36,8 +36,23 @@
 //     when Meta App Review approves the insights scope (gate G4:
 //     Access Verification In Review since 2026-10-18) AND the
 //     Meta app credentials land in env. Until then the row
-//     renders "In review with Meta", exactly as before. Facebook
-//     stays gated the same way (no lane built).
+//     renders "In review with Meta", exactly as before.
+//   Facebook — BUILT, SHIPS DARK (Build -404, merged from the
+//     Dec 12 Facebook connect lane). The full OAuth + Page lane
+//     exists below, mirroring the Instagram lane: standard
+//     Facebook Login, long-lived user token, Page selection,
+//     Page follower count + Page audience-city geography
+//     (page_follows_city) written through the same
+//     audienceVerification lane with source "facebook". It
+//     lights up only when Meta App Review approves the Pages
+//     permissions for FACEBOOK's own app (pages_show_list,
+//     pages_read_engagement, read_insights — Facebook files as
+//     its own App Review request, separate from Instagram's)
+//     AND the Facebook app credentials land in env under their
+//     OWN names (FACEBOOK_APP_ID / FACEBOOK_APP_SECRET — the
+//     Meta credential pair the Instagram lane reads belongs to
+//     the Instagram app, and this lane never reads it). Until then
+//     the row renders "In review with Meta", exactly as before.
 //   TikTok — BUILT, SHIPS DARK (2026-12-12). The full Login Kit
 //     OAuth + Display API user-info lane exists below, mirroring
 //     YouTube/Instagram; it lights up only when TikTok approves
@@ -61,6 +76,9 @@
 // verify suite can run the full flow against a local stub.
 // TikTok mirrors this: TIKTOK_AUTH_URL / TIKTOK_TOKEN_URL /
 // TIKTOK_API_BASE_URL override the TikTok endpoints.
+// Facebook mirrors this too: FACEBOOK_AUTH_URL /
+// FACEBOOK_TOKEN_URL / FACEBOOK_GRAPH_BASE override the Meta
+// endpoints for the Facebook lane.
 
 const crypto = require("crypto");
 const store = require("./store");
@@ -535,6 +553,235 @@ async function saveInstagramConnection(userId, tokens, profile) {
   return conn;
 }
 
+// ---------- Facebook OAuth + Graph API (Facebook connect lane) ----------
+// Mirrors the Instagram lane above, with the differences the
+// Facebook platform forces:
+//   * Login is STANDARD Facebook Login (the facebook.com OAuth
+//     dialog with an explicit scope list). Facebook Login for
+//     Business is Meta's product for onboarding ANOTHER
+//     business's assets through saved configurations and
+//     system-user tokens (Embedded Signup / tech-provider
+//     flows); a Magpie creator connects their OWN Pages with
+//     their own user token, which is the standard Login case in
+//     Meta's Pages API get-started flow.
+//   * The grant is about PAGES, not the person: the creator
+//     picks which Page they manage is the connected one. The
+//     /me/accounts answer carries a Page access token per Page;
+//     Page tokens live ONLY in the platconn record (conn.pages
+//     and conn.pageAccessToken), never on a client payload —
+//     publicStates exposes page id + name only.
+//   * A long-lived Page token derived from a long-lived user
+//     token does not expire on its own schedule; the user token
+//     (~60 days) is refreshed by re-exchange (fb_exchange_token)
+//     when it nears expiry, exactly the IG long-lived pattern.
+//   * Geography: Page Insights metric page_follows_city
+//     (period=lifetime) — the city breakdown of the Page's
+//     followers. It REPLACED page_fans_city, which Meta
+//     deprecated for all API versions on 2025-11-15. Insights
+//     demographic data exists only for Pages with 100+
+//     followers, so small Pages land in the same plain states
+//     the Instagram lane uses (below_100 / no_data).
+// Ships DARK behind its own gate: with
+// FACEBOOK_APP_ID / FACEBOOK_APP_SECRET absent the start route bounces
+// ?fb=unavailable and the row reads in_review. TEST SEAMS
+// (unset in production): FACEBOOK_AUTH_URL / FACEBOOK_TOKEN_URL
+// / FACEBOOK_GRAPH_BASE override the Meta endpoints so the
+// verify suite runs the whole flow against a local stub.
+
+const FACEBOOK_SCOPES = "pages_show_list,pages_read_engagement,read_insights";
+
+function facebookConfigured() {
+  return !!(process.env.FACEBOOK_APP_ID && process.env.FACEBOOK_APP_SECRET);
+}
+
+function facebookRedirectUri() {
+  if (process.env.FACEBOOK_REDIRECT_URI) return process.env.FACEBOOK_REDIRECT_URI;
+  return `${appBaseUrl()}/api/me/platforms/facebook/callback`;
+}
+
+function facebookAuthUrlBase() {
+  return process.env.FACEBOOK_AUTH_URL || "https://www.facebook.com/v24.0/dialog/oauth";
+}
+function facebookTokenUrl() {
+  return process.env.FACEBOOK_TOKEN_URL || "https://graph.facebook.com/v24.0/oauth/access_token";
+}
+function facebookGraphBase() {
+  return (process.env.FACEBOOK_GRAPH_BASE || "https://graph.facebook.com/v24.0").replace(/\/+$/, "");
+}
+
+function buildFacebookAuthUrl(state) {
+  const params = new URLSearchParams({
+    client_id: process.env.FACEBOOK_APP_ID || "",
+    redirect_uri: facebookRedirectUri(),
+    response_type: "code",
+    scope: FACEBOOK_SCOPES,
+    state,
+  });
+  return `${facebookAuthUrlBase()}?${params.toString()}`;
+}
+
+async function exchangeFacebookCode(code) {
+  const url = `${facebookTokenUrl()}?client_id=${encodeURIComponent(process.env.FACEBOOK_APP_ID || "")}&client_secret=${encodeURIComponent(process.env.FACEBOOK_APP_SECRET || "")}&redirect_uri=${encodeURIComponent(facebookRedirectUri())}&code=${encodeURIComponent(code)}`;
+  const res = await fetch(url);
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data || !data.access_token) {
+    throw new Error(`Facebook token request failed (HTTP ${res.status})`);
+  }
+  return data; // { access_token (short-lived user token), token_type, expires_in }
+}
+
+async function exchangeFacebookLongLived(shortToken) {
+  const url = `${facebookTokenUrl()}?grant_type=fb_exchange_token&client_id=${encodeURIComponent(process.env.FACEBOOK_APP_ID || "")}&client_secret=${encodeURIComponent(process.env.FACEBOOK_APP_SECRET || "")}&fb_exchange_token=${encodeURIComponent(shortToken)}`;
+  const res = await fetch(url);
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data || !data.access_token) {
+    throw new Error(`Facebook long-lived exchange failed (HTTP ${res.status})`);
+  }
+  return data; // { access_token (long-lived user token, ~60 days), token_type, expires_in }
+}
+
+async function refreshFacebookAccessToken(conn) {
+  if (!conn.accessToken) throw new Error("No access token stored for this Facebook connection");
+  const data = await exchangeFacebookLongLived(conn.accessToken);
+  conn.accessToken = data.access_token;
+  conn.tokenExpiresAt = Date.now() + Math.max(60, data.expires_in || 5184000) * 1000;
+  // Page tokens were minted from the previous user token; the
+  // stored Page token for the selected Page is re-read on the
+  // next /me/accounts fetch in the sync lane.
+  await saveConnection(conn);
+  return conn;
+}
+
+// The Pages this creator manages (pages_show_list): id, name,
+// the Page's own access token, and its follower count
+// (followers_count on the Page node, pages_read_engagement).
+// Returns [] when the account manages no Pages — the connect
+// then lands as the plain "no_page" state, never a fake link.
+async function fetchFacebookPages(accessToken) {
+  const res = await fetch(`${facebookGraphBase()}/me/accounts?fields=id,name,access_token,followers_count,fan_count&access_token=${encodeURIComponent(accessToken)}`);
+  if (!res.ok) throw new Error(`Facebook accounts request failed (HTTP ${res.status})`);
+  const data = await res.json().catch(() => null);
+  const rows = data && Array.isArray(data.data) ? data.data : [];
+  return rows.filter((r) => r && r.id).map((r) => ({
+    id: String(r.id),
+    name: r.name || null,
+    accessToken: r.access_token || null,
+    followersCount: r.followers_count === undefined || r.followers_count === null ? (r.fan_count === undefined || r.fan_count === null ? null : Number(r.fan_count)) : Number(r.followers_count),
+  }));
+}
+
+// One Page's current follower count, read with the Page token.
+async function fetchFacebookPage(accessToken, pageId) {
+  const res = await fetch(`${facebookGraphBase()}/${encodeURIComponent(pageId)}?fields=id,name,followers_count,fan_count&access_token=${encodeURIComponent(accessToken)}`);
+  if (!res.ok) throw new Error(`Facebook page request failed (HTTP ${res.status})`);
+  const data = await res.json().catch(() => null);
+  if (!data || !data.id) return null;
+  return {
+    id: String(data.id),
+    name: data.name || null,
+    followersCount: data.followers_count === undefined || data.followers_count === null ? (data.fan_count === undefined || data.fan_count === null ? null : Number(data.fan_count)) : Number(data.followers_count),
+  };
+}
+
+// The geography fetch: Page Insights page_follows_city,
+// period=lifetime — the count of the Page's followers per city,
+// as a { "<City, ST>": count } object in the metric's latest
+// values entry. Same return contract and plain states as the
+// Instagram lane: "ok" with cities, "no_data" when Meta returns
+// no city rows (new Page, under-100 audience, the insights
+// lag), "error" when the provider could not be read. The Graph
+// error body is kept on the connection record
+// (conn.lastSyncError, never the token).
+async function fetchFacebookAudienceCities(conn) {
+  try {
+    if (!conn.accessToken || (conn.tokenExpiresAt && Date.now() > conn.tokenExpiresAt - 60000)) {
+      await refreshFacebookAccessToken(conn);
+    }
+    const pageToken = conn.pageAccessToken || conn.accessToken;
+    const read = async () => {
+      const url = `${facebookGraphBase()}/${encodeURIComponent(conn.accountId || "")}/insights?metric=page_follows_city&period=lifetime&access_token=${encodeURIComponent(pageToken)}`;
+      const res = await fetch(url);
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        const err = new Error(`Facebook insights request failed (HTTP ${res.status})`);
+        err.graphError = body && body.error ? { code: body.error.code != null ? body.error.code : null, type: body.error.type || null, message: body.error.message || null, subcode: body.error.error_subcode != null ? body.error.error_subcode : null } : null;
+        throw err;
+      }
+      return res.json().catch(() => null);
+    };
+    let data;
+    try { data = await read(); } catch (e1) {
+      // One refresh + retry, mirroring the other lanes. If the
+      // retry also fails, surface the FIRST error: its Graph
+      // body is the diagnosable one.
+      try { await refreshFacebookAccessToken(conn); data = await read(); }
+      catch (e2) { throw (e1 && e1.graphError ? e1 : e2); }
+    }
+    const row = data && Array.isArray(data.data) ? data.data.find((r) => r && r.name === "page_follows_city") || data.data[0] : null;
+    const values = row && Array.isArray(row.values) ? row.values : [];
+    const latest = values.length ? values[values.length - 1] : null;
+    const value = latest && latest.value && typeof latest.value === "object" ? latest.value : null;
+    if (!value || !Object.keys(value).length) {
+      conn.lastSyncStatus = "no_data";
+      conn.lastSyncAt = new Date().toISOString();
+      conn.lastSyncError = null;
+      await saveConnection(conn);
+      return { status: "no_data" };
+    }
+    conn.lastSyncStatus = "ok";
+    conn.lastSyncAt = new Date().toISOString();
+    conn.lastSyncError = null;
+    await saveConnection(conn);
+    return { status: "ok", cities: value };
+  } catch (e) {
+    try {
+      conn.lastSyncStatus = "error";
+      conn.lastSyncAt = new Date().toISOString();
+      conn.lastSyncError = e && e.graphError ? e.graphError : { message: String((e && e.message) || e) };
+      await saveConnection(conn);
+    } catch (ignored) { /* the status report below is the contract */ }
+    return { status: "error" };
+  }
+}
+
+async function saveFacebookConnection(userId, tokens, pages, selectedPageId) {
+  const now = new Date().toISOString();
+  const existing = await getConnection(userId, "facebook");
+  const selected = pages.find((p) => p.id === selectedPageId) || pages[0] || null;
+  const conn = {
+    userId,
+    platform: "facebook",
+    accountId: selected ? selected.id : null,
+    accountLabel: selected ? selected.name : null,
+    accessToken: tokens.access_token,
+    refreshToken: null, // Facebook long-lived user tokens re-exchange in place; there is no separate refresh token.
+    pageAccessToken: selected ? selected.accessToken : null,
+    // Every Page the creator granted, tokens included: this
+    // record is server-side only, and the Page picker switches
+    // the selection from this list without a new OAuth round.
+    pages: pages.map((p) => ({ id: p.id, name: p.name, accessToken: p.accessToken, followersCount: p.followersCount })),
+    tokenExpiresAt: Date.now() + Math.max(60, tokens.expires_in || 5184000) * 1000,
+    connectedAt: (existing && existing.connectedAt) || now,
+    lastSyncAt: (existing && existing.lastSyncAt) || null,
+    lastCount: existing && typeof existing.lastCount === "number" ? existing.lastCount : null,
+    lastSyncStatus: (existing && existing.lastSyncStatus) || null,
+  };
+  await saveConnection(conn);
+  return conn;
+}
+
+// Switch the connected Page from the stored grant list. The
+// caller re-syncs after this lands.
+async function selectFacebookPage(conn, pageId) {
+  const page = (conn.pages || []).find((p) => p.id === String(pageId));
+  if (!page) return null;
+  conn.accountId = page.id;
+  conn.accountLabel = page.name || conn.accountLabel;
+  conn.pageAccessToken = page.accessToken || conn.pageAccessToken;
+  await saveConnection(conn);
+  return conn;
+}
+
 // ---------- TikTok OAuth + Display API (2026-12-12) ----------
 // Login Kit for Web (OAuth 2.0 authorization-code flow) plus the
 // Display API's GET /v2/user/info/. TikTok's credential names are
@@ -781,7 +1028,7 @@ async function publicStates(userId) {
     if (conn) state = "connected";
     else if (d.platform === "youtube") state = youtubeConfigured() ? "available" : "enabling";
     else if (d.platform === "instagram") state = instagramConfigured() ? "available" : "in_review";
-    else if (d.platform === "facebook") state = "in_review";
+    else if (d.platform === "facebook") state = facebookConfigured() ? "available" : "in_review";
     else if (d.platform === "tiktok") state = tiktokConfigured() ? "available" : "planned";
     else state = "manual";
     return {
@@ -789,10 +1036,14 @@ async function publicStates(userId) {
       label: d.label,
       state,
       connected: !!conn,
+      accountId: conn ? conn.accountId || null : null,
       accountLabel: conn ? conn.accountLabel || null : null,
       lastSyncAt: conn ? conn.lastSyncAt || null : null,
       lastCount: conn && typeof conn.lastCount === "number" ? conn.lastCount : null,
       lastSyncStatus: conn ? conn.lastSyncStatus || null : null,
+      // Facebook Page selection: id + name only, so the picker
+      // can render. Page tokens never leave the platconn record.
+      pages: d.platform === "facebook" && conn && Array.isArray(conn.pages) ? conn.pages.map((p) => ({ id: p.id, name: p.name || null })) : undefined,
     };
   });
 }
@@ -818,6 +1069,18 @@ module.exports = {
   fetchInstagramAudienceCities,
   summarizeAudienceCities,
   saveInstagramConnection,
+  facebookConfigured,
+  facebookRedirectUri,
+  buildFacebookAuthUrl,
+  exchangeFacebookCode,
+  exchangeFacebookLongLived,
+  refreshFacebookAccessToken,
+  fetchFacebookPages,
+  fetchFacebookPage,
+  fetchFacebookAudienceCities,
+  saveFacebookConnection,
+  selectFacebookPage,
+  FACEBOOK_SCOPES,
   tiktokConfigured,
   tiktokRedirectUri,
   buildTikTokAuthUrl,

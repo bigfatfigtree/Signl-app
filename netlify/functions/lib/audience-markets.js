@@ -211,6 +211,15 @@ function audienceBreakdownFor(user) {
   return { segments, elsewherePct: Math.max(0, Math.round((100 - used) * 10) / 10) };
 }
 
+// The display name of the platform whose fetch produced the
+// current verification record ("Instagram" / "Facebook"), for
+// the "Verified from <platform>" labels. Defaults to Instagram
+// for records written before the source field existed.
+function verificationSourceLabel(user) {
+  const av = user && user.creator ? user.creator.audienceVerification : null;
+  return av && av.source === "facebook" ? "Facebook" : "Instagram";
+}
+
 // ---------- Instagram audience verification (Build -108, item 12) ----------
 // The creator's self-reported shares stay the stored, displayed
 // numbers, always. When Instagram city data has been fetched for
@@ -273,6 +282,16 @@ function computeAudienceVerification(user, igShares, opts) {
   const o = opts || {};
   const nowIso = o.nowIso || new Date().toISOString();
   const state = o.state || "ok";
+  // Facebook connect lane (2026-12-12): the same lane serves a
+  // Facebook Page geography fetch. opts.source names the
+  // provider ("instagram" default, "facebook" for the Page
+  // lane); the per-market provider share lands under the
+  // source's own key (igPct / fbPct) plus the generic `pct`
+  // key, and the record's source label follows the fetch, so
+  // every "Verified from <platform>" surface names the platform
+  // that actually produced the data.
+  const source = o.source === "facebook" ? "facebook" : "instagram";
+  const pctKey = source === "facebook" ? "fbPct" : "igPct";
   const perMarket = {};
   let anyVerified = false;
   if (state === "ok" && igShares) {
@@ -282,12 +301,14 @@ function computeAudienceVerification(user, igShares, opts) {
       if (typeof ig !== "number" || !Number.isFinite(ig)) continue;
       const within = Math.abs(ig - e.pct) <= VERIFICATION_TOLERANCE_PTS;
       if (within) anyVerified = true;
-      perMarket[e.market] = { igPct: Math.round(ig * 10) / 10, selfPct: e.pct, withinTolerance: within };
+      const entry = { selfPct: e.pct, withinTolerance: within, pct: Math.round(ig * 10) / 10 };
+      entry[pctKey] = Math.round(ig * 10) / 10;
+      perMarket[e.market] = entry;
     }
   }
   const prev = (user && user.creator && user.creator.audienceVerification) || null;
   return {
-    source: "instagram",
+    source,
     status: anyVerified ? "verified" : "self_reported",
     verifiedAt: anyVerified ? nowIso : (prev && prev.status === "verified" ? prev.verifiedAt || null : null),
     lastCheckedAt: nowIso,
@@ -488,6 +509,7 @@ module.exports = {
   audienceBreakdownFor,
   verificationStatusOf,
   verifiedInMarket,
+  verificationSourceLabel,
   computeAudienceVerification,
   AUDIENCE_PLATFORM_KEYS,
   COUNT_PLATFORM_KEYS,

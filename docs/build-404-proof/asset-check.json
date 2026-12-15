@@ -1,0 +1,10 @@
+{
+ "index_refs": 10,
+ "index_missing": [],
+ "app_asset_refs": 21,
+ "app_asset_missing": [
+  "/assets/claim/city-${slug}.jpg",
+  "/assets/markets292/${esc(slug)}.jpg",
+  "/assets/markets292/${esc(slug301)}.jpg"
+ ]
+}

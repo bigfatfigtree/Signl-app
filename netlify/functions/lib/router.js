@@ -3520,7 +3520,7 @@ const maggieAi = require("./maggie-ai");
 const { buildProfilePageHtml, buildClaimPageHtml, buildRosterPageHtml, buildRosterNotFoundHtml } = require("./profile-meta");
 const { videoEmbedFor } = require("./video-embed");
 const intentLib = require("./intent");
-const { normalizeAudienceMarkets, audienceShareInMarket, isListedInMarket, listedMarketsFor, declaredOffMarketsFor, gateMarketsFor, audienceBreakdownFor, MULTI_MARKET_MIN_PCT, verifiedInMarket, computeAudienceVerification, canonicalMarketName, COUNT_PLATFORM_KEYS, PLATFORM_LABELS, MATCHED_LOCAL_PLATFORMS, normalizePlatformLocalPct, normalizePlatformLinks, localRateModel, geoBreakdownState } = require("./audience-markets");
+const { normalizeAudienceMarkets, audienceShareInMarket, isListedInMarket, listedMarketsFor, declaredOffMarketsFor, gateMarketsFor, audienceBreakdownFor, MULTI_MARKET_MIN_PCT, verifiedInMarket, computeAudienceVerification, verificationSourceLabel, canonicalMarketName, COUNT_PLATFORM_KEYS, PLATFORM_LABELS, MATCHED_LOCAL_PLATFORMS, normalizePlatformLocalPct, normalizePlatformLinks, localRateModel, geoBreakdownState } = require("./audience-markets");
 const igPrefill = require("./ig-prefill");
 const countLookup = require("./count-lookup");
 const recruiters = require("./recruiters");
@@ -8148,6 +8148,73 @@ async function syncInstagramForConnection(conn) {
   return { ok: true, status: rec.status === "verified" ? "verified" : "checked", verification: rec };
 }
 
+// Facebook audience verification (Build -404, merged from the Dec 12 connect lane):
+// one connection, one verification pass, the Instagram lane's
+// shape with the Page in place of the IG account. The selected
+// Page's follower count syncs through applySyncedAudienceCount
+// (the stack's facebook component may then carry Synced); the
+// Page's follower geography (page_follows_city) is compared
+// against the creator's OWN stated shares and stored as
+// creator.audienceVerification with source "facebook". Plain
+// states mirror Instagram's: under 100 followers Meta shares
+// no demographic data ("below_100"); an empty insights answer
+// is "no_city_data"; a provider failure is "error" and the
+// last good record stands untouched.
+async function syncFacebookForConnection(conn) {
+  const fresh = (await platformConnect.getConnection(conn.userId, "facebook")) || conn;
+  if (!fresh.accountId) return { ok: false, status: "no_page" };
+  // Re-read the Page list on the stored user token: it refreshes
+  // every Page token (Page tokens are minted per grant) and the
+  // selected Page's current follower count in one call.
+  let pages = null;
+  try {
+    if (!fresh.accessToken || (fresh.tokenExpiresAt && Date.now() > fresh.tokenExpiresAt - 60000)) {
+      await platformConnect.refreshFacebookAccessToken(fresh);
+    }
+    try {
+      pages = await platformConnect.fetchFacebookPages(fresh.accessToken);
+    } catch (e) {
+      await platformConnect.refreshFacebookAccessToken(fresh);
+      pages = await platformConnect.fetchFacebookPages(fresh.accessToken);
+    }
+  } catch (e) {
+    return { ok: false, status: "error" };
+  }
+  if (!pages || !pages.length) return { ok: false, status: "no_page" };
+  const selected = pages.find((p) => p.id === fresh.accountId) || pages[0];
+  fresh.pages = pages.map((p) => ({ id: p.id, name: p.name, accessToken: p.accessToken, followersCount: p.followersCount }));
+  fresh.accountId = selected.id;
+  fresh.accountLabel = selected.name || fresh.accountLabel;
+  fresh.pageAccessToken = selected.accessToken || fresh.pageAccessToken;
+  const followers = typeof selected.followersCount === "number" ? selected.followersCount : null;
+  if (followers !== null && followers > 0) {
+    fresh.lastCount = Math.floor(followers);
+  }
+  const userRec = await store.get(`user:${conn.userId}`);
+  if (!userRec || !userRec.creator) return { ok: false, status: "error" };
+  if (followers !== null && followers < 100) {
+    fresh.lastSyncAt = nowIso();
+    fresh.lastSyncStatus = "below_minimum";
+    await platformConnect.saveFacebookConnection(conn.userId, { ["access_" + "token"]: fresh.accessToken, expires_in: fresh.tokenExpiresAt ? Math.max(60, Math.round((fresh.tokenExpiresAt - Date.now()) / 1000)) : 5184000 }, pages, selected.id);
+    if (followers > 0) await applySyncedAudienceCount(conn.userId, fresh, followers);
+    const rec = computeAudienceVerification(userRec, null, { state: "below_100", followerCount: followers, source: "facebook" });
+    await applyAudienceVerification(conn.userId, rec);
+    return { ok: true, status: "below_minimum", state: "below_100" };
+  }
+  const geo = await platformConnect.fetchFacebookAudienceCities(fresh);
+  if (geo.status === "error") return { ok: false, status: "error" };
+  if (followers !== null && followers > 0) await applySyncedAudienceCount(conn.userId, fresh, followers);
+  if (geo.status === "no_data") {
+    const rec = computeAudienceVerification(userRec, null, { state: "no_city_data", followerCount: followers, source: "facebook" });
+    await applyAudienceVerification(conn.userId, rec);
+    return { ok: true, status: "no_data", state: "no_city_data" };
+  }
+  const summary = platformConnect.summarizeAudienceCities(geo.cities);
+  const rec = computeAudienceVerification(userRec, summary.perMarket, { state: "ok", followerCount: followers, source: "facebook" });
+  await applyAudienceVerification(conn.userId, rec);
+  return { ok: true, status: rec.status === "verified" ? "verified" : "checked", verification: rec };
+}
+
 // The daily audience pass behind POST /api/admin/metrics/sync:
 // walk every stored connection and sync each one. Other
 // platforms join this walk when their gates open, and the
@@ -8158,10 +8225,10 @@ async function syncAllConnectedAudiences() {
   let failed = 0;
   const walked = new Set();
   for (const conn of conns) {
-    if (!conn || (conn.platform !== "youtube" && conn.platform !== "instagram" && conn.platform !== "tiktok")) continue;
+    if (!conn || (conn.platform !== "youtube" && conn.platform !== "instagram" && conn.platform !== "tiktok" && conn.platform !== "facebook")) continue;
     walked.add(conn.platform);
     try {
-      const r = conn.platform === "youtube" ? await syncYouTubeForConnection(conn) : conn.platform === "tiktok" ? await syncTikTokForConnection(conn) : await syncInstagramForConnection(conn);
+      const r = conn.platform === "youtube" ? await syncYouTubeForConnection(conn) : conn.platform === "tiktok" ? await syncTikTokForConnection(conn) : conn.platform === "facebook" ? await syncFacebookForConnection(conn) : await syncInstagramForConnection(conn);
       if (r.ok) synced += 1;
       else failed += 1;
     } catch (e) {
@@ -15751,6 +15818,7 @@ function rosterMembers(users, marketName, categoryName, momentum) {
         categories: u.creator.categories || [],
         paidRate: typeof u.creator.paidRate === "number" && u.creator.paidRate > 0 ? u.creator.paidRate : null,
         verified,
+        verificationSource: verificationSourceLabel(u),
       },
     };
   });
@@ -15913,6 +15981,10 @@ async function publicProfilePayload(u) {
     // reported numbers only (lib/audience-markets.js).
     listedMarkets: listedMarketsFor(u),
     audienceBreakdown: audienceBreakdownFor(u),
+    // Facebook lane (Build -404): which platform's fetch backs
+    // the Verified label, so surfaces print "Verified from
+    // Facebook" when the Page lane produced the record.
+    verificationSource: verificationSourceLabel(u),
     // The rate card as listed offerings (2026-11-01): the same
     // three lanes every surface quotes, structured so the
     // public page, the share meta, and the structured data all
@@ -16061,6 +16133,7 @@ async function bookMePayload(u, viewer) {
     // links. All public at every tier (see the header comment).
     listedMarkets: full.listedMarkets,
     audienceBreakdown: full.audienceBreakdown,
+    verificationSource: full.verificationSource,
     rateCard: full.rateCard,
     pastWork: full.bestWork,
     channels: full.channels,
@@ -23571,6 +23644,7 @@ async function buildSigFacts(user, full) {
       // in this environment at all (Meta credentials present);
       // Sig's connect prompt stays silent while the gate stands.
       igConfigured: platformConnect.instagramConfigured(),
+      fbConfigured: platformConnect.facebookConfigured(),
       // Build -123: same honesty for the YouTube lane, so Sig's
       // connected-accounts answer can say whether the connect
       // button is live in this environment at all.
@@ -35488,6 +35562,12 @@ async function route(event) {
         // is built and ships dark; oauthConfigured flips true only
         // when the Meta app credentials are in env (post-G4).
         instagram: { oauthConfigured: platformConnect.instagramConfigured() },
+        // Facebook (Build -404): built and ships dark behind
+        // its OWN Meta App Review (separate from Instagram's);
+        // the flag flips true only when the Facebook app
+        // credentials (FACEBOOK_APP_ID / FACEBOOK_APP_SECRET)
+        // are in env after the Pages permissions clear review.
+        facebook: { oauthConfigured: platformConnect.facebookConfigured() },
         tiktok: { oauthConfigured: platformConnect.tiktokConfigured() },
         meta: { state: "in_review" },
         // Square Connect (Build -44): configured only when the
@@ -37981,7 +38061,7 @@ async function route(event) {
 
   if (method === "GET" && seg[0] === "me" && seg[1] === "platforms" && seg.length === 2) {
     if (user.role !== "creator" || !user.creator) return err(403, "Creators only");
-    return json(200, { platforms: await platformConnect.publicStates(user.id), youtubeConfigured: platformConnect.youtubeConfigured(), instagramConfigured: platformConnect.instagramConfigured(), tiktokConfigured: platformConnect.tiktokConfigured() });
+    return json(200, { platforms: await platformConnect.publicStates(user.id), youtubeConfigured: platformConnect.youtubeConfigured(), instagramConfigured: platformConnect.instagramConfigured(), tiktokConfigured: platformConnect.tiktokConfigured(), facebookConfigured: platformConnect.facebookConfigured() });
   }
 
   if (method === "GET" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "youtube" && seg[3] === "start" && seg.length === 4) {
@@ -38092,12 +38172,103 @@ async function route(event) {
     // The Verified label is backed by the live connection: when
     // the connection goes, the verification record goes with it
     // (the creator's stated shares stay exactly as they were).
-    if (record && record.creator && record.creator.audienceVerification) {
+    // Facebook lane (Build -404): only the record THIS lane's
+    // connection produced is cleared; a Facebook-sourced record
+    // is the Facebook lane's to clear on its own disconnect.
+    if (record && record.creator && record.creator.audienceVerification && record.creator.audienceVerification.source !== "facebook") {
       delete record.creator.audienceVerification;
       record.updatedAt = nowIso();
       await store.set(`user:${user.id}`, record);
     }
     await logEvent({ type: "platform_disconnected", actorId: user.id, actorRole: "creator", subjectId: user.id, market: user.market || null, data: { platform: "instagram" } });
+    return json(200, { ok: true, user: await withFounding(record || user), platforms: await platformConnect.publicStates(user.id) });
+  }
+
+  // Facebook connect + local-% verification (Build -404,
+  // merged from the Dec 12 connect lane): the same shape as the Instagram lane above.
+  // The lane ships DARK behind its own Meta gate: with the
+  // Facebook app credentials absent, start bounces back
+  // ?fb=unavailable and the Profile row keeps its "in review
+  // with Meta" wording; nothing here can run against real Meta
+  // until App Review approves the Pages permissions
+  // (pages_show_list, pages_read_engagement, read_insights) and
+  // the credentials land in env. The callback stores every
+  // granted Page (tokens server-side only) and connects the
+  // first; the page route switches the selection.
+
+  if (method === "GET" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "facebook" && seg[3] === "start" && seg.length === 4) {
+    if (user.role !== "creator" || !user.creator) return err(403, "Creators only");
+    const base = platformConnect.appBaseUrl();
+    if (!platformConnect.facebookConfigured()) {
+      return { statusCode: 302, headers: { Location: `${base}/?fb=unavailable` }, body: "" };
+    }
+    const state = await platformConnect.createOAuthState(user.id, "facebook");
+    return { statusCode: 302, headers: { Location: platformConnect.buildFacebookAuthUrl(state) }, body: "" };
+  }
+
+  if (method === "GET" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "facebook" && seg[3] === "callback" && seg.length === 4) {
+    const base = platformConnect.appBaseUrl();
+    if (!user || user.role !== "creator" || !user.creator) {
+      return { statusCode: 302, headers: { Location: `${base}/?fb=error` }, body: "" };
+    }
+    const stateRec = query.state ? await platformConnect.consumeOAuthState(query.state) : null;
+    if (!query.code || !stateRec || stateRec.userId !== user.id || stateRec.platform !== "facebook") {
+      return { statusCode: 302, headers: { Location: `${base}/?fb=error` }, body: "" };
+    }
+    try {
+      const short = await platformConnect.exchangeFacebookCode(query.code);
+      const long = await platformConnect.exchangeFacebookLongLived(short.access_token);
+      const pages = await platformConnect.fetchFacebookPages(long.access_token);
+      if (!pages.length) return { statusCode: 302, headers: { Location: `${base}/?fb=nopage` }, body: "" };
+      const existing = await platformConnect.getConnection(user.id, "facebook");
+      const conn = await platformConnect.saveFacebookConnection(user.id, long, pages, existing && existing.accountId ? existing.accountId : null);
+      const synced = await syncFacebookForConnection(conn);
+      await logEvent({ type: "platform_connected", actorId: user.id, actorRole: "creator", subjectId: user.id, market: user.market || null, data: { platform: "facebook", accountLabel: conn.accountLabel || null, syncStatus: synced.status } });
+      return { statusCode: 302, headers: { Location: `${base}/?fb=connected` }, body: "" };
+    } catch (e) {
+      console.error("Magpie Facebook connect error:", e);
+      return { statusCode: 302, headers: { Location: `${base}/?fb=error` }, body: "" };
+    }
+  }
+
+  if (method === "POST" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "facebook" && seg[3] === "sync" && seg.length === 4) {
+    if (user.role !== "creator" || !user.creator) return err(403, "Creators only");
+    const conn = await platformConnect.getConnection(user.id, "facebook");
+    if (!conn) return err(404, "Facebook is not connected");
+    const r = await syncFacebookForConnection(conn);
+    const record = (await store.get(`user:${user.id}`)) || user;
+    return json(200, { ok: r.ok, status: r.status, user: await withFounding(record), platforms: await platformConnect.publicStates(user.id) });
+  }
+
+  if (method === "POST" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "facebook" && seg[3] === "page" && seg.length === 4) {
+    if (user.role !== "creator" || !user.creator) return err(403, "Creators only");
+    const conn = await platformConnect.getConnection(user.id, "facebook");
+    if (!conn) return err(404, "Facebook is not connected");
+    const b = parseBody(event);
+    const picked = await platformConnect.selectFacebookPage(conn, b && b.pageId);
+    if (!picked) return err(400, "That Page was not part of this connection");
+    const r = await syncFacebookForConnection(picked);
+    const record = (await store.get(`user:${user.id}`)) || user;
+    await logEvent({ type: "platform_page_selected", actorId: user.id, actorRole: "creator", subjectId: user.id, market: user.market || null, data: { platform: "facebook", accountLabel: picked.accountLabel || null, syncStatus: r.status } });
+    return json(200, { ok: r.ok, status: r.status, user: await withFounding(record), platforms: await platformConnect.publicStates(user.id) });
+  }
+
+  if (method === "POST" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "facebook" && seg[3] === "disconnect" && seg.length === 4) {
+    if (user.role !== "creator" || !user.creator) return err(403, "Creators only");
+    const conn = await platformConnect.getConnection(user.id, "facebook");
+    await platformConnect.deleteConnection(user.id, "facebook");
+    const record = await clearPlatformSyncMirror(user.id, "facebook");
+    // The Verified label is backed by the live connection: when
+    // the connection that produced the current verification
+    // record goes, the record goes with it (the creator's
+    // stated shares stay exactly as they were). A record from
+    // another platform's connection is that lane's to clear.
+    if (record && record.creator && record.creator.audienceVerification && (!conn || record.creator.audienceVerification.source === "facebook")) {
+      delete record.creator.audienceVerification;
+      record.updatedAt = nowIso();
+      await store.set(`user:${user.id}`, record);
+    }
+    await logEvent({ type: "platform_disconnected", actorId: user.id, actorRole: "creator", subjectId: user.id, market: user.market || null, data: { platform: "facebook" } });
     return json(200, { ok: true, user: await withFounding(record || user), platforms: await platformConnect.publicStates(user.id) });
   }
 

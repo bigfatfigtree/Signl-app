@@ -975,7 +975,7 @@ function catOtherSync366(name, wrapId) {
 function k356LocalSourceHtml(p, view) {
   const bd = p.audienceBreakdown;
   const verified = bd && bd.segments && bd.segments.some((s) => s.market === view.market && s.verified);
-  if (verified) return `<span class="badge ok">Verified from Instagram</span>`;
+  if (verified) return `<span class="badge ok">Verified from ${esc(p.verificationSource || "Instagram")}</span>`;
   const src = p.localAudienceSource || "Self-reported";
   if (src === "Self-reported") return "Self-reported: the creator's own number";
   if (src === "Instagram screenshot") {
@@ -1358,7 +1358,7 @@ async function renderPublicProfile() {
   const bd = p.audienceBreakdown;
   const breakdownHtml = bd && bd.segments && bd.segments.length ? `
     <div style="margin:14px 0 0">
-      <p class="small muted" style="margin:6px 0 0">Where their audience lives: ${[...bd.segments].sort((a, b) => (a.market === view.market ? -1 : b.market === view.market ? 1 : b.pct - a.pct)).map((s) => { const cnt = followersForPct(s.pct, total); return `${esc(s.market)} ${s.pct}%${cnt ? ` &middot; ${cnt} followers` : ""}`; }).join(" &middot; ")}${bd.elsewherePct > 0 ? ` &middot; everywhere else ${bd.elsewherePct}%` : ""}. ${(() => { const vSegs = bd.segments.filter((s) => s.verified).map((s) => esc(s.market)); const isShot = (p.localAudienceSource || "") === "Instagram screenshot"; const shotStale = isShot && p.localAudienceAsOf && (Date.now() - Date.parse(p.localAudienceAsOf) > 45 * 86400000); const shotLine = "From the creator's Instagram audience screenshot, confirmed by the creator." + (shotStale ? " That screenshot is more than 45 days old." : ""); return vSegs.length === 0 ? (isShot ? shotLine : "Self-reported by the creator.") : vSegs.length === bd.segments.length ? "Verified from Instagram." : isShot ? `${vSegs.join(" and ")} verified from Instagram; the rest comes from the creator's Instagram audience screenshot, confirmed by the creator.` : `${vSegs.join(" and ")} verified from Instagram; the rest is self-reported by the creator.`; })()}</p>
+      <p class="small muted" style="margin:6px 0 0">Where their audience lives: ${[...bd.segments].sort((a, b) => (a.market === view.market ? -1 : b.market === view.market ? 1 : b.pct - a.pct)).map((s) => { const cnt = followersForPct(s.pct, total); return `${esc(s.market)} ${s.pct}%${cnt ? ` &middot; ${cnt} followers` : ""}`; }).join(" &middot; ")}${bd.elsewherePct > 0 ? ` &middot; everywhere else ${bd.elsewherePct}%` : ""}. ${(() => { const vSegs = bd.segments.filter((s) => s.verified).map((s) => esc(s.market)); const isShot = (p.localAudienceSource || "") === "Instagram screenshot"; const shotStale = isShot && p.localAudienceAsOf && (Date.now() - Date.parse(p.localAudienceAsOf) > 45 * 86400000); const shotLine = "From the creator's Instagram audience screenshot, confirmed by the creator." + (shotStale ? " That screenshot is more than 45 days old." : ""); const vSrc = p.verificationSource || "Instagram"; return vSegs.length === 0 ? (isShot ? shotLine : "Self-reported by the creator.") : vSegs.length === bd.segments.length ? `Verified from ${vSrc}.` : isShot ? `${vSegs.join(" and ")} verified from Instagram; the rest comes from the creator's Instagram audience screenshot, confirmed by the creator.` : `${vSegs.join(" and ")} verified from ${vSrc}; the rest is self-reported by the creator.`; })()}</p>
     </div>` : "";
   const socialsBlock = tier >= 2 ? `
     ${p.socialsHiddenByCreator ? "" : (p.socialLinks && p.socialLinks.length ? `
@@ -22310,18 +22310,23 @@ async function ttDisconnect() {
   return false;
 }
 
-// The verification state line under a connected Instagram row:
-// per-market truth from the creator's own record.
+// The verification state line under a connected Instagram or
+// Facebook row: per-market truth from the creator's own record.
+// The provider name and the per-market share key follow the
+// record's source, so a Facebook-sourced record reads Facebook
+// everywhere this line renders.
 function igVerificationLine(c) {
   const av = (c && c.audienceVerification) || null;
-  if (!av) return "Your local shares have not been checked yet. Sync now runs the first check against Instagram's city data.";
+  const name = av && av.source === "facebook" ? "Facebook" : "Instagram";
+  const pctOf = (e) => (typeof e.pct === "number" ? e.pct : (name === "Facebook" ? e.fbPct : e.igPct));
+  if (!av) return `Your local shares have not been checked yet. Sync now runs the first check against ${name}'s city data.`;
   const per = av.perMarket || {};
   const verified = Object.keys(per).filter((m) => per[m] && per[m].withinTolerance);
-  const below = Object.keys(per).filter((m) => per[m] && !per[m].withinTolerance && per[m].igPct < per[m].selfPct).map((m) => `${m}: Instagram ${per[m].igPct}% vs your ${per[m].selfPct}%`);
-  if (av.note === "below_100") return "Instagram does not share city data for accounts under 100 followers, so your local shares stay self-reported for now.";
-  if (av.note === "no_city_data") return "Instagram has not shared city data yet; it can lag about 48 hours. Your local shares stay self-reported until it lands.";
-  if (verified.length) return `Verified from Instagram in ${verified.join(", ")}: the city data matches your stated share within 10 points.${below.length ? ` Not matching yet: ${below.join("; ")}.` : ""}`;
-  return `Checked against Instagram's city data; no market matched within 10 points yet, so your shares stay labeled self-reported.${below.length ? ` ${below.join("; ")}.` : ""} Your stated numbers never change on their own.`;
+  const below = Object.keys(per).filter((m) => per[m] && !per[m].withinTolerance && pctOf(per[m]) < per[m].selfPct).map((m) => `${m}: ${name} ${pctOf(per[m])}% vs your ${per[m].selfPct}%`);
+  if (av.note === "below_100") return `${name} does not share city data for accounts under 100 followers, so your local shares stay self-reported for now.`;
+  if (av.note === "no_city_data") return `${name} has not shared city data yet; it can lag about 48 hours. Your local shares stay self-reported until it lands.`;
+  if (verified.length) return `Verified from ${name} in ${verified.join(", ")}: the city data matches your stated share within 10 points.${below.length ? ` Not matching yet: ${below.join("; ")}.` : ""}`;
+  return `Checked against ${name}'s city data; no market matched within 10 points yet, so your shares stay labeled self-reported.${below.length ? ` ${below.join("; ")}.` : ""} Your stated numbers never change on their own.`;
 }
 
 // ---------- Connected accounts hub (Build -123) ----------
@@ -22384,16 +22389,21 @@ function pfPlatNoteHtml(p, c) {
     if (p.platform === "youtube") {
       return { html: `<p class="small pf-note-line"><span class="badge info">Connected</span> <span class="muted">${acct} hides its subscriber count, so this one stays typed by you.</span></p><p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return ytSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ytDisconnect()">Disconnect</button> <span class="saved" id="yt-note"></span></p>`, lock: false };
     }
+    if (p.platform === "facebook") {
+      const statusLine = p.lastSyncStatus === "below_minimum" ? "Meta does not share city data for Pages under 100 followers, so your local shares stay self-reported for now." : p.lastSyncStatus === "no_city_data" ? "Facebook has not shared city data yet; it can lag about 48 hours. Your local shares stay self-reported until it lands." : "Connected. Your local shares are checked against Facebook's city data on every sync.";
+      return { html: `<p class="small pf-note-line"><span class="badge info">Connected</span> <span class="muted">${acct}</span></p><p class="small muted pf-note-line">${statusLine}</p><p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return fbSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return fbDisconnect()">Disconnect</button> <span class="saved" id="fb-note"></span></p>`, lock: false };
+    }
     return { html: `<p class="small pf-note-line"><span class="badge info">Connected</span> <span class="muted">${acct}</span></p>`, lock: false };
   }
   if (p.state === "available") {
     if (p.platform === "youtube") return { html: `<p class="small muted pf-note-line">Self-reported. <button type="button" class="btn small-btn" onclick="return ytConnect()">Connect YouTube</button> and this count verifies itself and stays up to date on its own.</p>`, lock: false };
     if (p.platform === "instagram") return { html: `<p class="small muted pf-note-line">Self-reported. <button type="button" class="btn small-btn" onclick="return igConnect()">Connect Instagram</button> and this count syncs itself, and your local audience shares get checked against Instagram's own city data: markets that match earn the Verified mark.</p>`, lock: false };
     if (p.platform === "tiktok") return { html: `<p class="small muted pf-note-line">Self-reported. <button type="button" class="btn small-btn" onclick="return ttConnect()">Connect TikTok</button> and your follower count verifies itself and stays up to date on its own.</p>`, lock: false };
+    if (p.platform === "facebook") return { html: `<p class="small muted pf-note-line">Self-reported. <button type="button" class="btn small-btn" onclick="return fbConnect()">Connect Facebook</button> and this count syncs itself, and your local audience shares get checked against Facebook's own city data: markets that match earn the Verified mark.</p>`, lock: false };
   }
   if (p.state === "enabling" && p.platform === "youtube") return { html: `<p class="small muted pf-note-line">Self-reported. YouTube connect is being switched on; until it opens, this count stays typed by you.</p>`, lock: false };
   if (p.state === "in_review" && p.platform === "instagram") return { html: `<p class="small muted pf-note-line">Self-reported. Instagram verification is in review with Meta, and connect opens the day it clears.</p>`, lock: false };
-  if (p.state === "in_review" && p.platform === "facebook") return { html: `<p class="small muted pf-note-line">Self-reported. Facebook is covered by the same Meta review as Instagram.</p>`, lock: false };
+  if (p.state === "in_review" && p.platform === "facebook") return { html: `<p class="small muted pf-note-line">Self-reported. Facebook connect is in review with Meta under its own App Review, separate from Instagram.</p>`, lock: false };
   if (p.state === "planned" && p.platform === "tiktok") return { html: `<p class="small muted pf-note-line">Self-reported. TikTok connect is not open yet; for now, this count stays typed by you.</p>`, lock: false };
   return { html: `<p class="small muted pf-note-line">Self-reported.</p>`, lock: false };
 }
@@ -22425,19 +22435,25 @@ function caRowHtml(p) {
         ? `<p class="small" style="margin-top:4px"><button type="button" class="btn small-btn ghost" onclick="return ttSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ttDisconnect()">Disconnect</button></p><p class="small muted" style="margin-top:4px">TikTok shares your follower count through this connection, not your audience cities, so your local shares stay self-reported.</p>`
         : p.platform === "instagram"
         ? `<p class="small" style="margin-top:4px"><button type="button" class="btn small-btn ghost" onclick="return igSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return igDisconnect()">Disconnect</button></p><p class="small muted" style="margin-top:4px">${igVerificationLine(c)}</p>`
-        : "";
+        : p.platform === "facebook"
+          ? `<p class="small" style="margin-top:4px"><button type="button" class="btn small-btn ghost" onclick="return fbSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return fbDisconnect()">Disconnect</button></p>${(p.pages || []).length > 1 ? `<p class="small" style="margin-top:4px"><label class="muted">Page: <select onchange="return fbSelectPage(this.value)">${p.pages.map((pg) => `<option value="${esc(pg.id)}"${pg.id === p.accountId ? " selected" : ""}>${esc(pg.name || pg.id)}</option>`).join("")}</select></label></p>` : ""}<p class="small muted" style="margin-top:4px">${igVerificationLine(c)}</p>`
+          : "";
     body = `<p class="small" style="margin:0"><span class="badge">Connected</span> <span class="muted">as ${esc(p.accountLabel || p.label)}${checked}. This count updates on its own.</span></p>${actions}`;
   } else if (p.state === "available") {
     const go = p.platform === "youtube"
       ? `<button type="button" class="btn small-btn" onclick="return ytConnect()">Connect YouTube</button>`
       : p.platform === "tiktok"
         ? `<button type="button" class="btn small-btn" onclick="return ttConnect()">Connect TikTok</button>`
-        : `<button type="button" class="btn small-btn" onclick="return igConnect()">Connect Instagram</button>`;
+        : p.platform === "facebook"
+          ? `<button type="button" class="btn small-btn" onclick="return fbConnect()">Connect Facebook</button>`
+          : `<button type="button" class="btn small-btn" onclick="return igConnect()">Connect Instagram</button>`;
     const does = p.platform === "youtube"
       ? "Connect it and your subscriber count verifies itself and stays up to date on its own."
       : p.platform === "tiktok"
         ? "Connect it and your follower count verifies itself and stays up to date on its own. TikTok does not share audience cities through this connection, so your local shares stay self-reported."
-        : "Connect it and your follower count syncs itself, and your local audience shares get checked against Instagram's own city data: markets that match earn the Verified mark.";
+        : p.platform === "facebook"
+          ? "Connect it, pick the Page you run, and your follower count syncs itself, and your local audience shares get checked against Facebook's own city data: markets that match earn the Verified mark."
+          : "Connect it and your follower count syncs itself, and your local audience shares get checked against Instagram's own city data: markets that match earn the Verified mark.";
     body = `<p class="small muted" style="margin:0 0 6px">Not connected. ${does}</p>${go}`;
   } else if (p.platform === "youtube") {
     body = `<p class="small muted" style="margin:0">Coming soon: YouTube connect is being switched on. Until it opens, your subscriber count stays typed by you.</p>`;
@@ -22446,11 +22462,78 @@ function caRowHtml(p) {
   } else if (p.platform === "tiktok") {
     body = `<p class="small muted" style="margin:0">Coming soon: TikTok connect is being prepared. For now your TikTok count stays typed by you.${c.tiktokHandle ? ` Your TikTok handle on file: @${esc(String(c.tiktokHandle).replace(/^@/, ""))}.` : ""}</p>`;
   } else if (p.platform === "facebook") {
-    body = `<p class="small muted" style="margin:0">Facebook connect is covered by the same Meta review as Instagram, so it is not open yet. ${c.facebookUrl ? `Your Facebook link on your profile: ${esc(c.facebookUrl)}.` : "Add your Facebook profile or Page link under Your links on this page."} Your Facebook count stays typed by you until the review clears.</p>`;
+    body = `<p class="small muted" style="margin:0">Facebook connect is in review with Meta under its own App Review, separate from Instagram, so it is not open yet. ${c.facebookUrl ? `Your Facebook link on your profile: ${esc(c.facebookUrl)}.` : "Add your Facebook profile or Page link under Your links on this page."} Your Facebook count stays typed by you until the review clears.</p>`;
   } else {
     body = `<p class="small muted" style="margin:0">Not connected.</p>`;
   }
   return `<div style="padding:10px 0;border-top:1px solid var(--line)"><p style="margin:0 0 4px"><strong>${esc(p.label)}</strong></p>${body}</div>`;
+}
+
+// Facebook connect (Build -404, merged from the Dec 12 connect lane): the Instagram
+// lane's shape, word for word where the shape is the same. The
+// connected account is a Page the creator manages, picked in
+// the Connected accounts row when they run more than one.
+function fbConnect() {
+  window.location.href = "/api/me/platforms/facebook/start";
+  return false;
+}
+
+async function fbSyncNow() {
+  try {
+    const data = await api("POST", "/me/platforms/facebook/sync");
+    state.user = data.user;
+    if (data.ok === false) state.fbNotice = "syncerror";
+    else if (data.status === "below_minimum") state.fbNotice = "below";
+    else if (data.status === "no_data") state.fbNotice = "nodata";
+    else if (data.status === "verified") state.fbNotice = "verified";
+    rerenderProfileTab();
+  } catch (err) {
+    state.fbNotice = "syncerror";
+    rerenderProfileTab();
+  }
+  return false;
+}
+
+async function fbSelectPage(pageId) {
+  if (!pageId) return false;
+  try {
+    const data = await api("POST", "/me/platforms/facebook/page", { pageId });
+    state.user = data.user;
+    if (data.ok === false) state.fbNotice = "syncerror";
+    rerenderProfileTab();
+  } catch (err) {
+    state.fbNotice = "syncerror";
+    rerenderProfileTab();
+  }
+  return false;
+}
+
+async function fbDisconnect() {
+  if (!confirm("Disconnect Facebook? Your last synced follower count stays on your profile as a number you type and can edit, and your local shares go back to self-reported: the Verified mark comes off, because it is backed by this connection.")) return false;
+  try {
+    const data = await api("POST", "/me/platforms/facebook/disconnect");
+    state.user = data.user;
+    rerenderProfileTab();
+  } catch (err) {
+    state.fbNotice = "syncerror";
+    rerenderProfileTab();
+  }
+  return false;
+}
+
+function fbNoticeHtml() {
+  const v = state.fbNotice;
+  if (!v) return "";
+  state.fbNotice = null;
+  if (v === "connected") return `<div class="notice"><strong>Facebook is connected.</strong> Your Page follower count now updates on its own, and your local shares are checked against Facebook's city data. See the audience section below.</div>`;
+  if (v === "verified") return `<div class="notice"><strong>Checked, and verified.</strong> Facebook's city data matches your stated local share in at least one market, so the Verified mark is on. Details in your audience section below.</div>`;
+  if (v === "below") return `<div class="notice blue"><strong>Facebook is connected.</strong> Pages under 100 followers do not get city data from Meta, so your local shares stay self-reported for now; your follower count is synced.</div>`;
+  if (v === "nodata") return `<div class="notice blue"><strong>Facebook is connected.</strong> It has not shared city data yet (that can lag about 48 hours), so your local shares stay self-reported until it lands.</div>`;
+  if (v === "nopage") return `<div class="notice"><strong>That Facebook account does not manage a Page.</strong> Facebook connect reads a Page you manage, so nothing was connected. Connect again with an account that runs your Page.</div>`;
+  if (v === "error") return `<div class="notice"><strong>Facebook connect did not finish.</strong> Nothing changed. You can try again from your audience section below.</div>`;
+  if (v === "unavailable") return `<div class="notice blue"><strong>Facebook connect is in review with Meta.</strong> Until it clears, your local shares stay typed by you and labeled Self-reported.</div>`;
+  if (v === "syncerror") return `<div class="notice"><strong>That sync did not come through.</strong> Your last checked state stands. Try Sync now again in a bit.</div>`;
+  return "";
 }
 
 function ttNoticeHtml() {
@@ -23623,6 +23706,7 @@ function creatorProfileHtml(u) {
     <div id="form-error"></div>
     ${ytNoticeHtml()}
     ${igNoticeHtml()}
+    ${fbNoticeHtml()}
     ${ttNoticeHtml()}
     ${u.profileCompletion && !u.profileCompletion.complete ? `<div class="notice blue">${T("Your profile is not finished yet. Still needed to go live:", "Tu perfil aún no está terminado. Todavía falta para estar activo:")} ${u.profileCompletion.items.filter((i) => i.required && !i.done).map((i) => esc(i.label)).join(", ")}. ${T("Fill in the fields below and save. Businesses cannot see you, and you cannot take offers, until your profile is finished.", "Llena los campos de abajo y guarda. Los negocios no pueden verte, y no puedes aceptar ofertas, hasta que tu perfil esté terminado.")}</div>` : ""}
     <form onsubmit="return doUpdateCreator(event)">
@@ -45023,6 +45107,14 @@ function previewDashboardHtml(d) {
     const ttParam = params.get("tt");
     if (ttParam && state.user && state.user.role === "creator") {
       state.ttNotice = ttParam.trim().slice(0, 24);
+      state.tab = "Profile";
+      try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* cosmetic only */ }
+    }
+    // A Facebook connect return (/?fb=<status>, Build -404)
+    // lands the same way, on the same audience section.
+    const fbParam = params.get("fb");
+    if (fbParam && state.user && state.user.role === "creator") {
+      state.fbNotice = fbParam.trim().slice(0, 24);
       state.tab = "Profile";
       try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* cosmetic only */ }
     }

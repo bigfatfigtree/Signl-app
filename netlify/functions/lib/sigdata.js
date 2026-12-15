@@ -626,7 +626,8 @@ function buildCreatorFacts(d) {
       const av = c.audienceVerification || null;
       const per = (av && av.perMarket) || {};
       const verifiedMarkets = Object.keys(per).filter((m) => per[m] && per[m].withinTolerance === true);
-      const belowSelf = Object.keys(per).filter((m) => per[m] && per[m].withinTolerance !== true && typeof per[m].igPct === "number" && typeof per[m].selfPct === "number" && per[m].igPct < per[m].selfPct).map((m) => ({ market: m, igPct: per[m].igPct, selfPct: per[m].selfPct }));
+      const provPct = (e) => (typeof e.pct === "number" ? e.pct : (av && av.source === "facebook" ? e.fbPct : e.igPct));
+      const belowSelf = Object.keys(per).filter((m) => per[m] && per[m].withinTolerance !== true && typeof provPct(per[m]) === "number" && typeof per[m].selfPct === "number" && provPct(per[m]) < per[m].selfPct).map((m) => ({ market: m, igPct: provPct(per[m]), selfPct: per[m].selfPct }));
       const stale = !!(av && av.status === "verified" && av.verifiedAt && Date.now() - Date.parse(av.verifiedAt) > 45 * 86400000);
       return {
         status: !av ? "self_reported" : (av.status === "verified" ? (stale ? "stale" : "verified") : "self_reported"),
@@ -637,6 +638,9 @@ function buildCreatorFacts(d) {
         verifiedAt: av ? av.verifiedAt || null : null,
         igConnected: !!((c.platformSync || {}).instagram),
         igConfigured: !!d.igConfigured,
+        source: av ? av.source || "instagram" : null,
+        fbConnected: !!((c.platformSync || {}).facebook),
+        fbConfigured: !!d.fbConfigured,
       };
     })(),
     // Build -123: connected accounts, read from the same
@@ -657,7 +661,7 @@ function buildCreatorFacts(d) {
         instagram: row("instagram"),
         youtube: row("youtube"),
         tiktok: { state: "planned" },
-        facebook: { state: "in_review" },
+        facebook: (sync.facebook ? row("facebook") : { state: "in_review" }),
         google: { linked: !!(u.google && u.google.sub), email: u.google ? u.google.email || null : null },
         ytConfigured: !!d.ytConfigured,
       };
@@ -868,7 +872,7 @@ function factsLines(role, f) {
   const cnRow = (label, r, gate) => r && r.connected
     ? `${label}: connected${r.accountLabel ? ` as ${r.accountLabel}` : ""}${r.lastSyncAt ? `, followers last checked ${String(r.lastSyncAt).slice(0, 10)}` : ""}${r.verified ? " (count synced)" : ""}`
     : `${label}: not connected${gate ? ` (${gate})` : ""}`;
-  lines.push(`Connected accounts: ${cnRow("Instagram", cn.instagram)}; ${cnRow("YouTube", cn.youtube, cn.ytConfigured ? "connect is open on their Profile" : "connect is being switched on")}; TikTok: connect is being prepared, so the count stays self-reported; Facebook: connect is covered by the same Meta review as Instagram. Google sign-in: ${cn.google && cn.google.linked ? `linked${cn.google.email ? ` as ${cn.google.email}` : ""}, so they can sign in with Google` : "not linked; they sign in with email and password, and can link Google in Settings"}.`);
+  lines.push(`Connected accounts: ${cnRow("Instagram", cn.instagram)}; ${cnRow("YouTube", cn.youtube, cn.ytConfigured ? "connect is open on their Profile" : "connect is being switched on")}; TikTok: connect is being prepared, so the count stays self-reported; Facebook: connect is in review with Meta under Facebook's own App Review (separate from Instagram's), so the count stays self-reported until it clears. Google sign-in: ${cn.google && cn.google.linked ? `linked${cn.google.email ? ` as ${cn.google.email}` : ""}, so they can sign in with Google` : "not linked; they sign in with email and password, and can link Google in Settings"}.`);
   lines.push(f.regularsBroughtIn && f.regularsBroughtIn.total > 0
     ? `Regulars they have brought in: ${fmt(f.regularsBroughtIn.total)} counted ${plural(f.regularsBroughtIn.total, "customer")} through the door in total — ${fmt(f.regularsBroughtIn.customers)} first counted visits${f.regularsBroughtIn.cameBacks ? ` and ${fmt(f.regularsBroughtIn.cameBacks)} came back within a month` : ""}. Counted means a customer used their code at a register and Magpie logged it; nothing is estimated. The counter sits on their Numbers page and, once it is above zero, on their public booking page.`
     : "Regulars they have brought in: 0 counted so far. The count starts the first time a customer uses their code at a business's register; it is never estimated or filled in.");
@@ -1626,28 +1630,29 @@ function answerCreator(f, q, t) {
         return linked("Connecting YouTube lets Magpie read your real subscriber count from YouTube itself: it verifies itself and stays up to date on its own, and businesses see a Synced mark. The connect button is in the audience stack on your Profile, and in Connected accounts right below it.", "Connect YouTube on my Profile", "cr-profile");
       }
       if (hasWord(t, "tiktok")) return "TikTok connect is being prepared, so it is not open yet. For now your TikTok count stays typed by you and labeled Self-reported; the day connect opens, it starts verifying itself like YouTube does.";
-      return "Facebook connect is covered by the same Meta review as Instagram, so it is not open yet. Your Facebook Page link lives in Your links on your Profile, and your Facebook count stays typed by you until the review clears.";
+      return "Facebook connect is in review with Meta under its own App Review, separate from Instagram, so it is not open yet. Your Facebook Page link lives in Your links on your Profile, and your Facebook count stays typed by you until that review clears.";
     }
     const bits = [];
     bits.push(cn.instagram && cn.instagram.connected ? `Instagram is connected${cn.instagram.accountLabel ? ` as ${cn.instagram.accountLabel}` : ""}${cn.instagram.lastSyncAt ? ` (followers last checked ${day(cn.instagram.lastSyncAt)})` : ""}: your count syncs itself and your local shares are checked against Instagram's city data` : "Instagram is not connected, so your Instagram count and local shares stay self-reported");
     bits.push(cn.youtube && cn.youtube.connected ? `YouTube is connected${cn.youtube.accountLabel ? ` as ${cn.youtube.accountLabel}` : ""}${cn.youtube.lastSyncAt ? ` (subscribers last checked ${day(cn.youtube.lastSyncAt)})` : ""}: your subscriber count syncs itself` : `YouTube is not connected${cn.ytConfigured ? ": connect it and your subscriber count verifies itself" : " yet: connect is being switched on"}`);
     bits.push("TikTok connect is being prepared");
-    bits.push("Facebook connect waits on the same Meta review as Instagram");
+    bits.push("Facebook connect waits on its own Meta App Review, separate from Instagram");
     bits.push(cn.google && cn.google.linked ? `Google is linked${cn.google.email ? ` as ${cn.google.email}` : ""} for sign-in` : "Google is not linked for sign-in (Settings, under Your account, links it)");
     return linked(`Your connected accounts: ${bits.join(". ")}. Connecting a platform is what turns a typed, self-reported count into a verified one that updates on its own. The full list lives in Connected accounts on your Profile.`, "Open Connected accounts", "cr-profile");
   }
   if (hasPhrase(t, "verified", "verification") && hasPhrase(t, "local", "audience", "share", "instagram", "mean", "work")) {
     const av = f.audienceVerification || {};
+    const srcName = av.source === "facebook" ? "Facebook" : "Instagram";
     if (hasPhrase(t, "what does verified mean", "what is verified", "what does the verified", "how does verification work", "how is it verified")) {
-      return "Verified means Instagram's own city data agrees with the local share on your profile, within 10 points, for that market. Your stated number never changes; Verified is a mark next to it, and when two creators score the same, the verified one ranks first. Connect Instagram on your Profile to be checked.";
+      return `Verified means ${srcName}'s own city data agrees with the local share on your profile, within 10 points, for that market. Your stated number never changes; Verified is a mark next to it, and when two creators score the same, the verified one ranks first. Connect ${srcName} on your Profile to be checked.`;
     }
-    if (!av.igConnected) return av.igConfigured
-      ? linked("Not yet: your local shares are self-reported, typed by you and not checked. Connect Instagram on your Profile and Instagram's city data does the checking.", "Open my Profile", "cr-profile")
-      : "Not yet: your local shares are self-reported, typed by you and not checked. Instagram connect is in review with Meta; it opens on your Profile the day it clears.";
-    if (av.status === "verified") return `Verified in ${av.verifiedMarkets.join(", ")}: Instagram's city data matches your stated share there within 10 points.${av.belowSelf && av.belowSelf.length ? ` Heads up: in ${av.belowSelf.map((b) => `${b.market}, Instagram shows ${b.igPct}% against your stated ${b.selfPct}%`).join("; ")}. Updating your stated share keeps your profile honest.` : ""}`;
-    if (av.note === "below_100") return "Instagram has not shared city data for your account: accounts under 100 followers do not get city data from Meta, so your shares stay self-reported for now. Your follower count itself is synced.";
-    if (av.note === "no_city_data") return "Instagram has not shared city data yet (it can lag about 48 hours, and new connections start empty). Your shares stay self-reported until it lands; Sync now on your Profile re-checks.";
-    return `Checked, and no market matched within 10 points yet, so your shares stay labeled self-reported.${av.belowSelf && av.belowSelf.length ? ` In ${av.belowSelf.map((b) => `${b.market} Instagram shows ${b.igPct}% against your stated ${b.selfPct}%`).join("; ")}.` : ""} Your stated numbers never change on their own; if Instagram's are closer to the truth, updating them is what earns the mark.`;
+    if (!av.igConnected && !av.fbConnected) return (av.source === "facebook" ? av.fbConfigured : av.igConfigured)
+      ? linked(`Not yet: your local shares are self-reported, typed by you and not checked. Connect ${srcName} on your Profile and ${srcName}'s city data does the checking.`, "Open my Profile", "cr-profile")
+      : `Not yet: your local shares are self-reported, typed by you and not checked. ${srcName} connect is in review with Meta; it opens on your Profile the day it clears.`;
+    if (av.status === "verified") return `Verified in ${av.verifiedMarkets.join(", ")}: ${srcName}'s city data matches your stated share there within 10 points.${av.belowSelf && av.belowSelf.length ? ` Heads up: in ${av.belowSelf.map((b) => `${b.market}, ${srcName} shows ${b.igPct}% against your stated ${b.selfPct}%`).join("; ")}. Updating your stated share keeps your profile honest.` : ""}`;
+    if (av.note === "below_100") return `${srcName} has not shared city data for your account: accounts under 100 followers do not get city data from Meta, so your shares stay self-reported for now. Your follower count itself is synced.`;
+    if (av.note === "no_city_data") return `${srcName} has not shared city data yet (it can lag about 48 hours, and new connections start empty). Your shares stay self-reported until it lands; Sync now on your Profile re-checks.`;
+    return `Checked, and no market matched within 10 points yet, so your shares stay labeled self-reported.${av.belowSelf && av.belowSelf.length ? ` In ${av.belowSelf.map((b) => `${b.market} ${srcName} shows ${b.igPct}% against your stated ${b.selfPct}%`).join("; ")}.` : ""} Your stated numbers never change on their own; if ${srcName}'s are closer to the truth, updating them is what earns the mark.`;
   }
   // Local reach (mine)
   if ((hasPhrase(t, "my local") || (hasWord(t, "local") && hasPhrase(t, "mine", "my %", "my percent", "my share"))) && !hasPhrase(t, "what is local", "what does local")) {

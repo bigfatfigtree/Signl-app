@@ -21,9 +21,9 @@ const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 const buildSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8");
 const themeSrc = fs.readFileSync(path.join(ROOT, "public/theme-v3.css"), "utf8");
-check("stamp is 2026.12.15-402 in build.js", buildSrc.includes('exports.BUILD_ID = "2026.12.15-402"'));
-check("stamp is 2026.12.15-402 in the shell", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-402"') && (indexHtml.match(/2026\.12\.15-402/g) || []).length >= 5);
-check("LOADER RULE: router store.get( count still 616 (610 at the -395 banner base + 2 sanctioned from the -395 page-signup merge: handlePageSignup's point get of the just-created user record and its fresh re-read before the welcome-outcome stamp; + 1 sanctioned from Build -399: the pageview beacon-rows snapshot point get of PAGE_VIEW_SNAPSHOT_KEY399; single-record reads by primary key, no prefix scans); + 3 sanctioned from Build -402: the bizapp converter's point gets (bizapp record, prior converted user, email index), keyed reads in the intake/admin conversion path only, no prefix scans", (routerSrc.match(/store\.get\(/g) || []).length === 616, String((routerSrc.match(/store\.get\(/g) || []).length));
+check("stamp is 2026.12.15-404 in build.js", buildSrc.includes('exports.BUILD_ID = "2026.12.15-404"'));
+check("stamp is 2026.12.15-404 in the shell", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-404"') && (indexHtml.match(/2026\.12\.15-404/g) || []).length >= 5);
+check("LOADER RULE: router store.get( count still 619 (610 at the -395 banner base + 2 sanctioned from the -395 page-signup merge: handlePageSignup's point get of the just-created user record and its fresh re-read before the welcome-outcome stamp; + 1 sanctioned from Build -399: the pageview beacon-rows snapshot point get of PAGE_VIEW_SNAPSHOT_KEY399; single-record reads by primary key, no prefix scans); + 3 sanctioned from Build -402: the bizapp converter's point gets (bizapp record, prior converted user, email index), keyed reads in the intake/admin conversion path only, no prefix scans; + 3 sanctioned from Build -404: the Facebook lane's point gets (the sync pass's user-record read and the sync/page routes' fresh user-record re-reads; single-record reads by primary key, no prefix scans)", (routerSrc.match(/store\.get\(/g) || []).length === 619, String((routerSrc.match(/store\.get\(/g) || []).length));
 check("copy verbatim: headline, thanks body, profile line", [
   'const FLB395_HEAD = "Launching soon";',
   'const FLB395_BODY = "Thanks for signing up, and for being a founding member. We are launching in the coming weeks, and we will notify you as soon as we do.";',
@@ -56,7 +56,7 @@ async function meAs(email) { const c = client(); const login = await c("POST", "
 try {
   execFileSync("node", ["scripts/qa-build395-seed.mjs", DB], { cwd: ROOT, stdio: "pipe" });
   startServer(); const bootRes = await waitUp(); check("dev server boots", !!bootRes);
-  check("bootstrap carries the -395 stamp", !!bootRes && bootRes.headers.get("x-signl-build") === "2026.12.15-402", bootRes && String(bootRes.headers.get("x-signl-build")));
+  check("bootstrap carries the -395 stamp", !!bootRes && bootRes.headers.get("x-signl-build") === "2026.12.15-404", bootRes && String(bootRes.headers.get("x-signl-build")));
   const boot0 = await (await fetch(BASE + "/api/bootstrap")).json();
   check("zero markets live at the start", !!boot0.launch && Object.values(boot0.launch.marketLive).every((v) => v === false));
 
