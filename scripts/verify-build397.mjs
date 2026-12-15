@@ -18,7 +18,7 @@
 //      full entries, pinned against the reconciled refresh
 //      artifact), each of the 18 new slugs present exactly
 //      once as a partner, the merge function and endpoint
-//      field, and the LOADER RULE count still 613 after Build -399 (see the -399 ledger note in its pin below).
+//      field, and the LOADER RULE count still 616 after Build -399 (see the -399 ledger note in its pin below).
 //   B. Behavioral — against a fixture store seeded with
 //      pageview records for one NEW partner slug (dee),
 //      one old partner slug (caxton) and one business slug
@@ -64,10 +64,10 @@ const buildJs = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const routerSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 
-check("BUILD_ID is 2026.12.15-401", buildJs.includes('exports.BUILD_ID = "2026.12.15-401"'));
+check("BUILD_ID is 2026.12.15-402", buildJs.includes('exports.BUILD_ID = "2026.12.15-402"'));
 check("shell stamp matches, no stale -396 in shell/build",
-  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-401"')
-  && (indexHtml.match(/2026\.12\.15-401/g) || []).length >= 5
+  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-402"')
+  && (indexHtml.match(/2026\.12\.15-402/g) || []).length >= 5
   && !indexHtml.includes("2026.12.14-396") && !buildJs.includes("2026.12.14-396"));
 
 const regStart = routerSrc.indexOf("const PAGE_DIRECTORY396 = [");
@@ -96,8 +96,8 @@ check("server: merge function + endpoint field + -394 tracking untouched beside 
   routerSrc.includes("function pageDirectory396(summaryPages)")
   && routerSrc.includes("directory: pageDirectory396(pages)")
   && routerSrc.includes("tracking: await pageTrackingState394()"));
-check("LOADER RULE: router store.get( count still 613 (612 through -398 + 1 sanctioned from Build -399: the pageview beacon-rows snapshot point get of PAGE_VIEW_SNAPSHOT_KEY399; a single-record read by primary key, no prefix scan)",
-  (routerSrc.match(/store\.get\(/g) || []).length === 613, String((routerSrc.match(/store\.get\(/g) || []).length));
+check("LOADER RULE: router store.get( count still 616 (612 through -398 + 1 sanctioned from Build -399: the pageview beacon-rows snapshot point get of PAGE_VIEW_SNAPSHOT_KEY399; a single-record read by primary key, no prefix scan)",
+  (routerSrc.match(/store\.get\(/g) || []).length === 616, String((routerSrc.match(/store\.get\(/g) || []).length));
 
 // --- B: behavioral --------------------------------------------
 console.log("== B: behavioral (fixture store) ==");

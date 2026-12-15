@@ -33,7 +33,7 @@ function part(t) { console.log(`\n== ${t}`); }
 const TOPICS = ["Food & Drink", "Coffee & Bakeries", "Bars & Nightlife", "Beauty & Hair", "Spa & Wellness", "Fitness", "Health & Medical", "Shopping & Retail", "Fashion & Style", "Things To Do & Events", "Hotels & Travel", "Home Services", "Cars & Auto", "Pets", "Family & Kids", "Sports", "Music", "Gaming & Tech", "Local Life", "Other"];
 
 part("A. Stamp + the one list");
-check("stamp: -371 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.15-401";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-401"'));
+check("stamp: -371 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.15-402";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-402"'));
 check("TOPIC_CATEGORIES is exactly the approved 19 + Other, in order", JSON.stringify(markets.TOPIC_CATEGORIES) === JSON.stringify(TOPICS), JSON.stringify(markets.TOPIC_CATEGORIES));
 check("the three old names are the one list (no separate vocabularies)", markets.CREATOR_CATEGORIES === markets.TOPIC_CATEGORIES && markets.BUSINESS_CATEGORIES === markets.TOPIC_CATEGORIES && markets.COMP_CATEGORIES === markets.TOPIC_CATEGORIES);
 check("pre-build asset check: every asset index.html references exists on disk", ["/styles.css", "/theme-v2.css", "/theme-v3.css", "/profile356.css", "/app.js"].every((a) => fs.existsSync(path.join(ROOT, "public", a.slice(1)))));
@@ -154,7 +154,7 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -371 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-401", String(bootRes.headers.get("x-signl-build")));
+  check("bootstrap carries the -371 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-402", String(bootRes.headers.get("x-signl-build")));
   const boot = await bootRes.json();
   check("bootstrap ships the one list on all three names", JSON.stringify(boot.creatorCategories) === JSON.stringify(TOPICS) && JSON.stringify(boot.businessCategories) === JSON.stringify(TOPICS) && JSON.stringify(boot.compCategories) === JSON.stringify(TOPICS));
   const OLD = ["Nightlife", "Beauty & Grooming", "Fitness & Wellness", "Health & Wellness", "Retail & Shopping", "Attractions & Events", "Local Services", "Lifestyle", "Restaurant", "Bar", "Coffee & Bakery", "Salon & Barbershop", "Fitness Studio", "Retail", "Attraction", "Brewery & Winery", "Medical & Dental", "Auto Services", "Pet Services", "Entertainment & Events", "Hotel & Stay", "Nonprofit", "Professional Services", "Restaurant meals", "Drinks & nightlife", "Beauty services", "Fitness classes & passes", "Health & wellness services", "Retail products", "Attractions & experiences"];

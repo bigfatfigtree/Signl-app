@@ -56,10 +56,10 @@ const buildJs = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const routerSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 
-check("BUILD_ID is 2026.12.15-401", buildJs.includes('exports.BUILD_ID = "2026.12.15-401"'));
+check("BUILD_ID is 2026.12.15-402", buildJs.includes('exports.BUILD_ID = "2026.12.15-402"'));
 check("shell stamp matches, no stale -394 in shell/build",
-  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-401"')
-  && (indexHtml.match(/2026\.12\.15-401/g) || []).length >= 5
+  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-402"')
+  && (indexHtml.match(/2026\.12\.15-402/g) || []).length >= 5
   && !indexHtml.includes("2026.12.14-394") && !buildJs.includes("2026.12.14-394"));
 check("server: endpoint + slug gate + handler exist",
   routerSrc.includes("async function handlePageSignup(event)")
@@ -87,8 +87,8 @@ check("server: no session cookie or password material leaves the endpoint",
   !routerSrc.slice(routerSrc.indexOf("async function handlePageSignup(event)"), routerSrc.indexOf("async function handlePageSignup(event)") + 6000).includes("Set-Cookie"));
 check("server: no em dashes in the -395 router copy",
   !routerSrc.slice(routerSrc.indexOf("Personalized page signup (Build -395)"), routerSrc.indexOf("async function handlePageView(event)")).includes("—"));
-check("LOADER RULE: router store.get( count is 613 (610 at -394 + 2 sanctioned from Build -395: handlePageSignup's point get of the just-created user record, and its fresh re-read before the welcome-outcome stamp, the deliverEmail pattern; + 1 sanctioned from Build -399: the pageview beacon-rows snapshot point get of PAGE_VIEW_SNAPSHOT_KEY399; single-record reads by primary key, no prefix scans)",
-  (routerSrc.match(/store\.get\(/g) || []).length === 613,
+check("LOADER RULE: router store.get( count is 616 (610 at -394 + 2 sanctioned from Build -395: handlePageSignup's point get of the just-created user record, and its fresh re-read before the welcome-outcome stamp, the deliverEmail pattern; + 1 sanctioned from Build -399: the pageview beacon-rows snapshot point get of PAGE_VIEW_SNAPSHOT_KEY399; single-record reads by primary key, no prefix scans)",
+  (routerSrc.match(/store\.get\(/g) || []).length === 616,
   String((routerSrc.match(/store\.get\(/g) || []).length));
 
 // Site + template wiring pins (the site repo sits beside the

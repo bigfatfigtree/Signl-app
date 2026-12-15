@@ -2524,8 +2524,14 @@ async function ingestFormSubmission({ formType, at, fields, source, sourceRef })
     recordId = id; recordKind = "cityrequest";
   } else if (formType === "business-application") {
     const id = crypto.randomUUID();
-    await store.set(`bizapp:${id}`, { id, businessName: f.businessName || "", category: f.category || "", type: f.type || "", contactName: f.contactName || "", email: f.email || "", phone: f.phone || "", city: f.city || "", tierInterest: f.tierInterest || "", source: "netlify-form", sourceRef: sourceRef || null, createdAt: at || nowIso() });
+    const rec402 = { id, businessName: f.businessName || "", category: f.category || "", type: f.type || "", contactName: f.contactName || "", email: f.email || "", phone: f.phone || "", city: f.city || "", tierInterest: f.tierInterest || "", source: "netlify-form", sourceRef: sourceRef || null, createdAt: at || nowIso() };
+    await store.set(`bizapp:${id}`, rec402);
     recordId = id; recordKind = "bizapp";
+    // Build -402: a site-form application becomes a pending
+    // business account at application time (best-effort; the
+    // capture above is the record of truth and never gates on
+    // the conversion).
+    try { await convertBizappToBusinessAccount402(rec402); } catch (e) { console.error("Magpie bizapp conversion (form ingest) failed:", e); }
   }
   const ev = await logEvent({ type: "form_received", ts: at || null, subjectId: recordId, data: { source: source || "netlify_form", formType, city: f.city || null, businessName: f.businessName || null, email: f.email || null, handle: f.handle || null, recordId, recordKind, sourceRef: sourceRef || null } });
   return { recordId, recordKind, eventId: ev.id };
@@ -10628,6 +10634,23 @@ async function runApprovalFanout246() {
           if (!ranks246) ranks246 = creatorRanks(await allUsers());
           band = foundingBand(ranks246.approvedRank.get(target.id));
           mail = approvalEmail(target, band);
+        } else if (target.role === "business") {
+          // Build -402: a business converted from a site
+          // application never picked a password (its account was
+          // created from the application and is invitePending).
+          // Its approval email carries a set-password link from
+          // the existing reset machinery: the link sets the
+          // password, and the stashed ?open=profile takes them
+          // to their profile editor the moment they sign in.
+          // Businesses that registered in-app already have a
+          // password and get the standard wording.
+          let mailOpts;
+          if (target.business && target.business.fromBizappId && target.invitePending) {
+            const token = await issuePasswordResetToken(target);
+            const appBase = process.env.APP_URL || "https://app.magpielocal.com";
+            mailOpts = { setPasswordUrl: `${appBase}/?open=profile&reset=${token}` };
+          }
+          mail = businessApprovalEmail(target, mailOpts);
         } else {
           mail = businessApprovalEmail(target);
         }
@@ -13266,7 +13289,7 @@ function businessWelcomeActiveEmail(input) {
   return { subject, text: lines.join("\n"), html };
 }
 
-function businessApprovalEmail(user) {
+function businessApprovalEmail(user, opts) {
   const first = greetingName(user);
   const bizName = (user.business && user.business.businessName) || user.name || "your business";
   const listed = !!user.market && user.market !== UNLISTED && !!marketByName(user.market);
@@ -13274,14 +13297,31 @@ function businessApprovalEmail(user) {
   const place = listed ? marketTalkName(user.market) : user.city;
   const para1 = `Good news, and I get to deliver it personally: a real person reviewed your application, and ${bizName} is now a founding business in ${place}. You are part of the small group of businesses building Magpie here from the very start, and we do not take that lightly.`;
   const closing = `Welcome to the founding class of ${place}. We are glad you are building it with us.`;
+  // Build -402: a business converted from a site application never
+  // picked a password (its account was created from the
+  // application, invitePending). When the approval fan-out hands
+  // this builder a set-password link, the one step replaces the
+  // two: the link sets the password, and the stashed ?open=profile
+  // takes them to their profile editor the moment they sign in.
+  // Without the link the wording is byte-identical to before.
+  const setPw = opts && typeof opts.setPasswordUrl === "string" && opts.setPasswordUrl ? opts.setPasswordUrl : null;
+  const stepLines = setPw ? [
+    "One step and you are in. You applied on our site, so you never picked a password. This link sets yours, signs you in, and takes you straight to your business profile:",
+    setPw,
+    "The link works once. If it has expired, go to app.magpielocal.com, tap Sign in, then Forgot password, and use this email address. Same result.",
+    "On your profile, add your photos, your story, what a visit includes, and your location and hours, and check your category. That is the page creators see, and finishing it now means you are ready for opening day.",
+    "See your offers home: https://app.magpielocal.com/?open=offers",
+  ] : [
+    "Two quick steps and you are ready for opening day.",
+    "Finish your business profile: https://app.magpielocal.com/?open=profile",
+    "See your offers home: https://app.magpielocal.com/?open=offers",
+  ];
   const lines = [
     `Hi ${first},`,
     "",
     para1,
     "",
-    "Two quick steps and you are ready for opening day.",
-    "Finish your business profile: https://app.magpielocal.com/?open=profile",
-    "See your offers home: https://app.magpielocal.com/?open=offers",
+    ...stepLines,
     "",
     "1. Nothing charged until opening. Your plan starts when your market opens to bookings, never before.",
     "2. Founders pick first. Founding creators get first pick of your offers when the market opens.",
@@ -13301,9 +13341,14 @@ function businessApprovalEmail(user) {
     headline: `You're in, ${first}.`,
     paras: [
       `Good news, and I get to deliver it personally: a real person reviewed your application, and ${strong273(bizName)} is now a founding business in ${strong273(place)}. You are part of the small group of businesses building Magpie here from the very start, and we do not take that lightly.`,
-      "Two quick steps and you are ready for opening day.",
+      ...(setPw ? [
+        `One step and you are in. You applied on our site, so you never picked a password. The button below sets yours, signs you in, and takes you straight to your business profile. On your profile, add your photos, your story, what a visit includes, and your location and hours, and check your category. That is the page creators see, and finishing it now means you are ready for opening day.`,
+        `The link works once. If it has expired, go to app.magpielocal.com, tap Sign in, then Forgot password, and use this email address. Same result.`,
+      ] : [
+        "Two quick steps and you are ready for opening day.",
+      ]),
     ],
-    cta: { label: "Finish my business profile", href: "https://app.magpielocal.com/?open=profile" },
+    cta: setPw ? { label: "Set my password and finish my profile", href: setPw } : { label: "Finish my business profile", href: "https://app.magpielocal.com/?open=profile" },
     ctaSub: "Then see your offers home, where your campaigns will live.",
     perks: [
       { b: "Nothing charged until opening.", t: `Your plan starts when ${place} opens to bookings, never before.` },
@@ -28058,8 +28103,209 @@ async function handleFoundingApplication(event) {
   // request is the visitor's own browser, so the visitor
   // cookie joins it to its source when present.
   try { await recordSiteConversion324(event, { flow: "business", stage: "submitted" }); } catch (e) { /* analytics never blocks an application */ }
+  // Build -402: the application becomes a pending business
+  // account at application time, so the applicant never has to
+  // sign up again. Best-effort: a conversion failure never
+  // fails the application that is already saved.
+  try { await convertBizappToBusinessAccount402(rec); } catch (e) { console.error("Magpie bizapp conversion (fallback intake) failed:", e); }
   return json(200, { ok: true, id: rec.id }, cors);
 }
+
+// ---------- Build -402: business applications become accounts ----------
+// Jeff (2026-12-15): a business that applied on the site must
+// never have to sign up again. Before this build, a site-form
+// applicant existed only as a bizapp:{id} capture record: no
+// user account, nothing for an admin to approve, and no email
+// at approval time (the approval fan-out's business branch was
+// only reachable for accounts created in-app). Now every real
+// application creates the beginning of a business profile: a
+// pending business user record prefilled from the application,
+// stamped with its source application id. Jeff approves it in
+// Admin exactly like a creator, and the approval fan-out sends
+// the business approval email; for a converted account (which
+// never picked a password) that email carries a set-password
+// link from the existing reset machinery (see the fan-out).
+// Idempotent by construction: a converted application carries
+// convertedUserId, and the email index is the second lock, so
+// a re-run can never create a duplicate account.
+function bizappLooksTest402(rec) {
+  const hay = `${(rec && rec.businessName) || ""} ${(rec && rec.contactName) || ""} ${(rec && rec.email) || ""}`.toLowerCase();
+  return /health[- ]?probe|test[- ]?probe|probe[- ]?delete|@example\.com|@joinsignl\.com|@magpielocal\.com/.test(hay);
+}
+
+async function convertBizappToBusinessAccount402(rec) {
+  if (!rec || !rec.id) return { converted: false, reason: "no_record" };
+  const email = String(rec.email || "").toLowerCase().trim();
+  const bizName = String(rec.businessName || "").trim();
+  if (!isEmail(email) || !bizName) return { converted: false, reason: "missing_fields" };
+  if (bizappLooksTest402(rec)) return { converted: false, reason: "test_record" };
+  const fresh = (await store.get(`bizapp:${rec.id}`)) || rec;
+  if (fresh.convertedUserId) {
+    const prior = await store.get(`user:${fresh.convertedUserId}`);
+    if (prior) return { converted: false, already: true, userId: prior.id };
+  }
+  const idx = await store.get(`email:${email}`);
+  if (idx && idx.userId) {
+    // The person already has an account (any role): link the
+    // application to it and stop. Never a second account, and
+    // the existing account is never modified here.
+    await store.set(`bizapp:${rec.id}`, { ...fresh, convertedUserId: idx.userId, convertedAt: fresh.convertedAt || nowIso(), conversionNote: "existing_account" });
+    return { converted: false, already: true, userId: idx.userId };
+  }
+  const ts = nowIso();
+  const appliedAt = rec.createdAt && Number.isFinite(Date.parse(rec.createdAt)) ? new Date(Date.parse(rec.createdAt)).toISOString() : ts;
+  // Market: the typed city through the same resolver the claim
+  // flow uses. A city that resolves to exactly one market files
+  // there; anything else files as an unlisted city (the admin
+  // files it when the market is listed), never a guess.
+  const res = resolveTypedCity(String(rec.city || ""), {});
+  let market = UNLISTED;
+  let city = res.city || String(rec.city || "").split(",")[0].trim();
+  let state = res.state || null;
+  let country = res.country || "";
+  if (res.status === "unique" && res.market) {
+    market = res.market;
+    city = res.city;
+    state = res.state || null;
+    const mk = marketByName(res.market);
+    country = res.country || (mk && mk.country) || (state ? "United States" : "");
+  } else if (state && !country) {
+    country = "United States";
+  }
+  // The account rides the partner-seat invite pattern: a random
+  // temporary password nobody knows (not Jeff, not us), and
+  // invitePending, so the approval email's set-password link is
+  // how the applicant takes ownership. Terms are NOT stamped:
+  // they never tapped an agreement, and the app's own terms
+  // prompt owns that moment at first sign-in.
+  const tempPassword = crypto.randomBytes(24).toString("hex");
+  const pw = auth.hashPassword(tempPassword);
+  const cats = cleanBusinessCategories354(null, rec.category);
+  const categories = cats.length ? cats : ["Other"];
+  const user = {
+    id: crypto.randomUUID(),
+    role: "business",
+    email,
+    name: String(rec.contactName || "").trim().slice(0, 120) || bizName,
+    passwordSalt: pw.salt,
+    passwordHash: pw.hash,
+    status: "pending",
+    tester: false,
+    market,
+    city,
+    state,
+    country,
+    createdAt: appliedAt,
+    updatedAt: ts,
+    reviewedAt: null,
+    reviewedBy: null,
+    termsVersion: null,
+    termsAcceptedAt: null,
+    marketingEmailConsent: false,
+    marketingConsentAt: null,
+    creator: null,
+    invitePending: true,
+    signupSource: "bizapp",
+    business: {
+      currency: currencyForMarket(market).code,
+      businessName: plausibleBizName(bizName) || bizName,
+      categories,
+      category: categories[0],
+      categoryOther: "",
+      neighborhood: "",
+      zip: "",
+      moment: null,
+      posProvider: null,
+      posOther: "",
+      applicationSource: "form",
+      baseline: null,
+      about: "",
+      phone: String(rec.phone || "").trim().slice(0, 60),
+      plan: null,
+      planName: null,
+      planPriceMonthly: null,
+      planMinMonths: null,
+      billingStatus: "No plan yet. Your first campaign is free, and you pick a founding plan only after you use it.",
+      planSelectedAt: null,
+      freeCampaignEntitlement: { state: "available", grantedAt: ts, usedAt: null, offerId: null },
+      accessState: "founding",
+      activatedAt: null,
+      activatedBy: null,
+      reviewLinks: {},
+      discountEnabled: false,
+      discountPct: null,
+      referralUrl: "",
+      referralCode: "",
+      referralNote: "",
+      monthlyTalentBudget: MANAGED_TALENT_BUDGET_DEFAULT,
+      freeFirstCampaign: { state: "available", grantedAt: ts, offerId: null, bookingId: null, completedAt: null },
+      fromBizappId: rec.id,
+      fromApplication: { bizappId: rec.id, source: rec.source || null, type: String(rec.type || ""), tierInterest: String(rec.tierInterest || ""), appliedAt, lang: rec.lang || null },
+    },
+  };
+  await store.set(`user:${user.id}`, user);
+  await store.set(`email:${email}`, { userId: user.id });
+  await store.set(`bizapp:${rec.id}`, { ...fresh, convertedUserId: user.id, convertedAt: ts });
+  await logEvent({ type: "business_account_converted", actorId: null, actorRole: "system", subjectId: user.id, market: market === UNLISTED ? null : market, data: { bizappId: rec.id, email, source: rec.source || null, appliedAt, via: "build_402" } });
+  return { converted: true, userId: user.id };
+}
+
+// The batch pass: every bizapp on record reconciled against the
+// account register. dryRun reports the same buckets without
+// writing anything (the inventory Jeff sees); a real run
+// converts what is convertible and links the rest. Also names
+// the already-approved real businesses that never got an
+// approval email (the one-time catch-up list, Jeff's call).
+// Admin-triggered only (see the route below); never on the
+// request path.
+async function runBizappConversion402(opts) {
+  const dryRun = !!(opts && opts.dryRun);
+  const rows = await store.list("bizapp:");
+  const users = await allUsers();
+  const byEmail = new Map();
+  for (const u of users) {
+    const e = String((u && u.email) || "").toLowerCase();
+    if (e && !byEmail.has(e)) byEmail.set(e, u);
+  }
+  const out = { dryRun, total: rows.length, converted: [], wouldConvert: [], alreadyAccount: [], alreadyConverted: [], testExcluded: [], skipped: [], approvedBusinessesWithoutApprovalEmail: [] };
+  const seenEmails = new Set();
+  for (const row of rows) {
+    const rec = row && row.value;
+    if (!rec || !rec.id) continue;
+    const email = String(rec.email || "").toLowerCase().trim();
+    const brief = { bizappId: rec.id, businessName: rec.businessName || "", contactName: rec.contactName || "", email, city: rec.city || "", source: rec.source || null, appliedAt: rec.createdAt || null };
+    if (bizappLooksTest402(rec)) { out.testExcluded.push(brief); continue; }
+    if (!isEmail(email) || !String(rec.businessName || "").trim()) { out.skipped.push({ ...brief, reason: "missing_fields" }); continue; }
+    if (rec.convertedUserId) { out.alreadyConverted.push({ ...brief, userId: rec.convertedUserId }); continue; }
+    const existing = byEmail.get(email);
+    if (existing) {
+      out.alreadyAccount.push({ ...brief, userId: existing.id, role: existing.role, status: existing.status });
+      if (!dryRun && !seenEmails.has(email)) {
+        try { await convertBizappToBusinessAccount402(rec); } catch (e) { /* linking is best-effort inside the batch */ }
+      }
+      seenEmails.add(email);
+      continue;
+    }
+    if (seenEmails.has(email)) { out.skipped.push({ ...brief, reason: "duplicate_application" }); continue; }
+    seenEmails.add(email);
+    if (dryRun) { out.wouldConvert.push(brief); continue; }
+    try {
+      const r = await convertBizappToBusinessAccount402(rec);
+      if (r.converted) out.converted.push({ ...brief, userId: r.userId });
+      else if (r.already) out.alreadyAccount.push({ ...brief, userId: r.userId });
+      else out.skipped.push({ ...brief, reason: r.reason || "not_converted" });
+    } catch (e) {
+      out.skipped.push({ ...brief, reason: String(e && e.message || e).slice(0, 160) });
+    }
+  }
+  for (const u of users) {
+    if (!u || u.role !== "business" || u.status !== "approved" || isTester(u)) continue;
+    const sent = await approvalEmailAlreadySent239(u.id);
+    if (!sent) out.approvedBusinessesWithoutApprovalEmail.push({ userId: u.id, businessName: (u.business && u.business.businessName) || u.name || "", email: u.email || "", market: u.market || null, createdAt: u.createdAt || null });
+  }
+  return out;
+}
+
 
 // Sig Writes Your Pitch (Build -33, Jeff, 2026-10-29): a
 // one-line intro drafted from the creator's REAL record only:
@@ -35054,6 +35300,24 @@ async function route(event) {
         termsVersion: TERMS_VERSION, managedTalentBudgetDefault: MANAGED_TALENT_BUDGET_DEFAULT,
       },
     });
+  }
+
+  // Build -402: the business-application conversion pass.
+  // POST /api/admin/bizapps/convert with {dryRun:true} returns
+  // the reconciled inventory (every bizapp on record against
+  // the account register); without dryRun it converts the real
+  // applicants who have no account yet into pending business
+  // accounts. Auth mirrors the sweep blocks: the sweep token,
+  // or an admin session. It approves nothing and emails
+  // nobody: the approval email fires only when Jeff approves
+  // each account in Admin.
+  if (method === "POST" && seg[0] === "admin" && seg[1] === "bizapps" && seg[2] === "convert") {
+    const token = process.env.SIGNL_SWEEP_TOKEN;
+    const tokenOk = !!token && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"]) === token;
+    if (!tokenOk && (!user || user.role !== "admin")) return err(403, "Admin only");
+    const b = parseBody(event);
+    const summary = await runBizappConversion402({ dryRun: !!(b && b.dryRun) });
+    return json(200, { ok: true, conversion: summary });
   }
 
   // Biz Dev sweep trigger (Build -157). Placement note: this
@@ -52233,4 +52497,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest395: { pageSignupWelcomeEmail395 }, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __buildersForTest380: { mgrHandoffEmail380, managerApplicationRejectionEmail380, createManagerAccount380 }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294, __notifForTest383: { notifyMarketPartners383, partnerMarkets383, enrichNoteActors383, partnerSignupNote383, notifyCreatorManager383 } };
+module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest395: { pageSignupWelcomeEmail395 }, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __buildersForTest380: { mgrHandoffEmail380, managerApplicationRejectionEmail380, createManagerAccount380 }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, __bizappForTest402: { convertBizappToBusinessAccount402, runBizappConversion402, bizappLooksTest402 }, claimsSignups294, etDayBounds294, etDateStr294, __notifForTest383: { notifyMarketPartners383, partnerMarkets383, enrichNoteActors383, partnerSignupNote383, notifyCreatorManager383 } };
