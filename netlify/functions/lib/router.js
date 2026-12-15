@@ -27284,12 +27284,61 @@ function pageViewFeed321(rows, sinceIso) {
   return events.filter((e) => !since || e.at > since);
 }
 
+// Build -398: the Partner Viewer pageview read path (Jeff's
+// report, 2026-12-15: "Partner view is not working for me in
+// my admin view"). Both read surfaces, GET /admin/page-views
+// and GET /api/page-view-feed, used to list the whole
+// pageview: prefix, which fetches the VALUES of every key
+// under it: the beacon rows the site writes per open AND
+// the per-user daily counter rows countPageview writes
+// (pageview:{yyyy-mm-dd}:{userId}). Only beacon rows can
+// contribute to either surface (both aggregations skip any
+// value without a string slug and an at), so the counter
+// rows were pure cost, and they grow every day. On
+// production the feed measured 15.5 to 17.6 seconds (492
+// events, 65 views) while the app client aborts at 12
+// seconds, so the Partner Viewer always failed for Jeff;
+// fixture stores answer in milliseconds, which is why
+// local proofs passed (the -173 lesson: cost reasoned at
+// fixture latency, not production per-get latency).
+//
+// This loader scopes the read to the beacon keyspace:
+// cost now scales with beacon rows only. The key listing
+// is metadata-only and paginated, the per-user counter
+// rows' values are never fetched (their keys fail the
+// strict beacon shape PAGE_VIEW_KEY322, the same shape
+// the ingest writes), and the beacon values that remain
+// are fetched through the store's bounded-concurrency
+// getMany, never a serial per-key loop. Repeat reads are
+// memo-served under the -210 discipline: the memo keys on
+// the pageview prefix version, so any pageview write in
+// this process invalidates it instantly, cross-container
+// staleness is bounded by the 30 second TTL backstop, and
+// when the store offers no version counter the loader
+// fetches directly. The classify sweep and the pageviews
+// dataset export deliberately stay on the full prefix
+// list: the sweep stamps stored records, and the export
+// IS the per-user rows.
+const pageViewBeaconMemo398 = new Map();
+async function pageViewBeaconRows398() {
+  if (!store.versionFor) {
+    const keys = (await store.listKeys("pageview:")).filter((k) => PAGE_VIEW_KEY322.test(k));
+    return keys.length ? await store.getMany(keys) : [];
+  }
+  const hit = pageViewBeaconMemo398.get("pageview:");
+  if (hit && hit.v === store.versionFor(["pageview"]) && Date.now() - hit.at < 30000) return hit.rows.slice();
+  const keys = (await store.listKeys("pageview:")).filter((k) => PAGE_VIEW_KEY322.test(k));
+  const rows = keys.length ? await store.getMany(keys) : [];
+  pageViewBeaconMemo398.set("pageview:", { v: store.versionFor(["pageview"]), at: Date.now(), rows });
+  return rows.slice();
+}
+
 async function handlePageViewFeed(event) {
   const token = process.env.SIGNL_SWEEP_TOKEN;
   const tokenOk = !!token && ((event.headers && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"])) || "") === token;
   if (!tokenOk) return err(403, "Forbidden");
   const q = event.queryStringParameters || {};
-  const rows = await store.list("pageview:");
+  const rows = await pageViewBeaconRows398();
   return json(200, { asOf: nowIso(), events: pageViewFeed321(rows, q.since || "") });
 }
 
@@ -40584,7 +40633,7 @@ async function route(event) {
     // nothing here writes. Admin-gated (adminGate138:
     // stats.view; Jeff is super).
     if (seg[1] === "page-views" && seg.length === 2 && method === "GET") {
-      const rows = await store.list("pageview:");
+      const rows = await pageViewBeaconRows398();
       const pages = pageViewsSummary319(rows, Date.now());
       return json(200, { asOf: nowIso(), pages, tracking: await pageTrackingState394(), directory: pageDirectory396(pages) });
     }

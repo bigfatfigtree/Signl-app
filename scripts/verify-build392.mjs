@@ -15,7 +15,7 @@ console.log("== static ==");
 const routerSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.js"), "utf8");
 const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const stSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/streetteam.js"), "utf8");
-check("stamp is 2026.12.15-397 (ship sweep)", fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8").includes("2026.12.15-397"));
+check("stamp is 2026.12.15-398 (ship sweep)", fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8").includes("2026.12.15-398"));
 check("LOADER RULE: router store.get( count still 610", (routerSrc.match(/store\.get\(/g) || []).length === 610, String((routerSrc.match(/store\.get\(/g) || []).length));
 check("no Will promote music anywhere", !appJs.includes("Will promote music") && !stSrc.includes("Will promote music"));
 check("ticket wording verbatim", appJs.includes("Just tickets to your show for them to post about."));
