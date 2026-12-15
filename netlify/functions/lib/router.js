@@ -22273,8 +22273,20 @@ function homeAnalyticsExtras(triples, plan, now, apps = [], redEvents = []) {
     const n = m.customers + m.returns;
     if (n > 0) custByKey.set(key, (custByKey.get(key) || 0) + n);
   }
+  // Build -417 (D1): the leaderboard on-time % divides by clocked
+  // posts only. contentLibrary coerces onTime to a boolean, so the
+  // clocked count is rebuilt from the triples' raw post flags: a
+  // no-deadline post (onTime null) counts in neither bucket, and a
+  // creator with no clocked posts gets null, not 0%.
+  const timedByKey417 = new Map();
+  for (const t of triples) {
+    if (!t.post || typeof t.post.onTime !== "boolean") continue;
+    const k = (t.booking && (t.booking.creatorHandle || t.booking.creatorName)) || "";
+    if (!k) continue;
+    timedByKey417.set(k, (timedByKey417.get(k) || 0) + 1);
+  }
   const leaderboard = [...lbByHandle.values()]
-    .map((r) => ({ creatorName: r.creatorName, creatorHandle: r.creatorHandle, localReach: r.localReach, posts: r.posts, customers: custByKey.get(r.creatorHandle || r.creatorName) || 0, onTimePct: r.posts ? Math.round((r.onTime / r.posts) * 100) : null }))
+    .map((r) => { const timed417 = timedByKey417.get(r.creatorHandle || r.creatorName) || 0; return { creatorName: r.creatorName, creatorHandle: r.creatorHandle, localReach: r.localReach, posts: r.posts, customers: custByKey.get(r.creatorHandle || r.creatorName) || 0, onTimePct: timed417 ? Math.round((r.onTime / timed417) * 100) : null }; })
     .sort((a, b) => b.localReach - a.localReach)
     .slice(0, 10);
   const postsTracked30 = contentLibrary.filter((r) => { const ms = Date.parse(r.postedAt || ""); return Number.isFinite(ms) && ms >= now - 30 * DAY; }).length;
@@ -23255,6 +23267,10 @@ async function businessHome(user) {
   const allowance = planAllowanceFor(bookings, plan, now);
   const delivered = bookings.filter((b) => postByBooking.has(b.id));
   const onTime = delivered.filter((b) => postByBooking.get(b.id).onTime);
+  // Build -417 (D1): the on-time rate divides by clocked posts only;
+  // a no-deadline post (onTime null) is neither on time nor late and
+  // must not drag the rate down.
+  const timedDelivered417 = delivered.filter((b) => typeof postByBooking.get(b.id).onTime === "boolean");
   const planAllocation = plan ? plan.priceMonthly / plan.visitsPerMonth : 0;
   const roasInputs = delivered.map((b) => ({ ...b, planAllocation }));
   await enrichRoasEstimateInputs(roasInputs);
@@ -23432,7 +23448,7 @@ async function businessHome(user) {
       visitsRemaining: allowance.remaining,
       carriedExpiresAt: allowance.carriedExpiresAt,
       postsLive: delivered.length,
-      onTimeRatePct: delivered.length ? Math.round((onTime.length / delivered.length) * 100) : null,
+      onTimeRatePct: timedDelivered417.length ? Math.round((onTime.length / timedDelivered417.length) * 100) : null,
       roasScore: roas.score,
       roasAllInScore: roas.allInScore,
       roas,
@@ -23641,11 +23657,15 @@ async function creatorPerformanceReadout(user) {
   const licenses = (await allLicenses()).filter((l) => l.creatorId === user.id);
   const paidBookings = bookings.filter((b) => b.kind === "paid" || !!b.paidLane);
   const paidRecordedNet = roasRound2(paidBookings.reduce((s, b) => s + (b.paidLane && typeof b.paidLane.creatorNet === "number" && Number.isFinite(b.paidLane.creatorNet) ? b.paidLane.creatorNet : 0), 0));
+  // Build -417 (D1): on-time % divides by clocked posts only; a
+  // no-deadline post (onTime null) counts in neither bucket, and a
+  // creator with no clocked posts gets null, not 0%.
+  const timedPosts417 = posts.filter((p) => typeof p.onTime === "boolean");
   const overall = {
     visitsBooked: bookings.filter((b) => b.status !== "expired" && b.status !== "cancelled").length,
     visitsRedeemed: bookings.filter((b) => !!b.redeemedAt).length,
     postsLive: posts.length,
-    onTimePct: posts.length ? Math.round((posts.filter((p) => p.onTime).length / posts.length) * 100) : null,
+    onTimePct: timedPosts417.length ? Math.round((posts.filter((p) => p.onTime).length / timedPosts417.length) * 100) : null,
     applicationsPending: apps.filter((a) => a.status === "applied" || a.status === "backfill_offered").length,
     licenseRequestsPending: licenses.filter((l) => l.status === "pending").length,
     paidBookings: paidBookings.length,
@@ -44741,6 +44761,10 @@ async function route(event) {
         if (bk && perMarket[bk.market]) perMarket[bk.market].posts += 1;
       }
       const onTime = posts.filter((p) => p.onTime).length;
+      // Build -417 (D1): the admin on-time rate divides by clocked
+      // posts only; no-deadline posts (onTime null) count in neither
+      // bucket, and zero clocked posts renders null, not 0%.
+      const timedPosts417 = posts.filter((p) => typeof p.onTime === "boolean");
       // Spanish + campus layers readout (S4, Jeff, 2026-10-28):
       // read-only, computed from the same records on every call;
       // nothing here is stored. Per market: creator totals,
@@ -44874,7 +44898,7 @@ async function route(event) {
           redeemed: bookings.filter((b) => b.redeemedAt).length,
           completed: bookings.filter((b) => b.status === "completed").length,
         },
-        posts: { total: posts.length, onTime, late: posts.filter((p) => p.onTime === false).length, onTimeRate: posts.length ? Math.round((onTime / posts.length) * 100) : null },
+        posts: { total: posts.length, onTime, late: posts.filter((p) => p.onTime === false).length, onTimeRate: timedPosts417.length ? Math.round((onTime / timedPosts417.length) * 100) : null },
         perMarket,
         unlistedByCity,
         layers,
