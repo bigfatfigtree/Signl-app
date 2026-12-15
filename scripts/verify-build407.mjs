@@ -13,7 +13,7 @@
 // skipped.
 //
 // Proven here:
-//   A. Source pins — stamp 2026.12.15-409, the scoped/skip
+//   A. Source pins — stamp 2026.12.15-410, the scoped/skip
 //      plumbing in the runner + route, the catch-up guard, the
 //      LOADER RULE store.get( count unchanged at 619 (scoped
 //      reads ride getMany, zero new point gets).
@@ -85,8 +85,8 @@ const buildJs = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const routerSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 
-check("BUILD_ID is 2026.12.15-409", buildJs.includes('exports.BUILD_ID = "2026.12.15-409"'));
-check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-409"') && (indexHtml.match(/2026\.12\.15-409/g) || []).length >= 5);
+check("BUILD_ID is 2026.12.15-410", buildJs.includes('exports.BUILD_ID = "2026.12.15-410"'));
+check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-410"') && (indexHtml.match(/2026\.12\.15-410/g) || []).length >= 5);
 check("runner parses the scope + skip flag and scoped implies skip",
   routerSrc.includes("const scopedEmails = new Set((Array.isArray(opts && opts.emails)")
   && routerSrc.includes("const scopedIds = new Set((Array.isArray(opts && opts.bizappIds)")

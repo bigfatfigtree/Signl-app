@@ -36,8 +36,8 @@ function check(name, cond, extra) {
 function part(t) { console.log(`\n== ${t}`); }
 
 part("A. Stamp + wiring");
-check("stamp: -360 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.15-409";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-409"'));
-check("index.html loads /profile356.css at the -360 bust", indexHtml.includes('/profile356.css?v=2026.12.15-409'));
+check("stamp: -360 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.15-410";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-410"'));
+check("index.html loads /profile356.css at the -360 bust", indexHtml.includes('/profile356.css?v=2026.12.15-410'));
 
 part("B. CTA copy: no 'Book ... on Magpie' CTA anywhere on the profile surface");
 const ctaBad = /(Book [^<"{]*on Magpie<|Book on Magpie<)/;
@@ -123,8 +123,8 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -360 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-409", String(bootRes.headers.get("x-signl-build")));
-  const servedCss = await (await fetch(BASE + "/profile356.css?v=2026.12.15-409")).text();
+  check("bootstrap carries the -360 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-410", String(bootRes.headers.get("x-signl-build")));
+  const servedCss = await (await fetch(BASE + "/profile356.css?v=2026.12.15-410")).text();
   check("served profile356.css carries the -360 polish", servedCss.includes(".k360-catcard") && servedCss.includes(".k360-catrow") && servedCss.includes("align-items: stretch"));
   const ghost = await fetch(BASE + "/api/c/no-such-creator-360");
   check("an unknown creator stays dark (404), visibility rules unchanged", ghost.status === 404, String(ghost.status));

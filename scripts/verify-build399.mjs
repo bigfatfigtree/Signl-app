@@ -79,10 +79,10 @@ const buildJs = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const routerSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 
-check("BUILD_ID is 2026.12.15-409", buildJs.includes('exports.BUILD_ID = "2026.12.15-409"'));
+check("BUILD_ID is 2026.12.15-410", buildJs.includes('exports.BUILD_ID = "2026.12.15-410"'));
 check("shell stamp matches, no stale -398 in shell/build",
-  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-409"')
-  && (indexHtml.match(/2026\.12\.15-409/g) || []).length >= 5
+  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-410"')
+  && (indexHtml.match(/2026\.12\.15-410/g) || []).length >= 5
   && !indexHtml.includes("2026.12.15-398") && !buildJs.includes("2026.12.15-398"));
 check("snapshot key const carries the exact key string, outside the pageview: prefix",
   routerSrc.includes('const PAGE_VIEW_SNAPSHOT_KEY399 = "pageview-cache:beacon-rows";'));

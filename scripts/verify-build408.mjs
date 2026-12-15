@@ -14,7 +14,7 @@
 // Without the flag, behavior is the standing link-only shape.
 //
 // Proven here:
-//   A. Source pins — stamp 2026.12.15-409, the dualRole plumbing
+//   A. Source pins — stamp 2026.12.15-410, the dualRole plumbing
 //      in the converter + runner + route, the LOADER RULE
 //      point-get count unchanged at 619 (the dual path's extra
 //      reads ride store.getMany).
@@ -71,8 +71,8 @@ const buildJs = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const routerSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 
-check("BUILD_ID is 2026.12.15-409", buildJs.includes('exports.BUILD_ID = "2026.12.15-409"'));
-check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-409"') && (indexHtml.match(/2026\.12\.15-409/g) || []).length >= 5);
+check("BUILD_ID is 2026.12.15-410", buildJs.includes('exports.BUILD_ID = "2026.12.15-410"'));
+check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-410"') && (indexHtml.match(/2026\.12\.15-410/g) || []).length >= 5);
 check("converter takes the dualRole opt and resolves the primary + sibling via getMany point reads",
   routerSrc.includes("async function convertBizappToBusinessAccount402(rec, opts)")
   && routerSrc.includes("const prow = await store.getMany([`user:${idx.userId}`]);")

@@ -273,7 +273,7 @@ const routerSrc404 = fs.readFileSync(path.join(root, "netlify/functions/lib/rout
 check("LOADER RULE: router store.get( count is 619 (616 through -402 + 3 sanctioned from Build -404: the Facebook lane's point gets; single-record reads by primary key, no prefix scans)", (routerSrc404.match(/store\.get\(/g) || []).length === 619, String((routerSrc404.match(/store\.get\(/g) || []).length));
 const sigSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/sigdata.js"), "utf8");
 check("the false same-review copy is retired in sigdata and the client", !sigSrc.includes("same Meta review as Instagram") && !appSrc.includes("same Meta review as Instagram") && !appSrc.includes("covered by the same Meta review"));
-check("the stamp is 2026.12.15-409", fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"), "utf8").includes('exports.BUILD_ID = "2026.12.15-409"'));
+check("the stamp is 2026.12.15-410", fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"), "utf8").includes('exports.BUILD_ID = "2026.12.15-410"'));
 stub.close();
 console.log(`\nbuild404-facebook-connect: ${passed} passed, ${failed} failed`);
 if (fails.length) { console.log("FAILING: " + fails.join("; ")); process.exit(1); }

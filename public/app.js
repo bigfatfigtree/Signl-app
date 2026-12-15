@@ -3913,6 +3913,7 @@ function everythingGroups125() {
       ] },
       { title: "Help", rows: [
         R("help", "Help centre", "How Magpie works, in plain words", "Help"),
+        review410Row(),
         { icon: "bubble", label: "Talk to support", sub: "hello@magpielocal.com", href: "mailto:hello@magpielocal.com" },
       ] },
     ];
@@ -3936,6 +3937,7 @@ function everythingGroups125() {
         R("bubble", "Messages", "Talk to a creator about a visit or an offer", "Messages", { badge: b.messages || 0 }),
         R("sliders", "Settings", "Account, staff PIN, notifications", "Settings"),
         R("help", "Help", "How Magpie works, in plain words", "Help"),
+        review410Row(),
       ] },
     ];
   }
@@ -4104,6 +4106,7 @@ function hamburgerGroups137() {
         ...(u.bizdevSeat && u.bizdevSeat.active ? [Object.assign(R("building", "Biz Dev home", "Your seller dashboard", "BD Home"), { act: "return bdGoShell()", tag: "Seat holders" })] : []),
         R("sliders", "Settings", "Account and notifications", "Settings"),
         R("help", "Help", "How Magpie works, in plain words", "Help", { status: "Guides" }),
+        review410Row(),
         { icon: "bubble", label: "Talk to support", sub: "hello@magpielocal.com", href: "mailto:hello@magpielocal.com", tag: "Email" },
         { icon: "signout", label: "Sign out", sub: "Ends this session on this device", act: "signOut()" },
       ] },
@@ -4130,6 +4133,7 @@ function hamburgerGroups137() {
         R("bubble", "Messages", "Conversations on your campaigns", "Messages", { badge: b.messages || 0 }),
         R("sliders", "Settings", "Account and notifications", "Settings"),
         R("help", "Help", "How Magpie works, in plain words", "Help"),
+        review410Row(),
         { icon: "signout", label: "Sign out", sub: "Ends this session on this device", act: "signOut()" },
       ] },
     ];
@@ -4161,6 +4165,7 @@ function hamburgerGroups137() {
         ...(u.bizdevSeat && u.bizdevSeat.active ? [Object.assign(R("building", "Biz Dev home", "Your seller dashboard", "BD Home"), { act: "return bdGoShell()", tag: "Seat holders" })] : []),
         R("sliders", "Settings", "Account, staff PIN, notifications", "Settings"),
         R("help", "Help", "How Magpie works, in plain words", "Help"),
+        review410Row(),
         { icon: "signout", label: "Sign out", sub: "Ends this session on this device", act: "signOut()" },
       ] },
     ];
@@ -7327,6 +7332,47 @@ async function saveNotificationPrefs() {
 function ukPrivacyText() {
   const ico = state.boot && state.boot.privacy && state.boot.privacy.icoNumber;
   return `Magpie runs in the UK through our UK launch partner. When you join Magpie in a UK market, your information is used under UK data protection law (UK GDPR) on these bases: to run your account and your bookings (contract); to keep the service safe and working (legitimate interests); to meet legal duties (legal obligation); and, for marketing emails, only with your consent, which you can withdraw at any time. Our UK launch partner sees the records for the businesses and creators it brought to Magpie in its markets: names, handles, business details, and visit and earnings records for those accounts. It does not see other markets' records. It never sees your password, and it never sees your bank details, which are held by Stripe. You can ask us what we hold about you, and ask for it to be corrected or deleted, or object to how it is used, at hello@magpielocal.com. You can also complain to the Information Commissioner's Office (ICO).${ico ? ` Magpie is registered with the ICO, registration number ${esc(ico)}.` : ""}`;
+}
+
+// ---------- Build -410: Leave us a review (passive) ----------
+// Jeff's explicit order, 2026-12-15 14:57 ET: a PASSIVE in-app
+// review home, live on ship. It sits one layer down, in the Menu
+// (hamburger + Everything panel for creator and business, the
+// Street Team menu for music accounts), and renders ONLY when a
+// user taps that row themselves. There is no banner, popup,
+// modal, badge, dot, push, onboarding step, checklist item,
+// email tie-in or post-action prompt anywhere in this build,
+// and no incentive of any kind: no Momentum points, no rewards,
+// no unlocks, no progress credit for reviewing. The view is
+// static HTML: no API call, no loader, zero data cost. One tap
+// from the view goes out to Magpie's Trustpilot review page.
+// G2 is deliberately NOT a second destination (see the -410
+// placement note): one destination keeps a rare action simple.
+const REVIEW410_TRUSTPILOT_URL = "https://www.trustpilot.com/evaluate/magpielocal.com";
+const REVIEW410_LINE = "If Magpie has been useful to you, a few words on Trustpilot help other local businesses and creators find us.";
+function review410Row() {
+  return { icon: "star", label: "Leave us a review", sub: "Share your experience on Trustpilot", act: "return openReview410()" };
+}
+function openReview410() {
+  const u = state.user;
+  if (!u) return false;
+  const m = musicPayloadOf(u);
+  if (m) {
+    app.innerHTML = `${stStyle()}
+  <div class="st-page">
+    ${stHead(m)}
+    <div class="st-ptitle" style="margin-top:18px">Leave us a review</div>
+    <div class="st-card"><p class="st-note" style="margin-top:0">${REVIEW410_LINE}</p><a class="st-btn" style="display:block;text-align:center;text-decoration:none" href="${REVIEW410_TRUSTPILOT_URL}" target="_blank" rel="noopener">Review Magpie on Trustpilot</a></div>
+    <button type="button" class="st-mrow" onclick="return stGo('menu')"><div style="flex:1"><div class="h">Back to Street Team menu</div></div><span class="chev">&rsaquo;</span></button>
+  </div>`;
+    window.scrollTo(0, 0);
+    return false;
+  }
+  app.innerHTML = `<div class="wrap">
+    ${wsHead("Leave us a review")}
+    <div class="wcard"><p class="small" style="margin-top:0">${REVIEW410_LINE}</p><p style="margin:14px 0 0"><a class="btn" href="${REVIEW410_TRUSTPILOT_URL}" target="_blank" rel="noopener">Review Magpie on Trustpilot</a></p><p style="margin:14px 0 0"><button type="button" class="btn ghost" onclick="render(); return false;">Back</button></p></div></div>`;
+  window.scrollTo(0, 0);
+  return false;
 }
 
 function renderHelpTab() {
@@ -12697,6 +12743,7 @@ function renderMusicMenu(m) {
     <div class="st-kick">Magpie Street Team</div>
     <div class="st-card" style="margin-top:12px"><div class="st-idblock"><div class="st-avatar">${esc((m.displayName || "M").slice(0, 1).toUpperCase())}</div><div><div class="nm">${esc(m.displayName)}</div><div class="rl">${esc(m.label)}${m.homeBase ? ` &middot; ${esc(m.homeBase)}` : ""}</div></div></div>${switchRow}</div>
     ${groups}
+    <div class="st-mcard"><button type="button" class="st-mrow" onclick="return openReview410()">${stMIcon(ST_MICONS.star)}<div style="flex:1"><div class="h">Leave us a review</div><div class="s">Share your experience on Trustpilot</div></div><span class="chev">&rsaquo;</span></button></div>
     <button type="button" class="st-signout" onclick="return signOut()">Sign out</button>
     ${stBotBar("menu")}
   </div>`;

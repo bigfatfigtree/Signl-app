@@ -12,7 +12,7 @@
 // done.
 //
 // Proven here:
-//   A. Source pins — stamp 2026.12.15-409, the route + the
+//   A. Source pins — stamp 2026.12.15-410, the route + the
 //      module-level function, the stamp-before-queue order, the
 //      getMany batch (user + approvalfanout job in one batch),
 //      the LOADER RULE point-get count unchanged at 619.
@@ -84,8 +84,8 @@ const buildJs = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const routerSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 
-check("BUILD_ID is 2026.12.15-409", buildJs.includes('exports.BUILD_ID = "2026.12.15-409"'));
-check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-409"') && (indexHtml.match(/2026\.12\.15-409/g) || []).length >= 5);
+check("BUILD_ID is 2026.12.15-410", buildJs.includes('exports.BUILD_ID = "2026.12.15-410"'));
+check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-410"') && (indexHtml.match(/2026\.12\.15-410/g) || []).length >= 5);
 check("route present with convert-mirrored sweep-token auth", routerSrc.includes('seg[2] === "approve-send"') && routerSrc.includes("const results = await approveBizappSend409(cleanIds409(b && b.userIds), { dryRun });"));
 check("module-level function exported for tests", typeof approve409 === "function" && typeof plan284 === "function");
 const fnStart = routerSrc.indexOf("async function approveBizappSend409");
