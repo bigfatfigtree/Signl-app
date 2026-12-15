@@ -35395,10 +35395,17 @@ async function route(event) {
     // Two-switch activation (2026-12-14): the creator status
     // card payload. One single-key flag read, on this payload
     // only. Flag OFF => { show: false } and nothing new renders.
-    if (user.role === "creator") {
+    if (user.role === "creator" || user.role === "business" || user.role === "manager") {
       try {
         const actOn = await nationalActivation.nationalActivationOn();
-        meUser.activation = nationalActivation.activationPayloadForCreator(user, { profileCompleteOf, isTester }, actOn);
+        // Build -395: business and manager accounts read the same
+        // flag for the founding launch banner. Their payload is
+        // just the flag itself ({ show }); the creator keeps its
+        // fuller status-card payload. Still the one single-key
+        // read on this payload, exactly as the creator block did.
+        meUser.activation = user.role === "creator"
+          ? nationalActivation.activationPayloadForCreator(user, { profileCompleteOf, isTester }, actOn)
+          : { show: !!actOn };
       } catch (e) { meUser.activation = { show: false }; }
     }
     if (user.role === "creator") {

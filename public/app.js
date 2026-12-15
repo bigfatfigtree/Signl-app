@@ -12478,6 +12478,7 @@ function renderMusicDash() {
   app.innerHTML = `${stStyle()}
   <div class="st-page">
     ${stHead(m)}
+    ${foundingLaunchBannerHtml(state.user, "music")}
     ${body}
     ${stTermsLine()}
     ${stBotBar("home")}
@@ -19681,6 +19682,46 @@ function listedMarketsLineHtml(card) {
   return `<p class="small muted" style="margin:6px 0 0">Audience in another city too? Add that market under Profile, in Your audience, and flip its switch on to be listed and ranked there as well.</p>`;
 }
 
+// Build -395 (Jeff, 2026-12-14 23:15): the founding launch banner.
+// Every APPROVED account whose world has not launched yet sees it at
+// the top of its home: creator, business, music (artist and label),
+// and manager. The copy is Jeff's, verbatim. The gate keys off the
+// state the app already tracks, never a new launch system:
+//   creator        -> the founding summary (u.founding.marketLive)
+//   local business -> businessPreLaunch (the bootstrap launch map)
+//   national business, music, manager -> the two-switch activation
+//     payload on /auth/me (u.activation.show is the master flag; the
+//     server now sends it to business and manager accounts too, one
+//     single-key read on that payload, same as creators).
+// The day the account's world launches (its market goes live, or
+// the activation flag turns on), the banner stops on its own. A
+// pending account never sees it: status "approved" is the trigger.
+// A paused or closed account never sees it either: the compliance
+// standing banner owns that story.
+const FLB395_HEAD = "Launching soon";
+const FLB395_BODY = "Thanks for signing up, and for being a founding member. We are launching in the coming weeks, and we will notify you as soon as we do.";
+const FLB395_NEXT = "In the meantime, go ahead and set up your profile so you are ready to go when we launch.";
+function foundingLaunchShow395(u, world) {
+  if (!u || u.status !== "approved") return false;
+  if (u.standing && u.standing.state && u.standing.state !== "good") return false;
+  if (u.role === "creator") return !!(u.founding && !u.founding.marketLive);
+  if (u.role === "manager") return !(u.activation && u.activation.show);
+  if (u.role === "business") {
+    if (world === "music" || musicPayloadOf(u) || (u.business && u.business.scope === "national")) return !(u.activation && u.activation.show);
+    return businessPreLaunch(u);
+  }
+  return false;
+}
+function foundingLaunchBannerHtml(u, world) {
+  if (!foundingLaunchShow395(u, world)) return "";
+  return `<section class="flb395" data-founding-banner="395">
+    <div class="flb395-kick">Founding member</div>
+    <h2 class="flb395-head">${FLB395_HEAD}</h2>
+    <p class="flb395-body">${FLB395_BODY}</p>
+    <p class="flb395-next">${FLB395_NEXT}</p>
+  </section>`;
+}
+
 function renderFoundingHome() {
   const u = state.user;
   let tab = state.tab || "Dashboard";
@@ -19698,6 +19739,7 @@ function renderFoundingHome() {
   if (tab === "Status") body = wsHead("Status", { sub: "Where your founding enrollment stands." }) + body;
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
+    ${tab === "Dashboard" ? foundingLaunchBannerHtml(u) : ""}
     <div id="tab-body">${body}</div></div>`;
   if (tab === "Dashboard") { loadFoundingDashboard(); loadBlockHome213("creator"); }
   if (tab === "Status") loadFoundingStatus();
@@ -26799,7 +26841,7 @@ function renderBusinessDash() {
   // V3: Requests is the Applicants segment of Offers (§5.2).
   if (tab === "Requests") { state.offersSeg = "applicants"; tab = "My Offers"; }
   state.tab = tab;
-  app.innerHTML = `<div class="wrap"><div id="tab-body"></div></div>`;
+  app.innerHTML = `<div class="wrap">${tab === "Home" ? foundingLaunchBannerHtml(u) : ""}<div id="tab-body"></div></div>`;
   // Build -68: founding intercepts. Home, Visits, Results,
   // Posts & licenses and Messages carry founding states; every
   // other tab runs its real renderer (Discover, Campaigns,
@@ -48335,7 +48377,7 @@ function renderNationalBusinessDash() {
   if (map[tab]) tab = map[tab];
   if (![...NAT_TABS, "Sig", "Settings", "Help", "Messages", "Notifications"].includes(tab)) tab = "Home";
   state.tab = tab;
-  app.innerHTML = `<div class="wrap"><div id="tab-body"></div></div>`;
+  app.innerHTML = `<div class="wrap">${tab === "Home" ? foundingLaunchBannerHtml(u) : ""}<div id="tab-body"></div></div>`;
   if (tab === "Sig") return renderSigTab();
   if (tab === "Settings") return renderSettingsTab();
   if (tab === "Help") return renderHelpTab();
@@ -49348,7 +49390,7 @@ function renderManagerDash() {
   let tab = state.tab || "Home";
   if (!MANAGER_TABS.includes(tab)) tab = "Home";
   state.tab = tab;
-  app.innerHTML = `<div class="wrap"><div id="tab-body">${skelHtml("Loading your roster...", 2)}</div></div>`;
+  app.innerHTML = `<div class="wrap">${tab === "Home" ? foundingLaunchBannerHtml(u) : ""}<div id="tab-body">${skelHtml("Loading your roster...", 2)}</div></div>`;
   loadManagerSummary().then(() => renderManagerTab(tab)).catch((e) => {
     const el = document.getElementById("tab-body");
     if (el) el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
