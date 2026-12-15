@@ -1,14 +1,18 @@
 #!/usr/bin/env node
-// Seed for Build -389 (Magpie Street Team door, Phase 1):
-//   plain creator (approved), plain business (active, NO music
-//   setting), dual-hat pair: creator side + linked business side
-//   WITH the music setting on (artist kind).
-// Password for every fixture account: FixturePass!389
-// Run: node scripts/qa-build389-seed.mjs <db-path>
+// Seed for Build -386 (two-switch national activation, dormant):
+// publish gate stored ON, NO config:nationalActivation record
+// (absent = OFF), zero markets live.
+//   National brand (verified, active), Miami creator (approved,
+//   finished profile), Miami pending creator (unfinished),
+//   Miami music business (scope market, musicSetting false at
+//   seed; the suite turns it on through PATCH /me/profile),
+//   Miami plain local business (no music setting).
+// Password for every fixture account: FixturePass!386
+// Run: node scripts/qa-build386-seed.mjs <db-path>
 import { createRequire } from "node:module";
 import fs from "node:fs";
 const DB_PATH = process.argv[2];
-if (!DB_PATH) { console.error("usage: qa-build389-seed.mjs <db-path>"); process.exit(1); }
+if (!DB_PATH) { console.error("usage: qa-build386-seed.mjs <db-path>"); process.exit(1); }
 process.env.SIGNL_LOCAL = "1"; process.env.SIGNL_LOCAL_DB = DB_PATH; process.env.SIGNL_MAIL_STUB = "1";
 fs.writeFileSync(DB_PATH, "{}");
 const require = createRequire(import.meta.url);
@@ -17,36 +21,35 @@ const auth = require("../netlify/functions/lib/auth.js");
 const { CREATOR_CATEGORIES } = require("../netlify/functions/lib/markets.js");
 const now = new Date(); const iso = (d) => d.toISOString(); const daysAgo = (n) => new Date(now.getTime() - n * 86400000);
 const pw = (p) => { const { salt, hash } = auth.hashPassword(p); return { passwordSalt: salt, passwordHash: hash }; };
-const PW = "FixturePass!389";
+const PW = "FixturePass!386";
 await store.set("config:markets", { flags: {} });
+await store.set("config:nationalPublishGate", { hold: true, state: "on", updatedAt: iso(now), updatedBy: "seed-386" });
+// NOTE: deliberately NO config:nationalActivation record.
 async function user(id, email, rec) { await store.set(`user:${id}`, rec); await store.set(`email:${email}`, { userId: id }); }
+await user("brand-386", "brand386@fixtures.dev", {
+  id: "brand-386", role: "business", name: "Tropic Fixture", email: "brand386@fixtures.dev", ...pw(PW),
+  status: "approved", market: "National", city: "", country: "United States", createdAt: iso(daysAgo(20)), updatedAt: iso(daysAgo(1)),
+  business: { scope: "national", businessName: "Fixture Nutrition Inc", brandName: "Tropic Fixture", website: "https://tropicfixture.example.com", logoUrl: "/assets/logo.png", brandAbout: "Liquid vitamins, sold from our own online store.", about: "Liquid vitamins, sold from our own online store.", verifiedAt: iso(daysAgo(10)), accessState: "active", focusMarkets: ["Miami"], planId: null, plan: null },
+});
 const cats = CREATOR_CATEGORIES.slice(0, 3);
-await user("creator-plain389", "plaincreator389@fixtures.dev", {
-  id: "creator-plain389", role: "creator", name: "Plain Creator", email: "plaincreator389@fixtures.dev", ...pw(PW),
-  status: "approved", market: "Nashville", city: "Nashville", country: "United States", createdAt: iso(daysAgo(30)), updatedAt: iso(daysAgo(1)),
-  creator: { handle: "plaincreator389", categories: cats, compCategories: [], followerCount: 12000, audienceStack: { instagram: 12000 }, totalAudience: 12000, localAudiencePct: 30, localAudienceSource: "Self-reported" },
+await user("creator-miami386", "miami386@fixtures.dev", {
+  id: "creator-miami386", role: "creator", name: "Cleo Ray", email: "miami386@fixtures.dev", ...pw(PW),
+  status: "approved", market: "Miami", city: "Miami", country: "United States", createdAt: iso(daysAgo(30)), updatedAt: iso(daysAgo(1)),
+  creator: { handle: "cleoray386", categories: cats, compCategories: [], bio: "Miami food and wellness.", pitchLine: "Miami flavor, honest takes.", followerCount: 30000, audienceStack: { instagram: 30000, youtube: 5000 }, totalAudience: 35000, localAudiencePct: 25, localAudienceSource: "Self-reported", localAudienceAsOf: iso(daysAgo(3)), audienceMarkets: [{ market: "Miami", pct: 25, active: true }], platformLocalPct: { instagram: 25 }, compOpen: true, couponOpen: true, paidRate: 200, affiliateOpen: true },
 });
-await user("biz-plain389", "plainbiz389@fixtures.dev", {
-  id: "biz-plain389", role: "business", name: "Plain Biz", email: "plainbiz389@fixtures.dev", ...pw(PW),
-  status: "approved", market: "Nashville", city: "Nashville", country: "United States", createdAt: iso(daysAgo(20)), updatedAt: iso(daysAgo(1)),
-  business: { businessName: "Plain Nashville Shop", category: "Other", categories: ["Other"], accessState: "active", plan: null, freeFirstCampaign: { state: "available", grantedAt: iso(daysAgo(20)), offerId: null, bookingId: null, completedAt: null } },
+await user("creator-pending386", "pending386@fixtures.dev", {
+  id: "creator-pending386", role: "creator", name: "Paz Pending", email: "pending386@fixtures.dev", ...pw(PW),
+  status: "pending", market: "Miami", city: "Miami", country: "United States", createdAt: iso(daysAgo(2)), updatedAt: iso(daysAgo(1)),
+  creator: { handle: "pazpending386", categories: cats, compCategories: [] },
 });
-// Dual-hat pair: creator side linked to a music business side.
-await user("creator-hat389", "hat389@fixtures.dev", {
-  id: "creator-hat389", role: "creator", name: "June Calloway", email: "hat389@fixtures.dev", ...pw(PW),
-  status: "approved", market: "Nashville", city: "Nashville", country: "United States", createdAt: iso(daysAgo(30)), updatedAt: iso(daysAgo(1)),
-  linkedAccountId: "biz-hat389", linkedAt: iso(daysAgo(10)),
-  creator: { handle: "juneharbor389", categories: cats, compCategories: [], followerCount: 9000, audienceStack: { instagram: 9000 }, totalAudience: 9000, localAudiencePct: 40, localAudienceSource: "Self-reported" },
+await user("biz-music386", "music386@fixtures.dev", {
+  id: "biz-music386", role: "business", name: "Miami Music Co", email: "music386@fixtures.dev", ...pw(PW),
+  status: "approved", market: "Miami", city: "Miami", country: "United States", createdAt: iso(daysAgo(20)), updatedAt: iso(daysAgo(1)),
+  business: { scope: "market", musicSetting: false, businessName: "Miami Music Co", brandName: "Miami Music Co", category: "Other", website: "https://miamimusic.example.com", logoUrl: "/assets/logo.png", about: "A Miami music company.", brandAbout: "A Miami music company.", verifiedAt: iso(daysAgo(10)), accessState: "active", planId: null, plan: null },
 });
-await user("biz-hat389", "hat389@fixtures.dev", {
-  id: "biz-hat389", role: "business", name: "June Calloway", email: "hat389@fixtures.dev", ...pw(PW),
-  status: "approved", market: "Nashville", city: "Nashville", country: "United States", createdAt: iso(daysAgo(10)), updatedAt: iso(daysAgo(1)),
-  linkedAccountId: "creator-hat389", linkedAt: iso(daysAgo(10)),
-  business: { businessName: "June Harbor", category: "Other", categories: ["Other"], accessState: "active", plan: null, musicSetting: true, musicKind: "artist",
-    musicProfile: { displayName: "June Harbor", contactName: "June Calloway", genre: "Americana", homeBase: "Nashville, TN", musicLinks: "Spotify", roster: [], rooms: [], dates: [{ title: "Neon Weather drops", kind: "release", date: "Fri Feb 27", city: "Nashville", venue: "" }] },
-    freeFirstCampaign: { state: "available", grantedAt: iso(daysAgo(10)), offerId: null, bookingId: null, completedAt: null } },
+await user("biz-local386", "local386@fixtures.dev", {
+  id: "biz-local386", role: "business", name: "Miami Local Shop", email: "local386@fixtures.dev", ...pw(PW),
+  status: "approved", market: "Miami", city: "Miami", country: "United States", createdAt: iso(daysAgo(20)), updatedAt: iso(daysAgo(1)),
+  business: { scope: "market", businessName: "Miami Local Shop", brandName: "Miami Local Shop", category: "Other", website: "https://miamilocal.example.com", logoUrl: "/assets/logo.png", about: "A Miami shop.", verifiedAt: iso(daysAgo(10)), accessState: "active", planId: null, plan: null },
 });
-// The email index keeps pointing at the first side (the standing
-// dual-role rule in handleRegister).
-await store.set("email:hat389@fixtures.dev", { userId: "creator-hat389" });
-console.log("seeded build-389 fixtures into", DB_PATH);
+console.log("seeded build-386 fixtures into", DB_PATH);

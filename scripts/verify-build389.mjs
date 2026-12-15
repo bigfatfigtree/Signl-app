@@ -1,64 +1,74 @@
-#!/usr/bin/env node
-// Build -389 verification: MAGPIE STREET TEAM DOOR, Phase 1.
-// The front door (four cards, Jeff's order, Creator preselected),
-// the music split, the three music signups on the SAME register
-// and login system, role fencing (plain creator + plain business
-// receive NO music payload or surface), the dual-hat flip, and
-// the music-off business payload proving unchanged vs base.
-// Music rides business.musicSetting (the activation build's
-// field); this build adds no second flag and no store reads on
-// the /auth/me path (router store.get count pinned at 608).
+// Build -386 verification: TWO-SWITCH NATIONAL ACTIVATION (dormant).
+// Unit: gate matrix + Switch 1 predicate equivalence with
+// national.raiserEligibility. API E2E in two phases against the
+// real dev server: Phase OFF (no config:nationalActivation
+// record) must match -385 behavior; then the suite writes the
+// flag record into the test DB file, restarts the server, and
+// Phase ON proves the Miami end-to-end. Test store only.
 // Run: node scripts/verify-build389.mjs
 import { spawn, execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 const require = createRequire(import.meta.url);
-const PORT = 8951; const BASE = `http://localhost:${PORT}`;
-const ADMIN_EMAIL = "jeff@joinsignl.com"; const ADMIN_PASSWORD = "AdminPass!389x";
+const PORT = 8946; const BASE = `http://localhost:${PORT}`;
+const ADMIN_EMAIL = "jeff@joinsignl.com"; const ADMIN_PASSWORD = "AdminPass!386x";
 const DB = path.join(os.tmpdir(), `signl-verify-build389-${Date.now()}.json`);
 const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
+process.env.SIGNL_LOCAL = "1"; process.env.SIGNL_LOCAL_DB = DB; process.env.SIGNL_MAIL_STUB = "1";
+fs.writeFileSync(DB, "{}");
+const store = require("../netlify/functions/lib/store.js");
+const national = require("../netlify/functions/lib/national.js");
+const activation = require("../netlify/functions/lib/national-activation.js");
 let passed = 0, failed = 0; const failures = [];
 function check(name, cond, extra) { if (cond) { passed++; console.log(`  PASS  ${name}`); } else { failed++; failures.push(name); console.log(`  FAIL  ${name}${extra ? " :: " + extra : ""}`); } }
 
 // ---------- statics ----------
 console.log("== static ==");
+const buildSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8");
 const routerSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.js"), "utf8");
+const natSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/national.js"), "utf8");
 const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
-const stSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/streetteam.js"), "utf8");
-check("stamp untouched 2026.12.14-388", fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8").includes("2026.12.14-388"));
-check("LOADER RULE: router store.get( count unchanged at 608 (the -388 pin)", (routerSrc.match(/store\.get\(/g) || []).length === 608, String((routerSrc.match(/store\.get\(/g) || []).length));
-check("streetteam module is pure: zero store reads", !/store\.|require\(\"\.\/store\"\)/.test(stSrc));
-check("music fence reads business.musicSetting only (no second flag invented)", stSrc.includes("musicSetting === true") && !/musicEnabled|musicOn/.test(stSrc.replace(/musicSetting/g, "")));
-check("register stamps the music setting via the streetteam door", routerSrc.includes('b.musicDoor === "streetteam"') && routerSrc.includes("user.business.musicSetting = true"));
-check("PATCH /me/profile accepts musicSetting (activation-build field)", routerSrc.includes("bz.musicSetting = b.musicSetting === true"));
-const doorSeg = appJs.slice(appJs.indexOf("function renderDoor()"), appJs.indexOf("function doorPickSet"));
-const order = ["I'm a creator / influencer", "I'm a business", "I manage creators", "I want creators to promote my music"].map((t) => doorSeg.indexOf(t));
-check("door: four cards in Jeff's order", order.every((v, i) => v > -1 && (i === 0 || v > order[i - 1])), JSON.stringify(order));
-check("door: Creator preselected by default", doorSeg.includes('state.doorPick || "creator"') && doorSeg.includes("Magpie Street Team."));
-check("door: exact door copy", doorSeg.includes("What brings you to Magpie?") && doorSeg.includes("Four doors, one login. Pick the one that sounds like you. You can add another later, on the same login."));
-check("split: three ways with exact headings", appJs.includes("Just you, a roster, or shows?") && appJs.includes("Continue as an artist") && appJs.includes("Continue with a roster"));
-check("signups: three kinds on the same register", ["doMusicSignup(event, 'label')", "doMusicSignup(event, 'promoter')", "doMusicSignup(event, 'artist')"].every((t) => appJs.includes(t)) && appJs.includes('api("POST", "/auth/register"'));
-check("dashboards: three kinds render from the server music payload", appJs.includes("musicPayloadOf") && appJs.includes('m.kind === "label"') && appJs.includes('m.kind === "promoter"'));
-check("menus: label/promoter/artist rows verbatim anchors", ["Dates across the roster", "Settlement &amp; closeout", "Your venues &amp; rooms", "Moments worth amplifying", "Your proof file"].every((t) => appJs.includes(t)));
-check("dual-hat: music menu carries the switch-hat row riding switchSide180", appJs.includes("Switch hat: your creator side") && appJs.includes("return switchSide180()"));
-console.log("== fix pass (review F1/F2/F3/F5/F6 + double logo) ==");
-check("F5 desktop door: GET STARTED kicker + photo + two-column grid in renderDoor, no in-page logo", doorSeg.includes("Get started") && doorSeg.includes("/assets/streetteam-door.webp") && doorSeg.includes("st-doorgrid") && !doorSeg.includes("/assets/logo.png"));
-check("F5 desktop door: photo asset exists on disk", fs.existsSync(path.join(ROOT, "public/assets/streetteam-door.webp")));
-check("F1 artist signup: four date rows with design wording", appJs.includes("Two shows / a short tour") && appJs.includes("A few dates in a row. Add them together and they sit on your home as one tour.") && appJs.includes("&ldquo;Neon Weather,&rdquo; out Fri Feb 27. Pre-save starts the moment you add it."));
-check("F2 label signup: Second team seat row restored and captured", appJs.includes("Second team seat") && appJs.includes('val("st-seat2")') && stSrc.includes("secondSeat"));
-check("F3 terms checkbox matches the standing business signup verbatim", appJs.includes("I agree to the Terms of Service and Privacy Policy, and to account and marketing emails from Magpie. I also agree that booking a creator I met on Magpie off the platform breaks this agreement."));
-check("F6 menus: Menu title + kick, card grouping, per-row icon chips, sign-out text row", appJs.includes('<div class="st-ptitle">Menu</div>') && appJs.includes("st-mcard") && appJs.includes("stMIcon(ST_MICONS") && appJs.includes('class="st-signout"'));
-check("NO Will promote music switch anywhere in the client", !appJs.includes("Will promote music"));
-check("no creator counts on music screens (no N creators strings in the Street Team block)", (() => { const blk = appJs.slice(appJs.indexOf("Magpie Street Team (music door)"), appJs.indexOf("function renderSignin()")); return !/\d[\d,]*\s+creators/.test(blk) && !/—/.test(blk); })());
-check("terms on the music home payload: 97% / 90-day / first campaign free with clarifier", stSrc.includes("creatorKeepsPct: 97") && stSrc.includes("licenseDays: 90") && stSrc.includes("You still pay or comp the creator."));
-check("ticket wording verbatim where used", !appJs.includes("Just tickets to your show") || appJs.includes("Just tickets to your show for them to post about."));
+check("stamp is 2026.12.14-392 (ship sweep)", buildSrc.includes("2026.12.14-392"));
+check("router store.get( count unchanged at 608 occurrences on the merged tree (production -386/-387 added 2 between -385 and -388; this chain adds none)", (routerSrc.match(/store\.get\(/g) || []).length === 608, String((routerSrc.match(/store\.get\(/g) || []).length));
+check("activation module owns the flag key", fs.readFileSync(path.join(ROOT, "netlify/functions/lib/national-activation.js"), "utf8").includes('config:nationalActivation'));
+check("gate exposes activation state", natSrc.includes("released_by_activation") && natSrc.includes("activationOn"));
+check("client card: exact approved line", appJs.includes("National brands and music campaigns: you're live"));
+check("client card: exact finish line", appJs.includes("Finish your profile to get activated for national brands and music campaigns"));
+check("client card: opening soon line, no counts, no pill, no insider words", (() => { const f = appJs.slice(appJs.indexOf("function activationCardHtml"), appJs.indexOf("function renderPending")); return f.includes("businesses: opening soon") && !/pill/.test(f) && !/scope|vertical/.test(f) && !/\d+ creators/.test(f) && f.includes("a.show"); })());
+check("client card wired into pending + founding + live creator homes", (appJs.match(/activationCardHtml\(\)\}/g) || []).length >= 3, String((appJs.match(/activationCardHtml\(\)\}/g) || []).length));
+check("music setting wired in profile save", routerSrc.includes("bz.musicSetting = b.musicSetting === true"));
 
-// ---------- unit ----------
+// ---------- unit: gate matrix + predicate ----------
 console.log("== unit ==");
-const st = require("../netlify/functions/lib/streetteam.js");
-check("unit: fence off for plain business / creator / musicOpen-only business", st.musicSettingOf({ role: "business", business: {} }) === false && st.musicSettingOf({ role: "creator", business: { musicSetting: true } }) === false && st.musicSettingOf({ role: "business", business: { musicOpen: true } }) === false);
-check("unit: payload null for non-music, shaped for music", st.musicPayloadFor({ role: "business", business: {} }) === null && st.musicPayloadFor({ role: "business", name: "June", business: { musicSetting: true, musicKind: "label", businessName: "Harborline", musicProfile: { roster: [{ name: "June Harbor" }] } } }).roster.length === 1);
-check("unit: sanitizer drops junk rows and caps strings", st.sanitizeMusicProfile({ roster: [{ name: "" }, { name: "Ok" }], rooms: "nope" }, "label").roster.length === 1);
+{
+  await store.set("config:markets", { flags: {} });
+  await national.setNationalPublishGate(true, "unit", () => "2026-12-14T00:00:00.000Z");
+  let g = await national.nationalPublishGateState({});
+  check("gate: stored on + no live + activation absent = holding (=-385)", g.effectiveOn === true && g.activationOn === false && g.effectiveState === "holding", JSON.stringify(g));
+  await activation.setNationalActivation(true, "unit", () => "2026-12-14T00:01:00.000Z");
+  g = await national.nationalPublishGateState({});
+  check("gate: activation ON releases the hold", g.effectiveOn === false && g.releasedByActivation === true && g.effectiveState === "released_by_activation", JSON.stringify(g));
+  await national.setNationalPublishGate(false, "unit", () => "2026-12-14T00:02:00.000Z");
+  g = await national.nationalPublishGateState({});
+  check("gate: stored off + activation ON = off (not released_by_activation)", g.effectiveOn === false && g.effectiveState === "off", JSON.stringify(g));
+  await national.setNationalPublishGate(true, "unit", () => "2026-12-14T00:03:00.000Z");
+  await activation.setNationalActivation(false, "unit", () => "2026-12-14T00:04:00.000Z");
+  g = await national.nationalPublishGateState({ anyMarketLiveByFlag: async () => true });
+  check("gate: activation OFF + market live = released_by_launch (=-385)", g.effectiveOn === false && g.effectiveState === "released_by_launch", JSON.stringify(g));
+  const deps = { profileCompleteOf: (u) => !!u._complete, isTester: (u) => !!u._tester };
+  const cases = [
+    { role: "creator", status: "approved", _complete: true, _tester: false },
+    { role: "creator", status: "approved", _complete: false, _tester: false },
+    { role: "creator", status: "pending", _complete: true, _tester: false },
+    { role: "creator", status: "approved", _complete: true, _tester: true },
+    { role: "business", status: "approved", _complete: true, _tester: false },
+  ];
+  check("predicate == raiserEligibility across the matrix (+ role fence)", cases.every((c) => activation.isNationallyActivated(c, deps) === (c.role === "creator" && national.raiserEligibility(c, null, deps).eligible)));
+  const payloadOff = activation.activationPayloadForCreator(cases[0], deps, false);
+  const payloadOn = activation.activationPayloadForCreator(cases[0], deps, true);
+  check("payload: OFF show:false; ON show:true", payloadOff.show === false && payloadOn.show === true && payloadOn.activated === true);
+  await store.del("config:nationalActivation"); await store.del("config:nationalPublishGate"); await store.del("config:markets");
+}
 
 // ---------- API ----------
 function client() { const jar = new Map(); async function call(method, p, body) { const headers = {}; if (body) headers["Content-Type"] = "application/json"; const cookie = [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; "); if (cookie) headers.Cookie = cookie; const res = await fetch(BASE + p, { method, headers, body: body ? JSON.stringify(body) : undefined }); for (const sc of res.headers.getSetCookie ? res.headers.getSetCookie() : []) { const pair = sc.split(";")[0]; const i = pair.indexOf("="); if (i > -1) { const k = pair.slice(0, i).trim(); const v = pair.slice(i + 1).trim(); if (v) jar.set(k, v); else jar.delete(k); } } const text = await res.text(); let data; try { data = JSON.parse(text); } catch (e) { data = { raw: text }; } return { status: res.status, data }; } return call; }
@@ -66,78 +76,71 @@ let server = null;
 function startServer() { server = spawn("node", ["scripts/dev-server.mjs", String(PORT)], { cwd: ROOT, env: { ...process.env, SIGNL_LOCAL: "1", SIGNL_LOCAL_DB: DB, ADMIN_EMAIL, ADMIN_PASSWORD, APP_URL: BASE, SIGNL_MAIL_STUB: "1" }, stdio: ["ignore", "pipe", "pipe"] }); server.stderr.on("data", (d) => process.stderr.write("[server] " + d)); }
 async function stopServer() { if (server) { server.kill("SIGTERM"); await new Promise((r) => setTimeout(r, 500)); server = null; } }
 async function waitUp() { for (let i = 0; i < 60; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); if (r.ok) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 250)); } return false; }
+const CAMPAIGN = { title: "Try our liquid vitamins, free", whatYouGet: "3 products of your choice, free", whatWeAsk: "Post 1 video and tag the brand", picksCount: 2, raiseByAt: "2999-01-01T00:00:00.000Z", details: "Ships within a week.", categories: [], focusMarkets: ["Miami"] };
 try {
   execFileSync("node", ["scripts/qa-build389-seed.mjs", DB], { cwd: ROOT, stdio: "pipe" });
-  startServer(); check("dev server boots", await waitUp());
+  startServer(); check("dev server boots (phase OFF)", await waitUp());
+  const brand = client(), cleo = client(), pending = client(), music = client(), local = client(), admin = client();
+  check("sign-ins", (await brand("POST", "/api/auth/login", { email: "brand386@fixtures.dev", password: "FixturePass!386" })).status === 200
+    && (await cleo("POST", "/api/auth/login", { email: "miami386@fixtures.dev", password: "FixturePass!386" })).status === 200
+    && (await pending("POST", "/api/auth/login", { email: "pending386@fixtures.dev", password: "FixturePass!386" })).status === 200
+    && (await music("POST", "/api/auth/login", { email: "music386@fixtures.dev", password: "FixturePass!386" })).status === 200
+    && (await local("POST", "/api/auth/login", { email: "local386@fixtures.dev", password: "FixturePass!386" })).status === 200
+    && (await admin("POST", "/api/auth/login", { email: ADMIN_EMAIL, password: ADMIN_PASSWORD })).status === 200);
+  console.log("== phase OFF (=-385) ==");
+  const meOff = await cleo("GET", "/api/auth/me");
+  check("OFF: creator me activation show:false", meOff.data.user.activation && meOff.data.user.activation.show === false, JSON.stringify(meOff.data.user.activation));
+  const patchMusic = await music("PATCH", "/api/me/profile", { musicSetting: true });
+  check("OFF: music setting saves on the business record (record-level only)", patchMusic.status === 200 && patchMusic.data.user.business.musicSetting === true, JSON.stringify(patchMusic.data).slice(0, 200));
+  const musicCreateOff = await music("POST", "/api/national/campaigns", CAMPAIGN);
+  check("OFF: music business still cannot create a national campaign", musicCreateOff.status === 403, String(musicCreateOff.status));
+  const c1 = await brand("POST", "/api/national/campaigns", CAMPAIGN);
+  check("OFF: national campaign created, vertical general", c1.status === 201 && c1.data.campaign.vertical === "general", JSON.stringify(c1.data).slice(0, 200));
+  const p1 = await brand("POST", `/api/national/campaigns/${c1.data.campaign.id}/publish`, {});
+  check("OFF: publish held as awaiting_release (gate stored on)", p1.status === 200 && p1.data.campaign.status === "awaiting_release" && p1.data.gate.effectiveState === "holding" && p1.data.gate.activationOn === false, JSON.stringify(p1.data).slice(0, 300));
+  const feedOff = await cleo("GET", "/api/national/feed");
+  check("OFF: held campaign invisible in creator feed", feedOff.status === 200 && !(feedOff.data.campaigns || []).some((c) => c.id === c1.data.campaign.id));
+  const paidOff = await local("POST", "/api/bookings/paid", { creatorId: "creator-miami386" });
+  check("OFF: Miami local paid booking refused, market not live", paidOff.status === 403 && /has not launched yet/.test(paidOff.data.error || ""), JSON.stringify(paidOff.data).slice(0, 200));
 
-  console.log("== fencing: seeded plain accounts ==");
-  const pc = client(), pb = client(), hat = client();
-  check("sign-ins", (await pc("POST", "/api/auth/login", { email: "plaincreator389@fixtures.dev", password: "FixturePass!389" })).status === 200
-    && (await pb("POST", "/api/auth/login", { email: "plainbiz389@fixtures.dev", password: "FixturePass!389" })).status === 200
-    && (await hat("POST", "/api/auth/login", { email: "hat389@fixtures.dev", password: "FixturePass!389" })).status === 200);
-  const meCreator = await pc("GET", "/api/auth/me");
-  check("plain creator /auth/me carries NO music key", meCreator.status === 200 && !("music" in meCreator.data.user), JSON.stringify(Object.keys(meCreator.data.user)));
-  const meBiz = await pb("GET", "/api/auth/me");
-  check("plain business /auth/me carries NO music key (music-off business unchanged)", meBiz.status === 200 && !("music" in meBiz.data.user) && meBiz.data.user.business.musicSetting === undefined);
-  check("plain creator streetteam home refused 403", (await pc("GET", "/api/streetteam/home")).status === 403);
-  check("plain business streetteam home refused 403", (await pb("GET", "/api/streetteam/home")).status === 403);
-  check("plain business cannot add roster artists", (await pb("POST", "/api/streetteam/artists", { artist: { name: "Nope" } })).status === 403);
-
-  console.log("== the three music signups, live through the real register ==");
-  const mk = (kind, extra) => ({ role: "business", agreedTerms: true, market: "Nashville", password: "FixturePass!389", musicDoor: "streetteam", musicKind: kind, ...extra });
-  const a = client();
-  const ra = await a("POST", "/api/auth/register", mk("artist", { businessName: "June Harbor", name: "June Calloway", email: "artist389@fixtures.dev", city: "Nashville", musicProfile: { displayName: "June Harbor", contactName: "June Calloway", genre: "Americana", homeBase: "Nashville, TN", musicLinks: "Spotify" } }));
-  check("artist signup creates a business account on the same login system (201 + session)", ra.status === 201 && ra.data.user.role === "business", JSON.stringify(ra.data).slice(0, 200));
-  const mea = await a("GET", "/api/auth/me");
-  check("artist: music payload kind artist, setting on, simple shape (no roster)", mea.data.user.music && mea.data.user.music.kind === "artist" && mea.data.user.music.roster.length === 0 && mea.data.user.business.musicSetting === true, JSON.stringify(mea.data.user.music).slice(0, 200));
-  const homeA = await a("GET", "/api/streetteam/home");
-  check("artist: streetteam home 200 with terms (97 / 90 / free-first clarifier)", homeA.status === 200 && homeA.data.music.terms.creatorKeepsPct === 97 && homeA.data.music.terms.licenseDays === 90 && /pay or comp/.test(homeA.data.music.terms.firstCampaignNote));
-  const dAdd = await a("POST", "/api/streetteam/dates", { date: { title: "Neon Weather drops", kind: "release", date: "Fri Feb 27", city: "Nashville" } });
-  check("artist: first date saves on the same record", dAdd.status === 200 && dAdd.data.music.dates.length === 1);
-
-  const l = client();
-  const rl = await l("POST", "/api/auth/register", mk("label", { businessName: "Harborline Records", name: "Alex Rowe", email: "label389@fixtures.dev", city: "Nashville", musicProfile: { displayName: "Harborline Records", contactName: "Alex Rowe", homeBase: "Nashville, TN", roster: [{ name: "June Harbor", genre: "Americana", homeBase: "Nashville" }, { name: "Marlowe", genre: "Soul", homeBase: "Memphis" }] } }));
-  check("label signup 201", rl.status === 201, JSON.stringify(rl.data).slice(0, 160));
-  const mel = await l("GET", "/api/auth/me");
-  check("label: roster account under one login (2 artists ride the payload)", mel.data.user.music && mel.data.user.music.kind === "label" && mel.data.user.music.roster.length === 2, JSON.stringify(mel.data.user.music).slice(0, 220));
-  const addA = await l("POST", "/api/streetteam/artists", { artist: { name: "The Wandering Sons", genre: "Indie folk", homeBase: "Asheville" } });
-  check("label: add an artist post-signup (roster grows to 3)", addA.status === 200 && addA.data.music.roster.length === 3);
-  check("artist account cannot add roster artists", (await a("POST", "/api/streetteam/artists", { artist: { name: "Nope" } })).status === 403);
-
-  const pr = client();
-  const rp = await pr("POST", "/api/auth/register", mk("promoter", { businessName: "Riverline Presents", name: "Dan Whitfield", email: "promoter389@fixtures.dev", city: "Nashville", musicProfile: { displayName: "Riverline Presents", contactName: "Dan Whitfield", homeBase: "Nashville, TN", rooms: [{ name: "The Foundry", capacity: 500 }, { name: "The Anchor Room", capacity: 250 }] } }));
-  check("promoter signup 201", rp.status === 201, JSON.stringify(rp.data).slice(0, 160));
-  const mep = await pr("GET", "/api/auth/me");
-  check("promoter: rooms ride the payload (2 rooms, capacities kept)", mep.data.user.music && mep.data.user.music.kind === "promoter" && mep.data.user.music.rooms.length === 2 && mep.data.user.music.rooms[0].capacity === 500);
-  const addR = await pr("POST", "/api/streetteam/rooms", { room: { name: "The Basement", capacity: 120 } });
-  check("promoter: add a room post-signup", addR.status === 200 && addR.data.music.rooms.length === 3);
-
-  console.log("== music-off via the standing profile save ==");
-  const patchOff = await pb("PATCH", "/api/me/profile", { musicSetting: true, musicKind: "artist", musicProfile: { displayName: "Plain Nashville Shop", homeBase: "Nashville, TN" } });
-  check("plain business can turn the music setting on via PATCH /me/profile (same field the activation build uses)", patchOff.status === 200 && patchOff.data.user.business.musicSetting === true, JSON.stringify(patchOff.data).slice(0, 200));
-  const meBiz2 = await pb("GET", "/api/auth/me");
-  check("after the save, the music payload appears (setting is the only gate)", !!meBiz2.data.user.music && meBiz2.data.user.music.kind === "artist");
-  const patchBack = await pb("PATCH", "/api/me/profile", { musicSetting: false });
-  const meBiz3 = await pb("GET", "/api/auth/me");
-  check("setting off again: music payload gone, business otherwise intact", patchBack.status === 200 && !("music" in meBiz3.data.user) && meBiz3.data.user.business.businessName === "Plain Nashville Shop");
-
-  console.log("== dual hat ==");
-  const meHat = await hat("GET", "/api/auth/me");
-  check("dual-hat: signed in on the creator side, linkedSide names the business side", meHat.data.user.role === "creator" && meHat.data.user.linkedSide && meHat.data.user.linkedSide.role === "business", JSON.stringify(meHat.data.user.linkedSide));
-  check("dual-hat: creator side carries NO music payload", !("music" in meHat.data.user));
-  const sw = await hat("POST", "/api/auth/switch-side", {});
-  check("dual-hat: switch-side flips to the business side", sw.status === 200 && sw.data.user.role === "business", JSON.stringify(sw.data).slice(0, 160));
-  const meHat2 = await hat("GET", "/api/auth/me");
-  check("dual-hat: music side shows the music payload (artist, seeded date rides)", meHat2.data.user.music && meHat2.data.user.music.kind === "artist" && meHat2.data.user.music.dates.length === 1, JSON.stringify(meHat2.data.user.music).slice(0, 200));
-  const sw2 = await hat("POST", "/api/auth/switch-side", {});
-  check("dual-hat: flip back to the creator side", sw2.status === 200 && sw2.data.user.role === "creator");
-
+  console.log("== flip the flag in the TEST store only, restart ==");
+  await stopServer();
+  const dbObj = JSON.parse(fs.readFileSync(DB, "utf8"));
+  dbObj["config:nationalActivation"] = { on: true, updatedAt: new Date().toISOString(), updatedBy: "verify-build389" };
+  fs.writeFileSync(DB, JSON.stringify(dbObj));
+  startServer(); check("dev server boots (phase ON)", await waitUp());
+  // sessions live in the DB file, so the same clients stay signed in
+  console.log("== phase ON ==");
+  const meOn = await cleo("GET", "/api/auth/me");
+  check("ON: Miami creator activation show:true, activated, homeMarket Miami", meOn.data.user.activation && meOn.data.user.activation.show === true && meOn.data.user.activation.activated === true && meOn.data.user.activation.homeMarket === "Miami", JSON.stringify(meOn.data.user.activation));
+  const mePend = await pending("GET", "/api/auth/me");
+  check("ON: pending creator show:true, not activated, homeMarket Miami", mePend.data.user.activation && mePend.data.user.activation.show === true && mePend.data.user.activation.activated === false && mePend.data.user.activation.homeMarket === "Miami", JSON.stringify(mePend.data.user.activation));
+  const gateView = await admin("GET", "/api/admin/national");
+  check("ON: admin gate reads released_by_activation, activationOn true", gateView.data.gate && gateView.data.gate.effectiveState === "released_by_activation" && gateView.data.gate.activationOn === true, JSON.stringify(gateView.data.gate));
+  const c2 = await brand("POST", "/api/national/campaigns", { ...CAMPAIGN, title: "National launch campaign, free" });
+  const p2 = await brand("POST", `/api/national/campaigns/${c2.data.campaign.id}/publish`, {});
+  check("ON: national publish goes straight to open", p2.status === 200 && p2.data.campaign.status === "open" && p2.data.gate.effectiveState === "released_by_activation", JSON.stringify(p2.data).slice(0, 300));
+  const feedOn = await cleo("GET", "/api/national/feed");
+  check("ON: Miami creator sees the open national campaign in feed", (feedOn.data.campaigns || []).some((c) => c.id === c2.data.campaign.id));
+  const raise = await cleo("POST", `/api/national/campaigns/${c2.data.campaign.id}/raise`, {});
+  check("ON: Miami creator raises a hand end to end", raise.status === 200 && raise.data.hand.status === "raised", JSON.stringify(raise.data));
+  const mc = await music("POST", "/api/national/campaigns", { ...CAMPAIGN, title: "New song launch, free" });
+  check("ON: music business creates a national campaign, vertical music", mc.status === 201 && mc.data.campaign.vertical === "music", JSON.stringify(mc.data).slice(0, 250));
+  const mp = await music("POST", `/api/national/campaigns/${mc.data.campaign.id}/publish`, {});
+  check("ON: music campaign publishes to open", mp.status === 200 && mp.data.campaign.status === "open", JSON.stringify(mp.data).slice(0, 250));
+  const disc = await music("GET", "/api/national/discover?market=Miami");
+  check("ON: music campaign discovery targets Miami creators", disc.status === 200 && (disc.data.creators || []).some((c) => c.creatorId === "creator-miami386"), JSON.stringify(disc.data).slice(0, 250));
+  const feedMusic = await cleo("GET", "/api/national/feed");
+  check("ON: Miami creator sees the music campaign in feed", (feedMusic.data.campaigns || []).some((c) => c.id === mc.data.campaign.id));
+  const localCreateOn = await local("POST", "/api/national/campaigns", CAMPAIGN);
+  check("ON: plain Miami local business still cannot create a national campaign", localCreateOn.status === 403, String(localCreateOn.status));
+  const paidOn = await local("POST", "/api/bookings/paid", { creatorId: "creator-miami386" });
+  check("ON: Miami local paid booking still refused, market not live", paidOn.status === 403 && /has not launched yet/.test(paidOn.data.error || ""), JSON.stringify(paidOn.data).slice(0, 200));
   const dbEnd = JSON.parse(fs.readFileSync(DB, "utf8"));
   const flags = (dbEnd["config:markets"] && dbEnd["config:markets"].flags) || {};
-  check("zero markets live at the end", Object.values(flags).every((v) => v === false));
-} finally {
-  await stopServer();
-  try { fs.unlinkSync(DB); } catch (e) {}
-}
+  check("end: zero markets live in the test store", Object.values(flags).every((v) => !v), JSON.stringify(flags));
+} catch (e) { check("suite completed without exception", false, String(e && e.stack || e)); }
+finally { await stopServer(); }
 console.log(`\nverify-build389: ${passed} passed, ${failed} failed`);
-if (failures.length) { console.log("failures:", failures.join(" | ")); process.exit(1); }
+if (failures.length) console.log("failures:", failures.join(" | "));
+process.exit(failed ? 1 : 0);

@@ -1,201 +1,147 @@
-#!/usr/bin/env node
-// Build -390 verification: MAGPIE STREET TEAM WORKING SCREENS.
+// Build -387 verification: ADMIN ACTIVATION TAB (dormant-safe).
+// Unit: override precedence across all four surfaces plus
+// master-OFF inertness. API E2E against the real dev server:
+// gate, state, master roundtrip, people, override writes and
+// refusals, bulk, and the existing markets toggle (the tab adds
+// no new market-write path). Test store only.
+// Run: node scripts/verify-build390.mjs
 import { spawn, execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
-import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import http from "node:http";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 const require = createRequire(import.meta.url);
-const PORT = 8952; const BASE = `http://localhost:${PORT}`;
-const STUB = 8953; const STUBB = `http://localhost:${STUB}`;
-const ADMIN_EMAIL = "jeff@joinsignl.com"; const ADMIN_PASSWORD = "AdminPass!390x";
+const PORT = 8947; const BASE = `http://localhost:${PORT}`;
+const ADMIN_EMAIL = "jeff@joinsignl.com"; const ADMIN_PASSWORD = "AdminPass!387x";
 const DB = path.join(os.tmpdir(), `signl-verify-build390-${Date.now()}.json`);
 const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
+process.env.SIGNL_LOCAL = "1"; process.env.SIGNL_LOCAL_DB = DB; process.env.SIGNL_MAIL_STUB = "1";
+fs.writeFileSync(DB, "{}");
+const store = require("../netlify/functions/lib/store.js");
+const national = require("../netlify/functions/lib/national.js");
+const activation = require("../netlify/functions/lib/national-activation.js");
 let passed = 0, failed = 0; const failures = [];
 function check(name, cond, extra) { if (cond) { passed++; console.log(`  PASS  ${name}`); } else { failed++; failures.push(name); console.log(`  FAIL  ${name}${extra ? " :: " + extra : ""}`); } }
+
 console.log("== static ==");
+const buildSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8");
 const routerSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.js"), "utf8");
 const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
-const stSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/streetteam.js"), "utf8");
-check("stamp untouched", fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8").includes("2026.12.14-388"));
-check("LOADER RULE: router store.get( count still 608", (routerSrc.match(/store\.get\(/g) || []).length === 608, String((routerSrc.match(/store\.get\(/g) || []).length));
-check("no Will promote music anywhere", !appJs.includes("Will promote music") && !stSrc.includes("Will promote music"));
-check("ticket wording verbatim", appJs.includes("Just tickets to your show for them to post about."));
-check("terms anchors in client", appJs.includes("Creators keep 97%") && appJs.includes("one 90-day license") && appJs.includes("You still pay or comp the creator"));
-check("menu routing: no menu row still bounces home-only", (() => { const seg = appJs.slice(appJs.indexOf("function renderMusicMenu"), appJs.indexOf("function renderSignin()", appJs.indexOf("function renderMusicMenu"))); const rows = (seg.match(/row\("/g) || []).length; const viewed = (seg.match(/", "(roster|dates|campaigns|find|saved|reports|connections|wallet|team|grow|fanlist|moments|proof|settings|help|rooms|settlement|profile)"/g) || []).length; return rows > 30 && viewed >= 30; })());
-check("find uses the SAME card component", appJs.includes("feedCreatorCard226Html(c)") && appJs.includes('data-st-music="1"'));
-check("no em dashes in the Build 390 client block", (() => { const blk = appJs.slice(appJs.indexOf("Build -390: Street Team working screens"), appJs.indexOf("function renderMusicMenu")); return !blk.includes("—"); })());
-check("create screens carry design anchors", ["How the tickets reach creators", "How the codes reach creators", "attached once", "Same offers, next city", "Approve and connect", "No connection", "Start the push", "Send the offers"].every((s) => appJs.includes(s)));
-check("fix D2: create panels use the loader's own card ids", (appJs.match(/id="st-eb-card"/g) || []).length >= 2 && (appJs.match(/id="st-shop-card"/g) || []).length >= 2 && !appJs.includes("st-eb-state") && !appJs.includes("st-shop-state"));
-check("fix D4: audience filter is read and applied in stLoadFind", (() => { const seg = appJs.slice(appJs.indexOf("async function stLoadFind"), appJs.indexOf("function stPickToggle")); return seg.includes("st-find-aud") && seg.includes("localFollowers226"); })());
-check("fix D8: find carries the design footer wording, not the method line", appJs.includes("Creators are matched on musical taste. Every creator can be offered a music deal; each one accepts or passes on the offer itself.") && !appJs.includes("Picks are matched on musical taste"));
-check("fix D7: no UK spelling in the Build 390 client block", !appJs.slice(appJs.indexOf("Build -390: Street Team working screens")).includes("labelled"));
-check("fix D3: report heads rows with creatorName and renders sources", (() => { const seg = appJs.slice(appJs.indexOf("async function stLoadReport"), appJs.indexOf("async function stLoadSaved")); return seg.includes("creatorName") && seg.includes("metricSources") && seg.includes("soundUses") && seg.includes("giveawayEntries"); })());
-check("fix D1: route screen loads the server route payload", appJs.includes('api("GET", "/streetteam/route")') && appJs.includes("bookedCount"));
-console.log("== unit ==");
-const mf = require("../netlify/functions/lib/musicfit.js");
-const mb = require("../netlify/functions/lib/musicbrainz.js");
-const mc2 = require("../netlify/functions/lib/musicconn.js");
-const st = require("../netlify/functions/lib/streetteam.js");
-const dict = { "June Harbor": { genres: ["Americana"] } };
-const payload = { platform: "youtube", videos: Array.from({ length: 6 }, (_, i) => ({ title: `Live ${i}`, description: "June Harbor cover night", topicCategories: ["https://en.wikipedia.org/wiki/Americana_(music)", "https://en.wikipedia.org/wiki/June_Harbor"], categoryId: 10, likeCount: 200, commentCount: 20, shareCount: 10, at: new Date(Date.now() - i * 20 * 86400000).toISOString() })) };
-const ev = mf.extractEvidence(payload, dict);
-check("unit: extraction identifies 6 posts with platform confidence", ev.length === 6 && ev[0].confidence === 1 && ev[0].genres.includes("Americana"), JSON.stringify(ev[0]));
-const sc = mf.scoreEvidence(ev);
-check("unit: scoring clears the bar with a strength label", !sc.belowBar && !!sc.strength, JSON.stringify(sc));
-check("unit: below bar gives the honest line, never a score", mf.fitLineFor({ posts: ev.slice(0, 2), scoredAt: new Date().toISOString() }, { genres: ["Americana"] }) === "Not enough music history yet");
-check("unit: fit line is the plain match statement only", mf.fitLineFor({ posts: ev, scoredAt: new Date().toISOString() }, { genres: ["Americana"] }) === "Fits your sound");
-check("unit: campaign sanitizer keeps the block, drops junk", (() => { const c = st.cleanMusicCampaign({ use: "show", artistName: "June", offersMix: ["tickets"], song: { title: "X" }, evil: "drop" }); return c && c.arm === "streetteam" && c.song.mayUseSong === true && !("evil" in c); })());
-check("unit: conn projection never carries a token", (() => { const ps = mc2.publicState({ connectedAs: "June", accessTokenEnc: "enc:v1:secret" }, "eventbrite"); return ps.connected && !JSON.stringify(ps).includes("enc:v1"); })());
-// stub servers for Eventbrite + Bandsintown + MusicBrainz
-const stub = http.createServer((req, res) => {
-  let body = ""; req.on("data", (d) => body += d); req.on("end", () => {
-    res.setHeader("Content-Type", "application/json");
-    if (req.url.startsWith("/v3/oauth/token")) return res.end(JSON.stringify({ access_token: "eb-token-390", refresh_token: "eb-refresh-390" }));
-    if (req.url.startsWith("/v3/users/me")) return res.end(JSON.stringify({ name: "June Harbor" }));
-    if (req.method === "GET" && req.url.includes("/events/123456789/promotional_codes")) return res.end(JSON.stringify({ promotional_codes: [{ code: "MPEBSALES390", quantity_sold: 11 }, { code: "OTHER390", quantity_sold: 99 }] }));
-    if (req.url.includes("/promotional_codes")) return res.end(JSON.stringify({ code: "made" }));
-    if (req.url.startsWith("/artists/Test%20Artist/events")) return res.end(JSON.stringify([{ title: "Test Artist live", datetime: "2027-03-13", venue: { city: "Nashville", name: "The Foundry" } }]));
-    if (req.url.startsWith("/artists/")) return res.end(JSON.stringify({ name: "Test Artist" }));
-    if (req.url.startsWith("/ws/2/artist")) return res.end(JSON.stringify({ artists: [{ name: "June Harbor", id: "mb-1", tags: [{ name: "Americana", count: 5 }] }] }));
-    res.statusCode = 404; res.end("{}");
-  });
-});
-await new Promise((r) => stub.listen(STUB, r));
-process.env.SIGNL_TOKEN_ENC_KEY = "verify-390-key";
-process.env.EVENTBRITE_CLIENT_ID = "eb-id"; process.env.EVENTBRITE_CLIENT_SECRET = "eb-secret";
-process.env.EVENTBRITE_API_BASE = `${STUBB}/v3`; process.env.EVENTBRITE_AUTH_BASE = `${STUBB}/oauth/authorize`;
-process.env.BANDSINTOWN_APP_ID = "bt-390"; process.env.BANDSINTOWN_API_BASE = STUBB;
-process.env.MUSICBRAINZ_API_BASE = `${STUBB}/ws/2`;
-const fakeStore = { data: new Map(), async getMany(keys) { return keys.map((k) => ({ key: k, value: this.data.get(k) || null })); }, async set(k, v) { this.data.set(k, v); }, async del(k) { this.data.delete(k); }, async list(p) { return [...this.data.entries()].filter(([k]) => k.startsWith(p)).map(([key, value]) => ({ key, value })); } };
-const mbRes = await mb.resolveArtist(fakeStore, "June Harbor");
-check("unit: MusicBrainz resolution caches genres", mbRes && mbRes.genres.includes("Americana") && fakeStore.data.has("mbartist:june harbor"), JSON.stringify(mbRes));
-const walk = await mf.runMusicFitSync({ store: fakeStore, dictionary: dict, creators: [{ id: "cx" }], payloadsFor: async () => [payload] });
-check("unit: sync walk writes a scored fit record", walk.updated === 1 && fakeStore.data.get("musicfit:cx").posts.length === 6);
-function makeFake() { return { data: new Map(), getManyCalls: 0, async getMany(keys) { this.getManyCalls++; return keys.map((k) => ({ key: k, value: this.data.get(k) || null })); }, async set(k, v) { this.data.set(k, v); }, async del(k) { this.data.delete(k); }, async list(pfx) { return [...this.data.entries()].filter(([k]) => k.startsWith(pfx)).map(([key, value]) => ({ key, value })); } }; }
-const countStore = makeFake();
-await mf.runMusicFitSync({ store: countStore, dictionary: {}, creators: [{ id: "c1" }, { id: "c2" }, { id: "c3" }], payloadsFor: async () => [] });
-check("fix D9 unit: fit sync reads prior fit records in ONE batched getMany", countStore.getManyCalls === 1, String(countStore.getManyCalls));
-const ebStore = makeFake();
-await mc2.saveConn(ebStore, "biz-x", "eventbrite", { accessToken: "eb-token-x", connectedAs: "June Harbor" });
-await ebStore.set("stlink:lx", { id: "lx", businessId: "biz-x", offerId: "o1", creatorId: "cr1", targetUrl: "https://www.eventbrite.com/e/show-tickets-123456789", clicks: 2, code: "MPEBSALES390", salesReported: null, createdAt: new Date().toISOString() });
-const ebFetch = async () => ({ ok: true, json: async () => ({ promotional_codes: [{ code: "MPEBSALES390", quantity_sold: 11 }, { code: "OTHER390", quantity_sold: 99 }] }) });
-const ebWalk = await mc2.runEventbriteSalesSync({ store: ebStore, fetchImpl: ebFetch });
-check("fix D6 unit: sales walk stores quantity_sold as salesReported with a timestamp", ebWalk.updated === 1 && ebStore.data.get("stlink:lx").salesReported === 11 && !!ebStore.data.get("stlink:lx").salesReportedAt, JSON.stringify(ebStore.data.get("stlink:lx")));
-const ebStore2 = makeFake();
-await mc2.saveConn(ebStore2, "biz-x", "eventbrite", { accessToken: "eb-token-x", connectedAs: "June Harbor" });
-await ebStore2.set("stlink:ly", { id: "ly", businessId: "biz-x", offerId: "o1", creatorId: "cr1", targetUrl: "https://www.eventbrite.com/e/show-tickets-123456789", clicks: 0, code: "MPEBSALES390", salesReported: 3, salesReportedAt: "2026-12-01T00:00:00.000Z", createdAt: new Date().toISOString() });
-const ebWalk2 = await mc2.runEventbriteSalesSync({ store: ebStore2, fetchImpl: async () => { throw new Error("eb down"); } });
-check("fix D6 unit: a failed read-back leaves the prior salesReported untouched", ebWalk2.updated === 0 && ebStore2.data.get("stlink:ly").salesReported === 3);
-function client() { const jar = new Map(); async function call(method, p, body, raw) { const headers = {}; if (body) headers["Content-Type"] = "application/json"; const cookie = [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; "); if (cookie) headers.Cookie = cookie; const res = await fetch(BASE + p, { method, headers, body: body ? JSON.stringify(body) : undefined, redirect: "manual" }); for (const sc of res.headers.getSetCookie ? res.headers.getSetCookie() : []) { const pair = sc.split(";")[0]; const i = pair.indexOf("="); if (i > -1) { const k = pair.slice(0, i).trim(); const v = pair.slice(i + 1).trim(); if (v) jar.set(k, v); else jar.delete(k); } } const text = await res.text(); if (raw) return { status: res.status, headers: res.headers, text }; let data; try { data = JSON.parse(text); } catch (e) { data = { raw: text }; } return { status: res.status, data, headers: res.headers }; } return call; }
+const modSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/activation-admin.js"), "utf8");
+check("stamp is 2026.12.14-392 (ship sweep)", buildSrc.includes("2026.12.14-392"));
+check("router store.get( count still exactly 608 on the merged tree (production -386/-387 added 2 between -385 and -388; this chain adds none)", (routerSrc.match(/store\.get\(/g) || []).length === 608, String((routerSrc.match(/store\.get\(/g) || []).length));
+check("module builds NO market-write path (no setMarketLive, no config:markets write)", !/setMarketLive/.test(modSrc) && !/config:markets/.test(modSrc));
+check("client market switch uses the existing markets toggle endpoint", appJs.includes('api("POST", "/admin/markets/toggle"') && appJs.includes("act387ToggleMarket"));
+check("gate has the activation case", routerSrc.includes('case "activation"'));
+check("client: Activation room gated on markets.view + rail item + render dispatch", appJs.includes('"Activation": ["markets.view"]') && appJs.includes("go('dashboard','Activation')") && appJs.includes('tab === "Activation"'));
+check("client: master OFF and ON plain lines present", appJs.includes("Off. National campaigns are closed. Creators only see local work in live markets.") && appJs.includes("On. Every approved creator with a finished profile is activated for national brands and music, in every market."));
+check("client: inert note present", appJs.includes("While the master switch is off, the settings below are saved but nothing reaches creators."));
+check("client: city picker present (Show cities label, helper, selection state, card hook)", appJs.includes("Show cities") && appJs.includes("Pick one or more cities to see just those.") && appJs.includes("act387CityPick") && appJs.includes("data-act387-market=") && appJs.includes("act387ApplyCityPick"));
+check("client: city picker has in-dropdown search, removable chips and Clear all", appJs.includes('id="act387-city-search"') && appJs.includes("Type a city name") && appJs.includes("data-act387-remove=") && appJs.includes("data-act387-clearall") && appJs.includes("Clear all"));
+check("client: city picker reads the same markets payload (no new endpoint)", appJs.includes('id="act387-city-list"') && !appJs.slice(appJs.indexOf("Admin: Activation (Build -387)"), appJs.indexOf("async function activateMarketBusinesses")).includes("/admin/activation/markets"));
+check("client: no pill buttons and no em dashes in the Activation room", (() => { const f = appJs.slice(appJs.indexOf("Admin: Activation (Build -387)"), appJs.indexOf("async function activateMarketBusinesses")); return !/pill/.test(f) && !f.includes("—"); })());
+
+console.log("== unit: override precedence ==");
+{
+  const depsOn = { profileCompleteOf: (u) => !!u._complete, isTester: (u) => !!u._tester, activationOn: true, allUsers: async () => pop };
+  const depsOff = { ...depsOn, activationOn: false };
+  const brand = { role: "business", status: "approved", business: { scope: "national", verifiedAt: "2026-01-01T00:00:00.000Z" } };
+  const camp = { status: "open" };
+  const eligible = { id: "e1", role: "creator", status: "approved", _complete: true, _tester: false };
+  const eligibleOff = { ...eligible, id: "e2", nationalOverride: "off" };
+  const unfinishedOn = { id: "e3", role: "creator", status: "approved", _complete: false, _tester: false, nationalOverride: "on" };
+  const unfinished = { id: "e4", role: "creator", status: "approved", _complete: false, _tester: false };
+  const pendingOn = { id: "e5", role: "creator", status: "pending", _complete: true, _tester: false, nationalOverride: "on" };
+  var pop = [eligible, eligibleOff, unfinishedOn, unfinished, pendingOn];
+  check("off beats rule eligibility: raiser ineligible with plain reason", national.raiserEligibility(eligibleOff, null, depsOn).eligible === false && /held back/.test(national.raiserEligibility(eligibleOff, null, depsOn).reason));
+  check("off: isNationallyActivated false", activation.isNationallyActivated(eligibleOff, depsOn) === false);
+  check("off: campaign not visible + hidden reason is the generic line", national.campaignVisibleToCreator(camp, brand, eligibleOff, depsOn) === false && national.campaignHiddenReason(camp, brand, eligibleOff, depsOn) === "This campaign is not open right now.");
+  check("on + unfinished: raiser eligible", national.raiserEligibility(unfinishedOn, null, depsOn).eligible === true);
+  check("on + unfinished: isNationallyActivated true", activation.isNationallyActivated(unfinishedOn, depsOn) === true);
+  check("on + unfinished: campaign visible, no finish-your-profile reason", national.campaignVisibleToCreator(camp, brand, unfinishedOn, depsOn) === true && national.campaignHiddenReason(camp, brand, unfinishedOn, depsOn) === "");
+  const discOn = await national.discoveryPopulation(depsOn);
+  check("discovery with flag on: eligible + override-on unfinished in; off, plain unfinished, pending out", discOn.map((u) => u.id).sort().join(",") === "e1,e3", discOn.map((u) => u.id).join(","));
+  check("pending with hand-seeded override on: not activated anywhere", national.raiserEligibility(pendingOn, null, depsOn).eligible === false && activation.isNationallyActivated(pendingOn, depsOn) === false && national.campaignVisibleToCreator(camp, brand, pendingOn, depsOn) === false);
+  console.log("== unit: master OFF inertness ==");
+  const discOff = await national.discoveryPopulation(depsOff);
+  var pop = [eligible, { ...eligibleOff, nationalOverride: undefined }, unfinishedOn, unfinished, pendingOn].map((u) => { const c = { ...u }; delete c.nationalOverride; return c; });
+  const discOffClean = await national.discoveryPopulation(depsOff);
+  check("flag OFF: discovery with overrides seeded equals discovery without overrides", discOff.map((u) => u.id).join(",") === discOffClean.map((u) => u.id).join(","), `${discOff.map((u) => u.id)} vs ${discOffClean.map((u) => u.id)}`);
+  check("flag OFF: override off does not block a rule-eligible creator", national.raiserEligibility(eligibleOff, null, depsOff).eligible === true && national.campaignVisibleToCreator(camp, brand, eligibleOff, depsOff) === true);
+  check("flag OFF: override on does not activate an unfinished creator", national.raiserEligibility(unfinishedOn, null, depsOff).eligible === false && activation.isNationallyActivated(unfinishedOn, { ...depsOff, activationOn: false }) === false);
+}
+
+function client() { const jar = new Map(); async function call(method, p, body) { const headers = {}; if (body) headers["Content-Type"] = "application/json"; const cookie = [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; "); if (cookie) headers.Cookie = cookie; const res = await fetch(BASE + p, { method, headers, body: body ? JSON.stringify(body) : undefined }); for (const sc of res.headers.getSetCookie ? res.headers.getSetCookie() : []) { const pair = sc.split(";")[0]; const i = pair.indexOf("="); if (i > -1) { const k = pair.slice(0, i).trim(); const v = pair.slice(i + 1).trim(); if (v) jar.set(k, v); else jar.delete(k); } } const text = await res.text(); let data; try { data = JSON.parse(text); } catch (e) { data = { raw: text }; } return { status: res.status, data }; } return call; }
 let server = null;
-function startServer() { server = spawn("node", ["scripts/dev-server.mjs", String(PORT)], { cwd: ROOT, env: { ...process.env, SIGNL_LOCAL: "1", SIGNL_LOCAL_DB: DB, ADMIN_EMAIL, ADMIN_PASSWORD, APP_URL: BASE, SIGNL_MAIL_STUB: "1", SIGNL_TOKEN_ENC_KEY: "verify-390-key", SIGNL_SWEEP_TOKEN: "sweep-390", EVENTBRITE_CLIENT_ID: "eb-id", EVENTBRITE_CLIENT_SECRET: "eb-secret", EVENTBRITE_API_BASE: `${STUBB}/v3`, EVENTBRITE_AUTH_BASE: `${STUBB}/oauth/authorize`, BANDSINTOWN_APP_ID: "bt-390", BANDSINTOWN_API_BASE: STUBB, MUSICBRAINZ_API_BASE: `${STUBB}/ws/2` }, stdio: ["ignore", "pipe", "pipe"] }); server.stderr.on("data", (d) => process.stderr.write("[server] " + d)); }
+function startServer() { server = spawn("node", ["scripts/dev-server.mjs", String(PORT)], { cwd: ROOT, env: { ...process.env, SIGNL_LOCAL: "1", SIGNL_LOCAL_DB: DB, ADMIN_EMAIL, ADMIN_PASSWORD, APP_URL: BASE, SIGNL_MAIL_STUB: "1" }, stdio: ["ignore", "pipe", "pipe"] }); server.stderr.on("data", (d) => process.stderr.write("[server] " + d)); }
+async function stopServer() { if (server) { server.kill("SIGTERM"); await new Promise((r) => setTimeout(r, 500)); server = null; } }
 async function waitUp() { for (let i = 0; i < 60; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); if (r.ok) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 250)); } return false; }
 try {
   execFileSync("node", ["scripts/qa-build390-seed.mjs", DB], { cwd: ROOT, stdio: "pipe" });
   startServer(); check("dev server boots", await waitUp());
-  const pc = client(), pb = client(), hat = client();
-  await pc("POST", "/api/auth/login", { email: "plaincreator390@fixtures.dev", password: "FixturePass!390" });
-  await pb("POST", "/api/auth/login", { email: "plainbiz390@fixtures.dev", password: "FixturePass!390" });
-  await hat("POST", "/api/auth/login", { email: "hat390@fixtures.dev", password: "FixturePass!390" });
-  // dual-hat login lands on creator side; switch to business side for music calls
-  const sw = await hat("POST", "/api/auth/switch-side", {});
-  check("dual-hat switch to music business side", sw.status === 200 || sw.status === 201, String(sw.status));
-  console.log("== fencing ==");
-  check("plain creator streetteam campaigns 403", (await pc("GET", "/api/streetteam/campaigns")).status === 403);
-  check("plain business streetteam connections 403", (await pb("GET", "/api/streetteam/connections")).status === 403);
-  const discBiz = await pb("GET", "/api/discover?market=Nashville");
-  check("plain business discover carries NO music decoration", discBiz.status === 200 && Array.isArray(discBiz.data.creators) && discBiz.data.creators.length > 0 && discBiz.data.creators.every((c) => !("music" in c)), JSON.stringify(discBiz.data).slice(0, 200));
-  check("plain business discover cards have no music key", (discBiz.data.creators || []).every((c) => !("music" in c)));
-  console.log("== find decoration ==");
-  const disc = await hat("GET", "/api/discover?market=Nashville&genre=Americana");
-  const cards = disc.data.creators || [];
-  const strong = cards.find((c) => c.userId === "creator-strong390");
-  const below = cards.find((c) => c.userId === "creator-below390");
-  const none = cards.find((c) => c.userId === "creator-none390");
-  check("find returns the seeded creators on the shared surface", !!(strong && below && none), cards.map((c) => c.userId).join(","));
-  check("strong fit card: Fits your sound + genres shown", strong && strong.music && strong.music.fitLine === "Fits your sound" && strong.music.genres.includes("Americana"), JSON.stringify(strong && strong.music));
-  check("below bar card: honest line, no score", below && below.music && below.music.fitLine === "Not enough music history yet", JSON.stringify(below && below.music));
-  check("no evidence card: no fit line invented", none && none.music && none.music.fitLine === null, JSON.stringify(none && none.music));
-  check("self-match: the artist's own creator side is absent from her Find", !cards.some((c) => c.userId === "creator-hat390"));
-  const flag = await hat("POST", "/api/streetteam/fitflag", { creatorId: "creator-strong390" });
-  check("fit flag saves on the buyer record", flag.status === 200 && (flag.data.music.fitFlags || []).includes("creator-strong390"));
-  const disc2 = await hat("GET", "/api/discover?market=Nashville&genre=Americana");
-  const strong2 = (disc2.data.creators || []).find((c) => c.userId === "creator-strong390");
-  check("flagged fit is hidden for that buyer only", strong2 && strong2.music && strong2.music.fitLine === null && strong2.music.fitHidden === true);
-  console.log("== campaigns end to end ==");
-  const mkOffer = (use, title, extra) => ({ title, kind: "comp", dollarCap: 60, whatComped: "Just tickets to your show for them to post about.", spots: 1, creatorId: "creator-below390", musicCampaign: { use, artistName: "June Harbor", offersMix: ["Just tickets to your show for them to post about."], links: { ticketUrl: "https://example.com/tickets", presaveUrl: "https://example.com/presave", storeUrl: "https://example.com/store" }, dateRef: { title, date: "Fri Mar 13", city: "Nashville", venue: "The Foundry" }, ...extra } });
-  const o1 = await hat("POST", "/api/offers", { ...mkOffer("release", "Release push 390", { format: "album", song: { title: "Neon Weather", tiktokSoundUrl: "https://tiktok.example/s", instagramAudioUrl: "https://ig.example/a" } }), freeFirstCampaign: true });
-  check("release campaign created with the music block stored", (o1.status === 201 || o1.status === 200) && o1.data.offer && o1.data.offer.musicCampaign && o1.data.offer.musicCampaign.use === "release" && o1.data.offer.musicCampaign.song.mayUseSong === true, JSON.stringify(o1.data).slice(0, 240));
-  check("first campaign designation on the first offer", o1.data.offer && o1.data.offer.freeFirstCampaign === true);
-  const o2 = await hat("POST", "/api/offers", mkOffer("show", "Show push 390b", { showType: "Headline" }));
-  check("show campaign created, no free designation on the second", (o2.status === 201 || o2.status === 200) && o2.data.offer.musicCampaign.use === "show" && o2.data.offer.freeFirstCampaign !== true, JSON.stringify(o2.data).slice(0, 200));
-  const o3 = await hat("POST", "/api/offers", mkOffer("merch", "Merch drop 390", { product: { name: "Harbor tour tee", price: 35, stock: 240 } }));
-  check("merch campaign created with product stored", (o3.status === 201 || o3.status === 200) && o3.data.offer.musicCampaign.product.name === "Harbor tour tee");
-  const camps = await hat("GET", "/api/streetteam/campaigns");
-  check("campaigns list returns the music offers", camps.status === 200 && camps.data.offers.length >= 4, String(camps.data.offers && camps.data.offers.length));
-  console.log("== tour route (fix D1) ==");
-  const route = await hat("GET", "/api/streetteam/route");
-  const routeRow = (route.data.route || []).find((d) => d.title === "June Harbor at The Foundry");
-  check("route returns the seeded show date", route.status === 200 && !!routeRow, JSON.stringify(route.data).slice(0, 240));
-  check("route row carries the booked count from the real booking", !!routeRow && routeRow.bookedCount === 1, JSON.stringify(routeRow));
-  check("route row carries a countdown for the parseable date", !!routeRow && typeof routeRow.daysUntil === "number" && routeRow.daysUntil >= 28 && routeRow.daysUntil <= 31, JSON.stringify(routeRow));
-  check("route is fenced for a plain business", (await pb("GET", "/api/streetteam/route")).status === 403);
-  console.log("== tracked links + report ==");
-  const link1 = await hat("POST", "/api/streetteam/links", { offerId: "offer-report390", creatorId: "creator-strong390" });
-  check("link mint returns the existing fixture link idempotently or a new one", link1.status === 200 || link1.status === 201, JSON.stringify(link1.data).slice(0, 160));
-  const linkId = link1.data.link && link1.data.link.id;
-  const before = link1.data.link.clicks;
-  const anon = client();
-  const redir = await anon("GET", `/api/t/${linkId}`, null, true);
-  check("tracked link 302s to the target", redir.status === 302 && redir.headers.get("location") === "https://example.com/tickets", `${redir.status} ${redir.headers.get("location")}`);
-  const link2 = await hat("POST", "/api/streetteam/links", { offerId: "offer-report390", creatorId: "creator-strong390" });
-  check("click incremented and mint stays idempotent", link2.data.link.id === linkId && link2.data.link.clicks === before + 1, JSON.stringify(link2.data.link));
-  const rep = await hat("GET", "/api/streetteam/report?offerId=offer-report390");
-  check("report reconciles: 1 post, 1000 views, cost 95, clicks counted", rep.status === 200 && rep.data.report.postsLive === 1 && rep.data.report.totalViews === 1000 && rep.data.report.cost.total === 95 && rep.data.report.totalClicks >= 7, JSON.stringify(rep.data.report).slice(0, 300));
-  const repStrong = (rep.data.report.perCreator || []).find((pc) => pc.creatorId === "creator-strong390");
-  check("fix D3: report resolves the creator name server-side", !!repStrong && repStrong.creatorName === "Strong Fit", JSON.stringify(repStrong).slice(0, 200));
-  check("fix D3: report carries sound uses and giveaway entries where records carry them", !!repStrong && repStrong.soundUses === 4 && repStrong.giveawayEntries === 12, JSON.stringify(repStrong).slice(0, 200));
-  check("fix D3: report carries per-metric source labels", !!repStrong && repStrong.posts[0] && repStrong.posts[0].metricSources && repStrong.posts[0].metricSources.views === "platform", JSON.stringify(repStrong && repStrong.posts));
-  const proof = await hat("GET", "/api/streetteam/proof");
-  check("proof file groups the post by city with its report link", proof.status === 200 && JSON.stringify(proof.data.proof).includes("/report/fixturetoken390"));
-  console.log("== connections ==");
-  const conns = await hat("GET", "/api/streetteam/connections");
-  check("connections state: eventbrite configured, shopify honest, chartmetric no connection", conns.status === 200 && conns.data.connections.eventbrite.configured === true && conns.data.connections.shopify.connected === false && conns.data.connections.chartmetric.note === "No connection", JSON.stringify(conns.data.connections));
-  const start = await hat("POST", "/api/streetteam/connections/eventbrite/start");
-  check("eventbrite start returns an authorize URL with state", start.status === 200 && start.data.available === true && start.data.authorizeUrl.includes("state="), JSON.stringify(start.data).slice(0, 160));
-  const cb = await hat("GET", `/api/streetteam/connections/eventbrite/callback?code=abc&state=${start.data.state}`);
-  check("eventbrite callback connects as the stub organizer", cb.status === 200 && cb.data.connection.connected === true && cb.data.connection.connectedAs === "June Harbor", JSON.stringify(cb.data).slice(0, 200));
-  check("callback payload carries no token", !JSON.stringify(cb.data).includes("eb-token"));
-  const cb2 = await hat("GET", `/api/streetteam/connections/eventbrite/callback?code=abc&state=${start.data.state}`);
-  check("oauth state is single-use", cb2.status === 400, String(cb2.status));
-  const disc3 = await hat("POST", "/api/streetteam/connections/eventbrite/disconnect");
-  const conns2 = await hat("GET", "/api/streetteam/connections");
-  check("disconnect deletes the connection at once", disc3.status === 200 && conns2.data.connections.eventbrite.connected === false);
-  const bt = await hat("POST", "/api/streetteam/connections/bandsintown/lookup", { artistName: "Test Artist", import: true });
-  check("bandsintown lookup + import adds the date", bt.status === 200 && bt.data.found === true, JSON.stringify(bt.data).slice(0, 200));
-  const home = await hat("GET", "/api/streetteam/home");
-  check("imported date rides the music payload with click-only tracking", home.data.music.dates.some((d) => d.title === "Test Artist live" && d.tracking === "click-only"), JSON.stringify(home.data.music.dates).slice(0, 240));
-  const sp = await hat("POST", "/api/streetteam/connections/spotify", { url: "https://open.spotify.com/artist/abc" });
-  check("spotify link saves on the profile", sp.status === 200 && sp.data.music.spotifyUrl.includes("open.spotify.com"));
-  const sm = await hat("POST", "/api/streetteam/connections/smartlink", { url: "https://linkfire.example/presave", label: "Presave" });
-  check("smart link saves", sm.status === 200 && sm.data.music.smartLinkUrl.includes("linkfire"));
-  const mo = await hat("POST", "/api/streetteam/moments", { moment: { what: "Radio add on Lightning 100", link: "", city: "Nashville" } });
-  check("moment saves", mo.status === 200 && mo.data.music.moments.length >= 1);
-  console.log("== eventbrite sales read-back (fix D6) ==");
-  const start2 = await hat("POST", "/api/streetteam/connections/eventbrite/start");
-  const cb3 = await hat("GET", `/api/streetteam/connections/eventbrite/callback?code=abc&state=${start2.data.state}`);
-  check("eventbrite reconnected for the sales walk", cb3.status === 200 && cb3.data.connection.connected === true, JSON.stringify(cb3.data).slice(0, 160));
-  const syncRes = await fetch(BASE + "/api/admin/metrics/sync", { method: "POST", headers: { "Content-Type": "application/json", "x-signl-sweep-token": "sweep-390" }, body: "{}" });
-  const syncData = await syncRes.json().catch(() => ({}));
-  check("metrics trigger runs the eventbrite sales walk", syncRes.status === 200 && syncData.ebSales && syncData.ebSales.updated >= 1, JSON.stringify(syncData.ebSales));
-  const rep2 = await hat("GET", "/api/streetteam/report?offerId=offer-report390");
-  const ebLink = (rep2.data.report.links || []).find((l) => l.id === "fixturelinkeb390");
-  const repBelow = (rep2.data.report.perCreator || []).find((pc) => pc.creatorId === "creator-below390");
-  check("sales walk landed salesReported + timestamp on the coded link", !!ebLink && ebLink.salesReported === 11 && !!ebLink.salesReportedAt, JSON.stringify(ebLink));
-  check("report payload surfaces the read-back sales under the creator", !!repBelow && repBelow.ticketsSold === 11, JSON.stringify(repBelow));
-  const bootRes2 = await fetch(BASE + "/api/bootstrap"); const boot2 = await bootRes2.json();
-  check("zero markets live at the end", !!boot2.launch && !!boot2.launch.marketLive && Object.values(boot2.launch.marketLive).every((v) => v === false), JSON.stringify(boot2.launch && boot2.launch.marketLive && Object.entries(boot2.launch.marketLive).filter(([, v]) => v).map(([k]) => k)));
+  const admin = client(), cleo = client(), tmView = client(), tmNone = client();
+  check("sign-ins", (await admin("POST", "/api/auth/login", { email: ADMIN_EMAIL, password: ADMIN_PASSWORD })).status === 200
+    && (await cleo("POST", "/api/auth/login", { email: "cleo387@fixtures.dev", password: "FixturePass!387" })).status === 200
+    && (await tmView("POST", "/api/auth/login", { email: "tmview387@fixtures.dev", password: "FixturePass!387" })).status === 200
+    && (await tmNone("POST", "/api/auth/login", { email: "tmnone387@fixtures.dev", password: "FixturePass!387" })).status === 200);
+  console.log("== gate ==");
+  check("non-admin refused on state", (await cleo("GET", "/api/admin/activation/state")).status === 403);
+  check("non-admin refused on master write", (await cleo("POST", "/api/admin/activation/master", { on: true })).status === 403);
+  check("teammate with markets.view can GET state", (await tmView("GET", "/api/admin/activation/state")).status === 200);
+  check("teammate with markets.view is denied writes", (await tmView("POST", "/api/admin/activation/master", { on: true })).status === 403 && (await tmView("POST", "/api/admin/activation/override", { creatorId: "creator-cleo387", override: "off" })).status === 403 && (await tmView("POST", "/api/admin/activation/bulk", { market: "Miami" })).status === 403);
+  check("teammate without markets.view is refused GET", (await tmNone("GET", "/api/admin/activation/state")).status === 403);
+  console.log("== state + master ==");
+  const st0 = await admin("GET", "/api/admin/activation/state");
+  check("absent record reads OFF", st0.status === 200 && st0.data.activation.on === false, JSON.stringify(st0.data.activation));
+  const mia = (st0.data.markets || []).find((m) => m.name === "Miami");
+  check("state markets come from adminMarketRows (Miami approved 2 tester-excluded, complete 1, pending 1)", !!mia && mia.creatorsApproved === 2 && mia.creatorsApprovedComplete === 1 && mia.creatorsPending === 1, JSON.stringify(mia));
+  const ma = st0.data.marketActivation && st0.data.marketActivation.Miami;
+  check("marketActivation Miami: total 4, approved 3 (tester included), ruleEligible 1 (Cleo only, tester excluded), activatedNow 1", !!ma && ma.total === 4 && ma.approved === 3 && ma.ruleEligible === 1 && ma.activatedNow === 1, JSON.stringify(ma));
+  const mOn = await admin("POST", "/api/admin/activation/master", { on: true });
+  check("master POST on returns the record", mOn.status === 200 && mOn.data.activation.on === true && !!mOn.data.activation.updatedAt, JSON.stringify(mOn.data));
+  const st1 = await admin("GET", "/api/admin/activation/state");
+  check("master GET roundtrip reads ON", st1.data.activation.on === true);
+  const mOff = await admin("POST", "/api/admin/activation/master", { on: false });
+  const st2 = await admin("GET", "/api/admin/activation/state");
+  check("master roundtrip back OFF", mOff.data.activation.on === false && st2.data.activation.on === false);
+  console.log("== people ==");
+  const pAll = await admin("GET", "/api/admin/activation/people");
+  check("people lists all 8 creators, masterOn false rides along", pAll.status === 200 && pAll.data.total === 8 && pAll.data.masterOn === false, JSON.stringify({ total: pAll.data.total, masterOn: pAll.data.masterOn }));
+  const byId = Object.fromEntries((pAll.data.rows || []).map((r) => [r.id, r]));
+  check("people states: Cleo activated, Uma not-activated (profile), Paz not-activated (pending), Hank held, Ona activated by override", byId["creator-cleo387"].nationalState === "activated" && byId["creator-uma387"].nationalState === "not-activated" && /Profile not finished/.test(byId["creator-uma387"].reason) && byId["creator-paz387"].nationalState === "not-activated" && /Not approved/.test(byId["creator-paz387"].reason) && byId["creator-hank387"].nationalState === "held" && byId["creator-ona387"].nationalState === "activated", JSON.stringify(byId));
+  const pQ = await admin("GET", "/api/admin/activation/people?q=uma387");
+  check("people search matches handle", pQ.data.total === 1 && pQ.data.rows[0].id === "creator-uma387", JSON.stringify(pQ.data).slice(0, 200));
+  const pM = await admin("GET", "/api/admin/activation/people?market=Nashville");
+  check("people market filter returns the 4 Nashville creators", pM.data.total === 4, String(pM.data.total));
+  console.log("== override writes ==");
+  const oPend = await admin("POST", "/api/admin/activation/override", { creatorId: "creator-paz387", override: "on" });
+  check("override on refused for pending creator", oPend.status === 400 && /not approved/.test(oPend.data.error || ""), JSON.stringify(oPend.data));
+  const oTest = await admin("POST", "/api/admin/activation/override", { creatorId: "creator-tess387", override: "on" });
+  check("override on refused for tester", oTest.status === 400, JSON.stringify(oTest.data));
+  const o404 = await admin("POST", "/api/admin/activation/override", { creatorId: "nope-387", override: "on" });
+  check("override on a missing record is 404", o404.status === 404);
+  const oUma = await admin("POST", "/api/admin/activation/override", { creatorId: "creator-uma387", override: "on" });
+  check("override on for approved unfinished creator lands and row reads activated", oUma.status === 200 && oUma.data.row.override === "on" && oUma.data.row.nationalState === "activated", JSON.stringify(oUma.data));
+  const oCleo = await admin("POST", "/api/admin/activation/override", { creatorId: "creator-cleo387", override: "off" });
+  check("override off lands and row reads held", oCleo.status === 200 && oCleo.data.row.nationalState === "held", JSON.stringify(oCleo.data));
+  const oClear = await admin("POST", "/api/admin/activation/override", { creatorId: "creator-cleo387", override: null });
+  check("override clear removes the setting and row reads activated again", oClear.status === 200 && oClear.data.row.override === null && oClear.data.row.nationalState === "activated", JSON.stringify(oClear.data));
+  console.log("== bulk ==");
+  const bulk = await admin("POST", "/api/admin/activation/bulk", { market: "Nashville" });
+  check("bulk Nashville: 2 changed (Nash + Nina), 1 already on (Ona), 1 held off untouched (Hank), 0 skipped", bulk.status === 200 && bulk.data.changed === 2 && bulk.data.alreadyOn === 1 && bulk.data.heldOff === 1 && bulk.data.skipped === 0, JSON.stringify(bulk.data));
+  const pAfter = await admin("GET", "/api/admin/activation/people?market=Nashville");
+  const afterById = Object.fromEntries((pAfter.data.rows || []).map((r) => [r.id, r]));
+  check("bulk never overwrote the hold: Hank still off, Ona still on, Nash and Nina now on", afterById["creator-hank387"].override === "off" && afterById["creator-ona387"].override === "on" && afterById["creator-nash387"].override === "on" && afterById["creator-nina387"].override === "on", JSON.stringify(afterById));
+  console.log("== market flip through the existing route ==");
+  const flip = await admin("POST", "/api/admin/markets/toggle", { market: "Miami", live: true });
+  check("existing toggle flips Miami live and reports launch nudges", flip.status === 200 && flip.data.live === true && !!flip.data.launchNudges, JSON.stringify(flip.data).slice(0, 250));
+  const stLive = await admin("GET", "/api/admin/activation/state");
+  check("Activation state reads the same live flag the toggle wrote", (stLive.data.markets || []).find((m) => m.name === "Miami").live === true);
+  const flipOff = await admin("POST", "/api/admin/markets/toggle", { market: "Miami", live: false });
+  check("toggle back off", flipOff.status === 200 && flipOff.data.live === false);
+  const dbEnd = JSON.parse(fs.readFileSync(DB, "utf8"));
+  const flags = (dbEnd["config:markets"] && dbEnd["config:markets"].flags) || {};
+  check("end: zero markets live in the test store, master flag OFF", Object.values(flags).every((v) => !v) && !(dbEnd["config:nationalActivation"] && dbEnd["config:nationalActivation"].on), JSON.stringify({ flags, act: dbEnd["config:nationalActivation"] }));
 } catch (e) { check("suite completed without exception", false, String(e && e.stack || e)); }
-finally { if (server) { server.kill("SIGTERM"); } stub.close(); }
+finally { await stopServer(); }
 console.log(`\nverify-build390: ${passed} passed, ${failed} failed`);
 if (failures.length) console.log("failures:", failures.join(" | "));
 process.exit(failed ? 1 : 0);

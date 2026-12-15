@@ -47,8 +47,8 @@ function rule(cssText, selectorHead) {
 }
 
 part("A. Stamp + stylesheet wiring");
-check("stamp: -356 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.14-388";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.14-388"'));
-check("index.html loads /profile356.css at the -356 bust", indexHtml.includes('/profile356.css?v=2026.12.14-388'));
+check("stamp: -356 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.14-392";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.14-392"'));
+check("index.html loads /profile356.css at the -356 bust", indexHtml.includes('/profile356.css?v=2026.12.14-392'));
 check("the stylesheet exists on disk", fs.existsSync(path.join(ROOT, "public/profile356.css")));
 
 part("B. The design system pins");
@@ -101,11 +101,11 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -356 stamp", bootRes.headers.get("x-signl-build") === "2026.12.14-388", String(bootRes.headers.get("x-signl-build")));
-  const servedCss = await (await fetch(BASE + "/profile356.css?v=2026.12.14-388")).text();
+  check("bootstrap carries the -356 stamp", bootRes.headers.get("x-signl-build") === "2026.12.14-392", String(bootRes.headers.get("x-signl-build")));
+  const servedCss = await (await fetch(BASE + "/profile356.css?v=2026.12.14-392")).text();
   check("served profile356.css carries the ink gradient", servedCss.includes("#0E4066") && servedCss.includes("#062137"));
   const servedIndex = await (await fetch(BASE + "/")).text();
-  check("served shell references the kit stylesheet", servedIndex.includes("/profile356.css?v=2026.12.14-388"));
+  check("served shell references the kit stylesheet", servedIndex.includes("/profile356.css?v=2026.12.14-392"));
   const ghost = await fetch(BASE + "/api/c/no-such-creator-356");
   check("an unknown creator stays dark (404), visibility rules unchanged", ghost.status === 404, String(ghost.status));
 } finally {
