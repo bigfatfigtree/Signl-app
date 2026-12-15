@@ -148,7 +148,7 @@ check("OPTIONS answers 204 with CORS", opt.status === 204 && opt.headers["Access
 // prove the recent list caps at 25.
 async function seedView(slug, atMs, i) {
   const at = iso(atMs);
-  await store.set(`pageview:${slug}:${at}:seed${i}`, { slug, at, referrer: "https://example.com/", ua: "SeedUA" });
+  await store.set(`pageview:${slug}:${at}:00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, { slug, at, referrer: "https://example.com/", ua: "SeedUA" });
 }
 await seedView("caxton", now - 10 * DAY, 1);
 await seedView("caxton", now - 10 * DAY + 60000, 2);
