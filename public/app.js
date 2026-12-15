@@ -2621,7 +2621,7 @@ function audienceLineHtml(source) {
 // the single source of truth; the fallback text mirrors it).
 function standardVisit() {
   return (state.boot && state.boot.standardVisit) || {
-    summary: "Every Magpie comped visit includes: 1 post or reel + 1 story that shares the post, within 48 hours of the visit, honest and disclosed, live at least 30 days, with tracked delivery proof. The goal is one post + one story within 48 hours of your visit; a post inside one week still counts, as a late delivery. The 48-hour goal and these standards apply to comped visits; paid visits follow the posting terms agreed on the booking. Paid bookings carry the deliverables set in the booking's own terms. Content rights follow the visit, never the plan: on a comp visit the business may share the post natively only, with the creator tagged; no downloads, no reposting the file, no ad use. On a paid visit the business may also repost the post and run it as an ad for 90 days from the post date, under the one standard license every paid booking includes. A comped post can be licensed the same way, for 90 days, at the creator's listed licensing fee and only with their approval. The creator always owns their content, and nobody can edit it.",
+    summary: "Every Magpie comped visit includes: 1 post or reel + 1 story that shares the post, honest and disclosed, live at least 30 days, with tracked delivery proof. These standards apply to comped visits; paid visits follow the posting terms agreed on the booking. Paid bookings carry the deliverables set in the booking's own terms. Content rights follow the visit, never the plan: on a comp visit the business may share the post natively only, with the creator tagged; no downloads, no reposting the file, no ad use. On a paid visit the business may also repost the post and run it as an ad for 90 days from the post date, under the one standard license every paid booking includes. A comped post can be licensed the same way, for 90 days, at the creator's listed licensing fee and only with their approval. The creator always owns their content, and nobody can edit it.",
   };
 }
 
@@ -2631,7 +2631,7 @@ function standardVisit() {
 // ownership) in fragments, the way Slotted cards carry data.
 function standardVisitRowsHtml() {
   return `<div class="deal-rows">
-    <div class="drow"><span class="dk">Post</span><span class="dv">1 post/reel + 1 story &middot; within 48h &middot; live 30 days</span></div>
+    <div class="drow"><span class="dk">Post</span><span class="dv">1 post/reel + 1 story &middot; live 30 days</span></div>
     <div class="drow"><span class="dk">Comp rights</span><span class="dv">Native share only, creator tagged</span></div>
     <div class="drow"><span class="dk">Paid adds</span><span class="dv">Repost + ad use for 90 days</span></div>
     <div class="drow"><span class="dk">Ownership</span><span class="dv">Creators own their content. Nobody edits it.</span></div>
@@ -2867,10 +2867,10 @@ function dealPlainWordsHtml(o) {
       ${o.experience ? `<p class="small"><strong>The experience:</strong> ${esc(o.experience)}</p>` : ""}
       ${o.kind === "paid"
         ? `<p class="small"><strong>You post:</strong> ${deliverablePhraseClient(o)}, honest, with the paid booking disclosed. The post stays live at least 30 days. You check off by pasting the post link in My Visits.</p>
-      <p class="small"><strong>${esc(postingTermsLineClient(o))}</strong> Paid visits follow the terms agreed on the booking, not the comped 48-hour ladder.</p>`
-        : `<p class="small"><strong>You post:</strong> ${deliverablePhraseClient(o)}, within ${windowPhraseClient(dv84.windowHours)} of your visit, honest, with the ${o.kind === "coupon" ? "coupon" : "comp"} disclosed. The post stays live at least 30 days. You check off by pasting the post link in My Visits.</p>`}
+      <p class="small"><strong>${esc(postingTermsLineClient(o))}</strong> Paid visits follow the terms agreed on the booking, not the comped visit standards.</p>`
+        : `<p class="small"><strong>You post:</strong> ${deliverablePhraseClient(o)}, honest, with the ${o.kind === "coupon" ? "coupon" : "comp"} disclosed. The post stays live at least 30 days. You check off by pasting the post link in My Visits.</p>`}
       ${o.kind === "paid" ? `<p class="small"><strong>Included:</strong> the standard license: the business can repost your post and run it as an ad for 90 days from the post date, never longer. It is created automatically with this booking as a dated record; there is nothing to fill in, for you or for them.</p>` : ""}
-      ${o.kind === "paid" ? "" : `<p class="small muted">${dv84.windowHours === 48 ? "The goal is one post + one story within 48 hours of your visit. Up to a week at the outside; posting within 48 hours earns Momentum." : "Up to a week at the outside. Posting inside your window is what earns Momentum."}</p>`}
+      ${o.kind === "paid" ? "" : `<p class="small muted">"Post honestly, disclose the comp, and paste the link in the app; the post stays live at least 30 days."</p>`}
       <p class="small"><strong>They can:</strong> ${rights.can.map(esc).join("; ")}</p>
       <p class="small"><strong>They can't:</strong> ${rights.cannot.map(esc).join("; ")}</p>
     </div>
@@ -7403,7 +7403,7 @@ function renderHelpTab() {
   <div class="wcard">
   ${biz ? `
     ${isFoundingBusiness(u) ? qa("How founding works", `Your market has not opened yet, and your founding spot is held. Right now you can browse the roster in ${esc(foundingBizPlace(u))}, get your business page ready, and save campaigns as drafts. Nothing is sent to a creator before opening day. When your market opens, we email you that day: your account turns on, your drafts can go out, your first campaign is free, and your founding rate and $100 first-month credit apply when you pick a plan after that free campaign. Nothing is due until then.`) : ""}
-    ${qa("How does a visit work?", "You post an offer or invite a creator. When you select an applicant, or a creator accepts your invite, the visit is booked with a code. Your staff redeem the code at the register with the staff PIN. For a comped visit, the goal is a post within 48 hours of the visit and one week is the hard deadline; a paid booking follows the posting terms written on it.")}
+    ${qa("How does a visit work?", "You post an offer or invite a creator. When you select an applicant, or a creator accepts your invite, the visit is booked with a code. Your staff redeem the code at the register with the staff PIN. For a comped visit, the creator posts 1 post or reel + 1 story that shares the post, honest and disclosed; a paid booking follows the posting terms written on it.")}
     ${qa("What do I owe the creator?", "Exactly what the offer says: the comped meal or service, up to the dollar cap. Paid bookings pay the creator's listed rate instead.")}
     ${qa("Can I reuse a creator's post?", "A comped visit is native share only: reshare it with credit, nothing more. Paid bookings include one standard license: 90 days from the post date to repost and run ads, never longer. A comped post can be licensed at the creator's listed fee for 90 days from the day the creator approves; the creator approves each use and keeps 97%. Every license shows its end date in Posts & licenses.")}
     ${qa("How fast do I have to answer applicants?", "Every applicant gets an answer within 2 business days. That is the deal. Anyone you do not pick is released with a note, never silence.")}
@@ -7411,7 +7411,7 @@ function renderHelpTab() {
     ${qa("What does Magpie cost?", "Signing up is free and no plan is picked at signup. Your first campaign is free when your market opens, and you pick a founding plan only after that. Founding plans: Self-Service is $199 a month for 5 creators, Growth is $349 for 10, Managed is $699 for 20. Founding businesses get $100 off the first month and keep the founding rate while the plan stays active. The minimum is 3 months, there is no per-location charge, and unused visits roll into the next month, then expire.")}
     ${isUkUser() ? qa("I'm in the UK. How is my data handled?", ukPrivacyText()) : ""}
   ` : `
-    ${qa("What do I owe after a visit?", "The goal is one post + one story within 48 hours of your visit. Post within 48 hours to be on time; the hard deadline is one week. If your booking sets its own posting terms, those terms are the ones that count. Always disclose the comp, that is the law and the deal.")}
+    ${qa("What do I owe after a visit?", "One post + one story that shares the post, honest and disclosed. If your booking sets its own posting terms, those terms are the ones that count. Always disclose the comp, that is the law and the deal.")}
     ${qa("How do comped visits and paid bookings differ?", "A comped visit covers the meal or service, on the business. A paid booking pays your listed rate, and you keep 97%. Joining is free and comped visits are always free; the only fee is 3% on paid bookings.")}
     ${qa("What is local reach?", "The share of your audience that actually lives here, times your audience size. Businesses rank creators by local reach, not follower count.")}
     ${qa("How does Momentum work?", "Points for doing the work well: +20 for an on-time post, +25 when a business runs your post as an ad, +3 when someone joins from your invite link, +10 when a creator you invited is approved. Late posts and no-shows cost points.")}
@@ -8361,10 +8361,10 @@ function sigBankFor(biz) {
         return `${head} Your founding rate holds while your plan stays active. Unused visits roll one month, then expire, and the minimum is 3 months. Paid bookings and licensing are on every plan.`;
       } },
     { id: "howitworks", q: "How does Magpie work for a business?", ph: ["how does magpie work", "how it works", "what is magpie", "how does this work", "how does signl work", "what is signl"], g: [["magpie", "platform", "this", "signl"], ["work", "works", "start", "process"]], s: [],
-      a: (c) => "You post an offer, comped or paid, or browse the roster and invite a creator directly at their listed rate. The creator visits, your staff check them in with their visit code, and they post to the terms on the booking. On a comped visit, the goal is one post plus one story within 48 hours of the visit. You see the post, its numbers, and your returns on your dashboard. Creators are ranked by local reach, the share of their audience that lives here, not follower count. Bookings that start on Magpie stay on Magpie, where the Visit Guarantee and payment protection apply." + (c.founding ? " While your market is founding, what you build saves as a draft for opening day; nothing is sent to a creator before the market opens." : ""), flow: (c) => c.national ? "Start a campaign" : (c.status === "pending" ? null : "Post an offer") },
+      a: (c) => "You post an offer, comped or paid, or browse the roster and invite a creator directly at their listed rate. The creator visits, your staff check them in with their visit code, and they post to the terms on the booking. On a comped visit, the creator posts one post plus one story that shares the post, honest and disclosed. You see the post, its numbers, and your returns on your dashboard. Creators are ranked by local reach, the share of their audience that lives here, not follower count. Bookings that start on Magpie stay on Magpie, where the Visit Guarantee and payment protection apply." + (c.founding ? " While your market is founding, what you build saves as a draft for opening day; nothing is sent to a creator before the market opens." : ""), flow: (c) => c.national ? "Start a campaign" : (c.status === "pending" ? null : "Post an offer") },
     { id: "campaigns", q: "How do campaigns work?", ph: ["how do campaigns work", "campaign work", "how do offers work", "run a campaign", "how do i campaign"], g: [["campaign", "campaigns", "offer", "offers"], ["work", "run", "start", "post", "send", "make"]], s: ["campaign"],
       a: (c) => {
-        let t = "Two ways. Post an open call: you post it to your market, creators who fit can apply, and you pick from the stack. Or invite a creator: pick one by name in Find creators, and the invite goes only to them. Either way the creator visits, posts to the terms on the booking (on a comped visit the goal is within 48 hours), and you see the post and its numbers here.";
+        let t = "Two ways. Post an open call: you post it to your market, creators who fit can apply, and you pick from the stack. Or invite a creator: pick one by name in Find creators, and the invite goes only to them. Either way the creator visits, posts to the terms on the booking (on a comped visit, one post plus one story that shares the post), and you see the post and its numbers here.";
         if (c.founding) t += " While your market is founding, both ways save as drafts for opening day. Nothing is sent to a creator until your market opens.";
         return t;
       }, flow: (c) => c.national ? "Start a campaign" : (c.status === "pending" ? null : "Post an offer") },
@@ -8425,9 +8425,9 @@ function sigBankFor(biz) {
     { id: "tiers", q: "How do tiers work?", ph: ["tier", "neighbors", "locals", "headliners", "what tier"], g: [["tier", "neighbors", "locals", "headliners"], ["what", "how", "am i", "mean", "work", "level"]], s: ["tier", "headliners"],
       a: "Magpie starts at 500 total followers across your platforms. Tiers come from your stacked audience, counted across all your platforms, and they set themselves. Neighbors is 500 to 2,000, Locals is 2,000 to 15,000, Headliners is 15,000 and up. Tier shapes which offers you are eligible for. Paid bookings at your own rate are open to every tier; paid campaigns are a Headliners extra.", flow: "Check my Momentum" },
     { id: "visits", q: "How does a visit work, start to finish?", ph: ["visit work", "how does a visit", "visit code", "check in", "redeem", "how do visits work"], g: [["visit", "visits"], ["how", "work", "happen", "process", "code", "redeem"]], s: [],
-      a: "A business books you, or you apply to an offer and get picked. You receive a visit code; at the business, staff enter it to check you in. Then you post: the goal is one post + one story within 48 hours of your visit. Within 48 hours counts as on time; one week is the hard deadline. If anything goes wrong at the counter, the business can confirm your visit from their side instead.", flow: (c) => c.live ? "Add a post link" : null },
+      a: "A business books you, or you apply to an offer and get picked. You receive a visit code; at the business, staff enter it to check you in. Then you post: one post + one story that shares the post, honest and disclosed. If anything goes wrong at the counter, the business can confirm your visit from their side instead.", flow: (c) => c.live ? "Add a post link" : null },
     { id: "owe", q: "What do I owe after a visit?", ph: ["owe", "deliverable", "have to post", "after a visit", "what do i post"], g: [["owe", "deliver", "post", "required"], ["after", "what", "visit", "need"]], s: [],
-      a: "The goal is one post + one story within 48 hours of your visit. Post within 48 hours to be on time; the hard deadline is one week. Post honestly, in your own words: nobody can require a positive post or approve your words first, and every comped post gets disclosed, as the FTC requires. Keep the post live for at least 30 days.", flow: (c) => c.live ? "Add a post link" : null },
+      a: "One post + one story that shares the post. Post honestly, in your own words: nobody can require a positive post or approve your words first, and every comped post gets disclosed, as the FTC requires. Keep the post live for at least 30 days.", flow: (c) => c.live ? "Add a post link" : null },
     { id: "cantmake", q: "What if I can't make a visit?", ph: ["can't make", "cant make", "miss a visit", "running late", "cancel a visit", "reschedule", "something came up"], g: [["visit", "booking"], ["cancel", "miss", "late", "cant", "cannot", "reschedule", "sick", "emergency"]], s: [],
       a: "Message the business in the app as early as you can; a heads-up before the visit is always better than silence. A visit you accept and skip costs Momentum points, and repeated no-shows can cost you your spot on the roster." },
     { id: "licensing", q: "What is a license request?", ph: ["license request", "licensing", "license my post", "reuse my post", "license fee"], g: [["licens"], ["request", "what", "how", "fee", "approve", "work"]], s: ["licensing"],
@@ -8435,7 +8435,7 @@ function sigBankFor(biz) {
     { id: "adlabel", q: "My London post says ad label missing. What do I do?", ph: ["ad label", "ad label missing", "#ad", "london post not delivered", "post does not count as delivered"], g: [["ad", "label", "#ad"], ["missing", "fix", "what", "do", "count", "delivered", "london"]], s: ["ad label"],
       a: "UK rules count a comped or paid London post as an ad, so the post must carry #ad up front. If the caption you submitted did not carry it, the visit is blocked as Ad label missing and does not count as delivered yet. The fix is on the visit card itself: open Visits, find the visit under Done, check the caption box (it starts with your disclosure line), and tap Confirm the ad label. The visit counts as delivered the moment the label is verified.", flow: (c) => c.live ? "Fix the ad label" : null },
     { id: "postingterms", q: "What are posting terms on a paid booking?", ph: ["posting terms", "post by a date", "when is my post due", "paid post due", "special terms"], g: [["posting", "post"], ["terms", "due", "date", "when", "special"]], s: ["posting terms"],
-      a: "On a paid booking the business picks the posting terms before you accept: Standard (post within 7 days of the visit), Post by a specific date, or Special terms (a date window with a short note). The exact terms are on the offer and on your visit card, and accepting the booking accepts them. A paid visit's clock runs off those agreed terms, not the comped 48-hour ladder: no late-streak counting and no strikes ever come from a paid visit's terms.", flow: (c) => c.live ? "Add a post link" : null },
+      a: "On a paid booking the business picks the posting terms before you accept: Standard (post within 7 days of the visit), Post by a specific date, or Special terms (a date window with a short note). The exact terms are on the offer and on your visit card, and accepting the booking accepts them. A paid visit follows those agreed terms, not the comped visit standards.", flow: (c) => c.live ? "Add a post link" : null },
     { id: "ladder", q: "What happens if I post late, or never post?", ph: ["post late", "never post", "didn't post", "silent no-show", "strike", "removed", "paused", "late posts in a row"], g: [["post", "strike", "silent"], ["late", "never", "paused", "removed", "strike", "happens"]], s: ["late"],
       a: "On comped visits: a late post inside the week still counts as delivered, with no on-time Momentum and a hit on your on-time record. Three late posts in a row pause new offers for 14 days. No post at one week pauses your account until the post lands. A redeemed visit that ends with no post and no word from you (no message to the business or to Magpie) is a silent no-show strike; two strikes remove you. And a comp you consumed with no post a month later makes the account no longer active. If something goes wrong, message the business in the app: a word from you is what keeps a miss from counting as silent." },
     { id: "profilegate", q: "What do I need to finish my profile?", ph: ["finish my profile", "complete my profile", "profile complete", "businesses see me", "not showing up", "why can't businesses"], g: [["profile", "businesses", "roster"], ["finish", "complete", "need", "missing", "see", "visible", "showing"]], s: [],
@@ -9288,7 +9288,7 @@ function bizLibraryHtml(h) {
 // Offers-segment template cards, in Magpie's own terms.
 function bizTemplatesHtml() {
   const card = (kind, icon, name, desc) => `<div class="tmpl-card"><div class="tmpl-tile">${bnIcon(icon)}</div><div class="tmpl-name">${name}</div><div class="tmpl-desc">${desc}</div><button type="button" class="btn small-btn" onclick="return startOfferTemplate('${kind}')">Start</button></div>`;
-  return `<div class="tmpl-grid">${card("comp", "offers", "Comped visit", "You cover the meal or service. The creator posts honestly — the standard goal is within 48 hours, unless the booking says otherwise.")}${card("paid", "visits", "Paid booking", "Book at the creator's listed rate. They keep 97%, and a 90-day license is included.")}${card("coupon", "offers", "Coupon post", "Pay with a coupon: money off, a percent off, or store credit. One post, no story, unless you change it.")}${card("open", "join", "Open call", "Post it to your market and let matching creators apply. You pick from the stack.")}</div>`;
+  return `<div class="tmpl-grid">${card("comp", "offers", "Comped visit", "You cover the meal or service. The creator posts honestly, 1 post or reel + 1 story that shares the post, unless the booking says otherwise.")}${card("paid", "visits", "Paid booking", "Book at the creator's listed rate. They keep 97%, and a 90-day license is included.")}${card("coupon", "offers", "Coupon post", "Pay with a coupon: money off, a percent off, or store credit. One post, no story, unless you change it.")}${card("open", "join", "Open call", "Post it to your market and let matching creators apply. You pick from the stack.")}</div>`;
 }
 // Activity feed cards from delivered posts + their licenses.
 function bizActivityFeedHtml(h) {
@@ -11624,7 +11624,7 @@ function renderHome() {
   app.innerHTML = `
   <section class="hero">
     <h1>Local creators.<br><span class="grad-text">Real regulars.</span></h1>
-    <p>Local businesses comp a meal or a service. A local creator posts honestly: the goal is within 48 hours of the visit. Every visit tracked.</p>
+    <p>Local businesses comp a meal or a service. A local creator posts honestly. Every visit tracked.</p>
     <p><strong>${CREATOR_FREE_LINE}</strong></p>
     <div class="cta-row">
       <a class="btn" href="#" onclick="return go('join-creator')">Become a Founding Creator</a>
@@ -11637,12 +11637,12 @@ function renderHome() {
     <p class="ui-kicker">How it works</p>
     <div class="srow"><div class="snum">01</div><div><div class="stitle">Claim your spot</div><div class="swhis">Handle, market, email — about a minute.</div></div></div>
     <div class="srow"><div class="snum">02</div><div><div class="stitle">Your market opens</div><div class="swhis">We email you. Businesses see local reach first.</div></div></div>
-    <div class="srow"><div class="snum">03</div><div><div class="stitle">Visit. Post honestly.</div><div class="swhis">Comped visit &middot; the goal is a post within 48 hours of the visit.</div></div></div>
+    <div class="srow"><div class="snum">03</div><div><div class="stitle">Visit. Post honestly.</div><div class="swhis">Comped visit &middot; 1 post or reel + 1 story that shares the post.</div></div></div>
   </section>
   <section style="margin-top:40px">
     <p class="ui-kicker">The two lanes</p>
     <h2 style="margin:6px 0 4px">Comped, or <span style="color:var(--mint-deep)">paid.</span></h2>
-    <div class="lrow"><span class="ldot"></span><div><span class="lname">Comped visits</span> <span class="lline">— the business covers it. The goal is an honest post within 48 hours of your visit.</span></div></div>
+    <div class="lrow"><span class="ldot"></span><div><span class="lname">Comped visits</span> <span class="lline">— the business covers it. An honest post + 1 story that shares it.</span></div></div>
     <div class="lrow"><span class="ldot off"></span><div><span class="lname">Paid bookings</span> <span class="lline">— booked at your rate. You keep 97%.</span></div></div>
   </section>
   <section class="fld fld-mint" style="margin-top:52px">
@@ -11651,7 +11651,7 @@ function renderHome() {
     <div class="black-card">
       <div class="rule-row">No required praise, ever.</div>
       <div class="rule-row">Every comp disclosed (FTC).</div>
-      <div class="rule-row">The 48-hour goal on every comped visit*</div>
+      <div class="rule-row">1 post + 1 story on every comped visit*</div>
       <p class="small muted" style="margin:10px 0 0">*The standard goal for a comped visit, unless the booking sets other terms. Creators have up to a week; a visit with no post after the week is replaced for the business.</p>
       <details class="deal-details"><summary>All the rules</summary><div class="dd-body"><p class="small">A business can never require a positive post, a rating, or specific words. Creators disclose every comp, as the FTC requires. A post inside the week still counts, as a late delivery. Invite other creators and earn Momentum points (+3 per sign-up through your link, +10 per approval). Points order the creator list businesses see.</p></div></details>
     </div>
@@ -15582,7 +15582,7 @@ function sigC1Confirm(p) {
   // Visit rules (Build -60): a first acceptance through Sig shows
   // the combined rules inside this same yes-step; the yes carries
   // the attestation, exactly like the checkbox on the forms.
-  const rulesLine = p.mode === "accept" && !visitRulesAttestedClient() ? `\n${ST("First visit rules, confirmed by your yes: your posts stay your honest opinion (no business can require a positive post), you disclose every comp as the FTC requires, and you post within 48 hours of a comped visit — or by the terms on the booking when it sets them — and paste the link in the app. A post that never lands doesn't count, and repeated misses can pause your account.", "Reglas de la primera visita, confirmadas con tu sí: tus publicaciones son tu opinión honesta (ningún negocio puede exigirte publicar en positivo), revelas cada cortesía como exige la FTC, y publicas dentro de 48 horas de una visita de cortesía — o según los términos de la reserva cuando los establezca — y pegas el enlace en la app. Una publicación que nunca llega no cuenta, y las faltas repetidas pueden pausar tu cuenta.")}` : "";
+  const rulesLine = p.mode === "accept" && !visitRulesAttestedClient() ? `\n${ST("First visit rules, confirmed by your yes: your posts stay your honest opinion (no business can require a positive post), you disclose every comp as the FTC requires, and you post for a comped visit — or by the terms on the booking when it sets them — and paste the link in the app. A post that never lands doesn't count, and repeated misses can pause your account.", "Reglas de la primera visita, confirmadas con tu sí: tus publicaciones son tu opinión honesta (ningún negocio puede exigirte publicar en positivo), revelas cada cortesía como exige la FTC, y publicas por una visita de cortesía — o según los términos de la reserva cuando los establezca — y pegas el enlace en la app. Una publicación que nunca llega no cuenta, y las faltas repetidas pueden pausar tu cuenta.")}` : "";
   sigOpAsk(`${p.mode === "accept" ? ST("Accept this invite?", "¿Aceptar esta invitación?") : ST("Apply to this offer?", "¿Aplicar a esta oferta?")}\n"${o.title}" — ${o.businessName} · ${kindLine}${briefLines.length ? `\n${briefLines.join("\n")}` : ""}${packetLine}${rulesLine}\n${ST("Nothing is sent until you say yes.", "Nada se envía hasta que digas que sí.")}`, [
     { label: p.mode === "accept" ? ST("Yes, accept", "Sí, aceptar") : ST("Yes, apply", "Sí, aplicar"), primary: true, run: () => sigOpPick(ST("Yes", "Sí"), async () => sigC1Commit()) },
     { label: ST("Back to offers", "Volver a ofertas"), run: () => sigOpPick(ST("Back to offers", "Volver a ofertas"), async () => { state.sigFlow = null; await sigC1Start(); }) },
@@ -17434,7 +17434,7 @@ function renderJoinCreator() {
     <p class="muted">${T("Build your full profile now. When your market opens, founding creators get priority. This is your real profile, not a waitlist.", "Crea tu perfil completo ahora. Cuando tu mercado abra, los creadores fundadores tienen prioridad. Este es tu perfil real, no una lista de espera.")}</p>
     <p class="small muted">${T("How this works: one form, in four short parts: about you, where you are, your audience, and what you create. After you join, you land on a page that explains exactly what happens next.", "Cómo funciona: un formulario, en cuatro partes cortas: sobre ti, dónde estás, tu audiencia y lo que creas. Al terminar, llegas a una página que explica exactamente qué sigue.")}</p>
     <p class="small muted">${T("City missing? Pick \"Add your city\" and sign up anyway.", "¿No está tu ciudad? Elige \"Mi ciudad aún no está en la lista\" y regístrate igual.")}</p>
-    <div class="lrow"><span class="ldot"></span><div><span class="lname">${T("Comped", "Cortesía")}</span> <span class="lline">${T("— meals, services and experiences, for an honest post: the goal is within 48 hours of your visit.", "— comidas, servicios y experiencias, por una publicación honesta: la meta es dentro de 48 horas de tu visita.")}</span></div></div>
+    <div class="lrow"><span class="ldot"></span><div><span class="lname">${T("Comped", "Cortesía")}</span> <span class="lline">${T("— meals, services and experiences, for an honest post: 1 post + 1 story that shares the post.", "— comidas, servicios y experiencias, por una publicación honesta: 1 publicación + 1 historia que la comparte.")}</span></div></div>
     <div class="lrow"><span class="ldot off"></span><div><span class="lname">${T("Paid", "Pagado")}</span> <span class="lline">${T("— separate bookings at your own rate. You keep 97%.", "— reservas aparte a tu tarifa. Te quedas con el 97%.")}</span></div></div>
     ${hasPrefill ? `<div class="notice blue">${T("Pre-filled from your invite link. Check it and finish.", "Ya viene lleno desde tu enlace de invitación. Revísalo y termina.")}</div>` : ""}
     <p class="small">${T("In a hurry?", "¿Tienes prisa?")} <a href="#" onclick="return showQuickJoin()">${T("Claim your spot with just your handle", "Reclama tu lugar solo con tu usuario")}</a> ${T("and finish your profile after approval instead.", "y termina tu perfil después de la aprobación.")}</p>
@@ -17520,9 +17520,9 @@ function renderJoinCreator() {
       </div>
       <div class="notice blue k370-plainnote">${T("The deal, in plain words:", "El trato, en palabras simples:")}
         <ul style="margin:8px 0 0;padding-left:18px">
-          <li>${T("A business comps you a meal or service. The goal is to post your honest experience within 48 hours of the visit and disclose the comp. Nobody can ask you for a positive post. Ever.", "Un negocio te da una comida o un servicio en cortesía. La meta es publicar tu experiencia honesta dentro de 48 horas de la visita y revelar la cortesía. Nadie puede pedirte una publicación positiva. Nunca.")}</li>
+          <li>${T("A business comps you a meal or service. Post your honest experience and disclose the comp. Nobody can ask you for a positive post. Ever.", "Un negocio te da una comida o un servicio en cortesía. Publica tu experiencia honesta y revela la cortesía. Nadie puede pedirte una publicación positiva. Nunca.")}</li>
           <li>${T("Your check-off is the post link: you paste it in the app under My Visits. The link is the proof.", "Tu marca de visita es el enlace de la publicación: lo pegas en la app, en Mis Visitas. El enlace es la prueba.")}</li>
-          <li>${T("Post within 48 hours of the visit for full credit. A late post inside the catch-up window still counts.", "Publica dentro de 48 horas de la visita para crédito completo. Una publicación tarde, dentro del periodo de gracia, también cuenta.")}</li>
+          <li>${T("Paste the post link in the app so the visit counts.", "Pega el enlace de tu publicación en la app para que la visita cuente.")}</li>
           <li>${T("If a post never lands, the visit does not count, and repeated misses can pause your account. Showing up matters here.", "Si una publicación nunca llega, la visita no cuenta, y las faltas repetidas pueden pausar tu cuenta. Aquí importa que cumplas.")}</li>
         </ul>
       </div>
@@ -18618,7 +18618,7 @@ function foundingFirstOfferHtml(u) {
     callToAction: play.cta,
   });
   const visit = (state.boot && state.boot.standardVisit) || {};
-  const deliverable = `${(visit.deliverables || ["1 post or reel", "1 story that shares the post"]).join(" + ")}, within 48 hours of the visit`;
+  const deliverable = `${(visit.deliverables || ["1 post or reel", "1 story that shares the post"]).join(" + ")}`;
   return `<section class="wcard">
     <div style="display:flex;gap:12px;align-items:center">
       ${sigAvatarHtml("greet")}
@@ -21785,10 +21785,10 @@ function visitRulesAttestedClient() {
 }
 function visitRulesGateHtml(key) {
   if (!state.user || state.user.role !== "creator" || visitRulesAttestedClient()) return "";
-  return `<div class="field" style="margin-top:10px"${key ? ` data-vr="${esc(key)}"` : ""}><label class="ckrow"><input type="checkbox" class="ckbox vr-agree"><span>${T("Before your first visit, the rules in one confirmation: my posts stay my honest opinion (no business can require a positive post), I disclose every comp as the FTC requires, and I post within 48 hours of each comped visit and paste the link in the app. A post that never lands doesn't count, and repeated misses can pause my account.", "Antes de tu primera visita, las reglas en una sola confirmación: mis publicaciones son mi opinión honesta (ningún negocio puede exigirme publicar en positivo), revelo cada cortesía como exige la FTC, y publico dentro de 48 horas de cada visita de cortesía y pego el enlace en la app. Una publicación que nunca llega no cuenta, y las faltas repetidas pueden pausar mi cuenta.")}</span></label></div>`;
+  return `<div class="field" style="margin-top:10px"${key ? ` data-vr="${esc(key)}"` : ""}><label class="ckrow"><input type="checkbox" class="ckbox vr-agree"><span>${T("Before your first visit, the rules in one confirmation: my posts stay my honest opinion (no business can require a positive post), I disclose every comp as the FTC requires, and I post for each comped visit and paste the link in the app. A post that never lands doesn't count, and repeated misses can pause my account.", "Antes de tu primera visita, las reglas en una sola confirmación: mis publicaciones son mi opinión honesta (ningún negocio puede exigirme publicar en positivo), revelo cada cortesía como exige la FTC, y publico por cada visita de cortesía y pego el enlace en la app. Una publicación que nunca llega no cuenta, y las faltas repetidas pueden pausar mi cuenta.")}</span></label></div>`;
 }
 function visitRulesConfirmMessage() {
-  return T("Please confirm the visit rules first (one checkbox): honest posts, disclose every comp, post within 48 hours and paste the link.", "Confirma primero las reglas de visita (una sola casilla): publicaciones honestas, revelar cada cortesía, publicar dentro de 48 horas y pegar el enlace.");
+  return T("Please confirm the visit rules first (one checkbox): honest posts, disclose every comp, post for the visit and paste the link.", "Confirma primero las reglas de visita (una sola casilla): publicaciones honestas, revelar cada cortesía, publicar por la visita y pegar el enlace.");
 }
 // Reads the gate inside a scope element (an accept form or a
 // card). Returns the payload to send, or null when the box is
@@ -23628,7 +23628,7 @@ function kit356Edit(key) {
       <button type="button" class="btn" onclick="return kit356Save({ paidRate: document.getElementById('k356-rate').value === '' ? null : Number(document.getElementById('k356-rate').value), licensingFee: document.getElementById('k356-fee').value === '' ? null : Number(document.getElementById('k356-fee').value), compOpen: document.getElementById('k356-comp').checked, couponOpen: document.getElementById('k356-coupon').checked })">Save rates</button>`;
   } else if (key === "includes") {
     inner = `<h4>What a booking includes</h4>
-      <p class="small muted">The Standard Visit is the same for every creator on Magpie, so there is nothing to fill in here: one post plus one story within 48 hours, live at least 30 days, native share only on comped visits, and the 90-day license on paid bookings. Your rates above decide which lanes are open.</p>`;
+      <p class="small muted">The Standard Visit is the same for every creator on Magpie, so there is nothing to fill in here: one post plus one story, live at least 30 days, native share only on comped visits, and the 90-day license on paid bookings. Your rates above decide which lanes are open.</p>`;
   } else if (key === "work") {
     const tiles = Array.isArray(c.kitWork) ? c.kitWork : [];
     const row = (t, i) => `<div class="field" style="border-top:1px solid #F0EADB;padding-top:10px"><label>Tile ${i + 1}</label>
@@ -31494,7 +31494,7 @@ function whatYouGetHtml(c) {
     <h4>What you get</h4>
     <ul class="pdp-get">
       <li><strong>1 post + 1 story</strong>, in their own words. Honest posts only: nobody can require a positive one.</li>
-      <li><strong>Due by the terms on the booking.</strong> For a comped visit the standard goal is a post within 48 hours, unless the booking says otherwise.</li>
+      <li><strong>Due by the terms on the booking.</strong> For a comped visit the standard is 1 post + 1 story that shares the post, unless the booking says otherwise.</li>
       <li><strong>Counted, not guessed.</strong> Magpie counts the customers who come in with the visit code, so you see what the visit did.</li>
       ${p.paidRate ? `<li><strong>A paid booking at ${sym}${fmtPrice(p.paidRate)}</strong> includes one standard licence: repost the post and run it as an ad for 90 days.</li>` : `<li><strong>Comped visits stay on their own page only.</strong> Running the post as an ad is a separate licence at the creator&rsquo;s fee, with their approval.</li>`}
     </ul>
@@ -31745,7 +31745,7 @@ function mirrorPriceLine(o) {
 function mirrorAskLine(o) {
   const d = deliverablesOfClient(o || {});
   const ask = `${d.posts} post${d.posts === 1 ? "" : "s"}${d.story ? " + 1 story" : ""}`;
-  return o && o.kind === "paid" ? `The ask: ${ask}, on the posting terms written on the offer.` : `The ask: ${ask}. Due by the terms on the offer — the standard goal for a comped visit is within 48 hours.`;
+  return o && o.kind === "paid" ? `The ask: ${ask}, on the posting terms written on the offer.` : `The ask: ${ask}. Due by the terms on the offer — the standard for a comped visit is 1 post + 1 story that shares the post.`;
 }
 function mirrorOfferValue(o) { return Number(o && o.cashRate) || Number(o && o.dollarCap) || 0; }
 function mirrorOfferCardHtml(o, opts) {
@@ -32993,7 +32993,7 @@ function packageSummaryHtml(planId, planName) {
   // line in the rail's "Your plan" group; the full terms live
   // behind the one quiet expander below, and in the booking
   // flow where they apply.
-  return `<div class="pkg-line"><p class="small" style="margin:0">Every comped offer runs on <strong>the Standard Visit</strong>: 1 post + 1 story, shared natively on the creator&rsquo;s page only. The standard goal is a post within 48 hours of the visit, unless the booking says otherwise.</p>
+  return `<div class="pkg-line"><p class="small" style="margin:0">Every comped offer runs on <strong>the Standard Visit</strong>: 1 post + 1 story, shared natively on the creator&rsquo;s page only. The standard is a post + 1 story that shares the post, unless the booking says otherwise.</p>
     <details class="deal-details"><summary>The Standard Visit, in full</summary><div class="dd-body">
       <p class="small">${esc(standardVisit().summary)}</p>
       <p class="small"><strong>On a comp visit, you can:</strong> ${comp.can.map(esc).join("; ")}. They can't: ${comp.cannot.map(esc).join("; ")}. <strong>On a paid visit, you can also</strong> repost the post on your own feed and run it as an ad for 90 days from the post date. A comped post can be licensed for the same 90 days at the creator's listed licensing fee, with their approval. Rights follow the visit, not your plan${planName ? ` (${esc(planName)})` : ""}.</p>
@@ -33249,7 +33249,7 @@ function briefBlockHtml(x) {
   // 48-hour goal and the standards are the comped lane's; a paid
   // visit's brief carries its agreed posting terms instead
   // (they render in the deal rows above).
-  const scopeLine = kindOfClient(x) === "paid" ? "" : `<details class="deal-details" style="margin-top:8px"><summary class="small muted">About these standards</summary><p class="small muted" style="margin:6px 0 0">The 48-hour goal and these standards apply to comped visits; paid visits follow the posting terms agreed on the booking.</p></details>`;
+  const scopeLine = kindOfClient(x) === "paid" ? "" : `<details class="deal-details" style="margin-top:8px"><summary class="small muted">About these standards</summary><p class="small muted" style="margin:6px 0 0">These standards apply to comped visits; paid visits follow the posting terms agreed on the booking.</p></details>`;
   return `<div class="showcase-block"><h4>Your brief</h4><div class="stack-list">${rows.join("")}</div><p class="small muted" style="margin:6px 0 0">Key points, never a script. Post honestly, in your own words.</p>${scopeLine}</div>`;
 }
 // The asset packet block (creator visit view): the business's

@@ -4012,13 +4012,13 @@ const STANDARD_VISIT = {
   postWithinHours: 48,
   deliverables: ["1 post or reel", "1 story that shares the post"],
   postStaysLiveDays: 30,
-  creatorDoes: "Show up, enjoy the comp, and post: the goal is 1 post or reel + 1 story that shares the post, within 48 hours of your visit. Honest opinion, comp disclosed.",
+  creatorDoes: "Show up, enjoy the comp, and post: 1 post or reel + 1 story that shares the post. Honest opinion, comp disclosed.",
   businessGets: [
     "The post, tracked and proven in the dashboard",
     "The post stays live on the creator's profile for at least 30 days",
   ],
   summary:
-    "Every Magpie comped visit includes: 1 post or reel + 1 story that shares the post, within 48 hours of the visit, honest and disclosed, live at least 30 days, with tracked delivery proof. The goal is one post + one story within 48 hours of your visit; a post inside one week still counts, as a late delivery. The 48-hour goal and these standards apply to comped visits; paid visits follow the posting terms agreed on the booking. Paid bookings carry the deliverables set in the booking's own terms. Content rights follow the visit, never the plan: on a comp visit the business may share the post natively only, with the creator tagged; no downloads, no reposting the file, no ad use. On a paid visit the business may also repost the post and run it as an ad for 90 days from the post date, under the one standard license every paid booking includes. A comped post can be licensed the same way, for 90 days, at the creator's listed licensing fee and only with their approval. The creator always owns their content, and nobody can edit it.",
+    "Every Magpie comped visit includes: 1 post or reel + 1 story that shares the post, honest and disclosed, live at least 30 days, with tracked delivery proof. These standards apply to comped visits; paid visits follow the posting terms agreed on the booking. Paid bookings carry the deliverables set in the booking's own terms. Content rights follow the visit, never the plan: on a comp visit the business may share the post natively only, with the creator tagged; no downloads, no reposting the file, no ad use. On a paid visit the business may also repost the post and run it as an ad for 90 days from the post date, under the one standard license every paid booking includes. A comped post can be licensed the same way, for 90 days, at the creator's listed licensing fee and only with their approval. The creator always owns their content, and nobody can edit it.",
 };
 
 // ---------- The paid lane (Jeff, 2026-10-19) ----------
@@ -4418,7 +4418,7 @@ function windowPhrase(hours) {
 // long-standing Standard Visit line byte for byte.
 function deliverableLineFor(deliverables, kind) {
   const d = validateDeliverables(deliverables, kind);
-  return `${d.posts} post${d.posts === 1 ? "" : "s"}${d.story ? " + 1 story that shares the post" : ""}. Post within ${windowPhrase(d.windowHours)}; one week is the hard deadline.`;
+  return `${d.posts} post${d.posts === 1 ? "" : "s"}${d.story ? " + 1 story that shares the post" : ""}.`;
 }
 // The post clock a booking runs on: the deal's own window when
 // the business set one, the 48-hour standard otherwise.
@@ -14024,7 +14024,7 @@ function talentBudgetOf(business) {
 // trim, drop when empty, dedupe, and cap at 3.
 const BRIEF_GOALS = ["more_weekend_customers", "launch_something_new", "fill_an_event", "grow_regulars"];
 const BRIEF_DELIVERABLES = {
-  comp: "1 post + 1 story that shares the post. Post within 48 hours; one week is the hard deadline.",
+  comp: "1 post + 1 story that shares the post.",
   paid: "Deliverables are set in the booking terms. Post on the agreed posting terms and keep the post live at least 30 days.",
 };
 function briefCleanText(value, max) {
@@ -21557,7 +21557,7 @@ function previewDashChecklist(b) {
     },
     {
       key: "post",
-      label: "1 post or reel within 48 hours of the visit",
+      label: "1 post or reel + 1 story that shares the post",
       state: b.post ? "done" : b.state === "overdue" || b.state === "paused" ? "overdue" : "pending",
       detail: b.post
         ? `Posted ${previewFmtDate(b.post.submittedAt)} · ${b.post.hoursAfterRedeem}h after redemption · ${b.post.onTime ? "on time" : "delivered late"}`
@@ -24105,7 +24105,7 @@ async function visitRulesGate(user, b, opts) {
     try { await completeManagerApprovals309(user, opts && opts.exceptOfferId); } catch (e) { /* a completion problem never blocks her own acceptance */ }
     return null;
   }
-  return err(400, "Before your first booking, confirm the visit rules in one tap: your posts stay your honest opinion (no business can require a positive post), you disclose every comp as the FTC requires, and you post within 48 hours of the visit and paste the link in the app. A post that never lands does not count, and repeated misses can pause your account.");
+  return err(400, "Before your first booking, confirm the visit rules in one tap: your posts stay your honest opinion (no business can require a positive post), you disclose every comp as the FTC requires, and you post for the visit and paste the link in the app. A post that never lands does not count, and repeated misses can pause your account.");
 }
 
 // ---------- route handlers ----------

@@ -885,7 +885,7 @@ function factsLines(role, f) {
     : `Their Getting Started guide on Home has ${fmt(f.onboarding.doneCount)} of ${fmt(f.onboarding.total)} steps done. Next step: ${f.onboarding.nextStep ? f.onboarding.nextStep.label : "none"}. Still to go: ${f.onboarding.remaining.map((r) => r.label).join("; ")}. Maggie guides setup from this same live state, one step at a time.`);
   lines.push("Creator terms in plain words live at https://magpielocal.com/creator-terms.html. When a creator asks about terms, that link goes with the answer.");
   if (f.pendingLicenses && f.pendingLicenses.length) lines.push(`Licence requests waiting on their decision: ${f.pendingLicenses.map((l) => `${l.businessName} at their ${cmoney(f, l.fee)} fee${l.renewal ? " (a renewal of a licence that is ending)" : ""}`).join("; ")}. Each is decided in their Wallet: approve starts a fresh 90 days that day; decline leaves the post native share only.`);
-  if (f.paidPostingTerms && f.paidPostingTerms.length) lines.push(`Agreed posting terms on their paid bookings: ${f.paidPostingTerms.map((t) => `${t.businessName} ("${t.title}"): ${t.line}`).join("; ")}. A paid visit's post clock runs off these agreed terms, not the comped 48-hour ladder.`);
+  if (f.paidPostingTerms && f.paidPostingTerms.length) lines.push(`Agreed posting terms on their paid bookings: ${f.paidPostingTerms.map((t) => `${t.businessName} ("${t.title}"): ${t.line}`).join("; ")}. A paid visit's post clock runs off these agreed terms, not the comped visit standards.`);
   if (f.businessAvailability && f.businessAvailability.length) lines.push(`Standing availability at businesses they can book with: ${f.businessAvailability.map((b) => `${b.businessName}: ${b.summary}`).join("; ")}. A business that is not listed here has not set its hours; the offer's own window and note are what applies.`);
   if (f.deals && (f.deals.waitingOnMe.length || f.deals.waitingOnThem.length)) {
     const dl = (x) => `${x.withName} — "${x.title}" at $${Math.round(x.amount || 0)}${x.expiresAt ? `, answer by ${String(x.expiresAt).slice(0, 10)}` : ""}`;
@@ -1521,7 +1521,7 @@ function answerCreator(f, q, t) {
   // the creator's own booking records. Placed before the
   // generic terms branch, which would otherwise swallow it.
   if (hasPhrase(t, "posting terms", "when is my post due", "when does my post", "post due")) {
-    if (!f.paidPostingTerms || !f.paidPostingTerms.length) return linked("No paid bookings yet, so no posting terms are on file. On a paid booking the business picks the terms before you accept: Standard (post within 7 days of the visit), a specific post-by date, or special terms (a date window with a short note). The exact terms sit on the offer and on the visit card, and accepting the booking accepts them. Paid visits follow those agreed terms, not the comped 48-hour ladder.", "Open My Visits", "cr-visits");
+    if (!f.paidPostingTerms || !f.paidPostingTerms.length) return linked("No paid bookings yet, so no posting terms are on file. On a paid booking the business picks the terms before you accept: Standard (post within 7 days of the visit), a specific post-by date, or special terms (a date window with a short note). The exact terms sit on the offer and on the visit card, and accepting the booking accepts them. Paid visits follow those agreed terms, not the comped visit standards.", "Open My Visits", "cr-visits");
     const list = f.paidPostingTerms.slice(0, 5).map((x) => `${x.businessName}: ${x.line}`).join("; ");
     return linked(`The posting terms on your paid bookings, off the records: ${list}. Your clock on each paid visit runs off its agreed terms.`, "Open My Visits", "cr-visits");
   }
@@ -1688,7 +1688,7 @@ function answerCreator(f, q, t) {
   // Posts owed / visits
   if (hasPhrase(t, "do i owe", "posts owed", "owe a post", "still owe", "what do i owe") || (hasWord(t, "visit", "visits") && hasPhrase(t, "my", "booked", "coming", "do i have", "upcoming"))) {
     const owedBits = f.postsOwed.slice(0, 3).map((o) => `"${o.title}" at ${o.businessName}${o.overdue ? " (overdue now)" : ""}`).join("; ");
-    const owedText = `You have ${fmt(f.visitsUpcoming)} ${plural(f.visitsUpcoming, "visit")} booked and coming up, and ${fmt(f.postsOwed.length)} ${plural(f.postsOwed.length, "post")} owed from visits already redeemed${f.postsOwed.length ? `: ${owedBits}` : ""}. On a comped visit a post inside 48 hours is on time and one week is the hard deadline; a paid booking follows the posting terms written on it.`;
+    const owedText = `You have ${fmt(f.visitsUpcoming)} ${plural(f.visitsUpcoming, "visit")} booked and coming up, and ${fmt(f.postsOwed.length)} ${plural(f.postsOwed.length, "post")} owed from visits already redeemed${f.postsOwed.length ? `: ${owedBits}` : ""}. A paid booking follows the posting terms written on it.`;
     return (f.visitsUpcoming || f.postsOwed.length) ? linked(owedText, "Open My Visits", "cr-visits") : owedText;
   }
   // Licence requests waiting on me (Build -95): first asks and
