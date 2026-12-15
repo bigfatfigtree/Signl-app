@@ -23,7 +23,7 @@ const buildSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js
 const themeSrc = fs.readFileSync(path.join(ROOT, "public/theme-v3.css"), "utf8");
 check("stamp is 2026.12.14-395 in build.js", buildSrc.includes('exports.BUILD_ID = "2026.12.14-395"'));
 check("stamp is 2026.12.14-395 in the shell", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.14-395"') && (indexHtml.match(/2026\.12\.14-395/g) || []).length >= 5);
-check("LOADER RULE: router store.get( count still 610", (routerSrc.match(/store\.get\(/g) || []).length === 610, String((routerSrc.match(/store\.get\(/g) || []).length));
+check("LOADER RULE: router store.get( count still 612 (610 at the -395 banner base + 2 sanctioned from the -395 page-signup merge: handlePageSignup's point get of the just-created user record and its fresh re-read before the welcome-outcome stamp; single-record reads by primary key, no prefix scans)", (routerSrc.match(/store\.get\(/g) || []).length === 612, String((routerSrc.match(/store\.get\(/g) || []).length));
 check("copy verbatim: headline, thanks body, profile line", [
   'const FLB395_HEAD = "Launching soon";',
   'const FLB395_BODY = "Thanks for signing up, and for being a founding member. We are launching in the coming weeks, and we will notify you as soon as we do.";',
