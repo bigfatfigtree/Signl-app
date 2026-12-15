@@ -27319,17 +27319,82 @@ function pageViewFeed321(rows, sinceIso) {
 // dataset export deliberately stay on the full prefix
 // list: the sweep stamps stored records, and the export
 // IS the per-user rows.
-const pageViewBeaconMemo398 = new Map();
-async function pageViewBeaconRows398() {
-  if (!store.versionFor) {
-    const keys = (await store.listKeys("pageview:")).filter((k) => PAGE_VIEW_KEY322.test(k));
-    return keys.length ? await store.getMany(keys) : [];
-  }
-  const hit = pageViewBeaconMemo398.get("pageview:");
-  if (hit && hit.v === store.versionFor(["pageview"]) && Date.now() - hit.at < 30000) return hit.rows.slice();
+//
+// Build -399: the -398 loader cut the production read
+// from 15.87 seconds to 9.59 / 10.02 seconds, inside the
+// client's 12 second deadline but not comfortably,
+// because production Blobs per-get latency is around
+// 230ms and the beacon keyspace (492 rows today) only
+// grows: every cold read still paid one get per beacon
+// row through getMany. This loader therefore keeps a
+// persisted, self-validating snapshot of the beacon rows
+// under PAGE_VIEW_SNAPSHOT_KEY399, a key deliberately
+// OUTSIDE the pageview: prefix (a record inside it would
+// leak into the dataset export's full-prefix list and
+// into the per-day key listings). A cold read now pays
+// the cheap metadata-only key listing plus ONE point get
+// for the snapshot; when the current key list matches
+// the snapshot's key list the snapshot rows are served
+// as they are, and when it differs only the added keys
+// are fetched (removed keys are dropped from the
+// snapshot rows in memory), so steady-state cold cost is
+// one listing, one point get, and at most the day's new
+// beacons. The snapshot is sound because it is validated
+// against the live key list on every read that reaches
+// it and defensively shape-checked before use: a stale,
+// partial or foreign record is treated as absent and
+// rebuilt, never trusted. The one case a key-list
+// comparison cannot see, a value changing under an
+// unchanged key, is covered by the two sweep handlers
+// that do that (classify stamps values, delete removes
+// keys): both bust the snapshot, so the next read
+// rebuilds from the stored truth. The rebuild cost (one
+// full getMany over the beacon keyspace, the old -398
+// cold read) is absorbed once by whichever read first
+// finds no valid snapshot, and every snapshot write is
+// best-effort: a write failure never fails the read that
+// computed the rows. The in-process memo above the
+// snapshot is unchanged -398/-210 discipline, so warm
+// reads pay neither the listing nor the point get.
+const PAGE_VIEW_SNAPSHOT_KEY399 = "pageview-cache:beacon-rows";
+const pageViewBeaconMemo399 = new Map();
+async function writePageViewSnapshot399(rows) {
+  try {
+    const sorted = rows.slice().sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+    await store.set(PAGE_VIEW_SNAPSHOT_KEY399, { v: 399, at: nowIso(), keys: sorted.map((r) => r.key), rows: sorted });
+  } catch (e) { /* best-effort: a snapshot write failure must never fail the read */ }
+}
+async function loadPageViewBeaconRows399() {
   const keys = (await store.listKeys("pageview:")).filter((k) => PAGE_VIEW_KEY322.test(k));
+  let snap = null;
+  try { snap = await store.get(PAGE_VIEW_SNAPSHOT_KEY399); } catch (e) { snap = null; }
+  const valid = !!snap && typeof snap === "object" && !Array.isArray(snap)
+    && Array.isArray(snap.rows) && Array.isArray(snap.keys)
+    && snap.rows.length === snap.keys.length
+    && snap.rows.every((r) => !!r && typeof r.key === "string")
+    && snap.keys.every((k) => typeof k === "string");
+  if (valid) {
+    const snapKeys = new Set(snap.keys);
+    const curKeys = new Set(keys);
+    const added = keys.filter((k) => !snapKeys.has(k));
+    const removed = snap.keys.filter((k) => !curKeys.has(k));
+    if (!added.length && !removed.length) return snap.rows.slice();
+    const addedRows = added.length ? await store.getMany(added) : [];
+    const rows = snap.rows.filter((r) => curKeys.has(r.key)).concat(addedRows);
+    rows.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+    await writePageViewSnapshot399(rows);
+    return rows;
+  }
   const rows = keys.length ? await store.getMany(keys) : [];
-  pageViewBeaconMemo398.set("pageview:", { v: store.versionFor(["pageview"]), at: Date.now(), rows });
+  await writePageViewSnapshot399(rows);
+  return rows;
+}
+async function pageViewBeaconRows399() {
+  if (!store.versionFor) return loadPageViewBeaconRows399();
+  const hit = pageViewBeaconMemo399.get("pageview:");
+  if (hit && hit.v === store.versionFor(["pageview"]) && Date.now() - hit.at < 30000) return hit.rows.slice();
+  const rows = await loadPageViewBeaconRows399();
+  pageViewBeaconMemo399.set("pageview:", { v: store.versionFor(["pageview"]), at: Date.now(), rows });
   return rows.slice();
 }
 
@@ -27338,7 +27403,7 @@ async function handlePageViewFeed(event) {
   const tokenOk = !!token && ((event.headers && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"])) || "") === token;
   if (!tokenOk) return err(403, "Forbidden");
   const q = event.queryStringParameters || {};
-  const rows = await pageViewBeaconRows398();
+  const rows = await pageViewBeaconRows399();
   return json(200, { asOf: nowIso(), events: pageViewFeed321(rows, q.since || "") });
 }
 
@@ -27371,6 +27436,8 @@ async function handlePageViewDelete(event) {
     await store.del(k);
     deleted.push(k);
   }
+  // Build -399: bust the beacon-rows snapshot so the next read rebuilds without the deleted keys.
+  try { await store.del(PAGE_VIEW_SNAPSHOT_KEY399); } catch (e) {}
   return json(200, { deleted, missing, refused });
 }
 
@@ -27518,6 +27585,8 @@ async function handlePageViewClassify(event) {
     await store.set(r.key, Object.assign({}, v, { automated: true }));
     stamped.push(r.key);
   }
+  // Build -399: stamping changed values under unchanged keys, which the snapshot key-list comparison cannot see, so bust it for a rebuild.
+  try { await store.del(PAGE_VIEW_SNAPSHOT_KEY399); } catch (e) {}
   return json(200, { scanned, stamped, alreadyFlagged });
 }
 
@@ -40633,7 +40702,7 @@ async function route(event) {
     // nothing here writes. Admin-gated (adminGate138:
     // stats.view; Jeff is super).
     if (seg[1] === "page-views" && seg.length === 2 && method === "GET") {
-      const rows = await pageViewBeaconRows398();
+      const rows = await pageViewBeaconRows399();
       const pages = pageViewsSummary319(rows, Date.now());
       return json(200, { asOf: nowIso(), pages, tracking: await pageTrackingState394(), directory: pageDirectory396(pages) });
     }

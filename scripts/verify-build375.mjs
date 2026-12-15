@@ -31,8 +31,8 @@ const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 
 console.log("== stamp ==");
-check("BUILD_ID is 2026.12.15-398", buildJs.includes('exports.BUILD_ID = "2026.12.15-398"'));
-check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-398"'));
+check("BUILD_ID is 2026.12.15-399", buildJs.includes('exports.BUILD_ID = "2026.12.15-399"'));
+check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-399"'));
 
 console.log("== architecture (static): the languages repair ==");
 const rStart = routerJs.indexOf('seg[2] === "languages"');

@@ -17,8 +17,8 @@ const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 const buildSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8");
 const stBlock = appJs.slice(appJs.indexOf("const ST_CSS"), appJs.indexOf("function renderSignin()", appJs.indexOf("const ST_CSS")));
-check("stamp is 2026.12.15-398 in build.js", buildSrc.includes('exports.BUILD_ID = "2026.12.15-398"'));
-check("stamp is 2026.12.15-398 in the shell", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-398"') && (indexHtml.match(/2026\.12\.15-398/g) || []).length >= 5);
+check("stamp is 2026.12.15-399 in build.js", buildSrc.includes('exports.BUILD_ID = "2026.12.15-399"'));
+check("stamp is 2026.12.15-399 in the shell", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-399"') && (indexHtml.match(/2026\.12\.15-399/g) || []).length >= 5);
 check("LOADER RULE: router store.get( count still 610", (routerSrc.match(/store\.get\(/g) || []).length === 610, String((routerSrc.match(/store\.get\(/g) || []).length));
 check("grey treatment CSS present (st-soon, st-info, st-soonwrap, st-soonpop)", [".st-soon{", ".st-info{", ".st-soonwrap{", ".st-soonpop{", ".st-soonpop[hidden]"].every((x) => appJs.includes(x)));
 check("ST_SOON copy table carries all six keys", ["fit", "eventbrite", "bandsintown", "shopify", "chartmetric", "fanlist"].every((k) => new RegExp(`\\b${k}: "`).test(appJs.slice(appJs.indexOf("const ST_SOON"), appJs.indexOf("function stSoonHtml")))));
@@ -64,7 +64,7 @@ async function waitUp() { for (let i = 0; i < 60; i++) { try { const r = await f
 try {
   execFileSync("node", ["scripts/qa-build392-seed.mjs", DB], { cwd: ROOT, stdio: "pipe" });
   startServer(); const bootRes = await waitUp(); check("dev server boots", !!bootRes);
-  check("bootstrap carries the -393 stamp", !!bootRes && bootRes.headers.get("x-signl-build") === "2026.12.15-398", bootRes && String(bootRes.headers.get("x-signl-build")));
+  check("bootstrap carries the -393 stamp", !!bootRes && bootRes.headers.get("x-signl-build") === "2026.12.15-399", bootRes && String(bootRes.headers.get("x-signl-build")));
   const hat = client();
   await hat("POST", "/api/auth/login", { email: "hat390@fixtures.dev", password: "FixturePass!390" });
   const sw = await hat("POST", "/api/auth/switch-side", {});
