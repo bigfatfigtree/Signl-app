@@ -68,7 +68,7 @@ const routerJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.j
 
 console.log("== stamp -388 ==");
 check(`BUILD_ID is ${STAMP}`, buildJs.includes(`exports.BUILD_ID = "${STAMP}"`));
-check(`shell stamp is ${STAMP} x5`, indexHtml.includes(`window.__SIGNL_BUILD__ = "${STAMP}"`) && (indexHtml.match(/2026\.12\.14-388/g) || []).length >= 5 && !indexHtml.includes("2026.12.13-385") && !indexHtml.includes("2026.12.13-386") && !indexHtml.includes("2026.12.13-387"));
+check(`shell stamp is ${STAMP} x5`, indexHtml.includes(`window.__SIGNL_BUILD__ = "${STAMP}"`) && (indexHtml.match(/2026\.12\.14-392/g) || []).length >= 5 && !indexHtml.includes("2026.12.13-385") && !indexHtml.includes("2026.12.13-386") && !indexHtml.includes("2026.12.13-387"));
 check(`app.js stamp is ${STAMP}`, indexHtml.includes(`/app.js?v=${STAMP}`));
 check("pre-build asset check: every asset index.html references exists on disk", ["/styles.css", "/theme-v2.css", "/theme-v3.css", "/profile356.css", "/app.js"].every((a) => fs.existsSync(path.join(ROOT, "public", a.slice(1)))));
 check("LOADER RULE: router.js untouched by this build (store.get count 608, the -387 count: 606 at the -385 base + 1 sanctioned from the no-self-matching build (the deal-respond accept path's single bounded point get) + 1 sanctioned from the local affiliate lane ship (the accept route's single bounded get of the offer's business record); this build adds none)", (routerJs.match(/store\.get\(/g) || []).length === 608, String((routerJs.match(/store\.get\(/g) || []).length));
