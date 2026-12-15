@@ -56,10 +56,10 @@ const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const routerSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 const appSrc = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
 
-check("BUILD_ID is 2026.12.15-407", buildJs.includes('exports.BUILD_ID = "2026.12.15-407"'));
+check("BUILD_ID is 2026.12.15-408", buildJs.includes('exports.BUILD_ID = "2026.12.15-408"'));
 check("shell stamp matches, no stale -393 in shell/build",
-  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-407"')
-  && (indexHtml.match(/2026\.12\.15-407/g) || []).length >= 5
+  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-408"')
+  && (indexHtml.match(/2026\.12\.15-408/g) || []).length >= 5
   && !indexHtml.includes("2026.12.14-393") && !buildJs.includes("2026.12.14-393"));
 check("server: toggle key + category helper + state reader exist",
   routerSrc.includes('const PAGE_TRACKING_KEY394 = "config:pageTracking"')

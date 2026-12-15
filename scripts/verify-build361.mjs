@@ -37,8 +37,8 @@ function check(name, cond, extra) {
 function part(t) { console.log(`\n== ${t}`); }
 
 part("A. Stamp + wiring");
-check("stamp: -361 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.15-407";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-407"'));
-check("index.html loads /profile356.css at the -361 bust", indexHtml.includes('/profile356.css?v=2026.12.15-407'));
+check("stamp: -361 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.15-408";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-408"'));
+check("index.html loads /profile356.css at the -361 bust", indexHtml.includes('/profile356.css?v=2026.12.15-408'));
 
 part("B. Item A — one shared URL builder per renderer, identical rules");
 const HOSTS = ["https://instagram.com/", "https://tiktok.com/@", "https://youtube.com/@", "https://facebook.com/", "https://x.com/", "https://snapchat.com/add/"];
@@ -138,8 +138,8 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -361 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-407", String(bootRes.headers.get("x-signl-build")));
-  const servedCss = await (await fetch(BASE + "/profile356.css?v=2026.12.15-407")).text();
+  check("bootstrap carries the -361 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-408", String(bootRes.headers.get("x-signl-build")));
+  const servedCss = await (await fetch(BASE + "/profile356.css?v=2026.12.15-408")).text();
   check("served profile356.css carries the -361 demotion styles + the -382 one-liner styles", servedCss.includes(".svline") && servedCss.includes(".svpop") && servedCss.includes(":has(.k357-sec-snapshot)") && servedCss.includes("k361-prow-link"));
 
   const crisHtml = await (await fetch(BASE + "/c/cris361")).text();

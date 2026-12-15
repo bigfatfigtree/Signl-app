@@ -28220,7 +28220,7 @@ function bizappLooksTest402(rec) {
   return /health[- ]?probe|test[- ]?probe|probe[- ]?delete|@example\.com|@joinsignl\.com|@magpielocal\.com/.test(hay);
 }
 
-async function convertBizappToBusinessAccount402(rec) {
+async function convertBizappToBusinessAccount402(rec, opts) {
   if (!rec || !rec.id) return { converted: false, reason: "no_record" };
   const email = String(rec.email || "").toLowerCase().trim();
   const bizName = String(rec.businessName || "").trim();
@@ -28232,7 +28232,39 @@ async function convertBizappToBusinessAccount402(rec) {
     if (prior) return { converted: false, already: true, userId: prior.id };
   }
   const idx = await store.get(`email:${email}`);
-  if (idx && idx.userId) {
+  // Build -408: dualRole. Jeff (2026-12-15): a creator who also
+  // applied as a business gets BOTH sides. With { dualRole: true }
+  // a CREATOR-side primary no longer stops at a link: the
+  // conversion below builds the Build -180 linked business
+  // sibling (shared password copied from the creator record,
+  // mutual linkedAccountId, the email index stays on the creator
+  // side, and the creator record gains ONLY the two link
+  // fields). A creator who already holds a business sibling
+  // converges: the application stamps onto that sibling, never a
+  // third record. Any other primary (business side, passwordless
+  // record, a link already pointing somewhere else) keeps the
+  // standing link-only behavior, and the flag's absence changes
+  // nothing at all. The primary/sibling reads ride store.getMany
+  // (bounded-concurrency point reads), so the LOADER RULE
+  // point-get count in this file is unchanged.
+  let linkPrimary408 = null;
+  if (idx && idx.userId && opts && opts.dualRole) {
+    const prow = await store.getMany([`user:${idx.userId}`]);
+    const primary = prow && prow[0] && prow[0].value;
+    if (primary && primary.role === "creator" && primary.passwordSalt && primary.passwordHash) {
+      if (primary.linkedAccountId) {
+        const srow = await store.getMany([`user:${primary.linkedAccountId}`]);
+        const sib = srow && srow[0] && srow[0].value;
+        if (sib && sib.role === "business") {
+          await store.set(`bizapp:${rec.id}`, { ...fresh, convertedUserId: sib.id, convertedAt: fresh.convertedAt || nowIso(), conversionNote: "dual_role_existing_business" });
+          return { converted: false, already: true, dualRole: true, userId: sib.id };
+        }
+      } else {
+        linkPrimary408 = primary;
+      }
+    }
+  }
+  if (idx && idx.userId && !linkPrimary408) {
     // The person already has an account (any role): link the
     // application to it and stop. Never a second account, and
     // the existing account is never modified here.
@@ -28265,8 +28297,13 @@ async function convertBizappToBusinessAccount402(rec) {
   // how the applicant takes ownership. Terms are NOT stamped:
   // they never tapped an agreement, and the app's own terms
   // prompt owns that moment at first sign-in.
+  // Build -408: a dual-role sibling SHARES the creator side's
+  // password (the Build -180 rule: one password opens the account
+  // whichever side set it last), so no temporary password is
+  // minted for it; the plain conversion keeps the random
+  // temporary password nobody knows.
   const tempPassword = crypto.randomBytes(24).toString("hex");
-  const pw = auth.hashPassword(tempPassword);
+  const pw = linkPrimary408 ? { salt: linkPrimary408.passwordSalt, hash: linkPrimary408.passwordHash } : auth.hashPassword(tempPassword);
   const cats = cleanBusinessCategories354(null, rec.category);
   const categories = cats.length ? cats : ["Other"];
   const user = {
@@ -28330,11 +28367,27 @@ async function convertBizappToBusinessAccount402(rec) {
       fromApplication: { bizappId: rec.id, source: rec.source || null, type: String(rec.type || ""), tierInterest: String(rec.tierInterest || ""), appliedAt, lang: rec.lang || null },
     },
   };
+  // Build -408: the dual-role sibling is born linked (the
+  // Build -180 add-a-side shape) and is NOT invite-pending: its
+  // owner already holds the shared password on the creator side,
+  // so no set-password link is owed at approval time.
+  if (linkPrimary408) {
+    user.invitePending = false;
+    user.linkedAccountId = linkPrimary408.id;
+    user.linkedAt = ts;
+  }
   await store.set(`user:${user.id}`, user);
-  await store.set(`email:${email}`, { userId: user.id });
-  await store.set(`bizapp:${rec.id}`, { ...fresh, convertedUserId: user.id, convertedAt: ts });
-  await logEvent({ type: "business_account_converted", actorId: null, actorRole: "system", subjectId: user.id, market: market === UNLISTED ? null : market, data: { bizappId: rec.id, email, source: rec.source || null, appliedAt, via: "build_402" } });
-  return { converted: true, userId: user.id };
+  if (linkPrimary408) {
+    // The email index stays on the creator side (Build -180);
+    // the creator record gains ONLY the two link fields: role,
+    // status, password and profile are untouched.
+    await store.set(`user:${linkPrimary408.id}`, { ...linkPrimary408, linkedAccountId: user.id, linkedAt: ts });
+  } else {
+    await store.set(`email:${email}`, { userId: user.id });
+  }
+  await store.set(`bizapp:${rec.id}`, { ...fresh, convertedUserId: user.id, convertedAt: ts, ...(linkPrimary408 ? { conversionNote: "dual_role_business" } : {}) });
+  await logEvent({ type: "business_account_converted", actorId: null, actorRole: "system", subjectId: user.id, market: market === UNLISTED ? null : market, data: { bizappId: rec.id, email, source: rec.source || null, appliedAt, via: linkPrimary408 ? "build_408_dual_role" : "build_402", ...(linkPrimary408 ? { dualRole: true, linkedTo: linkPrimary408.id } : {}) } });
+  return { converted: true, userId: user.id, ...(linkPrimary408 ? { dualRole: true } : {}) };
 }
 
 // The batch pass: every bizapp on record reconciled against the
@@ -28367,8 +28420,24 @@ async function convertBizappToBusinessAccount402(rec) {
 // loops. The unscoped path is byte-for-byte the -402 behavior
 // unless skipCatchUp is set, in which case only the catch-up
 // loop is skipped.
+//
+// Build -408: { dualRole: true } (Jeff's ruling for Elisa DeFoe,
+// 2026-12-15: "she should have access to both"). A creator-side
+// existing account stops being link-only under this flag: the
+// converter creates the Build -180 linked business sibling and
+// every application for that email converges on it. The flag
+// adds no reads to the runner (the primary's linkedAccountId is
+// already on the loaded record) and no scans of any kind; the
+// converter's own extra reads are getMany point reads.
 async function runBizappConversion402(opts) {
   const dryRun = !!(opts && opts.dryRun);
+  // Build -408: { dualRole: true } turns a creator-side existing
+  // account from a link-only stop into a linked business sibling
+  // creation (see the converter). Preview buckets below
+  // (wouldDualRole / dualRoleCreated / dualRoleLinked) show that
+  // outcome before any write; without the flag every bucket and
+  // behavior is exactly the -402/-407 shape.
+  const dualRole = !!(opts && opts.dualRole);
   const scopedEmails = new Set((Array.isArray(opts && opts.emails) ? opts.emails : []).map((e) => String(e || "").toLowerCase().trim()).filter(Boolean));
   const scopedIds = new Set((Array.isArray(opts && opts.bizappIds) ? opts.bizappIds : []).map((e) => String(e || "").trim()).filter(Boolean));
   const scoped = scopedEmails.size > 0 || scopedIds.size > 0;
@@ -28412,7 +28481,7 @@ async function runBizappConversion402(opts) {
       if (e && !byEmail.has(e)) byEmail.set(e, u);
     }
   }
-  const out = { dryRun, scoped, skipCatchUp, catchUpSkipped: skipCatchUp, total: rows.length, converted: [], wouldConvert: [], alreadyAccount: [], alreadyConverted: [], testExcluded: [], skipped: [], approvedBusinessesWithoutApprovalEmail: [] };
+  const out = { dryRun, scoped, dualRole, skipCatchUp, catchUpSkipped: skipCatchUp, total: rows.length, converted: [], wouldConvert: [], wouldDualRole: [], dualRoleCreated: [], dualRoleLinked: [], alreadyAccount: [], alreadyConverted: [], testExcluded: [], skipped: [], approvedBusinessesWithoutApprovalEmail: [] };
   const seenEmails = new Set();
   for (const row of rows) {
     const rec = row && row.value;
@@ -28424,6 +28493,33 @@ async function runBizappConversion402(opts) {
     if (rec.convertedUserId) { out.alreadyConverted.push({ ...brief, userId: rec.convertedUserId }); continue; }
     const existing = byEmail.get(email);
     if (existing) {
+      // Build -408 dualRole: a creator-side primary is a sibling
+      // waiting to happen, not a link-only stop. The dry run
+      // reports the dual outcome (wouldDualRole, or dualRoleLinked
+      // when a business sibling already exists) and writes
+      // nothing. A real run calls the converter PER RECORD (not
+      // gated by seenEmails): the converter is idempotent, the
+      // first record creates the one sibling, and every further
+      // application for the same email converges onto it, each
+      // stamped with that sibling's id.
+      if (dualRole && existing.role === "creator") {
+        if (dryRun) {
+          if (existing.linkedAccountId) out.dualRoleLinked.push({ ...brief, userId: existing.linkedAccountId });
+          else out.wouldDualRole.push({ ...brief, userId: existing.id, role: existing.role, status: existing.status });
+          seenEmails.add(email);
+          continue;
+        }
+        try {
+          const r = await convertBizappToBusinessAccount402(rec, { dualRole: true });
+          if (r.converted && r.dualRole) out.dualRoleCreated.push({ ...brief, userId: r.userId });
+          else if (r.already && r.dualRole) out.dualRoleLinked.push({ ...brief, userId: r.userId });
+          else out.alreadyAccount.push({ ...brief, userId: existing.id, role: existing.role, status: existing.status });
+        } catch (e) {
+          out.skipped.push({ ...brief, reason: String(e && e.message || e).slice(0, 160) });
+        }
+        seenEmails.add(email);
+        continue;
+      }
       out.alreadyAccount.push({ ...brief, userId: existing.id, role: existing.role, status: existing.status });
       if (!dryRun && !seenEmails.has(email)) {
         try { await convertBizappToBusinessAccount402(rec); } catch (e) { /* linking is best-effort inside the batch */ }
@@ -35454,7 +35550,9 @@ async function route(event) {
   // the reconciled inventory (every bizapp on record against
   // the account register); without dryRun it converts the real
   // applicants who have no account yet into pending business
-  // accounts. Auth mirrors the sweep blocks: the sweep token,
+  // accounts. Build -408 adds {dualRole:true}: creator-side
+  // existing accounts gain a linked pending business sibling
+  // instead of a link-only stamp. Auth mirrors the sweep blocks: the sweep token,
   // or an admin session. It approves nothing and emails
   // nobody: the approval email fires only when Jeff approves
   // each account in Admin.
@@ -35464,7 +35562,7 @@ async function route(event) {
     if (!tokenOk && (!user || user.role !== "admin")) return err(403, "Admin only");
     const b = parseBody(event);
     const cleanList407 = (v) => (Array.isArray(v) ? v.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 100) : []);
-    const summary = await runBizappConversion402({ dryRun: !!(b && b.dryRun), emails: cleanList407(b && b.emails), bizappIds: cleanList407(b && b.bizappIds), skipCatchUp: !!(b && b.skipCatchUp) });
+    const summary = await runBizappConversion402({ dryRun: !!(b && b.dryRun), emails: cleanList407(b && b.emails), bizappIds: cleanList407(b && b.bizappIds), skipCatchUp: !!(b && b.skipCatchUp), dualRole: !!(b && b.dualRole) });
     return json(200, { ok: true, conversion: summary });
   }
 
