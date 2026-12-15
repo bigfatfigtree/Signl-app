@@ -3452,7 +3452,7 @@ async function buildPromptingAdmin(days) {
   const coaching = { offered, done, snoozed: count("creator_step_snoozed"), byStep: rollupMerge(rollups, "stepByType"), distribution: dist, ladderComplete: complete, creatorsTracked: coached, completionRate: offered ? Math.round((done / offered) * 100) : null };
   return { campaign, coaching };
 }
-const { MARKETS, MARKET_COORDS, normalizeMarketName, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, TOPIC_CATEGORIES, PLANS, planBookFor, planInBook, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE, currencyForMarket, paidFloorForMarket, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea } = require("./markets");
+const { MARKETS, MARKET_COORDS, normalizeMarketName, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, TOPIC_CATEGORIES, PLANS, planBookFor, planInBook, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE, currencyForMarket, paidFloorForMarket, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea } = require("./markets");
 const { computeLocalImpactScore, summarizeHistory } = require("./score");
 const { computeFit, buildFitNote, foldTopics366 } = require("./fit");
 // Build -366: the business topics a brief/offer/display reads —
@@ -8366,6 +8366,62 @@ function marketByName(name) {
   if (!name) return null;
   const canonical = normalizeMarketName(name);
   return MARKETS.find((m) => m.name === canonical || m.id === name) || null;
+}
+
+// Build -392 hotfix (2026-12-14): a typed or account-stored city
+// string carries the state suffix the signup form itself invites
+// ("Nashville, TN"), and exact market-name matching silently
+// matched nobody for it — a music account whose home base was
+// stored as "Nashville, TN" got a misleading empty Find on its
+// first search while "Nashville" returned the whole roster. City
+// matching now runs through the standing typed-city machinery
+// (markets.js parseTypedCity / resolveTypedCity, the claim-parser
+// pattern): the bare city, a comma state suffix, a comma-less
+// state suffix ("nashville tn", "Nashville Tennessee"), stray
+// whitespace and case all land on the same market. Ambiguous or
+// unresolvable strings still match nobody, exactly as before.
+// No stored record is rewritten; the fix is comparison-side only.
+function cityQueryVariants(raw) {
+  const s = String(raw || "").trim().replace(/\s+/g, " ");
+  const out = [];
+  if (s) out.push(s);
+  if (s && !s.includes(",")) {
+    const words = s.split(" ");
+    for (let n = 1; n <= 2 && words.length > n; n += 1) {
+      out.push(`${words.slice(0, -n).join(" ")}, ${words.slice(-n).join(" ")}`);
+    }
+  }
+  return out;
+}
+function marketForCityQuery(raw) {
+  const direct = marketByName(raw);
+  if (direct) return direct;
+  for (const v of cityQueryVariants(raw)) {
+    const res = resolveTypedCity(v);
+    if (res.status === "unique") return marketByName(res.market);
+  }
+  return null;
+}
+// The parsed identity of a typed/stored city string: the city
+// part (parseTypedCity's first key) with any state suffix
+// separated out, so two spellings of the same city compare equal
+// while a contradicting state still tells them apart.
+function cityPartsOf(raw) {
+  let fallback = null;
+  for (const v of cityQueryVariants(raw)) {
+    const p = parseTypedCity(v);
+    if (!p.city) continue;
+    const part = { key: p.keys[0], state: p.state || null };
+    if (!fallback) fallback = part;
+    if (p.state || p.country) return part;
+  }
+  return fallback || { key: "", state: null };
+}
+function sameCityString(a, b) {
+  const pa = cityPartsOf(a);
+  const pb = cityPartsOf(b);
+  if (!pa.key || !pb.key) return false;
+  return pa.key === pb.key && (!pa.state || !pb.state || pa.state === pb.state);
 }
 
 // Build -88: a creator's area inside their market. The record's
@@ -14957,7 +15013,12 @@ async function discoverCards(query, viewer, opts) {
     if (selfFam.size) creators = creators.filter((u) => !selfFam.has(u.id));
   }
   const market = query.market || (viewer && viewer.role === "business" ? viewer.market : null);
-  const marketName = market ? ((marketByName(market) || {}).name || null) : null;
+  // Build -392 hotfix: the market value is a typed/stored city
+  // string as often as a canonical market name (the music Find
+  // sends the account's home base verbatim, e.g. "Nashville,
+  // TN"), so it resolves through marketForCityQuery — the
+  // typed-city resolver — not exact market-name matching alone.
+  const marketName = market ? ((marketForCityQuery(market) || {}).name || null) : null;
   // Multi-market discovery (2026-11-01): a market's roster is
   // everyone LISTED in it: its home-market creators plus any
   // creator whose reported audience share there clears the
@@ -35388,7 +35449,12 @@ async function route(event) {
         const titleHit = dr.title && d.title && normS(dr.title) === normS(d.title);
         const dateHit = dr.date && d.date && normS(dr.date) === normS(d.date);
         if (!titleHit && !dateHit) return false;
-        if (dr.city && d.city && normS(dr.city) !== normS(d.city)) return false;
+        // Build -392 hotfix: the campaign's dateRef city defaults
+        // from the account's stored home base ("Nashville, TN")
+        // while the date row carries the typed city ("Nashville");
+        // exact-string compare silently dropped the booking match.
+        // Same typed-city normalization as Find (sameCityString).
+        if (dr.city && d.city && !sameCityString(dr.city, d.city)) return false;
         return true;
       };
       const startOfDay = (ms) => { const x = new Date(ms); x.setHours(0, 0, 0, 0); return x.getTime(); };
