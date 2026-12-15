@@ -24270,7 +24270,9 @@ async function handleRegister(event, linkCtx) {
     // join a creator side and a business side. A partner, admin
     // or recruiter record under this email is not a side-able
     // account — the standing refusal applies, and nothing links.
-    if (primary.role !== "creator" && primary.role !== "business") {
+    // Build -412: a manager primary may link a CREATOR side only,
+    // through this same password/session-proven path.
+    if (!((primary.role === "creator" || primary.role === "business") || (primary.role === "manager" && role === "creator"))) {
       return err(409, "An account with this email already exists. Sign in instead, or use Forgot password on the sign-in page to reset it.");
     }
     if (linkPrimarySeed && family.some((u) => u.id === linkPrimarySeed.id)) {
@@ -25087,7 +25089,11 @@ async function handleSwitchSide(event, ctx) {
   // Build -186: defense in depth — a switch only ever moves
   // between a creator side and a business side, whatever the
   // link records say.
-  if (!["creator", "business"].includes(sib.role) || !["creator", "business"].includes(ctx.user.role)) {
+  // Build -412: a manager <-> creator pair is also switchable
+  // (a talent manager who is herself a creator, Jeff 2026-12-15).
+  // Every other pairing still refuses.
+  const pair412 = [ctx.user.role, sib.role].sort().join("+");
+  if (pair412 !== "business+creator" && pair412 !== "creator+manager") {
     return err(409, "This account has only one side. Add the other side from your account menu first.");
   }
   const session = await auth.getSessionRecord(ctx.token);
@@ -25109,8 +25115,11 @@ async function handleSwitchSide(event, ctx) {
 async function handleAddSide(event, ctx) {
   if (!ctx.user) return err(401, "Not signed in");
   if (ctx.session && ctx.session.viewAs) return err(403, "You are viewing another account. Exit the view before adding a side.");
-  if (!["creator", "business"].includes(ctx.user.role)) return err(400, "Only creator and business accounts can hold two sides.");
+  if (!["creator", "business", "manager"].includes(ctx.user.role)) return err(400, "Only creator, business and manager accounts can hold two sides.");
   const b = parseBody(event);
+  // Build -412: a manager's only addable side is a creator side
+  // (manager accounts themselves are admin-approved, never self-added).
+  if (ctx.user.role === "manager" && b.role !== "creator") return err(400, "A manager account can add a creator side only.");
   if (b.role === ctx.user.role) return err(409, `This account already has a ${ctx.user.role} side.`);
   b.email = ctx.user.email;
   delete b.password;
@@ -45439,7 +45448,16 @@ async function route(event) {
 
 
   // Everything below requires an approved account.
-  if (!requireApproved(user) && user.role !== "admin") {
+  // Build -412 exemption: a creator's OWN manager-consent routes
+  // (see her manager + pending link request, confirm/decline a
+  // link, manager-mode taps, the standing visit-rules tap) work
+  // while she is still pending. A manager link request most often
+  // arrives right after signup, before approval; gating consent
+  // behind approval made the search-and-claim loop impossible to
+  // complete for a current, already-signed-up creator. These
+  // routes only ever read/write the creator's own manager fields.
+  const creatorMgrConsent412 = user.role === "creator" && seg[0] === "creator" && (seg[1] === "manager" || seg[1] === "manager-link" || seg[1] === "manager-mode" || seg[1] === "visit-rules");
+  if (!requireApproved(user) && user.role !== "admin" && !creatorMgrConsent412) {
     return err(403, "Your application is still under review");
   }
 

@@ -4868,9 +4868,21 @@ function identityMenuRows126() {
   // switches to its other side or adds it, right here — one tap,
   // same account, same sign-in.
   const sideRows180 = [];
+  // Build -412: a manager can also act as a creator on the same
+  // account (linked creator side, same machinery as -180).
+  if (u.role === "manager") {
+    if (u.linkedSide && u.linkedSide.role === "creator") {
+      sideRows180.push({ icon: "switch180", label: "Switch to your creator side", sub: "Same account, same sign-in", act: "return switchSide180()" });
+    } else {
+      sideRows180.push({ icon: "switch180", label: "Add a creator side", sub: "Get booked as a creator on this same account", act: "return openAddSide180('creator')" });
+    }
+  }
   if (u.role === "creator" || u.role === "business") {
     const other = u.role === "creator" ? "business" : "creator";
-    if (u.linkedSide && u.linkedSide.role === other) {
+    if (u.role === "creator" && u.linkedSide && u.linkedSide.role === "manager") {
+      // Build -412: this creator side belongs to a manager account.
+      sideRows180.push({ icon: "switch180", label: "Switch to your manager side", sub: "Same account, same sign-in", act: "return switchSide180()" });
+    } else if (u.linkedSide && u.linkedSide.role === other) {
       sideRows180.push({ icon: "switch180", label: other === "creator" ? "Switch to your creator side" : "Switch to your business side", sub: "Same account, same sign-in", act: "return switchSide180()" });
     } else {
       sideRows180.push({ icon: "switch180", label: other === "creator" ? "Add a creator side" : "Add a business side", sub: other === "creator" ? "Get booked as a creator on this same account" : "Run a business on this same account", act: `return openAddSide180('${other}')` });
@@ -4888,6 +4900,11 @@ function identityMenuRows126() {
     { icon: "heart", label: "Saved", sub: "Your saved creators, businesses and offers", act: "return openSaved226()" },
     dest("building", "Business profile", "Your business's public profile", "Profile"),
     dest("sliders", "Settings", "Notifications, plan and password", "Settings"),
+    ...sideRows180,
+    signout,
+  ];
+  if (u.role === "manager") return [
+    dest("profile", "Your account", "Your agency, sign-in and password", "Account"),
     ...sideRows180,
     signout,
   ];
@@ -4971,7 +4988,7 @@ async function switchSide180() {
     state.tab = null;
     render();
     window.scrollTo(0, 0);
-    showToast(data.user && data.user.role === "creator" ? "You are on your creator side now." : "You are on your business side now.");
+    showToast(data.user && data.user.role === "creator" ? "You are on your creator side now." : data.user && data.user.role === "manager" ? "You are on your manager side now." : "You are on your business side now.");
   } catch (e) {
     showToast(e.message || "That switch did not go through. Try again.");
   }
@@ -45404,6 +45421,14 @@ function previewDashboardHtml(d) {
     if (!claim.handle && (bizParams.businessName || bizParams.category || (srcParam || "").trim().toLowerCase() === "business-wave" || (params.get("join") || "").trim().toLowerCase() === "business")) {
       state.bizPrefill = bizParams;
       if (!state.user) state.view = "join-business";
+    }
+    // Build -412: the direct manager signup link for emails
+    // (https://app.magpielocal.com/?join=manager, ?open=manager
+    // also works) lands a logged-out visitor on the manager
+    // application door, never on sign-in. Signed-in visitors keep
+    // their normal landing, and nothing auto-submits.
+    if (!state.user && ((params.get("join") || "").trim().toLowerCase() === "manager" || openParam238 === "manager")) {
+      state.view = "join-manager";
     }
     // Build -123 landings: Google returns and sign-in links come
     // back to "/" with one-shot params, consumed and stripped
