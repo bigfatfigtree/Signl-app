@@ -107,7 +107,7 @@ check("D4 YouTube connected-but-unreadable: Connected, stays editable", n(FIX.yt
 check("D5 YouTube enabling: switched-on caption", n(FIX.ytEnabling).html.includes("being switched on"));
 check("D6 Instagram enabling: switched-on caption (Build -403)", n(FIX.igEnabling).html.includes("being switched on"));
 check("D7 Instagram available: Connect Instagram button", n(FIX.igAvailable).html.includes("igConnect()"));
-check("D8 Facebook in_review: not-open caption (Build -403)", n(FIX.fbInReview).html.includes("Facebook connect is not open yet"));
+check("D8 Facebook in_review: its own App Review caption (Builds -403/-404)", n(FIX.fbInReview).html.includes("Facebook connect is in review with Meta under its own App Review"));
 check("D9 X manual: plain Self-reported, editable", n(FIX.xManual).html.includes("Self-reported.") && n(FIX.xManual).lock === false);
 
 // Fake DOM: applyPfPlatformStates writes mounts + lock states.
