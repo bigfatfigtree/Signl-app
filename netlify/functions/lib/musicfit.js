@@ -80,13 +80,17 @@ async function runMusicFitSync(opts) {
   const dictionary = o.dictionary || {};
   // Resolve dictionary artists through MusicBrainz (cached) when names lack genres
   for (const name of Object.keys(dictionary)) { if (!dictionary[name].genres) { const r = await mb.resolveArtist(store, name, o.fetchImpl); if (r) dictionary[name]={genres:r.genres}; } }
+  // One batched read for every creator's prior fit record (D9):
+  // no serial per-creator reads anywhere in this walk.
+  const prevRows = await store.getMany(creators.map((c) => `musicfit:${c.id}`));
+  const prevById = {};
+  for (const r of prevRows || []) if (r && r.value) prevById[r.value.creatorId || String(r.key || "").slice("musicfit:".length)] = r.value;
   let updated=0;
   for (const c of creators) {
     const payloads = o.payloadsFor ? await o.payloadsFor(c) : [];
     let posts=[]; for (const p of payloads||[]) posts = posts.concat(extractEvidence(p, dictionary));
     if (!posts.length && !o.payloadsFor) continue;
-    const prevRows = await store.getMany([`musicfit:${c.id}`]);
-    const prev = prevRows && prevRows[0] ? prevRows[0].value : null;
+    const prev = prevById[c.id] || null;
     if (!posts.length && !prev) continue;
     const merged = posts.length ? posts : prev.posts;
     const scored = scoreEvidence(merged);

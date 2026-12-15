@@ -35371,6 +35371,38 @@ async function route(event) {
       await stDecorateCards(disc.creators, user, query);
       return json(200, { creators: disc.creators, universities: disc.universities || [] });
     }
+    if (seg[1] === "route" && method === "GET") {
+      // Tour route (fix pass D1): the account's show dates in date
+      // order, each carrying the booked count computed server-side
+      // from the account's real bookings on offers whose
+      // musicCampaign.dateRef matches that date, plus a countdown
+      // when the stored date parses. No invented sell-through or
+      // status words: counts and countdowns only.
+      const prof = profST();
+      const normS = (s) => String(s || "").trim().toLowerCase();
+      const myOffers = (await allOffers()).filter((o) => o.businessId === user.id && o.musicCampaign);
+      const myBookings = (await allBookings()).filter((bk) => bk.businessId === user.id);
+      const bkByOffer = {}; for (const bk of myBookings) bkByOffer[bk.offerId] = (bkByOffer[bk.offerId] || 0) + 1;
+      const matchesDate = (o, d) => {
+        const dr = o.musicCampaign && o.musicCampaign.dateRef; if (!dr) return false;
+        const titleHit = dr.title && d.title && normS(dr.title) === normS(d.title);
+        const dateHit = dr.date && d.date && normS(dr.date) === normS(d.date);
+        if (!titleHit && !dateHit) return false;
+        if (dr.city && d.city && normS(dr.city) !== normS(d.city)) return false;
+        return true;
+      };
+      const startOfDay = (ms) => { const x = new Date(ms); x.setHours(0, 0, 0, 0); return x.getTime(); };
+      const routeDates = (prof.dates || []).filter((d) => d.kind === "show").map((d, idx) => {
+        const matched = myOffers.filter((o) => matchesDate(o, d));
+        const bookedCount = matched.reduce((s, o) => s + (bkByOffer[o.id] || 0), 0);
+        const parsed = d.date ? Date.parse(d.date) : NaN;
+        const daysUntil = Number.isNaN(parsed) ? null : Math.round((startOfDay(parsed) - startOfDay(Date.now())) / 86400000);
+        return { ...d, bookedCount, offerCount: matched.length, daysUntil, parsedAt: Number.isNaN(parsed) ? null : new Date(parsed).toISOString(), _idx: idx };
+      });
+      routeDates.sort((a, b) => (a.parsedAt === null ? 1 : b.parsedAt === null ? -1 : (a.parsedAt < b.parsedAt ? -1 : a.parsedAt > b.parsedAt ? 1 : a._idx - b._idx)));
+      for (const d of routeDates) delete d._idx;
+      return json(200, { route: routeDates });
+    }
     if (seg[1] === "campaigns" && method === "GET") {
       const offers = (await allOffers()).filter((o) => o.businessId === user.id && o.musicCampaign);
       return json(200, { offers });
@@ -35396,7 +35428,7 @@ async function route(event) {
           if (conn && mEv) {
             const code = "MP" + crypto.randomBytes(4).toString("hex").toUpperCase();
             const made = await musicconn.createPromoCode(store, user.id, mEv[1], code);
-            if (made) { link.code = code; link.tracking = "code-tracked"; }
+            if (made) { link.code = code; link.tracking = "code-tracked"; link.eventbriteEventId = mEv[1]; }
           }
         } catch (e) { /* click-only stands */ }
       }
@@ -36005,6 +36037,12 @@ async function route(event) {
     // is unproven; the walk preserves prior evidence when a
     // creator yields no new payloads in this pass.
     try { await musicfit.runMusicFitSync({ store, dictionary: {}, payloadsFor: async () => [] }); } catch (e) { /* fit sync never blocks metrics */ }
+    // Fix pass D6: the Eventbrite sales read-back rides the same
+    // gated trigger (never a request/read path): each connected
+    // account's coded stlinks get salesReported refreshed from the
+    // Eventbrite API. Best-effort; failures leave prior values.
+    let ebSales = null;
+    try { ebSales = await musicconn.runEventbriteSalesSync({ store }); } catch (e) { ebSales = { error: "eventbrite sales read-back failed" }; }
     // Build -326: the public post-metrics lane rides the same
     // daily clock (lib/campaign-report.js): YouTube statistics
     // where a legitimate route exists (API key, or the
@@ -36051,7 +36089,7 @@ async function route(event) {
     } catch (e) {
       radar = { error: "radar rollup failed" };
     }
-    return json(200, { ...summary, publicPosts, signupSources, radar });
+    return json(200, { ...summary, publicPosts, signupSources, radar, ebSales });
   }
 
   // Square read-back sweep (Build -44). Same auth and placement

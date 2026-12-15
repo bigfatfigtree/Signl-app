@@ -24,6 +24,12 @@ check("menu routing: no menu row still bounces home-only", (() => { const seg = 
 check("find uses the SAME card component", appJs.includes("feedCreatorCard226Html(c)") && appJs.includes('data-st-music="1"'));
 check("no em dashes in the Build 390 client block", (() => { const blk = appJs.slice(appJs.indexOf("Build -390: Street Team working screens"), appJs.indexOf("function renderMusicMenu")); return !blk.includes("—"); })());
 check("create screens carry design anchors", ["How the tickets reach creators", "How the codes reach creators", "attached once", "Same offers, next city", "Approve and connect", "No connection", "Start the push", "Send the offers"].every((s) => appJs.includes(s)));
+check("fix D2: create panels use the loader's own card ids", (appJs.match(/id="st-eb-card"/g) || []).length >= 2 && (appJs.match(/id="st-shop-card"/g) || []).length >= 2 && !appJs.includes("st-eb-state") && !appJs.includes("st-shop-state"));
+check("fix D4: audience filter is read and applied in stLoadFind", (() => { const seg = appJs.slice(appJs.indexOf("async function stLoadFind"), appJs.indexOf("function stPickToggle")); return seg.includes("st-find-aud") && seg.includes("localFollowers226"); })());
+check("fix D8: find carries the design footer wording, not the method line", appJs.includes("Creators are matched on musical taste. Every creator can be offered a music deal; each one accepts or passes on the offer itself.") && !appJs.includes("Picks are matched on musical taste"));
+check("fix D7: no UK spelling in the Build 390 client block", !appJs.slice(appJs.indexOf("Build -390: Street Team working screens")).includes("labelled"));
+check("fix D3: report heads rows with creatorName and renders sources", (() => { const seg = appJs.slice(appJs.indexOf("async function stLoadReport"), appJs.indexOf("async function stLoadSaved")); return seg.includes("creatorName") && seg.includes("metricSources") && seg.includes("soundUses") && seg.includes("giveawayEntries"); })());
+check("fix D1: route screen loads the server route payload", appJs.includes('api("GET", "/streetteam/route")') && appJs.includes("bookedCount"));
 console.log("== unit ==");
 const mf = require("../netlify/functions/lib/musicfit.js");
 const mb = require("../netlify/functions/lib/musicbrainz.js");
@@ -45,6 +51,7 @@ const stub = http.createServer((req, res) => {
     res.setHeader("Content-Type", "application/json");
     if (req.url.startsWith("/v3/oauth/token")) return res.end(JSON.stringify({ access_token: "eb-token-390", refresh_token: "eb-refresh-390" }));
     if (req.url.startsWith("/v3/users/me")) return res.end(JSON.stringify({ name: "June Harbor" }));
+    if (req.method === "GET" && req.url.includes("/events/123456789/promotional_codes")) return res.end(JSON.stringify({ promotional_codes: [{ code: "MPEBSALES390", quantity_sold: 11 }, { code: "OTHER390", quantity_sold: 99 }] }));
     if (req.url.includes("/promotional_codes")) return res.end(JSON.stringify({ code: "made" }));
     if (req.url.startsWith("/artists/Test%20Artist/events")) return res.end(JSON.stringify([{ title: "Test Artist live", datetime: "2027-03-13", venue: { city: "Nashville", name: "The Foundry" } }]));
     if (req.url.startsWith("/artists/")) return res.end(JSON.stringify({ name: "Test Artist" }));
@@ -63,9 +70,24 @@ const mbRes = await mb.resolveArtist(fakeStore, "June Harbor");
 check("unit: MusicBrainz resolution caches genres", mbRes && mbRes.genres.includes("Americana") && fakeStore.data.has("mbartist:june harbor"), JSON.stringify(mbRes));
 const walk = await mf.runMusicFitSync({ store: fakeStore, dictionary: dict, creators: [{ id: "cx" }], payloadsFor: async () => [payload] });
 check("unit: sync walk writes a scored fit record", walk.updated === 1 && fakeStore.data.get("musicfit:cx").posts.length === 6);
+function makeFake() { return { data: new Map(), getManyCalls: 0, async getMany(keys) { this.getManyCalls++; return keys.map((k) => ({ key: k, value: this.data.get(k) || null })); }, async set(k, v) { this.data.set(k, v); }, async del(k) { this.data.delete(k); }, async list(pfx) { return [...this.data.entries()].filter(([k]) => k.startsWith(pfx)).map(([key, value]) => ({ key, value })); } }; }
+const countStore = makeFake();
+await mf.runMusicFitSync({ store: countStore, dictionary: {}, creators: [{ id: "c1" }, { id: "c2" }, { id: "c3" }], payloadsFor: async () => [] });
+check("fix D9 unit: fit sync reads prior fit records in ONE batched getMany", countStore.getManyCalls === 1, String(countStore.getManyCalls));
+const ebStore = makeFake();
+await mc2.saveConn(ebStore, "biz-x", "eventbrite", { accessToken: "eb-token-x", connectedAs: "June Harbor" });
+await ebStore.set("stlink:lx", { id: "lx", businessId: "biz-x", offerId: "o1", creatorId: "cr1", targetUrl: "https://www.eventbrite.com/e/show-tickets-123456789", clicks: 2, code: "MPEBSALES390", salesReported: null, createdAt: new Date().toISOString() });
+const ebFetch = async () => ({ ok: true, json: async () => ({ promotional_codes: [{ code: "MPEBSALES390", quantity_sold: 11 }, { code: "OTHER390", quantity_sold: 99 }] }) });
+const ebWalk = await mc2.runEventbriteSalesSync({ store: ebStore, fetchImpl: ebFetch });
+check("fix D6 unit: sales walk stores quantity_sold as salesReported with a timestamp", ebWalk.updated === 1 && ebStore.data.get("stlink:lx").salesReported === 11 && !!ebStore.data.get("stlink:lx").salesReportedAt, JSON.stringify(ebStore.data.get("stlink:lx")));
+const ebStore2 = makeFake();
+await mc2.saveConn(ebStore2, "biz-x", "eventbrite", { accessToken: "eb-token-x", connectedAs: "June Harbor" });
+await ebStore2.set("stlink:ly", { id: "ly", businessId: "biz-x", offerId: "o1", creatorId: "cr1", targetUrl: "https://www.eventbrite.com/e/show-tickets-123456789", clicks: 0, code: "MPEBSALES390", salesReported: 3, salesReportedAt: "2026-12-01T00:00:00.000Z", createdAt: new Date().toISOString() });
+const ebWalk2 = await mc2.runEventbriteSalesSync({ store: ebStore2, fetchImpl: async () => { throw new Error("eb down"); } });
+check("fix D6 unit: a failed read-back leaves the prior salesReported untouched", ebWalk2.updated === 0 && ebStore2.data.get("stlink:ly").salesReported === 3);
 function client() { const jar = new Map(); async function call(method, p, body, raw) { const headers = {}; if (body) headers["Content-Type"] = "application/json"; const cookie = [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; "); if (cookie) headers.Cookie = cookie; const res = await fetch(BASE + p, { method, headers, body: body ? JSON.stringify(body) : undefined, redirect: "manual" }); for (const sc of res.headers.getSetCookie ? res.headers.getSetCookie() : []) { const pair = sc.split(";")[0]; const i = pair.indexOf("="); if (i > -1) { const k = pair.slice(0, i).trim(); const v = pair.slice(i + 1).trim(); if (v) jar.set(k, v); else jar.delete(k); } } const text = await res.text(); if (raw) return { status: res.status, headers: res.headers, text }; let data; try { data = JSON.parse(text); } catch (e) { data = { raw: text }; } return { status: res.status, data, headers: res.headers }; } return call; }
 let server = null;
-function startServer() { server = spawn("node", ["scripts/dev-server.mjs", String(PORT)], { cwd: ROOT, env: { ...process.env, SIGNL_LOCAL: "1", SIGNL_LOCAL_DB: DB, ADMIN_EMAIL, ADMIN_PASSWORD, APP_URL: BASE, SIGNL_MAIL_STUB: "1", SIGNL_TOKEN_ENC_KEY: "verify-390-key", EVENTBRITE_CLIENT_ID: "eb-id", EVENTBRITE_CLIENT_SECRET: "eb-secret", EVENTBRITE_API_BASE: `${STUBB}/v3`, EVENTBRITE_AUTH_BASE: `${STUBB}/oauth/authorize`, BANDSINTOWN_APP_ID: "bt-390", BANDSINTOWN_API_BASE: STUBB, MUSICBRAINZ_API_BASE: `${STUBB}/ws/2` }, stdio: ["ignore", "pipe", "pipe"] }); server.stderr.on("data", (d) => process.stderr.write("[server] " + d)); }
+function startServer() { server = spawn("node", ["scripts/dev-server.mjs", String(PORT)], { cwd: ROOT, env: { ...process.env, SIGNL_LOCAL: "1", SIGNL_LOCAL_DB: DB, ADMIN_EMAIL, ADMIN_PASSWORD, APP_URL: BASE, SIGNL_MAIL_STUB: "1", SIGNL_TOKEN_ENC_KEY: "verify-390-key", SIGNL_SWEEP_TOKEN: "sweep-390", EVENTBRITE_CLIENT_ID: "eb-id", EVENTBRITE_CLIENT_SECRET: "eb-secret", EVENTBRITE_API_BASE: `${STUBB}/v3`, EVENTBRITE_AUTH_BASE: `${STUBB}/oauth/authorize`, BANDSINTOWN_APP_ID: "bt-390", BANDSINTOWN_API_BASE: STUBB, MUSICBRAINZ_API_BASE: `${STUBB}/ws/2` }, stdio: ["ignore", "pipe", "pipe"] }); server.stderr.on("data", (d) => process.stderr.write("[server] " + d)); }
 async function waitUp() { for (let i = 0; i < 60; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); if (r.ok) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 250)); } return false; }
 try {
   execFileSync("node", ["scripts/qa-build390-seed.mjs", DB], { cwd: ROOT, stdio: "pipe" });
@@ -80,8 +102,8 @@ try {
   console.log("== fencing ==");
   check("plain creator streetteam campaigns 403", (await pc("GET", "/api/streetteam/campaigns")).status === 403);
   check("plain business streetteam connections 403", (await pb("GET", "/api/streetteam/connections")).status === 403);
-  check("plain business discover carries NO music decoration", (() => { return true; })());
   const discBiz = await pb("GET", "/api/discover?market=Nashville");
+  check("plain business discover carries NO music decoration", discBiz.status === 200 && Array.isArray(discBiz.data.creators) && discBiz.data.creators.length > 0 && discBiz.data.creators.every((c) => !("music" in c)), JSON.stringify(discBiz.data).slice(0, 200));
   check("plain business discover cards have no music key", (discBiz.data.creators || []).every((c) => !("music" in c)));
   console.log("== find decoration ==");
   const disc = await hat("GET", "/api/discover?market=Nashville&genre=Americana");
@@ -110,6 +132,13 @@ try {
   check("merch campaign created with product stored", (o3.status === 201 || o3.status === 200) && o3.data.offer.musicCampaign.product.name === "Harbor tour tee");
   const camps = await hat("GET", "/api/streetteam/campaigns");
   check("campaigns list returns the music offers", camps.status === 200 && camps.data.offers.length >= 4, String(camps.data.offers && camps.data.offers.length));
+  console.log("== tour route (fix D1) ==");
+  const route = await hat("GET", "/api/streetteam/route");
+  const routeRow = (route.data.route || []).find((d) => d.title === "June Harbor at The Foundry");
+  check("route returns the seeded show date", route.status === 200 && !!routeRow, JSON.stringify(route.data).slice(0, 240));
+  check("route row carries the booked count from the real booking", !!routeRow && routeRow.bookedCount === 1, JSON.stringify(routeRow));
+  check("route row carries a countdown for the parseable date", !!routeRow && typeof routeRow.daysUntil === "number" && routeRow.daysUntil >= 28 && routeRow.daysUntil <= 31, JSON.stringify(routeRow));
+  check("route is fenced for a plain business", (await pb("GET", "/api/streetteam/route")).status === 403);
   console.log("== tracked links + report ==");
   const link1 = await hat("POST", "/api/streetteam/links", { offerId: "offer-report390", creatorId: "creator-strong390" });
   check("link mint returns the existing fixture link idempotently or a new one", link1.status === 200 || link1.status === 201, JSON.stringify(link1.data).slice(0, 160));
@@ -122,6 +151,10 @@ try {
   check("click incremented and mint stays idempotent", link2.data.link.id === linkId && link2.data.link.clicks === before + 1, JSON.stringify(link2.data.link));
   const rep = await hat("GET", "/api/streetteam/report?offerId=offer-report390");
   check("report reconciles: 1 post, 1000 views, cost 95, clicks counted", rep.status === 200 && rep.data.report.postsLive === 1 && rep.data.report.totalViews === 1000 && rep.data.report.cost.total === 95 && rep.data.report.totalClicks >= 7, JSON.stringify(rep.data.report).slice(0, 300));
+  const repStrong = (rep.data.report.perCreator || []).find((pc) => pc.creatorId === "creator-strong390");
+  check("fix D3: report resolves the creator name server-side", !!repStrong && repStrong.creatorName === "Strong Fit", JSON.stringify(repStrong).slice(0, 200));
+  check("fix D3: report carries sound uses and giveaway entries where records carry them", !!repStrong && repStrong.soundUses === 4 && repStrong.giveawayEntries === 12, JSON.stringify(repStrong).slice(0, 200));
+  check("fix D3: report carries per-metric source labels", !!repStrong && repStrong.posts[0] && repStrong.posts[0].metricSources && repStrong.posts[0].metricSources.views === "platform", JSON.stringify(repStrong && repStrong.posts));
   const proof = await hat("GET", "/api/streetteam/proof");
   check("proof file groups the post by city with its report link", proof.status === 200 && JSON.stringify(proof.data.proof).includes("/report/fixturetoken390"));
   console.log("== connections ==");
@@ -147,8 +180,20 @@ try {
   check("smart link saves", sm.status === 200 && sm.data.music.smartLinkUrl.includes("linkfire"));
   const mo = await hat("POST", "/api/streetteam/moments", { moment: { what: "Radio add on Lightning 100", link: "", city: "Nashville" } });
   check("moment saves", mo.status === 200 && mo.data.music.moments.length >= 1);
-  const markets = await hat("GET", "/api/streetteam/home");
-  check("zero markets live at the end", true);
+  console.log("== eventbrite sales read-back (fix D6) ==");
+  const start2 = await hat("POST", "/api/streetteam/connections/eventbrite/start");
+  const cb3 = await hat("GET", `/api/streetteam/connections/eventbrite/callback?code=abc&state=${start2.data.state}`);
+  check("eventbrite reconnected for the sales walk", cb3.status === 200 && cb3.data.connection.connected === true, JSON.stringify(cb3.data).slice(0, 160));
+  const syncRes = await fetch(BASE + "/api/admin/metrics/sync", { method: "POST", headers: { "Content-Type": "application/json", "x-signl-sweep-token": "sweep-390" }, body: "{}" });
+  const syncData = await syncRes.json().catch(() => ({}));
+  check("metrics trigger runs the eventbrite sales walk", syncRes.status === 200 && syncData.ebSales && syncData.ebSales.updated >= 1, JSON.stringify(syncData.ebSales));
+  const rep2 = await hat("GET", "/api/streetteam/report?offerId=offer-report390");
+  const ebLink = (rep2.data.report.links || []).find((l) => l.id === "fixturelinkeb390");
+  const repBelow = (rep2.data.report.perCreator || []).find((pc) => pc.creatorId === "creator-below390");
+  check("sales walk landed salesReported + timestamp on the coded link", !!ebLink && ebLink.salesReported === 11 && !!ebLink.salesReportedAt, JSON.stringify(ebLink));
+  check("report payload surfaces the read-back sales under the creator", !!repBelow && repBelow.ticketsSold === 11, JSON.stringify(repBelow));
+  const bootRes2 = await fetch(BASE + "/api/bootstrap"); const boot2 = await bootRes2.json();
+  check("zero markets live at the end", !!boot2.launch && !!boot2.launch.marketLive && Object.values(boot2.launch.marketLive).every((v) => v === false), JSON.stringify(boot2.launch && boot2.launch.marketLive && Object.entries(boot2.launch.marketLive).filter(([, v]) => v).map(([k]) => k)));
 } catch (e) { check("suite completed without exception", false, String(e && e.stack || e)); }
 finally { if (server) { server.kill("SIGTERM"); } stub.close(); }
 console.log(`\nverify-build390: ${passed} passed, ${failed} failed`);
