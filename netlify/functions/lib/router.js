@@ -26626,6 +26626,33 @@ async function pageViewGeo320(event) {
   return geo;
 }
 
+// ---------- Personalized page tracking toggles (Build -394) ----------
+// Jeff (2026-12-14): the personalized pages Magpie makes for one
+// named business or music recipient (the Cafe Babu page is the
+// first) ride this same beacon and these same records, so an open
+// shows in the Partner Viewer exactly the way a partner page open
+// does. The category rides in the slug: personalized business
+// pages are biz-<name>-<token>, music pages music-<name>-<token>;
+// every other slug (partner pages, watch) is a partner page and
+// is never gated. config:pageTracking { business, music } holds
+// the two Admin toggles; a missing record or key means ON, which
+// matches how partner tracking has always behaved. With a side
+// off, the beacon still answers 200 and the page still serves;
+// the event is simply never recorded.
+const PAGE_TRACKING_KEY394 = "config:pageTracking";
+
+function pageViewCategory394(slug) {
+  if (typeof slug !== "string") return null;
+  if (slug.startsWith("biz-")) return "business";
+  if (slug.startsWith("music-")) return "music";
+  return null;
+}
+
+async function pageTrackingState394() {
+  const cfg = (await store.get(PAGE_TRACKING_KEY394)) || {};
+  return { business: cfg.business !== false, music: cfg.music !== false };
+}
+
 async function handlePageView(event) {
   const cors = pageViewCors(event);
   const b = parseBody(event);
@@ -26649,6 +26676,15 @@ async function handlePageView(event) {
   else if (kind === "heartbeat" || kind === "final") return json(400, { error: "A valid session id is required." }, cors);
   const sec324 = Number(b.sec);
   if (Number.isFinite(sec324) && sec324 >= 0) rec.sec = Math.min(86400, Math.round(sec324));
+  // Build -394: the Admin tracking toggle for this page's side
+  // (business / music) is off: answer the beacon exactly as
+  // usual but record nothing, for every event kind. Partner
+  // slugs skip this read entirely, so their path is unchanged.
+  const cat394 = pageViewCategory394(slug);
+  if (cat394) {
+    const t394 = await pageTrackingState394();
+    if (!t394[cat394]) return json(200, { ok: true, tracked: false }, cors);
+  }
   // Verification loads carry ?pvtest=1 on the page URL and the
   // beacon forwards it as t:1 (Build -321). Test events are
   // stored (so a check can prove the pipe end to end) but they
@@ -40064,7 +40100,23 @@ async function route(event) {
     // stats.view; Jeff is super).
     if (seg[1] === "page-views" && seg.length === 2 && method === "GET") {
       const rows = await store.list("pageview:");
-      return json(200, { asOf: nowIso(), pages: pageViewsSummary319(rows, Date.now()) });
+      return json(200, { asOf: nowIso(), pages: pageViewsSummary319(rows, Date.now()), tracking: await pageTrackingState394() });
+    }
+
+    // Build -394: POST /admin/page-views/tracking — the
+    // personalized-page tracking toggles (business / music).
+    // Same gate as the read above (adminGate138: stats.view).
+    // Writes the one config:pageTracking record; the beacon
+    // handler reads it per event for biz-/music- slugs only.
+    if (seg[1] === "page-views" && seg[2] === "tracking" && seg.length === 3 && method === "POST") {
+      const b = parseBody(event);
+      const category = b.category === "business" || b.category === "music" ? b.category : null;
+      if (!category) return err(400, "A valid category (business or music) is required.");
+      const cur = (await store.get(PAGE_TRACKING_KEY394)) || {};
+      cur[category] = b.enabled === true;
+      cur.updatedAt = nowIso();
+      await store.set(PAGE_TRACKING_KEY394, cur);
+      return json(200, { tracking: await pageTrackingState394() });
     }
 
     // Build -324: GET /admin/site-traffic — website visits

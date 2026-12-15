@@ -37497,7 +37497,25 @@ function pageViewWhen319(iso) {
   try { return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; }
 }
 function pageViewName319(slug) {
-  return slug === "watch" ? "Walkthrough" : slug;
+  if (slug === "watch") return "Walkthrough";
+  // Build -394: personalized pages carry their category and an
+  // unguessable token in the slug (biz-cafe-babu-<token>); the
+  // card shows the recipient's name, never the token.
+  const cat394 = pageViewCat394(slug);
+  if (cat394) {
+    const parts = slug.slice(cat394 === "business" ? 4 : 6).split("-").filter(Boolean);
+    if (parts.length > 1) parts.pop();
+    const name = parts.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+    return name || slug;
+  }
+  return slug;
+}
+// Build -394: which personalized side a slug belongs to, if any.
+function pageViewCat394(slug) {
+  if (typeof slug !== "string") return null;
+  if (slug.startsWith("biz-")) return "business";
+  if (slug.startsWith("music-")) return "music";
+  return null;
 }
 function pageViewPath319(slug) {
   return slug === "watch" ? "/watch" : `/for/${slug}`;
@@ -37566,8 +37584,21 @@ function adminPageViewsHtml319(d) {
       </div>
     </div>
   </div>`;
+  // Build -394: the personalized-page tracking toggles, sitting
+  // with the partner tracking they extend. Partner pages are
+  // always tracked; business and music pages can be switched off
+  // here (the pages still open, their opens just stop landing on
+  // this board). State rides GET /admin/page-views as d.tracking.
+  const trk394 = (d && d.tracking) || { business: true, music: true };
+  const trackPanel394 = `
+  <div class="panel" style="margin-top:6px">
+    <strong>Page open tracking</strong>
+    <p class="small muted" style="margin:4px 0 10px">Partner pages are always tracked. The personalized pages Magpie makes for one business or one music recipient are tracked the same way, and either side can be turned off here. A page that is off still opens as normal; its opens just are not recorded.</p>
+    <div class="a307-detail-tgl"><label class="tgl-row a138-tgl a307-tgl"><input type="checkbox" class="sw" ${trk394.business ? "checked" : ""} onchange="return adminPvTrackToggle394('business', this.checked, this)"><span>Business pages</span></label></div>
+    <div class="a307-detail-tgl"><label class="tgl-row a138-tgl a307-tgl"><input type="checkbox" class="sw" ${trk394.music ? "checked" : ""} onchange="return adminPvTrackToggle394('music', this.checked, this)"><span>Music pages</span></label></div>
+  </div>`;
   if (!pages.length) {
-    return head + `<div class="panel" style="margin-top:6px"><strong>No partner views yet.</strong><p class="small muted" style="margin:4px 0 0">The first time someone opens a page from an email, it shows up here.</p></div>`;
+    return head + trackPanel394 + `<div class="panel" style="margin-top:6px"><strong>No partner views yet.</strong><p class="small muted" style="margin:4px 0 0">The first time someone opens a page from an email, it shows up here.</p></div>`;
   }
   const cards = pages.map((p) => {
     const lastLoc = pageViewLoc320(p.lastGeo);
@@ -37582,7 +37613,7 @@ function adminPageViewsHtml319(d) {
       return `<div style="position:relative;padding-bottom:14px">${dot}<div style="font-size:14px">${esc(bits)} · ${phrase.startsWith("read") ? `<strong>${esc(phrase)}</strong>` : esc(phrase)}</div>${org ? `<div class="muted" style="font-size:12px">${esc(org)}</div>` : ""}${v.referrer ? `<div class="muted" style="font-size:12px">from ${esc(v.referrer)}</div>` : ""}</div>`;
     }).join("");
     return `<div class="ah316-card">
-      <div class="ah316-top"><strong class="ah316-name">${esc(pageViewName319(p.slug))}</strong><span class="ah316-line muted">${esc(pageViewPath319(p.slug))}</span></div>
+      <div class="ah316-top"><strong class="ah316-name">${esc(pageViewName319(p.slug))}</strong><span class="ah316-line muted">${esc(pageViewPath319(p.slug))}</span>${pageViewCat394(p.slug) ? `<span class="ah316-line muted"> · ${pageViewCat394(p.slug) === "business" ? "Business page" : "Music page"}</span>` : ""}</div>
       <div style="display:flex;align-items:flex-end;gap:16px;margin:8px 0 4px">
         <div><span style="font-size:42px;font-weight:800;line-height:1" data-pv321="big">${fmtNum(p.total || 0)}</span> <span class="muted">views</span></div>
         <div class="ah316-line" style="margin:0">Last 7 days <strong>${fmtNum(p.last7d || 0)}</strong><br>Real reads <strong>${fmtNum(p.engaged || 0)}</strong>${p.longestSec >= 15 ? `<br>Longest read <strong>${esc(pageViewDwellWords324(p.longestSec))}</strong>` : ""}</div>
@@ -37593,7 +37624,20 @@ function adminPageViewsHtml319(d) {
       <div class="ah316-detail" hidden><div data-pv321="timeline" style="border-left:2px solid rgba(127,127,127,.3);margin:12px 0 2px 7px;padding-left:23px">${timeline || `<div class="ah316-line muted">No views recorded.</div>`}</div></div>
     </div>`;
   }).join("");
-  return head + `<div class="ah316-grid">${cards}</div>` + asOfLine212(d && d.asOf);
+  return head + trackPanel394 + `<div class="ah316-grid">${cards}</div>` + asOfLine212(d && d.asOf);
+}
+// Build -394: flip one personalized-page tracking toggle. The
+// server writes config:pageTracking; on failure the switch is
+// put back where it was and the error is shown, never swallowed.
+async function adminPvTrackToggle394(category, on, el) {
+  try {
+    await api("POST", "/admin/page-views/tracking", { category, enabled: !!on });
+    showToast(`${category === "business" ? "Business" : "Music"} page tracking ${on ? "on" : "off"}`);
+  } catch (e) {
+    if (el) el.checked = !on;
+    alert(e.message);
+  }
+  return false;
 }
 function pageViewToggle319(btn) {
   const card = btn.closest(".ah316-card");

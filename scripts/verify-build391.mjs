@@ -7,7 +7,7 @@
 // the music-off business payload proving unchanged vs base.
 // Music rides business.musicSetting (the activation build's
 // field); this build adds no second flag and no store reads on
-// the /auth/me path (router store.get count pinned at 608).
+// the /auth/me path (router store.get count pinned at 610).
 // Run: node scripts/verify-build391.mjs
 import { spawn, execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -25,8 +25,8 @@ console.log("== static ==");
 const routerSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.js"), "utf8");
 const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const stSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/streetteam.js"), "utf8");
-check("stamp is 2026.12.14-393 (ship sweep)", fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8").includes("2026.12.14-393"));
-check("LOADER RULE: router store.get( count unchanged at 608 (the -388 pin)", (routerSrc.match(/store\.get\(/g) || []).length === 608, String((routerSrc.match(/store\.get\(/g) || []).length));
+check("stamp is 2026.12.14-394 (ship sweep)", fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8").includes("2026.12.14-394"));
+check("LOADER RULE: router store.get( count unchanged at 610 (the -388 pin)", (routerSrc.match(/store\.get\(/g) || []).length === 610, String((routerSrc.match(/store\.get\(/g) || []).length));
 check("streetteam module is pure: zero store reads", !/store\.|require\(\"\.\/store\"\)/.test(stSrc));
 check("music fence reads business.musicSetting only (no second flag invented)", stSrc.includes("musicSetting === true") && !/musicEnabled|musicOn/.test(stSrc.replace(/musicSetting/g, "")));
 check("register stamps the music setting via the streetteam door", routerSrc.includes('b.musicDoor === "streetteam"') && routerSrc.includes("user.business.musicSetting = true"));

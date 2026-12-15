@@ -20,8 +20,8 @@ const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const themeCss = fs.readFileSync(path.join(ROOT, "public/theme-v2.css"), "utf8");
 
 console.log("== stamp ==");
-check("BUILD_ID is 2026.12.14-393", buildJs.includes('exports.BUILD_ID = "2026.12.14-393"'));
-check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.14-393"'));
+check("BUILD_ID is 2026.12.14-394", buildJs.includes('exports.BUILD_ID = "2026.12.14-394"'));
+check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.14-394"'));
 
 console.log("== server statics ==");
 check("createManagerAccount380 shared helper present", routerJs.includes("async function createManagerAccount380(adminUser, input)"));
@@ -38,7 +38,7 @@ check("manager profile: avgViews via parseHumanCount (creator-side shape)", rout
 check("manager profile: topics canonicalized, no slice(0, 12) cap left on the endpoint", routerJs.includes("unknownCats380") && !routerJs.includes('b.categories.map((x) => String(x).slice(0, 60)).slice(0, 12)'));
 check("manager profile: audienceHandles stored to audienceAccounts + platformLinks", routerJs.includes("c.audienceAccounts = normalizeAudienceAccounts(accounts380).accounts") && routerJs.includes("c.platformLinks = links380"));
 check("handoff email builder present, no em dash in its copy", routerJs.includes("function mgrHandoffEmail380(creator, manager, claimUrl)"));
-check("router store.get( count is 608 (604 at -379 + 2 sanctioned bounded single-record gets: apply duplicate-guard email index, admin mgrapply review) + 1 sanctioned from the no-self-matching build (2026-12-14): the deal-respond accept path's single bounded point get of the deal's business record for the self-pair check (the apply/accept/feed/board pair checks ride getMany and add no store.get() occurrences) + 1 sanctioned from the local affiliate lane ship (2026-12-14): the affiliate accept route's single bounded get of the offer's business record (tracked link + notification; the self-match addendum's pair check rides that same get and the board filter rides getMany)", (routerJs.match(/store\.get\(/g) || []).length === 608, String((routerJs.match(/store\.get\(/g) || []).length));
+check("router store.get( count is 610 (604 at -379 + 2 sanctioned bounded single-record gets: apply duplicate-guard email index, admin mgrapply review) + 1 sanctioned from the no-self-matching build (2026-12-14): the deal-respond accept path's single bounded point get of the deal's business record for the self-pair check (the apply/accept/feed/board pair checks ride getMany and add no store.get() occurrences) + 1 sanctioned from the local affiliate lane ship (2026-12-14): the affiliate accept route's single bounded get of the offer's business record (tracked link + notification; the self-match addendum's pair check rides that same get and the board filter rides getMany) + 2 sanctioned from Build -394 (2026-12-14): the personalized-page tracking gate's single bounded point get of config:pageTracking on biz-/music- beacon events, and the Admin tracking-toggle write's point get of the same record (no prefix scans anywhere; the partner beacon path adds no read)", (routerJs.match(/store\.get\(/g) || []).length === 610, String((routerJs.match(/store\.get\(/g) || []).length));
 
 console.log("== email builders (direct) ==");
 const require = createRequire(import.meta.url);
