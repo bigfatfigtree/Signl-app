@@ -43,8 +43,8 @@ function part(t) { console.log(`\n== ${t}`); }
 const seg = (src, a, b) => { const i = src.indexOf(a); if (i < 0) return ""; const j = b ? src.indexOf(b, i + a.length) : -1; return src.slice(i, j < 0 ? undefined : j); };
 
 part("A. Stamp + wiring");
-check("stamp: -378 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.15-399";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-399"'));
-check("index.html loads /profile356.css at the -378 bust", indexHtml.includes('/profile356.css?v=2026.12.15-399'));
+check("stamp: -378 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.15-400";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-400"'));
+check("index.html loads /profile356.css at the -378 bust", indexHtml.includes('/profile356.css?v=2026.12.15-400'));
 
 part("B. Item A — creator reviews section (client + server)");
 check("client section builder k378ReviewsInner378 exists with the press-kit parts", appJs.includes("function k378ReviewsInner378") && appJs.includes("k378-revsum") && appJs.includes("k378-revcard") && appJs.includes("Left after completed bookings on Magpie"));
@@ -190,7 +190,7 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const boot = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -378 stamp", boot.headers.get("x-signl-build") === "2026.12.15-399", String(boot.headers.get("x-signl-build")));
+  check("bootstrap carries the -378 stamp", boot.headers.get("x-signl-build") === "2026.12.15-400", String(boot.headers.get("x-signl-build")));
 
   const ritaHtml = await (await fetch(BASE + "/c/rita378")).text();
   check("public profile (server render): section with hand-computed summary 4.7 / 3", ritaHtml.includes("Reviews from businesses") && ritaHtml.includes("4.7") && ritaHtml.includes("3 business reviews") && ritaHtml.includes("Left after completed bookings on Magpie"));

@@ -31,7 +31,7 @@
 // store access — the router store.get count is pinned at the
 // -387 count to prove it (LOADER RULE).
 //
-// Pins: the -388 stamp; the roster at exactly 76; the
+// Pins: the -388 stamp; the roster at exactly 77; the
 // Jacksonville record exact (id, name, label, country, US
 // shape with no currency fields, full city list, position
 // right after Miami); MARKET_STATES for Jacksonville (and
@@ -45,7 +45,7 @@
 // each side), and the pinned bare-"London" tie unmoved; the
 // shared-name set for Jacksonville is exactly the two ruled
 // names; and, served over HTTP, bootstrap carrying the -388
-// stamp, serving all 76 markets with Jacksonville present
+// stamp, serving all 77 markets with Jacksonville present
 // and NOT live (no market live on an empty flag record).
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -60,7 +60,7 @@ let pass = 0, fail = 0;
 const failures = [];
 const check = (name, ok, extra = "") => { if (ok) { pass++; console.log(`  PASS  ${name}`); } else { fail++; failures.push(name); console.log(`  FAIL  ${name}${extra ? ` — ${extra}` : ""}`); } };
 
-const STAMP = "2026.12.15-399";
+const STAMP = "2026.12.15-400";
 const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8");
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
@@ -68,7 +68,7 @@ const routerJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.j
 
 console.log("== stamp -388 ==");
 check(`BUILD_ID is ${STAMP}`, buildJs.includes(`exports.BUILD_ID = "${STAMP}"`));
-check(`shell stamp is ${STAMP} x5`, indexHtml.includes(`window.__SIGNL_BUILD__ = "${STAMP}"`) && (indexHtml.match(/2026\.12\.15-399/g) || []).length >= 5 && !indexHtml.includes("2026.12.13-385") && !indexHtml.includes("2026.12.13-386") && !indexHtml.includes("2026.12.13-387"));
+check(`shell stamp is ${STAMP} x5`, indexHtml.includes(`window.__SIGNL_BUILD__ = "${STAMP}"`) && (indexHtml.match(/2026\.12\.15-400/g) || []).length >= 5 && !indexHtml.includes("2026.12.13-385") && !indexHtml.includes("2026.12.13-386") && !indexHtml.includes("2026.12.13-387"));
 check(`app.js stamp is ${STAMP}`, indexHtml.includes(`/app.js?v=${STAMP}`));
 check("pre-build asset check: every asset index.html references exists on disk", ["/styles.css", "/theme-v2.css", "/theme-v3.css", "/profile356.css", "/app.js"].every((a) => fs.existsSync(path.join(ROOT, "public", a.slice(1)))));
 check("LOADER RULE: router.js untouched by this build (store.get count 610, the -387 count: 606 at the -385 base + 1 sanctioned from the no-self-matching build (the deal-respond accept path's single bounded point get) + 1 sanctioned from the local affiliate lane ship (the accept route's single bounded get of the offer's business record) + 2 sanctioned later from Build -394 (the config:pageTracking point gets, gate + toggle write); this build adds none)", (routerJs.match(/store\.get\(/g) || []).length === 610, String((routerJs.match(/store\.get\(/g) || []).length));
@@ -76,8 +76,8 @@ check("LOADER RULE: router.js untouched by this build (store.get count 610, the 
 console.log("== the new market ==");
 const { MARKETS, MARKET_COORDS, MARKET_NAME_ALIASES, MARKET_STATES, resolveTypedCity, normalizeMarketName, parseTypedCity, currencyForMarket, paidFloorForMarket, planBookFor } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 const { canonicalMarketName } = require(path.join(ROOT, "netlify/functions/lib/audience-markets.js"));
-check("roster is 76 markets, exactly 1 more than the 75 of Build -376", MARKETS.length === 76, String(MARKETS.length));
-check("country set stays 20, the United States already counted", new Set(MARKETS.map((m) => m.country)).size === 20 && MARKETS.some((m) => m.country === "United States"));
+check("roster is 77 markets (76 when -388 shipped; Singapore added in Build -400)", MARKETS.length === 77, String(MARKETS.length));
+check("country set is 21 (20 when -388 shipped; Singapore joined as a new country in Build -400), the United States already counted", new Set(MARKETS.map((m) => m.country)).size === 21 && MARKETS.some((m) => m.country === "United States"));
 
 const JAX_CITIES = ["Jacksonville", "Jacksonville Beach", "Neptune Beach", "Atlantic Beach", "Orange Park", "Fleming Island", "Middleburg", "Fruit Cove", "Ponte Vedra Beach", "Nocatee", "St. Augustine", "St. Augustine Beach", "Fernandina Beach", "Yulee", "Callahan", "Green Cove Springs", "Macclenny", "Baldwin", "Hilliard"];
 const jax = MARKETS.find((x) => x.id === "jacksonville");
@@ -189,7 +189,7 @@ try {
   const bootRes = await fetch(BASE + "/api/bootstrap");
   check("bootstrap carries the -388 stamp", bootRes.headers.get("x-signl-build") === STAMP, String(bootRes.headers.get("x-signl-build")));
   const boot = await bootRes.json();
-  check("bootstrap serves the full 76-market roster", Array.isArray(boot.markets) && boot.markets.length === 76, String(boot.markets && boot.markets.length));
+  check("bootstrap serves the full 77-market roster", Array.isArray(boot.markets) && boot.markets.length === 77, String(boot.markets && boot.markets.length));
   const bootJax = Array.isArray(boot.markets) ? boot.markets.find((m) => m.id === "jacksonville") : null;
   check("bootstrap serves Jacksonville with its label and the US shape (no currency fields)", !!bootJax && bootJax.name === "Jacksonville" && bootJax.label === "Jacksonville, Florida" && bootJax.currency === undefined && bootJax.paidFloor === undefined, bootJax ? JSON.stringify([bootJax.name, bootJax.label]) : "missing");
   check("bootstrap serves Jacksonville as NOT live (dormant founding market)", !!boot.launch && boot.launch.marketLive && boot.launch.marketLive["Jacksonville"] === false, JSON.stringify(boot.launch && boot.launch.marketLive && boot.launch.marketLive["Jacksonville"]));

@@ -32,7 +32,7 @@ const require = createRequire(path.join(ROOT, "package.json"));
 let pass = 0, fail = 0;
 const check = (name, ok, extra = "") => { if (ok) { pass++; console.log(`  PASS  ${name}`); } else { fail++; console.log(`  FAIL  ${name}${extra ? ` — ${extra}` : ""}`); } };
 
-const STAMP = "2026.12.15-399";
+const STAMP = "2026.12.15-400";
 const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8");
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
@@ -40,14 +40,14 @@ const recruitersJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/recr
 
 console.log("== stamp -384 ==");
 check(`BUILD_ID is ${STAMP}`, buildJs.includes(`exports.BUILD_ID = "${STAMP}"`));
-check(`shell stamp is ${STAMP} x5`, indexHtml.includes(`window.__SIGNL_BUILD__ = "${STAMP}"`) && (indexHtml.match(/2026\.12\.15-399/g) || []).length >= 5);
+check(`shell stamp is ${STAMP} x5`, indexHtml.includes(`window.__SIGNL_BUILD__ = "${STAMP}"`) && (indexHtml.match(/2026\.12\.15-400/g) || []).length >= 5);
 check(`app.js stamp is ${STAMP}`, indexHtml.includes(`/app.js?v=${STAMP}`));
 
 const { MARKETS, MARKET_COORDS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 
 console.log("== the renamed market ==");
 const dal = MARKETS.find((m) => m.id === "dallas");
-check("roster still holds exactly 76 markets (75 when -384 shipped; Jacksonville added in Build -388)", MARKETS.length === 76, String(MARKETS.length));
+check("roster still holds exactly 77 markets (75 when -384 shipped; Jacksonville added in Build -388; Singapore added in Build -400)", MARKETS.length === 77, String(MARKETS.length));
 check("Dallas market: id dallas, name Dallas-Fort Worth, label Dallas-Fort Worth, Texas",
   !!dal && dal.name === "Dallas-Fort Worth" && dal.label === "Dallas-Fort Worth, Texas" && dal.country === "United States",
   JSON.stringify(dal && { name: dal.name, label: dal.label }));

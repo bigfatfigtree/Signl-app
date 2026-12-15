@@ -139,6 +139,16 @@
 // list). Bare typed resolution for those two strings is
 // ambiguous; the state hint breaks the tie (FL files
 // Jacksonville, SC files Myrtle Beach, OH files Columbus).
+// Build -400 (Jeff, 2026-12-15): Singapore joins the roster
+// as a founding market on Jeff's explicit order, restored
+// verbatim from its original entry (removed in the
+// 2026-10-23 roster reset). Singapore is a NEW country in
+// the set, so the roster is 77 markets across 21 countries.
+// A city-state with a single-city list: cities ["Singapore"].
+// Singapore carries NO currency/currencySymbol/paidFloor
+// fields, so the standard USD book and $50 floor apply; no
+// SGD book exists. Singapore starts NOT live like every
+// unlaunched market.
 
 const MARKETS = [
   {
@@ -705,6 +715,19 @@ const MARKETS = [
     currencySymbol: "AED",
     paidFloor: 180,
     cities: ["Dubai", "Sharjah", "Ajman"],
+  },
+  {
+    // Build -400 (Jeff, 2026-12-15): Singapore joins the
+    // roster as a founding market, placed right after Dubai
+    // among the international markets, restored verbatim
+    // from its original entry: a city-state single-city
+    // list, NO currency/currencySymbol/paidFloor fields
+    // (the standard USD book and $50 floor apply).
+    id: "singapore",
+    name: "Singapore",
+    label: "Singapore",
+    country: "Singapore",
+    cities: ["Singapore"],
   },
   {
     id: "paris",
@@ -3057,6 +3080,7 @@ const MARKET_COORDS = {
   "Copenhagen": [55.68, 12.57],
   "Mexico City": [19.43, -99.13],
   "Dubai": [25.2, 55.27],
+  "Singapore": [1.35, 103.82],
   "Paris": [48.86, 2.35],
   "Barcelona": [41.39, 2.17],
   "Lisbon": [38.72, -9.14],

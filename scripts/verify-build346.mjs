@@ -21,7 +21,7 @@
 // canonical market instead of being dropped.
 //
 // Pins: the -346 stamp; the roster at exactly 75 (74 when
-// -346 shipped; Medellín added in Build -376; Jacksonville added in Build -388); the three
+// -346 shipped; Medellín added in Build -376; Jacksonville added in Build -388; Singapore added in Build -400); the three
 // new records exact (ids, names, labels, countries, full
 // city lists); the BRL/COP books exact (prices, credit,
 // first months, floors, planBookFor / currencyForMarket
@@ -58,8 +58,8 @@ check("app.js stamp is 2026.12.12-346", indexHtml.includes("/app.js?v=2026.12.12
 console.log("== the new markets ==");
 const { MARKETS, MARKET_NAME_ALIASES, resolveTypedCity, normalizeMarketName, parseTypedCity, currencyForMarket, planBookFor, BRL_PLANS, COP_PLANS } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 const { canonicalMarketName } = require(path.join(ROOT, "netlify/functions/lib/audience-markets.js"));
-check("roster is 76 markets (74 when -346 shipped, exactly 3 more than the 71 of Build -345; Medellín added in Build -376; Jacksonville added in Build -388)", MARKETS.length === 76, String(MARKETS.length));
-check("country set is 20, with Brazil and Colombia joined", new Set(MARKETS.map((m) => m.country)).size === 20 && MARKETS.some((m) => m.country === "Brazil") && MARKETS.some((m) => m.country === "Colombia"));
+check("roster is 77 markets (74 when -346 shipped, exactly 3 more than the 71 of Build -345; Medellín added in Build -376; Jacksonville added in Build -388; Singapore added in Build -400)", MARKETS.length === 77, String(MARKETS.length));
+check("country set is 21 (20 when -346 shipped; Singapore joined as a new country in Build -400), with Brazil and Colombia joined", new Set(MARKETS.map((m) => m.country)).size === 21 && MARKETS.some((m) => m.country === "Brazil") && MARKETS.some((m) => m.country === "Colombia"));
 
 const SP_CITIES = ["São Paulo", "Guarulhos", "Osasco", "Santo André", "São Bernardo do Campo", "São Caetano do Sul", "Mauá", "Diadema", "Mogi das Cruzes", "Barueri", "Carapicuíba", "Cotia", "Embu das Artes", "Taboão da Serra", "Itaquaquecetuba", "Suzano", "Poá", "Ferraz de Vasconcelos", "Francisco Morato", "Franco da Rocha", "Caieiras", "Mairiporã", "Arujá", "Santa Isabel", "Itapevi", "Jandira", "Santana de Parnaíba", "Cajamar", "Pirapora do Bom Jesus", "Vargem Grande Paulista", "Ribeirão Pires", "Rio Grande da Serra", "Itapecerica da Serra", "Embu-Guaçu", "Guararema", "Biritiba Mirim", "Salesópolis", "Sao Paulo", "Santo Andre", "Sao Bernardo do Campo", "Sao Caetano do Sul", "Maua", "Carapicuiba", "Taboao da Serra", "Poa", "Mairipora", "Aruja", "Santana de Parnaiba", "Ribeirao Pires", "Embu-Guacu", "Salesopolis"];
 const BO_CITIES = ["Bogotá", "Soacha", "Chía", "Cajicá", "Cota", "Funza", "Mosquera", "Madrid", "Facatativá", "Zipaquirá", "Sopó", "La Calera", "Tabio", "Tenjo", "Tocancipá", "Gachancipá", "El Rosal", "Subachoque", "Bojacá", "Cogua", "Nemocón", "Sesquilé", "Guasca", "Guatavita", "Choachí", "Chipaque", "Sibaté", "Bogota", "Chia", "Cajica", "Facatativa", "Zipaquira", "Sopo", "Tocancipa", "Gachancipa", "Bojaca", "Nemocon", "Sesquile", "Choachi", "Sibate"];

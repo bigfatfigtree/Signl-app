@@ -52,17 +52,17 @@ const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const routerJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.js"), "utf8");
 
 console.log("== stamp -376 ==");
-check("BUILD_ID is 2026.12.15-399", buildJs.includes('exports.BUILD_ID = "2026.12.15-399"'));
-check("shell stamp is 2026.12.15-399 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-399"') && (indexHtml.match(/2026\.12\.15-399/g) || []).length >= 5 && !indexHtml.includes("2026.12.13-375"));
-check("app.js stamp is 2026.12.15-399", indexHtml.includes("/app.js?v=2026.12.15-399"));
+check("BUILD_ID is 2026.12.15-400", buildJs.includes('exports.BUILD_ID = "2026.12.15-400"'));
+check("shell stamp is 2026.12.15-400 x5", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-400"') && (indexHtml.match(/2026\.12\.15-400/g) || []).length >= 5 && !indexHtml.includes("2026.12.13-375"));
+check("app.js stamp is 2026.12.15-400", indexHtml.includes("/app.js?v=2026.12.15-400"));
 check("pre-build asset check: every asset index.html references exists on disk", ["/styles.css", "/theme-v2.css", "/theme-v3.css", "/profile356.css", "/app.js"].every((a) => fs.existsSync(path.join(ROOT, "public", a.slice(1)))));
 check("LOADER RULE: router.js untouched by this build (store.get count 608 (+ 2 sanctioned from Build -380: the manager-application duplicate guard's email-index get and the admin manager-application review's mgrapply: get, both bounded single-record gets; the -375 count was 602; + 2 from Build -378: the review prompt flow's single-record gets — one booking: get in fireReviewPrompt378 and one user: get per side in sendReviewPromptSide378, at completion/sweep time only, the same bounded pattern the -378 review audited; zero new reads on any public/request path) + 1 sanctioned from the no-self-matching build (2026-12-14): the deal-respond accept path's single bounded point get of the deal's business record for the self-pair check (the apply/accept/feed/board pair checks ride getMany and add no store.get() occurrences) + 1 sanctioned from the local affiliate lane ship (2026-12-14): the affiliate accept route's single bounded get of the offer's business record (tracked link + notification; the self-match addendum's pair check rides that same get and the board filter rides getMany)", (routerJs.match(/store\.get\(/g) || []).length === 608, String((routerJs.match(/store\.get\(/g) || []).length));
 
 console.log("== the new market ==");
 const { MARKETS, MARKET_COORDS, MARKET_NAME_ALIASES, MARKET_STATES, resolveTypedCity, normalizeMarketName, parseTypedCity, currencyForMarket, paidFloorForMarket, planBookFor, COP_PLANS } = require(path.join(ROOT, "netlify/functions/lib/markets.js"));
 const { canonicalMarketName } = require(path.join(ROOT, "netlify/functions/lib/audience-markets.js"));
-check("roster is 76 markets (75 when -376 shipped; Jacksonville added in Build -388)", MARKETS.length === 76, String(MARKETS.length));
-check("country set stays 20, Colombia already counted", new Set(MARKETS.map((m) => m.country)).size === 20 && MARKETS.some((m) => m.country === "Colombia"));
+check("roster is 77 markets (75 when -376 shipped; Jacksonville added in Build -388; Singapore added in Build -400)", MARKETS.length === 77, String(MARKETS.length));
+check("country set is 21 (20 when -376 shipped; Singapore joined as a new country in Build -400), Colombia already counted", new Set(MARKETS.map((m) => m.country)).size === 21 && MARKETS.some((m) => m.country === "Colombia"));
 
 const MED_CITIES = ["Medellín", "Bello", "Envigado", "Itagüí", "Sabaneta", "La Estrella", "Caldas", "Copacabana", "Girardota", "Barbosa", "Medellin", "Itagui"];
 const med = MARKETS.find((x) => x.id === "medellin");
@@ -151,9 +151,9 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -376 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-399", String(bootRes.headers.get("x-signl-build")));
+  check("bootstrap carries the -376 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-400", String(bootRes.headers.get("x-signl-build")));
   const boot = await bootRes.json();
-  check("bootstrap serves the full 76-market roster", Array.isArray(boot.markets) && boot.markets.length === 76, String(boot.markets && boot.markets.length));
+  check("bootstrap serves the full 77-market roster", Array.isArray(boot.markets) && boot.markets.length === 77, String(boot.markets && boot.markets.length));
   const bootMed = Array.isArray(boot.markets) ? boot.markets.find((m) => m.id === "medellin") : null;
   check("bootstrap serves Medellín with its label and COP fields", !!bootMed && bootMed.name === "Medellín" && bootMed.label === "Medellín, Colombia" && bootMed.currency === "COP" && bootMed.paidFloor === 174000, bootMed ? JSON.stringify([bootMed.name, bootMed.label]) : "missing");
   check("bootstrap serves Medellín as NOT live", !!boot.launch && boot.launch.marketLive && boot.launch.marketLive["Medellín"] === false, JSON.stringify(boot.launch && boot.launch.marketLive && boot.launch.marketLive["Medellín"]));
