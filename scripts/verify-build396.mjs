@@ -6,8 +6,8 @@
 // Music), each row with the live page link and its traction.
 //
 // Proven here:
-//   A. Source pins — the stamp, the static registry (183
-//      entries: 127 partners, 43 businesses, 13 music, music
+//   A. Source pins — the stamp, the static registry (201
+//      entries: 145 partners, 43 businesses, 13 music, music
 //      groups 6 Labels / 7 Managers), the directory merge
 //      function, the endpoint field, the LOADER RULE count
 //      unchanged (no new store reads), and the client section
@@ -17,7 +17,7 @@
 //      most opens), one business slug (biz-cafe-babu-...) and
 //      one music slug (music-dualtone-...): GET
 //      /admin/page-views as admin returns a directory with all
-//      183 entries exactly once, the category counts and
+//      201 entries exactly once, the category counts and
 //      music group counts, the seeded traction merged onto
 //      the right entries, unseeded entries at zero, the
 //      seeded partner sorted first in Partners, the tracking
@@ -58,10 +58,10 @@ const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const routerSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 const appSrc = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
 
-check("BUILD_ID is 2026.12.14-396", buildJs.includes('exports.BUILD_ID = "2026.12.14-396"'));
+check("BUILD_ID is 2026.12.15-397", buildJs.includes('exports.BUILD_ID = "2026.12.15-397"'));
 check("shell stamp matches, no stale -395 in shell/build",
-  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.14-396"')
-  && (indexHtml.match(/2026\.12\.14-396/g) || []).length >= 5
+  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-397"')
+  && (indexHtml.match(/2026\.12\.15-397/g) || []).length >= 5
   && !indexHtml.includes("2026.12.14-395") && !buildJs.includes("2026.12.14-395"));
 check("server: static registry + merge function exist",
   routerSrc.includes("const PAGE_DIRECTORY396 = [")
@@ -69,8 +69,8 @@ check("server: static registry + merge function exist",
   && routerSrc.includes('url: "https://magpielocal.com/for/" + e.slug'));
 const regBlock = routerSrc.slice(routerSrc.indexOf("const PAGE_DIRECTORY396 = ["), routerSrc.indexOf("];", routerSrc.indexOf("const PAGE_DIRECTORY396 = [")));
 const countInReg = (s) => (regBlock.match(new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) || []).length;
-check("registry holds 183 entries (127 partners, 43 businesses, 13 music)",
-  countInReg('"cat": "partner"') === 127 && countInReg('"cat": "business"') === 43 && countInReg('"cat": "music"') === 13,
+check("registry holds 201 entries (145 partners, 43 businesses, 13 music)",
+  countInReg('"cat": "partner"') === 145 && countInReg('"cat": "business"') === 43 && countInReg('"cat": "music"') === 13,
   `partner=${countInReg('"cat": "partner"')} business=${countInReg('"cat": "business"')} music=${countInReg('"cat": "music"')}`);
 check("registry music groups are 6 Labels and 7 Managers",
   countInReg('"group": "Labels"') === 6 && countInReg('"group": "Managers"') === 7,
@@ -173,12 +173,12 @@ check("directory categories ride in the fixed order Partners, Businesses, Music"
   && dir[1].cat === "business" && dir[1].label === "Businesses"
   && dir[2].cat === "music" && dir[2].label === "Music",
   dir.map((c) => c.cat).join(","));
-check("category page counts are 127 / 43 / 13",
-  dir[0].pages === 127 && dir[1].pages === 43 && dir[2].pages === 13,
+check("category page counts are 145 / 43 / 13",
+  dir[0].pages === 145 && dir[1].pages === 43 && dir[2].pages === 13,
   dir.map((c) => c.pages).join("/"));
 const all = dir.flatMap((c) => c.entries || []);
-check("all 183 entries appear exactly once",
-  all.length === 183 && new Set(all.map((e) => e.slug)).size === 183, String(all.length));
+check("all 201 entries appear exactly once",
+  all.length === 201 && new Set(all.map((e) => e.slug)).size === 201, String(all.length));
 const music = dir[2].entries || [];
 check("music groups are 6 Labels and 7 Managers, and only music entries carry a group",
   music.filter((e) => e.group === "Labels").length === 6

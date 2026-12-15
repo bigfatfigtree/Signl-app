@@ -56,10 +56,10 @@ const buildJs = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const routerSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 
-check("BUILD_ID is 2026.12.14-396", buildJs.includes('exports.BUILD_ID = "2026.12.14-396"'));
+check("BUILD_ID is 2026.12.15-397", buildJs.includes('exports.BUILD_ID = "2026.12.15-397"'));
 check("shell stamp matches, no stale -394 in shell/build",
-  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.14-396"')
-  && (indexHtml.match(/2026\.12\.14-396/g) || []).length >= 5
+  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-397"')
+  && (indexHtml.match(/2026\.12\.15-397/g) || []).length >= 5
   && !indexHtml.includes("2026.12.14-394") && !buildJs.includes("2026.12.14-394"));
 check("server: endpoint + slug gate + handler exist",
   routerSrc.includes("async function handlePageSignup(event)")
