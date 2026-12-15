@@ -37324,7 +37324,7 @@ async function route(event) {
     if (user.role === "business" && isFoundingBusiness(user)) {
       // "moment" rides along: the standing Menu of Moments pick is
       // a founding-page profile field, set pre-launch by design.
-      const PAGE_FIELDS = ["businessName", "category", "city", "neighborhood", "zip", "about", "preferredLanguage", "musicOpen", "musicLive", "musicCreated", "musicSetting", "musicKind", "musicProfile", "studentOpen", "assetPacket", "moment", "standingAvailability", "posProvider", "posOther"]; (Build -389 (local): Magpie Street Team door, Phase 1 — four-card front door (Jeff's order, Creator preselected), music split, artist/label/promoter signups on the standing register, role-fenced music dashboards + menus riding business.musicSetting (the activation build's field, no second flag), streetteam home/roster/rooms/dates routes with zero new store reads (router store.get count pinned at 608); verify-build389 48/0; Phase 2 surfaces left out cleanly; NOT pushed, NOT deployed, stamp untouched at 2026.12.14-388)
+      const PAGE_FIELDS = ["businessName", "category", "city", "neighborhood", "zip", "about", "preferredLanguage", "musicOpen", "musicLive", "musicCreated", "musicSetting", "musicKind", "musicProfile", "studentOpen", "assetPacket", "moment", "standingAvailability", "posProvider", "posOther"];
       // Build -187 (scope addition 3): a NATIONAL account's page
       // fields are its brand fields — the brand editor on its
       // founding Home sends exactly these, and the national branch
