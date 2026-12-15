@@ -26653,6 +26653,211 @@ async function pageTrackingState394() {
   return { business: cfg.business !== false, music: cfg.music !== false };
 }
 
+// ---------- Personalized page signup (Build -395) ----------
+// Jeff (2026-12-14): the personalized pages scale to the full
+// business and music lists, so the signup form on them has to be
+// REAL. Until this build the form only showed a done state and
+// nobody who filled it in became a signup. Now the form POSTs to
+// /api/page-signup and this handler creates the account through
+// the ONE register (handleRegister, the same handler the front
+// door posts to): same business record, same founding state,
+// same application_submitted event, same signup fan-out and
+// welcome email. There is no second signup path.
+//
+// The page slug is the attribution. It must carry the -394
+// scheme's shape (biz-<name>-<12-char token> or
+// music-<name>-<token>); the side derives from the prefix, never
+// from the payload. The created record is stamped with
+// signupSource = the slug (Admin renders "Source: <slug>" on the
+// business record and Admin Stats counts it) plus
+// user.pageSignup = { slug, at }, so a page's opens (pageview:
+// records under the same slug) and its signup join on one
+// string in Admin.
+//
+// The form collects no password (four fields, Jeff's approved
+// design), so the account is born with a random password nobody
+// knows, the manager-account precedent (Build -380). Access is
+// the set-password link: this handler issues one through
+// issuePasswordResetToken and sends a welcome email carrying it
+// (no "reset" wording; the link is how the owner first sets a
+// password). Best-effort like every welcome: a mail failure
+// never unmakes the signup, and the outcome rides the stamp.
+const PAGE_SIGNUP_SLUG395 = /^(biz|music)-[a-z0-9][a-z0-9-]*-[a-z0-9]{12}$/;
+
+function pageSignupWelcomeEmail395(user, link, opts) {
+  const first = greetingName(user);
+  const music = !!(opts && opts.music);
+  const businessName = (user.business && user.business.businessName) || user.name || "your business";
+  const subject = music ? "Your Magpie Street Team account is ready" : "Your Magpie founding business account is ready";
+  const lines = [
+    `Hi ${first},`,
+    "",
+    music
+      ? `Welcome to Magpie Street Team. ${businessName} is signed up, and your account is ready.`
+      : `Welcome to Magpie. ${businessName} is signed up as a founding business, and your account is ready.`,
+    "",
+    "Set your password and open your account here:",
+    link,
+    "",
+    "The link works once and expires in one hour. If it lapses, use Forgot password on the sign-in page and a fresh one comes to this same inbox.",
+    "",
+    "National platforms sell reach. We sell regulars.",
+    "Jeff",
+    "Founder, Magpie",
+    "hello@magpielocal.com",
+  ];
+  const html = designedEmailHtml({
+    hero: EMAIL_PHOTO_BASE273 + "band-crowd-room.jpg",
+    heroAlt: "A crowd enjoying a live show",
+    kicker: music ? "Street Team · Welcome" : "Founding Business · Welcome",
+    headline: `You're in, ${first}.`,
+    paras: [
+      music
+        ? `Welcome to Magpie Street Team. <strong>${escapeHtml(businessName)}</strong> is signed up, and your account is ready.`
+        : `Welcome to Magpie. <strong>${escapeHtml(businessName)}</strong> is signed up as a founding business, and your account is ready.`,
+      "Set your password and your account opens right up.",
+    ],
+    cta: { label: "Set my password and start", href: link },
+    ctaSub: "The link works once and expires in one hour.",
+    signoff: "jeff",
+    footer: "You're receiving this because this email signed up on a Magpie page made for your business.",
+  });
+  return { subject, text: lines.join("\n"), html };
+}
+
+const pageSignupAttempts395 = new Map();
+function pageSignupThrottled395(email, event) {
+  const ip = (event.headers && (event.headers["x-nf-client-connection-ip"] || event.headers["x-forwarded-for"]) || "unknown").toString();
+  const key = `${email}|${ip}`;
+  const now = Date.now();
+  const attempts = (pageSignupAttempts395.get(key) || []).filter((t) => now - t < 60 * 60 * 1000);
+  attempts.push(now);
+  pageSignupAttempts395.set(key, attempts);
+  return attempts.length > 5;
+}
+
+async function handlePageSignup(event) {
+  const cors = foundingApplicationCors(event);
+  const b = parseBody(event);
+  // Honeypot (same field name as the site forms): a filled
+  // bot-field means a bot. Mirror the founding application's
+  // behavior: report success, store nothing, send nothing.
+  if (typeof b["bot-field"] === "string" && b["bot-field"].trim() !== "") {
+    return json(200, { ok: true }, cors);
+  }
+  const clean = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+  const slug = clean(b.pageSlug, 60).toLowerCase();
+  if (!PAGE_SIGNUP_SLUG395.test(slug)) {
+    return json(400, { error: "This page is not set up for sign-ups. Write to hello@magpielocal.com and we will get you in." }, cors);
+  }
+  const music = slug.startsWith("music-");
+  const businessName = clean(b.businessName, 200);
+  const contactName = clean(b.contactName, 120);
+  const email = clean(b.email, 200).toLowerCase();
+  const phone = clean(b.phone, 60);
+  if (!businessName) return json(400, { error: "Business name is required" }, cors);
+  if (!contactName) return json(400, { error: "Your name is required" }, cors);
+  if (!isEmail(email)) return json(400, { error: "A valid email is required" }, cors);
+  const market = marketByName(clean(b.market, 80) || "");
+  if (!market) return json(400, { error: "Choose one of the Magpie markets" }, cors);
+  let musicKind = "";
+  if (music) {
+    musicKind = clean(b.musicKind, 20);
+    if (!streetteam.isMusicKind(musicKind)) return json(400, { error: "This music page is not set up for sign-ups. Write to hello@magpielocal.com and we will get you in." }, cors);
+  }
+  if (pageSignupThrottled395(email, event)) {
+    return json(429, { error: "Too many sign-ups just now. Try again in a few minutes." }, cors);
+  }
+  // The register body, mirroring the front door's own business
+  // and Street Team signups field for field. The password is
+  // random and unknown to everyone; the set-password welcome
+  // below is the owner's way in.
+  const regBody = {
+    role: "business",
+    name: contactName,
+    email,
+    // The register requires the terms agreement for every
+    // business branch. The page form carries the agreement in
+    // the line under its button (the same consent the front
+    // door collects), so the endpoint attests it here, the
+    // manager-account precedent (Build -380).
+    agreedTerms: true,
+    password: crypto.randomBytes(24).toString("hex"),
+    businessName,
+    market: market.name,
+    signupSource: slug,
+  };
+  const category = clean(b.category, 120);
+  if (category) regBody.category = category;
+  const neighborhood = clean(b.neighborhood, 80);
+  if (neighborhood) regBody.neighborhood = neighborhood;
+  const city = clean(b.city, 80);
+  if (city) regBody.city = city;
+  if (music) {
+    regBody.musicDoor = "streetteam";
+    regBody.musicKind = musicKind;
+    regBody.musicProfile = { displayName: businessName, contactName, homeBase: city || market.name };
+  }
+  const regEvent = {
+    httpMethod: "POST",
+    headers: (event && event.headers) || {},
+    body: JSON.stringify(regBody),
+  };
+  const regRes = await handleRegister(regEvent);
+  const regStatus = regRes && regRes.statusCode ? regRes.statusCode : 500;
+  let regPayload = null;
+  try { regPayload = JSON.parse(regRes.body || "{}"); } catch (e) { regPayload = null; }
+  if (regStatus !== 201 || !regPayload || !regPayload.user || !regPayload.user.id) {
+    const msg = (regPayload && regPayload.error) || "That sign-up did not go through. Try again.";
+    return json(regStatus >= 400 && regStatus < 600 ? regStatus : 500, { error: msg, code: regStatus === 409 ? "exists" : "rejected" }, cors);
+  }
+  const userId = regPayload.user.id;
+  // The attribution stamp + the phone the register has no field
+  // for. Point reads/writes only (LOADER RULE).
+  let user = await store.get(`user:${userId}`);
+  if (!user) {
+    // The register answered 201 with the committed record
+    // serialized from it, so the signup EXISTS; a null re-read
+    // is a store anomaly, not a failed signup. Answer truthfully
+    // (the done state stays honest) and leave the stamp for the
+    // error log: a retry would only meet the register's 409.
+    console.error("Magpie page signup: created record unreadable for the stamp write", userId, slug);
+    return json(200, { ok: true, id: userId, businessName: (regPayload.user.business && regPayload.user.business.businessName) || businessName, market: regPayload.user.market || market.name, signupSource: slug, pageSlug: slug }, cors);
+  }
+  const ts = nowIso();
+  user.pageSignup = { slug, at: ts, welcomeEmailSent: false };
+  // The register's record builder caps signupSource at 40 chars;
+  // a longer page slug would be truncated there and the signup
+  // would no longer join to its page's opens on the one string.
+  // The slug IS the attribution key, so the stamp write restores
+  // it in full on the record this endpoint just created.
+  if (user.signupSource !== slug) user.signupSource = slug;
+  if (phone && user.business) user.business.phone = phone;
+  await store.set(`user:${userId}`, user);
+  // The set-password welcome. Best-effort; the outcome rides
+  // the stamp and the event, never the response.
+  let welcomeSent = false;
+  try {
+    const token = await issuePasswordResetToken(user);
+    const base = process.env.APP_URL || "https://app.magpielocal.com";
+    const mail = pageSignupWelcomeEmail395(user, `${base}/?reset=${token}`, { music });
+    const sent = await deliverEmail("page_signup_welcome", user, mail.subject, mail.text, null, { html: mail.html });
+    welcomeSent = !!(sent && sent.sent);
+  } catch (e) {
+    console.error("Magpie page signup welcome email failed (signup saved):", e);
+  }
+  try {
+    const fresh = (await store.get(`user:${userId}`)) || user;
+    fresh.pageSignup = Object.assign({}, fresh.pageSignup || { slug, at: ts }, { welcomeEmailSent: welcomeSent });
+    await store.set(`user:${userId}`, fresh);
+    user = fresh;
+  } catch (e) { /* the stamp's first write already landed */ }
+  try {
+    await logEvent({ type: "page_signup", actorId: userId, actorRole: "business", subjectId: userId, market: user.market || market.name, data: { slug, category: music ? "music" : "business", musicKind: musicKind || null, welcomeEmailSent: welcomeSent } });
+  } catch (e) { /* the record is the proof; the event is best-effort */ }
+  return json(200, { ok: true, id: userId, businessName: (user.business && user.business.businessName) || businessName, market: user.market || market.name, signupSource: slug, pageSlug: slug }, cors);
+}
+
 async function handlePageView(event) {
   const cors = pageViewCors(event);
   const b = parseBody(event);
@@ -34716,6 +34921,17 @@ async function route(event) {
       return { statusCode: 204, headers: foundingApplicationCors(event), body: "" };
     }
     if (method === "POST") return handleFoundingApplication(event);
+  }
+
+  // Personalized page signup (Build -395): public, cross-origin
+  // from magpielocal.com (see handlePageSignup above). The form
+  // on a personalized biz-/music- page posts here and a real
+  // business account is created through handleRegister.
+  if (seg[0] === "page-signup" && seg.length === 1) {
+    if (method === "OPTIONS") {
+      return { statusCode: 204, headers: foundingApplicationCors(event), body: "" };
+    }
+    if (method === "POST") return handlePageSignup(event);
   }
 
   // Partner page view beacon (Build -319): public, cross-origin
@@ -51636,4 +51852,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __buildersForTest380: { mgrHandoffEmail380, managerApplicationRejectionEmail380, createManagerAccount380 }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294, __notifForTest383: { notifyMarketPartners383, partnerMarkets383, enrichNoteActors383, partnerSignupNote383, notifyCreatorManager383 } };
+module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest395: { pageSignupWelcomeEmail395 }, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __buildersForTest380: { mgrHandoffEmail380, managerApplicationRejectionEmail380, createManagerAccount380 }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, claimsSignups294, etDayBounds294, etDateStr294, __notifForTest383: { notifyMarketPartners383, partnerMarkets383, enrichNoteActors383, partnerSignupNote383, notifyCreatorManager383 } };
