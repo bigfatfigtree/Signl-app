@@ -27272,13 +27272,23 @@ function pageViewsSummary319(rows, nowMs) {
 // with the summary the page-views handler already computes
 // from its one existing pageview: list. Ground truth: the
 // live files under the site repo's for/ folder, one entry
-// per page (201: 145 partners, 43 businesses, 13 music).
+// per page (202: 145 partners, 43 businesses, 13 music,
+// 1 agents & managers).
 // Build -397 refresh: the 18 international partner pages
 // committed after the -396 snapshot (baylis, bnc, bote,
 // brugmedia, correiodominho, dee, eshmedias, folketidende,
 // gaziantep27, murraybridge, nemedia, panjab, pznews,
 // roehm, sogemedia, starnews, telstar, verhagen) are in;
 // nothing was removed. Data only: no new store reads.
+// Build -415 (Jeff, 2026-12-15): a fourth category, Agents
+// & Managers (cat "agent"), for agent/manager personalized
+// /for/ pages, filed after Music in the directory. Future
+// agent/manager pages are filed by adding a registry entry
+// with cat "agent" (bare slug, like partner pages; the
+// beacon never gates non-prefixed slugs, so opens record
+// exactly like partner pages, and no tracking toggle
+// applies). First entry: Select. Data only: no new store
+// reads.
 const PAGE_DIRECTORY396 = [
   {"slug": "6amcity", "name": "6AM City", "cat": "partner"},
   {"slug": "ace", "name": "ACE Radio", "cat": "partner"},
@@ -27456,6 +27466,7 @@ const PAGE_DIRECTORY396 = [
   {"slug": "royalmedia", "name": "Royal Media", "cat": "partner"},
   {"slug": "russmedia", "name": "Russmedia", "cat": "partner"},
   {"slug": "saipro", "name": "SAIPRO Group", "cat": "partner"},
+  {"slug": "select-664fy4wbmgrq", "name": "Select", "cat": "agent"},
   {"slug": "sen", "name": "SEN", "cat": "partner"},
   {"slug": "shant", "name": "Shant TV", "cat": "partner"},
   {"slug": "shilumana", "name": "Shilumana", "cat": "partner"},
@@ -27485,8 +27496,9 @@ const PAGE_DIRECTORY396 = [
 
 // Build -396: merge the static registry with the live
 // summary into the Partner Viewer directory: one block per
-// category in a fixed order (Partners, Businesses, Music),
-// each entry carrying its traction from the summary page of
+// category in a fixed order (Partners, Businesses, Music;
+// Build -415 adds Agents & Managers after Music), each
+// entry carrying its traction from the summary page of
 // the same slug (zeros and nulls when that page has never
 // been opened). Entries sort most traction first: opens
 // descending, then most recent open, then name A to Z.
@@ -27499,6 +27511,7 @@ function pageDirectory396(summaryPages) {
     { cat: "partner", label: "Partners" },
     { cat: "business", label: "Businesses" },
     { cat: "music", label: "Music" },
+    { cat: "agent", label: "Agents & Managers" },
   ];
   return cats.map((c) => {
     const entries = PAGE_DIRECTORY396.filter((e) => e.cat === c.cat).map((e) => {
