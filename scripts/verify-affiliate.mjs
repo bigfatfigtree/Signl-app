@@ -61,7 +61,7 @@ const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const routerSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.js"), "utf8");
 const libSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/affiliate-local.js"), "utf8");
-check("stamp: production -388 in build.js and the shell (the -388 ship bump; this lane itself bumped no stamp)", buildSrc.includes('2026.12.15-408') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-408"'));
+check("stamp: production -388 in build.js and the shell (the -388 ship bump; this lane itself bumped no stamp)", buildSrc.includes('2026.12.15-409') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-409"'));
 check("router store.get( count is 610 (607 at production -386 + 1 sanctioned bounded get: the business record behind an accept)", (routerSrc.match(/store\.get\(/g) || []).length === 610, String((routerSrc.match(/store\.get\(/g) || []).length));
 check("server: lib required + all affiliate routes wired", routerSrc.includes('require("./affiliate-local")') && routerSrc.includes('seg[1] === "offers"') && routerSrc.includes('seg[1] === "redeem"') && routerSrc.includes('seg[1] === "mine"') && routerSrc.includes('"affiliate-redeem"'));
 check("server: codes ride the -351 builders", libSrc.includes("national.affiliateCodeFor351") && libSrc.includes("national.affiliateLinkFor351"));
@@ -162,7 +162,7 @@ try {
   startServer();
   check("dev server boots", await waitUp());
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -388 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-408", String(bootRes.headers.get("x-signl-build")));
+  check("bootstrap carries the -388 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-409", String(bootRes.headers.get("x-signl-build")));
 
   const biz = client();
   const biz2 = client();

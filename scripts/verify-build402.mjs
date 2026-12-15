@@ -68,8 +68,8 @@ const buildJs = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const routerSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 
-check("BUILD_ID is 2026.12.15-408", buildJs.includes('exports.BUILD_ID = "2026.12.15-408"'));
-check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-408"') && (indexHtml.match(/2026\.12\.15-408/g) || []).length >= 5 && !indexHtml.includes("2026.12.15-401"));
+check("BUILD_ID is 2026.12.15-409", buildJs.includes('exports.BUILD_ID = "2026.12.15-409"'));
+check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-409"') && (indexHtml.match(/2026\.12\.15-409/g) || []).length >= 5 && !indexHtml.includes("2026.12.15-401"));
 check("converter + test gate + batch runner exist",
   routerSrc.includes("async function convertBizappToBusinessAccount402(rec, opts)")
   && routerSrc.includes("function bizappLooksTest402(rec)")

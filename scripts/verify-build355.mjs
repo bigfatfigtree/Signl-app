@@ -13,7 +13,7 @@
 // (.entry-*/.signin-*), the film asset, overlay content,
 // positioning and timing are all untouched. The intro.css
 // cache-bust moves design-intro-10 -> design-intro-11 and the
-// stamp moves to 2026.12.15-408.
+// stamp moves to 2026.12.15-409.
 // Run: node scripts/verify-build355.mjs
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -42,7 +42,7 @@ function rule(selectorHead) {
 }
 
 part("A. Stamp + cache-bust");
-check("stamp: -355 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.15-408";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-408"'));
+check("stamp: -355 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.15-409";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-409"'));
 check("index.html references intro.css at design-intro-11", indexHtml.includes("/intro.css?v=design-intro-11"));
 check("index.html no longer references design-intro-10", !indexHtml.includes("design-intro-10"));
 
@@ -97,7 +97,7 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -355 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-408", String(bootRes.headers.get("x-signl-build")));
+  check("bootstrap carries the -355 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-409", String(bootRes.headers.get("x-signl-build")));
   const servedCss = await (await fetch(BASE + "/intro.css?v=design-intro-11")).text();
   check("served intro.css carries both dvh pins", servedCss.includes("height: 100%;\n  height: 100dvh;") && (servedCss.match(/100dvh/g) || []).length === 2);
   const servedIndex = await (await fetch(BASE + "/")).text();

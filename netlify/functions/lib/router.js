@@ -10560,6 +10560,83 @@ function maybeNudgeApprovalFanout246() {
   approvalFanoutNudging246 = true;
   (async () => { try { await fireAdminHomeRefresh212(false); } catch (e) { /* the schedule is the guarantee */ } finally { approvalFanoutNudging246 = false; } })();
 }
+// Build -409 (Jeff's explicit order, Option B, 2026-12-15):
+// approve a named PENDING BUSINESS account while suppressing
+// the system approval email, and return the account's genuine
+// profile / set-password link. The normal approval path cannot
+// be used for these accounts: it would fire the system
+// businessApprovalEmail in addition to Jeff's custom email.
+// The suppression is not a skipped send — it rides the standing
+// machinery: the approval writes an approval_email_sent STAMP
+// (deliverEmail's exact event shape, marked customSend) BEFORE
+// the fan-out job is queued, so the drain's send-time plan
+// (approvalEmailPlan284) reads suppressed, logs
+// approval_email_suppressed, sends nothing, and closes the job
+// done. Reads ride store.getMany only (the LOADER RULE point-get
+// count in this file is unchanged): one batch for every user
+// record plus every approvalfanout job record in the call.
+// The per-account report carries the fan-out job state
+// (state / queuedAt / doneAt / via / resend284, or null) so a
+// follow-up dry run is the evidence that the drain picked the
+// job up and closed it while the plan stayed suppressed.
+function fanoutJobView409(job) {
+  if (!job) return null;
+  const view = {
+    state: job.state || null,
+    queuedAt: job.queuedAt || null,
+    doneAt: job.doneAt || null,
+    via: job.via || null,
+  };
+  if (job.resend284 !== undefined) view.resend284 = !!job.resend284;
+  return view;
+}
+async function approveBizappSend409(userIds, opts) {
+  const dryRun = !!(opts && opts.dryRun);
+  const ids = (Array.isArray(userIds) ? userIds : []).map((x) => String(x || "").trim()).filter(Boolean).slice(0, 100);
+  const rows = ids.length ? await store.getMany(ids.flatMap((id) => [`user:${id}`, approvalFanoutKey246(id)])) : [];
+  const byKey = new Map(rows.map((r) => [r.key, r.value]));
+  const results = [];
+  for (const userId of ids) {
+    const target = byKey.get(`user:${userId}`) || null;
+    let fanout = fanoutJobView409(byKey.get(approvalFanoutKey246(userId)) || null);
+    const plan = await approvalEmailPlan284(userId).catch(() => ({ alreadySentAt: null, regressionBlockedAt: null, resendPermitted: false, suppressed: false }));
+    const planView = { alreadySentAt: plan.alreadySentAt, regressionBlockedAt: plan.regressionBlockedAt, resendPermitted: !!plan.resendPermitted, suppressed: !!plan.suppressed };
+    if (!target) { results.push({ userId, approved: false, reason: "missing", plan: planView, fanout }); continue; }
+    if (target.role !== "business") { results.push({ userId, approved: false, reason: "not_business", role: target.role || null, status: target.status || null, plan: planView, fanout }); continue; }
+    if (target.status === "approved") { results.push({ userId, approved: false, alreadyApproved: true, reason: "already_approved", status: target.status, plan: planView, fanout }); continue; }
+    if (target.status !== "pending") { results.push({ userId, approved: false, reason: "not_pending", status: target.status || null, plan: planView, fanout }); continue; }
+    const linkType = target.business && target.business.fromBizappId && target.invitePending ? "set_password" : "profile";
+    if (dryRun) { results.push({ userId, wouldApprove: true, linkType, email: target.email || null, market: target.market || null, plan: planView, fanout }); continue; }
+    // Real run, in order: decision writes (mirroring
+    // applyReviewDecision243's business branch, with the
+    // established machine-approval reviewedBy), the approval
+    // event, the suppression STAMP, the fan-out queue, and only
+    // then the link (a set-password token is minted last, and
+    // never on a dry run or a refusal).
+    target.status = "approved";
+    target.reviewedAt = nowIso();
+    target.reviewedBy = "system";
+    delete target.rejectionReason;
+    delete target.underMinimum;
+    target.updatedAt = nowIso();
+    await store.set(`user:${target.id}`, target);
+    await logEvent({ type: "application_approved", actorId: null, actorRole: "admin", subjectId: target.id, market: target.market, data: { applicantRole: "business", email: target.email, via: "build_409_approve_send" } });
+    await logEvent({ type: "approval_email_sent", actorId: target.id, actorRole: target.role, subjectId: target.id, market: target.market || null, data: { kind: "approval", to: target.email, subject: "Your Magpie profile is ready, and we are launching soon", band: null, profile: "default", via: "build_409_approve_send", customSend: true } });
+    let fanoutOutcome = null;
+    try { fanoutOutcome = await queueApprovalFanout246(target, null); } catch (e) { console.error("Magpie approval fan-out queue failed (build 409):", e); }
+    const jobRows = await store.getMany([approvalFanoutKey246(target.id)]);
+    fanout = fanoutJobView409((jobRows[0] && jobRows[0].value) || null);
+    let link;
+    if (linkType === "set_password") {
+      const token = await issuePasswordResetToken(target);
+      link = `${process.env.APP_URL || "https://app.magpielocal.com"}/?open=profile&reset=${token}`;
+    } else {
+      link = "https://app.magpielocal.com/?open=profile";
+    }
+    results.push({ userId, approved: true, linkType, link, email: target.email || null, market: target.market || null, plan: planView, fanoutOutcome, fanout });
+  }
+  return results;
+}
 // Reconciliation: an approval whose queue write never landed
 // (the request died between the decision commit and the queue
 // write, or the approval predates this build and was re-decided)
@@ -35566,6 +35643,29 @@ async function route(event) {
     return json(200, { ok: true, conversion: summary });
   }
 
+  // Build -409: POST /api/admin/bizapps/approve-send with
+  // { userIds: [..], dryRun: bool } approves named PENDING
+  // BUSINESS accounts while suppressing the system approval
+  // email (see approveBizappSend409: the approval_email_sent
+  // stamp lands before the fan-out job is queued, so the drain
+  // closes the job without sending) and returns each account's
+  // genuine profile / set-password link for Jeff's custom email.
+  // Auth mirrors the convert route above exactly: the sweep
+  // token, or an admin session. A dry run writes nothing and
+  // never mints a token; it reports wouldApprove, the linkType,
+  // the approval-email plan, and the fan-out job state per
+  // account.
+  if (method === "POST" && seg[0] === "admin" && seg[1] === "bizapps" && seg[2] === "approve-send") {
+    const token = process.env.SIGNL_SWEEP_TOKEN;
+    const tokenOk = !!token && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"]) === token;
+    if (!tokenOk && (!user || user.role !== "admin")) return err(403, "Admin only");
+    const b = parseBody(event);
+    const cleanIds409 = (v) => (Array.isArray(v) ? v.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 100) : []);
+    const dryRun = !!(b && b.dryRun);
+    const results = await approveBizappSend409(cleanIds409(b && b.userIds), { dryRun });
+    return json(200, { ok: true, dryRun, results });
+  }
+
   // Biz Dev sweep trigger (Build -157). Placement note: this
   // explicit route MUST sit before the generic admin/bdev
   // dispatch directly below, or that dispatch would swallow
@@ -52843,4 +52943,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest395: { pageSignupWelcomeEmail395 }, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __buildersForTest380: { mgrHandoffEmail380, managerApplicationRejectionEmail380, createManagerAccount380 }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, __bizappForTest402: { convertBizappToBusinessAccount402, runBizappConversion402, bizappLooksTest402 }, claimsSignups294, etDayBounds294, etDateStr294, __notifForTest383: { notifyMarketPartners383, partnerMarkets383, enrichNoteActors383, partnerSignupNote383, notifyCreatorManager383 } };
+module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest395: { pageSignupWelcomeEmail395 }, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __buildersForTest380: { mgrHandoffEmail380, managerApplicationRejectionEmail380, createManagerAccount380 }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, __bizappForTest402: { convertBizappToBusinessAccount402, runBizappConversion402, bizappLooksTest402 }, __bizappForTest409: { approveBizappSend409, approvalEmailPlan284 }, claimsSignups294, etDayBounds294, etDateStr294, __notifForTest383: { notifyMarketPartners383, partnerMarkets383, enrichNoteActors383, partnerSignupNote383, notifyCreatorManager383 } };
