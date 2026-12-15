@@ -38,8 +38,8 @@ function rule(cssText, selectorHead) {
 }
 
 part("A. Stamp");
-check("stamp: -382 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.15-406";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-406"'));
-check("index.html loads /profile356.css at the -382 bust", indexHtml.includes('/profile356.css?v=2026.12.15-406'));
+check("stamp: -382 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.15-407";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-407"'));
+check("index.html loads /profile356.css at the -382 bust", indexHtml.includes('/profile356.css?v=2026.12.15-407'));
 
 part("B. The blue palette");
 check("kit ink gradient is the blue stops", css.includes("--k356-ink: linear-gradient(165deg, #0E4066 0%, #0A2E4A 52%, #062137 100%);"));
@@ -88,10 +88,10 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -382 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-406", String(bootRes.headers.get("x-signl-build")));
-  const servedCss = await (await fetch(BASE + "/profile356.css?v=2026.12.15-406")).text();
+  check("bootstrap carries the -382 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-407", String(bootRes.headers.get("x-signl-build")));
+  const servedCss = await (await fetch(BASE + "/profile356.css?v=2026.12.15-407")).text();
   check("served profile356.css carries the blue ink + the one-liner styles", servedCss.includes("#0E4066") && servedCss.includes("#A9C6DE") && servedCss.includes(".svline {") && servedCss.includes(".svpop[hidden] { display: none; }"));
-  const servedTheme = await (await fetch(BASE + "/theme-v3.css?v=2026.12.15-406")).text();
+  const servedTheme = await (await fetch(BASE + "/theme-v3.css?v=2026.12.15-407")).text();
   check("served theme-v3.css carries the blue pricing band", servedTheme.includes("linear-gradient(120deg, #0E4066, #0A2E4A 55%, #062137)"));
 } finally {
   server.kill();

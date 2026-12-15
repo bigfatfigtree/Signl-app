@@ -28345,16 +28345,74 @@ async function convertBizappToBusinessAccount402(rec) {
 // approval email (the one-time catch-up list, Jeff's call).
 // Admin-triggered only (see the route below); never on the
 // request path.
+//
+// Build -407: scoped mode + skipCatchUp. The unscoped pass timed
+// out in production (HTTP 504 at ~30s): its catch-up phase calls
+// approvalEmailAlreadySent239 -> listEventsForSubject for EVERY
+// approved business, and each of those lists the ENTIRE event:
+// key space (12k+ records) and fetches up to 5,000 values, all
+// inside one synchronous request. A caller may now pass
+// { emails: [...] } and/or { bizappIds: [...] } to reconcile
+// ONLY the named bizapp records, and/or { skipCatchUp: true }
+// to skip the catch-up event scans entirely. Scoped mode always
+// skips the catch-up (it is Jeff's separate call) and never
+// calls listEventsForSubject at all. Production-latency shape
+// of a scoped run: bizappIds are fetched with ONE store.getMany
+// (bounded concurrency in the store layer); an email-only scope
+// still lists the small bizapp: prefix (~65 records, one
+// getMany-backed list) to find the named records; the account
+// check rides the email index with ONE getMany for the index
+// rows plus ONE getMany for the user records behind them. No
+// allUsers() register scan, no event: scan, no serial per-key
+// loops. The unscoped path is byte-for-byte the -402 behavior
+// unless skipCatchUp is set, in which case only the catch-up
+// loop is skipped.
 async function runBizappConversion402(opts) {
   const dryRun = !!(opts && opts.dryRun);
-  const rows = await store.list("bizapp:");
-  const users = await allUsers();
+  const scopedEmails = new Set((Array.isArray(opts && opts.emails) ? opts.emails : []).map((e) => String(e || "").toLowerCase().trim()).filter(Boolean));
+  const scopedIds = new Set((Array.isArray(opts && opts.bizappIds) ? opts.bizappIds : []).map((e) => String(e || "").trim()).filter(Boolean));
+  const scoped = scopedEmails.size > 0 || scopedIds.size > 0;
+  const skipCatchUp = !!(opts && opts.skipCatchUp) || scoped;
+  let rows;
+  let users = [];
   const byEmail = new Map();
-  for (const u of users) {
-    const e = String((u && u.email) || "").toLowerCase();
-    if (e && !byEmail.has(e)) byEmail.set(e, u);
+  if (scoped) {
+    const byKey = new Map();
+    if (scopedIds.size) {
+      const fetched = await store.getMany([...scopedIds].map((id) => `bizapp:${id}`));
+      for (const r of fetched) if (r && r.value) byKey.set(r.key, r.value);
+    }
+    if (scopedEmails.size) {
+      const all = await store.list("bizapp:");
+      for (const r of all) {
+        const rec = r && r.value;
+        if (rec && scopedEmails.has(String(rec.email || "").toLowerCase().trim())) byKey.set(r.key, rec);
+      }
+    }
+    rows = [...byKey.entries()].map(([key, value]) => ({ key, value }))
+      .filter((r) => (!scopedIds.size || scopedIds.has(r.value.id) || scopedEmails.has(String(r.value.email || "").toLowerCase().trim())));
+    const wantEmails = [...new Set(rows.map((r) => String((r.value && r.value.email) || "").toLowerCase().trim()).filter(Boolean))];
+    if (wantEmails.length) {
+      const idxRows = await store.getMany(wantEmails.map((e) => `email:${e}`));
+      const userIds = [...new Set(idxRows.map((r) => r && r.value && r.value.userId).filter(Boolean))];
+      if (userIds.length) {
+        const userRows = await store.getMany(userIds.map((id) => `user:${id}`));
+        users = userRows.map((r) => r.value).filter(Boolean);
+        for (const u of users) {
+          const e = String((u && u.email) || "").toLowerCase();
+          if (e && !byEmail.has(e)) byEmail.set(e, u);
+        }
+      }
+    }
+  } else {
+    rows = await store.list("bizapp:");
+    users = await allUsers();
+    for (const u of users) {
+      const e = String((u && u.email) || "").toLowerCase();
+      if (e && !byEmail.has(e)) byEmail.set(e, u);
+    }
   }
-  const out = { dryRun, total: rows.length, converted: [], wouldConvert: [], alreadyAccount: [], alreadyConverted: [], testExcluded: [], skipped: [], approvedBusinessesWithoutApprovalEmail: [] };
+  const out = { dryRun, scoped, skipCatchUp, catchUpSkipped: skipCatchUp, total: rows.length, converted: [], wouldConvert: [], alreadyAccount: [], alreadyConverted: [], testExcluded: [], skipped: [], approvedBusinessesWithoutApprovalEmail: [] };
   const seenEmails = new Set();
   for (const row of rows) {
     const rec = row && row.value;
@@ -28385,10 +28443,12 @@ async function runBizappConversion402(opts) {
       out.skipped.push({ ...brief, reason: String(e && e.message || e).slice(0, 160) });
     }
   }
-  for (const u of users) {
-    if (!u || u.role !== "business" || u.status !== "approved" || isTester(u)) continue;
-    const sent = await approvalEmailAlreadySent239(u.id);
-    if (!sent) out.approvedBusinessesWithoutApprovalEmail.push({ userId: u.id, businessName: (u.business && u.business.businessName) || u.name || "", email: u.email || "", market: u.market || null, createdAt: u.createdAt || null });
+  if (!skipCatchUp) {
+    for (const u of users) {
+      if (!u || u.role !== "business" || u.status !== "approved" || isTester(u)) continue;
+      const sent = await approvalEmailAlreadySent239(u.id);
+      if (!sent) out.approvedBusinessesWithoutApprovalEmail.push({ userId: u.id, businessName: (u.business && u.business.businessName) || u.name || "", email: u.email || "", market: u.market || null, createdAt: u.createdAt || null });
+    }
   }
   return out;
 }
@@ -35403,7 +35463,8 @@ async function route(event) {
     const tokenOk = !!token && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"]) === token;
     if (!tokenOk && (!user || user.role !== "admin")) return err(403, "Admin only");
     const b = parseBody(event);
-    const summary = await runBizappConversion402({ dryRun: !!(b && b.dryRun) });
+    const cleanList407 = (v) => (Array.isArray(v) ? v.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 100) : []);
+    const summary = await runBizappConversion402({ dryRun: !!(b && b.dryRun), emails: cleanList407(b && b.emails), bizappIds: cleanList407(b && b.bizappIds), skipCatchUp: !!(b && b.skipCatchUp) });
     return json(200, { ok: true, conversion: summary });
   }
 

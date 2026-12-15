@@ -41,7 +41,7 @@ const regSeg = appJs.slice(appJs.indexOf("async function registerBusiness"), app
 const scopeSeg = appJs.slice(appJs.indexOf("function jbScopeSync181"), appJs.indexOf("async function registerBusiness"));
 
 console.log("== static: stamp ==");
-check("stamp: -353 in build.js and the shell", buildSrc.includes('2026.12.15-406') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-406"'));
+check("stamp: -353 in build.js and the shell", buildSrc.includes('2026.12.15-407') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-407"'));
 
 console.log("== static: the black box is dead, the light opening is in ==");
 check("signup segment carries no form-head slab", !seg.includes("form-head"));
@@ -124,7 +124,7 @@ try {
   startServer();
   check("dev server boots", await waitUp());
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -353 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-406", String(bootRes.headers.get("x-signl-build")));
+  check("bootstrap carries the -353 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-407", String(bootRes.headers.get("x-signl-build")));
   const boot = await bootRes.json();
   const plan0 = boot.plans[0];
   const mkt0 = boot.markets[0];

@@ -212,7 +212,7 @@ check("sigLinkGo routes cr-ob-connect to the Connected accounts panel", appSrc.i
 check("the client renders the connected avatar from publicStates", appSrc.includes("p.accountAvatarUrl"));
 check("the server no longer hardcodes the Meta gate as in_review", !routerSrc.includes('meta: { state: "in_review" }') && routerSrc.includes('instagramConfigured() ? "live" : "approved"'));
 check("publicStates flips Instagram on credentials, not review", pcSrc.includes('state = instagramConfigured() ? "available" : "enabling"'));
-check("build stamp is 2026.12.15-406 on both sides", fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"), "utf8").includes("2026.12.15-406") && fs.readFileSync(path.join(root, "public/index.html"), "utf8").includes("2026.12.15-406"));
+check("build stamp is 2026.12.15-407 on both sides", fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"), "utf8").includes("2026.12.15-407") && fs.readFileSync(path.join(root, "public/index.html"), "utf8").includes("2026.12.15-407"));
 
 stub.close();
 try { A.server.kill("SIGTERM"); B.server.kill("SIGTERM"); } catch (e) { /* already gone */ }
