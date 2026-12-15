@@ -66,8 +66,8 @@ check("fanoutOpenOffer uses the family check, not the dead id check",
   && !routerSrc.slice(routerSrc.indexOf("async function fanoutOpenOffer"), routerSrc.indexOf("async function fanoutOpenOffer") + 1600).includes("u.id !== offer.businessId"));
 check("national threads family sets via deps (creatorSelfFamily / buyerSelfFamily)",
   natSrc.includes("deps.creatorSelfFamily") && natSrc.includes("deps.buyerSelfFamily") && routerSrc.includes("selfFamilyIds,"));
-check("stamp untouched (2026.12.15-405)",
-  fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8").includes('exports.BUILD_ID = "2026.12.15-405"'));
+check("stamp untouched (2026.12.15-406)",
+  fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8").includes('exports.BUILD_ID = "2026.12.15-406"'));
 
 // --- seed ---------------------------------------------------------
 const NOW = Date.now();

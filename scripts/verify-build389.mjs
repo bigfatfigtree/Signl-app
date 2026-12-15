@@ -28,7 +28,7 @@ const buildSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js
 const routerSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.js"), "utf8");
 const natSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/national.js"), "utf8");
 const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
-check("stamp is 2026.12.15-405 (ship sweep)", buildSrc.includes("2026.12.15-405"));
+check("stamp is 2026.12.15-406 (ship sweep)", buildSrc.includes("2026.12.15-406"));
 check("router store.get( count unchanged at 610 occurrences on the merged tree (production -386/-387 added 2 between -385 and -388; this chain adds none)", (routerSrc.match(/store\.get\(/g) || []).length === 610, String((routerSrc.match(/store\.get\(/g) || []).length));
 check("activation module owns the flag key", fs.readFileSync(path.join(ROOT, "netlify/functions/lib/national-activation.js"), "utf8").includes('config:nationalActivation'));
 check("gate exposes activation state", natSrc.includes("released_by_activation") && natSrc.includes("activationOn"));

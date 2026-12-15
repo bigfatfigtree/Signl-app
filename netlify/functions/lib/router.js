@@ -27358,6 +27358,11 @@ function pageDirectory396(summaryPages) {
         reads: s ? (s.engaged || 0) : 0,
         longestSec: s && s.longestSec !== undefined ? s.longestSec : null,
         lastViewedAt: s ? (s.lastViewedAt || null) : null,
+        // Build -406: per-open detail for the directory drill-down.
+        // The summary already computed s.recent (newest 25 opens with
+        // at/geo/ua/read/dwellSec) in the same handler; carrying it
+        // here adds no new store read (LOADER count unchanged).
+        recent: s ? (s.recent || []) : [],
       };
     });
     entries.sort((a, b) => {

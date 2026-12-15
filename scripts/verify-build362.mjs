@@ -37,8 +37,8 @@ function check(name, cond, extra) {
 function part(t) { console.log(`\n== ${t}`); }
 
 part("A. Stamp + wiring");
-check("stamp: -362 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.15-405";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-405"'));
-check("index.html loads /profile356.css at the -362 bust", indexHtml.includes('/profile356.css?v=2026.12.15-405'));
+check("stamp: -362 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.15-406";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-406"'));
+check("index.html loads /profile356.css at the -362 bust", indexHtml.includes('/profile356.css?v=2026.12.15-406'));
 
 part("B. Item 1 — Founding Creator emblem badges, both renderers");
 check("client label is a single string (K362_FOUNDING_LABEL)", appJs.includes('const K362_FOUNDING_LABEL = "Founding Creator";'));
@@ -136,7 +136,7 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -362 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-405", String(bootRes.headers.get("x-signl-build")));
+  check("bootstrap carries the -362 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-406", String(bootRes.headers.get("x-signl-build")));
   const boot = await bootRes.clone().json().catch(() => null);
   check("bootstrap carries the canonical language list (60-100)", !!boot && Array.isArray(boot.creatorLanguages) && boot.creatorLanguages.length >= 60 && boot.creatorLanguages.length <= 100 && boot.creatorLanguages.includes("Portuguese"), boot && String((boot.creatorLanguages || []).length));
 

@@ -37781,6 +37781,53 @@ async function adminPvTrackToggle394(category, on, el) {
 // d.directory, merged server-side from the static registry;
 // nothing new is fetched here. Partners starts open, the
 // other two start closed.
+// Build -406: per-open detail for a directory entry. Times are
+// shown in Eastern Time, durations come from dwellSec only (a
+// pre-v4 open with dwellSec null shows its read state and no
+// invented duration), and location is the network location:
+// where the connection appears to be, never a confirmed place.
+function adminDirWhenET406(iso) {
+  if (!iso) return "never";
+  try { return new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET"; } catch (err) { return ""; }
+}
+function adminDirLoc406(geo) {
+  if (!geo) return "";
+  const parts = [geo.city, geo.region, geo.country].map((x) => String(x || "").trim()).filter(Boolean);
+  return [...new Set(parts)].join(", ");
+}
+function adminDirDwell406(v) {
+  if (v.dwellSec !== null && v.dwellSec !== undefined) {
+    const s = Math.max(0, Math.round(Number(v.dwellSec) || 0));
+    if (s <= 1) return "opened briefly";
+    if (s >= 15) return `read ${pageViewDwellWords324(s)}`;
+    return `stayed ${pageViewDwellWords324(s)}`;
+  }
+  return v.read ? "read" : "quick look";
+}
+function adminDirOpenRow406(v) {
+  const loc = adminDirLoc406(v.geo);
+  const org = v.geo && v.geo.org ? String(v.geo.org) : "";
+  const device = pageViewDevice320(v.ua);
+  const dot = v.read
+    ? `<span style="position:absolute;left:-24px;top:4px;width:11px;height:11px;border-radius:50%;background:#2f9e6e"></span>`
+    : `<span style="position:absolute;left:-24px;top:4px;width:11px;height:11px;border-radius:50%;border:2px solid rgba(127,127,127,.55);box-sizing:border-box"></span>`;
+  const phrase = adminDirDwell406(v);
+  return `<div style="position:relative;padding-bottom:14px">${dot}<div style="font-size:14px">${esc(adminDirWhenET406(v.at))} · ${phrase.startsWith("read") ? `<strong>${esc(phrase)}</strong>` : esc(phrase)} · ${v.read ? "Read" : "Not a read"}</div>${loc ? `<div class="muted" style="font-size:12px">Network location (approximate): ${esc(loc)}</div>` : ""}${org ? `<div class="muted" style="font-size:12px">Network: ${esc(org)}${device ? ` · ${esc(device)}` : ""}</div>` : (device ? `<div class="muted" style="font-size:12px">${esc(device)}</div>` : "")}${v.referrer ? `<div class="muted" style="font-size:12px">from ${esc(v.referrer)}</div>` : ""}</div>`;
+}
+function adminDirDetail406(e) {
+  const rows = (e.recent || []).map(adminDirOpenRow406).join("");
+  return `<div class="dir406-detail" hidden style="margin-top:10px">
+    <strong style="font-size:15px">Every time this page was opened</strong>
+    <p class="small muted" style="margin:4px 0 10px">Newest first. Network location (approximate): where their connection appears to be, not necessarily where the person is. The network and device are the strongest signal we have for who opened it; no name or email is stored for an open.</p>
+    <div style="border-left:2px solid rgba(127,127,127,.3);margin:12px 0 2px 7px;padding-left:23px">${rows || `<div class="muted" style="font-size:13px">No opens recorded.</div>`}</div>
+  </div>`;
+}
+function adminDirEntryToggle406(btn) {
+  const wrap = btn.closest(".dir406-entry");
+  const det = wrap ? wrap.querySelector(".dir406-detail") : null;
+  if (det) { det.hidden = !det.hidden; btn.textContent = det.hidden ? "See every open" : "Hide opens"; }
+  return false;
+}
 function adminDirEntry396(e) {
   const traction = e.opens > 0
     ? `<div style="display:flex;align-items:flex-end;gap:16px;margin-top:4px">
@@ -37788,10 +37835,13 @@ function adminDirEntry396(e) {
         <div class="muted" style="font-size:13px;line-height:1.5">Last opened <strong style="color:inherit">${esc(pageViewWhen319(e.lastViewedAt))}</strong>${e.longestSec >= 15 ? `<br>Longest read <strong style="color:inherit">${esc(pageViewDwellWords324(e.longestSec))}</strong>` : ""}${e.reads > 0 ? `<br>Real reads <strong style="color:inherit">${fmtNum(e.reads)}</strong>` : ""}</div>
       </div>`
     : `<div class="muted" style="font-size:13px;margin-top:4px">No opens yet</div>`;
-  return `<div style="padding:10px 0;border-top:1px solid rgba(127,127,127,.25)">
+  const hasDetail = e.opens > 0 && Array.isArray(e.recent) && e.recent.length > 0;
+  const detail = hasDetail ? `<button type="button" class="btn small-btn ghost" style="margin-top:8px" onclick="return adminDirEntryToggle406(this)">See every open</button>${adminDirDetail406(e)}` : "";
+  return `<div class="dir406-entry" style="padding:10px 0;border-top:1px solid rgba(127,127,127,.25)">
     <strong style="font-size:15px">${esc(e.name)}</strong>
     <div style="font-size:13px;margin-top:2px"><a href="${esc(e.url)}" target="_blank" rel="noopener">magpielocal.com/for/${esc(e.slug)}</a></div>
     ${traction}
+    ${detail}
   </div>`;
 }
 function adminDirectoryHtml396(d) {
@@ -37815,7 +37865,7 @@ function adminDirectoryHtml396(d) {
   }).join("");
   return `<div class="panel" style="margin-top:6px">
     <strong style="font-size:17px">Outreach directory</strong>
-    <p class="small muted" style="margin:4px 0 2px">Everyone Magpie has built a page for, grouped by who they are. Tap a name's link to open their page.</p>
+    <p class="small muted" style="margin:4px 0 2px">Everyone Magpie has built a page for, grouped by who they are. Tap a name's link to open their page, or tap See every open to see each time a page was opened.</p>
     ${blocks}
   </div>`;
 }

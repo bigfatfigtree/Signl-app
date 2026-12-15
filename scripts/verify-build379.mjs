@@ -27,8 +27,8 @@ const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const themeCss = fs.readFileSync(path.join(ROOT, "public/theme-v3.css"), "utf8");
 
 console.log("== stamp ==");
-check("BUILD_ID is 2026.12.15-405", buildJs.includes('exports.BUILD_ID = "2026.12.15-405"'));
-check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-405"'));
+check("BUILD_ID is 2026.12.15-406", buildJs.includes('exports.BUILD_ID = "2026.12.15-406"'));
+check("shell stamp matches", indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-406"'));
 
 console.log("== server statics ==");
 check("mgrReadiness379 present", routerJs.includes("function mgrReadiness379(u)"));

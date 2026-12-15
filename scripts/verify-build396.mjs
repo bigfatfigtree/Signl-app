@@ -58,10 +58,10 @@ const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const routerSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 const appSrc = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
 
-check("BUILD_ID is 2026.12.15-405", buildJs.includes('exports.BUILD_ID = "2026.12.15-405"'));
+check("BUILD_ID is 2026.12.15-406", buildJs.includes('exports.BUILD_ID = "2026.12.15-406"'));
 check("shell stamp matches, no stale -395 in shell/build",
-  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-405"')
-  && (indexHtml.match(/2026\.12\.15-404/g) || []).length >= 5
+  indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-406"')
+  && (indexHtml.match(/2026\.12\.15-406/g) || []).length >= 5
   && !indexHtml.includes("2026.12.14-395") && !buildJs.includes("2026.12.14-395"));
 check("server: static registry + merge function exist",
   routerSrc.includes("const PAGE_DIRECTORY396 = [")
@@ -95,6 +95,18 @@ check("client: music subheads are Labels and Managers",
   appSrc.includes('["Labels", "Managers"]'));
 check("client: no em dashes in the -396 directory copy",
   !appSrc.slice(appSrc.indexOf("Build -396: the Outreach directory"), appSrc.indexOf("function pageViewToggle319(")).includes("—"));
+check("Build -406 server: directory entries carry per-open recent rows, no new store read",
+  routerSrc.includes("recent: s ? (s.recent || []) : []"));
+check("Build -406 client: per-open detail, toggle, ET time and honesty copy exist",
+  appSrc.includes("function adminDirDetail406(")
+  && appSrc.includes("function adminDirEntryToggle406(")
+  && appSrc.includes("function adminDirOpenRow406(")
+  && appSrc.includes("See every open")
+  && appSrc.includes("Every time this page was opened")
+  && appSrc.includes("Network location (approximate): where their connection appears to be, not necessarily where the person is")
+  && appSrc.includes('timeZone: "America/New_York"')
+  && appSrc.includes("opened briefly")
+  && appSrc.includes("Network: "));
 
 // --- B: behavioral --------------------------------------------
 console.log("== B: behavioral (fixture store) ==");
@@ -214,6 +226,64 @@ check("zero-open partners behind it sort by name A to Z",
 check("the seeded business and music entries sort first in their categories too",
   (dir[1].entries || [])[0] && dir[1].entries[0].slug === "biz-cafe-babu-9z6bxn953236"
   && music[0] && music[0].slug === "music-dualtone-lrc17xlysovm");
+
+// --- C: Build -406 per-open detail (payload + rendered) -------
+console.log("== C: Build -406 per-open detail ==");
+check("caxton entry carries 5 recent opens, newest first, summary counts unchanged",
+  !!cax && Array.isArray(cax.recent) && cax.recent.length === 5 && cax.recent[0].at === caxLast
+  && cax.recent.every((v, i) => i === 0 || cax.recent[i - 1].at >= v.at),
+  JSON.stringify(cax && cax.recent ? cax.recent.map((v) => v.at) : cax));
+check("caxton newest open carries dwell, read flag, geo and org from the summary",
+  !!cax && !!cax.recent[0] && cax.recent[0].dwellSec === 240 && cax.recent[0].read === true
+  && cax.recent[0].geo && cax.recent[0].geo.city === "Norfolk" && cax.recent[0].geo.region === "VA"
+  && cax.recent[0].geo.country === "United States" && cax.recent[0].geo.org === "Comcast Cable",
+  JSON.stringify(cax && cax.recent ? cax.recent[0] : null));
+check("business and music entries carry their recent opens; unseeded carries an empty list",
+  !!biz && Array.isArray(biz.recent) && biz.recent.length === 2
+  && !!mus && Array.isArray(mus.recent) && mus.recent.length === 1
+  && !!unseeded && Array.isArray(unseeded.recent) && unseeded.recent.length === 0);
+// Rendered output: extract the shipped client functions and run
+// them on the real payload entry (the -368 extraction pattern).
+function extractFn406(src, name) {
+  const start = src.indexOf(`function ${name}(`);
+  if (start < 0) return "";
+  let depth = 0; let end = -1;
+  for (let i = src.indexOf("{", start); i < src.length; i += 1) {
+    if (src[i] === "{") depth += 1;
+    else if (src[i] === "}") { depth -= 1; if (depth === 0) { end = i + 1; break; } }
+  }
+  return end > start ? src.slice(start, end) : "";
+}
+const fnNames406 = ["esc", "fmtNum", "pageViewWhen319", "pageViewDwellWords324", "pageViewDevice320", "adminDirWhenET406", "adminDirLoc406", "adminDirDwell406", "adminDirOpenRow406", "adminDirDetail406", "adminDirEntry396"];
+const fnSrc406 = fnNames406.map((n) => extractFn406(appSrc, n)).join("\n");
+check("render harness extracts every function the directory entry needs", fnSrc406.length > 1500 && fnNames406.every((n) => fnSrc406.includes(`function ${n}(`)), String(fnSrc406.length));
+let rendered406 = "";
+let renderedZero406 = "";
+let renderedNull406 = "";
+try {
+  const factory = new Function(`${fnSrc406}\nreturn { adminDirEntry396, adminDirDwell406 };`);
+  const rendered = factory();
+  rendered406 = rendered.adminDirEntry396(cax);
+  renderedZero406 = rendered.adminDirEntry396(unseeded);
+  renderedNull406 = rendered.adminDirEntry396({ slug: "x", name: "X", url: "https://magpielocal.com/for/x", opens: 1, reads: 1, longestSec: null, lastViewedAt: caxLast, recent: [{ at: caxLast, dwellSec: null, read: true, geo: GEO, ua: UA, referrer: "" }, { at: caxLast, dwellSec: 0, read: false, geo: GEO, ua: UA, referrer: "" }] });
+  check("null-dwell open shows its read state with no invented duration, and a 0s open reads opened briefly",
+    rendered.adminDirDwell406({ dwellSec: null, read: true }) === "read"
+    && rendered.adminDirDwell406({ dwellSec: null, read: false }) === "quick look"
+    && rendered.adminDirDwell406({ dwellSec: 0, read: false }) === "opened briefly");
+} catch (e) { check("render harness runs", false, String(e && e.message)); }
+check("rendered caxton entry shows the detail toggle and the plain heading",
+  rendered406.includes("See every open") && rendered406.includes("Every time this page was opened") && rendered406.includes("dir406-detail"));
+check("rendered caxton entry shows ET time, duration, read flag, full network location and network org",
+  rendered406.includes(" ET") && rendered406.includes("read 4 min") && rendered406.includes("Read")
+  && rendered406.includes("Network location (approximate): Norfolk, VA, United States")
+  && rendered406.includes("Network: Comcast Cable") && rendered406.includes("iPhone"),
+  rendered406.slice(0, 600));
+check("rendered detail carries the location and identity honesty lines",
+  rendered406.includes("not necessarily where the person is") && rendered406.includes("no name or email is stored"));
+check("rendered zero-open entry keeps No opens yet and has no dead detail toggle",
+  renderedZero406.includes("No opens yet") && !renderedZero406.includes("See every open"));
+check("rendered null-dwell entry invents no duration for that open",
+  renderedNull406.includes("<strong>read</strong>") && renderedNull406.includes("opened briefly") && !renderedNull406.includes("read 0 sec"));
 
 console.log(`\nverify-build396: ${passed} passed, ${failed} failed`);
 if (failed) { console.log("FAILURES:", failures.join(" | ")); process.exit(1); }
