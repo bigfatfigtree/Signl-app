@@ -43,6 +43,7 @@ function cleanArtistRow(a) {
     genre: cleanStr(a.genre, 60),
     homeBase: cleanStr(a.homeBase, 80),
     musicLinks: cleanStr(a.musicLinks, 300),
+    spotifyUrl: cleanStr(a.spotifyUrl, 300),
   };
 }
 
@@ -64,6 +65,9 @@ function cleanDateRow(d) {
     date: cleanStr(d.date, 40),
     city: cleanStr(d.city, 80),
     venue: cleanStr(d.venue, 80),
+    artistName: cleanStr(d.artistName, 80),
+    ticketUrl: cleanStr(d.ticketUrl, 400),
+    tracking: d.tracking === "code-tracked" ? "code-tracked" : d.tracking === "click-only" ? "click-only" : "",
   };
 }
 
@@ -85,6 +89,13 @@ function sanitizeMusicProfile(src, kind) {
     roster: kind === "label" ? roster : [],
     rooms: kind === "promoter" ? rooms : [],
     dates,
+    spotifyUrl: cleanStr(s.spotifyUrl, 300),
+    smartLinkUrl: cleanStr(s.smartLinkUrl, 400),
+    smartLinkLabel: cleanStr(s.smartLinkLabel, 80),
+    bandsintownApproved: s.bandsintownApproved === true,
+    moments: (Array.isArray(s.moments) ? s.moments : []).map((mm) => mm && typeof mm === "object" ? { what: cleanStr(mm.what, 200), link: cleanStr(mm.link, 400), city: cleanStr(mm.city, 80), at: cleanStr(mm.at, 40) } : null).filter((mm) => mm && mm.what).slice(0, 40),
+    fitFlags: cleanList(s.fitFlags, 200, 80),
+    ownNumbers: (Array.isArray(s.ownNumbers) ? s.ownNumbers : []).map((n) => n && typeof n === "object" ? { label: cleanStr(n.label, 80), value: cleanStr(n.value, 80), at: cleanStr(n.at, 40) } : null).filter((n) => n && n.label).slice(0, 20),
   };
 }
 
@@ -107,6 +118,13 @@ function musicPayloadFor(user) {
     roster: p.roster,
     rooms: p.rooms,
     dates: p.dates,
+    spotifyUrl: p.spotifyUrl,
+    smartLinkUrl: p.smartLinkUrl,
+    smartLinkLabel: p.smartLinkLabel,
+    bandsintownApproved: p.bandsintownApproved,
+    moments: p.moments,
+    fitFlags: p.fitFlags,
+    ownNumbers: p.ownNumbers,
   };
 }
 
@@ -131,4 +149,23 @@ function musicHomeFor(user) {
   };
 }
 
-module.exports = { MUSIC_KINDS, isMusicKind, musicSettingOf, musicKindOf, sanitizeMusicProfile, musicPayloadFor, musicHomeFor, cleanArtistRow, cleanRoomRow, cleanDateRow };
+function cleanMusicCampaign(mc) {
+  if (!mc || typeof mc !== "object") return null;
+  const use = ["release", "show", "merch"].includes(mc.use) ? mc.use : null;
+  if (!use) return null;
+  const s = (v, n) => cleanStr(v, n);
+  const dr = mc.dateRef && typeof mc.dateRef === "object" ? { title: s(mc.dateRef.title, 120), date: s(mc.dateRef.date, 40), city: s(mc.dateRef.city, 80), venue: s(mc.dateRef.venue, 80) } : null;
+  return {
+    arm: "streetteam", use,
+    artistName: s(mc.artistName, 80),
+    dateRef: dr,
+    format: use === "release" && ["single", "ep", "album"].includes(mc.format) ? mc.format : null,
+    showType: use === "show" ? s(mc.showType, 60) : null,
+    song: mc.song && typeof mc.song === "object" ? { title: s(mc.song.title, 120), tiktokSoundUrl: s(mc.song.tiktokSoundUrl, 400), instagramAudioUrl: s(mc.song.instagramAudioUrl, 400), mayUseSong: true } : null,
+    links: mc.links && typeof mc.links === "object" ? { presaveUrl: s(mc.links.presaveUrl, 400), ticketUrl: s(mc.links.ticketUrl, 400), storeUrl: s(mc.links.storeUrl, 400), smartLinkUrl: s(mc.links.smartLinkUrl, 400) } : {},
+    product: use === "merch" && mc.product && typeof mc.product === "object" ? { name: s(mc.product.name, 120), price: Math.max(0, Number(mc.product.price) || 0), stock: Math.max(0, parseInt(mc.product.stock, 10) || 0) } : null,
+    offersMix: cleanList(mc.offersMix, 12, 200),
+    tracking: mc.tracking === "code-tracked" ? "code-tracked" : "click-only",
+  };
+}
+module.exports = { MUSIC_KINDS, isMusicKind, musicSettingOf, musicKindOf, sanitizeMusicProfile, musicPayloadFor, musicHomeFor, cleanArtistRow, cleanRoomRow, cleanDateRow, cleanMusicCampaign };

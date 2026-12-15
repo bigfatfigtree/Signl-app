@@ -11002,6 +11002,7 @@ function feedCreatorCard226Html(c, opts) {
       ${cats ? `<div class="fc372-ints">${esc(cats)}</div>` : ""}
       ${p.paidRate ? `<div class="fc372-rate"><span class="fc372-ratel">${J226("Paid booking", "Reserva pagada")}</span><span class="fc372-ratev">${sym}${fmtPrice(p.paidRate)}</span></div>` : `<div class="fc372-rate"><span class="fc372-ratel">${p.compOpen !== false ? J226("Comped visits open", "Visitas en cortesía abiertas") : J226("Paid bookings only", "Solo reservas pagadas")}</span></div>`}
       ${compChip372Html(c)}
+      ${c.music ? `<div class="fc372-ints" data-st-music="1">${esc((c.music.genres || []).join(" · "))}${c.music.fitLine ? `<div style="font-weight:800;color:#0B3556;margin-top:3px">${esc(c.music.fitLine)}</div>` : ""}</div>` : ""}
       ${opts.preview ? "" : `<div class="u226-acts"><button type="button" class="btn u226-primary" onclick="startOffer('${c.userId}')">${J226("Book", "Reservar")} ${esc(first)}</button><button type="button" class="btn ghost u226-secondary" onclick="openCreatorProfile('${c.userId}')">${J226("See profile", "Ver perfil")}</button></div>`}
       ${topChannel372Html(c)}
     </div>
@@ -12404,10 +12405,7 @@ function renderMusicDash() {
   if (!m) return renderBusinessDash();
   const view = window.__stView || "home";
   if (view === "menu") return renderMusicMenu(m);
-  if (view === "find") {
-    app.innerHTML = `${stStyle()}<div class="st-page">${stHead(m)}<div class="st-sec">Find creators</div><div class="st-card"><p class="st-note" style="margin-top:0">Ranked by local followers in the city your date is in. Music fit is computed for buyers only, and it rides this surface when the full Find surface ships.</p></div>${stTermsLine()}${stBotBar("find")}</div>`;
-    return false;
-  }
+  if (view !== "home" && view !== "maggie" && view !== "notifications") { app.innerHTML = renderStScreen(m, view); setTimeout(() => { if (view === "find") stLoadFind(m); if (view === "campaigns" || view === "reports") stLoadCampaigns(); if (view === "report") stLoadReport(); if (view === "saved" || view === "grow") stLoadSaved(); if (view === "proof") stLoadProof(); if (view === "wallet" || view === "settlement") stLoadWallet(m); if (view === "connections") stLoadConnections(m); if (view === "create-show" || view === "create-merch") stLoadConnections(m); }, 40); return false; }
   if (view === "maggie" || view === "notifications") {
     app.innerHTML = `${stStyle()}<div class="st-page">${stHead(m)}<div class="st-sec">${view === "maggie" ? "Maggie" : "Notifications"}</div><div class="st-card"><p class="st-note" style="margin-top:0">${view === "maggie" ? "Talk to Maggie from your business home. Your music account rides the same login and the same inbox." : "Your notifications ride the same bell as every Magpie account."}</p></div>${stBotBar(view)}</div>`;
     return false;
@@ -12427,7 +12425,7 @@ function renderMusicDash() {
       <p class="st-note">The rescue push is the front door for a slow date: fresh local voices and a giveaway pair first, spent only in this city. Dates here carry the artist&rsquo;s name only. The artist does not need to be on any roster.</p>`;
   } else {
     body = `<div class="st-sec">Coming up &middot; Your dates</div><div class="st-card">${stDatesHtml(m)}</div>
-      <div class="st-sec">Your tour</div><div class="st-card"><p class="st-note" style="margin-top:0">A few dates in a row sit here as one tour: same offers, next city, worked city by city.</p><button type="button" class="st-btn" onclick="return stGo('menu')">Start a campaign</button></div>
+      <div class="st-sec">Your tour</div><div class="st-card"><button type="button" class="st-mrow" onclick="return stGo('route')"><div style="flex:1"><div class="h">Spring route, one tour</div><div class="s">A few dates in a row sit here as one tour: same offers, next city, worked city by city.</div></div><span class="chev">&rsaquo;</span></button><button type="button" class="st-btn" onclick="return stGo('create')">Start a campaign</button></div>
       <div class="st-sec">Needs you</div><div class="st-card"><p class="st-note" style="margin-top:0">Nothing needs you right now. Accepted offers, posts due, and slow dates land here first.</p></div>`;
   }
   app.innerHTML = `${stStyle()}
@@ -12439,9 +12437,149 @@ function renderMusicDash() {
   </div>`;
   return false;
 }
+// ---------- Build -390: Street Team working screens ----------
+function stVal(id) { const e = document.getElementById(id); return e ? e.value.trim() : ""; }
+function stTermsBlock() { return `<div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">The terms, plainly</div><p class="st-note" style="margin-top:4px">Creators keep 97% of paid bookings. Paid posts carry one 90-day license. Your first campaign is free. You still pay or comp the creator. Offers are open: offer whatever you want, the same way any business on Magpie can.</p></div>`; }
+function stScreenShell(m, title, body) { return `${stStyle()}<div class="st-page">${stHead(m)}<div class="st-sec">${esc(title)}</div>${body}${stBotBar("x")}</div>`; }
+function stCreateState() { if (!window.__stCreate) window.__stCreate = { use: "release", mix: [], picks: {}, cards: [], sent: 0 }; return window.__stCreate; }
+function stMixToggle(v) { const s = stCreateState(); const i = s.mix.indexOf(v); if (i > -1) s.mix.splice(i, 1); else s.mix.push(v); renderMusicDash(); return false; }
+function stUseSet(u) { stCreateState().use = u; window.__stView = "create-" + u; render(); return false; }
+function stCreateForm(m) {
+  const s = stCreateState(); const use = s.use;
+  const mixOpts = use === "show" ? ["Paid post", "Just tickets to your show for them to post about.", "Backstage", "A giveaway pair", "Something of your own"] : use === "merch" ? ["The piece itself", "Paid post", "The bundle", "Fan-designed next drop", "Something of your own"] : ["Paid post", "Sound-usage push", "First listen / react", "A giveaway pair", "Something of your own"];
+  const mix = mixOpts.map((o) => `<button type="button" class="st-doorcard${s.mix.includes(o) ? " on" : ""}" style="margin-top:10px" onclick="return stMixToggle('${esc(o)}')"><div style="flex:1"><div class="h" style="font-size:14.5px">${esc(o)}</div></div>${s.mix.includes(o) ? `<span class="st-tick"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span>` : ""}</button>`).join("");
+  let fields = "";
+  if (use === "release") fields = `<div class="st-card"><div class="cn" style="font-weight:800">The project</div>
+    <label class="st-lab">Format</label><select id="st-c-format" class="st-in"><option value="single">Single</option><option value="ep">EP</option><option value="album">Album</option></select>
+    <label class="st-lab">Project title</label><input id="st-c-title" class="st-in" placeholder="Neon Weather">
+    <label class="st-lab">Focus track</label><input id="st-c-song" class="st-in" placeholder="Neon Weather">
+    <label class="st-lab">Release date</label><input id="st-c-date" class="st-in" placeholder="Fri Apr 24">
+    <label class="st-lab">Pre-save link</label><input id="st-c-presave" class="st-in" placeholder="presave link">
+    <label class="st-lab">City</label><input id="st-c-city" class="st-in" value="${esc(m.homeBase || "")}">
+    <div class="cn" style="font-weight:800;margin-top:14px">Your song, attached once</div><p class="st-note" style="margin-top:4px">Attach the song once, here. The offer a creator receives carries the song and its sound links with it, and the offer says it plainly: you may use this song in your post for this campaign.</p>
+    <label class="st-lab">TikTok sound link</label><input id="st-c-tiktok" class="st-in" placeholder="TikTok sound link">
+    <label class="st-lab">Instagram audio page</label><input id="st-c-insta" class="st-in" placeholder="Instagram audio page"></div>`;
+  else if (use === "show") fields = `<div class="st-card"><div class="cn" style="font-weight:800">The show</div>
+    <label class="st-lab">Show type</label><select id="st-c-showtype" class="st-in"><option>Headline</option><option>Support</option><option>Festival</option><option>Residency</option><option>Listening party</option></select>
+    <p class="st-note" style="margin-top:4px">A support slot changes the offers: no backstage promise, and tickets may not exist yet, so paid posts and a giveaway lead instead.</p>
+    <label class="st-lab">Venue</label><input id="st-c-venue" class="st-in" placeholder="The Foundry">
+    <label class="st-lab">Date</label><input id="st-c-date" class="st-in" placeholder="Fri Mar 13">
+    <label class="st-lab">City</label><input id="st-c-city" class="st-in" value="${esc(m.homeBase || "")}">
+    <label class="st-lab">Ticket link</label><input id="st-c-ticket" class="st-in" placeholder="Ticket link">
+    <label class="st-lab">Ticket face value, for comp value</label><input id="st-c-cap" class="st-in" value="60"></div>
+    <div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">How the tickets reach creators</div><p class="st-note" style="margin-top:4px">Each creator gets their own ticket link, issued with the offer; clicks and sales on it land in the report under their name. <span id="st-eb-state">Checking Eventbrite.</span></p></div>`;
+  else fields = `<div class="st-card"><div class="cn" style="font-weight:800">The product</div>
+    <label class="st-lab">Product name</label><input id="st-c-product" class="st-in" placeholder="Harbor tour tee">
+    <label class="st-lab">Price</label><input id="st-c-price" class="st-in" value="35">
+    <label class="st-lab">Store link</label><input id="st-c-store" class="st-in" placeholder="Store link">
+    <label class="st-lab">Stock count</label><input id="st-c-stock" class="st-in" value="240">
+    <label class="st-lab">Drop date</label><input id="st-c-date" class="st-in" placeholder="Fri Apr 3">
+    <label class="st-lab">City</label><input id="st-c-city" class="st-in" value="${esc(m.homeBase || "")}"></div>
+    <div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">How the codes reach creators</div><p class="st-note" style="margin-top:4px">Each creator gets their own merch code and store link with the seeding offer; sales on their code land in the report under their name. <span id="st-shop-state">Checking your store.</span></p></div>`;
+  return stScreenShell(m, use === "release" ? "A release" : use === "show" ? "A show" : "A merch drop", `${fields}<div class="st-sec">What creators get, pick any mix</div>${mix}<p class="st-note">These are ideas, not a menu. Merch, studio time, a feature, a first listen: write in whatever you want to offer.</p><label class="st-lab">Something of your own</label><input id="st-c-custom" class="st-in" placeholder="Write in whatever you want to offer">${stTermsBlock()}<button type="button" class="st-btn" onclick="return stPickCreators()">Pick creators</button><div id="st-create-note"></div>`);
+}
+function stPickCreators() {
+  const s = stCreateState(); const use = s.use;
+  const mc = { arm: "streetteam", use, artistName: "", dateRef: { title: stVal("st-c-title") || stVal("st-c-product") || "Show", date: stVal("st-c-date"), city: stVal("st-c-city"), venue: stVal("st-c-venue") }, format: stVal("st-c-format") || null, showType: stVal("st-c-showtype") || null, song: use === "release" ? { title: stVal("st-c-song"), tiktokSoundUrl: stVal("st-c-tiktok"), instagramAudioUrl: stVal("st-c-insta"), mayUseSong: true } : null, links: { presaveUrl: stVal("st-c-presave"), ticketUrl: stVal("st-c-ticket"), storeUrl: stVal("st-c-store"), smartLinkUrl: "" }, product: use === "merch" ? { name: stVal("st-c-product"), price: Number(stVal("st-c-price")) || 0, stock: Number(stVal("st-c-stock")) || 0 } : null, offersMix: [...s.mix, stVal("st-c-custom")].filter(Boolean), tracking: "click-only" };
+  const m = musicPayloadOf(state.user); mc.artistName = m ? m.displayName : "";
+  window.__stCampaign = { mc, cap: Number(stVal("st-c-cap")) || 60, title: mc.dateRef.title };
+  window.__stView = "find"; render(); return false;
+}
+async function stLoadFind(m) {
+  const el = document.getElementById("st-find-list"); if (!el) return;
+  const city = (document.getElementById("st-find-city") || {}).value || "";
+  const genre = (document.getElementById("st-find-genre") || {}).value || "";
+  const fit = (document.getElementById("st-find-fit") || {}).value || "";
+  try {
+    const data = await api("GET", `/discover?market=${encodeURIComponent(city || m.homeBase || "")}&genre=${encodeURIComponent(genre)}`);
+    let cards = data.creators || [];
+    if (fit === "fits") cards = cards.filter((c) => c.music && c.music.fitLine === "Fits your sound");
+    stCreateState().cards = cards;
+    el.innerHTML = cards.length ? cards.map((c) => `<div>${feedCreatorCard226Html(c)}<div class="st-card" style="margin-top:8px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${stCreateState().picks[c.userId] ? "checked" : ""} onchange="stPickToggle('${c.userId}')"> Pick ${esc(c.name || "")}</label><button type="button" class="st-mrow" onclick="return stFlagFit('${c.userId}')"><div style="flex:1"><div class="h" style="font-size:13px">This fit is not right</div></div></button></div></div>`).join("") : `<div class="st-card"><p class="st-note" style="margin-top:0">No creators came back for that city yet. Try your home city, or save a bench under Grow a city.</p></div>`;
+    stPicksBand();
+  } catch (e) { el.innerHTML = `<div class="st-card"><p class="st-note" style="margin-top:0">Find did not load. Try again in a moment.</p></div>`; }
+}
+function stPickToggle(id) { const s = stCreateState(); if (s.picks[id]) delete s.picks[id]; else s.picks[id] = true; stPicksBand(); return false; }
+function stPicksBand() {
+  const band = document.getElementById("st-picks-band"); if (!band) return; const s = stCreateState();
+  const picked = s.cards.filter((c) => s.picks[c.userId]);
+  if (!window.__stCampaign || !picked.length) { band.innerHTML = ""; return; }
+  const local = picked.reduce((n, c) => n + (localFollowers226(c) || 0), 0);
+  const cost = picked.reduce((n, c) => n + ((c.profile && c.profile.paidRate) || 0), 0);
+  band.innerHTML = `<div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">${fmtFull(local)} local followers reached</div><p class="st-note" style="margin-top:4px">Your picks, ${picked.length} post${picked.length === 1 ? "" : "s"} at $${fmtFull(cost)} total cost of your picks.</p><button type="button" class="st-btn" onclick="return stSendOffers()">Send the offers</button><div id="st-send-note"></div></div>`;
+}
+async function stFlagFit(id) { try { await api("POST", "/streetteam/fitflag", { creatorId: id }); showToast("Thanks. That fit is hidden for you and gets checked."); const m = musicPayloadOf(state.user); stLoadFind(m); } catch (e) {} return false; }
+async function stSendOffers() {
+  const s = stCreateState(); const camp = window.__stCampaign; if (!camp) return false;
+  const picked = s.cards.filter((c) => s.picks[c.userId]); const note = document.getElementById("st-send-note");
+  let first = true; let sent = 0;
+  for (const c of picked) {
+    const paid = camp.mc.offersMix.includes("Paid post") && c.profile && c.profile.paidRate;
+    const body = paid ? { title: camp.title, kind: "paid", cashRate: c.profile.paidRate, whatComped: camp.mc.offersMix.join(", "), spots: 1, creatorId: c.userId, musicCampaign: camp.mc, freeFirstCampaign: first } : { title: camp.title, kind: "comp", dollarCap: camp.cap, whatComped: camp.mc.offersMix.join(", ") || "Just tickets to your show for them to post about.", spots: 1, creatorId: c.userId, musicCampaign: camp.mc, freeFirstCampaign: first };
+    try { await api("POST", "/offers", body); sent++; first = false; } catch (e) { if (note) note.innerHTML = `<p class="st-note">${esc(e.message || "One offer did not send.")}</p>`; }
+  }
+  if (note) note.innerHTML = `<p class="st-note">${sent} offer${sent === 1 ? "" : "s"} sent. See them under Campaigns.</p>`;
+  return false;
+}
+async function stLoadCampaigns() { const el = document.getElementById("st-campaigns"); if (!el) return; try { const d = await api("GET", "/streetteam/campaigns"); el.innerHTML = d.offers && d.offers.length ? d.offers.map((o) => `<button type="button" class="st-mrow" onclick="return stOpenReport('${o.id}')"><div style="flex:1"><div class="h">${esc(o.title)}</div><div class="s">${esc(o.status)}${o.musicCampaign ? ` · ${esc(o.musicCampaign.use)} · ${esc(o.musicCampaign.artistName || "")}` : ""}</div></div><span class="chev">&rsaquo;</span></button>`).join("") : `<p class="st-note" style="margin-top:0">No campaigns yet. Start one and it sits here, with its real status word.</p>`; } catch (e) { el.innerHTML = `<p class="st-note" style="margin-top:0">Campaigns did not load.</p>`; } }
+function stOpenReport(id) { window.__stReportId = id; window.__stView = "report"; render(); return false; }
+async function stLoadReport() { const el = document.getElementById("st-report"); if (!el || !window.__stReportId) return; try { const d = await api("GET", `/streetteam/report?offerId=${encodeURIComponent(window.__stReportId)}`); const r = d.report; const rows = (r.perCreator || []).map((pc) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(pc.creatorId)}</div><div class="cs">${(pc.posts || []).map((po) => esc(po.url || "Post link pending")).join(" · ") || "No posts yet"}${typeof pc.views === "number" ? ` · ${fmtFull(pc.views)} views` : ""}${pc.clicks ? ` · ${fmtFull(pc.clicks)} ticket clicks` : ""}${pc.ticketsSold ? ` · ${pc.ticketsSold} tickets sold on their own link` : ""}${pc.doorCheckIn ? ` · Door check-in: ${esc(String(pc.doorCheckIn))}` : ""}</div></div></div>`).join(""); el.innerHTML = `<div class="cn" style="font-weight:800">${esc(r.offer.title)}</div><p class="st-note" style="margin-top:4px">${fmtFull(r.postsLive)} posts live · ${fmtFull(r.totalViews)} views so far · ${fmtFull(r.totalClicks)} ticket clicks</p><p class="st-note">What it cost: creator payments $${fmtFull(r.cost.creatorPayments)} + comps at face value $${fmtFull(r.cost.compsAtFaceValue)} = $${fmtFull(r.cost.total)} total for this push.</p>${rows || `<p class="st-note">No posts yet. Posts, clicks, and sales land here as they come in.</p>`}`; } catch (e) { el.innerHTML = `<p class="st-note" style="margin-top:0">That report did not load.</p>`; } }
+async function stLoadSaved() { const el = document.getElementById("st-saved"); if (!el) return; try { const d = await api("GET", "/favorites"); const cards = d.creators || []; el.innerHTML = cards.length ? cards.map((c) => feedCreatorCard226Html(c)).join("") : `<p class="st-note" style="margin-top:0">No saved creators yet. Save a voice from Find and they sit here, city by city.</p>`; } catch (e) { el.innerHTML = `<p class="st-note" style="margin-top:0">Saved creators did not load.</p>`; } }
+async function stLoadProof() { const el = document.getElementById("st-proof"); if (!el) return; try { const d = await api("GET", "/streetteam/proof"); const cities = Object.keys(d.proof || {}); el.innerHTML = cities.length ? cities.map((city) => `<div class="st-sec">${esc(city)}</div>` + d.proof[city].map((po) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(po.url || "Post")}</div><div class="cs">${po.reportUrl ? `<a href="${esc(po.reportUrl)}">Report link</a>` : "No report link yet"}</div></div></div>`).join("")).join("") : `<p class="st-note" style="margin-top:0">No posts yet. Every post using your songs, by city, lands here, ready for pitching and brand talks.</p>`; } catch (e) { el.innerHTML = `<p class="st-note" style="margin-top:0">Your proof file did not load.</p>`; } }
+async function stLoadWallet(m) { const el = document.getElementById("st-wallet"); if (!el) return; try { const d = await api("GET", "/streetteam/campaigns"); const offs = d.offers || []; el.innerHTML = offs.length ? offs.map((o) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(o.title)}</div><div class="cs">${esc(o.status)} · ${o.kind === "paid" ? `$${fmtFull(o.cashRate || o.dollarCap || 0)}` : `Comp at $${fmtFull(o.dollarCap || 0)} face value`}</div></div></div>`).join("") : `<p class="st-note" style="margin-top:0">Nothing spent yet. What you have spent, what is held, and receipts land here from your bookings.</p>`; } catch (e) { el.innerHTML = `<p class="st-note" style="margin-top:0">Wallet did not load.</p>`; } }
+async function stLoadConnections(m) { try { const d = await api("GET", "/streetteam/connections"); const eb = d.connections.eventbrite; const el = document.getElementById("st-eb-card"); if (el) el.innerHTML = eb.connected ? `Connected as ${esc(eb.connectedAs || "your Eventbrite")}. <button type="button" class="st-mrow" onclick="return stEbDisconnect()"><div style="flex:1"><div class="h" style="font-size:13px">Disconnect</div></div></button>` : eb.configured ? `<button type="button" class="st-btn" onclick="return stGo('eb-flow')">Connect Eventbrite</button>` : `<p class="st-note" style="margin-top:0">Eventbrite is not set up on Magpie yet. Your dates still run on Magpie tracked links, labelled click-only.</p>`; const sh = document.getElementById("st-shop-card"); if (sh) sh.innerHTML = d.connections.shopify.connected ? `Connected as ${esc(d.connections.shopify.connectedAs || "your store")}` : `Not connected. Merch drops still run on tracked store links, and each creator gets their own store link in their post.`; const sp = document.getElementById("st-spotify-note"); if (sp && d.music && d.music.spotifyUrl) sp.textContent = d.music.spotifyUrl + " · Linked"; } catch (e) {} }
+async function stEbStart() { try { const d = await api("POST", "/streetteam/connections/eventbrite/start"); if (d.available && d.authorizeUrl) { location.href = d.authorizeUrl; } else { showToast(d.note || "Eventbrite is not set up yet."); } } catch (e) { showToast("Eventbrite did not start."); } return false; }
+async function stEbDisconnect() { try { await api("POST", "/streetteam/connections/eventbrite/disconnect"); render(); } catch (e) {} return false; }
+async function stSaveSpotify() { try { const d = await api("POST", "/streetteam/connections/spotify", { url: stVal("st-spotify"), artistName: stVal("st-spotify-artist") }); showToast(d.spotify && d.spotify.title ? `Linked: ${d.spotify.title}` : "Spotify link saved."); render(); } catch (e) { showToast("That link did not save."); } return false; }
+async function stSaveSmart() { try { await api("POST", "/streetteam/connections/smartlink", { url: stVal("st-smart"), label: "" }); showToast("Smart link saved."); render(); } catch (e) {} return false; }
+async function stBtLookup(importIt) { const out = document.getElementById("st-bt-out"); try { const d = await api("POST", "/streetteam/connections/bandsintown/lookup", { artistName: stVal("st-bt-name"), import: !!importIt }); if (out) out.innerHTML = !d.available ? esc(d.note || "") : d.found ? `Found: ${esc(d.artist.name)} with ${(d.events || []).length} dates.${importIt ? " Dates added to your route." : ""}` : "Not found yet."; if (importIt) render(); } catch (e) { if (out) out.textContent = "That lookup did not run."; } return false; }
+async function stBtApprove() { try { await api("POST", "/streetteam/connections/bandsintown/approve"); showToast("Bandsintown approved for the roster."); render(); } catch (e) {} return false; }
+async function stAddDateLink() { try { await api("POST", "/streetteam/dates", { date: { title: stVal("st-dl-title"), kind: "show", date: stVal("st-dl-date"), city: stVal("st-dl-city"), venue: stVal("st-dl-venue"), ticketUrl: stVal("st-dl-url"), tracking: "click-only" } }); showToast("Date added, labelled click-only."); render(); } catch (e) { showToast("That date did not save."); } return false; }
+async function stAddMoment() { try { await api("POST", "/streetteam/moments", { moment: { what: stVal("st-mo-what"), link: stVal("st-mo-link"), city: stVal("st-mo-city") } }); render(); } catch (e) {} return false; }
+function stMomentPush(i) { const m = musicPayloadOf(state.user); const mo = m && m.moments ? m.moments[i] : null; if (mo) { stCreateState().use = "release"; window.__stView = "create"; render(); } return false; }
+function renderStScreen(m, view) {
+  const P = (t, b) => stScreenShell(m, t, b);
+  if (view === "create") return P("Start a campaign", `<div class="st-card"><p class="st-note" style="margin-top:0">Pick what this push is for. Fields first, then the offer mix, then your creators.</p></div>${["release", "show", "merch"].map((u) => `<button type="button" class="st-doorcard" style="margin-top:10px" onclick="return stUseSet('${u}')"><div style="flex:1"><div class="h">${u === "release" ? "A release" : u === "show" ? "A show" : "A merch drop"}</div><div class="s">${u === "release" ? "A single, an EP, or the album, in phases." : u === "show" ? "One date, three windows: presale, on-sale, show night." : "A drop is a small release day: creators wear the piece, in their city, on the day."}</div></div><span class="chev">&rsaquo;</span></button>`).join("")}`);
+  if (view.startsWith("create-")) { stCreateState().use = view.slice(7); return stCreateForm(m); }
+  if (view === "find") return P("Find creators", `<div class="st-card"><p class="st-note" style="margin-top:0">Ranked by how many of their followers live in the city, shown before you choose. Picks are matched on musical taste and ranked by local followers in each city.</p><label class="st-lab">City</label><input id="st-find-city" class="st-in" value="${esc(m.homeBase || "")}"><label class="st-lab">Genre / sound</label><input id="st-find-genre" class="st-in" placeholder="Americana"><label class="st-lab">Music fit</label><select id="st-find-fit" class="st-in"><option value="">Any</option><option value="fits">Fits your sound</option></select><label class="st-lab">Audience</label><input id="st-find-aud" class="st-in" placeholder="Any audience"><button type="button" class="st-btn" onclick="return stLoadFind(musicPayloadOf(state.user))">Search</button></div><div id="st-picks-band"></div><div id="st-find-list" style="margin-top:12px"></div>`);
+  if (view === "campaigns") return P("Campaigns", `<div class="st-card" id="st-campaigns"><p class="st-note" style="margin-top:0">Loading.</p></div>`);
+  if (view === "report") return P("Campaign report", `<div class="st-card" id="st-report"><p class="st-note" style="margin-top:0">Loading.</p></div>`);
+  if (view === "reports") return P("Reports", `<div class="st-card" id="st-campaigns"><p class="st-note" style="margin-top:0">Pick a campaign to open its report. Posts, clicks, entries, and seats proven, ready to forward.</p></div>`);
+  if (view === "route") { const shows = (m.dates || []).filter((d) => d.kind === "show"); return P("Tour route", `<div class="st-card"><div class="cn" style="font-weight:800">Same offers, next city</div><p class="st-note" style="margin-top:4px">The terms you set for one city carry to each next city as they are. Change them for one city only where that city needs it, and the rest of the route keeps the original terms.</p></div><div class="st-card" style="margin-top:12px">${shows.length ? shows.map((d) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(d.city || d.title)}</div><div class="cs">${esc(d.title)}${d.venue ? ` · ${esc(d.venue)}` : ""}${d.tracking ? ` · ${esc(d.tracking)}` : ""}</div></div>${d.date ? `<div class="st-cd"><div class="n">${esc(d.date)}</div><div class="l">Date</div></div>` : ""}</div>`).join("") : `<p class="st-note" style="margin-top:0">No show dates yet. Add dates and they sit here as one route, worked city by city.</p>`}</div>`); }
+  if (view === "dates") return P("Your dates", `<div class="st-card">${stDatesHtml(m)}</div><div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">Add a date</div><label class="st-lab">Title</label><input id="st-d-title" class="st-in"><label class="st-lab">Date</label><input id="st-d-date" class="st-in" placeholder="Fri Mar 13"><label class="st-lab">City</label><input id="st-d-city" class="st-in"><label class="st-lab">Venue</label><input id="st-d-venue" class="st-in"><button type="button" class="st-btn" onclick="return stAddDateForm()">Add the date</button></div>`);
+  if (view === "roster") return P("Your artists", `<div class="st-card">${(m.roster || []).length ? m.roster.map((a) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(a.name)}</div><div class="cs">${esc([a.genre, a.homeBase].filter(Boolean).join(" · "))}${a.spotifyUrl ? ` · Spotify linked` : ""}</div></div></div>`).join("") : `<p class="st-note" style="margin-top:0">No artists yet.</p>`}</div><div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">Add an artist</div><label class="st-lab">Name</label><input id="st-a-name" class="st-in"><label class="st-lab">Genre</label><input id="st-a-genre" class="st-in"><label class="st-lab">Home base</label><input id="st-a-home" class="st-in"><label class="st-lab">Music links, so a creator can hear the songs before they say yes</label><input id="st-a-links" class="st-in"><label class="st-lab">Spotify artist page</label><input id="st-a-spotify" class="st-in"><button type="button" class="st-btn" onclick="return stAddArtistForm()">Add the artist</button></div>`);
+  if (view === "rooms") return P("Your venues and rooms", `<div class="st-card">${(m.rooms || []).length ? m.rooms.map((r) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(r.name)}</div><div class="cs">Capacity ${esc(String(r.capacity || ""))}</div></div></div>`).join("") : `<p class="st-note" style="margin-top:0">No rooms yet.</p>`}</div><div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">Add a room</div><label class="st-lab">Room name</label><input id="st-r-name" class="st-in"><label class="st-lab">Capacity</label><input id="st-r-cap" class="st-in"><button type="button" class="st-btn" onclick="return stAddRoomForm()">Add the room</button></div>`);
+  if (view === "connections") return P("Connections", `<p class="st-note">Connect the tools you already use. Magpie issues a per-creator version of each link or code, and reports back only what each tool actually reports.</p>
+    <div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">Eventbrite</div><p class="st-note" style="margin-top:4px">A promo code is created in your Eventbrite for each creator, and Magpie makes a tracked link for that creator to share. Each show report names who sold, counted by code, and the date is labelled code-tracked. Magpie counts clicks on its tracked link separately.</p><div id="st-eb-card"><p class="st-note">Loading.</p></div></div>
+    <div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">Bandsintown</div><p class="st-note" style="margin-top:4px">Your tour dates flow in, so a new date is ready to build a push around without retyping it. Magpie finds your page by lookup, so there is nothing to reconnect.</p>${m.kind === "label" ? `<button type="button" class="st-btn" onclick="return stBtApprove()">Approve for the roster</button><p class="st-note">One approval for the whole roster, with no per-artist connecting. Magpie then looks each artist up.</p>` : ""}<label class="st-lab">Artist name</label><input id="st-bt-name" class="st-in"><button type="button" class="st-btn" onclick="return stBtLookup(false)">Look up</button><button type="button" class="st-btn" onclick="return stBtLookup(true)">${m.kind === "promoter" ? "Add dates from Bandsintown" : "Import dates"}</button><p class="st-note" id="st-bt-out"></p></div>
+    <div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">Your Spotify artist page</div><p class="st-note" style="margin-top:4px">This is a link, not a connection. Paste your Spotify artist page link and Magpie fills in your name and photo from the public catalog. No Spotify login, and nothing to reconnect.</p><p class="st-note" id="st-spotify-note"></p>${m.kind === "label" ? `<label class="st-lab">Artist name, for a roster artist</label><input id="st-spotify-artist" class="st-in">` : ""}<label class="st-lab">Spotify link</label><input id="st-spotify" class="st-in" value="${esc(m.spotifyUrl || "")}"><button type="button" class="st-btn" onclick="return stSaveSpotify()">Save the link</button><p class="st-note" style="margin-top:6px">Your own numbers, if you want them shown: paste them in yourself, and they sit beside your campaigns, labelled yours and dated. Magpie does not report streams for you.</p>${(m.ownNumbers || []).map((n) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(n.label)}: ${esc(n.value)}</div><div class="cs">Added by you · ${esc(n.at)}</div></div></div>`).join("")}</div>
+    <div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">One smart link per release</div><p class="st-note" style="margin-top:4px">Paste the one smart link or pre-save link you already have for a release, from Linkfire, Feature.fm, or anywhere else. Magpie wraps it in its own tracked link for each creator and counts the clicks on that link, so you can see whose post brought the clicks. Clicks are what Magpie counts, and clicks are what the report shows. Magpie does not promise saves confirmed by your link provider.</p><label class="st-lab">Your release link</label><input id="st-smart" class="st-in" value="${esc(m.smartLinkUrl || "")}" placeholder="Paste your release link here"><button type="button" class="st-btn" onclick="return stSaveSmart()">Save the link</button></div>
+    <div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">Your store, Shopify</div><p class="st-note" style="margin-top:4px">Your merch codes and orders. Each creator gets their own code, and the store reports the orders back.</p><p class="st-note" id="st-shop-card">Loading.</p></div>
+    ${m.kind === "promoter" ? `<div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">DICE and Ticketmaster</div><p class="st-note" style="margin-top:4px">Add each date by its event link. The ticket itself stays in their app. Magpie tracks the clicks on each creator link and labels the date click-only.</p><label class="st-lab">Event title</label><input id="st-dl-title" class="st-in"><label class="st-lab">Date</label><input id="st-dl-date" class="st-in"><label class="st-lab">City</label><input id="st-dl-city" class="st-in"><label class="st-lab">Venue</label><input id="st-dl-venue" class="st-in"><label class="st-lab">Event link</label><input id="st-dl-url" class="st-in"><button type="button" class="st-btn" onclick="return stAddDateLink()">Add dates by link</button></div>` : ""}
+    <div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">Chartmetric and Soundcharts</div><p class="st-note" style="margin-top:4px">Use the cities your Chartmetric or Soundcharts already flags; Magpie does not read them yet. No connection</p></div>`);
+  if (view === "eb-flow") return P("Connect Eventbrite", `<div class="st-card"><div class="cn" style="font-weight:800">One approval, in plain words</div><p class="st-note" style="margin-top:4px">You can disconnect any time, and disconnecting stops new codes and new Magpie tracked links being created. You are approving Magpie to work with your Eventbrite account, as ${esc(m.displayName)}. See your events and their dates, so a show you already listed can be picked instead of retyped. Create a promo code in your Eventbrite for each creator on a date, and make a Magpie tracked link for that creator to share. Read back the sales Eventbrite reports for each of those codes. Magpie counts the clicks on its own tracked links itself, and shows them separately. Nothing else. Magpie never takes the ticket money, changes your prices, or edits your event.</p><button type="button" class="st-btn" onclick="return stEbStart()">Approve and connect</button><button type="button" class="st-mrow" onclick="return stGo('connections')"><div style="flex:1"><div class="h">Not now</div></div></button></div>`);
+  if (view === "saved") return P("Saved creators", `<div id="st-saved"><p class="st-note">Loading.</p></div>`);
+  if (view === "grow") return P("Grow a city", `<div class="st-card"><p class="st-note" style="margin-top:0">A standing bench in a city before a date is booked there. Pick the city in Find and save the voices you book again.</p><button type="button" class="st-btn" onclick="return stGo('find')">Find creators in a city</button></div><div class="st-sec">Your saved bench</div><div id="st-saved"><p class="st-note">Loading.</p></div>`);
+  if (view === "fanlist") return P("Fan list", `<div class="st-card"><p class="st-note" style="margin-top:0">Signups by city from giveaways, drops, and show nights land here as campaigns run. No signups captured yet.</p></div>`);
+  if (view === "moments") return P("Moments worth amplifying", `<div class="st-card">${(m.moments || []).length ? m.moments.map((mo, i) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(mo.what)}</div><div class="cs">${esc(mo.city || "")}${mo.link ? ` · ${esc(mo.link)}` : ""}</div></div><button type="button" class="st-mrow" style="width:auto" onclick="return stMomentPush(${i})"><div class="h" style="font-size:13px">Start the push</div></button></div>`).join("") : `<p class="st-note" style="margin-top:0">A radio add, a press piece, a vote: push it in its city while it is fresh. Nothing saved yet.</p>`}</div><div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">Add a moment</div><label class="st-lab">What happened</label><input id="st-mo-what" class="st-in"><label class="st-lab">Link</label><input id="st-mo-link" class="st-in"><label class="st-lab">City</label><input id="st-mo-city" class="st-in"><button type="button" class="st-btn" onclick="return stAddMoment()">Save the moment</button></div>`);
+  if (view === "proof") return P("Your proof file", `<div id="st-proof"><p class="st-note">Loading.</p></div>`);
+  if (view === "profile") return P("Your music and profile", `<div class="st-card"><label class="st-lab">Name</label><input id="st-p-name" class="st-in" value="${esc(m.displayName)}"><label class="st-lab">Contact name</label><input id="st-p-contact" class="st-in" value="${esc(m.contactName || "")}"><label class="st-lab">Genre</label><input id="st-p-genre" class="st-in" value="${esc(m.genre || "")}"><label class="st-lab">Home base</label><input id="st-p-home" class="st-in" value="${esc(m.homeBase || "")}"><label class="st-lab">Music links</label><input id="st-p-links" class="st-in" value="${esc(m.musicLinks || "")}"><label class="st-lab">Spotify artist page</label><input id="st-p-spotify" class="st-in" value="${esc(m.spotifyUrl || "")}"><button type="button" class="st-btn" onclick="return stSaveProfile()">Save</button></div>`);
+  if (view === "team") return P("Team", `<div class="st-card"><p class="st-note" style="margin-top:0">Who on the label can run campaigns, and for which artists.</p><label class="st-lab">Team contact</label><input id="st-t-contact" class="st-in" value="${esc(m.contactName || "")}"><label class="st-lab">Second team seat</label><input id="st-t-seat" class="st-in" value="${esc(m.secondSeat || "")}" placeholder="Sam Ortiz · Marketing"><button type="button" class="st-btn" onclick="return stSaveTeam()">Save</button></div>`);
+  if (view === "settlement") return P("Settlement and closeout", `<div class="st-card" id="st-wallet"><p class="st-note" style="margin-top:0">What each date cost and what it brought in, ready for the artist agent. Loading.</p></div>`);
+  if (view === "wallet") return P("Wallet and payments", `<div class="st-card" id="st-wallet"><p class="st-note" style="margin-top:0">What you have spent, what is held, and receipts. Loading.</p></div>`);
+  if (view === "settings") return P("Settings", `<div class="st-card"><p class="st-note" style="margin-top:0">Account, notifications, and your team, if you add one. Turning the music setting off takes the Street Team surfaces off this account. Your campaigns and reports stay on your business account.</p><button type="button" class="st-btn" onclick="return stSaveProfile()">Save profile</button></div>`);
+  if (view === "help") return P("Help and support", `<div class="st-card"><p class="st-note" style="margin-top:0">Talk to Maggie, or read the short guides.</p><button type="button" class="st-btn" onclick="return stGo('maggie')">Talk to Maggie</button></div>`);
+  return P("Street Team", `<div class="st-card"><p class="st-note" style="margin-top:0">That screen is on your home.</p></div>`);
+}
+async function stAddDateForm() { try { await api("POST", "/streetteam/dates", { date: { title: stVal("st-d-title"), kind: "show", date: stVal("st-d-date"), city: stVal("st-d-city"), venue: stVal("st-d-venue") } }); const d = await api("GET", "/streetteam/home"); if (state.user) state.user.music = d.music; render(); } catch (e) { showToast("That date did not save."); } return false; }
+async function stAddArtistForm() { try { const d = await api("POST", "/streetteam/artists", { artist: { name: stVal("st-a-name"), genre: stVal("st-a-genre"), homeBase: stVal("st-a-home"), musicLinks: stVal("st-a-links"), spotifyUrl: stVal("st-a-spotify") } }); if (state.user) state.user.music = d.music; render(); } catch (e) { showToast("That artist did not save."); } return false; }
+async function stAddRoomForm() { try { const d = await api("POST", "/streetteam/rooms", { room: { name: stVal("st-r-name"), capacity: Number(stVal("st-r-cap")) || 0 } }); if (state.user) state.user.music = d.music; render(); } catch (e) { showToast("That room did not save."); } return false; }
+async function stSaveProfile() { const m = musicPayloadOf(state.user); try { const prof = { displayName: stVal("st-p-name") || m.displayName, contactName: stVal("st-p-contact") || m.contactName, genre: stVal("st-p-genre") || m.genre, homeBase: stVal("st-p-home") || m.homeBase, musicLinks: stVal("st-p-links") || m.musicLinks, spotifyUrl: stVal("st-p-spotify") || m.spotifyUrl, roster: m.roster, rooms: m.rooms, dates: m.dates, secondSeat: m.secondSeat, smartLinkUrl: m.smartLinkUrl, moments: m.moments, fitFlags: m.fitFlags, ownNumbers: m.ownNumbers }; await api("PATCH", "/me/profile", { musicProfile: prof }); showToast("Saved."); } catch (e) { showToast("That did not save."); } return false; }
+async function stSaveTeam() { const m = musicPayloadOf(state.user); try { const prof = { displayName: m.displayName, contactName: stVal("st-t-contact") || m.contactName, secondSeat: stVal("st-t-seat"), genre: m.genre, homeBase: m.homeBase, musicLinks: m.musicLinks, roster: m.roster, rooms: m.rooms, dates: m.dates }; await api("PATCH", "/me/profile", { musicProfile: prof }); showToast("Saved."); render(); } catch (e) { showToast("That did not save."); } return false; }
+
 function renderMusicMenu(m) {
   const u = state.user;
-  const row = (icon, h, sHtml) => `<button type="button" class="st-mrow" onclick="return stGo('home')">${stMIcon(ST_MICONS[icon])}<div style="flex:1"><div class="h">${h}</div><div class="s">${sHtml}</div></div><span class="chev">&rsaquo;</span></button>`;
+  const row = (icon, h, sHtml, view) => `<button type="button" class="st-mrow" onclick="return stGo('${view || "home"}')">${stMIcon(ST_MICONS[icon])}<div style="flex:1"><div class="h">${h}</div><div class="s">${sHtml}</div></div><span class="chev">&rsaquo;</span></button>`;
   const card = (rowsHtml) => `<div class="st-mcard">${rowsHtml}</div>`;
   // Switch hat rides INSIDE the identity card as a menu row
   // (artist-menu-v4), never a big gradient button.
@@ -12452,54 +12590,54 @@ function renderMusicMenu(m) {
   let groups = "";
   if (m.kind === "label") {
     groups = card(
-      row("people", "Your artists", `${(m.roster || []).map((a) => esc(a.name)).join(", ") || "Your roster"}: dates and campaigns per artist`)
-      + row("plus", "Add an artist", "Name, home base, and music links. They never need their own login")
-      + row("calendar", "Dates across the roster", "Every release, show, and drop in the next eight weeks, gaps first")
-      + row("flag", "Campaigns across the roster", "Running and finished pushes, grouped by artist")
-      + row("search", "Find creators", "Ranked by local followers in the city a date is in")
-      + row("heart", "Saved creators", "Benches the label books again, by artist and city")
-      + row("chart", "Reports", "Rolled up for the label, and per artist, ready to forward")
-      + row("link", "Connections", "Ticketing, tour dates, and stores for every artist on the roster")
-      + row("wallet", "Wallet &amp; payments", "Spend by artist, budgets and approvals, receipts")
-      + row("people", "Team", "Who on the label can run campaigns, and for which artists"))
+      row("people", "Your artists", `${(m.roster || []).map((a) => esc(a.name)).join(", ") || "Your roster"}: dates and campaigns per artist`, "roster")
+      + row("plus", "Add an artist", "Name, home base, and music links. They never need their own login", "roster")
+      + row("calendar", "Dates across the roster", "Every release, show, and drop in the next eight weeks, gaps first", "dates")
+      + row("flag", "Campaigns across the roster", "Running and finished pushes, grouped by artist", "campaigns")
+      + row("search", "Find creators", "Ranked by local followers in the city a date is in", "find")
+      + row("heart", "Saved creators", "Benches the label books again, by artist and city", "saved")
+      + row("chart", "Reports", "Rolled up for the label, and per artist, ready to forward", "reports")
+      + row("link", "Connections", "Ticketing, tour dates, and stores for every artist on the roster", "connections")
+      + row("wallet", "Wallet &amp; payments", "Spend by artist, budgets and approvals, receipts", "wallet")
+      + row("people", "Team", "Who on the label can run campaigns, and for which artists", "team"))
       + `<div class="st-sec">Between dates</div>`
       + card(
-        row("pin", "Grow a city", "A standing bench in a city for any artist on the roster, before a date is booked there")
-        + row("mail", "Fan list", "Signups by city from giveaways, drops, and show nights, for any artist on the roster")
-        + row("star", "Moments worth amplifying", "A radio add, a press piece, a vote for any artist on the roster: push it in its city while it is fresh")
-        + row("doc", "Your proof file", "Every post using a roster artist&rsquo;s songs, by city, ready for pitching and brand talks")
-        + row("gear", "Settings", "Label account and notifications")
-        + row("help", "Help &amp; support", "Talk to Maggie, or read the short guides"));
+        row("pin", "Grow a city", "A standing bench in a city for any artist on the roster, before a date is booked there", "grow")
+        + row("mail", "Fan list", "Signups by city from giveaways, drops, and show nights, for any artist on the roster", "fanlist")
+        + row("star", "Moments worth amplifying", "A radio add, a press piece, a vote for any artist on the roster: push it in its city while it is fresh", "moments")
+        + row("doc", "Your proof file", "Every post using a roster artist&rsquo;s songs, by city, ready for pitching and brand talks", "proof")
+        + row("gear", "Settings", "Label account and notifications", "settings")
+        + row("help", "Help &amp; support", "Talk to Maggie, or read the short guides", "help"));
   } else if (m.kind === "promoter") {
     groups = card(
       row("pin", "Your venues &amp; rooms", `${(m.rooms || []).map((r) => `${esc(r.name)} (${esc(String(r.capacity || ""))})`).join(" and ") || "Your rooms"}, capacities and house rules`)
-      + row("calendar", "Your dates", "Every date across your rooms, slowest selling first")
-      + row("flag", "Campaigns", "Running, booked, and finished pushes, date by date")
-      + row("search", "Find creators", "Ranked by local followers in the city the date is in")
-      + row("chart", "Reports per date", "Posts, clicks, entries, and door check-ins for each date on its own")
-      + row("doc", "Settlement &amp; closeout", "What each date cost and what it brought in, ready for the artist&rsquo;s agent")
-      + row("link", "Connections", "Eventbrite and your rooms, so each date carries its own ticket links")
-      + row("wallet", "Wallet &amp; payments", "What you have spent, what is held, and receipts")
-      + row("gear", "Settings", "Account, notifications, rooms, and your team")
-      + row("help", "Help &amp; support", "Talk to Maggie, or read the short guides"));
+      + row("calendar", "Your dates", "Every date across your rooms, slowest selling first", "dates")
+      + row("flag", "Campaigns", "Running, booked, and finished pushes, date by date", "campaigns")
+      + row("search", "Find creators", "Ranked by local followers in the city the date is in", "find")
+      + row("chart", "Reports per date", "Posts, clicks, entries, and door check-ins for each date on its own", "reports")
+      + row("doc", "Settlement &amp; closeout", "What each date cost and what it brought in, ready for the artist&rsquo;s agent", "settlement")
+      + row("link", "Connections", "Eventbrite and your rooms, so each date carries its own ticket links", "connections")
+      + row("wallet", "Wallet &amp; payments", "What you have spent, what is held, and receipts", "wallet")
+      + row("gear", "Settings", "Account, notifications, rooms, and your team", "settings")
+      + row("help", "Help &amp; support", "Talk to Maggie, or read the short guides", "help"));
   } else {
     groups = card(
-      row("music", "Your music &amp; profile", "Artist page, songs, and your Spotify, Apple Music, and social links")
-      + row("calendar", "Your dates", "Releases, shows, and merch drops, each with its phases and countdown")
-      + row("flag", "Campaigns", "Running, booked, and finished pushes, date by date")
-      + row("search", "Find creators", "Ranked by local followers in the city your date is in")
-      + row("heart", "Saved creators", "The voices you book again, city by city")
-      + row("chart", "Reports", "Posts, clicks, entries, and seats proven, ready to forward")
-      + row("link", "Connections", "Eventbrite, Spotify, your store, and your tour dates, in one place")
-      + row("wallet", "Wallet &amp; payments", "What you have spent, what is held, and receipts"))
+      row("music", "Your music &amp; profile", "Artist page, songs, and your Spotify, Apple Music, and social links", "profile")
+      + row("calendar", "Your dates", "Releases, shows, and merch drops, each with its phases and countdown", "dates")
+      + row("flag", "Campaigns", "Running, booked, and finished pushes, date by date", "campaigns")
+      + row("search", "Find creators", "Ranked by local followers in the city your date is in", "find")
+      + row("heart", "Saved creators", "The voices you book again, city by city", "saved")
+      + row("chart", "Reports", "Posts, clicks, entries, and seats proven, ready to forward", "reports")
+      + row("link", "Connections", "Eventbrite, Spotify, your store, and your tour dates, in one place", "connections")
+      + row("wallet", "Wallet &amp; payments", "What you have spent, what is held, and receipts", "wallet"))
       + `<div class="st-sec">Between dates</div>`
       + card(
-        row("pin", "Grow a city", "A standing bench in a city before a date is booked there")
-        + row("mail", "Fan list", "Signups by city from giveaways, drops, and show nights")
-        + row("star", "Moments worth amplifying", "A radio add, a press piece, a vote: push it in its city while it is fresh")
-        + row("doc", "Your proof file", "Every post using your songs, by city, ready for pitching and brand talks")
-        + row("gear", "Settings", "Account, notifications, and your team, if you add one")
-        + row("help", "Help &amp; support", "Talk to Maggie, or read the short guides"));
+        row("pin", "Grow a city", "A standing bench in a city before a date is booked there", "grow")
+        + row("mail", "Fan list", "Signups by city from giveaways, drops, and show nights", "fanlist")
+        + row("star", "Moments worth amplifying", "A radio add, a press piece, a vote: push it in its city while it is fresh", "moments")
+        + row("doc", "Your proof file", "Every post using your songs, by city, ready for pitching and brand talks", "proof")
+        + row("gear", "Settings", "Account, notifications, and your team, if you add one", "settings")
+        + row("help", "Help &amp; support", "Talk to Maggie, or read the short guides", "help"));
   }
   app.innerHTML = `${stStyle()}
   <div class="st-page">

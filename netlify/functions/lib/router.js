@@ -3476,6 +3476,27 @@ const visitProof333 = require("./visit-proof");
 const walkin334 = require("./walkin");
 const affiliateLocal383 = require("./affiliate-local");
 const streetteam = require("./streetteam");
+const musicfit = require("./musicfit");
+const musicconn = require("./musicconn");
+// Build -390: music decoration for music-setting viewers. Batch
+// reads only (getMany on the fit records), never a per-key loop.
+async function stDecorateCards(cards, viewer, brief) {
+  if (!streetteam.musicSettingOf(viewer) || !Array.isArray(cards) || !cards.length) return cards;
+  const prof = streetteam.sanitizeMusicProfile(viewer.business.musicProfile, streetteam.musicKindOf(viewer));
+  const flags = new Set(prof.fitFlags || []);
+  const rows = await store.getMany(cards.map((c) => `musicfit:${c.userId}`));
+  const byId = {}; for (const r of rows || []) if (r && r.value) byId[r.value.creatorId] = r.value;
+  const b = brief || {};
+  const briefFit = { genres: [b.genre, prof.genre].filter(Boolean), artistName: b.artistName || "", artists: (prof.roster || []).map((a) => a.name) };
+  for (const c of cards) {
+    const ev = byId[c.userId];
+    const genres = ev ? [...new Set((ev.posts || []).flatMap((x) => x.genres || []))].slice(0, 4) : [];
+    const creatorGenres = c.creator && Array.isArray(c.creator.categories) ? [] : [];
+    c.music = { genres: genres.length ? genres : creatorGenres, fitLine: ev ? musicfit.fitLineFor(ev, briefFit) : null, fitHidden: flags.has(c.userId), strength: ev ? ev.strength || null : null };
+    if (flags.has(c.userId)) c.music.fitLine = null;
+  }
+  return cards;
+}
 const streetBundle332 = require("./street-bundle");
 const signupSource327 = require("./signup-source");
 const datamoat330 = require("./datamoat");
@@ -34884,6 +34905,18 @@ async function route(event) {
     return { statusCode: 404, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" }, body: buildRosterNotFoundHtml() };
   }
 
+  // Build -390: public tracked link. GET /t/:id (or /api/t/:id):
+  // one batched read plus one write on the link's own record, then
+  // a 302 to the stored target. Unknown ids get a plain 404.
+  if (method === "GET" && seg[0] === "t" && seg[1]) {
+    const rowsT = await store.getMany([`stlink:${seg[1]}`]);
+    const link = rowsT && rowsT[0] ? rowsT[0].value : null;
+    if (!link || !link.targetUrl) return { statusCode: 404, headers: { "Content-Type": "text/plain; charset=utf-8" }, body: "That link is not live." };
+    link.clicks = (Number(link.clicks) || 0) + 1;
+    await store.set(`stlink:${link.id}`, link);
+    return { statusCode: 302, headers: { Location: link.targetUrl }, body: "" };
+  }
+
   // Campaign report pages (Build -326): GET /report/<token>,
   // rewritten by netlify.toml to seg ["reportpage", ...] (the
   // /c pattern; the bare "report" seg with no /api in the path
@@ -35323,6 +35356,137 @@ async function route(event) {
     user.updatedAt = nowIso();
     await store.set(`user:${user.id}`, user);
     return json(200, { music: streetteam.musicHomeFor(user) });
+  }
+
+  // Build -390: Street Team working routes. All fenced by the
+  // music setting. Reads use batched/prefix reads only.
+  if (seg[0] === "streetteam" && seg[1] !== "home") {
+    if (!user) return err(401, "Not signed in");
+    if (!streetteam.musicSettingOf(user)) return err(403, "The Street Team is for music accounts.");
+    const kindST = streetteam.musicKindOf(user);
+    const profST = () => streetteam.sanitizeMusicProfile(user.business.musicProfile, kindST);
+    const saveProfST = async (prof) => { user.business = { ...user.business, musicProfile: prof }; user.updatedAt = nowIso(); await store.set(`user:${user.id}`, user); };
+    if (seg[1] === "find" && method === "GET") {
+      const disc = await discoverCards(query, user, { actor: ctx.user });
+      await stDecorateCards(disc.creators, user, query);
+      return json(200, { creators: disc.creators, universities: disc.universities || [] });
+    }
+    if (seg[1] === "campaigns" && method === "GET") {
+      const offers = (await allOffers()).filter((o) => o.businessId === user.id && o.musicCampaign);
+      return json(200, { offers });
+    }
+    if (seg[1] === "links" && method === "POST") {
+      const b = parseBody(event);
+      const rowsO = await store.getMany([`offer:${b.offerId}`]);
+      const offer = rowsO && rowsO[0] ? rowsO[0].value : null;
+      if (!offer || offer.businessId !== user.id || !offer.musicCampaign) return err(404, "That campaign was not found.");
+      const existing = (await store.list("stlink:")).map((r) => r.value).filter((l) => l && l.offerId === offer.id && l.creatorId === b.creatorId);
+      if (existing.length) return json(200, { link: existing[0], idempotent: true });
+      const mc = offer.musicCampaign; const L = mc.links || {};
+      const targetUrl = L.ticketUrl || L.presaveUrl || L.storeUrl || L.smartLinkUrl || profST().smartLinkUrl || "";
+      if (!targetUrl) return err(400, "Add a ticket, pre-save, store, or smart link to the campaign first.");
+      const link = { id: crypto.randomUUID().replace(/-/g, "").slice(0, 16), businessId: user.id, offerId: offer.id, creatorId: b.creatorId || null, targetUrl, clicks: 0, code: null, salesReported: null, tracking: mc.tracking || "click-only", createdAt: nowIso() };
+      // Eventbrite promo code at mint time, when connected and the
+      // campaign is a show with an Eventbrite event link. Failure
+      // degrades plainly to click-only, never a faked code.
+      if (mc.use === "show" && /eventbrite/i.test(targetUrl)) {
+        try {
+          const conn = await musicconn.getConn(store, user.id, "eventbrite");
+          const mEv = targetUrl.match(/events\/(\d+)/) || targetUrl.match(/-(\d{6,})(?:[/?#]|$)/);
+          if (conn && mEv) {
+            const code = "MP" + crypto.randomBytes(4).toString("hex").toUpperCase();
+            const made = await musicconn.createPromoCode(store, user.id, mEv[1], code);
+            if (made) { link.code = code; link.tracking = "code-tracked"; }
+          }
+        } catch (e) { /* click-only stands */ }
+      }
+      await store.set(`stlink:${link.id}`, link);
+      return json(201, { link });
+    }
+    if (seg[1] === "report" && method === "GET") {
+      const rowsO = await store.getMany([`offer:${query.offerId || ""}`]);
+      const offer = rowsO && rowsO[0] ? rowsO[0].value : null;
+      if (!offer || offer.businessId !== user.id) return err(404, "That campaign was not found.");
+      const bookings = (await allBookings()).filter((bk) => bk.offerId === offer.id);
+      const bkIds = new Set(bookings.map((bk) => bk.id));
+      const posts = (await allPosts()).filter((po) => bkIds.has(po.bookingId));
+      const links = (await store.list("stlink:")).map((r) => r.value).filter((l) => l && l.offerId === offer.id);
+      let creatorPayments = 0, compFace = 0;
+      for (const bk of bookings) { if (bk.kind === "paid" || bk.cashRate) creatorPayments += Number(bk.cashRate || bk.dollarCap || 0); else compFace += Number(bk.dollarCap || 0); }
+      const perCreator = {};
+      for (const po of posts) { const k = po.creatorId || "unknown"; perCreator[k] = perCreator[k] || { creatorId: k, posts: [], views: 0, soundUses: null, giveawayEntries: null, doorCheckIn: null }; perCreator[k].posts.push({ id: po.id, url: po.url || po.postUrl || null, reportUrl: po.reportToken ? `/report/${po.reportToken}` : null, metrics: po.metrics || null, metricSources: po.metricSources || null, views: typeof po.views === "number" ? po.views : null }); perCreator[k].views += Number(po.views || 0); if (typeof po.soundUses === "number") perCreator[k].soundUses = (perCreator[k].soundUses || 0) + po.soundUses; if (typeof po.giveawayEntries === "number") perCreator[k].giveawayEntries = (perCreator[k].giveawayEntries || 0) + po.giveawayEntries; if (po.doorCheckIn !== undefined && po.doorCheckIn !== null) perCreator[k].doorCheckIn = po.doorCheckIn; }
+      for (const l of links) { const k = l.creatorId || "unknown"; perCreator[k] = perCreator[k] || { creatorId: k, posts: [], views: 0 }; perCreator[k].clicks = (perCreator[k].clicks || 0) + (Number(l.clicks) || 0); if (l.code) perCreator[k].code = l.code; if (typeof l.salesReported === "number") perCreator[k].ticketsSold = (perCreator[k].ticketsSold || 0) + l.salesReported; }
+      const nameRows = await store.getMany(Object.keys(perCreator).filter((k) => k !== "unknown").map((k) => `user:${k}`));
+      const nameById = {}; for (const r of nameRows || []) if (r && r.value) nameById[r.value.id] = r.value.name || null;
+      for (const pc of Object.values(perCreator)) pc.creatorName = nameById[pc.creatorId] || null;
+      return json(200, { report: { offer: { id: offer.id, title: offer.title, status: offer.status, musicCampaign: offer.musicCampaign || null, businessName: offer.businessName }, bookings: bookings.length, postsLive: posts.length, totalViews: posts.reduce((s, po) => s + (Number(po.views) || 0), 0), totalClicks: links.reduce((s, l) => s + (Number(l.clicks) || 0), 0), cost: { creatorPayments, compsAtFaceValue: compFace, total: creatorPayments + compFace }, perCreator: Object.values(perCreator), links } });
+    }
+    if (seg[1] === "proof" && method === "GET") {
+      const myOffers = new Set((await allOffers()).filter((o) => o.businessId === user.id).map((o) => o.id));
+      const myBookings = (await allBookings()).filter((bk) => myOffers.has(bk.offerId));
+      const bkById = {}; for (const bk of myBookings) bkById[bk.id] = bk;
+      const posts = (await allPosts()).filter((po) => bkById[po.bookingId]);
+      const byCity = {};
+      for (const po of posts) { const city = (bkById[po.bookingId] && bkById[po.bookingId].city) || po.city || "Your cities"; byCity[city] = byCity[city] || []; byCity[city].push({ id: po.id, url: po.url || po.postUrl || null, creatorId: po.creatorId, reportUrl: po.reportToken ? `/report/${po.reportToken}` : null }); }
+      return json(200, { proof: byCity });
+    }
+    if (seg[1] === "fitflag" && method === "POST") {
+      const b = parseBody(event); if (!b.creatorId) return err(400, "creatorId is required");
+      const prof = profST(); if (!prof.fitFlags.includes(b.creatorId)) prof.fitFlags.push(b.creatorId);
+      await saveProfST(prof); return json(200, { music: streetteam.musicHomeFor(user) });
+    }
+    if (seg[1] === "moments" && method === "POST") {
+      const b = parseBody(event); const prof = profST();
+      const mm = { what: String((b.moment && b.moment.what) || b.what || "").trim().slice(0, 200), link: String((b.moment && b.moment.link) || b.link || "").trim().slice(0, 400), city: String((b.moment && b.moment.city) || b.city || "").trim().slice(0, 80), at: nowIso() };
+      if (!mm.what) return err(400, "Say what happened.");
+      prof.moments = [mm, ...prof.moments].slice(0, 40); await saveProfST(prof);
+      return json(200, { music: streetteam.musicHomeFor(user) });
+    }
+    if (seg[1] === "connections") {
+      if (method === "GET" && seg.length === 2) {
+        const eb = await musicconn.getConn(store, user.id, "eventbrite");
+        const shop = await musicconn.getConn(store, user.id, "shopify");
+        return json(200, { connections: { eventbrite: { ...musicconn.publicState(eb, "eventbrite"), configured: musicconn.eventbriteConfigured() }, shopify: musicconn.publicState(shop, "shopify"), bandsintown: { available: !!process.env.BANDSINTOWN_APP_ID }, chartmetric: { connected: false, note: "No connection" }, soundcharts: { connected: false, note: "No connection" } }, music: streetteam.musicHomeFor(user) });
+      }
+      if (seg[2] === "eventbrite" && seg[3] === "start" && method === "POST") return json(200, await musicconn.startEventbrite(store, user.id));
+      if (seg[2] === "eventbrite" && seg[3] === "callback" && method === "GET") {
+        const stRec = await musicconn.consumeState(store, query.state || "");
+        if (!stRec || stRec.userId !== user.id) return err(400, "That connect link has expired. Start again from Connections.");
+        const rec = await musicconn.exchangeEventbrite(store, user.id, query.code || "");
+        if (!rec) return err(502, "Eventbrite did not complete the connection.");
+        return json(200, { connection: musicconn.publicState(rec, "eventbrite") });
+      }
+      if (seg[2] === "eventbrite" && seg[3] === "disconnect" && method === "POST") { await musicconn.disconnect(store, user.id, "eventbrite"); return json(200, { connection: { provider: "eventbrite", connected: false } }); }
+      if (seg[2] === "bandsintown" && seg[3] === "lookup" && method === "POST") {
+        const b = parseBody(event); const name = String(b.artistName || "").trim();
+        if (!name) return err(400, "artistName is required");
+        if (kindST === "label" && !profST().bandsintownApproved && b.import === true) return err(403, "Approve Bandsintown for the roster first.");
+        const out = await musicconn.bandsintownLookup(name);
+        if (out.available && out.found && b.import === true) {
+          const prof = profST();
+          for (const ev of out.events || []) { const row = streetteam.cleanDateRow({ title: ev.title, kind: "show", date: ev.date, city: ev.city, venue: ev.venue, artistName: name, tracking: "click-only" }); if (row) prof.dates.push(row); }
+          prof.dates = prof.dates.slice(0, 120); await saveProfST(prof);
+        }
+        return json(200, out);
+      }
+      if (seg[2] === "bandsintown" && seg[3] === "approve" && method === "POST") { const prof = profST(); prof.bandsintownApproved = true; await saveProfST(prof); return json(200, { music: streetteam.musicHomeFor(user) }); }
+      if (seg[2] === "spotify" && method === "POST") {
+        const b = parseBody(event); const url = String(b.url || b.spotifyUrl || "").trim().slice(0, 300);
+        if (!url) return err(400, "Paste your Spotify artist page link.");
+        const oe = await musicconn.spotifyOembed(url);
+        const prof = profST();
+        if (b.artistName && kindST === "label") { const row = prof.roster.find((a) => a.name === b.artistName); if (row) row.spotifyUrl = url; }
+        else prof.spotifyUrl = url;
+        if (b.ownNumber && b.ownNumber.label) prof.ownNumbers = [{ label: String(b.ownNumber.label).slice(0, 80), value: String(b.ownNumber.value || "").slice(0, 80), at: nowIso().slice(0, 10) }, ...prof.ownNumbers].slice(0, 20);
+        await saveProfST(prof);
+        return json(200, { music: streetteam.musicHomeFor(user), spotify: { url, title: oe ? oe.title : null, thumbnailUrl: oe ? oe.thumbnailUrl : null } });
+      }
+      if (seg[2] === "smartlink" && method === "POST") {
+        const b = parseBody(event); const prof = profST(); prof.smartLinkUrl = String(b.url || "").trim().slice(0, 400); prof.smartLinkLabel = String(b.label || "").trim().slice(0, 80); await saveProfST(prof);
+        return json(200, { music: streetteam.musicHomeFor(user) });
+      }
+      return err(404, "That connection route was not found.");
+    }
   }
 
   // Campaign sweep trigger. This route deliberately sits BEFORE the
@@ -35836,6 +36000,11 @@ async function route(event) {
     const tokenOk = !!token && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"]) === token;
     if (!tokenOk && (!user || user.role !== "admin")) return err(403, "Admin only");
     const summary = await runMetricsSync({ syncAudience: syncAllConnectedAudiences });
+    // Build -390: the Music Fit walk rides the same trigger,
+    // best-effort, never blocking. Live-platform payload fetching
+    // is unproven; the walk preserves prior evidence when a
+    // creator yields no new payloads in this pass.
+    try { await musicfit.runMusicFitSync({ store, dictionary: {}, payloadsFor: async () => [] }); } catch (e) { /* fit sync never blocks metrics */ }
     // Build -326: the public post-metrics lane rides the same
     // daily clock (lib/campaign-report.js): YouTube statistics
     // where a legitimate route exists (API key, or the
@@ -45456,6 +45625,9 @@ async function route(event) {
     // The query itself lives in discoverCards() so the admin Business
     // Preview answers with the identical roster, filters, and sorts.
     const disc = await discoverCards(query, user, { actor: ctx.user });
+    // Build -390 (Jeff's Find ruling): music viewers get the SAME
+    // cards, decorated server-side with genre and Music Fit.
+    if (streetteam.musicSettingOf(user)) { try { await stDecorateCards(disc.creators, user, query); } catch (e) { /* decoration never blocks Find */ } }
     // Data capture #2 (Data Audit 2026-11-07): every search is a
     // demand signal — the filters as sent, how many creators came
     // back, and the zero-result flag that maps the supply gaps.
@@ -45635,6 +45807,7 @@ async function route(event) {
         const bmap = new Map(brecs.map((r) => [r.value && r.value.id, r.value]));
         offersOut = sets.offers.map((id) => omap.get(id)).filter(Boolean).map((o) => savedOfferCard226(o, bmap.get(o.businessId) || null, user));
       }
+      if (streetteam.musicSettingOf(user)) { try { await stDecorateCards(creatorsOut, user, query); } catch (e) {} }
       return json(200, {
         favorites: creatorsOut,
         creators: creatorsOut,
@@ -46035,6 +46208,13 @@ async function route(event) {
       // the real records — the five members, the business, and
       // the combined neighbor count the creator's card shows.
       // An unverifiable claim stores nothing.
+      // Build -390: the Street Team music block. Only a caller who
+      // passes the music fence can stamp it; anyone else sending
+      // the field has it ignored, exactly as the plan requires.
+      if (streetteam.musicSettingOf(user) && b.musicCampaign) {
+        const mc = streetteam.cleanMusicCampaign(b.musicCampaign);
+        if (mc) offer.musicCampaign = mc;
+      }
       if (lane === "direct" && b.lineup && Array.isArray(b.lineup.creatorIds)) {
         const snap = await lineupSnapshotFor(user, b.lineup.creatorIds, targetCreator);
         if (snap) offer.lineup = snap;
