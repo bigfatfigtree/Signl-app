@@ -34591,9 +34591,9 @@ async function connectionsBoard138() {
   push("klaviyo", "Klaviyo", "Email marketing tool, connected outside this app.",
     "Managed outside the app — the Klaviyo account is connected to Muse, not to this app. Nothing in the app reads or sends through it, and the app never will for product notifications (the rail rule).", "record");
   push("meta_app", "Meta — the Magpie app", "Would power Instagram connect and metric sync for creators.",
-    "In development. Access Verification has been in review since Oct 18; App Review not submitted yet.", "note", "2026-11-06");
+    "App Review approved Dec 15, 2026: both Instagram scopes granted with zero required actions, business verified. The Instagram lane opens when the Meta app credentials land in env.", "note", "2026-12-15");
   push("instagram_connect", "Instagram — creator connect", "Lets a creator link Instagram so their numbers sync.",
-    "Built, but stays dark until Meta approves the app. YouTube linking is the one live lane today.", "note", "2026-11-06");
+    "Approved Dec 15, 2026 and built end to end: the lane opens for creators the moment the Meta app credentials land in env. YouTube linking is live today.", "note", "2026-12-15");
   push("square", "Square — register reads", "Reads a business's register so visits can be counted.",
     "Connected in sandbox (proven Nov 3). The production swap is still owed.", "record");
   push("learn_pipeline", "Learn — the daily article flow", "Publishes the daily Learn article and keeps the magazine index honest.",
@@ -40679,7 +40679,7 @@ async function route(event) {
           const series = metrics.filter((m) => m.platform === platform).sort((a, b) => (a.date < b.date ? -1 : 1));
           channels.push({
             platform, totals, series,
-            sourceNote: platform === "linkedin" ? "LinkedIn numbers are typed in by hand in this version — the page is run outside the app." : "Post history imported from the posting queue. Follower counts are typed in from the daily account check until Meta approves the app.",
+            sourceNote: platform === "linkedin" ? "LinkedIn numbers are typed in by hand in this version — the page is run outside the app." : "Post history imported from the posting queue. Follower counts are typed in from the daily account check until the Meta connection is switched on.",
           });
         }
         const recentRaw202 = posts.filter((p) => p.status !== "queued").sort((a, b) => String(b.postedAt || "") < String(a.postedAt || "") ? -1 : 1);

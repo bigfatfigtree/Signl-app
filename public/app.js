@@ -42644,7 +42644,7 @@ function adminOverviewHtml244(d) {
   </div>
   <div class="panel" style="margin-top:14px">
     <h3 style="margin:0 0 4px">Engagement, creator-reported</h3>
-    <p class="muted small" style="margin:0 0 10px">From creators' own post reports. Automatic numbers start when Meta approves the app review.</p>
+    <p class="muted small" style="margin:0 0 10px">From creators' own post reports. Meta approved the app review on Dec 15, 2026; automatic numbers start when the Meta app credentials are switched on.</p>
     ${(e.reportedPosts || 0) > 0 ? `<div class="stat-band">
       ${astDataCell(astFull(e.views || 0), "Views")}
       ${astDataCell(astFull(e.likes || 0), "Likes")}

@@ -393,7 +393,7 @@ console.log("== Sig knows the connections ==");
   const txt = (a) => (typeof a === "string" ? a : (a && a.text) || "");
   const t1 = txt(a1);
   check("Sig lists YouTube connected with its handle", /YouTube is connected as @ginacreates/.test(t1), t1.slice(0, 160));
-  check("Sig is honest about TikTok + Facebook gates", /TikTok connect is being prepared/.test(t1) && /Facebook connect waits on the same Meta review/.test(t1));
+  check("Sig is honest about TikTok + Facebook gates", /TikTok connect is being prepared/.test(t1) && /Facebook connect is not open yet/.test(t1));
   check("Sig reports the Google link", /Google is linked/.test(t1));
   const lines = sigdata.factsLines("creator", f1, {}).join("\n");
   check("the grounding lines carry the connection states", /Connected accounts:/.test(lines) && /YouTube: connected as @ginacreates/.test(lines));

@@ -1608,7 +1608,7 @@ function answerCreator(f, q, t) {
   if (hasPhrase(t, "connect my instagram", "connect instagram", "link my instagram", "link instagram") && !hasPhrase(t, "disconnect")) {
     const av = f.audienceVerification || {};
     if (av.igConnected) return linked("Your Instagram is already connected. Your local shares are checked against it on every sync, and Sync now on your Profile re-checks them today.", "Open my Profile", "cr-profile");
-    if (!av.igConfigured) return "Instagram connect is still in review with Meta, so it is not open yet. Your local shares stay self-reported until it clears, and the connect button appears on your Profile the day it does.";
+    if (!av.igConfigured) return "Instagram connect is being switched on, so it is not open yet. Your local shares stay self-reported until it opens, and the connect button appears on your Profile the day it does.";
     return linked("Connecting Instagram lets Magpie check your local audience shares against Instagram's own city data. Markets that match within 10 points earn the Verified mark. The connect button is in the audience stack on your Profile.", "Connect Instagram on my Profile", "cr-profile");
   }
   // Connected accounts (Build -123): what is connected, what
@@ -1648,7 +1648,7 @@ function answerCreator(f, q, t) {
     }
     if (!av.igConnected && !av.fbConnected) return (av.source === "facebook" ? av.fbConfigured : av.igConfigured)
       ? linked(`Not yet: your local shares are self-reported, typed by you and not checked. Connect ${srcName} on your Profile and ${srcName}'s city data does the checking.`, "Open my Profile", "cr-profile")
-      : `Not yet: your local shares are self-reported, typed by you and not checked. ${srcName} connect is in review with Meta; it opens on your Profile the day it clears.`;
+      : `Not yet: your local shares are self-reported, typed by you and not checked. ${srcName} connect is ${av.source === "facebook" ? "in review with Meta under its own App Review; it opens on your Profile the day it clears" : "being switched on; it opens on your Profile the day it does"}.`;
     if (av.status === "verified") return `Verified in ${av.verifiedMarkets.join(", ")}: ${srcName}'s city data matches your stated share there within 10 points.${av.belowSelf && av.belowSelf.length ? ` Heads up: in ${av.belowSelf.map((b) => `${b.market}, ${srcName} shows ${b.igPct}% against your stated ${b.selfPct}%`).join("; ")}. Updating your stated share keeps your profile honest.` : ""}`;
     if (av.note === "below_100") return `${srcName} has not shared city data for your account: accounts under 100 followers do not get city data from Meta, so your shares stay self-reported for now. Your follower count itself is synced.`;
     if (av.note === "no_city_data") return `${srcName} has not shared city data yet (it can lag about 48 hours, and new connections start empty). Your shares stay self-reported until it lands; Sync now on your Profile re-checks.`;
