@@ -48,8 +48,8 @@ const slice = (src, a, b) => { const i = src.indexOf(a); const j = src.indexOf(b
 const count = (s, sub) => String(s).split(sub).length - 1;
 
 part("A. Stamp + wiring");
-check("stamp: -374 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.14-392";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.14-392"'));
-check("index.html loads assets at the -374 bust", indexHtml.includes('/app.js?v=2026.12.14-392') && indexHtml.includes('/theme-v3.css?v=2026.12.14-392'));
+check("stamp: -374 in build.js and the shell", buildSrc.includes('exports.BUILD_ID = "2026.12.14-393";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.14-393"'));
+check("index.html loads assets at the -374 bust", indexHtml.includes('/app.js?v=2026.12.14-393') && indexHtml.includes('/theme-v3.css?v=2026.12.14-393'));
 const pkg = fs.readFileSync(path.join(ROOT, "package.json"), "utf8");
 check("package.json wires verify-build374 (own entry + chain tail)", pkg.includes('"verify-build374": "node scripts/verify-build374.mjs"') && pkg.includes("npm run verify-build373 && npm run verify-build374"));
 

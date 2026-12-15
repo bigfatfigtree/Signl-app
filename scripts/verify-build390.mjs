@@ -26,7 +26,7 @@ const buildSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js
 const routerSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.js"), "utf8");
 const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const modSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/activation-admin.js"), "utf8");
-check("stamp is 2026.12.14-392 (ship sweep)", buildSrc.includes("2026.12.14-392"));
+check("stamp is 2026.12.14-393 (ship sweep)", buildSrc.includes("2026.12.14-393"));
 check("router store.get( count still exactly 608 on the merged tree (production -386/-387 added 2 between -385 and -388; this chain adds none)", (routerSrc.match(/store\.get\(/g) || []).length === 608, String((routerSrc.match(/store\.get\(/g) || []).length));
 check("module builds NO market-write path (no setMarketLive, no config:markets write)", !/setMarketLive/.test(modSrc) && !/config:markets/.test(modSrc));
 check("client market switch uses the existing markets toggle endpoint", appJs.includes('api("POST", "/admin/markets/toggle"') && appJs.includes("act387ToggleMarket"));

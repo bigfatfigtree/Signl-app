@@ -25,7 +25,7 @@ console.log("== static ==");
 const routerSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.js"), "utf8");
 const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const stSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/streetteam.js"), "utf8");
-check("stamp is 2026.12.14-392 (ship sweep)", fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8").includes("2026.12.14-392"));
+check("stamp is 2026.12.14-393 (ship sweep)", fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8").includes("2026.12.14-393"));
 check("LOADER RULE: router store.get( count unchanged at 608 (the -388 pin)", (routerSrc.match(/store\.get\(/g) || []).length === 608, String((routerSrc.match(/store\.get\(/g) || []).length));
 check("streetteam module is pure: zero store reads", !/store\.|require\(\"\.\/store\"\)/.test(stSrc));
 check("music fence reads business.musicSetting only (no second flag invented)", stSrc.includes("musicSetting === true") && !/musicEnabled|musicOn/.test(stSrc.replace(/musicSetting/g, "")));
