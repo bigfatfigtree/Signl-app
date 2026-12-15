@@ -49988,7 +49988,7 @@ function mgrOfferRow309(o, withCreator) {
       ${o.createdAt ? `<div class="mgrc-drow"><span>Sent</span><strong>${esc(fmtDay(o.createdAt))} · ${o.ageHrs || 0} hrs ago</strong></div>` : ""}
       ${o.managerDecision ? `<div class="mgrc-drow"><span>Decided by</span><strong>${esc(o.managerDecision.byName || "Manager")} · ${esc(o.managerDecision.decision || "")}</strong></div>` : ""}
       ${o.businessId ? `<div class="mgrc-decide"><button class="btn ghost small-btn" onclick="return mgrOpenBusiness311('${o.businessId}')">Business page</button></div>` : ""}
-      ${o.state === "approved_waiting_creator" ? `<div class="mgrc-dnote">You approved this. It books as soon as the creator confirms the visit rules once in their own app (honest posts, FTC disclosure, post within 48 hours). Only they can confirm those.</div>` : ""}
+      ${o.state === "approved_waiting_creator" ? `<div class="mgrc-dnote">You approved this. It books as soon as the creator confirms the visit rules once in their own app (honest posts, FTC disclosure, one post or reel and one story that shares it). Only they can confirm those.</div>` : ""}
     </div>
   </div>`;
 }
@@ -50140,7 +50140,7 @@ function mgrAccountHtml309(d) {
 function mgrHelpHtml309() {
   const qa = [
     ["What is this?", "One place to run every creator you manage on Magpie. Their offers, their bookings and their roster status, under your one sign-in."],
-    ["Who decides on an offer?", "You do. When a business sends one of your creators an offer, it waits here until you approve or decline it. Approving books the visit. One exception: before a creator's first booking, they confirm the visit rules once in their own app (honest posts, FTC disclosure, post within 48 hours). If you approve before they have done that, the offer sits as approved by you until they confirm, and then it books."],
+    ["Who decides on an offer?", "You do. When a business sends one of your creators an offer, it waits here until you approve or decline it. Approving books the visit. One exception: before a creator's first booking, they confirm the visit rules once in their own app (honest posts, FTC disclosure, one post or reel and one story that shares it). If you approve before they have done that, the offer sits as approved by you until they confirm, and then it books."],
     ["How do creators get on my roster?", "Send us their names under Add creators. We review the list for the founding class. When a creator joins Magpie and is linked to you, they appear on your roster automatically. A creator can only be linked to one manager."],
     ["Does this change my creators' accounts?", "No. Their logins, profiles and pay stay theirs. You never need their passwords, and you should never ask for them."],
   ];
@@ -50719,7 +50719,7 @@ function myManagerHtml311(d) {
   const m = d.manager;
   const rules = d.standingAgreement
     ? `<div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Visit rules</span><span class="mgrc-quiet">Confirmed once, on file. Every booking rides on it.</span></span><span class="mgrc-chip mgrc-chip-green"><span class="mgrc-dot"></span>On file</span></div></div>`
-    : `<div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Visit rules — one tap, once</span><span class="mgrc-quiet">Honest posts, FTC disclosure on every comp, post within 48 hours. Confirm once and it covers every booking, including ones your manager approves.</span></span></div><div class="mgrc-decide"><button class="btn" onclick="return crmVisitRules311()">Confirm the visit rules</button></div></div>`;
+    : `<div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Visit rules — one tap, once</span><span class="mgrc-quiet">Honest posts, FTC disclosure on every comp, one post or reel and one story that shares it. Confirm once and it covers every booking, including ones your manager approves.</span></span></div><div class="mgrc-decide"><button class="btn" onclick="return crmVisitRules311()">Confirm the visit rules</button></div></div>`;
   const linkReq = d.linkRequest ? `
     <div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(d.linkRequest.managerName || "A manager")} wants to be your manager</span><span class="mgrc-quiet">${esc(d.linkRequest.agencyName || "")} · Monitor to start: your manager sees highlights, you run everything.</span></span></div>
     <div class="mgrc-decide"><button class="btn" onclick="return crmLinkAnswer311('confirm')">Yes, link them</button><button class="btn ghost" onclick="return crmLinkAnswer311('decline')">No thanks</button></div></div>` : "";
@@ -50771,7 +50771,7 @@ async function crmClaimBoot311() {
         <label class="mgrc-flab">Your email <input type="email" id="claim-email" autocomplete="email"></label>
         <label class="mgrc-flab">Your new password <input type="password" id="claim-pw" autocomplete="new-password"></label>
         <label class="mgrc-flab"><input type="checkbox" id="claim-ftc"> I agree to the FTC disclosure agreement: I will disclose every comped or paid post, as the FTC requires. (This tap can only be mine.)</label>
-        <label class="mgrc-flab"><input type="checkbox" id="claim-rules"> Confirm the visit rules once, standing: honest posts, FTC disclosure, post within 48 hours.</label>
+        <label class="mgrc-flab"><input type="checkbox" id="claim-rules"> Confirm the visit rules once, standing: honest posts, FTC disclosure, one post or reel and one story that shares it.</label>
         <label class="mgrc-flab">Who runs it? <select id="claim-mode"><option value="full">My manager keeps running it (Full run)</option><option value="monitor">I take over (Monitor)</option></select></label>
       </div>
       <div class="mgrc-decide"><button class="btn" onclick="return crmClaimSubmit311('${token}')">Claim my account</button></div>
