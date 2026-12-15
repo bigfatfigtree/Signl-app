@@ -37640,7 +37640,7 @@ function adminPageViewsHtml319(d) {
     <div class="a307-detail-tgl"><label class="tgl-row a138-tgl a307-tgl"><input type="checkbox" class="sw" ${trk394.music ? "checked" : ""} onchange="return adminPvTrackToggle394('music', this.checked, this)"><span>Music pages</span></label></div>
   </div>`;
   if (!pages.length) {
-    return head + trackPanel394 + `<div class="panel" style="margin-top:6px"><strong>No partner views yet.</strong><p class="small muted" style="margin:4px 0 0">The first time someone opens a page from an email, it shows up here.</p></div>`;
+    return head + trackPanel394 + adminDirectoryHtml396(d) + `<div class="panel" style="margin-top:6px"><strong>No partner views yet.</strong><p class="small muted" style="margin:4px 0 0">The first time someone opens a page from an email, it shows up here.</p></div>`;
   }
   const cards = pages.map((p) => {
     const lastLoc = pageViewLoc320(p.lastGeo);
@@ -37666,7 +37666,7 @@ function adminPageViewsHtml319(d) {
       <div class="ah316-detail" hidden><div data-pv321="timeline" style="border-left:2px solid rgba(127,127,127,.3);margin:12px 0 2px 7px;padding-left:23px">${timeline || `<div class="ah316-line muted">No views recorded.</div>`}</div></div>
     </div>`;
   }).join("");
-  return head + trackPanel394 + `<div class="ah316-grid">${cards}</div>` + asOfLine212(d && d.asOf);
+  return head + trackPanel394 + adminDirectoryHtml396(d) + `<div class="ah316-grid">${cards}</div>` + asOfLine212(d && d.asOf);
 }
 // Build -394: flip one personalized-page tracking toggle. The
 // server writes config:pageTracking; on failure the switch is
@@ -37678,6 +37678,64 @@ async function adminPvTrackToggle394(category, on, el) {
   } catch (e) {
     if (el) el.checked = !on;
     alert(e.message);
+  }
+  return false;
+}
+// Build -396: the Outreach directory. Everyone Magpie has
+// built a page for, grouped by who they are (Partners,
+// Businesses, Music, with Labels and Managers inside Music),
+// each with the live page link and the traction the summary
+// already carries: opens, the most recent open, the longest
+// read and the real reads count. A page nobody has opened
+// yet says so plainly. Data rides GET /admin/page-views as
+// d.directory, merged server-side from the static registry;
+// nothing new is fetched here. Partners starts open, the
+// other two start closed.
+function adminDirEntry396(e) {
+  const traction = e.opens > 0
+    ? `<div style="display:flex;align-items:flex-end;gap:16px;margin-top:4px">
+        <div><span style="font-size:30px;font-weight:800;line-height:1">${fmtNum(e.opens)}</span> <span class="muted">opens</span></div>
+        <div class="muted" style="font-size:13px;line-height:1.5">Last opened <strong style="color:inherit">${esc(pageViewWhen319(e.lastViewedAt))}</strong>${e.longestSec >= 15 ? `<br>Longest read <strong style="color:inherit">${esc(pageViewDwellWords324(e.longestSec))}</strong>` : ""}${e.reads > 0 ? `<br>Real reads <strong style="color:inherit">${fmtNum(e.reads)}</strong>` : ""}</div>
+      </div>`
+    : `<div class="muted" style="font-size:13px;margin-top:4px">No opens yet</div>`;
+  return `<div style="padding:10px 0;border-top:1px solid rgba(127,127,127,.25)">
+    <strong style="font-size:15px">${esc(e.name)}</strong>
+    <div style="font-size:13px;margin-top:2px"><a href="${esc(e.url)}" target="_blank" rel="noopener">magpielocal.com/for/${esc(e.slug)}</a></div>
+    ${traction}
+  </div>`;
+}
+function adminDirectoryHtml396(d) {
+  const dir = (d && d.directory) || [];
+  if (!dir.length) return "";
+  const blocks = dir.map((c) => {
+    const open = c.cat === "partner";
+    let body = "";
+    if (c.cat === "music") {
+      body = ["Labels", "Managers"].map((g) => {
+        const rows = (c.entries || []).filter((e) => e.group === g).map(adminDirEntry396).join("");
+        return rows ? `<div style="margin-top:8px"><strong style="font-size:14px">${esc(g)}</strong></div>${rows}` : "";
+      }).join("");
+    } else {
+      body = (c.entries || []).map(adminDirEntry396).join("");
+    }
+    return `<div class="dir396-cat" style="border:1px solid rgba(127,127,127,.3);border-radius:14px;padding:12px 14px;margin-top:10px">
+      <button type="button" class="btn small-btn ghost" style="display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left" onclick="return adminDirToggle396(this)"><span><strong>${esc(c.label)}</strong> <span class="muted">${fmtNum(c.pages || 0)} pages \u00b7 ${fmtNum(c.opens || 0)} opens</span></span><span class="dir396-chev">${open ? "\u25be" : "\u25b8"}</span></button>
+      <div class="dir396-body"${open ? "" : " hidden"}>${body}</div>
+    </div>`;
+  }).join("");
+  return `<div class="panel" style="margin-top:6px">
+    <strong style="font-size:17px">Outreach directory</strong>
+    <p class="small muted" style="margin:4px 0 2px">Everyone Magpie has built a page for, grouped by who they are. Tap a name's link to open their page.</p>
+    ${blocks}
+  </div>`;
+}
+function adminDirToggle396(btn) {
+  const wrap = btn.closest(".dir396-cat");
+  const body = wrap ? wrap.querySelector(".dir396-body") : null;
+  const chev = btn.querySelector(".dir396-chev");
+  if (body) {
+    body.hidden = !body.hidden;
+    if (chev) chev.textContent = body.hidden ? "\u25b8" : "\u25be";
   }
   return false;
 }

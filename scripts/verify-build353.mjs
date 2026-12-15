@@ -42,7 +42,7 @@ const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
 const routerSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.js"), "utf8");
 const natSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/national.js"), "utf8");
 const bizSrc = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/bizseats.js"), "utf8");
-check("stamp: -353 in build.js and the shell", buildSrc.includes('2026.12.14-395') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.14-395"'));
+check("stamp: -353 in build.js and the shell", buildSrc.includes('2026.12.14-396') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.14-396"'));
 check("server: bizseats module owns bseat records + the seats handler", bizSrc.includes("bseat:") && bizSrc.includes("handleBizSeatsApi") && bizSrc.includes("seatRoleOf"));
 check("server: router dispatches /business/seats to the module with the actor", routerSrc.includes('seg[0] === "business" && seg[1] === "seats"') && routerSrc.includes("bizseats.handleBizSeatsApi"));
 check("server: router resolves seat353 with point gets and swaps only the working surfaces", routerSrc.includes("let seat353 = null") && routerSrc.includes("SEAT_WORK_SEGS353") && routerSrc.includes("ME_PERSONAL353") && routerSrc.includes("user = seat353.owner"));
@@ -106,7 +106,7 @@ try {
   startServer();
   check("dev server boots", await waitUp());
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -353 stamp", bootRes.headers.get("x-signl-build") === "2026.12.14-395", String(bootRes.headers.get("x-signl-build")));
+  check("bootstrap carries the -353 stamp", bootRes.headers.get("x-signl-build") === "2026.12.14-396", String(bootRes.headers.get("x-signl-build")));
 
   const owner = client();
   const member = client();

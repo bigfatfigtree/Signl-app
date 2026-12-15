@@ -26982,6 +26982,244 @@ function pageViewsSummary319(rows, nowMs) {
   return pages;
 }
 
+// Build -396: the outreach directory registry. Every page
+// Magpie has built for someone it is reaching out to, as
+// static code (name, slug, category; music pages also carry
+// their Labels / Managers group). Static on purpose: the
+// LOADER RULE forbids new store reads for this surface, so
+// the directory is data in the bundle, merged at read time
+// with the summary the page-views handler already computes
+// from its one existing pageview: list. Ground truth: the
+// live files under the site repo's for/ folder, one entry
+// per page (183: 127 partners, 43 businesses, 13 music).
+const PAGE_DIRECTORY396 = [
+  {"slug": "6amcity", "name": "6AM City", "cat": "partner"},
+  {"slug": "ace", "name": "ACE Radio", "cat": "partner"},
+  {"slug": "acir", "name": "Grupo ACIR", "cat": "partner"},
+  {"slug": "agora", "name": "Agora SA", "cat": "partner"},
+  {"slug": "aim", "name": "AIM Group", "cat": "partner"},
+  {"slug": "allied", "name": "Allied Media", "cat": "partner"},
+  {"slug": "alphamedia", "name": "Alpha Media Holdings", "cat": "partner"},
+  {"slug": "alterego", "name": "Alter Ego Media", "cat": "partner"},
+  {"slug": "asiabroadcasting", "name": "Asia Broadcasting Corporation", "cat": "partner"},
+  {"slug": "athesia", "name": "Athesia", "cat": "partner"},
+  {"slug": "athesis", "name": "Gruppo Athesis", "cat": "partner"},
+  {"slug": "bahakel", "name": "Bahakel", "cat": "partner"},
+  {"slug": "bay", "name": "Bay Broadcasting", "cat": "partner"},
+  {"slug": "beacon", "name": "Beacon Media", "cat": "partner"},
+  {"slug": "bfm", "name": "BFM 89.9", "cat": "partner"},
+  {"slug": "binnie", "name": "Binnie Media", "cat": "partner"},
+  {"slug": "biobio", "name": "Radio B\u00edo B\u00edo", "cat": "partner"},
+  {"slug": "biz-8th-and-roast-p9jfpzbvygk8", "name": "8th & Roast", "cat": "business"},
+  {"slug": "biz-adagio-spa-hwwgclb18kcu", "name": "Adagio Massage Co & Spa", "cat": "business"},
+  {"slug": "biz-alebrije-ix17k2u9s2um", "name": "Alebrije", "cat": "business"},
+  {"slug": "biz-antoinettes-ubkq4lletk62", "name": "Antoinette's Wine + Provisions", "cat": "business"},
+  {"slug": "biz-bar-cala-cala-8uue7o4laqjk", "name": "Bar Cala Cala", "cat": "business"},
+  {"slug": "biz-bar-ena-pkdom7iu81t4", "name": "Bar Ena", "cat": "business"},
+  {"slug": "biz-brightside-bakeshop-rzl45wcbr6kq", "name": "Brightside Bakeshop", "cat": "business"},
+  {"slug": "biz-cafe-babu-9z6bxn953236", "name": "Cafe Babu", "cat": "business"},
+  {"slug": "biz-caffe-nonna-fbtso803hryl", "name": "Caffe Nonna", "cat": "business"},
+  {"slug": "biz-cupcake-collection-k4sy13xcaudj", "name": "The Cupcake Collection", "cat": "business"},
+  {"slug": "biz-dees-lounge-l74macg0v84m", "name": "Dee's Country Cocktail Lounge", "cat": "business"},
+  {"slug": "biz-eastside-bowl-bwv4kpxz3ofm", "name": "Eastside Bowl", "cat": "business"},
+  {"slug": "biz-ember-and-oak-3dofdc6o8vcn", "name": "Ember & Oak", "cat": "business"},
+  {"slug": "biz-emerson-grace-42jdufnamv0l", "name": "Emerson Grace", "cat": "business"},
+  {"slug": "biz-etc-restaurant-maisurr4zzy8", "name": "etc.", "cat": "business"},
+  {"slug": "biz-far-better-tgppln54v3wz", "name": "Far Better Distillery", "cat": "business"},
+  {"slug": "biz-frame-pilates-47oj9tzyhuvi", "name": "Frame Pilates", "cat": "business"},
+  {"slug": "biz-gaon-bu4tw3feesbx", "name": "GAON Korean Comfort Food", "cat": "business"},
+  {"slug": "biz-hattori-nori-5zsle1slnxut", "name": "Hattori Nori", "cat": "business"},
+  {"slug": "biz-headquarters-esrqk4i5mm83", "name": "Headquarters", "cat": "business"},
+  {"slug": "biz-heart-of-wisdom-53p9bv6xspib", "name": "Heart of Wisdom Yoga", "cat": "business"},
+  {"slug": "biz-il-forno-nq5cq9rlz74s", "name": "Il Forno", "cat": "business"},
+  {"slug": "biz-little-gourmand-svhogrtidkuo", "name": "Little Gourmand", "cat": "business"},
+  {"slug": "biz-living-waters-yn1zbcful1ut", "name": "Living Waters Brewing", "cat": "business"},
+  {"slug": "biz-love-and-exile-aaqzimfuo0bq", "name": "Love & Exile", "cat": "business"},
+  {"slug": "biz-maggies-place-7ywhie94jkzd", "name": "Maggie's Place", "cat": "business"},
+  {"slug": "biz-maminette-trfdygpb6eil", "name": "Maminette", "cat": "business"},
+  {"slug": "biz-moda-boutique-gc86gaml9kbi", "name": "MODA Boutique", "cat": "business"},
+  {"slug": "biz-moose-grooming-823awbsvcyue", "name": "The Moose Men's Grooming Lounge", "cat": "business"},
+  {"slug": "biz-nashville-barrel-3mlwiwwuqzbe", "name": "Nashville Barrel Company", "cat": "business"},
+  {"slug": "biz-queen-salon-65kzukg1c3n2", "name": "Queen Salon & Beauty", "cat": "business"},
+  {"slug": "biz-rebecca-james-oi6bxhe631ie", "name": "Rebecca James Clothing", "cat": "business"},
+  {"slug": "biz-salon-nfuse-u0mnpz59y18y", "name": "Salon Nfuse", "cat": "business"},
+  {"slug": "biz-serendipity-dmrtdmv8uqkk", "name": "Serendipity", "cat": "business"},
+  {"slug": "biz-sho-pizza-cbwafw0gewl8", "name": "Sho Pizza Bar", "cat": "business"},
+  {"slug": "biz-somos-pilates-k75pg1007c6g", "name": "Somos Pilates Nashville", "cat": "business"},
+  {"slug": "biz-spread-market-851rmk76erjf", "name": "Spread Market & Larder", "cat": "business"},
+  {"slug": "biz-ss-gai-9a36bahykt32", "name": "S.S. Gai", "cat": "business"},
+  {"slug": "biz-standard-proof-boxueg21send", "name": "Standard Proof Whiskey Co.", "cat": "business"},
+  {"slug": "biz-sunflower-bakehouse-xrbb130jqn05", "name": "Sunflower Bakehouse", "cat": "business"},
+  {"slug": "biz-sunflower-cafe-9v3sp6iaaeq7", "name": "Sunflower Cafe", "cat": "business"},
+  {"slug": "biz-ugly-mugs-cujrwh74mwu6", "name": "Ugly Mugs Coffee and Tea", "cat": "business"},
+  {"slug": "biz-urban-oasis-7rc4dvi5xaoy", "name": "Urban Oasis Nashville", "cat": "business"},
+  {"slug": "blyton", "name": "Blyton Group", "cat": "partner"},
+  {"slug": "boone", "name": "Boone Newsmedia", "cat": "partner"},
+  {"slug": "bryan", "name": "Bryan Broadcasting", "cat": "partner"},
+  {"slug": "bustos", "name": "Bustos Media", "cat": "partner"},
+  {"slug": "capitol", "name": "Capitol Broadcasting", "cat": "partner"},
+  {"slug": "caxton", "name": "Caxton", "cat": "partner"},
+  {"slug": "celtic", "name": "Celtic", "cat": "partner"},
+  {"slug": "cloudsmedia", "name": "Clouds Media Group", "cat": "partner"},
+  {"slug": "community", "name": "Community Broadcasters", "cat": "partner"},
+  {"slug": "connoisseur", "name": "Connoisseur Media", "cat": "partner"},
+  {"slug": "cromwell", "name": "Cromwell", "cat": "partner"},
+  {"slug": "davis", "name": "Davis Broadcasting", "cat": "partner"},
+  {"slug": "dcthomson", "name": "DC Thomson", "cat": "partner"},
+  {"slug": "demediaexperts", "name": "De Media Experts", "cat": "partner"},
+  {"slug": "denikn", "name": "Den\u00edk N", "cat": "partner"},
+  {"slug": "dennikn", "name": "Denn\u00edk N", "cat": "partner"},
+  {"slug": "ebra", "name": "Groupe EBRA", "cat": "partner"},
+  {"slug": "elheraldo", "name": "El Heraldo", "cat": "partner"},
+  {"slug": "fiji", "name": "Communications Fiji", "cat": "partner"},
+  {"slug": "gannett", "name": "USA TODAY Co.", "cat": "partner"},
+  {"slug": "gassmann", "name": "Gassmann Media AG", "cat": "partner"},
+  {"slug": "gfr", "name": "GFR Media", "cat": "partner"},
+  {"slug": "gma", "name": "GMA Network", "cat": "partner"},
+  {"slug": "goodkarma", "name": "Good Karma Brands", "cat": "partner"},
+  {"slug": "gruporpp", "name": "Grupo RPP", "cat": "partner"},
+  {"slug": "henneo", "name": "Henneo", "cat": "partner"},
+  {"slug": "hermes", "name": "Hermes Comunicacions", "cat": "partner"},
+  {"slug": "hvg", "name": "HVG Kiad\u00f3", "cat": "partner"},
+  {"slug": "iliffe", "name": "Iliffe Media", "cat": "partner"},
+  {"slug": "impresa", "name": "Impresa", "cat": "partner"},
+  {"slug": "jmmadeira", "name": "Jornal da Madeira", "cat": "partner"},
+  {"slug": "joly", "name": "Grupo Joly", "cat": "partner"},
+  {"slug": "jovempan", "name": "Grupo Jovem Pan", "cat": "partner"},
+  {"slug": "kaleva", "name": "Kaleva Media", "cat": "partner"},
+  {"slug": "kantipur", "name": "Kantipur Media Group", "cat": "partner"},
+  {"slug": "karangkraf", "name": "Karangkraf Media Group", "cat": "partner"},
+  {"slug": "keshet", "name": "Keshet Media Group", "cat": "partner"},
+  {"slug": "keskisuomalainen", "name": "Keskisuomalainen", "cat": "partner"},
+  {"slug": "kgmedia", "name": "KG Media", "cat": "partner"},
+  {"slug": "ladepeche", "name": "La D\u00e9p\u00eache du Midi", "cat": "partner"},
+  {"slug": "latvijasmediji", "name": "Latvijas Mediji", "cat": "partner"},
+  {"slug": "lilly", "name": "Lilly Broadcasting", "cat": "partner"},
+  {"slug": "lmcomm", "name": "LM Communications", "cat": "partner"},
+  {"slug": "lotus", "name": "Lotus", "cat": "partner"},
+  {"slug": "madsack", "name": "MADSACK Mediengruppe", "cat": "partner"},
+  {"slug": "manorama", "name": "Malayala Manorama", "cat": "partner"},
+  {"slug": "marc", "name": "MARC Media", "cat": "partner"},
+  {"slug": "mathrubhumi", "name": "Mathrubhumi", "cat": "partner"},
+  {"slug": "mbc", "name": "MBC Media Group", "cat": "partner"},
+  {"slug": "meier", "name": "Meier + Cie AG", "cat": "partner"},
+  {"slug": "melwheeler", "name": "Mel Wheeler, Inc.", "cat": "partner"},
+  {"slug": "mgbayern", "name": "Mediengruppe Bayern", "cat": "partner"},
+  {"slug": "morganmurphy", "name": "Morgan Murphy Media", "cat": "partner"},
+  {"slug": "multimedia", "name": "Multimedia Group Ghana", "cat": "partner"},
+  {"slug": "multimedios", "name": "Grupo Multimedios", "cat": "partner"},
+  {"slug": "musan", "name": "Musan Group", "cat": "partner"},
+  {"slug": "music-black-river-p9zqxoyoe03f", "name": "Black River Entertainment", "cat": "music", "group": "Labels"},
+  {"slug": "music-collective-fba1rm0ew5w2", "name": "Collective Artist Management", "cat": "music", "group": "Managers"},
+  {"slug": "music-dualtone-lrc17xlysovm", "name": "Dualtone Records", "cat": "music", "group": "Labels"},
+  {"slug": "music-jet-uuzfdj3aod4j", "name": "JET Management", "cat": "music", "group": "Managers"},
+  {"slug": "music-leo33-tsm4r6v7heyr", "name": "Leo33", "cat": "music", "group": "Labels"},
+  {"slug": "music-mick-8ratkml0sean", "name": "Mick Management", "cat": "music", "group": "Managers"},
+  {"slug": "music-neon-coast-z6djxc9yrepu", "name": "Neon Coast", "cat": "music", "group": "Managers"},
+  {"slug": "music-partisan-kxx0n8zvun7x", "name": "Partisan Records", "cat": "music", "group": "Labels"},
+  {"slug": "music-riser-house-5hxplc6ug3w5", "name": "Riser House Entertainment", "cat": "music", "group": "Labels"},
+  {"slug": "music-stones-throw-eeyha5477rqq", "name": "Stones Throw Records", "cat": "music", "group": "Labels"},
+  {"slug": "music-ten-atoms-n081v8zaw4wm", "name": "Ten Atoms", "cat": "music", "group": "Managers"},
+  {"slug": "music-tmwrk-7cgunv2vi1nz", "name": "TMWRK Management", "cat": "music", "group": "Managers"},
+  {"slug": "music-true-grit-erxdi24za423", "name": "True Grit Management", "cat": "music", "group": "Managers"},
+  {"slug": "nation", "name": "Nation Broadcasting", "cat": "partner"},
+  {"slug": "nationwide", "name": "Nationwide Radio", "cat": "partner"},
+  {"slug": "nextmedia", "name": "Next Media Group", "cat": "partner"},
+  {"slug": "norsan", "name": "Norsan Media", "cat": "partner"},
+  {"slug": "notele", "name": "Not\u00e9l\u00e9", "cat": "partner"},
+  {"slug": "noz", "name": "NOZ/mh:n MEDIEN", "cat": "partner"},
+  {"slug": "nrgmedia", "name": "NRG Media", "cat": "partner"},
+  {"slug": "nzme", "name": "NZME", "cat": "partner"},
+  {"slug": "ocm", "name": "One Caribbean Media", "cat": "partner"},
+  {"slug": "olimpica", "name": "Organizaci\u00f3n Radial Ol\u00edmpica", "cat": "partner"},
+  {"slug": "ouestfrance", "name": "Ouest-France", "cat": "partner"},
+  {"slug": "pacificmedia", "name": "Pacific Media Group", "cat": "partner"},
+  {"slug": "paxton", "name": "Paxton Media Group", "cat": "partner"},
+  {"slug": "petitpress", "name": "Petit Press", "cat": "partner"},
+  {"slug": "polaris", "name": "Polaris Media", "cat": "partner"},
+  {"slug": "pomona", "name": "Pomona Media AG", "cat": "partner"},
+  {"slug": "pontevedra", "name": "Diario de Pontevedra", "cat": "partner"},
+  {"slug": "postimees", "name": "Postimees Grupp", "cat": "partner"},
+  {"slug": "prensaiberica", "name": "Prensa Ib\u00e9rica", "cat": "partner"},
+  {"slug": "pressedruck", "name": "Mediengruppe Pressedruck", "cat": "partner"},
+  {"slug": "radiokerry", "name": "Radio Kerry", "cat": "partner"},
+  {"slug": "radiorama", "name": "Grupo Radiorama", "cat": "partner"},
+  {"slug": "radioscoop", "name": "Groupe Radio SCOOP", "cat": "partner"},
+  {"slug": "rbs", "name": "Grupo RBS", "cat": "partner"},
+  {"slug": "rebel", "name": "Rebel Media", "cat": "partner"},
+  {"slug": "ric", "name": "Grupo RIC", "cat": "partner"},
+  {"slug": "rmf", "name": "Grupa RMF", "cat": "partner"},
+  {"slug": "rossel", "name": "Groupe Rossel", "cat": "partner"},
+  {"slug": "roularta", "name": "Roularta Media Group", "cat": "partner"},
+  {"slug": "roya", "name": "Roya Media Group", "cat": "partner"},
+  {"slug": "royalmedia", "name": "Royal Media", "cat": "partner"},
+  {"slug": "russmedia", "name": "Russmedia", "cat": "partner"},
+  {"slug": "saipro", "name": "SAIPRO Group", "cat": "partner"},
+  {"slug": "sen", "name": "SEN", "cat": "partner"},
+  {"slug": "shant", "name": "Shant TV", "cat": "partner"},
+  {"slug": "shilumana", "name": "Shilumana", "cat": "partner"},
+  {"slug": "smc", "name": "SMC Group", "cat": "partner"},
+  {"slug": "somedia", "name": "Somedia", "cat": "partner"},
+  {"slug": "stuff", "name": "Stuff", "cat": "partner"},
+  {"slug": "summit", "name": "Summit Media", "cat": "partner"},
+  {"slug": "telegramme", "name": "Groupe T\u00e9l\u00e9gramme", "cat": "partner"},
+  {"slug": "thairath", "name": "Thairath Group", "cat": "partner"},
+  {"slug": "tsl", "name": "TSL Media", "cat": "partner"},
+  {"slug": "tvlimburg", "name": "TV Limburg", "cat": "partner"},
+  {"slug": "vanguardia", "name": "Vanguardia", "cat": "partner"},
+  {"slug": "vccorp", "name": "VCCorp", "cat": "partner"},
+  {"slug": "vkmedia", "name": "VK Media", "cat": "partner"},
+  {"slug": "vltava", "name": "VLTAVA LABE MEDIA", "cat": "partner"},
+  {"slug": "vrm", "name": "VRM", "cat": "partner"},
+  {"slug": "weigel", "name": "Weigel Broadcasting", "cat": "partner"},
+  {"slug": "woodward", "name": "Woodward Communications", "cat": "partner"},
+  {"slug": "zahran", "name": "Rede Centro Am\u00e9rica", "cat": "partner"},
+  {"slug": "zimmer", "name": "Zimmer Radio", "cat": "partner"},
+  {"slug": "zpr", "name": "Grupa ZPR Media", "cat": "partner"}
+];
+
+// Build -396: merge the static registry with the live
+// summary into the Partner Viewer directory: one block per
+// category in a fixed order (Partners, Businesses, Music),
+// each entry carrying its traction from the summary page of
+// the same slug (zeros and nulls when that page has never
+// been opened). Entries sort most traction first: opens
+// descending, then most recent open, then name A to Z.
+function pageDirectory396(summaryPages) {
+  const bySlug = new Map();
+  for (const p of summaryPages || []) {
+    if (p && typeof p.slug === "string") bySlug.set(p.slug, p);
+  }
+  const cats = [
+    { cat: "partner", label: "Partners" },
+    { cat: "business", label: "Businesses" },
+    { cat: "music", label: "Music" },
+  ];
+  return cats.map((c) => {
+    const entries = PAGE_DIRECTORY396.filter((e) => e.cat === c.cat).map((e) => {
+      const s = bySlug.get(e.slug);
+      return {
+        slug: e.slug,
+        name: e.name,
+        group: e.cat === "music" ? (e.group || null) : null,
+        url: "https://magpielocal.com/for/" + e.slug,
+        opens: s ? (s.total || 0) : 0,
+        reads: s ? (s.engaged || 0) : 0,
+        longestSec: s && s.longestSec !== undefined ? s.longestSec : null,
+        lastViewedAt: s ? (s.lastViewedAt || null) : null,
+      };
+    });
+    entries.sort((a, b) => {
+      if (b.opens !== a.opens) return b.opens - a.opens;
+      const la = a.lastViewedAt || "";
+      const lb = b.lastViewedAt || "";
+      if (la !== lb) return la < lb ? 1 : -1;
+      return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+    });
+    return { cat: c.cat, label: c.label, pages: entries.length, opens: entries.reduce((n, e) => n + e.opens, 0), entries };
+  });
+}
+
 // The ping feed (Build -321): the page-view watch on the VM
 // polls this with the sweep token (the same x-signl-sweep-
 // token gate the sweeps use) and asks what landed since its
@@ -40323,7 +40561,8 @@ async function route(event) {
     // stats.view; Jeff is super).
     if (seg[1] === "page-views" && seg.length === 2 && method === "GET") {
       const rows = await store.list("pageview:");
-      return json(200, { asOf: nowIso(), pages: pageViewsSummary319(rows, Date.now()), tracking: await pageTrackingState394() });
+      const pages = pageViewsSummary319(rows, Date.now());
+      return json(200, { asOf: nowIso(), pages, tracking: await pageTrackingState394(), directory: pageDirectory396(pages) });
     }
 
     // Build -394: POST /admin/page-views/tracking — the
