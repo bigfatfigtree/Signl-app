@@ -8,7 +8,12 @@
 // single-city list, placed right after Dubai among the
 // international markets. NO currency/currencySymbol/
 // paidFloor fields: Singapore defaults to the standard USD
-// book and $50 floor; no SGD book exists. MARKET_COORDS
+// book and $50 floor; no SGD book exists. (Superseded in
+// Build -401, Jeff 2026-12-15: Singapore now carries the
+// SGD override and prices from the SGD_PLANS book Jeff set
+// at S$250/S$450/S$900; the three checks below that pinned
+// the -400 no-currency state now pin the -401 SGD state,
+// everything else in this suite is unchanged.) MARKET_COORDS
 // singapore [1.35, 103.82]. MARKET_STATES: no entry, the
 // same shape as Dubai (a city-state has no state). No name
 // alias: "Singapore" appears in no other market's city
@@ -30,7 +35,7 @@ let pass = 0, fail = 0;
 const failures = [];
 const check = (name, ok, extra = "") => { if (ok) { pass++; console.log(`  PASS  ${name}`); } else { fail++; failures.push(name); console.log(`  FAIL  ${name}${extra ? ` — ${extra}` : ""}`); } };
 
-const STAMP = "2026.12.15-400";
+const STAMP = "2026.12.15-401";
 const buildJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/build.js"), "utf8");
 const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
 const appJs = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
@@ -38,7 +43,7 @@ const routerJs = fs.readFileSync(path.join(ROOT, "netlify/functions/lib/router.j
 
 console.log("== stamp -400 ==");
 check(`BUILD_ID is ${STAMP}`, buildJs.includes(`exports.BUILD_ID = "${STAMP}"`));
-check(`shell stamp is ${STAMP} x5`, indexHtml.includes(`window.__SIGNL_BUILD__ = "${STAMP}"`) && (indexHtml.match(/2026\.12\.15-400/g) || []).length >= 5 && !indexHtml.includes("2026.12.15-399"));
+check(`shell stamp is ${STAMP} x5`, indexHtml.includes(`window.__SIGNL_BUILD__ = "${STAMP}"`) && (indexHtml.match(/2026\.12\.15-401/g) || []).length >= 5 && !indexHtml.includes("2026.12.15-399"));
 check(`app.js stamp is ${STAMP}`, indexHtml.includes(`/app.js?v=${STAMP}`));
 check("pre-build asset check: every asset index.html references exists on disk", ["/styles.css", "/theme-v2.css", "/theme-v3.css", "/profile356.css", "/app.js"].every((a) => fs.existsSync(path.join(ROOT, "public", a.slice(1)))));
 check("LOADER RULE: router.js untouched by this build (store.get count 613, the -399 count (612 at -398 + 1 sanctioned from Build -399: the pageview beacon-rows snapshot point get); this build adds none)", (routerJs.match(/store\.get\(/g) || []).length === 613, String((routerJs.match(/store\.get\(/g) || []).length));
@@ -50,9 +55,9 @@ check("country set is 21, Singapore a new country in the set", new Set(MARKETS.m
 const sg = MARKETS.find((x) => x.id === "singapore");
 check("Singapore record exact (name, label, country)", !!sg && sg.name === "Singapore" && sg.label === "Singapore" && sg.country === "Singapore", sg ? JSON.stringify([sg.name, sg.label, sg.country]) : "missing");
 check("Singapore city list is exactly [\"Singapore\"]", !!sg && JSON.stringify(sg.cities) === JSON.stringify(["Singapore"]), sg ? JSON.stringify(sg.cities) : "missing");
-check("Singapore carries NO currency/currencySymbol/paidFloor fields", !!sg && sg.currency === undefined && sg.currencySymbol === undefined && sg.paidFloor === undefined, sg ? JSON.stringify(Object.keys(sg)) : "missing");
+check("Singapore carries NO currency/currencySymbol/paidFloor fields (as shipped in -400; superseded in Build -401: SGD override now present)", !!sg && sg.currency === "SGD" && sg.currencySymbol === "S$" && sg.paidFloor === 65, sg ? JSON.stringify(Object.keys(sg)) : "missing");
 check("Singapore sits immediately after Dubai in the roster", MARKETS.findIndex((x) => x.id === "singapore") === MARKETS.findIndex((x) => x.id === "dubai") + 1, String(MARKETS.findIndex((x) => x.id === "singapore")));
-check("Singapore prices from the standard USD default (USD, $50 floor, same book as Miami)", currencyForMarket("Singapore").code === "USD" && currencyForMarket("Singapore").paidFloor === 50 && paidFloorForMarket("Singapore") === 50 && planBookFor(currencyForMarket("Singapore").code) === planBookFor(currencyForMarket("Miami").code));
+check("Singapore prices from the standard USD default (USD, $50 floor, same book as Miami) (as shipped in -400; superseded in Build -401: SGD book, S$65 floor)", currencyForMarket("Singapore").code === "SGD" && currencyForMarket("Singapore").paidFloor === 65 && paidFloorForMarket("Singapore") === 65 && planBookFor(currencyForMarket("Singapore").code) !== planBookFor(currencyForMarket("Miami").code));
 check("MARKET_STATES has no singapore entry (city-state, same shape as Dubai)", MARKET_STATES.singapore === undefined && MARKET_STATES.dubai === undefined, JSON.stringify(MARKET_STATES.singapore));
 check("MARKET_COORDS carries Singapore at [1.35, 103.82]", JSON.stringify(MARKET_COORDS["Singapore"]) === JSON.stringify([1.35, 103.82]), JSON.stringify(MARKET_COORDS["Singapore"]));
 check("every market in the roster has a finite in-range coords pair", MARKETS.every((m) => { const c = MARKET_COORDS[m.name]; return Array.isArray(c) && c.length === 2 && Number.isFinite(c[0]) && Number.isFinite(c[1]) && Math.abs(c[0]) <= 90 && Math.abs(c[1]) <= 180; }));
@@ -113,7 +118,7 @@ try {
   const boot = await bootRes.json();
   check("bootstrap serves the full 77-market roster", Array.isArray(boot.markets) && boot.markets.length === 77, String(boot.markets && boot.markets.length));
   const bootSg = Array.isArray(boot.markets) ? boot.markets.find((m) => m.id === "singapore") : null;
-  check("bootstrap serves Singapore with its label and no currency fields", !!bootSg && bootSg.name === "Singapore" && bootSg.label === "Singapore" && bootSg.currency === undefined && bootSg.paidFloor === undefined, bootSg ? JSON.stringify([bootSg.name, bootSg.label]) : "missing");
+  check("bootstrap serves Singapore with its label and no currency fields (as shipped in -400; superseded in Build -401: SGD fields served)", !!bootSg && bootSg.name === "Singapore" && bootSg.label === "Singapore" && bootSg.currency === "SGD" && bootSg.currencySymbol === "S$" && bootSg.paidFloor === 65, bootSg ? JSON.stringify([bootSg.name, bootSg.label]) : "missing");
   check("bootstrap serves Singapore as NOT live (dormant at data level, no flag machinery touched)", !!boot.launch && boot.launch.marketLive && boot.launch.marketLive["Singapore"] === false, JSON.stringify(boot.launch && boot.launch.marketLive && boot.launch.marketLive["Singapore"]));
   check("bootstrap serves NO market live on an empty flag record", !!boot.launch && !!boot.launch.marketLive && Object.values(boot.launch.marketLive).every((v) => v === false));
   // Fixture-store E2E signup selecting Singapore

@@ -112,8 +112,8 @@ async function followupEventsFor(id) {
 console.log("== source pins ==");
 const buildSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"), "utf8");
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
-check("BUILD_ID is 2026.12.15-400 in build.js and index.html agrees",
-  buildSrc.includes('exports.BUILD_ID = "2026.12.15-400";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-400"'), "");
+check("BUILD_ID is 2026.12.15-401 in build.js and index.html agrees",
+  buildSrc.includes('exports.BUILD_ID = "2026.12.15-401";') && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-401"'), "");
 const routerSrc = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 const sweepStart = routerSrc.indexOf("async function runWelcomeFollowupSweep");
 const sweepSlice = routerSrc.slice(routerSrc.lastIndexOf("const WELCOME_FOLLOWUP_REGIME_AT369", sweepStart), routerSrc.indexOf("const WELCOME_FOLLOWUP_SWEEP_THROTTLE_MS", sweepStart));

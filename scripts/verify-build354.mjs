@@ -51,7 +51,7 @@ const regSeg = app.slice(app.indexOf("async function registerBusiness"), app.ind
 const convoSeg = app.slice(app.indexOf("function jbConvoSteps"), app.indexOf("function jbConvoStart"));
 
 part("A. Stamp + signup DOM source pins (both paths share renderForBusinesses)");
-check("stamp: -354 in build.js and the shell", buildSrc.includes("2026.12.15-400") && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-400"'));
+check("stamp: -354 in build.js and the shell", buildSrc.includes("2026.12.15-401") && indexHtml.includes('window.__SIGNL_BUILD__ = "2026.12.15-401"'));
 check("no plan picker in the signup segment: no jb-plans, no jb-plan, no Step 3, no plan cards", !seg.includes("jb-plans") && !seg.includes("jb-plan") && !seg.includes("Step 3") && !seg.includes("plan-card"));
 check("no draft setup block in signup: no igAssist call, no Instagram handle field, no Draft my setup", !seg.includes("igAssistCardHtml") && !seg.includes("ig-handle") && !seg.includes("Draft my setup") && !seg.includes("Instagram handle"));
 check("register payload sends NO planId", !regSeg.includes("planId"));
@@ -179,7 +179,7 @@ try {
   for (let i = 0; i < 60 && !up; i++) { try { const r = await fetch(BASE + "/api/bootstrap"); up = r.status > 0; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   check("dev server boots", up);
   const bootRes = await fetch(BASE + "/api/bootstrap");
-  check("bootstrap carries the -354 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-400", String(bootRes.headers.get("x-signl-build")));
+  check("bootstrap carries the -354 stamp", bootRes.headers.get("x-signl-build") === "2026.12.15-401", String(bootRes.headers.get("x-signl-build")));
   const boot = await bootRes.json();
   check("bootstrap serves the 19 categories in order", JSON.stringify(boot.businessCategories) === JSON.stringify(EXPECTED_CATS), JSON.stringify(boot.businessCategories));
 

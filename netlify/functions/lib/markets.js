@@ -723,10 +723,22 @@ const MARKETS = [
     // from its original entry: a city-state single-city
     // list, NO currency/currencySymbol/paidFloor fields
     // (the standard USD book and $50 floor apply).
+    // Build -401 (Jeff, 2026-12-15): Singapore prices in
+    // SGD from its own founding book — Jeff set the tiers
+    // himself as clean local numbers (S$250/S$450/S$900,
+    // not an FX conversion): SGD currency, S$ symbol, the
+    // SGD_PLANS founding book (see below), and a S$65 paid
+    // floor (the $50 canon at a clean local point, USD/SGD
+    // ~1.29). Money stays Recorded-class only — no Stripe
+    // prices exist for the SGD book and none may be
+    // created from it.
     id: "singapore",
     name: "Singapore",
     label: "Singapore",
     country: "Singapore",
+    currency: "SGD",
+    currencySymbol: "S$",
+    paidFloor: 65,
     cities: ["Singapore"],
   },
   {
@@ -2702,7 +2714,73 @@ const COP_PLANS = [
     ],
   },
 ];
-const PLAN_BOOK = { USD: PLANS, GBP: GBP_PLANS, NZD: NZD_PLANS, CAD: CAD_PLANS, EUR: EUR_PLANS, DKK: DKK_PLANS, MXN: MXN_PLANS, AUD: AUD_PLANS, HUF: HUF_PLANS, KRW: KRW_PLANS, JPY: JPY_PLANS, AED: AED_PLANS, ZAR: ZAR_PLANS, BRL: BRL_PLANS, COP: COP_PLANS };
+// Build -401 (Jeff, 2026-12-15): the Singapore SGD founding
+// price book. Unlike the converted books above, these tiers
+// are NOT an FX conversion of the USD canon: Jeff set them
+// himself as clean local numbers — S$250 / S$450 / S$900 a
+// month for 5 / 10 / 20 creator visits, 3-month minimum,
+// unused visits roll one month. The founding credit mirrors
+// the USD book's $100 shape in SGD: S$100 off, so first
+// months are price minus credit: S$150 / S$350 / S$800. The
+// $50 paid floor lands at S$65 (USD/SGD ~1.29, the clean
+// local point; the floor lives on the market record above).
+// Same contract as every local book: plan ids are shared
+// across books, prices are ledger and Admin data, and NO
+// Stripe prices exist for this book or may be created from
+// it — Singapore money enters as Recorded-class only until
+// a local partner rail exists.
+const SGD_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 250,
+    foundingCredit: 100,
+    firstMonthPriceMonthly: 150,
+    minMonths: 3,
+    visitsPerMonth: 5,
+    vatNote: "Plus GST where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 450,
+    foundingCredit: 100,
+    firstMonthPriceMonthly: 350,
+    minMonths: 3,
+    visitsPerMonth: 10,
+    vatNote: "Plus GST where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Managed",
+    priceMonthly: 900,
+    foundingCredit: 100,
+    firstMonthPriceMonthly: 800,
+    minMonths: 3,
+    visitsPerMonth: 20,
+    vatNote: "Plus GST where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+const PLAN_BOOK = { USD: PLANS, GBP: GBP_PLANS, NZD: NZD_PLANS, CAD: CAD_PLANS, EUR: EUR_PLANS, DKK: DKK_PLANS, MXN: MXN_PLANS, AUD: AUD_PLANS, HUF: HUF_PLANS, KRW: KRW_PLANS, JPY: JPY_PLANS, AED: AED_PLANS, ZAR: ZAR_PLANS, BRL: BRL_PLANS, COP: COP_PLANS, SGD: SGD_PLANS };
 // London district race (Build -106, Tier 3 item 15b): the five
 // Tier 1 districts from the London launch strategy, each mapped
 // to its component areas exactly as they exist in the London
@@ -3112,4 +3190,4 @@ const MARKET_COORDS = {
   "Christchurch": [-43.53, 172.64],
 };
 
-module.exports = { MARKETS, MARKET_COORDS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, TOPIC_CATEGORIES, TOPIC_FOLD, TOPIC_NEARBY, foldTopic, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };
+module.exports = { MARKETS, MARKET_COORDS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, TOPIC_CATEGORIES, TOPIC_FOLD, TOPIC_NEARBY, foldTopic, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, SGD_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };
