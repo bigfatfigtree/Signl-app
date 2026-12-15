@@ -156,7 +156,8 @@ def run_state(pw, base, tag, connected):
         panel = page.locator("#connected-accounts")
         ptext = panel.inner_text()
         body_text = page.locator("body").inner_text()
-        check(f"{tag}/{suffix}: no 'in review with Meta' anywhere on the Profile page", "in review with Meta" not in body_text)
+        check(f"{tag}/{suffix}: no stale Instagram review claim on the Profile page", "Instagram connect is in review" not in body_text and "Instagram verification is in review" not in body_text and "same Meta review" not in body_text)
+        check(f"{tag}/{suffix}: Facebook row carries its own-review wording (Build -404)", "Facebook connect is in review with Meta under its own App Review" in body_text)
         if connected:
             check(f"{tag}/{suffix}: panel shows Connected as @avatarfixture", "Connected" in ptext and "@avatarfixture" in ptext, ptext.replace("\n", " ")[:160])
             imgs = panel.locator("img")
