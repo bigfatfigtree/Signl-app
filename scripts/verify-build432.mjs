@@ -155,6 +155,14 @@ check("server: message + mgrinvite prefixes ride the -210 memo", routerJs.includ
 const buildJs = fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"), "utf8");
 const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 check("build stamps at 2026.12.16-432 in build.js + index.html", buildJs.includes('BUILD_ID = "2026.12.16-432"') && indexHtml.includes("2026.12.16-432"));
+// Review-fix pins (independent review, 2026-12-16): the rendered
+// rail floated Getting started below the primaries, and the
+// phone drawer had no row for it at all.
+const themeCss = fs.readFileSync(path.join(root, "public/theme-v3.css"), "utf8");
+check("review fix: tabItemsFor dedupes the tail GettingStarted (exactly one nav item)", appJs.includes('tabItemsForRaw432().filter((i) => i.tab !== "GettingStarted")'));
+check("review fix: the rail button carries tab-gs432 and the desktop rail orders it with the primaries", appJs.includes('" tab-gs432"') && themeCss.includes("#tabbar .tab-item.tab-gs432 { order: 10; }"));
+check("review fix: hamburger + Everything menus carry the Getting started row", (appJs.match(/R\("check", "Getting started"/g) || []).length >= 10);
+check("review fix: no menu copy claims the checklist lives in Notifications anymore", !appJs.includes("getting started list"));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) { console.error("Failing:", fails.join(" | ")); process.exit(1); }

@@ -3501,7 +3501,10 @@ function extraIn137(rows, order, lead) {
   return [...picked, ...rows.filter((r) => !used.has(r.tab))];
 }
 function tabItemsFor() {
-  const items = tabItemsForRaw432();
+  // The raw list can carry a second GettingStarted at its tail
+  // (railRowItems' catch-all over moreRowsFor); the nav item
+  // exists exactly once, directly below Home.
+  const items = tabItemsForRaw432().filter((i) => i.tab !== "GettingStarted");
   // Build -432 (Jeff, 2026-12-16): "Getting started" sits
   // directly below Home in every dashboard while any checklist
   // step remains — the checklist's dedicated home, out of
@@ -3927,6 +3930,7 @@ function everythingGroups125() {
     const founding = !(u.founding && u.founding.marketLive);
     return [
       { title: "Grow", rows: [
+        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("bars", "Your numbers", "What your posts did", "Numbers"),
         R("bolt", "Momentum", "", "Momentum", { status: lvl }),
         R("users", "Bench", "The other creators in your market, and who you can bring as a +1", "Bench"),
@@ -3946,6 +3950,7 @@ function everythingGroups125() {
   if (u.role === "business") {
     return [
       { title: "Your place", rows: [
+        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("person", "Business profile", "What creators see", "Profile"),
         R("sliders", "Team & register PIN", "Staff access", "Settings"),
         R("pin", "Hours & locations", "On your business profile", "Profile"),
@@ -3970,9 +3975,10 @@ function everythingGroups125() {
     return [
       { title: "Overview", rows: [
         R("home", "Home", "Maggie, your highlights, your next steps", "Home"),
+        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("bars", "Performance", "Visits, posts, and what they earned", "Performance"),
         R("bubble", "Messages", "Messages from the Magpie team", "Messages", { badge: b.messages || 0 }),
-        R("bell", "Notifications", "Signups in your markets and your getting started list", "Notifications", { badge: b.total || 0 }),
+        R("bell", "Notifications", "Signups in your markets", "Notifications", { badge: b.total || 0 }),
       ] },
       { title: "Money", rows: [
         R("banknote", "Wallet", "Money and packs: fund terms and the payout schedule live inside", "Earnings"),
@@ -4001,6 +4007,7 @@ function everythingGroups125() {
   if (u.role === "pilot_partner" || (u.role === "partner" && state.pilotScopeId)) {
     return [
       { title: "Your pilot", rows: [
+        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("sig", "Maggie", "Your pilot's numbers, in plain sentences", "Sig"),
         ...(u.teamAdmin || (u.partner && u.partner.teamAdmin) ? [R("users", "Team", "Your pilot team's seats", "Team")] : []),
         R("help", "Help", "How the pilot works, in plain words", "Help"),
@@ -4021,9 +4028,10 @@ function everythingGroups125() {
   if (u.role === "manager") {
     return [
       { title: "Your roster", rows: [
+        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("users", "Roster", "Every creator you manage, in one place", "Roster"),
         R("deck", "Offers", "Offers for your creators. You decide", "Offers"),
-        R("bell", "Notifications", "Invites, picks and roster news, plus your getting started list", "Notifications", { badge: b.total || 0 }),
+        R("bell", "Notifications", "Invites, picks and roster news", "Notifications", { badge: b.total || 0 }),
         R("notice", "Add creators", "Send us more of your roster for founding review", "Invites"),
       ] },
       { title: "Account", rows: [
@@ -4110,11 +4118,12 @@ function hamburgerGroups137() {
     return [
       { title: "Your work", rows: [
         R("home", "Home", "Maggie, your highlights, your next steps", "Dashboard"),
+        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("deck", "My offers", "Invites and deals you are working on", "Offers", { badge: wc.crInvites != null ? wc.crInvites : (b.offers || 0) }),
         R("calendar", "Visits", "Your visits and post deadlines", "My Visits", { badge: wc.crVisits || 0 }),
         Object.assign(R("heart", "Saved", "Your saved businesses and offers", "Favorites"), { act: "return openSaved226()" }),
         R("bubble", "Messages", "Talk to a business about a visit or an offer", "Messages", { badge: b.messages || 0 }),
-        R("bell", "Notifications", "Offers, visits, messages and your getting started list", "Notifications", { badge: b.total || 0 }),
+        R("bell", "Notifications", "Offers, visits and messages", "Notifications", { badge: b.total || 0 }),
       ] },
       { title: "Money & page", rows: [
         R("banknote", "Wallet", "Cash, comps and history, kept separate", "Earnings", { badge: wc.crLicense || 0 }),
@@ -4145,8 +4154,9 @@ function hamburgerGroups137() {
     return [
       { title: "Start", rows: [
         R("home", "Home", "Maggie, your highlights, your next steps", "Home"),
+        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("sig", "Maggie", "Your attention list", "Sig"),
-        R("bell", "Notifications", "Campaign news and your getting started list", "Notifications", { badge: b.total || 0 }),
+        R("bell", "Notifications", "Campaign news", "Notifications", { badge: b.total || 0 }),
       ] },
       { title: "Campaigns", rows: [
         R("deck", "Campaigns", "Your campaigns and the hands they raised", "NatCampaigns", { badge: wc.bizApps || 0 }),
@@ -4167,8 +4177,9 @@ function hamburgerGroups137() {
     return [
       { title: "Sell", rows: [
         R("home", "Home", "Maggie, your highlights, your next steps", "Home"),
+        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("sig", "Maggie", "Your attention list", "Sig"),
-        R("bell", "Notifications", "Applications, visits, messages and your getting started list", "Notifications", { badge: b.total || 0 }),
+        R("bell", "Notifications", "Applications, visits and messages", "Notifications", { badge: b.total || 0 }),
         R("deck", "Find creators", "Shop local creators near you", "Discover"),
         R("pin", "Book the Block", "The creators closest to your door, booked together", "Block", { status: "Near your door" }),
         R("bars", "Your campaigns", "Current and past campaigns, who applied, and what they did", "My Offers", { badge: wc.bizApps != null ? wc.bizApps : (b.offers || 0) }),
@@ -4205,9 +4216,10 @@ function hamburgerGroups137() {
     return [
       { title: "Overview", rows: [
         R("home", "Home", "Maggie, your highlights, your next steps", "Home"),
+        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("bars", "Performance", "Visits, posts, and what they earned", "Performance"),
         R("bubble", "Messages", "Messages from the Magpie team", "Messages", { badge: b.messages || 0 }),
-        R("bell", "Notifications", "Signups in your markets and your getting started list", "Notifications", { badge: b.total || 0 }),
+        R("bell", "Notifications", "Signups in your markets", "Notifications", { badge: b.total || 0 }),
       ] },
       { title: "Money", rows: [
         R("banknote", "Wallet", "Money and packs: fund terms and the payout schedule live inside", "Earnings"),
@@ -4241,10 +4253,11 @@ function hamburgerGroups137() {
     return [
       { title: "Your pilot", rows: [
         R("home", "Overview", "Your pilot at a glance", "Overview"),
+        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("building", "Businesses", "The businesses in your pilot", "Businesses"),
         R("bars", "Results", "What the visits did", "Results", { status: "Your numbers" }),
         R("receipt", "Report", "The report you take to your board", "Report", { status: "To share" }),
-        R("bell", "Notifications", "News from your pilot and your getting started list", "Notifications", { badge: b.total || 0 }),
+        R("bell", "Notifications", "News from your pilot", "Notifications", { badge: b.total || 0 }),
         R("sig", "Maggie", "Your pilot's numbers, in plain sentences", "Sig"),
         ...((u.teamAdmin || (u.partner && u.partner.teamAdmin)) ? [R("users", "Team", "Your pilot team's seats: invite, resend, revoke", "Team", { tag: "Team admins" })] : []),
         R("help", "Help", "How the pilot works, in plain words", "Help"),
@@ -4259,6 +4272,7 @@ function hamburgerGroups137() {
   if (u.role === "manager") {
     return [
       { title: "Your roster", rows: [
+        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("users", "Roster", "Every creator you manage, in one place", "Roster"),
         R("deck", "Offers", "Offers for your creators. You decide", "Offers"),
         R("notice", "Add creators", "Send us more of your roster for founding review", "Invites"),
@@ -5308,7 +5322,7 @@ function tabBarHtml() {
     // re-sequences by --bar-ord (CSS !important there).
     const style137 = redesigned137 ? ` style="${bi != null ? `--bar-ord:${bi};` : ""}order:${ix}"` : (bi != null ? ` style="--bar-ord:${bi}"` : "");
     return `
-    <button type="button" class="tab-item ${cls}${bi != null ? " tab-bar137" : ""}${isSig ? " tab-sig137" : ""} ${it.on ? "on" : ""}${lock187 ? " tab-locked187" : ""}"${style137} onclick="${click}" aria-label="${esc(full)}"${lock187 ? ` aria-disabled="true" title="${esc(lock187)}"` : ""}>
+    <button type="button" class="tab-item ${cls}${bi != null ? " tab-bar137" : ""}${isSig ? " tab-sig137" : ""}${it.tab === "GettingStarted" ? " tab-gs432" : ""} ${it.on ? "on" : ""}${lock187 ? " tab-locked187" : ""}"${style137} onclick="${click}" aria-label="${esc(full)}"${lock187 ? ` aria-disabled="true" title="${esc(lock187)}"` : ""}>
       <span class="tab-ic">${it.icon === "sig" ? `${sigMarkHtml("tab-sig-img")}` : bnIcon(it.icon)}${it.badge ? `<span class="tab-badge">${it.badge > 99 ? "99+" : it.badge}</span>` : ""}</span>
       <span class="tab-label"><span class="lbl-full">${esc(full)}</span><span class="lbl-short">${esc(short)}</span>${lock187 ? `<span class="lbl-lock">${esc(lock187)}</span>` : ""}</span>
     </button>`;
@@ -50782,6 +50796,7 @@ function mgrMenuHtml311(d) {
   const row = (label, sub, tab) => `<div class="mgrc-card mgrc-tap312" role="button" tabindex="0" onclick="return go('dashboard','${tab}')"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${label}</span><span class="mgrc-quiet">${sub}</span></span><span class="mgrc-chev312 mgrc-chev-static312">›</span></div></div>`;
   return `
   ${wsHead("Menu", { subKey: "mgr-menu" })}
+  ${gsNavShow432() ? row("Getting started", "Your checklist, until every step is done", "GettingStarted") : ""}
   ${row("Add creators", "Batch invites for founding review", "Invites")}
   ${row("Add a seat", "Set up a creator now, hand them the account later", "SeatNew")}
   ${row("Find a creator", "Search Magpie and request the link", "Search")}

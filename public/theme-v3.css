@@ -237,6 +237,16 @@ body.v3-on #founding-dash .kpi-card .kpi-num { color: var(--ink); }
   .tab-grouplabel { font-size: .66rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); padding: 12px 12px 4px; }
   body.v3-on #tabbar { display: flex; flex-direction: column; }
   #tabbar .tab-item.tab-primary { order: 10; }
+  /* Build -432: Getting started ties with the primaries at
+     order 10 on the desktop rail; its DOM position (directly
+     below Home in tabItemsFor) breaks the tie, so it renders
+     directly below Home instead of floating with the
+     secondaries. Rail only — the phone bar sequences by
+     --bar-ord and never carries it (it lives in the Menu
+     drawer there). The partner rail's -300 order:0 !important
+     override and the redesigned roles' inline order are
+     untouched and already place it correctly. */
+  #tabbar .tab-item.tab-gs432 { order: 10; }
   #tabbar .tab-grouplabel { display: block; order: 20; }
   #tabbar .tab-item.tab-secondary { order: 30; }
   #tabbar .tab-item.tab-sigpin { order: 35; border: 1px solid var(--line); background: #fff; }
