@@ -97,6 +97,8 @@ a { color: var(--ink); }
   background: #fff; border: 1px solid var(--line); box-shadow: none; border-radius: var(--r-lg);
 }
 .wcard > h3, .panel h3, .card h3 { letter-spacing: -.02em; }
+/* Build -431: a measured audience side on the Report tab is greyed, not an upload ask. */
+.aud431-greyed { opacity: .55; }
 .kpi-num { font-size: 2rem; font-weight: 700; letter-spacing: -.03em; }
 .kpi-label { color: var(--ink3); }
 .kpi-sub { color: var(--ink2); }

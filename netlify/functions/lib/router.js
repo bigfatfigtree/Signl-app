@@ -8177,6 +8177,33 @@ async function applyAudienceVerification(userId, record) {
   return fresh;
 }
 
+
+// Build -431: the demographics step of an Instagram sync. Runs
+// AFTER applyAudienceVerification in the geo no_data and geo ok
+// branches only (never under 100 followers, never on a geo
+// error). savedUser is the record applyAudienceVerification
+// just re-read and saved, so this step adds NO new store.get
+// (LOADER RULE). A demographics failure never changes the
+// sync's outcome: it only fills the returned `demographics`
+// field ("ok" | "no_data" | "error") and, on "ok", writes the
+// measured record plus its capture-log line.
+async function syncInstagramDemographics431(userId, freshConn, savedUser) {
+  let read;
+  try {
+    read = await platformConnect.fetchInstagramAudienceDemographics(freshConn);
+  } catch (e) {
+    return "error";
+  }
+  if (!read || read.status !== "ok") return read && read.status === "no_data" ? "no_data" : "error";
+  if (!savedUser || !savedUser.creator) return "error";
+  const summary = audienceDemographics350.applyConnectedDemographics431(savedUser, read);
+  if (!summary) return "no_data";
+  savedUser.updatedAt = nowIso();
+  await store.set(`user:${userId}`, savedUser);
+  await logCapture({ type: "audience_demographics_updated", actorId: savedUser.id, actorRole: savedUser.role || "creator", subjectId: savedUser.id, market: savedUser.market, data: { source: "sync:instagram", ...summary } });
+  return "ok";
+}
+
 async function syncInstagramForConnection(conn) {
   const fresh = (await platformConnect.getConnection(conn.userId, "instagram")) || conn;
   let profile = null;
@@ -8219,13 +8246,15 @@ async function syncInstagramForConnection(conn) {
   if (followers !== null && followers > 0) await applySyncedAudienceCount(conn.userId, fresh, followers);
   if (geo.status === "no_data") {
     const rec = computeAudienceVerification(userRec, null, { state: "no_city_data", followerCount: followers });
-    await applyAudienceVerification(conn.userId, rec);
-    return { ok: true, status: "no_data", state: "no_city_data" };
+    const savedUser = await applyAudienceVerification(conn.userId, rec);
+    const demographics = await syncInstagramDemographics431(conn.userId, fresh, savedUser);
+    return { ok: true, status: "no_data", state: "no_city_data", demographics };
   }
   const summary = platformConnect.summarizeAudienceCities(geo.cities);
   const rec = computeAudienceVerification(userRec, summary.perMarket, { state: "ok", followerCount: followers });
-  await applyAudienceVerification(conn.userId, rec);
-  return { ok: true, status: rec.status === "verified" ? "verified" : "checked", verification: rec };
+  const savedUser = await applyAudienceVerification(conn.userId, rec);
+  const demographics = await syncInstagramDemographics431(conn.userId, fresh, savedUser);
+  return { ok: true, status: rec.status === "verified" ? "verified" : "checked", verification: rec, demographics };
 }
 
 // Facebook audience verification (Build -404, merged from the Dec 12 connect lane):

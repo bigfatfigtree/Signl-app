@@ -540,6 +540,122 @@ function summarizeAudienceCities(cities) {
   return { perMarket, total, matchedTotal: matched, elsewherePct: total > 0 ? Math.round(((total - matched) / total) * 1000) / 10 : 0 };
 }
 
+
+// Build -431: the gender/age sibling of the city fetch. Pure
+// parser for a follower_demographics insights response read
+// with breakdown=gender_age. Counts arrive in
+// total_value.breakdowns[]: the breakdown whose dimension_keys
+// include BOTH "gender" and "age" (their order varies, so the
+// indexes are mapped from dimension_keys, never assumed), and
+// each results[] row carries dimension_values aligned to those
+// keys plus a numeric value (a COUNT). Gender keys: "F" is
+// women, "M" is men; any other key (e.g. "U") counts toward
+// the total denominator only. Age keys are the canonical
+// bands; unknown bands count toward the denominator only.
+// Shares are percentages of the summed total, rounded to 1
+// decimal. Null when the total is <= 0 or no usable rows land.
+// The legacy values[0].value object shape ("F.18-24" style
+// keys, or a nested { F: { "18-24": n } } map) is read when it
+// is unambiguous; the production Graph API returns
+// total_value, so an ambiguous legacy shape returns no-data.
+const INSTAGRAM_AGE_BANDS_431 = ["13-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"];
+function parseInstagramGenderAgeDemographics(data) {
+  const rows = data && Array.isArray(data.data) ? data.data : (data && typeof data === "object" ? [data] : []);
+  const row = rows.find((r) => r && r.name === "follower_demographics") || rows[0] || null;
+  if (!row || typeof row !== "object") return null;
+  let total = 0;
+  let women = 0;
+  let men = 0;
+  const ageCounts = {};
+  const take = (genderKey, ageKey, rawCount) => {
+    const n = Number(rawCount);
+    if (!Number.isFinite(n) || n <= 0) return;
+    total += n;
+    if (genderKey === "F") women += n;
+    else if (genderKey === "M") men += n;
+    if (INSTAGRAM_AGE_BANDS_431.includes(ageKey)) ageCounts[ageKey] = (ageCounts[ageKey] || 0) + n;
+  };
+  let usable = false;
+  const breakdowns = row.total_value && Array.isArray(row.total_value.breakdowns) ? row.total_value.breakdowns : [];
+  const bd = breakdowns.find((b) => b && Array.isArray(b.dimension_keys) && b.dimension_keys.includes("gender") && b.dimension_keys.includes("age"));
+  if (bd && Array.isArray(bd.results)) {
+    const gi = bd.dimension_keys.indexOf("gender");
+    const ai = bd.dimension_keys.indexOf("age");
+    for (const r of bd.results) {
+      if (!r || !Array.isArray(r.dimension_values)) continue;
+      const before = total;
+      take(r.dimension_values[gi], r.dimension_values[ai], r.value);
+      if (total > before) usable = true;
+    }
+  } else if (Array.isArray(row.values) && row.values[0] && row.values[0].value && typeof row.values[0].value === "object") {
+    const value = row.values[0].value;
+    for (const [k, v] of Object.entries(value)) {
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        // Nested form: { F: { "18-24": n } } — the outer key is
+        // the gender, the inner keys are the age bands.
+        if (!["F", "M", "U"].includes(k)) continue;
+        for (const [band, n] of Object.entries(v)) { const before = total; take(k, band, n); if (total > before) usable = true; }
+      } else {
+        // Flat form: "F.18-24" style keys.
+        const m = /^([FMU])\.(.+)$/.exec(k);
+        if (!m) continue;
+        const before = total;
+        take(m[1], m[2], v);
+        if (total > before) usable = true;
+      }
+    }
+  }
+  if (!usable || total <= 0) return null;
+  const pct = (n) => Math.round((n / total) * 1000) / 10;
+  const ageBands = {};
+  for (const band of INSTAGRAM_AGE_BANDS_431) {
+    if (ageCounts[band]) { const p = pct(ageCounts[band]); if (p > 0) ageBands[band] = p; }
+  }
+  return {
+    ageBands,
+    gender: { women: women > 0 ? pct(women) : null, men: men > 0 ? pct(men) : null },
+  };
+}
+
+// The demographics fetch: Graph follower_demographics insights
+// (lifetime, gender_age breakdown), mirroring
+// fetchInstagramAudienceCities — token refresh when expired,
+// one refresh + retry on failure surfacing the first error's
+// graphError. Returns { status: "ok", ageBands, gender } |
+// { status: "no_data" } | { status: "error" }. DIFFERENCE from
+// the city lane: this lane does NOT write conn.lastSyncStatus /
+// lastSyncAt / lastSyncError (the city lane owns those fields)
+// and does NOT run the reach probe. Token-refresh saves (inside
+// refreshInstagramAccessToken) are fine.
+async function fetchInstagramAudienceDemographics(conn) {
+  try {
+    if (!conn.accessToken || (conn.tokenExpiresAt && Date.now() > conn.tokenExpiresAt - 60000)) {
+      await refreshInstagramAccessToken(conn);
+    }
+    const read = async () => {
+      const url = `${instagramGraphBase()}/${encodeURIComponent(conn.accountId || "me")}/insights?metric=follower_demographics&period=lifetime&metric_type=total_value&breakdown=gender_age&timeframe=this_month&access_token=${encodeURIComponent(conn.accessToken)}`;
+      const res = await fetch(url);
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        const err = new Error(`Instagram insights request failed (HTTP ${res.status})`);
+        err.graphError = body && body.error ? { code: body.error.code != null ? body.error.code : null, type: body.error.type || null, message: body.error.message || null, subcode: body.error.error_subcode != null ? body.error.error_subcode : null } : null;
+        throw err;
+      }
+      return res.json().catch(() => null);
+    };
+    let data;
+    try { data = await read(); } catch (e1) {
+      try { await refreshInstagramAccessToken(conn); data = await read(); }
+      catch (e2) { throw (e1 && e1.graphError ? e1 : e2); }
+    }
+    const parsed = parseInstagramGenderAgeDemographics(data);
+    if (!parsed) return { status: "no_data" };
+    return { status: "ok", ageBands: parsed.ageBands, gender: parsed.gender };
+  } catch (e) {
+    return { status: "error" };
+  }
+}
+
 async function saveInstagramConnection(userId, tokens, profile) {
   const now = new Date().toISOString();
   const existing = await getConnection(userId, "instagram");
@@ -1076,6 +1192,8 @@ module.exports = {
   refreshInstagramAccessToken,
   fetchInstagramProfile,
   fetchInstagramAudienceCities,
+  parseInstagramGenderAgeDemographics,
+  fetchInstagramAudienceDemographics,
   summarizeAudienceCities,
   saveInstagramConnection,
   facebookConfigured,

@@ -216,6 +216,47 @@ function applyAudienceDemographics350(user, confirmed, opts) {
   };
 }
 
+
+// Build -431: apply a CONNECTED demographics read (Instagram's
+// own measured gender/age numbers, fetched by
+// platform-connect's fetchInstagramAudienceDemographics) to
+// the creator's record. Mutates and returns a small summary,
+// or null when the read carries nothing usable (nothing is
+// written then). Writes creator.audienceDemographics and
+// NOTHING else on the record. confirmedAt is set because, for
+// the connect lane, the provider's own measured numbers ARE
+// the confirmation: there is no screenshot and no creator
+// confirm step behind them, and confirmedAt is the freshness
+// stamp the existing 45-day staleness window
+// (VERIFICATION_STALE_DAYS) reads. publicDemographics350 stays
+// the only outward surface. Peak windows are not something the
+// Graph demographics read carries, so a previous record's
+// peak windows (e.g. from a confirmed screenshot) survive.
+function applyConnectedDemographics431(user, read, opts) {
+  const o = opts || {};
+  const ts = o.at || new Date().toISOString();
+  const c = user.creator;
+  const ageBands = cleanAgeBands350(read && read.ageBands);
+  const gender = cleanGender350(read && read.gender);
+  if (!Object.keys(ageBands).length && !gender) return null;
+  const prev = c.audienceDemographics && typeof c.audienceDemographics === "object" ? c.audienceDemographics : null;
+  const prevWindows = prev ? cleanPeakWindows350(prev.peakWindows) : [];
+  c.audienceDemographics = {
+    source: "instagram",
+    platform: "instagram",
+    capturedAt: ts,
+    confirmedAt: ts,
+    shotId: null,
+    ageBands,
+    gender,
+    peakWindows: prevWindows,
+  };
+  return {
+    bands: Object.keys(ageBands).length,
+    hasGender: !!gender,
+  };
+}
+
 // The freshness state of the confirmed demographics, on the
 // same VERIFICATION_STALE_DAYS (45) window off the confirm
 // stamp as the cities lane: "none" until a screenshot is
@@ -292,6 +333,7 @@ module.exports = {
   demographicsReadHasData350,
   readAudienceDemographics350,
   applyAudienceDemographics350,
+  applyConnectedDemographics431,
   audienceDemographicsState350,
   publicDemographics350,
   publicDemShot350,

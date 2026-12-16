@@ -19709,7 +19709,7 @@ function renderCreatorDash() {
   if (tab === "Bench") body = `<div id="bench-body">${skelHtml("Loading the bench...", 1)}</div>`;
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
   if (tab === "Notifications") body = notifPageHtml383();
-  if (tab === "Profile") body = wsHead("My profile", { chip: (u.creator && u.creator.publicPage === true) ? livePill("Live") : `<span class="live-pill off">Public page off</span>`, sub: "Your public creator profile. This is what businesses see when they find you.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + connectedAccountsHtml(u) + creatorProfileHtml(u) + audienceShotPanel327() + audienceDemographicsPanel350() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
+  if (tab === "Profile") body = wsHead("My profile", { chip: (u.creator && u.creator.publicPage === true) ? livePill("Live") : `<span class="live-pill off">Public page off</span>`, sub: "Your public creator profile. This is what businesses see when they find you.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + connectedAccountsHtml(u) + creatorProfileHtml(u) + audienceDataSection431() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
     <div id="tab-body">${body}</div></div>`;
@@ -19812,7 +19812,7 @@ function renderFoundingHome() {
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
   if (tab === "Notifications") body = notifPageHtml383();
   if (tab === "Status") body = `<h3 style="margin-top:0">Your founding status</h3><div id="founding-body">${skelHtml("Loading your founding profile...", 1)}</div><div id="founding-buzz"></div><div id="founding-depth"></div>`;
-  if (tab === "Profile") body = wsHead("My profile", { sub: "Your public creator profile. Complete profiles get booked first.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + connectedAccountsHtml(u) + creatorProfileHtml(u) + audienceShotPanel327() + audienceDemographicsPanel350() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
+  if (tab === "Profile") body = wsHead("My profile", { sub: "Your public creator profile. Complete profiles get booked first.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + connectedAccountsHtml(u) + creatorProfileHtml(u) + audienceDataSection431() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   if (tab === "Status") body = wsHead("Status", { sub: "Where your founding enrollment stands." }) + body;
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
@@ -22504,12 +22504,22 @@ async function loadConnectedAccounts() {
     const data = await api("GET", "/me/platforms");
     const rows = (data.platforms || []).filter((p) => ["instagram", "tiktok", "youtube", "facebook"].includes(p.platform));
     host.innerHTML = rows.map(caRowHtml).join("");
+    // Build -431: the unified audience-data section's Connect
+    // side renders from this SAME payload — no second fetch.
+    const audHost431 = document.getElementById("aud431-rows");
+    if (audHost431) {
+      const order431 = { instagram: 0, facebook: 1, tiktok: 2 };
+      const audRows431 = (data.platforms || []).filter((p) => ["instagram", "facebook", "tiktok"].includes(p.platform)).sort((a, b) => order431[a.platform] - order431[b.platform]);
+      audHost431.innerHTML = audRows431.map(aud431RowHtml).join("");
+    }
     // Profile cleanup (2026-12-12): the audience grid's rows take
     // their state from this SAME single /me/platforms load, so the
     // grid and this panel can never disagree. No second fetch.
     applyPfPlatformStates(data.platforms || []);
   } catch (e) {
     host.innerHTML = `<p class="small">We could not load your accounts just now. Refresh the page to try again.</p>`;
+    const audHost431 = document.getElementById("aud431-rows");
+    if (audHost431) audHost431.innerHTML = `<p class="small">We could not load your accounts just now. Refresh the page to try again.</p>`;
   }
 }
 
@@ -26338,6 +26348,137 @@ function toggleDemographics350(id) {
   el.hidden = !opening;
   const btn = document.querySelector(`[data-demo350-toggle="${id}"]`);
   if (btn) btn.textContent = opening ? "Hide the full breakdown" : "See the full breakdown";
+}
+
+
+// Build -431: the unified audience-data section. One panel on
+// the Profile tab replaces the separate Connected accounts /
+// screenshot split for audience data: a toggle between Connect
+// my accounts (Magpie reads the real numbers from a connected
+// platform) and Report it myself (the -327 cities screenshot
+// panel and the -350 demographics screenshot panel). A side
+// Magpie already measures from a connection renders as a grey
+// card on the Report side instead of an upload ask it no
+// longer needs; a pending screenshot read always wins over the
+// grey card, because the creator has a confirm waiting on her.
+function aud431PendingShot(shots) {
+  return [...(Array.isArray(shots) ? shots : [])].reverse().find((x) => x && x.status === "pending_confirm" && x.read) || null;
+}
+function aud431CitiesMeasured(c) {
+  const av = c && c.audienceVerification;
+  return !!av && !av.note && av.perMarket && Object.keys(av.perMarket).length >= 1;
+}
+function aud431DemoMeasured(c) {
+  const rec = c && c.audienceDemographics;
+  return !!rec && rec.source === "instagram" && !!rec.confirmedAt;
+}
+function audDataSeg431Go(seg) {
+  state.audDataSeg431 = seg;
+  rerenderProfileTab();
+  return false;
+}
+function aud431GreyCitiesHtml(c) {
+  const sourceName = c.audienceVerification && c.audienceVerification.source === "facebook" ? "Facebook" : "Instagram";
+  return `
+  <div class="panel mt aud-shot-panel aud431-greyed">
+    <h3 style="margin:0 0 4px">Show businesses where your followers live</h3>
+    <p class="small" style="margin:4px 0">${igVerificationLine(c)}</p>
+    <p class="small muted">Already measured from your ${sourceName}. It updates on its own when your account syncs, so no screenshot is needed.</p>
+  </div>`;
+}
+function aud431GreyDemoHtml(c) {
+  const rec = c.audienceDemographics;
+  const proj = demographicsProjection350(rec);
+  const bits = [];
+  if (proj && proj.topAgeBand) bits.push(`Ages ${esc(proj.topAgeBand.band)} are the biggest group at <strong>${Math.round(proj.topAgeBand.pct)}%</strong>`);
+  if (proj && proj.gender && proj.gender.women !== null && proj.gender.men !== null) bits.push(`<strong>${Math.round(proj.gender.women)}%</strong> women, <strong>${Math.round(proj.gender.men)}%</strong> men`);
+  else if (proj && proj.gender && proj.gender.women !== null) bits.push(`<strong>${Math.round(proj.gender.women)}%</strong> women`);
+  else if (proj && proj.gender && proj.gender.men !== null) bits.push(`<strong>${Math.round(proj.gender.men)}%</strong> men`);
+  const wins = proj ? (proj.peakWindows || []).map((w) => esc([w.days, w.hours].filter(Boolean).join(", "))).filter(Boolean) : [];
+  return `
+  <div class="panel mt dem-shot-panel aud431-greyed">
+    <h3 style="margin:0 0 4px">Show businesses who your followers are</h3>
+    ${bits.length || wins.length ? `<p class="small" style="margin:4px 0">${bits.join(" &middot; ")}${wins.length ? `${bits.length ? " &middot; " : ""}Most active: ${wins.join(" &middot; ")}` : ""}</p>` : ""}
+    <p class="small muted">Already measured from your Instagram. It updates on its own when your account syncs, so no screenshot is needed.</p>
+  </div>`;
+}
+function aud431ReportSideHtml() {
+  const c = (state.user && state.user.creator) || {};
+  const citiesPending = aud431PendingShot(c.audienceShots);
+  const demoPending = aud431PendingShot(c.demographicShots);
+  const cities = citiesPending || !aud431CitiesMeasured(c) ? audienceShotPanel327() : aud431GreyCitiesHtml(c);
+  const demo = demoPending || !aud431DemoMeasured(c) ? audienceDemographicsPanel350() : aud431GreyDemoHtml(c);
+  return cities + demo;
+}
+function aud431RowHtml(p) {
+  const c = (state.user && state.user.creator) || {};
+  const label = p.platform === "instagram" ? "Instagram" : p.platform === "facebook" ? "Facebook" : "TikTok";
+  let badge = "";
+  if (p.state === "connected") badge = `<span class="badge">Connected</span>`;
+  else if (p.state === "available") badge = `<span class="badge info">Not connected</span>`;
+  else if (p.state === "enabling") badge = `<span class="badge info">Being switched on</span>`;
+  else if (p.state === "in_review") badge = `<span class="badge info">In review with Meta</span>`;
+  else if (p.state === "planned") badge = `<span class="badge info">Being prepared</span>`;
+  else badge = `<span class="badge info">Not connected</span>`;
+  let body = "";
+  if (p.state === "connected") {
+    const checked = p.lastSyncAt ? ` &middot; followers last checked ${esc(fmtDate(p.lastSyncAt))}` : "";
+    const syncBtns = p.platform === "instagram"
+      ? `<button type="button" class="btn small-btn ghost" onclick="return igSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return igDisconnect()">Disconnect</button>`
+      : p.platform === "facebook"
+        ? `<button type="button" class="btn small-btn ghost" onclick="return fbSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return fbDisconnect()">Disconnect</button>`
+        : `<button type="button" class="btn small-btn ghost" onclick="return ttSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ttDisconnect()">Disconnect</button>`;
+    let brought = "";
+    if (p.platform === "instagram") {
+      const demoRec = c.audienceDemographics;
+      let demoLine = "";
+      if (demoRec && demoRec.source === "instagram" && demoRec.confirmedAt) demoLine = ` Age and gender: measured from your Instagram, updated ${esc(fmtDate(demoRec.confirmedAt))}.`;
+      else if (p.lastSyncStatus === "below_minimum") demoLine = " Age and gender: not measured yet. Instagram does not share them for accounts under 100 followers.";
+      else demoLine = " Age and gender: not measured yet. Instagram shares them once an account passes 100 followers and its audience data lands.";
+      brought = `<p class="small muted" style="margin-top:4px">${igVerificationLine(c)}${demoLine}</p>`;
+    } else if (p.platform === "facebook") {
+      const av = c.audienceVerification || null;
+      const cityLine = av && av.source === "facebook" ? igVerificationLine(c) : "Facebook checks your local shares against your Page's city data on every sync.";
+      brought = `<p class="small muted" style="margin-top:4px">${cityLine} Facebook does not bring age and gender through this connection.</p>${(p.pages || []).length > 1 ? `<p class="small" style="margin-top:4px"><label class="muted">Page: <select onchange="return fbSelectPage(this.value)">${p.pages.map((pg) => `<option value="${esc(pg.id)}"${pg.id === p.accountId ? " selected" : ""}>${esc(pg.name || pg.id)}</option>`).join("")}</select></label></p>` : ""}`;
+    } else {
+      brought = `<p class="small muted" style="margin-top:4px">TikTok shares your follower count through this connection, not your audience cities or who your followers are, so those stay self-reported or screenshot-reported.</p>`;
+    }
+    body = `<p class="small" style="margin:0"><span class="muted">as ${esc(p.accountLabel || label)}${checked}</span></p><p class="small" style="margin-top:4px">${syncBtns}</p>${brought}`;
+  } else if (p.state === "available") {
+    const go = p.platform === "instagram"
+      ? `<button type="button" class="btn small-btn" onclick="return igConnect()">Connect Instagram</button>`
+      : p.platform === "facebook"
+        ? `<button type="button" class="btn small-btn" onclick="return fbConnect()">Connect Facebook</button>`
+        : `<button type="button" class="btn small-btn" onclick="return ttConnect()">Connect TikTok</button>`;
+    const does = p.platform === "instagram"
+      ? "Connect it and your follower count syncs itself, your local audience shares get checked against Instagram's own city data, and your age and gender numbers come from Instagram too: markets that match earn the Verified mark."
+      : p.platform === "facebook"
+        ? "Connect it, pick the Page you run, and your follower count syncs itself, and your local audience shares get checked against Facebook's own city data: markets that match earn the Verified mark."
+        : "Connect it and your follower count verifies itself and stays up to date on its own. TikTok does not share audience cities through this connection, so your local shares stay self-reported.";
+    body = `<p class="small muted" style="margin:0 0 6px">${does}</p>${go}`;
+  } else if (p.platform === "instagram") {
+    body = `<p class="small muted" style="margin:0">Coming soon: Instagram connect is being switched on. Until it opens, your follower count and local shares stay typed by you.</p>`;
+  } else if (p.platform === "tiktok") {
+    body = `<p class="small muted" style="margin:0">Coming soon: TikTok connect is being prepared. For now your TikTok count stays typed by you.${c.tiktokHandle ? ` Your TikTok handle on file: @${esc(String(c.tiktokHandle).replace(/^@/, ""))}.` : ""}</p>`;
+  } else if (p.platform === "facebook") {
+    body = `<p class="small muted" style="margin:0">Facebook connect is in review with Meta under its own App Review, separate from Instagram, so it is not open yet. ${c.facebookUrl ? `Your Facebook link on your profile: ${esc(c.facebookUrl)}.` : "Add your Facebook profile or Page link under Your links on this page."} Your Facebook count stays typed by you until the review clears.</p>`;
+  } else {
+    body = `<p class="small muted" style="margin:0">Not connected.</p>`;
+  }
+  return `<div style="padding:10px 0;border-top:1px solid var(--line)"><p style="margin:0 0 4px"><strong>${label}</strong> ${badge}</p>${body}</div>`;
+}
+function audienceDataSection431() {
+  const c = (state.user && state.user.creator) || {};
+  const pendingAny = aud431PendingShot(c.audienceShots) || aud431PendingShot(c.demographicShots);
+  const seg = pendingAny ? "report" : (state.audDataSeg431 || "connect");
+  const tabs = wsTabs([
+    { label: "Connect my accounts", on: seg === "connect", onclick: "return audDataSeg431Go('connect')" },
+    { label: "Report it myself", on: seg === "report", onclick: "return audDataSeg431Go('report')" },
+  ]);
+  const side = seg === "report"
+    ? aud431ReportSideHtml()
+    : `<div id="aud431-rows"><p class="small muted">Loading your accounts...</p></div>`;
+  return `<div class="panel mt aud-data431" id="aud-data431"><h3 style="margin:0 0 4px">Your audience data</h3><p class="small muted">Businesses book faster when they can see where your followers live and who they are. Connect an account and Magpie reads the real numbers from it, or report them yourself with screenshots of your Instagram audience pages.</p>${tabs}${side}</div>`;
 }
 
 function audienceShotPanel327() {
