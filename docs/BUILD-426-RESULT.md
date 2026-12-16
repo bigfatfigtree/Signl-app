@@ -211,3 +211,28 @@ read by the builder:
   bulk reject in the browser was not run (the chunked flow is
   the bulk approve's proven structure, and the route behavior is
   suite-proven).
+
+## Live proof (coordinator, after deploy)
+
+Pushed to origin/main as 389bfdf (code) + 4346115 (record) + f71a927
+(review) on top of -425's a78cca9. Netlify deployed; verified live:
+all 6 shell stamps on https://app.magpielocal.com/ read
+2026.12.16-426; the API answers X-Signl-Build: 2026.12.16-426;
+the production /app.js?v=2026.12.16-426 carries the new client code
+(adminAppRejectedHtml426, adminAppRestore426, bulk-reject); both new
+routes answer 401 unauthenticated (they exist and are gated, not
+404). Production fixtures created through the public signup:
+@musiccitymia (df955130-77c6-4c40-a96e-9b410e2f964a,
+musiccitymia@brightlanternmail.com, Nashville, 2,500 followers)
+landed pending with tester:false, so it sits in Jeff's Review queue
+right now, ready for him to reject with the new button (it adds +1
+pending creator and +2,500 followers to the public totals until he
+does; same standing pattern as @b420realproof). A first attempt,
+@qa426proof (a7a8592f-1f83-4ad8-be40-f2bf323d38d4), was stamped
+tester:true by the -420 classifier (the qa-prefixed handle), so it
+is excluded from the queue and the counts; it is named here for
+Jeff's removal list alongside @musiccitymia. UNPROVEN, stated
+plainly: the production end-to-end reject tap itself, because the
+production admin session is Jeff's alone; the local harness proved
+the full flow (reject, silence, counts, restore) and the production
+routes are live and gated.
