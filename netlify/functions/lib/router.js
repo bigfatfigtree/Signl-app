@@ -10285,8 +10285,16 @@ function msgThreadsByOther(userId, allMsgs) {
 // in them, counted from thread state — the same number the inbox
 // shows unread dots for.
 async function unreadThreadCount(user) {
-  const rows = await store.list("message:");
-  const byOther = msgThreadsByOther(user.id, rows.map((r) => r.value));
+  // Build -432: the message: prefix is the platform's biggest
+  // and fastest-growing; the raw store.list re-fetched EVERY
+  // message (with values) on every notifications read, badge
+  // pass included — the load Jeff felt on the Notifications
+  // screen. The -210 version-keyed memo now carries the fetch
+  // (one fetch per store version / 30s per container, the same
+  // discipline user:/offer: already ride); the per-user thread
+  // math below is unchanged, over the same values.
+  const rows = await listMemoized210("message:");
+  const byOther = msgThreadsByOther(user.id, rows);
   const states = await msgStateMap(user.id);
   let n = 0;
   for (const [otherId, msgs] of Object.entries(byOther)) {
@@ -46407,7 +46415,7 @@ async function route(event) {
       };
       const ntPayload = { notifications: notes, unreadCount: unread.length, badges };
       aggMemoPSet(`notifications:${user.id}`, ["note", "message", "msgstate", "pmstate"], ntPayload);
-      if (full383) return json(200, { ...ntPayload, gettingStarted: await gettingStarted383(user) });
+      if (full383) return json(200, { ...ntPayload, gettingStarted: await gettingStartedLive432(user) });
       return json(200, ntPayload);
     }
     if (method === "POST" && seg.length === 2 && seg[1] === "read") {
@@ -46420,6 +46428,18 @@ async function route(event) {
       }
       return json(200, { ok: true });
     }
+  }
+
+  // Build -432 (Jeff, 2026-12-16): the getting-started
+  // checklist's own endpoint — its dedicated home below Home in
+  // every dashboard reads here. Above the approved gate on
+  // purpose (the checklist is how a pending account finishes
+  // getting ready; gettingStarted383 already runs pre-approval
+  // inside the notifications read). The read also runs the
+  // completion detection, so opening the checklist page (or the
+  // notifications page) is what writes the "step done" notes.
+  if (method === "GET" && seg[0] === "me" && seg[1] === "getting-started" && seg.length === 2) {
+    return json(200, { gettingStarted: await gettingStartedLive432(user) });
   }
 
 
@@ -46535,6 +46555,53 @@ async function route(event) {
     const remaining = steps.filter((s) => !s.done).length;
     return { role: user.role, steps, remaining, total: steps.length };
   }
+  // Build -432 (Jeff, 2026-12-16): the getting-started checklist
+  // moved OUT of Notifications into its own home below Home in
+  // every dashboard. Notifications keeps only notifications —
+  // plus this one behavior: when a checklist item is completed,
+  // a notification says so. This wrapper is the single place
+  // that detects completions: it diffs the live steps against
+  // the done-set recorded on the user record
+  // (user.gettingStartedDone). The FIRST computation for a user
+  // only baselines the set (steps already done before -432
+  // never spam notes); later transitions write one
+  // getting_started_step note per newly-done step, and one
+  // getting_started_complete note when the last step lands.
+  // The done-set is a union (a step that later un-does itself
+  // never re-notes when redone). Writes follow the -185
+  // /auth/me precedent: a best-effort point write on a GET,
+  // re-read fresh first so nothing stale is written back, and
+  // a failure here never breaks the read that carried it.
+  async function gettingStartedLive432(user) {
+    const gs = await gettingStarted383(user);
+    if (!gs || !user || !user.id || !Array.isArray(gs.steps)) return gs;
+    try {
+      const doneKeys = gs.steps.filter((s) => s.done).map((s) => s.key);
+      const stored = Array.isArray(user.gettingStartedDone) ? user.gettingStartedDone : null;
+      const newly = stored === null ? [] : gs.steps.filter((s) => s.done && !stored.includes(s.key));
+      if (stored !== null && !newly.length) return gs;
+      // One fresh point read covers both writes (the baseline
+      // and the transition merge), so a stale session record is
+      // never written back over newer fields.
+      const fresh = await store.get(`user:${user.id}`);
+      if (fresh && fresh.id === user.id) {
+        if (stored === null) {
+          if (!Array.isArray(fresh.gettingStartedDone)) await store.set(`user:${user.id}`, { ...fresh, gettingStartedDone: doneKeys });
+        } else {
+          const merged = [...new Set([...(Array.isArray(fresh.gettingStartedDone) ? fresh.gettingStartedDone : stored), ...doneKeys])];
+          await store.set(`user:${user.id}`, { ...fresh, gettingStartedDone: merged });
+        }
+      }
+      if (stored === null) return gs;
+      for (const s of newly) {
+        await notifyUser(user.id, "getting_started_step", `Getting started: ${s.label} — done.${gs.remaining > 0 ? ` ${gs.remaining} to go.` : ""}`, { step: s.key });
+      }
+      if (gs.remaining === 0 && gs.total > 0) {
+        await notifyUser(user.id, "getting_started_complete", "Getting started: all done. Your checklist now lives in Settings.", {});
+      }
+    } catch (e) { /* completion notes are best-effort; the checklist read never breaks over them */ }
+    return gs;
+  }
   function managerCreatorRow309(u) {
     const c = u.creator || {};
     const listed379 = listedMarketsFor(u);
@@ -46567,7 +46634,12 @@ async function route(event) {
     };
   }
   async function managerInvites309(managerId) {
-    const recs = (await store.list("mgrinvite:")).map((r) => r.value).filter((v) => v && v.managerId === managerId);
+    // Build -432: the mgrinvite: prefix rides the SAME -210
+    // version-keyed memo as user:/offer:/booking: — the raw
+    // store.list re-fetched every invite record on the platform
+    // (with values) on every manager summary, home and
+    // notifications read, and the prefix is small and cold.
+    const recs = (await listMemoized210("mgrinvite:")).filter((v) => v && v.managerId === managerId);
     recs.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
     return recs;
   }
@@ -46580,18 +46652,31 @@ async function route(event) {
     // gallery photo (businessPhotoUrlsFor, slot 0 is the cover),
     // else the asset-packet logo, else null and the client falls
     // back to the initials tile.
+    // Build -432 (LOADER RULE fix): the -310 prefetch walked
+    // EVERY offer on the platform and awaited one Blobs get per
+    // distinct business, strictly serially, on the manager Home
+    // and summary request paths — the load Jeff felt. The rows
+    // below only ever read the maps for offers addressed to THIS
+    // roster, so the prefetch now (a) scopes to those offers'
+    // businesses only and (b) reads them with ONE getMany
+    // (bounded concurrency, the store's sanctioned batch read).
+    // Same maps, same payload, a fraction of the round trips.
     const bizPhoto309 = new Map();
     const bizInfo311 = new Map();
-    for (const o of offers) {
-      if (!o || !o.businessId || bizPhoto309.has(o.businessId)) continue;
-      const biz = await store.get(`user:${o.businessId}`);
-      let photoUrl = null;
-      if (biz && biz.role === "business" && biz.business) {
+    const rosterBizIds432 = [...new Set(offers.filter((o) => o && o.businessId && o.creatorId && byId.has(o.creatorId)).map((o) => o.businessId))];
+    if (rosterBizIds432.length) {
+      const bizRows432 = await store.getMany(rosterBizIds432.map((id) => `user:${id}`));
+      for (const row of bizRows432) {
+        const biz = row && row.value;
+        if (!biz || biz.role !== "business" || !biz.business) continue;
         const urls = businessPhotoUrlsFor(biz);
-        photoUrl = urls.length ? urls[0] : ((biz.business.assetPacket && biz.business.assetPacket.logoUrl) || null);
+        bizPhoto309.set(biz.id, urls.length ? urls[0] : ((biz.business.assetPacket && biz.business.assetPacket.logoUrl) || null));
+        bizInfo311.set(biz.id, { about: biz.business.about || "", category: biz.business.category || "", neighborhood: biz.business.neighborhood || "", city: biz.business.city || biz.city || "" });
       }
-      bizPhoto309.set(o.businessId, photoUrl);
-      if (biz && biz.role === "business" && biz.business) bizInfo311.set(o.businessId, { about: biz.business.about || "", category: biz.business.category || "", neighborhood: biz.business.neighborhood || "", city: biz.business.city || biz.city || "" });
+      // A business id whose record did not resolve (deleted or
+      // not a business) still needs its map entries, exactly as
+      // the serial loop set them: photo null, no info row.
+      for (const id of rosterBizIds432) if (!bizPhoto309.has(id)) bizPhoto309.set(id, null);
     }
     const rows = [];
     for (const o of offers) {
@@ -46934,7 +47019,7 @@ async function route(event) {
     const notes = (await store.list(`note:${creator.id}:`)).map((r) => r.value).filter(Boolean)
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, 20)
       .map((n) => ({ id: n.id, kind: n.kind, text: n.text, createdAt: n.createdAt }));
-    const msgRows = (await store.list("message:")).map((r) => r.value).filter((m) => m && !m.system && (m.fromId === creator.id || m.toId === creator.id));
+    const msgRows = (await listMemoized210("message:")).filter((m) => m && !m.system && (m.fromId === creator.id || m.toId === creator.id));
     const threadsByOther = new Map();
     for (const m of msgRows) {
       const otherId = m.fromId === creator.id ? m.toId : m.fromId;

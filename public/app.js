@@ -3442,7 +3442,7 @@ function renderBottomNav() {
 // 72px phone rail shows for the few labels that cannot fit
 // it; the wide rail and the aria-label always carry the full
 // label.
-const RAIL_SHORT = { Content: "Posts", Plan: "Wallet", Profile: "Profile", Numbers: "Numbers", Links: "Links", Performance: "Performance" };
+const RAIL_SHORT = { Content: "Posts", Plan: "Wallet", Profile: "Profile", Numbers: "Numbers", Links: "Links", Performance: "Performance", GettingStarted: "Start" };
 // Build -68: the Offers tab displays as "Campaigns" at every
 // rail width, so its short form is the full display label.
 RAIL_SHORT["My Offers"] = "Campaigns";
@@ -3501,6 +3501,22 @@ function extraIn137(rows, order, lead) {
   return [...picked, ...rows.filter((r) => !used.has(r.tab))];
 }
 function tabItemsFor() {
+  const items = tabItemsForRaw432();
+  // Build -432 (Jeff, 2026-12-16): "Getting started" sits
+  // directly below Home in every dashboard while any checklist
+  // step remains — the checklist's dedicated home, out of
+  // Notifications. Once every step is done it leaves the nav
+  // and lives in Settings (see gsSettingsRow432). Roles with no
+  // checklist (admin, recruiter, biz dev) never carry state for
+  // it, so nothing is inserted for them.
+  if (gsNavShow432()) {
+    const anchor = items.findIndex((i) => i.tab === "Home" || i.tab === "Dashboard" || i.tab === "Overview");
+    const gsItem432 = { icon: "check", label: "Getting started", tab: "GettingStarted", on: state.tab === "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 };
+    if (anchor >= 0) items.splice(anchor + 1, 0, gsItem432); else items.unshift(gsItem432);
+  }
+  return items;
+}
+function tabItemsForRaw432() {
   const u = state.user;
   if (!u) return [];
   const t = state.tab;
@@ -3660,6 +3676,7 @@ function moreRowsFor() {
   }
   if (u.role === "business") {
     return [
+      ...(gsNavShow432() ? [{ icon: "check", label: "Getting started", sub: "Your checklist, until every step is done.", tab: "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 }] : []),
       { icon: "pin", label: "Book the Block", sub: "The creators closest to your door, booked together.", tab: "Block" },
       { icon: "notice", label: "Start a campaign", sub: "Build a new campaign, step by step or with Maggie.", tab: "Campaign Setup" },
       { icon: "bars", label: "Your campaigns", sub: "Current and past campaigns, who applied, and what they did.", tab: "My Offers", badge: wc.bizApps != null ? wc.bizApps : (b.offers || 0) },
@@ -3682,6 +3699,7 @@ function moreRowsFor() {
   }
   if (u.role === "creator") {
     const rows = [
+      ...(gsNavShow432() ? [{ icon: "check", label: "Getting started", sub: "Your checklist, until every step is done.", tab: "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 }] : []),
       // Build -230: Find Offers is a bottom-bar stop (Home / Find /
       // Maggie / Stats / Menu), so it must be a real row here;
       // before this build the tab existed as a view but never as
@@ -3735,6 +3753,7 @@ function moreRowsFor() {
   if (u.role === "manager") {
     return [
       { icon: "home", label: "Home", sub: "What needs you, what is booked, what you earned.", tab: "Home" },
+      ...(gsNavShow432() ? [{ icon: "check", label: "Getting started", sub: "Your checklist, until every step is done.", tab: "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 }] : []),
       { icon: "users", label: "Roster", sub: "Every creator you manage, in one place.", tab: "Roster" },
       { icon: "deck", label: "Offers", sub: "Offers for your creators, across the roster.", tab: "Offers" },
       { icon: "banknote", label: "Money", sub: "Your commission, per creator.", tab: "Money" },
@@ -5385,6 +5404,11 @@ async function refreshBadges() {
   // door the user came through. The bridge makes it
   // idempotent; in a plain browser it is a no-op.
   magpieNativeInitPush218();
+  // Build -432: the checklist state rides the same hook (one
+  // extra light read per sign-in; the endpoint is memoized
+  // server-side per role) so the Getting started nav item is
+  // right from the first paint after sign-in.
+  gsFetch432();
   try {
     const data = await api("GET", "/notifications");
     state.badges = data.badges || null;
@@ -7104,6 +7128,7 @@ function renderSettingsTab() {
   if (u.role !== "business") {
     el.innerHTML = `
   ${wsHead("Settings", { sub: "Account and notifications.", subKey: "settings" })}
+  ${gsSettingsPanel432()}
   ${notificationPrefsHtml(u)}
   <div class="panel mt">
     <h3>Payout details</h3>
@@ -7117,6 +7142,7 @@ function renderSettingsTab() {
   const rl = u.business.reviewLinks || {};
   el.innerHTML = `
   ${wsHead("Settings", { sub: "Account, staff PIN, and the settings behind your offers.", subKey: "settings" })}
+  ${gsSettingsPanel432()}
   <div class="panel mt tint" id="staff-settings">
     <h3>Staff redemption</h3>
     <p class="muted">Loading...</p>
@@ -19686,14 +19712,14 @@ function creatorCard(c, viewer, opts) {
 
 // ---------- creator ----------
 
-const LIVE_CREATOR_TABS = ["Dashboard", "Profile", "Offers", "Find Offers", "My Visits", "Messages", "Earnings", "Momentum", "Numbers", "Settings", "Help", "Sig", "Bench", "Manager", "Notifications"];
+const LIVE_CREATOR_TABS = ["Dashboard", "GettingStarted", "Profile", "Offers", "Find Offers", "My Visits", "Messages", "Earnings", "Momentum", "Numbers", "Settings", "Help", "Sig", "Bench", "Manager", "Notifications"];
 // V4.1: founding creators get the SAME tab set as live ones.
 // The old founding whitelist hid Offers / My Visits / Earnings
 // until the market launched — paired with the old 2-item tab
 // bar, a founding creator (Jeff's own account) had no way to
 // even see the explore door. The screens themselves carry the
 // honest pre-launch states (completion gate, empty decks).
-const FOUNDING_TABS = ["Dashboard", "Profile", "Status", "Momentum", "Numbers", "Messages", "Settings", "Help", "Offers", "Find Offers", "My Visits", "Earnings", "Sig", "Bench", "Manager", "Notifications"];
+const FOUNDING_TABS = ["Dashboard", "GettingStarted", "Profile", "Status", "Momentum", "Numbers", "Messages", "Settings", "Help", "Offers", "Find Offers", "My Visits", "Earnings", "Sig", "Bench", "Manager", "Notifications"];
 
 function renderCreatorDash() {
   const u = state.user;
@@ -19709,6 +19735,8 @@ function renderCreatorDash() {
   if (tab === "Bench") body = `<div id="bench-body">${skelHtml("Loading the bench...", 1)}</div>`;
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
   if (tab === "Notifications") body = notifPageHtml383();
+  if (tab === "GettingStarted") body = gsPageHtml432();
+  if (tab === "GettingStarted") body = gsPageHtml432();
   if (tab === "Profile") body = wsHead("My profile", { chip: (u.creator && u.creator.publicPage === true) ? livePill("Live") : `<span class="live-pill off">Public page off</span>`, sub: "Your public creator profile. This is what businesses see when they find you.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + connectedAccountsHtml(u) + creatorProfileHtml(u) + audienceDataSection431() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
@@ -19728,6 +19756,7 @@ function renderCreatorDash() {
   if (tab === "Bench") loadBench();
   if (tab === "Manager") loadMyManager311();
   if (tab === "Notifications") loadNotificationsPage();
+  if (tab === "GettingStarted") loadGettingStarted432();
 }
 
 // The approved creator's home before their market activates. It is
@@ -19811,6 +19840,7 @@ function renderFoundingHome() {
   if (tab === "Bench") body = `<div id="bench-body">${skelHtml("Loading the bench...", 1)}</div>`;
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
   if (tab === "Notifications") body = notifPageHtml383();
+  if (tab === "GettingStarted") body = gsPageHtml432();
   if (tab === "Status") body = `<h3 style="margin-top:0">Your founding status</h3><div id="founding-body">${skelHtml("Loading your founding profile...", 1)}</div><div id="founding-buzz"></div><div id="founding-depth"></div>`;
   if (tab === "Profile") body = wsHead("My profile", { sub: "Your public creator profile. Complete profiles get booked first.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + connectedAccountsHtml(u) + creatorProfileHtml(u) + audienceDataSection431() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   if (tab === "Status") body = wsHead("Status", { sub: "Where your founding enrollment stands." }) + body;
@@ -19834,6 +19864,7 @@ function renderFoundingHome() {
   if (tab === "Bench") loadBench();
   if (tab === "Manager") loadMyManager311();
   if (tab === "Notifications") loadNotificationsPage();
+  if (tab === "GettingStarted") loadGettingStarted432();
 }
 
 // The founding Dashboard tab: greeting, a compact founding status
@@ -27224,7 +27255,7 @@ function renderFoundingMessagesTab() {
   </section>`;
 }
 
-const BUSINESS_TABS = ["Home", "Requests", "Discover", "Block", "Favorites", "Campaign Setup", "My Offers", "Counter", "Visits & Posts", "Regulars", "Content", "Analytics", "Plan", "Messages", "Profile", "Settings", "Help", "Sig", "Notifications"];
+const BUSINESS_TABS = ["Home", "GettingStarted", "Requests", "Discover", "Block", "Favorites", "Campaign Setup", "My Offers", "Counter", "Visits & Posts", "Regulars", "Content", "Analytics", "Plan", "Messages", "Profile", "Settings", "Help", "Sig", "Notifications"];
 
 function renderBusinessDash() {
   const u = state.user;
@@ -27260,6 +27291,7 @@ function renderBusinessDash() {
   if (tab === "Help") renderHelpTab();
   if (tab === "Sig") renderSigTab();
   if (tab === "Notifications") mountNotifications383();
+  if (tab === "GettingStarted") mountGettingStarted432();
 }
 
 // ---------- partner dashboard (Jeff, 2026-10-28) ----------
@@ -27268,7 +27300,7 @@ function renderBusinessDash() {
 // (GET /partner/summary) computed from the records stamped with
 // the partner's own signup source. A partner with no activity
 // yet gets the fills-in voice, never a grid of zeros.
-const PARTNER_TABS = ["Home", "Markets", "Creators", "Businesses", "SalesKit", "Messages", "Performance", "Earnings", "Links", "Account", "Help", "Sig", "Team", "Sales", "Marketing", "Notifications"];
+const PARTNER_TABS = ["Home", "GettingStarted", "Markets", "Creators", "Businesses", "SalesKit", "Messages", "Performance", "Earnings", "Links", "Account", "Help", "Sig", "Team", "Sales", "Marketing", "Notifications"];
 
 // Co-brand (Build -105): when Admin has set a partner brand,
 // the partner's name and logo lead their shell and "Powered by
@@ -27346,6 +27378,7 @@ function renderPartnerTab(tab) {
   if (tab === "Sales") el.innerHTML = partnerSalesHtml(d);
   if (tab === "Marketing") { el.innerHTML = partnerMarketingHtml(d); pt292RenderQr(); }
   if (tab === "Notifications") { el.innerHTML = notifPageHtml383(); loadNotificationsPage(); }
+  if (tab === "GettingStarted") { el.innerHTML = gsPageHtml432(); loadGettingStarted432(); }
   if (tab === "Sig") el.innerHTML = partnerSigHtml(d);
   // Co-brand (Build -105): the partner's brand leads every tab
   // of their shell; no brand set, nothing changes.
@@ -28669,6 +28702,7 @@ function partnerAccountHtml(d) {
   const p = d.partner;
   return `
   ${wsHead("Your account", { sub: "Your partner profile, your agreement, and your sign-in.", subKey: "pt-account" })}
+  ${gsComplete432() ? `<section class="ga292-card"><div class="ga292-card-head"><h3>Getting started</h3></div><p class="ga292-note">All done — every step on your checklist is finished.</p><button class="btn" onclick="return go('dashboard','GettingStarted')">See your finished checklist</button></section>` : ""}
   <section class="ga292-card">
     <div class="ga292-card-head"><h3>Partner profile</h3>${partnerSampleChip(d)}</div>
     <div class="pt301-fact"><span>Organization</span><strong>${esc(p.name)}</strong></div>
@@ -28933,7 +28967,10 @@ function ntfStepRow383(s) {
   </button>`;
 }
 function ntfGroupsHtml383(data) {
-  const gs = data.gettingStarted;
+  // Build -432: NO checklist content in Notifications — the
+  // getting-started list lives on its own page below Home now.
+  // The payload still carries gettingStarted; the loaders file
+  // it into state.gs432 via gsApply432 for the nav + Settings.
   const notes = data.notifications || [];
   const now = Date.now();
   const weekMs = 7 * 24 * 3600 * 1000;
@@ -28944,13 +28981,88 @@ function ntfGroupsHtml383(data) {
     else g.earlier.push(n);
   }
   let h = "";
-  if (gs && gs.remaining > 0) h += `<div class="ntf-group383">Getting started</div><div class="ntf-steps383">${gs.steps.map((s) => ntfStepRow383(s)).join("")}</div>`;
   if (g.fresh.length) h += `<div class="ntf-group383">New</div>${g.fresh.map((n) => ntfRow383(n)).join("")}`;
   if (g.week.length) h += `<div class="ntf-group383">This week</div>${g.week.map((n) => ntfRow383(n)).join("")}`;
   if (g.earlier.length) h += `<div class="ntf-group383">Earlier</div>${g.earlier.map((n) => ntfRow383(n)).join("")}`;
   if (!h) h = `<div class="ntf-empty383"><h3>Nothing here yet</h3><p>When something needs you, an offer, a visit, a message, it lands here.</p></div>`;
   return h;
 }
+// ---------- Build -432: the getting-started checklist's own home ----------
+// Jeff, 2026-12-16: the checklist lived inside Notifications,
+// which was wrong. It now sits directly below Home in every
+// dashboard's nav while any step remains (tabItemsFor splices
+// it in), renders on its own page here, and once every step is
+// done it leaves the nav and lives in Settings
+// (gsSettingsRow432). Notifications keeps only notifications —
+// plus the server-side completion notes the -432 endpoint
+// writes when a step lands (router gettingStartedLive432).
+function gsNavShow432() {
+  return !!(state.gs432 && state.gs432.total > 0 && state.gs432.remaining > 0);
+}
+function gsComplete432() {
+  return !!(state.gs432 && state.gs432.total > 0 && state.gs432.remaining === 0);
+}
+async function gsFetch432() {
+  if (!state.user) return;
+  try {
+    const data = await api("GET", "/me/getting-started");
+    gsApply432(data);
+  } catch (e) { /* the nav item is an enhancement, never a blocker */ }
+}
+function gsApply432(data) {
+  if (!data || !("gettingStarted" in data)) return;
+  const before = state.gs432 ? state.gs432.remaining : undefined;
+  state.gs432 = data.gettingStarted || null;
+  if (before !== (state.gs432 && state.gs432.remaining)) { try { renderBottomNav(); } catch (e) { /* shell not up yet */ } }
+}
+function gsStepsHtml432(gs) {
+  if (!gs || !Array.isArray(gs.steps) || !gs.steps.length) return `<div class="ntf-empty383">Nothing on your list right now.</div>`;
+  const head = gs.remaining === 0
+    ? `<p class="small" style="margin:0 4px 10px">All done — every step is finished. This list now lives in Settings, any time you want another look.</p>`
+    : `<p class="small" style="margin:0 4px 10px">${gs.total - gs.remaining} of ${gs.total} done. Finish these and you are ready the moment your market opens.</p>`;
+  return `${head}<div class="ntf-list-in383">${gs.steps.map((s) => ntfStepRow383(s)).join("")}</div>`;
+}
+function gsPageHtml432() {
+  return `<div class="ntf-head383"><h2>Getting started</h2></div><div id="gs-list432"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading your checklist...", 2)}</div>`;
+}
+async function loadGettingStarted432() {
+  try {
+    const data = await api("GET", "/me/getting-started");
+    gsApply432(data);
+    const el = document.getElementById("gs-list432");
+    if (el) el.innerHTML = gsStepsHtml432(state.gs432);
+    const elS = document.getElementById("gs-standalone432");
+    if (elS) elS.innerHTML = gsStepsHtml432(state.gs432);
+  } catch (e) {
+    const el = document.getElementById("gs-list432");
+    if (el) el.innerHTML = `<div class="error-box">${esc(e.message || "Your checklist did not load.")}</div>`;
+  }
+}
+function mountGettingStarted432() {
+  const el = document.getElementById("tab-body");
+  if (!el) return;
+  el.innerHTML = gsPageHtml432();
+  loadGettingStarted432();
+}
+// The Settings home the checklist moves to once complete: one
+// quiet row, rendered by each dashboard's Settings/Account
+// surface only while the checklist is fully done.
+function gsSettingsPanel432() {
+  if (!gsComplete432()) return "";
+  return `<div class="panel mt">
+    <h3>Getting started</h3>
+    <p class="small muted">All done — every step on your checklist is finished.</p>
+    <button class="btn small-btn" onclick="return go('dashboard','GettingStarted')">See your finished checklist</button>
+  </div>`;
+}
+function gsSettingsCardMgr432() {
+  if (!gsComplete432()) return "";
+  return `<div class="mgrc-card">
+    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Getting started</span><span class="mgrc-quiet">All done — every step on your checklist is finished.</span></span></div>
+    <div class="mgrc-actions"><button class="btn mgrc-open" onclick="return go('dashboard','GettingStarted')">See your finished checklist</button></div>
+  </div>`;
+}
+
 function notifPageHtml383() {
   return `<div class="ntf-head383"><h2>Notifications</h2><button type="button" class="ntf-markall383" onclick="return ntfMarkAllRead383()">Mark all read</button></div>
   <div id="ntf-list383"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading your notifications...", 2)}</div>`;
@@ -28963,6 +29075,7 @@ async function loadNotificationsPage() {
     const el2 = document.getElementById("ntf-list383");
     if (!el2) return;
     if (data.badges) { state.badges = data.badges; renderBottomNav(); try { renderTopRow(); } catch (e) {} }
+    gsApply432(data);
     el2.innerHTML = ntfGroupsHtml383(data);
     // Seen: the read flush rides the next navigation (go()).
     if (data.unreadCount) state.notesReadPending = true;
@@ -29016,6 +29129,7 @@ async function loadNtfPanel383() {
     const el2 = document.getElementById("ntf-panel-list383");
     if (!el2) return;
     if (data.badges) { state.badges = data.badges; renderBottomNav(); try { renderTopRow(); } catch (e) {} }
+    gsApply432(data);
     el2.innerHTML = ntfGroupsHtml383(data);
     if (data.unreadCount) ntfPanelSeen383 = true;
   } catch (e) {
@@ -29059,7 +29173,12 @@ async function ntfPendingCount383() {
   } catch (e) { /* the badge is an enhancement on a pending shell */ }
 }
 function ntfStandalone383() {
-  app.innerHTML = `<div class="wrap"><button type="button" class="ntf-back383" onclick="return ntfStandaloneBack383()">‹ Back</button>${notifPageHtml383()}</div>`;
+  // Build -432: a pending shell has no nav, so the checklist
+  // rides this screen as its own headed section ABOVE the
+  // notifications card — separate from the list, which keeps
+  // notifications only.
+  app.innerHTML = `<div class="wrap"><button type="button" class="ntf-back383" onclick="return ntfStandaloneBack383()">‹ Back</button><div class="ntf-head383"><h2>Getting started</h2></div><div id="gs-standalone432"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading your checklist...", 1)}</div>${notifPageHtml383()}</div>`;
+  loadGettingStarted432();
   loadNotificationsPage();
   return false;
 }
@@ -46379,7 +46498,7 @@ function recruiterHelpHtml() {
 // one long page, and the portal is read-only: every number comes
 // from the pilot's ledger and the businesses' real records.
 
-const PILOT_TABS = ["Overview", "Businesses", "Results", "Report", "Sig", "Team", "Help", "Notifications"];
+const PILOT_TABS = ["Overview", "GettingStarted", "Businesses", "Results", "Report", "Sig", "Team", "Help", "Notifications"];
 
 // Pilot API calls carry the open scope (Build -106): a legacy
 // pilot_partner login needs no parameter (the server reads the
@@ -46430,6 +46549,7 @@ function renderPilotTab(tab) {
   if (tab === "Results") { loadPilotResults(el); return; }
   if (tab === "Report") { loadPilotReport(el); return; }
   if (tab === "Notifications") { el.innerHTML = coBrandHeadHtml(pBrand) + notifPageHtml383(); loadNotificationsPage(); return; }
+  if (tab === "GettingStarted") { el.innerHTML = coBrandHeadHtml(pBrand) + gsPageHtml432(); loadGettingStarted432(); return; }
   loadPilotOverview(el);
 }
 
@@ -50038,7 +50158,7 @@ async function adminNatResults(id) {
 // creator view) — no separate logins, and the creator's own
 // account is never touched.
 // =====================================================================
-const MANAGER_TABS = ["Home", "Roster", "Offers", "Money", "Menu", "Invites", "Account", "Help", "SeatNew", "Search", "Notifications"];
+const MANAGER_TABS = ["Home", "GettingStarted", "Roster", "Offers", "Money", "Menu", "Invites", "Account", "Help", "SeatNew", "Search", "Notifications"];
 
 function renderManagerDash() {
   const u = state.user;
@@ -50046,6 +50166,12 @@ function renderManagerDash() {
   if (!MANAGER_TABS.includes(tab)) tab = "Home";
   state.tab = tab;
   app.innerHTML = `<div class="wrap">${tab === "Home" ? foundingLaunchBannerHtml(u) : ""}<div id="tab-body">${skelHtml("Loading your roster...", 2)}</div></div>`;
+  // Build -432: Home and Money both need /manager/home, and the
+  // old flow loaded it only AFTER the summary resolved — two
+  // heavy endpoints strictly in series. Fire it in parallel
+  // with the summary; mgrLoadHome311 caches the promise, so
+  // the tab render joins the same request instead of a second.
+  if (tab === "Home" || tab === "Money") mgrLoadHome311().catch(() => { /* the tab render surfaces the error */ });
   loadManagerSummary().then(() => renderManagerTab(tab)).catch((e) => {
     const el = document.getElementById("tab-body");
     if (el) el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
@@ -50147,6 +50273,7 @@ function renderManagerTab(tab) {
   if (tab === "Money") { el.innerHTML = skelHtml("Loading your money...", 2); mgrLoadHome311().then((h) => { const e2 = document.getElementById("tab-body"); if (e2 && state.tab === "Money") e2.innerHTML = mgrMoneyHtml311(h); }).catch((e) => { const e2 = document.getElementById("tab-body"); if (e2) e2.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }); }
   if (tab === "Menu") el.innerHTML = mgrMenuHtml311(d);
   if (tab === "Notifications") { el.innerHTML = notifPageHtml383(); loadNotificationsPage(); }
+  if (tab === "GettingStarted") { el.innerHTML = gsPageHtml432(); loadGettingStarted432(); }
   if (tab === "SeatNew") el.innerHTML = mgrSeatNewHtml311();
   if (tab === "Search") el.innerHTML = mgrSearchHtml311();
   if (tab === "Invites") el.innerHTML = mgrInvitesHtml309(d);
@@ -50377,7 +50504,7 @@ function mgrOffersHtml309(d) {
   return `
   ${wsHead("Offers", { subKey: "mgr-offers" })}
   <div class="mgrc-sectrow"><h3 class="mgrc-sect" style="margin:0">Waiting</h3><span class="mgrc-sectnum mgrc-grad">${waiting.length}</span></div>
-  ${waiting.length ? waiting.map((o) => mgrOfferRow309(o, true)).join("") : `<div class="mgrc-card"><div class="mgrc-quiet">Nothing is waiting. New offers for your creators land here.</div></div>`}
+  ${waiting.length ? waiting.map((o) => mgrOfferRow309(o, true)).join("") : `<div class="mgrc-card"><div class="mgrc-quiet">${(d.counts && d.counts.roster) ? "Nothing is waiting. New offers for your creators land here." : "Nothing is waiting yet. Offers land here once your creators are live in a market, and Magpie is opening soon."}</div></div>`}
   ${rest.length ? `<h3 class="mgrc-sect">Decided</h3>${rest.map((o) => mgrOfferRow309(o, true)).join("")}` : ""}`;
 }
 
@@ -50499,6 +50626,7 @@ function mgrAccountHtml309(d) {
   const initial = (name || "M").trim().charAt(0).toUpperCase() || "M";
   return `
   ${wsHead("Your account", { subKey: "mgr-account" })}
+  ${gsSettingsCardMgr432()}
   <div class="mgrc-card">
     <div class="mgrc-top">
       <span class="mgrc-ava mgrc-ava-lg">${esc(initial)}</span>
@@ -50555,11 +50683,24 @@ function mgrModeChip311(c) {
 }
 async function mgrLoadHome311() {
   if (state.mgrHome) return state.mgrHome;
-  state.mgrHome = await api("GET", "/manager/home");
-  return state.mgrHome;
+  // Build -432: cache the in-flight promise, not just the
+  // result, so the dashboard's parallel prefetch and the tab
+  // render share ONE /manager/home request. The cache clears
+  // itself on settle; the existing state.mgrHome = null resets
+  // after roster actions force the next load to refetch.
+  if (state.mgrHomeP432) return state.mgrHomeP432;
+  state.mgrHomeP432 = api("GET", "/manager/home").then((d) => { state.mgrHome = d; state.mgrHomeP432 = null; return d; }).catch((e) => { state.mgrHomeP432 = null; throw e; });
+  return state.mgrHomeP432;
 }
 function mgrHomeHtml311(d, h) {
   const a = h.agency || {}, n = h.needs || {}, mo = h.money || {};
+  // Build -432 empty-state honesty (Jeff, 2026-12-16): with an
+  // empty roster the old fallbacks pretended a working
+  // platform ("Everyone is moving. No stalls." over nobody).
+  // Pre-launch empties now say so plainly, in the launch-tease
+  // voice: this fills in once their creators and markets go
+  // live. With a real roster the short lines stay.
+  const rosterEmpty432 = !((a.creators || 0) > 0);
   const booked = (h.bookedWeek || []).map((b) => `
     <div class="mgrc-card mgrc-visit">
       <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(b.title || "")}</span><span class="mgrc-quiet">${esc(b.creatorName || "")} · ${esc(b.businessName || "")}</span></span><span class="mgrc-chip mgrc-chip-green"><span class="mgrc-dot"></span>${esc(b.status)}</span></div>
@@ -50595,15 +50736,16 @@ function mgrHomeHtml311(d, h) {
       ${mgrStatTile310((n.oldestHrs || 0) + "h", "OLDEST WAIT")}
     </div>
     <div class="mgrc-detail" id="mgrc-home-needs"><div class="mgrc-dnote">Full run offers wait on your decision. Monitor offers wait on the creator: your move there is a nudge.</div></div>
+    ${rosterEmpty432 && !(n.total > 0) ? `<div class="mgrc-quiet" style="margin-top:8px">Offers land here once your creators are live in a market. Magpie is launching soon, and founding managers see them first.</div>` : ""}
     <div class="mgrc-decide"><button class="btn" onclick="return go('dashboard','Offers')">Open the inbox</button>${n.monitor ? `<button class="btn ghost" onclick="return mgrNudgeAllMonitor311()">Nudge all waiting creators</button>` : ""}</div>
   </div>
   <h3 class="mgrc-sect">Booked this week</h3>
-  ${booked || `<div class="mgrc-card"><div class="mgrc-quiet">No visits booked this week yet.</div></div>`}
+  ${booked || `<div class="mgrc-card"><div class="mgrc-quiet">${rosterEmpty432 ? "No visits booked yet. Bookings start once your creators are live in a market, and Magpie is opening soon." : "No visits booked this week yet."}</div></div>`}
   <div class="mgrc-card mgrc-tap312" role="button" tabindex="0" onclick="return go('dashboard','Money')">
     <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Your money</span><span class="mgrc-quiet">$${fmtNum(mo.commissionMonth || 0)} commission this month</span></span><span class="mgrc-chev312 mgrc-chev-static312">›</span></div>
   </div>
   <h3 class="mgrc-sect">Roster health</h3>
-  ${stalls || `<div class="mgrc-card"><div class="mgrc-quiet">Everyone is moving. No stalls.</div></div>`}`;
+  ${stalls || `<div class="mgrc-card"><div class="mgrc-quiet">${rosterEmpty432 ? "No creators on your roster yet. Add your creators and their progress shows here as they get set up." : "Everyone is moving. No stalls."}</div></div>`}`;
 }
 async function mgrNudge311(creatorId, context) {
   try { await api("POST", `/manager/creator/${creatorId}/nudge`, { context: context || "" }); showToast("Nudge sent."); }
@@ -50634,7 +50776,7 @@ function mgrMoneyHtml311(h) {
     <div class="mgrc-strip">${mgrStatTile310("$" + fmtNum(mo.bookedAhead || 0), "BOOKED AHEAD")}${mgrStatTile310(String((mo.perCreator || []).filter((r) => r.commission > 0).length), "CREATORS EARNING")}</div>
     <div class="mgrc-detail" id="mgrc-money-rule"><div class="mgrc-dnote">Your cut is the rate you set with each creator. Magpie never touches it. Payout states ride on each booking in the creator's Wallet view.</div></div>
   </div>
-  ${rows || `<div class="mgrc-card"><div class="mgrc-quiet">No bookings yet, so no commission yet.</div></div>`}`;
+  ${rows || `<div class="mgrc-card"><div class="mgrc-quiet">No bookings yet, so no commission yet. Your commission lands here with your creators' first bookings.</div></div>`}`;
 }
 function mgrMenuHtml311(d) {
   const row = (label, sub, tab) => `<div class="mgrc-card mgrc-tap312" role="button" tabindex="0" onclick="return go('dashboard','${tab}')"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${label}</span><span class="mgrc-quiet">${sub}</span></span><span class="mgrc-chev312 mgrc-chev-static312">›</span></div></div>`;
@@ -50961,8 +51103,8 @@ function mgrCViewOffers311(data, full, mode) {
       <div class="mgrc-top">${mgrBizTile310(o.businessName, null)}<span class="mgrc-who"><span class="mgrc-name">${esc(o.title || "")}</span><span class="mgrc-quiet">${esc(o.businessName || "")} · ${esc(o.market || "")}</span></span></div>
       <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">${esc(mgrMoneyHero310(o).num)}</span> <span class="mgrc-herolab">${esc(mgrMoneyHero310(o).lab)}</span></div>
       <div class="mgrc-decide"><button class="btn small-btn" onclick="return mgrApply311('${(data.creator || {}).id}','${o.id}')">Apply</button></div>
-    </div>`).join("") || `<div class="mgrc-card"><div class="mgrc-quiet">No open offers in this market right now.</div></div>`}` : "";
-  return `<h3 class="mgrc-sect">Offers</h3>${offers || `<div class="mgrc-card"><div class="mgrc-quiet">No offers yet.</div></div>`}${find}`;
+    </div>`).join("") || `<div class="mgrc-card"><div class="mgrc-quiet">No open offers in this market yet. Offers open up here when this market launches, and it is coming soon.</div></div>`}` : "";
+  return `<h3 class="mgrc-sect">Offers</h3>${offers || `<div class="mgrc-card"><div class="mgrc-quiet">No offers yet. Offers land here once this creator's market opens.</div></div>`}${find}`;
 }
 async function mgrApply311(creatorId, offerId) {
   try { await api("POST", `/manager/creator/${creatorId}/apply`, { offerId }); showToast("Applied. It is in their activity feed."); loadManagerCreator311(creatorId); }
