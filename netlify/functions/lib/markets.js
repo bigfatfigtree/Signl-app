@@ -224,6 +224,30 @@
 // to Tampa and Manila) files the still-unlisted records
 // whose typed cities now resolve uniquely to one of the
 // two.
+// Build -430 (Jeff, 2026-12-16): the Sarasota half of
+// Build -425 is CORRECTED. Jeff's ruling: Sarasota is
+// its OWN metro (the Sarasota–Bradenton MSA), separate
+// from Tampa Bay — he never ordered it folded into
+// Tampa. Tampa's city list is restored to its exact
+// pre--425 21 towns, and Sarasota stands as its own
+// founding market directly after Tampa with its genuine
+// 16-town metro list. Manila (the other half of -425)
+// is untouched. The roster is 88 markets across 22
+// countries, 40 of them United States. Sarasota starts
+// LISTED, NOT live, like every unlaunched market: NO
+// market is live and the live flags stand empty. One
+// deliberate shared name: "Englewood" sits in both
+// Sarasota's and Denver's lists — a bare typed
+// "Englewood" resolves ambiguous by design, "Englewood,
+// FL" files Sarasota and "Englewood, CO" files Denver
+// (the state hint breaks the tie). Every other Sarasota
+// town has zero overlap with any other market, verified
+// programmatically. The flag-gated refile430 pass in
+// router.js files the records the -425 fold stranded:
+// Tampa-market or unlisted records whose typed city now
+// resolves uniquely to Sarasota (Tylerkarol1, typed
+// Sarasota, filed under Tampa by refile_loader425,
+// is the known case).
 
 const MARKETS = [
   {
@@ -466,20 +490,42 @@ const MARKETS = [
     name: "Tampa",
     label: "Tampa, Florida",
     country: "United States",
-    // Build -425 (Jeff, 2026-12-16): Sarasota joins this
-    // list with its genuine metro — Bradenton (Manatee
-    // County) and Sarasota County's Venice and North
-    // Port — under Jeff's ruling that a city a creator
-    // fills in gets its metro added (a pending creator
-    // typed Sarasota and sat in "Not listed yet"). The
-    // Sarasota–Bradenton metro is its own MSA directly
-    // south of Tampa Bay; it folds into Tampa, the
-    // nearest market, rather than standing alone, and
-    // Tampa's FL state hint already steers the four
-    // towns. The shared-name discipline was run
-    // programmatically against every other market's
-    // name and city list: ZERO overlap for all four.
-    cities: ["Tampa", "St. Petersburg", "Clearwater", "Brandon", "Largo", "Lakeland", "Palm Harbor", "Pinellas Park", "Plant City", "Dunedin", "Safety Harbor", "Seminole", "Tarpon Springs", "Wesley Chapel", "Riverview", "Valrico", "Temple Terrace", "Oldsmar", "New Port Richey", "Zephyrhills", "Spring Hill", "Sarasota", "Bradenton", "Venice", "North Port"],
+    // Build -430 correction (Jeff, 2026-12-16): the four
+    // Sarasota-metro towns Build -425 folded into this
+    // list (Sarasota, Bradenton, Venice, North Port) are
+    // removed and this entry is restored to its exact
+    // pre--425 form — Sarasota is its own metro and
+    // stands as its own market directly below.
+    cities: ["Tampa", "St. Petersburg", "Clearwater", "Brandon", "Largo", "Lakeland", "Palm Harbor", "Pinellas Park", "Plant City", "Dunedin", "Safety Harbor", "Seminole", "Tarpon Springs", "Wesley Chapel", "Riverview", "Valrico", "Temple Terrace", "Oldsmar", "New Port Richey", "Zephyrhills", "Spring Hill"],
+  },
+  {
+    // Build -430 (Jeff, 2026-12-16): Sarasota stands as
+    // its own founding market — the Sarasota–Bradenton
+    // MSA is its own metro, separate from Tampa Bay
+    // (Build -425 folded its towns into Tampa; Jeff
+    // corrected that the same day). The entry is in the
+    // standard US shape: no currency fields, so the USD
+    // founding book ($199/$349/$699) and the $50 paid
+    // floor apply. The city list is the genuine metro:
+    // Sarasota and Manatee counties plus the barrier
+    // islands and the south-county towns, so a sign-up
+    // typing Bradenton or Siesta Key files into Sarasota
+    // the same way a Clarksville sign-up files into
+    // Nashville. One deliberate shared name: "Englewood"
+    // also sits in Denver's list — a bare typed
+    // "Englewood" is a designed tie, broken by the state
+    // hint (FL files Sarasota, CO files Denver). Every
+    // other town was checked programmatically against
+    // every other market's name and city list: ZERO
+    // overlap. Like every unlaunched market Sarasota
+    // starts NOT live (the live-flag default lives in
+    // router.js): it files and counts, it does not
+    // launch itself. The roster is 88 markets.
+    id: "sarasota",
+    name: "Sarasota",
+    label: "Sarasota, Florida",
+    country: "United States",
+    cities: ["Sarasota", "Bradenton", "Venice", "North Port", "Lakewood Ranch", "Siesta Key", "Longboat Key", "Palmetto", "Englewood", "Osprey", "Nokomis", "Ellenton", "Parrish", "Anna Maria", "Holmes Beach", "Bradenton Beach"],
   },
   {
     id: "phoenix",
@@ -3247,6 +3293,10 @@ const MARKET_STATES = {
   "san-francisco": ["CA"],
   seattle: ["WA"],
   tampa: ["FL"],
+  // Build -430: Sarasota carries ["FL"] so the FL state
+  // hint steers the shared-name tie ("Englewood") to
+  // Sarasota; Denver's ["CO"] steers it the other way.
+  sarasota: ["FL"],
   phoenix: ["AZ"],
   denver: ["CO"],
   // Build -421: Salt Lake City carries ["UT"] so the UT
@@ -3505,6 +3555,9 @@ const MARKET_COORDS = {
   "San Francisco": [37.77, -122.42],
   "Seattle": [47.61, -122.33],
   "Tampa": [27.95, -82.46],
+  // Build -430: Sarasota's point (the Build -364
+  // invariant: every market carries one).
+  "Sarasota": [27.3364, -82.5307],
   "Phoenix": [33.45, -112.07],
   "Denver": [39.74, -104.99],
   "Salt Lake City": [40.76, -111.89],
