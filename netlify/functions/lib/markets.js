@@ -188,6 +188,42 @@
 // MARKET_COORDS points for the eight Build -418 England
 // markets, which shipped without them (the Build -364
 // invariant is that every market carries its point).
+// Build -425 (Jeff, 2026-12-16): Jeff's new ruling — a
+// city a creator fills in gets its metro added. Two
+// applications in one build, both LISTED only (nothing
+// goes live; the live flags stand empty): (1) Sarasota
+// joins the Tampa market's city list with its own metro
+// towns Bradenton, Venice and North Port — Sarasota is
+// the anchor of the Sarasota–Bradenton metro directly
+// south of Tampa Bay, and a pending creator
+// (Tylerkarol1) typed Sarasota and sat in "Not listed
+// yet"; the four towns fold into Tampa, the nearest
+// market, the Hampton Roads pattern. (2) Manila joins
+// the roster as a NEW founding market (Metro Manila,
+// Philippines) because a pending creator
+// (itscholotolentino) typed Pasig, a Metro Manila city
+// in no market's footprint — Pasig is its own metro, so
+// it earns its own market rather than folding into
+// another. Manila carries NO currency/currencySymbol/
+// paidFloor fields, so the standard USD founding book
+// ($199/$349/$699) and the $50 paid floor apply — the
+// San Juan / South Africa no-override shape (Build
+// -318), NOT a local-currency book: Jeff has not ruled
+// a peso book, and Singapore's SGD book (Build -401)
+// exists only because he set those tiers himself. The
+// Philippines joins the country set, so the roster is
+// 87 markets across 22 countries, and Manila starts
+// NOT live like every unlaunched market. "Philippines"
+// and "ph" join COUNTRY_ALIASES in the Build -268/-346
+// pattern. One deliberate shared name: "San Juan" is a
+// Metro Manila city AND the Puerto Rico market's name —
+// a bare typed "San Juan" is a designed tie (the
+// Columbus "London" pattern), broken by the country
+// hint. A flag-gated refile pass in router.js (the
+// Build -207/-265/-268/-270/-271/-282 shape, narrowed
+// to Tampa and Manila) files the still-unlisted records
+// whose typed cities now resolve uniquely to one of the
+// two.
 
 const MARKETS = [
   {
@@ -430,7 +466,20 @@ const MARKETS = [
     name: "Tampa",
     label: "Tampa, Florida",
     country: "United States",
-    cities: ["Tampa", "St. Petersburg", "Clearwater", "Brandon", "Largo", "Lakeland", "Palm Harbor", "Pinellas Park", "Plant City", "Dunedin", "Safety Harbor", "Seminole", "Tarpon Springs", "Wesley Chapel", "Riverview", "Valrico", "Temple Terrace", "Oldsmar", "New Port Richey", "Zephyrhills", "Spring Hill"],
+    // Build -425 (Jeff, 2026-12-16): Sarasota joins this
+    // list with its genuine metro — Bradenton (Manatee
+    // County) and Sarasota County's Venice and North
+    // Port — under Jeff's ruling that a city a creator
+    // fills in gets its metro added (a pending creator
+    // typed Sarasota and sat in "Not listed yet"). The
+    // Sarasota–Bradenton metro is its own MSA directly
+    // south of Tampa Bay; it folds into Tampa, the
+    // nearest market, rather than standing alone, and
+    // Tampa's FL state hint already steers the four
+    // towns. The shared-name discipline was run
+    // programmatically against every other market's
+    // name and city list: ZERO overlap for all four.
+    cities: ["Tampa", "St. Petersburg", "Clearwater", "Brandon", "Largo", "Lakeland", "Palm Harbor", "Pinellas Park", "Plant City", "Dunedin", "Safety Harbor", "Seminole", "Tarpon Springs", "Wesley Chapel", "Riverview", "Valrico", "Temple Terrace", "Oldsmar", "New Port Richey", "Zephyrhills", "Spring Hill", "Sarasota", "Bradenton", "Venice", "North Port"],
   },
   {
     id: "phoenix",
@@ -1008,6 +1057,39 @@ const MARKETS = [
     currencySymbol: "S$",
     paidFloor: 65,
     cities: ["Singapore"],
+  },
+  {
+    // Build -425 (Jeff, 2026-12-16): Manila joins the
+    // roster as a founding market under Jeff's ruling
+    // that a city a creator fills in gets its metro
+    // added — a pending creator typed Pasig, a Metro
+    // Manila city in no market's footprint, and sat in
+    // "Not listed yet". Placed right after Singapore
+    // among the Asia-Pacific markets. The entry is the
+    // no-override international shape (San Juan; the
+    // Build -318 South Africa entries): NO currency/
+    // currencySymbol/paidFloor fields, so the standard
+    // USD founding book ($199/$349/$699) and the $50
+    // paid floor apply until Jeff rules a peso book.
+    // The city list is Metro Manila exactly: the City
+    // of Manila plus the metro's sixteen other cities
+    // and its one municipality (Pateros). One
+    // deliberate shared name: "San Juan" is a Metro
+    // Manila city and the Puerto Rico market's name —
+    // a bare typed "San Juan" ties by design (the
+    // Columbus "London" pattern) and the country hint
+    // breaks the tie; every other name in this list
+    // was checked programmatically against every other
+    // market's name and city list with ZERO overlap.
+    // Like every unlaunched market Manila starts NOT
+    // live (the live-flag default lives in router.js):
+    // it files and counts, it does not launch itself.
+    // The roster is 87 markets across 22 countries.
+    id: "manila",
+    name: "Manila",
+    label: "Manila, Philippines",
+    country: "Philippines",
+    cities: ["Manila", "Quezon City", "Caloocan", "Las Piñas", "Makati", "Mandaluyong", "Marikina", "Muntinlupa", "Navotas", "Parañaque", "Pasay", "Pasig", "San Juan", "Taguig", "Valenzuela", "Malabon", "Pateros"],
   },
   {
     id: "paris",
@@ -3261,6 +3343,14 @@ const COUNTRY_ALIASES = {
   // standing resolver shape).
   australia: "Australia",
   au: "Australia",
+  // Build -425: the Philippines joins the roster with
+  // Manila, so a typed "Pasig, Philippines" / "Makati,
+  // PH" parses its country hint (and a contradicting
+  // country vetoes the filing, the standing resolver
+  // shape). The hint is also what breaks the designed
+  // "San Juan" tie toward Manila.
+  philippines: "Philippines",
+  ph: "Philippines",
 };
 
 function normalizeCityKey(s) {
@@ -3454,6 +3544,9 @@ const MARKET_COORDS = {
   "Mexico City": [19.43, -99.13],
   "Dubai": [25.2, 55.27],
   "Singapore": [1.35, 103.82],
+  // Build -425: Manila's point (the Build -364
+  // invariant: every market carries one).
+  "Manila": [14.5995, 120.9842],
   "Paris": [48.86, 2.35],
   "Barcelona": [41.39, 2.17],
   "Lisbon": [38.72, -9.14],
