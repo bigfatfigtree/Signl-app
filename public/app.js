@@ -37933,7 +37933,7 @@ function adminDirectoryHtml396(d) {
     const open = c.cat === "partner";
     let body = "";
     if (c.cat === "music") {
-      body = ["Labels", "Managers"].map((g) => {
+      body = ["Labels", "Managers", "Promoters"].map((g) => {
         const rows = (c.entries || []).filter((e) => e.group === g).map(adminDirEntry396).join("");
         return rows ? `<div style="margin-top:8px"><strong style="font-size:14px">${esc(g)}</strong></div>${rows}` : "";
       }).join("");
