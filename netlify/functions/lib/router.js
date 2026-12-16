@@ -27843,6 +27843,10 @@ function pageViewsSummary319(rows, nowMs) {
 // (ilovemanchester), filling the gap from its 2026-11-03
 // pitch, which went out with no /for/ page. Data only:
 // no new store reads.
+// The Manc Group (2026-12-16): 1 more partner page
+// (themanc), built at Jeff's direct order for the partner
+// he pitched himself on 2026-12-01 (deck sent 2026-12-08).
+// Data only: no new store reads.
 const PAGE_DIRECTORY396 = [
   {"slug": "6amcity", "name": "6AM City", "cat": "partner"},
   {"slug": "ace", "name": "ACE Radio", "cat": "partner"},
@@ -28065,6 +28069,7 @@ const PAGE_DIRECTORY396 = [
   {"slug": "thairath", "name": "Thairath Group", "cat": "partner"},
   {"slug": "thebusinessdesk", "name": "TheBusinessDesk.com", "cat": "partner"},
   {"slug": "theday", "name": "The Day Publishing", "cat": "partner"},
+  {"slug": "themanc", "name": "The Manc Group", "cat": "partner"},
   {"slug": "thevoice", "name": "The Voice (North Devon)", "cat": "partner"},
   {"slug": "tsl", "name": "TSL Media", "cat": "partner"},
   {"slug": "tvlimburg", "name": "TV Limburg", "cat": "partner"},
