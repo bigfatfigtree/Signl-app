@@ -44262,6 +44262,70 @@ async function route(event) {
       } catch (e) { console.error("Magpie bulk approval summary event failed:", e); }
       return json(200, { results, approved: approvedCount, held: heldCount, total: ids.length });
     }
+    // Build -426: SILENT bulk reject for the Review List and
+    // Table views. Unlike applyReviewDecision243's reject
+    // branch, this path sends NO email of any kind: no
+    // rejection email, no approval fan-out, no manager notify.
+    // It only moves a PENDING record to rejected, stamps who
+    // and when, and logs the decision with silent: true, so the
+    // record can be brought back from the Rejected list with
+    // the restore route below. The status guard is hard: only
+    // a pending record may be rejected here, so an approved
+    // record can never be moved by this path.
+    if (method === "POST" && seg[1] === "review" && seg[2] === "bulk-reject") {
+      const b = parseBody(event);
+      const ids = [...new Set((Array.isArray(b.userIds) ? b.userIds : []).filter((x) => typeof x === "string" && x))];
+      if (!ids.length) return err(400, "No applications were selected.");
+      if (ids.length > 100) return err(400, "Reject at most 100 at a time.");
+      const results = [];
+      for (const id of ids) {
+        const target = await store.get(`user:${id}`);
+        if (!target || target.role === "admin") { results.push({ userId: id, outcome: "skipped", message: "Application not found" }); continue; }
+        if (!perms138.isSuper(user) && !perms138.inMarketScope(user, target)) { results.push({ userId: id, outcome: "skipped", message: "That application is outside your markets." }); continue; }
+        if (target.status !== "pending") { results.push({ userId: id, outcome: "skipped", message: "That application is no longer pending." }); continue; }
+        target.status = "rejected";
+        target.reviewedAt = nowIso();
+        target.reviewedBy = user.id;
+        delete target.rejectionReason;
+        target.updatedAt = nowIso();
+        await store.set(`user:${target.id}`, target);
+        await logEvent({ type: "application_rejected", actorId: user.id, actorRole: "admin", subjectId: target.id, market: target.market, data: { applicantRole: target.role, email: target.email, silent: true, via: "review_reject_426" } });
+        results.push({ userId: id, outcome: "rejected" });
+      }
+      const rejectedCount = results.filter((r) => r.outcome === "rejected").length;
+      try {
+        await logEvent({ type: "applications_bulk_rejected", actorId: user.id, actorRole: "admin", subjectId: null, data: { requested: ids.length, rejected: rejectedCount, skipped: ids.length - rejectedCount } });
+      } catch (e) { console.error("Magpie bulk rejection summary event failed:", e); }
+      return json(200, { results, rejected: rejectedCount, total: ids.length });
+    }
+    // Build -426: restore a silently rejected application back
+    // to pending. Only a rejected record restores; approved and
+    // pending records are skipped untouched. No email is sent.
+    // Accepts one {userId} or a list {userIds: [...]} and
+    // answers in the same per-record shape either way.
+    if (method === "POST" && seg[1] === "review" && seg[2] === "restore") {
+      const b = parseBody(event);
+      const rawIds = Array.isArray(b.userIds) ? b.userIds : (b.userId ? [b.userId] : []);
+      const ids = [...new Set(rawIds.filter((x) => typeof x === "string" && x))];
+      if (!ids.length) return err(400, "No application was given.");
+      const results = [];
+      for (const id of ids) {
+        const target = await store.get(`user:${id}`);
+        if (!target || target.role === "admin") { results.push({ userId: id, outcome: "skipped", message: "Application not found" }); continue; }
+        if (!perms138.isSuper(user) && !perms138.inMarketScope(user, target)) { results.push({ userId: id, outcome: "skipped", message: "That application is outside your markets." }); continue; }
+        if (target.status !== "rejected") { results.push({ userId: id, outcome: "skipped", message: "That application is not rejected." }); continue; }
+        target.status = "pending";
+        delete target.reviewedAt;
+        delete target.reviewedBy;
+        delete target.rejectionReason;
+        target.updatedAt = nowIso();
+        await store.set(`user:${target.id}`, target);
+        await logEvent({ type: "application_restored", actorId: user.id, actorRole: "admin", subjectId: target.id, market: target.market, data: { applicantRole: target.role, email: target.email, via: "review_restore_426" } });
+        results.push({ userId: id, outcome: "restored" });
+      }
+      const restoredCount = results.filter((r) => r.outcome === "restored").length;
+      return json(200, { results, restored: restoredCount, total: ids.length });
+    }
     // Profile backfill on demand (Jeff, 2026-10-20): recompute the
     // stored profileComplete flags from the records themselves and
     // return the audit (who is complete, who is not, and which

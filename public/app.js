@@ -41594,7 +41594,11 @@ function adminAppSectionBody187(role) {
   adminAppRenderedPend243[role] = pend.map((u) => u.id);
   const bulkNote = adminAppBulkNote243[role] ? `<p class="admin-deck-note${adminAppBulkNoteBad243[role] ? " bad" : ""}">${esc(adminAppBulkNote243[role])}</p>` : "";
   const pendingHtml = view === "list" ? adminAppListPending243(pend, role) : adminAppTablePending243(pend, role);
-  return note + bulkNote + pendingHtml + adminAppDecidedHtml187(dec);
+  // Build -426: silently rejected records get their own block
+  // under Decided, with a Restore button on each row.
+  const decOnly = dec.filter((u) => u.status !== "rejected");
+  const rejected426 = dec.filter((u) => u.status === "rejected");
+  return note + bulkNote + pendingHtml + adminAppDecidedHtml187(decOnly) + adminAppRejectedHtml426(role, rejected426);
 }
 // ---------- Admin: Review List and Table views + bulk approve (Build -243) ----------
 // Jeff (2026-11-21): the Review queue gets Card / List / Table
@@ -41649,6 +41653,7 @@ function adminAppBulkBar243(role, pendCount) {
     <label class="small" style="font-weight:500"><input type="checkbox" id="apps-all-${role}" ${allOn ? "checked" : ""} ${pendCount ? "" : "disabled"} onchange="adminAppToggleAll243('${role}', this.checked)"> Select all</label>
     <span class="small" id="apps-sel-count-${role}">${sel.size} selected</span>
     <button class="btn small-btn" id="apps-approve-btn-${role}" ${sel.size ? "" : "disabled"} onclick="adminAppApproveSelected243('${role}')">Approve selected</button>
+    <button class="btn small-btn danger" id="apps-reject-btn-${role}" ${sel.size ? "" : "disabled"} onclick="adminAppRejectSelected243('${role}')">Reject selected</button>
   </div>`;
 }
 function adminAppListPending243(pend, role) {
@@ -41660,6 +41665,7 @@ function adminAppListPending243(pend, role) {
       <span class="grow">${adminAppNameCell243(u)}<br><span class="muted small">${esc(marketDisplayName(u.market))}${u.city ? ` &middot; ${esc(u.city)}` : ""}</span></span>
       <span class="small">${u.role === "creator" ? `${fmtNum(adminKnownTotal(u))} followers &middot; ${adminAppLocalCell243(u)} local` : esc((u.business && u.business.category) || "")}</span>
       <span class="small muted">${u.profileComplete ? "Profile complete" : "Profile not finished"}</span>
+      <button class="btn small-btn danger" onclick="adminAppRejectOne243('${role}', '${u.id}')">Reject</button>
     </div>`;
   }).join("");
   return `<h3>Pending (${pend.length})</h3>
@@ -41678,11 +41684,12 @@ function adminAppTablePending243(pend, role) {
       <td data-label="Local %">${adminAppLocalCell243(u)}</td>
       <td data-label="Profile complete">${u.profileComplete ? "Complete" : "Not finished"}</td>
       <td data-label="Claimed" class="t289-date">${fmtDate(u.createdAt)}</td>
+      <td data-label="Decision"><button class="btn small-btn danger" onclick="adminAppRejectOne243('${role}', '${u.id}')">Reject</button></td>
     </tr>`;
   }).join("");
   return `<h3>Pending (${pend.length})</h3>
     ${adminAppBulkBar243(role, pend.length)}
-    ${pend.length ? `<div class="table-wrap ct199 panel apps-wrap289"><table class="apps-table apps-table-243"><colgroup><col style="width:4%"><col style="width:24%"><col style="width:16%"><col style="width:14%"><col style="width:12%"><col style="width:16%"><col style="width:14%"></colgroup><tr><th></th><th>Name / handle</th><th>City</th><th>Followers</th><th>Local %</th><th>Profile complete</th><th>Claimed</th></tr>${rows}</table></div>` : `<p class="muted">${adminAppFilter ? "No pending applications match this filter." : "No pending applications."}</p>`}`;
+    ${pend.length ? `<div class="table-wrap ct199 panel apps-wrap289"><table class="apps-table apps-table-243"><colgroup><col style="width:4%"><col style="width:22%"><col style="width:15%"><col style="width:13%"><col style="width:11%"><col style="width:15%"><col style="width:12%"><col style="width:8%"></colgroup><tr><th></th><th>Name / handle</th><th>City</th><th>Followers</th><th>Local %</th><th>Profile complete</th><th>Claimed</th><th>Decision</th></tr>${rows}</table></div>` : `<p class="muted">${adminAppFilter ? "No pending applications match this filter." : "No pending applications."}</p>`}`;
 }
 function adminAppSelRefresh243(role) {
   const sel = adminAppSel243[role];
@@ -41690,6 +41697,8 @@ function adminAppSelRefresh243(role) {
   if (count) count.textContent = `${sel.size} selected`;
   const btn = document.getElementById(`apps-approve-btn-${role}`);
   if (btn) btn.disabled = !sel.size;
+  const rejectBtn = document.getElementById(`apps-reject-btn-${role}`);
+  if (rejectBtn) rejectBtn.disabled = !sel.size;
   const all = document.getElementById(`apps-all-${role}`);
   const rendered = adminAppRenderedPend243[role];
   if (all) all.checked = rendered.length > 0 && rendered.every((id) => sel.has(id));
@@ -41761,6 +41770,104 @@ async function adminAppApproveSelected243(role) {
       adminAppBulkNoteBad243[role] = true;
     }
   }
+  loadApplications();
+}
+
+// Build -426: silent bulk reject. This mirrors the bulk
+// approve flow (chunks of 10, a 60 second deadline per chunk,
+// progress on the button, a bulk note at the end), but the
+// server path sends no email at all, and a rejected record can
+// be brought back from the Rejected list in this section.
+async function adminAppRejectSelected243(role) {
+  const ids = [...adminAppSel243[role]];
+  if (!ids.length) return;
+  const ok = await showConfirmSheet(
+    `Reject ${ids.length} ${ids.length === 1 ? "application" : "applications"}?`,
+    "Rejecting sends no email to anyone. They leave the queue right away, and any of them can be brought back from the Rejected list in this section.",
+    `Reject ${ids.length}`
+  );
+  if (!ok) return;
+  const btn = document.getElementById(`apps-reject-btn-${role}`);
+  if (btn) { btn.disabled = true; btn.textContent = "Rejecting..."; }
+  const nameOf = (id) => {
+    const u = ((state.adminAppsByRole187 || {})[role] || { pend: [] }).pend.find((x) => x.id === id);
+    return u ? (u.role === "creator" && u.creator && u.creator.handle ? "@" + u.creator.handle : u.name) : id;
+  };
+  let rejectedTotal = 0;
+  const skippedNames = [];
+  try {
+    for (let at = 0; at < ids.length; at += 10) {
+      const chunkIds = ids.slice(at, at + 10);
+      if (btn && ids.length > 10) btn.textContent = `Rejecting ${Math.min(at + 10, ids.length)} of ${ids.length}...`;
+      const res = await api("POST", "/admin/review/bulk-reject", { userIds: chunkIds }, { deadlineMs: 60000 });
+      rejectedTotal += res.rejected || 0;
+      for (const r of (res.results || [])) {
+        if (r.outcome === "skipped") skippedNames.push(nameOf(r.userId));
+        if (r.outcome === "rejected") adminAppSel243[role].delete(r.userId);
+      }
+    }
+    let note = `Rejected ${rejectedTotal} of ${ids.length}. No email was sent.`;
+    if (skippedNames.length) note += ` ${skippedNames.length} ${skippedNames.length === 1 ? "was" : "were"} skipped because they are no longer pending.`;
+    adminAppBulkNote243[role] = note;
+    adminAppBulkNoteBad243[role] = rejectedTotal !== ids.length;
+  } catch (e) {
+    if (e && e.message === "We could not reach Magpie. Check your connection and try again.") {
+      adminAppBulkNote243[role] = rejectedTotal
+        ? `The connection timed out partway through. At least ${rejectedTotal} of ${ids.length} went through before it stopped, and more may have landed in the batch that timed out. The list has been refreshed to show what is still pending.`
+        : "The connection timed out. Some rejections may have gone through, so the list has been refreshed to show what is still pending.";
+      adminAppBulkNoteBad243[role] = false;
+    } else {
+      adminAppBulkNote243[role] = e.message;
+      adminAppBulkNoteBad243[role] = true;
+    }
+  }
+  loadApplications();
+}
+// Build -426: one tap silent reject on a single pending row,
+// in both the List and the Table views.
+async function adminAppRejectOne243(role, id) {
+  const u = ((state.adminAppsByRole187 || {})[role] || { pend: [] }).pend.find((x) => x.id === id);
+  const name = u ? (u.role === "creator" && u.creator && u.creator.handle ? "@" + u.creator.handle : u.name) : "this application";
+  const ok = await showConfirmSheet(
+    `Reject ${name}?`,
+    "Rejecting sends no email to them. They leave the queue right away, and they can be brought back from the Rejected list in this section.",
+    "Reject"
+  );
+  if (!ok) return;
+  try {
+    const res = await api("POST", "/admin/review/bulk-reject", { userIds: [id] }, { deadlineMs: 60000 });
+    const r = (res.results || [])[0] || {};
+    if (r.outcome === "rejected") {
+      adminAppSel243[role].delete(id);
+      adminAppBulkNote243[role] = `${name} was rejected. No email was sent.`;
+      adminAppBulkNoteBad243[role] = false;
+    } else {
+      adminAppBulkNote243[role] = `${name} could not be rejected because it is no longer pending.`;
+      adminAppBulkNoteBad243[role] = true;
+    }
+  } catch (e) {
+    adminAppBulkNote243[role] = e.message;
+    adminAppBulkNoteBad243[role] = true;
+  }
+  loadApplications();
+}
+// Build -426: the Rejected block under Decided in the List
+// and Table views. Each row can be restored to Pending.
+function adminAppRejectedHtml426(role, rejected) {
+  const rows = rejected.map((u) => `<div class="apps-listrow243">
+      <span class="grow">${adminAppNameCell243(u)}<br><span class="muted small">${esc(marketDisplayName(u.market))}${u.city ? ` &middot; ${esc(u.city)}` : ""}</span></span>
+      <span class="small muted">Rejected ${fmtDate(u.reviewedAt)}</span>
+      <button class="btn small-btn" onclick="adminAppRestore426('${u.id}')">Restore</button>
+    </div>`).join("");
+  return `<h3 class="mt">Rejected (${rejected.length})</h3>
+    ${rejected.length ? `<div class="panel" style="padding:4px 0">${rows}</div>` : `<p class="muted">No rejected applications.</p>`}`;
+}
+// Build -426: restore puts the record back under Pending.
+// No confirm: restoring is itself undone by rejecting again.
+async function adminAppRestore426(id) {
+  try {
+    await api("POST", "/admin/review/restore", { userId: id }, { deadlineMs: 60000 });
+  } catch (e) { /* the refreshed list below shows the record's true state */ }
   loadApplications();
 }
 
