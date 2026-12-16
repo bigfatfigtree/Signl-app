@@ -42111,15 +42111,31 @@ async function loadAdminAutomations138() {
       ${e.state === "on" || e.state === "off" || e.state === "recipient" ? `<label class="tgl-row a138-tgl a307-tgl"><input type="checkbox" class="sw" ${e.state === "off" ? "" : "checked"} ${auto.canManage ? "" : "disabled"} onchange="return a138AutoToggle('${e.id}', this.checked)"><span>${e.state === "off" ? "Off" : "On"}</span></label>` : `<span class="a307-always">Always on</span>`}
       <button type="button" class="btn small-btn ghost" onclick="return a138AutoOpen('${e.id}')">Open</button></div>
     </article>`).join("")}</div></section>`).join("");
+    const critAlert = auto.criticalEmailAlert || { count: 0, failures: [] };
+    const critHtml = critAlert.count ? `<div class="panel a138-critfail"><h4 style="margin:0 0 6px">Critical email failures: ${critAlert.count} unresolved</h4><p class="small muted" style="margin:0 0 4px">Account-critical emails (approvals, password resets, sign-in links, welcomes) that did not go out and have not been repaired by a later send. Resend re-issues a fresh email with a fresh link; it never replays the lost one.</p>${(critAlert.failures || []).map((f) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(f.kind)}</strong><span class="small muted">to ${esc(f.domain || "unknown domain")} · ${a138When(f.ts)}${f.reason ? ` · ${esc(f.reason)}` : ""}${f.attempts ? ` · ${f.attempts} attempts` : ""}</span></div><div class="a138-row-side">${f.resendable ? `<button type="button" class="btn small-btn" onclick="return a138EmailResend('${esc(f.kind)}', '${esc(f.userId)}')">Resend</button>` : `<span class="small muted">No one-tap resend for this kind</span>`}</div></div>`).join("")}</div>` : "";
     el.innerHTML = `<h3>Automations & connections</h3>
     <p class="a307-intro">Every email and text Magpie sends on its own. Account-critical mail always stays on.</p>
     <p class="a307-checked small muted">Last checked ${a138When(auto.generatedAt)}</p>
+    ${critHtml}
     <div id="a138-auto-detail"></div>
     ${groupsHtml}
     <section class="a307-connections"><h3 class="a138-h a307-group-h">Connections</h3><div class="a307-conn-list">${connHtml}</div></section>`;
     el.querySelectorAll(".a308-master-sw").forEach((inp) => { if (inp.dataset.masterState === "mixed") inp.indeterminate = true; });
     if (a138.autoEntry) a138AutoOpen(a138.autoEntry);
   } catch (e) { a138Err(el, e); }
+}
+// Email-fix build, fix 3: one-tap resend behind each unresolved
+// critical failure in the banner above. The server re-issues a
+// fresh email (fresh link) or re-queues the approval fan-out;
+// the toast says which happened and whether it went out.
+async function a138EmailResend(kind, userId) {
+  try {
+    const r = await api("POST", "/admin/email-health/resend", { kind, userId });
+    if (r.queued !== undefined) showToast(r.note || (r.queued ? "Queued." : "Already delivered."));
+    else showToast(r.emailSent ? `Resent: the ${kind} email went out.` : `Resend attempted, but the email did not go out (${r.emailReason || "unknown"}).`);
+    loadAdminAutomations138();
+  } catch (e) { alert(e.message); }
+  return false;
 }
 async function a138ConnNote(id) {
   const text = prompt("Dated note for this connection (leave empty to clear):", "");
@@ -44575,11 +44591,22 @@ async function adminDeckDecide(userId, decision) {
   }
   document.querySelectorAll(".admin-deck-btn").forEach((b) => { b.disabled = true; });
   try {
-    await api("POST", "/admin/review", { userId, decision, ...(reason ? { reason } : {}) });
+    const r = await api("POST", "/admin/review", { userId, decision, ...(reason ? { reason } : {}) });
     adminDeckSession.decided += 1;
     if (decision === "approve") adminDeckSession.approved += 1; else adminDeckSession.rejected += 1;
-    adminDeckNote = decision === "approve" ? `Approved ${label}.` : `Rejected ${label}.`;
-    adminDeckNoteBad = false;
+    // Email-fix build, fix 2a: the deck note carries the email
+    // outcome the API returned — queued, re-send queued, or
+    // suppressed for approvals; sent / not sent for rejections.
+    if (decision === "approve" && r.approvalEmail && r.approvalEmail.note) {
+      adminDeckNote = `Approved ${label}. ${r.approvalEmail.note}`;
+      adminDeckNoteBad = r.approvalEmail.action === "suppressed";
+    } else if (decision === "reject" && r.emailOutcome) {
+      adminDeckNote = r.emailOutcome.sent ? `Rejected ${label}. The rejection email was sent.` : `Rejected ${label}. The rejection email did NOT go out (${r.emailOutcome.reason || "unknown"}).`;
+      adminDeckNoteBad = !r.emailOutcome.sent;
+    } else {
+      adminDeckNote = decision === "approve" ? `Approved ${label}.` : `Rejected ${label}.`;
+      adminDeckNoteBad = false;
+    }
     adminDeckNoteRole = src ? src.role : "";
   } catch (e) {
     // The server's own refusal (the under-500 answer lands
@@ -44627,8 +44654,8 @@ function adminUserCardHtml(u) {
 
 async function adminCardApprove(userId) {
   try {
-    await api("POST", "/admin/review", { userId, decision: "approve" });
-    showToast("Approved.");
+    const r = await api("POST", "/admin/review", { userId, decision: "approve" });
+    showToast(r.approvalEmail && r.approvalEmail.note ? `Approved. ${r.approvalEmail.note}` : "Approved.");
     loadApplications();
   } catch (e) { alert(e.message); }
 }
@@ -44648,8 +44675,8 @@ async function adminCardConfirmReject(userId) {
   const reason = sel ? sel.value : "";
   if (!(await adminConfirmReject(userId, reason))) return;
   try {
-    await api("POST", "/admin/review", { userId, decision: "reject", ...(reason ? { reason } : {}) });
-    showToast("Rejected.");
+    const r = await api("POST", "/admin/review", { userId, decision: "reject", ...(reason ? { reason } : {}) });
+    showToast(r.emailOutcome ? (r.emailOutcome.sent ? "Rejected. The rejection email was sent." : `Rejected. The rejection email did NOT go out (${r.emailOutcome.reason || "unknown"}).`) : "Rejected.");
     loadApplications();
   } catch (e) { alert(e.message); }
 }
@@ -44748,8 +44775,14 @@ function adminQueueRealCount368(data, role) {
 
 async function reviewMgrApp380(id, decision) {
   try {
-    await api("POST", `/admin/manager-applications/${id}/review`, { decision });
-    showToast(decision === "approve" ? "Manager account created. The set-password email is on its way to them." : "Manager application rejected. They have been emailed.");
+    const r = await api("POST", `/admin/manager-applications/${id}/review`, { decision });
+    // Email-fix build, fix 2a: the toast reports the email's
+    // actual outcome from the response, never an assumed one.
+    if (decision === "approve") {
+      showToast(r.emailSent === false ? `Manager account created, but the set-password email did NOT go out (${r.emailReason || "unknown"}). Send them a sign-in link from Find a user.` : "Manager account created. The set-password email was sent to them.");
+    } else {
+      showToast(r.emailSent === false ? "Manager application rejected, but the rejection email did not go out." : "Manager application rejected. They have been emailed.");
+    }
     loadApplications();
   } catch (e) { showToast(e.message); }
   return false;
@@ -45137,6 +45170,7 @@ async function adminAppApproveSelected243(role) {
   let approvedTotal = 0;
   const heldNames = [];
   let skippedTotal = 0;
+  let emailSuppressedTotal = 0;
   try {
     for (let at = 0; at < ids.length; at += 10) {
       const chunkIds = ids.slice(at, at + 10);
@@ -45146,6 +45180,7 @@ async function adminAppApproveSelected243(role) {
       for (const r of (res.results || [])) {
         if (r.outcome === "held") heldNames.push(nameOf(r.userId));
         if (r.outcome === "skipped") skippedTotal += 1;
+        if (r.outcome === "approved" && r.approvalEmail && r.approvalEmail.action === "suppressed") emailSuppressedTotal += 1;
         if (r.outcome === "approved") adminAppSel243[role].delete(r.userId);
       }
       adminDeckSession.decided += res.approved || 0;
@@ -45153,6 +45188,7 @@ async function adminAppApproveSelected243(role) {
     }
     let note = `Approved ${approvedTotal} of ${ids.length}.`;
     if (heldNames.length) note += ` Held under the 500 minimum: ${heldNames.join(", ")}.`;
+    if (emailSuppressedTotal) note += ` ${emailSuppressedTotal} approval email${emailSuppressedTotal === 1 ? " was" : "s were"} not re-sent (one was already sent for ${emailSuppressedTotal === 1 ? "that record" : "those records"}).`;
     if (skippedTotal) note += ` ${skippedTotal} could not be approved and ${skippedTotal === 1 ? "was" : "were"} skipped.`;
     adminAppBulkNote243[role] = note;
     adminAppBulkNoteBad243[role] = approvedTotal !== ids.length;
@@ -45464,8 +45500,13 @@ async function reviewApp(userId, decision) {
   const row = btn ? btn.closest("tr, .app-row, .panel, div") : null;
   if (btn) { btn.disabled = true; btn.textContent = decision === "approve" ? "Approving…" : "Working…"; }
   try {
-    await api("POST", "/admin/review", { userId, decision });
-    showToast(decision === "approve" ? "Approved. The list is refreshing." : "Done. The list is refreshing.");
+    const r = await api("POST", "/admin/review", { userId, decision });
+    // Email-fix build, fix 2a: surface the email outcome the API
+    // returns (the approval email's queue state, or the rejection
+    // email's sent/failed) instead of a bare "Approved."
+    if (decision === "approve" && r.approvalEmail && r.approvalEmail.note) showToast(`Approved. ${r.approvalEmail.note}`);
+    else if (decision === "reject" && r.emailOutcome) showToast(r.emailOutcome.sent ? "Rejected. The rejection email was sent." : `Rejected. The rejection email did NOT go out (${r.emailOutcome.reason || "unknown"}).`);
+    else showToast(decision === "approve" ? "Approved. The list is refreshing." : "Done. The list is refreshing.");
     reviewBusy138.delete(userId);
     loadApplications();
   } catch (err) {
@@ -45594,7 +45635,8 @@ async function confirmRejectApp(userId) {
   const reason = sel ? sel.value : "";
   if (!(await adminConfirmReject(userId, reason))) return;
   try {
-    await api("POST", "/admin/review", { userId, decision: "reject", ...(reason ? { reason } : {}) });
+    const r = await api("POST", "/admin/review", { userId, decision: "reject", ...(reason ? { reason } : {}) });
+    if (r.emailOutcome) showToast(r.emailOutcome.sent ? "Rejected. The rejection email was sent." : `Rejected. The rejection email did NOT go out (${r.emailOutcome.reason || "unknown"}).`);
     loadApplications();
   } catch (err) { alert(err.message); }
 }

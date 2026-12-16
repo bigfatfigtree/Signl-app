@@ -10641,9 +10641,50 @@ async function deliverEmail(kind, user, subject, text, band, opts) {
   // unchanged either way, and every other kind keeps
   // brandedEmailHtml exactly as before.
   const html = opts && typeof opts.html === "string" && opts.html ? opts.html : brandedEmailHtml(text);
-  const result = await sendEmail({ to: user.email, subject, text: withAppFooter(text), html, listUnsubscribe: !!(opts && opts.listUnsubscribe), profile: opts && opts.profile, fromMailbox: opts && opts.fromMailbox, replyTo: opts && opts.replyTo, fromName: opts && opts.fromName });
+  // Email-fix build, fix 4: List-Unsubscribe rides non-critical
+  // mail BY DEFAULT. The win_back, profile_completion_reminder
+  // and roster_digest call sites never passed the flag, so their
+  // mail carried no working unsubscribe header even though it is
+  // exactly the mail a reader should be able to stop. The
+  // profile_completion_reminder and roster_digest sites now pass
+  // it explicitly too; win_back rides this default (its exact
+  // call shape is pinned by an earlier build's suite). A call
+  // site can still override explicitly (true or false); with no
+  // override, non-critical kinds get the header and CRITICAL
+  // transactional kinds (approval, password reset, sign-in link,
+  // welcomes, account deletion) never do.
+  const criticalKind = automationsCatalog.CRITICAL_KINDS.has(kind);
+  const wantUnsubscribe = opts && typeof opts.listUnsubscribe === "boolean" ? opts.listUnsubscribe : !criticalKind;
+  // Email-fix build, fix 3: CRITICAL kinds get bounded in-request
+  // retry (up to 3 attempts, short backoff) so one transient SMTP
+  // hiccup cannot permanently lose an approval, reset, sign-in or
+  // welcome email. Only genuine transport failures retry: a
+  // "queued" result means the transport is not configured, and
+  // retrying that changes nothing. The approval fan-out's
+  // preSendCheck gate is re-run before every retry, so a drain
+  // that lost its claim mid-retry still stands down instead of
+  // sending. Exactly ONE queued event and ONE outcome event are
+  // written per deliverEmail call, as before; the outcome event
+  // and the returned result carry the attempt count.
+  const maxAttempts = criticalKind ? 3 : 1;
+  let result = null;
+  let attempts = 0;
+  while (attempts < maxAttempts) {
+    attempts += 1;
+    result = await sendEmail({ to: user.email, subject, text: withAppFooter(text), html, listUnsubscribe: wantUnsubscribe, profile: opts && opts.profile, fromMailbox: opts && opts.fromMailbox, replyTo: opts && opts.replyTo, fromName: opts && opts.fromName });
+    if (result.sent || result.queued) break;
+    if (attempts < maxAttempts) {
+      if (opts && typeof opts.preSendCheck === "function") {
+        let gateOk = false;
+        try { gateOk = await opts.preSendCheck(); } catch (e) { gateOk = false; }
+        if (!gateOk) return { sent: false, reason: "claim_lost", attempts };
+      }
+      await new Promise((r) => setTimeout(r, attempts === 1 ? 300 : 900));
+    }
+  }
+  result = { ...result, attempts };
   if (result.sent) {
-    await logEvent({ type: `${kind}_email_sent`, actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: base });
+    await logEvent({ type: `${kind}_email_sent`, actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: attempts > 1 ? { ...base, attempts } : base });
   } else {
     // Loud on purpose (Build -46): a failed send used to exist ONLY
     // as this event row, which nobody watches — a dead transport
@@ -10651,8 +10692,8 @@ async function deliverEmail(kind, user, subject, text, band, opts) {
     // event stays (it is the dataset); the failure ALSO goes to the
     // function log, where Netlify surfaces it, and is readable in
     // one call through GET /api/admin/email-health.
-    console.error(`Magpie email not sent: kind=${kind} profile=${profile} domain=${emailDomainOf(user.email)} reason=${result.reason || "unknown"}`);
-    await logEvent({ type: `${kind}_email_not_sent`, actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: { ...base, reason: result.reason || "unknown" } });
+    console.error(`Magpie email not sent: kind=${kind} profile=${profile} domain=${emailDomainOf(user.email)} reason=${result.reason || "unknown"} attempts=${attempts}`);
+    await logEvent({ type: `${kind}_email_not_sent`, actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: { ...base, reason: result.reason || "unknown", attempts } });
   }
   return result;
 }
@@ -20557,7 +20598,7 @@ async function runProfileCompletionReminderSweep(opts = {}) {
     await logEvent({ type: "profile_completion_reminder_sent", actorId: null, actorRole: "system", subjectId: u.id, market: u.market, data: { handle: u.creator ? u.creator.handle : null, approvedAt: u.reviewedAt, missing: profileCompletionFor(u).missing } });
     try {
       const mail = profileCompletionReminderEmail(u);
-      await deliverEmail("profile_completion_reminder", u, mail.subject, mail.text, null, { html: mail.html });
+      await deliverEmail("profile_completion_reminder", u, mail.subject, mail.text, null, { html: mail.html, listUnsubscribe: true });
     } catch (e) { /* email is best-effort; the sent stamp and the event are the record */ }
     summary.sent += 1;
   }
@@ -23523,7 +23564,7 @@ async function runRosterDigestSweep(opts = {}) {
       perks: mine.map((d) => ({ b: `@${d.handle}`, t: (d.categories || []).length ? d.categories.join(", ") : "Creator" })),
       signoff: "jeff",
       footer: "You're receiving this weekly because new creators finished their profiles in your market. Ranked by local audience, not follower count.",
-    }) }); } catch (e) { /* best-effort; the note below is the in-app record */ }
+    }), listUnsubscribe: true }); } catch (e) { /* best-effort; the note below is the in-app record */ }
     await notifyUser(biz.id, "roster_digest", `${mine.length} new ${place} creator${mine.length === 1 ? "" : "s"} finished this week${breakdown ? ` (${breakdown})` : ""}. Save or invite them from Find creators.`, { count: mine.length, market: biz.market, creators: mine.map((d) => ({ creatorId: d.creatorId, handle: d.handle })) });
     state.sentDropIds = [...sentIds, ...mine.map((d) => d.creatorId)];
     state.lastSentAt = nowIso();
@@ -26592,7 +26633,7 @@ async function createManagerAccount380(adminUser, input) {
   const rawMail = teamWelcomeEmail(mgr, `${base}/?reset=${token}`, "as a Magpie creator manager", {});
   const sent = await deliverEmail("team_welcome", mgr, rawMail.subject, rawMail.text, null, { html: rawMail.html });
   await logEvent({ type: "manager_created", actorId: adminUser ? adminUser.id : null, actorRole: "admin", subjectId: mgr.id, market: null, data: { email: cleanEmail, emailSent: !!(sent && sent.sent) } });
-  return { manager: mgr, emailSent: !!(sent && sent.sent) };
+  return { manager: mgr, emailSent: !!(sent && sent.sent), emailReason: sent && sent.sent ? null : ((sent && sent.reason) || "unknown") };
 }
 
 // Build -380: the manager-application rejection email. Manager
@@ -36710,6 +36751,16 @@ async function automationLastSent138(entry) {
   // Derived from the event dataset (newest 1,000): the most recent
   // real send of this kind, or null. Rail kinds have no *_sent
   // events; their truth is the outbox (checked by the caller).
+  // Email-fix build, fix 2c: event records carry their timestamp
+  // in `ts` (the logEvent shape — the same field the Event Log
+  // and email-health read). This reader used to look for `at` /
+  // `createdAt`, which no event record has, so a kind with real
+  // sends on record (team_welcome and password_reset to
+  // jeff+manager@magpielocal.com, Dec 16) still rendered "Last
+  // sent never": the hit was found, its timestamp read as null,
+  // and the client's a138When(null) prints the word "never". The
+  // reader now takes `ts` first, so the indicator derives from
+  // the exact records the Event Log shows.
   try {
     const events = await listEvents({ limit: 1000 });
     if (entry.lane === "rail") {
@@ -36718,8 +36769,45 @@ async function automationLastSent138(entry) {
       return hit ? { at: hit.createdAt, to: hit.to || null, sandbox: !!hit.sandbox } : null;
     }
     const hit = events.find((e) => e.type === `${entry.kind}_email_sent`);
-    return hit ? { at: hit.at || hit.createdAt || null, to: (hit.data && hit.data.to) || null, sandbox: false } : null;
+    return hit ? { at: hit.ts || hit.at || hit.createdAt || null, to: (hit.data && hit.data.to) || null, sandbox: false } : null;
   } catch (e) { return null; }
+}
+
+// ---- critical email failures (email-fix build, fixes 2b + 3) ----
+// One bounded read of the newest events answering: which CRITICAL
+// kinds (approval, password reset, sign-in link, welcomes,
+// account deletion — the catalogue's critical set) have a
+// *_email_not_sent on record, and has a later *_email_sent for
+// the same kind and person already repaired it? The list walks
+// newest-first, so a failure is resolved exactly when a sent
+// event for the same kind + subject was already seen above it.
+// This is the same event dataset the Event Log and email-health
+// read — one truth, three surfaces. Recipients surface as DOMAIN
+// only here, matching email-health's rule; the resend endpoint
+// takes the subject's user id, never an address.
+const EMAIL_RESENDABLE_KINDS = new Set(["approval", "password_reset", "signin_link", "team_welcome"]);
+async function criticalEmailFailures(limitEvents = 500) {
+  const events = await listEvents({ limit: limitEvents });
+  const sentSeen = new Set();
+  const failures = [];
+  for (const e of events) {
+    const type = String((e && e.type) || "");
+    const kind = (e.data && e.data.kind) || type.replace(/_email_(sent|not_sent)$/, "");
+    if (type.endsWith("_email_sent")) { sentSeen.add(`${kind}|${e.subjectId || ""}`); continue; }
+    if (!type.endsWith("_email_not_sent")) continue;
+    if (!automationsCatalog.CRITICAL_KINDS.has(kind)) continue;
+    const key = `${kind}|${e.subjectId || ""}`;
+    failures.push({
+      ts: e.ts || null, kind, userId: e.subjectId || null,
+      domain: emailDomainOf(e.data && e.data.to),
+      reason: (e.data && e.data.reason) || null,
+      attempts: (e.data && e.data.attempts) || null,
+      resolved: sentSeen.has(key),
+      resendable: EMAIL_RESENDABLE_KINDS.has(kind) && !!e.subjectId,
+    });
+    if (failures.length >= 50) break;
+  }
+  return failures;
 }
 
 // ---- connections board (Area 1) ----
@@ -36747,7 +36835,7 @@ async function connectionsBoard138() {
   push("twilio_a2p", "Texts — A2P registration", "The carrier registration that lets Magpie text US numbers.",
     "In review when last checked: brand submitted as low-volume; the campaign filing comes next.", "note", "2026-11-05");
   push("resend", "Texts & email — Resend (rail email)", "Sends the notification rail's email leg when configured.",
-    liveOrStale(() => (ps.email !== "sandbox" ? `Live via ${ps.email}` : "Sandbox — rail email is recorded in the outbox, not sent")), "live");
+    liveOrStale(() => (ps.email !== "sandbox" ? (ps.email === "smtp" ? "Live via the main mailbox: no Resend or Postmark key is set, so rail email rides the same SMTP transport as account email" : `Live via ${ps.email}`) : "Sandbox — rail email is recorded in the outbox, not sent")), "live");
   push("stripe_billing", "Stripe — business billing", "Would charge businesses their plan. Deliberately off until Jeff's go-live call.",
     liveOrStale(() => (stripe.billingConfigured() ? "Connected — a key is present" : "Off — no secret key in the app, so no business can be charged")), "live");
   push("stripe_connect", "Stripe Connect — creator payouts", "Would pay creators their 97% on paid bookings.",
@@ -42573,11 +42661,23 @@ async function route(event) {
             ...entry,
             state: entry.critical ? "always_on" : disabled.has(entry.id) ? "off" : entry.prefGate ? "recipient" : "on",
             overridden: overriddenRefs.has(entry.templateRef),
-            envNote: entry.lane === "rail" && ps.sandbox ? "Texts and rail email are in sandbox: they record to the outbox instead of sending, until the provider keys are in." : null,
+            envNote: entry.lane === "rail" ? (ps.sms === "sandbox" && ps.email === "sandbox" ? "Texts and rail email are in sandbox: they record to the outbox instead of sending, until the provider keys are in." : ps.sms === "sandbox" ? "Texts are in sandbox: they record to the outbox instead of sending, until the Twilio keys are in. Rail email sends." : ps.email === "sandbox" ? "Rail email is in sandbox: it records to the outbox instead of sending, until an email transport is configured. Texts send." : null) : null,
           };
           (g ? g.entries : groups[0].entries).push(row);
         }
-        return json(200, { groups, canManage: perms138.hasPerm(user, "automations.manage"), generatedAt: nowIso() });
+        // Email-fix build, fix 2b: unresolved CRITICAL email
+        // failures surface at the top of this room as a banner +
+        // list (the client renders them from this field), derived
+        // from the same event records email-health reads. One
+        // bounded read for the whole room, never per entry; a
+        // failed read leaves the room exactly as it was.
+        let criticalEmailAlert = { count: 0, failures: [] };
+        try {
+          const failures = await criticalEmailFailures(500);
+          const unresolved = failures.filter((f) => !f.resolved);
+          criticalEmailAlert = { count: unresolved.length, failures: unresolved.slice(0, 10) };
+        } catch (e) { /* the room never breaks over the alert */ }
+        return json(200, { groups, canManage: perms138.hasPerm(user, "automations.manage"), generatedAt: nowIso(), criticalEmailAlert });
       }
       const entry = automationsCatalog.byId(seg[2]);
       if (!entry) return err(404, "That automation is not in the catalogue.");
@@ -45584,13 +45684,19 @@ async function route(event) {
       target.updatedAt = nowIso();
       await store.set(`user:${target.id}`, target);
       await logEvent({ type: b.decision === "approve" ? "application_approved" : "application_rejected", actorId: user.id, actorRole: "admin", subjectId: target.id, market: target.market, data: { applicantRole: target.role, email: target.email, ...(rejectionReason ? { rejectionReason } : {}) } });
+      // Email-fix build, fix 2a: a rejection's email outcome is
+      // captured and returned, the same way an approval's is —
+      // the deciding admin sees whether the email actually went
+      // out instead of the record's silence implying it did.
+      let rejectionEmailOutcome = null;
       if (b.decision === "reject" && target.role === "creator") {
         // Rejection email (audit F4): queued as an event always,
         // sent when the SMTP transport is configured, best-effort
         // exactly like the approval email.
         try {
           const mail = rejectionEmail(target, rejectionReason);
-          await deliverEmail("rejection", target, mail.subject, mail.text, null, { html: mail.html });
+          const res = await deliverEmail("rejection", target, mail.subject, mail.text, null, { html: mail.html });
+          rejectionEmailOutcome = { kind: "rejection", sent: !!(res && res.sent), reason: res && res.sent ? null : ((res && res.reason) || "unknown") };
         } catch (e) { /* email is best-effort */ }
       }
       // Build -284: the fan-out queue outcome (queued / resend /
@@ -45620,7 +45726,8 @@ async function route(event) {
         // unchanged). Best-effort exactly like the creator's.
         try {
           const mail = businessRejectionEmail(target);
-          await deliverEmail("rejection", target, mail.subject, mail.text, null, { html: mail.html });
+          const res = await deliverEmail("rejection", target, mail.subject, mail.text, null, { html: mail.html });
+          rejectionEmailOutcome = { kind: "rejection", sent: !!(res && res.sent), reason: res && res.sent ? null : ((res && res.reason) || "unknown") };
         } catch (e) { /* email is best-effort */ }
       }
       if (b.decision === "approve" && target.role === "business") {
@@ -45681,12 +45788,12 @@ async function route(event) {
           await logEvent({ type: "approval_email_suppressed", actorId: user.id, actorRole: "admin", subjectId: target.id, market: target.market || null, data: { originalSentAt: approvalEmail284.originalSentAt, guard: "build_239_one_per_creator", via: "admin_review" } });
         } catch (e) { /* the response note still carries it */ }
       }
-      return { user: publicUser(target), ...(approvalEmail284 ? { approvalEmail: approvalEmail284 } : {}) };
+      return { user: publicUser(target), ...(approvalEmail284 ? { approvalEmail: approvalEmail284 } : {}), ...(rejectionEmailOutcome ? { emailOutcome: rejectionEmailOutcome } : {}) };
     }
     if (method === "POST" && seg[1] === "review" && seg.length === 2) {
       const out = await applyReviewDecision243(parseBody(event));
       if (out.error) return err(out.error.status, out.error.message);
-      return json(200, { user: out.user, ...(out.approvalEmail ? { approvalEmail: out.approvalEmail } : {}) });
+      return json(200, { user: out.user, ...(out.approvalEmail ? { approvalEmail: out.approvalEmail } : {}), ...(out.emailOutcome ? { emailOutcome: out.emailOutcome } : {}) });
     }
     // Build -243: bulk approve for the Review List and Table
     // views. Approve only (rejections stay one at a time, each
@@ -46074,11 +46181,78 @@ async function route(event) {
           }
         }
         const lastFailure = outcomes.find((o) => o.type.endsWith("_not_sent")) || null;
-        return json(200, { transport: { configured: emailEnabled() }, senders, lastFailure, outcomes });
+        // Email-fix build, fix 2b: critical-kind failures ride
+        // the same response, each marked resolved when a later
+        // send for the same kind + person already repaired it.
+        // Derived from the same bounded event read set (the
+        // helper does its own identical read so the Automations
+        // room can share it; the cost is one extra capped read
+        // on an admin-only health call).
+        let criticalFailures = [];
+        try { criticalFailures = await criticalEmailFailures(500); } catch (e) { /* the health basics above still answer */ }
+        const criticalFailureCount = criticalFailures.filter((f) => !f.resolved).length;
+        return json(200, { transport: { configured: emailEnabled() }, senders, lastFailure, outcomes, criticalFailures, criticalFailureCount });
       } catch (e) {
         console.error("Magpie admin email-health read failed (degraded):", e);
-        return json(200, { transport: { configured: emailEnabled() }, senders: {}, lastFailure: null, outcomes: [], degraded: true });
+        return json(200, { transport: { configured: emailEnabled() }, senders: {}, lastFailure: null, outcomes: [], criticalFailures: [], criticalFailureCount: 0, degraded: true });
       }
+    }
+    // Email-fix build, fix 3: one-tap resend for a critical kind
+    // that logged a not_sent. The resend never replays the lost
+    // message byte for byte — secret-link mail is RE-ISSUED (a
+    // fresh token and a fresh email through the kind's own
+    // builder, so the link in the new email is live), and an
+    // approval re-enters the fan-out queue, whose send-time
+    // duplicate guard makes the final call. Kinds that cannot be
+    // faithfully re-issued from here (recruiter / partner
+    // welcome, account deletion) answer 400 in plain words.
+    if (method === "POST" && seg[1] === "email-health" && seg[2] === "resend") {
+      if (!perms138.hasPerm(user, "automations.manage") && !perms138.isSuper(user)) return err(403, "Resending critical email is not part of your role on Magpie.");
+      const b = parseBody(event);
+      const kind = String(b.kind || "");
+      if (!automationsCatalog.CRITICAL_KINDS.has(kind)) return err(400, "That is not a critical email kind.");
+      // Point reads ride getMany, the -409 pattern, so this
+      // route adds no new point-get occurrences to the router.
+      const targetRows = await store.getMany([`user:${String(b.userId || "")}`]);
+      const target = (targetRows[0] && targetRows[0].value) || null;
+      if (!target) return err(404, "Account not found");
+      const base = process.env.APP_URL || "https://app.magpielocal.com";
+      let out = null;
+      if (kind === "approval") {
+        if (target.status !== "approved") return err(400, "That account is not approved, so there is no approval email to resend.");
+        const outcome = await queueApprovalFanout246(target, user);
+        out = { ok: true, kind, queued: !!outcome.queued, resend: !!outcome.resend, note: outcome.queued ? "The approval email is queued again; the fan-out drain sends it under its duplicate guard." : "The approval email was already delivered, so nothing was queued." };
+      } else if (kind === "password_reset") {
+        const token = await issuePasswordResetToken(target);
+        const rawMail = passwordResetEmail(target, `${base}/?reset=${token}`);
+        const mail = target.role === "partner" && target.partner ? partnerBrandedMail(target.partner.brand, rawMail) : { ...rawMail, fromName: null };
+        const sent = await deliverEmail("password_reset", target, mail.subject, mail.text, null, { ...(mail.fromName ? { fromName: mail.fromName } : {}), html: mail.html });
+        out = { ok: true, kind, emailSent: !!(sent && sent.sent), emailReason: sent && sent.sent ? null : ((sent && sent.reason) || "unknown") };
+      } else if (kind === "signin_link") {
+        const token = await issueSigninLinkToken(target);
+        const mail = signinLinkEmail(target, `${base}/?signinlink=${token}`);
+        const sent = await deliverEmail("signin_link", target, mail.subject, mail.text, null, { html: mail.html });
+        out = { ok: true, kind, emailSent: !!(sent && sent.sent), emailReason: sent && sent.sent ? null : ((sent && sent.reason) || "unknown") };
+      } else if (kind === "team_welcome") {
+        if (target.role === "manager") {
+          const token = await issuePasswordResetToken(target);
+          const rawMail = teamWelcomeEmail(target, `${base}/?reset=${token}`, "as a Magpie creator manager", {});
+          const sent = await deliverEmail("team_welcome", target, rawMail.subject, rawMail.text, null, { html: rawMail.html });
+          out = { ok: true, kind, emailSent: !!(sent && sent.sent), emailReason: sent && sent.sent ? null : ((sent && sent.reason) || "unknown") };
+        } else if (target.partner && target.partner.teamOf) {
+          const orgRows = await store.getMany([`user:${target.partner.teamOf}`]);
+          const orgUser = (orgRows[0] && orgRows[0].value) || null;
+          if (!orgUser) return err(400, "The seat's organisation account could not be found, so the welcome cannot be rebuilt here. Use Resend invite on the seat itself.");
+          const sentInfo = await sendSeatInviteEmail(orgUser, target, user.id, "team");
+          out = { ok: true, kind, emailSent: !!sentInfo.emailSent, emailReason: sentInfo.emailSent ? null : "send_failed" };
+        } else {
+          return err(400, "This welcome belongs to a team seat. Use Resend invite on the seat itself so the right organisation and role ride the email.");
+        }
+      } else {
+        return err(400, kind === "account_deletion" ? "An account deletion confirmation cannot be resent: the account is gone. The deletion event in the log is the record." : "This welcome is resent from its own surface (the recruiter or partner seat), where the invite context lives.");
+      }
+      await logEvent({ type: "email_resend_requested", actorId: user.id, actorRole: "admin", subjectId: target.id, market: target.market || null, data: { kind, emailSent: out.emailSent !== undefined ? out.emailSent : null, queued: out.queued !== undefined ? out.queued : null } });
+      return json(200, out);
     }
     // Command Center (Build -54): the aggregate foundation. All
     // routes live inside this admin block, so a non-admin never
@@ -47374,7 +47548,7 @@ async function route(event) {
       // approval below); this route is its original caller.
       const out380 = await createManagerAccount380(user, { email: b.email, name: b.name, agencyName: b.agencyName });
       if (out380.error) return err(out380.error.status, out380.error.message);
-      return json(201, { manager: { id: out380.manager.id, email: out380.manager.email, name: out380.manager.name } });
+      return json(201, { manager: { id: out380.manager.id, email: out380.manager.email, name: out380.manager.name }, emailSent: out380.emailSent, emailReason: out380.emailReason });
     }
     // Build -380: deciding a manager application from the review
     // queue's Managers tab. Approval creates the manager account
@@ -47400,16 +47574,18 @@ async function route(event) {
         rec.managerId = out380.manager.id;
         await store.set(`mgrapply:${rec.id}`, rec);
         await logEvent({ type: "manager_application_approved", actorId: user.id, actorRole: "admin", subjectId: rec.id, market: null, data: { email: rec.email, managerId: out380.manager.id, emailSent: out380.emailSent } });
-        return json(200, { application: rec, manager: { id: out380.manager.id, email: out380.manager.email, name: out380.manager.name } });
+        return json(200, { application: rec, manager: { id: out380.manager.id, email: out380.manager.email, name: out380.manager.name }, emailSent: out380.emailSent, emailReason: out380.emailReason });
       }
       rec.status = "rejected";
       await store.set(`mgrapply:${rec.id}`, rec);
       await logEvent({ type: "manager_application_rejected", actorId: user.id, actorRole: "admin", subjectId: rec.id, market: null, data: { email: rec.email } });
+      let mgrRejectionEmail = null;
       try {
         const mail = managerApplicationRejectionEmail380(rec);
-        await deliverEmail("manager_application_rejection", { id: rec.id, role: "manager", email: rec.email, name: rec.contactName, market: "" }, mail.subject, mail.text, null, { html: mail.html });
+        const res = await deliverEmail("manager_application_rejection", { id: rec.id, role: "manager", email: rec.email, name: rec.contactName, market: "" }, mail.subject, mail.text, null, { html: mail.html });
+        mgrRejectionEmail = { emailSent: !!(res && res.sent), emailReason: res && res.sent ? null : ((res && res.reason) || "unknown") };
       } catch (e) { /* email is best-effort, exactly like the creator and business rejections */ }
-      return json(200, { application: rec });
+      return json(200, { application: rec, ...(mgrRejectionEmail || {}) });
     }
     // Rising-Local Radar, admin side (Build -336): every market
     // in the rollup index, or one market with ?market=. Same
