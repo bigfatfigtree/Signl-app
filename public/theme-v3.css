@@ -246,7 +246,7 @@ body.v3-on #founding-dash .kpi-card .kpi-num { color: var(--ink); }
      drawer there). The partner rail's -300 order:0 !important
      override and the redesigned roles' inline order are
      untouched and already place it correctly. */
-  #tabbar .tab-item.tab-gs432 { order: 10; }
+  #tabbar .tab-item.tab-secondary.tab-gs432 { order: 10; }
   #tabbar .tab-grouplabel { display: block; order: 20; }
   #tabbar .tab-item.tab-secondary { order: 30; }
   #tabbar .tab-item.tab-sigpin { order: 35; border: 1px solid var(--line); background: #fff; }

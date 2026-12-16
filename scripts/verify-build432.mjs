@@ -160,7 +160,7 @@ check("build stamps at 2026.12.16-432 in build.js + index.html", buildJs.include
 // phone drawer had no row for it at all.
 const themeCss = fs.readFileSync(path.join(root, "public/theme-v3.css"), "utf8");
 check("review fix: tabItemsFor dedupes the tail GettingStarted (exactly one nav item)", appJs.includes('tabItemsForRaw432().filter((i) => i.tab !== "GettingStarted")'));
-check("review fix: the rail button carries tab-gs432 and the desktop rail orders it with the primaries", appJs.includes('" tab-gs432"') && themeCss.includes("#tabbar .tab-item.tab-gs432 { order: 10; }"));
+check("review fix: the rail button carries tab-gs432 and the desktop rail orders it with the primaries", appJs.includes('" tab-gs432"') && themeCss.includes("#tabbar .tab-item.tab-secondary.tab-gs432 { order: 10; }"));
 check("review fix: hamburger + Everything menus carry the Getting started row", (appJs.match(/R\("check", "Getting started"/g) || []).length >= 10);
 check("review fix: no menu copy claims the checklist lives in Notifications anymore", !appJs.includes("getting started list"));
 
