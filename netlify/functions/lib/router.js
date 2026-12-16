@@ -39290,7 +39290,7 @@ async function route(event) {
 
   if (method === "GET" && seg[0] === "me" && seg[1] === "platforms" && seg.length === 2) {
     if (user.role !== "creator" || !user.creator) return err(403, "Creators only");
-    return json(200, { platforms: await platformConnect.publicStates(user.id), youtubeConfigured: platformConnect.youtubeConfigured(), instagramConfigured: platformConnect.instagramConfigured(), tiktokConfigured: platformConnect.tiktokConfigured(), facebookConfigured: platformConnect.facebookConfigured() });
+    return json(200, { platforms: await platformConnect.publicStates(user.id, { user, viewAs: (ctx.session && ctx.session.viewAs) || null }), youtubeConfigured: platformConnect.youtubeConfigured(), instagramConfigured: platformConnect.instagramConfigured(), tiktokConfigured: platformConnect.tiktokConfigured(), facebookConfigured: platformConnect.facebookConfigured() });
   }
 
   if (method === "GET" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "youtube" && seg[3] === "start" && seg.length === 4) {
@@ -39422,7 +39422,7 @@ async function route(event) {
   // until App Review approves the Pages permissions and the
   // credentials land in env. (Build -431 addition 2: the scope
   // actually requested is pages_show_list + pages_read_engagement
-  // only — read_insights is absent from this app's portal
+  // only: read_insights is absent from this app's portal
   // permission list and requesting it broke the dialog; the
   // geography lane stays dark until it is added there.) The
   // callback stores every
@@ -39434,6 +39434,14 @@ async function route(event) {
     const base = platformConnect.appBaseUrl();
     if (!platformConnect.facebookConfigured()) {
       return { statusCode: 302, headers: { Location: `${base}/?fb=unavailable` }, body: "" };
+    }
+    // Build -431 (addition 3): the gate is enforced here too,
+    // not just in the row's paint: a creator outside Jeff's
+    // test path who lands on this URL directly is bounced back
+    // to their profile with the coming-soon notice, and no
+    // OAuth state is minted for them.
+    if (!platformConnect.facebookConnectOpenFor(user, (ctx.session && ctx.session.viewAs) || null)) {
+      return { statusCode: 302, headers: { Location: `${base}/?fb=comingsoon` }, body: "" };
     }
     const state = await platformConnect.createOAuthState(user.id, "facebook");
     return { statusCode: 302, headers: { Location: platformConnect.buildFacebookAuthUrl(state) }, body: "" };

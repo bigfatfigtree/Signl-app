@@ -22565,6 +22565,7 @@ function pfPlatNoteHtml(p, c) {
   if (p.state === "enabling" && p.platform === "youtube") return { html: `<p class="small muted pf-note-line">Self-reported. YouTube connect is being switched on; until it opens, this count stays typed by you.</p>`, lock: false };
   if (p.state === "enabling" && p.platform === "instagram") return { html: `<p class="small muted pf-note-line">Self-reported. Instagram connect is being switched on; until it opens, this count stays typed by you.</p>`, lock: false };
   if (p.state === "in_review" && p.platform === "facebook") return { html: `<p class="small muted pf-note-line">Self-reported. Facebook connect is in review with Meta under its own App Review, separate from Instagram.</p>`, lock: false };
+  if (p.state === "coming_soon" && p.platform === "facebook") return { html: `<p class="small muted pf-note-line">Self-reported. Facebook connect is coming soon; until it opens, this count stays typed by you.</p>`, lock: false };
   if (p.state === "planned" && p.platform === "tiktok") return { html: `<p class="small muted pf-note-line">Self-reported. TikTok connect is not open yet; for now, this count stays typed by you.</p>`, lock: false };
   return { html: `<p class="small muted pf-note-line">Self-reported.</p>`, lock: false };
 }
@@ -22619,6 +22620,12 @@ function caRowHtml(p) {
     body = `<p class="small muted" style="margin:0 0 6px">Not connected. ${does}</p>${go}`;
   } else if (p.platform === "youtube") {
     body = `<p class="small muted" style="margin:0">Coming soon: YouTube connect is being switched on. Until it opens, your subscriber count stays typed by you.</p>`;
+  } else if (p.state === "coming_soon") {
+    // Build -431 (addition 3): Facebook connect is gated to
+    // Jeff's test path server-side until Meta grants Advanced
+    // Access; for everyone else the row is visible but carries
+    // no button at all, nothing tappable that can fail.
+    body = `<p class="small muted" style="margin:0">Coming soon: Facebook connect is not open to everyone yet, so there is no button to tap. Your Facebook count stays typed by you until it opens.${c.facebookUrl ? ` Your Facebook link on your profile: ${esc(c.facebookUrl)}.` : ""}</p>`;
   } else if (p.platform === "instagram") {
     body = `<p class="small muted" style="margin:0">Coming soon: Instagram connect is being switched on. Until it opens, your follower count and local shares stay typed by you.</p>`;
   } else if (p.platform === "tiktok") {
@@ -22694,6 +22701,7 @@ function fbNoticeHtml() {
   if (v === "nopage") return `<div class="notice"><strong>That Facebook account does not manage a Page.</strong> Facebook connect reads a Page you manage, so nothing was connected. Connect again with an account that runs your Page.</div>`;
   if (v === "error") return `<div class="notice"><strong>Facebook connect did not finish.</strong> Nothing changed. You can try again from your audience section below.</div>`;
   if (v === "unavailable") return `<div class="notice blue"><strong>Facebook connect is in review with Meta.</strong> Until it clears, your local shares stay typed by you and labeled Self-reported.</div>`;
+  if (v === "comingsoon") return `<div class="notice blue"><strong>Facebook connect is coming soon.</strong> It is not open to everyone yet, so there is no button to tap. Your Facebook count stays typed by you until it opens.</div>`;
   if (v === "syncerror") return `<div class="notice"><strong>That sync did not come through.</strong> Your last checked state stands. Try Sync now again in a bit.</div>`;
   return "";
 }
@@ -26418,6 +26426,7 @@ function aud431RowHtml(p) {
   else if (p.state === "available") badge = `<span class="badge info">Not connected</span>`;
   else if (p.state === "enabling") badge = `<span class="badge info">Being switched on</span>`;
   else if (p.state === "in_review") badge = `<span class="badge info">In review with Meta</span>`;
+  else if (p.state === "coming_soon") badge = `<span class="badge info">Coming soon</span>`;
   else if (p.state === "planned") badge = `<span class="badge info">Being prepared</span>`;
   else badge = `<span class="badge info">Not connected</span>`;
   let body = "";
@@ -26456,6 +26465,11 @@ function aud431RowHtml(p) {
         ? "Connect it, pick the Page you run, and your follower count syncs itself, and your local audience shares get checked against Facebook's own city data: markets that match earn the Verified mark."
         : "Connect it and your follower count verifies itself and stays up to date on its own. TikTok does not share audience cities through this connection, so your local shares stay self-reported.";
     body = `<p class="small muted" style="margin:0 0 6px">${does}</p>${go}`;
+  } else if (p.state === "coming_soon") {
+    // Build -431 (addition 3): same gate as the Connected
+    // accounts hub: visible, honestly labeled, nothing
+    // tappable. The server enforces it on the start route too.
+    body = `<p class="small muted" style="margin:0">Coming soon: Facebook connect is not open to everyone yet, so there is no button to tap. Your Facebook count stays typed by you until it opens.${c.facebookUrl ? ` Your Facebook link on your profile: ${esc(c.facebookUrl)}.` : ""}</p>`;
   } else if (p.platform === "instagram") {
     body = `<p class="small muted" style="margin:0">Coming soon: Instagram connect is being switched on. Until it opens, your follower count and local shares stay typed by you.</p>`;
   } else if (p.platform === "tiktok") {

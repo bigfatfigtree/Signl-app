@@ -730,6 +730,39 @@ function facebookConfigured() {
   return !!(process.env.FACEBOOK_APP_ID && process.env.FACEBOOK_APP_SECRET);
 }
 
+// Build -431 (addition 3, Jeff, 2026-12-16): Facebook connect
+// is NOT open to every creator yet. Meta has not granted
+// Advanced Access for pages_show_list + pages_read_engagement,
+// so the connect dialog fails for ordinary creators, and Jeff
+// ruled that a button that fails is worse than one labeled
+// honestly. Until Advanced Access lands, the live connect
+// button shows ONLY on Jeff's own test path: his creator
+// account (wjrimmer@gmail.com) and the admin creator preview
+// (a session carrying the viewAs marker). Every other creator
+// sees the Facebook row as "Coming soon": visible, not
+// tappable, and the start route bounces them the same way,
+// so the gate is enforced server-side, not just painted on.
+// THE FLIP: when Meta grants Advanced Access, set
+// FACEBOOK_CONNECT_PUBLIC to true. One line, and every creator
+// gets the live button; nothing else changes.
+const FACEBOOK_CONNECT_PUBLIC = false;
+const FACEBOOK_CONNECT_TEST_EMAIL = "wjrimmer@gmail.com";
+function facebookTestSeamsActive431() {
+  // The documented verify-only seams above (FACEBOOK_AUTH_URL /
+  // FACEBOOK_GRAPH_BASE, unset in production): with the Meta
+  // endpoints pointed at a local stub there is no real dialog
+  // to protect, so the verify suites exercise the open path.
+  // Production never sets these.
+  return !!(process.env.FACEBOOK_AUTH_URL || process.env.FACEBOOK_GRAPH_BASE);
+}
+function facebookConnectOpenFor(user, viewAs) {
+  if (FACEBOOK_CONNECT_PUBLIC) return true;
+  if (viewAs) return true;
+  if (facebookTestSeamsActive431()) return true;
+  const email = user && user.email ? String(user.email).toLowerCase() : "";
+  return email === FACEBOOK_CONNECT_TEST_EMAIL;
+}
+
 function facebookRedirectUri() {
   if (process.env.FACEBOOK_REDIRECT_URI) return process.env.FACEBOOK_REDIRECT_URI;
   return `${appBaseUrl()}/api/me/platforms/facebook/callback`;
@@ -1145,7 +1178,7 @@ async function saveTikTokConnection(userId, tokens, user) {
 //   planned    — the developer application is being prepared (TikTok)
 //   manual     — no connect exists for this platform (X, LinkedIn,
 //                Snapchat); the count stays typed and Self-reported
-async function publicStates(userId) {
+async function publicStates(userId, gateCtx) {
   const conns = await listConnectionsForUser(userId);
   const byPlatform = {};
   for (const conn of conns) byPlatform[conn.platform] = conn;
@@ -1164,7 +1197,13 @@ async function publicStates(userId) {
     if (conn) state = "connected";
     else if (d.platform === "youtube") state = youtubeConfigured() ? "available" : "enabling";
     else if (d.platform === "instagram") state = instagramConfigured() ? "available" : "enabling";
-    else if (d.platform === "facebook") state = facebookConfigured() ? "available" : "in_review";
+    // Build -431 (addition 3): a configured-but-gated Facebook
+    // lane reads "coming_soon" for everyone outside Jeff's test
+    // path (see facebookConnectOpenFor); unconfigured stays
+    // "in_review", a connected record stays "connected", and a
+    // caller that passes no viewer context gets the honest
+    // public state (gate closed).
+    else if (d.platform === "facebook") state = !facebookConfigured() ? "in_review" : (gateCtx && facebookConnectOpenFor(gateCtx.user, gateCtx.viewAs)) ? "available" : "coming_soon";
     else if (d.platform === "tiktok") state = tiktokConfigured() ? "available" : "planned";
     else state = "manual";
     return {
@@ -1209,6 +1248,8 @@ module.exports = {
   summarizeAudienceCities,
   saveInstagramConnection,
   facebookConfigured,
+  FACEBOOK_CONNECT_PUBLIC,
+  facebookConnectOpenFor,
   facebookRedirectUri,
   buildFacebookAuthUrl,
   exchangeFacebookCode,

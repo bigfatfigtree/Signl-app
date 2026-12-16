@@ -225,6 +225,12 @@ for (const [id, tok, age, count] of [["cr-431d", "TT-D", 1 * DAY_MS, 111], ["cr-
 }
 data["user:cr-431h"] = seedUser("cr-431h", "cr-431h@b431.dev", "selfreported431", { audienceStack: { instagram: 640, tiktok: 250 }, totalAudience: 890, followerCount: 640 });
 data["email:cr-431h@b431.dev"] = { userId: "cr-431h" };
+// Addition 3 fixtures: a plain creator (gate closed) and Jeff's
+// own test-path account (gate open by email).
+data["user:cr-431i"] = seedUser("cr-431i", "cr-431i@b431.dev", "gateplain431");
+data["email:cr-431i@b431.dev"] = { userId: "cr-431i" };
+data["user:cr-431j"] = seedUser("cr-431j", "wjrimmer@gmail.com", "gatejeff431");
+data["email:wjrimmer@gmail.com"] = { userId: "cr-431j" };
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "signl-build431-"));
 const dbPath = path.join(tmp, "db.json");
@@ -236,7 +242,12 @@ const env = { ...process.env, SIGNL_LOCAL: "1", SIGNL_LOCAL_DB: dbPath, SIGNL_TE
   INSTAGRAM_GRAPH_BASE: `http://127.0.0.1:${STUB}`,
   TIKTOK_CLIENT_KEY: "stub-key-431", TIKTOK_CLIENT_SECRET: "stub-secret-431",
   TIKTOK_TOKEN_URL: `http://127.0.0.1:${STUB}/v2/oauth/token/`,
-  TIKTOK_API_BASE_URL: `http://127.0.0.1:${STUB}` };
+  TIKTOK_API_BASE_URL: `http://127.0.0.1:${STUB}`,
+  // Addition 3: Facebook CONFIGURED (creds present) but the
+  // verify-only endpoint seams deliberately NOT set, so the
+  // connect gate behaves exactly as production: closed for a
+  // plain creator, open on Jeff's test path.
+  FACEBOOK_APP_ID: "stub-app-fb-431", FACEBOOK_APP_SECRET: "stub-secret-fb-431" };
 for (const k of ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM_NUMBER", "RESEND_API_KEY", "POSTMARK_SERVER_TOKEN", "NOTIFY_EMAIL_PROVIDER", "NOTIFY_EMAIL_FROM", "SQUARE_APP_ID", "SQUARE_APP_SECRET", "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET"]) delete env[k];
 const server = spawn("node", ["scripts/dev-server.mjs", String(PORT)], { cwd: root, env, stdio: ["ignore", "pipe", "pipe"] });
 server.stderr.on("data", (d) => process.stderr.write("[server] " + d));
@@ -338,6 +349,26 @@ check("(d) {force:true} syncs the 1-day-old connection too: provider called, cou
   tiktokCalls.includes("TT-D") && db()["user:cr-431d"].creator.audienceStack.tiktok === 5000 && !!aud2 && aud2.deferred === 0,
   JSON.stringify({ calls: tiktokCalls, aud2, stack: db()["user:cr-431d"].creator.audienceStack }));
 
+// ---------- 4b: addition 3 — the Facebook connect gate ----------
+console.log("Addition 3: Facebook connect gate (Jeff's test path only)");
+const plain431 = await loginAs("cr-431i@b431.dev");
+const jeff431 = await loginAs("wjrimmer@gmail.com");
+const fbStateOf = (data) => ((data && data.platforms) || []).find((p) => p.platform === "facebook") || {};
+const plainStates = await plain431.req("GET", "/api/me/platforms");
+check("(a) a plain creator's Facebook row state is coming_soon (configured, gated, not connected)",
+  fbStateOf(plainStates.data).state === "coming_soon", JSON.stringify(fbStateOf(plainStates.data)));
+const jeffStates = await jeff431.req("GET", "/api/me/platforms");
+check("(b) Jeff's own account (wjrimmer@gmail.com) gets the live Facebook row state: available",
+  fbStateOf(jeffStates.data).state === "available", JSON.stringify(fbStateOf(jeffStates.data)));
+const plainStart = await plain431.raw("/api/me/platforms/facebook/start");
+check("(c) the start route enforces the gate server-side: a plain creator is bounced to ?fb=comingsoon, never sent to Meta, no dialog URL",
+  plainStart.status === 302 && plainStart.location.includes("fb=comingsoon") && !plainStart.location.includes("facebook.com"),
+  JSON.stringify(plainStart));
+const jeffStart = await jeff431.raw("/api/me/platforms/facebook/start");
+check("(d) Jeff's start goes to the real Facebook dialog carrying exactly the two granted scopes (addition 2 rides along: no read_insights in the URL)",
+  jeffStart.status === 302 && jeffStart.location.includes("facebook.com") && jeffStart.location.includes("scope=pages_show_list%2Cpages_read_engagement") && !jeffStart.location.includes("read_insights"),
+  jeffStart.location.slice(0, 260));
+
 // ---------- 5: static pins ----------
 console.log("Static pins");
 const appSrc = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
@@ -348,6 +379,13 @@ check("both Profile render sites call audienceDataSection431() and neither calls
   && (appSrc.match(/if \(tab === "Profile"\) body = .*audienceDataSection431\(\)/g) || []).length === 2);
 check("loadConnectedAccounts fills #aud431-rows from the same payload", appSrc.includes('document.getElementById("aud431-rows")') && appSrc.includes("aud431RowHtml"));
 check("router store.get( count is 625 (unchanged: the demographics step adds no store.get)", (routerSrc.match(/store\.get\(/g) || []).length === 625, String((routerSrc.match(/store\.get\(/g) || []).length));
+const pcSrc431 = fs.readFileSync(path.join(root, "netlify/functions/lib/platform-connect.js"), "utf8");
+check("addition 3 pins: the one-line flip flag exists and is OFF, the gate helper is exported and consulted by BOTH the platforms payload and the Facebook start route, and the admin preview (viewAs) opens the gate",
+  pcSrc431.includes("const FACEBOOK_CONNECT_PUBLIC = false") && pcSrc431.includes("facebookConnectOpenFor") && routerSrc.includes("facebookConnectOpenFor(user")
+  && pcSrc431.includes("if (viewAs) return true") && pcSrc431.includes("wjrimmer@gmail.com"));
+check("addition 3 pins: the coming_soon state renders honestly in all three profile surfaces (audience section row, Connected accounts hub, follower-count note) with no Connect button in the gated row bodies",
+  (appSrc.match(/"coming_soon"/g) || []).length >= 4 && appSrc.includes("Coming soon: Facebook connect is not open to everyone yet, so there is no button to tap")
+  && appSrc.includes("Facebook connect is coming soon; until it opens, this count stays typed by you") && appSrc.includes("Facebook connect is coming soon.</strong>"));
 check("stamps read 2026.12.16-431 in build.js and index.html (6 shell spots)",
   fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"), "utf8").includes("2026.12.16-431")
   && (fs.readFileSync(path.join(root, "public/index.html"), "utf8").match(/2026\.12\.16-431/g) || []).length === 6);
