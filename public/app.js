@@ -1788,6 +1788,7 @@ function earnActionFor(item, u) {
     case "categories": return { tab: "Profile", focusSelector: "input[name='p-cat']" };
     case "firstoffer": return (!u || !u.founding || u.founding.marketLive) ? { tab: "Offers" } : null;
     case "publicpage": return { tab: "Profile", scroll: "bookme-panel" };
+    case "connect": return { tab: "Profile", scroll: "connected-accounts" };
     case "referrals": return { tab: "Momentum", scroll: "grow-roster" };
     default: return null;
   }
@@ -19708,7 +19709,7 @@ function renderCreatorDash() {
   if (tab === "Bench") body = `<div id="bench-body">${skelHtml("Loading the bench...", 1)}</div>`;
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
   if (tab === "Notifications") body = notifPageHtml383();
-  if (tab === "Profile") body = wsHead("My profile", { chip: (u.creator && u.creator.publicPage === true) ? livePill("Live") : `<span class="live-pill off">Public page off</span>`, sub: "Your public creator profile. This is what businesses see when they find you.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + creatorProfileHtml(u) + connectedAccountsHtml(u) + audienceShotPanel327() + audienceDemographicsPanel350() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
+  if (tab === "Profile") body = wsHead("My profile", { chip: (u.creator && u.creator.publicPage === true) ? livePill("Live") : `<span class="live-pill off">Public page off</span>`, sub: "Your public creator profile. This is what businesses see when they find you.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + connectedAccountsHtml(u) + creatorProfileHtml(u) + audienceShotPanel327() + audienceDemographicsPanel350() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
     <div id="tab-body">${body}</div></div>`;
@@ -19811,7 +19812,7 @@ function renderFoundingHome() {
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
   if (tab === "Notifications") body = notifPageHtml383();
   if (tab === "Status") body = `<h3 style="margin-top:0">Your founding status</h3><div id="founding-body">${skelHtml("Loading your founding profile...", 1)}</div><div id="founding-buzz"></div><div id="founding-depth"></div>`;
-  if (tab === "Profile") body = wsHead("My profile", { sub: "Your public creator profile. Complete profiles get booked first.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + creatorProfileHtml(u) + connectedAccountsHtml(u) + audienceShotPanel327() + audienceDemographicsPanel350() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
+  if (tab === "Profile") body = wsHead("My profile", { sub: "Your public creator profile. Complete profiles get booked first.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + connectedAccountsHtml(u) + creatorProfileHtml(u) + audienceShotPanel327() + audienceDemographicsPanel350() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   if (tab === "Status") body = wsHead("Status", { sub: "Where your founding enrollment stands." }) + body;
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
@@ -19884,6 +19885,18 @@ async function loadFoundingDashboard() {
       if (photoIt && !photoIt.done) {
         const it = sigIdeaItem(u.id, "cr_photo", `Add your profile photo.${photoIt.points ? ` It earns +${photoIt.points} Momentum.` : ""} Founding profiles with a face are the ones businesses meet first.`, "Add photo", () => go("dashboard", "Profile"), "Add a profile photo");
         if (it) queueItems.push(it);
+      }
+      // Build -423 (Jeff, 2026-12-16): Instagram connect is
+      // launched. The live-market home has prompted it since
+      // Build -108, but the founding home (the home every
+      // creator sees today, since no market is live) never
+      // did. Same gate as the live home: the lane is switched
+      // on and this creator has not connected yet.
+      const igCfg423 = (state.bootstrap && state.bootstrap.platformConnect && state.bootstrap.platformConnect.instagram) || {};
+      const igSync423 = (u.creator && u.creator.platformSync) || {};
+      if (igCfg423.oauthConfigured && !igSync423.instagram) {
+        const igIdea = sigIdeaItem(u.id, "cr_connect_ig", "Connect Instagram and your follower count checks itself against Instagram's own numbers. Businesses see a Synced mark next to it, and your local share can earn the Verified mark.", "Connect Instagram", () => { go("dashboard", "Profile"); setTimeout(() => { const el = document.getElementById("connected-accounts"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 700); }, "Connect Instagram");
+        if (igIdea) queueItems.push(igIdea);
       }
       const inv = sigIdeaItem(u.id, "cr_invite", "Know a creator who should be founding with you? Your invite earns +3 Momentum when they join, +10 when they are approved.", "Share invite", () => { const g = document.getElementById("grow-roster"); if (g) g.scrollIntoView({ behavior: "smooth", block: "start" }); }, "Invite a founding creator");
       if (inv) queueItems.push(inv);

@@ -17898,7 +17898,7 @@ function profileCompletionItems(user) {
       : minOverride172 && totalAudience > 0
         ? `${totalAudience.toLocaleString("en-US")} total across your platforms. The Magpie team has approved your audience as it stands, so this step is done — and you can add more platforms any time.`
         : `${MIN_AUDIENCE_LINE} You have ${totalAudience.toLocaleString("en-US")} counted so far. Add every platform you post on; the counts add up.`;
-  return [
+  const items = [
     { id: "city", label: "Set your home city", points: null, done: !!String((user && user.city) || "").trim(), required: true },
     { id: "audience", label: "Add your audience counts", points: MOMENTUM_POINTS.profileStack, done: audienceDone, required: true, detail: audienceDetail },
     { id: "categories", label: "Pick at least one content category", points: null, done: Array.isArray(c.categories) && c.categories.length > 0, required: true },
@@ -17915,6 +17915,15 @@ function profileCompletionItems(user) {
     { id: "publicpage", label: "Turn on your public booking page", points: null, done: c.publicPage === true, required: false },
     { id: "settings", label: "Review how businesses can book you (comp visits on, paid rate optional)", points: null, done: true, required: false },
   ];
+  // Build -423 (Jeff, 2026-12-16): Instagram connect joins the
+  // profile path as a visible step now that Meta App Review is
+  // approved and the lane is configured. Optional and worth no
+  // points: it never gates completion, and it only appears when
+  // the connect lane is actually switched on.
+  if (platformConnect.instagramConfigured()) {
+    items.push({ id: "connect", label: "Connect Instagram so your follower count verifies itself", points: null, done: !!(c.platformSync && c.platformSync.instagram), required: false });
+  }
+  return items;
 }
 
 function profileCompletionFor(user) {
