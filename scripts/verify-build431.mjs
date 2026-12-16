@@ -22,6 +22,15 @@
 //   6. Unit-level parser checks: both dimension orderings, a
 //      "U" gender row (denominator only), an unknown age band
 //      (denominator only), the legacy flat shape, empty -> null.
+//   7. Addition (Jeff, 2026-12-16 16:18 ET): the weekly
+//      staggered re-sync — a 1-day-old TikTok connection is
+//      deferred by POST /api/admin/metrics/sync (no stub
+//      call, counted deferred, record untouched), 8-day-old
+//      and null-stamp connections sync, {"force": true}
+//      syncs the 1-day-old one too, an erroring connection is
+//      counted failed while the pass completes, and a
+//      connection-less creator's record is byte-identical
+//      across the pass.
 // The stub insights route branches on the breakdown query
 // param: city -> the -403 city payload, gender_age -> a
 // gender_age payload (dimension_keys ["gender","age"] for
@@ -109,6 +118,7 @@ check("parser: a women-only read leaves men null, not zero",
 
 // ---------- the Meta stub ----------
 const insightsCalls = [];
+const tiktokCalls = [];
 const stub = http.createServer((req, res) => {
   const u = new URL(req.url, `http://127.0.0.1:${STUB}`);
   const send = (obj) => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(obj)); };
@@ -153,6 +163,26 @@ const stub = http.createServer((req, res) => {
     }
     return send({ data: [{ name: "follower_demographics", period: "lifetime", total_value: { breakdowns: [{ dimension_keys: ["timeframe", "city"], results: [{ dimension_values: ["this_month", "Nashville, Tennessee"], value: 744 }, { dimension_values: ["this_month", "Elsewhere, ZZ"], value: 456 }] }] } }] });
   }
+  // TikTok stub seam (weekly re-sync addition): the Display API
+  // user-info read, keyed by the bearer token so the suite can
+  // prove exactly which connections the automatic pass called.
+  if (u.pathname === "/v2/oauth/token/") {
+    let body = "";
+    req.on("data", (d) => { body += d; });
+    req.on("end", () => {
+      const rt = new URLSearchParams(body).get("refresh_token") || "";
+      send({ access_token: rt.replace(/^RT-/, ""), refresh_token: rt, expires_in: 86400, refresh_expires_in: 31536000, open_id: "tt-refreshed", scope: "user.info.basic,user.info.profile,user.info.stats", token_type: "Bearer" });
+    });
+    return;
+  }
+  if (u.pathname === "/v2/user/info/") {
+    const tok = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+    tiktokCalls.push(tok);
+    const counts = { "TT-D": 5000, "TT-E": 6000, "TT-F": 7000 };
+    if (tok === "TT-G") { res.writeHead(500, { "content-type": "application/json" }); return res.end(JSON.stringify({ error: { code: "internal_error", message: "stub boom" } })); }
+    if (!(tok in counts)) { res.writeHead(400, { "content-type": "application/json" }); return res.end(JSON.stringify({ error: { code: "access_token_invalid", message: "bad token" } })); }
+    return send({ data: { user: { open_id: `tt-${tok.toLowerCase()}`, username: `user${tok.slice(-1).toLowerCase()}431`, display_name: `User ${tok.slice(-1)}`, follower_count: counts[tok], following_count: 3, likes_count: 9, video_count: 2 } } });
+  }
   res.writeHead(404, { "content-type": "application/json" });
   res.end(JSON.stringify({ error: "stub 404 " + u.pathname }));
 });
@@ -178,6 +208,24 @@ data["email:cr-431b@b431.dev"] = { userId: "cr-431b" };
 data["user:cr-431c"] = seedUser("cr-431c", "cr-431c@b431.dev", "nodatafixture431", { audienceDemographics: JSON.parse(JSON.stringify(SHOT_DEMO_C)) });
 data["email:cr-431c@b431.dev"] = { userId: "cr-431c" };
 
+// Weekly re-sync addition fixtures: TikTok connections seeded
+// directly (the pass walks platconn records), with lastSyncAt
+// anchors relative to now — 1 day ago (not due), 8 days ago
+// (due), null (due), 8 days ago but the provider errors — plus
+// a creator with NO connection at all (self-reported only).
+const DAY_MS = 24 * 60 * 60 * 1000;
+const NOW_MS = Date.now();
+function seedTtConn(userId, token, lastSyncAt, lastCount) {
+  return { userId, platform: "tiktok", accountId: `tt-${userId}`, accountLabel: `@${userId}`, accessToken: token, refreshToken: `RT-${token}`, tokenExpiresAt: NOW_MS + 7 * DAY_MS, refreshTokenExpiresAt: NOW_MS + 300 * DAY_MS, grantedScopes: "user.info.basic,user.info.profile,user.info.stats", connectedAt: D1, lastSyncAt, lastCount, lastSyncStatus: "ok" };
+}
+for (const [id, tok, age, count] of [["cr-431d", "TT-D", 1 * DAY_MS, 111], ["cr-431e", "TT-E", 8 * DAY_MS, 222], ["cr-431f", "TT-F", null, 333], ["cr-431g", "TT-G", 8 * DAY_MS, 444]]) {
+  data[`user:${id}`] = seedUser(id, `${id}@b431.dev`, `user${tok.slice(-1).toLowerCase()}431`, { audienceStack: { tiktok: count }, totalAudience: count, followerCount: 0 });
+  data[`email:${id}@b431.dev`] = { userId: id };
+  data[`platconn:${id}:tiktok`] = seedTtConn(id, tok, age === null ? null : new Date(NOW_MS - age).toISOString(), count);
+}
+data["user:cr-431h"] = seedUser("cr-431h", "cr-431h@b431.dev", "selfreported431", { audienceStack: { instagram: 640, tiktok: 250 }, totalAudience: 890, followerCount: 640 });
+data["email:cr-431h@b431.dev"] = { userId: "cr-431h" };
+
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "signl-build431-"));
 const dbPath = path.join(tmp, "db.json");
 fs.writeFileSync(dbPath, JSON.stringify(data));
@@ -185,7 +233,10 @@ const env = { ...process.env, SIGNL_LOCAL: "1", SIGNL_LOCAL_DB: dbPath, SIGNL_TE
   META_APP_ID: "stub-app-431", META_APP_SECRET: "stub-secret-431",
   INSTAGRAM_AUTH_URL: `http://127.0.0.1:${STUB}/oauth/authorize`,
   INSTAGRAM_TOKEN_URL: `http://127.0.0.1:${STUB}/oauth/access_token`,
-  INSTAGRAM_GRAPH_BASE: `http://127.0.0.1:${STUB}` };
+  INSTAGRAM_GRAPH_BASE: `http://127.0.0.1:${STUB}`,
+  TIKTOK_CLIENT_KEY: "stub-key-431", TIKTOK_CLIENT_SECRET: "stub-secret-431",
+  TIKTOK_TOKEN_URL: `http://127.0.0.1:${STUB}/v2/oauth/token/`,
+  TIKTOK_API_BASE_URL: `http://127.0.0.1:${STUB}` };
 for (const k of ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM_NUMBER", "RESEND_API_KEY", "POSTMARK_SERVER_TOKEN", "NOTIFY_EMAIL_PROVIDER", "NOTIFY_EMAIL_FROM", "SQUARE_APP_ID", "SQUARE_APP_SECRET", "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET"]) delete env[k];
 const server = spawn("node", ["scripts/dev-server.mjs", String(PORT)], { cwd: root, env, stdio: ["ignore", "pipe", "pipe"] });
 server.stderr.on("data", (d) => process.stderr.write("[server] " + d));
@@ -257,6 +308,35 @@ check("sync keeps the city outcome while the demographics step reports no_data (
 check("the pre-seeded screenshot demographics record survives byte-identical",
   JSON.stringify(recC.creator.audienceDemographics) === JSON.stringify(SHOT_DEMO_C), JSON.stringify(recC.creator.audienceDemographics));
 check("city verification still lands for the no_data account", !!recC.creator.audienceVerification && recC.creator.audienceVerification.note === null && Object.keys(recC.creator.audienceVerification.perMarket || {}).length >= 1, JSON.stringify(recC.creator.audienceVerification));
+
+// ---------- 4b: weekly staggered re-sync (addition, Jeff 2026-12-16) ----------
+console.log("Weekly staggered re-sync (addition)");
+const hBefore = JSON.stringify(db()["user:cr-431h"]);
+const dConnBefore = JSON.stringify(db()["platconn:cr-431d:tiktok"]);
+const pass1 = await admin.req("POST", "/api/admin/metrics/sync", {});
+const aud1 = pass1.data && pass1.data.audience;
+check("automatic pass completes (HTTP 200) and the audience summary carries the additive due/deferred counts, with due = synced + failed",
+  pass1.status === 200 && !!aud1 && typeof aud1.due === "number" && typeof aud1.deferred === "number" && aud1.due === aud1.synced + aud1.failed,
+  JSON.stringify(aud1));
+check("(a) 1-day-old connection is DEFERRED: the stub received NO TikTok call for it and the summary counts it deferred",
+  !tiktokCalls.includes("TT-D") && !!aud1 && aud1.deferred >= 1, JSON.stringify({ calls: tiktokCalls, aud1 }));
+check("(a2) the deferred connection's record is untouched by the pass (weekly clock unmoved)",
+  JSON.stringify(db()["platconn:cr-431d:tiktok"]) === dConnBefore);
+check("(b) 8-day-old connection SYNCS: provider called and the fresh count lands on the creator record",
+  tiktokCalls.includes("TT-E") && db()["user:cr-431e"].creator.audienceStack.tiktok === 6000,
+  JSON.stringify({ calls: tiktokCalls, stack: db()["user:cr-431e"].creator.audienceStack }));
+check("(c) connection with lastSyncAt null SYNCS: provider called and the fresh count lands",
+  tiktokCalls.includes("TT-F") && db()["user:cr-431f"].creator.audienceStack.tiktok === 7000,
+  JSON.stringify({ calls: tiktokCalls, stack: db()["user:cr-431f"].creator.audienceStack }));
+check("(e) the erroring connection was attempted, counted failed, and the pass still completed with the other connections synced",
+  tiktokCalls.includes("TT-G") && !!aud1 && aud1.failed >= 1 && aud1.synced >= 2, JSON.stringify(aud1));
+check("(f) a creator with NO connections keeps a byte-identical record across the automatic pass (self-reported untouched)",
+  JSON.stringify(db()["user:cr-431h"]) === hBefore);
+const pass2 = await admin.req("POST", "/api/admin/metrics/sync", { force: true });
+const aud2 = pass2.data && pass2.data.audience;
+check("(d) {force:true} syncs the 1-day-old connection too: provider called, count lands, nothing deferred",
+  tiktokCalls.includes("TT-D") && db()["user:cr-431d"].creator.audienceStack.tiktok === 5000 && !!aud2 && aud2.deferred === 0,
+  JSON.stringify({ calls: tiktokCalls, aud2, stack: db()["user:cr-431d"].creator.audienceStack }));
 
 // ---------- 5: static pins ----------
 console.log("Static pins");

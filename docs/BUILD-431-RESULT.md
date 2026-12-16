@@ -172,3 +172,156 @@
   gate rows are screenshot-proven.
 - Not deployed, not pushed: local commit on branch build431
   only, per the brief.
+
+---
+
+## Addition (Jeff, Dec 16 16:18 ET): weekly staggered re-sync
+
+Ordered after the main build shipped its record: the daily
+automatic pass no longer re-syncs every connected account
+every day. It re-syncs each connection on a weekly cadence
+anchored on that connection's own `lastSyncAt`.
+
+### Mechanism
+
+- `syncAllConnectedAudiences(opts)` in
+  `netlify/functions/lib/router.js` now takes `{ force }`.
+  A participating connection (youtube / instagram / tiktok /
+  facebook platconn records only — self-reported numbers are
+  never walked, unchanged) is DUE when it has no
+  `conn.lastSyncAt`, when the stamp does not parse, or when
+  `now - Date.parse(conn.lastSyncAt) >= 7 days`
+  (`AUDIENCE_RESYNC_WEEK_MS`). Not-due connections are
+  skipped with NO provider call. No new stored fields, and
+  the pass still does its single existing
+  `store.list("platconn:")` read (LOADER RULE held; the
+  static pin on the router's `store.get(` count, 625, still
+  passes).
+- Because every lane stamps `lastSyncAt` on its attempts
+  (audit below), each profile comes due about seven days
+  after its last sync, and profiles spread across the week
+  by their connect dates and manual syncs. Manual Sync now
+  (POST /me/platforms/:platform/sync) is untouched and
+  stamps `lastSyncAt`, so it resets the weekly clock.
+- Cost story, also stated in the code comment at the change
+  site: provider reads are free; the scarce resources are
+  Meta/TikTok rate limits and our own function time, so at
+  thousands of profiles the daily automatic traffic is
+  roughly connections/7 per day, spread by anchor dates,
+  instead of every profile every day.
+- A failing or rate-limited connection is still counted in
+  the per-connection try/catch and never throws out of the
+  pass; nothing about the pass surfaces to the creator.
+
+### Per-lane lastSyncAt stamping audit (load-bearing)
+
+Verified by reading every sync path in
+`netlify/functions/lib/platform-connect.js` and the router's
+per-platform sync functions:
+
+- **YouTube** — `fetchYouTubeSubscriberCount` stamps
+  `lastSyncAt` (and saves the connection) on EVERY outcome:
+  ok, hidden subscriber count, no channel returned (error),
+  and the catch-all error path. No gap.
+- **TikTok** — `fetchTikTokFollowerCount` stamps on every
+  outcome: ok, missing/unparseable follower count (error),
+  no user returned (error), and the catch-all error path.
+  No gap.
+- **Instagram** — the geography fetch
+  `fetchInstagramAudienceCities` stamps on every outcome:
+  ok, no_data, and error (including the reach-probe
+  fallback, which stamps either no_data or error). The
+  below-100 branch of `syncInstagramForConnection` stamps
+  explicitly before saving. The demographics fetch
+  (`fetchInstagramAudienceDemographics`, the -431 step)
+  deliberately stamps NOTHING — the city lane owns those
+  fields, and it always runs after the city lane in the
+  same pass, so the stamp is already fresh. **GAP:** the
+  router lane's early-error paths stamp nothing: when the
+  profile fetch / token refresh throws, when the profile
+  comes back null, or when the creator record is missing,
+  `syncInstagramForConnection` returns
+  `{ ok: false, status: "error" }` without touching
+  `lastSyncAt`. Effect on rhythm: such a connection stays
+  due and is retried on the NEXT daily pass (quietly, in
+  the summary counts only) instead of deferring a week —
+  a faster retry for a hard failure, never a blast, since
+  it is one connection per day at most.
+- **Facebook** — the geography fetch
+  `fetchFacebookAudienceCities` stamps on every outcome
+  (ok, no_data, error), and the below-100 branch of
+  `syncFacebookForConnection` stamps explicitly. **GAP:**
+  the router lane's early paths stamp nothing: no Page
+  selected (`no_page`), the Page-list fetch / token
+  refresh throwing (error), an empty Page list
+  (`no_page`), or a missing creator record (error) all
+  return without a stamp. Same rhythm effect as Instagram:
+  the connection stays due and retries on the next daily
+  pass, quietly.
+
+### Summary shape change
+
+Additive only. `runMetricsSync` passes the audience summary
+through untouched (`out.audience`), and no other consumer
+reads its fields, so the pass now returns
+`{ providers, connections, due, synced, failed, deferred }`
+— `connections`, `synced`, and `failed` keep their exact
+prior meaning, `due` counts the connections attempted this
+pass (`due === synced + failed`), and `deferred` counts
+the participating connections skipped by the weekly check.
+
+### Force escape hatch
+
+POST /api/admin/metrics/sync with JSON body
+`{"force": true}` syncs every connection regardless of
+due-ness. Auth is unchanged (admin session or
+x-signl-sweep-token). The handler parses the body with the
+router's existing `parseBody` (missing/invalid body →
+`{}`, so force stays false), and the scheduled function
+`netlify/functions/metrics-sync.mjs` still posts `{}`, so
+the daily clock stays due-filtered.
+
+### New verify assertions
+
+`scripts/verify-build431.mjs` gains a "Weekly staggered
+re-sync (addition)" section (TikTok stub seam; connections
+seeded directly as platconn records): (a) a connection
+whose lastSyncAt is 1 day old is deferred — the stub
+receives no call for it, the summary counts it deferred,
+and its record is byte-untouched; (b) an 8-day-old
+connection syncs and the fresh count lands; (c) a
+lastSyncAt-null connection syncs; (d) `{"force": true}`
+syncs the 1-day-old connection too, with deferred = 0;
+(e) an erroring connection is counted failed while the
+pass completes and the other connections still sync;
+(f) a creator with no connections keeps a byte-identical
+record across the pass. Whole suite: **38 passed, 0
+failed** (30/0 before the addition, +8 new assertions).
+
+### Regressions
+
+- verify-build403: 26 passed / 1 failed — identical to the
+  pristine e92bcfd baseline (the one failure is the stale
+  build-stamp pin, supersession-only).
+- verify-build350: 44 passed / 2 failed — identical to
+  baseline (stale stamp pin + the -351 panel pin,
+  supersession-only).
+- verify-platformconnect: 36 passed / 9 failed, vs 40 / 5
+  on the pristine baseline. The 5 baseline failures are
+  unchanged. The 4 NEW failures are one cascade from the
+  ordered behavior change itself: that suite's fixture
+  manually syncs a YouTube connection (stamping lastSyncAt
+  = now) and then expects the daily walk to re-sync it
+  minutes later to a new stub count. Under the weekly
+  cadence the walk correctly defers it, so "metrics sync
+  ran the audience walk and synced the connection", "the
+  daily walk moved the stack count to 6000", and the two
+  downstream assertions built on that count ("a stale
+  profile save cannot overwrite the synced count",
+  "disconnect keeps the last synced count") fail. This is
+  the blast pattern Jeff's order replaces, not a defect in
+  the addition; the suite's walk section needs its fixture
+  re-anchored (an old lastSyncAt, or a {"force": true}
+  walk) when it is next touched. Flagged here rather than
+  silently edited, since the brief scoped edits to
+  verify-build431.

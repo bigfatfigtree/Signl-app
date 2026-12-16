@@ -8325,17 +8325,48 @@ async function syncFacebookForConnection(conn) {
 }
 
 // The daily audience pass behind POST /api/admin/metrics/sync:
-// walk every stored connection and sync each one. Other
+// walk every stored connection and sync each DUE one. Other
 // platforms join this walk when their gates open, and the
 // summary says what actually happened.
-async function syncAllConnectedAudiences() {
+//
+// Build -431 addition (Jeff, 2026-12-16): the automatic lane
+// re-syncs each connection on a WEEKLY cadence anchored on the
+// connection's own lastSyncAt stamp — no new stored fields.
+// Every provider lane stamps lastSyncAt on its sync attempts
+// (see the audit in docs/BUILD-431-RESULT.md), so each profile
+// comes due about seven days after its last sync, and profiles
+// spread across the week by their connect dates and manual
+// syncs instead of all landing on the same day. A connection
+// with no stamp (never synced, or an unparseable one) is due.
+// Manual Sync now stamps lastSyncAt too, so it resets the
+// weekly clock — fresh data is fresh. Cost story: provider
+// reads are free; the scarce resources are Meta/TikTok rate
+// limits and our own function time, so at thousands of
+// profiles the daily automatic traffic is roughly
+// connections/7 per day, spread by anchor dates, instead of
+// every profile every day. opts.force (the admin route's
+// {"force": true} body) bypasses the due check and syncs
+// every connection; the scheduled function posts {} and
+// stays due-filtered. Not-due connections are skipped with
+// NO provider call, and a failing connection is counted,
+// never thrown: the pass always completes and nothing about
+// it surfaces to the creator.
+const AUDIENCE_RESYNC_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+async function syncAllConnectedAudiences(opts) {
+  const force = !!(opts && opts.force === true);
   const conns = await platformConnect.listAllConnections();
   let synced = 0;
   let failed = 0;
+  let due = 0;
+  let deferred = 0;
   const walked = new Set();
   for (const conn of conns) {
     if (!conn || (conn.platform !== "youtube" && conn.platform !== "instagram" && conn.platform !== "tiktok" && conn.platform !== "facebook")) continue;
     walked.add(conn.platform);
+    const lastMs = conn.lastSyncAt ? Date.parse(conn.lastSyncAt) : NaN;
+    const isDue = force || !Number.isFinite(lastMs) || Date.now() - lastMs >= AUDIENCE_RESYNC_WEEK_MS;
+    if (!isDue) { deferred += 1; continue; }
+    due += 1;
     try {
       const r = conn.platform === "youtube" ? await syncYouTubeForConnection(conn) : conn.platform === "tiktok" ? await syncTikTokForConnection(conn) : conn.platform === "facebook" ? await syncFacebookForConnection(conn) : await syncInstagramForConnection(conn);
       if (r.ok) synced += 1;
@@ -8344,7 +8375,7 @@ async function syncAllConnectedAudiences() {
       failed += 1;
     }
   }
-  return { providers: walked.size ? [...walked] : ["youtube"], connections: conns.length, synced, failed };
+  return { providers: walked.size ? [...walked] : ["youtube"], connections: conns.length, due, synced, failed, deferred };
 }
 
 // ---------- Campus identity (Jeff, 2026-10-21) ----------
@@ -38272,7 +38303,13 @@ async function route(event) {
     const token = process.env.SIGNL_SWEEP_TOKEN;
     const tokenOk = !!token && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"]) === token;
     if (!tokenOk && (!user || user.role !== "admin")) return err(403, "Admin only");
-    const summary = await runMetricsSync({ syncAudience: syncAllConnectedAudiences });
+    // Build -431 addition: {"force": true} in the JSON body is
+    // the escape hatch that syncs every connection regardless
+    // of the weekly due check; a missing or invalid body
+    // parses to {} here, so force stays false and the daily
+    // scheduled pass (which posts {}) remains due-filtered.
+    const syncBody431 = parseBody(event);
+    const summary = await runMetricsSync({ syncAudience: () => syncAllConnectedAudiences({ force: !!(syncBody431 && syncBody431.force === true) }) });
     // Build -390: the Music Fit walk rides the same trigger,
     // best-effort, never blocking. Live-platform payload fetching
     // is unproven; the walk preserves prior evidence when a
