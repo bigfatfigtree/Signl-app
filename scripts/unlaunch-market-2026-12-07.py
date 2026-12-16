@@ -16,6 +16,7 @@ import_outside.py pattern).
 Usage:
   unlaunch-market-2026-12-07.py --market Nashville --business-ids id1,id2 --dry-run   # report only, writes nothing
   unlaunch-market-2026-12-07.py --market Nashville --business-ids id1,id2             # the reversal, then a dry-run read-back
+  unlaunch-market-2026-12-07.py --market Singapore --business-ids ""                  # flag-only reversal (Build -419): an explicit empty list, accepted by the endpoint only when the market has zero active businesses
 
 The real run refuses to proceed unless the read-back (a
 second, dry-run call) shows the market not live, the market
@@ -64,14 +65,15 @@ def main():
     if "--market" in args:
         market = args[args.index("--market") + 1]
     business_ids = []
-    if "--business-ids" in args:
+    ids_given = "--business-ids" in args
+    if ids_given:
         business_ids = [x.strip() for x in args[args.index("--business-ids") + 1].split(",") if x.strip()]
     if not market:
         print("usage: unlaunch-market-2026-12-07.py --market <Market> --business-ids id1,id2 [--dry-run]")
         return 2
     dry = "--dry-run" in args
-    if not dry and not business_ids:
-        print("error: a real (non-dry-run) unlaunch requires --business-ids naming at least one business; refusing to run with an empty list")
+    if not dry and not ids_given:
+        print("error: a real (non-dry-run) unlaunch requires --business-ids (name the businesses to deactivate, or pass \"\" for a flag-only reversal of a market with zero active businesses); refusing to run without it")
         return 2
 
     payload = {"market": market, "dryRun": dry, "businessIds": business_ids}

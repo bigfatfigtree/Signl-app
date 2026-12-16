@@ -37538,6 +37538,23 @@ async function route(event) {
   // nationalPublishGateState, which is in scope here as
   // `national`: effective hold = storedOn && !anyMarketLive)
   // and a read-only count of national campaigns by status.
+  // Build -419 amendment (Jeff's correction, 2026-12-15:
+  // Singapore was flipped live that day and Jeff clarified
+  // the same night that he meant Singapore listed as an
+  // option on the sites, not a launched market): a flag-only
+  // launch — one that activated zero businesses — had no
+  // scripted reversal, because a real run demanded a
+  // non-empty businessIds. An explicitly provided EMPTY
+  // businessIds array is now accepted when, and only when,
+  // the market has zero active businesses (allActiveInMarket
+  // below is empty): the run then removes the flag, logs
+  // market_deactivated, deactivates nothing, and answers
+  // flagOnly: true. The safety property is exact: an empty
+  // list can only ever proceed when there is nothing active
+  // it could skip — with even one active business in the
+  // market, an empty list still refuses 400, and a missing
+  // or non-array businessIds refuses 400 as before. The
+  // named-id path is unchanged.
   if (method === "POST" && seg[0] === "admin" && seg[1] === "markets" && seg[2] === "unlaunch") {
     const token = process.env.SIGNL_SWEEP_TOKEN;
     const tokenOk = !!token && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"]) === token;
@@ -37599,10 +37616,17 @@ async function route(event) {
         nationalCampaigns: await campaignCounts(),
       });
     }
-    if (!hasIds || businessIds.length === 0) return err(400, "businessIds is required and must not be empty: a reversal names the exact businesses to deactivate");
+    if (!hasIds) return err(400, "businessIds is required and must not be empty: a reversal names the exact businesses to deactivate");
+    // Build -419: an explicitly empty list is a flag-only
+    // reversal, accepted only when the market has zero
+    // active businesses — nothing active exists that the
+    // empty list could skip. Any active business in the
+    // market refuses the empty list exactly as before.
+    const flagOnly = businessIds.length === 0;
+    if (flagOnly && allActiveInMarket.length > 0) return err(400, "businessIds is required and must not be empty: a reversal names the exact businesses to deactivate");
     const alreadyReversed = !live && targets.every((t) => businessAccessState(t) !== "active");
     if (alreadyReversed) {
-      return json(200, { ok: true, dryRun: false, market: market.name, label: market.label, live: false, alreadyReversed: true, deactivatedBusinessIds: [], flags: await getMarketFlags(), nationalGate: await gateView() });
+      return json(200, { ok: true, dryRun: false, market: market.name, label: market.label, live: false, alreadyReversed: true, deactivatedBusinessIds: [], ...(flagOnly ? { flagOnly: true } : {}), flags: await getMarketFlags(), nationalGate: await gateView() });
     }
     if (live) {
       await setMarketLive(market.name, false);
@@ -37632,7 +37656,7 @@ async function route(event) {
       deactivated.push(target.id);
     }
     const flagsAfter = await getMarketFlags();
-    return json(200, { ok: true, dryRun: false, market: market.name, label: market.label, live: false, alreadyReversed: false, deactivatedBusinessIds: deactivated, flags: flagsAfter, nationalGate: await gateView() });
+    return json(200, { ok: true, dryRun: false, market: market.name, label: market.label, live: false, alreadyReversed: false, deactivatedBusinessIds: deactivated, ...(flagOnly ? { flagOnly: true } : {}), flags: flagsAfter, nationalGate: await gateView() });
   }
 
   // Outside-joins importer (Build -147). Same auth and placement
