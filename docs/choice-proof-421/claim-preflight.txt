@@ -1,0 +1,3 @@
+PREFLIGHT: 1 links, 1 distinct market strings: ['Salt Lake City']
+  PASS  market string 'Salt Lake City' (@slc421proof): invite='@slc421proof · Salt Lake City, Utah' facts='Salt Lake City' — want label + picker = Salt Lake City
+PREFLIGHT PASSED: every distinct market string renders its intended market

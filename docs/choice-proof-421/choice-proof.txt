@@ -1,0 +1,40 @@
+Build -421 choice proof — production, 2026-12-16 ~01:08 ET
+Script: scripts/prove-market-choice-421.py (first run; a second run's
+register steps 409 on the duplicate emails, which is itself proof the
+records persist — the readback re-verification below covers them).
+
+totals before: {"creators": 674, "totalFollowers": 74399001, "localFollowers": 23415806, "method": "per-platform", "asOf": "2026-12-16T06:07:57.979Z"}
+  PASS  A register 201
+  PASS  A filed market Salt Lake City
+  PASS  A filed country United States
+  PASS  A tester-flagged at creation (Build -420)
+  PASS  A /auth/me readback market
+  A record: {"id": "60e0d873-5a17-4972-bcb7-3deb6488842a", "market": "Salt Lake City", "city": "Salt Lake City", "country": "United States", "status": "pending", "tester": true, "testExcluded": true}
+  PASS  B register 201 (Denver)
+  PASS  B profile PATCH ok
+  PASS  B audienceMarkets carries Salt Lake City
+  PASS  B home market still Denver
+  B record: {"id": "46b6aeb3-562e-4d7f-a1dc-b1051cefc955", "market": "Denver", "audienceMarkets": [{"market": "Salt Lake City", "pct": 25}]}
+  PASS  C register 201 (Denver)
+  PASS  C market move ok
+  PASS  C home market now Salt Lake City
+  PASS  C home city Sandy
+  C record: {"id": "07d20442-79d5-486a-8c5f-ce40f5694c25", "market": "Salt Lake City", "city": "Sandy", "country": "United States", "status": "pending"}
+totals after:  {"creators": 674, "totalFollowers": 74399001, "localFollowers": 23415806, "method": "per-platform", "asOf": "2026-12-16T06:08:44.462Z"}
+  PASS  public totals unchanged by tester fixtures
+prove-market-choice-421: ALL PASS
+
+Readback re-verification (login + GET /api/auth/me, same morning):
+slc421proof login 200 me 200 {"id": "60e0d873-5a17-4972-bcb7-3deb6488842a", "market": "Salt Lake City", "city": "Salt Lake City", "country": "United States", "status": "pending", "tester": true, "testExcluded": true} audience: []
+slc421aud login 200 me 200 {"id": "46b6aeb3-562e-4d7f-a1dc-b1051cefc955", "market": "Denver", "city": "Denver", "country": "United States", "status": "pending", "tester": true, "testExcluded": true} audience: [{"market": "Salt Lake City", "pct": 25}]
+slc421move login 200 me 200 {"id": "07d20442-79d5-486a-8c5f-ce40f5694c25", "market": "Salt Lake City", "city": "Sandy", "country": "United States", "status": "pending", "tester": true, "testExcluded": true} audience: []
+
+Live market state at proof time (GET /api/bootstrap, X-Signl-Build
+2026.12.16-421): 86 markets; launch.marketLive has 86 entries with
+ZERO true values; "Salt Lake City": false. Shell stamp 2026.12.16-421
+present in all 6 spots on the live app root.
+
+Fixtures for Jeff's removal list (all tester-flagged, counting
+nowhere): @slc421proof 60e0d873-5a17-4972-bcb7-3deb6488842a,
+@slc421aud 46b6aeb3-562e-4d7f-a1dc-b1051cefc955,
+@slc421move 07d20442-79d5-486a-8c5f-ce40f5694c25.
