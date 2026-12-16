@@ -27839,6 +27839,10 @@ function pageViewsSummary319(rows, nowMs) {
 // aceradio, adnsur, alliedmedia, centralfm, channels,
 // dailyguardian, dejaresco, hespress, lapatria, orcadian,
 // qradio, rebelmedia, theday). Data only: no new store reads.
+// I Love Manchester (2026-12-16): 1 more partner page
+// (ilovemanchester), filling the gap from its 2026-11-03
+// pitch, which went out with no /for/ page. Data only:
+// no new store reads.
 const PAGE_DIRECTORY396 = [
   {"slug": "6amcity", "name": "6AM City", "cat": "partner"},
   {"slug": "ace", "name": "ACE Radio", "cat": "partner"},
@@ -27949,6 +27953,7 @@ const PAGE_DIRECTORY396 = [
   {"slug": "hespress", "name": "Hespress", "cat": "partner"},
   {"slug": "hvg", "name": "HVG Kiad\u00f3", "cat": "partner"},
   {"slug": "iliffe", "name": "Iliffe Media", "cat": "partner"},
+  {"slug": "ilovemanchester", "name": "I Love Manchester", "cat": "partner"},
   {"slug": "impresa", "name": "Impresa", "cat": "partner"},
   {"slug": "jmmadeira", "name": "Jornal da Madeira", "cat": "partner"},
   {"slug": "joly", "name": "Grupo Joly", "cat": "partner"},
