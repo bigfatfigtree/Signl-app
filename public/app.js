@@ -3646,10 +3646,14 @@ function tabItemsForRaw432() {
   if (u.role === "manager") {
     // Build -309: the manager portal destinations.
     // Build -311: Home · Roster · Offers · Money · Menu, Help pinned.
+    // Build -433: Discover sits directly after Offers (the work
+    // a manager goes and gets, next door to the work that
+    // arrived), with the launch treatment in tabBarHtml.
     return [
       { icon: "home", label: "Home", tab: "Home", on: t === "Home" || !t },
       { icon: "users", label: "Roster", tab: "Roster", on: t === "Roster" },
       { icon: "deck", label: "Offers", tab: "Offers", on: t === "Offers" },
+      { icon: "search", label: "Discover", tab: "Discover", on: t === "Discover" },
       { icon: "bell", label: "Notifications", tab: "Notifications", on: t === "Notifications", badge: b.total || 0 },
       { icon: "banknote", label: "Money", tab: "Money", on: t === "Money" },
       { icon: "profile", label: "Menu", tab: "Menu", on: t === "Menu" },
@@ -3759,6 +3763,7 @@ function moreRowsFor() {
       ...(gsNavShow432() ? [{ icon: "check", label: "Getting started", sub: "Your checklist, until every step is done.", tab: "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 }] : []),
       { icon: "users", label: "Roster", sub: "Every creator you manage, in one place.", tab: "Roster" },
       { icon: "deck", label: "Offers", sub: "Offers for your creators, across the roster.", tab: "Offers" },
+      { icon: "search", label: "Discover", sub: "Open offers from local businesses, matched to your roster.", tab: "Discover" },
       { icon: "banknote", label: "Money", sub: "Your commission, per creator.", tab: "Money" },
       { icon: "notice", label: "Add creators", sub: "Send us more of your roster for founding review.", tab: "Invites" },
       { icon: "help", label: "Help", sub: "How the manager portal works, in plain words.", tab: "Help" },
@@ -3824,7 +3829,12 @@ const PRIMARY_TABS_125 = {
   pilot: ["Overview", "Businesses", "Results", "Report", "Notifications"],
   recruiter: ["Queue", "Outreach", "Results", "Sig", "Help"],
   // Build -309: the manager bar — Roster / Offers / Add / Account / Menu.
-  manager: ["Home", "Roster", "Offers", "Notifications", "__menu137"],
+  // Build -433: Discover takes the slot directly after Offers
+  // (Jeff's approved concept bar: Home · Roster · Offers ·
+  // Discover · Money · Menu). Notifications leaves the phone
+  // bar; it stays one tap away on the top-bar bell and the
+  // desktop rail, exactly as the concept render shows.
+  manager: ["Home", "Roster", "Offers", "Discover", "Money", "__menu137"],
 };
 function primaryTabs125() {
   const u = state.user;
@@ -4275,6 +4285,7 @@ function hamburgerGroups137() {
         ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("users", "Roster", "Every creator you manage, in one place", "Roster"),
         R("deck", "Offers", "Offers for your creators. You decide", "Offers"),
+        R("search", "Discover", "Open offers from local businesses, matched to your roster", "Discover"),
         R("notice", "Add creators", "Send us more of your roster for founding review", "Invites"),
       ] },
       { title: "Account", rows: [
@@ -5310,7 +5321,7 @@ function tabBarHtml() {
     // the full label on the wide rail, the design's one-word
     // label on the phone bar (NAV_LABEL_125 / RAIL_SHORT).
     const full = it.tab === "Sig" ? "Maggie" : it.tab === "Plan" && u.role === "business" ? "Wallet" : it.label;
-    const short = (u.role === "manager" && it.tab === "Offers") ? "Offers" : (NAV_LABEL_125[it.tab] || RAIL_SHORT[it.tab] || full);
+    const short = (u.role === "manager" && it.tab === "Offers") ? "Offers" : (u.role === "manager" && it.tab === "Discover") ? "Discover" : (NAV_LABEL_125[it.tab] || RAIL_SHORT[it.tab] || full);
     const isSig = it.tab === "Sig";
     const bi = barIdx[it.tab];
     const lock187 = navLock187(it.tab);
@@ -5322,7 +5333,7 @@ function tabBarHtml() {
     // re-sequences by --bar-ord (CSS !important there).
     const style137 = redesigned137 ? ` style="${bi != null ? `--bar-ord:${bi};` : ""}order:${ix}"` : (bi != null ? ` style="--bar-ord:${bi}"` : "");
     return `
-    <button type="button" class="tab-item ${cls}${bi != null ? " tab-bar137" : ""}${isSig ? " tab-sig137" : ""}${it.tab === "GettingStarted" ? " tab-gs432" : ""} ${it.on ? "on" : ""}${lock187 ? " tab-locked187" : ""}"${style137} onclick="${click}" aria-label="${esc(full)}"${lock187 ? ` aria-disabled="true" title="${esc(lock187)}"` : ""}>
+    <button type="button" class="tab-item ${cls}${bi != null ? " tab-bar137" : ""}${isSig ? " tab-sig137" : ""}${it.tab === "GettingStarted" ? " tab-gs432" : ""}${u.role === "manager" && it.tab === "Discover" ? " tab-discover433" : ""} ${it.on ? "on" : ""}${lock187 ? " tab-locked187" : ""}"${style137} onclick="${click}" aria-label="${esc(full)}"${lock187 ? ` aria-disabled="true" title="${esc(lock187)}"` : ""}>
       <span class="tab-ic">${it.icon === "sig" ? `${sigMarkHtml("tab-sig-img")}` : bnIcon(it.icon)}${it.badge ? `<span class="tab-badge">${it.badge > 99 ? "99+" : it.badge}</span>` : ""}</span>
       <span class="tab-label"><span class="lbl-full">${esc(full)}</span><span class="lbl-short">${esc(short)}</span>${lock187 ? `<span class="lbl-lock">${esc(lock187)}</span>` : ""}</span>
     </button>`;
@@ -50172,7 +50183,7 @@ async function adminNatResults(id) {
 // creator view) — no separate logins, and the creator's own
 // account is never touched.
 // =====================================================================
-const MANAGER_TABS = ["Home", "GettingStarted", "Roster", "Offers", "Money", "Menu", "Invites", "Account", "Help", "SeatNew", "Search", "Notifications"];
+const MANAGER_TABS = ["Home", "GettingStarted", "Roster", "Offers", "Discover", "Money", "Menu", "Invites", "Account", "Help", "SeatNew", "Search", "Notifications"];
 
 function renderManagerDash() {
   const u = state.user;
@@ -50284,6 +50295,7 @@ function renderManagerTab(tab) {
     else el.innerHTML = mgrRosterHtml309(d);
   }
   if (tab === "Offers") el.innerHTML = mgrOffersHtml309(d);
+  if (tab === "Discover") { el.innerHTML = skelHtml("Loading open offers...", 2); mgrLoadDiscover433().then((dd) => { const e2 = document.getElementById("tab-body"); if (e2 && state.tab === "Discover") e2.innerHTML = mgrDiscoverHtml433(dd); }).catch((e) => { const e2 = document.getElementById("tab-body"); if (e2) e2.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }); }
   if (tab === "Money") { el.innerHTML = skelHtml("Loading your money...", 2); mgrLoadHome311().then((h) => { const e2 = document.getElementById("tab-body"); if (e2 && state.tab === "Money") e2.innerHTML = mgrMoneyHtml311(h); }).catch((e) => { const e2 = document.getElementById("tab-body"); if (e2) e2.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }); }
   if (tab === "Menu") el.innerHTML = mgrMenuHtml311(d);
   if (tab === "Notifications") { el.innerHTML = notifPageHtml383(); loadNotificationsPage(); }
@@ -50522,6 +50534,200 @@ function mgrOffersHtml309(d) {
   ${rest.length ? `<h3 class="mgrc-sect">Decided</h3>${rest.map((o) => mgrOfferRow309(o, true)).join("")}` : ""}`;
 }
 
+// =====================================================================
+// Manager Discover (Build -433, Jeff, 2026-12-16): the offers a
+// manager goes and gets. Offers is what arrived for the roster;
+// Discover is the open offers from local businesses in the
+// roster's markets, already matched — "Fits N of your creators"
+// is computed server-side from real roster records (see
+// managerDiscover433 in the router). Sending puts a direct copy
+// of the open offer into that creator's Offers, to accept or
+// decline like any offer that arrived on its own. Pre-launch
+// (no open offers pass the fence yet) the page is the honest
+// empty state from the approved concept: no invented numbers,
+// no example offers, one useful job — finish the roster's
+// profiles, driven by the real readiness data in the payload.
+// =====================================================================
+async function mgrLoadDiscover433(force) {
+  if (state.mgrDiscover && !force) return state.mgrDiscover;
+  if (state.mgrDiscoverP433 && !force) return state.mgrDiscoverP433;
+  state.mgrDiscoverP433 = api("GET", "/manager/discover").then((d) => { state.mgrDiscover = d; state.mgrDiscoverP433 = null; return d; }).catch((e) => { state.mgrDiscoverP433 = null; throw e; });
+  return state.mgrDiscoverP433;
+}
+
+function mgrDiscoverMissingLine433(items) {
+  const list = items || [];
+  if (!list.length) return "";
+  if (list.length === 1) return list[0];
+  if (list.length === 2) return `${list[0]} and ${list[1]}`;
+  return `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
+}
+
+function mgrDiscoverIncompleteCard433(dd) {
+  const inc = dd.incomplete || [];
+  if (!(dd.rosterCount > 0)) {
+    return `
+  <div class="mgrc-card">
+    <div class="mgrc-kicker">WHILE YOU WAIT</div>
+    <div class="mgrc-name">Add your creators</div>
+    <div class="mgrc-dnote">Discover matches offers to the creators on your roster. Add yours now and they are ready the moment the first offer lands.</div>
+    <div class="mgrc-decide"><button class="btn ghost small-btn" onclick="return go('dashboard','Invites')">Add creators</button></div>
+  </div>`;
+  }
+  if (!inc.length) {
+    return `
+  <div class="mgrc-card">
+    <div class="mgrc-kicker">WHILE YOU WAIT</div>
+    <div class="mgrc-name">Your roster is ready</div>
+    <div class="mgrc-dnote">Every profile on your roster is finished. A finished profile is what a business sees when it picks, so yours are at the front of the line.</div>
+  </div>`;
+  }
+  const rows = inc.slice(0, 3).map((c) => `
+    <div class="mgrc-minirow">
+      ${mgrAva310(c)}
+      <span class="mgrc-who"><span class="mgrc-name" style="font-size:14px">${esc(c.name || "")}</span><span class="mgrc-quiet">still needs ${esc(mgrDiscoverMissingLine433(c.missing))}</span></span>
+      <span class="mgrc-minirow-state"><button class="btn ghost small-btn" onclick="return mgrDiscoverOpenCreator433('${c.id}')">Finish</button></span>
+    </div>`).join("");
+  return `
+  <div class="mgrc-card">
+    <div class="mgrc-kicker">WHILE YOU WAIT</div>
+    <div class="mgrc-name">Finish your creators' profiles</div>
+    <div class="mgrc-dnote">A finished profile is what a business sees when it picks.</div>
+    <div style="margin-top:10px">${rows}</div>
+    ${inc.length > 3 ? `<div class="mgrc-quiet">${inc.length - 3} more on your roster still need finishing. They are all on your Roster page.</div>` : ""}
+  </div>`;
+}
+
+function mgrDiscoverOpenCreator433(id) {
+  // mgrOpenCreator309 lands on the Roster tab's creator view
+  // itself (and renders it when already there).
+  return mgrOpenCreator309(id);
+}
+
+function mgrDiscoverReady433() {
+  const dd = state.mgrDiscover || {};
+  if (!((dd.rosterCount || 0) > 0)) return go("dashboard", "Invites");
+  const first = (dd.incomplete || [])[0];
+  if (first) return mgrDiscoverOpenCreator433(first.id);
+  return go("dashboard", "Roster");
+}
+
+function mgrDiscoverPrelaunch433(dd) {
+  return `
+  ${wsHead("Discover", { sub: "Open offers from local businesses, matched to the creators on your roster.", subKey: "mgr-discover" })}
+  <div class="mgrc-card mgrd-hero433">
+    <div class="mgrd-target433">${bnIcon("pin")}</div>
+    <div class="mgrd-title433">Almost <span class="mgrc-grad">time.</span></div>
+    <div class="mgrc-dnote" style="text-align:center">Discover opens when your markets go live, and that is coming soon. When it does, open offers from local businesses will land right here, already matched to the creators on your roster.</div>
+    <div class="mgrc-dnote" style="text-align:center">Founding managers see offers first. Yours is a founding roster, so you will be at the front of the line.</div>
+    <div class="mgrc-decide" style="justify-content:center"><button class="btn" onclick="return mgrDiscoverReady433()">Get my roster ready</button></div>
+    <div class="mgrc-quiet" style="text-align:center">Finished profiles get matched first. We will tell you the moment the first offer lands.</div>
+  </div>
+  ${mgrDiscoverIncompleteCard433(dd)}`;
+}
+
+function mgrDiscoverChip433(o) {
+  if (o.kind === "paid") return `<span class="mgrc-chip mgrc-chip-blue"><span class="mgrc-dot"></span>Paid</span>`;
+  if (o.kind === "coupon") return `<span class="mgrc-chip mgrc-chip-gray"><span class="mgrc-dot"></span>Coupon</span>`;
+  return `<span class="mgrc-chip mgrc-chip-green"><span class="mgrc-dot"></span>Open</span>`;
+}
+
+function mgrDiscoverCard433(o) {
+  const hero = mgrMoneyHero310(o);
+  const did = `mgrd-od-${o.id}`;
+  const sid = `mgrd-send-${o.id}`;
+  const where = [...new Map([[o.businessNeighborhood, 1], [o.businessCity, 1], [o.market, 1]].filter(([x]) => x).map(([x]) => [String(x).trim().toLowerCase(), x]))].map(([, x]) => x).join(" · ");
+  const fits = o.fits || [];
+  const moneyNum433 = o.kind === "coupon" && o.couponSummary ? o.couponSummary.split(",")[0] : hero.num;
+  const avatars = fits.slice(0, 4).map((c) => avaHtml122("mgrc-ava mgrc-ava-sm", "mgrc-ava mgrc-ava-sm", c.photoUrl, (c.name || "C").trim().charAt(0).toUpperCase() || "C")).join("");
+  const sendRows = fits.map((c) => `
+    <div class="mgrc-minirow">
+      ${mgrAva310(c)}
+      <span class="mgrc-who"><span class="mgrc-name" style="font-size:14px">${esc(c.name || "")}</span><span class="mgrc-quiet">@${esc(c.handle || "")}</span></span>
+      <span class="mgrc-minirow-state"><button class="btn small-btn" onclick="return mgrDiscoverSend433('${o.id}','${c.id}')">Send</button></span>
+    </div>`).join("");
+  return `
+  <div class="mgrc-card">
+    <div class="mgrc-top">
+      ${mgrBizTile310(o.businessName, o.businessPhotoUrl)}
+      <span class="mgrc-who">
+        <span class="mgrc-name">${esc(o.businessName || "")}</span>
+        <span class="mgrc-quiet">${esc(where || o.market || "")}</span>
+      </span>
+      ${mgrDiscoverChip433(o)}
+    </div>
+    <div class="mgrc-name" style="margin-top:10px">${esc(o.title || "")}</div>
+    <div class="mgrc-strip">
+      <div class="mgrc-tile"><div class="mgrc-tile-num mgrc-grad">${esc(moneyNum433)}</div><div class="mgrc-tile-lab">${esc((o.kind === "coupon" ? "coupon offer" : hero.lab).toUpperCase())}</div></div>
+      <div class="mgrc-tile"><div class="mgrc-tile-num" style="font-size:16px;line-height:1.35">${esc(deliverablePhraseClient(o))}</div><div class="mgrc-tile-lab">WHAT THEY ASK</div></div>
+    </div>
+    <div class="mgrc-for">${avatars ? `<span class="mgrd-avas433">${avatars}</span>` : ""}<span class="mgrc-quiet" style="color:#0B1526;font-weight:600">${fits.length ? `Fits ${fits.length} of your creators` : "Fits none of your creators yet"}</span></div>
+    ${fits.length ? "" : `<div class="mgrc-quiet" style="margin-top:6px">A creator fits when their finished profile is live in this offer's market. Finish a profile and they can take it.</div>`}
+    <div class="mgrc-decide">
+      ${fits.length ? `<button class="btn" onclick="return mgrInfo310('${sid}', this)" aria-expanded="false">Send to a creator</button>` : ""}
+      <button class="btn ghost" onclick="return mgrInfo310('${did}', this)" aria-expanded="false">Details</button>
+    </div>
+    ${fits.length ? `<div class="mgrc-detail" id="${sid}"><div class="mgrc-dnote">Pick who gets it. The offer lands in their Offers, for them to accept or decline, like any offer that arrived on its own.</div><div style="margin-top:8px">${sendRows}</div></div>` : ""}
+    <div class="mgrc-detail" id="${did}">
+      ${o.whatComped ? `<div class="mgrc-drow"><span>What they get</span><strong>${esc(o.whatComped)}</strong></div>` : ""}
+      ${o.includes && String(o.includes).trim() !== String(o.whatComped || "").trim() ? `<div class="mgrc-drow"><span>Includes</span><strong>${esc(o.includes)}</strong></div>` : ""}
+      ${o.experience ? `<div class="mgrc-drow"><span>The visit</span><strong>${esc(o.experience)}</strong></div>` : ""}
+      ${o.businessAbout ? `<div class="mgrc-drow"><span>About the business</span><strong>${esc(o.businessAbout)}</strong></div>` : ""}
+      ${o.paidBrief ? `<div class="mgrc-drow"><span>What to post</span><strong>${esc(o.paidBrief)}</strong></div>` : ""}
+      <div class="mgrc-drow"><span>What they ask</span><strong>${esc(deliverablePhraseClient(o))}</strong></div>
+      <div class="mgrc-drow"><span>Using the post</span><strong>${o.kind === "paid" ? "Paid booking: one 90-day license rides on the post." : "Comped visit: native share only, no ad use unless they set a license fee."}</strong></div>
+      ${o.visitWindow ? `<div class="mgrc-drow"><span>When</span><strong>${esc(o.visitWindow)}</strong></div>` : ""}
+      ${o.covers ? `<div class="mgrc-drow"><span>Covers</span><strong>${o.covers}</strong></div>` : ""}
+      ${o.createdAt ? `<div class="mgrc-drow"><span>Posted</span><strong>${esc(fmtDay(o.createdAt))}</strong></div>` : ""}
+      ${o.businessId ? `<div class="mgrc-decide"><button class="btn ghost small-btn" onclick="return mgrOpenBusiness311('${o.businessId}')">Business page</button></div>` : ""}
+    </div>
+  </div>`;
+}
+
+function mgrDiscoverHtml433(dd) {
+  if (!dd || dd.state !== "live" || !(dd.offers || []).length) return mgrDiscoverPrelaunch433(dd || {});
+  return `
+  ${wsHead("Discover", { sub: "Open offers from local businesses, matched to the creators on your roster.", subKey: "mgr-discover" })}
+  ${(dd.offers || []).map((o) => mgrDiscoverCard433(o)).join("")}`;
+}
+
+async function mgrDiscoverSend433(offerId, creatorId) {
+  try {
+    await api("POST", "/manager/discover/send", { offerId, creatorId });
+    showToast("Sent. It is in their Offers now, for them to accept.");
+    state.mgrData = null;
+    state.mgrDiscover = null;
+    const dd = await mgrLoadDiscover433(true);
+    const el = document.getElementById("tab-body");
+    if (el && state.tab === "Discover") el.innerHTML = mgrDiscoverHtml433(dd);
+  } catch (e) {
+    showToast(e.message || "That did not go through. Please try again.");
+  }
+  return false;
+}
+
+// The one-time Home spotlight for Discover (the concept's launch
+// dressing): shows until the manager dismisses it on this
+// device, then never again.
+function mgrDiscoverSpotSeen433() { try { return localStorage.getItem("signl-mgr-discover-spot433") === "1"; } catch (e) { return false; } }
+function mgrDiscoverSpotDismiss433(btn) {
+  try { localStorage.setItem("signl-mgr-discover-spot433", "1"); } catch (e) { /* private mode */ }
+  const card = btn && btn.closest ? btn.closest(".mgrd-spot433") : null;
+  if (card) card.remove();
+  return false;
+}
+function mgrDiscoverSpotHtml433() {
+  if (mgrDiscoverSpotSeen433()) return "";
+  return `
+  <div class="mgrc-card mgrd-spot433">
+    <button type="button" class="mgrd-spotx433" onclick="return mgrDiscoverSpotDismiss433(this)" aria-label="Dismiss">×</button>
+    <div class="mgrc-kicker" style="margin:0">NEW ON MAGPIE <span class="mgrc-chip mgrd-new433">NEW</span></div>
+    <div class="mgrc-name mgrc-name-lg" style="margin-top:6px">Discover is here</div>
+    <div class="mgrc-dnote">Browse open offers from local businesses and send the right ones straight to your creators. It is in your menu bar now, right after Offers.</div>
+    <div class="mgrc-decide"><button class="btn" onclick="return go('dashboard','Discover')">Take a look</button></div>
+  </div>`;
+}
+
 async function mgrDecide309(offerId, decision) {
   try {
     const out = await api("POST", `/manager/offers/${offerId}/${decision}`);
@@ -50728,6 +50934,7 @@ function mgrHomeHtml311(d, h) {
     </div>`).join("");
   return `
   ${wsHead("Home", { subKey: "mgr-home" })}
+  ${mgrDiscoverSpotHtml433()}
   <div class="mgrc-card mgrc-summary">
     <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-agency">${esc((d.manager || {}).agencyName || "")}</span><span class="mgrc-quiet">${esc((d.manager || {}).name || "")}</span></span>${mgrInfoBtn310("mgrc-home-agency", "Your agency")}</div>
     <div class="mgrc-summary-stats">

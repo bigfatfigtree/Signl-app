@@ -3676,6 +3676,31 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
 .ptmore-chev { width: 8px; height: 8px; flex: 0 0 auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .18s ease; }
 .ptgrid.open .ptmore-chev { transform: rotate(225deg) translateY(-1px); }
 
+/* Build -433: Manager Discover — the nav launch treatment and
+   the page's own pieces, in the mgrc language. The Discover nav
+   item carries the concept's gradient underline (under its
+   label, in the rail and the phone bar alike) and one small
+   pink dot on its icon; pink appears nowhere else on the
+   surface except the spotlight's NEW chip. The header logo is
+   NOT touched by this build: it stays the bare gradient
+   wordmark directly on the header surface — no white backing
+   plate anywhere (Jeff's condition on this build). */
+.tab-item.tab-discover433 .tab-ic { position:relative; }
+.tab-item.tab-discover433 .tab-ic::after { content:""; position:absolute; top:-3px; right:-5px; width:7px; height:7px; border-radius:50%; background:#E93D82; }
+.tab-item.tab-discover433 .tab-label { position:relative; }
+.tab-item.tab-discover433 .tab-label::after { content:""; position:absolute; left:0; right:0; bottom:-4px; height:3px; border-radius:3px; background:linear-gradient(120deg,#185BFF,#00B67A); }
+.mgrd-hero433 { text-align:center; padding:28px 20px 22px; }
+.mgrd-target433 { width:54px; height:54px; margin:0 auto 12px; border-radius:50%; border:2px solid #0B1526; display:flex; align-items:center; justify-content:center; color:#0B1526; }
+.mgrd-target433 svg { width:26px; height:26px; }
+.mgrd-title433 { font-size:30px; font-weight:800; color:#0B1526; margin-bottom:6px; }
+.mgrd-hero433 .mgrc-decide { margin-top:14px; }
+.mgrd-avas433 { display:inline-flex; align-items:center; }
+.mgrd-avas433 > * + * { margin-left:-8px; }
+.mgrd-avas433 .mgrc-ava { box-shadow:0 0 0 2px #fff; }
+.mgrd-spot433 { position:relative; border:1.5px solid transparent; background:linear-gradient(#fff,#fff) padding-box, linear-gradient(120deg,#185BFF,#00B67A) border-box; }
+.mgrd-spotx433 { position:absolute; top:6px; right:8px; border:none; background:transparent; font-size:20px; line-height:1; color:#5B6B82; cursor:pointer; padding:6px; }
+.mgrd-new433 { background:#FDE7F1; color:#C2185B; margin-left:6px; vertical-align:1px; }
+
 /* Rising-Local Radar (Build -336): per-market heating-up cards
    in the partner portal and the admin Biz Dev view. Cards, one
    big highlighted number per creator, plain-words reasons, the

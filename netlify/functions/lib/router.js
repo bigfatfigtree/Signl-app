@@ -46728,6 +46728,109 @@ async function route(event) {
     rows.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
     return rows;
   }
+  // Build -433 (Jeff, 2026-12-16): Manager Discover — the open
+  // offers a manager can go and get for her roster. The payload
+  // is computed from real records only: open-lane offers (status
+  // open, no creatorId) in the markets her roster creators are
+  // listed in, run through the SAME -162 fence the creator board
+  // uses (offerFencedForCreators), so sample furniture, tester
+  // businesses and not-yet-launched markets never appear — with
+  // no market live, the offers list is empty and the client
+  // renders the honest pre-launch state. "Fits" per offer counts
+  // the roster creators who could actually receive it right
+  // now: the direct-offer gates (approved, profile finished,
+  // good standing), the board's own eligibility (listed in the
+  // market, tier targeting, the dignity floor, applications
+  // still open, the Charter first-day window), minus anyone
+  // already sent this offer from Discover or already in for it
+  // with a live application.
+  // LOADER RULE: every read here is a memoized list read
+  // (allOffers / allApplications / allUsers via
+  // managerRosterUsers309) or ONE getMany over the offers'
+  // distinct businesses — no per-key serial gets.
+  function mgrDiscoverFit433(offer, creator, ctx433) {
+    if (!creator || creator.role !== "creator" || !creator.creator) return false;
+    if (creator.status !== "approved") return false;
+    if (isTester(creator)) return false;
+    if (!profileCompleteOf(creator)) return false;
+    const standing = standingState(creator);
+    if (standing === "banned" || standing === "paused") return false;
+    if (lateStreakPaused(creator)) return false;
+    if (!isListedInMarket(creator, offer.market)) return false;
+    const tier = normalizeTierBand(creator.creator.tierBand || "");
+    if (Array.isArray(offer.targetTiers) && offer.targetTiers.length && !offer.targetTiers.includes(tier)) return false;
+    if (kindOf(offer) === "comp" && !(Array.isArray(offer.targetTiers) && offer.targetTiers.length) && Number(offer.dollarCap) < ((COMP_GUIDANCE[tier] || {}).floor || 0)) return false;
+    if (offer.applicationsCloseAt && ctx433.now > Date.parse(offer.applicationsCloseAt)) return false;
+    if (!offerVisibleToCreator(offer, creator, ctx433.now, ctx433.liveFlags[normalizeMarketName(offer.market)])) return false;
+    if (ctx433.sentKeys.has(`${offer.id}:${creator.id}`)) return false;
+    if (ctx433.appliedKeys.has(`${offer.id}:${creator.id}`)) return false;
+    return true;
+  }
+  async function managerDiscover433(user) {
+    const rosterUsers = await managerRosterUsers309(user.id);
+    const rosterRows = rosterUsers.map((u) => managerCreatorRow309(u));
+    const short433 = { photo: "a photo", handles: "social handles", languages: "languages", topics: "topics they post about", rates: "rates", about: "a short bio", neighborhood: "a neighborhood", avgviews: "average views" };
+    const incomplete = rosterRows
+      .filter((r) => (r.readiness || []).some((x) => !x.done))
+      .map((r) => ({ id: r.id, name: r.name || "", handle: r.handle || "", photoUrl: r.photoUrl || null, profilePct: r.profilePct || 0, missing: (r.readiness || []).filter((x) => !x.done).map((x) => short433[x.id] || x.label || x.id) }));
+    const all = await allOffers();
+    const openLane = all.filter((o) => o && o.status === "open" && laneOf(o) === "open");
+    const flags433 = await getMarketFlags();
+    const bizIds433 = [...new Set(openLane.map((o) => o.businessId).filter(Boolean))];
+    const bizById433 = new Map();
+    if (bizIds433.length) {
+      const bizRows433 = await store.getMany(bizIds433.map((id) => `user:${id}`));
+      for (const row of bizRows433) { const biz = row && row.value; if (biz && biz.id) bizById433.set(biz.id, biz); }
+    }
+    const pre433 = { flags: flags433, bizById: bizById433 };
+    const fenced433 = await mapBounded202(openLane, 12, async (o) => offerFencedForCreators(o, user, pre433));
+    const sentKeys = new Set(all.filter((o) => o && o.sourceOfferId433 && o.creatorId && o.status === "open").map((o) => `${o.sourceOfferId433}:${o.creatorId}`));
+    const appliedKeys = new Set((await allApplications()).filter((a) => a && a.offerId && a.creatorId && a.status === "pending").map((a) => `${a.offerId}:${a.creatorId}`));
+    const liveFlags433 = {};
+    for (const o of openLane) { const k = normalizeMarketName(o.market); if (!(k in liveFlags433)) liveFlags433[k] = TEST_MODE ? true : !!flags433[k]; }
+    const ctx433 = { now: Date.now(), liveFlags: liveFlags433, sentKeys, appliedKeys };
+    const offers = [];
+    for (let i = 0; i < openLane.length; i++) {
+      const o = openLane[i];
+      if (fenced433[i]) continue;
+      // The offer belongs on this manager's Discover only when
+      // at least one roster creator is listed in its market.
+      if (!rosterUsers.some((u) => isListedInMarket(u, o.market))) continue;
+      const biz = o.businessId ? bizById433.get(o.businessId) : null;
+      const bizOk = biz && biz.role === "business" && biz.business;
+      const urls = bizOk ? businessPhotoUrlsFor(biz) : [];
+      const fits = rosterUsers.filter((u) => mgrDiscoverFit433(o, u, ctx433))
+        .map((u) => ({ id: u.id, name: u.name || "", handle: (u.creator && u.creator.handle) || "", photoUrl: (u.creator && u.creator.hasPhoto) ? `/api/users/${u.id}/photo` : ((u.creator && u.creator.photoUrlExternal) || null) }));
+      offers.push({
+        id: o.id,
+        businessId: o.businessId || null,
+        businessName: o.businessName || "",
+        businessPhotoUrl: urls.length ? urls[0] : ((bizOk && biz.business.assetPacket && biz.business.assetPacket.logoUrl) || null),
+        businessNeighborhood: bizOk ? (biz.business.neighborhood || "") : "",
+        businessCity: bizOk ? (biz.business.city || biz.city || "") : "",
+        businessCategory: bizOk ? (biz.business.category || "") : (o.category || ""),
+        businessAbout: bizOk ? (biz.business.about || "") : "",
+        market: o.market || "",
+        title: o.title || "",
+        kind: kindOf(o),
+        whatComped: o.whatComped || "",
+        includes: o.includes || o.whatComped || "",
+        experience: o.experience || "",
+        paidBrief: o.paidBrief || "",
+        covers: o.covers || null,
+        dollarCap: o.dollarCap || 0,
+        cashRate: o.cashRate || null,
+        couponSummary: o.kind === "coupon" && o.coupon ? couponSummary(o.coupon, o.businessName || "") : "",
+        deliverables: o.deliverables || null,
+        visitWindow: o.visitWindow || "",
+        createdAt: o.createdAt || "",
+        fits,
+        fitsCount: fits.length,
+      });
+    }
+    offers.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+    return { state: offers.length ? "live" : "prelaunch", offers, incomplete, rosterCount: rosterUsers.length };
+  }
   if (seg[0] === "manager" && seg[1] === "summary" && seg.length === 2 && method === "GET") {
     if (!user || user.role !== "manager") return err(403, "Managers only");
     const rosterUsers = await managerRosterUsers309(user.id);
@@ -46995,6 +47098,100 @@ async function route(event) {
       money: { commissionMonth: Math.round(commissionMonth * 100) / 100, bookedAhead, perCreator },
       stalls,
     });
+  }
+
+  // Build -433: Manager Discover — the open offers matched to
+  // this manager's roster (see managerDiscover433 above).
+  if (seg[0] === "manager" && seg[1] === "discover" && seg.length === 2 && method === "GET") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    return json(200, await managerDiscover433(user));
+  }
+
+  // Build -433: send one Discover offer to one roster creator.
+  // The send reuses the direct-offer plumbing exactly: a new
+  // offer record cloned from the open one, addressed to the
+  // creator (lane "direct", one spot, open), so it lands in
+  // their Offers to accept or decline like any offer that
+  // arrived on its own. The open offer itself stays open for
+  // everyone else. Gates mirror createBlockOffer213 (the bundle
+  // direct-offer gates) plus the Discover fit gates, re-checked
+  // here so a stale client can never send around them.
+  if (seg[0] === "manager" && seg[1] === "discover" && seg.length === 3 && seg[2] === "send" && method === "POST") {
+    if (!user || user.role !== "manager") return err(403, "Managers only");
+    const b = parseBody(event);
+    const creator = await mgrOwnedCreator311(user, String(b.creatorId || ""));
+    if (!creator) return err(404, "That creator is not on your roster");
+    const source = await store.get(`offer:${String(b.offerId || "")}`);
+    if (!source || source.status !== "open" || laneOf(source) !== "open") return err(404, "That open offer is not available");
+    if (await offerFencedForCreators(source, creator)) return err(404, "That open offer is not available");
+    if (creator.status !== "approved") return err(400, "That creator is not approved yet, so they cannot receive offers.");
+    if (isTester(creator)) return err(400, "That creator is not approved yet, so they cannot receive offers.");
+    if (!profileCompleteOf(creator)) return err(400, "That creator has not finished their profile yet, so they cannot receive offers. Finish their profile first.");
+    if (standingState(creator) === "banned") return err(400, "That creator redeemed a comp and never posted, so they cannot be booked again.");
+    if (standingState(creator) === "paused") return err(400, pausedPickMessage(creator));
+    if (lateStreakPaused(creator)) return err(400, "That creator's new offers are paused for two weeks after three late posts in a row.");
+    if (!isListedInMarket(creator, source.market)) return err(400, "That creator is not in this offer's market.");
+    const tier433 = normalizeTierBand((creator.creator || {}).tierBand || "");
+    if (Array.isArray(source.targetTiers) && source.targetTiers.length && !source.targetTiers.includes(tier433)) return err(400, "This offer is aimed at other creator tiers.");
+    if (kindOf(source) === "comp" && !(Array.isArray(source.targetTiers) && source.targetTiers.length) && Number(source.dollarCap) < ((COMP_GUIDANCE[tier433] || {}).floor || 0)) return err(400, "This comped offer is below what this creator's tier takes.");
+    if (source.applicationsCloseAt && Date.now() > Date.parse(source.applicationsCloseAt)) return err(400, "This offer has closed to new creators.");
+    if (!offerVisibleToCreator(source, creator, Date.now(), await isMarketLive(source.market))) return err(400, "This offer just posted, and founding creators see it first today. Everyone else can get it tomorrow.");
+    const all433 = await allOffers();
+    if (all433.some((o) => o && o.sourceOfferId433 === source.id && o.creatorId === creator.id && o.status === "open")) return err(409, "You already sent this offer to this creator.");
+    if ((await allApplications()).some((a) => a && a.creatorId === creator.id && a.offerId === source.id && a.status === "pending")) return err(409, "This creator is already in for this offer.");
+    const ts = nowIso();
+    const kind433 = kindOf(source);
+    const clone = {
+      id: crypto.randomUUID(),
+      businessId: source.businessId,
+      businessName: source.businessName,
+      market: source.market,
+      category: source.category,
+      categories: source.categories || [],
+      creatorId: creator.id,
+      creatorHandle: creator.creator ? creator.creator.handle : null,
+      lane: "direct",
+      kind: kind433,
+      covers: source.covers || null,
+      paidBrief: kind433 === "paid" ? (source.paidBrief || null) : null,
+      cashRate: kind433 === "paid" ? (source.cashRate || null) : null,
+      cashTopUp: source.cashTopUp || null,
+      targetTiers: null,
+      title: source.title,
+      whatComped: source.whatComped,
+      includes: source.includes || source.whatComped || "",
+      experience: source.experience || "",
+      templateId: null,
+      play: source.play || null,
+      moment: source.moment || null,
+      countedResult: source.countedResult || "door",
+      dollarCap: source.dollarCap || 0,
+      visitWindow: source.visitWindow || "",
+      windowMode: source.windowMode || "7days",
+      timingWindow: source.timingWindow || null,
+      visitDate: source.visitDate || null,
+      spots: 1,
+      status: "open",
+      createdAt: ts,
+      updatedAt: ts,
+      publishedAt: ts,
+      nudgeSentAt: null,
+      deliverables: source.deliverables || null,
+      ...(source.coupon ? { coupon: source.coupon } : {}),
+      ...(source.postingTerms ? { postingTerms: source.postingTerms, postingTermsLine: source.postingTermsLine || postingTermsLine(source.postingTerms) } : {}),
+      ...(source.requiresSpanish ? { requiresSpanish: true } : {}),
+      assetPacketAttached: source.assetPacketAttached !== undefined ? source.assetPacketAttached === true : kind433 === "paid",
+      brief: source.brief || null,
+      sourceOfferId433: source.id,
+      viaManagerDiscover433: user.id,
+    };
+    await store.set(`offer:${clone.id}`, clone);
+    await logEvent({ type: "offer_created", actorId: user.id, actorRole: "manager", subjectId: clone.id, market: clone.market, data: { title: clone.title, dollarCap: clone.dollarCap, spots: 1, targeted: true, creatorId: clone.creatorId, category: clone.category, lane: "direct", kind: kind433, cashRate: clone.cashRate, covers: clone.covers, status: clone.status, via: "manager_discover", sourceOfferId: source.id } });
+    await notifyUser(creator.id, "offer_received", `${source.businessName || "A business"} invited you: "${source.title || "an offer"}". It is under your Offers.`, { offerId: clone.id });
+    mgrLogActivity311(creator, user, `Manager sent them "${source.title || "an offer"}" from ${source.businessName || "a business"}, found in Discover.`);
+    creator.updatedAt = ts;
+    await store.set(`user:${creator.id}`, creator);
+    return json(201, { offer: { id: clone.id } });
   }
 
   // Per-creator parity payload (proposal §5). Full run returns the
