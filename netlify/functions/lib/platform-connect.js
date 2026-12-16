@@ -50,9 +50,9 @@
 //     (page_follows_city) written through the same
 //     audienceVerification lane with source "facebook". It
 //     lights up only when Meta App Review approves the Pages
-//     permissions for FACEBOOK's own app (pages_show_list,
-//     pages_read_engagement, read_insights — Facebook files as
-//     its own App Review request, separate from Instagram's)
+//     permissions for FACEBOOK's own app (pages_show_list and
+//     pages_read_engagement are what the lane requests; the
+//     read_insights story lives at FACEBOOK_SCOPES below)
 //     AND the Facebook app credentials land in env under their
 //     OWN names (FACEBOOK_APP_ID / FACEBOOK_APP_SECRET — the
 //     Meta credential pair the Instagram lane reads belongs to

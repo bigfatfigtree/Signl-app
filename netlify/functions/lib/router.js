@@ -39332,7 +39332,7 @@ async function route(event) {
     if (!conn) return err(404, "YouTube is not connected");
     const r = await syncYouTubeForConnection(conn);
     const record = (await store.get(`user:${user.id}`)) || user;
-    return json(200, { ok: r.ok, status: r.status, user: await withFounding(record), platforms: await platformConnect.publicStates(user.id) });
+    return json(200, { ok: r.ok, status: r.status, user: await withFounding(record), platforms: await platformConnect.publicStates(user.id, { user, viewAs: (ctx.session && ctx.session.viewAs) || null }) });
   }
 
   if (method === "POST" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "youtube" && seg[3] === "disconnect" && seg.length === 4) {
@@ -39340,7 +39340,7 @@ async function route(event) {
     await platformConnect.deleteConnection(user.id, "youtube");
     const record = await clearPlatformSyncMirror(user.id, "youtube");
     await logEvent({ type: "platform_disconnected", actorId: user.id, actorRole: "creator", subjectId: user.id, market: user.market || null, data: { platform: "youtube" } });
-    return json(200, { ok: true, user: await withFounding(record || user), platforms: await platformConnect.publicStates(user.id) });
+    return json(200, { ok: true, user: await withFounding(record || user), platforms: await platformConnect.publicStates(user.id, { user, viewAs: (ctx.session && ctx.session.viewAs) || null }) });
   }
 
   // Instagram connect + local-% verification (Build -108, item
@@ -39391,7 +39391,7 @@ async function route(event) {
     if (!conn) return err(404, "Instagram is not connected");
     const r = await syncInstagramForConnection(conn);
     const record = (await store.get(`user:${user.id}`)) || user;
-    return json(200, { ok: r.ok, status: r.status, user: await withFounding(record), platforms: await platformConnect.publicStates(user.id) });
+    return json(200, { ok: r.ok, status: r.status, user: await withFounding(record), platforms: await platformConnect.publicStates(user.id, { user, viewAs: (ctx.session && ctx.session.viewAs) || null }) });
   }
 
   if (method === "POST" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "instagram" && seg[3] === "disconnect" && seg.length === 4) {
@@ -39410,7 +39410,7 @@ async function route(event) {
       await store.set(`user:${user.id}`, record);
     }
     await logEvent({ type: "platform_disconnected", actorId: user.id, actorRole: "creator", subjectId: user.id, market: user.market || null, data: { platform: "instagram" } });
-    return json(200, { ok: true, user: await withFounding(record || user), platforms: await platformConnect.publicStates(user.id) });
+    return json(200, { ok: true, user: await withFounding(record || user), platforms: await platformConnect.publicStates(user.id, { user, viewAs: (ctx.session && ctx.session.viewAs) || null }) });
   }
 
   // Facebook connect + local-% verification (Build -404,
@@ -39478,7 +39478,7 @@ async function route(event) {
     if (!conn) return err(404, "Facebook is not connected");
     const r = await syncFacebookForConnection(conn);
     const record = (await store.get(`user:${user.id}`)) || user;
-    return json(200, { ok: r.ok, status: r.status, user: await withFounding(record), platforms: await platformConnect.publicStates(user.id) });
+    return json(200, { ok: r.ok, status: r.status, user: await withFounding(record), platforms: await platformConnect.publicStates(user.id, { user, viewAs: (ctx.session && ctx.session.viewAs) || null }) });
   }
 
   if (method === "POST" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "facebook" && seg[3] === "page" && seg.length === 4) {
@@ -39491,7 +39491,7 @@ async function route(event) {
     const r = await syncFacebookForConnection(picked);
     const record = (await store.get(`user:${user.id}`)) || user;
     await logEvent({ type: "platform_page_selected", actorId: user.id, actorRole: "creator", subjectId: user.id, market: user.market || null, data: { platform: "facebook", accountLabel: picked.accountLabel || null, syncStatus: r.status } });
-    return json(200, { ok: r.ok, status: r.status, user: await withFounding(record), platforms: await platformConnect.publicStates(user.id) });
+    return json(200, { ok: r.ok, status: r.status, user: await withFounding(record), platforms: await platformConnect.publicStates(user.id, { user, viewAs: (ctx.session && ctx.session.viewAs) || null }) });
   }
 
   if (method === "POST" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "facebook" && seg[3] === "disconnect" && seg.length === 4) {
@@ -39510,7 +39510,7 @@ async function route(event) {
       await store.set(`user:${user.id}`, record);
     }
     await logEvent({ type: "platform_disconnected", actorId: user.id, actorRole: "creator", subjectId: user.id, market: user.market || null, data: { platform: "facebook" } });
-    return json(200, { ok: true, user: await withFounding(record || user), platforms: await platformConnect.publicStates(user.id) });
+    return json(200, { ok: true, user: await withFounding(record || user), platforms: await platformConnect.publicStates(user.id, { user, viewAs: (ctx.session && ctx.session.viewAs) || null }) });
   }
 
   // TikTok connect (2026-12-12): the same shape as the YouTube
@@ -39562,7 +39562,7 @@ async function route(event) {
     if (!conn) return err(404, "TikTok is not connected");
     const r = await syncTikTokForConnection(conn);
     const record = (await store.get(`user:${user.id}`)) || user;
-    return json(200, { ok: r.ok, status: r.status, user: await withFounding(record), platforms: await platformConnect.publicStates(user.id) });
+    return json(200, { ok: r.ok, status: r.status, user: await withFounding(record), platforms: await platformConnect.publicStates(user.id, { user, viewAs: (ctx.session && ctx.session.viewAs) || null }) });
   }
 
   if (method === "POST" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "tiktok" && seg[3] === "disconnect" && seg.length === 4) {
@@ -39570,7 +39570,7 @@ async function route(event) {
     await platformConnect.deleteConnection(user.id, "tiktok");
     const record = await clearPlatformSyncMirror(user.id, "tiktok");
     await logEvent({ type: "platform_disconnected", actorId: user.id, actorRole: "creator", subjectId: user.id, market: user.market || null, data: { platform: "tiktok" } });
-    return json(200, { ok: true, user: await withFounding(record || user), platforms: await platformConnect.publicStates(user.id) });
+    return json(200, { ok: true, user: await withFounding(record || user), platforms: await platformConnect.publicStates(user.id, { user, viewAs: (ctx.session && ctx.session.viewAs) || null }) });
   }
 
   // ---------- Square Connect: the business's register (Build -44) ----------
