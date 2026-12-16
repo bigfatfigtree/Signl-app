@@ -149,6 +149,23 @@
 // fields, so the standard USD book and $50 floor apply; no
 // SGD book exists. Singapore starts NOT live like every
 // unlaunched market.
+// Build -418 (Jeff, 2026-12-15): eight England founding
+// markets join the roster on Jeff's England hyper-focus
+// order ("build us up big on England... even if we need
+// to open other markets there"): Leeds, Liverpool,
+// Bristol, Sheffield, Newcastle, Brighton, Nottingham
+// and Oxford, placed in the UK block right after
+// Birmingham (see the per-market notes at the entries).
+// Each was harvested the same night with a real measured
+// creator cluster and carries its genuine metro-area
+// city list. Every one carries the identical GBP
+// override as London (Build -89) and Manchester
+// (Build -118) — every UK market prices in pounds: £40
+// paid floor, GBP founding book (planBookFor("GBP")).
+// The roster is 85 markets across 21 countries; the
+// country set is unchanged, and all eight start NOT
+// live like every unlaunched market — founding
+// sign-ups only. Singapore stays the only live market.
 
 const MARKETS = [
   {
@@ -623,6 +640,198 @@ const MARKETS = [
     currencySymbol: "£",
     paidFloor: 40,
     cities: ["Birmingham", "Solihull", "Wolverhampton", "Dudley", "Walsall", "West Bromwich", "Sutton Coldfield", "Smethwick", "Oldbury", "Halesowen", "Stourbridge", "Tipton", "Wednesbury", "Bilston", "Willenhall", "Brierley Hill", "Bromsgrove", "Redditch", "Tamworth", "Lichfield", "Cannock", "Kidderminster", "Coventry", "Nuneaton", "Warwick", "Leamington Spa"],
+  },
+  {
+    // Build -418 (Jeff, 2026-12-15): Leeds joins the roster
+    // as a founding market on Jeff's England hyper-focus
+    // order, first of the eight England adds in this build
+    // (see the header note). It starts NOT live like every
+    // unlaunched market — founding sign-ups only. Leeds
+    // carries the identical GBP override as London
+    // (Build -89) and Manchester (Build -118) — every UK
+    // market prices in pounds: £40 paid floor, GBP founding
+    // book (planBookFor("GBP")). The city list is the
+    // genuine Leeds metro: West Yorkshire and its commuter
+    // towns. Harvested the same night with a real measured
+    // creator cluster (15 creators).
+    id: "leeds",
+    name: "Leeds",
+    label: "Leeds, United Kingdom",
+    country: "United Kingdom",
+    currency: "GBP",
+    currencySymbol: "£",
+    paidFloor: 40,
+    cities: ["Leeds", "Bradford", "Wakefield", "Huddersfield", "Halifax", "Harrogate", "Dewsbury", "Keighley", "Castleford", "Pontefract", "Wetherby", "Otley", "Ilkley", "Batley", "Morley", "Garforth", "Pudsey", "Horsforth", "Rothwell", "Selby"],
+  },
+  {
+    // Build -418 (Jeff, 2026-12-15): Liverpool joins the
+    // roster as a founding market in the England batch
+    // (see the header note). It starts NOT live like every
+    // unlaunched market — founding sign-ups only. The
+    // identical GBP override as London and Manchester:
+    // £40 paid floor, GBP founding book. The city list is
+    // the genuine Liverpool metro: Merseyside, the Wirral
+    // and its commuter towns. Harvested the same night
+    // (9 creators). NAMING TIES, BY DESIGN: "Liverpool"
+    // also sits in Sydney's city list (the Sydney suburb),
+    // "Birkenhead" also sits in Auckland's list (the
+    // Auckland suburb), and "Chester" also sits in
+    // Richmond's and Philadelphia's lists (Chester, VA
+    // and Chester, PA); all stay untouched — the country
+    // hint in resolveTypedCity breaks each tie, the same
+    // designed outcome as Belfast and Wellington.
+    id: "liverpool",
+    name: "Liverpool",
+    label: "Liverpool, United Kingdom",
+    country: "United Kingdom",
+    currency: "GBP",
+    currencySymbol: "£",
+    paidFloor: 40,
+    cities: ["Liverpool", "Birkenhead", "Southport", "St Helens", "Bootle", "Wallasey", "Prescot", "Kirkby", "Huyton", "Crosby", "Formby", "Maghull", "Widnes", "Runcorn", "Ellesmere Port", "Chester"],
+  },
+  {
+    // Build -418 (Jeff, 2026-12-15): Bristol joins the
+    // roster as a founding market in the England batch
+    // (see the header note). It starts NOT live like every
+    // unlaunched market — founding sign-ups only. The
+    // identical GBP override as London and Manchester:
+    // £40 paid floor, GBP founding book. The city list is
+    // the genuine Bristol metro and its commuter towns.
+    // Harvested the same night (6 creators). BATH, BY
+    // DESIGN: Bath sits in this list, not in a market of
+    // its own — Bath is Bristol's genuine commuter metro
+    // (the Build -52 rule: a city inside a market's area
+    // files into that market), and tonight's standalone
+    // Bath harvest was a single record. NAMING TIE, BY
+    // DESIGN: "Clevedon" also sits in Auckland's city
+    // list (Clevedon, New Zealand) and stays untouched;
+    // the country hint breaks the tie.
+    id: "bristol",
+    name: "Bristol",
+    label: "Bristol, United Kingdom",
+    country: "United Kingdom",
+    currency: "GBP",
+    currencySymbol: "£",
+    paidFloor: 40,
+    cities: ["Bristol", "Bath", "Weston-super-Mare", "Yate", "Kingswood", "Filton", "Bradley Stoke", "Portishead", "Clevedon", "Nailsea", "Keynsham", "Thornbury", "Chippenham", "Chipping Sodbury", "Emersons Green", "Long Ashton", "Midsomer Norton", "Radstock"],
+  },
+  {
+    // Build -418 (Jeff, 2026-12-15): Sheffield joins the
+    // roster as a founding market in the England batch
+    // (see the header note). It starts NOT live like every
+    // unlaunched market — founding sign-ups only. The
+    // identical GBP override as London and Manchester:
+    // £40 paid floor, GBP founding book. The city list is
+    // the genuine Sheffield metro: South Yorkshire and
+    // its commuter towns. Harvested the same night
+    // (11 creators). NAMING TIE, BY DESIGN: "Doncaster"
+    // also sits in Melbourne's city list (the Melbourne
+    // suburb) and stays untouched; the country hint in
+    // resolveTypedCity breaks the tie.
+    id: "sheffield",
+    name: "Sheffield",
+    label: "Sheffield, United Kingdom",
+    country: "United Kingdom",
+    currency: "GBP",
+    currencySymbol: "£",
+    paidFloor: 40,
+    cities: ["Sheffield", "Rotherham", "Doncaster", "Barnsley", "Chesterfield", "Worksop", "Dronfield", "Stocksbridge", "Penistone", "Wath upon Dearne", "Mexborough", "Conisbrough", "Dinnington", "Kiveton Park", "Eckington", "Killamarsh", "Chapeltown"],
+  },
+  {
+    // Build -418 (Jeff, 2026-12-15): Newcastle joins the
+    // roster as a founding market in the England batch
+    // (see the header note). It starts NOT live like every
+    // unlaunched market — founding sign-ups only. The
+    // identical GBP override as London and Manchester:
+    // £40 paid floor, GBP founding book. The city list is
+    // the genuine Newcastle metro: Tyneside and its
+    // commuter towns. Harvested the same night
+    // (10 creators). NAMING: the market name is
+    // "Newcastle" (the claim-link market string and
+    // picker value); the city list leads with "Newcastle
+    // upon Tyne" and also carries "Newcastle", so both
+    // typed forms file here. Checked against the full
+    // roster per the push brief: no other market's list
+    // contains either string (there is no Newcastle in
+    // the Australian or US market data), so there is no
+    // namesake tie to break.
+    id: "newcastle",
+    name: "Newcastle",
+    label: "Newcastle, United Kingdom",
+    country: "United Kingdom",
+    currency: "GBP",
+    currencySymbol: "£",
+    paidFloor: 40,
+    cities: ["Newcastle upon Tyne", "Newcastle", "Gateshead", "North Shields", "South Shields", "Tynemouth", "Whitley Bay", "Wallsend", "Jarrow", "Hebburn", "Blaydon", "Cramlington", "Blyth", "Ashington", "Morpeth", "Ponteland", "Killingworth", "Longbenton", "Gosforth"],
+  },
+  {
+    // Build -418 (Jeff, 2026-12-15): Brighton joins the
+    // roster as a founding market in the England batch
+    // (see the header note). It starts NOT live like every
+    // unlaunched market — founding sign-ups only. The
+    // identical GBP override as London and Manchester:
+    // £40 paid floor, GBP founding book. The city list is
+    // the genuine Brighton metro: Brighton and Hove and
+    // its Sussex commuter towns. Harvested the same night
+    // (8 creators). NAMING TIE, BY DESIGN: "Brighton"
+    // also sits in Denver's city list (Brighton,
+    // Colorado) and in Melbourne's list (Brighton,
+    // Victoria); both stay untouched — the country hint
+    // in resolveTypedCity breaks the tie.
+    id: "brighton",
+    name: "Brighton",
+    label: "Brighton, United Kingdom",
+    country: "United Kingdom",
+    currency: "GBP",
+    currencySymbol: "£",
+    paidFloor: 40,
+    cities: ["Brighton", "Hove", "Worthing", "Lewes", "Shoreham-by-Sea", "Portslade", "Peacehaven", "Newhaven", "Saltdean", "Rottingdean", "Lancing", "Steyning", "Henfield", "Hassocks", "Burgess Hill", "Haywards Heath", "Southwick", "Fishersgate"],
+  },
+  {
+    // Build -418 (Jeff, 2026-12-15): Nottingham joins the
+    // roster as a founding market in the England batch
+    // (see the header note). It starts NOT live like every
+    // unlaunched market — founding sign-ups only. The
+    // identical GBP override as London and Manchester:
+    // £40 paid floor, GBP founding book. The city list is
+    // the genuine Nottingham metro and its commuter
+    // towns. Harvested the same night (2 creators).
+    id: "nottingham",
+    name: "Nottingham",
+    label: "Nottingham, United Kingdom",
+    country: "United Kingdom",
+    currency: "GBP",
+    currencySymbol: "£",
+    paidFloor: 40,
+    cities: ["Nottingham", "Beeston", "West Bridgford", "Arnold", "Carlton", "Hucknall", "Ilkeston", "Long Eaton", "Stapleford", "Eastwood", "Kimberley", "Bulwell", "Clifton", "Gedling", "Mapperley", "Sherwood", "Nuthall", "Bingham", "Radcliffe on Trent"],
+  },
+  {
+    // Build -418 (Jeff, 2026-12-15): Oxford joins the
+    // roster as a founding market in the England batch
+    // (see the header note). It starts NOT live like every
+    // unlaunched market — founding sign-ups only. The
+    // identical GBP override as London and Manchester:
+    // £40 paid floor, GBP founding book. The city list is
+    // the genuine Oxford metro: the city and its
+    // Oxfordshire commuter towns. Tonight's Oxford
+    // harvest was thin (1 creator); the market stands up
+    // with the batch because Oxford is a real England
+    // push city and a market the music side already
+    // targets. NAMING TIES, BY DESIGN: "Oxford" also
+    // sits in Christchurch's city list (Oxford, New
+    // Zealand) and "Woodstock" also sits in Atlanta's
+    // list (Woodstock, Georgia); both stay untouched —
+    // the country hint breaks each tie. "Kennington" is
+    // NOT in this list: it is a London district and stays
+    // London's alone.
+    id: "oxford",
+    name: "Oxford",
+    label: "Oxford, United Kingdom",
+    country: "United Kingdom",
+    currency: "GBP",
+    currencySymbol: "£",
+    paidFloor: 40,
+    cities: ["Oxford", "Abingdon", "Didcot", "Witney", "Bicester", "Kidlington", "Wheatley", "Thame", "Wallingford", "Wantage", "Carterton", "Eynsham", "Woodstock", "Botley", "Cowley", "Headington", "Summertown"],
   },
   {
     // Build -127 (Jeff, 2026-11-04): Dublin joins the roster in
@@ -2978,6 +3187,17 @@ const COUNTRY_ALIASES = {
   brazil: "Brazil",
   brasil: "Brazil",
   colombia: "Colombia",
+  // Build -418: Australia was the one roster country with
+  // no entry here — Sydney and Melbourne carry the
+  // namesakes Liverpool, Brighton and Doncaster, which
+  // this build's England markets now share — so a typed
+  // "Liverpool, Australia" / "Brighton, AU" parses its
+  // country hint and files Sydney or Melbourne instead of
+  // tying with the new England markets (and a
+  // contradicting country vetoes the filing, the
+  // standing resolver shape).
+  australia: "Australia",
+  au: "Australia",
 };
 
 function normalizeCityKey(s) {
