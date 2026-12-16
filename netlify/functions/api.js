@@ -14,6 +14,17 @@ exports.handler = async (event) => {
     }
     return out;
   } catch (e) {
+    // Build -427: a typed refusal thrown by a shared builder
+    // (e.g. the per-format comp gate in createBookingForOffer)
+    // carries its own status + code; surface it as-is instead
+    // of masking it as a 500. Untyped errors keep the 500.
+    if (e && e.statusCode && e.code) {
+      return {
+        statusCode: e.statusCode,
+        headers: { "Content-Type": "application/json", "x-signl-build": BUILD_ID },
+        body: JSON.stringify({ error: e.message, code: e.code }),
+      };
+    }
     console.error("Magpie API error:", e);
     return {
       statusCode: 500,

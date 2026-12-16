@@ -14593,6 +14593,149 @@ function bestWorkCards(creator) {
   return links.map((url) => ({ url, platform: bestWorkPlatform(url), label: bestWorkLabel(url), embed: videoEmbedFor(url) }));
 }
 
+// ---------- Build -427: per-format creator rates (Jeff, 2026-12-16) ----------
+// Creator Caitlin Eliza asked to run paid-only in-feed posts
+// while staying open to comped Stories, at her own rate per
+// format. A creator may now set a rate card: creator.formatRates,
+// an object keyed "<platformId>:<format>" whose value is
+// { rate: number|null, comp: "both"|"paid-only"|"comp-only" }.
+// Only cells the creator set are stored. Absence of formatRates
+// is today's behavior exactly: every cell resolves to the base
+// paidRate and the comp mode falls back to the global compOpen
+// gate. The grid is exactly five platforms x three formats.
+// All new behavior reads through formatRateFor427 /
+// formatCompFor427, never ad hoc.
+const FORMAT_RATE_PLATFORMS_427 = ["instagram", "tiktok", "youtube", "facebook", "x"];
+const FORMAT_RATE_FORMATS_427 = ["post", "story", "video"];
+const FORMAT_COMP_MODES_427 = ["both", "paid-only", "comp-only"];
+const FORMAT_NOUN_427 = { post: "posts", story: "stories", video: "videos" };
+const FORMAT_TITLE_427 = { post: "Post", story: "Story", video: "Video" };
+
+function creatorSub427(creatorRec) {
+  return (creatorRec && creatorRec.creator) || creatorRec || {};
+}
+// The stored cell for one platform x format, or null. Stored
+// data is re-validated on every read: a hand-edited or legacy
+// junk cell reads as unset, never as a crash or a phantom rate.
+function formatCell427(creatorRec, platformId, format) {
+  const c = creatorSub427(creatorRec);
+  if (!FORMAT_RATE_PLATFORMS_427.includes(platformId) || !FORMAT_RATE_FORMATS_427.includes(format)) return null;
+  const fr = c.formatRates && typeof c.formatRates === "object" && !Array.isArray(c.formatRates) ? c.formatRates : null;
+  if (!fr) return null;
+  const cell = fr[`${platformId}:${format}`];
+  if (!cell || typeof cell !== "object" || Array.isArray(cell)) return null;
+  const rate = typeof cell.rate === "number" && Number.isFinite(cell.rate) && cell.rate > 0 ? Math.round(cell.rate * 100) / 100 : null;
+  const comp = FORMAT_COMP_MODES_427.includes(cell.comp) ? cell.comp : "both";
+  if (rate === null && comp === "both") return null;
+  return { rate, comp };
+}
+// The rate a booking at this platform x format runs at: the
+// cell's own rate when set, else the creator's base paidRate.
+function formatRateFor427(creatorRec, platformId, format) {
+  const cell = formatCell427(creatorRec, platformId, format);
+  if (cell && typeof cell.rate === "number") return cell.rate;
+  const c = creatorSub427(creatorRec);
+  return typeof c.paidRate === "number" && Number.isFinite(c.paidRate) ? c.paidRate : null;
+}
+// The comp mode for one platform x format: the cell's mode when
+// set, else the global gate (compOpen false = paid-only,
+// anything else = open to both).
+function formatCompFor427(creatorRec, platformId, format) {
+  const cell = formatCell427(creatorRec, platformId, format);
+  if (cell) return cell.comp;
+  const c = creatorSub427(creatorRec);
+  return c.compOpen !== false ? "both" : "paid-only";
+}
+// The public view of the rate card: set cells only, in grid
+// order, junk dropped. Safe to hand to businesses.
+function publicFormatRates427(creatorRec) {
+  const out = {};
+  for (const p of FORMAT_RATE_PLATFORMS_427) {
+    for (const f of FORMAT_RATE_FORMATS_427) {
+      const cell = formatCell427(creatorRec, p, f);
+      if (cell) out[`${p}:${f}`] = cell;
+    }
+  }
+  return out;
+}
+// The lowest rate a business can book this creator at: the base
+// rate, or the lowest set cell rate when one undercuts it.
+function rateFrom427(creatorRec) {
+  const c = creatorSub427(creatorRec);
+  const base = typeof c.paidRate === "number" && c.paidRate > 0 ? c.paidRate : null;
+  if (base === null) return null;
+  let min = base;
+  for (const cell of Object.values(publicFormatRates427(c))) {
+    if (typeof cell.rate === "number" && cell.rate > 0 && cell.rate < min) min = cell.rate;
+  }
+  return min;
+}
+// Save-path sanitizer: unknown platform/format keys dropped,
+// rate rounded to cents and held to the same validation the
+// base paidRate gets in that save path (the market floor and
+// the too-large cap), comp coerced to the enum (default
+// "both"), and pure-default cells (no rate, comp "both") not
+// stored at all. A non-object input clears the card.
+function sanitizeFormatRates427(input, floor, currencySymbol) {
+  if (input === null || input === undefined) return { formatRates: {} };
+  if (typeof input !== "object" || Array.isArray(input)) return { error: "Your per-format rates did not save. Send them as a list of platform and format rates, or leave the card blank." };
+  const out = {};
+  for (const [key, raw] of Object.entries(input)) {
+    const parts = String(key).split(":");
+    if (parts.length !== 2) continue;
+    const [platformId, format] = parts;
+    if (!FORMAT_RATE_PLATFORMS_427.includes(platformId) || !FORMAT_RATE_FORMATS_427.includes(format)) continue;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    let rate = null;
+    if (raw.rate !== null && raw.rate !== undefined && raw.rate !== "") {
+      rate = Math.round(Number(raw.rate) * 100) / 100;
+      if (!Number.isFinite(rate) || rate < floor) {
+        return { error: `Your rate for ${platformLabel226(platformId)} ${FORMAT_NOUN_427[format]} must be at least ${currencySymbol}${fmtPriceS(floor)}, or left blank to use your base rate. Below that, the payment processing and support cost more than the booking is worth.` };
+      }
+      if (rate > 100000) return { error: "That rate is too large to list. Set the rate a business actually books at." };
+    }
+    const comp = FORMAT_COMP_MODES_427.includes(raw.comp) ? raw.comp : "both";
+    if (rate === null && comp === "both") continue;
+    out[`${platformId}:${format}`] = { rate, comp };
+  }
+  return { formatRates: out };
+}
+// The formats a deal's deliverables imply: posts -> "post",
+// story true -> "story". ("video" cells exist for display and
+// paid pricing of named video posts; no deliverable flag maps
+// to video today, so comp enforcement never invents one.)
+function formatsImpliedBy427(deliverables, kind) {
+  const d = validateDeliverables(deliverables, kind);
+  const out = [];
+  if (d.posts > 0) out.push("post");
+  if (d.story) out.push("story");
+  return out;
+}
+// The comp-lane gate (Build -427): for a comp or coupon deal
+// against a creator, when the deal names a platform, any
+// implied format whose CELL is paid-only refuses the deal.
+// Only an explicitly set cell blocks: no cell = the global
+// compOpen behavior exactly as before, so a creator with no
+// rate card is never newly blocked, and a platform-less deal
+// (platformId null) is never blocked here.
+function formatCompBlock427(creatorRec, offerLike, platformId) {
+  const kind = kindOf(offerLike || {});
+  if (kind !== "comp" && kind !== "coupon") return null;
+  if (!platformId || !FORMAT_RATE_PLATFORMS_427.includes(platformId)) return null;
+  for (const format of formatsImpliedBy427(offerLike && offerLike.deliverables, kind)) {
+    const cell = formatCell427(creatorRec, platformId, format);
+    if (cell && cell.comp === "paid-only") {
+      return {
+        code: "format_paid_only",
+        platform: platformId,
+        format,
+        message: `This creator takes paid bookings only for ${platformLabel226(platformId)} ${FORMAT_NOUN_427[format]}. Send a paid offer for that, or pick a format they take comped.`,
+      };
+    }
+  }
+  return null;
+}
+
 // The creator's rate card as listed offerings (2026-11-01): the
 // lanes a business can book, in the order the profile presents
 // them, built only from numbers the creator actually listed. A
@@ -14607,6 +14750,28 @@ function rateCardFor(c) {
   if (c.affiliateOpen === true) out.push({ kind: "affiliate", label: "Affiliate deal", price: null, detail: "Free product plus a share of the sales my own code and link bring in" });
   if (typeof c.paidRate === "number" && c.paidRate > 0) out.push({ kind: "paid", label: "Paid booking", price: c.paidRate, detail: "Booked at my listed rate: I keep 97%, payment held, then paid within 48 hours after you complete the booking, one 90-day license included" });
   if (typeof c.licensingFee === "number" && c.licensingFee > 0) out.push({ kind: "license", label: "License a post for ads", price: c.licensingFee, detail: "90 days of repost and ad use, I approve each use, I keep 97%" });
+  // Build -427: one row per set rate-card cell, after the base
+  // rows. The global comp row above stays tied to compOpen
+  // exactly as before; a cell's row states that format's own
+  // terms plainly, so a paid-only format never hides behind the
+  // generic comp row. A cell with an effective rate reads as a
+  // paid row at that rate; a comp-only cell with no rate reads
+  // as a comp row for that format alone.
+  const cells427 = publicFormatRates427(c);
+  for (const p of FORMAT_RATE_PLATFORMS_427) {
+    for (const f of FORMAT_RATE_FORMATS_427) {
+      const cell = cells427[`${p}:${f}`];
+      if (!cell) continue;
+      const plat = platformLabel226(p);
+      const effRate = typeof cell.rate === "number" && cell.rate > 0 ? cell.rate : (typeof c.paidRate === "number" && c.paidRate > 0 ? c.paidRate : null);
+      const terms = cell.comp === "paid-only" ? `${plat} ${FORMAT_NOUN_427[f]}: paid bookings only` : cell.comp === "comp-only" ? `${plat} ${FORMAT_NOUN_427[f]}: comped bookings only` : `${plat} ${FORMAT_NOUN_427[f]}: this format has its own rate`;
+      if (effRate) out.push({ kind: "paid", label: `Paid booking · ${plat} ${FORMAT_TITLE_427[f]}`, price: effRate, detail: terms });
+      else if (cell.comp === "comp-only") out.push({ kind: "comp", label: `Comped visit · ${plat} ${FORMAT_TITLE_427[f]}`, price: null, detail: terms });
+      // A paid-only cell with no rate anywhere lists no row:
+      // there is no paid offering to quote (the rateCardFor
+      // rule above: an unlisted lane is absent, never zero).
+    }
+  }
   return out;
 }
 
@@ -14635,6 +14800,24 @@ async function createBookingForOffer({ offer, creator, via, applicationId = null
   const creatorCode = await genCreatorCode(creator.creator ? creator.creator.handle : "");
   const ts = nowIso();
   const kind = kindOf(offer);
+  // Build -427 comp gate: a comp or coupon booking whose deal
+  // names a platform (or resolves to one for this creator) is
+  // refused when the creator set that platform x format cell
+  // paid-only. The refusal is a typed error the API entrypoint
+  // surfaces with its code, so every booking path (accept,
+  // selection, backfill, manager, deal) refuses identically.
+  // No set cell = no refusal: the global compOpen behavior is
+  // untouched.
+  if (kind === "comp" || kind === "coupon") {
+    const plat427 = platformRequiredOf226(offer) || resolvePlatform226(offer, creator, null).name;
+    const block427 = formatCompBlock427(creator, offer, plat427);
+    if (block427) {
+      const e427 = new Error(block427.message);
+      e427.statusCode = 400;
+      e427.code = block427.code;
+      throw e427;
+    }
+  }
   let redeemBy;
   if (laneOf(offer) === "open" && offer.windowEndAt) {
     redeemBy = new Date(Math.min(Date.parse(offer.windowEndAt), Date.parse(ts) + COMPLIANCE.visitWindowDays * DAY_MS)).toISOString();
@@ -14769,7 +14952,17 @@ async function createBookingForOffer({ offer, creator, via, applicationId = null
     // Free first campaign: Magpie takes nothing — the business
     // pays the creator's rate exactly, the creator keeps all of
     // it, and the platform fee is zero.
-    const math = freeFirstBooking ? freeFirstMath(Number(offer.cashRate)) : paidMath(Number(offer.cashRate));
+    // Build -427: when the offer names a platform and the
+    // creator set a rate for that platform's posts, the booking
+    // runs at the cell rate (the rate she listed for exactly
+    // this booking); paidMath and the 97/3 split are unchanged.
+    let cashRate427 = Number(offer.cashRate);
+    const platPaid427 = platformRequiredOf226(offer);
+    if (platPaid427) {
+      const cellPaid427 = formatCell427(creator, platPaid427, "post");
+      if (cellPaid427 && typeof cellPaid427.rate === "number") cashRate427 = cellPaid427.rate;
+    }
+    const math = freeFirstBooking ? freeFirstMath(cashRate427) : paidMath(cashRate427);
     booking.kind = "paid";
     // Phase C: the booking snapshots the offer's posting terms,
     // so the exact terms the creator accepted are the terms the
@@ -15882,7 +16075,7 @@ async function publicCreator(u, viewer, foundingPriority, marketContext, gateOpt
     // defaults true for legacy records, paidRate is a number or
     // null (null = no paid bookings at any price).
     profile: u.creator
-      ? { ...u.creator, university, primaryPlatform: primaryProfileOf(u.creator).platform, primaryPlatformLabel: primaryProfileOf(u.creator).label, primaryProfileUrl: primaryProfileOf(u.creator).url, compOpen: u.creator.compOpen !== false, couponOpen: u.creator.couponOpen !== false, affiliateOpen: u.creator.affiliateOpen === true, paidRate: typeof u.creator.paidRate === "number" && u.creator.paidRate > 0 ? u.creator.paidRate : null, licensingFee: typeof u.creator.licensingFee === "number" && u.creator.licensingFee > 0 ? u.creator.licensingFee : null, zip: undefined, audienceShots: (Array.isArray(u.creator.audienceShots) ? u.creator.audienceShots : []).map((s) => audienceShot327.publicAudShot327(s)), demographicShots: (Array.isArray(u.creator.demographicShots) ? u.creator.demographicShots : []).map((s) => audienceDemographics350.publicDemShot350(s)), ...(inOtherMarket ? { localAudiencePct: shareHere } : {}) }
+      ? { ...u.creator, university, primaryPlatform: primaryProfileOf(u.creator).platform, primaryPlatformLabel: primaryProfileOf(u.creator).label, primaryProfileUrl: primaryProfileOf(u.creator).url, compOpen: u.creator.compOpen !== false, couponOpen: u.creator.couponOpen !== false, affiliateOpen: u.creator.affiliateOpen === true, paidRate: typeof u.creator.paidRate === "number" && u.creator.paidRate > 0 ? u.creator.paidRate : null, formatRates: publicFormatRates427(u.creator), rateFrom: rateFrom427(u.creator), licensingFee: typeof u.creator.licensingFee === "number" && u.creator.licensingFee > 0 ? u.creator.licensingFee : null, zip: undefined, audienceShots: (Array.isArray(u.creator.audienceShots) ? u.creator.audienceShots : []).map((s) => audienceShot327.publicAudShot327(s)), demographicShots: (Array.isArray(u.creator.demographicShots) ? u.creator.demographicShots : []).map((s) => audienceDemographics350.publicDemShot350(s)), ...(inOtherMarket ? { localAudiencePct: shareHere } : {}) }
       : u.creator,
     // Multi-market listing (2026-11-01): every market this
     // creator is listed in, with the share that ranks them
@@ -16286,6 +16479,12 @@ async function publicProfilePayload(u) {
     couponOpen: c.couponOpen !== false,
     affiliateOpen: c.affiliateOpen === true,
     paidRate: typeof c.paidRate === "number" && c.paidRate > 0 ? c.paidRate : null,
+    // Build -427: the public rate card (set cells only) and the
+    // lowest bookable rate, so business surfaces can show
+    // per-format rates and a "from" price. Empty card = {} and
+    // rateFrom = the base rate: today's payload exactly.
+    formatRates: publicFormatRates427(c),
+    rateFrom: rateFrom427(c),
     licensingFee: typeof c.licensingFee === "number" && c.licensingFee > 0 ? c.licensingFee : null,
     localAudiencePct: c.localAudiencePct === undefined ? null : c.localAudiencePct,
     localAudienceSource: c.localAudienceSource || "Self-reported",
@@ -16451,6 +16650,10 @@ async function bookMePayload(u, viewer) {
     audienceBreakdown: full.audienceBreakdown,
     verificationSource: full.verificationSource,
     rateCard: full.rateCard,
+    // Build -427: the rate card cells + "from" rate ride the
+    // book-me payload from the same public profile source.
+    formatRates: full.formatRates,
+    rateFrom: full.rateFrom,
     pastWork: full.bestWork,
     channels: full.channels,
     showcase: full.showcase,
@@ -39777,6 +39980,19 @@ async function route(event) {
           c.paidRate = rate;
         }
       }
+      // Build -427: the per-format rate card. Same write
+      // discipline as paidRate: an omitted field keeps the
+      // stored card, the sanitizer drops unknown keys, holds
+      // each cell rate to the paid rate's own validation (this
+      // market's floor, the too-large cap), and coerces comp
+      // modes to the enum. Only the caller's own record is ever
+      // touched here.
+      if (b.formatRates !== undefined) {
+        const frRes427 = sanitizeFormatRates427(b.formatRates, paidFloorForMarket(user.market), currencySymbolForMarket(user.market));
+        if (frRes427.error) return err(400, frRes427.error);
+        changes.formatRates = [publicFormatRates427(user.creator), frRes427.formatRates];
+        c.formatRates = frRes427.formatRates;
+      }
       // Licensing fee (Jeff, 2026-10-26): optional, like the paid
       // rate. Null/empty means her comped posts cannot be licensed.
       // When set (any amount from $1: a license is a click, not a
@@ -45696,7 +45912,7 @@ async function route(event) {
       const b = parseBody(event);
       const targetCreator = b.creatorId ? await store.get(`user:${b.creatorId}`) : null;
       if (!targetCreator || targetCreator.role !== "creator" || targetCreator.status !== "approved" || isTester(targetCreator)) return err(400, "Target creator is not an approved creator");
-      const rate = Number(targetCreator.creator && targetCreator.creator.paidRate);
+      const rate = Number(formatRateFor427(targetCreator, platformRequiredOf226(b), "post"));
       if (!Number.isFinite(rate) || rate < paidFloorForMarket(targetCreator.market)) return err(400, "That creator has not listed a paid rate, so there is no paid booking to preview.");
       const math = paidMath(rate);
       return json(201, {
@@ -46735,6 +46951,12 @@ async function route(event) {
       if (touched380) { c.platformLinks = links380; c.audienceAccounts = normalizeAudienceAccounts(accounts380).accounts; changed.push("social handles"); }
     }
     if (b.paidRate !== undefined) { const old = c.paidRate; c.paidRate = b.paidRate === null || b.paidRate === "" ? null : Math.round(Number(b.paidRate) * 100) / 100; changed.push(`paid rate ($${old || 0} to $${c.paidRate || 0})`); }
+    // Build -427: the manager editor accepts the per-format
+    // rate card through the same sanitizer as the creator's own
+    // save, so a manager save can set it deliberately and can
+    // never clobber it by accident (the record is loaded whole
+    // and this field is only written when sent).
+    if (b.formatRates !== undefined) { const frRes427 = sanitizeFormatRates427(b.formatRates, paidFloorForMarket(creator.market), currencySymbolForMarket(creator.market)); if (frRes427.error) return err(400, frRes427.error); c.formatRates = frRes427.formatRates; changed.push("per-format rates"); }
     if (b.licensingFee !== undefined) { const old = c.licensingFee; c.licensingFee = b.licensingFee === null || b.licensingFee === "" ? null : Math.round(Number(b.licensingFee) * 100) / 100; changed.push(`license fee ($${old || 0} to $${c.licensingFee || 0})`); }
     if (Array.isArray(b.bestWork)) { c.bestWork = b.bestWork.map((x) => String(x).slice(0, 300)).slice(0, 10); changed.push("best-work links"); }
     if (Array.isArray(b.compCategories)) c.compCategories = b.compCategories.map((x) => String(x).slice(0, 60)).slice(0, 12);
@@ -48335,6 +48557,17 @@ async function route(event) {
       const platformRequired226 = normalizePlatformId226(b.platformRequired || b.platform || (b.terms && b.terms.platform ? (b.terms.platform.name || b.terms.platform) : null));
       if ((b.platformRequired || b.platform) && !platformRequired226) return err(400, "That platform is not one Magpie tracks. Name one of the platforms on the creator's profile.");
       if (platformRequired226) offer.platformRequired = platformRequired226;
+      // Build -427 comp gate at creation: a direct comp or
+      // coupon offer that names a platform the creator set
+      // paid-only for an implied format is refused here, in
+      // plain words, before anything is stored. A platform-less
+      // offer is exactly as before (the booking-time gate in
+      // createBookingForOffer still applies the creator's
+      // resolved platform).
+      if (targetCreator && (kind === "comp" || kind === "coupon")) {
+        const block427 = formatCompBlock427(targetCreator, offer, platformRequired226);
+        if (block427) return json(400, { error: block427.message, code: block427.code });
+      }
       // Outcome linkage (see normalizeSourceBrief): a create that
       // arrives from a briefed context stores the brief it came
       // from; a create without one stores nothing extra.
@@ -50513,7 +50746,10 @@ async function route(event) {
     if (standingState(creator) === "banned") return err(400, "That creator redeemed a comp and never posted, so they cannot be booked again.");
     if (standingState(creator) === "paused") return err(400, pausedPickMessage(creator));
     if (lateStreakPaused(creator)) return err(400, "That creator's new offers are paused for two weeks after three late posts in a row. Pick another creator for now.");
-    const rate = Number(creator.creator && creator.creator.paidRate);
+    // Build -427: a direct paid booking that names a platform
+    // runs at the creator's rate for that platform's posts when
+    // she set one; otherwise her base rate, exactly as before.
+    const rate = Number(formatRateFor427(creator, platformRequiredOf226(b), "post"));
     if (!Number.isFinite(rate) || rate < paidFloorForMarket(creator.market)) return err(400, "That creator has not listed a paid rate. Comp visits are always available; paid bookings need a creator who charges.");
     // Stripe Connect (2026-10-26): while the rail is live, a paid
     // booking charges the business's card on file at booking, so
@@ -53636,4 +53872,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, maybeRefileNewMarkets425, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest395: { pageSignupWelcomeEmail395 }, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __buildersForTest380: { mgrHandoffEmail380, managerApplicationRejectionEmail380, createManagerAccount380 }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, __bizappForTest402: { convertBizappToBusinessAccount402, runBizappConversion402, bizappLooksTest402 }, __test420: { classifyTestSignup420, stampTestExcluded420, TEST_SIGNUP_DOMAINS_420, TEST_SIGNUP_PATTERNS_420 }, __bizappForTest409: { approveBizappSend409, approvalEmailPlan284 }, claimsSignups294, etDayBounds294, etDateStr294, __notifForTest383: { notifyMarketPartners383, partnerMarkets383, enrichNoteActors383, partnerSignupNote383, notifyCreatorManager383 } };
+module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, maybeRefileNewMarkets425, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest395: { pageSignupWelcomeEmail395 }, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __buildersForTest380: { mgrHandoffEmail380, managerApplicationRejectionEmail380, createManagerAccount380 }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, formatRateFor427, formatCompFor427, formatCell427, sanitizeFormatRates427, publicFormatRates427, rateFrom427, formatCompBlock427, formatsImpliedBy427, FORMAT_RATE_PLATFORMS_427, FORMAT_RATE_FORMATS_427, rateCardFor, __bizappForTest402: { convertBizappToBusinessAccount402, runBizappConversion402, bizappLooksTest402 }, __test420: { classifyTestSignup420, stampTestExcluded420, TEST_SIGNUP_DOMAINS_420, TEST_SIGNUP_PATTERNS_420 }, __bizappForTest409: { approveBizappSend409, approvalEmailPlan284 }, claimsSignups294, etDayBounds294, etDateStr294, __notifForTest383: { notifyMarketPartners383, partnerMarkets383, enrichNoteActors383, partnerSignupNote383, notifyCreatorManager383 } };

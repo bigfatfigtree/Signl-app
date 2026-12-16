@@ -11076,7 +11076,7 @@ function feedCreatorCard226Html(c, opts) {
       ${total > 0 ? `<div class="fc372-tot"><b>${fmtFull(total)}</b> ${J226("total followers", "seguidores en total")}</div>` : ""}
       ${typeof k362LangsHtml === "function" ? k362LangsHtml(p.languages) : ""}
       ${cats ? `<div class="fc372-ints">${esc(cats)}</div>` : ""}
-      ${p.paidRate ? `<div class="fc372-rate"><span class="fc372-ratel">${J226("Paid booking", "Reserva pagada")}</span><span class="fc372-ratev">${sym}${fmtPrice(p.paidRate)}</span></div>` : `<div class="fc372-rate"><span class="fc372-ratel">${p.compOpen !== false ? J226("Comped visits open", "Visitas en cortesía abiertas") : J226("Paid bookings only", "Solo reservas pagadas")}</span></div>`}
+      ${p.paidRate ? `<div class="fc372-rate"><span class="fc372-ratel">${J226("Paid booking", "Reserva pagada")}</span><span class="fc372-ratev">${p.rateFrom && p.rateFrom < p.paidRate ? `${J226("from", "desde")} ${sym}${fmtPrice(p.rateFrom)}` : `${sym}${fmtPrice(p.paidRate)}`}</span></div>` : `<div class="fc372-rate"><span class="fc372-ratel">${p.compOpen !== false ? J226("Comped visits open", "Visitas en cortesía abiertas") : J226("Paid bookings only", "Solo reservas pagadas")}</span></div>`}
       ${compChip372Html(c)}
       ${c.music ? `<div class="fc372-ints" data-st-music="1">${esc((c.music.genres || []).join(" · "))}${c.music.fitLine ? `<div class="st-fitmuted" style="font-weight:800;margin-top:3px">${esc(c.music.fitLine)} ${typeof stSoonHtml === "function" ? stSoonHtml("fit") : ""}</div>` : ""}</div>` : ""}
       ${opts.preview ? "" : `<div class="u226-acts"><button type="button" class="btn u226-primary" onclick="startOffer('${c.userId}')">${J226("Book", "Reservar")} ${esc(first)}</button><button type="button" class="btn ghost u226-secondary" onclick="openCreatorProfile('${c.userId}')">${J226("See profile", "Ver perfil")}</button></div>`}
@@ -19089,7 +19089,7 @@ function ladderHtml(u) {
 function paidLaneBadgesHtml(p) {
   if (!p) return "";
   let out = "";
-  if (p.paidRate) out += ` <span class="badge tier">Paid bookings: ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}</span>`;
+  if (p.paidRate) out += ` <span class="badge tier">Paid bookings: ${p.rateFrom && p.rateFrom < p.paidRate ? `from ${currencySymbolForMarket(p.market)}${fmtPrice(p.rateFrom)}` : `${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}`}</span>`;
   if (p.licensingFee) out += ` <span class="badge tier">Licenses posts: ${currencySymbolForMarket(p.market)}${fmtPrice(p.licensingFee)}</span>`;
   out += p.compOpen === false
     ? ` <span class="badge warn">Paid visits only</span>`
@@ -22271,6 +22271,7 @@ function laneControlsHtml(c) {
       <details class="deal-details"><summary class="small muted">How the rate and license work</summary><p class="small muted" style="margin:6px 0 0">${rate ? `Magpie holds the payment, and payment lands within 48 hours after you complete the booking. The standard license lets the business repost your post and run it as an ad for 90 days from the post date, never longer, and never edited.` : "Change the rate to whatever you charge, then save. You keep 97%, and Magpie holds the payment, and payment lands within 48 hours after you complete the booking. Paid bookings turn on when a rate is saved. The standard license lets the business repost your post and run it as an ad for 90 days from the post date, never longer, and never edited."}</p></details>
       <p class="small" id="lane-range-line"></p>
     </div>
+    ${rateCard427Html(c)}
     <div class="lrow lane-row"><div><span class="lname">Run my post as an ad</span> <span class="lline" id="lane-fee-line">— ${esc(laneFeeLine(c || {}))}</span></div></div>
     <div class="lane-rate">
       <div class="lane-rate-flex"><input type="number" id="lane-fee" min="1" step="1" inputmode="numeric" placeholder="75" value="${feeShown}"><button type="button" class="btn small-btn" onclick="return laneFeeSave()">Save fee</button></div>
@@ -22281,6 +22282,61 @@ function laneControlsHtml(c) {
     ${payoutsStepHtml(c)}
   </div>`;
 }
+// ---------- Build -427: per-format rate card editor ----------
+// One rate per platform x format, plus a comp choice per cell.
+// A blank rate box means "same as my base rate"; the comp choice
+// starts at "Open to comped" (today's behavior). Only cells the
+// creator actually set are sent, and the save rides the same
+// PATCH /me/profile call as every other lane control. Creator
+// copy talks only about her own rate and her 97%: what a
+// business pays on their side never appears here.
+const RATECARD427_PLATFORMS = [["instagram", "Instagram"], ["tiktok", "TikTok"], ["youtube", "YouTube"], ["facebook", "Facebook"], ["x", "X"]];
+const RATECARD427_FORMATS = [["post", "Post"], ["story", "Story"], ["video", "Video"]];
+function rateCard427Html(c) {
+  const card = (c && c.formatRates && typeof c.formatRates === "object") ? c.formatRates : {};
+  const rows = RATECARD427_PLATFORMS.map(([pid, plabel]) => `
+    <div class="lane-rate" style="margin-top:12px">
+      <label style="font-weight:600">${plabel}</label>
+      ${RATECARD427_FORMATS.map(([fid, flabel]) => {
+        const cell = card[`${pid}:${fid}`] || {};
+        const rv = cell.rate === null || cell.rate === undefined ? "" : cell.rate;
+        const comp = cell.comp === "paid-only" || cell.comp === "comp-only" ? cell.comp : "both";
+        return `<div class="lane-rate-flex" style="margin-top:6px;align-items:center">
+          <span class="small" style="min-width:52px">${flabel}</span>
+          <input type="number" id="fr427-rate-${pid}-${fid}" min="0" step="1" inputmode="numeric" placeholder="Base rate" value="${rv}" aria-label="${plabel} ${flabel} rate" style="flex:0 1 104px;min-width:0">
+          <select id="fr427-comp-${pid}-${fid}" aria-label="${plabel} ${flabel} comped or paid" style="flex:1 1 auto;min-width:0">
+            <option value="both" ${comp === "both" ? "selected" : ""}>Open to comped</option>
+            <option value="paid-only" ${comp === "paid-only" ? "selected" : ""}>Paid only</option>
+            <option value="comp-only" ${comp === "comp-only" ? "selected" : ""}>Comped only</option>
+          </select>
+        </div>`;
+      }).join("")}
+    </div>`).join("");
+  return `<div class="lane-rate" id="ratecard427" style="margin-top:14px">
+    <label style="font-weight:600">Your rate by platform and format</label>
+    <p class="small muted" style="margin:4px 0 0">Want paid posts on one platform but comped stories on another? Set it here. A blank rate uses your base rate above. You keep 97% of every rate you set.</p>
+    ${rows}
+    <div class="lane-rate-flex" style="margin-top:10px"><button type="button" class="btn small-btn" onclick="return rateCardSave427()">Save rate card</button></div>
+  </div>`;
+}
+function rateCardSave427() {
+  const card = {};
+  for (const [pid] of RATECARD427_PLATFORMS) {
+    for (const [fid] of RATECARD427_FORMATS) {
+      const rEl = document.getElementById(`fr427-rate-${pid}-${fid}`);
+      const cEl = document.getElementById(`fr427-comp-${pid}-${fid}`);
+      if (!rEl || !cEl) continue;
+      const raw = String(rEl.value || "").trim();
+      const rate = raw === "" ? null : Math.round(Number(raw) * 100) / 100;
+      const comp = cEl.value === "paid-only" || cEl.value === "comp-only" ? cEl.value : "both";
+      if (rate !== null && (!Number.isFinite(rate) || rate <= 0)) { laneErr("Rates must be numbers above zero, or blank to use your base rate."); return false; }
+      if (rate !== null || comp !== "both") card[`${pid}:${fid}`] = { rate, comp };
+    }
+  }
+  laneSave({ formatRates: card });
+  return false;
+}
+
 // ---------- Connect Accounts: YouTube actions (2026-10-28) ----------
 // Connect is a full-page trip to Google and back (the server
 // answers /?yt=<status>); Sync now and Disconnect are in-place
@@ -34131,6 +34187,27 @@ function campaignRevealField(elId) {
   el.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
+// ---------- Build -427: composer mirror of paid-only cells ----------
+// The composer has no platform picker, so it cannot hide the
+// comped option per platform the way the server gate resolves
+// it. What it can do faithfully: tell the business up front
+// which of this creator's formats are paid-only, in the same
+// plain words the server refuses with. If a comped offer still
+// goes in against a paid-only format, the server's refusal
+// returns with code format_paid_only and lands in the
+// composer's form-error box on submit.
+function formatPaidOnlyNotice427(target) {
+  const fr = target && target.profile && target.profile.formatRates && typeof target.profile.formatRates === "object" ? target.profile.formatRates : {};
+  const PL = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook", x: "X" };
+  const FN = { post: "posts", story: "stories", video: "videos" };
+  const bits = [];
+  for (const [key, cell] of Object.entries(fr)) {
+    if (cell && cell.comp === "paid-only") { const [p, f] = key.split(":"); if (PL[p] && FN[f]) bits.push(`${PL[p]} ${FN[f]}`); }
+  }
+  if (!bits.length) return "";
+  return `<div class="notice blue" id="fr427-notice"><strong>Heads up:</strong> ${esc(target.name)} takes paid bookings only for ${esc(bits.join(", "))}. A comped or coupon offer for ${bits.length === 1 ? "that format" : "those formats"} will not go through. The cash option works for everything.</div>`;
+}
+
 // ---------- Build -97: Your campaigns prompts ----------
 // Real records only: no campaigns at all, or drafts waiting.
 // Anything else renders nothing.
@@ -34208,6 +34285,7 @@ async function loadCampaignSetup() {
     </div>
     ${mode === "direct" && !target && !(state.lineupTargets && state.lineupTargets.length) ? `<p class="small muted">Pick the creator in Find creators and tap Invite, or <a href="#" onclick="setComposerLane('open'); return false;">post an open call</a> and let creators apply.</p>` : ""}
     ${mode === "direct" && target ? `<div class="notice blue">Sending directly to <strong>${esc(target.name)}</strong>${target.profile.handle ? ` (@${esc(target.profile.handle)})` : ""}, ${esc(target.profile.tierBand || "")} tier. <a href="#" onclick="state.offerTarget=null; loadCampaignSetup(); return false;">Make it an open offer instead</a></div>` : ""}
+    ${mode === "direct" && target ? formatPaidOnlyNotice427(target) : ""}
     ${state.lineupTargets && state.lineupTargets.length ? `<div class="notice blue">Your Lineup: this one offer goes as a <strong>separate invite to each of the ${state.lineupTargets.length === 5 ? "five" : state.lineupTargets.length}</strong> — ${state.lineupTargets.map((t) => esc(t.name)).join(", ")}. Each creator visits on their own, exactly like any booking; nothing about the visits changes. <a href="#" onclick="state.lineupTargets=null; loadCampaignSetup(); return false;">Clear the Lineup and compose normally</a></div>` : ""}
     <form onsubmit="return createOfferV2(event)">
       <input type="hidden" id="o2-template" value="${dv(dft.template)}">
