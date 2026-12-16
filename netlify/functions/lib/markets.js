@@ -166,6 +166,28 @@
 // country set is unchanged, and all eight start NOT
 // live like every unlaunched market — founding
 // sign-ups only. Singapore stays the only live market.
+// Build -421 (Jeff, 2026-12-16): Salt Lake City joins the
+// roster as a founding market on Jeff's explicit order
+// (listed, NOT live — the triple-ask ruling: a listing
+// fix, not a launch). Salt Lake City already had four
+// Learn pages on the site but no market to choose; this
+// build closes that mirror anomaly. The entry mirrors a
+// standard US market exactly (Denver's shape): no
+// currency fields, so the USD founding book
+// ($199/$349/$699) and the $50 paid floor apply. It
+// carries its genuine metro-area city list (the Salt
+// Lake valley and the Davis County commuter corridor),
+// placed right after Denver. The shared-name discipline
+// was run programmatically against every other market's
+// name and city list: ZERO overlap. The roster is 86
+// markets across 21 countries (the United States is
+// already counted), and Salt Lake City starts NOT live
+// like every unlaunched market — founding sign-ups
+// only. NO market is live: the live flags stand empty
+// since Build -419. This build also backfills the
+// MARKET_COORDS points for the eight Build -418 England
+// markets, which shipped without them (the Build -364
+// invariant is that every market carries its point).
 
 const MARKETS = [
   {
@@ -423,6 +445,43 @@ const MARKETS = [
     label: "Denver, Colorado",
     country: "United States",
     cities: ["Denver", "Aurora", "Lakewood", "Arvada", "Westminster", "Thornton", "Centennial", "Boulder", "Longmont", "Broomfield", "Littleton", "Englewood", "Parker", "Castle Rock", "Commerce City", "Brighton", "Northglenn", "Golden", "Wheat Ridge", "Greenwood Village", "Lone Tree", "Louisville"],
+  },
+  {
+    // Build -421 (Jeff, 2026-12-16): Salt Lake City joins
+    // the roster as a founding market on Jeff's explicit
+    // order, LISTED only (see the header note). The entry
+    // is in the standard US shape (Denver, Honolulu): no
+    // currency fields, so the USD founding book
+    // ($199/$349/$699) and the $50 paid floor apply. The
+    // city list is the genuine Salt Lake City metro: the
+    // Salt Lake valley floor (West Valley City through
+    // Draper and Herriman), the east-bench towns
+    // (Cottonwood Heights, Holladay, Millcreek), Tooele
+    // (the third county of the Salt Lake City MSA), and
+    // the Davis County commuter corridor up to Layton, so
+    // a sign-up typing Sandy or Bountiful files into Salt
+    // Lake City the same way a Clarksville sign-up files
+    // into Nashville. Ogden and Provo are their own
+    // metros and are NOT in this list; they earn their
+    // own markets on genuine interest, per Jeff's
+    // standing rule. The shared-name discipline was run
+    // programmatically against every other market's name
+    // and city list (case-insensitive) and the final list
+    // has ZERO overlap — including against Honolulu,
+    // whose note (Build -345) deliberately left the
+    // Honolulu neighborhood "Salt Lake" out of its list
+    // as an ambiguous name; that exclusion stands, and
+    // bare "Salt Lake" is not in this market's list
+    // either (the anchor is "Salt Lake City"). Like
+    // every unlaunched market Salt Lake City starts NOT
+    // live (the live-flag default lives in router.js):
+    // it files and counts, it does not launch itself.
+    // The roster is 86 markets.
+    id: "salt-lake-city",
+    name: "Salt Lake City",
+    label: "Salt Lake City, Utah",
+    country: "United States",
+    cities: ["Salt Lake City", "West Valley City", "West Jordan", "South Jordan", "Sandy", "Draper", "Riverton", "Herriman", "Murray", "Taylorsville", "Midvale", "South Salt Lake", "Cottonwood Heights", "Holladay", "Millcreek", "Bountiful", "North Salt Lake", "Centerville", "Farmington", "Kaysville", "Layton", "Tooele"],
   },
   {
     id: "minneapolis",
@@ -3108,6 +3167,10 @@ const MARKET_STATES = {
   tampa: ["FL"],
   phoenix: ["AZ"],
   denver: ["CO"],
+  // Build -421: Salt Lake City carries ["UT"] so the UT
+  // state hint steers its metro towns (and the typed
+  // "Salt Lake City, UT" form) to this market.
+  "salt-lake-city": ["UT"],
   minneapolis: ["MN"],
   philadelphia: ["PA", "NJ", "DE"],
   pittsburgh: ["PA"],
@@ -3354,6 +3417,7 @@ const MARKET_COORDS = {
   "Tampa": [27.95, -82.46],
   "Phoenix": [33.45, -112.07],
   "Denver": [39.74, -104.99],
+  "Salt Lake City": [40.76, -111.89],
   "Minneapolis": [44.98, -93.27],
   "Philadelphia": [39.95, -75.17],
   "Pittsburgh": [40.44, -79.99],
@@ -3373,6 +3437,17 @@ const MARKET_COORDS = {
   "Edinburgh": [55.95, -3.19],
   "Belfast": [54.6, -5.93],
   "Birmingham": [52.48, -1.9],
+  // Build -421 backfill: the eight Build -418 England
+  // markets shipped without their points; the Build -364
+  // invariant is that every market carries one.
+  "Leeds": [53.8, -1.55],
+  "Liverpool": [53.41, -2.98],
+  "Bristol": [51.45, -2.59],
+  "Sheffield": [53.38, -1.47],
+  "Newcastle": [54.98, -1.61],
+  "Brighton": [50.82, -0.14],
+  "Nottingham": [52.95, -1.15],
+  "Oxford": [51.75, -1.26],
   "Dublin": [53.35, -6.26],
   "Amsterdam": [52.37, 4.9],
   "Copenhagen": [55.68, 12.57],
