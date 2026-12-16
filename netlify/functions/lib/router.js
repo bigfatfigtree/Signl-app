@@ -27463,7 +27463,7 @@ function pageViewsSummary319(rows, nowMs) {
 // with the summary the page-views handler already computes
 // from its one existing pageview: list. Ground truth: the
 // live files under the site repo's for/ folder, one entry
-// per page (202: 145 partners, 43 businesses, 13 music,
+// per page (226: 169 partners, 43 businesses, 13 music,
 // 1 agents & managers).
 // Build -397 refresh: the 18 international partner pages
 // committed after the -396 snapshot (baylis, bnc, bote,
@@ -27480,13 +27480,21 @@ function pageViewsSummary319(rows, nowMs) {
 // exactly like partner pages, and no tracking toggle
 // applies). First entry: Select. Data only: no new store
 // reads.
+// England + worldwide round 2 (2026-12-15): 24 more partner
+// pages (11 England filed by the England commit; 13 worldwide:
+// aceradio, adnsur, alliedmedia, centralfm, channels,
+// dailyguardian, dejaresco, hespress, lapatria, orcadian,
+// qradio, rebelmedia, theday). Data only: no new store reads.
 const PAGE_DIRECTORY396 = [
   {"slug": "6amcity", "name": "6AM City", "cat": "partner"},
   {"slug": "ace", "name": "ACE Radio", "cat": "partner"},
+  {"slug": "aceradio", "name": "ACE Radio Network", "cat": "partner"},
   {"slug": "acir", "name": "Grupo ACIR", "cat": "partner"},
+  {"slug": "adnsur", "name": "ADNSUR", "cat": "partner"},
   {"slug": "agora", "name": "Agora SA", "cat": "partner"},
   {"slug": "aim", "name": "AIM Group", "cat": "partner"},
   {"slug": "allied", "name": "Allied Media", "cat": "partner"},
+  {"slug": "alliedmedia", "name": "Allied Media (NZ)", "cat": "partner"},
   {"slug": "alphamedia", "name": "Alpha Media Holdings", "cat": "partner"},
   {"slug": "alterego", "name": "Alter Ego Media", "cat": "partner"},
   {"slug": "asiabroadcasting", "name": "Asia Broadcasting Corporation", "cat": "partner"},
@@ -27554,14 +27562,18 @@ const PAGE_DIRECTORY396 = [
   {"slug": "capitol", "name": "Capitol Broadcasting", "cat": "partner"},
   {"slug": "caxton", "name": "Caxton", "cat": "partner"},
   {"slug": "celtic", "name": "Celtic", "cat": "partner"},
+  {"slug": "centralfm", "name": "Central FM", "cat": "partner"},
+  {"slug": "channels", "name": "Channels Television", "cat": "partner"},
   {"slug": "cloudsmedia", "name": "Clouds Media Group", "cat": "partner"},
   {"slug": "community", "name": "Community Broadcasters", "cat": "partner"},
   {"slug": "connoisseur", "name": "Connoisseur Media", "cat": "partner"},
   {"slug": "correiodominho", "name": "Correio do Minho", "cat": "partner"},
   {"slug": "cromwell", "name": "Cromwell", "cat": "partner"},
+  {"slug": "dailyguardian", "name": "The Daily Guardian", "cat": "partner"},
   {"slug": "davis", "name": "Davis Broadcasting", "cat": "partner"},
   {"slug": "dcthomson", "name": "DC Thomson", "cat": "partner"},
   {"slug": "dee", "name": "Dee Radio Group", "cat": "partner"},
+  {"slug": "dejaresco", "name": "Dejaresco Group", "cat": "partner"},
   {"slug": "demediaexperts", "name": "De Media Experts", "cat": "partner"},
   {"slug": "denikn", "name": "Den\u00edk N", "cat": "partner"},
   {"slug": "dennikn", "name": "Denn\u00edk N", "cat": "partner"},
@@ -27580,6 +27592,7 @@ const PAGE_DIRECTORY396 = [
   {"slug": "gruporpp", "name": "Grupo RPP", "cat": "partner"},
   {"slug": "henneo", "name": "Henneo", "cat": "partner"},
   {"slug": "hermes", "name": "Hermes Comunicacions", "cat": "partner"},
+  {"slug": "hespress", "name": "Hespress", "cat": "partner"},
   {"slug": "hvg", "name": "HVG Kiad\u00f3", "cat": "partner"},
   {"slug": "iliffe", "name": "Iliffe Media", "cat": "partner"},
   {"slug": "impresa", "name": "Impresa", "cat": "partner"},
@@ -27593,6 +27606,7 @@ const PAGE_DIRECTORY396 = [
   {"slug": "keskisuomalainen", "name": "Keskisuomalainen", "cat": "partner"},
   {"slug": "kgmedia", "name": "KG Media", "cat": "partner"},
   {"slug": "ladepeche", "name": "La D\u00e9p\u00eache du Midi", "cat": "partner"},
+  {"slug": "lapatria", "name": "La Patria", "cat": "partner"},
   {"slug": "latvijasmediji", "name": "Latvijas Mediji", "cat": "partner"},
   {"slug": "lilly", "name": "Lilly Broadcasting", "cat": "partner"},
   {"slug": "lmcomm", "name": "LM Communications", "cat": "partner"},
@@ -27634,6 +27648,7 @@ const PAGE_DIRECTORY396 = [
   {"slug": "nzme", "name": "NZME", "cat": "partner"},
   {"slug": "ocm", "name": "One Caribbean Media", "cat": "partner"},
   {"slug": "olimpica", "name": "Organizaci\u00f3n Radial Ol\u00edmpica", "cat": "partner"},
+  {"slug": "orcadian", "name": "Orkney Media Group", "cat": "partner"},
   {"slug": "ouestfrance", "name": "Ouest-France", "cat": "partner"},
   {"slug": "pacificmedia", "name": "Pacific Media Group", "cat": "partner"},
   {"slug": "panjab", "name": "Panjab Radio", "cat": "partner"},
@@ -27646,11 +27661,13 @@ const PAGE_DIRECTORY396 = [
   {"slug": "prensaiberica", "name": "Prensa Ib\u00e9rica", "cat": "partner"},
   {"slug": "pressedruck", "name": "Mediengruppe Pressedruck", "cat": "partner"},
   {"slug": "pznews", "name": "Pforzheimer Zeitung", "cat": "partner"},
+  {"slug": "qradio", "name": "Q Radio", "cat": "partner"},
   {"slug": "radiokerry", "name": "Radio Kerry", "cat": "partner"},
   {"slug": "radiorama", "name": "Grupo Radiorama", "cat": "partner"},
   {"slug": "radioscoop", "name": "Groupe Radio SCOOP", "cat": "partner"},
   {"slug": "rbs", "name": "Grupo RBS", "cat": "partner"},
   {"slug": "rebel", "name": "Rebel Media", "cat": "partner"},
+  {"slug": "rebelmedia", "name": "Rebel Media (Queensland)", "cat": "partner"},
   {"slug": "ric", "name": "Grupo RIC", "cat": "partner"},
   {"slug": "richmondshire", "name": "Richmondshire Today", "cat": "partner"},
   {"slug": "rmf", "name": "Grupa RMF", "cat": "partner"},
@@ -27678,6 +27695,7 @@ const PAGE_DIRECTORY396 = [
   {"slug": "telstar", "name": "Telstar Mediagroep", "cat": "partner"},
   {"slug": "thairath", "name": "Thairath Group", "cat": "partner"},
   {"slug": "thebusinessdesk", "name": "TheBusinessDesk.com", "cat": "partner"},
+  {"slug": "theday", "name": "The Day Publishing", "cat": "partner"},
   {"slug": "thevoice", "name": "The Voice (North Devon)", "cat": "partner"},
   {"slug": "tsl", "name": "TSL Media", "cat": "partner"},
   {"slug": "tvlimburg", "name": "TV Limburg", "cat": "partner"},
