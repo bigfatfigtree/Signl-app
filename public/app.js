@@ -42818,7 +42818,13 @@ async function loadAdminOverview244() {
     // engagement field must be numeric, not just saves, or the
     // payload counts as preparing and the retry loop picks up
     // the rebuilt record instead of painting an empty card.
-    const dIncomplete283 = !!d && !d.preparing && (!(d.businesses && typeof d.businesses.approved === "number") || !(d.engagement && ["views", "likes", "comments", "shares", "saves", "total", "reportedPosts"].every((k) => typeof d.engagement[k] === "number")));
+    // Build -422: the Businesses side of the mirror completes
+    // too — ALL FOUR fields (signedUp, approved, founding,
+    // active) must be numeric, not just approved. The
+    // approved-only check let a payload missing signedUp or
+    // founding paint as ready, and those are the cards the
+    // health check kept finding blank (2026-12-15/16).
+    const dIncomplete283 = !!d && !d.preparing && (!(d.businesses && ["signedUp", "approved", "founding", "active"].every((k) => typeof d.businesses[k] === "number")) || !(d.engagement && ["views", "likes", "comments", "shares", "saves", "total", "reportedPosts"].every((k) => typeof d.engagement[k] === "number")));
     if (!d || d.preparing || dIncomplete283) {
       host.innerHTML = `<div class="panel"><h3 style="margin:0 0 6px">Overview</h3><p class="small muted" style="margin:0">Your numbers are being prepared. This page fills in on its own in a few minutes; nothing is missing, the first count is still running.</p></div>`;
       // The copy above promises the page fills in on its own,

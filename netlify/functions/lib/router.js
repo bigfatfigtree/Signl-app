@@ -1977,6 +1977,22 @@ async function loadAdminStatsSummary244() {
   try { return await store.get(ADMIN_STATS_SUMMARY_KEY); } catch (e) { return null; }
 }
 
+// Build -422: the Businesses section completeness predicate,
+// shared by the stats-overview serve guard and the refresh
+// freshness skip. The -283 guard required only
+// businesses.approved numeric (and -340 completed the
+// engagement section), so a stored record missing signedUp,
+// founding or active was certified "ready" by both guards
+// and served indefinitely — the exact cards the platform
+// health check kept finding blank (Businesses "Signed up"
+// blank 2026-12-15 and -16, "Founding" blank 2026-12-16).
+// A record is only whole when ALL FOUR Businesses fields
+// are finite numbers.
+function statsSummaryBusinessesOk422(rec) {
+  return !!rec && !!rec.businesses && typeof rec.businesses === "object"
+    && ["signedUp", "approved", "founding", "active"].every((k) => typeof rec.businesses[k] === "number" && Number.isFinite(rec.businesses[k]));
+}
+
 // Sign-up channel buckets for the growth section: the raw
 // channel strings buildSignupSourceWindows produces (UTM source,
 // else the ?src= tag, else "Direct / untagged") mapped onto the
@@ -2009,13 +2025,18 @@ async function refreshAdminStatsSummary244() {
   let finished = 0;
   let bizSignedUp = 0;
   let bizApproved = 0;
+  let bizFounding = 0;
+  let bizActive = 0;
   for (const u of all) {
     if (!u || isTester(u)) continue;
     if (u.role === "creator") {
       if (u.status === "approved") { approved += 1; if (profileCompleteOf(u)) finished += 1; }
       else if (u.status === "pending") pending += 1;
     } else if (u.role === "business") {
-      if (u.status === "approved") { bizSignedUp += 1; bizApproved += 1; }
+      if (u.status === "approved") {
+        bizSignedUp += 1; bizApproved += 1;
+        if (businessAccessState(u) === "active") bizActive += 1; else bizFounding += 1;
+      }
       else if (u.status === "pending") bizSignedUp += 1;
     }
   }
@@ -2042,12 +2063,36 @@ async function refreshAdminStatsSummary244() {
     businessesFounding: m.businessesFounding,
     businessesActive: m.businessesActive,
   })).sort((a, b) => ((b.name === "Nashville" ? 1 : 0) - (a.name === "Nashville" ? 1 : 0)) || b.creatorsApproved - a.creatorsApproved || String(a.name).localeCompare(String(b.name)));
+  // Build -422: Founding and Active are counted in the SAME
+  // pass as Signed up and Approved (business, approved,
+  // testers out, split by businessAccessState). They used to
+  // be summed from the adminMarketRows projection, whose
+  // per-market business counts carry no tester exclusion —
+  // so the band's Founding/Active counted tester and fixture
+  // businesses the rest of the band (and Admin Home) exclude,
+  // reading 31 founding + 201 active against 27 real
+  // businesses on 2026-12-15. The per-market TABLE below
+  // still projects the market rows untouched (that is the
+  // Markets surface's own view); the headline band now
+  // counts real businesses only, like every other figure
+  // Jeff sees.
   const businesses = {
     signedUp: bizSignedUp,
     approved: bizApproved,
-    founding: markets.reduce((s, m) => s + (m.businessesFounding || 0), 0),
-    active: markets.reduce((s, m) => s + (m.businessesActive || 0), 0),
+    founding: bizFounding,
+    active: bizActive,
   };
+  // Build -422: the record this compute writes is the ONLY
+  // source the Overview paints from, and the serve guard
+  // (statsSummaryBusinessesOk422 + the engagement check)
+  // refuses any record whose Businesses or Engagement fields
+  // are not all finite numbers. Coerce every one of those
+  // fields here, at write time, so the stored record is
+  // always complete-shape: a market row or aggregate that
+  // ever yields a non-number lands as an honest 0 in the
+  // record, never as a missing field the guards then have
+  // to reject (or, before -422, silently serve).
+  for (const k of ["signedUp", "approved", "founding", "active"]) if (!Number.isFinite(businesses[k])) businesses[k] = 0;
   // Growth: claims per day from creator createdAt over the
   // stored user list, approvals per day from the day rollups'
   // application_approved tally (the event log's own count, the
@@ -2180,6 +2225,9 @@ async function refreshAdminStatsSummary244() {
     total: postTotals.total,
     reportedPosts: postTotals.reportedPosts,
   };
+  // Build -422: same write-time coercion as the Businesses
+  // section above — every engagement field finite, always.
+  for (const k of ["views", "likes", "comments", "shares", "saves", "total", "reportedPosts"]) if (!Number.isFinite(engagement[k])) engagement[k] = 0;
   // Revenue: the figures the Revenue view already derives
   // (ccPrep + ccMoneyAgg over the charge ledger and the books).
   // Collected is the charge-ledger net; the founding pipeline
@@ -2225,7 +2273,11 @@ async function runAdminStatsSummary244(opts) {
   if (prev && prev.startedAt && Date.now() - Date.parse(prev.startedAt) < 60 * 1000) return { skipped: "in-flight", startedAt: prev.startedAt };
   if (!force) {
     const rec = await loadAdminStatsSummary244();
-    if (rec && rec.computedAt && Date.now() - Date.parse(rec.computedAt) < 4 * 60 * 1000) return { skipped: "fresh", computedAt: rec.computedAt };
+    // Build -422: a partial record never counts as fresh —
+    // freshness requires the complete Businesses shape too,
+    // so a damaged record is rebuilt on the next refresh
+    // pass instead of riding out its freshness window.
+    if (rec && rec.computedAt && statsSummaryBusinessesOk422(rec) && Date.now() - Date.parse(rec.computedAt) < 4 * 60 * 1000) return { skipped: "fresh", computedAt: rec.computedAt };
   }
   const startedAt = nowIso();
   await store.set(stampKey, { startedAt, ok: false }).catch(() => {});
@@ -42071,8 +42123,17 @@ async function route(event) {
       // serving a band where one card renders empty.
       const engOk340 = !!rec && !!rec.engagement && typeof rec.engagement === "object"
         && ["views", "likes", "comments", "shares", "saves", "total", "reportedPosts"].every((k) => numOk(rec.engagement[k]));
+      // Build -422: the Businesses check now requires the
+      // WHOLE section (statsSummaryBusinessesOk422: signedUp,
+      // approved, founding, active all numeric), not just
+      // approved. The approved-only check let a record
+      // missing signedUp/founding serve as ready forever —
+      // those are the cards the health check found blank on
+      // 2026-12-15/16. A record short of the full shape
+      // counts as absent: preparing state + a rebuild.
       const recOk = !!rec && typeof rec === "object" && !!rec.creators && typeof rec.creators === "object" && Number.isFinite(Date.parse(rec.computedAt || ""))
         && !!rec.businesses && typeof rec.businesses === "object" && numOk(rec.businesses.approved)
+        && statsSummaryBusinessesOk422(rec)
         && engOk340
         && !!rec.activity && typeof rec.activity === "object"
         && !!rec.revenue && typeof rec.revenue === "object";
