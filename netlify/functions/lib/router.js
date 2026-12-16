@@ -39419,9 +39419,13 @@ async function route(event) {
   // Facebook app credentials absent, start bounces back
   // ?fb=unavailable and the Profile row keeps its "in review
   // with Meta" wording; nothing here can run against real Meta
-  // until App Review approves the Pages permissions
-  // (pages_show_list, pages_read_engagement, read_insights) and
-  // the credentials land in env. The callback stores every
+  // until App Review approves the Pages permissions and the
+  // credentials land in env. (Build -431 addition 2: the scope
+  // actually requested is pages_show_list + pages_read_engagement
+  // only — read_insights is absent from this app's portal
+  // permission list and requesting it broke the dialog; the
+  // geography lane stays dark until it is added there.) The
+  // callback stores every
   // granted Page (tokens server-side only) and connects the
   // first; the page route switches the selection.
 

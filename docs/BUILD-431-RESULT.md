@@ -325,3 +325,11 @@ failed** (30/0 before the addition, +8 new assertions).
   walk) when it is next touched. Flagged here rather than
   silently edited, since the brief scoped edits to
   verify-build431.
+
+## Addition 2 (Jeff, Dec 16 ~16:40 ET, from the live Facebook connect diagnosis): Facebook scopes trimmed
+
+Jeff's Meta portal shows pages_show_list and pages_read_engagement as "Ready for testing" for the Facebook app, but read_insights does not exist in the app's permission list at all. Requesting it made Facebook reject the whole OAuth dialog with "Invalid Scopes", blocking Facebook connect entirely (Jeff hit this live, after the earlier App Domains red herring was ruled out).
+
+Change: FACEBOOK_SCOPES in netlify/functions/lib/platform-connect.js is now "pages_show_list,pages_read_engagement" (read_insights dropped), with the full story commented at the constant, plus a matching one-line correction in the router's Facebook lane comment. Nothing else changed: connect, the Page list, Page selection and follower counts all work on the two granted permissions. The read_insights-powered geography lane (fetchFacebookAudienceCities, page_follows_city) already degrades to its plain no_data/error states when insights cannot be read, so Facebook city verification simply stays dark until read_insights is added to the app in the portal; restoring the scope then is a one-line change.
+
+Verify: verify-build404's two scope pins were updated to assert exactly the two granted scopes and the absence of read_insights (both pins, including the "exactly the three scopes" count pin, now assert the two-scope URL); the suite reads 28 passed / 2 failed, identical to its pristine-base result — the 2 failures are its pre-existing supersession pins (router store.get count from the -404 era, the -411 stamp pin). verify-build431 still 38/0; verify-platformconnect unchanged at 36/9 (same classified set as the addition-1 review).
