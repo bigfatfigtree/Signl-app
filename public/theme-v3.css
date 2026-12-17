@@ -4352,3 +4352,30 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
   .ct434 .ct434-title { font-size: 26px; }
   .ct434 .ct434-big { font-size: 34px; }
 }
+
+/* Build -434 Tools package (second piece): forms and documents
+   for Business Tools, Roster Tools, Street Team Tools and the
+   Creator Tools resources. Same .ct434 scope and palette. */
+.ct434 .ct434-lab { display: block; font-size: 13px; font-weight: 700; color: #334155; margin: 14px 0 6px; }
+.ct434 .ct434-in { width: 100%; box-sizing: border-box; appearance: none; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #fff; color: #0f2233; font-size: 15px; padding: 11px 12px; line-height: 1.35; }
+.ct434 .ct434-in:focus { outline: none; border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2,132,199,.15); }
+.ct434 select.ct434-in { padding-right: 30px; }
+.ct434 .ct434-doc { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; font-size: 14px; line-height: 1.7; color: #1e293b; margin-top: 12px; overflow-wrap: break-word; }
+.ct434 .ct434-docsm { font-size: 13.5px; line-height: 1.6; }
+.ct434 .ct434-checkrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid #edf1f6; }
+.ct434 .ct434-checkrow:first-child { border-top: none; padding-top: 2px; }
+.ct434 .ct434-checktx { font-size: 14px; color: #334155; line-height: 1.5; }
+.ct434 .ct434-yn { display: flex; gap: 14px; flex: 0 0 auto; font-size: 14px; font-weight: 600; }
+.ct434 .ct434-yn input { width: 18px; height: 18px; accent-color: #0284c7; }
+.ct434 .ct434-checkrow input[type="checkbox"] { width: 22px; height: 22px; accent-color: #0284c7; flex: 0 0 auto; }
+.ct434 .ct434-raterow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid #edf1f6; font-size: 14.5px; }
+.ct434 .ct434-raterow:first-of-type { border-top: none; }
+.ct434 .ct434-ratein { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: #475569; }
+.ct434 .ct434-ratein input { width: 96px; box-sizing: border-box; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 8px 10px; font-size: 15px; color: #0f2233; background: #fff; }
+.ct434 .ct434-ratein input:focus { outline: none; border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2,132,199,.15); }
+.ct434 .ct434-seg { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.ct434 .ct434-segbtn { appearance: none; cursor: pointer; border: 1.5px solid #cbd5e1; background: #fff; color: #334155; border-radius: 12px; padding: 9px 14px; font-size: 14px; font-weight: 700; }
+.ct434 .ct434-segbtn.on { border-color: #0284c7; background: #e0f2fe; color: #075985; }
+.ct434 .ct434-tick { appearance: none; flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #cbd5e1; background: #fff; color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; margin-top: 2px; padding: 0; }
+.ct434 .ct434-tick.on { background: linear-gradient(135deg,#006afc,#03c9ab); border-color: transparent; }
+.ct434 .ct434-alertcard { border-left: 5px solid #dc2626; background: linear-gradient(180deg,#fef2f2,#ffffff); }
