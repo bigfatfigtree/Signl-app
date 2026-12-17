@@ -8908,6 +8908,14 @@ function publicUser(u) {
         rest.business.planMinMonths = bookPlan.minMonths;
       }
     }
+    // Build -435: Jeff's custom price terms ride the payload as
+    // a server-generated plain-words view, so Admin and the
+    // business's own dashboard render the same lines from the
+    // same structure that prices the month.
+    if (rest.business.customTerms) {
+      const ctv = customTermsView(rest.business);
+      if (ctv) rest.business.customTermsView = ctv;
+    }
   }
   if (rest.role === "creator" && rest.creator) {
     rest.creator = { ...rest.creator };
@@ -23578,7 +23586,8 @@ async function monthlyReceiptExportFor(bizUser, monthKey) {
   const charge = planChargeFor(biz, monthKey);
   const creditTotal = plan && typeof plan.foundingCredit === "number" ? plan.foundingCredit : 100;
   let creditState;
-  if (biz.accessState !== "active" || !biz.activatedAt) creditState = { state: "banked", total: creditTotal, appliedThisMonth: 0, line: `Your $${creditTotal} founding credit is banked and unused. It comes off your first charged month when your business activates. Nothing has been charged.` };
+  if (charge.customTerms) creditState = { state: "custom", total: 0, appliedThisMonth: 0, line: `Custom terms set by Magpie covered this month. Your plan charge for the month was $${fmtMoneyS(charge.amount)}.` };
+  else if (biz.accessState !== "active" || !biz.activatedAt) creditState = { state: "banked", total: creditTotal, appliedThisMonth: 0, line: `Your $${creditTotal} founding credit is banked and unused. It comes off your first charged month when your business activates. Nothing has been charged.` };
   else if (charge.recorded && charge.credit > 0) creditState = { state: "applied", total: creditTotal, appliedThisMonth: charge.credit, line: `Your $${creditTotal} founding credit was applied this month. You were charged $${fmtMoneyS(charge.amount)} for the plan this month.` };
   else if (charge.recorded && monthKey > monthKeyOf(biz.activatedAt)) creditState = { state: "used", total: creditTotal, appliedThisMonth: 0, line: `Your $${creditTotal} founding credit was used in your first charged month (${monthLabelOf(monthKeyOf(biz.activatedAt))}). This month's plan charge was $${fmtMoneyS(charge.amount)}.` };
   else creditState = { state: "banked", total: creditTotal, appliedThisMonth: 0, line: `Your $${creditTotal} founding credit is banked and unused. It comes off your first charged month.` };
@@ -30527,15 +30536,211 @@ function tallyWindowEndMs(monthKey) {
 // later months carry the plan price. No activation record
 // covering the month means the charge is unrecorded, and the
 // score stays Forming rather than guessing a price.
+// ---------- Custom price terms (Build -435, Jeff, 2026-12-17) ----------
+// Jeff's manual discount control. From a business's record in
+// Admin he can set custom price terms on ANY business account:
+// a free account (in full, or free for a set period), a percent
+// off the plan price, a fixed dollar amount off, or a flat
+// monthly rate, including stepped chains (free first, then one
+// rate, then another). Every period carries the dates Jeff sets
+// himself: a start (now, at launch, or a date he picks, plus a
+// whole-month offset from that start point) and an end (after a
+// number of months, on a date, or no end date at all). The terms
+// live on the business record (business.customTerms, with an
+// append-only business.customTermsLog of who set what, when).
+// The plain-words rendering is generated HERE from the stored
+// structure, so Admin, the business's own dashboard and the
+// monthly receipt can never tell two different stories.
+// planChargeFor reads the same structure: a calendar month bills
+// at the terms in place on the LAST day of that month; a month
+// no period covers bills at the standard plan price (with the
+// founding credit in the activation month, as before). When a
+// period covers a month, the founding credit does not also
+// apply to that month: one discount per month, Jeff's terms win.
+const CUSTOM_TERMS_KINDS = ["free", "percent", "amount", "flat"];
+const CUSTOM_TERMS_MAX_PERIODS = 6;
+const CT_MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function ctDateOk(s) {
+  return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s + "T12:00:00Z"));
+}
+function ctDateStr(y, m, d) {
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+function ctAddMonths(s, n) {
+  const parts = String(s).split("-").map(Number);
+  const total = parts[0] * 12 + (parts[1] - 1) + n;
+  const ny = Math.floor(total / 12);
+  const nm = (total % 12) + 1;
+  const lastDay = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+  return ctDateStr(ny, nm, Math.min(parts[2], lastDay));
+}
+function ctAddDays(s, n) {
+  const t = new Date(Date.parse(s + "T12:00:00Z") + n * 86400000);
+  return ctDateStr(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+}
+function ctFmtDate(s) {
+  if (!ctDateOk(s)) return "";
+  const parts = String(s).split("-").map(Number);
+  return `${CT_MONTH_NAMES[parts[1] - 1]} ${parts[2]}, ${parts[0]}`;
+}
+function ctMonthLastDay(monthKey) {
+  const parts = String(monthKey || "").split("-").map(Number);
+  if (parts.length < 2 || !parts[0] || !parts[1]) return null;
+  const last = new Date(Date.UTC(parts[0], parts[1], 0)).getUTCDate();
+  return ctDateStr(parts[0], parts[1], last);
+}
+// The date a period's clock starts from, before its month
+// offset: the picked date, the launch date Jeff set on the terms
+// (falling back to the account's activation date), or the day
+// the terms were saved for "now".
+function ctAnchorDate(biz, terms, period) {
+  if (period.startType === "date") return period.startDate || null;
+  if (period.startType === "launch") {
+    if (terms.launchDate) return terms.launchDate;
+    if (biz && biz.activatedAt) return String(biz.activatedAt).slice(0, 10);
+    return null;
+  }
+  return terms.setAt ? String(terms.setAt).slice(0, 10) : null;
+}
+function ctPeriodSpan(biz, terms, period) {
+  const anchor = ctAnchorDate(biz, terms, period);
+  if (!anchor) return null;
+  const start = ctAddMonths(anchor, period.startOffsetMonths || 0);
+  let end = null;
+  if (period.endType === "months") end = ctAddDays(ctAddMonths(start, period.months), -1);
+  else if (period.endType === "date") end = period.endDate || null;
+  return { start, end };
+}
+function customTermsForMonth(biz, monthKey) {
+  const terms = biz && biz.customTerms;
+  if (!terms || !Array.isArray(terms.periods) || !terms.periods.length) return null;
+  const lastDay = ctMonthLastDay(monthKey);
+  if (!lastDay) return null;
+  for (const period of terms.periods) {
+    const span = ctPeriodSpan(biz, terms, period);
+    if (span && lastDay >= span.start && (span.end === null || lastDay <= span.end)) return { period, span };
+  }
+  return null;
+}
+function customTermPrice(period, listPrice) {
+  if (!period) return null;
+  if (period.kind === "free") return 0;
+  if (period.kind === "flat") return typeof period.value === "number" ? roasRound2(period.value) : null;
+  if (typeof listPrice !== "number" || !Number.isFinite(listPrice)) return null;
+  if (period.kind === "percent") return roasRound2(Math.max(0, listPrice * (1 - period.value / 100)));
+  if (period.kind === "amount") return roasRound2(Math.max(0, listPrice - period.value));
+  return null;
+}
+function ctMoney(n) {
+  const v = Number(n) || 0;
+  return Number.isInteger(v) ? `$${v}` : `$${v.toFixed(2)}`;
+}
+function ctPeriodLine(biz, terms, period, idx) {
+  const lead = idx === 0 ? "" : "Then ";
+  const span = ctPeriodSpan(biz, terms, period);
+  let what;
+  if (period.kind === "free") what = "Free";
+  else if (period.kind === "flat") what = `${ctMoney(period.value)} a month`;
+  else if (period.kind === "percent") what = `${period.value}% off your plan price`;
+  else what = `${ctMoney(period.value)} off your plan price each month`;
+  if (span) {
+    if (span.end) return `${lead}${what} from ${ctFmtDate(span.start)} through ${ctFmtDate(span.end)}.`;
+    return `${lead}${what} from ${ctFmtDate(span.start)}, with no end date set.`;
+  }
+  // No datable anchor yet (launch-anchored, no launch date set
+  // and the account has not activated): say it in launch words.
+  const startWords = period.startType === "launch"
+    ? (period.startOffsetMonths ? `starting ${period.startOffsetMonths} month${period.startOffsetMonths === 1 ? "" : "s"} after launch` : "starting at launch")
+    : period.startType === "date" && period.startDate
+      ? `from ${ctFmtDate(period.startDate)}`
+      : "starting now";
+  if (period.endType === "months") return `${lead}${what} for ${period.months} month${period.months === 1 ? "" : "s"}, ${startWords}.`;
+  if (period.endType === "date" && period.endDate) return `${lead}${what}, ${startWords}, through ${ctFmtDate(period.endDate)}.`;
+  return `${lead}${what}, ${startWords}, with no end date set.`;
+}
+function customTermsView(biz) {
+  const terms = biz && biz.customTerms;
+  if (!terms || !Array.isArray(terms.periods) || !terms.periods.length) return null;
+  const lines = terms.periods.map((p, i) => ctPeriodLine(biz, terms, p, i));
+  if (terms.note) lines.push(terms.note);
+  return { lines, note: terms.note || "", launchDate: terms.launchDate || null, setAt: terms.setAt || null, setBy: terms.setBy || null };
+}
+function validCustomTerms(raw) {
+  if (raw === null) return { ok: true, terms: null };
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, error: "Terms must be an object" };
+  const periodsIn = Array.isArray(raw.periods) ? raw.periods : null;
+  if (!periodsIn || !periodsIn.length) return { ok: false, error: "Add at least one price period, or clear the terms instead" };
+  if (periodsIn.length > CUSTOM_TERMS_MAX_PERIODS) return { ok: false, error: `At most ${CUSTOM_TERMS_MAX_PERIODS} price periods` };
+  const money = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 && n <= 100000 ? Math.round(n * 100) / 100 : "invalid";
+  };
+  const periods = [];
+  for (const p of periodsIn) {
+    if (!p || typeof p !== "object" || Array.isArray(p)) return { ok: false, error: "Each price period must be an object" };
+    if (!CUSTOM_TERMS_KINDS.includes(p.kind)) return { ok: false, error: "Each period needs a kind: free, percent off, amount off, or a flat rate" };
+    const out = { kind: p.kind, value: null, startType: "launch", startDate: null, startOffsetMonths: 0, endType: "indefinite", months: null, endDate: null };
+    if (p.kind === "percent") {
+      const n = Number(p.value);
+      if (!Number.isFinite(n) || n <= 0 || n > 100) return { ok: false, error: "Percent off must be between 1 and 100" };
+      out.value = Math.round(n * 100) / 100;
+    }
+    if (p.kind === "amount") {
+      const v = money(p.value);
+      if (v === "invalid" || v <= 0) return { ok: false, error: "Amount off must be a dollar amount above 0" };
+      out.value = v;
+    }
+    if (p.kind === "flat") {
+      const v = money(p.value);
+      if (v === "invalid") return { ok: false, error: "Flat rate must be a dollar amount, 0 or more" };
+      out.value = v;
+    }
+    if (["now", "launch", "date"].includes(p.startType)) out.startType = p.startType;
+    if (out.startType === "date") {
+      if (!ctDateOk(p.startDate)) return { ok: false, error: "A period that starts on a date needs that date" };
+      out.startDate = p.startDate;
+    }
+    const off = Number(p.startOffsetMonths || 0);
+    if (!Number.isInteger(off) || off < 0 || off > 36) return { ok: false, error: "Start offset must be a whole number of months, 0 to 36" };
+    out.startOffsetMonths = off;
+    if (["months", "date", "indefinite"].includes(p.endType)) out.endType = p.endType;
+    if (out.endType === "months") {
+      const m = Number(p.months);
+      if (!Number.isInteger(m) || m < 1 || m > 60) return { ok: false, error: "A period's length must be a whole number of months, 1 to 60" };
+      out.months = m;
+    }
+    if (out.endType === "date") {
+      if (!ctDateOk(p.endDate)) return { ok: false, error: "A period that ends on a date needs that date" };
+      out.endDate = p.endDate;
+    }
+    periods.push(out);
+  }
+  const launchDate = raw.launchDate ? String(raw.launchDate) : null;
+  if (launchDate !== null && !ctDateOk(launchDate)) return { ok: false, error: "Launch date must be a real date" };
+  const note = typeof raw.note === "string" ? raw.note.trim().slice(0, 500) : "";
+  return { ok: true, terms: { periods, launchDate, note } };
+}
+
 function planChargeFor(biz, monthKey) {
   const b = biz || {};
   const planId = b.planId || b.plan || null;
   const plan = planId ? planById(planId) : null;
   const listPrice = typeof b.planPriceMonthly === "number" ? b.planPriceMonthly : plan ? plan.priceMonthly : null;
-  if (typeof listPrice !== "number" || !Number.isFinite(listPrice)) return { amount: null, credit: 0, recorded: false };
   if (b.accessState !== "active" || !b.activatedAt) return { amount: null, credit: 0, recorded: false };
   const actMonth = monthKeyOf(b.activatedAt);
   if (!actMonth || monthKey < actMonth) return { amount: null, credit: 0, recorded: false };
+  // Build -435: Jeff's custom terms, when a period covers this
+  // month, set the month's price outright (the founding credit
+  // does not stack on a covered month). Free and flat periods
+  // price without a plan price; percent and amount periods need
+  // one and fall through to the standard path without it.
+  const ct = customTermsForMonth(b, monthKey);
+  if (ct) {
+    const price = customTermPrice(ct.period, listPrice);
+    if (typeof price === "number" && Number.isFinite(price)) return { amount: roasRound2(price), credit: 0, recorded: true, customTerms: true };
+  }
+  if (typeof listPrice !== "number" || !Number.isFinite(listPrice)) return { amount: null, credit: 0, recorded: false };
   if (monthKey === actMonth) {
     const credit = plan && typeof plan.foundingCredit === "number" ? plan.foundingCredit : 100;
     const first = plan && typeof plan.firstMonthPriceMonthly === "number" ? Math.min(plan.firstMonthPriceMonthly, listPrice) : Math.max(0, listPrice - credit);
@@ -46211,6 +46416,30 @@ async function route(event) {
       await store.set(`user:${target.id}`, target);
       await logEvent({ type: "business_discount_setting_updated", actorId: user.id, actorRole: "admin", subjectId: target.id, market: target.market, data: { enabled: v.enabled, pct: v.pct } });
       return json(200, { business: { userId: target.id, discount: discountSettingOf(target.business) } });
+    }
+    // Admin: set (or clear) Jeff's custom price terms on a
+    // business account (Build -435). Free periods, percent or
+    // dollar discounts, flat and stepped rates, each with the
+    // start and end Jeff picks. The stored structure prices the
+    // month in planChargeFor and renders, from the same code,
+    // the plain-words lines the business sees on its own side.
+    // terms: null clears. Every change is kept in the record's
+    // customTermsLog and the event log.
+    if (method === "POST" && seg[1] === "custom-terms") {
+      const b = parseBody(event);
+      const target = b.userId ? await store.get(`user:${b.userId}`) : null;
+      if (!target || target.role !== "business" || !target.business) return err(404, "Business not found");
+      const v = validCustomTerms(b.terms === undefined ? null : b.terms);
+      if (!v.ok) return err(400, v.error);
+      const stored = v.terms ? { ...v.terms, setAt: nowIso(), setBy: user.email || user.id } : null;
+      const view = stored ? customTermsView({ ...target.business, customTerms: stored }) : null;
+      const log = (Array.isArray(target.business.customTermsLog) ? target.business.customTermsLog : []).slice(-9);
+      log.push({ at: nowIso(), by: user.email || user.id, action: stored ? "set" : "cleared", lines: view ? view.lines : [] });
+      target.business = { ...target.business, customTerms: stored, customTermsLog: log };
+      target.updatedAt = nowIso();
+      await store.set(`user:${target.id}`, target);
+      await logEvent({ type: "business_custom_terms_updated", actorId: user.id, actorRole: "admin", subjectId: target.id, market: target.market, data: { cleared: !stored, lines: view ? view.lines : [], launchDate: stored ? stored.launchDate : null } });
+      return json(200, { business: { userId: target.id, customTerms: stored, customTermsView: view } });
     }
     // Business Preview dashboard (Jeff, 2026-10-19): the business
     // home - booked creators, visit codes, redemption, the post

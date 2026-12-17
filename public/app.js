@@ -26963,21 +26963,43 @@ function foundingFirstMonthCardHtml(u) {
   </section>`;
 }
 
+function customTermsCardHtml(u) {
+  const view = u && u.business && u.business.customTermsView;
+  if (!view || !view.lines || !view.lines.length) return "";
+  return `<section class="panel" style="margin-top:14px">
+    <p class="ui-kicker">Your terms</p>
+    <h3 style="margin-top:4px">Your rate, in writing</h3>
+    ${view.lines.map((l) => `<p style="margin:6px 0"><strong>${esc(l)}</strong></p>`).join("")}
+    <p class="small muted">These terms are on your account and replace the standard plan pricing while they are in place.</p>
+  </section>`;
+}
+
 function foundingStatusCardHtml(u) {
   const bz = u.business || {};
   const plan = foundingPlan();
   const planName = bz.planName || (plan ? plan.name : "Founding");
   const credit = plan && typeof plan.foundingCredit === "number" ? plan.foundingCredit : 100;
   const visits = plan ? plan.visitsPerMonth : null;
+  // Build -435: when Jeff has set custom price terms on this
+  // account, the card shows those terms in the server's plain
+  // words instead of the standard plan price and founding
+  // credit rows, so the account can never read two prices.
+  const ctv = bz.customTermsView && Array.isArray(bz.customTermsView.lines) && bz.customTermsView.lines.length ? bz.customTermsView : null;
+  const panelRows = ctv
+    ? `<div class="ui-row"><span class="k">Plan</span><span class="v">${esc(planName)}</span></div>
+      ${ctv.lines.map((line, i) => `<div class="ui-row"><span class="k">${i === 0 ? "Your terms" : ""}</span><span class="v">${esc(line)}</span></div>`).join("")}
+      ${visits ? `<div class="ui-row"><span class="k">Creator visits</span><span class="v">${visits} a month once your market opens</span></div>` : ""}
+      <div class="ui-row"><span class="k">Payment</span><span class="v">Nothing due now</span></div>`
+    : `<div class="ui-row"><span class="k">Plan</span><span class="v">${esc(planName)}${plan ? ` &middot; $${fmtPrice(plan.priceMonthly)}/mo` : ""} &middot; founding rate held while your plan stays active</span></div>
+      <div class="ui-row"><span class="k">Founding credit</span><span class="v">$${fmtPrice(credit)} off your first month, banked and unused</span></div>
+      ${visits ? `<div class="ui-row"><span class="k">Creator visits</span><span class="v">${visits} a month once your market opens</span></div>` : ""}
+      <div class="ui-row"><span class="k">Payment</span><span class="v">Nothing due now</span></div>`;
   return `<section class="wcard">
     <p><span class="badge ok">Founding list</span></p>
     <h2 style="margin-top:8px">You're in. ${esc(foundingBizPlace(u))} is next.</h2>
     <p>Your founding spot is held, ${esc(bz.businessName || "your business")}. Nothing is live yet and nothing is due. Browse the roster, get your page ready, and save your first campaign as a draft. It goes out the day your market opens, and we email you that day.</p>
     <div class="panel" style="margin-top:16px">
-      <div class="ui-row"><span class="k">Plan</span><span class="v">${esc(planName)}${plan ? ` &middot; $${fmtPrice(plan.priceMonthly)}/mo` : ""} &middot; founding rate held while your plan stays active</span></div>
-      <div class="ui-row"><span class="k">Founding credit</span><span class="v">$${fmtPrice(credit)} off your first month, banked and unused</span></div>
-      ${visits ? `<div class="ui-row"><span class="k">Creator visits</span><span class="v">${visits} a month once your market opens</span></div>` : ""}
-      <div class="ui-row"><span class="k">Payment</span><span class="v">Nothing due now</span></div>
+      ${panelRows}
     </div>
   </section>`;
 }
@@ -27078,6 +27100,7 @@ async function loadFoundingBusinessHome() {
   <div class="home-greet"><div class="hg-hi">Hi, ${esc(bz137.businessName || u.name || "")}</div><div class="hg-line serif-line">Your founding spot is held. ${esc(foundingBizPlace(u))} opens soon, and we email you the day it does.</div></div>
   <div id="fbz-onboarding"></div>
   ${sigHero137Html(`You are on the founding roster for ${foundingBizPlace(u)}. Nothing is due and nothing is charged. Get your page ready and draft your first campaign now; it goes out the day your market opens.`)}
+  ${customTermsCardHtml(u)}
   ${planChoiceCard255()}
   ${bizGuideStartersHtml()}
   ${sqNoticeHtml()}
@@ -27145,7 +27168,7 @@ async function loadFoundingBusinessHome() {
     // Build -354 fix pass (review m2): same truth on the
     // founding Home: a planless local account reads no plan and
     // its free campaign state, not a derived plan name.
-    (plan137f || bz.scope === "national") ? { label: "Wallet", sub: `$${fmtPrice(credit137f)} founding credit banked`, value: (plan137f ? plan137f.name : null) || bz137.planName || "Founding", tab: "Plan" } : { label: "Wallet", sub: bz.freeCampaignEntitlement && bz.freeCampaignEntitlement.state === "used" ? "Free campaign used. Pick a plan to keep going" : "No plan yet. Your first campaign is free", value: "No plan yet", tab: "Plan" },
+    bz137.customTermsView && bz137.customTermsView.lines && bz137.customTermsView.lines.length ? { label: "Wallet", sub: bz137.customTermsView.lines[0], value: "Your terms", tab: "Plan" } : (plan137f || bz.scope === "national") ? { label: "Wallet", sub: `$${fmtPrice(credit137f)} founding credit banked`, value: (plan137f ? plan137f.name : null) || bz137.planName || "Founding", tab: "Plan" } : { label: "Wallet", sub: bz.freeCampaignEntitlement && bz.freeCampaignEntitlement.state === "used" ? "Free campaign used. Pick a plan to keep going" : "No plan yet. Your first campaign is free", value: "No plan yet", tab: "Plan" },
   ]);
   const host = document.getElementById("fbz-sig-queue");
   if (host && document.getElementById("tab-body")) {
@@ -35918,6 +35941,7 @@ function renderPlanTab() {
   const el = document.getElementById("tab-body");
   const u = state.user;
   const planObj189 = (state.boot && state.boot.plans || []).find((p) => p.id === (u.business && u.business.plan));
+  const ctView189 = (u.business && u.business.customTermsView && u.business.customTermsView.lines && u.business.customTermsView.lines.length) ? u.business.customTermsView : null;
   const rl = u.business.reviewLinks || {};
   const plans = state.boot.plans.map((p) => `
     <div class="plan-card ${u.business.plan === p.id ? "selected" : ""}" id="plan-${esc(p.id)}" onclick="selectPlan('${esc(p.id)}')">
@@ -35935,18 +35959,19 @@ function renderPlanTab() {
   ${wseg === "bookings" ? `<div id="biz-wallet-bookings">${skelHtml("Loading your bookings...", 1)}</div>` : wseg === "receipts" ? `<p class="small muted" style="margin:10px 2px 0">Your monthly receipt: what was counted at the register, what posts recorded, and the visits you used — three kinds of numbers, never added together, ready to forward to your bookkeeper.</p><div id="biz-receipt-export"></div>` : `
   <div class="panel mt tint">
     <h3>Your plan</h3>
-    <p>Current plan: <strong>${esc(u.business.planName || (planObj189 ? planObj189.name : "No plan picked yet"))}</strong>${u.business.planSelectedAt ? `, selected ${fmtDate(u.business.planSelectedAt)}` : ""}.</p>
+    ${ctView189 ? `<p>Current plan: <strong>${esc(planObj189 ? planObj189.name : "Self-Service")}</strong>. Your rate is set by your terms below, not this plan's standard price.</p>` : `<p>Current plan: <strong>${esc(u.business.planName || (planObj189 ? planObj189.name : "No plan picked yet"))}</strong>${u.business.planSelectedAt ? `, selected ${fmtDate(u.business.planSelectedAt)}` : ""}.</p>`}
     <p class="muted">${esc(u.business.billingStatus)}</p>
+    ${ctView189 ? `<div class="panel" style="margin:10px 0"><p class="ui-kicker">Your terms</p>${ctView189.lines.map((l) => `<p style="margin:6px 0"><strong>${esc(l)}</strong></p>`).join("")}<p class="small muted">These terms are on your account and replace the standard plan pricing while they are in place.</p></div>` : ""}
     <p class="small"><strong>${VISIT_GUARANTEE_LINE}</strong></p>
-    ${paymentsLive()
+    ${ctView189 ? "" : paymentsLive()
       ? `<p class="small">The card below is for paid creator bookings: saved once, charged when you book, held by Magpie, and the creator is paid within 48 hours after they complete the booking.${billingLive() ? " Your plan subscription starts through Stripe's secure checkout below." : " Your plan itself still starts by hand at activation."}</p>${cardOnFileSectionHtml()}`
       : `<p class="small">Payment stays concierge: when billing starts, Jeff, Magpie's founder, sends the payment step by hand. Nothing is charged before then, and Magpie never takes a card in the app.</p>`}
-    <div class="plan-cards">${plans}</div>
+    ${ctView189 ? "" : `<div class="plan-cards">${plans}</div>
     <input type="hidden" id="me-plan" value="${esc(u.business.plan)}">
     <button class="btn mt" onclick="savePlan()">${billingLive() ? "Start subscription" : "Save plan selection"}</button> <span id="plan-save-note" class="saved"></span>
     ${billingLive()
       ? `<p class="small muted mt">Starts your subscription on Stripe's secure checkout page. Your founding rate stays locked while your plan stays active.</p>`
-      : `<p class="small muted mt">Billing is not live yet, so saving only records your selection: no card is charged, and your founding pricing stays locked while you stay subscribed. When billing opens, Jeff, Magpie's founder, sends the payment step by hand.</p>`}
+      : `<p class="small muted mt">Billing is not live yet, so saving only records your selection: no card is charged, and your founding pricing stays locked while you stay subscribed. When billing opens, Jeff, Magpie's founder, sends the payment step by hand.</p>`}`}
   </div>`}`;
   if (wseg === "bookings") loadBizWalletBookings125();
   if (wseg === "receipts") loadReceiptExport();
@@ -41791,7 +41816,7 @@ async function loadApplications() {
         <td data-label="Applied" class="t289-date">${fmtDate(u.createdAt)}</td>
         <td>${u.status === "pending"
           ? `<button class="btn small-btn" onclick="reviewApp('${u.id}','approve')">Approve</button> <button class="btn small-btn danger" onclick="toggleRejectEditor('${u.id}')">Reject</button><div id="rej-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px"><div class="field"><label>Reason (optional, named in their rejection email)</label><select id="rej-reason-${u.id}"><option value="">No reason given</option><option>Not local enough</option><option>Audience too small for this wave</option><option>Content not a fit</option><option>Market not open yet</option><option>Other</option></select></div><button class="btn small-btn danger" onclick="confirmRejectApp('${u.id}')">Send rejection</button></div>`
-          : `<span class="badge ${u.status === "approved" ? "ok" : "bad"}">${esc(u.status)}</span>${u.tester ? ` <span class="badge warn">Tester${u.testExcluded && u.testExcludedReason ? `: ${esc(u.testExcludedReason)}` : ""}</span>` : ""}<br><button type="button" class="btn small-btn ghost" style="margin-top:6px" onclick="toggleRowMore('${u.id}')">More ▾</button><span class="row-more" id="rowmore-${u.id}" style="display:none">${u.role === "creator" && u.status === "approved" ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="setTester('${u.id}', ${u.tester ? "false" : "true"}, 'creator')">${u.tester ? "Move to roster" : "Move to Tester"}</button>` : ""}${u.role === "creator" && u.status === "approved" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminMsgComposeTo('${u.id}')">Message</button>` : ""}`}${u.role === "business" && u.status === "approved" && businessAccessState(u) !== "active" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="activateBusiness('${u.id}')">Activate business</button>` : ""}${u.role === "business" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminViewBusiness('${u.id}')">View account</button><br><button class="btn small-btn ghost" style="margin-top:6px" onclick="adminSendSigninLink('${u.id}')">Send sign-in link</button>` : u.role === "creator" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminViewAccount('${u.id}')">View account</button>${u.status === "approved" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminViewCreatorAs('${u.id}')">Preview as creator</button>` : ""}<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="adminSendSigninLink('${u.id}')">Send sign-in link</button>` : ""}${(u.role === "creator" || u.role === "business") ? "<br>" + correctEmailEditorHtml(u, "ce") : ""}${u.role === "business" && u.status === "approved" ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="setTester('${u.id}', ${u.tester ? "false" : "true"}, 'business')">${u.tester ? "Move to roster" : "Move to Tester"}</button>` : ""}${u.role === "business" && u.business ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleReviewLinks('${u.id}')">Review links</button><div id="rl-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px">${["google", "yelp", "tripadvisor", "facebook"].map((k) => `<div class="field"><label>${esc(k)}</label><input id="rl-${k}-${u.id}" type="url" value="${esc((u.business.reviewLinks || {})[k] || "")}" placeholder="https://"></div>`).join("")}<button class="btn small-btn" onclick="saveReviewLinks('${u.id}')">Save review links</button></div><br><button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleDiscountEditor('${u.id}')">Code discount</button><div id="disc-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px"><label style="font-weight:500"><input type="checkbox" id="disc-enabled-${u.id}" style="width:auto" ${u.business.discountEnabled ? "checked" : ""}> Code discounts on (business's opt-in)</label><div class="field"><label>Discount percent (5 to 50)</label><input id="disc-pct-${u.id}" type="number" min="5" max="50" step="1" value="${esc(String(u.business.discountPct == null ? 20 : u.business.discountPct))}"></div><button class="btn small-btn" onclick="saveDiscountSetting('${u.id}')">Save code discount</button></div>` : ""}${u.role === "creator" ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="adminViewCreator('${u.id}')">View profile</button>` : ""}${(u.role === "creator" || u.role === "business") ? `<br><button class="btn small-btn danger" style="margin-top:6px" onclick="adminDeleteAccountPrompt('${u.id}')">Delete account…</button><span id="admin-delacct-${u.id}"></span>` : ""}${u.role === "creator" && u.market === "Dubai" ? `<br><label class="small" style="display:block;margin-top:8px">Advertiser Permit (UAE)<select onchange="saveAdvertiserPermit('${u.id}', this.value)" style="margin-top:4px"><option value="not_started" ${!u.advertiserPermit || u.advertiserPermit === "not_started" ? "selected" : ""}>Not started</option><option value="in_progress" ${u.advertiserPermit === "in_progress" ? "selected" : ""}>In progress</option><option value="done" ${u.advertiserPermit === "done" ? "selected" : ""}>Done</option></select></label>` : ""}${(u.role === "creator" || u.role === "business") ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleAttributionEditor('${u.id}')">Partner attribution</button><div id="attr-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px"><div class="small" style="margin-bottom:6px">${u.partnerId ? `Attributed to <strong>${esc(u.partnerName || "a partner")}</strong>` : (u.signupSource && u.signupSource.indexOf("partner-") === 0 ? "Came through a partner link, but is not stamped to the partner yet" : "Not attributed to a partner (direct)")}</div><div class="field"><label>Attribute to</label><select id="attr-partner-${u.id}"><option value="">Direct — no partner</option>${adminPartnerChoices.map((p) => `<option value="${p.id}" ${u.partnerId === p.id ? "selected" : ""}>${esc(p.name)} (${esc(p.code)})</option>`).join("")}</select></div><div class="field"><label>Reason (kept with the change)</label><input id="attr-reason-${u.id}" type="text" placeholder="Why is this changing?"></div><button class="btn small-btn" onclick="saveAttribution('${u.id}')">Save attribution</button></div>` : ""}</span></td>
+          : `<span class="badge ${u.status === "approved" ? "ok" : "bad"}">${esc(u.status)}</span>${u.tester ? ` <span class="badge warn">Tester${u.testExcluded && u.testExcludedReason ? `: ${esc(u.testExcludedReason)}` : ""}</span>` : ""}<br><button type="button" class="btn small-btn ghost" style="margin-top:6px" onclick="toggleRowMore('${u.id}')">More ▾</button><span class="row-more" id="rowmore-${u.id}" style="display:none">${u.role === "creator" && u.status === "approved" ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="setTester('${u.id}', ${u.tester ? "false" : "true"}, 'creator')">${u.tester ? "Move to roster" : "Move to Tester"}</button>` : ""}${u.role === "creator" && u.status === "approved" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminMsgComposeTo('${u.id}')">Message</button>` : ""}`}${u.role === "business" && u.status === "approved" && businessAccessState(u) !== "active" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="activateBusiness('${u.id}')">Activate business</button>` : ""}${u.role === "business" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminViewBusiness('${u.id}')">View account</button><br><button class="btn small-btn ghost" style="margin-top:6px" onclick="adminSendSigninLink('${u.id}')">Send sign-in link</button>` : u.role === "creator" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminViewAccount('${u.id}')">View account</button>${u.status === "approved" ? `<br><button class="btn small-btn" style="margin-top:6px" onclick="adminViewCreatorAs('${u.id}')">Preview as creator</button>` : ""}<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="adminSendSigninLink('${u.id}')">Send sign-in link</button>` : ""}${(u.role === "creator" || u.role === "business") ? "<br>" + correctEmailEditorHtml(u, "ce") : ""}${u.role === "business" && u.status === "approved" ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="setTester('${u.id}', ${u.tester ? "false" : "true"}, 'business')">${u.tester ? "Move to roster" : "Move to Tester"}</button>` : ""}${u.role === "business" && u.business ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleReviewLinks('${u.id}')">Review links</button><div id="rl-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px">${["google", "yelp", "tripadvisor", "facebook"].map((k) => `<div class="field"><label>${esc(k)}</label><input id="rl-${k}-${u.id}" type="url" value="${esc((u.business.reviewLinks || {})[k] || "")}" placeholder="https://"></div>`).join("")}<button class="btn small-btn" onclick="saveReviewLinks('${u.id}')">Save review links</button></div><br><button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleDiscountEditor('${u.id}')">Code discount</button><div id="disc-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px"><label style="font-weight:500"><input type="checkbox" id="disc-enabled-${u.id}" style="width:auto" ${u.business.discountEnabled ? "checked" : ""}> Code discounts on (business's opt-in)</label><div class="field"><label>Discount percent (5 to 50)</label><input id="disc-pct-${u.id}" type="number" min="5" max="50" step="1" value="${esc(String(u.business.discountPct == null ? 20 : u.business.discountPct))}"></div><button class="btn small-btn" onclick="saveDiscountSetting('${u.id}')">Save code discount</button></div>${customTermsEditorHtml(u)}` : ""}${u.role === "creator" ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="adminViewCreator('${u.id}')">View profile</button>` : ""}${(u.role === "creator" || u.role === "business") ? `<br><button class="btn small-btn danger" style="margin-top:6px" onclick="adminDeleteAccountPrompt('${u.id}')">Delete account…</button><span id="admin-delacct-${u.id}"></span>` : ""}${u.role === "creator" && u.market === "Dubai" ? `<br><label class="small" style="display:block;margin-top:8px">Advertiser Permit (UAE)<select onchange="saveAdvertiserPermit('${u.id}', this.value)" style="margin-top:4px"><option value="not_started" ${!u.advertiserPermit || u.advertiserPermit === "not_started" ? "selected" : ""}>Not started</option><option value="in_progress" ${u.advertiserPermit === "in_progress" ? "selected" : ""}>In progress</option><option value="done" ${u.advertiserPermit === "done" ? "selected" : ""}>Done</option></select></label>` : ""}${(u.role === "creator" || u.role === "business") ? `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleAttributionEditor('${u.id}')">Partner attribution</button><div id="attr-edit-${u.id}" style="display:none;margin-top:8px;min-width:260px"><div class="small" style="margin-bottom:6px">${u.partnerId ? `Attributed to <strong>${esc(u.partnerName || "a partner")}</strong>` : (u.signupSource && u.signupSource.indexOf("partner-") === 0 ? "Came through a partner link, but is not stamped to the partner yet" : "Not attributed to a partner (direct)")}</div><div class="field"><label>Attribute to</label><select id="attr-partner-${u.id}"><option value="">Direct — no partner</option>${adminPartnerChoices.map((p) => `<option value="${p.id}" ${u.partnerId === p.id ? "selected" : ""}>${esc(p.name)} (${esc(p.code)})</option>`).join("")}</select></div><div class="field"><label>Reason (kept with the change)</label><input id="attr-reason-${u.id}" type="text" placeholder="Why is this changing?"></div><button class="btn small-btn" onclick="saveAttribution('${u.id}')">Save attribution</button></div>` : ""}</span></td>
       </tr>`;
     };
     const pend = (data.pending || []).filter(adminAppInFilter);
@@ -42635,6 +42660,103 @@ async function saveDiscountSetting(userId) {
       pct: pctRaw === "" ? undefined : Number(pctRaw),
     });
     showToast("Saved.");
+    loadApplications();
+  } catch (err) { alert(err.message); }
+}
+
+// ---------- Custom price terms editor (Build -435) ----------
+// Jeff's manual discount control on a business's admin record:
+// free periods, percent or dollar discounts, flat and stepped
+// rates, each with the start and end he picks. The server
+// validates, stores the structure on the record, prices the
+// month from it, and generates the plain-words lines the
+// business sees; this editor only collects the structure.
+const CT_EDITOR_ROWS = 4;
+function ctPeriodRowHtml(u, i, p) {
+  const id = u.id;
+  const sel = (cond) => (cond ? " selected" : "");
+  return `<div style="border:1px solid #E8E6E1;border-radius:10px;padding:8px 10px;margin:8px 0">
+    <label style="font-weight:500"><input type="checkbox" id="ct-use-${id}-${i}" style="width:auto" ${p ? "checked" : ""}> Use period ${i + 1}</label>
+    <div class="field"><label>Type</label><select id="ct-kind-${id}-${i}">
+      <option value="free"${sel(!p || p.kind === "free")}>Free</option>
+      <option value="percent"${sel(p && p.kind === "percent")}>Percent off the plan price</option>
+      <option value="amount"${sel(p && p.kind === "amount")}>$ off the plan price</option>
+      <option value="flat"${sel(p && p.kind === "flat")}>Flat $ per month</option>
+    </select></div>
+    <div class="field"><label>Amount (% off, $ off, or flat $/month; blank for Free)</label><input id="ct-value-${id}-${i}" type="number" min="0" step="any" value="${p && p.value != null ? esc(String(p.value)) : ""}"></div>
+    <div class="field"><label>Starts</label><select id="ct-start-${id}-${i}">
+      <option value="now"${sel(p && p.startType === "now")}>Now</option>
+      <option value="launch"${sel(!p || p.startType === "launch")}>At launch</option>
+      <option value="date"${sel(p && p.startType === "date")}>On a date</option>
+    </select></div>
+    <div class="field"><label>Start date (only for "On a date")</label><input id="ct-startdate-${id}-${i}" type="date" value="${p && p.startDate ? esc(p.startDate) : ""}"></div>
+    <div class="field"><label>Months after the start point</label><input id="ct-offset-${id}-${i}" type="number" min="0" max="36" step="1" value="${p ? esc(String(p.startOffsetMonths || 0)) : "0"}"></div>
+    <div class="field"><label>Ends</label><select id="ct-end-${id}-${i}">
+      <option value="months"${sel(p && p.endType === "months")}>After a number of months</option>
+      <option value="date"${sel(p && p.endType === "date")}>On a date</option>
+      <option value="indefinite"${sel(!p || p.endType === "indefinite")}>No end date</option>
+    </select></div>
+    <div class="field"><label>Number of months (only for that end)</label><input id="ct-months-${id}-${i}" type="number" min="1" max="60" step="1" value="${p && p.months ? esc(String(p.months)) : ""}"></div>
+    <div class="field"><label>End date (only for "On a date")</label><input id="ct-enddate-${id}-${i}" type="date" value="${p && p.endDate ? esc(p.endDate) : ""}"></div>
+  </div>`;
+}
+function customTermsEditorHtml(u) {
+  if (!u || u.role !== "business" || !u.business) return "";
+  const ct = u.business.customTerms || null;
+  const ctv = u.business.customTermsView || null;
+  const periods = ct && Array.isArray(ct.periods) ? ct.periods : [];
+  let rows = "";
+  for (let i = 0; i < CT_EDITOR_ROWS; i++) rows += ctPeriodRowHtml(u, i, periods[i] || null);
+  return `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleCustomTermsEditor('${u.id}')">Custom price terms</button><div id="ct-edit-${u.id}" style="display:none;margin-top:8px;min-width:300px;max-width:540px">
+    <div class="small" style="margin-bottom:6px">${ctv && ctv.lines.length ? `On the account now:<br>${ctv.lines.map((l) => esc(l)).join("<br>")}` : "No custom terms set. Standard founding pricing applies."}</div>
+    <div class="field"><label>Launch date (for terms that start at launch)</label><input id="ct-launch-${u.id}" type="date" value="${ct && ct.launchDate ? esc(ct.launchDate) : ""}"></div>
+    ${rows}
+    <div class="field"><label>Note shown to the business (optional)</label><input id="ct-note-${u.id}" type="text" value="${ct && ct.note ? esc(ct.note) : ""}" placeholder="Anything else they should see, in plain words"></div>
+    <button class="btn small-btn" onclick="saveCustomTerms('${u.id}')">Save custom terms</button>
+    <button class="btn small-btn ghost" onclick="clearCustomTerms('${u.id}')">Clear terms</button>
+  </div>`;
+}
+function toggleCustomTermsEditor(userId) {
+  const el = document.getElementById("ct-edit-" + userId);
+  if (el) el.style.display = el.style.display === "none" ? "" : "none";
+}
+async function saveCustomTerms(userId) {
+  try {
+    const periods = [];
+    for (let i = 0; i < CT_EDITOR_ROWS; i++) {
+      const use = document.getElementById(`ct-use-${userId}-${i}`);
+      if (!use || !use.checked) continue;
+      const valRaw = document.getElementById(`ct-value-${userId}-${i}`).value;
+      const monthsRaw = document.getElementById(`ct-months-${userId}-${i}`).value;
+      const offsetRaw = document.getElementById(`ct-offset-${userId}-${i}`).value;
+      periods.push({
+        kind: document.getElementById(`ct-kind-${userId}-${i}`).value,
+        value: valRaw === "" ? null : Number(valRaw),
+        startType: document.getElementById(`ct-start-${userId}-${i}`).value,
+        startDate: document.getElementById(`ct-startdate-${userId}-${i}`).value || null,
+        startOffsetMonths: offsetRaw === "" ? 0 : Number(offsetRaw),
+        endType: document.getElementById(`ct-end-${userId}-${i}`).value,
+        months: monthsRaw === "" ? null : Number(monthsRaw),
+        endDate: document.getElementById(`ct-enddate-${userId}-${i}`).value || null,
+      });
+    }
+    const launchRaw = document.getElementById("ct-launch-" + userId).value;
+    await api("POST", "/admin/custom-terms", {
+      userId,
+      terms: {
+        periods,
+        launchDate: launchRaw || null,
+        note: document.getElementById("ct-note-" + userId).value || "",
+      },
+    });
+    showToast("Saved.");
+    loadApplications();
+  } catch (err) { alert(err.message); }
+}
+async function clearCustomTerms(userId) {
+  try {
+    await api("POST", "/admin/custom-terms", { userId, terms: null });
+    showToast("Terms cleared.");
     loadApplications();
   } catch (err) { alert(err.message); }
 }
