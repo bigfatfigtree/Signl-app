@@ -10,6 +10,13 @@
 // Env contract (Netlify env, set through the secure env entry):
 //   GA4_PROPERTY_ID          numeric GA4 property id (NOT the G- measurement id)
 //   GA_SERVICE_ACCOUNT_JSON  the service account key JSON, stringified
+// Fallback (deploy-wall fix, 2026-12-16): that JSON is ~2.4 KB of the
+// functions env scope, and the Lambda env ceiling left no room beside
+// it (adding GOOGLE_CLIENT_ID tipped every deploy into a build
+// failure). The same credential is therefore mirrored in the app store
+// under config:ga-service-account, and loadServiceAccount() reads it
+// from there whenever the env var is absent. Env wins when present;
+// the store copy is a fallback, never a fork.
 // The service account needs Viewer access on the GA property. If either
 // var is unset (or the JSON does not parse), the module reports an honest
 // not_connected state — it never fabricates numbers.
@@ -51,9 +58,33 @@ function readServiceAccount() {
   }
 }
 
+// Store-fallback loader (see the header note). Cached per function
+// instance: undefined = not loaded yet, null = loaded, none found.
+let saCache;
+async function loadServiceAccount() {
+  if (saCache !== undefined) return saCache;
+  const fromEnv = readServiceAccount();
+  if (fromEnv) {
+    saCache = fromEnv;
+    return saCache;
+  }
+  try {
+    const fromStore = await store.get("config:ga-service-account");
+    if (fromStore && fromStore.client_email && fromStore.private_key) {
+      saCache = fromStore;
+      return saCache;
+    }
+  } catch (e) {
+    // A broken store read must not break the report path; the caller
+    // reports the honest not_connected state instead.
+  }
+  saCache = null;
+  return saCache;
+}
+
 function configured() {
   if (!process.env.GA4_PROPERTY_ID) return false;
-  return readServiceAccount() !== null;
+  return readServiceAccount() !== null || !!saCache;
 }
 
 function base64url(input) {
@@ -261,7 +292,8 @@ function pctChange(current, previous) {
 }
 
 async function getWebsiteReport({ from, to, compare, group } = {}) {
-  if (!configured()) {
+  const sa = await loadServiceAccount();
+  if (!process.env.GA4_PROPERTY_ID || !sa) {
     return {
       connected: false,
       state: "not_connected",
@@ -293,7 +325,6 @@ async function getWebsiteReport({ from, to, compare, group } = {}) {
   }
 
   try {
-    const sa = readServiceAccount();
     const token = await getAccessToken(sa);
 
     const current = aggregate(await runReport(token, from, to, group));
