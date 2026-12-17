@@ -119,3 +119,26 @@ creatorsWithoutCountry) state plainly how many live records
 lack a usable city/country; the fixture gap is 1 of 7. The
 production figure reads off the same fields the first time
 the refreshed summary lands after this ships.
+
+## RECONCILE NOTE — Facebook scope restore already LIVE via hotfix (2026-12-17)
+
+Jeff ordered the read_insights scope restore (bundle commit
+e6a3f30c on this branch) pushed on its own the same day
+(2026-12-17 14:21 ET: "Push the one-line Facebook fix live
+now"). It shipped as a hotfix cherry-picked onto production:
+branch `hotfix-fb-read-insights-2026-12-17`, commit fe65698
+on top of production f02e7d2, pushed to origin/main, Netlify
+production deploy 6b2436b4eb30748e229248b5 (ready, published
+2026-12-17 19:23:59 UTC). Production therefore ALREADY
+carries e6a3f30c's change to
+netlify/functions/lib/platform-connect.js (FACEBOOK_SCOPES =
+"pages_show_list,pages_read_engagement,read_insights").
+
+When this bundle is eventually merged/pushed to main, the
+platform-connect.js scope change will arrive as already
+present: reconcile, do NOT double-apply and do NOT let a
+merge revert FACEBOOK_SCOPES back to the two-scope line.
+Also note: scripts/verify-build431.mjs check (d) pins the old
+two-scope decision and fails by design against the restored
+three-scope URL (Jeff-ordered); its assertion needs updating
+to the three-scope URL as part of the bundle's final battery.
