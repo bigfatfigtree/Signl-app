@@ -28076,6 +28076,11 @@ function pageViewsSummary319(rows, nowMs) {
 // (themanc), built at Jeff's direct order for the partner
 // he pitched himself on 2026-12-01 (deck sent 2026-12-08).
 // Data only: no new store reads.
+// Curtis Media Group (2026-12-16): 1 more partner page
+// (curtismedia), built at Jeff's direct order for the warm
+// re-approach to Trip Savery (first pitched 2026-10-17
+// with no /for/ page). Site page shipped separately
+// (signl c945343f). Data only: no new store reads.
 const PAGE_DIRECTORY396 = [
   {"slug": "6amcity", "name": "6AM City", "cat": "partner"},
   {"slug": "ace", "name": "ACE Radio", "cat": "partner"},
@@ -28160,6 +28165,7 @@ const PAGE_DIRECTORY396 = [
   {"slug": "connoisseur", "name": "Connoisseur Media", "cat": "partner"},
   {"slug": "correiodominho", "name": "Correio do Minho", "cat": "partner"},
   {"slug": "cromwell", "name": "Cromwell", "cat": "partner"},
+  {"slug": "curtismedia", "name": "Curtis Media Group", "cat": "partner"},
   {"slug": "dailyguardian", "name": "The Daily Guardian", "cat": "partner"},
   {"slug": "davis", "name": "Davis Broadcasting", "cat": "partner"},
   {"slug": "dcthomson", "name": "DC Thomson", "cat": "partner"},
