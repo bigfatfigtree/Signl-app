@@ -220,8 +220,8 @@ with sync_playwright() as pw:
     page.evaluate("() => go('dashboard','CreatorTools')")
     page.wait_for_timeout(1800)
     t = scan_copy(page, "ct-body", "creator tools home (resources)")
-    check("creator home: resources list present", "Resources: the paperwork, handled" in t)
-    check("creator home: all six resources listed", all(x in t for x in ["booking agreement in plain words", "Is this offer a scam?", "What you have to disclose", "Build your rate card", "Taxes, the simple version", "invoice that charges for usage"]))
+    check("creator home: resources door present", "The paperwork, handled" in t)
+    check("creator home: no flat resource list on home (grouped layer only)", "Is this offer a scam?" not in t and "What you have to disclose" not in t)
     shot(page, "40-creator-resources-home.png")
     page_health(page, "creator tools home")
 
