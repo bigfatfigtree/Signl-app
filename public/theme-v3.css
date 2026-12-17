@@ -4229,3 +4229,153 @@ body.v3-on .ntf-topbell383 { display: none; }
   .flb395 { padding: 23px 20px 21px; border-radius: 18px; }
   .flb395-head { font-size: 26px; }
 }
+
+/* ---------- Build -434 (Jeff, 2026-12-16) ---------- */
+/* The Admin Home geography row: the same card grid as the
+   stat cards above it, two across at every width (the row
+   carries exactly two cards). */
+.ah288-grid.ah434-geo { grid-template-columns: 1fr 1fr; }
+
+/* The admin top row pins to the top of the viewport exactly
+   like the bottom bar pins to the bottom (Jeff: scrolled
+   down the Admin home, the bottom bar was still there but
+   the top header had scrolled away). Sticky, not fixed: the
+   row keeps its place in the flow, so nothing hides under
+   it at scroll position 0 and no offset is needed. The
+   background matches .topbar (var(--paper)) so scrolled
+   content never shows through the row's transparent parts.
+   z-index 95 sits above page content and below every menu,
+   drawer and sheet overlay (130+), so the hamburger menu
+   still opens over it and stays tappable while scrolled.
+   The other roles' header (#topbar2) already carries the
+   same sticky rule in theme-v2.css. */
+body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--paper); }
+
+/* The Admin Stats map's Creators | Total followers
+   segmented toggle (ported from the standalone map). */
+.cm434-seg { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 10px; overflow: hidden; margin-top: 12px; background: var(--paper); }
+.cm434-segbtn { appearance: none; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 700; font-size: 14px; padding: 8px 16px; cursor: pointer; }
+.cm434-segbtn.on { background: linear-gradient(135deg, #2F7DF6 0%, #27B98A 100%); color: #fff; }
+
+/* Build -434: Creator Tools. Ported from the approved design
+   mocks (creator-growth-section-2026-12-17/style.css): deep
+   blue-ink ink band, premium cards, gradient big numbers,
+   progress bar, score grid, check rows, fix rows, play rows,
+   ministats, backbar. Every selector is scoped under .ct434
+   so nothing leaks into the rest of the app, and no selector
+   here targets a bare element. Buttons reuse the app .btn;
+   nothing in this block is pill-shaped. */
+.ct434 .ct434-phead { padding: 6px 2px 4px; }
+.ct434 .ct434-kicker { font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: #7dd3fc; font-weight: 700; }
+.ct434 .ct434-phead .ct434-kicker { color: #0284c7; }
+.ct434 .ct434-title { font-size: 29px; line-height: 1.14; font-weight: 800; letter-spacing: -.01em; margin: 6px 0 6px; }
+.ct434 .ct434-sub { font-size: 14.5px; color: #475569; }
+.ct434 .ct434-small { font-size: 12.5px; color: #64748b; line-height: 1.6; }
+.ct434 .ct434-backbar { display: flex; align-items: center; gap: 10px; padding: 10px 2px 2px; }
+.ct434 .ct434-back { appearance: none; border: none; background: none; padding: 0; cursor: pointer; font-size: 15px; font-weight: 700; color: #0369a1; }
+.ct434 .ct434-where { font-size: 13px; color: #64748b; font-weight: 600; }
+.ct434 .ct434-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 18px; box-shadow: 0 2px 10px rgba(20,30,40,.04); margin-top: 14px; }
+.ct434 .ct434-card h3 { font-size: 16.5px; margin: 0 0 6px; }
+.ct434 .ct434-card p { font-size: 14.5px; color: #334155; }
+.ct434 .ct434-card p + p { margin-top: 8px; }
+.ct434 .ct434-lede { background: linear-gradient(180deg,#f4f9ff,#ffffff); border-left: 5px solid #0284c7; }
+.ct434 .ct434-inkband { background: linear-gradient(150deg,#0b1e33,#0d2f4d 55%,#0a3b34); border-radius: 20px; padding: 22px 20px; margin-top: 14px; box-shadow: 0 16px 32px rgba(11,30,51,.25); color: #fff; }
+.ct434 .ct434-inkband h3 { font-size: 18.5px; margin: 0 0 8px; color: #fff; }
+.ct434 .ct434-inkband p { font-size: 14.5px; color: #c9d9ec; }
+.ct434 .ct434-inkband p strong { color: #fff; }
+.ct434 .ct434-btnrow { margin-top: 14px; }
+.ct434 .ct434-btnrow .btn { border-radius: 12px; }
+.ct434 .ct434-linkrow { appearance: none; border: none; background: none; padding: 0; cursor: pointer; display: block; margin-top: 12px; font-size: 14px; font-weight: 700; color: #0369a1; text-align: left; }
+.ct434 .ct434-inlinelink { appearance: none; border: none; background: none; padding: 0; cursor: pointer; font: inherit; font-weight: 700; color: #0369a1; }
+.ct434 .ct434-big { font-size: 40px; line-height: 1.02; font-weight: 800; letter-spacing: -.02em; background: linear-gradient(90deg,#006afc,#03c9ab,#2fe07e); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ct434 .ct434-biglab { font-size: 14.5px; font-weight: 700; margin-top: 6px; }
+.ct434 .ct434-bignote { font-size: 12.5px; color: #64748b; margin-top: 4px; line-height: 1.5; }
+.ct434 h2.ct434-sec { font-size: 20px; font-weight: 800; letter-spacing: -.01em; margin: 26px 4px 2px; }
+.ct434 h2.ct434-sec::before { content: ""; display: block; width: 44px; height: 4px; border-radius: 99px; background: linear-gradient(90deg,#006afc,#03c9ab,#2fe07e); margin-bottom: 12px; }
+.ct434 .ct434-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-top: 14px; }
+.ct434 .ct434-score { position: relative; overflow: hidden; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px 14px 14px; background: #fff; box-shadow: 0 4px 14px rgba(20,30,40,.05); }
+.ct434 .ct434-score::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg,#006afc,#03c9ab,#2fe07e); }
+.ct434 .ct434-score .ct434-big { font-size: 31px; }
+.ct434 .ct434-scorelab { font-size: 13.5px; font-weight: 700; margin-top: 7px; line-height: 1.35; }
+.ct434 .ct434-scorenote { font-size: 12px; color: #64748b; margin-top: 4px; line-height: 1.45; }
+.ct434 .ct434-winner { padding: 11px 0; border-top: 1px solid #edf1f6; font-size: 14px; margin: 0; }
+.ct434 .ct434-winner:first-child { border-top: none; padding-top: 2px; }
+.ct434 .ct434-winner:last-child { padding-bottom: 2px; }
+.ct434 .ct434-countxt { font-weight: 800; color: #047857; white-space: nowrap; }
+.ct434 .ct434-point { padding: 12px 0; border-top: 1px solid #edf1f6; font-size: 14.5px; color: #334155; }
+.ct434 .ct434-point:first-child { padding-top: 2px; border-top: none; }
+.ct434 .ct434-point:last-child { padding-bottom: 2px; }
+.ct434 .ct434-fix { display: flex; gap: 12px; align-items: flex-start; padding: 13px 0; border-top: 1px solid #edf1f6; }
+.ct434 .ct434-fix:first-child { padding-top: 2px; border-top: none; }
+.ct434 .ct434-fix:last-child { padding-bottom: 2px; }
+.ct434 .ct434-fixnum { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg,#006afc,#03c9ab); color: #fff; font-weight: 800; font-size: 14px; margin-top: 1px; }
+.ct434 .ct434-fixbody { min-width: 0; }
+.ct434 .ct434-fixbody strong { font-size: 14.5px; }
+.ct434 .ct434-fixbody p { font-size: 14px; color: #334155; margin: 3px 0 0; }
+.ct434 .ct434-progress { height: 10px; border-radius: 99px; background: #e2e8f0; overflow: hidden; margin-top: 12px; }
+.ct434 .ct434-progress i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg,#006afc,#03c9ab,#2fe07e); }
+.ct434 .ct434-check { display: flex; gap: 12px; padding: 15px 0; border-top: 1px solid #edf1f6; align-items: flex-start; }
+.ct434 .ct434-check:first-child { border-top: none; padding-top: 4px; }
+.ct434 .ct434-check:last-child { padding-bottom: 2px; }
+.ct434 .ct434-state { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; margin-top: 1px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; }
+.ct434 .ct434-state.done { background: #ecfdf5; color: #047857; border: 2px solid #047857; }
+.ct434 .ct434-state.todo { background: #fff; color: #b91c1c; border: 2px solid #e2e8f0; }
+.ct434 .ct434-state.unknown { background: #f8fafc; color: #64748b; border: 2px solid #e2e8f0; }
+.ct434 .ct434-checkbody { min-width: 0; flex: 1; }
+.ct434 .ct434-checkbody strong { font-size: 14.5px; }
+.ct434 .ct434-checkbody p { font-size: 13.5px; color: #475569; margin: 3px 0 0; line-height: 1.5; }
+.ct434 .ct434-tag { display: inline-block; padding: 2px 9px; border-radius: 8px; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; margin-left: 8px; vertical-align: 2px; }
+.ct434 .ct434-tag.ok { color: #047857; background: #ecfdf5; }
+.ct434 .ct434-tag.bad { color: #b91c1c; background: #fef2f2; }
+.ct434 .ct434-tag.unk { color: #64748b; background: #f1f5f9; }
+.ct434 .ct434-howto { margin-top: 10px; background: #f4f9ff; border-radius: 12px; padding: 12px 14px; }
+.ct434 .ct434-howto p { font-size: 13.5px; color: #334155; margin: 0; }
+.ct434 .ct434-howto p + p { margin-top: 6px; }
+.ct434 .ct434-howlink { appearance: none; border: none; background: none; padding: 0; cursor: pointer; font-size: 13.5px; font-weight: 700; color: #0369a1; display: inline-block; margin-top: 8px; }
+.ct434 .ct434-play { appearance: none; border: none; background: none; padding: 0; cursor: pointer; display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; color: #10151b; font: inherit; }
+.ct434 .ct434-thumb { flex: 0 0 auto; width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg,#006afc,#03c9ab); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 19px; }
+.ct434 .ct434-playtx { min-width: 0; }
+.ct434 .ct434-playtx strong { font-size: 15px; display: block; color: #10151b; }
+.ct434 .ct434-playtx span { font-size: 12.5px; color: #64748b; }
+.ct434 .ct434-arr { margin-left: auto; color: #94a3b8; font-size: 20px; font-weight: 700; }
+.ct434 .ct434-ba { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+.ct434 .ct434-barow { border: 1px solid #e2e8f0; border-radius: 14px; padding: 13px 15px; font-size: 14.5px; background: #fff; }
+.ct434 .ct434-balab { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #64748b; display: block; margin-bottom: 4px; }
+.ct434 .ct434-barow.after { border-color: #03c9ab; background: #f0fdf9; }
+.ct434 .ct434-statgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.ct434 .ct434-ministat { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 14px; padding: 13px 14px; }
+.ct434 .ct434-ministat-n { font-size: 23px; font-weight: 800; color: #fff; line-height: 1.1; }
+.ct434 .ct434-ministat-l { font-size: 12px; color: #c9d9ec; margin-top: 3px; line-height: 1.4; }
+.ct434 .ct434-urlrow { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; background: #f8fafc; margin-top: 6px; }
+.ct434 .ct434-url { font-size: 14px; font-weight: 700; word-break: break-all; }
+@media (max-width: 560px) {
+  .ct434 .ct434-title { font-size: 26px; }
+  .ct434 .ct434-big { font-size: 34px; }
+}
+
+/* Build -434 Tools package (second piece): forms and documents
+   for Business Tools, Roster Tools, Street Team Tools and the
+   Creator Tools resources. Same .ct434 scope and palette. */
+.ct434 .ct434-lab { display: block; font-size: 13px; font-weight: 700; color: #334155; margin: 14px 0 6px; }
+.ct434 .ct434-in { width: 100%; box-sizing: border-box; appearance: none; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #fff; color: #0f2233; font-size: 15px; padding: 11px 12px; line-height: 1.35; }
+.ct434 .ct434-in:focus { outline: none; border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2,132,199,.15); }
+.ct434 select.ct434-in { padding-right: 30px; }
+.ct434 .ct434-doc { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; font-size: 14px; line-height: 1.7; color: #1e293b; margin-top: 12px; overflow-wrap: break-word; }
+.ct434 .ct434-docsm { font-size: 13.5px; line-height: 1.6; }
+.ct434 .ct434-checkrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid #edf1f6; }
+.ct434 .ct434-checkrow:first-child { border-top: none; padding-top: 2px; }
+.ct434 .ct434-checktx { font-size: 14px; color: #334155; line-height: 1.5; }
+.ct434 .ct434-yn { display: flex; gap: 14px; flex: 0 0 auto; font-size: 14px; font-weight: 600; }
+.ct434 .ct434-yn input { width: 18px; height: 18px; accent-color: #0284c7; }
+.ct434 .ct434-checkrow input[type="checkbox"] { width: 22px; height: 22px; accent-color: #0284c7; flex: 0 0 auto; }
+.ct434 .ct434-raterow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid #edf1f6; font-size: 14.5px; }
+.ct434 .ct434-raterow:first-of-type { border-top: none; }
+.ct434 .ct434-ratein { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: #475569; }
+.ct434 .ct434-ratein input { width: 96px; box-sizing: border-box; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 8px 10px; font-size: 15px; color: #0f2233; background: #fff; }
+.ct434 .ct434-ratein input:focus { outline: none; border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2,132,199,.15); }
+.ct434 .ct434-seg { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.ct434 .ct434-segbtn { appearance: none; cursor: pointer; border: 1.5px solid #cbd5e1; background: #fff; color: #334155; border-radius: 12px; padding: 9px 14px; font-size: 14px; font-weight: 700; }
+.ct434 .ct434-segbtn.on { border-color: #0284c7; background: #e0f2fe; color: #075985; }
+.ct434 .ct434-tick { appearance: none; flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #cbd5e1; background: #fff; color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; margin-top: 2px; padding: 0; }
+.ct434 .ct434-tick.on { background: linear-gradient(135deg,#006afc,#03c9ab); border-color: transparent; }
+.ct434 .ct434-alertcard { border-left: 5px solid #0e7fd6; background: linear-gradient(180deg,#eef6fd,#ffffff); }

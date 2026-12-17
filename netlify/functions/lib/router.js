@@ -3,6 +3,8 @@
 // lib/events.js and stamps updatedAt on the record it touches.
 const crypto = require("crypto");
 const store = require("./store");
+const auditPipe434 = require("./audit-pipe");
+const bizAuditPipe434 = require("./biz-audit-pipe");
 const auth = require("./auth");
 const { logEvent, listEvents, listEventsForSubject, isCreatorActionEvent } = require("./events");
 const training = require("./training");
@@ -1704,6 +1706,294 @@ async function auditFunnelSummary316(users) {
   return auditFunnelCounts316(auditFunnel316(users, audits, bizAudits));
 }
 
+// ---------- Build -434: one creator's own audit records ----------
+// The Creator Tools dashboard (GET / POST /me/creator-tools)
+// resolves "her audits" through this one helper, shared by both
+// routes. The normal path is two point reads on the indexes the
+// shared audit pipe writes at creation (lib/audit-pipe.js):
+// auditbyemail:{sha256 of the lowercased email} first, then
+// auditbyhandle:{normalized handle}. The matched records are
+// fetched with ONE store.getMany over the index ids — never a
+// serial per-key loop, never a prefix scan on the hot path.
+//
+// LOADER RULE: the ONLY scan here is the lazy backfill, and it
+// runs once per user, ever. When both indexes are missing or
+// empty (her audits predate the indexes), one store.list over
+// auditreq: finds her records by email (case-insensitive) or by
+// normalized handle, and both index records are written from
+// the result — including an explicit { ids: [], backfilledAt }
+// email index when nothing matched, so the scan never repeats
+// for her; later intakes and dashboard runs append over it.
+// Production cost reasoning: the auditreq: prefix holds one
+// record per audit request (single digits today; even a
+// thousand audits is a thousand bounded-concurrency gets inside
+// one once-per-user backfill — the same shape and reasoning as
+// the Build -316 audit reads above).
+async function creatorAudits434(user) {
+  const emailLower = String((user && user.email) || "").toLowerCase();
+  const handleKey = handleKey309((user && user.creator && user.creator.handle) || "");
+  const emailKey = emailLower ? auditPipe434.auditEmailKey(emailLower) : null;
+  const handleIdxKey = handleKey ? auditPipe434.auditHandleKey(handleKey) : null;
+  let ids = null;
+  const emailIdx = emailKey ? await store.get(emailKey) : null;
+  if (emailIdx && Array.isArray(emailIdx.ids)) {
+    if (emailIdx.ids.length) ids = emailIdx.ids.slice();
+    else if (emailIdx.backfilledAt) return []; // backfilled empty: the scan already ran for her
+  }
+  if (!ids) {
+    const handleIdx = handleIdxKey ? await store.get(handleIdxKey) : null;
+    if (handleIdx && Array.isArray(handleIdx.ids) && handleIdx.ids.length) ids = handleIdx.ids.slice();
+  }
+  if (!ids) {
+    const rows = await store.list("auditreq:");
+    const matched = rows
+      .map((r) => r.value)
+      .filter((rec) => rec && typeof rec === "object" && rec.id && (
+        (emailLower && String(rec.email || "").toLowerCase() === emailLower) ||
+        (handleKey && handleKey309(rec.handle || "") === handleKey)
+      ))
+      .sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
+    ids = matched.map((rec) => rec.id);
+    const stamp = new Date().toISOString();
+    if (emailKey) await store.set(emailKey, { ids: ids.slice(-12), updatedAt: stamp, backfilledAt: stamp });
+    if (handleIdxKey) await store.set(handleIdxKey, { ids: ids.slice(-12), updatedAt: stamp, backfilledAt: stamp });
+  }
+  if (!ids.length) return [];
+  const rows = await store.getMany(ids.map((id) => `auditreq:${id}`));
+  const recs = rows.map((r) => r.value).filter((rec) => rec && typeof rec === "object");
+  recs.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  return recs;
+}
+
+// ---------- Build -434: one business's own audit records ----------
+// The business twin of creatorAudits434 above, for the Business
+// Tools dashboard. The normal path is ONE point read on the
+// index the shared biz pipe writes at creation
+// (lib/biz-audit-pipe.js): bizauditbyemail:{sha256 of the
+// lowercased email}. The matched records are fetched with ONE
+// store.getMany over the index ids, newest first.
+//
+// LOADER RULE: the ONLY scan here is the lazy backfill, and it
+// runs once per user, ever. When the index record is missing
+// (her audits predate the index), one store.list over
+// bizauditreq: finds her records by email (case-insensitive),
+// ids newest-first capped at 12, and the index record is
+// written from the result, including an explicit
+// { ids: [], backfilledAt } marker when nothing matched, so
+// the scan never repeats for her. This helper runs only inside
+// the Business Tools routes, never on any shared request path.
+async function businessAudits434(user) {
+  const emailLower = String((user && user.email) || "").toLowerCase();
+  if (!emailLower) return [];
+  const emailKey = bizAuditPipe434.bizAuditEmailKey(emailLower);
+  let ids = null;
+  const emailIdx = await store.get(emailKey);
+  if (emailIdx && Array.isArray(emailIdx.ids)) {
+    if (emailIdx.ids.length) ids = emailIdx.ids.slice();
+    else if (emailIdx.backfilledAt) return []; // backfilled empty: the scan already ran for her
+  }
+  if (!ids) {
+    const rows = await store.list("bizauditreq:");
+    const matched = rows
+      .map((r) => r.value)
+      .filter((rec) => rec && typeof rec === "object" && rec.id && String(rec.email || "").toLowerCase() === emailLower)
+      .sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
+    ids = matched.map((rec) => rec.id);
+    const stamp = new Date().toISOString();
+    await store.set(emailKey, { ids: ids.slice(-12), updatedAt: stamp, backfilledAt: stamp });
+  }
+  if (!ids.length) return [];
+  const rows = await store.getMany(ids.map((id) => `bizauditreq:${id}`));
+  const recs = rows.map((r) => r.value).filter((rec) => rec && typeof rec === "object");
+  recs.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  return recs;
+}
+
+// ---------- Build -434: audit records for any creator ----------
+// The parameterized twin of creatorAudits434, for the Roster
+// Tools routes: resolves one creator's audits from her email
+// and handle through the creator indexes (auditbyemail /
+// auditbyhandle, prefix auditreq:), with the same once-per-user
+// lazy backfill and the same empty-marker discipline, so no
+// prefix scan ever repeats for her. Runs only inside the
+// Roster Tools routes, never on any shared request path.
+async function auditsFor434(emailRaw, handleRaw) {
+  const emailLower = String(emailRaw || "").toLowerCase();
+  const handleKey = handleKey309(handleRaw || "");
+  const emailKey = emailLower ? auditPipe434.auditEmailKey(emailLower) : null;
+  const handleIdxKey = handleKey ? auditPipe434.auditHandleKey(handleKey) : null;
+  let ids = null;
+  const emailIdx = emailKey ? await store.get(emailKey) : null;
+  if (emailIdx && Array.isArray(emailIdx.ids)) {
+    if (emailIdx.ids.length) ids = emailIdx.ids.slice();
+    else if (emailIdx.backfilledAt) return []; // backfilled empty: the scan already ran for her
+  }
+  if (!ids) {
+    const handleIdx = handleIdxKey ? await store.get(handleIdxKey) : null;
+    if (handleIdx && Array.isArray(handleIdx.ids) && handleIdx.ids.length) ids = handleIdx.ids.slice();
+  }
+  if (!ids) {
+    const rows = await store.list("auditreq:");
+    const matched = rows
+      .map((r) => r.value)
+      .filter((rec) => rec && typeof rec === "object" && rec.id && (
+        (emailLower && String(rec.email || "").toLowerCase() === emailLower) ||
+        (handleKey && handleKey309(rec.handle || "") === handleKey)
+      ))
+      .sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
+    ids = matched.map((rec) => rec.id);
+    const stamp = new Date().toISOString();
+    if (emailKey) await store.set(emailKey, { ids: ids.slice(-12), updatedAt: stamp, backfilledAt: stamp });
+    if (handleIdxKey) await store.set(handleIdxKey, { ids: ids.slice(-12), updatedAt: stamp, backfilledAt: stamp });
+  }
+  if (!ids.length) return [];
+  const rows = await store.getMany(ids.map((id) => `auditreq:${id}`));
+  const recs = rows.map((r) => r.value).filter((rec) => rec && typeof rec === "object");
+  recs.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  return recs;
+}
+
+// ---------- Build -434 round 2: winner patterns ----------
+// Computed from ALL of a business's data-bearing audit records
+// (records whose data carries a winners list). A pattern is a
+// winner name named in 2 or more distinct runs. Names compare
+// case-insensitively; the display casing comes from the most
+// recent run that named her (records arrive newest first from
+// businessAudits434, so the first casing seen wins).
+function winnerPatterns434(audits) {
+  const dataRuns = (audits || []).filter((r) => r && r.data && Array.isArray(r.data.winners));
+  const byKey = new Map();
+  for (const rec of dataRuns) {
+    const perRun = new Map();
+    for (const w of rec.data.winners) {
+      if (!w) continue;
+      const display = String(w.name || "").trim();
+      if (!display) continue;
+      const key = display.toLowerCase();
+      const cnt = typeof w.count === "number" && Number.isFinite(w.count) ? w.count : 0;
+      const cur = perRun.get(key) || { name: display, total: 0 };
+      cur.total += cnt;
+      perRun.set(key, cur);
+    }
+    for (const [key, entry] of perRun) {
+      const ex = byKey.get(key);
+      if (!ex) byKey.set(key, { name: entry.name, runsNamed: 1, namedTotal: entry.total });
+      else { ex.runsNamed += 1; ex.namedTotal += entry.total; }
+    }
+  }
+  const patterns = [...byKey.values()]
+    .filter((p) => p.runsNamed >= 2)
+    .sort((a, b) => (b.runsNamed - a.runsNamed) || (b.namedTotal - a.namedTotal))
+    .slice(0, 8);
+  return { runs: dataRuns.length, patterns };
+}
+
+// ---------- Build -434 round 2: market roster snapshots ----------
+// Append-only quarterly snapshots per market, stored at
+// marketsnap:{market} as { market, snapshots: [...] }. A
+// quarter's snapshot is never overwritten once it exists.
+function quarterOf434(date) {
+  const d = date || new Date();
+  return `${d.getUTCFullYear()}-Q${Math.floor(d.getUTCMonth() / 3) + 1}`;
+}
+function primaryPlatformName434(c) {
+  const creator = c || {};
+  if (Array.isArray(creator.platforms) && creator.platforms.length) {
+    const first = creator.platforms[0];
+    if (typeof first === "string" && first.trim()) return first.trim();
+    if (first && typeof first === "object") {
+      const n = String(first.platform || first.name || first.id || "").trim();
+      if (n) return n;
+    }
+  }
+  if (typeof creator.platform === "string" && creator.platform.trim()) return creator.platform.trim();
+  if (typeof creator.primaryPlatform === "string" && creator.primaryPlatform.trim()) return primaryPlatformOf(creator);
+  return "Other";
+}
+function buildMarketSnapshot434(market, users) {
+  const target = canonicalMarketName(market) || normalizeMarketName(market || "") || String(market || "");
+  const catCounts = new Map();
+  const platCounts = new Map();
+  const bands = [
+    { label: "500 to 5K", count: 0 },
+    { label: "5K to 50K", count: 0 },
+    { label: "50K plus", count: 0 },
+  ];
+  let total = 0;
+  for (const u of users || []) {
+    if (!u || u.role !== "creator") continue;
+    if (u.status !== "approved" && u.status !== "pending") continue;
+    if (isTester(u)) continue;
+    const mk = canonicalMarketName(u.market) || normalizeMarketName(u.market || "");
+    if (!mk || mk !== target) continue;
+    total += 1;
+    const c = u.creator || {};
+    for (const raw of (Array.isArray(c.categories) ? c.categories : [])) {
+      const name = canonicalFromList(raw, CREATOR_CATEGORIES) || String(raw || "").trim();
+      if (!name) continue;
+      catCounts.set(name, (catCounts.get(name) || 0) + 1);
+    }
+    const plat = primaryPlatformName434(c);
+    platCounts.set(plat, (platCounts.get(plat) || 0) + 1);
+    const followers = audienceTotalOf(c) || creatorTotalAudience(c);
+    if (typeof followers === "number" && Number.isFinite(followers) && followers > 0) {
+      if (followers >= 500 && followers < 5000) bands[0].count += 1;
+      else if (followers >= 5000 && followers < 50000) bands[1].count += 1;
+      else if (followers >= 50000) bands[2].count += 1;
+    }
+  }
+  const byCount = (a, b) => (b.count - a.count) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  return {
+    at: nowIso(),
+    quarter: quarterOf434(new Date()),
+    total,
+    categories: [...catCounts.entries()].map(([name, count]) => ({ name, count })).sort(byCount).slice(0, 8),
+    platforms: [...platCounts.entries()].map(([name, count]) => ({ name, count })).sort(byCount),
+    bands,
+  };
+}
+
+// ---------- Build -434 round 2: rate snapshot capture ----------
+// Machinery only: the dated-rate history a future rate index
+// will read. No index ships in this build, and no payload in
+// this build reads these records back. Stored at
+// ratesnap:{creatorId} as { creatorId, entries: [...] }, in
+// its own key only; the creator's user record is never written.
+function listedRates434(cRaw) {
+  const c = cRaw || {};
+  const formatRates = {};
+  const frRaw = c.formatRates && typeof c.formatRates === "object" && !Array.isArray(c.formatRates) ? c.formatRates : {};
+  for (const [k, v] of Object.entries(frRaw)) {
+    if (typeof v === "number" && Number.isFinite(v)) formatRates[k] = v;
+    else if (v && typeof v === "object" && typeof v.rate === "number" && Number.isFinite(v.rate)) formatRates[k] = v.rate;
+  }
+  return {
+    paidRate: typeof c.paidRate === "number" ? c.paidRate : null,
+    licensingFee: typeof c.licensingFee === "number" ? c.licensingFee : null,
+    formatRates,
+  };
+}
+async function captureRateSnap434(creatorUser) {
+  if (!creatorUser || !creatorUser.id) return;
+  const current = listedRates434(creatorUser.creator || {});
+  const key = `ratesnap:${creatorUser.id}`;
+  const rec = await store.get(key);
+  const entries = rec && Array.isArray(rec.entries) ? rec.entries.slice() : [];
+  const last = entries.length ? entries[entries.length - 1] : null;
+  if (last) {
+    const lf = last.formatRates && typeof last.formatRates === "object" && !Array.isArray(last.formatRates) ? last.formatRates : {};
+    const lastKeys = Object.keys(lf).sort();
+    const curKeys = Object.keys(current.formatRates).sort();
+    const sameRates = last.paidRate === current.paidRate
+      && last.licensingFee === current.licensingFee
+      && lastKeys.length === curKeys.length
+      && lastKeys.every((k, i) => k === curKeys[i] && lf[k] === current.formatRates[k]);
+    if (sameRates) return;
+  }
+  entries.push({ at: nowIso(), paidRate: current.paidRate, licensingFee: current.licensingFee, formatRates: current.formatRates });
+  await store.set(key, { creatorId: creatorUser.id, entries: entries.slice(-60) });
+}
+
 async function loadAdminHomeSummary() {
   try { return await store.get(ADMIN_HOME_SUMMARY_KEY); } catch (e) { return null; }
 }
@@ -2072,9 +2362,11 @@ async function refreshAdminStatsSummary244() {
   // businesses the rest of the band (and Admin Home) exclude,
   // reading 31 founding + 201 active against 27 real
   // businesses on 2026-12-15. The per-market TABLE below
-  // still projects the market rows untouched (that is the
-  // Markets surface's own view); the headline band now
-  // counts real businesses only, like every other figure
+  // projected the market rows untouched at -422; Build -434
+  // closed that last gap — adminMarketRows' business counts
+  // now carry the same tester exclusion, so the table, the
+  // Markets surface that projects it, and this band all
+  // count real businesses only, like every other figure
   // Jeff sees.
   const businesses = {
     signedUp: bizSignedUp,
@@ -5619,7 +5911,7 @@ function teamInviteEmail273(first, inviterName, link, fresh) {
       "Set your password here (the link works once and expires in 48 hours):",
       link,
       "",
-      "Then sign in at app.magpielocal.com and you'll land on your home: Sig up top, your numbers, and your next steps. Anything you can't see isn't part of your role. If that ever looks wrong, ask Jeff.",
+      "Then sign in at app.magpielocal.com and you'll land on your home: Maggie up top, your numbers, and your next steps. Anything you can't see isn't part of your role. If that ever looks wrong, ask Jeff.",
       "",
       "The Magpie team",
       "hello@magpielocal.com",
@@ -5633,7 +5925,7 @@ function teamInviteEmail273(first, inviterName, link, fresh) {
       ? ["Here's a fresh copy of your Magpie admin invite link. The old one no longer works."]
       : [
         `${strong273(inviterName)} added you to the Magpie admin team. Your role covers only the rooms and markets in your invite. Nothing else is in your account.`,
-        "Set your password, sign in, and you'll land on your home: Sig up top, your numbers, and your next steps. Anything you can't see isn't part of your role. If that ever looks wrong, ask Jeff.",
+        "Set your password, sign in, and you'll land on your home: Maggie up top, your numbers, and your next steps. Anything you can't see isn't part of your role. If that ever looks wrong, ask Jeff.",
       ],
     cta: { label: "Set my password", href: link },
     ctaSub: "The link works once and expires in 48 hours.",
@@ -6963,10 +7255,53 @@ function platformTotals126(users) {
   let localFollowers = 0;
   let localPctSum = 0;
   let localPctCount = 0;
+  // Build -434 (Jeff, 2026-12-16): the Admin Home geography
+  // row — total cities and total countries THIS SAME
+  // population is in, cumulative, computed in this same pass
+  // (no second counting path, no extra store reads). The
+  // place resolution mirrors creatorMapAggregate364 exactly
+  // (the rule the Admin Stats map and its market table use):
+  // a creator whose home market (u.market, normalized)
+  // resolves to a roster market counts under that market's
+  // name and that market's country; any other creator counts
+  // under their own typed city (u.city) and country
+  // (u.country). Every counted creator contributes to at
+  // most one city key (city + country, so two same-named
+  // cities in different countries stay distinct) and one
+  // country. A record with neither a resolvable market nor a
+  // typed city contributes to creatorsSignedUp but to no
+  // city — creatorsWithoutCity carries that gap openly,
+  // never estimated; creatorsWithoutCountry does the same
+  // for country. creatorsWithCity + creatorsWithoutCity ===
+  // creatorsSignedUp always.
+  const marketByName434 = new Map(MARKETS.map((m) => [m.name, m]));
+  const cityKeys434 = new Set();
+  const countryKeys434 = new Set();
+  let creatorsWithCity = 0;
+  let creatorsWithCountry = 0;
   for (const u of users || []) {
     if (!u || u.role !== "creator" || isTester(u)) continue;
     if (u.status !== "approved" && u.status !== "pending") continue;
     creatorsSignedUp += 1;
+    const marketName434 = normalizeMarketName(u.market);
+    const market434 = marketName434 ? marketByName434.get(marketName434) : null;
+    let city434;
+    let country434;
+    if (market434) {
+      city434 = market434.name;
+      country434 = market434.country || "";
+    } else {
+      city434 = String(u.city || "").trim();
+      country434 = String(u.country || "").trim();
+    }
+    if (city434) {
+      cityKeys434.add(city434 + "|" + country434);
+      creatorsWithCity += 1;
+    }
+    if (country434) {
+      countryKeys434.add(country434);
+      creatorsWithCountry += 1;
+    }
     const total = audienceTotalOf(u.creator || {}) || 0;
     totalFollowers += total;
     const homePct = audienceShareInMarket(u, u.market);
@@ -6982,6 +7317,12 @@ function platformTotals126(users) {
     localFollowers,
     avgLocalPct: localPctCount ? Math.round(localPctSum / localPctCount) : null,
     avgLocalCount: localPctCount,
+    totalCities: cityKeys434.size,
+    totalCountries: countryKeys434.size,
+    creatorsWithCity,
+    creatorsWithoutCity: creatorsSignedUp - creatorsWithCity,
+    creatorsWithCountry,
+    creatorsWithoutCountry: creatorsSignedUp - creatorsWithCountry,
   };
 }
 
@@ -7053,6 +7394,7 @@ async function creatorMapAggregate364() {
   let total = 0;
   let approved = 0;
   let pending = 0;
+  let totalFollowers364 = 0;
   for (const u of users) {
     if (!u || u.role !== "creator") continue;
     if (u.status !== "approved" && u.status !== "pending") continue;
@@ -7081,8 +7423,23 @@ async function creatorMapAggregate364() {
     // country (or with a same-named typed city elsewhere).
     const key = city + "|" + country;
     let g = groups.get(key);
-    if (!g) { g = { city, country, total: 0, approved: 0, pending: 0, lat, lng }; groups.set(key, g); }
+    if (!g) { g = { city, country, total: 0, approved: 0, pending: 0, followers: 0, lat, lng }; groups.set(key, g); }
     g.total += 1;
+    // Build -434 (Jeff, 2026-12-16): per-city follower sums
+    // for the Admin Stats map's Creators | Total followers
+    // toggle, ported from the standalone shareable map (Dec
+    // 13). Each creator contributes their full stacked total
+    // (audienceTotalOf — the same per-creator sum
+    // platformTotals126 and the FOLLOWERS.md record use),
+    // accumulated inside THIS aggregate over the same single
+    // allUsers() read: no new store reads, LOADER RULE clean.
+    // The population fences above (approved + pending, banned
+    // out, isCreatorMapFixture364 out — testers, fixtures and
+    // demo records included) run BEFORE this line, so a
+    // tester/demo creator's followers never enter a sum.
+    const creatorFollowers434 = audienceTotalOf(u.creator || {}) || 0;
+    g.followers += creatorFollowers434;
+    totalFollowers364 += creatorFollowers434;
     if (u.status === "approved") { g.approved += 1; approved += 1; } else { g.pending += 1; pending += 1; }
     total += 1;
   }
@@ -7090,8 +7447,8 @@ async function creatorMapAggregate364() {
   const countries = new Set(cities.map((c) => c.country).filter(Boolean)).size;
   const payload = {
     asOf: nowIso(),
-    totals: { total, approved, pending, cities: cities.length, countries },
-    cities: cities.map((c) => ({ city: c.city, country: c.country, total: c.total, approved: c.approved, pending: c.pending, lat: c.lat, lng: c.lng })),
+    totals: { total, approved, pending, cities: cities.length, countries, followers: totalFollowers364 },
+    cities: cities.map((c) => ({ city: c.city, country: c.country, total: c.total, approved: c.approved, pending: c.pending, followers: c.followers, lat: c.lat, lng: c.lng })),
   };
   creatorMapCache364.v = v;
   creatorMapCache364.at = Date.now();
@@ -7304,9 +7661,18 @@ async function adminMarketRows() {
           creatorsApproved: inMarket.filter((u) => u.role === "creator" && u.status === "approved" && !isTester(u)).length,
           creatorsApprovedComplete: inMarket.filter((u) => u.role === "creator" && u.status === "approved" && !isTester(u) && profileCompleteOf(u)).length,
           creatorsPending: inMarket.filter((u) => u.role === "creator" && u.status === "pending" && !isTester(u)).length,
-          businessesApproved: inMarket.filter((u) => u.role === "business" && u.status === "approved").length,
-          businessesFounding: inMarket.filter((u) => u.role === "business" && u.status === "approved" && businessAccessState(u) !== "active").length,
-          businessesActive: inMarket.filter((u) => u.role === "business" && u.status === "approved" && businessAccessState(u) === "active").length,
+          // Build -434 (Jeff, 2026-12-16): the business counts
+          // carry the SAME !isTester exclusion the creator
+          // counts above them always had. Without it this table
+          // counted the seeded partner-demo sample businesses
+          // (~238 tester-flagged @sample.signl.demo records),
+          // reading Toronto 40 / Vancouver 60 against 27 real
+          // businesses platform-wide. Counting/display only:
+          // the demo records and the demo machinery that seeds
+          // them are untouched — they simply no longer count.
+          businessesApproved: inMarket.filter((u) => u.role === "business" && u.status === "approved" && !isTester(u)).length,
+          businessesFounding: inMarket.filter((u) => u.role === "business" && u.status === "approved" && !isTester(u) && businessAccessState(u) !== "active").length,
+          businessesActive: inMarket.filter((u) => u.role === "business" && u.status === "approved" && !isTester(u) && businessAccessState(u) === "active").length,
           // Build -88: creator areas inside the market (the
           // London picker values), counted for the board.
           areas: (() => { const counts = {}; for (const u of inMarket) { if (u.role !== "creator" || isTester(u)) continue; const a = creatorAreaOf(u.creator); if (a) counts[a] = (counts[a] || 0) + 1; } return Object.entries(counts).map(([area, creators]) => ({ area, creators })).sort((x, y) => y.creators - x.creators || (x.area < y.area ? -1 : 1)); })(),
@@ -7377,9 +7743,13 @@ async function adminMarketRows() {
           creatorsApproved: approvedCreators.length,
           creatorsApprovedComplete: approvedCreators.filter((u) => profileCompleteOf(u)).length,
           creatorsPending: creators.filter((u) => u.status === "pending").length,
-          businessesApproved: members.filter((u) => u.role === "business" && u.status === "approved").length,
-          businessesFounding: members.filter((u) => u.role === "business" && u.status === "approved" && businessAccessState(u) !== "active").length,
-          businessesActive: members.filter((u) => u.role === "business" && u.status === "approved" && businessAccessState(u) === "active").length,
+          // Build -434: same tester exclusion as the roster
+          // rows above (derived rows count the same real
+          // businesses only; demo records stay seeded, just
+          // uncounted).
+          businessesApproved: members.filter((u) => u.role === "business" && u.status === "approved" && !isTester(u)).length,
+          businessesFounding: members.filter((u) => u.role === "business" && u.status === "approved" && !isTester(u) && businessAccessState(u) !== "active").length,
+          businessesActive: members.filter((u) => u.role === "business" && u.status === "approved" && !isTester(u) && businessAccessState(u) === "active").length,
           areas: [],
           creatorsListed: approvedCreators.length,
           creatorsListedFromElsewhere: 0,
@@ -28188,6 +28558,11 @@ function pageViewsSummary319(rows, nowMs) {
 // (themanc), built at Jeff's direct order for the partner
 // he pitched himself on 2026-12-01 (deck sent 2026-12-08).
 // Data only: no new store reads.
+// Curtis Media Group (2026-12-16): 1 more partner page
+// (curtismedia), built at Jeff's direct order for the warm
+// re-approach to Trip Savery (first pitched 2026-10-17
+// with no /for/ page). Site page shipped separately
+// (signl c945343f). Data only: no new store reads.
 const PAGE_DIRECTORY396 = [
   {"slug": "6amcity", "name": "6AM City", "cat": "partner"},
   {"slug": "ace", "name": "ACE Radio", "cat": "partner"},
@@ -28272,6 +28647,7 @@ const PAGE_DIRECTORY396 = [
   {"slug": "connoisseur", "name": "Connoisseur Media", "cat": "partner"},
   {"slug": "correiodominho", "name": "Correio do Minho", "cat": "partner"},
   {"slug": "cromwell", "name": "Cromwell", "cat": "partner"},
+  {"slug": "curtismedia", "name": "Curtis Media Group", "cat": "partner"},
   {"slug": "dailyguardian", "name": "The Daily Guardian", "cat": "partner"},
   {"slug": "davis", "name": "Davis Broadcasting", "cat": "partner"},
   {"slug": "dcthomson", "name": "DC Thomson", "cat": "partner"},
@@ -47204,6 +47580,433 @@ async function route(event) {
   // notifications page) is what writes the "step done" notes.
   if (method === "GET" && seg[0] === "me" && seg[1] === "getting-started" && seg.length === 2) {
     return json(200, { gettingStarted: await gettingStartedLive432(user) });
+  }
+
+  // Build -434 (Jeff, 2026-12-17): Creator Tools. Above the
+  // approved-account gate on purpose, like getting-started
+  // above: pending founding creators are the audience. Creator
+  // role only. Both routes resolve her audits through the one
+  // shared helper, creatorAudits434 (see the Build -316 audit
+  // block for its index reads and its once-per-user backfill).
+  if (seg[0] === "me" && seg[1] === "creator-tools" && (seg.length === 2 || (seg.length === 3 && seg[2] === "run"))) {
+    if (user.role !== "creator") return json(403, { error: "Creator tools are for creator accounts." });
+    const audits434 = await creatorAudits434(user);
+    const latest434 = audits434.length ? audits434[0] : null;
+
+    if (method === "POST" && seg.length === 3 && seg[2] === "run") {
+      if (audits434.some((r) => r.status === "building")) {
+        return json(200, { ok: false, reason: "building" });
+      }
+      const createdMs434 = latest434 ? Date.parse(latest434.createdAt || "") : NaN;
+      if (latest434 && Number.isFinite(createdMs434) && Date.now() - createdMs434 < 24 * 60 * 60 * 1000) {
+        return json(200, { ok: false, reason: "wait", runWaitUntil: new Date(createdMs434 + 24 * 60 * 60 * 1000).toISOString() });
+      }
+      const name434 = user.name || "";
+      const handle434 = (user.creator && user.creator.handle) || "";
+      const market434 = user.market ? marketByName(user.market) : null;
+      const city434 = (latest434 && latest434.city) || user.city || (market434 ? (market434.label || market434.name) : user.market) || "";
+      const cats434 = user.creator ? user.creator.categories : null;
+      const niche434 = (latest434 && latest434.niche) || (Array.isArray(cats434) ? (cats434[0] || "") : (typeof cats434 === "string" ? cats434 : "")) || "";
+      if (!handle434 || !city434 || !niche434) {
+        return json(400, { ok: false, error: "We need your handle, city and what you post about before we can run this. Add them under Profile first." });
+      }
+      const created434 = await auditPipe434.createAuditRequest({
+        name: name434, handle: handle434, city: city434, niche: niche434, email: user.email, source: "dashboard",
+      });
+      return json(200, { ok: true, id: created434.id, status: "building" });
+    }
+
+    if (method === "GET" && seg.length === 2) {
+      const data434 = latest434 && latest434.data && typeof latest434.data === "object" ? latest434.data : null;
+      const building434 = !!(latest434 && latest434.status === "building");
+      const createdMs434 = latest434 ? Date.parse(latest434.createdAt || "") : NaN;
+      const wait434 = !building434 && latest434 && Number.isFinite(createdMs434) && Date.now() - createdMs434 < 24 * 60 * 60 * 1000;
+      const tools434 = {
+        hasAudit: audits434.length > 0,
+        building: building434,
+        latest: latest434 ? {
+          id: latest434.id,
+          createdAt: latest434.createdAt || null,
+          readyAt: latest434.readyAt || null,
+          status: latest434.status,
+          city: latest434.city || "",
+          niche: latest434.niche || "",
+          handle: latest434.handle || "",
+          data: data434,
+          fragment: !data434 && latest434.status === "ready" ? (latest434.fragment || null) : null,
+        } : null,
+        history: audits434.slice(0, 8).map((r) => {
+          const d = r.data && typeof r.data === "object" ? r.data : null;
+          const checks = d && Array.isArray(d.checks) ? d.checks : null;
+          return {
+            id: r.id,
+            date: r.readyAt || r.createdAt || null,
+            named: d ? (typeof d.named === "number" ? d.named : null) : null,
+            runsOk: d ? (typeof d.runsOk === "number" ? d.runsOk : null) : null,
+            checksPassed: checks ? checks.filter((c) => c && c.status === "pass").length : null,
+            checksTotal: checks ? checks.length : null,
+          };
+        }),
+        localReach: null,
+        canRun: !building434 && !wait434,
+        runWaitUntil: wait434 ? new Date(createdMs434 + 24 * 60 * 60 * 1000).toISOString() : null,
+        brandPage: {
+          url: user.creator && user.creator.handle ? `https://app.magpielocal.com/c/${encodeURIComponent(String(user.creator.handle).replace(/^@/, ""))}` : "",
+          publicOn: !!(user.creator && user.creator.publicPage === true),
+          handle: (user.creator && user.creator.handle) || "",
+        },
+      };
+      const basis434 = "Estimated from the location signals in your public follower and engagement data, the same method Magpie uses across the platform.";
+      const pctRaw434 = user.creator ? user.creator.localAudiencePct : null;
+      const pct434 = typeof pctRaw434 === "number" && Number.isFinite(pctRaw434) ? pctRaw434 : null;
+      const nb434 = neighborCountFor(user.creator || {});
+      if (pct434 === null && nb434.count === 0) {
+        const local434 = data434 && data434.local && typeof data434.local === "object" && typeof data434.local.pct === "number" && Number.isFinite(data434.local.pct) ? data434.local : null;
+        if (local434) {
+          tools434.localReach = { pct: local434.pct, count: null, extrapolated: false, basis: local434.basis || basis434 };
+        }
+      } else {
+        tools434.localReach = { pct: pct434, count: nb434.count, extrapolated: nb434.extrapolated, basis: basis434 };
+      }
+      // Build -434 round 2: rate snapshot capture for the
+      // signed-in creator. This is a bounded, per-user route;
+      // the capture is the dated-rate history a future rate
+      // index will read, and no index ships in this build.
+      await captureRateSnap434(user);
+      return json(200, { tools: tools434 });
+    }
+  }
+
+  // Build -434 (Jeff, 2026-12-17): Business Tools, Roster Tools
+  // and Street Team Tools. Same above-the-gate placement as
+  // Creator Tools above, each role-fenced on its own. Writes go
+  // only to the new per-user records (biztools:{userId},
+  // mgrtools:{userId}, sttools:{userId}) and to audit requests
+  // created through the shared pipes; no user record is ever
+  // written here (Build -284 status lock).
+  if (seg[0] === "me" && seg[1] === "business-tools" && (seg.length === 2 || (seg.length === 3 && (seg[2] === "run" || seg[2] === "ready" || seg[2] === "brief")))) {
+    if (user.role !== "business") return json(403, { error: "Business tools are for business accounts." });
+    const biz434 = user.business || {};
+    const capStr434 = (v, cap) => String(v == null ? "" : v).slice(0, cap);
+    const toolsRec434 = (await store.get(`biztools:${user.id}`)) || {};
+    const ready434 = toolsRec434.ready && typeof toolsRec434.ready === "object" ? toolsRec434.ready : null;
+    const brief434 = toolsRec434.brief && typeof toolsRec434.brief === "object" ? toolsRec434.brief : null;
+
+    if (method === "POST" && seg.length === 3 && seg[2] === "ready") {
+      const b = parseBody(event);
+      if (!["", "comp", "paid"].includes(b.offer)) return json(400, { ok: false, error: "Pick how you want to work with creators." });
+      const ready = {
+        offer: b.offer,
+        filming: capStr434(typeof b.filming === "string" ? b.filming : "", 300),
+        licenseAck: b.licenseAck === true,
+        dayAck: b.dayAck === true,
+      };
+      await store.set(`biztools:${user.id}`, { ...toolsRec434, ready });
+      return json(200, { ok: true, ready });
+    }
+
+    if (method === "POST" && seg.length === 3 && seg[2] === "brief") {
+      const b = parseBody(event);
+      const brief = {
+        goal: capStr434(typeof b.goal === "string" ? b.goal : "", 600),
+        offer: capStr434(typeof b.offer === "string" ? b.offer : "", 600),
+        visit: capStr434(typeof b.visit === "string" ? b.visit : "", 600),
+        filming: capStr434(typeof b.filming === "string" ? b.filming : "", 600),
+        timing: capStr434(typeof b.timing === "string" ? b.timing : "", 600),
+        notes: capStr434(typeof b.notes === "string" ? b.notes : "", 600),
+      };
+      await store.set(`biztools:${user.id}`, { ...toolsRec434, brief });
+      return json(200, { ok: true, brief });
+    }
+
+    const audits434 = await businessAudits434(user);
+    const latest434 = audits434.length ? audits434[0] : null;
+    const building434 = !!(latest434 && latest434.status === "building") || audits434.some((r) => r.status === "building");
+    const readyMs434 = latest434 ? Date.parse(latest434.readyAt || latest434.createdAt || "") : NaN;
+    const wait434 = !building434 && latest434 && latest434.status === "ready" && Number.isFinite(readyMs434) && Date.now() - readyMs434 < 24 * 60 * 60 * 1000;
+    const retryAfterHours434 = wait434 ? Math.max(1, Math.ceil((readyMs434 + 24 * 60 * 60 * 1000 - Date.now()) / (60 * 60 * 1000))) : null;
+
+    if (method === "POST" && seg.length === 3 && seg[2] === "run") {
+      if (building434) return json(200, { ok: false, reason: "building", retryAfterHours: null });
+      if (wait434) return json(200, { ok: false, reason: "wait", retryAfterHours: retryAfterHours434 });
+      const created434 = await bizAuditPipe434.createBizAuditRequest({
+        business: biz434.businessName || "",
+        category: biz434.category || "",
+        city: biz434.city || user.city || "",
+        name: user.name || "",
+        email: user.email || "",
+        website: biz434.website || "",
+        source: "dashboard",
+      });
+      return json(200, { ok: true, id: created434.id });
+    }
+
+    if (method === "GET" && seg.length === 2) {
+      const data434 = latest434 && latest434.data && typeof latest434.data === "object" ? latest434.data : null;
+      // Her most recent campaign with a licensed post: her
+      // bookings joined to posts by bookingId, the codebase's
+      // canonical join, keeping only posts that carry a license
+      // end, most recent post first.
+      let lastCampaign434 = null;
+      const myBookings434 = (await allBookings()).filter((bk) => bk && bk.businessId === user.id);
+      const postByBooking434 = new Map();
+      for (const p of await allPosts()) if (p && p.bookingId && !postByBooking434.has(p.bookingId)) postByBooking434.set(p.bookingId, p);
+      const candidates434 = [];
+      for (const bk of myBookings434) {
+        const post = postByBooking434.get(bk.id);
+        if (!post) continue;
+        const lic434 = post.license && typeof post.license === "object" ? post.license : {};
+        const ends434 = lic434.windowEndsAt || lic434.licenseEndsAt || lic434.windowEndsAt || post.licenseEndsAt || post.windowEndsAt || null;
+        if (!ends434) continue;
+        candidates434.push({
+          offerTitle: bk.title || "",
+          creatorName: bk.creatorName || "",
+          postUrl: post.url || post.postUrl || "",
+          licenseEndsAt: ends434,
+          completedAt: post.submittedAt || bk.updatedAt || bk.createdAt || null,
+        });
+      }
+      candidates434.sort((a, b) => String(b.completedAt || "").localeCompare(String(a.completedAt || "")));
+      if (candidates434.length) lastCampaign434 = candidates434[0];
+      // Build -434 round 2: market roster snapshot capture.
+      // This is a once-per-market-per-quarter cost inside this
+      // one route: when no snapshot exists yet for the current
+      // quarter, one is computed from allUsers() and appended.
+      // LOADER RULE: never move this onto a shared request path.
+      let marketSnapshot434 = { current: null, previous: null, isFirst: false };
+      const snapMarket434 = biz434.city || user.city || "";
+      if (snapMarket434) {
+        const snapKey434 = `marketsnap:${snapMarket434}`;
+        const snapRec434 = (await store.get(snapKey434)) || { market: snapMarket434, snapshots: [] };
+        const snaps434 = Array.isArray(snapRec434.snapshots) ? snapRec434.snapshots.slice() : [];
+        const quarter434 = quarterOf434(new Date());
+        if (!snaps434.some((s) => s && s.quarter === quarter434)) {
+          snaps434.push(buildMarketSnapshot434(snapMarket434, await allUsers()));
+          await store.set(snapKey434, { market: snapMarket434, snapshots: snaps434 });
+        }
+        marketSnapshot434 = {
+          current: snaps434.length ? snaps434[snaps434.length - 1] : null,
+          previous: snaps434.length > 1 ? snaps434[snaps434.length - 2] : null,
+          isFirst: snaps434.length === 1,
+        };
+      }
+      return json(200, {
+        business: {
+          name: biz434.businessName || "",
+          category: biz434.category || "",
+          city: biz434.city || user.city || "",
+          website: biz434.website || "",
+        },
+        hasAudit: audits434.length > 0,
+        building: building434,
+        latest: latest434 ? {
+          id: latest434.id,
+          createdAt: latest434.createdAt || null,
+          readyAt: latest434.readyAt || null,
+          status: latest434.status,
+          data: data434,
+          fragment: latest434.fragment || null,
+        } : null,
+        history: audits434.filter((r) => r.data && typeof r.data === "object").map((r) => ({
+          id: r.id,
+          createdAt: r.createdAt || null,
+          named: typeof r.data.named === "number" ? r.data.named : null,
+          runsOk: typeof r.data.runsOk === "number" ? r.data.runsOk : null,
+          googleFound: typeof r.data.googleFound === "number" ? r.data.googleFound : null,
+          googleSearches: typeof r.data.googleSearches === "number" ? r.data.googleSearches : null,
+        })),
+        canRun: !building434 && !wait434,
+        runGate: { state: building434 ? "building" : wait434 ? "wait" : "ok", retryAfterHours: retryAfterHours434 },
+        ready: ready434 ? {
+          offer: typeof ready434.offer === "string" ? ready434.offer : "",
+          filming: typeof ready434.filming === "string" ? ready434.filming : "",
+          licenseAck: ready434.licenseAck === true,
+          dayAck: ready434.dayAck === true,
+        } : { offer: "", filming: "", licenseAck: false, dayAck: false },
+        brief: brief434,
+        lastCampaign: lastCampaign434,
+        winnerPatterns: winnerPatterns434(audits434),
+        marketSnapshot: marketSnapshot434,
+      });
+    }
+  }
+
+  // Build -434: Roster Tools (manager role only). The roster
+  // comes from managerRosterUsers309, the manager portal's own
+  // roster helper (hoisted in this handler, the same call the
+  // manager summary makes), capped at 40.
+  if (seg[0] === "me" && seg[1] === "roster-tools" && (seg.length === 2 || (seg.length === 3 && (seg[2] === "run" || seg[2] === "onboarding")))) {
+    if (user.role !== "manager") return json(403, { error: "Roster tools are for manager accounts." });
+    const rosterUsers434 = await managerRosterUsers309(user.id);
+    const nicheOf434 = (c) => (Array.isArray(c.categories) && c.categories[0]) || c.niche || "";
+    const latestOf434 = async (u) => {
+      const recs = await auditsFor434(u.email, (u.creator || {}).handle || "");
+      return recs.length ? recs[0] : null;
+    };
+
+    if (method === "POST" && seg.length === 3 && seg[2] === "onboarding") {
+      const ONBOARDING_KEYS434 = ["agreement", "taxform", "payout", "deals", "connect", "intake", "mediakit", "ratecard", "pitchbio", "targets", "firstcheck"];
+      const b434 = parseBody(event);
+      const rawChecks434 = b434.checks && typeof b434.checks === "object" && !Array.isArray(b434.checks) ? b434.checks : {};
+      const checks434 = {};
+      for (const k of ONBOARDING_KEYS434) {
+        if (Object.prototype.hasOwnProperty.call(rawChecks434, k)) checks434[k] = !!rawChecks434[k];
+      }
+      const mgrRecOb434 = (await store.get(`mgrtools:${user.id}`)) || {};
+      const onboarding434 = { checks: checks434, updatedAt: nowIso() };
+      await store.set(`mgrtools:${user.id}`, { ...mgrRecOb434, onboarding: onboarding434 });
+      return json(200, { ok: true });
+    }
+
+    if (method === "POST" && seg.length === 3 && seg[2] === "run") {
+      const started = [];
+      const skipped = [];
+      for (const u of rosterUsers434.slice(0, 20)) {
+        const c = u.creator || {};
+        const handle = c.handle || "";
+        const latest = await latestOf434(u);
+        if (latest && latest.status === "building") { skipped.push({ handle, reason: "building" }); continue; }
+        const baseMs = latest ? Date.parse(latest.readyAt || latest.createdAt || "") : NaN;
+        if (latest && latest.status === "ready" && Number.isFinite(baseMs) && Date.now() - baseMs < 24 * 60 * 60 * 1000) { skipped.push({ handle, reason: "wait" }); continue; }
+        const created = await auditPipe434.createAuditRequest({
+          name: u.name || "", handle, city: u.city || (latest && latest.city) || u.market || "", niche: nicheOf434(c), email: u.email || "", source: "dashboard",
+        });
+        started.push({ handle, id: created.id });
+      }
+      const lastRunAt = nowIso();
+      const mgrRecRun434 = (await store.get(`mgrtools:${user.id}`)) || {};
+      await store.set(`mgrtools:${user.id}`, { ...mgrRecRun434, lastRunAt });
+      return json(200, { ok: true, started, skipped });
+    }
+
+    if (method === "GET" && seg.length === 2) {
+      const roster = [];
+      const fixesByKey434 = new Map();
+      let withAudit434 = 0, namedAny434 = 0, fixesOutstanding434 = 0;
+      for (const u of rosterUsers434.slice(0, 40)) {
+        const c = u.creator || {};
+        const handle = String(c.handle || "").replace(/^@/, "");
+        const latestRec = await latestOf434(u);
+        const data = latestRec && latestRec.data && typeof latestRec.data === "object" ? latestRec.data : null;
+        const checks = data && Array.isArray(data.checks) ? data.checks : null;
+        if (latestRec) withAudit434++;
+        if (data && typeof data.named === "number" && data.named > 0) namedAny434++;
+        if (checks) {
+          for (const chk of checks) {
+            if (!chk || chk.status === "pass") continue;
+            fixesOutstanding434++;
+            const label = String(chk.label || "");
+            const key = String(chk.key || label).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "check";
+            if (!fixesByKey434.has(key)) fixesByKey434.set(key, { key, label, count: 0, creatorNames: [], creatorIds: [] });
+            const row = fixesByKey434.get(key);
+            row.count++;
+            row.creatorNames.push(u.name || "");
+            row.creatorIds.push(u.id);
+          }
+        }
+        const localFollowers434 = managerLocalFollowers309(u);
+        const totalFollowers434 = audienceTotalOf(c);
+        const localPct434 = typeof c.localAudiencePct === "number" && Number.isFinite(c.localAudiencePct)
+          ? c.localAudiencePct
+          : (totalFollowers434 > 0 ? Math.round((localFollowers434 / totalFollowers434) * 100) : null);
+        const formatRates434 = {};
+        const frRaw434 = c.formatRates && typeof c.formatRates === "object" && !Array.isArray(c.formatRates) ? c.formatRates : {};
+        for (const [k, v] of Object.entries(frRaw434)) {
+          if (typeof v === "number" && Number.isFinite(v)) formatRates434[k] = v;
+          else if (v && typeof v === "object" && typeof v.rate === "number" && Number.isFinite(v.rate)) formatRates434[k] = v.rate;
+        }
+        roster.push({
+          id: u.id,
+          name: u.name || "",
+          handle: c.handle || "",
+          status: u.status || "",
+          market: u.market || "",
+          niche: nicheOf434(c),
+          localFollowers: localFollowers434,
+          localPct: localPct434,
+          latest: latestRec ? {
+            building: latestRec.status === "building",
+            runDate: latestRec.readyAt || latestRec.createdAt || null,
+            hasData: !!data,
+            named: data && typeof data.named === "number" ? data.named : null,
+            runsOk: data && typeof data.runsOk === "number" ? data.runsOk : null,
+            googleFound: data ? (typeof data.googleFound === "number" ? data.googleFound : (typeof data.googlePageOne === "number" ? data.googlePageOne : null)) : null,
+            googleSearches: data && typeof data.googleSearches === "number" ? data.googleSearches : null,
+            checks,
+            checksPassed: checks ? checks.filter((x) => x && x.status === "pass").length : null,
+            checksTotal: checks ? checks.length : null,
+          } : null,
+          rates: {
+            paidRate: typeof c.paidRate === "number" ? c.paidRate : null,
+            licensingFee: typeof c.licensingFee === "number" ? c.licensingFee : null,
+            formatRates: formatRates434,
+          },
+          brandPage: { url: `/c/${handle}`, publicOn: c.publicPage === true },
+        });
+        // Build -434 round 2: rate snapshot capture for each
+        // roster creator in this payload. This route is bounded
+        // to the manager's own roster (capped at 40 above); the
+        // capture is the dated-rate history a future rate index
+        // will read, and no index ships in this build.
+        await captureRateSnap434(u);
+      }
+      const mgrRec434 = (await store.get(`mgrtools:${user.id}`)) || {};
+      return json(200, {
+        roster,
+        totals: { creators: roster.length, withAudit: withAudit434, namedAny: namedAny434, fixesOutstanding: fixesOutstanding434 },
+        fixes: [...fixesByKey434.values()],
+        lastRunAt: mgrRec434.lastRunAt || null,
+        onboarding: mgrRec434.onboarding && typeof mgrRec434.onboarding === "object" ? mgrRec434.onboarding : null,
+      });
+    }
+  }
+
+  // Build -434: Street Team Tools (music businesses only: the
+  // business role AND the music setting, exactly the fence the
+  // verify expects; everyone else gets a plain 403).
+  if (seg[0] === "me" && seg[1] === "street-tools" && (seg.length === 2 || (seg.length === 3 && seg[2] === "release"))) {
+    if (user.role !== "business" || !streetteam.musicSettingOf(user)) return json(403, { error: "Street Team tools are for music businesses." });
+    const stRec434 = (await store.get(`sttools:${user.id}`)) || {};
+    const capStr434 = (v, cap) => String(v == null ? "" : v).slice(0, cap);
+    const dateStr434 = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "");
+
+    if (method === "POST" && seg.length === 3 && seg[2] === "release") {
+      const b = parseBody(event);
+      const release = {
+        title: capStr434(typeof b.title === "string" ? b.title : "", 200),
+        artist: capStr434(typeof b.artist === "string" ? b.artist : "", 120),
+        kind: ["", "release", "show", "both"].includes(b.kind) ? b.kind : "",
+        trackLink: capStr434(typeof b.trackLink === "string" ? b.trackLink : "", 400),
+        postAsk: capStr434(typeof b.postAsk === "string" ? b.postAsk : "", 600),
+        ticketsNote: capStr434(typeof b.ticketsNote === "string" ? b.ticketsNote : "", 600),
+        giveaway: ["", "yes", "no"].includes(b.giveaway) ? b.giveaway : "",
+        budgetCap: typeof b.budgetCap === "number" && Number.isFinite(b.budgetCap) ? b.budgetCap : null,
+        termsAck: b.termsAck === true,
+        releaseDate: dateStr434(b.releaseDate),
+        showDate: dateStr434(b.showDate),
+      };
+      const planner = { releaseDate: release.releaseDate, showDate: release.showDate };
+      await store.set(`sttools:${user.id}`, { ...stRec434, release, planner });
+      return json(200, { ok: true, release });
+    }
+
+    if (method === "GET" && seg.length === 2) {
+      const campaigns = (await allOffers())
+        .filter((o) => o && o.businessId === user.id && o.musicCampaign)
+        .map((o) => ({
+          id: o.id,
+          title: o.title || "",
+          status: o.status || "",
+          use: (o.musicCampaign && o.musicCampaign.use) || "",
+          artistName: (o.musicCampaign && o.musicCampaign.artistName) || "",
+          createdAt: o.createdAt || null,
+        }));
+      return json(200, {
+        release: stRec434.release && typeof stRec434.release === "object" ? stRec434.release : null,
+        planner: stRec434.planner && typeof stRec434.planner === "object" ? stRec434.planner : null,
+        campaigns,
+      });
+    }
   }
 
 
