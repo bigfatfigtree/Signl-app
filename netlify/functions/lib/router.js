@@ -1853,6 +1853,147 @@ async function auditsFor434(emailRaw, handleRaw) {
   return recs;
 }
 
+// ---------- Build -434 round 2: winner patterns ----------
+// Computed from ALL of a business's data-bearing audit records
+// (records whose data carries a winners list). A pattern is a
+// winner name named in 2 or more distinct runs. Names compare
+// case-insensitively; the display casing comes from the most
+// recent run that named her (records arrive newest first from
+// businessAudits434, so the first casing seen wins).
+function winnerPatterns434(audits) {
+  const dataRuns = (audits || []).filter((r) => r && r.data && Array.isArray(r.data.winners));
+  const byKey = new Map();
+  for (const rec of dataRuns) {
+    const perRun = new Map();
+    for (const w of rec.data.winners) {
+      if (!w) continue;
+      const display = String(w.name || "").trim();
+      if (!display) continue;
+      const key = display.toLowerCase();
+      const cnt = typeof w.count === "number" && Number.isFinite(w.count) ? w.count : 0;
+      const cur = perRun.get(key) || { name: display, total: 0 };
+      cur.total += cnt;
+      perRun.set(key, cur);
+    }
+    for (const [key, entry] of perRun) {
+      const ex = byKey.get(key);
+      if (!ex) byKey.set(key, { name: entry.name, runsNamed: 1, namedTotal: entry.total });
+      else { ex.runsNamed += 1; ex.namedTotal += entry.total; }
+    }
+  }
+  const patterns = [...byKey.values()]
+    .filter((p) => p.runsNamed >= 2)
+    .sort((a, b) => (b.runsNamed - a.runsNamed) || (b.namedTotal - a.namedTotal))
+    .slice(0, 8);
+  return { runs: dataRuns.length, patterns };
+}
+
+// ---------- Build -434 round 2: market roster snapshots ----------
+// Append-only quarterly snapshots per market, stored at
+// marketsnap:{market} as { market, snapshots: [...] }. A
+// quarter's snapshot is never overwritten once it exists.
+function quarterOf434(date) {
+  const d = date || new Date();
+  return `${d.getUTCFullYear()}-Q${Math.floor(d.getUTCMonth() / 3) + 1}`;
+}
+function primaryPlatformName434(c) {
+  const creator = c || {};
+  if (Array.isArray(creator.platforms) && creator.platforms.length) {
+    const first = creator.platforms[0];
+    if (typeof first === "string" && first.trim()) return first.trim();
+    if (first && typeof first === "object") {
+      const n = String(first.platform || first.name || first.id || "").trim();
+      if (n) return n;
+    }
+  }
+  if (typeof creator.platform === "string" && creator.platform.trim()) return creator.platform.trim();
+  if (typeof creator.primaryPlatform === "string" && creator.primaryPlatform.trim()) return primaryPlatformOf(creator);
+  return "Other";
+}
+function buildMarketSnapshot434(market, users) {
+  const target = canonicalMarketName(market) || normalizeMarketName(market || "") || String(market || "");
+  const catCounts = new Map();
+  const platCounts = new Map();
+  const bands = [
+    { label: "500 to 5K", count: 0 },
+    { label: "5K to 50K", count: 0 },
+    { label: "50K plus", count: 0 },
+  ];
+  let total = 0;
+  for (const u of users || []) {
+    if (!u || u.role !== "creator") continue;
+    if (u.status !== "approved" && u.status !== "pending") continue;
+    if (isTester(u)) continue;
+    const mk = canonicalMarketName(u.market) || normalizeMarketName(u.market || "");
+    if (!mk || mk !== target) continue;
+    total += 1;
+    const c = u.creator || {};
+    for (const raw of (Array.isArray(c.categories) ? c.categories : [])) {
+      const name = canonicalFromList(raw, CREATOR_CATEGORIES) || String(raw || "").trim();
+      if (!name) continue;
+      catCounts.set(name, (catCounts.get(name) || 0) + 1);
+    }
+    const plat = primaryPlatformName434(c);
+    platCounts.set(plat, (platCounts.get(plat) || 0) + 1);
+    const followers = audienceTotalOf(c) || creatorTotalAudience(c);
+    if (typeof followers === "number" && Number.isFinite(followers) && followers > 0) {
+      if (followers >= 500 && followers < 5000) bands[0].count += 1;
+      else if (followers >= 5000 && followers < 50000) bands[1].count += 1;
+      else if (followers >= 50000) bands[2].count += 1;
+    }
+  }
+  const byCount = (a, b) => (b.count - a.count) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  return {
+    at: nowIso(),
+    quarter: quarterOf434(new Date()),
+    total,
+    categories: [...catCounts.entries()].map(([name, count]) => ({ name, count })).sort(byCount).slice(0, 8),
+    platforms: [...platCounts.entries()].map(([name, count]) => ({ name, count })).sort(byCount),
+    bands,
+  };
+}
+
+// ---------- Build -434 round 2: rate snapshot capture ----------
+// Machinery only: the dated-rate history a future rate index
+// will read. No index ships in this build, and no payload in
+// this build reads these records back. Stored at
+// ratesnap:{creatorId} as { creatorId, entries: [...] }, in
+// its own key only; the creator's user record is never written.
+function listedRates434(cRaw) {
+  const c = cRaw || {};
+  const formatRates = {};
+  const frRaw = c.formatRates && typeof c.formatRates === "object" && !Array.isArray(c.formatRates) ? c.formatRates : {};
+  for (const [k, v] of Object.entries(frRaw)) {
+    if (typeof v === "number" && Number.isFinite(v)) formatRates[k] = v;
+    else if (v && typeof v === "object" && typeof v.rate === "number" && Number.isFinite(v.rate)) formatRates[k] = v.rate;
+  }
+  return {
+    paidRate: typeof c.paidRate === "number" ? c.paidRate : null,
+    licensingFee: typeof c.licensingFee === "number" ? c.licensingFee : null,
+    formatRates,
+  };
+}
+async function captureRateSnap434(creatorUser) {
+  if (!creatorUser || !creatorUser.id) return;
+  const current = listedRates434(creatorUser.creator || {});
+  const key = `ratesnap:${creatorUser.id}`;
+  const rec = await store.get(key);
+  const entries = rec && Array.isArray(rec.entries) ? rec.entries.slice() : [];
+  const last = entries.length ? entries[entries.length - 1] : null;
+  if (last) {
+    const lf = last.formatRates && typeof last.formatRates === "object" && !Array.isArray(last.formatRates) ? last.formatRates : {};
+    const lastKeys = Object.keys(lf).sort();
+    const curKeys = Object.keys(current.formatRates).sort();
+    const sameRates = last.paidRate === current.paidRate
+      && last.licensingFee === current.licensingFee
+      && lastKeys.length === curKeys.length
+      && lastKeys.every((k, i) => k === curKeys[i] && lf[k] === current.formatRates[k]);
+    if (sameRates) return;
+  }
+  entries.push({ at: nowIso(), paidRate: current.paidRate, licensingFee: current.licensingFee, formatRates: current.formatRates });
+  await store.set(key, { creatorId: creatorUser.id, entries: entries.slice(-60) });
+}
+
 async function loadAdminHomeSummary() {
   try { return await store.get(ADMIN_HOME_SUMMARY_KEY); } catch (e) { return null; }
 }
@@ -5770,7 +5911,7 @@ function teamInviteEmail273(first, inviterName, link, fresh) {
       "Set your password here (the link works once and expires in 48 hours):",
       link,
       "",
-      "Then sign in at app.magpielocal.com and you'll land on your home: Sig up top, your numbers, and your next steps. Anything you can't see isn't part of your role. If that ever looks wrong, ask Jeff.",
+      "Then sign in at app.magpielocal.com and you'll land on your home: Maggie up top, your numbers, and your next steps. Anything you can't see isn't part of your role. If that ever looks wrong, ask Jeff.",
       "",
       "The Magpie team",
       "hello@magpielocal.com",
@@ -5784,7 +5925,7 @@ function teamInviteEmail273(first, inviterName, link, fresh) {
       ? ["Here's a fresh copy of your Magpie admin invite link. The old one no longer works."]
       : [
         `${strong273(inviterName)} added you to the Magpie admin team. Your role covers only the rooms and markets in your invite. Nothing else is in your account.`,
-        "Set your password, sign in, and you'll land on your home: Sig up top, your numbers, and your next steps. Anything you can't see isn't part of your role. If that ever looks wrong, ask Jeff.",
+        "Set your password, sign in, and you'll land on your home: Maggie up top, your numbers, and your next steps. Anything you can't see isn't part of your role. If that ever looks wrong, ask Jeff.",
       ],
     cta: { label: "Set my password", href: link },
     ctaSub: "The link works once and expires in 48 hours.",
@@ -46763,6 +46904,11 @@ async function route(event) {
       } else {
         tools434.localReach = { pct: pct434, count: nb434.count, extrapolated: nb434.extrapolated, basis: basis434 };
       }
+      // Build -434 round 2: rate snapshot capture for the
+      // signed-in creator. This is a bounded, per-user route;
+      // the capture is the dated-rate history a future rate
+      // index will read, and no index ships in this build.
+      await captureRateSnap434(user);
       return json(200, { tools: tools434 });
     }
   }
@@ -46858,6 +47004,28 @@ async function route(event) {
       }
       candidates434.sort((a, b) => String(b.completedAt || "").localeCompare(String(a.completedAt || "")));
       if (candidates434.length) lastCampaign434 = candidates434[0];
+      // Build -434 round 2: market roster snapshot capture.
+      // This is a once-per-market-per-quarter cost inside this
+      // one route: when no snapshot exists yet for the current
+      // quarter, one is computed from allUsers() and appended.
+      // LOADER RULE: never move this onto a shared request path.
+      let marketSnapshot434 = { current: null, previous: null, isFirst: false };
+      const snapMarket434 = biz434.city || user.city || "";
+      if (snapMarket434) {
+        const snapKey434 = `marketsnap:${snapMarket434}`;
+        const snapRec434 = (await store.get(snapKey434)) || { market: snapMarket434, snapshots: [] };
+        const snaps434 = Array.isArray(snapRec434.snapshots) ? snapRec434.snapshots.slice() : [];
+        const quarter434 = quarterOf434(new Date());
+        if (!snaps434.some((s) => s && s.quarter === quarter434)) {
+          snaps434.push(buildMarketSnapshot434(snapMarket434, await allUsers()));
+          await store.set(snapKey434, { market: snapMarket434, snapshots: snaps434 });
+        }
+        marketSnapshot434 = {
+          current: snaps434.length ? snaps434[snaps434.length - 1] : null,
+          previous: snaps434.length > 1 ? snaps434[snaps434.length - 2] : null,
+          isFirst: snaps434.length === 1,
+        };
+      }
       return json(200, {
         business: {
           name: biz434.businessName || "",
@@ -46893,6 +47061,8 @@ async function route(event) {
         } : { offer: "", filming: "", licenseAck: false, dayAck: false },
         brief: brief434,
         lastCampaign: lastCampaign434,
+        winnerPatterns: winnerPatterns434(audits434),
+        marketSnapshot: marketSnapshot434,
       });
     }
   }
@@ -46901,7 +47071,7 @@ async function route(event) {
   // comes from managerRosterUsers309, the manager portal's own
   // roster helper (hoisted in this handler, the same call the
   // manager summary makes), capped at 40.
-  if (seg[0] === "me" && seg[1] === "roster-tools" && (seg.length === 2 || (seg.length === 3 && seg[2] === "run"))) {
+  if (seg[0] === "me" && seg[1] === "roster-tools" && (seg.length === 2 || (seg.length === 3 && (seg[2] === "run" || seg[2] === "onboarding")))) {
     if (user.role !== "manager") return json(403, { error: "Roster tools are for manager accounts." });
     const rosterUsers434 = await managerRosterUsers309(user.id);
     const nicheOf434 = (c) => (Array.isArray(c.categories) && c.categories[0]) || c.niche || "";
@@ -46909,6 +47079,20 @@ async function route(event) {
       const recs = await auditsFor434(u.email, (u.creator || {}).handle || "");
       return recs.length ? recs[0] : null;
     };
+
+    if (method === "POST" && seg.length === 3 && seg[2] === "onboarding") {
+      const ONBOARDING_KEYS434 = ["agreement", "taxform", "payout", "deals", "connect", "intake", "mediakit", "ratecard", "pitchbio", "targets", "firstcheck"];
+      const b434 = parseBody(event);
+      const rawChecks434 = b434.checks && typeof b434.checks === "object" && !Array.isArray(b434.checks) ? b434.checks : {};
+      const checks434 = {};
+      for (const k of ONBOARDING_KEYS434) {
+        if (Object.prototype.hasOwnProperty.call(rawChecks434, k)) checks434[k] = !!rawChecks434[k];
+      }
+      const mgrRecOb434 = (await store.get(`mgrtools:${user.id}`)) || {};
+      const onboarding434 = { checks: checks434, updatedAt: nowIso() };
+      await store.set(`mgrtools:${user.id}`, { ...mgrRecOb434, onboarding: onboarding434 });
+      return json(200, { ok: true });
+    }
 
     if (method === "POST" && seg.length === 3 && seg[2] === "run") {
       const started = [];
@@ -46926,7 +47110,8 @@ async function route(event) {
         started.push({ handle, id: created.id });
       }
       const lastRunAt = nowIso();
-      await store.set(`mgrtools:${user.id}`, { lastRunAt });
+      const mgrRecRun434 = (await store.get(`mgrtools:${user.id}`)) || {};
+      await store.set(`mgrtools:${user.id}`, { ...mgrRecRun434, lastRunAt });
       return json(200, { ok: true, started, skipped });
     }
 
@@ -46994,6 +47179,12 @@ async function route(event) {
           },
           brandPage: { url: `/c/${handle}`, publicOn: c.publicPage === true },
         });
+        // Build -434 round 2: rate snapshot capture for each
+        // roster creator in this payload. This route is bounded
+        // to the manager's own roster (capped at 40 above); the
+        // capture is the dated-rate history a future rate index
+        // will read, and no index ships in this build.
+        await captureRateSnap434(u);
       }
       const mgrRec434 = (await store.get(`mgrtools:${user.id}`)) || {};
       return json(200, {
@@ -47001,6 +47192,7 @@ async function route(event) {
         totals: { creators: roster.length, withAudit: withAudit434, namedAny: namedAny434, fixesOutstanding: fixesOutstanding434 },
         fixes: [...fixesByKey434.values()],
         lastRunAt: mgrRec434.lastRunAt || null,
+        onboarding: mgrRec434.onboarding && typeof mgrRec434.onboarding === "object" ? mgrRec434.onboarding : null,
       });
     }
   }
