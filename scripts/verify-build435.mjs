@@ -11,6 +11,13 @@
 // Mission Hotels is the first record: launch Wed Jan 20, 2027,
 // month 1 free, then $49/month for 3 months, then $99/month
 // with no end date.
+// Amendment (Jeff, 2026-12-17): launch-anchored terms anchor
+// to the MARKET's launch date, not a date typed per record.
+// Moving the market date +14 days moves every period boundary
+// and charge month exactly 14 days; fixed-date periods do not
+// move. And the terms get their own nav home on the business
+// side (Your terms), with the Wallet keeping a one-line
+// summary plus the link.
 // Run: node scripts/verify-build435.mjs
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -94,10 +101,14 @@ try {
   // business actually opens (Wallet plan tab + founding Home),
   // and the admin editor exists on the Review row.
   const appJs = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "..", "public", "app.js"), "utf8");
-  check("Wallet plan tab renders customTermsView", appJs.includes("ctView189") && appJs.includes("Your terms"));
-  check("founding Home carries the terms card", appJs.includes("customTermsCardHtml(u)"));
+  check("Wallet plan tab renders customTermsView", appJs.includes("ctView189") && appJs.includes("ctView189.lines.map"));
+  check("founding Home shows the current rate, no terms card (Jeff reversal)", appJs.includes("Your rate") && !appJs.includes("customTermsCardHtml"));
   check("admin Review row carries the terms editor", appJs.includes("customTermsEditorHtml") && appJs.includes("saveCustomTerms"));
   check("plan picker hides while custom terms are in place", appJs.includes('ctView189 ? "" : `<div class="plan-cards">'));
+  check("No business Discounts nav, page, or panel (Jeff reversal)", !appJs.includes("YourTerms") && !appJs.includes("renderYourTermsTab") && !appJs.includes("See your discounts") && !appJs.includes("customTermsCardHtml"));
+  check("Wallet plan panel carries the chain as ordinary billing lines", appJs.includes("ctView189.lines.map") && !appJs.includes("The full chain lives on its own page"));
+  check("admin market card carries the launch date control", appJs.includes("saveMarketLaunchDate") && appJs.includes("/admin/markets/launch-date"));
+  check("terms editor names the market launch anchor", appJs.includes("Market launch date") && appJs.includes("At market launch"));
 
   check("dev server comes up", await waitForServer());
 
@@ -150,6 +161,74 @@ try {
   check("May 2027 charges $99 (the $99 rate holds the month's last day)", !!may && /\$99(\.00)?\b/.test(may.line), may ? may.line : "no export");
   const sep = await chargeLine("2027-09");
   check("Sep 2027 charges $99 (indefinite)", !!sep && /\$99(\.00)?\b/.test(sep.line), sep ? sep.line : "no export");
+
+  // Amendment: the chain anchors to the MARKET's launch date.
+  // The first save above carried Jan 20 as the market date.
+  // Re-setting the same chain with NO launch date in the
+  // payload still lands on the exact lines, because the server
+  // reads the market's date, not a date typed on the record.
+  const ANCHORED_TERMS = { launchDate: null, note: "", periods: MISSION_TERMS.periods };
+  const anchored = await admin("POST", "/api/admin/custom-terms", { userId: mhId, terms: ANCHORED_TERMS });
+  check("launch-anchored terms set without a typed date (200)", anchored.status === 200, JSON.stringify(anchored.data).slice(0, 200));
+  const anchoredLines = anchored.data.business && anchored.data.business.customTermsView ? anchored.data.business.customTermsView.lines : [];
+  check("anchored lines still exact (derived from the market date)", JSON.stringify(anchoredLines) === JSON.stringify(MISSION_LINES), JSON.stringify(anchoredLines));
+
+  // A business cannot move a market launch date; bad shapes
+  // and unknown markets are refused.
+  const mhForbidden = await mh("POST", "/api/admin/markets/launch-date", { market: "Nashville", launchDate: "2027-02-03" });
+  check("business cannot set a market launch date (401/403)", mhForbidden.status === 401 || mhForbidden.status === 403, String(mhForbidden.status));
+  const badMarketDate = await admin("POST", "/api/admin/markets/launch-date", { market: "Nashville", launchDate: "2027-13-40" });
+  check("impossible market launch date refused (400)", badMarketDate.status === 400, String(badMarketDate.status));
+  const badMarket = await admin("POST", "/api/admin/markets/launch-date", { market: "Nowhereville", launchDate: "2027-02-03" });
+  check("unknown market refused (400)", badMarket.status === 400, String(badMarket.status));
+
+  // Move Nashville's launch +14 days (Jan 20 -> Feb 3): every
+  // period boundary and the billing clock move exactly 14 days.
+  const moved = await admin("POST", "/api/admin/markets/launch-date", { market: "Nashville", launchDate: "2027-02-03" });
+  check("market launch date moves (200)", moved.status === 200, JSON.stringify(moved.data).slice(0, 200));
+  check("the move restamped the anchored record", moved.data.updatedBusinesses >= 1, JSON.stringify(moved.data));
+  const SHIFTED_LINES = [
+    "Free from February 3, 2027 through March 5, 2027.",
+    "Then $49 a month from March 6, 2027 through June 2, 2027.",
+    "Then $99 a month from June 3, 2027, with no end date set.",
+  ];
+  const meShifted = await mh("GET", "/api/auth/me");
+  const shiftedView = meShifted.data.user.business.customTermsView || {};
+  check("shifted lines move exactly 14 days", JSON.stringify(shiftedView.lines) === JSON.stringify(SHIFTED_LINES), JSON.stringify(shiftedView.lines));
+  const st = shiftedView.steps || [];
+  check("shifted step spans move exactly 14 days", st.length === 3 && st[0].start === "2027-02-03" && st[0].end === "2027-03-05" && st[1].start === "2027-03-06" && st[1].end === "2027-06-02" && st[2].start === "2027-06-03" && st[2].end === null, JSON.stringify(st));
+  check("view flags the chain as launch-anchored", shiftedView.launchAnchored === true, String(shiftedView.launchAnchored));
+  const febShift = await chargeLine("2027-02");
+  check("Feb 2027 now charges $0 (the free month moved over it)", !!febShift && /\$0(\.00)?\b/.test(febShift.line), febShift ? febShift.line : "no export");
+  const mayShift = await chargeLine("2027-05");
+  check("May 2027 now charges $49 (the $99 step moved past it)", !!mayShift && /\$49(\.00)?\b/.test(mayShift.line), mayShift ? mayShift.line : "no export");
+  const sepShift = await chargeLine("2027-09");
+  check("Sep 2027 still charges $99 after the move", !!sepShift && /\$99(\.00)?\b/.test(sepShift.line), sepShift ? sepShift.line : "no export");
+
+  // Restore Jan 20: everything moves back.
+  const restored = await admin("POST", "/api/admin/markets/launch-date", { market: "Nashville", launchDate: "2027-01-20" });
+  check("market launch date restored (200)", restored.status === 200, String(restored.status));
+  const meRestored = await mh("GET", "/api/auth/me");
+  const restoredLines = meRestored.data.user.business.customTermsView ? meRestored.data.user.business.customTermsView.lines : [];
+  check("restored lines are the original chain", JSON.stringify(restoredLines) === JSON.stringify(MISSION_LINES), JSON.stringify(restoredLines));
+  const febBack = await chargeLine("2027-02");
+  check("Feb 2027 charges $49 again after the restore", !!febBack && /\$49(\.00)?\b/.test(febBack.line), febBack ? febBack.line : "no export");
+
+  // Fixed-date periods stay available and do NOT follow the
+  // market launch date.
+  const FIXED_TERMS = { launchDate: null, note: "", periods: [{ kind: "flat", value: 79, startType: "date", startDate: "2027-03-01", startOffsetMonths: 0, endType: "months", months: 2, endDate: null }] };
+  const FIXED_LINE = "$79 a month from March 1, 2027 through April 30, 2027.";
+  const fixedSet = await admin("POST", "/api/admin/custom-terms", { userId: mhId, terms: FIXED_TERMS });
+  check("fixed-date terms set (200)", fixedSet.status === 200, JSON.stringify(fixedSet.data).slice(0, 200));
+  const fixedLines = fixedSet.data.business && fixedSet.data.business.customTermsView ? fixedSet.data.business.customTermsView.lines : [];
+  check("fixed-date line is exact", JSON.stringify(fixedLines) === JSON.stringify([FIXED_LINE]), JSON.stringify(fixedLines));
+  await admin("POST", "/api/admin/markets/launch-date", { market: "Nashville", launchDate: "2027-02-03" });
+  const meFixed = await mh("GET", "/api/auth/me");
+  const fixedLinesAfter = meFixed.data.user.business.customTermsView ? meFixed.data.user.business.customTermsView.lines : [];
+  check("fixed-date line does not move with the market date", JSON.stringify(fixedLinesAfter) === JSON.stringify([FIXED_LINE]), JSON.stringify(fixedLinesAfter));
+  await admin("POST", "/api/admin/markets/launch-date", { market: "Nashville", launchDate: "2027-01-20" });
+  const backToMission = await admin("POST", "/api/admin/custom-terms", { userId: mhId, terms: MISSION_TERMS });
+  check("Mission chain restored after the fixed-date check", backToMission.status === 200, String(backToMission.status));
 
   // The other levers: percent off and amount off price off the
   // plan, and a full-free period prices at 0.

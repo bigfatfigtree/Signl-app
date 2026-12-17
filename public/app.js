@@ -3698,6 +3698,10 @@ function moreRowsFor() {
       // Build -178: a national account has no plan — the row
       // never appears in its menus.
       ...(u.business && (u.business.scope === "national" || u.business.seatOf) ? [] : [{ icon: "receipt", label: "Plan & billing", sub: "Your plan, your visits, your billing.", tab: "Plan" }]),
+      // Build -435 amendment (Jeff, 2026-12-17): custom price
+      // terms get their own nav home, not a corner of the
+      // Wallet. The row exists only while terms are in place;
+      // it feeds the desktop rail and the phone menu alike.
       { icon: "person", label: "Your business page", sub: "How creators see your business.", tab: "Profile" },
       { icon: "bubble", label: "Messages", sub: "Talk to a creator about a visit or an offer.", tab: "Messages", badge: b.messages || 0 },
       { icon: "sliders", label: "Settings", sub: "Account, staff PIN, notifications.", tab: "Settings" },
@@ -26963,17 +26967,6 @@ function foundingFirstMonthCardHtml(u) {
   </section>`;
 }
 
-function customTermsCardHtml(u) {
-  const view = u && u.business && u.business.customTermsView;
-  if (!view || !view.lines || !view.lines.length) return "";
-  return `<section class="panel" style="margin-top:14px">
-    <p class="ui-kicker">Your terms</p>
-    <h3 style="margin-top:4px">Your rate, in writing</h3>
-    ${view.lines.map((l) => `<p style="margin:6px 0"><strong>${esc(l)}</strong></p>`).join("")}
-    <p class="small muted">These terms are on your account and replace the standard plan pricing while they are in place.</p>
-  </section>`;
-}
-
 function foundingStatusCardHtml(u) {
   const bz = u.business || {};
   const plan = foundingPlan();
@@ -26987,7 +26980,7 @@ function foundingStatusCardHtml(u) {
   const ctv = bz.customTermsView && Array.isArray(bz.customTermsView.lines) && bz.customTermsView.lines.length ? bz.customTermsView : null;
   const panelRows = ctv
     ? `<div class="ui-row"><span class="k">Plan</span><span class="v">${esc(planName)}</span></div>
-      ${ctv.lines.map((line, i) => `<div class="ui-row"><span class="k">${i === 0 ? "Your terms" : ""}</span><span class="v">${esc(line)}</span></div>`).join("")}
+      <div class="ui-row"><span class="k">Your rate</span><span class="v">${esc(ctv.lines[0])}</span></div>
       ${visits ? `<div class="ui-row"><span class="k">Creator visits</span><span class="v">${visits} a month once your market opens</span></div>` : ""}
       <div class="ui-row"><span class="k">Payment</span><span class="v">Nothing due now</span></div>`
     : `<div class="ui-row"><span class="k">Plan</span><span class="v">${esc(planName)}${plan ? ` &middot; $${fmtPrice(plan.priceMonthly)}/mo` : ""} &middot; founding rate held while your plan stays active</span></div>
@@ -27100,7 +27093,6 @@ async function loadFoundingBusinessHome() {
   <div class="home-greet"><div class="hg-hi">Hi, ${esc(bz137.businessName || u.name || "")}</div><div class="hg-line serif-line">Your founding spot is held. ${esc(foundingBizPlace(u))} opens soon, and we email you the day it does.</div></div>
   <div id="fbz-onboarding"></div>
   ${sigHero137Html(`You are on the founding roster for ${foundingBizPlace(u)}. Nothing is due and nothing is charged. Get your page ready and draft your first campaign now; it goes out the day your market opens.`)}
-  ${customTermsCardHtml(u)}
   ${planChoiceCard255()}
   ${bizGuideStartersHtml()}
   ${sqNoticeHtml()}
@@ -27168,7 +27160,7 @@ async function loadFoundingBusinessHome() {
     // Build -354 fix pass (review m2): same truth on the
     // founding Home: a planless local account reads no plan and
     // its free campaign state, not a derived plan name.
-    bz137.customTermsView && bz137.customTermsView.lines && bz137.customTermsView.lines.length ? { label: "Wallet", sub: bz137.customTermsView.lines[0], value: "Your terms", tab: "Plan" } : (plan137f || bz.scope === "national") ? { label: "Wallet", sub: `$${fmtPrice(credit137f)} founding credit banked`, value: (plan137f ? plan137f.name : null) || bz137.planName || "Founding", tab: "Plan" } : { label: "Wallet", sub: bz.freeCampaignEntitlement && bz.freeCampaignEntitlement.state === "used" ? "Free campaign used. Pick a plan to keep going" : "No plan yet. Your first campaign is free", value: "No plan yet", tab: "Plan" },
+    bz137.customTermsView && bz137.customTermsView.lines && bz137.customTermsView.lines.length ? { label: "Wallet", sub: bz137.customTermsView.lines[0], value: (plan137f ? plan137f.name : null) || bz137.planName || "Founding", tab: "Plan" } : (plan137f || bz.scope === "national") ? { label: "Wallet", sub: `$${fmtPrice(credit137f)} founding credit banked`, value: (plan137f ? plan137f.name : null) || bz137.planName || "Founding", tab: "Plan" } : { label: "Wallet", sub: bz.freeCampaignEntitlement && bz.freeCampaignEntitlement.state === "used" ? "Free campaign used. Pick a plan to keep going" : "No plan yet. Your first campaign is free", value: "No plan yet", tab: "Plan" },
   ]);
   const host = document.getElementById("fbz-sig-queue");
   if (host && document.getElementById("tab-body")) {
@@ -35959,9 +35951,8 @@ function renderPlanTab() {
   ${wseg === "bookings" ? `<div id="biz-wallet-bookings">${skelHtml("Loading your bookings...", 1)}</div>` : wseg === "receipts" ? `<p class="small muted" style="margin:10px 2px 0">Your monthly receipt: what was counted at the register, what posts recorded, and the visits you used — three kinds of numbers, never added together, ready to forward to your bookkeeper.</p><div id="biz-receipt-export"></div>` : `
   <div class="panel mt tint">
     <h3>Your plan</h3>
-    ${ctView189 ? `<p>Current plan: <strong>${esc(planObj189 ? planObj189.name : "Self-Service")}</strong>. Your rate is set by your terms below, not this plan's standard price.</p>` : `<p>Current plan: <strong>${esc(u.business.planName || (planObj189 ? planObj189.name : "No plan picked yet"))}</strong>${u.business.planSelectedAt ? `, selected ${fmtDate(u.business.planSelectedAt)}` : ""}.</p>`}
+    ${ctView189 ? `<p>Current plan: <strong>${esc(planObj189 ? planObj189.name : "Self-Service")}</strong>.</p>${ctView189.lines.map((l) => `<p style="margin:6px 0"><strong>${esc(l)}</strong></p>`).join("")}` : `<p>Current plan: <strong>${esc(u.business.planName || (planObj189 ? planObj189.name : "No plan picked yet"))}</strong>${u.business.planSelectedAt ? `, selected ${fmtDate(u.business.planSelectedAt)}` : ""}.</p>`}
     <p class="muted">${esc(u.business.billingStatus)}</p>
-    ${ctView189 ? `<div class="panel" style="margin:10px 0"><p class="ui-kicker">Your terms</p>${ctView189.lines.map((l) => `<p style="margin:6px 0"><strong>${esc(l)}</strong></p>`).join("")}<p class="small muted">These terms are on your account and replace the standard plan pricing while they are in place.</p></div>` : ""}
     <p class="small"><strong>${VISIT_GUARANTEE_LINE}</strong></p>
     ${ctView189 ? "" : paymentsLive()
       ? `<p class="small">The card below is for paid creator bookings: saved once, charged when you book, held by Magpie, and the creator is paid within 48 hours after they complete the booking.${billingLive() ? " Your plan subscription starts through Stripe's secure checkout below." : " Your plan itself still starts by hand at activation."}</p>${cardOnFileSectionHtml()}`
@@ -40869,7 +40860,7 @@ function adminMarketCardHtml(m) {
       ${mkt289Cell(fmtNum(m.businessesActive || 0), "Active businesses", "Businesses switched on with full product access in this market.")}
     </div>
     <div class="mkt289-defpanel" hidden></div>
-    ${m.derived ? `<div class="mkt-actions"><div class="muted small">Signup city: not a market yet, so there is nothing to activate and no money moves here. Its creators count toward launch exactly like a listed city's. Opening this city means adding it as a market first; activation happens there.</div></div>` : `<div class="mkt-actions"><button class="btn small-btn ${m.live ? "danger" : ""}" onclick="toggleMarket('${esc(m.name)}', ${m.live ? "false" : "true"})">${m.live ? "Deactivate" : "Activate market"}</button><div class="muted small" style="margin-top:4px">${m.live ? "Back to founding only: no new offers or bookings there." : "Opens publishing and bookings here. Founding businesses still activate separately."}</div>${m.businessesFounding ? `<button class="btn small-btn ghost" style="margin-top:6px" onclick="activateMarketBusinesses('${esc(m.name)}')">Activate founding businesses (${m.businessesFounding})</button>` : ""}<button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleBench('${esc(m.name)}', ${m.benchOpen ? "false" : "true"})">${m.benchOpen ? "Close bench" : "Open bench"}</button><div class="muted small" style="margin-top:4px">Bench: creators seeing each other in this market. ${m.live ? "Open while the market is live." : m.benchOpen ? "Open by override, ahead of launch." : "Opens at launch unless you open it here."}</div></div>`}
+    ${m.derived ? `<div class="mkt-actions"><div class="muted small">Signup city: not a market yet, so there is nothing to activate and no money moves here. Its creators count toward launch exactly like a listed city's. Opening this city means adding it as a market first; activation happens there.</div></div>` : `<div class="mkt-actions"><button class="btn small-btn ${m.live ? "danger" : ""}" onclick="toggleMarket('${esc(m.name)}', ${m.live ? "false" : "true"})">${m.live ? "Deactivate" : "Activate market"}</button><div class="muted small" style="margin-top:4px">${m.live ? "Back to founding only: no new offers or bookings there." : "Opens publishing and bookings here. Founding businesses still activate separately."}</div>${m.businessesFounding ? `<button class="btn small-btn ghost" style="margin-top:6px" onclick="activateMarketBusinesses('${esc(m.name)}')">Activate founding businesses (${m.businessesFounding})</button>` : ""}<button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleBench('${esc(m.name)}', ${m.benchOpen ? "false" : "true"})">${m.benchOpen ? "Close bench" : "Open bench"}</button><div class="muted small" style="margin-top:4px">Bench: creators seeing each other in this market. ${m.live ? "Open while the market is live." : m.benchOpen ? "Open by override, ahead of launch." : "Opens at launch unless you open it here."}</div><div style="margin-top:10px"><label class="small" style="display:block;font-weight:500">Launch date</label><div style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="date" id="mkt-launch-${esc(m.name.replace(/[^A-Za-z0-9]+/g, "-"))}" value="${m.launchDate || ""}" style="flex:1"><button class="btn small-btn ghost" onclick="saveMarketLaunchDate('${esc(m.name)}')">Save date</button></div><div class="muted small" style="margin-top:4px">${m.launchDate ? "Custom price terms that start at launch anchor to this date. Moving it moves every launch-anchored account in this market with it." : "No launch date set. Custom price terms that start at launch have no market date to anchor to yet."}</div></div></div>`}
   </div>`;
 }
 
@@ -40952,6 +40943,21 @@ async function toggleMarket(market, live) {
   if (!confirm(`${live ? "Activate" : "Deactivate"} the ${market} market?${live ? " This opens publishing and bookings there. It does not activate founding businesses; that stays a separate action." : ""}`)) return;
   try {
     await api("POST", "/admin/markets/toggle", { market, live });
+    loadMarkets();
+  } catch (err) { alert(err.message); }
+}
+
+// Build -435 amendment: the market launch date is the anchor
+// for launch-anchored custom price terms. Saving a new date
+// restamps every launch-anchored account in the market, and
+// the toast says how many moved.
+async function saveMarketLaunchDate(market) {
+  const el = document.getElementById("mkt-launch-" + String(market).replace(/[^A-Za-z0-9]+/g, "-"));
+  const launchDate = el ? el.value || null : null;
+  try {
+    const res = await api("POST", "/admin/markets/launch-date", { market, launchDate });
+    const moved = res && typeof res.updatedBusinesses === "number" ? res.updatedBusinesses : 0;
+    showToast(launchDate ? `Launch date saved for ${market}. ${moved} account${moved === 1 ? "" : "s"} with launch-anchored terms moved with it.` : `Launch date cleared for ${market}.`);
     loadMarkets();
   } catch (err) { alert(err.message); }
 }
@@ -42686,7 +42692,7 @@ function ctPeriodRowHtml(u, i, p) {
     <div class="field"><label>Amount (% off, $ off, or flat $/month; blank for Free)</label><input id="ct-value-${id}-${i}" type="number" min="0" step="any" value="${p && p.value != null ? esc(String(p.value)) : ""}"></div>
     <div class="field"><label>Starts</label><select id="ct-start-${id}-${i}">
       <option value="now"${sel(p && p.startType === "now")}>Now</option>
-      <option value="launch"${sel(!p || p.startType === "launch")}>At launch</option>
+      <option value="launch"${sel(!p || p.startType === "launch")}>At market launch</option>
       <option value="date"${sel(p && p.startType === "date")}>On a date</option>
     </select></div>
     <div class="field"><label>Start date (only for "On a date")</label><input id="ct-startdate-${id}-${i}" type="date" value="${p && p.startDate ? esc(p.startDate) : ""}"></div>
@@ -42709,7 +42715,7 @@ function customTermsEditorHtml(u) {
   for (let i = 0; i < CT_EDITOR_ROWS; i++) rows += ctPeriodRowHtml(u, i, periods[i] || null);
   return `<br><button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleCustomTermsEditor('${u.id}')">Custom price terms</button><div id="ct-edit-${u.id}" style="display:none;margin-top:8px;min-width:300px;max-width:540px">
     <div class="small" style="margin-bottom:6px">${ctv && ctv.lines.length ? `On the account now:<br>${ctv.lines.map((l) => esc(l)).join("<br>")}` : "No custom terms set. Standard founding pricing applies."}</div>
-    <div class="field"><label>Launch date (for terms that start at launch)</label><input id="ct-launch-${u.id}" type="date" value="${ct && ct.launchDate ? esc(ct.launchDate) : ""}"></div>
+    <div class="field"><label>Market launch date${u.market ? ` — ${esc(u.market)}` : ""} (terms that start at launch anchor to this date; saving it here moves every launch-anchored account in the market with it)</label><input id="ct-launch-${u.id}" type="date" value="${ct && ct.launchDate ? esc(ct.launchDate) : ""}"></div>
     ${rows}
     <div class="field"><label>Note shown to the business (optional)</label><input id="ct-note-${u.id}" type="text" value="${ct && ct.note ? esc(ct.note) : ""}" placeholder="Anything else they should see, in plain words"></div>
     <button class="btn small-btn" onclick="saveCustomTerms('${u.id}')">Save custom terms</button>

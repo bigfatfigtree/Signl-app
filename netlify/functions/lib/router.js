@@ -7234,6 +7234,7 @@ async function cityDemand138() {
 async function adminMarketRows() {
       const all = await allUsers();
       const flags = await getMarketFlags();
+      const launchDates = await getMarketLaunchDates();
       const benchFlags = await getBenchFlags();
       // Build -116: per-market reach totals — approved,
       // non-tester creators counted in EVERY market they are
@@ -7298,6 +7299,7 @@ async function adminMarketRows() {
           label: m.label,
           country: m.country || "United States",
           live: TEST_MODE ? true : !!flags[m.name],
+          launchDate: launchDates[normalizeMarketName(m.name)] || null,
           benchOpen: !!flags[m.name] || !!benchFlags[m.name],
           creatorsApproved: inMarket.filter((u) => u.role === "creator" && u.status === "approved" && !isTester(u)).length,
           creatorsApprovedComplete: inMarket.filter((u) => u.role === "creator" && u.status === "approved" && !isTester(u) && profileCompleteOf(u)).length,
@@ -9192,6 +9194,69 @@ async function setMarketLive(marketName, live) {
   rec.updatedAt = nowIso();
   await store.set("config:markets", rec);
   return rec.flags;
+}
+
+// ---------- market launch dates (Build -435 amendment) ----------
+// Each market's launch date lives on the same config record:
+// config:markets -> { launchDates: { [marketName]: "YYYY-MM-DD" } }.
+// It is the ONE launch date for the market. Custom price terms
+// that start "at launch" anchor to it: the terms machinery
+// derives every date from business.customTerms.launchDate, and
+// setting or moving the market date restamps that field on
+// every launch-anchored business record in the market, so the
+// admin view, the business's own view, the receipts and
+// planChargeFor all move together. A record's anchorLaunchDate
+// (the market date in effect when its terms were set) never
+// moves: period boundaries shift by the exact day delta between
+// the anchor and the current date, so a launch that slips two
+// weeks slips the free month, the stepped rates and the billing
+// clock exactly two weeks (Jeff, 2026-12-17: "billing starts at
+// launch; if we delay our launch date then all dates shift
+// after that").
+
+async function getMarketLaunchDates() {
+  try {
+    const rec = await store.get("config:markets");
+    return (rec && rec.launchDates) || {};
+  } catch (e) {
+    console.error("Magpie getMarketLaunchDates failed (treating no launch dates set):", e);
+    return {};
+  }
+}
+
+async function getMarketLaunchDate(marketName) {
+  if (!marketName) return null;
+  const dates = await getMarketLaunchDates();
+  return dates[normalizeMarketName(marketName)] || null;
+}
+
+async function setMarketLaunchDate(marketName, launchDate) {
+  const name = normalizeMarketName(marketName);
+  if (!name) return { launchDate: null, updatedBusinesses: 0 };
+  const rec = (await store.get("config:markets")) || { flags: {} };
+  rec.flags = rec.flags || {};
+  rec.launchDates = rec.launchDates || {};
+  if (launchDate) rec.launchDates[name] = launchDate;
+  else delete rec.launchDates[name];
+  rec.updatedAt = nowIso();
+  await store.set("config:markets", rec);
+  // Cascade: restamp the current launch date on every business
+  // in this market whose custom terms anchor to launch. Records
+  // are only rewritten when their stamped date actually differs.
+  let updatedBusinesses = 0;
+  const users = await allUsers();
+  for (const u of users) {
+    if (!u || u.role !== "business" || !u.business || !u.business.customTerms) continue;
+    if (normalizeMarketName(u.market) !== name) continue;
+    const terms = u.business.customTerms;
+    if (!Array.isArray(terms.periods) || !terms.periods.some((p) => p && p.startType === "launch")) continue;
+    if ((terms.launchDate || null) === (launchDate || null)) continue;
+    u.business = { ...u.business, customTerms: { ...terms, launchDate: launchDate || null } };
+    u.updatedAt = nowIso();
+    await store.set(`user:${u.id}`, u);
+    updatedBusinesses += 1;
+  }
+  return { launchDate: launchDate || null, updatedBusinesses };
 }
 
 // ---------- founding priority ----------
@@ -30591,17 +30656,40 @@ function ctMonthLastDay(monthKey) {
   return ctDateStr(parts[0], parts[1], last);
 }
 // The date a period's clock starts from, before its month
-// offset: the picked date, the launch date Jeff set on the terms
-// (falling back to the account's activation date), or the day
-// the terms were saved for "now".
+// offset: the picked date, the launch anchor (below), or the
+// day the terms were saved for "now".
+// A launch-anchored period is anchored to the MARKET's launch
+// date. The record carries two stamps: anchorLaunchDate, the
+// market date in effect when the terms were set, and
+// launchDate, the market's CURRENT date, restamped by
+// setMarketLaunchDate whenever the market date moves. Spans are
+// computed from the anchor with month arithmetic, then every
+// launch-anchored boundary shifts by the exact day delta to the
+// current date (ctLaunchShiftDays), so the chain's shape never
+// changes, only its position on the calendar. Before the stamps
+// existed the record carried only launchDate; that still reads
+// as its own anchor (shift 0), and a terms record with no launch
+// date at all falls back to the account's activation date.
 function ctAnchorDate(biz, terms, period) {
   if (period.startType === "date") return period.startDate || null;
   if (period.startType === "launch") {
+    if (terms.anchorLaunchDate) return terms.anchorLaunchDate;
     if (terms.launchDate) return terms.launchDate;
     if (biz && biz.activatedAt) return String(biz.activatedAt).slice(0, 10);
     return null;
   }
   return terms.setAt ? String(terms.setAt).slice(0, 10) : null;
+}
+function ctDayDiff(from, to) {
+  if (!ctDateOk(from) || !ctDateOk(to)) return 0;
+  return Math.round((Date.parse(to + "T12:00:00Z") - Date.parse(from + "T12:00:00Z")) / 86400000);
+}
+// How far the market's launch has moved since these terms were
+// set, in days. Zero when the launch has not moved, when the
+// terms predate the stamps, or when no current date is set.
+function ctLaunchShiftDays(terms) {
+  if (!terms || !terms.anchorLaunchDate || !terms.launchDate) return 0;
+  return ctDayDiff(terms.anchorLaunchDate, terms.launchDate);
 }
 function ctPeriodSpan(biz, terms, period) {
   const anchor = ctAnchorDate(biz, terms, period);
@@ -30610,6 +30698,15 @@ function ctPeriodSpan(biz, terms, period) {
   let end = null;
   if (period.endType === "months") end = ctAddDays(ctAddMonths(start, period.months), -1);
   else if (period.endType === "date") end = period.endDate || null;
+  if (period.startType === "launch") {
+    const shift = ctLaunchShiftDays(terms);
+    if (shift) {
+      // Both boundaries move by the launch delta. A fixed end
+      // date Jeff picked stays the date he picked: only the
+      // launch-derived parts of the span move.
+      return { start: ctAddDays(start, shift), end: period.endType === "months" && end ? ctAddDays(end, shift) : end };
+    }
+  }
   return { start, end };
 }
 function customTermsForMonth(biz, monthKey) {
@@ -30663,8 +30760,15 @@ function customTermsView(biz) {
   const terms = biz && biz.customTerms;
   if (!terms || !Array.isArray(terms.periods) || !terms.periods.length) return null;
   const lines = terms.periods.map((p, i) => ctPeriodLine(biz, terms, p, i));
+  // The same chain as structured steps (kind, line, span),
+  // rendered once on the server so every surface that shows
+  // the chain reads identical words.
+  const steps = terms.periods.map((p, i) => {
+    const span = ctPeriodSpan(biz, terms, p);
+    return { kind: p.kind, line: lines[i], start: span ? span.start : null, end: span ? span.end : null };
+  });
   if (terms.note) lines.push(terms.note);
-  return { lines, note: terms.note || "", launchDate: terms.launchDate || null, setAt: terms.setAt || null, setBy: terms.setBy || null };
+  return { lines, steps, launchAnchored: terms.periods.some((p) => p.startType === "launch"), note: terms.note || "", launchDate: terms.launchDate || null, anchorLaunchDate: terms.anchorLaunchDate || null, setAt: terms.setAt || null, setBy: terms.setBy || null };
 }
 function validCustomTerms(raw) {
   if (raw === null) return { ok: true, terms: null };
@@ -44662,6 +44766,29 @@ async function route(event) {
       }
       return json(200, { market: market.name, label: market.label, live, ...(live === true ? { launchNudges } : {}) });
     }
+    if (method === "POST" && seg[1] === "markets" && seg[2] === "launch-date") {
+      // Build -435 amendment: the market's launch date is the
+      // anchor for launch-anchored custom price terms. Setting
+      // or moving it restamps every launch-anchored business
+      // record in the market (setMarketLaunchDate's cascade),
+      // so their terms, receipts and charges move with it.
+      // launchDate: null clears the market's date.
+      const b = parseBody(event);
+      const market = marketByName(b.market || "");
+      if (!market) return err(400, "Unknown market");
+      const launchDate = b.launchDate ? String(b.launchDate) : null;
+      if (launchDate !== null && !ctDateOk(launchDate)) return err(400, "Launch date must be a real date");
+      const res = await setMarketLaunchDate(market.name, launchDate);
+      await logEvent({
+        type: "market_launch_date_set",
+        actorId: user.id,
+        actorRole: "admin",
+        subjectId: null,
+        market: market.name,
+        data: { market: market.name, label: market.label, launchDate, updatedBusinesses: res.updatedBusinesses },
+      });
+      return json(200, { market: market.name, label: market.label, launchDate, updatedBusinesses: res.updatedBusinesses });
+    }
     // Bench override (Build -42): open a market's creator Bench
     // by hand, ahead of (or without) launch. A launched market's
     // Bench is open by definition; this flag only adds.
@@ -46431,14 +46558,42 @@ async function route(event) {
       if (!target || target.role !== "business" || !target.business) return err(404, "Business not found");
       const v = validCustomTerms(b.terms === undefined ? null : b.terms);
       if (!v.ok) return err(400, v.error);
-      const stored = v.terms ? { ...v.terms, setAt: nowIso(), setBy: user.email || user.id } : null;
+      let stored = null;
+      let marketMove = null;
+      if (v.terms) {
+        const existing = target.business.customTerms || null;
+        const hasLaunchPeriods = v.terms.periods.some((p) => p.startType === "launch");
+        // The launch date on the terms IS the market's launch
+        // date (Build -435 amendment): a date sent with the terms
+        // sets the market date and restamps every
+        // launch-anchored record in the market, this one
+        // included; no date sent on launch-anchored terms reads
+        // the market's current date, so the anchor can never
+        // silently be a private date of Jeff's that the market
+        // no longer holds.
+        let launchDate = existing ? existing.launchDate || null : null;
+        if (v.terms.launchDate) {
+          marketMove = await setMarketLaunchDate(target.market, v.terms.launchDate);
+          launchDate = v.terms.launchDate;
+        } else if (hasLaunchPeriods) {
+          launchDate = (await getMarketLaunchDate(target.market)) || launchDate;
+        }
+        // The anchor stamp is the market date in effect when the
+        // terms were first set; re-saving the terms keeps it, so
+        // a later launch move shifts the chain from where it was
+        // written, never from a re-based guess.
+        const anchorLaunchDate = hasLaunchPeriods
+          ? (existing && existing.anchorLaunchDate) || launchDate || null
+          : (existing && existing.anchorLaunchDate) || null;
+        stored = { ...v.terms, launchDate, anchorLaunchDate, setAt: nowIso(), setBy: user.email || user.id };
+      }
       const view = stored ? customTermsView({ ...target.business, customTerms: stored }) : null;
       const log = (Array.isArray(target.business.customTermsLog) ? target.business.customTermsLog : []).slice(-9);
       log.push({ at: nowIso(), by: user.email || user.id, action: stored ? "set" : "cleared", lines: view ? view.lines : [] });
       target.business = { ...target.business, customTerms: stored, customTermsLog: log };
       target.updatedAt = nowIso();
       await store.set(`user:${target.id}`, target);
-      await logEvent({ type: "business_custom_terms_updated", actorId: user.id, actorRole: "admin", subjectId: target.id, market: target.market, data: { cleared: !stored, lines: view ? view.lines : [], launchDate: stored ? stored.launchDate : null } });
+      await logEvent({ type: "business_custom_terms_updated", actorId: user.id, actorRole: "admin", subjectId: target.id, market: target.market, data: { cleared: !stored, lines: view ? view.lines : [], launchDate: stored ? stored.launchDate : null, marketLaunchDateMoved: marketMove ? marketMove.updatedBusinesses : 0 } });
       return json(200, { business: { userId: target.id, customTerms: stored, customTermsView: view } });
     }
     // Business Preview dashboard (Jeff, 2026-10-19): the business
