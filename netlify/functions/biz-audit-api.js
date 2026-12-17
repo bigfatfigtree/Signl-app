@@ -130,10 +130,15 @@ async function handleIntake(event, headers) {
   const name = clean(b.name, 80);
   const email = clean(b.email, 120).toLowerCase();
   const website = clean(b.website, 200);
+  // Lane (spec section F, 2026-12-17): the form's "Which best
+  // describes you?" answer, whitelisted; stored on the record and
+  // carried on the bridge email. Absent on older submissions.
+  const laneRaw = clean(b.lane, 20);
+  const lane = ["creator", "business", "manager", "music"].includes(laneRaw) ? laneRaw : "";
   if (!business || !category || !city || !name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json(400, { error: "Missing or invalid fields" }, headers);
   }
-  const { id } = await createBizAuditRequest({ business, category, city, name, email, website, source: "site" });
+  const { id } = await createBizAuditRequest({ business, category, city, name, email, website, lane, source: "site" });
   return json(200, { ok: true, id }, headers);
 }
 
@@ -219,6 +224,7 @@ async function handleRegen(event, headers) {
         `Contact name: ${rec.name}`,
         `Email: ${rec.email}`,
         `Website: ${rec.website || "(not given)"}`,
+        ...(rec.lane ? [`Lane: ${rec.lane}`] : []),
         `Regeneration: ${regenCount + 1} of ${MAX_REGENS}`,
         `Issued: ${now}`,
         `Write-back token: ${token}`,

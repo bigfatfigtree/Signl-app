@@ -1672,6 +1672,11 @@ function auditFunnel316(users, audits, bizAudits, nowMs) {
       city: a.city,
       niche: a.niche,
       email: a.email,
+      // Lane (spec section F, 2026-12-17): the form's "Which best
+      // describes you?" answer, stored on the audit record at
+      // intake; the Audit Leads screen groups by it. Records from
+      // before the question existed carry no lane.
+      lane: a.lane || "",
       status: p.anyReady ? "ready" : a.status,
       createdAt: a.createdAt,
       readyAt: a.readyAt,

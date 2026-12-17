@@ -62,12 +62,13 @@ async function appendAuditIndexes(email, handle, id) {
 // Create one audit request exactly as the public intake has
 // always created it, plus the `source` field and the two index
 // records. Returns { id }.
-async function createAuditRequest({ name, handle, city, niche, email, source } = {}) {
+async function createAuditRequest({ name, handle, city, niche, email, lane, source } = {}) {
   const recName = clean(name, 80);
   const recHandle = clean(handle, 60);
   const recCity = clean(city, 60);
   const recNiche = clean(niche, 80);
   const recEmail = clean(email, 120).toLowerCase();
+  const recLane = ["creator", "business", "manager", "music"].includes(lane) ? lane : "";
   const id = crypto.randomUUID();
   const token = crypto.randomBytes(24).toString("hex");
   const rec = {
@@ -77,6 +78,7 @@ async function createAuditRequest({ name, handle, city, niche, email, source } =
     city: recCity,
     niche: recNiche,
     email: recEmail,
+    lane: recLane,
     status: "building",
     tokenHash: sha256(token),
     createdAt: new Date().toISOString(),
@@ -101,6 +103,7 @@ async function createAuditRequest({ name, handle, city, niche, email, source } =
         `City: ${recCity}`,
         `Niche: ${recNiche}`,
         `Email: ${recEmail}`,
+        ...(recLane ? [`Lane: ${recLane}`] : []),
         `Submitted: ${rec.createdAt}`,
         `Write-back token: ${token}`,
         "",

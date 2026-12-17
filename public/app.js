@@ -494,6 +494,15 @@ function parseClaimParams(params) {
   if (/^\d{1,3}$/.test(localpctRaw)) out.localpct = Math.max(0, Math.min(100, parseInt(localpctRaw, 10)));
   const cityRaw = String(params.get("city") || "").trim().slice(0, 60);
   if (cityRaw) out.city = cityRaw;
+  // Audit claim links (spec section E, 2026-12-17): a personalized
+  // link may also carry the requester's name and email, so she
+  // does not type what she already gave us. Sanitized here like
+  // every other param; they only SEED the draft and the account
+  // step's email field, never a submit.
+  const nameRaw = String(params.get("name") || "").trim().slice(0, 80);
+  if (nameRaw) out.name = nameRaw;
+  const emailRaw = String(params.get("email") || "").trim().slice(0, 120);
+  if (emailRaw && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw)) out.email = emailRaw;
   return out;
 }
 
@@ -513,7 +522,12 @@ function parseBizParams(params) {
   let marketRaw = String(params.get("market") || "").trim().slice(0, 60);
   if (marketRaw === "Hampton Roads") marketRaw = "Virginia Beach";
   if (marketRaw && state.boot) {
-    const m = state.boot.markets.find((x) => x.name === marketRaw || x.id === marketRaw);
+    // Spec section E (2026-12-17): resolve through the SAME
+    // normalizer the creator claim flow uses (case/punctuation
+    // insensitive, alias-aware). The old exact name/id match
+    // silently dropped market strings like "raleigh" or
+    // "Raleigh, NC" that the creator flow resolves fine.
+    const m = resolveClaimMarket173(marketRaw);
     if (m) out.market = m.name;
   }
   const catRaw = String(params.get("category") || "").trim().slice(0, 60);
@@ -16055,7 +16069,8 @@ function claimDraftInit() {
   state.claimDraft = {
     handle: pf.handle || "",
     platform: pf.platform || "instagram",
-    displayName: "",
+    displayName: pf.name || "",
+    email: pf.email || "",
     photoUrl: "",
     resolvedFor: "",
     resolving: false,
@@ -17006,7 +17021,7 @@ function renderClaimAccount() {
       ${gp ? `<div class="notice blue" style="text-align:left">${T(`You're applying with Google: ${esc(gp.email)} is filled in from your Google account. Pick a password to finish, and Google stays linked, so signing in later is one tap.`, `Estás aplicando con Google: ${esc(gp.email)} viene de tu cuenta de Google. Elige una contraseña para terminar, y Google queda vinculado, así entrar luego es un toque.`)}</div>` : (googleConfigured123() ? `<a class="btn ghost" style="width:100%;margin-bottom:10px" href="#" onclick="return claimGoogleStart()"><strong style="margin-right:6px">G</strong> ${T("Continue with Google", "Continuar con Google")}</a><p class="small muted" style="text-align:center;margin:0 0 10px">${T("or finish with email", "o termina con tu correo")}</p>` : "")}
       <div id="form-error"></div>
       <form novalidate onsubmit="return doQuickClaim(event)">
-        <div class="field"><label>${T("Email (how we reach you)", "Correo electrónico (así te contactamos)")}</label><input type="email" id="c85-email" required autocomplete="email" value="${esc(gp ? gp.email : "")}"></div>
+        <div class="field"><label>${T("Email (how we reach you)", "Correo electrónico (así te contactamos)")}</label><input type="email" id="c85-email" required autocomplete="email" value="${esc(gp ? gp.email : (d.email || ""))}"></div>
         <div class="field"><label>${T("Password (10+ characters)", "Contraseña (10 o más caracteres)")}</label><input type="password" id="c85-password" required minlength="10" autocomplete="new-password"></div>
         <div class="field"><label class="ckrow"><input type="checkbox" class="ckbox" id="c85-agree-post" required><span>${T("I agree to the post agreement: I will follow the terms of each offer I accept on Magpie. Every offer shows its own terms (what to post, when to post it, and how long it stays up) before I accept it.", "Acepto el acuerdo de publicación: seguiré los términos de cada oferta que acepte en Magpie. Cada oferta muestra sus propios términos (qué publicar, cuándo publicarlo y cuánto tiempo queda publicado) antes de aceptarla.")}</span></label></div>
         <div class="field"><label class="ckrow"><input type="checkbox" class="ckbox" id="c85-agree-ftc" required><span>${T("I agree to disclose every comped or paid post, as the FTC requires (for example, starting the caption with #ad).", "Acepto revelar cada publicación por cortesía o pagada, como exige la FTC (por ejemplo, empezando el texto con #ad).")}</span></label></div>
@@ -41039,7 +41054,7 @@ function adminAuditLeadsHtml316(d) {
   if (!leads.length) {
     return head + `<div class="panel" style="margin-top:6px"><strong>Everyone who got an audit has signed up.</strong><p class="small muted" style="margin:4px 0 0">New audit requests land here until they join.</p></div>`;
   }
-  const cards = leads.map((L) => {
+  const cardFor = (L) => {
     const days = typeof L.daysSince === "number" ? (L.daysSince === 0 ? "today" : L.daysSince === 1 ? "1 day ago" : `${L.daysSince} days ago`) : "";
     const statusWord = L.status === "ready" ? `<span class="ah316-status ready">Report delivered</span>` : `<span class="ah316-status">Report building</span>`;
     return `<div class="ah316-card">
@@ -41053,8 +41068,23 @@ function adminAuditLeadsHtml316(d) {
         ${L.readyAt ? `<div class="ah316-line muted">Report delivered ${esc(auditLeadWhen316(L.readyAt))}</div>` : ""}
       </div>
     </div>`;
+  };
+  // Lane grouping (spec section F, 2026-12-17): the form's
+  // "Which best describes you?" answer groups the list, so a
+  // manager or a music lead is never worked as a creator lead.
+  // Records from before the question existed sit in their own
+  // group at the end. Groups with no leads do not render.
+  const LANE_GROUPS_316 = [
+    ["creator", "Creators"], ["business", "Businesses"],
+    ["manager", "Managers and agents"], ["music", "Music"],
+    ["", "No lane given"],
+  ];
+  const grouped = LANE_GROUPS_316.map(([lane, label]) => {
+    const inLane = leads.filter((L) => (L.lane || "") === lane);
+    if (!inLane.length) return "";
+    return `<div class="ah288-section" style="margin-top:14px"><h4 class="ah288-h" style="font-size:16px">${esc(label)} <span class="muted" style="font-weight:600">(${inLane.length})</span></h4><div class="ah316-grid">${inLane.map(cardFor).join("")}</div></div>`;
   }).join("");
-  return head + `<div class="ah316-grid">${cards}</div>` + asOfLine212(d && d.asOf);
+  return head + grouped + asOfLine212(d && d.asOf);
 }
 function auditLeadToggle316(btn) {
   const card = btn.closest(".ah316-card");

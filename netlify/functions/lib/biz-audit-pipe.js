@@ -57,13 +57,14 @@ async function appendBizAuditIndexes(email, id) {
 // Create one business audit request exactly as the public intake
 // has always created it, plus the `source` field and the email
 // index record. Returns { id }.
-async function createBizAuditRequest({ business, category, city, name, email, website, source } = {}) {
+async function createBizAuditRequest({ business, category, city, name, email, website, lane, source } = {}) {
   const recBusiness = clean(business, 120);
   const recCategory = clean(category, 80);
   const recCity = clean(city, 60);
   const recName = clean(name, 80);
   const recEmail = clean(email, 120).toLowerCase();
   const recWebsite = clean(website, 200);
+  const recLane = ["creator", "business", "manager", "music"].includes(lane) ? lane : "";
   const id = crypto.randomUUID();
   const token = crypto.randomBytes(24).toString("hex");
   const rec = {
@@ -74,6 +75,7 @@ async function createBizAuditRequest({ business, category, city, name, email, we
     name: recName,
     email: recEmail,
     website: recWebsite,
+    lane: recLane,
     status: "building",
     tokenHash: sha256(token),
     createdAt: new Date().toISOString(),
@@ -99,6 +101,7 @@ async function createBizAuditRequest({ business, category, city, name, email, we
         `Contact name: ${recName}`,
         `Email: ${recEmail}`,
         `Website: ${recWebsite || "(not given)"}`,
+        ...(recLane ? [`Lane: ${recLane}`] : []),
         `Submitted: ${rec.createdAt}`,
         `Write-back token: ${token}`,
         "",
