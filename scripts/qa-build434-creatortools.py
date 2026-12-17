@@ -116,7 +116,7 @@ with sync_playwright() as pw:
     check("A section home: local reach About 18%", "About 18%" in t, [ln for ln in t.split("\n") if "%" in ln][:4])
     check("A section home: local estimate label present", "estimate" in t.lower())
     check("A section home: local method line present", "location signals in your public follower and engagement data" in t)
-    plays = page.evaluate("() => document.querySelectorAll('#ct-body .ct434-play').length")
+    plays = page.evaluate("() => document.querySelectorAll('#ct-body .ct434-play .ct434-thumb').length")
     check("A section home: six plays listed", plays == 6, plays)
     check("A section home: brand card present", "Your brand page" in t)
     check("A section home: checkup Next up agrees with band (City in name field)", "Next up: City in name field" in t, t[:900])
@@ -152,16 +152,16 @@ with sync_playwright() as pw:
     shot(page, "03-check-a.png")
     page_health(page, "A check view")
 
-    # ---- picked view (from check view winners link is on home; use home winners card) ----
+    # ---- Google queries live on the check view (anti-clutter cut, Jeff 2026-12-17:
+    # the separate picked view restated the check view's winners and patterns, so it
+    # was cut and its one unique piece, the per-search Google list, moved here) ----
     page.evaluate("() => ctGoView434('home')"); page.wait_for_timeout(700)
-    ok = click_text(page, "#ct-body button", "Why they get picked")
-    check("A: click through to picked view", ok); page.wait_for_timeout(900)
-    t = ct_scan(page, "A picked view")
-    check("A picked: winners with counts", "@raleighwanderlust" in t and "7 of 9" in t)
-    check("A picked: patterns present", "Why they get named" in t)
-    check("A picked: Google queries listed", "On Google" in t and "Raleigh lifestyle creator for hire" in t)
-    shot(page, "04-picked-a.png")
-    page_health(page, "A picked view")
+    ok = click_text(page, "#ct-body button", "See the full check")
+    check("A: winners card click reaches check view", ok); page.wait_for_timeout(900)
+    t = ct_scan(page, "A check view (Google queries)")
+    check("A check: Google queries listed on the check view", "On Google, search by search" in t and "Raleigh lifestyle creator for hire" in t)
+    shot(page, "04-check-google-queries-a.png")
+    page_health(page, "A check view (Google queries)")
 
     # ---- checkup view ----
     page.evaluate("() => ctGoView434('home')"); page.wait_for_timeout(700)
@@ -289,7 +289,7 @@ with sync_playwright() as pw:
     bar = page.evaluate("""() => { const navs = [...document.querySelectorAll('nav, [class*=bottom], [class*=tabbar], [id*=bottom]')];
       return navs.map(n => n.innerText.replace(/\\s+/g,' ').trim()).filter(x => x.includes('Home') && x.includes('Menu')).slice(0,3); }""")
     print("BOTTOM BAR CANDIDATES >>>", bar)
-    check("A: bottom bar contains Home/Find/Sig/Stats/Menu", any(all(w in b for w in ["Home", "Find", "Sig", "Stats", "Menu"]) for b in bar), bar)
+    check("A: bottom bar contains Home/Find/Maggie/Notifications/Menu", any(all(w in b for w in ["Home", "Find", "Maggie", "Notifications", "Menu"]) for b in bar), bar)
     # open the Menu (bottom bar) panel
     page.evaluate("() => window.scrollTo(0, 0)"); page.wait_for_timeout(400)
     clicked = page.evaluate("""() => { const els = [...document.querySelectorAll('button, a')].filter(e => e.offsetParent !== null);
@@ -354,11 +354,11 @@ with sync_playwright() as pw:
     t = ct_text(page)
     check("C checkup: honest pre-breakdown card (no invented checks)", "predates the in-dashboard breakdown" in t and "of 7" not in t, t[:600])
     shot(page, "14-checkup-c.png")
-    page.evaluate("() => ctGoView434('picked')"); page.wait_for_timeout(900)
+    page.evaluate("() => ctGoView434('home')"); page.wait_for_timeout(900)
     t = ct_text(page)
-    check("C picked: honest pre-breakdown message (not generic no-audit)", "predates the in-dashboard breakdown" in t, t[:600])
-    shot(page, "14b-picked-c.png")
-    page_health(page, "C picked view")
+    check("C home after picked cut: home still renders the honest card", "predates the in-dashboard breakdown" in t, t[:600])
+    shot(page, "14b-home-c.png")
+    page_health(page, "C home view")
     login(page, "a-ct@b434.dev")
     go_ct(page)
     wait_info = page.evaluate("() => { const until = new Date(Date.now() + 7*24*60*60*1000); state.ctTools434.tools.canRun = false; state.ctTools434.tools.building = false; state.ctTools434.tools.runWaitUntil = until.toISOString(); ctRender434(); const btns = [...document.querySelectorAll('#ct-body button')].filter(b => b.textContent.includes('Run it again')); return { disabled: btns.length > 0 && btns.every(b => b.disabled), expected: until.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }), text: document.getElementById('ct-body').innerText }; }")

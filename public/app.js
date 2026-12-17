@@ -29394,7 +29394,6 @@ function ctRender434() {
   let html = "";
   if (view === "check") html = ctCheckHtml434();
   else if (view === "checkup") html = ctCheckupHtml434();
-  else if (view === "picked") html = ctPickedHtml434();
   else if (view === "rates") html = ctRatesHtml434();
   else if (view === "play") html = ctPlayHtml434(state.ctPlay434 || 0);
   else if (view === "brand") html = ctBrandHtml434();
@@ -29496,7 +29495,7 @@ function ctBrandCard434() {
 }
 function ctWinnersCard434(d, linkPicked) {
   const rows = (d.winners || []).map((w) => `<p class="ct434-winner"><strong>${esc(w.handle || "")}</strong>${w.name ? ` (${esc(w.name)})` : ""} &middot; <span class="ct434-countxt">named in ${esc(String(w.count))} of ${esc(String(w.of))} answers</span></p>`).join("");
-  return `<div class="ct434-card">${rows}${linkPicked ? `<button type="button" class="ct434-linkrow" onclick="return ctGoView434('picked')">Why they get picked &rarr;</button>` : ""}</div>`;
+  return `<div class="ct434-card">${rows}${linkPicked ? `<button type="button" class="ct434-linkrow" onclick="return ctGoView434('check')">See the full check &rarr;</button>` : ""}</div>`;
 }
 
 // ----- View: home (mock a) -----
@@ -29606,7 +29605,9 @@ function ctCheckHtml434() {
     ${d.patterns && d.patterns.length ? `<p>${esc(d.patterns[0])}</p>` : ""}
   </div>`;
   const perQ = (d.perQuestion || []).map((q) => `<div class="ct434-score"><div class="ct434-big">${esc(String(q.namedIn))} of ${esc(String(q.runs))}</div><div class="ct434-scorelab">&ldquo;${esc(q.prompt)}&rdquo;</div><div class="ct434-scorenote">Gemini answers naming you, of ${esc(String(q.runs))} runs, ${esc(ctDate434(ctRunDate434()))}.</div></div>`).join("");
-  const googleCard = `<div class="ct434-score"><div class="ct434-big">${esc(String(d.googlePageOne))} of ${esc(String(d.googleSearches))}</div><div class="ct434-scorelab">Google buyer searches</div><div class="ct434-scorenote">Page one of the ${esc(String(d.googleSearches))} searches a brand runs.${d.controlNote ? ` ${esc(d.controlNote)}` : ""}</div></div>`;
+  const gQueries434 = (d.googleQueries || []).map((g) => `<div class="ct434-point"><strong>&ldquo;${esc(g.q)}&rdquo;</strong>: ${g.appears ? "your name appears on page one." : "you do not appear on page one."}</div>`).join("");
+  const googleCard = `<div class="ct434-score"><div class="ct434-big">${esc(String(d.googlePageOne))} of ${esc(String(d.googleSearches))}</div><div class="ct434-scorelab">Google buyer searches</div><div class="ct434-scorenote">Page one of the ${esc(String(d.googleSearches))} searches a brand runs.${!gQueries434 && d.controlNote ? ` ${esc(d.controlNote)}` : ""}</div></div>`;
+  const googleQueriesSec = gQueries434 ? `<h2 class="ct434-sec">On Google, search by search</h2><div class="ct434-card">${gQueries434}${d.controlNote ? `<p class="ct434-small" style="margin-top:10px">${esc(d.controlNote)}</p>` : ""}</div>` : "";
   const checks = d.checks || [];
   const passed = checks.filter((c) => c.status === "pass").length;
   const checksLine = checks.length ? `<p class="ct434-small" style="margin:12px 4px 0">Profile findability checks: ${passed} of ${checks.length} passed. They are one by one in your checkup, with what we found. <button type="button" class="ct434-inlinelink" onclick="return ctGoView434('checkup')">Open your checkup</button></p>` : "";
@@ -29623,7 +29624,7 @@ function ctCheckHtml434() {
   return `${head}${shortCard}
   <h2 class="ct434-sec">Your results, question by question</h2>
   <div class="ct434-scores">${perQ}${googleCard}</div>
-  ${checksLine}${winnersSec}${patternsSec}${fixesSec}${histSec}
+  ${googleQueriesSec}${checksLine}${winnersSec}${patternsSec}${fixesSec}${histSec}
   <p class="ct434-small" style="margin:16px 4px 0">Method, printed honestly. Queries and prompts run ${esc(ctDate434(ctRunDate434()))}. Google results are as of that date, from a US location, signed out; results shift over time and by place, so nothing here is a permanent position. AI surface run: Gemini, each prompt ${esc(String(runsPer))} times, reported as a frequency. This check is private to you and is never published.</p>`;
 }
 
@@ -29691,26 +29692,6 @@ function ctCheckupHtml434() {
     return `<div class="ct434-check">${st}<div class="ct434-checkbody"><strong>${esc(c.label)}</strong>${tag}<p>${esc(c.note || "")}</p>${guide}</div></div>`;
   }).join("");
   return `${head}${summary}<div class="ct434-card">${rows}</div><p class="ct434-small" style="margin:16px 4px 0">Checks re-run every time you run your visibility check, so a fix you make today shows up here on the next run.</p>`;
-}
-
-// ----- View: who gets picked -----
-function ctPickedHtml434() {
-  const tools = ctP434();
-  const d = ctData434();
-  const head = `${ctBack434("Who gets picked")}<div class="ct434-phead">
-    <h1 class="ct434-title">Who gets picked, and why</h1>
-    <p class="ct434-sub">The creators named most often in your area${ctRunDate434() ? `, from your check on ${esc(ctDate434(ctRunDate434()))}` : ""}, and what they do that gets them named.</p>
-  </div>${ctRunMsg434()}`;
-  if (!d || !(d.winners && d.winners.length)) {
-    const msg = ((ctLatest434() && ctLatest434().fragment) || tools.hasAudit)
-      ? "This run predates the in-dashboard breakdown, so your winners list fills in on your next run."
-      : "Run your free visibility check and the creators getting named in your area appear here, with the patterns behind it.";
-    return `${head}<div class="ct434-card"><h3>Nothing here yet</h3><p>${esc(msg)}</p>${ctRunBtn434("Run it again")}</div>`;
-  }
-  const queries = (d.googleQueries || []).map((g) => `<div class="ct434-point"><strong>&ldquo;${esc(g.q)}&rdquo;</strong>: ${g.appears ? "your name appears on page one." : "you do not appear on page one."}</div>`).join("");
-  const googleSec = queries ? `<h2 class="ct434-sec">On Google</h2><div class="ct434-card">${queries}${d.controlNote ? `<p class="ct434-small" style="margin-top:10px">${esc(d.controlNote)}</p>` : ""}</div>` : "";
-  const patternsSec = (d.patterns && d.patterns.length) ? `<h2 class="ct434-sec">Why they get named</h2><div class="ct434-card">${d.patterns.map((pt) => `<div class="ct434-point">${esc(pt)}</div>`).join("")}</div>` : "";
-  return `${head}${ctWinnersCard434(d, false)}${googleSec}${patternsSec}`;
 }
 
 // ----- View: what to charge -----
@@ -29941,7 +29922,7 @@ function ctBrandHtml434() {
 const CTR2_RESOURCES434 = [
   ["res2-music", "Music in your posts", "Claims, strikes, and the libraries that keep a brand post safe."],
   ["res2-takedown", "If your post is stolen", "The real takedown steps, and the six things a valid notice needs."],
-  ["res2-records", "Keep the right records", "What to keep, and for how long. United Kingdom first, from GOV.UK."],
+  ["res2-records", "Keep the right records", "What to keep, and for how long, in the United Kingdom, from GOV.UK."],
   ["res2-taxpack", "Tax dates in your country", "The United Kingdom, Canada, Australia, and South Africa, from each tax office."],
   ["res2-release", "Filming people and places", "When you need a release, when you do not, and a short form."],
   ["res2-recovery", "If your account is hacked", "The Instagram recovery steps that are actually real."],
@@ -29993,7 +29974,6 @@ function ctr2RecordsHtml434() {
   <p class="ct434-p"><strong>How long:</strong> at least 5 years after the 31 January filing deadline for that tax year. Example from GOV.UK: a 2022-23 return filed by 31 January 2024 is kept until the end of January 2029.</p></div>
   <div class="ct434-card"><h3>The 30-minute monthly routine</h3>
   <p class="ct434-p">Once a month, same day: save the month's invoices and receipts in one folder, screenshot or export your platform earnings, write down any cash or comped deals and their value, and check the folder matches your bank deposits. Thirty minutes a month is the whole system.</p></div>
-  <div class="ct434-card"><p class="ct434-p">Canada, Australia, and South Africa versions of this card are being checked against the Canada Revenue Agency, Australian Taxation Office, and South African Revenue Service guides before they go here, so nothing on this page is secondhand.</p></div>
   ${ctr2Src434("Source: GOV.UK, \"Business records if you're self-employed\", checked December 2026. General information, not tax advice.")}`;
 }
 function ctr2TaxpackHtml434() {
@@ -30066,7 +30046,6 @@ function ctr2RecoveryHtml434() {
   <p class="ct434-p">1. Go to <strong>instagram.com/hacked</strong> and follow the flow for your situation.<br>2. If your email was changed, find the message from <strong>security@mail.instagram.com</strong> about the change and use its "secure my account" link. That can undo the change.<br>3. Ask for a login link: on the login screen, tap Forgot password and have the link sent to your email or phone.<br>4. If those fail, verify it is you: Instagram may ask for a video selfie if your account has photos of you. If it does not, they ask for the email or phone you signed up with, and the type of device you used.</p></div>
   <div class="ct434-card"><h3>Once you are back in, lock it down</h3>
   <p class="ct434-p">Change the password to one you use nowhere else. Turn on two-factor authentication. Check Settings, Accounts Center, Password and security, Login activity, and log out anything you do not recognize. Remove third-party apps you do not use.</p></div>
-  <div class="ct434-card"><p class="ct434-p">TikTok and YouTube recovery steps are being checked against those platforms' own help pages before they go here. Nothing on this page is secondhand.</p></div>
   ${ctr2Src434("Source: Instagram Help Center, checked December 2026.")}`;
 }
 function ctr2StrikesHtml434() {
@@ -30076,7 +30055,6 @@ function ctr2StrikesHtml434() {
   <div class="ct434-card"><h3>Instagram</h3>
   <p class="ct434-p">Open <strong>Profile, then Menu, then Help, then Account Status, then Removed content</strong>. It shows what was removed and which features are restricted, and that is where you request a review. A review can take up to 90 days.</p>
   <p class="ct434-p"><strong>There is no official Instagram support phone number.</strong> Anyone selling you one, or offering paid support by DM, is running a scam.</p></div>
-  <div class="ct434-card"><p class="ct434-p">TikTok's strike ladder is being checked against TikTok's own pages before it goes here.</p></div>
   ${ctr2Src434("Sources: YouTube Help (Community Guidelines strikes) and Instagram Help Center (Account Status), checked October to December 2026. Refreshed twice a year.")}`;
 }
 function ctr2PaymentsHtml434() {
@@ -30952,7 +30930,7 @@ const CTR_GROUPS434 = [
     ["res2-pension", "A pension, in plain words", "The basics for the self-employed, United Kingdom and United States."]
   ]],
   ["Taxes and records", [
-    ["res2-records", "Keep the right records", "What to keep, and for how long. United Kingdom first, from GOV.UK."],
+    ["res2-records", "Keep the right records", "What to keep, and for how long, in the United Kingdom, from GOV.UK."],
     ["res-tax", "Taxes, the simple version", "What to set aside, and the dates that matter. US."],
     ["res2-taxpack", "Tax dates in your country", "The United Kingdom, Canada, Australia, and South Africa, from each tax office."]
   ]]
@@ -30968,7 +30946,6 @@ function ctrIndexHtml434() {
 const BT_GROUPS434 = [
   ["Getting found on Google", [
     ["res2-gbp", "Your Google profile, field by field", "The ranked fix list, plus the short list of things to stop doing."],
-    ["search", "How local search and reviews work", "The facts, printed next to your own checkup results."],
     ["res2-suspension", "If your profile is suspended", "The appeal, the evidence that works, and the one move that makes it worse."]
   ]],
   ["Reviews", [
@@ -31103,7 +31080,6 @@ function btRender434() {
   else if (view === "brief") html = btBriefHtml434();
   else if (view === "terms") html = btTermsHtml434();
   else if (view === "after") html = btAfterHtml434();
-  else if (view === "search") html = btSearchHtml434();
   else if (view === "reviews") html = btReviewsHtml434();
   else if (view === "resources") html = bt2IndexHtml434();
   else if (view === "res2-gbp") html = bt2GbpHtml434();
@@ -31220,7 +31196,7 @@ function btCheckHtml434() {
     if (frag) return `${head}<div class="ct434-card">${frag}</div><div class="ct434-card"><h3>About this run</h3><p>This run predates the in-dashboard breakdown, so your checkup and winners list fill in on your next run.</p>${btRunBtn434("Run it again")}</div>`;
     return `${head}<div class="ct434-card"><h3>No check yet</h3><p>You have not run your visibility check yet. It takes a few minutes, and the results stay saved here, private to you.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return btRun434()">Run my free check</button></div></div>`;
   }
-  const perQ = (d.perQuestion || []).map((q) => `<div class="ct434-score"><div class="ct434-big">${esc(String(q.namedIn))} of ${esc(String(q.runs))}</div><div class="ct434-scorelab">&ldquo;${esc(q.prompt)}&rdquo;</div><div class="ct434-scorenote">Answers naming a creator, of ${esc(String(q.runs))} runs.</div></div>`).join("");
+  const perQ = (d.perQuestion || []).map((q) => `<div class="ct434-score"><div class="ct434-big">${esc(String(q.namedIn))} of ${esc(String(q.runs))}</div><div class="ct434-scorelab">&ldquo;${esc(q.prompt)}&rdquo;</div><div class="ct434-scorenote">Answers naming you, of ${esc(String(q.runs))} runs.</div></div>`).join("");
   const winners = (d.winners && d.winners.length) ? `<h2 class="ct434-sec">Who gets named instead</h2><div class="ct434-card">${d.winners.map((w) => `<p class="ct434-winner"><strong>${esc(w.name || "")}</strong> &middot; <span class="ct434-countxt">named in ${esc(String(w.count))} of ${esc(String(w.of))} answers</span></p>`).join("")}</div>` : "";
   const google = `<div class="ct434-card"><h3>On Google</h3><div class="ct434-big">${esc(String(d.googleFound))} of ${esc(String(d.googleSearches))}</div><div class="ct434-biglab">Searches where you showed up</div>${d.controlNote ? `<p class="ct434-bignote">${esc(d.controlNote)}</p>` : ""}</div>`;
   const hist = (t.history || []);
@@ -31445,23 +31421,6 @@ function btAfterHtml434() {
   ${lc.licenseEndsAt ? `<div class="ct434-big">${esc(ctDate434(lc.licenseEndsAt))}</div><div class="ct434-biglab">The day your 90-day license ends${days !== null ? (days > 0 ? `, ${days} day${days === 1 ? "" : "s"} from now` : ", it has ended") : ""}</div><p class="ct434-bignote">Reuse the post in your ads and on your pages until that day. After it, extending is a short conversation with the creator, at their licensing rate.</p>` : ""}
   <div class="ct434-btnrow"><button type="button" class="btn" onclick="return go('dashboard','Analytics')">Open your results</button><button type="button" class="btn ghost" onclick="return go('dashboard','Campaign Setup')">Run it again</button></div></div>
   <div class="ct434-card"><h3>One thing worth doing this week</h3><p>Reply to the comments on the post, as the business, like a neighbor. Then ask the happy customers it brought in for a review, in person. The review starters are in these resources.</p><button type="button" class="ct434-linkrow" onclick="return btGo434('reviews')">Open the review starters &rarr;</button></div>`;
-}
-
-// ----- Resource: how local search and reviews work -----
-function btSearchHtml434() {
-  const d = btData434();
-  const head = `${bt2ResBack434()}<div class="ct434-phead"><h1 class="ct434-title">How local search and reviews work</h1><p class="ct434-sub">The published facts, printed next to your own checkup. This is not an SEO audit, and nobody here is selling you one.</p></div>`;
-  const facts = `<div class="ct434-card"><h3>The facts, with their sources</h3>
-  <div class="ct434-point"><strong>Your primary category is the top factor.</strong> In Whitespark's 2026 Local Search Ranking Factors, the primary category on your Google Business Profile is the single biggest thing deciding whether you show up in the local pack.</div>
-  <div class="ct434-point"><strong>97 percent of people read reviews</strong> for local businesses, and <strong>68 percent need to see 4 stars or better</strong> before they will choose one. BrightLocal's consumer review survey.</div>
-  <div class="ct434-point"><strong>47 percent of small businesses have under 20 reviews.</strong> Which means a steady, honest review habit puts you ahead of half the field faster than almost anything else. BrightLocal.</div></div>`;
-  let mine = "";
-  if (d && d.basics && d.basics.length) {
-    mine = `<h2 class="ct434-sec">Yours, from your check</h2><div class="ct434-card">${d.basics.map((b) => `<div class="ct434-check"><span class="ct434-chip ${b.status === "pass" ? "ct434-chip-pass" : b.status === "fix" ? "ct434-chip-fix" : ""}">${b.status === "pass" ? "In place" : b.status === "fix" ? "Worth fixing" : "Not checked"}</span><div class="ct434-checkbody"><strong>${esc(b.label || "")}</strong><p>${esc(b.note || "")}</p></div></div>`).join("")}<button type="button" class="ct434-linkrow" onclick="return btGo434('checkup')">Open the full checkup &rarr;</button></div>`;
-  } else {
-    mine = `<div class="ct434-card"><h3>Yours lands here</h3><p>Run your free check and your own four basics print here, next to the facts, so you can see exactly where you stand.</p>${btRunBtn434("Run the check")}</div>`;
-  }
-  return `${head}${facts}${mine}`;
 }
 
 // ----- Resource: review reply starters -----

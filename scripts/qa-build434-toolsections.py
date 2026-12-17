@@ -181,11 +181,11 @@ with sync_playwright() as pw:
     shot(page, "11-biz-after.png")
     page_health(page, "biz after")
 
-    page.evaluate("() => btGo434('search')"); page.wait_for_timeout(600)
-    t = scan_copy(page, "bt-body", "biz search")
-    check("biz search: Whitespark fact", "Whitespark" in t and "primary category" in t)
-    check("biz search: her basics beside the facts", "Your website" in t)
-    shot(page, "12-biz-search.png")
+    page.evaluate("() => btGo434('resources')"); page.wait_for_timeout(600)
+    t = scan_copy(page, "bt-body", "biz resources")
+    check("biz resources: cut search page absent (anti-clutter cut, Jeff 2026-12-17)", "How local search and reviews work" not in t)
+    check("biz resources: grouped doors present", "Your Google profile, field by field" in t and "Review targets for 2026" in t)
+    shot(page, "12-biz-resources.png")
 
     page.evaluate("() => btGo434('reviews')"); page.wait_for_timeout(600)
     t = scan_copy(page, "bt-body", "biz reviews")
