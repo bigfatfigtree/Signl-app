@@ -5861,6 +5861,7 @@ function adminTabsAllowed138() {
     "Creators": ["creators.view"], "Recruiters": ["outreach"], "Outreach": ["outreach"],
     "Partners": ["partners.view"], "Event Log": ["events.view"], "Compliance": ["compliance.view"],
     "Campaign": ["campaign"], "Stats": ["stats.view"], "Audit Leads": ["stats.view"], "Partner Viewer": ["stats.view"], "Campaign Reports": ["stats.view"], "Outcomes": ["stats.view"],
+    "Discounts": ["__jeff_only__"], // Build -435 follow-up: Jeff's own room; no teammate flag opens it
     "Marketing": ["marketing.draft", "marketing.approve"],
     "Learn": ["learn.view", "learn.edit", "learn.publish"],
     "SEO / AI search": ["learn.view", "stats.view"],
@@ -5943,6 +5944,11 @@ function railItems() {
     // Build -326: Campaign Reports (tracked posts + report links).
     add("b", "bars", "Campaign Reports", "return go('dashboard','Campaign Reports')", t === "Campaign Reports");
     add("b", "bars", "Outcomes", "return go('dashboard','Outcomes')", t === "Outcomes");
+    // Build -435 follow-up: the Discounts room — Jeff's own
+    // price control (custom terms, discount codes, and the
+    // market launch dates that anchor them). Admin only;
+    // businesses never see a Discounts surface.
+    add("b", "receipt", "Discounts", "return go('dashboard','Discounts')", t === "Discounts");
     add("c", "users", "Team", "return go('dashboard','Team')", t === "Team");
     // Build -227: Deleted (the soft-delete restore view,
     // Build -219c) was reachable only from the hamburger;
@@ -17911,6 +17917,7 @@ function renderForBusinesses() {
       </div>
       <div class="jb-sec jb-sec-submit">
       <p class="fg-kicker">Finish</p>
+      <div class="field"><label>Have a code? (optional)</label><input id="jb-code" type="text" placeholder="Type it here and it applies to your account" style="text-transform:uppercase"></div>
       <div class="field"><label class="ckrow"><input type="checkbox" class="ckbox" id="jb-terms" required><span>I agree to the Terms of Service and Privacy Policy, and to account and marketing emails from Magpie. I also agree that booking a creator I met on Magpie off the platform breaks this agreement.</span></label></div>
       <button class="btn mt" type="submit" style="width:100%" id="jb-submit">Create your account</button>
       </div>
@@ -18258,6 +18265,7 @@ async function registerBusiness(e) {
       baselineDay: (document.getElementById("jb-baseline-day") || {}).value || undefined,
       baselineCount: (document.getElementById("jb-baseline-count") || {}).value || undefined,
       applicationSource: window.__jbAppSource || undefined,
+      discountCode: (document.getElementById("jb-code") || {}).value || undefined,
       agreedTerms: document.getElementById("jb-terms").checked,
       signupSource: storedSrc() || undefined,
       claimLink: storedClaim() ? true : undefined,
@@ -18272,6 +18280,10 @@ async function registerBusiness(e) {
     state.view = "dashboard";
     state.tab = null;
     render();
+    if (data.discountCode) {
+      if (data.discountCode.applied) showToast("Your code was applied to your account.");
+      else showToast(data.discountCode.error || "That code could not be applied. You can try it again from your Wallet.");
+    }
   } catch (err) {
     submitBusy(form, false);
     errBox(err.message);
@@ -35963,9 +35975,39 @@ function renderPlanTab() {
     ${billingLive()
       ? `<p class="small muted mt">Starts your subscription on Stripe's secure checkout page. Your founding rate stays locked while your plan stays active.</p>`
       : `<p class="small muted mt">Billing is not live yet, so saving only records your selection: no card is charged, and your founding pricing stays locked while you stay subscribed. When billing opens, Jeff, Magpie's founder, sends the payment step by hand.</p>`}`}
+    <div style="margin-top:14px;border-top:1px solid #E8E6E1;padding-top:12px">
+      <label for="redeem-code-input" style="font-weight:500">Have a code?</label>
+      <div style="display:flex;gap:6px;margin-top:6px;max-width:440px">
+        <input id="redeem-code-input" type="text" placeholder="Type your code" style="flex:1">
+        <button class="btn small-btn" onclick="applyDiscountCode()">Apply code</button>
+      </div>
+      <div id="redeem-code-note" class="small" style="margin-top:6px"></div>
+    </div>
   </div>`}`;
   if (wseg === "bookings") loadBizWalletBookings125();
   if (wseg === "receipts") loadReceiptExport();
+}
+
+// Discount code from the Wallet (Build -435 follow-up): the
+// code lands on the account as custom terms through the same
+// path as hand-set terms, and this panel re-reads the account
+// so the new price shows as ordinary billing lines. There is
+// no Discounts page on the business side — just this field.
+async function applyDiscountCode() {
+  const input = document.getElementById("redeem-code-input");
+  const note = document.getElementById("redeem-code-note");
+  const code = input ? input.value.trim() : "";
+  if (!code) { if (note) note.textContent = "Type the code first."; return; }
+  try {
+    const res = await api("POST", "/me/redeem-code", { code });
+    showToast("Code applied.");
+    try { const me = await api("GET", "/auth/me"); if (me && me.user) state.user = me.user; } catch (e) { /* the redeem response already carries the new terms */ }
+    renderPlanTab();
+    const note2 = document.getElementById("redeem-code-note");
+    if (note2) note2.textContent = "Code applied. Your billing now reads: " + ((res.lines || []).join(" "));
+  } catch (err) {
+    if (note) note.textContent = err.message;
+  }
 }
 
 // Staff redemption settings (owner): the staff PIN, the business
@@ -38722,6 +38764,8 @@ function renderAdmin() {
   if (tab === "Site Traffic") loadAdminSiteTraffic324();
   if (tab === "Campaign Reports") loadAdminCampaignReports326();
   if (tab === "Outcomes") loadAdminOutcomes330();
+  // Build -435 follow-up room.
+  if (tab === "Discounts") loadAdminDiscounts435();
   // Build -138 rooms.
   if (tab === "Marketing") loadAdminMarketing138();
   if (tab === "Learn") loadAdminLearn138();
@@ -40958,7 +41002,8 @@ async function saveMarketLaunchDate(market) {
     const res = await api("POST", "/admin/markets/launch-date", { market, launchDate });
     const moved = res && typeof res.updatedBusinesses === "number" ? res.updatedBusinesses : 0;
     showToast(launchDate ? `Launch date saved for ${market}. ${moved} account${moved === 1 ? "" : "s"} with launch-anchored terms moved with it.` : `Launch date cleared for ${market}.`);
-    loadMarkets();
+    if (state.tab === "Discounts") loadAdminDiscounts435();
+    else loadMarkets();
   } catch (err) { alert(err.message); }
 }
 
@@ -42677,7 +42722,7 @@ async function saveDiscountSetting(userId) {
 // validates, stores the structure on the record, prices the
 // month from it, and generates the plain-words lines the
 // business sees; this editor only collects the structure.
-const CT_EDITOR_ROWS = 4;
+const CT_EDITOR_ROWS = 6; // the server's period cap (validCustomTerms); the editor offers every row it can save
 function ctPeriodRowHtml(u, i, p) {
   const id = u.id;
   const sel = (cond) => (cond ? " selected" : "");
@@ -42756,15 +42801,268 @@ async function saveCustomTerms(userId) {
       },
     });
     showToast("Saved.");
-    loadApplications();
+    // Build -435 follow-up: the same editor serves the Review
+    // row and the Discounts room; refresh whichever is showing.
+    if (state.tab === "Discounts") loadAdminDiscounts435();
+    else loadApplications();
   } catch (err) { alert(err.message); }
 }
 async function clearCustomTerms(userId) {
   try {
     await api("POST", "/admin/custom-terms", { userId, terms: null });
     showToast("Terms cleared.");
-    loadApplications();
+    if (state.tab === "Discounts") loadAdminDiscounts435();
+    else loadApplications();
   } catch (err) { alert(err.message); }
+}
+
+// ---------- Admin: Discounts (Build -435 follow-up) ----------
+// Jeff's own price control room, the primary home for this
+// work: every business with custom terms, the editor for any
+// business (the SAME editor, storage and pricing path as the
+// Review row's Custom price terms — nothing forked), the
+// discount codes, and the market launch dates the launch
+// terms anchor to. Terms set here change real billing: they
+// price the account's months and its Stripe checkout.
+let adminDiscounts435 = { data: null, q: "" };
+async function loadAdminDiscounts435() {
+  const el = document.getElementById("tab-body");
+  if (el) el.innerHTML = skelHtml("Loading discounts...", 2);
+  try {
+    adminDiscounts435.data = await api("GET", "/admin/discounts");
+    renderAdminDiscounts435();
+  } catch (err) {
+    if (el) el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+  }
+}
+function disc435Name(u) { return (u.business && u.business.businessName) || u.name || u.email || "Business"; }
+function disc435Status(u) {
+  const b = u.business || {};
+  if (b.accessState === "active") return "Active";
+  const s = u.status || "";
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+}
+function disc435StepIndex(view) {
+  const steps = (view && view.steps) || [];
+  if (!steps.length) return -1;
+  const today = new Date().toISOString().slice(0, 10);
+  for (let i = 0; i < steps.length; i++) { const s = steps[i]; if (s.start && s.start <= today && (!s.end || today <= s.end)) return i; }
+  for (let i = 0; i < steps.length; i++) { if (steps[i].start && steps[i].start > today) return i; }
+  return steps.length - 1;
+}
+function disc435Filtered() {
+  const q = adminDiscounts435.q.trim().toLowerCase();
+  const all = (adminDiscounts435.data && adminDiscounts435.data.businesses) || [];
+  if (!q) return all;
+  return all.filter((u) => disc435Name(u).toLowerCase().includes(q) || String(u.market || "").toLowerCase().includes(q));
+}
+function disc435TermsListHtml() {
+  const withTerms = disc435Filtered().filter((u) => u.business && u.business.customTerms);
+  if (!withTerms.length) return `<p class="small">No businesses with custom terms${adminDiscounts435.q ? " match that search" : " yet"}. Set terms for any business below.</p>`;
+  return withTerms.map((u) => {
+    const view = u.business.customTermsView;
+    const cur = disc435StepIndex(view);
+    const steps = view && view.steps && view.steps.length ? view.steps : null;
+    const lines = steps
+      ? steps.map((s, i) => i === cur ? `<div><span class="tag">now</span> <strong>${esc(s.line)}</strong></div>` : `<div>${esc(s.line)}</div>`).join("")
+      : (view && view.lines ? view.lines.map((l) => `<div>${esc(l)}</div>`).join("") : "");
+    return `<div class="card" style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
+        <div><strong>${esc(disc435Name(u))}</strong> <span class="small">${esc(u.market || "")}${disc435Status(u) ? ` &middot; ${esc(disc435Status(u))}` : ""}</span></div>
+        <button class="btn small-btn" onclick="disc435OpenEditor('${u.id}')">Edit terms</button>
+      </div>
+      <div class="small" style="margin-top:6px">${lines}</div>
+    </div>`;
+  }).join("");
+}
+function disc435PickerHtml() {
+  const rows = disc435Filtered();
+  const shown = rows.slice(0, 50);
+  if (!rows.length) return `<p class="small">No business matches that search.</p>`;
+  return shown.map((u) => `<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid #EFEDE9">
+      <div><strong>${esc(disc435Name(u))}</strong> <span class="small">${esc(u.market || "")}${disc435Status(u) ? ` &middot; ${esc(disc435Status(u))}` : ""}${u.business && u.business.customTerms ? " &middot; has custom terms" : ""}</span></div>
+      <button class="btn small-btn ghost" onclick="disc435OpenEditor('${u.id}')">${u.business && u.business.customTerms ? "Edit terms" : "Set terms"}</button>
+    </div>`).join("")
+    + (rows.length > shown.length ? `<p class="small" style="margin-top:6px">Showing the first ${shown.length} of ${rows.length}. Search to narrow it down.</p>` : "");
+}
+function disc435Search(v) {
+  adminDiscounts435.q = v || "";
+  const t = document.getElementById("disc-terms-list");
+  const p = document.getElementById("disc-picker");
+  if (t) t.innerHTML = disc435TermsListHtml();
+  if (p) p.innerHTML = disc435PickerHtml();
+}
+function disc435OpenEditor(userId) {
+  const data = adminDiscounts435.data;
+  const u = data && data.businesses.find((x) => x.id === userId);
+  const slot = document.getElementById("disc-editor-slot");
+  if (!u || !slot) return;
+  slot.innerHTML = `<div class="card" style="margin-top:12px"><h4 style="margin-top:0">Custom price terms — ${esc(disc435Name(u))}</h4>${customTermsEditorHtml(u)}</div>`;
+  toggleCustomTermsEditor(userId);
+  slot.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function disc435CodesHtml() {
+  const codes = (adminDiscounts435.data && adminDiscounts435.data.codes) || [];
+  if (!codes.length) return `<p class="small">No discount codes yet. Create the first one below.</p>`;
+  return codes.map((c) => `<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #EFEDE9;flex-wrap:wrap">
+      <div>
+        <strong style="font-family:ui-monospace,Menlo,monospace">${esc(c.code)}</strong>
+        ${c.active ? `<span class="tag">Active</span>` : `<span class="tag" style="background:#F3E8E6;color:#8A3B2E">Off</span>`}
+        <div class="small">${esc(c.line)} &middot; ${esc(c.scopeLine)} &middot; ${esc(c.windowLine)}</div>
+        <div class="small">Redeemed ${c.redemptions}${c.maxRedemptions ? ` of ${c.maxRedemptions}` : ""} time${c.redemptions === 1 ? "" : "s"}</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn small-btn ghost" onclick="disc435EditCode('${esc(c.code)}')">Edit</button>
+        <button class="btn small-btn ghost" onclick="disc435ToggleCode('${esc(c.code)}')">${c.active ? "Turn off" : "Turn on"}</button>
+      </div>
+    </div>`).join("");
+}
+function disc435CodeFormHtml() {
+  const data = adminDiscounts435.data || { marketNames: [], businesses: [] };
+  const markets = (data.marketNames || []).map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+  const bizOpts = (data.businesses || []).map((u) => `<option value="${u.id}">${esc(disc435Name(u))}${u.market ? ` (${esc(u.market)})` : ""}</option>`).join("");
+  return `
+    <div class="field"><label>Code</label><input id="dc-code" type="text" placeholder="MISSION49" style="text-transform:uppercase"></div>
+    <div class="field"><label>What it does</label><select id="dc-kind">
+      <option value="free">Free</option>
+      <option value="percent">Percent off the plan price</option>
+      <option value="amount">Dollar amount off the plan price</option>
+      <option value="flat">Flat price per month</option>
+    </select></div>
+    <div class="field"><label>Value (percent, dollars off, or the flat monthly price; blank for Free)</label><input id="dc-value" type="number" min="0" step="any" placeholder="49"></div>
+    <div class="field"><label>Applies for how many months (blank = ongoing)</label><input id="dc-duration" type="number" min="1" max="60" placeholder="3"></div>
+    <div class="field"><label>Businesses can start redeeming on (optional)</label><input id="dc-starts" type="date"></div>
+    <div class="field"><label>Last day to redeem (optional)</label><input id="dc-expires" type="date"></div>
+    <div class="field"><label>Usage limit, total redemptions (blank = no limit)</label><input id="dc-max" type="number" min="1" placeholder=""></div>
+    <div class="field"><label>Who can use it</label><select id="dc-scope" onchange="disc435ScopeFields()">
+      <option value="any">Any business</option>
+      <option value="market">One market</option>
+      <option value="business">One named business</option>
+    </select></div>
+    <div class="field" id="dc-scope-market-row" style="display:none"><label>Market</label><select id="dc-scope-market">${markets}</select></div>
+    <div class="field" id="dc-scope-biz-row" style="display:none"><label>Business</label><select id="dc-scope-biz">${bizOpts}</select></div>
+    <label class="small" style="display:block;margin:8px 0"><input id="dc-active" type="checkbox" checked> Active (businesses can redeem it)</label>
+    <button class="btn small-btn" onclick="disc435SaveCode()">Save code</button>
+    <button class="btn small-btn ghost" onclick="disc435NewCode()">New code</button>
+    <p class="small" style="margin-top:8px">A business redeems a code at signup or from its Wallet. The code lands on the account as custom terms, the same terms set by hand above: the most recent change wins, so a code redeemed after hand-set terms replaces them, and terms you set by hand afterwards replace the code's.</p>`;
+}
+function disc435ScopeFields() {
+  const v = document.getElementById("dc-scope").value;
+  document.getElementById("dc-scope-market-row").style.display = v === "market" ? "" : "none";
+  document.getElementById("dc-scope-biz-row").style.display = v === "business" ? "" : "none";
+}
+function disc435NewCode() {
+  const form = document.getElementById("disc-code-form");
+  if (form) form.innerHTML = disc435CodeFormHtml();
+}
+function disc435EditCode(code) {
+  const c = ((adminDiscounts435.data && adminDiscounts435.data.codes) || []).find((x) => x.code === code);
+  if (!c) return;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v === null || v === undefined ? "" : v; };
+  set("dc-code", c.code);
+  set("dc-kind", c.kind);
+  set("dc-value", c.value);
+  set("dc-duration", c.durationMonths);
+  set("dc-starts", c.startsOn);
+  set("dc-expires", c.expiresOn);
+  set("dc-max", c.maxRedemptions);
+  set("dc-scope", c.scope ? c.scope.type : "any");
+  disc435ScopeFields();
+  if (c.scope && c.scope.type === "market") set("dc-scope-market", c.scope.market);
+  if (c.scope && c.scope.type === "business") set("dc-scope-biz", c.scope.userId);
+  const act = document.getElementById("dc-active");
+  if (act) act.checked = !!c.active;
+  const form = document.getElementById("disc-code-form");
+  if (form) form.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+async function disc435SaveCode() {
+  const val = (id) => { const el = document.getElementById(id); return el ? el.value : ""; };
+  const numOrNull = (id) => { const v = val(id); return v === "" ? null : Number(v); };
+  const scopeType = val("dc-scope");
+  const scope = scopeType === "market" ? { type: "market", market: val("dc-scope-market") }
+    : scopeType === "business" ? { type: "business", userId: val("dc-scope-biz") }
+    : { type: "any" };
+  try {
+    await api("POST", "/admin/discount-codes", {
+      code: val("dc-code"), kind: val("dc-kind"), value: numOrNull("dc-value"),
+      durationMonths: numOrNull("dc-duration"), startsOn: val("dc-starts") || null,
+      expiresOn: val("dc-expires") || null, maxRedemptions: numOrNull("dc-max"),
+      scope, active: document.getElementById("dc-active").checked,
+    });
+    showToast("Code saved.");
+    loadAdminDiscounts435();
+  } catch (err) { alert(err.message); }
+}
+async function disc435ToggleCode(code) {
+  const c = ((adminDiscounts435.data && adminDiscounts435.data.codes) || []).find((x) => x.code === code);
+  if (!c) return;
+  try {
+    await api("POST", "/admin/discount-codes", {
+      code: c.code, kind: c.kind, value: c.value, durationMonths: c.durationMonths,
+      startsOn: c.startsOn, expiresOn: c.expiresOn, maxRedemptions: c.maxRedemptions,
+      scope: c.scope, active: !c.active,
+    });
+    showToast(c.active ? `Code ${code} is off.` : `Code ${code} is on.`);
+    loadAdminDiscounts435();
+  } catch (err) { alert(err.message); }
+}
+function disc435LaunchDatesHtml() {
+  const data = adminDiscounts435.data || { launchDates: {}, businesses: [], marketNames: [] };
+  const dates = data.launchDates || {};
+  const anchoredMarkets = new Set();
+  (data.businesses || []).forEach((u) => {
+    const v = u.business && u.business.customTermsView;
+    if (v && v.launchAnchored && u.market) anchoredMarkets.add(u.market);
+  });
+  const markets = Array.from(new Set([...Object.keys(dates), ...anchoredMarkets])).sort();
+  const rows = markets.length ? markets.map((m) => `<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid #EFEDE9">
+      <div class="field" style="flex:1;min-width:180px;margin:0"><label>${esc(m)} launch date</label><input id="mkt-launch-${esc(String(m).replace(/[^A-Za-z0-9]+/g, "-"))}" type="date" value="${dates[m] ? esc(dates[m]) : ""}"></div>
+      <button class="btn small-btn" data-m="${esc(m)}" onclick="saveMarketLaunchDate(this.dataset.m)">Save</button>
+    </div>`).join("") : `<p class="small">No market has a launch date yet, and no terms anchor to a launch. Add one below.</p>`;
+  const allMarkets = (data.marketNames || []).map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+  return rows + `<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:10px">
+      <div class="field" style="flex:1;min-width:160px;margin:0"><label>Another market</label><select id="disc-ld-market">${allMarkets}</select></div>
+      <div class="field" style="margin:0"><label>Launch date</label><input id="disc-ld-date" type="date"></div>
+      <button class="btn small-btn ghost" onclick="disc435AddLaunchDate()">Save date</button>
+    </div>
+    <p class="small" style="margin-top:8px">Terms that start "at market launch" anchor to the market's date. Moving a date moves every launch-anchored account in that market with it.</p>`;
+}
+async function disc435AddLaunchDate() {
+  const m = document.getElementById("disc-ld-market").value;
+  const d = document.getElementById("disc-ld-date").value || null;
+  if (!m) return;
+  try {
+    const res = await api("POST", "/admin/markets/launch-date", { market: m, launchDate: d });
+    const moved = res && typeof res.updatedBusinesses === "number" ? res.updatedBusinesses : 0;
+    showToast(d ? `Launch date saved for ${m}. ${moved} account${moved === 1 ? "" : "s"} with launch-anchored terms moved with it.` : `Launch date cleared for ${m}.`);
+    loadAdminDiscounts435();
+  } catch (err) { alert(err.message); }
+}
+function renderAdminDiscounts435() {
+  const el = document.getElementById("tab-body");
+  if (!el || !adminDiscounts435.data) return;
+  el.innerHTML = `
+    <div class="card">
+      <h3 style="margin-top:0">Discounts</h3>
+      <p class="small">Your price control. Terms set here are the terms the business is billed: they price its months in the app and its checkout at Stripe. Nothing here shows on the business's side as a Discounts page; they just see the discounted price in their billing.</p>
+      <div class="field" style="margin-bottom:0"><label>Find a business</label><input id="disc-q" type="text" value="${esc(adminDiscounts435.q)}" oninput="disc435Search(this.value)" placeholder="Search by business name or market"></div>
+    </div>
+    <h4>Businesses with custom terms</h4>
+    <div id="disc-terms-list">${disc435TermsListHtml()}</div>
+    <div class="card">
+      <h4 style="margin-top:0">Set terms for any business</h4>
+      <div id="disc-picker">${disc435PickerHtml()}</div>
+      <div id="disc-editor-slot"></div>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">Discount codes</h4>
+      <div id="disc-codes">${disc435CodesHtml()}</div>
+      <div id="disc-code-form" style="margin-top:12px">${disc435CodeFormHtml()}</div>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">Market launch dates</h4>
+      <div id="disc-launch-dates">${disc435LaunchDatesHtml()}</div>
+    </div>`;
 }
 
 async function setTester(userId, tester, role) {

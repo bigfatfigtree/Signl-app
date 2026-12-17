@@ -210,6 +210,7 @@ const ROOM_FLAGS = {
   "Audit Leads": ["stats.view"],
   "Partner Viewer": ["stats.view"],
   "Campaign Reports": ["stats.view"],
+  "Discounts": ["__jeff_only__"], // Build -435 follow-up: no teammate flag opens the Discounts room; it is Jeff's own control (the API gate denies it for non-super admins too)
   "Marketing": ["marketing.draft", "marketing.approve"],
   "Learn": ["learn.view", "learn.edit", "learn.publish"],
   "Social": ["social.view", "social.draft", "social.approve"],

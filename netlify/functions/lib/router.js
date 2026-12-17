@@ -25835,11 +25835,29 @@ async function handleRegister(event, linkCtx) {
     } catch (e) { /* a prefill problem never blocks an application */ }
   }
 
+  // Discount code at signup (Build -435 follow-up): a business
+  // that registers with a code gets the code's terms on the
+  // account through the same redemption path as the Wallet.
+  // A bad code never blocks the signup — the outcome rides
+  // along in the response so the form can say what happened.
+  let signupCodeResult = null;
+  let finalUser = user;
+  if (role === "business" && typeof b.discountCode === "string" && b.discountCode.trim()) {
+    try {
+      const fresh = (await store.get(`user:${id}`)) || user;
+      const r = await redeemDiscountCode(fresh, b.discountCode, "signup");
+      signupCodeResult = r.ok ? { applied: true, code: r.code, lines: r.view ? r.view.lines : [] } : { applied: false, error: r.error };
+      if (r.ok) finalUser = (await store.get(`user:${id}`)) || user;
+    } catch (e) {
+      signupCodeResult = { applied: false, error: "That code could not be applied. You can add it later from your Wallet." };
+    }
+  }
+
   const token = await auth.createSession(id);
   const secure = (event.headers["x-forwarded-proto"] || "").includes("https");
-  const regPayload = await withFounding(user);
-  await withLinkedSide(regPayload, user);
-  return json(201, { user: regPayload }, { "Set-Cookie": auth.sessionCookie(token, secure) });
+  const regPayload = await withFounding(finalUser);
+  await withLinkedSide(regPayload, finalUser);
+  return json(201, { user: regPayload, ...(signupCodeResult ? { discountCode: signupCodeResult } : {}) }, { "Set-Cookie": auth.sessionCookie(token, secure) });
 }
 
 // Dual-role (Build -180): switch the session's active side. The
@@ -27230,6 +27248,90 @@ async function updateBusinessSubscription(biz, patch) {
   return record;
 }
 
+// ---------- Custom terms in the Stripe path (Build -435 follow-up) ----------
+// Before this build, self-serve checkout priced purely from
+// the founding catalog price ids, so terms set in Admin never
+// reached Stripe: planChargeFor priced the in-app receipts
+// only. Now, when a business carries custom terms, checkout
+// prices the CURRENT step of its terms (termsBillingSteps —
+// the same planChargeFor math) through an ad-hoc monthly price
+// on the plan's own Stripe product, and when the subscription
+// is created the remaining steps are laid out as a Stripe
+// subscription schedule, so the amount Stripe actually charges
+// steps with the terms (free month, then $49, then $99).
+// A business with no terms takes the untouched catalog path.
+async function stripeProductForPrice(priceId) {
+  const p = await stripe.stripeApi("GET", `/v1/prices/${encodeURIComponent(priceId)}`);
+  return p && p.product ? p.product : null;
+}
+// One ad-hoc monthly price per (product, amount), cached in
+// the store so repeat checkouts reuse it instead of minting a
+// new Stripe price every time.
+async function stripeTermsPriceId(productId, amount) {
+  const cents = Math.round(Number(amount) * 100);
+  if (!productId || !Number.isFinite(cents) || cents < 0) return null;
+  const key = `stripe:termsprice:${productId}:${cents}`;
+  try {
+    const hit = await store.get(key);
+    if (hit && hit.priceId) return hit.priceId;
+  } catch (e) { /* a cache miss just mints the price */ }
+  const price = await stripe.stripeApi("POST", "/v1/prices", {
+    product: productId,
+    unit_amount: cents,
+    currency: "usd",
+    recurring: { interval: "month" },
+    metadata: { magpie: "custom-terms" },
+  });
+  if (price && price.id) {
+    try { await store.set(key, { priceId: price.id, product: productId, cents }); } catch (e) { /* caching is best-effort */ }
+    return price.id;
+  }
+  return null;
+}
+function addMonthsUnix(ts, months) {
+  const d = new Date(ts * 1000);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  return Math.floor(d.getTime() / 1000);
+}
+// Lay a terms chain with more than one step onto a fresh
+// subscription as a schedule: phase 1 is the subscription's
+// own first period, later phases start where the earlier
+// steps end (month grain, matching planChargeFor). Best
+// effort by design: a failure is logged, never thrown — the
+// subscription itself stands, and the event log says the
+// schedule did not land.
+async function applyTermsScheduleToSubscription(biz, sub) {
+  const steps = termsBillingSteps(biz, monthKeyOf(nowIso()));
+  if (!steps || steps.length < 2) return { applied: false, reason: "single-step" };
+  const existing = biz.business && biz.business.subscription;
+  if (existing && existing.termsScheduleId) return { applied: false, reason: "already-scheduled" };
+  const item = sub.items && Array.isArray(sub.items.data) ? sub.items.data[0] : null;
+  const firstPriceId = item && item.price ? item.price.id : null;
+  if (!firstPriceId) return { applied: false, reason: "no-price" };
+  const productId = await stripeProductForPrice(firstPriceId);
+  if (!productId) return { applied: false, reason: "no-product" };
+  const priceIds = [];
+  for (const s of steps) {
+    const pid = await stripeTermsPriceId(productId, s.amount);
+    if (!pid) return { applied: false, reason: "price-mint-failed" };
+    priceIds.push(pid);
+  }
+  const sched = await stripe.stripeApi("POST", "/v1/subscription_schedules", { from_subscription: sub.id });
+  if (!sched || !sched.id) return { applied: false, reason: "schedule-create-failed" };
+  const startTs = sub.current_period_start || (sched.phases && sched.phases[0] && sched.phases[0].start_date) || Math.floor(Date.now() / 1000);
+  let cursor = startTs;
+  const phases = steps.map((s, i) => {
+    const ph = { items: [{ price: priceIds[i], quantity: 1 }] };
+    if (i < steps.length - 1) { cursor = addMonthsUnix(cursor, s.months); ph.end_date = cursor; }
+    return ph;
+  });
+  const updated = await stripe.stripeApi("POST", `/v1/subscription_schedules/${encodeURIComponent(sched.id)}`, { phases });
+  if (!updated || !updated.id) return { applied: false, reason: "schedule-update-failed" };
+  await updateBusinessSubscription(biz, { termsScheduleId: sched.id, termsSteps: steps.map((s) => ({ amount: s.amount, months: s.months })) });
+  await logEvent({ type: "billing_terms_schedule_created", actorId: null, actorRole: "system", subjectId: biz.id, market: biz.market || null, data: { subscriptionId: sub.id, scheduleId: sched.id, steps } });
+  return { applied: true, scheduleId: sched.id, steps };
+}
+
 // Resolve the business a Stripe object belongs to: the explicit
 // businessId (client_reference_id / metadata) first, then a scan
 // by the stored Stripe customer or subscription id.
@@ -27521,6 +27623,22 @@ async function handleStripeWebhook(event) {
           ...(evt.type === "customer.subscription.deleted" ? { canceledAt: nowIso() } : {}),
         });
         await logEvent({ type: "billing_subscription_updated", actorId: null, actorRole: "system", subjectId: biz.id, market: biz.market || null, data: { subscriptionId: obj.id || null, status: evt.type === "customer.subscription.deleted" ? "canceled" : (obj.status || null), eventType: evt.type } });
+        // Build -435 follow-up: a subscription created for a
+        // business with stepped custom terms gets the rest of
+        // its chain laid out as a Stripe subscription schedule,
+        // so Stripe steps the charge with the terms. Best
+        // effort: a failure is logged, the subscription stands.
+        if (evt.type === "customer.subscription.created" && biz.business && biz.business.customTerms) {
+          try {
+            const schedRes = await applyTermsScheduleToSubscription(biz, obj);
+            if (!schedRes.applied && schedRes.reason !== "single-step" && schedRes.reason !== "already-scheduled") {
+              await logEvent({ type: "billing_terms_schedule_failed", actorId: null, actorRole: "system", subjectId: biz.id, market: biz.market || null, data: { subscriptionId: obj.id || null, reason: schedRes.reason } });
+            }
+          } catch (e) {
+            console.error("Magpie terms schedule failed:", e);
+            await logEvent({ type: "billing_terms_schedule_failed", actorId: null, actorRole: "system", subjectId: biz.id, market: biz.market || null, data: { subscriptionId: obj.id || null, reason: String((e && e.message) || e) } });
+          }
+        }
       }
     } else if (evt.type === "invoice.payment_failed") {
       const biz = await findBusinessForStripe({ customerId: obj.customer || null, subscriptionId: obj.subscription || null });
@@ -29667,6 +29785,7 @@ const REDEEM_FLAG_AMOUNT = 1000;
 const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 function monthKeyOf(iso) { const v = String(iso || ""); return v.length >= 7 ? v.slice(0, 7) : ""; }
 function prevMonthKey(key) { const parts = key.split("-").map(Number); const d = new Date(Date.UTC(parts[0], parts[1] - 2, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`; }
+function nextMonthKey(key) { const parts = key.split("-").map(Number); const d = new Date(Date.UTC(parts[0], parts[1], 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`; }
 function monthLabelOf(key) { const parts = key.split("-").map(Number); return new Date(Date.UTC(parts[0], parts[1] - 1, 1)).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }); }
 function validBaseline(dayRaw, countRaw) {
   const day = WEEKDAY_NAMES.find((d) => d.toLowerCase() === String(dayRaw || "").trim().toLowerCase()) || null;
@@ -30858,6 +30977,214 @@ function planChargeFor(biz, monthKey) {
 // (code) events carry the code's discount: a came-back pass
 // redemption is a full-price return unless the business chose
 // a perk, and audience codes carry their own perk, not a %.
+// ---------- Discount codes (Build -435 follow-up) ----------
+// Codes Jeff creates in Admin -> Discounts. A business redeems
+// a code at signup or from its Wallet, and a valid redemption
+// lands on the account as custom terms through the SAME
+// storage and pricing path as hand-set terms (business.
+// customTerms + business.customTermsLog + planChargeFor): one
+// mechanics, two doors. Records live under `discountcode:`
+// keys — NOT the older business.discountEnabled / discountPct
+// pair, which is a different system entirely (the customer
+// offers a business itself runs) and never prices plans.
+// Precedence is one rule both ways: THE MOST RECENT
+// APPLICATION WINS. A code redemption replaces whatever terms
+// are on the account; a later hand-set save (or clear) in
+// Admin replaces the code's terms; every change lands in the
+// terms log, code-sourced ones naming the code.
+const DISCOUNT_CODE_KEY = (code) => `discountcode:${code}`;
+function normalizeDiscountCodeText(raw) {
+  const code = String(raw || "").trim().toUpperCase();
+  return /^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(code) ? code : null;
+}
+async function getDiscountCode(code) {
+  try { return await store.get(DISCOUNT_CODE_KEY(code)); } catch (e) { return null; }
+}
+async function listDiscountCodes() {
+  try {
+    const rows = await store.list("discountcode:");
+    return (rows || []).map((r) => r.value).filter((v) => v && v.code).sort((a, b) => String(a.code).localeCompare(String(b.code)));
+  } catch (e) { return []; }
+}
+// Validate + normalize a code definition for save. existing is
+// the stored record when editing (its redemption history is
+// carried over untouched). Async because scope lookups read
+// the store / market table.
+async function validDiscountCode(raw, existing) {
+  const b = raw && typeof raw === "object" ? raw : {};
+  const code = normalizeDiscountCodeText(b.code);
+  if (!code) return { ok: false, error: "A code needs 3 to 32 characters: letters, numbers, dashes or underscores." };
+  const kind = typeof b.kind === "string" ? b.kind : "";
+  if (!CUSTOM_TERMS_KINDS.includes(kind)) return { ok: false, error: "Pick what the code does: free, percent off, amount off, or a flat monthly price." };
+  let value = null;
+  if (kind === "percent") {
+    value = Number(b.value);
+    if (!Number.isFinite(value) || value < 1 || value > 100) return { ok: false, error: "A percent off code needs a percent from 1 to 100." };
+  } else if (kind === "amount") {
+    value = Number(b.value);
+    if (!Number.isFinite(value) || value <= 0) return { ok: false, error: "An amount off code needs an amount above zero." };
+  } else if (kind === "flat") {
+    value = Number(b.value);
+    if (!Number.isFinite(value) || value < 0) return { ok: false, error: "A flat price code needs a monthly price of zero or more." };
+  }
+  let durationMonths = null;
+  if (b.durationMonths !== null && b.durationMonths !== undefined && b.durationMonths !== "") {
+    durationMonths = Number(b.durationMonths);
+    if (!Number.isInteger(durationMonths) || durationMonths < 1 || durationMonths > 60) return { ok: false, error: "The duration is a whole number of months from 1 to 60, or blank for ongoing." };
+  }
+  const startsOn = b.startsOn ? String(b.startsOn) : null;
+  const expiresOn = b.expiresOn ? String(b.expiresOn) : null;
+  if (startsOn && !ctDateOk(startsOn)) return { ok: false, error: "The start date must look like 2027-01-20." };
+  if (expiresOn && !ctDateOk(expiresOn)) return { ok: false, error: "The expiry date must look like 2027-01-20." };
+  if (startsOn && expiresOn && expiresOn < startsOn) return { ok: false, error: "The expiry date cannot be before the start date." };
+  let maxRedemptions = null;
+  if (b.maxRedemptions !== null && b.maxRedemptions !== undefined && b.maxRedemptions !== "") {
+    maxRedemptions = Number(b.maxRedemptions);
+    if (!Number.isInteger(maxRedemptions) || maxRedemptions < 1 || maxRedemptions > 100000) return { ok: false, error: "The usage limit is a whole number from 1 up, or blank for no limit." };
+  }
+  const scopeRaw = b.scope && typeof b.scope === "object" ? b.scope : { type: "any" };
+  let scope = { type: "any" };
+  if (scopeRaw.type === "market") {
+    const m = marketByName(scopeRaw.market || "");
+    if (!m) return { ok: false, error: "Pick a market for a market-only code." };
+    scope = { type: "market", market: m.name };
+  } else if (scopeRaw.type === "business") {
+    const target = scopeRaw.userId ? await store.get(`user:${scopeRaw.userId}`) : null;
+    if (!target || target.role !== "business") return { ok: false, error: "Pick the business a one-business code is for." };
+    scope = { type: "business", userId: target.id, businessName: (target.business && target.business.businessName) || target.name || target.email || "" };
+  } else if (scopeRaw.type !== "any") {
+    return { ok: false, error: "A code is for any business, one market, or one named business." };
+  }
+  const now = nowIso();
+  return {
+    ok: true,
+    code: {
+      code, kind, value, durationMonths, startsOn, expiresOn, maxRedemptions, scope,
+      active: b.active !== false,
+      redemptions: existing && Number.isInteger(existing.redemptions) ? existing.redemptions : 0,
+      redeemedBy: existing && Array.isArray(existing.redeemedBy) ? existing.redeemedBy.slice() : [],
+      createdAt: (existing && existing.createdAt) || now,
+      createdBy: (existing && existing.createdBy) || null,
+      updatedAt: now,
+      updatedBy: null,
+    },
+  };
+}
+// The code's offer in the same plain words a terms line uses,
+// so the Discounts area and the business's billing read alike.
+function discountCodeWords(rec) {
+  if (!rec) return { line: "", scopeLine: "", windowLine: "" };
+  let head = "";
+  if (rec.kind === "free") head = "Free";
+  else if (rec.kind === "percent") head = `${rec.value}% off the plan price`;
+  else if (rec.kind === "amount") head = `$${fmtPriceS(rec.value)} off the plan price`;
+  else if (rec.kind === "flat") head = `$${fmtPriceS(rec.value)} a month`;
+  const dur = rec.durationMonths ? ` for ${rec.durationMonths} month${rec.durationMonths === 1 ? "" : "s"}` : ", ongoing";
+  let scopeLine = "Any business";
+  if (rec.scope && rec.scope.type === "market") scopeLine = `Businesses in ${rec.scope.market} only`;
+  else if (rec.scope && rec.scope.type === "business") scopeLine = `Only for ${rec.scope.businessName || "one named business"}`;
+  let windowLine = "No start or end date";
+  if (rec.startsOn && rec.expiresOn) windowLine = `Redeem from ${ctFmtDate(rec.startsOn)} to ${ctFmtDate(rec.expiresOn)}`;
+  else if (rec.startsOn) windowLine = `Redeem from ${ctFmtDate(rec.startsOn)}`;
+  else if (rec.expiresOn) windowLine = `Redeem by ${ctFmtDate(rec.expiresOn)}`;
+  return { line: head + dur, scopeLine, windowLine };
+}
+function discountCodeView(rec) {
+  if (!rec) return null;
+  const w = discountCodeWords(rec);
+  return {
+    code: rec.code, kind: rec.kind, value: rec.value,
+    durationMonths: rec.durationMonths, startsOn: rec.startsOn, expiresOn: rec.expiresOn,
+    maxRedemptions: rec.maxRedemptions, scope: rec.scope, active: rec.active !== false,
+    redemptions: rec.redemptions || 0, line: w.line, scopeLine: w.scopeLine, windowLine: w.windowLine,
+    createdAt: rec.createdAt || null, updatedAt: rec.updatedAt || null,
+  };
+}
+// Redeem a code onto a business record: validate every gate
+// (active, window, scope, already used, usage limit), then
+// land the code's offer as custom terms through the shared
+// path. Returns { ok, view } or { ok: false, error } with a
+// plain message; a failed redemption changes nothing.
+async function redeemDiscountCode(biz, rawCode, via) {
+  const code = normalizeDiscountCodeText(rawCode);
+  if (!code) return { ok: false, error: "That code does not look right. Check the spelling and try again." };
+  const rec = await getDiscountCode(code);
+  if (!rec) return { ok: false, error: "That code is not one of ours. Check the spelling and try again." };
+  if (rec.active === false) return { ok: false, error: "That code is not active right now." };
+  const today = nowIso().slice(0, 10);
+  if (rec.startsOn && today < rec.startsOn) return { ok: false, error: `That code does not start until ${ctFmtDate(rec.startsOn)}.` };
+  if (rec.expiresOn && today > rec.expiresOn) return { ok: false, error: `That code expired on ${ctFmtDate(rec.expiresOn)}.` };
+  const b = biz.business || {};
+  if (rec.scope && rec.scope.type === "market" && canonicalMarketName(biz.market) !== rec.scope.market) {
+    return { ok: false, error: `That code is for businesses in ${rec.scope.market}.` };
+  }
+  if (rec.scope && rec.scope.type === "business" && rec.scope.userId !== biz.id) {
+    return { ok: false, error: "That code was made for a different business." };
+  }
+  const redeemedBy = Array.isArray(rec.redeemedBy) ? rec.redeemedBy : [];
+  if (redeemedBy.includes(biz.id)) return { ok: false, error: "You have already used this code." };
+  if (rec.maxRedemptions && (rec.redemptions || 0) >= rec.maxRedemptions) return { ok: false, error: "That code has been used up." };
+  // The code's period starts the way hand-set terms do for an
+  // account in this state: now for an active business, at its
+  // market's launch for one that has not launched yet.
+  const period = {
+    kind: rec.kind,
+    value: rec.kind === "free" ? null : rec.value,
+    startType: b.accessState === "active" ? "now" : "launch",
+    startOffsetMonths: 0,
+    startDate: null,
+    endType: rec.durationMonths ? "months" : "indefinite",
+    months: rec.durationMonths || null,
+    endDate: null,
+  };
+  const checked = validCustomTerms({ periods: [period] });
+  if (!checked.ok) return { ok: false, error: "That code could not be applied. Nothing changed." };
+  const terms = { ...checked.terms };
+  if (period.startType === "launch") {
+    const launchDate = await getMarketLaunchDate(biz.market);
+    terms.launchDate = launchDate;
+    terms.anchorLaunchDate = launchDate;
+  }
+  terms.setAt = nowIso();
+  terms.setBy = `code:${rec.code}`;
+  biz.business = b;
+  biz.business.customTerms = terms;
+  const view = customTermsView(biz.business);
+  const log = Array.isArray(biz.business.customTermsLog) ? biz.business.customTermsLog : [];
+  log.push({ at: terms.setAt, by: biz.email || biz.id, action: "code", code: rec.code, via: via || "wallet", lines: view ? view.lines : [] });
+  biz.business.customTermsLog = log.slice(-10);
+  biz.updatedAt = nowIso();
+  await store.set(`user:${biz.id}`, biz);
+  rec.redemptions = (rec.redemptions || 0) + 1;
+  rec.redeemedBy = redeemedBy.concat([biz.id]);
+  rec.updatedAt = nowIso();
+  await store.set(DISCOUNT_CODE_KEY(rec.code), rec);
+  await logEvent({ type: "business_discount_code_redeemed", actorId: biz.id, actorRole: "business", subjectId: biz.id, market: biz.market || null, data: { code: rec.code, via: via || "wallet", lines: view ? view.lines : [] } });
+  return { ok: true, view, code: rec.code };
+}
+// The month-by-month amounts a business's custom terms
+// produce, from the current month forward, collapsed into
+// steps ({ amount, months }) — the shape the Stripe billing
+// path consumes (Build -435 follow-up). Null when the business
+// has no terms, or any month in the window cannot be priced
+// (a terms month whose dates cannot be resolved); the caller
+// then leaves Stripe exactly as it was rather than misprice.
+function termsBillingSteps(bizRec, fromMonthKey) {
+  const b = bizRec && bizRec.business;
+  if (!b || !b.customTerms) return null;
+  const steps = [];
+  let mk = fromMonthKey;
+  for (let i = 0; i < 36; i++) {
+    const ch = planChargeFor(b, mk);
+    if (!ch || !ch.recorded || typeof ch.amount !== "number" || !Number.isFinite(ch.amount)) return null;
+    const last = steps[steps.length - 1];
+    if (last && last.amount === ch.amount) last.months += 1;
+    else steps.push({ amount: ch.amount, months: 1 });
+    mk = nextMonthKey(mk);
+  }
+  return steps;
+}
+
 function discountCostForEvents(booking, evs) {
   const pct = typeof booking.discountPct === "number" ? booking.discountPct : booking.redemptions && typeof booking.redemptions.discountPct === "number" ? booking.redemptions.discountPct : 0;
   if (!(pct > 0) || pct >= 100) return 0;
@@ -35913,6 +36240,7 @@ function adminGate138(user, seg, method, query) {
     case "campaign-reports": return need("stats.view"); // Build -326: tracked-post campaign reports ride the Stats view permission
     case "outcomes": case "price-index": case "audience-history": case "radar": return need("stats.view"); // Build -330: Data Moat admin views ride Stats view; Build -336: radar rides the same gate
     case "saleskit": return need("partners.view"); // Build -331: the HQ sales kit rides the Partners view permission
+    case "custom-terms": case "discounts": case "discount-codes": return deny("Custom price terms and discount codes are Jeff's to set in this version."); // Build -435 follow-up: the Discounts room is Jeff's own control
     case "seo-board": return (perms138.hasPerm(user, "learn.view") || perms138.hasPerm(user, "stats.view")) ? null : deny(); // Build -216: the SEO board rides the Learn/Stats view permissions
     default: return deny();
   }
@@ -39444,7 +39772,28 @@ async function route(event) {
     // account holds it. Resolved best-effort: a missing coupon
     // or a failed lookup skips the discount silently and the
     // checkout proceeds at the plan price.
-    const couponId = await foundingCouponId();
+    // Build -435 follow-up: a business with custom terms checks
+    // out at the CURRENT step of its terms, priced through an
+    // ad-hoc monthly price on the plan's own Stripe product —
+    // the discounted amount is the amount Stripe is handed. The
+    // founding coupon does not stack on terms (planChargeFor
+    // already excludes it on covered months). If the terms
+    // cannot be priced end to end, checkout falls back to the
+    // untouched catalog path rather than misprice.
+    let termsSteps = null;
+    let termsPriceId = null;
+    if (biz.business && biz.business.customTerms) {
+      try {
+        const steps = termsBillingSteps(biz, monthKeyOf(nowIso()));
+        if (steps && steps.length) {
+          const productId = await stripeProductForPrice(priceId);
+          const pid = productId ? await stripeTermsPriceId(productId, steps[0].amount) : null;
+          if (pid) { termsSteps = steps; termsPriceId = pid; }
+        }
+      } catch (e) { termsSteps = null; termsPriceId = null; }
+    }
+    const usePriceId = termsPriceId || priceId;
+    const couponId = termsPriceId ? null : await foundingCouponId();
     let session = null;
     try {
       session = await stripe.stripeApi("POST", "/v1/checkout/sessions", {
@@ -39452,17 +39801,17 @@ async function route(event) {
         success_url: `${appUrl}/?billing=success`,
         cancel_url: `${appUrl}/?billing=canceled`,
         client_reference_id: biz.id,
-        line_items: [{ price: priceId, quantity: 1 }],
+        line_items: [{ price: usePriceId, quantity: 1 }],
         ...(couponId ? { discounts: [{ coupon: couponId }] } : {}),
-        metadata: { businessId: biz.id, priceId, planId: plan.id },
-        subscription_data: { metadata: { businessId: biz.id, priceId, planId: plan.id } },
+        metadata: { businessId: biz.id, priceId: usePriceId, planId: plan.id, ...(termsPriceId ? { customTerms: "1" } : {}) },
+        subscription_data: { metadata: { businessId: biz.id, priceId: usePriceId, planId: plan.id, ...(termsPriceId ? { customTerms: "1" } : {}) } },
         ...(existingCustomer ? { customer: existingCustomer } : { customer_email: biz.email }),
       });
     } catch (e) {
       console.error("Magpie Stripe checkout error:", e);
       return err(502, "Stripe could not start checkout. Please try again.");
     }
-    await logEvent({ type: "billing_checkout_started", actorId: user.id, actorRole: user.role, subjectId: biz.id, market: biz.market || null, data: { planId: plan.id, priceId, sessionId: session.id || null } });
+    await logEvent({ type: "billing_checkout_started", actorId: user.id, actorRole: user.role, subjectId: biz.id, market: biz.market || null, data: { planId: plan.id, priceId: usePriceId, sessionId: session.id || null, customTerms: !!termsPriceId, termsFirstAmount: termsSteps ? termsSteps[0].amount : null } });
     return json(200, { url: session.url, sessionId: session.id || null });
   }
 
@@ -46595,6 +46944,37 @@ async function route(event) {
       await store.set(`user:${target.id}`, target);
       await logEvent({ type: "business_custom_terms_updated", actorId: user.id, actorRole: "admin", subjectId: target.id, market: target.market, data: { cleared: !stored, lines: view ? view.lines : [], launchDate: stored ? stored.launchDate : null, marketLaunchDateMoved: marketMove ? marketMove.updatedBusinesses : 0 } });
       return json(200, { business: { userId: target.id, customTerms: stored, customTermsView: view } });
+    }
+    // The Discounts room payload (Build -435 follow-up): every
+    // business (so Jeff can pick any of them), the discount
+    // codes, and the market launch dates that anchor launch
+    // terms — one read for the whole area. Setting terms still
+    // goes through POST /admin/custom-terms above, the same
+    // editor path the Review row uses; codes save through
+    // POST /admin/discount-codes below.
+    if (method === "GET" && seg[1] === "discounts") {
+      const rows = await store.list("user:");
+      const businesses = (rows || [])
+        .map((r) => r.value)
+        .filter((u) => u && u.role === "business" && u.business)
+        .map((u) => publicUser(u))
+        .sort((a, b) => String((a.business && a.business.businessName) || a.name || "").localeCompare(String((b.business && b.business.businessName) || b.name || "")));
+      const codes = (await listDiscountCodes()).map(discountCodeView);
+      const launchDates = await getMarketLaunchDates();
+      return json(200, { businesses, codes, launchDates, marketNames: MARKETS.map((m) => m.name) });
+    }
+    // Create or update a discount code (Build -435 follow-up).
+    // An edit keeps the code's redemption history; turning a
+    // code off is the same save with active: false.
+    if (method === "POST" && seg[1] === "discount-codes") {
+      const b = parseBody(event);
+      const existing = b.code ? await getDiscountCode(normalizeDiscountCodeText(b.code) || "") : null;
+      const v = await validDiscountCode(b, existing);
+      if (!v.ok) return err(400, v.error);
+      const rec = { ...v.code, createdBy: (existing && existing.createdBy) || user.email || user.id, updatedBy: user.email || user.id };
+      await store.set(DISCOUNT_CODE_KEY(rec.code), rec);
+      await logEvent({ type: "discount_code_saved", actorId: user.id, actorRole: "admin", subjectId: null, market: null, data: { code: rec.code, active: rec.active, line: discountCodeWords(rec).line } });
+      return json(200, { code: discountCodeView(rec) });
     }
     // Business Preview dashboard (Jeff, 2026-10-19): the business
     // home - booked creators, visit codes, redemption, the post
@@ -54048,6 +54428,21 @@ async function route(event) {
       topCreators: whoBrought.slice(0, 3).map((w) => ({ creatorId: w.creatorId, creatorHandle: w.creatorHandle, creatorName: w.creatorName })),
       proofNameOptIn: biz.proofNameOptIn === true,
     }, proofKit: await proofKitFor(user) });
+  }
+
+  // Discount code redemption (Build -435 follow-up): the
+  // business types a code in its Wallet and the code's offer
+  // lands on the account as custom terms through the same
+  // storage and pricing path as hand-set terms. The signup
+  // hook below rides the same redeemDiscountCode. A rejected
+  // code changes nothing and answers in plain words.
+  if (method === "POST" && seg[0] === "me" && seg[1] === "redeem-code") {
+    if (user.role !== "business") return err(403, "Businesses only");
+    const b = parseBody(event);
+    const fresh = (await store.get(`user:${user.id}`)) || user;
+    const r = await redeemDiscountCode(fresh, b.code, "wallet");
+    if (!r.ok) return err(400, r.error);
+    return json(200, { ok: true, code: r.code, customTermsView: r.view, lines: r.view ? r.view.lines : [] });
   }
 
   // The forwardable Monthly Receipt export (Build -96): the
