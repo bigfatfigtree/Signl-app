@@ -713,18 +713,24 @@ async function saveInstagramConnection(userId, tokens, profile) {
 // verify suite runs the whole flow against a local stub.
 
 // Build -431 (addition 2, Jeff, 2026-12-16, from the live
-// connect diagnosis): read_insights is NOT requested. Jeff's
-// Meta portal shows pages_show_list and pages_read_engagement
-// as "Ready for testing" but read_insights does not exist in
+// connect diagnosis): read_insights was NOT requested. Jeff's
+// Meta portal showed pages_show_list and pages_read_engagement
+// as "Ready for testing" but read_insights did not exist in
 // the app's permission list at all, so Facebook rejected the
 // whole dialog with "Invalid Scopes" and connect was blocked.
 // With only the two granted permissions requested, connect,
-// the Page list and follower counts work; the read_insights-
+// the Page list and follower counts worked; the read_insights-
 // powered geography lane (fetchFacebookAudienceCities) simply
-// degrades to its plain no_data/error states, so Facebook city
-// verification stays dark until read_insights is added to the
-// app in the portal, at which point this scope gets restored.
-const FACEBOOK_SCOPES = "pages_show_list,pages_read_engagement";
+// degraded to its plain no_data/error states.
+// Build -434 bundle (Jeff's decision, 2026-12-17): read_insights
+// is RESTORED here so all three permissions go into today's
+// Facebook App Review submission at once. read_insights has
+// been added to the app in the portal; if the dialog is used
+// before Meta grants it, the same "Invalid Scopes" failure
+// from Dec 16 can recur — the connect stays gated to Jeff's
+// own test path (addition 3 below) until Advanced Access
+// lands, so no creator can hit it.
+const FACEBOOK_SCOPES = "pages_show_list,pages_read_engagement,read_insights";
 
 function facebookConfigured() {
   return !!(process.env.FACEBOOK_APP_ID && process.env.FACEBOOK_APP_SECRET);
