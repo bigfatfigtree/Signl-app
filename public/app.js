@@ -3517,6 +3517,17 @@ function tabItemsFor() {
     const gsItem432 = { icon: "check", label: "Getting started", tab: "GettingStarted", on: state.tab === "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 };
     if (anchor >= 0) items.splice(anchor + 1, 0, gsItem432); else items.unshift(gsItem432);
   }
+  // Build -434: Creator Tools sits directly after the
+  // Home/Dashboard anchor for creators only (after the Getting
+  // started item when that one is riding in the same slot).
+  if (state.user && state.user.role === "creator") {
+    const ctAnchor434 = items.findIndex((i) => i.tab === "Home" || i.tab === "Dashboard" || i.tab === "Overview");
+    const ctItem434 = { icon: "eye", label: "Creator Tools", tab: "CreatorTools", on: state.tab === "CreatorTools" };
+    if (ctAnchor434 >= 0) {
+      const afterGs434 = items[ctAnchor434 + 1] && items[ctAnchor434 + 1].tab === "GettingStarted" ? 1 : 0;
+      items.splice(ctAnchor434 + 1 + afterGs434, 0, ctItem434);
+    } else items.unshift(ctItem434);
+  }
   return items;
 }
 function tabItemsForRaw432() {
@@ -3707,6 +3718,7 @@ function moreRowsFor() {
   if (u.role === "creator") {
     const rows = [
       ...(gsNavShow432() ? [{ icon: "check", label: "Getting started", sub: "Your checklist, until every step is done.", tab: "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 }] : []),
+      { icon: "eye", label: "Creator Tools", sub: "Your visibility check, profile checkup and short plays. Free.", tab: "CreatorTools" },
       // Build -230: Find Offers is a bottom-bar stop (Home / Find /
       // Maggie / Stats / Menu), so it must be a real row here;
       // before this build the tab existed as a view but never as
@@ -3941,6 +3953,7 @@ function everythingGroups125() {
     return [
       { title: "Grow", rows: [
         ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
+        R("eye", "Creator Tools", "See how brands find you", "CreatorTools"),
         R("bars", "Your numbers", "What your posts did", "Numbers"),
         R("bolt", "Momentum", "", "Momentum", { status: lvl }),
         R("users", "Bench", "The other creators in your market, and who you can bring as a +1", "Bench"),
@@ -4129,6 +4142,7 @@ function hamburgerGroups137() {
       { title: "Your work", rows: [
         R("home", "Home", "Maggie, your highlights, your next steps", "Dashboard"),
         ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
+        R("eye", "Creator Tools", "See how brands find you", "CreatorTools"),
         R("deck", "My offers", "Invites and deals you are working on", "Offers", { badge: wc.crInvites != null ? wc.crInvites : (b.offers || 0) }),
         R("calendar", "Visits", "Your visits and post deadlines", "My Visits", { badge: wc.crVisits || 0 }),
         Object.assign(R("heart", "Saved", "Your saved businesses and offers", "Favorites"), { act: "return openSaved226()" }),
@@ -19761,14 +19775,14 @@ function creatorCard(c, viewer, opts) {
 
 // ---------- creator ----------
 
-const LIVE_CREATOR_TABS = ["Dashboard", "GettingStarted", "Profile", "Offers", "Find Offers", "My Visits", "Messages", "Earnings", "Momentum", "Numbers", "Settings", "Help", "Sig", "Bench", "Manager", "Notifications"];
+const LIVE_CREATOR_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "Offers", "Find Offers", "My Visits", "Messages", "Earnings", "Momentum", "Numbers", "Settings", "Help", "Sig", "Bench", "Manager", "Notifications"];
 // V4.1: founding creators get the SAME tab set as live ones.
 // The old founding whitelist hid Offers / My Visits / Earnings
 // until the market launched — paired with the old 2-item tab
 // bar, a founding creator (Jeff's own account) had no way to
 // even see the explore door. The screens themselves carry the
 // honest pre-launch states (completion gate, empty decks).
-const FOUNDING_TABS = ["Dashboard", "GettingStarted", "Profile", "Status", "Momentum", "Numbers", "Messages", "Settings", "Help", "Offers", "Find Offers", "My Visits", "Earnings", "Sig", "Bench", "Manager", "Notifications"];
+const FOUNDING_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "Status", "Momentum", "Numbers", "Messages", "Settings", "Help", "Offers", "Find Offers", "My Visits", "Earnings", "Sig", "Bench", "Manager", "Notifications"];
 
 function renderCreatorDash() {
   const u = state.user;
@@ -19786,6 +19800,7 @@ function renderCreatorDash() {
   if (tab === "Notifications") body = notifPageHtml383();
   if (tab === "GettingStarted") body = gsPageHtml432();
   if (tab === "GettingStarted") body = gsPageHtml432();
+  if (tab === "CreatorTools") body = ctPageHtml434();
   if (tab === "Profile") body = wsHead("My profile", { chip: (u.creator && u.creator.publicPage === true) ? livePill("Live") : `<span class="live-pill off">Public page off</span>`, sub: "Your public creator profile. This is what businesses see when they find you.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + connectedAccountsHtml(u) + creatorProfileHtml(u) + audienceDataSection431() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
@@ -19806,6 +19821,7 @@ function renderCreatorDash() {
   if (tab === "Manager") loadMyManager311();
   if (tab === "Notifications") loadNotificationsPage();
   if (tab === "GettingStarted") loadGettingStarted432();
+  if (tab === "CreatorTools") loadCreatorTools434();
 }
 
 // The approved creator's home before their market activates. It is
@@ -19890,6 +19906,7 @@ function renderFoundingHome() {
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
   if (tab === "Notifications") body = notifPageHtml383();
   if (tab === "GettingStarted") body = gsPageHtml432();
+  if (tab === "CreatorTools") body = ctPageHtml434();
   if (tab === "Status") body = `<h3 style="margin-top:0">Your founding status</h3><div id="founding-body">${skelHtml("Loading your founding profile...", 1)}</div><div id="founding-buzz"></div><div id="founding-depth"></div>`;
   if (tab === "Profile") body = wsHead("My profile", { sub: "Your public creator profile. Complete profiles get booked first.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + connectedAccountsHtml(u) + creatorProfileHtml(u) + audienceDataSection431() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   if (tab === "Status") body = wsHead("Status", { sub: "Where your founding enrollment stands." }) + body;
@@ -19914,6 +19931,7 @@ function renderFoundingHome() {
   if (tab === "Manager") loadMyManager311();
   if (tab === "Notifications") loadNotificationsPage();
   if (tab === "GettingStarted") loadGettingStarted432();
+  if (tab === "CreatorTools") loadCreatorTools434();
 }
 
 // The founding Dashboard tab: greeting, a compact founding status
@@ -20016,6 +20034,7 @@ async function loadFoundingDashboard() {
     ${ob342HomeHtml(u.onboarding)}
     ${sigHero137Html(queueItems.length ? queueItems[0].text : "You are a founding creator.")}
     ${activationCardHtml()}
+    <div id="ct-entry-slot" class="ct434"></div>
     ${pinnedVisit226Html(fBk.bookings || [])}
     ${promptSlotHtml()}
     ${highlights137Html([
@@ -20027,6 +20046,7 @@ async function loadFoundingDashboard() {
     ${nextSteps137Html(queueItems.slice(0, 3), [])}
     <p class="small" style="margin:10px 2px 0">${listedMarketsLineHtml(card)}</p>`;
     wireSigQueue(el, queueItems.slice(0, 3), []);
+    mountCtEntry434();
     loadSigTopNudges();
     loadPromptSlot();
     ob342MaybeWelcome(u.onboarding);
@@ -23488,6 +23508,7 @@ async function loadCreatorHome() {
     ${pushReminder226Html("creator", "home")}
     ${sigHero137Html(brief137)}
     ${activationCardHtml()}
+    <div id="ct-entry-slot" class="ct434"></div>
     ${promptSlotHtml()}
     ${highlights137Html([
       { label: "Momentum", sub: `Your score for showing up and posting on time. Businesses see it when they pick a creator. ${momNext ? `${standingLevelName(momPts)} \u00b7 ${fmtNum(momNext - momPts)} pts to ${standingLevelName(momNext)}` : `${standingLevelName(momPts)} \u00b7 top level`}`, value: `${fmtNum(momPts)} pts` },
@@ -23497,6 +23518,7 @@ async function loadCreatorHome() {
     ])}
     ${nextSteps137Html(q3, caughtLinks)}`;
     wireSigQueue(el, q3, caughtLinks);
+    mountCtEntry434();
     loadSigTopNudges();
     loadPromptSlot();
     ob342MaybeWelcome(u.onboarding);
@@ -29111,6 +29133,765 @@ function gsSettingsCardMgr432() {
     <div class="mgrc-actions"><button class="btn mgrc-open" onclick="return go('dashboard','GettingStarted')">See your finished checklist</button></div>
   </div>`;
 }
+
+// ---------- Build -434: Creator Tools (client) ----------
+// A free section inside the creator dashboard: her visibility
+// check (the audit, saved and re-runnable), her profile checkup
+// as a to-do list, who gets picked and why, her local reach, a
+// published-ranges rate guide, six short plays, and her brand
+// page. Data: GET /me/creator-tools; runs: POST
+// /me/creator-tools/run. Copy law: plain human words, no em
+// dashes, no insider terms, frequency never verdicts, local
+// figures always labeled estimates with the method line.
+function ctDate434(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+}
+function ctMonthDay434(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString(undefined, { month: "long", day: "numeric" });
+}
+function ctFirstName434() {
+  const u = state.user || {};
+  return (u.name || "").trim().split(" ")[0] || u.name || "there";
+}
+function ctP434() { return (state.ctTools434 && state.ctTools434.tools) || {}; }
+function ctLatest434() { return ctP434().latest || null; }
+function ctData434() { const l = ctLatest434(); return (l && l.data) || null; }
+function ctChecks434() { const d = ctData434(); return (d && d.checks) || []; }
+function ctPassed434() { return ctChecks434().filter((c) => c.status === "pass").length; }
+function ctCity434() {
+  const l = ctLatest434();
+  const u = state.user || {};
+  return (l && l.city) || u.city || u.market || "your city";
+}
+function ctNiche434() {
+  const l = ctLatest434();
+  return (l && l.niche) || "creators";
+}
+function ctHandle434() {
+  const l = ctLatest434();
+  const u = state.user || {};
+  const h = (l && l.handle) || (u.creator && u.creator.handle) || u.handle || "";
+  if (!h) return "";
+  return h.startsWith("@") ? h : "@" + h;
+}
+function ctRunDate434() {
+  const l = ctLatest434();
+  return l ? (l.readyAt || l.createdAt) : null;
+}
+function ctGoView434(view) {
+  state.ctView434 = view;
+  ctRender434();
+  try { window.scrollTo(0, 0); } catch (e) { /* scroll is cosmetic */ }
+  return false;
+}
+function ctGoPlay434(idx) {
+  state.ctPlay434 = idx;
+  state.ctView434 = "play";
+  ctRender434();
+  try { window.scrollTo(0, 0); } catch (e) { /* scroll is cosmetic */ }
+  return false;
+}
+function ctBack434(where) {
+  return `<div class="ct434-backbar"><button type="button" class="ct434-back" onclick="return ctGoView434('home')">&#8249; Creator Tools</button><span class="ct434-where">${esc(where)}</span></div>`;
+}
+function ctRunBtn434(label) {
+  const tools = ctP434();
+  if (tools.building) {
+    return `<div class="ct434-btnrow"><button type="button" class="btn" disabled>Your check is running</button></div><p class="ct434-small" style="margin-top:10px">Results land here in a few minutes. This page refreshes itself while you wait.</p>`;
+  }
+  const wait = tools.runWaitUntil ? Date.parse(tools.runWaitUntil) : NaN;
+  if (tools.canRun === false && !Number.isNaN(wait) && wait > Date.now()) {
+    return `<div class="ct434-btnrow"><button type="button" class="btn" disabled>${esc(label || "Run it again")}</button></div><p class="ct434-small" style="margin-top:10px">You can run it again after ${esc(ctDate434(tools.runWaitUntil))}.</p>`;
+  }
+  return `<div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctRun434()">${esc(label || "Run it again")}</button></div>`;
+}
+function ctRunMsg434() {
+  return state.ctRunMsg434 ? `<div class="notice" style="margin-top:14px">${esc(state.ctRunMsg434)}</div>` : "";
+}
+async function ctRun434() {
+  state.ctRunMsg434 = "";
+  try {
+    const r = await api("POST", "/me/creator-tools/run", {});
+    if (r && r.ok) {
+      state.ctRunMsg434 = "Your check is running. This page refreshes itself; results usually land in a few minutes.";
+      try {
+        const fresh = await api("GET", "/me/creator-tools");
+        state.ctTools434 = fresh;
+      } catch (e) {
+        const t = ctP434();
+        t.building = true;
+        if (state.ctTools434) state.ctTools434.tools = t;
+        else state.ctTools434 = { tools: t };
+      }
+      state.ctPollTries434 = 0;
+      ctRender434();
+      ctStartPoll434();
+      const slot = document.getElementById("ct-entry-slot");
+      if (slot && !document.getElementById("ct-body")) mountCtEntry434();
+    } else if (r && r.reason === "building") {
+      state.ctRunMsg434 = "Your check is already running. Results land here in a few minutes.";
+      ctRender434();
+      ctStartPoll434();
+    } else if (r && r.reason === "wait") {
+      const wt = ctP434();
+      if (r.runWaitUntil) wt.runWaitUntil = r.runWaitUntil;
+      wt.canRun = false;
+      state.ctRunMsg434 = `You can run it again after ${ctDate434(r.runWaitUntil)}, so each run has time to reflect your fixes.`;
+      ctRender434();
+    } else {
+      state.ctRunMsg434 = "That run did not start. Nothing changed; you can try again in a moment.";
+      ctRender434();
+    }
+  } catch (e) {
+    state.ctRunMsg434 = (e && e.message) || "That run did not start. Nothing changed; you can try again in a moment.";
+    ctRender434();
+  }
+  return false;
+}
+function ctStartPoll434() {
+  if (state.ctPollOn434) return;
+  if (!ctP434().building) return;
+  state.ctPollOn434 = true;
+  state.ctPollTries434 = state.ctPollTries434 || 0;
+  const tick = async () => {
+    state.ctPollOn434 = false;
+    if (!document.getElementById("ct-body")) return;
+    if ((state.ctPollTries434 || 0) >= 24) return;
+    state.ctPollTries434 = (state.ctPollTries434 || 0) + 1;
+    const before = ctLatest434() ? `${ctLatest434().id}:${ctLatest434().status}` : "";
+    try {
+      const fresh = await api("GET", "/me/creator-tools");
+      state.ctTools434 = fresh;
+    } catch (e) { /* a missed poll is fine; the next one retries */ }
+    const after = ctLatest434() ? `${ctLatest434().id}:${ctLatest434().status}` : "";
+    if (before !== after || !ctP434().building) {
+      if (!ctP434().building) state.ctRunMsg434 = "";
+      ctRender434();
+    }
+    if (ctP434().building) ctStartPoll434();
+  };
+  setTimeout(tick, 25000);
+}
+
+// ----- Home entry card (mock e) -----
+async function mountCtEntry434() {
+  const slot = document.getElementById("ct-entry-slot");
+  if (!slot) return;
+  try {
+    let p = state.ctTools434;
+    if (!p) {
+      p = await api("GET", "/me/creator-tools");
+      state.ctTools434 = p;
+    }
+    const slot2 = document.getElementById("ct-entry-slot");
+    if (!slot2) return;
+    slot2.innerHTML = ctEntryHtml434();
+  } catch (e) {
+    const slot3 = document.getElementById("ct-entry-slot");
+    if (slot3) slot3.innerHTML = "";
+  }
+}
+function ctEntryHtml434() {
+  const tools = ctP434();
+  const d = (tools.latest && tools.latest.data) || null;
+  const open = `<div class="ct434-btnrow"><button type="button" class="btn" onclick="return go('dashboard','CreatorTools')">Open Creator Tools</button></div>`;
+  if (tools.building) {
+    return `<div class="ct434-inkband">
+      <div class="ct434-kicker">Creator Tools &middot; Free</div>
+      <h3>See how brands find you</h3>
+      <p>Your new check is running. Results land here in a few minutes.</p>
+      ${d ? ctEntryStats434(d) : ""}
+      ${open}
+    </div>`;
+  }
+  if (tools.hasAudit && d) {
+    return `<div class="ct434-inkband">
+      <div class="ct434-kicker">Creator Tools &middot; Free</div>
+      <h3>See how brands find you</h3>
+      <p>Your visibility check, your profile checkup, and short plays that help you get picked. <strong>Free, and private to you.</strong></p>
+      ${ctEntryStats434(d)}
+      ${open}
+    </div>`;
+  }
+  if (tools.hasAudit) {
+    return `<div class="ct434-inkband">
+      <div class="ct434-kicker">Creator Tools &middot; Free</div>
+      <h3>See how brands find you</h3>
+      <p>Your visibility check, your profile checkup, and short plays that help you get picked. <strong>Free, and private to you.</strong></p>
+      ${open}
+    </div>`;
+  }
+  return `<div class="ct434-inkband">
+    <div class="ct434-kicker">Creator Tools &middot; Free</div>
+    <h3>See how brands find you</h3>
+    <p>Run the free visibility check brands use, right here in your dashboard. See whether AI answers and Google name you, who they name instead, and the small fixes that change it. <strong>Free, and private to you.</strong></p>
+    ${open}
+  </div>`;
+}
+function ctEntryStats434(d) {
+  const checks = d.checks || [];
+  const passed = checks.filter((c) => c.status === "pass").length;
+  const todo = ctNextTodo434(checks, d.fixes || []);
+  const when = ctMonthDay434(ctRunDate434());
+  return `<div class="ct434-statgrid">
+    <div class="ct434-ministat"><div class="ct434-ministat-n">${esc(String(d.named))} of ${esc(String(d.runsOk))}</div><div class="ct434-ministat-l">AI answers that named you${when ? `, ${esc(when)}` : ""}</div></div>
+    <div class="ct434-ministat"><div class="ct434-ministat-n">${passed} of ${checks.length}</div><div class="ct434-ministat-l">Profile checks passed${todo ? `. Next up: ${esc(todo.label)}` : ""}</div></div>
+  </div>`;
+}
+
+// ----- Section shell -----
+function ctPageHtml434() {
+  return `<div class="ct434"><div id="ct-body"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading Creator Tools...", 2)}</div></div>`;
+}
+async function loadCreatorTools434() {
+  if (state.ctTools434) {
+    ctRender434();
+    if (ctP434().building) { state.ctPollTries434 = 0; ctStartPoll434(); }
+    return;
+  }
+  try {
+    const data = await api("GET", "/me/creator-tools");
+    state.ctTools434 = data;
+    ctRender434();
+    if (ctP434().building) { state.ctPollTries434 = 0; ctStartPoll434(); }
+  } catch (e) {
+    const el = document.getElementById("ct-body");
+    if (el) el.innerHTML = `<div class="error-box">${esc((e && e.message) || "Creator Tools did not load.")}</div>`;
+  }
+}
+function ctRender434() {
+  const el = document.getElementById("ct-body");
+  if (!el) return;
+  const view = state.ctView434 || "home";
+  let html = "";
+  if (view === "check") html = ctCheckHtml434();
+  else if (view === "checkup") html = ctCheckupHtml434();
+  else if (view === "picked") html = ctPickedHtml434();
+  else if (view === "rates") html = ctRatesHtml434();
+  else if (view === "play") html = ctPlayHtml434(state.ctPlay434 || 0);
+  else if (view === "brand") html = ctBrandHtml434();
+  else html = ctHomeHtml434();
+  el.innerHTML = html;
+}
+
+// ----- Shared cards -----
+function ctCheckKey434(text) {
+  const t = String(text || "").toLowerCase();
+  if (t.includes("city in name field") || t.includes("name field")) return "namefield";
+  if (t.includes("city in bio") || t.includes("in bio") || t.includes("bio")) return "bio";
+  if (t.includes("handle consistency") || t.includes("same handle") || t.includes("handle everywhere")) return "handlecons";
+  if (t.includes("display name consistency") || t.includes("display name")) return "displayname";
+  if (t.includes("handle search") || t.includes("own handle") || t.includes("searching your")) return "handlesearch";
+  if (t.includes("contact route") || t.includes("contact")) return "contact";
+  if (t.includes("location signals") || t.includes("location") || t.includes("recent")) return "location";
+  return "";
+}
+function ctNextTodo434(checks, fixes) {
+  const todos = (checks || []).filter((c) => c.status === "todo");
+  if (!todos.length) return null;
+  if (fixes && fixes.length) {
+    const key = ctCheckKey434(`${fixes[0].title || ""} ${fixes[0].body || ""}`);
+    if (key) {
+      const matched = todos.find((c) => ctCheckKey434(c.label || "") === key) || todos.find((c) => ctCheckKey434(`${c.label || ""} ${c.note || ""}`) === key);
+      if (matched) return matched;
+    }
+  }
+  return todos[0];
+}
+function ctLocalCard434() {
+  const lr = ctP434().localReach || null;
+  const city = ctCity434();
+  if (!lr) {
+    return `<div class="ct434-card">
+      <h3>Your local reach</h3>
+      <p>We have not measured your local audience yet. It appears here once your audience data is connected.</p>
+    </div>`;
+  }
+  return `<div class="ct434-card">
+    <h3>Your local reach</h3>
+    <div class="ct434-big">About ${esc(String(lr.pct))}%</div>
+    <div class="ct434-biglab">of your followers are in the ${esc(city)} area</div>
+    ${lr.basis ? `<p class="ct434-bignote">${esc(lr.basis)}</p>` : ""}
+    <p class="ct434-bignote">This is the number ${esc(city)} businesses see on your profile.</p>
+  </div>`;
+}
+const CT_PLAYS434 = [
+  { title: "Put your city where search reads it", sub: "2 minute read &middot; from your own check", mins: 2 },
+  { title: "One handle, one name, everywhere", sub: "2 minute read &middot; one identity a brand can follow", mins: 2 },
+  { title: "A contact route a brand can find in ten seconds", sub: "2 minute read &middot; the route brands actually use", mins: 2 },
+  { title: "Set your first rate, and what to say when a brand offers less", sub: "3 minute read &middot; with the words to reply", mins: 3 },
+  { title: "Usage rights in plain words", sub: "3 minute read &middot; the charge most creators give away free", mins: 3 },
+  { title: "What brands look at besides follower count", sub: "2 minute read &middot; what actually gets you picked", mins: 2 },
+];
+function ctPlaysList434() {
+  const hasAudit = !!ctP434().hasAudit;
+  return `<h2 class="ct434-sec">Plays: short guides that help</h2>` + CT_PLAYS434.map((pl, i) => {
+    const sub = i === 0 && !hasAudit ? "2 minute read &middot; the places search reads first" : pl.sub;
+    return `
+  <div class="ct434-card" style="margin-top:11px"><button type="button" class="ct434-play" onclick="return ctGoPlay434(${i})"><span class="ct434-thumb">${i + 1}</span><span class="ct434-playtx"><strong>${esc(pl.title)}</strong><span>${sub}</span></span><span class="ct434-arr">&rsaquo;</span></button></div>`;
+  }).join("");
+}
+function ctRatesCard434() {
+  return `<div class="ct434-card">
+    <h3>What to charge</h3>
+    <p>Published ranges, and the two charges creators most often give away free.</p>
+    <button type="button" class="ct434-linkrow" onclick="return ctGoView434('rates')">See what to charge &rarr;</button>
+  </div>`;
+}
+function ctBrandCard434() {
+  return `<div class="ct434-card">
+    <h3>Your brand page</h3>
+    <p>One page you can send any brand: your city and what you post, your counted local reach, your rates if you show them, and a way for brands to reach you. It updates from your profile, so it never goes stale.</p>
+    <button type="button" class="ct434-linkrow" onclick="return ctGoView434('brand')">See your brand page &rarr;</button>
+  </div>`;
+}
+function ctWinnersCard434(d, linkPicked) {
+  const rows = (d.winners || []).map((w) => `<p class="ct434-winner"><strong>${esc(w.handle || "")}</strong>${w.name ? ` (${esc(w.name)})` : ""} &middot; <span class="ct434-countxt">named in ${esc(String(w.count))} of ${esc(String(w.of))} answers</span></p>`).join("");
+  return `<div class="ct434-card">${rows}${linkPicked ? `<button type="button" class="ct434-linkrow" onclick="return ctGoView434('picked')">Why they get picked &rarr;</button>` : ""}</div>`;
+}
+
+// ----- View: home (mock a) -----
+function ctHomeHtml434() {
+  const tools = ctP434();
+  const d = ctData434();
+  const first = ctFirstName434();
+  const city = ctCity434();
+  const niche = ctNiche434();
+  const head = `<div class="ct434-phead">
+    <div class="ct434-kicker" style="color:#0284c7">Free, in your dashboard</div>
+    <h1 class="ct434-title">Creator Tools</h1>
+    <p class="ct434-sub">Tools that help brands find you, and help you be ready when they do. Hi, ${esc(first)}.</p>
+  </div>${ctRunMsg434()}`;
+  let top = "";
+  if (tools.building) {
+    top = `<div class="ct434-inkband">
+      <div class="ct434-kicker">Your check is running</div>
+      <h3>Your check is running</h3>
+      <p>We are asking the same questions again and reading the same searches. This page refreshes itself; results usually land in a few minutes.</p>
+    </div>`;
+  }
+  if (d) {
+    const checks = d.checks || [];
+    const passed = checks.filter((c) => c.status === "pass").length;
+    const fixes = d.fixes || [];
+    const todo = ctNextTodo434(checks, fixes);
+    const nextBand = fixes.length ? `<div class="ct434-inkband">
+      <div class="ct434-kicker">Your next best move</div>
+      <h3>${esc(fixes[0].title)}</h3>
+      <p>${esc(fixes[0].body)}${/name field/i.test(fixes[0].title) ? " <strong>It takes about 2 minutes.</strong>" : ""}</p>
+      <div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctGoView434('checkup')">See how to fix it</button></div>
+    </div>` : "";
+    const visCard = `<div class="ct434-card">
+      <h3>How brands find you</h3>
+      <div class="ct434-big">${esc(String(d.named))} of ${esc(String(d.runsOk))}</div>
+      <div class="ct434-biglab">AI answers that named you</div>
+      <p class="ct434-bignote">We asked the 3 questions brands ask about ${esc(niche)} creators in ${esc(city)}, 3 times each, on ${esc(ctDate434(ctRunDate434()))}. Page one of the Google buyer searches: ${esc(String(d.googlePageOne))} of ${esc(String(d.googleSearches))}.</p>
+      ${ctRunBtn434("Run it again")}
+      <button type="button" class="ct434-linkrow" onclick="return ctGoView434('check')">See the full check &rarr;</button>
+    </div>`;
+    const checkCard = checks.length ? `<div class="ct434-card">
+      <h3>Profile checkup</h3>
+      <div class="ct434-big">${passed} of ${checks.length}</div>
+      <div class="ct434-biglab">Profile checks passed</div>
+      <div class="ct434-progress"><i style="width:${checks.length ? Math.round((passed / checks.length) * 100) : 0}%"></i></div>
+      ${todo ? `<p style="margin-top:12px">Next up: ${esc(todo.label)}. Most checks take under ten minutes, and each one makes you easier to find.</p>` : `<p style="margin-top:12px">Every check passed on the last run. Run the check again after any profile change to keep it that way.</p>`}
+      <button type="button" class="ct434-linkrow" onclick="return ctGoView434('checkup')">Open your checkup &rarr;</button>
+    </div>` : "";
+    const winners = (d.winners && d.winners.length) ? `<h2 class="ct434-sec">Who gets picked</h2>${ctWinnersCard434({ winners: [d.winners[0]] }, true)}` : "";
+    return `${head}${top}${nextBand}${visCard}${checkCard}${ctLocalCard434()}${winners}${ctRatesCard434()}${ctPlaysList434()}${ctBrandCard434()}<p class="ct434-small" style="margin:16px 4px 0">Everything in Creator Tools is free. Your results are private to you and are never published or added to any public list.</p>`;
+  }
+  if (tools.hasAudit && !tools.building) {
+    const fragCard = `<div class="ct434-card">
+      <h3>Your visibility check</h3>
+      <p>Your last check is saved. This run predates the in-dashboard breakdown, so your checkup and winners list fill in on your next run.</p>
+      ${ctRunBtn434("Run it again")}
+      <button type="button" class="ct434-linkrow" onclick="return ctGoView434('check')">See your saved check &rarr;</button>
+    </div>`;
+    return `${head}${top}${fragCard}${ctLocalCard434()}${ctRatesCard434()}${ctPlaysList434()}${ctBrandCard434()}<p class="ct434-small" style="margin:16px 4px 0">Everything in Creator Tools is free. Your results are private to you and are never published or added to any public list.</p>`;
+  }
+  if (!tools.building) {
+    const u = state.user || {};
+    const nicheWord = (ctLatest434() && ctLatest434().niche) || (u.creator && u.creator.categories && u.creator.categories[0]) || "creators";
+    top = `<div class="ct434-inkband">
+      <div class="ct434-kicker">Free, and private to you</div>
+      <h3>Your free visibility check</h3>
+      <p>The same check we run for any creator: the 3 questions brands ask AI about ${esc(nicheWord)} in ${esc(city)}, asked 3 times each, plus the Google searches brands run. You see who gets named, why, and the small fixes that change it.</p>
+      <div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctRun434()">Run my free check</button></div>
+    </div>`;
+  }
+  return `${head}${top}${ctLocalCard434()}${ctRatesCard434()}${ctPlaysList434()}${ctBrandCard434()}<p class="ct434-small" style="margin:16px 4px 0">Everything in Creator Tools is free. Your results are private to you and are never published or added to any public list.</p>`;
+}
+
+// ----- View: visibility check (mock b) -----
+function ctCheckHtml434() {
+  const tools = ctP434();
+  const frag434 = (ctLatest434() && ctLatest434().fragment) || null;
+  const d = ctData434();
+  const first = ctFirstName434();
+  const city = ctCity434();
+  const niche = ctNiche434();
+  const headBits = [ctHandle434(), niche, city].filter(Boolean).map(esc).join(" &middot; ");
+  const head = `${ctBack434("Visibility check")}<div class="ct434-phead">
+    <h1 class="ct434-title">How brands find ${esc(first)}</h1>
+    ${headBits ? `<p class="ct434-sub">${headBits}</p>` : ""}
+    ${ctLatest434() ? `<p class="ct434-small" style="margin-top:8px">Last run ${esc(ctDate434(ctRunDate434()))}. Real runs, dated. No ranking promise. Local figure is an estimate.</p>` : ""}
+    ${ctRunBtn434("Run it again")}
+  </div>${ctRunMsg434()}`;
+  if (!d) {
+    if (frag434) {
+      return `${head}<div class="ct434-card">${frag434}</div>
+      <div class="ct434-card"><h3>About this run</h3><p>This run predates the in-dashboard breakdown, so your checkup and winners list fill in on your next run.</p>${ctRunBtn434("Run it again")}</div>`;
+    }
+    return `${head}<div class="ct434-card"><h3>No check yet</h3><p>You have not run your visibility check yet. It takes a few minutes, and the results stay saved here, private to you.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctRun434()">Run my free check</button></div></div>`;
+  }
+  const totalAnswers = d.runsOk;
+  const namedSentence = d.named > 0
+    ? `Gemini named you in ${esc(String(d.named))} of the ${esc(String(totalAnswers))} answers`
+    : `Gemini did not name you in any of the ${esc(String(totalAnswers))} answers`;
+  const googleSentence = d.googlePageOne > 0
+    ? `you were on page one of ${esc(String(d.googlePageOne))} of the ${esc(String(d.googleSearches))} Google buyer searches`
+    : `you were not on page one of any of the ${esc(String(d.googleSearches))} Google buyer searches`;
+  const shortCard = `<div class="ct434-card ct434-lede">
+    <h3>The short version</h3>
+    <p>We asked Gemini the three questions brands ask when they look for a ${esc(niche)} creator in ${esc(city)}, three times each, and ran the Google searches brands run. ${namedSentence}, and ${googleSentence}.</p>
+    ${d.patterns && d.patterns.length ? `<p>${esc(d.patterns[0])}</p>` : ""}
+  </div>`;
+  const perQ = (d.perQuestion || []).map((q) => `<div class="ct434-score"><div class="ct434-big">${esc(String(q.namedIn))} of ${esc(String(q.runs))}</div><div class="ct434-scorelab">&ldquo;${esc(q.prompt)}&rdquo;</div><div class="ct434-scorenote">Gemini answers naming you, of ${esc(String(q.runs))} runs, ${esc(ctDate434(ctRunDate434()))}.</div></div>`).join("");
+  const googleCard = `<div class="ct434-score"><div class="ct434-big">${esc(String(d.googlePageOne))} of ${esc(String(d.googleSearches))}</div><div class="ct434-scorelab">Google buyer searches</div><div class="ct434-scorenote">Page one of the ${esc(String(d.googleSearches))} searches a brand runs.${d.controlNote ? ` ${esc(d.controlNote)}` : ""}</div></div>`;
+  const checks = d.checks || [];
+  const passed = checks.filter((c) => c.status === "pass").length;
+  const checksLine = checks.length ? `<p class="ct434-small" style="margin:12px 4px 0">Profile findability checks: ${passed} of ${checks.length} passed. They are one by one in your checkup, with what we found. <button type="button" class="ct434-inlinelink" onclick="return ctGoView434('checkup')">Open your checkup</button></p>` : "";
+  const winnersSec = (d.winners && d.winners.length) ? `<h2 class="ct434-sec">Who gets named instead of you</h2>${ctWinnersCard434(d, false)}` : "";
+  const patternsSec = (d.patterns && d.patterns.length) ? `<h2 class="ct434-sec">Why they get named</h2><div class="ct434-card">${d.patterns.map((pt) => `<div class="ct434-point">${esc(pt)}</div>`).join("")}</div>` : "";
+  const fixesSec = (d.fixes && d.fixes.length) ? `<h2 class="ct434-sec">Your fix list for this week</h2><div class="ct434-card">${d.fixes.map((f, i) => `<div class="ct434-fix"><span class="ct434-fixnum">${i + 1}.</span><div class="ct434-fixbody"><strong>${esc(f.title)}</strong><p>${esc(f.body)}</p></div></div>`).join("")}</div>` : "";
+  const hist = (tools.history || []);
+  const histSec = hist.length ? `<h2 class="ct434-sec">Your runs</h2><div class="ct434-card">${hist.map((h, i) => {
+    const hasCounts = h.named != null && h.runsOk != null && h.checksPassed != null && h.checksTotal != null;
+    if (!hasCounts) return `<div class="ct434-point"><strong>${esc(ctDate434(h.date))}</strong>${i === hist.length - 1 ? " Your first run. Run it again after a fix and watch these numbers move." : ""}</div>`;
+    return `<div class="ct434-point"><strong>${esc(ctDate434(h.date))}</strong> &middot; named in ${esc(String(h.named))} of ${esc(String(h.runsOk))} AI answers &middot; checks ${esc(String(h.checksPassed))} of ${esc(String(h.checksTotal))}.</div>`;
+  }).join("")}</div>` : "";
+  const runsPer = (d.perQuestion && d.perQuestion[0] && d.perQuestion[0].runs) || 3;
+  return `${head}${shortCard}
+  <h2 class="ct434-sec">Your results, question by question</h2>
+  <div class="ct434-scores">${perQ}${googleCard}</div>
+  ${checksLine}${winnersSec}${patternsSec}${fixesSec}${histSec}
+  <p class="ct434-small" style="margin:16px 4px 0">Method, printed honestly. Queries and prompts run ${esc(ctDate434(ctRunDate434()))}. Google results are as of that date, from a US location, signed out; results shift over time and by place, so nothing here is a permanent position. AI surface run: Gemini, each prompt ${esc(String(runsPer))} times, reported as a frequency. This check is private to you and is never published.</p>`;
+}
+
+// ----- View: profile checkup (mock c) -----
+function ctGuide434(check, city, handle) {
+  const t = `${check.label || ""} ${check.note || ""}`.toLowerCase();
+  const key = ctCheckKey434(check.label || "");
+  if (key === "namefield") return `<p><strong>On Instagram and TikTok:</strong> open Edit profile, and add your city to the Name field, not the username. For example: &ldquo;Your Name | ${esc(city)} ${esc(ctNiche434())}&rdquo;.</p><p><strong>On YouTube:</strong> the same words go in your channel name or your About line. Two minutes, and it is the highest-value fix on this page.</p>`;
+  if (key === "bio") return `<p>Add one line to your bio on every platform naming ${esc(city)} as your base, in words a person would type: &ldquo;${esc(city)} ${esc(ctNiche434())} creator.&rdquo;</p><p>Same line everywhere. It gives search and AI a direct location signal to match when a brand searches by city.</p>`;
+  if (key === "handlecons") return `<p>Use ${esc(handle || "one handle")} on every platform. Where the exact handle is taken, get as close as you can and keep the rest of the name identical.</p><p>Then update the older pointers: old posts, old pages, and listings that still name an older handle. One handle everywhere joins your identity into one a brand can follow.</p>`;
+  if (key === "contact") return `<p>Put one clear contact route where a brand lands first: an email in your bio link page, your About page, or your profile contact button.</p><p>Test it as a stranger: open your own profile signed out and time how long the route takes to find. If it takes more than ten seconds, it is buried.</p>`;
+  if (key === "location") return `<p>On posts that are truly about where you live, add the location tag and name the place in the caption: the neighborhood, the street, the business.</p><p>Not every post. The local ones, done consistently, build the local signal search reads over time.</p>`;
+  if (key === "handlesearch") return `<p>Search your own handle exactly, signed out, the way a brand would. You want your own profiles and pages to come back first.</p><p>If an older account or an old page with a similar name shows up ahead of you, update it or close it, so the first result is the real you.</p>`;
+  if (t.includes("display name")) return `<p>Pick one display name and use it word for word on every platform: the same spelling, the same order, the same city line if you add one.</p><p>Brands cross-check you across platforms. Two different names read like two different people, and search treats them that way too.</p>`;
+  if (t.includes("handle search") || t.includes("own handle") || t.includes("searching your")) return `<p>Search your own handle exactly, signed out, the way a brand would. You want your own profiles and pages to come back first.</p><p>If an older account or an old page with a similar name shows up ahead of you, update it or close it, so the first result is the real you.</p>`;
+  if (t.includes("same handle") || t.includes("handle everywhere")) return `<p>Use ${esc(handle || "one handle")} on every platform. Where the exact handle is taken, get as close as you can and keep the rest of the name identical.</p><p>Then update the older pointers: old posts, old pages, and listings that still name an older handle. One handle everywhere joins your identity into one a brand can follow.</p>`;
+  if (t.includes("bio")) return `<p>Add one line to your bio on every platform naming ${esc(city)} as your base, in words a person would type: &ldquo;${esc(city)} ${esc(ctNiche434())} creator.&rdquo;</p><p>Same line everywhere. It gives search and AI a direct location signal to match when a brand searches by city.</p>`;
+  if (t.includes("contact")) return `<p>Put one clear contact route where a brand lands first: an email in your bio link page, your About page, or your profile contact button.</p><p>Test it as a stranger: open your own profile signed out and time how long the route takes to find. If it takes more than ten seconds, it is buried.</p>`;
+  if (t.includes("location") || t.includes("recent")) return `<p>On posts that are truly about where you live, add the location tag and name the place in the caption: the neighborhood, the street, the business.</p><p>Not every post. The local ones, done consistently, build the local signal search reads over time.</p>`;
+  return `<p>Work this one on the platform where the note points, then run your check again. The next run reads your public profiles fresh and updates this check.</p>`;
+}
+function ctToggleGuide434(btn, id) {
+  const el = document.getElementById(id);
+  if (!el) return false;
+  const open = el.style.display !== "none";
+  el.style.display = open ? "none" : "";
+  btn.innerHTML = open ? "How to fix this &darr;" : "Hide the guide &uarr;";
+  return false;
+}
+function ctCheckupHtml434() {
+  const tools = ctP434();
+  const d = ctData434();
+  const head = `${ctBack434("Profile checkup")}<div class="ct434-phead">
+    <h1 class="ct434-title">Your profile checkup</h1>
+    <p class="ct434-sub">The small things brands and search look for, checked against your public profiles${ctRunDate434() ? ` on ${esc(ctDate434(ctRunDate434()))}` : ""}.</p>
+  </div>${ctRunMsg434()}`;
+  if (!d || !ctChecks434().length) {
+    const msg = ((ctLatest434() && ctLatest434().fragment) || tools.hasAudit)
+      ? "This run predates the in-dashboard breakdown, so your checkup fills in on your next run."
+      : "Run your free visibility check and your checkup appears here, one small fix at a time.";
+    return `${head}<div class="ct434-card"><h3>Nothing to check yet</h3><p>${esc(msg)}</p>${ctRunBtn434("Run it again")}</div>`;
+  }
+  const checks = ctChecks434();
+  const passed = checks.filter((c) => c.status === "pass").length;
+  const city = ctCity434();
+  const handle = ctHandle434();
+  const summary = `<div class="ct434-card">
+    <div class="ct434-big">${passed} of ${checks.length}</div>
+    <div class="ct434-biglab">Checks passed</div>
+    <div class="ct434-progress"><i style="width:${Math.round((passed / checks.length) * 100)}%"></i></div>
+    <p style="margin-top:12px">Work them top to bottom, and each fix is checked again on your next run.</p>
+  </div>`;
+  const rows = checks.map((c, i) => {
+    const st = c.status === "pass"
+      ? `<span class="ct434-state done">&#10003;</span>`
+      : c.status === "unknown"
+        ? `<span class="ct434-state unknown">?</span>`
+        : `<span class="ct434-state todo">!</span>`;
+    const tag = c.status === "pass"
+      ? `<span class="ct434-tag ok">Done</span>`
+      : c.status === "unknown"
+        ? `<span class="ct434-tag unk">Not checked</span>`
+        : `<span class="ct434-tag bad">To do</span>`;
+    const guide = c.status === "todo" ? `<button type="button" class="ct434-howlink" onclick="return ctToggleGuide434(this,'ct-guide434-${i}')">How to fix this &darr;</button><div class="ct434-howto" id="ct-guide434-${i}" style="display:none">${ctGuide434(c, city, handle)}</div>` : "";
+    return `<div class="ct434-check">${st}<div class="ct434-checkbody"><strong>${esc(c.label)}</strong>${tag}<p>${esc(c.note || "")}</p>${guide}</div></div>`;
+  }).join("");
+  return `${head}${summary}<div class="ct434-card">${rows}</div><p class="ct434-small" style="margin:16px 4px 0">Checks re-run every time you run your visibility check, so a fix you make today shows up here on the next run.</p>`;
+}
+
+// ----- View: who gets picked -----
+function ctPickedHtml434() {
+  const tools = ctP434();
+  const d = ctData434();
+  const head = `${ctBack434("Who gets picked")}<div class="ct434-phead">
+    <h1 class="ct434-title">Who gets picked, and why</h1>
+    <p class="ct434-sub">The creators named most often in your area${ctRunDate434() ? `, from your check on ${esc(ctDate434(ctRunDate434()))}` : ""}, and what they do that gets them named.</p>
+  </div>${ctRunMsg434()}`;
+  if (!d || !(d.winners && d.winners.length)) {
+    const msg = ((ctLatest434() && ctLatest434().fragment) || tools.hasAudit)
+      ? "This run predates the in-dashboard breakdown, so your winners list fills in on your next run."
+      : "Run your free visibility check and the creators getting named in your area appear here, with the patterns behind it.";
+    return `${head}<div class="ct434-card"><h3>Nothing here yet</h3><p>${esc(msg)}</p>${ctRunBtn434("Run it again")}</div>`;
+  }
+  const queries = (d.googleQueries || []).map((g) => `<div class="ct434-point"><strong>&ldquo;${esc(g.q)}&rdquo;</strong>: ${g.appears ? "your name appears on page one." : "you do not appear on page one."}</div>`).join("");
+  const googleSec = queries ? `<h2 class="ct434-sec">On Google</h2><div class="ct434-card">${queries}${d.controlNote ? `<p class="ct434-small" style="margin-top:10px">${esc(d.controlNote)}</p>` : ""}</div>` : "";
+  const patternsSec = (d.patterns && d.patterns.length) ? `<h2 class="ct434-sec">Why they get named</h2><div class="ct434-card">${d.patterns.map((pt) => `<div class="ct434-point">${esc(pt)}</div>`).join("")}</div>` : "";
+  return `${head}${ctWinnersCard434(d, false)}${googleSec}${patternsSec}`;
+}
+
+// ----- View: what to charge -----
+function ctRatesHtml434() {
+  const u = state.user || {};
+  const rate = u.creator && typeof u.creator.paidRate === "number" && u.creator.paidRate > 0 ? u.creator.paidRate : null;
+  const sym = typeof ownCurrencySymbol === "function" ? ownCurrencySymbol() : "$";
+  const head = `${ctBack434("What to charge")}<div class="ct434-phead">
+    <h1 class="ct434-title">What to charge</h1>
+    <p class="ct434-sub">Published ranges from benchmark reports, labeled as published ranges. None of this is Magpie booking data, and none of it is a promise of what any one brand will pay.</p>
+  </div>`;
+  return `${head}
+  <div class="ct434-card">
+    <h3>Where most deals land</h3>
+    <p>In Collabstr's 2026 report (21,000+ brand deals), nearly 80 percent of creator engagements cost under $300.</p>
+    <p class="ct434-small" style="margin-top:10px">Published, not Magpie booking data. Yours depends on your audience and how local it is.</p>
+  </div>
+  <div class="ct434-card">
+    <h3>The two charges creators give away free</h3>
+    <p><strong>Usage rights.</strong> Your base rate covers the post on your own page. When a brand wants to run that post as an ad, or reuse it on their own channels, that is usage, and it adds roughly 25 to 100 percent on top of your base rate. Most creators never charge for it at all.</p>
+    <p><strong>Exclusivity.</strong> When a brand asks you not to work with their competitors for a set time, that ask has a price too: roughly 30 to 50 percent on top, for the time you are off the market for everyone else in their category.</p>
+  </div>
+  <div class="ct434-card">
+    <h3>Your rate</h3>
+    ${rate ? `<div class="ct434-big">${esc(sym)}${esc(fmtPrice(rate))}</div><div class="ct434-biglab">Your rate on Magpie</div><p class="ct434-bignote">Change it any time on your profile.</p>` : `<p>You have not set your rate yet. A starting rate, even a rough one, means a brand can book you paid instead of guessing.</p>`}
+    <div class="ct434-btnrow"><button type="button" class="btn" onclick="return go('dashboard','Profile')">${rate ? "Change your rate" : "Set your rate"}</button></div>
+  </div>
+  <p class="ct434-small" style="margin:16px 4px 0">Ranges refreshed from published benchmark guides. What you charge is your call; these numbers are context, not a quote.</p>`;
+}
+
+// ----- View: a play (mock d) -----
+function ctPlayHtml434(idx) {
+  const d = ctData434();
+  const city = ctCity434();
+  const niche = ctNiche434();
+  const first = ctFirstName434();
+  const u = state.user || {};
+  const plays = [
+    {
+      title: "Put your city where search reads it",
+      sub: `When a brand searches &ldquo;${esc(niche)} creators in ${esc(city)},&rdquo; the tools doing the searching read three places on your profile, in this order: your name field, your bio, and your recent posts.`,
+      lede: (() => {
+        if (d && d.winners && d.winners.length) {
+          const w = d.winners[0];
+          return { title: "Why it works", body: `In your own check on ${esc(ctDate434(ctRunDate434()))}, the ${esc(city)} creator named most often, <strong>${esc(w.handle || "")}, came up in ${esc(String(w.count))} of ${esc(String(w.of))} AI answers</strong>. The names at the top of that list carry their city in the places search reads first. Every place you add yours, the easier you are to find.` };
+        }
+        return { title: "Why it works", body: `In check after check, the creators named most often carry their city in the places search reads first: the handle, the name field, or the bio. It is the single most common pattern in who gets named, and it costs nothing to copy.` };
+      })(),
+      movesTitle: "The three moves",
+      moves: [
+        { t: "Name field first.", b: `Add your city to the Name field on Instagram and TikTok (Edit profile, then Name, not Username). It is the field platform search actually indexes.` },
+        { t: "One line in your bio.", b: `Name your city as your base, in words a person would type: &ldquo;${esc(city)} ${esc(niche)} creator.&rdquo; Same line on every platform.` },
+        { t: "Tag the place when the post is local.", b: "A location tag and a local name in the caption on local posts. Not every post, just the ones that are truly about where you live." },
+      ],
+      ba: { beforeLabel: "Your name field today", before: esc(u.name || first), afterLabel: "With the fix", after: `${esc(u.name || first)} | ${esc(city)} ${esc(niche)}` },
+      bandTitle: "Do it now, then watch it move",
+      bandBody: "The name field change takes about two minutes. After you make it, run your visibility check again and see whether the answers start to change.",
+      action: "Open your checkup", view: "checkup",
+      foot: `Based on the patterns in visibility checks like yours${d ? ` and your own check of ${esc(ctDate434(ctRunDate434()))}` : ""}. Search and AI answers shift over time; no single change guarantees a naming, and this play does not promise one.`,
+    },
+    {
+      title: "One handle, one name, everywhere",
+      sub: "A brand who finds you in one place goes looking for you in two more. If the handle changes and the name changes, the trail goes cold, and search reads you as several smaller people instead of one creator.",
+      lede: { title: "Why it works", body: "Search and AI answers repeat what they can confirm in more than one place. One handle and one display name, identical everywhere, gives them one identity to repeat. Split names split the credit." },
+      movesTitle: "The three moves",
+      moves: [
+        { t: "Pick the handle you will keep.", b: `Choose one handle, ideally ${esc(ctHandle434() || "the one you use most")}, and use it on every platform. Where it is taken, get as close as you can and keep everything else identical.` },
+        { t: "Match the display name, word for word.", b: "Same spelling, same order, same city line, on every platform. Small differences read as different people." },
+        { t: "Update the older pointers.", b: "Old posts, old pages, and listings that still name an older handle or name: update the ones you control, so every road leads to the same you." },
+      ],
+      bandTitle: "One identity, everywhere",
+      bandBody: "Your checkup shows what your last check found on this, one evidence note per check.",
+      action: "Open your checkup", view: "checkup",
+      foot: "Handles you cannot change everywhere are common. Get as close as you can; close and consistent beats perfect and scattered.",
+    },
+    {
+      title: "A contact route a brand can find in ten seconds",
+      sub: "Brands move fast and shortlists are long. When the contact route takes hunting, the brand books the creator whose route took none.",
+      lede: { title: "Why it works", body: "A booking starts as a message. The creators who get the message are the ones a brand can reach from their profile, signed out, in under ten seconds: one email, one contact button, or one clear line that says how to reach you about work." },
+      movesTitle: "The three moves",
+      moves: [
+        { t: "Put the route where brands land.", b: "Your bio link page, your About page, or your profile contact button. One route, stated plainly: an email you actually read." },
+        { t: "Say what it is for.", b: "One short line does the work: &ldquo;For brand work, email me here.&rdquo; It tells a brand this route is open to them, not just to friends." },
+        { t: "Test it as a stranger.", b: "Open your own profile signed out and time it. If the route takes more than ten seconds to find, it is buried, and buried routes do not get messages." },
+      ],
+      bandTitle: "Check your own route",
+      bandBody: "Your checkup includes this check, with what the last run found on your profiles.",
+      action: "Open your checkup", view: "checkup",
+      foot: "Use an email you check daily. A route nobody reads is the same as no route.",
+    },
+    {
+      title: "Set your first rate, and what to say when a brand offers less",
+      sub: "A rate you have written down changes every negotiation. You stop pricing in the moment, under pressure, and start answering from a number you chose when you were calm.",
+      lede: { title: "Why it works", body: "Most first offers are a starting point, not a final one. Creators with a set rate negotiate from it. Creators without one often accept the first number just to end the conversation, and the Collabstr numbers in the rate guide show how much room that leaves on the table." },
+      movesTitle: "The three moves",
+      moves: [
+        { t: "Start from where deals actually land.", b: "In Collabstr's 2026 report, nearly 80 percent of creator engagements cost under $300. Pick a starting number that fits your audience and where most deals land, and write it down. A starting rate is a draft, not a contract." },
+        { t: "Put it where brands see it.", b: "Set the rate on your Magpie profile. A brand who can see a rate can budget for you; a brand who cannot has to guess, and guessing usually ends the conversation." },
+        { t: "When an offer comes in under it, trade scope, not price.", b: "A smaller deliverable at their budget keeps your rate intact. A discount on the same deliverable teaches every brand after this one to open low." },
+      ],
+      script: { title: "Words you can copy", body: "&ldquo;Thanks for thinking of me. My rate for that post is [your rate], which covers the post itself on my page. If the budget is firm, I can do [a story, or a shorter video] for that amount, or we can keep the full post at my rate. Happy either way.&rdquo;" },
+      bandTitle: "See the ranges first",
+      bandBody: "The rate guide shows where most deals land, and the two charges creators most often give away free.",
+      action: "See what to charge", view: "rates",
+      foot: "The Collabstr numbers are published context from a benchmark report, not a promise of what any one brand will pay.",
+    },
+    {
+      title: "Usage rights in plain words",
+      sub: "Usage is the charge most creators give away without knowing it had a name. This play names it, prices it in plain ranges, and gives you the sentence to reply with.",
+      lede: { title: "What usage means", body: "Your base rate buys the post on your page, in front of your audience. Usage is everything after that: the brand running your post as their ad, posting it on their own channels, or putting it on their site. Each of those reaches people your rate never priced." },
+      movesTitle: "The three moves",
+      moves: [
+        { t: "Ask what the post is for.", b: "One question before you agree: &ldquo;Is this just for my page, or will you use it in ads or on your channels too?&rdquo; The answer decides whether usage is even on the table." },
+        { t: "Price it as an add-on.", b: "Published guides put usage at roughly 25 to 100 percent on top of your base rate, scaled by how long and how widely the brand uses it. For example, a month of use on their page sits at the low end; a year of paid ads sits at the high end." },
+        { t: "Put the time on it.", b: "Usage is always for a set time. When the time runs out, the brand renews it or stops using the post. Say the time out loud when you quote it." },
+      ],
+      script: { title: "Words you can copy", body: "&ldquo;That rate covers the post on my page. If you would like to use it in ads or on your own channels, that is usage, and it adds [percent] for [time]. Happy to add it to the booking.&rdquo;" },
+      bandTitle: "The full rate picture",
+      bandBody: "Usage and exclusivity, the two charges creators give away free, are both laid out in the rate guide.",
+      action: "See what to charge", view: "rates",
+      foot: "Ranges are published benchmark context. What you charge for usage is your call.",
+    },
+    {
+      title: "What brands look at besides follower count",
+      sub: "Follower count is the number creators watch. It is not the number brands book on. Here is what they actually weigh, and what you can do about each one.",
+      lede: { title: "Why it works", body: "Brands book outcomes: people nearby who trust you and act on what you post. A smaller creator whose audience is local and responsive is worth more to a local business than a bigger account whose audience is scattered and quiet." },
+      movesTitle: "What they weigh",
+      moves: [
+        { t: "How local your audience is.", b: `Your local reach, the share of your followers in your own area, is the number a local business is really buying. Yours sits in Creator Tools, measured the same way businesses see it.` },
+        { t: "Whether people respond.", b: "Comments, saves, and shares from real people near you beat a big silent count. Replying to your own comments keeps that alive." },
+        { t: "Whether your profile answers fast.", b: "City, what you post, who it is for, and how to reach you, readable in five seconds. That is the whole checkup, and it is free to fix." },
+      ],
+      bandTitle: d ? "See your own numbers" : "Start with your check",
+      bandBody: d ? "Your visibility check shows how the answers and searches see you today, and your checkup shows the fixes in order." : "Your free visibility check shows how the answers and searches see you, who they name instead, and the small fixes that change it.",
+      action: d ? "See the full check" : "Run your check", view: d ? "check" : "home",
+      foot: "Nothing here is a ranking or a promise. It is what brands weigh, in plain words, so you can weigh it too.",
+    },
+  ];
+  const pl = plays[idx] || plays[0];
+  const lede = pl.lede ? `<div class="ct434-card ct434-lede"><h3>${esc(pl.lede.title)}</h3><p>${pl.lede.body}</p></div>` : "";
+  const moves = `<h2 class="ct434-sec">${esc(pl.movesTitle)}</h2><div class="ct434-card">${pl.moves.map((m, i) => `<div class="ct434-fix"><span class="ct434-fixnum">${i + 1}.</span><div class="ct434-fixbody"><strong>${esc(m.t)}</strong><p>${m.b}</p></div></div>`).join("")}</div>`;
+  const ba = pl.ba ? `<h2 class="ct434-sec">Yours, before and after</h2><div class="ct434-ba"><div class="ct434-barow"><span class="ct434-balab">${esc(pl.ba.beforeLabel)}</span>${pl.ba.before}</div><div class="ct434-barow after"><span class="ct434-balab">${esc(pl.ba.afterLabel)}</span><strong>${pl.ba.after}</strong></div></div>` : "";
+  const script = pl.script ? `<div class="ct434-card"><h3>${esc(pl.script.title)}</h3><p>${pl.script.body}</p></div>` : "";
+  return `${ctBack434("Plays")}<div class="ct434-phead">
+    <div class="ct434-kicker" style="color:#0284c7">Play ${idx + 1} &middot; ${CT_PLAYS434[idx] ? CT_PLAYS434[idx].mins : 2} minute read</div>
+    <h1 class="ct434-title">${esc(pl.title)}</h1>
+    <p class="ct434-sub">${pl.sub}</p>
+  </div>
+  ${lede}${moves}${ba}${script}
+  <div class="ct434-inkband">
+    <h3>${esc(pl.bandTitle)}</h3>
+    <p>${esc(pl.bandBody)}</p>
+    <div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctGoView434('${esc(pl.view)}')">${esc(pl.action)}</button></div>
+  </div>
+  <p class="ct434-small" style="margin:16px 4px 0">${pl.foot}</p>`;
+}
+
+// ----- View: your brand page -----
+function ctCopyBrand434() {
+  const bp = ctP434().brandPage || {};
+  const url = bp.url || "";
+  const btn = document.getElementById("ct-copy-btn434");
+  const done = () => { if (btn) btn.textContent = "Copied"; };
+  if (!url) return false;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done).catch(() => { ctCopyFallback434(url); done(); });
+  } else { ctCopyFallback434(url); done(); }
+  return false;
+}
+function ctCopyFallback434(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); } catch (e) { /* the link stays on screen to copy by hand */ }
+  ta.remove();
+}
+function ctBrandHtml434() {
+  const bp = ctP434().brandPage || {};
+  const head = `${ctBack434("Your brand page")}<div class="ct434-phead">
+    <h1 class="ct434-title">Your brand page</h1>
+    <p class="ct434-sub">One page you can send any brand. It updates from your profile, so it never goes stale.</p>
+  </div>`;
+  if (!bp.url) {
+    return `${head}<div class="ct434-card"><h3>Your link is not ready yet</h3><p>Your brand page link appears here once your profile is set up. Finish your profile and this page turns into your shareable link.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return go('dashboard','Profile')">Open your profile</button></div></div>`;
+  }
+  const off = bp.publicOn === false ? `<div class="ct434-card">
+    <h3>Your page is off right now</h3>
+    <p>Turn it on under Profile and this link starts working. Until then, anyone who opens it sees that the page is not public.</p>
+    <div class="ct434-btnrow"><button type="button" class="btn" onclick="return go('dashboard','Profile')">Go to Profile</button></div>
+  </div>` : "";
+  return `${head}
+  <div class="ct434-card">
+    <h3>Your link</h3>
+    <div class="ct434-urlrow"><span class="ct434-url">${esc(bp.url)}</span></div>
+    <div class="ct434-btnrow"><button type="button" class="btn" id="ct-copy-btn434" onclick="return ctCopyBrand434()">Copy</button> <a class="btn ghost" href="${esc(bp.url)}" target="_blank" rel="noopener">Open</a></div>
+  </div>
+  ${off}
+  <div class="ct434-card">
+    <h3>What is on it</h3>
+    ${(() => {
+      const u = state.user || {};
+      const c = u.creator || {};
+      const rows = [];
+      const cityVal = (ctLatest434() && ctLatest434().city) || u.city || u.market || "";
+      if (cityVal) rows.push(`<div class="ct434-point"><strong>Your city:</strong> ${esc(cityVal)}</div>`);
+      const cats = Array.isArray(c.categories) && c.categories.length ? c.categories.join(", ") : ((ctLatest434() && ctLatest434().niche) || "");
+      if (cats) rows.push(`<div class="ct434-point"><strong>What you post:</strong> ${esc(cats)}</div>`);
+      const lrB = ctP434().localReach || null;
+      if (lrB && typeof lrB.pct === "number") rows.push(`<div class="ct434-point"><strong>Your local reach:</strong> About ${esc(String(lrB.pct))}% of your followers are in the ${esc(cityVal || "your")} area (an estimate).</div>`);
+      const rateB = typeof c.paidRate === "number" && c.paidRate > 0 ? c.paidRate : null;
+      if (rateB) { const symB = typeof ownCurrencySymbol === "function" ? ownCurrencySymbol() : "$"; rows.push(`<div class="ct434-point"><strong>Your rate:</strong> ${esc(symB)}${esc(fmtPrice(rateB))}</div>`); }
+      rows.push(`<div class="ct434-point">A way for brands to reach you.</div>`);
+      return rows.join("");
+    })()}
+  </div>
+  <div class="ct434-card">
+    <h3>What is never on it</h3>
+    <p>Your visibility check stays private. It is never on this page.</p>
+  </div>`;
+}
+
 
 function notifPageHtml383() {
   return `<div class="ntf-head383"><h2>Notifications</h2><button type="button" class="ntf-markall383" onclick="return ntfMarkAllRead383()">Mark all read</button></div>

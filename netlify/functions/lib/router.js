@@ -3,6 +3,7 @@
 // lib/events.js and stamps updatedAt on the record it touches.
 const crypto = require("crypto");
 const store = require("./store");
+const auditPipe434 = require("./audit-pipe");
 const auth = require("./auth");
 const { logEvent, listEvents, listEventsForSubject, isCreatorActionEvent } = require("./events");
 const training = require("./training");
@@ -1702,6 +1703,65 @@ function auditFunnelCounts316(f) {
 async function auditFunnelSummary316(users) {
   const { audits, bizAudits } = await loadAuditRecords316();
   return auditFunnelCounts316(auditFunnel316(users, audits, bizAudits));
+}
+
+// ---------- Build -434: one creator's own audit records ----------
+// The Creator Tools dashboard (GET / POST /me/creator-tools)
+// resolves "her audits" through this one helper, shared by both
+// routes. The normal path is two point reads on the indexes the
+// shared audit pipe writes at creation (lib/audit-pipe.js):
+// auditbyemail:{sha256 of the lowercased email} first, then
+// auditbyhandle:{normalized handle}. The matched records are
+// fetched with ONE store.getMany over the index ids — never a
+// serial per-key loop, never a prefix scan on the hot path.
+//
+// LOADER RULE: the ONLY scan here is the lazy backfill, and it
+// runs once per user, ever. When both indexes are missing or
+// empty (her audits predate the indexes), one store.list over
+// auditreq: finds her records by email (case-insensitive) or by
+// normalized handle, and both index records are written from
+// the result — including an explicit { ids: [], backfilledAt }
+// email index when nothing matched, so the scan never repeats
+// for her; later intakes and dashboard runs append over it.
+// Production cost reasoning: the auditreq: prefix holds one
+// record per audit request (single digits today; even a
+// thousand audits is a thousand bounded-concurrency gets inside
+// one once-per-user backfill — the same shape and reasoning as
+// the Build -316 audit reads above).
+async function creatorAudits434(user) {
+  const emailLower = String((user && user.email) || "").toLowerCase();
+  const handleKey = handleKey309((user && user.creator && user.creator.handle) || "");
+  const emailKey = emailLower ? auditPipe434.auditEmailKey(emailLower) : null;
+  const handleIdxKey = handleKey ? auditPipe434.auditHandleKey(handleKey) : null;
+  let ids = null;
+  const emailIdx = emailKey ? await store.get(emailKey) : null;
+  if (emailIdx && Array.isArray(emailIdx.ids)) {
+    if (emailIdx.ids.length) ids = emailIdx.ids.slice();
+    else if (emailIdx.backfilledAt) return []; // backfilled empty: the scan already ran for her
+  }
+  if (!ids) {
+    const handleIdx = handleIdxKey ? await store.get(handleIdxKey) : null;
+    if (handleIdx && Array.isArray(handleIdx.ids) && handleIdx.ids.length) ids = handleIdx.ids.slice();
+  }
+  if (!ids) {
+    const rows = await store.list("auditreq:");
+    const matched = rows
+      .map((r) => r.value)
+      .filter((rec) => rec && typeof rec === "object" && rec.id && (
+        (emailLower && String(rec.email || "").toLowerCase() === emailLower) ||
+        (handleKey && handleKey309(rec.handle || "") === handleKey)
+      ))
+      .sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
+    ids = matched.map((rec) => rec.id);
+    const stamp = new Date().toISOString();
+    if (emailKey) await store.set(emailKey, { ids: ids.slice(-12), updatedAt: stamp, backfilledAt: stamp });
+    if (handleIdxKey) await store.set(handleIdxKey, { ids: ids.slice(-12), updatedAt: stamp, backfilledAt: stamp });
+  }
+  if (!ids.length) return [];
+  const rows = await store.getMany(ids.map((id) => `auditreq:${id}`));
+  const recs = rows.map((r) => r.value).filter((rec) => rec && typeof rec === "object");
+  recs.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  return recs;
 }
 
 async function loadAdminHomeSummary() {
@@ -46526,6 +46586,96 @@ async function route(event) {
   // notifications page) is what writes the "step done" notes.
   if (method === "GET" && seg[0] === "me" && seg[1] === "getting-started" && seg.length === 2) {
     return json(200, { gettingStarted: await gettingStartedLive432(user) });
+  }
+
+  // Build -434 (Jeff, 2026-12-17): Creator Tools. Above the
+  // approved-account gate on purpose, like getting-started
+  // above: pending founding creators are the audience. Creator
+  // role only. Both routes resolve her audits through the one
+  // shared helper, creatorAudits434 (see the Build -316 audit
+  // block for its index reads and its once-per-user backfill).
+  if (seg[0] === "me" && seg[1] === "creator-tools" && (seg.length === 2 || (seg.length === 3 && seg[2] === "run"))) {
+    if (user.role !== "creator") return json(403, { error: "Creator tools are for creator accounts." });
+    const audits434 = await creatorAudits434(user);
+    const latest434 = audits434.length ? audits434[0] : null;
+
+    if (method === "POST" && seg.length === 3 && seg[2] === "run") {
+      if (audits434.some((r) => r.status === "building")) {
+        return json(200, { ok: false, reason: "building" });
+      }
+      const createdMs434 = latest434 ? Date.parse(latest434.createdAt || "") : NaN;
+      if (latest434 && Number.isFinite(createdMs434) && Date.now() - createdMs434 < 24 * 60 * 60 * 1000) {
+        return json(200, { ok: false, reason: "wait", runWaitUntil: new Date(createdMs434 + 24 * 60 * 60 * 1000).toISOString() });
+      }
+      const name434 = user.name || "";
+      const handle434 = (user.creator && user.creator.handle) || "";
+      const market434 = user.market ? marketByName(user.market) : null;
+      const city434 = (latest434 && latest434.city) || user.city || (market434 ? (market434.label || market434.name) : user.market) || "";
+      const cats434 = user.creator ? user.creator.categories : null;
+      const niche434 = (latest434 && latest434.niche) || (Array.isArray(cats434) ? (cats434[0] || "") : (typeof cats434 === "string" ? cats434 : "")) || "";
+      if (!handle434 || !city434 || !niche434) {
+        return json(400, { ok: false, error: "We need your handle, city and what you post about before we can run this. Add them under Profile first." });
+      }
+      const created434 = await auditPipe434.createAuditRequest({
+        name: name434, handle: handle434, city: city434, niche: niche434, email: user.email, source: "dashboard",
+      });
+      return json(200, { ok: true, id: created434.id, status: "building" });
+    }
+
+    if (method === "GET" && seg.length === 2) {
+      const data434 = latest434 && latest434.data && typeof latest434.data === "object" ? latest434.data : null;
+      const building434 = !!(latest434 && latest434.status === "building");
+      const createdMs434 = latest434 ? Date.parse(latest434.createdAt || "") : NaN;
+      const wait434 = !building434 && latest434 && Number.isFinite(createdMs434) && Date.now() - createdMs434 < 24 * 60 * 60 * 1000;
+      const tools434 = {
+        hasAudit: audits434.length > 0,
+        building: building434,
+        latest: latest434 ? {
+          id: latest434.id,
+          createdAt: latest434.createdAt || null,
+          readyAt: latest434.readyAt || null,
+          status: latest434.status,
+          city: latest434.city || "",
+          niche: latest434.niche || "",
+          handle: latest434.handle || "",
+          data: data434,
+          fragment: !data434 && latest434.status === "ready" ? (latest434.fragment || null) : null,
+        } : null,
+        history: audits434.slice(0, 8).map((r) => {
+          const d = r.data && typeof r.data === "object" ? r.data : null;
+          const checks = d && Array.isArray(d.checks) ? d.checks : null;
+          return {
+            id: r.id,
+            date: r.readyAt || r.createdAt || null,
+            named: d ? (typeof d.named === "number" ? d.named : null) : null,
+            runsOk: d ? (typeof d.runsOk === "number" ? d.runsOk : null) : null,
+            checksPassed: checks ? checks.filter((c) => c && c.status === "pass").length : null,
+            checksTotal: checks ? checks.length : null,
+          };
+        }),
+        localReach: null,
+        canRun: !building434 && !wait434,
+        runWaitUntil: wait434 ? new Date(createdMs434 + 24 * 60 * 60 * 1000).toISOString() : null,
+        brandPage: {
+          url: user.creator && user.creator.handle ? `https://app.magpielocal.com/c/${encodeURIComponent(String(user.creator.handle).replace(/^@/, ""))}` : "",
+          publicOn: !!(user.creator && user.creator.publicPage === true),
+          handle: (user.creator && user.creator.handle) || "",
+        },
+      };
+      const basis434 = "Estimated from the location signals in your public follower and engagement data, the same method Magpie uses across the platform.";
+      const pctRaw434 = user.creator ? user.creator.localAudiencePct : null;
+      const pct434 = typeof pctRaw434 === "number" && Number.isFinite(pctRaw434) ? pctRaw434 : null;
+      const nb434 = neighborCountFor(user.creator || {});
+      if (pct434 === null && nb434.count === 0) {
+        const local434 = data434 && data434.local && typeof data434.local === "object" && typeof data434.local.pct === "number" && Number.isFinite(data434.local.pct) ? data434.local : null;
+        if (local434) {
+          tools434.localReach = { pct: local434.pct, count: null, extrapolated: false, basis: local434.basis || basis434 };
+        }
+      } else {
+        tools434.localReach = { pct: pct434, count: nb434.count, extrapolated: nb434.extrapolated, basis: basis434 };
+      }
+      return json(200, { tools: tools434 });
+    }
   }
 
 
