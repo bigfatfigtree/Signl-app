@@ -4229,3 +4229,30 @@ body.v3-on .ntf-topbell383 { display: none; }
   .flb395 { padding: 23px 20px 21px; border-radius: 18px; }
   .flb395-head { font-size: 26px; }
 }
+
+/* ---------- Build -434 (Jeff, 2026-12-16) ---------- */
+/* The Admin Home geography row: the same card grid as the
+   stat cards above it, two across at every width (the row
+   carries exactly two cards). */
+.ah288-grid.ah434-geo { grid-template-columns: 1fr 1fr; }
+
+/* The admin top row pins to the top of the viewport exactly
+   like the bottom bar pins to the bottom (Jeff: scrolled
+   down the Admin home, the bottom bar was still there but
+   the top header had scrolled away). Sticky, not fixed: the
+   row keeps its place in the flow, so nothing hides under
+   it at scroll position 0 and no offset is needed. The
+   background matches .topbar (var(--paper)) so scrolled
+   content never shows through the row's transparent parts.
+   z-index 95 sits above page content and below every menu,
+   drawer and sheet overlay (130+), so the hamburger menu
+   still opens over it and stays tappable while scrolled.
+   The other roles' header (#topbar2) already carries the
+   same sticky rule in theme-v2.css. */
+body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--paper); }
+
+/* The Admin Stats map's Creators | Total followers
+   segmented toggle (ported from the standalone map). */
+.cm434-seg { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 10px; overflow: hidden; margin-top: 12px; background: var(--paper); }
+.cm434-segbtn { appearance: none; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 700; font-size: 14px; padding: 8px 16px; cursor: pointer; }
+.cm434-segbtn.on { background: linear-gradient(135deg, #2F7DF6 0%, #27B98A 100%); color: #fff; }

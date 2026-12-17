@@ -4894,7 +4894,31 @@ function adminHome288Html(summary, counts) {
     </div>
   </div>`;
   }
-  return cards + chart + race + audit;
+  // Build -434 (Jeff, 2026-12-16): the geography row, directly
+  // under the stat cards — total cities and total countries we
+  // have creators in, cumulative, off the SAME totals object
+  // (platformTotals126 extended server-side; one population,
+  // one pass). Same card style as the grid above. A summary
+  // stored before -434 carries no geo fields: the row waits
+  // (the -316 pattern) rather than painting zeros, and the
+  // background refresh fills it in on its own.
+  let geo434 = "";
+  if (typeof totals.totalCities === "number" && typeof totals.totalCountries === "number") {
+    geo434 = `
+  <div class="ah288-grid ah434-geo">
+    <div class="ah288-card"><div class="ah288-bar"></div>
+      <div class="ah288-label">Total cities</div>
+      <div class="ah288-num" data-ah434="totalCities">${fmtNum(totals.totalCities)}</div>
+      <div class="ah288-sub">with creators, all time</div>
+    </div>
+    <div class="ah288-card"><div class="ah288-bar green"></div>
+      <div class="ah288-label">Total countries</div>
+      <div class="ah288-num" data-ah434="totalCountries">${fmtNum(totals.totalCountries)}</div>
+      <div class="ah288-sub">with creators, all time</div>
+    </div>
+  </div>`;
+  }
+  return cards + geo434 + chart + race + audit;
 }
 
 // ---------- Build -126: the identity menu ----------
@@ -43369,63 +43393,113 @@ function cmEnsureLeaflet() {
   });
   return cmLeafletPromise;
 }
+// Build -434 (Jeff, 2026-12-16): the Creators | Total
+// followers toggle from the standalone shareable map (Dec
+// 13), ported into the admin map. Followers mode re-sizes
+// each city circle by that city's follower sum, labels
+// switch to compact follower numbers, the ranked list
+// re-sorts by followers, popups carry the follower total
+// in BOTH modes, and the headline band leads with total
+// followers. Same payload, same population — the toggle
+// only re-paints from the cached aggregate, no refetch.
+let cmMode434 = "creators";
+let cmData364 = null;
+function cmSetMode434(mode) {
+  cmMode434 = mode === "followers" ? "followers" : "creators";
+  if (cmData364) cmPaint364();
+  return false;
+}
+async function cmPaint364() {
+  const host = document.getElementById("ast-map");
+  if (!host || !cmData364) return;
+  const d = cmData364;
+  const followersMode = cmMode434 === "followers";
+  const t = (d && d.totals) || {};
+  const cities = (d && d.cities) || [];
+  const placed = cities.filter((c) => typeof c.lat === "number" && typeof c.lng === "number");
+  const hasUnplaced = cities.some((c) => typeof c.lat !== "number" || typeof c.lng !== "number");
+  const seq = ++cmRenderSeq;
+  const mapId = "cm364-map-" + seq;
+  const ranked = followersMode
+    ? cities.slice().sort((a, b) => ((b.followers || 0) - (a.followers || 0)) || ((b.total || 0) - (a.total || 0)) || String(a.city).localeCompare(String(b.city)))
+    : cities;
+  const band = followersMode ? `
+      ${astDataCell(fmtCompact288(t.followers || 0), "Total followers")}
+      ${astDataCell(astFull(t.total || 0), "Creators")}
+      ${astDataCell(astFull(t.approved || 0), "Approved")}
+      ${astDataCell(astFull(t.cities || 0), "Cities")}
+      ${astDataCell(astFull(t.countries || 0), "Countries")}` : `
+      ${astDataCell(astFull(t.total || 0), "Creators")}
+      ${astDataCell(astFull(t.approved || 0), "Approved")}
+      ${astDataCell(astFull(t.pending || 0), "Pending")}
+      ${astDataCell(astFull(t.cities || 0), "Cities")}
+      ${astDataCell(astFull(t.countries || 0), "Countries")}`;
+  host.innerHTML = `
+  ${asOfLine212(d && d.asOf)}
+  <div class="panel" style="margin-top:10px">
+    <h3 style="margin:0 0 4px">Creators by city</h3>
+    <p class="muted small" style="margin:0 0 10px">Every creator on the map, counted live from the platform. Approvals move the split here as they land.</p>
+    <div class="stat-band">${band}
+    </div>
+    <div class="cm434-seg" role="group" aria-label="Map shows">
+      <button type="button" class="cm434-segbtn${followersMode ? "" : " on"}" onclick="return cmSetMode434('creators')">Creators</button><button type="button" class="cm434-segbtn${followersMode ? " on" : ""}" onclick="return cmSetMode434('followers')">Total followers</button>
+    </div>
+    <div id="${mapId}" class="cm364-map" style="margin-top:12px"></div>
+    <p class="small muted" id="cm364-map-note" style="margin:8px 0 0">Loading the map...</p>
+  </div>
+  <div class="panel" style="margin-top:14px">
+    <h3 style="margin:0 0 8px">${followersMode ? "Every city, ranked by followers" : "Every city, ranked"}</h3>
+    ${ranked.length ? `<div class="table-wrap ct199"><table>
+      <tr><th>Rank</th><th>City</th><th>Country</th>${followersMode ? "<th>Followers</th>" : ""}<th>Creators</th><th>Approved</th><th>Pending</th></tr>
+      ${ranked.map((c, i) => `<tr><td>${i + 1}</td><td><strong>${esc(c.city)}</strong></td><td data-label="Country">${esc(c.country || "")}</td>${followersMode ? `<td data-label="Followers">${astFull(c.followers || 0)}</td>` : ""}<td data-label="Creators">${astFull(c.total || 0)}</td><td data-label="Approved">${astFull(c.approved || 0)}</td><td data-label="Pending">${astFull(c.pending || 0)}</td></tr>`).join("")}
+    </table></div>` : `<p class="small muted" style="margin:0">No creators yet.</p>`}
+    <p class="small muted" style="margin:10px 0 0">Real people only: approved and waiting creators. Test and fixture records are not counted.${hasUnplaced ? " Cities without a map point yet are listed here with their counts." : ""}</p>
+  </div>`;
+  const note = document.getElementById("cm364-map-note");
+  const ok = await cmEnsureLeaflet();
+  if (seq !== cmRenderSeq) return;
+  if (!ok || !window.L) {
+    if (note) note.textContent = "The map could not load, so the cities are listed below with their counts.";
+    return;
+  }
+  const el = document.getElementById(mapId);
+  if (!el) return;
+  if (cmMapInstance) { try { cmMapInstance.remove(); } catch (e) {} cmMapInstance = null; }
+  const map = window.L.map(el).setView([31, -27], 3);
+  cmMapInstance = map;
+  window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "Esri, USGS, NOAA", maxZoom: 12 }).addTo(map);
+  window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 12 }).addTo(map);
+  const maxFollowers434 = placed.reduce((m, c) => Math.max(m, c.followers || 0), 0) || 1;
+  const topFollowers434 = new Set(placed.slice().sort((a, b) => (b.followers || 0) - (a.followers || 0)).slice(0, 24).map((c) => c.city + "|" + c.country));
+  for (const c of placed) {
+    let diam;
+    let label;
+    if (followersMode) {
+      diam = Math.round(26 + Math.sqrt((c.followers || 0) / maxFollowers434) * 54);
+      label = fmtCompact288(c.followers || 0);
+    } else {
+      diam = Math.round(20 + Math.sqrt(c.total) * 5);
+      label = String(c.total);
+    }
+    const icon = window.L.divIcon({ className: "", html: `<div class="cm364-pin" style="width:${diam}px;height:${diam}px;font-size:${Math.max(11, Math.round(diam * 0.42))}px">${label}</div>`, iconSize: [diam, diam], iconAnchor: [diam / 2, diam / 2] });
+    const marker = window.L.marker([c.lat, c.lng], { icon }).addTo(map);
+    marker.bindPopup(`<div class="cm364-pop"><b>${esc(c.city)}</b> <span>${esc(c.country || "")}</span><br>${astFull(c.followers || 0)} total followers<br>${c.total} creators<br><span>${c.approved} approved &middot; ${c.pending} pending</span></div>`);
+    if (followersMode) {
+      if (topFollowers434.has(c.city + "|" + c.country)) marker.bindTooltip(`${esc(c.city)} &middot; ${fmtCompact288(c.followers || 0)} followers`, { permanent: true, direction: (c.city === "Los Angeles" || c.city === "San Francisco") ? "left" : "right", offset: [diam / 2 + 2, 0], className: "cm364-city-label" });
+    } else if (c.total >= 8) {
+      marker.bindTooltip(`${esc(c.city)} &middot; ${c.total}`, { permanent: true, direction: (c.city === "Los Angeles" || c.city === "San Francisco") ? "left" : "right", offset: [diam / 2 + 2, 0], className: "cm364-city-label" });
+    }
+  }
+  if (note) note.textContent = placed.length ? "" : "No city has a map point yet, so the cities are listed below with their counts.";
+}
 async function loadAdminCreatorMap364() {
   const host = document.getElementById("ast-map");
   if (!host) return;
   if (!host.innerHTML) host.innerHTML = `<p class="muted">Loading the map...</p>`;
   try {
     const d = await api("GET", "/admin/creator-map");
-    const t = (d && d.totals) || {};
-    const cities = (d && d.cities) || [];
-    const placed = cities.filter((c) => typeof c.lat === "number" && typeof c.lng === "number");
-    const hasUnplaced = cities.some((c) => typeof c.lat !== "number" || typeof c.lng !== "number");
-    const seq = ++cmRenderSeq;
-    const mapId = "cm364-map-" + seq;
-    host.innerHTML = `
-  ${asOfLine212(d && d.asOf)}
-  <div class="panel" style="margin-top:10px">
-    <h3 style="margin:0 0 4px">Creators by city</h3>
-    <p class="muted small" style="margin:0 0 10px">Every creator on the map, counted live from the platform. Approvals move the split here as they land.</p>
-    <div class="stat-band">
-      ${astDataCell(astFull(t.total || 0), "Creators")}
-      ${astDataCell(astFull(t.approved || 0), "Approved")}
-      ${astDataCell(astFull(t.pending || 0), "Pending")}
-      ${astDataCell(astFull(t.cities || 0), "Cities")}
-      ${astDataCell(astFull(t.countries || 0), "Countries")}
-    </div>
-    <div id="${mapId}" class="cm364-map" style="margin-top:12px"></div>
-    <p class="small muted" id="cm364-map-note" style="margin:8px 0 0">Loading the map...</p>
-  </div>
-  <div class="panel" style="margin-top:14px">
-    <h3 style="margin:0 0 8px">Every city, ranked</h3>
-    ${cities.length ? `<div class="table-wrap ct199"><table>
-      <tr><th>Rank</th><th>City</th><th>Country</th><th>Creators</th><th>Approved</th><th>Pending</th></tr>
-      ${cities.map((c, i) => `<tr><td>${i + 1}</td><td><strong>${esc(c.city)}</strong></td><td data-label="Country">${esc(c.country || "")}</td><td data-label="Creators">${astFull(c.total || 0)}</td><td data-label="Approved">${astFull(c.approved || 0)}</td><td data-label="Pending">${astFull(c.pending || 0)}</td></tr>`).join("")}
-    </table></div>` : `<p class="small muted" style="margin:0">No creators yet.</p>`}
-    <p class="small muted" style="margin:10px 0 0">Real people only: approved and waiting creators. Test and fixture records are not counted.${hasUnplaced ? " Cities without a map point yet are listed here with their counts." : ""}</p>
-  </div>`;
-    const note = document.getElementById("cm364-map-note");
-    const ok = await cmEnsureLeaflet();
-    if (seq !== cmRenderSeq) return;
-    if (!ok || !window.L) {
-      if (note) note.textContent = "The map could not load, so the cities are listed below with their counts.";
-      return;
-    }
-    const el = document.getElementById(mapId);
-    if (!el) return;
-    if (cmMapInstance) { try { cmMapInstance.remove(); } catch (e) {} cmMapInstance = null; }
-    const map = window.L.map(el).setView([31, -27], 3);
-    cmMapInstance = map;
-    window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "Esri, USGS, NOAA", maxZoom: 12 }).addTo(map);
-    window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 12 }).addTo(map);
-    for (const c of placed) {
-      const diam = Math.round(20 + Math.sqrt(c.total) * 5);
-      const icon = window.L.divIcon({ className: "", html: `<div class="cm364-pin" style="width:${diam}px;height:${diam}px;font-size:${Math.max(11, Math.round(diam * 0.42))}px">${c.total}</div>`, iconSize: [diam, diam], iconAnchor: [diam / 2, diam / 2] });
-      const marker = window.L.marker([c.lat, c.lng], { icon }).addTo(map);
-      marker.bindPopup(`<div class="cm364-pop"><b>${esc(c.city)}</b> <span>${esc(c.country || "")}</span><br>${c.total} creators<br><span>${c.approved} approved &middot; ${c.pending} pending</span></div>`);
-      if (c.total >= 8) marker.bindTooltip(`${esc(c.city)} &middot; ${c.total}`, { permanent: true, direction: (c.city === "Los Angeles" || c.city === "San Francisco") ? "left" : "right", offset: [diam / 2 + 2, 0], className: "cm364-city-label" });
-    }
-    if (note) note.textContent = placed.length ? "" : "No city has a map point yet, so the cities are listed below with their counts.";
+    cmData364 = d;
+    await cmPaint364();
   } catch (err) {
     host.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
   }

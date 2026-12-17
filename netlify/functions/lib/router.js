@@ -2072,9 +2072,11 @@ async function refreshAdminStatsSummary244() {
   // businesses the rest of the band (and Admin Home) exclude,
   // reading 31 founding + 201 active against 27 real
   // businesses on 2026-12-15. The per-market TABLE below
-  // still projects the market rows untouched (that is the
-  // Markets surface's own view); the headline band now
-  // counts real businesses only, like every other figure
+  // projected the market rows untouched at -422; Build -434
+  // closed that last gap — adminMarketRows' business counts
+  // now carry the same tester exclusion, so the table, the
+  // Markets surface that projects it, and this band all
+  // count real businesses only, like every other figure
   // Jeff sees.
   const businesses = {
     signedUp: bizSignedUp,
@@ -6963,10 +6965,53 @@ function platformTotals126(users) {
   let localFollowers = 0;
   let localPctSum = 0;
   let localPctCount = 0;
+  // Build -434 (Jeff, 2026-12-16): the Admin Home geography
+  // row — total cities and total countries THIS SAME
+  // population is in, cumulative, computed in this same pass
+  // (no second counting path, no extra store reads). The
+  // place resolution mirrors creatorMapAggregate364 exactly
+  // (the rule the Admin Stats map and its market table use):
+  // a creator whose home market (u.market, normalized)
+  // resolves to a roster market counts under that market's
+  // name and that market's country; any other creator counts
+  // under their own typed city (u.city) and country
+  // (u.country). Every counted creator contributes to at
+  // most one city key (city + country, so two same-named
+  // cities in different countries stay distinct) and one
+  // country. A record with neither a resolvable market nor a
+  // typed city contributes to creatorsSignedUp but to no
+  // city — creatorsWithoutCity carries that gap openly,
+  // never estimated; creatorsWithoutCountry does the same
+  // for country. creatorsWithCity + creatorsWithoutCity ===
+  // creatorsSignedUp always.
+  const marketByName434 = new Map(MARKETS.map((m) => [m.name, m]));
+  const cityKeys434 = new Set();
+  const countryKeys434 = new Set();
+  let creatorsWithCity = 0;
+  let creatorsWithCountry = 0;
   for (const u of users || []) {
     if (!u || u.role !== "creator" || isTester(u)) continue;
     if (u.status !== "approved" && u.status !== "pending") continue;
     creatorsSignedUp += 1;
+    const marketName434 = normalizeMarketName(u.market);
+    const market434 = marketName434 ? marketByName434.get(marketName434) : null;
+    let city434;
+    let country434;
+    if (market434) {
+      city434 = market434.name;
+      country434 = market434.country || "";
+    } else {
+      city434 = String(u.city || "").trim();
+      country434 = String(u.country || "").trim();
+    }
+    if (city434) {
+      cityKeys434.add(city434 + "|" + country434);
+      creatorsWithCity += 1;
+    }
+    if (country434) {
+      countryKeys434.add(country434);
+      creatorsWithCountry += 1;
+    }
     const total = audienceTotalOf(u.creator || {}) || 0;
     totalFollowers += total;
     const homePct = audienceShareInMarket(u, u.market);
@@ -6982,6 +7027,12 @@ function platformTotals126(users) {
     localFollowers,
     avgLocalPct: localPctCount ? Math.round(localPctSum / localPctCount) : null,
     avgLocalCount: localPctCount,
+    totalCities: cityKeys434.size,
+    totalCountries: countryKeys434.size,
+    creatorsWithCity,
+    creatorsWithoutCity: creatorsSignedUp - creatorsWithCity,
+    creatorsWithCountry,
+    creatorsWithoutCountry: creatorsSignedUp - creatorsWithCountry,
   };
 }
 
@@ -7053,6 +7104,7 @@ async function creatorMapAggregate364() {
   let total = 0;
   let approved = 0;
   let pending = 0;
+  let totalFollowers364 = 0;
   for (const u of users) {
     if (!u || u.role !== "creator") continue;
     if (u.status !== "approved" && u.status !== "pending") continue;
@@ -7081,8 +7133,23 @@ async function creatorMapAggregate364() {
     // country (or with a same-named typed city elsewhere).
     const key = city + "|" + country;
     let g = groups.get(key);
-    if (!g) { g = { city, country, total: 0, approved: 0, pending: 0, lat, lng }; groups.set(key, g); }
+    if (!g) { g = { city, country, total: 0, approved: 0, pending: 0, followers: 0, lat, lng }; groups.set(key, g); }
     g.total += 1;
+    // Build -434 (Jeff, 2026-12-16): per-city follower sums
+    // for the Admin Stats map's Creators | Total followers
+    // toggle, ported from the standalone shareable map (Dec
+    // 13). Each creator contributes their full stacked total
+    // (audienceTotalOf — the same per-creator sum
+    // platformTotals126 and the FOLLOWERS.md record use),
+    // accumulated inside THIS aggregate over the same single
+    // allUsers() read: no new store reads, LOADER RULE clean.
+    // The population fences above (approved + pending, banned
+    // out, isCreatorMapFixture364 out — testers, fixtures and
+    // demo records included) run BEFORE this line, so a
+    // tester/demo creator's followers never enter a sum.
+    const creatorFollowers434 = audienceTotalOf(u.creator || {}) || 0;
+    g.followers += creatorFollowers434;
+    totalFollowers364 += creatorFollowers434;
     if (u.status === "approved") { g.approved += 1; approved += 1; } else { g.pending += 1; pending += 1; }
     total += 1;
   }
@@ -7090,8 +7157,8 @@ async function creatorMapAggregate364() {
   const countries = new Set(cities.map((c) => c.country).filter(Boolean)).size;
   const payload = {
     asOf: nowIso(),
-    totals: { total, approved, pending, cities: cities.length, countries },
-    cities: cities.map((c) => ({ city: c.city, country: c.country, total: c.total, approved: c.approved, pending: c.pending, lat: c.lat, lng: c.lng })),
+    totals: { total, approved, pending, cities: cities.length, countries, followers: totalFollowers364 },
+    cities: cities.map((c) => ({ city: c.city, country: c.country, total: c.total, approved: c.approved, pending: c.pending, followers: c.followers, lat: c.lat, lng: c.lng })),
   };
   creatorMapCache364.v = v;
   creatorMapCache364.at = Date.now();
@@ -7302,9 +7369,18 @@ async function adminMarketRows() {
           creatorsApproved: inMarket.filter((u) => u.role === "creator" && u.status === "approved" && !isTester(u)).length,
           creatorsApprovedComplete: inMarket.filter((u) => u.role === "creator" && u.status === "approved" && !isTester(u) && profileCompleteOf(u)).length,
           creatorsPending: inMarket.filter((u) => u.role === "creator" && u.status === "pending" && !isTester(u)).length,
-          businessesApproved: inMarket.filter((u) => u.role === "business" && u.status === "approved").length,
-          businessesFounding: inMarket.filter((u) => u.role === "business" && u.status === "approved" && businessAccessState(u) !== "active").length,
-          businessesActive: inMarket.filter((u) => u.role === "business" && u.status === "approved" && businessAccessState(u) === "active").length,
+          // Build -434 (Jeff, 2026-12-16): the business counts
+          // carry the SAME !isTester exclusion the creator
+          // counts above them always had. Without it this table
+          // counted the seeded partner-demo sample businesses
+          // (~238 tester-flagged @sample.signl.demo records),
+          // reading Toronto 40 / Vancouver 60 against 27 real
+          // businesses platform-wide. Counting/display only:
+          // the demo records and the demo machinery that seeds
+          // them are untouched — they simply no longer count.
+          businessesApproved: inMarket.filter((u) => u.role === "business" && u.status === "approved" && !isTester(u)).length,
+          businessesFounding: inMarket.filter((u) => u.role === "business" && u.status === "approved" && !isTester(u) && businessAccessState(u) !== "active").length,
+          businessesActive: inMarket.filter((u) => u.role === "business" && u.status === "approved" && !isTester(u) && businessAccessState(u) === "active").length,
           // Build -88: creator areas inside the market (the
           // London picker values), counted for the board.
           areas: (() => { const counts = {}; for (const u of inMarket) { if (u.role !== "creator" || isTester(u)) continue; const a = creatorAreaOf(u.creator); if (a) counts[a] = (counts[a] || 0) + 1; } return Object.entries(counts).map(([area, creators]) => ({ area, creators })).sort((x, y) => y.creators - x.creators || (x.area < y.area ? -1 : 1)); })(),
@@ -7375,9 +7451,13 @@ async function adminMarketRows() {
           creatorsApproved: approvedCreators.length,
           creatorsApprovedComplete: approvedCreators.filter((u) => profileCompleteOf(u)).length,
           creatorsPending: creators.filter((u) => u.status === "pending").length,
-          businessesApproved: members.filter((u) => u.role === "business" && u.status === "approved").length,
-          businessesFounding: members.filter((u) => u.role === "business" && u.status === "approved" && businessAccessState(u) !== "active").length,
-          businessesActive: members.filter((u) => u.role === "business" && u.status === "approved" && businessAccessState(u) === "active").length,
+          // Build -434: same tester exclusion as the roster
+          // rows above (derived rows count the same real
+          // businesses only; demo records stay seeded, just
+          // uncounted).
+          businessesApproved: members.filter((u) => u.role === "business" && u.status === "approved" && !isTester(u)).length,
+          businessesFounding: members.filter((u) => u.role === "business" && u.status === "approved" && !isTester(u) && businessAccessState(u) !== "active").length,
+          businessesActive: members.filter((u) => u.role === "business" && u.status === "approved" && !isTester(u) && businessAccessState(u) === "active").length,
           areas: [],
           creatorsListed: approvedCreators.length,
           creatorsListedFromElsewhere: 0,
