@@ -61,7 +61,7 @@ if (prim) {
 }
 check("bar short label for the bookings tabs is Bookings", appJs.includes('"My Visits": "Bookings"') && appJs.includes('"Visits & Posts": "Bookings"'));
 check("admin phone bar set carries Requests in the assistant's slot", appJs.includes('["Home", "Applications", "Requests", "Stats", "Markets"]'));
-check("build stamp is 2026.12.18-443 in index.html (6 spots, no -442 left)", (indexHtml.match(/2026\.12\.18-443/g) || []).length === 6 && !indexHtml.includes("2026.12.18-442"));
+check("build stamp is 2026.12.18-444 in index.html (6 spots, no -443 left)", (indexHtml.match(/2026\.12\.18-444/g) || []).length === 6 && !indexHtml.includes("2026.12.18-443"));
 
 console.log(failures ? `\nverify-sig: ${failures} FAILURES` : "\nverify-sig: all checks pass");
 process.exit(failures ? 1 : 0);

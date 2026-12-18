@@ -3721,10 +3721,7 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
 .ob342-banner{position:relative;margin-top:16px;padding:16px}
 .ob342-x{position:absolute;top:10px;right:10px;width:28px;height:28px;border:0;border-radius:50%;background:var(--hover,#F7F7F4);color:var(--ink2,#6F6A61);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;line-height:1;z-index:1}
 .ob342-banner-top{display:flex;gap:12px;align-items:flex-start;padding-right:22px}
-.ob342-ava{flex:none;display:block;width:52px;height:52px}
-.ob342-ava .sig-ava{width:52px;height:52px}
-.ob342-ava img{width:52px;height:52px;border-radius:50%;object-fit:cover}
-.ob342-name{font-size:17px;font-weight:700;line-height:1.2}
+.ob342-banner-head{font-size:17px;font-weight:700;line-height:1.2;color:var(--ink,#171512);margin:0}
 .ob342-banner-text p{font-size:15px;line-height:1.45;color:#3C4043;margin-top:2px}
 .ob342-cta{display:block;width:100%;margin-top:14px;background:linear-gradient(92deg,#185BFF 0%,#0AA6C2 38%,#00B67A 72%,#22C55E 100%);color:#fff;border:0;border-radius:12px;padding:14px 16px;font:600 16px 'Inter',sans-serif;cursor:pointer;text-align:center}
 .ob342-card{position:relative;margin-top:14px;padding:18px 16px 10px}

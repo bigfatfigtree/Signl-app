@@ -80,16 +80,16 @@ for (const label of ["Add a profile photo", "Confirm your markets", "Add your au
   check(`router: exact step label "${label}"`, routerSrc.includes(`label: "${label}"`));
 }
 for (const copy of [
-  "I'm Maggie. I can walk you through getting set up, step by step.",
-  "I'm Maggie. I can help you get set up and find your first creators.",
-  "Walk me through it", "Getting started", "You're in.",
+  "We can walk you through getting set up, step by step.",
+  "We can help you get set up and find your first creators.",
+  "Walk me through first steps", "First steps", "Getting started", "You're in.",
   "Businesses here book you for your local audience, not your follower count.",
   "A finished profile is a bookable profile when your market launches.",
-  "Setup takes a few minutes, and Maggie can walk you through it.",
+  "Setup takes a few minutes, and we can walk you through it.",
   "Set up my profile", "Welcome to Magpie.",
   "Every creator is vetted and approved, with their real local numbers shown before you choose.",
   "Your first campaign is free. You still pay or comp the creator, Magpie takes nothing.",
-  "Maggie can walk you through setup in a few minutes.",
+  "We can walk you through setup in a few minutes.",
   "Set up my business",
 ]) {
   check(`client: exact render copy present: "${copy.slice(0, 44)}..."`, appJs.includes(copy));

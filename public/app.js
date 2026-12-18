@@ -30769,9 +30769,9 @@ function ob342BannerHtml(ob) {
   return `<div class="card ob342-banner" id="ob342-banner">
     <button type="button" class="ob342-x" aria-label="Dismiss" onclick="return ob342Dismiss('banner')">&#10005;</button>
     <div class="ob342-banner-top">
-      <div class="ob342-banner-text"><p>${esc(copy.bannerLine)}</p></div>
+      <div class="ob342-banner-text"><h3 class="ob342-banner-head">First steps</h3><p>${esc(copy.bannerLine)}</p></div>
     </div>
-    <button type="button" class="ob342-cta" onclick="return ob342Walk()">Walk me through it</button>
+    <button type="button" class="ob342-cta" onclick="return ob342Walk()">Walk me through first steps</button>
   </div>`;
 }
 function ob342CardHtml(ob) {
@@ -30788,18 +30788,27 @@ function ob342CardHtml(ob) {
     ${rows}
   </div>`;
 }
-function ob342HomeHtml(ob) { return ob342BannerHtml(ob) + ob342CardHtml(ob); }
+let ob342LastOb = null;
+function ob342HomeHtml(ob) { if (ob) ob342LastOb = ob; return ob342BannerHtml(ob) + ob342CardHtml(ob); }
 function ob342Dismiss(piece) {
   const el = document.getElementById(piece === "banner" ? "ob342-banner" : "ob342-card");
   if (el) el.remove();
   ob342Act(piece, "dismiss");
   return false;
 }
-// The banner CTA: open the Sig tab and ask the primed setup
-// question through the existing ask flow, flagged as a guided
-// setup ask so the deterministic guide answers it.
+// The banner CTA: walk the Getting Started checklist in
+// order. Each press lands on the first step that is not done
+// yet, on the exact screen (and field) where that step is
+// finished — the same deep links the checklist rows below
+// use. Back on Home, pressing it again advances the walk to
+// the next unfinished step. No assistant, no chat: the walk
+// is the checklist itself. Steps come from the freshest
+// onboarding block: the signed-in user payload when it
+// carries one, else the block this Home just rendered (the
+// business-home and founding-business payloads ride their
+// own blocks).
 function ob342Walk() {
-  const ob = state.user && state.user.onboarding;
+  const ob = (state.user && state.user.onboarding) || ob342LastOb;
   const next = ob && (ob.steps || []).find((st) => !st.done);
   if (next && next.dest) return sigLinkGo(next.dest);
   return go("dashboard", "Home");
