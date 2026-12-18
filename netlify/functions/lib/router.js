@@ -23754,7 +23754,7 @@ function onboardingStepsFor(user, opts = {}) {
     // record (Instagram, TikTok, or YouTube).
     const anyConnected = !!(c.platformSync && (c.platformSync.instagram || c.platformSync.tiktok || c.platformSync.youtube));
     steps = [
-      { id: "photo", label: "Add a profile photo", done: !!c.hasPhoto, dest: "cr-ob-photo" },
+      { id: "photo", label: "Add a profile photo", done: !!(c.hasPhoto || c.photoUrlExternal), dest: "cr-ob-photo" },
       { id: "markets", label: "Confirm your markets", done: !!c.audienceMarketsAsOf, dest: "cr-ob-markets" },
       { id: "audience", label: "Add your audience numbers or connect Instagram", done: audienceTotalOf(c) > 0 || igConnected, dest: "cr-ob-audience" },
       { id: "connect", label: "Connect Instagram or TikTok so your counts verify themselves", done: anyConnected, dest: "cr-ob-connect" },
@@ -40995,6 +40995,13 @@ async function route(event) {
       delete user.marketCandidates;
     }
     const ts = nowIso();
+    // Build -448: filing a real market here IS the "Confirm
+    // your markets" checklist step — its card's Save posts to
+    // this route, but the step's done test reads
+    // audienceMarketsAsOf, which only the audience-markets
+    // PATCH used to stamp. A creator could confirm here
+    // forever and the row never greened. The confirm stamps it.
+    if (!unlisted && user.creator) user.creator.audienceMarketsAsOf = ts;
     user.marketChangedAt = ts;
     user.updatedAt = ts;
     await store.set(`user:${user.id}`, user);

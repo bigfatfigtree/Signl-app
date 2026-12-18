@@ -1843,16 +1843,89 @@ function earnFindEl(ids, selector, firstEmpty) {
   return first;
 }
 
+// Build -448 (Jeff, 2026-12-18): the profile editor is tabbed
+// (Build -290) — five section groups, one visible at a time.
+// A deep link that only scrolls lands nowhere when its field
+// sits in a hidden group: every Getting Started row dropped
+// Jeff on the same Profile top ("keeps going to same place").
+// The landing helpers now REVEAL the target's own section
+// first (the same segment switch the strip's pills drive),
+// then scroll to it, flash it, and focus its field.
+function gs448SegForEl(el) {
+  if (!el || !el.closest) return null;
+  if (el.closest("#pf-photos") || el.closest("#p-gallery")) return "photos";
+  if (el.closest("#lane-controls")) return "rates";
+  if (el.closest("#pf-bio")) return "bio";
+  const groups = [["profile-basics", "basics"], ["pf-about", "about"], ["pf-links", "links"], ["pf-audience", "audience"], ["pf-create", "create"]];
+  for (const [gid, seg] of groups) { if (el.closest("#" + gid)) return seg; }
+  return null;
+}
+function gs448Reveal(el) {
+  // True when el is laid out. If el lives in a hidden profile
+  // editor group, switch the editor segment to el's own group
+  // (profileSegGo119 re-renders the strip + applies visibility).
+  if (!el) return false;
+  if (el.getClientRects().length) return true;
+  const wrap = document.getElementById("profile-edit-wrap");
+  if (!wrap || !wrap.contains(el)) return false;
+  const seg = gs448SegForEl(el);
+  if (seg && seg !== (state.profileSeg119 || "basics")) profileSegGo119(seg);
+  else profileSegApply290();
+  return el.getClientRects().length > 0;
+}
+function gs448Flash(el) {
+  if (!el || !el.classList) return;
+  el.classList.add("gs-flash448");
+  setTimeout(() => { try { el.classList.remove("gs-flash448"); } catch (e) { /* the flash is an enhancement */ } }, 3000);
+}
+// Land on an element (found by getEl) wherever it lives: reveal
+// its section, scroll it into view, flash it, and focus the
+// field focusEl() names when that field is itself visible.
+function gs448LandSection(getEl, opts) {
+  opts = opts || {};
+  let tries = 0;
+  const step = () => {
+    const el = getEl();
+    if (el) {
+      if (!el.getClientRects().length && !gs448Reveal(el)) { if (++tries < 40) setTimeout(step, 75); return; }
+      const se = (opts.scrollEl && opts.scrollEl()) || el;
+      (se || el).scrollIntoView({ behavior: "smooth", block: opts.block || "center" });
+      gs448Flash(opts.flashEl || el);
+      if (opts.focusEl) {
+        setTimeout(() => {
+          const fe = opts.focusEl();
+          if (fe && fe.getClientRects().length) { try { fe.focus({ preventScroll: true }); } catch (e) { /* focus is an enhancement */ } }
+        }, 300);
+      }
+      return;
+    }
+    if (++tries < 40) setTimeout(step, 75);
+  };
+  setTimeout(step, 60);
+}
+// Checklist-return arm (Build -448): a Getting Started deep
+// link sets state.gs448Return; the section's own save then
+// brings the creator back to the dashboard so they watch the
+// row turn green. One return per deep link.
+function gs448MaybeReturn() {
+  if (!state.gs448Return) return false;
+  state.gs448Return = false;
+  go("dashboard", "Dashboard");
+  return true;
+}
+
 function earnFocusWhenReady(ids, selector, firstEmpty) {
   let tries = 0;
   const step = () => {
     const el = earnFindEl(ids, selector, firstEmpty);
     if (el) {
+      if (!el.getClientRects().length && !gs448Reveal(el)) { if (++tries < 40) setTimeout(step, 75); return; }
       el.scrollIntoView({ behavior: "smooth", block: "center" });
-      setTimeout(() => { try { el.focus({ preventScroll: true }); } catch (e) { /* focus is an enhancement; the scroll already landed */ } }, 260);
+      gs448Flash(el.closest(".field") || el);
+      setTimeout(() => { try { el.focus({ preventScroll: true }); } catch (e) { /* focus is an enhancement; the scroll already landed */ } }, 280);
       return;
     }
-    if (++tries < 24) setTimeout(step, 75);
+    if (++tries < 40) setTimeout(step, 75);
   };
   setTimeout(step, 60);
 }
@@ -1861,8 +1934,13 @@ function earnScrollWhenReady(id) {
   let tries = 0;
   const step = () => {
     const el = document.getElementById(id);
-    if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-    if (++tries < 24) setTimeout(step, 75);
+    if (el) {
+      if (!el.getClientRects().length && !gs448Reveal(el)) { if (++tries < 40) setTimeout(step, 75); return; }
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      gs448Flash(el);
+      return;
+    }
+    if (++tries < 40) setTimeout(step, 75);
   };
   setTimeout(step, 60);
 }
@@ -14311,6 +14389,13 @@ async function galleryOp(run) {
       state.user.creator.photoCount = data.photoCount;
       state.user.creator.hasPhoto = data.photoCount > 0;
     }
+    // Build -448: the Getting Started card renders from
+    // state.user.onboarding, which a photo op never refreshed —
+    // a creator could add their photo, come back to the
+    // checklist, and find the row still unchecked on the stale
+    // copy. Adopt the fresh signed-in payload (the established
+    // /auth/me pattern) so the card sees the save.
+    try { const me = await api("GET", "/auth/me"); if (me && me.user) state.user = me.user; } catch (e) { /* the local patch above already carries the photo state */ }
     state.galleryV = (state.galleryV || 0) + 1;
     const host = document.getElementById("p-gallery");
     if (host && state.user) host.innerHTML = galleryHtml(state.user);
@@ -14326,7 +14411,9 @@ function galleryAddPhoto(input) {
   const reader = new FileReader();
   reader.onload = () => {
     const slot = galleryCountOf(state.user.creator || {});
-    galleryOp(() => api("POST", "/me/photo", { dataUrl: reader.result, slot }));
+    // Build -448: on a checklist walk, a landed photo returns
+    // to the dashboard so the photo row turns green.
+    galleryOp(() => api("POST", "/me/photo", { dataUrl: reader.result, slot })).then((ok) => { if (ok) gs448MaybeReturn(); });
   };
   reader.onerror = () => {
     const err = document.getElementById("gallery-err");
@@ -19365,9 +19452,13 @@ function payoutExplainerHtml() {
   </div>`;
 }
 function payoutsStepHtml(c) {
-  // The paid lane is "on" exactly when a rate is listed, the
-  // same derivation the lane control itself uses.
-  if (!laneRateOf(c || {})) return "";
+  // Build -448: the payout block used to render only once a
+  // rate was listed — which left the Getting Started payout
+  // step with NO destination at all for a creator who had not
+  // set rates yet (its row landed on the rates and stopped).
+  // The checklist treats payout as its own step, completable
+  // in any order (Stripe setup never needed a rate), so the
+  // block now renders with the lane controls unconditionally.
   const p = c.payouts || { status: "not_started", ready: false, missing: [] };
   // Build -98 (11h): before a creator's FIRST payout setup, and
   // only until they tap Got it, the step carries the explainer:
@@ -19394,16 +19485,16 @@ function payoutsStepHtml(c) {
     </div>`;
   }
   if (!paymentsLive()) {
-    return `<div class="lane-payouts"><div class="lrow lane-row"><div><span class="lname">Payouts</span><span class="lline"> — setup opens when the paid lane goes live. Comp visits never need it.</span></div></div>${explainer98}</div>`;
+    return `<div class="lane-payouts" id="lane-payouts"><div class="lrow lane-row"><div><span class="lname">Payouts</span><span class="lline"> — setup opens when the paid lane goes live. Comp visits never need it.</span></div></div>${explainer98}</div>`;
   }
   if (p.ready) {
-    return `<div class="lane-payouts"><div class="lrow lane-row"><div><span class="lname">Payouts</span><span class="lline"> — <span class="badge ok">Payouts ready</span></span></div></div><p class="small muted">Paid bookings pay out to your bank within 48 hours after you complete the booking.</p></div>`;
+    return `<div class="lane-payouts" id="lane-payouts"><div class="lrow lane-row"><div><span class="lname">Payouts</span><span class="lline"> — <span class="badge ok">Payouts ready</span></span></div></div><p class="small muted">Paid bookings pay out to your bank within 48 hours after you complete the booking.</p></div>`;
   }
   if (p.status === "pending" || p.status === "restricted") {
     const missing = (p.missing || []).length ? ` Stripe still needs: ${esc(p.missing.join(", "))}.` : "";
-    return `<div class="lane-payouts"><div class="lrow lane-row"><div><span class="lname">Payouts</span><span class="lline"> — almost there.${missing}</span></div></div><button type="button" class="btn small-btn" onclick="return startPayoutSetup()">Finish payout setup</button><p class="small muted">Your first payout can take longer while Stripe verifies you.</p></div>`;
+    return `<div class="lane-payouts" id="lane-payouts"><div class="lrow lane-row"><div><span class="lname">Payouts</span><span class="lline"> — almost there.${missing}</span></div></div><button type="button" class="btn small-btn" onclick="return startPayoutSetup()">Finish payout setup</button><p class="small muted">Your first payout can take longer while Stripe verifies you.</p></div>`;
   }
-  return `<div class="lane-payouts"><div class="lrow lane-row"><div><span class="lname">Payouts</span><span class="lline"> — not set up. You can be booked at your rate, but the money cannot reach your bank until this is done.</span></div></div>${explainer98}<button type="button" class="btn small-btn" onclick="return startPayoutSetup()">Set up payouts</button><p class="small muted">Two minutes on Stripe's secure pages: your bank details go to Stripe, never to Magpie. Your first payout can take longer while Stripe verifies you.</p></div>`;
+  return `<div class="lane-payouts" id="lane-payouts"><div class="lrow lane-row"><div><span class="lname">Payouts</span><span class="lline"> — not set up. You can be booked at your rate, but the money cannot reach your bank until this is done.</span></div></div>${explainer98}<button type="button" class="btn small-btn" onclick="return startPayoutSetup()">Set up payouts</button><p class="small muted">Two minutes on Stripe's secure pages: your bank details go to Stripe, never to Magpie. Your first payout can take longer while Stripe verifies you.</p></div>`;
 }
 async function startPayoutSetup() {
   try {
@@ -19545,7 +19636,7 @@ function laneOpenRateEntry(msg) {
 function laneTogglePaid(input) {
   if (!input.checked) { laneSave({ paidRate: null }); return true; }
   const rate = laneRateOf(state.user.creator || {}) || laneTypedRate();
-  if (rate && rate >= ownPaidFloor()) { laneSave({ paidRate: rate }); return true; }
+  if (rate && rate >= ownPaidFloor()) { laneSave({ paidRate: rate }).then((ok) => { if (ok) gs448MaybeReturn(); }); return true; }
   laneOpenRateEntry(`Set a rate (min ${ownCurrencySymbol()}${ownPaidFloor()}), then tap Save rate — paid bookings turn on.`);
   return true;
 }
@@ -19557,7 +19648,9 @@ function laneRateSave() {
     if (inp) inp.focus();
     return false;
   }
-  laneSave({ paidRate: Math.round(v * 100) / 100 });
+  // Build -448: on a checklist walk, a landed rate save
+  // returns to the dashboard so the rates row turns green.
+  laneSave({ paidRate: Math.round(v * 100) / 100 }).then((ok) => { if (ok) gs448MaybeReturn(); });
   return false;
 }
 function laneRateAuto() {
@@ -20802,6 +20895,9 @@ async function doUpdateCreator(e) {
       }
     }
     loadMyScore();
+    // Build -448: a checklist deep link brought them here —
+    // the save returns them to the dashboard checklist.
+    gs448MaybeReturn();
   } catch (err) {
     submitBusy(form, false);
     const errEl = document.getElementById("form-error");
@@ -20844,6 +20940,9 @@ async function saveProfileMarket() {
       ? `Saved. Your market is now ${nu.market}. Add your ${nu.market} local audience % in the form below so businesses there can find you.`
       : `Saved. Your market is now ${nu.market}, and your audience numbers moved with you.`;
     render();
+    // Build -448: on a checklist walk, the market save returns
+    // to the dashboard so the markets row turns green.
+    gs448MaybeReturn();
   } catch (e) {
     if (note) note.innerHTML = `<span style="color:#B3261E">${esc(e.message)}</span>`;
   }
@@ -25280,6 +25379,10 @@ function sigLinkGo(dest) {
   // Build -102: a same-origin path dest (a public roster page)
   // opens as a page, in a new tab so the dashboard stays put.
   if (typeof dest === "string" && dest.startsWith("/roster/")) { window.open(dest, "_blank", "noopener"); return false; }
+  // Build -448: a checklist deep link arms the return — when
+  // the step's own save lands, the creator comes back to the
+  // dashboard and watches the row turn green.
+  if (typeof dest === "string" && dest.indexOf("cr-ob-") === 0) state.gs448Return = true;
   switch (dest) {
     case "biz-home": return go("dashboard", "Home");
     case "biz-results": return go("dashboard", "Analytics");
@@ -25316,12 +25419,17 @@ function sigLinkGo(dest) {
     // Build -342: Getting Started step walks land on the exact
     // Profile section where the step is done (the earn-row deep
     // link mechanics: go, then scroll/focus when ready).
-    case "cr-ob-photo": go("dashboard", "Profile"); earnScrollWhenReady("p-gallery"); return false;
+    // Build -448: each walk now lands on the step's OWN section
+    // of the tabbed editor — the section is revealed (its
+    // segment switched on), scrolled into view, flashed, and
+    // its first control focused. Payout lands on the payout
+    // block itself (its own anchor), never the rates above it.
+    case "cr-ob-photo": go("dashboard", "Profile"); gs448LandSection(() => document.getElementById("pf-photos"), { focusEl: () => document.querySelector("#p-gallery input[type=file]") }); return false;
     case "cr-ob-markets": go("dashboard", "Profile"); earnFocusWhenReady(["p-market"], null, false); return false;
     case "cr-ob-audience": go("dashboard", "Profile"); earnFocusWhenReady(EARN_STACK_IDS, null, true); return false;
-    case "cr-ob-connect": go("dashboard", "Profile"); earnScrollWhenReady("connected-accounts"); return false;
-    case "cr-ob-rates": go("dashboard", "Profile"); earnFocusWhenReady(["lane-rate", "lane-controls"], null, false); return false;
-    case "cr-ob-payout": go("dashboard", "Profile"); earnScrollWhenReady("lane-controls"); return false;
+    case "cr-ob-connect": go("dashboard", "Profile"); gs448LandSection(() => document.getElementById("connected-accounts"), { focusEl: () => document.querySelector("#connected-accounts button, #connected-accounts a.btn") }); return false;
+    case "cr-ob-rates": go("dashboard", "Profile"); gs448LandSection(() => document.getElementById("lane-controls"), { scrollEl: () => { const row = document.getElementById("lane-rate-row"); if (row && row.getClientRects().length) return row; const paid = document.getElementById("lane-paid"); return paid ? (paid.closest(".lrow") || paid) : null; }, focusEl: () => { const row = document.getElementById("lane-rate-row"); return (row && row.getClientRects().length) ? document.getElementById("lane-rate") : document.getElementById("lane-paid"); } }); return false;
+    case "cr-ob-payout": go("dashboard", "Profile"); gs448LandSection(() => document.getElementById("lane-payouts"), { focusEl: () => document.querySelector("#lane-payouts button") }); return false;
     // Build -383: the notifications Getting started steps land
     // on the exact editor field each step is finished in.
     case "cr-ob-handles": go("dashboard", "Profile"); earnFocusWhenReady(["p-handle", "p-tiktok"], null, false); return false;
