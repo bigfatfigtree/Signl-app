@@ -154,7 +154,7 @@ console.log("unified hamburger: cross-shell wiring");
   check("identity lines: pilot is Impact Portal, recruiter is Recruiter, business founding names the place",
     isl.includes('"Impact Portal"') && isl.includes('"Recruiter"') && isl.includes("foundingBizPlace(u)"));
   const row = fnWindow("hamburgerRowHtml137");
-  check("rows render value words on the right edge, no tag pills (Jeff 2026-12-18: blue pills removed)", row.includes("r.status") && !row.includes("r.tag") && !app.includes("ev219-tag"));
+  check("rows render no blue annotation: no status text, no tag pills (Jeff 2026-12-18: pills AND blue status text removed)", !row.includes("r.status") && !row.includes("r.tag") && !app.includes("ev125-status") && !app.includes("ev219-tag"));
   check("tag pill style exists", css.includes(".ev219-tag"));
   check("no em dash in any new hamburger copy", !ham.includes("—"));
   const mp = fnWindow("menuPrimary193");

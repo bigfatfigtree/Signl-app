@@ -4085,7 +4085,7 @@ function everythingRowHtml125(r) {
   // are FLAT — one line icon and one single-line label. No
   // description line, no chevron. Badges and standing status
   // still ride the row's right edge.
-  const inner = `<span class="more-ic">${bnIcon(r.icon || "more")}</span><span class="more-tx"><span class="more-label">${esc(r.label)}</span></span>${r.badge ? `<span class="tab-badge inline">${r.badge > 99 ? "99+" : r.badge}</span>` : ""}${r.status ? `<span class="ev125-status">${esc(r.status)}</span>` : ""}`;
+  const inner = `<span class="more-ic">${bnIcon(r.icon || "more")}</span><span class="more-tx"><span class="more-label">${esc(r.label)}</span></span>${r.badge ? `<span class="tab-badge inline">${r.badge > 99 ? "99+" : r.badge}</span>` : ""}`;
   const onCls189 = r.tab && r.tab === state.tab ? " row-on187" : "";
   if (r.href) return `<a class="more-row ev125-row${onCls189}" href="${esc(r.href)}" onclick="closeEverything125()">${inner}</a>`;
   const act = r.act || `return go('dashboard','${r.tab}')`;
@@ -4412,7 +4412,7 @@ function hamburgerRowHtml137(r) {
     return `<button type="button" class="more-row ev125-row nav-locked187" aria-disabled="true" onclick="closeHamburger137(); return navLockedTap187('${lock187}')">${innerL}</button>`;
   }
   // Build -193: flat rows, same treatment as everythingRowHtml125.
-  const inner = `<span class="more-ic">${bnIcon(r.icon || "more")}</span><span class="more-tx"><span class="more-label">${esc(r.label)}</span></span>${r.badge ? `<span class="tab-badge inline">${r.badge > 99 ? "99+" : r.badge}</span>` : ""}${r.status ? `<span class="ev125-status">${esc(r.status)}</span>` : ""}`;
+  const inner = `<span class="more-ic">${bnIcon(r.icon || "more")}</span><span class="more-tx"><span class="more-label">${esc(r.label)}</span></span>${r.badge ? `<span class="tab-badge inline">${r.badge > 99 ? "99+" : r.badge}</span>` : ""}`;
   const onCls187 = r.tab && r.tab === state.tab ? " row-on187" : "";
   if (r.href) return `<a class="more-row ev125-row${onCls187}" href="${esc(r.href)}"${r.ext ? ` target="_blank" rel="noopener"` : ""} onclick="closeHamburger137()">${inner}</a>`;
   const act = r.act || `return go('dashboard','${r.tab}')`;
@@ -4607,7 +4607,7 @@ function bdMenuTap168() {
 function bdDrawerRowHtml168(r) {
   // Build -193: flat rows in the Biz Dev drawer too — icon and
   // one label, active destination carries the soft pill.
-  const inner = `<span class="more-ic">${bnIcon(r.icon || "more")}</span><span class="more-tx"><span class="more-label">${esc(r.label)}</span></span>${r.badge ? `<span class="tab-badge inline">${r.badge > 99 ? "99+" : r.badge}</span>` : ""}${r.status ? `<span class="ev125-status">${esc(r.status)}</span>` : ""}`;
+  const inner = `<span class="more-ic">${bnIcon(r.icon || "more")}</span><span class="more-tx"><span class="more-label">${esc(r.label)}</span></span>${r.badge ? `<span class="tab-badge inline">${r.badge > 99 ? "99+" : r.badge}</span>` : ""}`;
   const onCls193 = r.tab && r.tab === state.tab ? " row-on187" : "";
   return `<button type="button" class="more-row ev125-row${onCls193}" onclick="closeBdDrawer168(); ${r.act}">${inner}</button>`;
 }
