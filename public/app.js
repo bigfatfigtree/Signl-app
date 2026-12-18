@@ -4152,6 +4152,7 @@ function hamburgerGroups137() {
         R("home", "Home", "Your highlights and next steps", "Dashboard"),
         ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("eye", "Creator Tools", "See how brands find you", "CreatorTools"),
+        Object.assign(R("deck", "Share Card", "Your numbers on one good-looking card", "CreatorTools"), { act: "return scOpenShareCard440()" }),
         R("deck", "My offers", "Invites and deals you are working on", "Offers", { badge: wc.crInvites != null ? wc.crInvites : (b.offers || 0) }),
         R("calendar", "Visits", "Your visits and post deadlines", "My Visits", { badge: wc.crVisits || 0 }),
         Object.assign(R("heart", "Saved", "Your saved businesses and offers", "Favorites"), { act: "return openSaved226()" }),
@@ -25560,6 +25561,13 @@ function ctGoView434(view) {
   ctRender434();
   try { window.scrollTo(0, 0); } catch (e) { /* scroll is cosmetic */ }
   return false;
+}
+// Build -440: the drawer's Share Card row deep-links straight
+// into the card editor: set the Creator Tools view first, then
+// enter the tab, and its first render is the editor itself.
+function scOpenShareCard440() {
+  state.ctView434 = "sharecard";
+  return go('dashboard', 'CreatorTools');
 }
 function ctGoPlay434(idx) {
   state.ctPlay434 = idx;
@@ -50665,12 +50673,12 @@ function sc437StatCells437(kind) {
 }
 function sc437HlHtml() {
   const s = sc437S, d = sc437D, t = SC437_THEMES[s.theme], hero = sc437HeroVal();
-  const cells = sc437StatCells437("grid").map((c) => `<div class="sccv-hl-cell"><div class="sccv-hl-cv2 ${c.small ? "sm" : ""} ${c.grad ? "grad" : ""}">${sc437Esc(c.v)}</div><div class="sccv-hl-cl">${sc437Esc(c.l)}</div></div>`).join("");
+  const cells = sc437StatCells437("grid").map((c) => `<div class="sccv-hl-cell"><div class="v ${c.small ? "small" : ""} ${c.grad ? "grad" : ""}">${sc437Esc(c.v)}</div><div class="l">${sc437Esc(c.l)}</div></div>`).join("");
   const foot = sc437FoundingOn() ? `<div class="sccv-hl-foot">One of the first creators picked${d.city ? ` in ${sc437Esc(d.city)}` : ""}. Bookable on Magpie.</div>` : "";
   return `<div class="sccv-hl-photo">${sc437PhotoHtml("", 380)}</div><div class="sccv-hl-shade"></div>
     <img class="sccv-hl-logo" src="/assets/logo-white.png" alt="Magpie">
     <div class="sccv-hl-body">
-      <div class="sccv-hl-kick" style="color:${t.stops[1]}">${sc437FoundingOn() ? "FOUNDING CREATOR" : "MAGPIE CREATOR"}${s.show.city && d.city ? ` &middot; ${sc437Esc(d.city.toUpperCase())}` : ""}</div>
+      <div class="sccv-hl-kicker" style="color:${t.stops[1]}">${sc437FoundingOn() ? "FOUNDING CREATOR" : "MAGPIE CREATOR"}${s.show.city && d.city ? ` &middot; ${sc437Esc(d.city.toUpperCase())}` : ""}<span class="sccv-hl-url">magpielocal.com</span></div>
       <div class="sccv-hl-name">${sc437NameLines().map(sc437Esc).join("<br>")}</div>
       <div class="sccv-hl-handle">@${sc437Esc(d.handle)}${s.show.city && d.city ? ` <span>&middot; ${sc437Esc(d.city)}</span>` : ""}</div>
       <div class="sccv-hl-rule"></div>
@@ -50688,17 +50696,17 @@ function sc437BbHtml() {
   if (s.show.reach && d.reach != null && s.hero !== "reach") rows.push({ l: "LOCAL REACH", v: sc437Fmt(d.reach) });
   if (s.show.niche && s.niche) rows.push({ l: "NICHE", v: s.niche.toUpperCase(), txt: true });
   if (s.show.platforms && s.platforms.length) rows.push({ l: "PLATFORMS", v: sc437PlatShort(), txt: true });
-  const rowsHtml = rows.slice(0, 5).map((r) => `<div class="sccv-bb-srow ${r.hero ? "hero" : ""}"><span class="sccv-bb-sl">${sc437Esc(r.l)}</span><span class="sccv-bb-sv ${r.hero ? "grad" : ""} ${r.txt ? "txt" : ""}">${sc437Esc(r.v)}</span></div>`).join("");
-  const seal = sc437FoundingOn() ? `<div class="sccv-bb-seal gradbg"><span>FOUNDING</span><b>#${d.founding}</b><span>CREATOR</span></div>` : "";
-  return `${s.format === "story" ? `<div class="sccv-bb-topnote">THE OFFICIAL CREATOR CARD</div>` : ""}
-    <div class="sccv-bb-cardbg"><div class="sccv-bb-card">
-      <div class="sccv-bb-chead"><img src="/assets/logo-white.png" alt="Magpie"></div>
+  const rowsHtml = rows.slice(0, 5).map((r) => `<div class="sccv-bb-row ${r.hero ? "sccv-bb-hero" : ""}"><span class="sl">${sc437Esc(r.l)}</span><span class="sv ${r.hero ? "grad" : ""} ${r.txt ? "txt" : ""}">${sc437Esc(r.v)}</span></div>`).join("");
+  const seal = sc437FoundingOn() ? `<div class="sccv-bb-seal gradbg"><span class="s1">FOUNDING</span><span class="s2">#${d.founding}</span><span class="s3">CREATOR</span></div>` : "";
+  return `<div class="sccv-bb-stage">${s.format === "story" ? `<div class="sccv-bb-topnote">THE OFFICIAL CREATOR CARD</div>` : ""}
+    <div class="sccv-bb-card"><div class="sccv-bb-inner">
+      <div class="sccv-bb-chead"><img class="sccv-bb-clogo" src="/assets/logo-white.png" alt="Magpie"></div>
       <div class="sccv-bb-team">${sc437Esc((d.city || "MAGPIE").toUpperCase())} &middot; ${sc437FoundingOn() ? "FOUNDING CREATOR" : "CREATOR"}</div>
       <div class="sccv-bb-frame">${sc437PhotoHtml("", 300)}${seal}</div>
-      <div class="sccv-bb-plate gradbg"><div class="sccv-bb-pname">${sc437Esc(d.name.toUpperCase())}</div><div class="sccv-bb-psub">@${sc437Esc(d.handle)}${s.show.niche && s.niche ? ` &middot; ${sc437Esc(s.niche)}` : ""}</div></div>
+      <div class="sccv-bb-nameplate"><div class="sccv-bb-npname">${sc437Esc(d.name.toUpperCase())}</div><div class="sccv-bb-npsub">@${sc437Esc(d.handle)}${s.show.niche && s.niche ? ` &middot; ${sc437Esc(s.niche)}` : ""}</div></div>
       <div class="sccv-bb-stats">${rowsHtml}</div>
-      <div class="sccv-bb-cfoot"><span>MAGPIE &middot; EST. MMXXVI</span><span class="r">BOOKABLE ON MAGPIE</span></div>
-    </div></div>`;
+      <div class="sccv-bb-cfoot"><span class="l">MAGPIE &middot; EST. MMXXVI</span><span class="c">magpielocal.com</span><span class="r">BOOKABLE ON MAGPIE</span></div>
+    </div></div></div>`;
 }
 function sc437NnHtml() {
   const s = sc437S, d = sc437D;
@@ -50706,7 +50714,7 @@ function sc437NnHtml() {
   if (s.show.followers) stats.push({ v: sc437Fmt(d.total), l: "FOLLOWERS" });
   if (s.show.reach && d.reach != null) stats.push({ v: sc437Fmt(d.reach), l: "LOCAL REACH" });
   if (sc437FoundingOn()) stats.push({ v: `#${d.founding}`, l: "FOUNDING" });
-  const statsHtml = stats.slice(0, 3).map((c) => `<div class="sccv-nn-stat"><div class="sccv-nn-sv">${sc437Esc(c.v)}</div><div class="sccv-nn-sl">${sc437Esc(c.l)}</div></div>`).join("");
+  const statsHtml = stats.slice(0, 3).map((c) => `<div class="sccv-nn-stat"><div class="v">${sc437Esc(c.v)}</div><div class="l">${sc437Esc(c.l)}</div></div>`).join("");
   return `<div class="sccv-nn-photo">${sc437PhotoHtml("", 380)}</div><div class="sccv-nn-shade"></div>
     <div class="sccv-nn-star s1">&#9733;</div><div class="sccv-nn-star s2">&#9733;</div>
     <img class="sccv-nn-logo" src="/assets/logo-white.png" alt="Magpie">
@@ -50717,6 +50725,7 @@ function sc437NnHtml() {
       ${statsHtml ? `<div class="sccv-nn-stats">${statsHtml}</div>` : ""}
       <div class="sccv-nn-sub">Most Likely to <b>Get Booked</b>${s.show.niche && s.niche ? ` &middot; ${sc437Esc(s.niche)}` : ""}</div>
     </div>
+    <div class="sccv-nn-url">magpielocal.com</div>
     ${s.format === "story" ? `<div class="sccv-nn-foot">MAGPIE &middot; FOUNDING CLASS OF 2026</div>` : ""}`;
 }
 function sc437WrHtml() {
@@ -50727,17 +50736,17 @@ function sc437WrHtml() {
   if (sc437FoundingOn()) rows.push({ l: "FOUNDING CREATOR", v: `#${d.founding}` });
   if (s.show.niche && s.niche) rows.push({ l: "TOP NICHE", v: s.niche.toUpperCase(), txt: true });
   if (s.show.platforms && s.platforms.length) rows.push({ l: "TOP PLATFORMS", v: sc437PlatShort(), txt: true });
-  const rowsHtml = rows.slice(0, 4).map((r) => `<div class="sccv-wr-srow"><span class="sccv-wr-sl">${sc437Esc(r.l)}</span><span class="sccv-wr-sv ${r.txt ? "txt" : ""}">${sc437Esc(r.v)}</span></div>`).join("");
-  return `<div class="sccv-wr-top"><img src="/assets/logo-white.png" alt="Magpie"><span class="sccv-wr-chip">2026 WRAPPED</span></div>
-    <div class="sccv-wr-photocard">${sc437PhotoHtml("", 340)}<div class="sccv-wr-pshade"></div>
+  const rowsHtml = rows.slice(0, 4).map((r) => `<div class="sccv-wr-row"><span class="sl">${sc437Esc(r.l)}</span><span class="sv ${r.txt ? "txt" : ""}">${sc437Esc(r.v)}</span></div>`).join("");
+  return `<div class="sccv-wr-topbar"><img class="sccv-wr-logo" src="/assets/logo-white.png" alt="Magpie"><span class="sccv-wr-chip">2026 WRAPPED</span></div>
+    <div class="sccv-wr-photocard">${sc437PhotoHtml("", 340)}
       <div class="sccv-wr-pname">${sc437NameLines().map(sc437Esc).join("<br>")}<span>@${sc437Esc(d.handle)}${s.show.city && d.city ? ` &middot; ${sc437Esc(d.city)}` : ""}</span></div></div>
     <div class="sccv-wr-body">
-      <div class="sccv-wr-kick" style="color:${t.stops[1]}">YOUR YEAR IN ONE CARD</div>
+      <div class="sccv-wr-kicker" style="color:${t.stops[1]}">YOUR YEAR IN ONE CARD</div>
       <div class="sccv-wr-bignum grad">${sc437Esc(hero.num)}</div>
       <div class="sccv-wr-biglabel">${sc437Esc(hero.label)}</div>
       ${rowsHtml ? `<div class="sccv-wr-stack">${rowsHtml}</div>` : ""}
     </div>
-    ${s.format === "story" ? `<div class="sccv-wr-dots"><i></i><i></i><i></i><i></i><i class="on"></i></div><div class="sccv-wr-btag">THE SUMMARY CARD &middot; MAGPIE</div>` : ""}`;
+    ${s.format === "story" ? `<div class="sccv-wr-burl-story">magpielocal.com</div><div class="sccv-wr-bottom"><div class="sccv-wr-dots"><i></i><i></i><i></i><i></i><i class="on"></i></div><div class="sccv-wr-btag">THE SUMMARY CARD &middot; MAGPIE</div></div>` : `<div class="sccv-wr-burl">magpielocal.com</div>`}`;
 }
 function sc437SxHtml() {
   const s = sc437S, d = sc437D, t = SC437_THEMES[s.theme];
@@ -50746,8 +50755,8 @@ function sc437SxHtml() {
   if (s.show.reach && d.reach != null) facts.push({ v: sc437Fmt(d.reach), l: "LOCAL REACH" });
   if (sc437FoundingOn()) facts.push({ v: `#${d.founding}`, l: "FOUNDING" });
   if (s.show.platforms && s.platforms.length) facts.push({ v: sc437PlatShort(), l: "FIND THEM ON", small: true });
-  const factsHtml = facts.slice(0, 4).map((f) => `<div class="sccv-sx-fact"><div class="sccv-sx-fv ${f.small ? "sm" : ""}">${sc437Esc(f.v)}</div><div class="sccv-sx-fl">${sc437Esc(f.l)}</div></div>`).join("");
-  const burst = (cls, big, small) => `<div class="sccv-sx-burst ${cls}" style="background:${t.pop}"><div class="sccv-sx-bv">${big}</div><div class="sccv-sx-bl">${small}</div></div>`;
+  const factsHtml = facts.slice(0, 4).map((f) => `<div class="sccv-sx-fact"><div class="fv ${f.small ? "sm" : ""}">${sc437Esc(f.v)}</div><div class="fl">${sc437Esc(f.l)}</div></div>`).join("");
+  const burst = (cls, big, small) => `<div class="sccv-sx-burst ${cls}" style="background:${t.pop}"><div class="bv">${big}</div><div class="bl">${small}</div></div>`;
   const b1 = sc437FoundingOn() ? burst("b1", `#${d.founding}`, "FOUNDING<br>CREATOR") : (d.reach != null ? burst("b1", sc437Fmt(d.reach), "LOCAL<br>REACH") : "");
   const b2 = burst("b2", sc437Fmt(d.total), "TOTAL<br>FOLLOWERS");
   const copy = `A familiar face${d.city ? ` around <b>${sc437Esc(d.city)}</b>` : ""} and one of the first names local businesses ask for. ${sc437Esc(d.first)} posts where ${sc437Esc(d.city || "town")} actually lives${s.show.niche && s.niche ? `, covering <b>${sc437Esc(s.niche)}</b>` : ""}, and the audience shows up. Now booking on Magpie.`;
@@ -50758,7 +50767,7 @@ function sc437SxHtml() {
       <div class="sccv-sx-photowrap">${sc437PhotoHtml("sccv-sx-photo", 340)}${b1}${b2}</div>
       <p class="sccv-sx-copy">${copy}</p>
       ${factsHtml ? `<div class="sccv-sx-facts">${factsHtml}</div>` : ""}
-      <div class="sccv-sx-foot"><img src="/assets/logo-white.png" alt="Magpie"><span class="sccv-sx-ftag">Book local first.</span></div>
+      <div class="sccv-sx-foot"><img class="sccv-sx-flogo" src="/assets/logo-white.png" alt="Magpie"><span class="sccv-sx-furl">magpielocal.com</span><span class="sccv-sx-ftag">Book local first.</span></div>
     </div>`;
 }
 function sc437CardHtml() {
@@ -51058,6 +51067,10 @@ function sc437DrawHl(ctx, R) {
   const X = 64, W = 952;
   const kick = `${sc437FoundingOn() ? "FOUNDING CREATOR" : "MAGPIE CREATOR"}${s.show.city && d.city ? " \u00B7 " + d.city.toUpperCase() : ""}`;
   sc437T(ctx, kick, X, y + (feed ? 23 : 25) * 0.82, `700 ${feed ? 23 : 25}px Inter, sans-serif`, t.stops[1], "left", 6);
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 6;
+  sc437T(ctx, "magpielocal.com", X + W, y + (feed ? 23 : 25) * 0.82, "700 22px Inter, sans-serif", "rgba(255,255,255,.75)", "right", 1);
+  ctx.restore();
   y += (feed ? 30 : 32) + (feed ? 14 : 18);
   nameLines.forEach((ln) => { sc437T(ctx, ln, X, y + nameSize * 0.8, `${nameSize}px Anton, sans-serif`, "#ffffff", "left", 0); y += nameLH; });
   y += feed ? 16 : 20;
@@ -51172,8 +51185,9 @@ function sc437DrawBb(ctx, R) {
     cy += rowH;
   });
   cy += 20;
-  sc437T(ctx, "MAGPIE \u00B7 EST. MMXXVI", cx, cy + 17, "700 21px Inter, sans-serif", "rgba(255,255,255,.55)", "left", 4);
-  sc437T(ctx, "BOOKABLE ON MAGPIE", cx + cw, cy + 17, "700 21px Inter, sans-serif", t.stops[1], "right", 4);
+  sc437T(ctx, "MAGPIE \u00B7 EST. MMXXVI", cx, cy + 17, "700 19px Inter, sans-serif", "rgba(255,255,255,.55)", "left", 2);
+  sc437T(ctx, "magpielocal.com", ix + iw / 2, cy + 17, "700 19px Inter, sans-serif", "rgba(255,255,255,.55)", "center", 2);
+  sc437T(ctx, "BOOKABLE ON MAGPIE", cx + cw, cy + 17, "700 19px Inter, sans-serif", t.stops[1], "right", 2);
 }
 
 function sc437DrawNn(ctx, R) {
@@ -51257,6 +51271,7 @@ function sc437DrawNn(ctx, R) {
   sc437T(ctx, s1, sx, y + 20, sf, "rgba(255,255,255,.85)", "left", 0); sx += ctx.measureText(s1).width;
   sc437T(ctx, s2, sx, y + 20, sf, "#ffd94d", "left", 0); sx += ctx.measureText(s2).width;
   if (s3) sc437T(ctx, s3, sx, y + 20, sf, "rgba(255,255,255,.85)", "left", 0);
+  sc437T(ctx, "magpielocal.com", 540, feed ? H - 34 : H - 92, "600 20px Inter, sans-serif", "rgba(255,255,255,.5)", "center", 3);
   if (!feed) sc437T(ctx, "MAGPIE \u00B7 FOUNDING CLASS OF 2026", 540, H - 50, "600 22px Inter, sans-serif", "rgba(255,255,255,.5)", "center", 4);
 }
 
@@ -51343,7 +51358,10 @@ function sc437DrawWr(ctx, R) {
       ctx.beginPath(); ctx.arc(64 + i * 30, H - 59, 7.5, 0, Math.PI * 2);
       ctx.fillStyle = i === 4 ? "#ffffff" : "rgba(255,255,255,.35)"; ctx.fill();
     }
+    sc437T(ctx, "magpielocal.com", 540, H - 110, "700 20px Inter, sans-serif", "rgba(255,255,255,.55)", "center", 3);
     sc437T(ctx, "THE SUMMARY CARD \u00B7 MAGPIE", 1016, H - 52, "700 21px Inter, sans-serif", "rgba(255,255,255,.65)", "right", 4);
+  } else {
+    sc437T(ctx, "magpielocal.com", 540, H - 24, "700 20px Inter, sans-serif", "rgba(255,255,255,.55)", "center", 3);
   }
 }
 
@@ -51486,6 +51504,7 @@ function sc437DrawSx(ctx, R) {
   const footH = 98, footY = H - footH;
   ctx.fillStyle = "#12294d"; ctx.fillRect(0, footY, 1080, footH);
   if (R.logos.white) ctx.drawImage(R.logos.white, 64, footY + (footH - 57) / 2, 200, 57);
+  sc437T(ctx, "magpielocal.com", 540, footY + 60, "700 21px Inter, sans-serif", "#f3e9d2", "center", 2);
   sc437T(ctx, "Book local first.", 1016, footY + 60, "italic 27px Fraunces, serif", "#f3e9d2", "right", 0);
 }
 

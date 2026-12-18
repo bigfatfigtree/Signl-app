@@ -4384,6 +4384,13 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
 /* ================= Build -437: Share Card (Creator Tools) ================= */
 .sc437-layout{display:grid;grid-template-columns:minmax(300px,460px) 1fr;gap:22px;align-items:start;}
 @media (max-width:900px){.sc437-layout{grid-template-columns:1fr;}}
+/* Build -440: grid items must be allowed to shrink below their
+   content's min-content size, or the template-thumbnail row
+   (5 x 92px + gaps) forces the single phone column to ~550px
+   and the whole editor renders wider than the phone. */
+.sc437-layout>*{min-width:0;}
+.sc437-fact .fv{min-width:0;}
+.sc437-field input[type=text]{box-sizing:border-box;}
 .sc437-stage{position:relative;width:100%;margin:0 auto;border-radius:14px;overflow:hidden;background:radial-gradient(rgba(140,180,255,.13) 1.5px, transparent 1.6px);background-size:14px 14px;background-color:#050f26;border:1px solid #1d3a75;box-shadow:inset 0 0 60px rgba(0,0,0,.5);}
 .sc437-canvas{position:absolute;top:0;left:0;transform-origin:top left;box-shadow:0 30px 60px rgba(0,0,0,.5);}
 .sc437-stagenote{margin-top:10px;font-size:12px;color:#64748b;font-weight:600;text-align:center;line-height:1.5;}
@@ -4535,10 +4542,11 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
 .sccv-feed .sccv-bb-row .sv{font-size:40px;}
 .sccv-bb-row .sv.txt{font-size:31px;padding-top:5px;text-transform:uppercase;}
 .sccv-feed .sccv-bb-row .sv.txt{font-size:27px;}
-.sccv-bb-row.hero .sl{color:#fff;}
+.sccv-bb-row.sccv-bb-hero{background:rgba(0,0,0,.85);border-bottom:none;}
+.sccv-bb-row.sccv-bb-hero .sl{color:#fff;}
 .sccv-bb-cfoot{margin-top:auto;display:flex;justify-content:space-between;align-items:baseline;padding-top:20px;}
-.sccv-bb-cfoot .l{font-size:21px;font-weight:700;letter-spacing:4px;color:rgba(255,255,255,.55);}
-.sccv-bb-cfoot .r{font-size:21px;font-weight:700;letter-spacing:4px;color:var(--g2);}
+.sccv-bb-cfoot .l{font-size:19px;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,.55);}
+.sccv-bb-cfoot .r{font-size:19px;font-weight:700;letter-spacing:2px;color:var(--g2);}
 
 /* ---- NINETIES ---- */
 .sccv-nn{background:#0a0530;}
@@ -4646,5 +4654,29 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
 .sccv-feed .sccv-bb-frame .sc437-mono{height:400px;position:relative;}
 .sccv-bb-frame{position:relative;}
 .sccv-hl-photo .sc437-mono,.sccv-nn-photo .sc437-mono,.sccv-wr-photocard .sc437-mono{position:absolute;inset:0;}
-.sccv-wr-photocard{position:relative;}
 .sccv-sx-photowrap .sc437-mono{position:relative;inset:auto;}
+
+/* ================= Build -440: Share Card preview parity + magpielocal.com =================
+   The DOM preview generators and this stylesheet had drifted
+   apart (topbar/kicker/row class names, the Wrapped photocard
+   overridden back to position:relative, unstyled stat cells).
+   The canvas export is the truth; these rules align the
+   preview to it, and carry the magpielocal.com line that now
+   rides in every template's footer/branding zone. */
+.sccv-nn-star{color:#ffd94d;line-height:1;}
+.sccv-nn-star.s1{left:70px;top:50%;font-size:64px;}
+.sccv-nn-star.s2{right:80px;top:57%;font-size:46px;}
+.sccv-bb-chead{justify-content:center;}
+.sccv-bb-team{margin-top:14px;text-align:center;font-weight:700;color:rgba(255,255,255,.62);}
+.sccv-bb-nameplate{text-align:center;}
+.sccv-bb-cfoot .c{font-size:19px;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,.55);}
+.sccv-bb-cfoot span{white-space:nowrap;}
+.sccv-bb-cfoot .l,.sccv-bb-cfoot .r{flex:none;}
+.sccv-bb-cfoot .c{flex:1;text-align:center;}
+.sccv-hl-url{float:right;font-size:22px;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,.75);text-shadow:0 1px 8px rgba(0,0,0,.45);}
+.sccv-nn-url{position:absolute;left:60px;right:60px;text-align:center;font-size:20px;font-weight:600;letter-spacing:3px;color:rgba(255,255,255,.5);z-index:2;}
+.sccv-story .sccv-nn-url{bottom:88px;} .sccv-feed .sccv-nn-url{bottom:30px;}
+.sccv-wr-burl-story{position:absolute;left:64px;right:64px;bottom:104px;text-align:center;font-size:20px;font-weight:700;letter-spacing:3px;color:rgba(255,255,255,.55);z-index:2;}
+.sccv-wr-burl{position:absolute;left:64px;right:64px;bottom:16px;text-align:center;font-size:20px;font-weight:700;letter-spacing:3px;color:rgba(255,255,255,.55);z-index:2;}
+.sccv-sx-furl{font-size:21px;font-weight:700;letter-spacing:2px;color:#f3e9d2;}
+.sccv-sx-fact .fv.sm{font-family:'Inter';font-weight:800;font-size:22px;padding-top:9px;}
