@@ -5,12 +5,15 @@
 // defaults ON for everyone (a missing record, or a missing key,
 // means ON: existing users are backfilled ON by construction, and
 // the record materializes the first time the person saves a
-// choice). The five switchable categories are:
+// choice). The six switchable categories are:
 //
 //   booking       booking requests, acceptances, changes, post
 //                 clocks and reminders, results, payout notices
 //   opportunities creators: opportunities near you; businesses:
 //                 new creators in your market
+//   messages      you have a new message in the app (the email
+//                 copy of a message alert; its own switch since
+//                 2026-12-18 — Jeff: not buried inside Booking)
 //   news          news and updates (the December-letter class)
 //   tips          how-to and profile help
 //   community     community and events (Magpie Awards, webinars)
@@ -61,7 +64,7 @@
 // link costs no store write either.
 const crypto = require("crypto");
 
-const SWITCHABLE_CATEGORIES = ["booking", "opportunities", "news", "tips", "community"];
+const SWITCHABLE_CATEGORIES = ["booking", "opportunities", "messages", "news", "tips", "community"];
 const ALWAYS_ON_CATEGORY = "billing";
 const CATEGORIES = [...SWITCHABLE_CATEGORIES, ALWAYS_ON_CATEGORY];
 
@@ -69,6 +72,7 @@ const CATEGORY_LABELS = {
   creator: {
     booking: "Booking emails",
     opportunities: "Opportunities near you",
+    messages: "Messages",
     news: "News and updates",
     tips: "Tips",
     community: "Community and events",
@@ -76,6 +80,7 @@ const CATEGORY_LABELS = {
   business: {
     booking: "Booking emails",
     opportunities: "New creators in your market",
+    messages: "Messages",
     news: "News and updates",
     tips: "Tips",
     community: "Community and events",
@@ -111,10 +116,13 @@ const KIND_CATEGORY = {
   post_performance_update: "booking",
   offer_nudge: "booking",
   staff_notice: "booking",
-  message_received: "booking",
   offer_deadline: "booking",
   performance_ask: "booking",
   performance_update_ask: "booking",
+  // Messages: the email copy of a "you have a new message"
+  // alert. Its own category (Jeff, 2026-12-18) — a person can
+  // silence message alerts without touching booking mail.
+  message_received: "messages",
   // Opportunities: someone new to act on.
   roster_digest: "opportunities",
   wishlist_ready: "opportunities",
@@ -193,7 +201,7 @@ const FORCED_OFF_EMAILS = {
   // December 2026 creator letter, 2026-12-18 13:47 ET. Jeff's
   // ruling the same day: she stays fully off email; her creator
   // account and profile stay exactly as they are.
-  "kayla@kaylainthecity.com": ["booking", "opportunities", "news", "tips", "community"],
+  "kayla@kaylainthecity.com": ["booking", "opportunities", "messages", "news", "tips", "community"],
 };
 function forcedOffCategories(user) {
   const email = String((user && user.email) || "").trim().toLowerCase();
@@ -228,7 +236,7 @@ function railAllowed(user, eventType) {
 }
 
 // Normalize an incoming save (the settings PATCH / token claim):
-// only the five switchable keys are taken, each coerced to a
+// only the six switchable keys are taken, each coerced to a
 // strict boolean; anything else in the payload is ignored, so a
 // save can never invent a category or touch billing.
 function normalizePrefsInput(input) {
@@ -238,6 +246,35 @@ function normalizePrefsInput(input) {
     if (typeof input[c] === "boolean") out[c] = input[c];
   }
   return out;
+}
+
+// ---------- the per-person change trail ----------
+// Every change to a person's choices leaves an entry on their
+// own record (user.emailPrefsLog), so an admin can answer, for
+// any person: what are their email settings, and when did they
+// last change them? Each entry names the source and carries one
+// {category, from, to} per category that actually flipped —
+// a save that changes nothing writes no entry. The log is
+// capped at the newest 50 entries. Forced-off holds (above)
+// never write here: they are Jeff's rulings in code, not the
+// person's choices, and the GET response names them separately
+// (forcedOff), so a held-off category is always distinguishable
+// from a self-chosen one.
+const PREFS_LOG_CAP = 50;
+function recordPrefsChange(user, source, changes, atIso) {
+  if (!user || !Array.isArray(changes) || !changes.length) return null;
+  const entry = { at: String(atIso || ""), source: String(source || "settings"), changes };
+  const prior = Array.isArray(user.emailPrefsLog) ? user.emailPrefsLog : [];
+  user.emailPrefsLog = [...prior, entry].slice(-PREFS_LOG_CAP);
+  return entry;
+}
+// The stored value a category currently holds for change
+// purposes: what the person's own record says (absent = ON).
+// Forced-off holds are NOT folded in — the trail records the
+// person's choices, and the hold rides on top at read time.
+function storedCategoryValue(user, category) {
+  const stored = (user && user.emailPrefs) || {};
+  return stored[category] !== false;
 }
 
 // ---------- tokenized links ----------
@@ -310,6 +347,9 @@ module.exports = {
   kindAllowed,
   railAllowed,
   normalizePrefsInput,
+  recordPrefsChange,
+  storedCategoryValue,
+  PREFS_LOG_CAP,
   signPrefsToken,
   verifyPrefsToken,
   prefsPageUrl,

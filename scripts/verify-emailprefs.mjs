@@ -128,6 +128,8 @@ seed["user:wbon"] = seedUser("wbon", { email: "wbon@eprefs.dev", ...bizExtra("Ep
 seed["email:wbon@eprefs.dev"] = { userId: "wbon" };
 seed["user:wboff"] = seedUser("wboff", { email: "wboff@eprefs.dev", emailPrefs: { news: false }, ...bizExtra("Eprefs Bistro Off") });
 seed["email:wboff@eprefs.dev"] = { userId: "wboff" };
+seed["user:msgbiz"] = seedUser("msgbiz", { email: "msgbiz@eprefs.dev", emailPrefs: { messages: false }, ...bizExtra("Eprefs Msg Bistro") });
+seed["email:msgbiz@eprefs.dev"] = { userId: "msgbiz" };
 seed["user:kayla451"] = seedUser("kayla451", { email: "kayla@kaylainthecity.com", ...bizExtra("Kayla Test Biz") });
 seed["email:kayla@kaylainthecity.com"] = { userId: "kayla451" };
 seed["user:tipoff"] = seedUser("tipoff", { role: "creator", status: "approved", email: "tipoff@eprefs.dev", name: "Tip Off", market: "Nashville", creator: { handle: "tipoff" }, business: null, reviewedAt: iso(nowMs - 10 * D), emailPrefs: { tips: false } });
@@ -158,9 +160,13 @@ try {
   check("billing always allowed, even with everything else off", prefsLib.categoryAllowed({ email: "a@b.c", emailPrefs: { booking: false, opportunities: false, news: false, tips: false, community: false } }, "billing") === true);
   check("one category off leaves the others on", prefsLib.categoryAllowed({ email: "a@b.c", emailPrefs: { news: false } }, "news") === false && prefsLib.categoryAllowed({ email: "a@b.c", emailPrefs: { news: false } }, "tips") === true);
   check("kind map: win_back is news, approval is billing, post_reminder_2 is booking", prefsLib.kindCategory("win_back") === "news" && prefsLib.kindCategory("approval") === "billing" && prefsLib.kindCategory("post_reminder_2") === "booking");
+  check("kind map: message_received is its OWN category (messages), not booking", prefsLib.kindCategory("message_received") === "messages" && prefsLib.kindCategory("booking_confirmed") === "booking" && prefsLib.kindCategory("offer_deadline") === "booking");
+  check("six switchable categories, messages among them", prefsLib.SWITCHABLE_CATEGORIES.length === 6 && prefsLib.SWITCHABLE_CATEGORIES.includes("messages"));
+  const msgOff = { email: "m@b.c", emailPrefs: { messages: false } };
+  check("messages-off record: message alert gated, booking mail still allowed", prefsLib.kindAllowed(msgOff, "message_received") === false && prefsLib.kindAllowed(msgOff, "booking_confirmed") === true && prefsLib.kindAllowed(msgOff, "win_back") === true);
   check("rail map: creator_offer_new is opportunities, roster_drop is opportunities, creator_booked is booking", prefsLib.railCategory("creator_offer_new") === "opportunities" && prefsLib.railCategory("roster_drop") === "opportunities" && prefsLib.railCategory("creator_booked") === "booking");
   const kayla = { id: "k1", email: "kayla@kaylainthecity.com" };
-  check("KAYLA: every switchable category reads OFF with no stored record", ["booking", "opportunities", "news", "tips", "community"].every((c) => prefsLib.categoryAllowed(kayla, c) === false), JSON.stringify(prefsLib.prefsOf(kayla)));
+  check("KAYLA: every switchable category reads OFF with no stored record", ["booking", "opportunities", "messages", "news", "tips", "community"].every((c) => prefsLib.categoryAllowed(kayla, c) === false), JSON.stringify(prefsLib.prefsOf(kayla)));
   check("KAYLA: a stored all-ON record does not resurrect her mail", prefsLib.categoryAllowed({ id: "k1", email: "kayla@kaylainthecity.com", emailPrefs: { booking: true, opportunities: true, news: true, tips: true, community: true } }, "news") === false);
   const tok = prefsLib.signPrefsToken("user-123", "news");
   const ver = prefsLib.verifyPrefsToken(tok);
@@ -179,7 +185,7 @@ try {
   check("marketing sender gates news", routerJs.includes('reason: "pref_news_off"'));
   check("rail gates its email leg by category", notifyJs.includes("pref_category_off:") && notifyJs.includes("emailPrefsLib.railCategory(eventType)"));
   check("one-click headers exist in the mail layer", emailJs.includes("List-Unsubscribe-Post: List-Unsubscribe=One-Click") && emailJs.includes("listUnsubscribeUrlHeaders"));
-  check("settings panel ships in the client with all five switches", appJs.includes("emailPrefsPanelHtml") && ["ep-booking", "ep-opportunities", "ep-news", "ep-tips", "ep-community"].every((id) => appJs.includes(id)));
+  check("settings panel ships in the client with all six switches", appJs.includes("emailPrefsPanelHtml") && ["ep-booking", "ep-opportunities", "ep-messages", "ep-news", "ep-tips", "ep-community"].every((id) => appJs.includes(id)));
   check("booking warning copy present", appJs.includes("you will miss bookings"));
   check("business label for opportunities present", appJs.includes("New creators in your market"));
   check("deep link handled (?open=emailprefs + token claim)", appJs.includes('"emailprefs"') && appJs.includes("claimEmailPrefsToken451") && appJs.includes("/me/email-prefs/claim"));
@@ -216,6 +222,7 @@ try {
   check("win-back wire carries the manage-preferences footer line", !!wbWire && wbWire.data.includes("Choose which emails you get from Magpie:") && wbWire.data.includes("?open=emailprefs&ept="));
   check("win-back: news-off business SKIPPED with pref_category_off, nothing on the wire", !!evFor("wboff", "win_back_email_not_sent") && evFor("wboff", "win_back_email_not_sent").data.reason === "pref_category_off" && evFor("wboff", "win_back_email_not_sent").data.category === "news" && wireTo("wboff@eprefs.dev").length === 0, JSON.stringify(evFor("wboff", "win_back_email_not_sent")));
   check("win-back: Kayla test record SKIPPED by the forced-off record alone", !!evFor("kayla451", "win_back_email_not_sent") && evFor("kayla451", "win_back_email_not_sent").data.reason === "pref_category_off" && wireTo("kayla@kaylainthecity.com").length === 0, JSON.stringify(evFor("kayla451", "win_back_email_not_sent")));
+  check("win-back: messages-off business still SENT its news mail (no bleed across categories)", !!evFor("msgbiz", "win_back_email_sent") && wireTo("msgbiz@eprefs.dev").length === 1, JSON.stringify(evFor("msgbiz", "win_back_email_sent")));
 
   check("profile reminder: control creator was SENT", wireTo("tipon@eprefs.dev").length === 1);
   check("profile reminder: tips-off creator SKIPPED with pref_category_off (tips)", !!evFor("tipoff", "profile_completion_reminder_email_not_sent") && evFor("tipoff", "profile_completion_reminder_email_not_sent").data.reason === "pref_category_off" && evFor("tipoff", "profile_completion_reminder_email_not_sent").data.category === "tips" && wireTo("tipoff@eprefs.dev").length === 0, JSON.stringify(evFor("tipoff", "profile_completion_reminder_email_not_sent")));
@@ -253,8 +260,10 @@ try {
   check("GET /me/email-prefs: defaults all ON", g1.status === 200 && g1.data.emailPrefs && Object.values(g1.data.emailPrefs).every((v) => v === true), JSON.stringify(g1.data));
   const patch = await api("PATCH", "/api/me/email-prefs", { news: false, booking: false });
   check("PATCH saves choices", patch.status === 200 && patch.data.emailPrefs.news === false && patch.data.emailPrefs.booking === false && patch.data.emailPrefs.tips === true, JSON.stringify(patch.data));
+  check("PATCH answers with the change trail (updatedAt + history entry naming both flips)", !!patch.data.updatedAt && Array.isArray(patch.data.history) && patch.data.history.length === 1 && patch.data.history[0].source === "settings" && patch.data.history[0].changes.some((c) => c.category === "news" && c.from === true && c.to === false) && patch.data.history[0].changes.some((c) => c.category === "booking" && c.from === true && c.to === false), JSON.stringify(patch.data.history));
   const g2 = await api("GET", "/api/me/email-prefs");
   check("choices persist on re-read", g2.status === 200 && g2.data.emailPrefs.news === false && g2.data.emailPrefs.opportunities === true);
+  check("GET carries the same trail (updatedAt + history)", g2.data.updatedAt === patch.data.updatedAt && Array.isArray(g2.data.history) && g2.data.history.length === 1);
 
   // The one-click token from the actual win-back email sent above.
   const m = wbWire && wbWire.data.match(/unsubscribe\?t=([A-Za-z0-9_\-.]+)/);
@@ -270,6 +279,16 @@ try {
     // The footer claim with someone else's token must refuse.
     const claimWrong = await api("POST", "/api/me/email-prefs/claim", { token: m[1] });
     check("footer claim refuses a token naming a different account", claimWrong.status === 403, `status=${claimWrong.status}`);
+    const dbLog = JSON.parse(fs.readFileSync(dbFile, "utf8"));
+    check("one-click left a trail entry on the person's own record", Array.isArray(dbLog["user:wbon"].emailPrefsLog) && dbLog["user:wbon"].emailPrefsLog.length === 1 && dbLog["user:wbon"].emailPrefsLog[0].source === "list_unsubscribe_oneclick" && dbLog["user:wbon"].emailPrefsLog[0].changes.length === 1 && dbLog["user:wbon"].emailPrefsLog[0].changes[0].category === "news" && dbLog["user:wbon"].emailPrefsLog[0].changes[0].from === true && dbLog["user:wbon"].emailPrefsLog[0].changes[0].to === false && !!dbLog["user:wbon"].emailPrefsLog[0].at, JSON.stringify(dbLog["user:wbon"].emailPrefsLog));
+    // A one-click on a message-alert email flips ONLY messages.
+    const msgTok = prefsLib.signPrefsToken("wbon", "messages");
+    const ocMsg = await fetch(`${BASE}/api/email-prefs/unsubscribe?t=${msgTok}`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "List-Unsubscribe=One-Click" });
+    const ocMsgData = await ocMsg.json().catch(() => ({}));
+    check("one-click on a message alert answers 200 for messages", ocMsg.status === 200 && ocMsgData.category === "messages", `status=${ocMsg.status} ${JSON.stringify(ocMsgData)}`);
+    const dbMsg = JSON.parse(fs.readFileSync(dbFile, "utf8"));
+    check("one-click flipped ONLY messages for that user (booking and the rest untouched)", dbMsg["user:wbon"].emailPrefs.messages === false && dbMsg["user:wbon"].emailPrefs.booking === undefined && dbMsg["user:wbon"].emailPrefs.tips === undefined && dbMsg["user:wbon"].emailPrefs.opportunities === undefined && dbMsg["user:wbon"].emailPrefs.community === undefined, JSON.stringify(dbMsg["user:wbon"].emailPrefs));
+    check("the messages flip appended its own trail entry", dbMsg["user:wbon"].emailPrefsLog.length === 2 && dbMsg["user:wbon"].emailPrefsLog[1].changes[0].category === "messages", JSON.stringify(dbMsg["user:wbon"].emailPrefsLog));
   }
   const bad = await fetch(`${BASE}/api/email-prefs/unsubscribe?t=garbage.token`, { method: "POST", body: "" });
   check("bad token refused with 400", bad.status === 400, `status=${bad.status}`);

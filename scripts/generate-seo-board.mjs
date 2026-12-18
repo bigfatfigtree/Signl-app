@@ -19,7 +19,22 @@
 // The climb manifest below (slug -> group -> target phrase, in
 // plain words) is the transcription of the shipped runs in
 // seo-fix-2026-11-18.md (runs 1-3, commits 262bab1 / b46b02a /
-// 6c62e9e) cross-checked against the phrase map. The generator
+// 6c62e9e) cross-checked against the phrase map.
+// 2026-12-14 repair: the 16 city x category Learn pages from
+// runs 2-3 (salons x 6, boutiques x 3, cafes x 7) were removed
+// from the manifest because the Play 3 consolidation (site
+// commit 3f05cfdb) deleted those files and their sitemap URLs;
+// each old URL now 301-redirects to its city's flagship
+// learn/find-local-influencers-<city>.html article, which the
+// full site inventory below covers. The 8 surviving runs 1-3
+// pages stay. (That repair lived only in a working tree until
+// 2026-12-18, so any run from a clean checkout of HEAD still hit
+// the dead entries and refused — the daily climb failed this step
+// three runs straight. It is committed now. The generator must
+// be run against a CURRENT signl-site checkout: it reads
+// ~/workspace/signl-site as-is, so a stale local checkout yields
+// a stale board. The 2026-12-18 regeneration was produced
+// against a clean origin/main worktree, sitemap 508.) The generator
 // REFUSES to emit a page whose slug is not evidenced in the goal
 // records, whose Learn file is missing, or whose URL is absent
 // from the sitemap. Titles and dates come from the article files
@@ -66,27 +81,14 @@ const MANIFEST = [
   ["magpie-influencer", "Learn articles", "magpie influencer"],
   ["what-is-a-local-influencer-platform", "Learn articles", "local influencer platform"],
   ["magpie-vs-relish", "Comparisons", "Magpie vs Relish"],
-  // Run 2 (2026-11-18) — phrase universe + city x category start.
+  // Run 2 (2026-11-18) — phrase universe. (Its city x category
+  // pages, salons x 6 and boutiques x 3, were removed from the
+  // manifest on 2026-12-14; see the note above.)
   ["what-is-a-micro-influencer-platform", "Learn articles", "micro influencer platform"],
   ["magpie-vs-collabstr", "Comparisons", "Magpie vs Collabstr / Collabstr alternative"],
-  ["influencer-marketing-for-nashville-salons-and-barbershops", "City pages", "influencer marketing for Nashville salons and barbershops"],
-  ["influencer-marketing-for-miami-salons-and-barbershops", "City pages", "influencer marketing for Miami salons and barbershops"],
-  ["influencer-marketing-for-new-york-city-salons-and-barbershops", "City pages", "influencer marketing for New York City salons and barbershops"],
-  ["influencer-marketing-for-los-angeles-salons-and-barbershops", "City pages", "influencer marketing for Los Angeles salons and barbershops"],
-  ["influencer-marketing-for-atlanta-salons-and-barbershops", "City pages", "influencer marketing for Atlanta salons and barbershops"],
-  ["influencer-marketing-for-toronto-salons-and-barbershops", "City pages", "influencer marketing for Toronto salons and barbershops"],
-  ["influencer-marketing-for-los-angeles-boutiques", "City pages", "influencer marketing for Los Angeles boutiques"],
-  ["influencer-marketing-for-new-york-city-boutiques", "City pages", "influencer marketing for New York City boutiques and retail"],
-  ["influencer-marketing-for-nashville-boutiques", "City pages", "influencer marketing for Nashville boutiques"],
-  // Run 3 (2026-11-19) — get-paid-to-post national + cafes x 7.
+  // Run 3 (2026-11-19) — get-paid-to-post national. (Its cafes
+  // x 7 city pages were removed the same way.)
   ["get-paid-to-post", "Learn articles", "get paid to post"],
-  ["influencer-marketing-for-nashville-cafes-and-coffee-shops", "City pages", "influencer marketing for Nashville cafes and coffee shops"],
-  ["influencer-marketing-for-miami-cafes-and-coffee-shops", "City pages", "influencer marketing for Miami cafes and coffee shops"],
-  ["influencer-marketing-for-new-york-city-cafes-and-coffee-shops", "City pages", "influencer marketing for New York City cafes and coffee shops"],
-  ["influencer-marketing-for-los-angeles-cafes-and-coffee-shops", "City pages", "influencer marketing for Los Angeles cafes and coffee shops"],
-  ["influencer-marketing-for-atlanta-cafes-and-coffee-shops", "City pages", "influencer marketing for Atlanta cafes and coffee shops"],
-  ["influencer-marketing-for-toronto-cafes-and-coffee-shops", "City pages", "influencer marketing for Toronto cafes and coffee shops"],
-  ["influencer-marketing-for-hampton-roads-cafes-and-coffee-shops", "City pages", "influencer marketing for Hampton Roads cafes and coffee shops"],
 ];
 const GROUP_ORDER = ["Landing pages", "Learn articles", "City pages", "Comparisons"];
 

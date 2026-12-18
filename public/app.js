@@ -6928,6 +6928,7 @@ function renderEmailPrefsBody() {
     <label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw" id="ep-booking"${on(p.booking)} onchange="emailPrefsBookingWarn()"><span>Booking emails</span></label>
     <p class="small" id="ep-booking-warn" style="display:${p.booking === false ? "block" : "none"};margin:0 0 6px"><span class="badge info">Heads up</span> With booking emails off, you will miss bookings: requests, changes and payout notices will not reach your inbox.</p>
     <label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw" id="ep-opportunities"${on(p.opportunities)}><span>${oppLabel}</span></label>
+    <label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw" id="ep-messages"${on(p.messages)}><span>Messages</span></label>
     <label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw" id="ep-news"${on(p.news)}><span>News and updates</span></label>
     <label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw" id="ep-tips"${on(p.tips)}><span>Tips</span></label>
     <label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw" id="ep-community"${on(p.community)}><span>Community and events</span></label>
@@ -6961,6 +6962,7 @@ async function saveEmailPrefs() {
     const data = await api("PATCH", "/me/email-prefs", {
       booking: !!document.getElementById("ep-booking").checked,
       opportunities: !!document.getElementById("ep-opportunities").checked,
+      messages: !!document.getElementById("ep-messages").checked,
       news: !!document.getElementById("ep-news").checked,
       tips: !!document.getElementById("ep-tips").checked,
       community: !!document.getElementById("ep-community").checked,
@@ -36638,9 +36640,9 @@ function bc153ComposeHtml() {
         <div class="rail-head"><strong>Filters</strong><span><button type="button" class="sr-clear" onclick="return bc153ClearFilters()">Clear all</button><button type="button" class="rail-x" aria-label="Close filters" onclick="return shopRailToggle('bc153-rail')">×</button></span></div>
         <div class="df-group">
           <div class="df-label">Who</div>
-          <label class="rail-row"><span class="rr-tx">Creators</span><input type="checkbox" ${adminBc153.roles.creator ? "checked" : ""} onchange="bc153RoleToggle('creator', this.checked)"></label>
-          <label class="rail-row"><span class="rr-tx">Businesses</span><input type="checkbox" ${adminBc153.roles.business ? "checked" : ""} onchange="bc153RoleToggle('business', this.checked)"></label>
-          <label class="rail-row"><span class="rr-tx">Partners</span><input type="checkbox" ${adminBc153.roles.partner ? "checked" : ""} onchange="bc153RoleToggle('partner', this.checked)"></label>
+          <label class="rail-row"><span class="rr-tx">Creators</span><input type="checkbox" class="sw" ${adminBc153.roles.creator ? "checked" : ""} onchange="bc153RoleToggle('creator', this.checked)"></label>
+          <label class="rail-row"><span class="rr-tx">Businesses</span><input type="checkbox" class="sw" ${adminBc153.roles.business ? "checked" : ""} onchange="bc153RoleToggle('business', this.checked)"></label>
+          <label class="rail-row"><span class="rr-tx">Partners</span><input type="checkbox" class="sw" ${adminBc153.roles.partner ? "checked" : ""} onchange="bc153RoleToggle('partner', this.checked)"></label>
         </div>
         <div class="df-group">
           <div class="df-label">Market</div>

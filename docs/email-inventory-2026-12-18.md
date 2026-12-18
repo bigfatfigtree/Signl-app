@@ -18,6 +18,7 @@ by construction.
 | --- | --- | --- |
 | booking | Booking requests, acceptances, changes, post clocks and reminders, results, payout notices | Yes. Turning it off warns: you will miss bookings |
 | opportunities | Creators: opportunities near you. Businesses: new creators in your market | Yes |
+| messages | You have a new message in the app (the email copy of a message alert). Its own switch since the ship-day addition (Jeff, 2026-12-18): not buried inside Booking | Yes |
 | news | News and updates, including December-style platform letters | Yes |
 | tips | How-to and profile help | Yes |
 | community | Community and events (Magpie Awards, webinars, meetups) | Yes |
@@ -56,6 +57,24 @@ time: `categoryAllowed(user, category)`. Enforcement points:
   signed-up users are gated by the news category; excluded
   recipients are recorded on their recipient row with reason
   `pref_news_off`.
+
+## Per-person tracking
+
+Each person's current state lives on their own record
+(`user.emailPrefs`, with `updatedAt`), and every change leaves
+a trail on the same record (`user.emailPrefsLog`, newest last,
+capped at 50): each entry carries the time, the source
+(`settings` or `list_unsubscribe_oneclick`), and one
+`{category, from, to}` per category that actually flipped. The
+same changes ride the `email_prefs_saved` /
+`email_pref_unsubscribed` events, so the Event Log agrees with
+the record. `GET /me/email-prefs` returns the effective state,
+the `forcedOff` list, `updatedAt`, and the history — an admin
+can answer "what are this person's email settings and when did
+they last change them" from the record alone. A forced-off hold
+(Kayla) is NOT a log entry and never overwrites the person's
+stored choices: it is named in `forcedOff`, so a held-off
+category is always distinguishable from a self-chosen one.
 
 Links (Jeff's ruling, 2026-12-18): the unsubscribe link does NOT
 kill everything. App-sent mail in a switchable category carries
@@ -141,9 +160,9 @@ the run must check the same record the app checks:
 | post_performance_update | Your post is still growing, update its numbers | booking |
 | offer_nudge | No applications yet on your offer | booking |
 | staff_notice | Creator checked in at your business | booking |
-| message_received | New message (email copy of a milestone note) | booking |
 | offer_deadline | Offer deadline (email copy) | booking |
 | performance_ask / performance_update_ask | Post-numbers asks (email copies) | booking |
+| message_received | New message (email copy of a milestone note) | messages |
 | roster_digest | New creators in your market, weekly | opportunities |
 | wishlist_ready | Someone on your wishlist is ready to invite | opportunities |
 | wishlist_claimed | Someone on your wishlist claimed their spot | opportunities |
@@ -173,6 +192,12 @@ the run must check the same record the app checks:
 | business_deal_countered / _resolved / _expired | Deal countered, answered, expired (business) | booking |
 | creator_coupon_expired | A coupon reached its expiry | booking |
 
+The rail carries no message-type event today: in-app message
+alerts ride the milestone path above (kind `message_received`),
+whose pre-gate (`notifyEmailAllowed`) and funnel gate both read
+the messages category. If a message event is ever added to the
+rail, it maps to messages in RAIL_CATEGORY the same way.
+
 ## Inventory: direct sends (sendEmail call sites)
 
 | Send | Recipient | Category / enforcement |
@@ -188,7 +213,7 @@ the run must check the same record the app checks:
 ## Settings surface
 
 Both dashboards (creator and business) carry an "Email
-preferences" section in Settings with the five switches, plain
+preferences" section in Settings with the six switches, plain
 labels (businesses read "New creators in your market" for
 opportunities), everything on by default, and the booking
 warning ("you will miss bookings") shown when Booking emails

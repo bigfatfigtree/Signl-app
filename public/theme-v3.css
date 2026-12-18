@@ -859,15 +859,19 @@ button.sigtop-nudge:hover { border-color: var(--ink3); }
 .shelf-tray-line { font-size: .82rem; color: var(--ink2); overflow-wrap: break-word; min-width: 0; }
 /* Build -136: the accepts-comps switch + highlighted local count
    (Jeff's card rulings). The switch mirrors the app's real .sw
-   switch language: mint fill + knob right when ON. */
+   switch language. Build -451 (toggle sweep): the colors now
+   match the shared switch exactly — ON is the blue-to-green
+   gradient track with a bright white knob right; OFF is the
+   flat neutral grey track with a dulled knob left. */
 .shelf-price-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .shelf-price-row .shelf-price { margin-top: 4px; }
 .comp-sw { display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; padding: 3px 9px 3px 4px; margin-top: 4px; }
-.comp-sw-track { width: 34px; height: 19px; border-radius: 999px; background: #D9E9DE; position: relative; flex: none; }
-.comp-sw-knob { position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.comp-sw-track { width: 34px; height: 19px; border-radius: 999px; background: #C2C9CF; position: relative; flex: none; }
+.comp-sw-knob { position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #E8ECEE; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 .comp-sw-lbl { font-size: .8rem; font-weight: 600; color: var(--ink2); white-space: nowrap; }
 .comp-sw.on { background: var(--mint-b); }
-.comp-sw.on .comp-sw-track { background: var(--mint-soft); }
+.comp-sw.on .comp-sw-track { background: linear-gradient(100deg,#185BFF,#00B67A); }
+.comp-sw.on .comp-sw-knob { background: #fff; }
 .comp-sw.on .comp-sw-knob { left: 17px; }
 .comp-sw.on .comp-sw-lbl { color: var(--ink); font-weight: 800; }
 .shelf-localcount { display: inline-block; background: var(--mint-b); color: var(--ink); font-weight: 800; font-size: .92rem; padding: 3px 11px; border-radius: 999px; margin-top: 7px; }
@@ -3974,7 +3978,7 @@ body.v3-on .panel.pf-profile, body.v3-slim .panel.pf-profile {
 .k370-form .radio-chip:has(input:checked)::before { border-color: #00B49A; background: radial-gradient(circle at center, #00C2A8 0 5.5px, #fff 6.5px); }
 .k370-form .tier-toggle { background: #FDFBF6; border: 1.5px solid #E4DCC8; border-radius: 12px; }
 .k370-form .tier-toggle:has(input:checked) { border-color: #0A9BDB; background: linear-gradient(92deg, rgba(10,155,219,.06), rgba(53,212,101,.07)); }
-.k370-form input.sw:checked { background: linear-gradient(92deg,#0A9BDB,#35D465); }
+.k370-form input.sw:checked { background: linear-gradient(100deg,#185BFF,#00B67A); }
 .k370-form input.sw:checked::after { background: #fff; }
 .k370-form .ckbox, .k370-walk .ckbox, .k370-visit .ckbox { border-radius: 7px; }
 .k370-form .cta-row .btn[type="submit"], .k370-form .cta-row button.btn:not(.ghost) { background: linear-gradient(92deg,#0A9BDB,#00C2A8 55%,#35D465); color: #fff; border: none; box-shadow: 0 8px 22px rgba(0,160,140,.35); border-radius: 14px; }
@@ -4452,9 +4456,9 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
 .sc437-togrow .td{font-size:12px;color:#64748b;font-weight:500;margin-top:2px;}
 .sc437-switch{position:relative;flex:none;width:50px;height:28px;display:inline-block;}
 .sc437-switch input{opacity:0;width:0;height:0;position:absolute;}
-.sc437-switch .tr{position:absolute;inset:0;border-radius:20px;background:#e2e8f0;border:1px solid #cbd5e1;transition:all .18s;cursor:pointer;}
-.sc437-switch .tr::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#94a3b8;transition:all .18s;}
-.sc437-switch input:checked + .tr{background:linear-gradient(92deg,#2f6bff,#00c2a8);border-color:transparent;}
+.sc437-switch .tr{position:absolute;inset:0;border-radius:20px;background:#C2C9CF;border:1px solid transparent;transition:all .18s;cursor:pointer;}
+.sc437-switch .tr::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#E8ECEE;transition:all .18s;}
+.sc437-switch input:checked + .tr{background:linear-gradient(100deg,#185BFF,#00B67A);border-color:transparent;}
 .sc437-switch input:checked + .tr::after{left:25px;background:#fff;}
 .sc437-switch input:disabled + .tr{opacity:.45;cursor:not-allowed;}
 .sc437-chips{display:flex;gap:9px;flex-wrap:wrap;}

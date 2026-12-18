@@ -1,15 +1,16 @@
 {
-  "generatedAt": "2026-12-13T19:02:21.410Z",
+  "generatedAt": "2026-12-18T19:14:07.731Z",
   "totals": {
-    "searchPages": 24,
-    "sitePages": 689,
+    "searchPages": 8,
+    "sitePages": 508,
     "lastUpdated": "2026-11-19"
   },
-  "nextUp": "Business-type Tranche 4 remainder (3 types): hotel bar / pool day pass, hotel spa, premium car wash. Building these completes Tranche 4 and the 126-type program.",
+  "nextUp": "Gap register Week of Dec 29 to Jan 3: buyer how-tos Liverpool, Bristol, Sheffield, Newcastle; magpie-vs-traackr.html + magpie-vs-ltk.html; canonical booking workflow page (Cluster 4 weak item (c)).",
   "queue": [
-    "Business-type Tranche 4 remainder (3 types): hotel bar / pool day pass, hotel spa, premium car wash. Building these completes Tranche 4 and the 126-type program.",
-    "Storytime gap pages in phrase-map order.",
-    "Magpie vs TryNearby, on trigger only.",
+    "Gap register Week of Dec 29 to Jan 3: buyer how-tos Liverpool, Bristol, Sheffield, Newcastle; magpie-vs-traackr.html + magpie-vs-ltk.html; canonical booking workflow page (Cluster 4 weak item (c)).",
+    "January 2027: monthly gap-register re-audit on the first run, then the remaining England, Canada, Baltimore, and San Antonio buyer how-tos; competitor upgrades (Captiv8, Influencity, Twirl, JoinBrands, Aspire, Grin, #paid, Cohley); vertical builds (car dealerships, home-services trades, grocery, pharmacies); creator-side rate-range reference.",
+    "Storytime gap pages: all built or covered (verified run 28 to 29).",
+    "Magpie vs TryNearby, on trigger only (not seen in any tracked answer).",
     "Salons x Austin + tier-2.",
     "Case studies, still blocked on real usage, never invented."
   ],
@@ -72,123 +73,6 @@
       ]
     },
     {
-      "name": "City pages",
-      "pages": [
-        {
-          "slug": "influencer-marketing-for-atlanta-cafes-and-coffee-shops",
-          "title": "Influencer marketing for Atlanta cafes and coffee shops",
-          "url": "https://magpielocal.com/learn/influencer-marketing-for-atlanta-cafes-and-coffee-shops.html",
-          "date": "2026-11-19",
-          "target": "influencer marketing for Atlanta cafes and coffee shops"
-        },
-        {
-          "slug": "influencer-marketing-for-hampton-roads-cafes-and-coffee-shops",
-          "title": "Influencer marketing for Hampton Roads cafes and coffee shops",
-          "url": "https://magpielocal.com/learn/influencer-marketing-for-hampton-roads-cafes-and-coffee-shops.html",
-          "date": "2026-11-19",
-          "target": "influencer marketing for Hampton Roads cafes and coffee shops"
-        },
-        {
-          "slug": "influencer-marketing-for-los-angeles-cafes-and-coffee-shops",
-          "title": "Influencer marketing for Los Angeles cafes and coffee shops",
-          "url": "https://magpielocal.com/learn/influencer-marketing-for-los-angeles-cafes-and-coffee-shops.html",
-          "date": "2026-11-19",
-          "target": "influencer marketing for Los Angeles cafes and coffee shops"
-        },
-        {
-          "slug": "influencer-marketing-for-miami-cafes-and-coffee-shops",
-          "title": "Influencer marketing for Miami cafes and coffee shops",
-          "url": "https://magpielocal.com/learn/influencer-marketing-for-miami-cafes-and-coffee-shops.html",
-          "date": "2026-11-19",
-          "target": "influencer marketing for Miami cafes and coffee shops"
-        },
-        {
-          "slug": "influencer-marketing-for-nashville-cafes-and-coffee-shops",
-          "title": "Influencer marketing for Nashville cafes and coffee shops",
-          "url": "https://magpielocal.com/learn/influencer-marketing-for-nashville-cafes-and-coffee-shops.html",
-          "date": "2026-11-19",
-          "target": "influencer marketing for Nashville cafes and coffee shops"
-        },
-        {
-          "slug": "influencer-marketing-for-new-york-city-cafes-and-coffee-shops",
-          "title": "Influencer marketing for New York City cafes and coffee shops",
-          "url": "https://magpielocal.com/learn/influencer-marketing-for-new-york-city-cafes-and-coffee-shops.html",
-          "date": "2026-11-19",
-          "target": "influencer marketing for New York City cafes and coffee shops"
-        },
-        {
-          "slug": "influencer-marketing-for-toronto-cafes-and-coffee-shops",
-          "title": "Influencer marketing for Toronto cafes and coffee shops",
-          "url": "https://magpielocal.com/learn/influencer-marketing-for-toronto-cafes-and-coffee-shops.html",
-          "date": "2026-11-19",
-          "target": "influencer marketing for Toronto cafes and coffee shops"
-        },
-        {
-          "slug": "influencer-marketing-for-atlanta-salons-and-barbershops",
-          "title": "Influencer marketing for Atlanta salons and barbershops",
-          "url": "https://magpielocal.com/learn/influencer-marketing-for-atlanta-salons-and-barbershops.html",
-          "date": "2026-11-18",
-          "target": "influencer marketing for Atlanta salons and barbershops"
-        },
-        {
-          "slug": "influencer-marketing-for-los-angeles-boutiques",
-          "title": "Influencer marketing for Los Angeles boutiques and retail",
-          "url": "https://magpielocal.com/learn/influencer-marketing-for-los-angeles-boutiques.html",
-          "date": "2026-11-18",
-          "target": "influencer marketing for Los Angeles boutiques"
-        },
-        {
-          "slug": "influencer-marketing-for-los-angeles-salons-and-barbershops",
-          "title": "Influencer marketing for Los Angeles salons and barbershops",
-          "url": "https://magpielocal.com/learn/influencer-marketing-for-los-angeles-salons-and-barbershops.html",
-          "date": "2026-11-18",
-          "target": "influencer marketing for Los Angeles salons and barbershops"
-        },
-        {
-          "slug": "influencer-marketing-for-miami-salons-and-barbershops",
-          "title": "Influencer marketing for Miami salons and barbershops",
-          "url": "https://magpielocal.com/learn/influencer-marketing-for-miami-salons-and-barbershops.html",
-          "date": "2026-11-18",
-          "target": "influencer marketing for Miami salons and barbershops"
-        },
-        {
-          "slug": "influencer-marketing-for-nashville-boutiques",
-          "title": "Influencer marketing for Nashville boutiques and retail",
-          "url": "https://magpielocal.com/learn/influencer-marketing-for-nashville-boutiques.html",
-          "date": "2026-11-18",
-          "target": "influencer marketing for Nashville boutiques"
-        },
-        {
-          "slug": "influencer-marketing-for-nashville-salons-and-barbershops",
-          "title": "Influencer marketing for Nashville salons and barbershops",
-          "url": "https://magpielocal.com/learn/influencer-marketing-for-nashville-salons-and-barbershops.html",
-          "date": "2026-11-18",
-          "target": "influencer marketing for Nashville salons and barbershops"
-        },
-        {
-          "slug": "influencer-marketing-for-new-york-city-boutiques",
-          "title": "Influencer marketing for New York City boutiques and retail",
-          "url": "https://magpielocal.com/learn/influencer-marketing-for-new-york-city-boutiques.html",
-          "date": "2026-11-18",
-          "target": "influencer marketing for New York City boutiques and retail"
-        },
-        {
-          "slug": "influencer-marketing-for-new-york-city-salons-and-barbershops",
-          "title": "Influencer marketing for New York City salons and barbershops",
-          "url": "https://magpielocal.com/learn/influencer-marketing-for-new-york-city-salons-and-barbershops.html",
-          "date": "2026-11-18",
-          "target": "influencer marketing for New York City salons and barbershops"
-        },
-        {
-          "slug": "influencer-marketing-for-toronto-salons-and-barbershops",
-          "title": "Influencer marketing for Toronto salons and barbershops",
-          "url": "https://magpielocal.com/learn/influencer-marketing-for-toronto-salons-and-barbershops.html",
-          "date": "2026-11-18",
-          "target": "influencer marketing for Toronto salons and barbershops"
-        }
-      ]
-    },
-    {
       "name": "Comparisons",
       "pages": [
         {
@@ -209,7 +93,7 @@
     }
   ],
   "inventory": {
-    "total": 689,
+    "total": 508,
     "groups": [
       {
         "name": "Main pages",
@@ -285,6 +169,11 @@
             "date": null
           },
           {
+            "title": "Fashion Influencer Marketing for Stores and Brands",
+            "url": "https://magpielocal.com/for-fashion.html",
+            "date": null
+          },
+          {
             "title": "Find Micro Influencers for a Yoga Studio",
             "url": "https://magpielocal.com/for-yoga-studio.html",
             "date": null
@@ -302,6 +191,11 @@
           {
             "title": "Food Influencer Marketing for Fine Dining",
             "url": "https://magpielocal.com/for-chef-driven-fine-dining.html",
+            "date": null
+          },
+          {
+            "title": "Food Influencer Marketing for Food and Drink Brands",
+            "url": "https://magpielocal.com/for-food-and-drink-brands.html",
             "date": null
           },
           {
@@ -362,11 +256,6 @@
           {
             "title": "Influencer Marketing for Auto Detailing",
             "url": "https://magpielocal.com/for-auto-detailing-ceramic-coating.html",
-            "date": null
-          },
-          {
-            "title": "Influencer Marketing for Barbershops",
-            "url": "https://magpielocal.com/for-barbershop.html",
             "date": null
           },
           {
@@ -935,6 +824,11 @@
             "date": null
           },
           {
+            "title": "Influencer Marketing Platform Built Around In-Person Visits",
+            "url": "https://magpielocal.com/for-in-person-visits.html",
+            "date": null
+          },
+          {
             "title": "Live Music Booking for Restaurants and Bars",
             "url": "https://magpielocal.com/for-live-music.html",
             "date": null
@@ -960,7 +854,7 @@
             "date": null
           },
           {
-            "title": "Magpie Founding Markets: 45 Cities in 13 Countries",
+            "title": "Magpie Founding Markets: 87 Cities in 21 Countries",
             "url": "https://magpielocal.com/cities.html",
             "date": null
           },
@@ -995,8 +889,8 @@
             "date": null
           },
           {
-            "title": "Nail Salon Marketing with Local Influencers",
-            "url": "https://magpielocal.com/for-nail-salon.html",
+            "title": "Nano Influencer Marketing for Local Businesses",
+            "url": "https://magpielocal.com/for-nano-influencers.html",
             "date": null
           },
           {
@@ -1060,411 +954,6 @@
         "name": "City pages",
         "pages": [
           {
-            "title": "Brand Deals in Austin: Get Comped or Paid With 500 Followers",
-            "url": "https://magpielocal.com/brand-deals-austin.html",
-            "date": null
-          },
-          {
-            "title": "Brand Deals in Denver: Get Comped or Paid With 500 Followers",
-            "url": "https://magpielocal.com/brand-deals-denver.html",
-            "date": null
-          },
-          {
-            "title": "Brand Deals in Miami: Get Comped or Paid With 500 Followers",
-            "url": "https://magpielocal.com/brand-deals-miami.html",
-            "date": null
-          },
-          {
-            "title": "Brand Deals in Nashville: Get Comped or Paid With 500 Followers",
-            "url": "https://magpielocal.com/brand-deals-nashville.html",
-            "date": null
-          },
-          {
-            "title": "Brand Deals in Virginia Beach: Get Comped or Paid With 500 Followers",
-            "url": "https://magpielocal.com/brand-deals-virginia-beach.html",
-            "date": null
-          },
-          {
-            "title": "Brand Deals in Washington DC: Local Creators, Local Businesses",
-            "url": "https://magpielocal.com/brand-deals-washington-dc.html",
-            "date": null
-          },
-          {
-            "title": "Chicago Creators to Watch",
-            "url": "https://magpielocal.com/chicago-creators-to-watch.html",
-            "date": null
-          },
-          {
-            "title": "Dallas–Fort Worth Creators to Watch",
-            "url": "https://magpielocal.com/dallas-creators-to-watch.html",
-            "date": null
-          },
-          {
-            "title": "Get Comped in Richmond: Free Meals and Experiences for Honest Posts",
-            "url": "https://magpielocal.com/get-comped-richmond.html",
-            "date": null
-          },
-          {
-            "title": "Get Paid to Post in Raleigh: Set Your Rate, Keep 97 Percent",
-            "url": "https://magpielocal.com/get-paid-to-post-raleigh.html",
-            "date": null
-          },
-          {
-            "title": "Hampton Roads Creators to Watch",
-            "url": "https://magpielocal.com/hampton-roads-creators-to-watch.html",
-            "date": null
-          },
-          {
-            "title": "Influencer Marketing in Amsterdam: Magpie Founding Roster",
-            "url": "https://magpielocal.com/amsterdam.html",
-            "date": "2026-11-04"
-          },
-          {
-            "title": "Influencer Marketing in Atlanta: Magpie Founding Roster",
-            "url": "https://magpielocal.com/atlanta.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer Marketing in Auckland: Magpie Founding Roster",
-            "url": "https://magpielocal.com/auckland.html",
-            "date": "2026-11-04"
-          },
-          {
-            "title": "Influencer Marketing in Baltimore: Magpie Founding Roster",
-            "url": "https://magpielocal.com/baltimore.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Barcelona: Magpie Founding Roster",
-            "url": "https://magpielocal.com/barcelona.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Belfast: Magpie Founding Roster",
-            "url": "https://magpielocal.com/belfast.html",
-            "date": "2026-12-04"
-          },
-          {
-            "title": "Influencer Marketing in Birmingham: Magpie Founding Roster",
-            "url": "https://magpielocal.com/birmingham.html",
-            "date": "2026-12-04"
-          },
-          {
-            "title": "Influencer Marketing in Boston: Magpie Founding Roster",
-            "url": "https://magpielocal.com/boston.html",
-            "date": "2026-11-16"
-          },
-          {
-            "title": "Influencer Marketing in Budapest: Magpie Founding Roster",
-            "url": "https://magpielocal.com/budapest.html",
-            "date": "2026-12-04"
-          },
-          {
-            "title": "Influencer Marketing in Calgary: Magpie Founding Roster",
-            "url": "https://magpielocal.com/calgary.html",
-            "date": "2026-12-04"
-          },
-          {
-            "title": "Influencer Marketing in Cape Town: Magpie Founding Roster",
-            "url": "https://magpielocal.com/cape-town.html",
-            "date": "2026-12-12"
-          },
-          {
-            "title": "Influencer Marketing in Charlotte: Magpie Founding Roster",
-            "url": "https://magpielocal.com/charlotte.html",
-            "date": "2026-10-22"
-          },
-          {
-            "title": "Influencer Marketing in Charlottesville, Virginia: Magpie Founding Roster",
-            "url": "https://magpielocal.com/charlottesville.html",
-            "date": "2026-12-04"
-          },
-          {
-            "title": "Influencer Marketing in Chicago: Magpie Founding Roster",
-            "url": "https://magpielocal.com/chicago.html",
-            "date": "2026-10-22"
-          },
-          {
-            "title": "Influencer Marketing in Christchurch: Magpie Founding Roster",
-            "url": "https://magpielocal.com/christchurch.html",
-            "date": "2026-11-04"
-          },
-          {
-            "title": "Influencer Marketing in Cincinnati, Ohio: Magpie Founding Roster",
-            "url": "https://magpielocal.com/cincinnati.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Columbus: Magpie Founding Roster",
-            "url": "https://magpielocal.com/columbus.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Copenhagen: Magpie Founding Roster",
-            "url": "https://magpielocal.com/copenhagen.html",
-            "date": "2026-11-04"
-          },
-          {
-            "title": "Influencer Marketing in Dallas: Magpie Founding Roster",
-            "url": "https://magpielocal.com/dallas.html",
-            "date": "2026-10-22"
-          },
-          {
-            "title": "Influencer Marketing in Denver: Magpie Founding Roster",
-            "url": "https://magpielocal.com/denver.html",
-            "date": "2026-10-22"
-          },
-          {
-            "title": "Influencer Marketing in Detroit: Magpie Founding Roster",
-            "url": "https://magpielocal.com/detroit.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Dubai: Magpie Founding Roster",
-            "url": "https://magpielocal.com/dubai.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Dublin: Magpie Founding Roster",
-            "url": "https://magpielocal.com/dublin.html",
-            "date": "2026-11-04"
-          },
-          {
-            "title": "Influencer Marketing in Durban: Magpie Founding Roster",
-            "url": "https://magpielocal.com/durban.html",
-            "date": "2026-12-12"
-          },
-          {
-            "title": "Influencer Marketing in Edinburgh: Magpie Founding Roster",
-            "url": "https://magpielocal.com/edinburgh.html",
-            "date": "2026-12-04"
-          },
-          {
-            "title": "Influencer Marketing in Edmonton: Magpie Founding Roster",
-            "url": "https://magpielocal.com/edmonton.html",
-            "date": "2026-12-04"
-          },
-          {
-            "title": "Influencer Marketing in Fayetteville, North Carolina: Magpie Founding Roster",
-            "url": "https://magpielocal.com/fayetteville.html",
-            "date": "2026-12-04"
-          },
-          {
-            "title": "Influencer Marketing in Gqeberha: Magpie Founding Roster",
-            "url": "https://magpielocal.com/gqeberha.html",
-            "date": "2026-12-12"
-          },
-          {
-            "title": "Influencer Marketing in Hampton Roads: The Virginia Beach Founding Market",
-            "url": "https://magpielocal.com/hampton-roads.html",
-            "date": "2026-10-16"
-          },
-          {
-            "title": "Influencer Marketing in Honolulu: Magpie Founding Roster",
-            "url": "https://magpielocal.com/honolulu.html",
-            "date": "2026-12-12"
-          },
-          {
-            "title": "Influencer Marketing in Houston, Texas: Magpie Founding Roster",
-            "url": "https://magpielocal.com/houston.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Johannesburg: Magpie Founding Roster",
-            "url": "https://magpielocal.com/johannesburg.html",
-            "date": "2026-12-12"
-          },
-          {
-            "title": "Influencer Marketing in Las Vegas, Nevada: Magpie Founding Roster",
-            "url": "https://magpielocal.com/las-vegas.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Lisbon: Magpie Founding Roster",
-            "url": "https://magpielocal.com/lisbon.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in London: Magpie Founding Roster",
-            "url": "https://magpielocal.com/london.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Los Angeles: Magpie Founding Roster",
-            "url": "https://magpielocal.com/los-angeles.html",
-            "date": "2026-10-22"
-          },
-          {
-            "title": "Influencer Marketing in Manchester: Magpie Founding Roster",
-            "url": "https://magpielocal.com/manchester.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Melbourne: Magpie Founding Roster",
-            "url": "https://magpielocal.com/melbourne.html",
-            "date": "2026-12-04"
-          },
-          {
-            "title": "Influencer Marketing in Mexico City: Magpie Founding Roster",
-            "url": "https://magpielocal.com/mexico-city.html",
-            "date": "2026-11-04"
-          },
-          {
-            "title": "Influencer Marketing in Miami: Magpie Founding Roster",
-            "url": "https://magpielocal.com/miami.html",
-            "date": "2026-10-28"
-          },
-          {
-            "title": "Influencer Marketing in Milwaukee, Wisconsin: Magpie Founding Roster",
-            "url": "https://magpielocal.com/milwaukee.html",
-            "date": "2026-12-04"
-          },
-          {
-            "title": "Influencer Marketing in Minneapolis: Magpie Founding Roster",
-            "url": "https://magpielocal.com/minneapolis.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Montreal: Magpie Founding Roster",
-            "url": "https://magpielocal.com/montreal.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer Marketing in Myrtle Beach: Magpie Founding Roster",
-            "url": "https://magpielocal.com/myrtle-beach.html",
-            "date": "2026-12-07"
-          },
-          {
-            "title": "Influencer Marketing in New Orleans, Louisiana: Magpie Founding Roster",
-            "url": "https://magpielocal.com/new-orleans.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in New York City: Magpie Founding Roster",
-            "url": "https://magpielocal.com/new-york-city.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer Marketing in Orlando, Florida: Magpie Founding Roster",
-            "url": "https://magpielocal.com/orlando.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Paris: Magpie Founding Roster",
-            "url": "https://magpielocal.com/paris.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Philadelphia, Pennsylvania: Magpie Founding Roster",
-            "url": "https://magpielocal.com/philadelphia.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Phoenix: Magpie Founding Roster",
-            "url": "https://magpielocal.com/phoenix.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Pittsburgh, Pennsylvania: Magpie Founding Roster",
-            "url": "https://magpielocal.com/pittsburgh.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Pretoria: Magpie Founding Roster",
-            "url": "https://magpielocal.com/pretoria.html",
-            "date": "2026-12-12"
-          },
-          {
-            "title": "Influencer Marketing in Raleigh, the Triangle: Magpie Founding Roster",
-            "url": "https://magpielocal.com/raleigh.html",
-            "date": "2026-10-22"
-          },
-          {
-            "title": "Influencer Marketing in Richmond: Magpie Founding Roster",
-            "url": "https://magpielocal.com/richmond.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in San Antonio, Texas: Magpie Founding Roster",
-            "url": "https://magpielocal.com/san-antonio.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in San Diego: Magpie Founding Roster",
-            "url": "https://magpielocal.com/san-diego.html",
-            "date": "2026-10-22"
-          },
-          {
-            "title": "Influencer Marketing in San Francisco, California: Magpie Founding Roster",
-            "url": "https://magpielocal.com/san-francisco.html",
-            "date": "2026-12-04"
-          },
-          {
-            "title": "Influencer Marketing in San Juan, Puerto Rico: Magpie Founding Roster",
-            "url": "https://magpielocal.com/san-juan.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Seattle: Magpie Founding Roster",
-            "url": "https://magpielocal.com/seattle.html",
-            "date": "2026-10-22"
-          },
-          {
-            "title": "Influencer Marketing in Seoul: Magpie Founding Roster",
-            "url": "https://magpielocal.com/seoul.html",
-            "date": "2026-12-12"
-          },
-          {
-            "title": "Influencer Marketing in Stellenbosch: Magpie Founding Roster",
-            "url": "https://magpielocal.com/stellenbosch.html",
-            "date": "2026-12-12"
-          },
-          {
-            "title": "Influencer Marketing in Sydney: Magpie Founding Roster",
-            "url": "https://magpielocal.com/sydney.html",
-            "date": "2026-12-04"
-          },
-          {
-            "title": "Influencer Marketing in Tampa: Magpie Founding Roster",
-            "url": "https://magpielocal.com/tampa.html",
-            "date": "2026-10-22"
-          },
-          {
-            "title": "Influencer Marketing in Tokyo: Magpie Founding Roster",
-            "url": "https://magpielocal.com/tokyo.html",
-            "date": "2026-12-12"
-          },
-          {
-            "title": "Influencer Marketing in Toronto: Magpie Founding Roster",
-            "url": "https://magpielocal.com/toronto.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Influencer Marketing in Vancouver: Magpie Founding Roster",
-            "url": "https://magpielocal.com/vancouver.html",
-            "date": "2026-12-04"
-          },
-          {
-            "title": "Influencer Marketing in Washington DC: Magpie Founding Roster",
-            "url": "https://magpielocal.com/washington-dc.html",
-            "date": "2026-10-22"
-          },
-          {
-            "title": "Influencer Marketing in Wellington: Magpie Founding Roster",
-            "url": "https://magpielocal.com/wellington.html",
-            "date": "2026-11-04"
-          },
-          {
-            "title": "Influencer Marketing in Winnipeg: Magpie Founding Roster",
-            "url": "https://magpielocal.com/winnipeg.html",
-            "date": "2026-12-04"
-          },
-          {
-            "title": "Influencer Marketing on the Côte d'Azur: Magpie Founding Roster",
-            "url": "https://magpielocal.com/cote-dazur.html",
-            "date": "2026-12-04"
-          },
-          {
             "title": "Local Creator Marketing in Amsterdam",
             "url": "https://magpielocal.com/markets/amsterdam.html",
             "date": null
@@ -1503,6 +992,16 @@
             "title": "Local Creator Marketing in Boston",
             "url": "https://magpielocal.com/markets/boston.html",
             "date": "2026-11-16"
+          },
+          {
+            "title": "Local Creator Marketing in Brighton",
+            "url": "https://magpielocal.com/markets/brighton.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing in Bristol",
+            "url": "https://magpielocal.com/markets/bristol.html",
+            "date": null
           },
           {
             "title": "Local Creator Marketing in Budapest",
@@ -1625,8 +1124,18 @@
             "date": null
           },
           {
+            "title": "Local Creator Marketing in Leeds",
+            "url": "https://magpielocal.com/markets/leeds.html",
+            "date": null
+          },
+          {
             "title": "Local Creator Marketing in Lisbon",
             "url": "https://magpielocal.com/markets/lisbon.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing in Liverpool",
+            "url": "https://magpielocal.com/markets/liverpool.html",
             "date": null
           },
           {
@@ -1637,6 +1146,11 @@
           {
             "title": "Local Creator Marketing in Manchester",
             "url": "https://magpielocal.com/markets/manchester.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing in Manila",
+            "url": "https://magpielocal.com/markets/manila.html",
             "date": null
           },
           {
@@ -1685,8 +1199,23 @@
             "date": "2026-11-15"
           },
           {
+            "title": "Local Creator Marketing in Newcastle",
+            "url": "https://magpielocal.com/markets/newcastle.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing in Nottingham",
+            "url": "https://magpielocal.com/markets/nottingham.html",
+            "date": null
+          },
+          {
             "title": "Local Creator Marketing in Orlando",
             "url": "https://magpielocal.com/markets/orlando.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing in Oxford",
+            "url": "https://magpielocal.com/markets/oxford.html",
             "date": null
           },
           {
@@ -1725,6 +1254,11 @@
             "date": null
           },
           {
+            "title": "Local Creator Marketing in Salt Lake City",
+            "url": "https://magpielocal.com/markets/salt-lake-city.html",
+            "date": null
+          },
+          {
             "title": "Local Creator Marketing in San Antonio",
             "url": "https://magpielocal.com/markets/san-antonio.html",
             "date": null
@@ -1745,6 +1279,11 @@
             "date": null
           },
           {
+            "title": "Local Creator Marketing in Sarasota",
+            "url": "https://magpielocal.com/markets/sarasota.html",
+            "date": null
+          },
+          {
             "title": "Local Creator Marketing in Seattle",
             "url": "https://magpielocal.com/markets/seattle.html",
             "date": null
@@ -1752,6 +1291,16 @@
           {
             "title": "Local Creator Marketing in Seoul",
             "url": "https://magpielocal.com/markets/seoul.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing in Sheffield",
+            "url": "https://magpielocal.com/markets/sheffield.html",
+            "date": null
+          },
+          {
+            "title": "Local Creator Marketing in Singapore",
+            "url": "https://magpielocal.com/markets/singapore.html",
             "date": null
           },
           {
@@ -1830,24 +1379,9 @@
             "date": null
           },
           {
-            "title": "London Creators to Watch",
-            "url": "https://magpielocal.com/london-creators-to-watch.html",
-            "date": null
-          },
-          {
-            "title": "Marketing com Criadores em São Paulo: Lista Fundadora Magpie",
-            "url": "https://magpielocal.com/sao-paulo.html",
-            "date": "2026-12-12"
-          },
-          {
             "title": "Marketing com Criadores Locais em São Paulo",
             "url": "https://magpielocal.com/markets/sao-paulo.html",
             "date": null
-          },
-          {
-            "title": "Marketing con Creadores en Bogotá: Lista Fundadora Magpie",
-            "url": "https://magpielocal.com/bogota.html",
-            "date": "2026-12-12"
           },
           {
             "title": "Marketing con Creadores Locales en Bogotá",
@@ -1858,36 +1392,6 @@
             "title": "Marketing de Influencers en Miami: Lista Fundadora de Magpie",
             "url": "https://magpielocal.com/miami-es.html",
             "date": "2026-10-28"
-          },
-          {
-            "title": "Micro-Influencer Marketing in Austin: Magpie Founding Roster",
-            "url": "https://magpielocal.com/austin.html",
-            "date": "2026-10-22"
-          },
-          {
-            "title": "Micro-Influencer Marketing in Nashville: Magpie Founding Roster",
-            "url": "https://magpielocal.com/nashville.html",
-            "date": "2026-10-22"
-          },
-          {
-            "title": "Micro-Influencer Marketing in Virginia Beach, Hampton Roads: Magpie Founding Roster",
-            "url": "https://magpielocal.com/virginia-beach.html",
-            "date": "2026-10-23"
-          },
-          {
-            "title": "Nashville Creators to Watch",
-            "url": "https://magpielocal.com/nashville-creators-to-watch.html",
-            "date": null
-          },
-          {
-            "title": "Raleigh Creators to Watch",
-            "url": "https://magpielocal.com/raleigh-creators-to-watch.html",
-            "date": null
-          },
-          {
-            "title": "Seattle Creators to Watch",
-            "url": "https://magpielocal.com/seattle-creators-to-watch.html",
-            "date": null
           }
         ]
       },
@@ -1903,6 +1407,11 @@
             "title": "Are Comped Meals and Free Services Taxable Income?",
             "url": "https://magpielocal.com/learn/are-comped-meals-taxable.html",
             "date": "2026-10-30"
+          },
+          {
+            "title": "Austin Gyms and Fitness Studios: Working With Local Creators",
+            "url": "https://magpielocal.com/learn/austin-gyms-and-fitness-studios-working-with-local-creators.html",
+            "date": "2026-12-15"
           },
           {
             "title": "Austin Restaurants: The Best Way to Work With Local Creators",
@@ -1938,6 +1447,11 @@
             "title": "Creator Red Flags and Green Flags: What Gets You Booked in 2026",
             "url": "https://magpielocal.com/learn/creator-red-flags-and-green-flags.html",
             "date": "2026-10-22"
+          },
+          {
+            "title": "Creator Scenes for Music Promotion: How Local Scenes Differ, City by City",
+            "url": "https://magpielocal.com/learn/creator-scenes-for-music-promotion.html",
+            "date": "2026-12-16"
           },
           {
             "title": "DC Restaurants: Creator Visits for Less Than One Influencer Post",
@@ -1985,11 +1499,6 @@
             "date": "2026-11-15"
           },
           {
-            "title": "Find Local Influencers in Norfolk",
-            "url": "https://magpielocal.com/learn/find-local-influencers-norfolk.html",
-            "date": "2026-11-15"
-          },
-          {
             "title": "Find local influencers in Phoenix",
             "url": "https://magpielocal.com/learn/find-local-influencers-phoenix.html",
             "date": "2026-11-15"
@@ -2020,6 +1529,11 @@
             "date": "2026-11-19"
           },
           {
+            "title": "Gifted, Paid, and Comped: How the Three Deal Types Differ on Paper",
+            "url": "https://magpielocal.com/learn/gifted-paid-and-comped-how-deal-types-differ.html",
+            "date": "2026-12-16"
+          },
+          {
             "title": "Group Visits and Plus Ones: The Etiquette Creators Get Wrong",
             "url": "https://magpielocal.com/learn/what-creators-get-wrong-about-group-visits-and-plus-ones.html",
             "date": "2026-11-30"
@@ -2035,49 +1549,14 @@
             "date": "2026-11-17"
           },
           {
+            "title": "How a 90-Day Usage License Works",
+            "url": "https://magpielocal.com/learn/how-a-90-day-usage-license-works.html",
+            "date": "2026-12-16"
+          },
+          {
             "title": "How a Local Business Should Pick Its First Five Creators",
             "url": "https://magpielocal.com/learn/how-a-local-business-should-pick-its-first-five-creators.html",
             "date": "2026-11-21"
-          },
-          {
-            "title": "How beauty creators get booked in Atlanta",
-            "url": "https://magpielocal.com/learn/how-beauty-creators-get-booked-in-atlanta.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How beauty creators get booked in Austin",
-            "url": "https://magpielocal.com/learn/how-beauty-creators-get-booked-in-austin.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How beauty creators get booked in Los Angeles",
-            "url": "https://magpielocal.com/learn/how-beauty-creators-get-booked-in-los-angeles.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How beauty creators get booked in Miami",
-            "url": "https://magpielocal.com/learn/how-beauty-creators-get-booked-in-miami.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How beauty creators get booked in Nashville",
-            "url": "https://magpielocal.com/learn/how-beauty-creators-get-booked-in-nashville.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How beauty creators get booked in New York City",
-            "url": "https://magpielocal.com/learn/how-beauty-creators-get-booked-in-new-york-city.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How beauty creators get booked in Toronto",
-            "url": "https://magpielocal.com/learn/how-beauty-creators-get-booked-in-toronto.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How beauty creators get booked in Virginia Beach",
-            "url": "https://magpielocal.com/learn/how-beauty-creators-get-booked-in-virginia-beach.html",
-            "date": "2026-11-15"
           },
           {
             "title": "How Do Creators Make Sure They Actually Get Paid?",
@@ -2093,86 +1572,6 @@
             "title": "How Fitness Creators Get Booked by Studios: Classes, Proof, and Rates",
             "url": "https://magpielocal.com/learn/how-fitness-creators-get-booked-by-studios.html",
             "date": "2026-12-09"
-          },
-          {
-            "title": "How fitness creators get booked in Atlanta",
-            "url": "https://magpielocal.com/learn/how-fitness-creators-get-booked-in-atlanta.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How fitness creators get booked in Austin",
-            "url": "https://magpielocal.com/learn/how-fitness-creators-get-booked-in-austin.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How fitness creators get booked in Los Angeles",
-            "url": "https://magpielocal.com/learn/how-fitness-creators-get-booked-in-los-angeles.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How fitness creators get booked in Miami",
-            "url": "https://magpielocal.com/learn/how-fitness-creators-get-booked-in-miami.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How fitness creators get booked in Nashville",
-            "url": "https://magpielocal.com/learn/how-fitness-creators-get-booked-in-nashville.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How fitness creators get booked in New York City",
-            "url": "https://magpielocal.com/learn/how-fitness-creators-get-booked-in-new-york-city.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How fitness creators get booked in Toronto",
-            "url": "https://magpielocal.com/learn/how-fitness-creators-get-booked-in-toronto.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How fitness creators get booked in Virginia Beach",
-            "url": "https://magpielocal.com/learn/how-fitness-creators-get-booked-in-virginia-beach.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How food creators get booked in Atlanta",
-            "url": "https://magpielocal.com/learn/how-food-creators-get-booked-in-atlanta.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How food creators get booked in Austin",
-            "url": "https://magpielocal.com/learn/how-food-creators-get-booked-in-austin.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How food creators get booked in Los Angeles",
-            "url": "https://magpielocal.com/learn/how-food-creators-get-booked-in-los-angeles.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How food creators get booked in Miami",
-            "url": "https://magpielocal.com/learn/how-food-creators-get-booked-in-miami.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How food creators get booked in Nashville",
-            "url": "https://magpielocal.com/learn/how-food-creators-get-booked-in-nashville.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How food creators get booked in New York City",
-            "url": "https://magpielocal.com/learn/how-food-creators-get-booked-in-new-york-city.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How food creators get booked in Toronto",
-            "url": "https://magpielocal.com/learn/how-food-creators-get-booked-in-toronto.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How food creators get booked in Virginia Beach",
-            "url": "https://magpielocal.com/learn/how-food-creators-get-booked-in-virginia-beach.html",
-            "date": "2026-11-15"
           },
           {
             "title": "How Local Businesses Budget for Creator Marketing",
@@ -2200,39 +1599,14 @@
             "date": "2026-11-09"
           },
           {
-            "title": "How Much Do Local Influencers Charge in Atlanta?",
-            "url": "https://magpielocal.com/learn/how-much-do-local-influencers-charge-in-atlanta.html",
-            "date": "2026-12-05"
-          },
-          {
-            "title": "How Much Do Local Influencers Charge in Nashville?",
-            "url": "https://magpielocal.com/learn/how-much-do-local-influencers-charge-in-nashville.html",
-            "date": "2026-11-26"
-          },
-          {
-            "title": "How Much Do Local Influencers Charge in New York City?",
-            "url": "https://magpielocal.com/learn/how-much-do-local-influencers-charge-in-new-york-city.html",
-            "date": "2026-12-01"
-          },
-          {
-            "title": "How Much Do Local Influencers Charge in Richmond?",
-            "url": "https://magpielocal.com/learn/how-much-do-local-influencers-charge-in-richmond.html",
-            "date": "2026-12-10"
-          },
-          {
-            "title": "How Much Do Local Influencers Charge in Vancouver?",
-            "url": "https://magpielocal.com/learn/how-much-do-local-influencers-charge-in-vancouver.html",
-            "date": "2026-12-13"
-          },
-          {
-            "title": "How Much Do Local Influencers Charge in Washington DC?",
-            "url": "https://magpielocal.com/learn/how-much-do-local-influencers-charge-in-washington-dc.html",
-            "date": "2026-12-07"
-          },
-          {
             "title": "How Much Do Local Micro-Influencers Cost?",
             "url": "https://magpielocal.com/learn/how-much-do-local-influencers-cost.html",
             "date": "2026-10-21"
+          },
+          {
+            "title": "How Much Does Influencer Marketing Cost for a Small Restaurant?",
+            "url": "https://magpielocal.com/learn/how-much-does-influencer-marketing-cost-for-a-small-restaurant.html",
+            "date": "2026-12-18"
           },
           {
             "title": "How Much Does It Cost to Book a Local Micro Influencer?",
@@ -2255,9 +1629,9 @@
             "date": "2026-11-15"
           },
           {
-            "title": "How Nashville Creators Get Booked by Local Businesses",
-            "url": "https://magpielocal.com/learn/how-nashville-creators-get-booked.html",
-            "date": "2026-10-26"
+            "title": "How Much to Charge for Usage Rights: A Manager's Guide With Local Math",
+            "url": "https://magpielocal.com/learn/usage-rights-pricing-for-managers.html",
+            "date": "2026-12-16"
           },
           {
             "title": "How Repeat Bookings Work: Becoming a Business's Regular Creator",
@@ -2305,126 +1679,6 @@
             "date": "2026-11-28"
           },
           {
-            "title": "How to find beauty creators in Atlanta",
-            "url": "https://magpielocal.com/learn/how-to-find-beauty-creators-in-atlanta.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find beauty creators in Austin",
-            "url": "https://magpielocal.com/learn/how-to-find-beauty-creators-in-austin.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find beauty creators in Los Angeles",
-            "url": "https://magpielocal.com/learn/how-to-find-beauty-creators-in-los-angeles.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find beauty creators in Miami",
-            "url": "https://magpielocal.com/learn/how-to-find-beauty-creators-in-miami.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find beauty creators in Nashville",
-            "url": "https://magpielocal.com/learn/how-to-find-beauty-creators-in-nashville.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find beauty creators in New York City",
-            "url": "https://magpielocal.com/learn/how-to-find-beauty-creators-in-new-york-city.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find beauty creators in Toronto",
-            "url": "https://magpielocal.com/learn/how-to-find-beauty-creators-in-toronto.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find beauty creators in Virginia Beach",
-            "url": "https://magpielocal.com/learn/how-to-find-beauty-creators-in-virginia-beach.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find fitness creators in Atlanta",
-            "url": "https://magpielocal.com/learn/how-to-find-fitness-creators-in-atlanta.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find fitness creators in Austin",
-            "url": "https://magpielocal.com/learn/how-to-find-fitness-creators-in-austin.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find fitness creators in Los Angeles",
-            "url": "https://magpielocal.com/learn/how-to-find-fitness-creators-in-los-angeles.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find fitness creators in Miami",
-            "url": "https://magpielocal.com/learn/how-to-find-fitness-creators-in-miami.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find fitness creators in Nashville",
-            "url": "https://magpielocal.com/learn/how-to-find-fitness-creators-in-nashville.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find fitness creators in New York City",
-            "url": "https://magpielocal.com/learn/how-to-find-fitness-creators-in-new-york-city.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find fitness creators in Toronto",
-            "url": "https://magpielocal.com/learn/how-to-find-fitness-creators-in-toronto.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find fitness creators in Virginia Beach",
-            "url": "https://magpielocal.com/learn/how-to-find-fitness-creators-in-virginia-beach.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find food creators in Atlanta",
-            "url": "https://magpielocal.com/learn/how-to-find-food-creators-in-atlanta.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find food creators in Austin",
-            "url": "https://magpielocal.com/learn/how-to-find-food-creators-in-austin.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find food creators in Los Angeles",
-            "url": "https://magpielocal.com/learn/how-to-find-food-creators-in-los-angeles.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Find Food Creators in Miami",
-            "url": "https://magpielocal.com/learn/how-to-find-food-creators-in-miami.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find food creators in Nashville",
-            "url": "https://magpielocal.com/learn/how-to-find-food-creators-in-nashville.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find food creators in New York City",
-            "url": "https://magpielocal.com/learn/how-to-find-food-creators-in-new-york-city.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find food creators in Toronto",
-            "url": "https://magpielocal.com/learn/how-to-find-food-creators-in-toronto.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to find food creators in Virginia Beach",
-            "url": "https://magpielocal.com/learn/how-to-find-food-creators-in-virginia-beach.html",
-            "date": "2026-11-15"
-          },
-          {
             "title": "How to Find Influencers in Your City",
             "url": "https://magpielocal.com/learn/how-to-find-influencers-in-your-city.html",
             "date": "2026-11-15"
@@ -2440,14 +1694,29 @@
             "date": "2026-10-30"
           },
           {
+            "title": "How to Find Local Influencers in Birmingham",
+            "url": "https://magpielocal.com/learn/find-local-influencers-birmingham.html",
+            "date": "2026-12-18"
+          },
+          {
             "title": "How to Find Local Influencers in Boston",
             "url": "https://magpielocal.com/learn/find-local-influencers-boston.html",
             "date": "2026-11-15"
           },
           {
+            "title": "How to Find Local Influencers in Charlotte",
+            "url": "https://magpielocal.com/learn/find-local-influencers-charlotte.html",
+            "date": "2026-12-16"
+          },
+          {
             "title": "How to Find Local Influencers in Denver",
             "url": "https://magpielocal.com/learn/find-local-influencers-denver.html",
             "date": "2026-10-30"
+          },
+          {
+            "title": "How to Find Local Influencers in Edinburgh",
+            "url": "https://magpielocal.com/learn/find-local-influencers-edinburgh.html",
+            "date": "2026-12-17"
           },
           {
             "title": "How to Find Local Influencers in Hampton Roads",
@@ -2458,6 +1727,16 @@
             "title": "How to Find Local Influencers in Houston",
             "url": "https://magpielocal.com/learn/find-local-influencers-houston.html",
             "date": "2026-11-15"
+          },
+          {
+            "title": "How to Find Local Influencers in Leeds",
+            "url": "https://magpielocal.com/learn/find-local-influencers-leeds.html",
+            "date": "2026-12-18"
+          },
+          {
+            "title": "How to Find Local Influencers in Manchester",
+            "url": "https://magpielocal.com/learn/find-local-influencers-manchester.html",
+            "date": "2026-12-17"
           },
           {
             "title": "How to Find Local Influencers in Miami",
@@ -2480,6 +1759,11 @@
             "date": "2026-11-15"
           },
           {
+            "title": "How to Find Local Influencers in Philadelphia",
+            "url": "https://magpielocal.com/learn/find-local-influencers-philadelphia.html",
+            "date": "2026-12-16"
+          },
+          {
             "title": "How to Find Local Influencers in Raleigh",
             "url": "https://magpielocal.com/learn/find-local-influencers-raleigh.html",
             "date": "2026-10-21"
@@ -2493,6 +1777,11 @@
             "title": "How to Find Local Influencers in Salt Lake City",
             "url": "https://magpielocal.com/learn/find-local-influencers-salt-lake-city.html",
             "date": "2026-11-15"
+          },
+          {
+            "title": "How to Find Local Influencers in San Francisco",
+            "url": "https://magpielocal.com/learn/find-local-influencers-san-francisco.html",
+            "date": "2026-12-16"
           },
           {
             "title": "How to Find Local Influencers in Seattle",
@@ -2530,49 +1819,14 @@
             "date": "2026-11-16"
           },
           {
-            "title": "How to Find Micro Influencers in Atlanta",
-            "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-atlanta.html",
-            "date": "2026-12-03"
+            "title": "How to Find Micro Influencers in Calgary",
+            "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-calgary.html",
+            "date": "2026-12-16"
           },
           {
-            "title": "How to Find Micro Influencers in Austin",
-            "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-austin.html",
-            "date": "2026-12-09"
-          },
-          {
-            "title": "How to Find Micro Influencers in Hampton Roads",
-            "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-hampton-roads.html",
-            "date": "2026-11-25"
-          },
-          {
-            "title": "How to Find Micro Influencers in Los Angeles",
-            "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-los-angeles.html",
-            "date": "2026-12-02"
-          },
-          {
-            "title": "How to Find Micro Influencers in Miami",
-            "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-miami.html",
-            "date": "2026-11-28"
-          },
-          {
-            "title": "How to Find Micro Influencers in Nashville",
-            "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-nashville.html",
-            "date": "2026-11-24"
-          },
-          {
-            "title": "How to Find Micro Influencers in New York City",
-            "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-new-york-city.html",
-            "date": "2026-11-29"
-          },
-          {
-            "title": "How to Find Micro Influencers in Toronto",
-            "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-toronto.html",
-            "date": "2026-12-06"
-          },
-          {
-            "title": "How to Find Micro Influencers in Vancouver",
-            "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-vancouver.html",
-            "date": "2026-12-11"
+            "title": "How to Find Micro Influencers in Edmonton",
+            "url": "https://magpielocal.com/learn/how-to-find-micro-influencers-in-edmonton.html",
+            "date": "2026-12-17"
           },
           {
             "title": "How to Follow Up on a Brand Deal Pitch Without Being Pushy",
@@ -2580,128 +1834,13 @@
             "date": "2026-11-20"
           },
           {
-            "title": "How to Get Brand Deals in Atlanta",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-atlanta.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Brand Deals in Austin",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-austin.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Brand Deals in Boston",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-boston.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to get brand deals in Chicago",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-chicago.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Brand Deals in Dallas-Fort Worth",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-dallas-fort-worth.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Brand Deals in Denver",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-denver.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Brand Deals in Houston",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-houston.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to get brand deals in Las Vegas",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-las-vegas.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to get brand deals in London",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-london.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Brand Deals in Los Angeles",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-los-angeles.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Brand Deals in Miami",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-miami.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Brand Deals in New Orleans",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-new-orleans.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Brand Deals in New York City",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-new-york-city.html",
-            "date": "2026-11-15"
-          },
-          {
             "title": "How to Get Brand Deals in Norfolk",
             "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-norfolk.html",
             "date": "2026-11-15"
           },
           {
-            "title": "How to Get Brand Deals in Orlando",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-orlando.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to get brand deals in Phoenix",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-phoenix.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Brand Deals in Raleigh",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-raleigh.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Brand Deals in Richmond",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-richmond.html",
-            "date": "2026-11-15"
-          },
-          {
             "title": "How to Get Brand Deals in Salt Lake City",
             "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-salt-lake-city.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to get brand deals in San Diego",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-san-diego.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Brand Deals in Seattle",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-seattle.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Brand Deals in Tampa",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-tampa.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to get brand deals in Toronto",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-toronto.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Brand Deals in Virginia Beach",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-virginia-beach.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Brand Deals in Washington DC",
-            "url": "https://magpielocal.com/learn/how-to-get-brand-deals-in-washington-dc.html",
             "date": "2026-11-15"
           },
           {
@@ -2740,98 +1879,8 @@
             "date": "2026-10-21"
           },
           {
-            "title": "How to Get Comped Meals in Atlanta",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-atlanta.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Comped Meals in Austin",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-austin.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Comped Meals in Boston",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-boston.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to get comped meals in Chicago",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-chicago.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Comped Meals in Dallas-Fort Worth",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-dallas-fort-worth.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Comped Meals in Denver",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-denver.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Comped Meals in Houston",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-houston.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to get comped meals in Las Vegas",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-las-vegas.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to get comped meals in London",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-london.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Comped Meals in Los Angeles",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-los-angeles.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Comped Meals in Miami",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-miami.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Comped Meals in Nashville",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-nashville.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Comped Meals in New Orleans",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-new-orleans.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Comped Meals in New York City",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-new-york-city.html",
-            "date": "2026-11-15"
-          },
-          {
             "title": "How to Get Comped Meals in Norfolk",
             "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-norfolk.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Comped Meals in Orlando",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-orlando.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to get comped meals in Phoenix",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-phoenix.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Comped Meals in Raleigh",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-raleigh.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Comped Meals in Richmond",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-richmond.html",
             "date": "2026-11-15"
           },
           {
@@ -2840,39 +1889,19 @@
             "date": "2026-11-15"
           },
           {
-            "title": "How to get comped meals in San Diego",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-san-diego.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Comped Meals in Seattle",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-seattle.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Comped Meals in Tampa",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-tampa.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to get comped meals in Toronto",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-toronto.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Comped Meals in Virginia Beach",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-virginia-beach.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "How to Get Comped Meals in Washington DC",
-            "url": "https://magpielocal.com/learn/how-to-get-comped-meals-in-washington-dc.html",
-            "date": "2026-11-15"
-          },
-          {
             "title": "How to get invited to restaurant openings and launches as a local creator",
             "url": "https://magpielocal.com/learn/how-to-get-invited-to-restaurant-openings.html",
             "date": "2026-11-15"
+          },
+          {
+            "title": "How to Grow a Local Following",
+            "url": "https://magpielocal.com/learn/how-to-grow-a-local-following.html",
+            "date": "2026-12-16"
+          },
+          {
+            "title": "How to Handle a Brand That Wants to Edit Your Post",
+            "url": "https://magpielocal.com/learn/what-to-do-when-a-brand-wants-to-edit-your-post.html",
+            "date": "2026-12-14"
           },
           {
             "title": "How to Hire UGC Creators for a Local Business",
@@ -2903,6 +1932,11 @@
             "title": "How to Run a Comped Creator Visit at Your Business",
             "url": "https://magpielocal.com/learn/how-to-run-a-comped-creator-visit.html",
             "date": "2026-11-15"
+          },
+          {
+            "title": "How to Run a Creator Night at a Bar",
+            "url": "https://magpielocal.com/learn/how-to-run-a-creator-night-at-a-bar.html",
+            "date": "2026-12-14"
           },
           {
             "title": "How to Run a Creator Night at a Restaurant",
@@ -2940,243 +1974,13 @@
             "date": "2026-10-22"
           },
           {
-            "title": "Influencer Marketing for Atlanta Bars and Nightlife",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-atlanta-bars-and-nightlife.html",
-            "date": "2026-11-24"
-          },
-          {
-            "title": "Influencer Marketing for Atlanta Boutiques and Retail",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-atlanta-boutiques.html",
-            "date": "2026-11-23"
-          },
-          {
-            "title": "Influencer Marketing for Atlanta Cafes and Coffee Shops",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-atlanta-cafes-and-coffee-shops.html",
-            "date": "2026-11-19"
-          },
-          {
-            "title": "Influencer Marketing for Atlanta Restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-atlanta-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer Marketing for Atlanta Salons and Barbershops",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-atlanta-salons-and-barbershops.html",
-            "date": "2026-11-18"
-          },
-          {
-            "title": "Influencer Marketing for Atlanta Spas and Med Spas",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-atlanta-spas-and-med-spas.html",
-            "date": "2026-11-20"
-          },
-          {
-            "title": "Influencer Marketing for Austin Restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-austin-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer Marketing for Boston Restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-boston-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer marketing for Chicago restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-chicago-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer Marketing for Dallas-Fort Worth Restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-dallas-fort-worth-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer Marketing for Denver Restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-denver-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer Marketing for Hampton Roads Bars and Nightlife",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-hampton-roads-bars-and-nightlife.html",
-            "date": "2026-11-24"
-          },
-          {
-            "title": "Influencer Marketing for Hampton Roads Boutiques and Retail",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-hampton-roads-boutiques.html",
-            "date": "2026-11-23"
-          },
-          {
-            "title": "Influencer Marketing for Hampton Roads Cafes and Coffee Shops",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-hampton-roads-cafes-and-coffee-shops.html",
-            "date": "2026-11-19"
-          },
-          {
-            "title": "Influencer Marketing for Hampton Roads Spas and Med Spas",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-hampton-roads-spas-and-med-spas.html",
-            "date": "2026-11-20"
-          },
-          {
-            "title": "Influencer Marketing for Houston Restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-houston-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer marketing for Las Vegas restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-las-vegas-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer marketing for London restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-london-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer Marketing for Los Angeles Bars and Nightlife",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-los-angeles-bars-and-nightlife.html",
-            "date": "2026-11-24"
-          },
-          {
-            "title": "Influencer Marketing for Los Angeles Boutiques and Retail",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-los-angeles-boutiques.html",
-            "date": "2026-11-18"
-          },
-          {
-            "title": "Influencer Marketing for Los Angeles Cafes and Coffee Shops",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-los-angeles-cafes-and-coffee-shops.html",
-            "date": "2026-11-19"
-          },
-          {
-            "title": "Influencer Marketing for Los Angeles Restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-los-angeles-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer Marketing for Los Angeles Salons and Barbershops",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-los-angeles-salons-and-barbershops.html",
-            "date": "2026-11-18"
-          },
-          {
-            "title": "Influencer Marketing for Los Angeles Spas and Med Spas",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-los-angeles-spas-and-med-spas.html",
-            "date": "2026-11-20"
-          },
-          {
-            "title": "Influencer Marketing for Miami Bars and Nightlife",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-miami-bars-and-nightlife.html",
-            "date": "2026-11-24"
-          },
-          {
-            "title": "Influencer Marketing for Miami Boutiques and Retail",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-miami-boutiques.html",
-            "date": "2026-11-23"
-          },
-          {
-            "title": "Influencer Marketing for Miami Cafes and Coffee Shops",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-miami-cafes-and-coffee-shops.html",
-            "date": "2026-11-19"
-          },
-          {
-            "title": "Influencer Marketing for Miami Salons and Barbershops",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-miami-salons-and-barbershops.html",
-            "date": "2026-11-18"
-          },
-          {
-            "title": "Influencer Marketing for Miami Spas and Med Spas",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-miami-spas-and-med-spas.html",
-            "date": "2026-11-20"
-          },
-          {
-            "title": "Influencer Marketing for Nashville Bars and Nightlife",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-nashville-bars-and-nightlife.html",
-            "date": "2026-11-24"
-          },
-          {
-            "title": "Influencer Marketing for Nashville Boutiques and Retail",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-nashville-boutiques.html",
-            "date": "2026-11-18"
-          },
-          {
-            "title": "Influencer Marketing for Nashville Cafes and Coffee Shops",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-nashville-cafes-and-coffee-shops.html",
-            "date": "2026-11-19"
-          },
-          {
-            "title": "Influencer Marketing for Nashville Restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-nashville-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer Marketing for Nashville Salons and Barbershops",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-nashville-salons-and-barbershops.html",
-            "date": "2026-11-18"
-          },
-          {
-            "title": "Influencer Marketing for Nashville Spas and Med Spas",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-nashville-spas-and-med-spas.html",
-            "date": "2026-11-20"
-          },
-          {
-            "title": "Influencer Marketing for New Orleans Restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-new-orleans-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer Marketing for New York City Bars and Nightlife",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-new-york-city-bars-and-nightlife.html",
-            "date": "2026-11-24"
-          },
-          {
-            "title": "Influencer Marketing for New York City Boutiques and Retail",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-new-york-city-boutiques.html",
-            "date": "2026-11-18"
-          },
-          {
-            "title": "Influencer Marketing for New York City Cafes and Coffee Shops",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-new-york-city-cafes-and-coffee-shops.html",
-            "date": "2026-11-19"
-          },
-          {
-            "title": "Influencer Marketing for New York City Restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-new-york-city-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer Marketing for New York City Salons and Barbershops",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-new-york-city-salons-and-barbershops.html",
-            "date": "2026-11-18"
-          },
-          {
-            "title": "Influencer Marketing for New York City Spas and Med Spas",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-new-york-city-spas-and-med-spas.html",
-            "date": "2026-11-20"
-          },
-          {
             "title": "Influencer Marketing for Norfolk Restaurants",
             "url": "https://magpielocal.com/learn/influencer-marketing-for-norfolk-restaurants.html",
             "date": "2026-11-15"
           },
           {
-            "title": "Influencer Marketing for Orlando Restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-orlando-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer marketing for Phoenix restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-phoenix-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer Marketing for Raleigh Restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-raleigh-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
             "title": "Influencer Marketing for Restaurants: How a Creator Night Works",
             "url": "https://magpielocal.com/learn/influencer-marketing-for-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer Marketing for Richmond Restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-richmond-restaurants.html",
             "date": "2026-11-15"
           },
           {
@@ -3190,59 +1994,19 @@
             "date": "2026-11-15"
           },
           {
-            "title": "Influencer marketing for San Diego restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-san-diego-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer Marketing for Seattle Restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-seattle-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
             "title": "Influencer Marketing for Small Businesses: A Local Guide",
             "url": "https://magpielocal.com/learn/influencer-marketing-for-small-businesses.html",
             "date": "2026-11-20"
           },
           {
-            "title": "Influencer Marketing for Tampa Restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-tampa-restaurants.html",
-            "date": "2026-11-15"
+            "title": "Influencer Marketing Platform Pricing Models, Explained",
+            "url": "https://magpielocal.com/learn/influencer-marketing-platform-pricing-models.html",
+            "date": "2026-12-18"
           },
           {
-            "title": "Influencer Marketing for Toronto Bars and Nightlife",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-toronto-bars-and-nightlife.html",
-            "date": "2026-11-24"
-          },
-          {
-            "title": "Influencer Marketing for Toronto Boutiques and Retail",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-toronto-boutiques.html",
-            "date": "2026-11-23"
-          },
-          {
-            "title": "Influencer Marketing for Toronto Cafes and Coffee Shops",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-toronto-cafes-and-coffee-shops.html",
-            "date": "2026-11-19"
-          },
-          {
-            "title": "Influencer marketing for Toronto restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-toronto-restaurants.html",
-            "date": "2026-11-15"
-          },
-          {
-            "title": "Influencer Marketing for Toronto Salons and Barbershops",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-toronto-salons-and-barbershops.html",
-            "date": "2026-11-18"
-          },
-          {
-            "title": "Influencer Marketing for Toronto Spas and Med Spas",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-toronto-spas-and-med-spas.html",
-            "date": "2026-11-20"
-          },
-          {
-            "title": "Influencer Marketing for Virginia Beach Restaurants",
-            "url": "https://magpielocal.com/learn/influencer-marketing-for-virginia-beach-restaurants.html",
-            "date": "2026-11-15"
+            "title": "Influencer Rate Card Template for Talent Managers (Copy, Fill, Send)",
+            "url": "https://magpielocal.com/learn/roster-rate-card-template.html",
+            "date": "2026-12-16"
           },
           {
             "title": "Is a Comp Enough, or Do I Owe Cash Too?",
@@ -3300,14 +2064,29 @@
             "date": "2026-11-22"
           },
           {
+            "title": "Magpie vs Bento: Get Pitched, or Get Booked?",
+            "url": "https://magpielocal.com/learn/magpie-vs-bento.html",
+            "date": "2026-12-16"
+          },
+          {
             "title": "Magpie vs Collabstr: A Local Roster or a Global Marketplace?",
             "url": "https://magpielocal.com/learn/magpie-vs-collabstr.html",
             "date": "2026-11-18"
           },
           {
+            "title": "Magpie vs CreatorIQ: Enterprise Platform or Local Booking?",
+            "url": "https://magpielocal.com/learn/magpie-vs-creatoriq.html",
+            "date": "2026-12-16"
+          },
+          {
             "title": "Magpie vs FoodFluence: Food Only, or Every Local Business?",
             "url": "https://magpielocal.com/learn/magpie-vs-foodfluence.html",
             "date": "2026-11-20"
+          },
+          {
+            "title": "Magpie vs Glewee: National Campaigns or Your Own City?",
+            "url": "https://magpielocal.com/learn/magpie-vs-glewee.html",
+            "date": "2026-12-16"
           },
           {
             "title": "Magpie vs Heepsy: A City Roster or a Search Engine?",
@@ -3325,14 +2104,29 @@
             "date": "2026-11-23"
           },
           {
+            "title": "Magpie vs Modash: Discovery at Scale or Local Booking?",
+            "url": "https://magpielocal.com/learn/magpie-vs-modash.html",
+            "date": "2026-12-17"
+          },
+          {
             "title": "Magpie vs Mustard: Automated Campaigns or a Local Roster?",
             "url": "https://magpielocal.com/learn/magpie-vs-mustard.html",
             "date": "2026-11-15"
           },
           {
+            "title": "Magpie vs PitchBrand: AI Pitches or a Local Roster?",
+            "url": "https://magpielocal.com/learn/magpie-vs-pitchbrand.html",
+            "date": "2026-12-16"
+          },
+          {
             "title": "Magpie vs Relish: Self-Serve Local Rosters or a Managed Service?",
             "url": "https://magpielocal.com/learn/magpie-vs-relish.html",
             "date": "2026-11-18"
+          },
+          {
+            "title": "Magpie vs Shopify Collabs: Local Visits or Online Affiliate Sales?",
+            "url": "https://magpielocal.com/learn/magpie-vs-shopify-collabs.html",
+            "date": "2026-12-16"
           },
           {
             "title": "Magpie vs Social Cat: A Local Roster or a Gifting Matchmaker?",
@@ -3343,6 +2137,16 @@
             "title": "Magpie vs Storytime: Local Creator Visits, Compared",
             "url": "https://magpielocal.com/learn/magpie-vs-storytime.html",
             "date": "2026-11-15"
+          },
+          {
+            "title": "Magpie vs The Cirqle: Ad Results, or Local Reach?",
+            "url": "https://magpielocal.com/learn/magpie-vs-thecirqle.html",
+            "date": "2026-12-16"
+          },
+          {
+            "title": "Magpie vs Upfluence: Online Sales at Scale or Local Booking?",
+            "url": "https://magpielocal.com/learn/magpie-vs-upfluence.html",
+            "date": "2026-12-18"
           },
           {
             "title": "Magpie: The Facts",
@@ -3370,14 +2174,14 @@
             "date": "2026-10-26"
           },
           {
+            "title": "Nano, Micro, and Mid-Tier Creators, Explained",
+            "url": "https://magpielocal.com/learn/nano-vs-micro-vs-mid-tier-creators.html",
+            "date": "2026-12-16"
+          },
+          {
             "title": "Nashville Bars and Venues: Booking Local Musicians Who Post",
             "url": "https://magpielocal.com/learn/nashville-bars-and-venues-booking-local-musicians-who-post.html",
             "date": "2026-11-10"
-          },
-          {
-            "title": "Nashville Is Becoming the It City for Local Influencers",
-            "url": "https://magpielocal.com/learn/nashville-it-city-for-local-influencers.html",
-            "date": "2026-10-26"
           },
           {
             "title": "Net 90 Is Not a Payment Term: How Creators Actually Get Paid on Time",
@@ -3390,9 +2194,19 @@
             "date": "2026-11-22"
           },
           {
+            "title": "Raleigh Gyms and Fitness Studios: Working With Local Creators",
+            "url": "https://magpielocal.com/learn/raleigh-gyms-and-fitness-studios-working-with-local-creators.html",
+            "date": "2026-12-14"
+          },
+          {
             "title": "Reels vs. Photo Posts for a Local Business: What Actually Gets Saved and Shared",
             "url": "https://magpielocal.com/learn/reels-vs-photo-posts-for-a-local-business.html",
             "date": "2026-11-16"
+          },
+          {
+            "title": "Release Timing Playbook: When Local Creators Should Post Around a Release",
+            "url": "https://magpielocal.com/learn/release-timing-playbook-for-music.html",
+            "date": "2026-12-16"
           },
           {
             "title": "Richmond Bakeries, Salons and Studios: A Creator Visit Playbook",
@@ -3440,6 +2254,11 @@
             "date": "2026-11-16"
           },
           {
+            "title": "The Comped Visit Playbook for Talent Managers: Agreements, Norms, No-Post Fixes",
+            "url": "https://magpielocal.com/learn/comped-visit-playbook-for-managers.html",
+            "date": "2026-12-16"
+          },
+          {
             "title": "The Creator Invoice Checklist: What to Put on Every Invoice",
             "url": "https://magpielocal.com/learn/the-creator-invoice-checklist.html",
             "date": "2026-12-12"
@@ -3448,6 +2267,16 @@
             "title": "The Influencer Took the Free Meal and Never Posted. What Can I Do?",
             "url": "https://magpielocal.com/learn/influencer-never-posted-what-to-do.html",
             "date": "2026-10-30"
+          },
+          {
+            "title": "The Local Creator Economy: 2026 Report",
+            "url": "https://magpielocal.com/learn/local-creator-economy-report.html",
+            "date": "2026-12-15"
+          },
+          {
+            "title": "The Roster Readiness Audit: Is Every Creator You Manage Actually Bookable?",
+            "url": "https://magpielocal.com/learn/roster-readiness-audit.html",
+            "date": "2026-12-16"
           },
           {
             "title": "The Types of Local Creators Businesses Book First, Ranked",
@@ -3463,6 +2292,11 @@
             "title": "Turn One Creator Visit Into a Regulars Habit",
             "url": "https://magpielocal.com/learn/turn-one-creator-visit-into-a-regulars-habit.html",
             "date": "2026-11-04"
+          },
+          {
+            "title": "UGC Brief Template: What to Send a Creator Before a Visit",
+            "url": "https://magpielocal.com/learn/ugc-brief-template.html",
+            "date": "2026-12-15"
           },
           {
             "title": "UGC Creator Rates: What Local Businesses Actually Pay in 2026",
@@ -3505,6 +2339,11 @@
             "date": "2026-11-25"
           },
           {
+            "title": "What Happens to Your Rate When a Platform Changes Its Algorithm",
+            "url": "https://magpielocal.com/learn/what-happens-to-your-rate-when-a-platform-changes-its-algorithm.html",
+            "date": "2026-12-17"
+          },
+          {
             "title": "What Is a Comped Creator Visit?",
             "url": "https://magpielocal.com/learn/what-is-a-comped-creator-visit.html",
             "date": "2026-10-21"
@@ -3535,9 +2374,9 @@
             "date": "2026-11-18"
           },
           {
-            "title": "What Nashville's It-City Moment Means for a Small Creator",
-            "url": "https://magpielocal.com/learn/nashville-it-city-for-small-creators.html",
-            "date": "2026-10-26"
+            "title": "What Is Your Roster Worth Locally? A Manager's Worksheet With Worked Numbers",
+            "url": "https://magpielocal.com/learn/what-is-your-roster-worth-locally.html",
+            "date": "2026-12-16"
           },
           {
             "title": "What to Post Between Brand Deals: Staying Bookable in the Gaps",
@@ -3595,6 +2434,11 @@
             "date": null
           },
           {
+            "title": "Build a Street Team in One City or Across a Whole Route",
+            "url": "https://magpielocal.com/street-team/build-a-street-team.html",
+            "date": null
+          },
+          {
             "title": "business-audit",
             "url": "https://magpielocal.com/business-audit",
             "date": null
@@ -3605,8 +2449,43 @@
             "date": null
           },
           {
+            "title": "Creators by Genre: Find Local Creators Who Live Your Sound",
+            "url": "https://magpielocal.com/street-team/genres.html",
+            "date": null
+          },
+          {
             "title": "Credits",
             "url": "https://magpielocal.com/credits.html",
+            "date": null
+          },
+          {
+            "title": "Find Creators for a Hip Hop Release, Show, or Merch Drop",
+            "url": "https://magpielocal.com/street-team/genres/hip-hop.html",
+            "date": null
+          },
+          {
+            "title": "For Artist Managers and Promoters: Tour Support by City",
+            "url": "https://magpielocal.com/street-team/managers.html",
+            "date": null
+          },
+          {
+            "title": "For Independent Labels: One Street Team for Your Roster",
+            "url": "https://magpielocal.com/street-team/labels.html",
+            "date": null
+          },
+          {
+            "title": "For Musicians: Local Creators Behind Your Music",
+            "url": "https://magpielocal.com/street-team/musicians.html",
+            "date": null
+          },
+          {
+            "title": "How Magpie Street Team Works, Step by Step",
+            "url": "https://magpielocal.com/street-team/how-it-works.html",
+            "date": null
+          },
+          {
+            "title": "Magpie Street Team | Local Creators for Your Release and Your Shows",
+            "url": "https://magpielocal.com/street-team.html",
             "date": null
           },
           {
@@ -3630,6 +2509,61 @@
             "date": null
           },
           {
+            "title": "Micro Influencer Platform for Local Businesses",
+            "url": "https://magpielocal.com/micro-influencer-platform.html",
+            "date": null
+          },
+          {
+            "title": "Music FAQ: Cost, Creators, Tickets as Comp, Tracking",
+            "url": "https://magpielocal.com/street-team/faq.html",
+            "date": null
+          },
+          {
+            "title": "Music Promotion in Atlanta: Local Creators for Hip Hop and R&B",
+            "url": "https://magpielocal.com/street-team/cities/atlanta.html",
+            "date": null
+          },
+          {
+            "title": "Music Promotion in Austin: Local Creators for Live Shows",
+            "url": "https://magpielocal.com/street-team/cities/austin.html",
+            "date": null
+          },
+          {
+            "title": "Music Promotion in Chicago: Local Creators Across the City",
+            "url": "https://magpielocal.com/street-team/cities/chicago.html",
+            "date": null
+          },
+          {
+            "title": "Music Promotion in Dallas-Fort Worth: Local Creators",
+            "url": "https://magpielocal.com/street-team/cities/dallas.html",
+            "date": null
+          },
+          {
+            "title": "Music Promotion in Los Angeles: Local Creators by Neighborhood",
+            "url": "https://magpielocal.com/street-team/cities/los-angeles.html",
+            "date": null
+          },
+          {
+            "title": "Music Promotion in Miami: Local Creators, Bilingual Reach",
+            "url": "https://magpielocal.com/street-team/cities/miami.html",
+            "date": null
+          },
+          {
+            "title": "Music Promotion in Nashville: Local Creators for Your Music",
+            "url": "https://magpielocal.com/street-team/cities/nashville.html",
+            "date": null
+          },
+          {
+            "title": "Music Promotion in New York City: Local Creators by Borough",
+            "url": "https://magpielocal.com/street-team/cities/new-york-city.html",
+            "date": null
+          },
+          {
+            "title": "Music Promotion in Virginia Beach and Hampton Roads",
+            "url": "https://magpielocal.com/street-team/cities/virginia-beach.html",
+            "date": null
+          },
+          {
             "title": "Precios para Creadores y Negocios",
             "url": "https://magpielocal.com/precios.html",
             "date": null
@@ -3637,6 +2571,71 @@
           {
             "title": "Privacy Policy",
             "url": "https://magpielocal.com/privacy.html",
+            "date": null
+          },
+          {
+            "title": "Promote a New Release with Local Creators in Your Cities",
+            "url": "https://magpielocal.com/street-team/promote-a-release.html",
+            "date": null
+          },
+          {
+            "title": "Promote Americana Music With Local Creators Who Love the Song",
+            "url": "https://magpielocal.com/street-team/genres/americana.html",
+            "date": null
+          },
+          {
+            "title": "Promote Country Music With Local Influencers and Creators",
+            "url": "https://magpielocal.com/street-team/genres/country.html",
+            "date": null
+          },
+          {
+            "title": "Promote Electronic Music With Local Creators and DJs' Scenes",
+            "url": "https://magpielocal.com/street-team/genres/electronic.html",
+            "date": null
+          },
+          {
+            "title": "Promote Indie Music With Local Creators Who Know the Scene",
+            "url": "https://magpielocal.com/street-team/genres/indie.html",
+            "date": null
+          },
+          {
+            "title": "Promote Latin Music With Local Creators in Real Communities",
+            "url": "https://magpielocal.com/street-team/genres/latin.html",
+            "date": null
+          },
+          {
+            "title": "Promote Metal Music With Local Creators Fans Actually Trust",
+            "url": "https://magpielocal.com/street-team/genres/metal.html",
+            "date": null
+          },
+          {
+            "title": "Promote Pop Music With Local Creators and Fan Communities",
+            "url": "https://magpielocal.com/street-team/genres/pop.html",
+            "date": null
+          },
+          {
+            "title": "Promote Rock Music With Local Creators in Club Cities",
+            "url": "https://magpielocal.com/street-team/genres/rock.html",
+            "date": null
+          },
+          {
+            "title": "Sell More Merch with Creators Wearing It in Their City",
+            "url": "https://magpielocal.com/street-team/sell-merch.html",
+            "date": null
+          },
+          {
+            "title": "Sell Show Tickets with Local Creators Near the Venue",
+            "url": "https://magpielocal.com/street-team/sell-show-tickets.html",
+            "date": null
+          },
+          {
+            "title": "Share Worship Music With Local Creators in Church Communities",
+            "url": "https://magpielocal.com/street-team/genres/worship.html",
+            "date": null
+          },
+          {
+            "title": "Street Teams Then and Now: Posters, Flyers, and the Feed",
+            "url": "https://magpielocal.com/street-team/street-teams-then-and-now.html",
             "date": null
           },
           {
@@ -3652,26 +2651,6 @@
           {
             "title": "The Local List",
             "url": "https://magpielocal.com/local-list.html",
-            "date": null
-          },
-          {
-            "title": "The Local List: Denver",
-            "url": "https://magpielocal.com/local-list-denver.html",
-            "date": null
-          },
-          {
-            "title": "The Local List: Miami",
-            "url": "https://magpielocal.com/local-list-miami.html",
-            "date": null
-          },
-          {
-            "title": "The Local List: Nashville",
-            "url": "https://magpielocal.com/local-list-nashville.html",
-            "date": null
-          },
-          {
-            "title": "The Local List: Virginia Beach",
-            "url": "https://magpielocal.com/local-list-virginia-beach.html",
             "date": null
           }
         ]

@@ -38670,11 +38670,13 @@ async function route(event) {
     if (!target) return err(404, "That account is no longer active.");
     const already = emailPrefsLib.prefsOf(target)[claim.category] === false;
     if (!already) {
-      target.emailPrefs = { ...((target && target.emailPrefs) || {}), [claim.category]: false, updatedAt: nowIso() };
-      target.updatedAt = nowIso();
+      const ts451 = nowIso();
+      target.emailPrefs = { ...((target && target.emailPrefs) || {}), [claim.category]: false, updatedAt: ts451 };
+      emailPrefsLib.recordPrefsChange(target, "list_unsubscribe_oneclick", [{ category: claim.category, from: true, to: false }], ts451);
+      target.updatedAt = ts451;
       await store.set(`user:${target.id}`, target);
     }
-    await logEvent({ type: "email_pref_unsubscribed", actorId: target.id, actorRole: target.role, subjectId: target.id, market: target.market || null, data: { category: claim.category, alreadyOff: already, via: "list_unsubscribe_oneclick" } });
+    await logEvent({ type: "email_pref_unsubscribed", actorId: target.id, actorRole: target.role, subjectId: target.id, market: target.market || null, data: { category: claim.category, alreadyOff: already, via: "list_unsubscribe_oneclick", changes: already ? [] : [{ category: claim.category, from: true, to: false }] } });
     return json(200, { ok: true, category: claim.category, off: true });
   }
   if (method === "POST" && seg[0] === "auth" && seg[1] === "reset") return handleReset(event);
@@ -42266,17 +42268,29 @@ async function route(event) {
   // Billing is not a switch and is never written here.
   if (method === "GET" && seg[0] === "me" && seg[1] === "email-prefs") {
     if (!user) return err(401, "Sign in required");
-    return json(200, { ok: true, emailPrefs: emailPrefsLib.prefsOf(user), labels: emailPrefsLib.labelsFor(user.role), forcedOff: emailPrefsLib.forcedOffCategories(user) });
+    return json(200, { ok: true, emailPrefs: emailPrefsLib.prefsOf(user), labels: emailPrefsLib.labelsFor(user.role), forcedOff: emailPrefsLib.forcedOffCategories(user), updatedAt: (user.emailPrefs && user.emailPrefs.updatedAt) || null, history: Array.isArray(user.emailPrefsLog) ? user.emailPrefsLog : [] });
   }
   if (method === "PATCH" && seg[0] === "me" && seg[1] === "email-prefs") {
     if (!user) return err(401, "Sign in required");
     const b = parseBody(event);
     const patch = emailPrefsLib.normalizePrefsInput(b);
-    user.emailPrefs = { ...((user && user.emailPrefs) || {}), ...patch, updatedAt: nowIso() };
-    user.updatedAt = nowIso();
+    // The per-person change trail: one {category, from, to} per
+    // category this save actually flips, appended to the record
+    // (lib/email-prefs.js recordPrefsChange) and mirrored into
+    // the event below, so the stored record and the Event Log
+    // tell the same story.
+    const ts451 = nowIso();
+    const changes451 = [];
+    for (const c of Object.keys(patch)) {
+      const from = emailPrefsLib.storedCategoryValue(user, c);
+      if (from !== patch[c]) changes451.push({ category: c, from, to: patch[c] });
+    }
+    user.emailPrefs = { ...((user && user.emailPrefs) || {}), ...patch, updatedAt: ts451 };
+    emailPrefsLib.recordPrefsChange(user, "settings", changes451, ts451);
+    user.updatedAt = ts451;
     await store.set(`user:${user.id}`, user);
-    await logEvent({ type: "email_prefs_saved", actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: { changed: Object.keys(patch), emailPrefs: emailPrefsLib.prefsOf(user) } });
-    return json(200, { ok: true, emailPrefs: emailPrefsLib.prefsOf(user), forcedOff: emailPrefsLib.forcedOffCategories(user) });
+    await logEvent({ type: "email_prefs_saved", actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: { changed: Object.keys(patch), changes: changes451, emailPrefs: emailPrefsLib.prefsOf(user) } });
+    return json(200, { ok: true, emailPrefs: emailPrefsLib.prefsOf(user), forcedOff: emailPrefsLib.forcedOffCategories(user), updatedAt: ts451, history: Array.isArray(user.emailPrefsLog) ? user.emailPrefsLog : [] });
   }
   // The footer-link claim: an email's manage-preferences link
   // carries a signed token naming the account and one category.
