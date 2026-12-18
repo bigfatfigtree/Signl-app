@@ -11,11 +11,11 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,wght@0,700;0,900;1,900&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=2026.12.18-449">
+<link rel="stylesheet" href="/styles.css?v=2026.12.18-450">
 <link rel="stylesheet" href="/intro.css?v=design-intro-11">
-<link rel="stylesheet" href="/theme-v2.css?v=2026.12.18-449">
-<link rel="stylesheet" href="/theme-v3.css?v=2026.12.18-449">
-<link rel="stylesheet" href="/profile356.css?v=2026.12.18-449">
+<link rel="stylesheet" href="/theme-v2.css?v=2026.12.18-450">
+<link rel="stylesheet" href="/theme-v3.css?v=2026.12.18-450">
+<link rel="stylesheet" href="/profile356.css?v=2026.12.18-450">
 <style>
 /* Build -227: critical first-paint splash, inline so the very
    first paint is already the designed splash before any
@@ -86,9 +86,25 @@ try {
     window.__earlyFetch["/claim-hook?handle=" + encodeURIComponent(handle341 || "") + "&market=" + encodeURIComponent(market341 || "")] =
       fetch("/api/claim-hook?handle=" + encodeURIComponent(handle341 || "") + "&market=" + encodeURIComponent(market341 || ""), { credentials: "same-origin" });
   }
+  /* Build -450: a share kit arrival (/kit/<handle>, the December
+     email's one button) needs exactly one payload before its view
+     can render: GET /api/c/<handle>. Start it now too, keyed the
+     way app.js's api() will ask for it ("/c/" + encodeURIComponent
+     of the boot-sanitized handle), so it overlaps the app.js
+     download/parse instead of starting after it. */
+  var kitM341 = location.pathname.match(/^\/kit\/([^/]+)\/?$/);
+  if (kitM341) {
+    var kh341 = kitM341[1];
+    try { kh341 = decodeURIComponent(kh341); } catch (e) { /* keep raw */ }
+    kh341 = kh341.trim().replace(/^@/, "").slice(0, 40);
+    if (kh341) {
+      window.__earlyFetch["/c/" + encodeURIComponent(kh341)] =
+        fetch("/api/c/" + encodeURIComponent(kh341), { credentials: "same-origin" });
+    }
+  }
 } catch (e) { /* no early fetch: today's boot is the fallback */ }
 </script>
-<script>window.__SIGNL_BUILD__ = "2026.12.18-449";</script>
+<script>window.__SIGNL_BUILD__ = "2026.12.18-450";</script>
 </head>
 <body>
 <header class="topbar">
@@ -154,6 +170,30 @@ try {
         splash.appendChild(wrap);
       }
     }
+    /* Build -450: share kit first paint, same pattern as the
+       claim invite above. A /kit/<handle> arrival (the December
+       email's button) otherwise stares at the bare splash while
+       app.js downloads; this puts the page's own heading and a
+       plain status line into the first paint. DOM APIs and
+       textContent ONLY, and no handle is rendered: the SPA
+       re-renders the real kit over this paint within the boot. */
+    var kitPaint450 = location.pathname.match(/^\/kit\/([^/]+)\/?$/);
+    if (kitPaint450) {
+      var ksplash = document.querySelector(".splash-first-paint");
+      if (ksplash) {
+        var kwrap = document.createElement("div");
+        kwrap.className = "claim-shell-invite";
+        var kh = document.createElement("h1");
+        kh.className = "claim-shell-h";
+        kh.textContent = "Your share kit";
+        kwrap.appendChild(kh);
+        var kcopy = document.createElement("p");
+        kcopy.className = "claim-shell-copy";
+        kcopy.textContent = "Your card and your captions are on their way.";
+        kwrap.appendChild(kcopy);
+        ksplash.appendChild(kwrap);
+      }
+    }
   } catch (e) { /* no shell invite: today's boot is the fallback */ }
   </script>
 </main>
@@ -163,6 +203,6 @@ try {
   <p class="muted">Magpie &middot; magpielocal.com &middot; Honest posts only &middot; Comps disclosed, always.</p>
 </footer>
 <script src="/native-bridge.js" defer></script>
-<script src="/app.js?v=2026.12.18-449"></script>
+<script src="/app.js?v=2026.12.18-450"></script>
 </body>
 </html>

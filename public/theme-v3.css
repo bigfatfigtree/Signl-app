@@ -4412,6 +4412,15 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
 .kit448-cap p{margin:0 0 10px;line-height:1.55;color:#1e293b;font-size:15px;overflow-wrap:break-word;}
 .kit448-fine{text-align:center;color:#64748b;font-size:13px;margin:6px 0;}
 .kit448-fine a{color:#0b5fff;}
+/* Share kit Edit round trip (Build -450): the Edit action at the top of the kit, and the way back from the editor. */
+.kit449-editrow{margin:18px auto 0;max-width:430px;}
+.kit449-editbtn{width:100%;}
+.kit449-note{margin-top:10px;color:#475569;font-size:14px;line-height:1.55;}
+.kit449-note:empty{display:none;}
+.kit449-ownrow{display:block;margin-top:10px;}
+.kit450-retbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#0b1e42;border-radius:14px;padding:12px 14px;margin-bottom:14px;}
+.kit450-retbar span{color:#cbd5e1;font-size:13px;line-height:1.45;}
+.kit450-done-row{margin-top:14px;}
 .sc437-sec{margin-bottom:24px;}
 .sc437-sec>h3{font-size:11.5px;font-weight:800;letter-spacing:3px;color:#0284c7;margin:0 0 12px;display:flex;align-items:center;gap:12px;}
 .sc437-sec>h3::after{content:'';flex:1;height:1px;background:#e2e8f0;}

@@ -33,6 +33,7 @@ const state = {
   bizPrefill: null, // business-wave prefill: sanitized ?biz=&market=&category=
   publicHandle: null, // set when the URL is /c/<handle>
   kitHandle: null, // set when the URL is /kit/<handle> (personal share kit, Build -448)
+  kitNotice450: null, // one-shot note rendered on the kit page (Build -450 edit round trip)
   resetToken: "", // password reset token from a /?reset= email link
   googlePrefill: null, // Build -123: { token, name, email } from a Continue with Google apply return (/?googlelink=), persisted in localStorage like ref/src
   googleNotice: "", // Build -123: one-shot plain-words outcome of a Google return (/?google=), shown on the sign-in screen
@@ -10150,6 +10151,10 @@ function go(view, tab) {
   // Any navigation leaves Business Preview: the mode is a single
   // deliberate walk, and the admin lands back on the normal console.
   if (state.preview) { stopPreviewCountdown(); state.preview = null; }
+  // Build -450: navigating to any tab other than Creator Tools
+  // ends a share kit edit session (the kit's own Edit tap arms
+  // it, Done or a hand walk through the tools ends it).
+  if (tab && tab !== "CreatorTools") kit450Clear();
   stopHomeCountdown();
   // Flush the deferred notification read (see loadNotificationsInto):
   // leaving the dashboard marks its Updates read and clears the badges.
@@ -11785,6 +11790,7 @@ async function doSignin(e) {
     state.user = data.user;
     state.view = "dashboard";
     applyPendingOpen238(); // Build -238: an email deep link stashed while logged out lands now
+    applyKitEdit450(); // Build -450: a share kit Edit tap stashed before sign-in lands in the editor now
     render();
     refreshBadges();
     magpieNativeInitPush218();
@@ -25667,6 +25673,10 @@ function ctRunDate434() {
   return l ? (l.readyAt || l.createdAt) : null;
 }
 function ctGoView434(view) {
+  // Build -450: walking Creator Tools by hand ends any share
+  // kit edit session, so the editor's back-to-kit bar never
+  // lingers into a later, unrelated visit.
+  kit450Clear();
   state.ctView434 = view;
   ctRender434();
   try { window.scrollTo(0, 0); } catch (e) { /* scroll is cosmetic */ }
@@ -45405,6 +45415,11 @@ function previewDashboardHtml(d) {
       state.licenseFocus335 = licensePostParam.trim().slice(0, 64);
       try { history.replaceState(null, "", location.pathname); } catch (e) { /* cosmetic only */ }
     }
+    // Build -450: a share kit Edit tap stashed before a full-page
+    // sign-in (Google, sign-in link) lands now, after every URL
+    // match above has had its say, so the editor (owner) or the
+    // kit itself (a different account) wins the first render.
+    applyKitEdit450();
     render();
     if (state.licenseFocus335) {
       const focusId = state.licenseFocus335;
@@ -50997,7 +51012,8 @@ function scHtml437() {
   const d = sc437Facts();
   const tplBtns = SC437_TPLS.map((tp) => `<button type="button" class="sc437-tpl" data-tpl="${tp.id}" onclick="sc437Set('template','${tp.id}')"><span class="th"><img src="/assets/sharecard/${tp.id}.png" alt=""></span><span class="tn">${tp.name}</span></button>`).join("");
   const themeBtns = Object.entries(SC437_THEMES).map(([k, t]) => `<button type="button" class="sc437-theme" data-theme="${k}" onclick="sc437Set('theme','${k}')"><span class="bar" style="background:linear-gradient(92deg,${t.stops.join(",")})"></span><span class="tn">${t.name}</span></button>`).join("");
-  return `${ctBack434("Share Card")}
+  const kitRet450 = kit450EditorReturnHtml();
+  return `${kitRet450}${ctBack434("Share Card")}
   <div class="ct434-phead"><p class="ct434-kick">Marketing tools</p><h2>Share Card</h2>
   <p class="ct434-sub">Your numbers, your photo, one good-looking card. Built from your profile, so it is always current. Post it anywhere.</p></div>
   <div class="sc437-layout">
@@ -51052,6 +51068,7 @@ function scHtml437() {
     </div>
     <p class="ct434-small" style="margin:12px 0 0"><a href="#" onclick="sc437Share('other'); return false;">Save the other size too</a> <span id="sc437-otherlabel"></span></p>
     <p class="sc437-savestate" id="sc437-savestate"></p>
+    ${kitRet450 ? `<div class="kit450-done-row"><button type="button" class="btn" onclick="return kit450Done()">Done, back to my share kit</button></div>` : ""}
   </div>`;
 }
 
@@ -51948,6 +51965,10 @@ function kit448Render(p) {
       <img class="kit448-logo" src="/assets/logo.png" alt="Magpie">
       <h1>Your share kit${greet}</h1>
       <p>Your card is ready. Post it anywhere. Every signup that comes through your link is credited to you by name.</p>
+      <div class="kit449-editrow">
+        <button type="button" class="btn kit449-editbtn" onclick="return kit450Edit()">Edit your card</button>
+        <div class="kit449-note" id="kit449-note">${kit450NoteHtml(d.handle)}</div>
+      </div>
     </header>
     <section class="kit448-card">
       <h2>Your card, Feed size</h2>
@@ -51979,9 +52000,165 @@ function kit448Render(p) {
   if (!kit448FitBound) { kit448FitBound = true; window.addEventListener("resize", () => kit448Fit()); }
 }
 
+/* ================= Build -450: kit Edit round trip =================
+   The kit page's "Edit your card" opens the real Share Card
+   editor and, on Done, fans the creator straight back to their
+   kit with the saved design showing. The intent rides the same
+   stash pattern as the -238/-239 email deep links (sessionStorage
+   first, localStorage envelope with an expiry as the cross-tab /
+   full-reload fallback), so it survives the Google sign-in
+   round trip as well as the in-app password sign-in. */
+const KIT450_KEY = "signl_kit_edit";
+let kit450JustEdited = false;
+
+function kit450Arm(handle) {
+  const env = JSON.stringify({ h: handle, exp: Date.now() + 2 * 60 * 60 * 1000 });
+  try { sessionStorage.setItem(KIT450_KEY, env); } catch (e) { /* routing still works in-tab via the read below */ }
+  try { localStorage.setItem(KIT450_KEY, env); } catch (e) { /* session copy is enough for same-tab flows */ }
+}
+function kit450Read() {
+  let raw = "";
+  try { raw = sessionStorage.getItem(KIT450_KEY) || ""; } catch (e) { raw = ""; }
+  if (!raw) { try { raw = localStorage.getItem(KIT450_KEY) || ""; } catch (e) { raw = ""; } }
+  if (!raw) return null;
+  try {
+    const env = JSON.parse(raw);
+    if (env && typeof env.h === "string" && env.h && env.exp && Date.now() < env.exp) return env;
+  } catch (e) { /* a corrupt stash is no stash */ }
+  return null;
+}
+function kit450Clear() {
+  try { sessionStorage.removeItem(KIT450_KEY); } catch (e) { /* nothing to clear */ }
+  try { localStorage.removeItem(KIT450_KEY); } catch (e) { /* nothing to clear */ }
+}
+function kit450MyHandle() {
+  return state.user && state.user.role === "creator"
+    ? String(((state.user.creator || {}).handle || "")).replace(/^@/, "")
+    : "";
+}
+function kit450IsOwner(handle) {
+  const mine = kit450MyHandle();
+  return !!mine && mine.toLowerCase() === String(handle || "").replace(/^@/, "").toLowerCase();
+}
+function kit450OtherHtml(handle) {
+  const mine = kit450MyHandle();
+  const own = mine
+    ? ` <span class="kit449-ownrow"><button type="button" class="btn ghost" onclick="return kit450GoOwnKit()">Open my share kit</button></span>`
+    : "";
+  return `This is @${esc(handle)}&rsquo;s kit. You are signed in${mine ? ` as @${esc(mine)}` : ""}, so the editor stays on their account.${own}`;
+}
+function kit450NoteHtml(handle) {
+  if (state.kitNotice450 === "other") {
+    state.kitNotice450 = null;
+    return kit450OtherHtml(handle);
+  }
+  return "";
+}
+function kit450GoOwnKit() {
+  const mine = kit450MyHandle();
+  if (!mine) return false;
+  state.kitHandle = mine;
+  state.view = "share-kit";
+  try { history.replaceState(null, "", "/kit/" + encodeURIComponent(mine)); } catch (e) { /* cosmetic only */ }
+  try { window.scrollTo(0, 0); } catch (e) { /* cosmetic only */ }
+  render();
+  return false;
+}
+function kit450Edit() {
+  const handle = state.kitHandle || (sc437D && sc437D.handle) || "";
+  if (!handle) return false;
+  if (state.user) {
+    if (kit450IsOwner(handle)) {
+      kit450Arm(handle);
+      return scOpenShareCard440();
+    }
+    // Signed in as someone else: never open the editor over
+    // another creator's kit. Say whose kit it is and point at
+    // their own, right where the button sits. No dead end.
+    const note = document.getElementById("kit449-note");
+    if (note) note.innerHTML = kit450OtherHtml(handle);
+    return false;
+  }
+  // Signed out: stash the intent and prompt sign-in. When any
+  // sign-in path completes, applyKitEdit450 lands the owner in
+  // the editor, or back on this kit with the reason if the
+  // account that signed in is not this kit's owner.
+  kit450Arm(handle);
+  return go("signin");
+}
+// Runs wherever a sign-in completes (the password form, and the
+// boot path that covers Google and sign-in links). Mirrors
+// applyPendingOpen238: no session yet keeps the stash for the
+// sign-in still to come.
+function applyKitEdit450() {
+  const stash = kit450Read();
+  if (!stash) return false;
+  if (!state.user) return false;
+  if (kit450IsOwner(stash.h)) {
+    // Straight into the editor; the stash stays armed so Done
+    // fans the creator back to the kit.
+    state.ctView434 = "sharecard";
+    state.tab = "CreatorTools";
+    state.view = "dashboard";
+    return true;
+  }
+  // A different account signed in: the intent is spent. Land
+  // back on the kit they came from, reason showing.
+  kit450Clear();
+  state.kitHandle = stash.h;
+  state.kitNotice450 = "other";
+  state.view = "share-kit";
+  return true;
+}
+async function kit450FlushSave() {
+  if (!sc437S) return;
+  try { localStorage.setItem("sc437:" + ((state.user || {}).id || ""), JSON.stringify(sc437S)); } catch (e) { /* the account save below is the one that matters */ }
+  clearTimeout(sc437SaveT);
+  try {
+    const r = await api("POST", "/me/creator-tools/share-card", { settings: sc437S });
+    if (r && r.ok) {
+      const p = ctP434(); if (p) { p.shareCard = p.shareCard || {}; p.shareCard.settings = r.settings; }
+      sc437SaveState("Saved to your account");
+    }
+  } catch (e) { /* the on-device copy is saved; the kit re-reads the account copy */ }
+}
+async function kit450Done() {
+  const stash = kit450Read();
+  const handle = (stash && stash.h) || state.kitHandle || "";
+  await kit450FlushSave();
+  kit450JustEdited = true;
+  kit450Clear();
+  if (handle) {
+    state.kitHandle = handle;
+    try { history.replaceState(null, "", "/kit/" + encodeURIComponent(handle)); } catch (e) { /* cosmetic only */ }
+  }
+  state.view = "share-kit";
+  try { window.scrollTo(0, 0); } catch (e) { /* cosmetic only */ }
+  render();
+  return false;
+}
+function kit450EditorReturnHtml() {
+  const stash = kit450Read();
+  if (!stash || !kit450IsOwner(stash.h)) return "";
+  return `<div class="kit450-retbar"><button type="button" class="btn" onclick="return kit450Done()">Done, back to my share kit</button><span>Changes save as you go. Your kit shows the new card the moment you go back.</span></div>`;
+}
+function kit450Bust(url, ts) {
+  if (!url) return url;
+  return url + (url.indexOf("?") >= 0 ? "&" : "?") + "v=" + ts;
+}
+
 async function renderShareKit() {
   document.body.classList.toggle("k357-public", !state.user);
   const handle = state.kitHandle || "";
+  // Build -450: arriving back from the editor, the kit must show
+  // the card as just saved, never a cached copy. The editor's
+  // persist POST already cleared the API GET cache, but belt and
+  // braces: drop this payload explicitly, and cache-bust the
+  // photo for this one render (its route serves max-age=300, so
+  // a changed profile photo could otherwise ride the old bytes).
+  const bustTs450 = kit450JustEdited ? Date.now() : 0;
+  kit450JustEdited = false;
+  if (bustTs450) { try { getCache.delete("/c/" + encodeURIComponent(handle)); } catch (e) { /* a fresh fetch happens either way */ } }
   app.innerHTML = `<section class="panel center" style="max-width:560px;margin:40px auto"><p class="muted">Loading your share kit...</p></section>`;
   let p = null;
   try {
@@ -52001,6 +52178,7 @@ async function renderShareKit() {
     return;
   }
   sc437D = kit448Facts(p);
+  if (bustTs450 && sc437D.photo) sc437D.photo = kit450Bust(sc437D.photo, bustTs450);
   sc437S = sc437Defaults(sc437D);
   kit448Render(p);
   kit448PreloadPhoto();
@@ -52014,6 +52192,7 @@ async function renderShareKit() {
     loadCreatorTools434().then(() => {
       if (state.view !== "share-kit" || !ctP434().shareCard) return;
       sc437D = sc437Facts();
+      if (bustTs450 && sc437D.photo) sc437D.photo = kit450Bust(sc437D.photo, bustTs450);
       const dfl = sc437Defaults(sc437D);
       let saved = (ctP434().shareCard && ctP434().shareCard.settings) || null;
       if (!saved) { try { saved = JSON.parse(localStorage.getItem("sc437:" + ((state.user || {}).id || "")) || "null"); } catch (e) { saved = null; } }
