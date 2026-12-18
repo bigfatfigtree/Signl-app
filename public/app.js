@@ -50691,16 +50691,60 @@ function sc437Defaults(d) {
 }
 function sc437HeroVal() {
   const s = sc437S, d = sc437D;
-  if (s.hero === "reach" && d.reach != null) return { num: sc437Fmt(d.reach), label: "LOCAL REACH", sub: `${d.pct}% of their audience is right here in ${d.city || "their city"}` };
+  if (s.hero === "reach" && d.reach != null) return { num: sc437Fmt(d.reach), label: "LOCAL REACH", sub: `${d.pct}% of your audience is right here in ${d.city || "your city"}` };
   return { num: sc437Fmt(d.total), label: "TOTAL FOLLOWERS", sub: `across ${d.stackKeys.length || s.platforms.length} connected platform${(d.stackKeys.length || s.platforms.length) === 1 ? "" : "s"}` };
 }
 function sc437PlatLong() { return sc437S.platforms.map((k) => (PLATFORM_LABELS_ALL[k] || k)).join(" + ").toUpperCase(); }
 function sc437PlatShort() { return sc437S.platforms.map((k) => SC437_PLAT_SHORT[k] || k.toUpperCase()).join(" · "); }
 function sc437NameLines() { return sc437D.name.toUpperCase().split(/\s+/).filter(Boolean); }
 function sc437FoundingOn() { return !!(sc437S.show.founding && sc437D.founding != null); }
-function sc437PhotoHtml(cls, monoPx) {
+/* Build -446: face-biased photo fit. The old flat cover-crop
+   (object-position at a fixed 14% of the overflow) sliced the top
+   off portrait headshots in the wide windows. The default frame now
+   shows at least 62% of the photo's height, anchored 5% from its
+   top, so a whole face sits in frame with headroom; when the fitted
+   photo is narrower than the window it rides over a blurred cover
+   backdrop of itself instead of being cropped harder. The position
+   slider shifts the anchor (14 stays its neutral point) and zoom
+   scales from the fitted frame. Preview and canvas export share
+   sc437FitGeom, so they cannot drift apart. */
+const SC446_FIT_FRAC = 0.62, SC446_TOP_FRAC = 0.05;
+function sc437TopFrac() {
+  const s = sc437S;
+  return Math.min(0.5, Math.max(0, SC446_TOP_FRAC + ((s ? s.pos : 14) - 14) * 0.005));
+}
+function sc437FitGeom(iw, ih, w, h) {
+  const s = sc437S;
+  const cover = Math.max(w / iw, h / ih);
+  let scale = cover;
+  if (h / (ih * scale) < SC446_FIT_FRAC) scale = h / (SC446_FIT_FRAC * ih);
+  scale *= (s ? s.zoom : 100) / 100;
+  const dw = iw * scale, dh = ih * scale;
+  let dy = -sc437TopFrac() * dh;
+  dy = Math.min(0, Math.max(h - dh, dy));
+  return { dw, dh, dx: (w - dw) / 2, dy, cover };
+}
+let SC446_MC = null;
+function sc437Measure(txt, font) {
+  if (!SC446_MC) SC446_MC = document.createElement("canvas").getContext("2d");
+  SC446_MC.font = font;
+  return SC446_MC.measureText(txt).width;
+}
+function sc437FitF(txt, font, maxW) {
+  if (!txt) return 1;
+  const w = sc437Measure(txt, font);
+  return w > maxW ? maxW / w : 1;
+}
+function sc437PhotoHtml(cls, monoPx, winW, winH) {
   const s = sc437S, d = sc437D;
-  if (d.photo) return `<img class="ph ${cls}" src="${sc437Esc(d.photo)}" alt="" crossorigin="anonymous" style="object-position:center ${s.pos}%;transform:scale(${s.zoom / 100})">`;
+  if (d.photo) {
+    if (d.photoW && d.photoH && winW && winH) {
+      const g = sc437FitGeom(d.photoW, d.photoH, winW, winH);
+      const fgCls = cls === "sccv-sx-photo" ? "sccv-sx-fg" : cls;
+      return `<span class="sc437-phwrap"><img class="phbg" src="${sc437Esc(d.photo)}" alt="" crossorigin="anonymous"><img class="phfg ${fgCls}" src="${sc437Esc(d.photo)}" alt="" crossorigin="anonymous" style="width:${Math.round(g.dw)}px;height:${Math.round(g.dh)}px;left:${Math.round(g.dx)}px;top:${Math.round(g.dy)}px"></span>`;
+    }
+    return `<img class="ph ${cls}" src="${sc437Esc(d.photo)}" alt="" crossorigin="anonymous" style="object-position:center ${s.pos}%;transform:scale(${s.zoom / 100})">`;
+  }
   return `<div class="sc437-mono ${cls}"><span style="font-size:${monoPx || 200}px">${sc437Esc(d.initials)}</span></div>`;
 }
 
@@ -50711,14 +50755,14 @@ function sc437StatCells437(kind) {
   if (s.show.followers && s.hero !== "followers") cells.push({ v: sc437Fmt(d.total), l: "TOTAL FOLLOWERS" });
   if (s.show.reach && d.reach != null && s.hero !== "reach") cells.push({ v: sc437Fmt(d.reach), l: "LOCAL REACH" });
   if (s.show.niche && s.niche) cells.push({ v: s.niche.toUpperCase(), l: "NICHE", small: true });
-  if (s.show.platforms && s.platforms.length) cells.push({ v: sc437PlatShort(), l: "ON", small: true });
+  if (s.show.platforms && s.platforms.length) cells.push({ v: sc437PlatShort(), l: "FIND ME ON", small: true });
   return cells.slice(0, kind === "grid" ? 4 : 3);
 }
 function sc437HlHtml() {
   const s = sc437S, d = sc437D, t = SC437_THEMES[s.theme], hero = sc437HeroVal();
-  const cells = sc437StatCells437("grid").map((c) => `<div class="sccv-hl-cell"><div class="v ${c.small ? "small" : ""} ${c.grad ? "grad" : ""}">${sc437Esc(c.v)}</div><div class="l">${sc437Esc(c.l)}</div></div>`).join("");
+  const cells = sc437StatCells437("grid").map((c) => `<div class="sccv-hl-cell"><div class="v ${c.small ? "small" : ""} ${c.grad ? "grad" : ""}"${c.small ? ` style="font-size:${Math.max(20, Math.round(36 * sc437FitF(c.v, "800 36px Inter, sans-serif", 430)))}px;white-space:nowrap"` : ""}>${sc437Esc(c.v)}</div><div class="l">${sc437Esc(c.l)}</div></div>`).join("");
   const foot = sc437FoundingOn() ? `<div class="sccv-hl-foot">One of the first creators picked${d.city ? ` in ${sc437Esc(d.city)}` : ""}. Bookable on Magpie.</div>` : "";
-  return `<div class="sccv-hl-photo">${sc437PhotoHtml("", 380)}</div><div class="sccv-hl-shade"></div>
+  return `<div class="sccv-hl-photo">${sc437PhotoHtml("", 380, 1080, s.format === "story" ? 1024 : 660)}</div><div class="sccv-hl-shade"></div>
     <img class="sccv-hl-logo" src="/assets/logo-white.png" alt="Magpie">
     <div class="sccv-hl-body">
       <div class="sccv-hl-kicker" style="color:${t.stops[1]}">${sc437FoundingOn() ? "FOUNDING CREATOR" : "MAGPIE CREATOR"}${s.show.city && d.city ? ` &middot; ${sc437Esc(d.city.toUpperCase())}` : ""}<span class="sccv-hl-url">magpielocal.com</span></div>
@@ -50745,7 +50789,7 @@ function sc437BbHtml() {
     <div class="sccv-bb-card"><div class="sccv-bb-inner">
       <div class="sccv-bb-chead"><img class="sccv-bb-clogo" src="/assets/logo-white.png" alt="Magpie"></div>
       <div class="sccv-bb-team">${sc437Esc((d.city || "MAGPIE").toUpperCase())} &middot; ${sc437FoundingOn() ? "FOUNDING CREATOR" : "CREATOR"}</div>
-      <div class="sccv-bb-frame">${sc437PhotoHtml("", 300)}${seal}</div>
+      <div class="sccv-bb-frame">${sc437PhotoHtml("", 300, s.format === "story" ? 852 : 850, s.format === "story" ? 520 : 400)}${seal}</div>
       <div class="sccv-bb-nameplate"><div class="sccv-bb-npname">${sc437Esc(d.name.toUpperCase())}</div><div class="sccv-bb-npsub">@${sc437Esc(d.handle)}${s.show.niche && s.niche ? ` &middot; ${sc437Esc(s.niche)}` : ""}</div></div>
       <div class="sccv-bb-stats">${rowsHtml}</div>
       <div class="sccv-bb-cfoot"><span class="l">MAGPIE &middot; EST. MMXXVI</span><span class="c">magpielocal.com</span><span class="r">BOOKABLE ON MAGPIE</span></div>
@@ -50758,7 +50802,7 @@ function sc437NnHtml() {
   if (s.show.reach && d.reach != null) stats.push({ v: sc437Fmt(d.reach), l: "LOCAL REACH" });
   if (sc437FoundingOn()) stats.push({ v: `#${d.founding}`, l: "FOUNDING" });
   const statsHtml = stats.slice(0, 3).map((c) => `<div class="sccv-nn-stat"><div class="v">${sc437Esc(c.v)}</div><div class="l">${sc437Esc(c.l)}</div></div>`).join("");
-  return `<div class="sccv-nn-photo">${sc437PhotoHtml("", 380)}</div><div class="sccv-nn-shade"></div>
+  return `<div class="sccv-nn-photo">${sc437PhotoHtml("", 380, 1080, s.format === "story" ? 1399 : 856)}</div><div class="sccv-nn-shade"></div>
     <div class="sccv-nn-star s1">&#9733;</div><div class="sccv-nn-star s2">&#9733;</div>
     <img class="sccv-nn-logo" src="/assets/logo-white.png" alt="Magpie">
     <div class="sccv-nn-body">
@@ -50781,7 +50825,7 @@ function sc437WrHtml() {
   if (s.show.platforms && s.platforms.length) rows.push({ l: "TOP PLATFORMS", v: sc437PlatShort(), txt: true });
   const rowsHtml = rows.slice(0, 4).map((r) => `<div class="sccv-wr-row"><span class="sl">${sc437Esc(r.l)}</span><span class="sv ${r.txt ? "txt" : ""}">${sc437Esc(r.v)}</span></div>`).join("");
   return `<div class="sccv-wr-topbar"><img class="sccv-wr-logo" src="/assets/logo-white.png" alt="Magpie"><span class="sccv-wr-chip">2026 WRAPPED</span></div>
-    <div class="sccv-wr-photocard">${sc437PhotoHtml("", 340)}
+    <div class="sccv-wr-photocard">${sc437PhotoHtml("", 340, 952, s.format === "story" ? 844 : 520)}
       <div class="sccv-wr-pname">${sc437NameLines().map(sc437Esc).join("<br>")}<span>@${sc437Esc(d.handle)}${s.show.city && d.city ? ` &middot; ${sc437Esc(d.city)}` : ""}</span></div></div>
     <div class="sccv-wr-body">
       <div class="sccv-wr-kicker" style="color:${t.stops[1]}">YOUR YEAR IN ONE CARD</div>
@@ -50797,17 +50841,21 @@ function sc437SxHtml() {
   if (s.show.followers) facts.push({ v: sc437Fmt(d.total), l: "FOLLOWERS" });
   if (s.show.reach && d.reach != null) facts.push({ v: sc437Fmt(d.reach), l: "LOCAL REACH" });
   if (sc437FoundingOn()) facts.push({ v: `#${d.founding}`, l: "FOUNDING" });
-  if (s.show.platforms && s.platforms.length) facts.push({ v: sc437PlatShort(), l: "FIND THEM ON", small: true });
+  if (s.show.platforms && s.platforms.length) facts.push({ v: sc437PlatShort(), l: "FIND ME ON", small: true });
   const factsHtml = facts.slice(0, 4).map((f) => `<div class="sccv-sx-fact"><div class="fv ${f.small ? "sm" : ""}">${sc437Esc(f.v)}</div><div class="fl">${sc437Esc(f.l)}</div></div>`).join("");
-  const burst = (cls, big, small) => `<div class="sccv-sx-burst ${cls}" style="background:${t.pop}"><div class="bv">${big}</div><div class="bl">${small}</div></div>`;
-  const b1 = sc437FoundingOn() ? burst("b1", `#${d.founding}`, "FOUNDING<br>CREATOR") : (d.reach != null ? burst("b1", sc437Fmt(d.reach), "LOCAL<br>REACH") : "");
-  const b2 = burst("b2", sc437Fmt(d.total), "TOTAL<br>FOLLOWERS");
+  const burst = (cls, big, small) => {
+    const bvBase = s.format === "story" ? 44 : 37;
+    const bvPx = Math.round(bvBase * sc437FitF(big, `900 ${bvBase}px Fraunces, serif`, (s.format === "story" ? 212 : 180) * 0.62));
+    return `<div class="sccv-sx-burst ${cls}" style="background:${t.pop}"><div class="bv" style="font-size:${bvPx}px">${big}</div><div class="bl">${small}</div></div>`;
+  };
+  const b1 = sc437FoundingOn() ? burst("sccv-sx-b1", `#${d.founding}`, "FOUNDING<br>CREATOR") : (d.reach != null ? burst("sccv-sx-b1", sc437Fmt(d.reach), "LOCAL<br>REACH") : "");
+  const b2 = burst("sccv-sx-b2", sc437Fmt(d.total), "TOTAL<br>FOLLOWERS");
   const copy = `A familiar face${d.city ? ` around <b>${sc437Esc(d.city)}</b>` : ""} and one of the first names local businesses ask for. ${sc437Esc(d.first)} posts where ${sc437Esc(d.city || "town")} actually lives${s.show.niche && s.niche ? `, covering <b>${sc437Esc(s.niche)}</b>` : ""}, and the audience shows up. Now booking on Magpie.`;
   return `<div class="sccv-sx-wrap">
       <div class="sccv-sx-mast"><img class="sccv-sx-mlogo" src="/assets/logo.png" alt="Magpie"><div class="sccv-sx-mright">${s.show.city && d.city ? sc437Esc(d.city.toUpperCase()) : "MAGPIE"}</div></div>
       <div class="sccv-sx-kick" style="color:${t.deep}">MAGPIE PRESENTS A ${sc437FoundingOn() ? "FOUNDING " : ""}CREATOR</div>
       <div class="sccv-sx-head">The talk<br>of <em style="color:${t.deep}">${sc437Esc(d.city || "the town")}.</em></div>
-      <div class="sccv-sx-photowrap">${sc437PhotoHtml("sccv-sx-photo", 340)}${b1}${b2}</div>
+      <div class="sccv-sx-photowrap">${sc437PhotoHtml("sccv-sx-photo", 340, s.format === "story" ? 952 : 968, s.format === "story" ? 768 : 452)}${b1}${b2}</div>
       <p class="sccv-sx-copy">${copy}</p>
       ${factsHtml ? `<div class="sccv-sx-facts">${factsHtml}</div>` : ""}
       <div class="sccv-sx-foot"><img class="sccv-sx-flogo" src="/assets/logo-white.png" alt="Magpie"><span class="sccv-sx-furl">magpielocal.com</span><span class="sccv-sx-ftag">Book local first.</span></div>
@@ -50989,6 +51037,13 @@ function sc437Toast(html) {
 function scInit437() {
   if (!ctP434()) { loadCreatorTools434(); return; }
   sc437D = sc437Facts();
+  if (sc437D.photo && !sc437D.photoW) {
+    const pSrc = sc437D.photo, pim = new Image();
+    pim.onload = () => {
+      if (sc437D && sc437D.photo === pSrc) { sc437D.photoW = pim.naturalWidth; sc437D.photoH = pim.naturalHeight; sc437RenderCard(); }
+    };
+    pim.src = pSrc;
+  }
   // A late payload refresh re-renders the section; if the tool
   // is already open with her edits in flight, keep her state
   // and only refresh the facts underneath it.
@@ -51048,10 +51103,18 @@ function sc437DrawPhoto(ctx, img, x, y, w, h, monoPx) {
   ctx.save();
   ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   if (img) {
-    const s = sc437S;
-    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight) * (s.zoom / 100);
-    const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
-    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) * (s.pos / 100), dw, dh);
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const g = sc437FitGeom(iw, ih, w, h);
+    let prevFilter = "none";
+    try { prevFilter = ctx.filter || "none"; } catch (e) {}
+    if (g.dw < w - 1) {
+      const bs = g.cover * 1.15, bw = iw * bs, bh = ih * bs;
+      try { ctx.filter = (prevFilter !== "none" ? prevFilter + " " : "") + "blur(24px) brightness(.72)"; } catch (e) {}
+      ctx.drawImage(img, x + (w - bw) / 2, y + (h - bh) / 2, bw, bh);
+      try { ctx.filter = prevFilter; } catch (e) {}
+      ctx.fillStyle = "rgba(2,10,30,.18)"; ctx.fillRect(x, y, w, h);
+    }
+    ctx.drawImage(img, x + g.dx, y + g.dy, g.dw, g.dh);
   } else {
     const g = ctx.createLinearGradient(x, y, x + w, y + h);
     g.addColorStop(0, "#0d3468"); g.addColorStop(1, "#04122e");
@@ -51110,9 +51173,12 @@ function sc437DrawHl(ctx, R) {
   const X = 64, W = 952;
   const kick = `${sc437FoundingOn() ? "FOUNDING CREATOR" : "MAGPIE CREATOR"}${s.show.city && d.city ? " \u00B7 " + d.city.toUpperCase() : ""}`;
   sc437T(ctx, kick, X, y + (feed ? 23 : 25) * 0.82, `700 ${feed ? 23 : 25}px Inter, sans-serif`, t.stops[1], "left", 6);
+  const kickW = sc437Measure(kick, `700 ${feed ? 23 : 25}px Inter, sans-serif`) + kick.length * 6;
+  const urlW = sc437Measure("magpielocal.com", "700 22px Inter, sans-serif") + 15;
+  const urlDy = kickW + urlW + 30 > W ? 32 : 0;
   ctx.save();
   ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 6;
-  sc437T(ctx, "magpielocal.com", X + W, y + (feed ? 23 : 25) * 0.82, "700 22px Inter, sans-serif", "rgba(255,255,255,.75)", "right", 1);
+  sc437T(ctx, "magpielocal.com", X + W, y + (feed ? 23 : 25) * 0.82 + urlDy, "700 22px Inter, sans-serif", "rgba(255,255,255,.75)", "right", 1);
   ctx.restore();
   y += (feed ? 30 : 32) + (feed ? 14 : 18);
   nameLines.forEach((ln) => { sc437T(ctx, ln, X, y + nameSize * 0.8, `${nameSize}px Anton, sans-serif`, "#ffffff", "left", 0); y += nameLH; });
@@ -51140,7 +51206,7 @@ function sc437DrawHl(ctx, R) {
     const colW = W / 2;
     cells.forEach((c, i) => {
       const cx = X + (i % 2) * colW, cy = y + Math.floor(i / 2) * ((feed ? 82 : 94) + (feed ? 18 : 24));
-      if (c.small) sc437T(ctx, c.v, cx, cy + 29, "800 36px Inter, sans-serif", c.grad ? sc437GradX(ctx, cx, 300, t.stops) : "#ffffff", "left", 0);
+      if (c.small) sc437T(ctx, c.v, cx, cy + 29, `800 ${Math.max(20, Math.round(36 * sc437FitF(c.v, "800 36px Inter, sans-serif", 430)))}px Inter, sans-serif`, c.grad ? sc437GradX(ctx, cx, 300, t.stops) : "#ffffff", "left", 0);
       else sc437T(ctx, c.v, cx, cy + 47, `${feed ? 52 : 58}px Anton, sans-serif`, c.grad ? sc437GradX(ctx, cx, 300, t.stops) : "#ffffff", "left", 0);
       sc437T(ctx, c.l, cx, cy + (feed ? 82 : 94) - 6, "700 20px Inter, sans-serif", "rgba(255,255,255,.6)", "left", 3);
       if (i % 2 === 0 && cells.length > 1) { ctx.fillStyle = "rgba(255,255,255,.14)"; ctx.fillRect(cx + colW - 22, cy, 3, feed ? 82 : 94); }
@@ -51263,17 +51329,25 @@ function sc437DrawNn(ctx, R) {
   ctx.restore();
   y += 46 + 30;
   const nameSize = feed ? 92 : 112;
-  ctx.save();
-  ctx.translate(540, y + nameSize * 0.8);
-  ctx.transform(1, 0, -0.0875, 1, 0, 0);
-  ctx.shadowColor = "rgba(255,45,150,.55)"; ctx.shadowOffsetX = 5; ctx.shadowOffsetY = 5; ctx.shadowBlur = 0;
-  const chrome = ctx.createLinearGradient(0, -nameSize * 0.8, 0, nameSize * 0.25);
-  chrome.addColorStop(0, "#fdfdff"); chrome.addColorStop(0.28, "#bfe9ff"); chrome.addColorStop(0.48, "#5fc6ff"); chrome.addColorStop(0.52, "#1a4fd0"); chrome.addColorStop(0.55, "#7fd0ff"); chrome.addColorStop(0.78, "#2f6bff"); chrome.addColorStop(1, "#d8f6ff");
   ctx.font = `italic 800 ${nameSize}px Inter, sans-serif`;
-  ctx.fillStyle = chrome; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-  ctx.fillText(d.name, 0, 0);
-  ctx.restore();
-  y += nameSize * 1.02 + 14;
+  const nWords = String(d.name || "").split(/\s+/).filter(Boolean);
+  const nLines = [];
+  let nCur = "";
+  nWords.forEach((w) => { const cand = nCur ? nCur + " " + w : w; if (nCur && ctx.measureText(cand).width > 960) { nLines.push(nCur); nCur = w; } else nCur = cand; });
+  if (nCur || !nLines.length) nLines.push(nCur);
+  nLines.forEach((ln, li) => {
+    ctx.save();
+    ctx.translate(540, y + nameSize * 0.8 + li * nameSize * 0.98);
+    ctx.transform(1, 0, -0.0875, 1, 0, 0);
+    ctx.shadowColor = "rgba(255,45,150,.55)"; ctx.shadowOffsetX = 5; ctx.shadowOffsetY = 5; ctx.shadowBlur = 0;
+    const chrome = ctx.createLinearGradient(0, -nameSize * 0.8, 0, nameSize * 0.25);
+    chrome.addColorStop(0, "#fdfdff"); chrome.addColorStop(0.28, "#bfe9ff"); chrome.addColorStop(0.48, "#5fc6ff"); chrome.addColorStop(0.52, "#1a4fd0"); chrome.addColorStop(0.55, "#7fd0ff"); chrome.addColorStop(0.78, "#2f6bff"); chrome.addColorStop(1, "#d8f6ff");
+    ctx.font = `italic 800 ${nameSize}px Inter, sans-serif`;
+    ctx.fillStyle = chrome; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    ctx.fillText(ln, 0, 0);
+    ctx.restore();
+  });
+  y += nameSize * 1.02 + (nLines.length - 1) * nameSize * 0.98 + 14;
   ctx.save();
   ctx.shadowColor = "rgba(120,40,200,.55)"; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 3; ctx.shadowBlur = 0;
   const hf = "italic 700 34px Inter, sans-serif";
@@ -51463,14 +51537,25 @@ function sc437DrawSx(ctx, R) {
   sc437T(ctx, "The talk", 540, y + hSize * 0.82, `900 ${hSize}px Fraunces, serif`, "#12294d", "center", 0);
   y += hSize * 1.02;
   const cityTxt = (d.city || "the town") + ".";
-  ctx.font = `900 ${hSize}px Fraunces, serif`;
-  const wOf = ctx.measureText("of ").width;
-  ctx.font = `italic 900 ${hSize}px Fraunces, serif`;
-  const wCity = ctx.measureText(cityTxt).width;
-  let hx = 540 - (wOf + wCity) / 2;
-  sc437T(ctx, "of ", hx, y + hSize * 0.82, `900 ${hSize}px Fraunces, serif`, "#12294d", "left", 0);
-  sc437T(ctx, cityTxt, hx + wOf, y + hSize * 0.82, `italic 900 ${hSize}px Fraunces, serif`, t.deep, "left", 0);
-  y += hSize * 1.02 + (feed ? 26 : 36);
+  const fReg = `900 ${hSize}px Fraunces, serif`, fIt = `italic 900 ${hSize}px Fraunces, serif`;
+  const segW = (txt, it) => { ctx.font = it ? fIt : fReg; return ctx.measureText(txt).width; };
+  const cityWords = cityTxt.split(/\s+/).filter(Boolean);
+  const headLines = [];
+  let hCur = [{ t: "of ", it: false }], hCurW = segW("of ", false);
+  cityWords.forEach((wd, i) => {
+    const piece = i === cityWords.length - 1 ? wd : wd + " ";
+    const pw = segW(piece, true);
+    if (hCurW + pw > W && hCur.length > 1) { headLines.push(hCur); hCur = [{ t: piece, it: true }]; hCurW = pw; }
+    else { hCur.push({ t: piece, it: true }); hCurW += pw; }
+  });
+  headLines.push(hCur);
+  headLines.forEach((segs) => {
+    const lw = segs.reduce((a, sg) => a + segW(sg.t, sg.it), 0);
+    let lx = 540 - lw / 2;
+    segs.forEach((sg) => { sc437T(ctx, sg.t, lx, y + hSize * 0.82, sg.it ? fIt : fReg, sg.it ? t.deep : "#12294d", "left", 0); lx += segW(sg.t, sg.it); });
+    y += hSize * 1.02;
+  });
+  y += feed ? 26 : 36;
   const photoH = feed ? 452 : 768;
   const archPath = () => {
     const r = Math.min(W / 2, photoH);
@@ -51530,7 +51615,7 @@ function sc437DrawSx(ctx, R) {
   if (s.show.followers) facts.push({ v: sc437Fmt(d.total), l: "FOLLOWERS" });
   if (s.show.reach && d.reach != null) facts.push({ v: sc437Fmt(d.reach), l: "LOCAL REACH" });
   if (sc437FoundingOn()) facts.push({ v: `#${d.founding}`, l: "FOUNDING" });
-  if (s.show.platforms && s.platforms.length) facts.push({ v: sc437PlatShort(), l: "FIND THEM ON", small: true });
+  if (s.show.platforms && s.platforms.length) facts.push({ v: sc437PlatShort(), l: "FIND ME ON", small: true });
   const F4 = facts.slice(0, 4);
   if (F4.length) {
     ctx.fillStyle = "#12294d"; ctx.fillRect(X, y, W, 3);
