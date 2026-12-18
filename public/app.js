@@ -3110,6 +3110,7 @@ function bnIcon(name) {
     image: `<rect x="3.5" y="5" width="17" height="14.5" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="m5 19 5.2-5.2 3 3L17 13l3 3.4"/>`,
     chat: `<path d="M20.5 12a8 8 0 0 1-8 8c-1.4 0-2.7-.3-3.9-.9L3.5 20.5l1.4-4.9A8 8 0 1 1 20.5 12Z"/>`,
     wallet: `<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18"/><path d="M16.5 15.2h.9"/>`,
+    bag: `<path d="M5.2 7.5h13.6l-1.1 12.1a2 2 0 0 1-2 1.9H8.3a2 2 0 0 1-2-1.9z"/><path d="M9 10.5V6.8a3 3 0 0 1 6 0v3.7"/>`,
     inbox: `<path d="M3.8 13.4 5.9 5h12.2l2.1 8.4V18a1.8 1.8 0 0 1-1.8 1.8H5.6A1.8 1.8 0 0 1 3.8 18Z"/><path d="M3.8 13.4h5.4l1.3 2.3h3l1.3-2.3h5.4"/>`,
     shield: `<path d="M12 3.5 5 6v5.4c0 4.5 3 7.6 7 9.1 4-1.5 7-4.6 7-9.1V6Z"/><path d="m9 11.6 2.2 2.2 4-4.2"/>`,
     search: `<circle cx="11" cy="11" r="6.5"/><path d="m20.5 20.5-4.6-4.6"/>`,
@@ -4414,6 +4415,17 @@ function hamburgerGroups137() {
   }
   return [];
 }
+// Build -439 (Jeff, 2026-12-18): Magpie Merch — the Word of
+// Mouth shop (magpielocal.com/shop) rides at the very bottom
+// of every dashboard menu, every role, as a link out. Jeff's
+// words: a "Magpie Merch" entry at the bottom of every
+// dashboard menu. Points redemption is a later build; this
+// is the door only. Appended centrally (openHamburger137 and
+// the Biz Dev drawer) so no role's group list can drift out
+// of carrying it, and so it always lands last.
+function merchRow439() {
+  return { icon: "bag", label: "Magpie Merch", sub: "The Word of Mouth shop: hoodies, tees and the trucker", href: "https://magpielocal.com/shop/", ext: true };
+}
 function hamburgerRowHtml137(r) {
   const lock187 = !r.act && !r.href ? navLock187(r.tab) : "";
   if (lock187) {
@@ -4423,7 +4435,7 @@ function hamburgerRowHtml137(r) {
   // Build -193: flat rows, same treatment as everythingRowHtml125.
   const inner = `<span class="more-ic">${r.icon === "sig" ? `${sigMarkHtml("tab-sig-img")}` : bnIcon(r.icon || "more")}</span><span class="more-tx"><span class="more-label">${esc(r.label)}</span></span>${r.badge ? `<span class="tab-badge inline">${r.badge > 99 ? "99+" : r.badge}</span>` : ""}${r.status ? `<span class="ev125-status">${esc(r.status)}</span>` : ""}${r.tag ? `<span class="ev125-status ev219-tag">${esc(r.tag)}</span>` : ""}`;
   const onCls187 = r.tab && r.tab === state.tab ? " row-on187" : "";
-  if (r.href) return `<a class="more-row ev125-row${onCls187}" href="${esc(r.href)}" onclick="closeHamburger137()">${inner}</a>`;
+  if (r.href) return `<a class="more-row ev125-row${onCls187}" href="${esc(r.href)}"${r.ext ? ` target="_blank" rel="noopener"` : ""} onclick="closeHamburger137()">${inner}</a>`;
   const act = r.act || `return go('dashboard','${r.tab}')`;
   return `<button type="button" class="more-row ev125-row${onCls187}" onclick="closeHamburger137(); ${act}">${inner}</button>`;
 }
@@ -4445,6 +4457,9 @@ function openHamburger137() {
   const u = state.user;
   const groups = hamburgerGroups137();
   if (!u || !groups.length) return false;
+  // Build -439: Magpie Merch is the last row of the last
+  // group, every role (see merchRow439).
+  groups[groups.length - 1].rows.push(merchRow439());
   const name = u.role === "business" && u.business ? u.business.businessName : u.role === "partner" && u.partner ? u.partner.name : u.name;
   const photo = selfAvatarUrl122(u);
   const initial = String(name || "").trim().charAt(0).toUpperCase() || "S";
@@ -4656,6 +4671,11 @@ function bdOpenDrawer168() {
       { icon: "signout", label: "Sign out", sub: "Ends this session on this device", act: "signOut()" },
     ] },
   ];
+  // Build -439: Magpie Merch closes the Biz Dev drawer too,
+  // same bottom placement as every other menu (see
+  // merchRow439; the drawer renders act rows, so the link
+  // rides as a window.open in the app's external treatment).
+  groups[groups.length - 1].rows.push({ icon: "bag", label: "Magpie Merch", act: "window.open('https://magpielocal.com/shop/','_blank','noopener')" });
   const el = document.createElement("div");
   el.id = "bd-drawer168";
   el.className = "ham137-overlay";
@@ -6120,6 +6140,7 @@ function renderRail() {
     <button type="button" class="rail-brand" title="Magpie" aria-label="Magpie home" onclick="return go('dashboard')"><img src="/assets/icon.png" alt="Magpie"></button>
     ${rows}
     <div class="rail-foot">
+      <button type="button" class="rail-item" title="Magpie Merch" aria-label="Magpie Merch" onclick="window.open('https://magpielocal.com/shop/','_blank','noopener')"><span class="bn-icon">${bnIcon("bag")}</span><span class="rail-label">Magpie Merch</span></button>
       <button type="button" class="rail-item" title="Sign out" aria-label="Sign out" onclick="signOut()"><span class="bn-icon">${bnIcon("signout")}</span><span class="rail-label">Sign out</span></button>
       <button type="button" class="rail-avatar" title="${esc(name || "Account")}" aria-label="Your account menu" onclick="return openIdentityMenu126()">${esc(initial)}</button>
     </div>`;
