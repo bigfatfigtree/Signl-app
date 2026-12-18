@@ -213,8 +213,8 @@ try {
 
   // ---------- static client checks ----------
   const appJs = fs.readFileSync("public/app.js", "utf8");
-  check("admin rail carries the Discounts entry", appJs.includes(`add("b", "receipt", "Discounts", "return go('dashboard','Discounts')"`));
-  check("Discounts entry appears exactly once in the client (admin rail only)", appJs.split(`go('dashboard','Discounts')`).length - 1 === 1);
+  check("admin rail carries the Discounts entry high in group a", appJs.includes(`add("a", "receipt", "Discounts", "return go('dashboard','Discounts')"`));
+  check("Discounts entry: one rail onclick + a row in each admin menu builder (drawer + Everything panel)", appJs.split(`go('dashboard','Discounts')`).length - 1 === 1 && appJs.split(`R("receipt", "Discounts"`).length - 1 === 2);
   check("renderAdmin dispatches the Discounts room", appJs.includes(`if (tab === "Discounts") loadAdminDiscounts435();`));
   check("terms editor offers all 6 periods", appJs.includes("const CT_EDITOR_ROWS = 6"));
   check("Wallet carries the plain code field", appJs.includes(`id="redeem-code-input"`) && appJs.includes("Have a code?"));

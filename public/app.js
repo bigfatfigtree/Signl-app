@@ -3895,6 +3895,7 @@ function everythingGroups125() {
     return [
       { title: "Review & people", rows: [
         R("inbox", "Applications", "Creators waiting on your review", "Applications", { badge: wc.adminPending || 0 }),
+        R("receipt", "Discounts", "Your price control: custom terms and codes", "Discounts"),
         R("requests", "Requests", "Messages, switches and the founding roster", "Requests"),
         R("pin", "Markets", "Every market, ranked", "Markets"),
         { icon: "person", label: "Creators", sub: "Every creator, with the local numbers", act: "return adminCreatorsGo125()" },
@@ -4325,6 +4326,7 @@ function hamburgerGroups137() {
       ] },
       { title: "Review & people", rows: [
         R("inbox", "Review", "Creators waiting on your review", "Applications", { badge: wc.adminPending || 0 }),
+        R("receipt", "Discounts", "Your price control: custom terms and codes", "Discounts"),
         R("requests", "Requests", "Messages, switches and the founding roster", "Requests"),
         R("chat", "Messages", "Send a message to everyone, a market, a tier, or one person", "Messages", { badge: b.messages || 0 }),
         R("pin", "Markets", "Every market, ranked", "Markets"),
@@ -5896,6 +5898,14 @@ function railItems() {
     // Applications keeps its queue, first in its group.
     add("a", "home", "Home", "return go('dashboard','Home')", t === "Home" || !t);
     add("a", "inbox", "Applications", "return go('dashboard','Applications')", t === "Applications");
+    // Build -435 hotfix (2026-12-17): the Discounts room rides
+    // HIGH in group a, right under the review queue — Jeff's own
+    // price control (custom terms, discount codes, and the
+    // market launch dates that anchor them). Admin only;
+    // businesses never see a Discounts surface. (It originally
+    // shipped at the end of group b, where Jeff could not find
+    // it, and was missing from the menu builders entirely.)
+    add("a", "receipt", "Discounts", "return go('dashboard','Discounts')", t === "Discounts");
     add("a", "bell", "Notifications", "return go('dashboard','Notifications')", t === "Notifications", (state.badges || {}).total || 0);
     add("a", "requests", "Requests", "return go('dashboard','Requests')", t === "Requests");
     // Build -152: the Messages room — Jeff's own broadcast
@@ -5944,11 +5954,8 @@ function railItems() {
     // Build -326: Campaign Reports (tracked posts + report links).
     add("b", "bars", "Campaign Reports", "return go('dashboard','Campaign Reports')", t === "Campaign Reports");
     add("b", "bars", "Outcomes", "return go('dashboard','Outcomes')", t === "Outcomes");
-    // Build -435 follow-up: the Discounts room — Jeff's own
-    // price control (custom terms, discount codes, and the
-    // market launch dates that anchor them). Admin only;
-    // businesses never see a Discounts surface.
-    add("b", "receipt", "Discounts", "return go('dashboard','Discounts')", t === "Discounts");
+    // Build -435 hotfix: the Discounts entry moved up to
+    // group a (right under Applications) — see there.
     add("c", "users", "Team", "return go('dashboard','Team')", t === "Team");
     // Build -227: Deleted (the soft-delete restore view,
     // Build -219c) was reachable only from the hamburger;
