@@ -6653,6 +6653,7 @@ function renderSettingsTab() {
   ${wsHead("Settings", { sub: "Account and notifications.", subKey: "settings" })}
   ${gsSettingsPanel432()}
   ${notificationPrefsHtml(u)}
+  ${emailPrefsPanelHtml(u)}
   <div class="panel mt">
     <h3>Payout details</h3>
     <p class="small muted">Paid bookings record your rate in the app: booked at your rate, you keep 97%. Payment lands within 48 hours after you complete the booking, once your payout details are set up.</p>
@@ -6660,6 +6661,7 @@ function renderSettingsTab() {
   ${accountHtml(u)}`;
     loadAlertPrefs();
     loadStandingTerms();
+    loadEmailPrefs();
     return;
   }
   const rl = u.business.reviewLinks || {};
@@ -6711,8 +6713,10 @@ function renderSettingsTab() {
     <button class="btn" onclick="saveMyAverageTicket()">Save average ticket</button> <span id="ticket-ok" class="saved"></span>
   </div>
   ${notificationPrefsHtml(u)}
+  ${emailPrefsPanelHtml(u)}
   ${accountHtml(u)}`;
   loadStaffSettings();
+  loadEmailPrefs();
 }
 
 // Notifications: ONE consolidated screen (Build -132, merging
@@ -6892,6 +6896,100 @@ async function saveNotificationPrefs() {
   } catch (err) {
     if (ok) ok.textContent = err.message;
   }
+}
+
+// ---------- Email preference center (Build -451) ----------
+// The person's own category switches for Magpie email, stored
+// server-side on their record (user.emailPrefs) and honored by
+// every app email path. Everything is ON by default; billing
+// email (receipts and invoices) and account email (approval,
+// password resets) always send and are not switches. The panel
+// paints from the signed-in record, then loadEmailPrefs reads
+// the server's effective state (a category held off for the
+// person reads off here too, with a plain note).
+function emailPrefsPanelHtml(u) {
+  return `
+  <div class="panel mt" id="email-prefs-panel">
+    <h3>Email preferences</h3>
+    <div id="email-prefs-body"><p class="small muted">Loading your email choices…</p></div>
+  </div>`;
+}
+
+function renderEmailPrefsBody() {
+  const box = document.getElementById("email-prefs-body");
+  if (!box || !state.user) return;
+  const u = state.user;
+  const p = u.emailPrefs || {};
+  const on = (v) => (v === false ? "" : " checked");
+  const oppLabel = u.role === "business" ? "New creators in your market" : "Opportunities near you";
+  const forced = Array.isArray(u.emailPrefsForcedOff) ? u.emailPrefsForcedOff : [];
+  box.innerHTML = `
+    <p class="small muted">Choose which emails Magpie sends you. Everything is on unless you turn it off. Billing emails (receipts and invoices) and account emails (your approval, password resets) always send while your account is active.</p>
+    <label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw" id="ep-booking"${on(p.booking)} onchange="emailPrefsBookingWarn()"><span>Booking emails</span></label>
+    <p class="small" id="ep-booking-warn" style="display:${p.booking === false ? "block" : "none"};margin:0 0 6px"><span class="badge info">Heads up</span> With booking emails off, you will miss bookings: requests, changes and payout notices will not reach your inbox.</p>
+    <label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw" id="ep-opportunities"${on(p.opportunities)}><span>${oppLabel}</span></label>
+    <label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw" id="ep-news"${on(p.news)}><span>News and updates</span></label>
+    <label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw" id="ep-tips"${on(p.tips)}><span>Tips</span></label>
+    <label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw" id="ep-community"${on(p.community)}><span>Community and events</span></label>
+    ${forced.length ? `<p class="small muted">Some of your email is off and cannot be turned back on from here. If that is wrong, email hello@magpielocal.com and we will sort it out.</p>` : ""}
+    <div style="margin-top:10px"><button class="btn" onclick="saveEmailPrefs()">Save email preferences</button> <span id="ep-ok" class="saved"></span></div>`;
+}
+
+function emailPrefsBookingWarn() {
+  const sw = document.getElementById("ep-booking");
+  const warn = document.getElementById("ep-booking-warn");
+  if (sw && warn) warn.style.display = sw.checked ? "none" : "block";
+  return true;
+}
+
+async function loadEmailPrefs() {
+  const box = document.getElementById("email-prefs-body");
+  if (!box) return;
+  try {
+    const data = await api("GET", "/me/email-prefs");
+    if (state.user) {
+      state.user.emailPrefs = data.emailPrefs;
+      state.user.emailPrefsForcedOff = data.forcedOff || [];
+    }
+  } catch (e) { /* the record's own state already painted below */ }
+  renderEmailPrefsBody();
+}
+
+async function saveEmailPrefs() {
+  const ok = document.getElementById("ep-ok");
+  try {
+    const data = await api("PATCH", "/me/email-prefs", {
+      booking: !!document.getElementById("ep-booking").checked,
+      opportunities: !!document.getElementById("ep-opportunities").checked,
+      news: !!document.getElementById("ep-news").checked,
+      tips: !!document.getElementById("ep-tips").checked,
+      community: !!document.getElementById("ep-community").checked,
+    });
+    if (state.user) { state.user.emailPrefs = data.emailPrefs; state.user.emailPrefsForcedOff = data.forcedOff || []; }
+    renderEmailPrefsBody();
+    const ok2 = document.getElementById("ep-ok");
+    if (ok2) ok2.textContent = "Saved. Magpie email follows these choices from now on.";
+  } catch (err) {
+    if (ok) ok.textContent = err.message;
+  }
+}
+
+// The footer link in an app email (?open=emailprefs&ept=<token>)
+// lands here after sign-in: the token is claimed against the
+// signed-in account (the server refuses a token that names a
+// different account), the fresh effective preferences load, and
+// the panel scrolls into view on the Settings tab.
+async function claimEmailPrefsToken451() {
+  let token = "";
+  try { token = sessionStorage.getItem("magpie-ept-451") || ""; } catch (e) { token = ""; }
+  if (!token) { loadEmailPrefs(); return; }
+  try { sessionStorage.removeItem("magpie-ept-451"); } catch (e) { /* consumed either way */ }
+  try {
+    const data = await api("POST", "/me/email-prefs/claim", { token });
+    if (state.user && data.emailPrefs) state.user.emailPrefs = data.emailPrefs;
+  } catch (e) { /* a stale link still lands on the section; the choices there are live */ }
+  loadEmailPrefs();
+  setTimeout(() => { const el = document.getElementById("email-prefs-panel"); if (el) el.scrollIntoView({ block: "start" }); }, 80);
 }
 
 // UK privacy wording (Build -109, item 20): the SAME words as
@@ -11678,6 +11776,16 @@ function applyPendingOpen238() {
   if (target === "status" && state.user.role === "creator") {
     state.tab = "Status";
     state.view = "dashboard";
+    return true;
+  }
+  // Build -451: the email preference center link from an email
+  // footer lands on the Settings tab, where the Email
+  // preferences panel lives; the token claim runs there and the
+  // panel scrolls into view.
+  if (target === "emailprefs" && (state.user.role === "creator" || state.user.role === "business")) {
+    state.tab = "Settings";
+    state.view = "dashboard";
+    claimEmailPrefsToken451();
     return true;
   }
   // Build -239: the generalized targets. Every notification
@@ -45094,6 +45202,25 @@ function previewDashboardHtml(d) {
     if (state.user && (OPEN_TARGETS_239.includes(openParam238) || (openParam238 === "profile" && state.user.role === "business"))) {
       stashPendingOpen238(openParam238);
       applyPendingOpen238();
+      try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* cosmetic only */ }
+    }
+    // Build -451: the email preference center link
+    // (?open=emailprefs&ept=<token>) rides the same stash. The
+    // token is kept apart from the target: after sign-in the
+    // Settings landing claims it against the signed-in account
+    // (claimEmailPrefsToken451), so a forwarded link can never
+    // open another account's choices. Logged out, the first
+    // paint is the sign-in surface with a plain-words notice.
+    const eptParam451 = (params.get("ept") || "").trim();
+    if (eptParam451) { try { sessionStorage.setItem("magpie-ept-451", eptParam451.slice(0, 512)); } catch (e) { /* the landing still works without the claim */ } }
+    if (openParam238 === "emailprefs") {
+      stashPendingOpen238("emailprefs");
+      if (state.user) applyPendingOpen238();
+      else {
+        state.view = "signin";
+        state.googleNotice = "Sign in to choose which emails you get from Magpie.";
+        introMarkSeen();
+      }
       try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* cosmetic only */ }
     }
     // Build -378: the review deep link (?open=review&booking=<id>)

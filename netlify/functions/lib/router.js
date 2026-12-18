@@ -3893,6 +3893,7 @@ const ZIP_CENTROIDS = require("./zip-centroids.json");
 // data layer (see the admin gate below), never only in the client.
 const perms138 = require("./permissions");
 const automationsCatalog = require("./automations-catalog");
+const emailPrefsLib = require("./email-prefs");
 const templatesLib = require("./templates");
 const gaLib = require("./analytics-ga");
 
@@ -6371,6 +6372,12 @@ const NOTIFY_EMAIL_CATEGORY = {
   review_reminder: "reminders",
 };
 function notifyEmailAllowed(u, kind) {
+  // Build -451: the email preference center gates first — a
+  // milestone kind whose category the person turned off never
+  // reaches the older per-type switches below. (deliverEmail
+  // enforces the same gate again at the funnel; this early check
+  // keeps the milestone path from doing the work at all.)
+  if (!emailPrefsLib.kindAllowed(u, kind)) return false;
   const prefs = (u && u.notifyPrefs) || {};
   const cat = NOTIFY_EMAIL_CATEGORY[kind] || "activity";
   if (cat === "messages") return prefs.emailMessages !== false;
@@ -10619,6 +10626,21 @@ async function deliverEmail(kind, user, subject, text, band, opts) {
       }
     }
   }
+  // Build -451: the recipient's own email preferences, enforced
+  // at this same funnel. Every kind carries exactly one category
+  // (lib/email-prefs.js); a kind whose category the recipient
+  // has turned off is skipped here — logged as the kind's usual
+  // *_email_not_sent event with reason "pref_category_off",
+  // never queued, never an error. Billing-bucket kinds (account
+  // and critical mail) always pass: categoryAllowed returns true
+  // for them by construction, so approval / reset / sign-in mail
+  // is untouched. An unmapped kind (none exist today) also
+  // passes, exactly as before this build.
+  const prefCategory451 = emailPrefsLib.kindCategory(kind);
+  if (prefCategory451 && !emailPrefsLib.categoryAllowed(user, prefCategory451)) {
+    await logEvent({ type: `${kind}_email_not_sent`, actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: { kind, to: user.email, subject, band: band || null, profile, reason: "pref_category_off", category: prefCategory451 } });
+    return { sent: false, reason: "pref_category_off", category: prefCategory451 };
+  }
   const base = { kind, to: user.email, subject, band: band || null, profile };
   await logEvent({ type: `${kind}_email_queued`, actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: base });
   // Build -246: an optional pre-send gate, used by the approval
@@ -10660,6 +10682,18 @@ async function deliverEmail(kind, user, subject, text, band, opts) {
   // welcomes, account deletion) never do.
   const criticalKind = automationsCatalog.CRITICAL_KINDS.has(kind);
   const wantUnsubscribe = opts && typeof opts.listUnsubscribe === "boolean" ? opts.listUnsubscribe : !criticalKind;
+  // Build -451: for a switchable category, the send carries the
+  // preference center with it. The plain-text part gains the
+  // manage-preferences line (a tokenized deep link to the
+  // person's own settings section), and the List-Unsubscribe
+  // header becomes the one-click URL that turns off ONLY this
+  // email's category — Jeff's ruling: one click never kills
+  // everything. The HTML part is unchanged (the designed shells
+  // carry their own settings footer line). Billing-bucket kinds
+  // keep exactly today's shape, header included.
+  const switchable451 = !!prefCategory451 && prefCategory451 !== emailPrefsLib.ALWAYS_ON_CATEGORY;
+  const wireText451 = switchable451 ? `${text}\n\n${emailPrefsLib.manageLine(user, prefCategory451)}` : text;
+  const unsubUrl451 = switchable451 && wantUnsubscribe ? emailPrefsLib.unsubscribeUrl(user, prefCategory451) : null;
   // Email-fix build, fix 3: CRITICAL kinds get bounded in-request
   // retry (up to 3 attempts, short backoff) so one transient SMTP
   // hiccup cannot permanently lose an approval, reset, sign-in or
@@ -10676,7 +10710,7 @@ async function deliverEmail(kind, user, subject, text, band, opts) {
   let attempts = 0;
   while (attempts < maxAttempts) {
     attempts += 1;
-    result = await sendEmail({ to: user.email, subject, text: withAppFooter(text), html, listUnsubscribe: wantUnsubscribe, profile: opts && opts.profile, fromMailbox: opts && opts.fromMailbox, replyTo: opts && opts.replyTo, fromName: opts && opts.fromName });
+    result = await sendEmail({ to: user.email, subject, text: withAppFooter(wireText451), html, listUnsubscribe: wantUnsubscribe, ...(unsubUrl451 ? { listUnsubscribeUrl: unsubUrl451 } : {}), profile: opts && opts.profile, fromMailbox: opts && opts.fromMailbox, replyTo: opts && opts.replyTo, fromName: opts && opts.fromName });
     if (result.sent || result.queued) break;
     if (attempts < maxAttempts) {
       if (opts && typeof opts.preSendCheck === "function") {
@@ -37093,6 +37127,15 @@ async function marketingSend138(campaign, senderAdmin) {
       await store.set(`mkrecipient:${recId}`, { campaignId: campaign.id, userId, email: u ? u.email : null, channel: "email", status: "excluded", reason: !u ? "account_deleted" : isTester(u) ? "tester_account" : "unsubscribed", at: nowIso() });
       continue;
     }
+    // Build -451: the preference center. A signed-up recipient
+    // who turned off News and updates is excluded from marketing
+    // campaigns like this one (this sender is the December-letter
+    // class), with the reason recorded on the recipient row.
+    if (!emailPrefsLib.categoryAllowed(u, "news")) {
+      excluded += 1;
+      await store.set(`mkrecipient:${recId}`, { campaignId: campaign.id, userId, email: u.email, channel: "email", status: "excluded", reason: "pref_news_off", at: nowIso() });
+      continue;
+    }
     if (attempted >= MARKETING_SEND_BATCH_138) { complete = false; break; }
     attempted += 1;
     const values = automationTokenValues138(u, campaign.text);
@@ -37100,7 +37143,7 @@ async function marketingSend138(campaign, senderAdmin) {
     let text = templatesLib.substitute(campaign.text, values);
     if (!text.includes("take you off the list")) text = `${text}\n\n${MARKETING_UNSUB_LINE_138}`;
     const subject = templatesLib.substitute(campaign.subject || "", values);
-    const result = await sendEmail({ to: u.email, subject, text: withAppFooter(text), html: brandedEmailHtml(text), listUnsubscribe: true });
+    const result = await sendEmail({ to: u.email, subject, text: withAppFooter(text), html: brandedEmailHtml(text), listUnsubscribe: true, listUnsubscribeUrl: emailPrefsLib.unsubscribeUrl(u, "news") });
     if (result.sent) {
       sent += 1;
       await store.set(`mkrecipient:${recId}`, { campaignId: campaign.id, userId, email: u.email, channel: "email", status: "sent", sentAt: nowIso() });
@@ -38609,6 +38652,31 @@ async function route(event) {
   if (method === "POST" && seg[0] === "auth" && seg[1] === "logout") return handleLogout(event, ctx);
   if (method === "POST" && seg[0] === "auth" && seg[1] === "exit-view") return handleExitView(event, ctx);
   if (method === "POST" && seg[0] === "auth" && seg[1] === "forgot") return handleForgot(event);
+  // Email preference center, one-click unsubscribe (Build -451):
+  // the List-Unsubscribe header target on app-sent mail. No
+  // session — the signed token in the URL is the credential, the
+  // same trust shape as a password-reset link. A POST flips off
+  // ONLY the category the token names (Jeff's ruling: one click
+  // never kills everything); the full choice lives on the
+  // preferences section the footer link opens. Idempotent: a
+  // repeat POST answers 200 with the category already off. A bad
+  // or expired token changes nothing and says so.
+  if (method === "POST" && seg[0] === "email-prefs" && seg[1] === "unsubscribe") {
+    const b = parseBody(event);
+    const token = (query && query.t) || (b && b.t) || (b && b.token) || "";
+    const claim = emailPrefsLib.verifyPrefsToken(token);
+    if (!claim) return err(400, "That unsubscribe link has expired. Open Settings in the app to choose your emails.");
+    const target = await store.get(`user:${claim.userId}`);
+    if (!target) return err(404, "That account is no longer active.");
+    const already = emailPrefsLib.prefsOf(target)[claim.category] === false;
+    if (!already) {
+      target.emailPrefs = { ...((target && target.emailPrefs) || {}), [claim.category]: false, updatedAt: nowIso() };
+      target.updatedAt = nowIso();
+      await store.set(`user:${target.id}`, target);
+    }
+    await logEvent({ type: "email_pref_unsubscribed", actorId: target.id, actorRole: target.role, subjectId: target.id, market: target.market || null, data: { category: claim.category, alreadyOff: already, via: "list_unsubscribe_oneclick" } });
+    return json(200, { ok: true, category: claim.category, off: true });
+  }
   if (method === "POST" && seg[0] === "auth" && seg[1] === "reset") return handleReset(event);
   if (method === "POST" && seg[0] === "auth" && seg[1] === "change-password") return handleChangePassword(event, ctx);
   // Google sign-in (Build -123): start + callback are full-page
@@ -42188,6 +42256,41 @@ async function route(event) {
     // consolidated settings screen can show the honesty label
     // ("texts and emails start when…") from the same read.
     return json(200, { ok: true, notifyPrefs: user.notifyPrefs, phone: user.phone || "", notifyProviders: notifyLib.providerStatus() });
+  }
+
+  // ---------- email preference center (Build -451) ----------
+  // The person's own category switches, stored on the user
+  // record as emailPrefs and read at send time by every email
+  // path through lib/email-prefs.js. Defaults are all ON: a
+  // record that has never saved reads as every category on.
+  // Billing is not a switch and is never written here.
+  if (method === "GET" && seg[0] === "me" && seg[1] === "email-prefs") {
+    if (!user) return err(401, "Sign in required");
+    return json(200, { ok: true, emailPrefs: emailPrefsLib.prefsOf(user), labels: emailPrefsLib.labelsFor(user.role), forcedOff: emailPrefsLib.forcedOffCategories(user) });
+  }
+  if (method === "PATCH" && seg[0] === "me" && seg[1] === "email-prefs") {
+    if (!user) return err(401, "Sign in required");
+    const b = parseBody(event);
+    const patch = emailPrefsLib.normalizePrefsInput(b);
+    user.emailPrefs = { ...((user && user.emailPrefs) || {}), ...patch, updatedAt: nowIso() };
+    user.updatedAt = nowIso();
+    await store.set(`user:${user.id}`, user);
+    await logEvent({ type: "email_prefs_saved", actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: { changed: Object.keys(patch), emailPrefs: emailPrefsLib.prefsOf(user) } });
+    return json(200, { ok: true, emailPrefs: emailPrefsLib.prefsOf(user), forcedOff: emailPrefsLib.forcedOffCategories(user) });
+  }
+  // The footer-link claim: an email's manage-preferences link
+  // carries a signed token naming the account and one category.
+  // After sign-in, the app presents the token here; it is only
+  // honored when it names THIS signed-in account (a forwarded
+  // link can never open someone else's settings), and the answer
+  // is the account's current effective preferences.
+  if (method === "POST" && seg[0] === "me" && seg[1] === "email-prefs" && seg[2] === "claim") {
+    if (!user) return err(401, "Sign in required");
+    const b = parseBody(event);
+    const claim = emailPrefsLib.verifyPrefsToken(b && b.token);
+    if (!claim) return err(400, "That email link has expired. Open Settings in the app to choose your emails.");
+    if (claim.userId !== user.id) return err(403, "That email link belongs to a different account. Sign in with the account the email was sent to.");
+    return json(200, { ok: true, emailPrefs: emailPrefsLib.prefsOf(user), category: claim.category });
   }
 
   // Delete my account (Build -132; soft delete, Build -219c):

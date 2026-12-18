@@ -52,6 +52,7 @@ const crypto = require("crypto");
 const store = require("./store");
 const { logEvent } = require("./events");
 const { designedEmailHtml, escapeHtml, sendEmail, senderProfile } = require("./email");
+const emailPrefsLib = require("./email-prefs");
 
 // Build -239: every email this rail sends links at the surface
 // its own words name, through the app's ?open= deep-link stash
@@ -418,7 +419,16 @@ async function notify(user, eventType, payload = {}) {
     }
   }
   // Transactional email leg.
-  if (!user.email) {
+  // Build -451: the email preference center gates this leg by
+  // the event type's category (lib/email-prefs.js). The SMS leg
+  // above keeps its own per-type switches — a text is not an
+  // email. A category-off recipient gets the suppressed row
+  // (reason pref_category_off:<category>) and nothing transmits.
+  const emailCategory451 = emailPrefsLib.railCategory(eventType);
+  const emailCategoryOff451 = !!emailCategory451 && !emailPrefsLib.categoryAllowed(user, emailCategory451);
+  if (emailCategoryOff451) {
+    entries.push(await recordOutbox(mk("email", user.email || null, { subject: rendered.subject, text: rendered.email, status: "suppressed_pref", sandbox: !emailTransport(), transmitted: false, reason: `pref_category_off:${emailCategory451}` })));
+  } else if (!user.email) {
     entries.push(await recordOutbox(mk("email", null, { subject: rendered.subject, text: rendered.email, status: "no_email", sandbox: !emailTransport(), transmitted: false, reason: "no_email_on_record" })));
   } else if (!emailTransport()) {
     // No provider key AND no SMTP profile: nothing can transmit,

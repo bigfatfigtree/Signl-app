@@ -87,6 +87,16 @@ function listUnsubscribeHeader() {
   return `List-Unsubscribe: <mailto:${UNSUBSCRIBE_ADDR}?subject=unsubscribe>`;
 }
 
+// Build -451 (email preference center): a send that carries a
+// per-recipient one-click URL (lib/email-prefs.js) emits the
+// RFC 8058 pair instead of the mailto header: the URL names one
+// user and ONE category, and a POST to it (List-Unsubscribe=
+// One-Click) turns off only that category — never everything.
+// Sends without a URL keep the mailto header exactly as before.
+function listUnsubscribeUrlHeaders(url) {
+  return [`List-Unsubscribe: <${url}>`, "List-Unsubscribe-Post: List-Unsubscribe=One-Click"];
+}
+
 // Branded HTML alternative (Build -114): transactional mail sent
 // through the router's deliverEmail also carries an HTML part in
 // the Magpie brand shell: the real logo (the same file the app
@@ -451,7 +461,7 @@ function welcomeEmailHtml(v) {
   return parts.join("\n");
 }
 
-function smtpSend({ to, subject, text, html, listUnsubscribe, profile, replyTo, fromName }) {
+function smtpSend({ to, subject, text, html, listUnsubscribe, listUnsubscribeUrl, profile, replyTo, fromName }) {
   return new Promise((resolve, reject) => {
     const host = process.env.SIGNL_SMTP_HOST || "smtp.gmail.com";
     const port = parseInt(process.env.SIGNL_SMTP_PORT || "465", 10);
@@ -542,7 +552,7 @@ function smtpSend({ to, subject, text, html, listUnsubscribe, profile, replyTo, 
           `To: ${to}`,
           `Subject: ${subject}`,
           ...(replyToAddr ? [`Reply-To: ${replyToAddr}`] : []),
-          ...(listUnsubscribe ? [listUnsubscribeHeader()] : []),
+          ...(listUnsubscribeUrl ? listUnsubscribeUrlHeaders(listUnsubscribeUrl) : listUnsubscribe ? [listUnsubscribeHeader()] : []),
           "MIME-Version: 1.0",
           ...contentHeaders,
           "",
@@ -577,7 +587,7 @@ function smtpSend({ to, subject, text, html, listUnsubscribe, profile, replyTo, 
 // byte-identical to before.
 const MAIL_STUB = process.env.SIGNL_MAIL_STUB === "1";
 
-async function sendEmail({ to, subject, text, html, listUnsubscribe, profile, fromMailbox, replyTo, fromName }) {
+async function sendEmail({ to, subject, text, html, listUnsubscribe, listUnsubscribeUrl, profile, fromMailbox, replyTo, fromName }) {
   const selector = profile !== undefined && profile !== null && profile !== "" ? profile : fromMailbox;
   const prof = senderProfile(selector);
   if (selector !== undefined && selector !== null && selector !== "" && !prof) {
@@ -592,11 +602,11 @@ async function sendEmail({ to, subject, text, html, listUnsubscribe, profile, fr
   }
   if (!prof.available) return { sent: false, queued: true, reason: "transport_not_configured" };
   try {
-    await smtpSend({ to, subject, text, html, listUnsubscribe: !!listUnsubscribe, profile: prof, replyTo, fromName });
+    await smtpSend({ to, subject, text, html, listUnsubscribe: !!listUnsubscribe, listUnsubscribeUrl: listUnsubscribeUrl || null, profile: prof, replyTo, fromName });
     return { sent: true };
   } catch (e) {
     return { sent: false, queued: false, reason: String(e && e.message || e).slice(0, 200) };
   }
 }
 
-module.exports = { emailEnabled, sendEmail, listUnsubscribeHeader, UNSUBSCRIBE_ADDR, senderProfile, senderProfileAvailable, SENDER_PROFILE_NAMES, TEAM_REPLY_TO, brandedEmailHtml, designedEmailHtml, welcomeEmailHtml, escapeHtml, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, withAppFooter, APP_STORE_URL, GOOGLE_PLAY_URL, EMAIL_APP_FOOTER_LINE, emailBadgeRowHtml };
+module.exports = { emailEnabled, sendEmail, listUnsubscribeHeader, listUnsubscribeUrlHeaders, UNSUBSCRIBE_ADDR, senderProfile, senderProfileAvailable, SENDER_PROFILE_NAMES, TEAM_REPLY_TO, brandedEmailHtml, designedEmailHtml, welcomeEmailHtml, escapeHtml, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, withAppFooter, APP_STORE_URL, GOOGLE_PLAY_URL, EMAIL_APP_FOOTER_LINE, emailBadgeRowHtml };
