@@ -58,19 +58,18 @@ const railItemsSrc = fnWindow("railItems");
 const railAdminRaw = roleBlock(railItemsSrc, "admin", ["admin", "creator", "business", "partner"]);
 const railAdmin = railAdminRaw.slice(0, railAdminRaw.indexOf("return items;") + 13);
 const railLabels = [...railAdmin.matchAll(/add\("[abc]",\s*"[^"]+",\s*"([^"]+)"/g)].map((m) => m[1]);
-// The app's own Sig≡Maggie alias: public/app.js maps tab "Sig" to
-// the rail label "Maggie" (tabItemsFor display mapping), so the
-// rail's "Maggie" IS the Sig destination — normalize it to "Sig"
-// before every set comparison below.
-for (let i = 0; i < railLabels.length; i++) { if (railLabels[i] === "Maggie") railLabels[i] = "Sig"; }
+// Build -437: the assistant (tab "Sig", label "Maggie") is
+// removed. The Admin rail's third primary is Requests now; no
+// label normalization remains.
 check("admin rail source found", railLabels.length >= 10, railLabels.join(","));
 
 const primariesMatch = app.match(/ADMIN_RAIL_PRIMARY_125 = \[([^\]]+)\]/);
 const primaries = primariesMatch ? [...primariesMatch[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]) : [];
 // Build -137: the Admin phone bar is Home · Review · Sig ·
 // Stats · Markets (Applications reads "Review" on the bar).
-check("Admin phone bar is the -137 set (Home, Applications, Sig, Stats, Markets)",
-  JSON.stringify(primaries) === JSON.stringify(["Home", "Applications", "Sig", "Stats", "Markets"])
+// Build -437: Requests takes the removed assistant's slot.
+check("Admin phone bar is the -437 set (Home, Applications, Requests, Stats, Markets)",
+  JSON.stringify(primaries) === JSON.stringify(["Home", "Applications", "Requests", "Stats", "Markets"])
   && primaries.every((l) => railLabels.includes(l)), primaries.join(","));
 
 const renderAdminSrc = fnWindow("renderAdmin");
@@ -159,7 +158,7 @@ for (const role of roles) {
   const MENU_PILL_227 = { creator: ["Find Offers"], business: ["Campaign Setup", "NatNew"], partner: [] };
   const hamBlock = roleBlock(hamSrc, role, [...roles, "admin", "recruiter", "pilot_partner"]);
   const hamSet = new Set([...rTabsOf(hamBlock), ...(MENU_PILL_227[role] || [])]);
-  const sigExcept = role === "partner" ? [] : ["Sig"];
+  const sigExcept = []; // Build -437: no Sig exception remains — the assistant is gone from every set.
   check(`${role}: hamburger carries the full rail set`,
     [...railSet].every((t) => hamSet.has(t) || sigExcept.includes(t)) && [...hamSet].every((t) => railSet.has(t) || (MENU_ONLY_219[role] || []).includes(t)),
     `ham:${[...hamSet].join(",")} rail:${[...railSet].join(",")}`);
@@ -188,12 +187,12 @@ const primTabsOf = (role) => {
   const m = primTabsSrc.match(new RegExp(`${role}: \\[([^\\]]+)\\]`));
   return m ? [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]) : [];
 };
-check("creator mobile bar is Home · Find · Maggie · Stats · Menu (Build -230 locked bar)",
-  JSON.stringify(primTabsOf("creator")) === JSON.stringify(["Dashboard", "Find Offers", "Sig", "Numbers", "__menu137"]), primTabsOf("creator").join(","));
-check("business mobile bar is Home · Find · Maggie · Stats · Menu (Build -230 locked bar)",
-  JSON.stringify(primTabsOf("business")) === JSON.stringify(["Home", "Discover", "Sig", "Analytics", "__menu137"]), primTabsOf("business").join(","));
-check("partner mobile bar stays as held (Home · Business · Sig · Stats · Menu)",
-  JSON.stringify(primTabsOf("partner")) === JSON.stringify(["Home", "Businesses", "Sig", "Performance", "__menu137"]), primTabsOf("partner").join(","));
+check("creator mobile bar is Home · Find · Bookings · Bell · Menu (Build -437: Bookings takes the assistant's slot)",
+  JSON.stringify(primTabsOf("creator")) === JSON.stringify(["Dashboard", "Find Offers", "My Visits", "Notifications", "__menu137"]), primTabsOf("creator").join(","));
+check("business mobile bar is Home · Find · Bookings · Bell · Menu (Build -437)",
+  JSON.stringify(primTabsOf("business")) === JSON.stringify(["Home", "Discover", "Visits & Posts", "Notifications", "__menu137"]), primTabsOf("business").join(","));
+check("partner mobile bar is Home · Wallet · Businesses · Bell · Menu (Build -437)",
+  JSON.stringify(primTabsOf("partner")) === JSON.stringify(["Home", "Earnings", "Businesses", "Notifications", "__menu137"]), primTabsOf("partner").join(","));
 
 check("hamburger source found", hamSrc.length > 500, "");
 const hamAdmin = new Set(rTabsOf(roleBlock(hamSrc, "admin", ["admin", "creator", "business", "partner"])));

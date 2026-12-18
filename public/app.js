@@ -1063,7 +1063,7 @@ const K362_FOUNDING_LABEL = "Founding Creator";
 // Headliners 15,000+.
 const K362_TIER_RANGES = { Headliners: "15,000 or more", Locals: "2,000 to 15,000", Neighbors: "500 to 2,000" };
 // Badge explainer copy reuses the app's existing Charter answer
-// (the Maggie knowledge entry: founding class, approved before
+// (the Sig knowledge entry: founding class, approved before
 // their market launched, the seal is permanent, new paid offers
 // seen 24 hours before everyone else) in plain words.
 function k362BadgeHtml(o) {
@@ -3235,7 +3235,7 @@ function homeSummaryAdapters212(s) {
   // already skips null payloads.
   return {
     // Build -288: the summary's ONE pending-review count rides
-    // on apps so every painter (Maggie's line, the summary
+    // on apps so every painter (Sig's line, the summary
     // counts, Next Steps) reads the same server-computed field
     // instead of recounting the pending slice its own way — the
     // 94-vs-96 divergence. null when the payload predates -288,
@@ -3385,7 +3385,6 @@ function renderBottomNav() {
     document.body.classList.remove("v3-slim");
     renderTopBar2(true);
     if (tabbar) tabbar.innerHTML = tabBarHtml();
-    ensureSigFab();
     return;
   }
   if (u && u.role === "admin" && !state.preview) {
@@ -3431,7 +3430,6 @@ function renderBottomNav() {
   document.body.classList.toggle("v3-slim", !full);
   renderTopBar2(full);
   if (tabbar) tabbar.innerHTML = full ? tabBarHtml() : "";
-  ensureSigFab();
 }
 
 // Destinations (V4.1, Jeff 2026-10-27, from using the live app
@@ -3567,7 +3565,6 @@ function tabItemsForRaw432() {
     const isNat178 = u.business && u.business.scope === "national";
     const bizHead189 = [
       { icon: "home", label: "Home", tab: "Home", on: t === "Home" || !t },
-      { icon: "sig", label: "Maggie", tab: "Sig", on: t === "Sig", badge: sigBadge },
     ];
     if (isNat178) {
       // Build -189 (PL-08): ONE nav system for national accounts.
@@ -3599,7 +3596,7 @@ function tabItemsForRaw432() {
       { icon: "deck", label: "Find creators", tab: "Discover", on: t === "Discover" || t === "Favorites" },
       { icon: "bell", label: "Notifications", tab: "Notifications", on: t === "Notifications", badge: b.total || 0 },
       ...counterItem290,
-      ...extraIn137(rows, ["Block", "Campaign Setup", "My Offers", "Visits & Posts", "Profile", "Plan", "Analytics", "Regulars", "Content", "Favorites", "Messages", "Settings", "Help", "BusinessTools"], ["Home", "Sig", "Discover"]),
+      ...extraIn137(rows, ["Block", "Campaign Setup", "My Offers", "Visits & Posts", "Profile", "Plan", "Analytics", "Regulars", "Content", "Favorites", "Messages", "Settings", "Help", "BusinessTools"], ["Home", "Discover"]),
     ];
   }
   if (u.role === "creator") {
@@ -3608,10 +3605,9 @@ function tabItemsForRaw432() {
     // Momentum · Bench · Messages · Settings · Help.
     return [
       { icon: "home", label: "Home", tab: "Dashboard", on: t === "Dashboard" || !t },
-      { icon: "sig", label: "Maggie", tab: "Sig", on: t === "Sig", badge: sigBadge },
       { icon: "deck", label: "My offers", tab: "Offers", on: t === "Offers", badge: wc.crInvites != null ? wc.crInvites : (b.offers || 0) },
       { icon: "bell", label: "Notifications", tab: "Notifications", on: t === "Notifications", badge: b.total || 0 },
-      ...extraIn137(rows, ["Earnings", "My Visits", "Profile", "Numbers", "Momentum", "Bench", "Messages", "Settings", "Help"], ["Dashboard", "Sig", "Offers"]),
+      ...extraIn137(rows, ["Earnings", "My Visits", "Profile", "Numbers", "Momentum", "Bench", "Messages", "Settings", "Help"], ["Dashboard", "Offers"]),
     ];
   }
   if (u.role === "partner" && !state.pilotScopeId) {
@@ -3620,19 +3616,19 @@ function tabItemsForRaw432() {
     // Markets & creators, Tools, Account — so each group
     // header is followed by exactly its own pages, in order.
     // The phone bar still picks its five stops (Home / Wallet /
-    // Maggie / Links / Menu) from PRIMARY_TABS_125 by tab id,
+    // Sig / Links / Menu) from PRIMARY_TABS_125 by tab id,
     // untouched by this order.
     const byTab300 = {};
     rows.forEach((r) => { byTab300[r.tab] = r; });
     const pick300 = (tb) => (byTab300[tb] ? [byTab300[tb]] : []);
-    const named300 = ["Performance", "Messages", "Sales", "Markets", "Creators", "Businesses", "Links", "Marketing", "Team", "Sig", "Account", "Help"];
+    const named300 = ["Performance", "Messages", "Sales", "Markets", "Creators", "Businesses", "Links", "Marketing", "Team", "Account", "Help"];
     return [
       { icon: "home", label: "Home", tab: "Home", on: t === "Home" || !t },
       ...pick300("Performance"), ...pick300("Messages"),
       { icon: "banknote", label: "Wallet", tab: "Earnings", on: t === "Earnings" },
       { icon: "bell", label: "Notifications", tab: "Notifications", on: t === "Notifications", badge: b.total || 0 },
       ...pick300("Sales"), ...pick300("Markets"), ...pick300("Creators"), ...pick300("Businesses"),
-      ...pick300("Links"), ...pick300("Marketing"), ...pick300("Team"), ...pick300("Sig"),
+      ...pick300("Links"), ...pick300("Marketing"), ...pick300("Team"),
       ...pick300("Account"), ...pick300("Help"),
       // Any row not named above rides last, in its natural
       // order: nothing is ever dropped from the rail.
@@ -3647,8 +3643,7 @@ function tabItemsForRaw432() {
       { icon: "users", label: "Queue", tab: "Queue", on: t === "Queue" || !t },
       { icon: "bubble", label: "Outreach", tab: "Outreach", on: t === "Outreach" },
       { icon: "bars", label: "Results", tab: "Results", on: t === "Results" },
-      { icon: "sig", label: "Maggie", tab: "Sig", on: t === "Sig", badge: sigBadge },
-      ...extra(["Queue", "Outreach", "Results", "Sig"]),
+      ...extra(["Queue", "Outreach", "Results"]),
     ];
   }
   if (u.role === "pilot_partner" || (u.role === "partner" && state.pilotScopeId)) {
@@ -3665,8 +3660,7 @@ function tabItemsForRaw432() {
       { icon: "bars", label: "Results", tab: "Results", on: t === "Results" },
       { icon: "receipt", label: "Report", tab: "Report", on: t === "Report" },
       { icon: "bell", label: "Notifications", tab: "Notifications", on: t === "Notifications", badge: b.total || 0 },
-      { icon: "sig", label: "Maggie", tab: "Sig", on: t === "Sig", badge: sigBadge },
-      ...extra(["Overview", "Businesses", "Results", "Report", "Sig"]),
+      ...extra(["Overview", "Businesses", "Results", "Report"]),
     ];
   }
   if (u.role === "manager") {
@@ -3704,7 +3698,6 @@ function moreRowsFor() {
   // secondary rows are the portal's, not the license shell's.
   if (u.role === "partner" && state.pilotScopeId) {
     return [
-      { icon: "sig", label: "Maggie", sub: "Your pilot's numbers, in plain sentences.", tab: "Sig" },
       { icon: "help", label: "Help", sub: "How the pilot works, in plain words.", tab: "Help" },
     ];
   }
@@ -3713,7 +3706,7 @@ function moreRowsFor() {
       ...(gsNavShow432() ? [{ icon: "check", label: "Getting started", sub: "Your checklist, until every step is done.", tab: "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 }] : []),
       { icon: "eye", label: "Business Tools", sub: "How customers find you, what creators charge, and your first campaign, ready.", tab: "BusinessTools" },
       { icon: "pin", label: "Book the Block", sub: "The creators closest to your door, booked together.", tab: "Block" },
-      { icon: "notice", label: "Start a campaign", sub: "Build a new campaign, step by step or with Maggie.", tab: "Campaign Setup" },
+      { icon: "notice", label: "Start a campaign", sub: "Build a new campaign, step by step.", tab: "Campaign Setup" },
       { icon: "bars", label: "Your campaigns", sub: "Current and past campaigns, who applied, and what they did.", tab: "My Offers", badge: wc.bizApps != null ? wc.bizApps : (b.offers || 0) },
       { icon: "calendar", label: "Visits", sub: "Visits and posts. The counter is inside.", tab: "Visits & Posts", badge: wc.bizVisits != null ? wc.bizVisits : (b.visits || 0) },
       // Build -178 fix pass: a national account has no visits, so
@@ -3741,7 +3734,7 @@ function moreRowsFor() {
       ...(gsNavShow432() ? [{ icon: "check", label: "Getting started", sub: "Your checklist, until every step is done.", tab: "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 }] : []),
       { icon: "eye", label: "Creator Tools", sub: "Your visibility check, profile checkup and short plays. Free.", tab: "CreatorTools" },
       // Build -230: Find Offers is a bottom-bar stop (Home / Find /
-      // Maggie / Stats / Menu), so it must be a real row here;
+      // Sig / Stats / Menu), so it must be a real row here;
       // before this build the tab existed as a view but never as
       // a rail row, and the bar silently showed four stops.
       { icon: "deck", label: "Find offers", sub: "Open visits near you, with the value up front.", tab: "Find Offers" },
@@ -3760,7 +3753,6 @@ function moreRowsFor() {
   }
   if (u.role === "partner") {
     return [
-      { icon: "sig", label: "Maggie", sub: "Your numbers and next moves, in plain sentences.", tab: "Sig" },
       // Team seats (Build -107): only the org's team admin
       // (Admin-set) ever sees the Team section.
       ...(u.partner && u.partner.teamAdmin ? [{ icon: "users", label: "Team", sub: "Your people's seats: invite, resend, revoke.", tab: "Team" }] : []),
@@ -3779,13 +3771,11 @@ function moreRowsFor() {
   }
   if (u.role === "recruiter") {
     return [
-      { icon: "sig", label: "Maggie", sub: "Ask anything about your queue and your market.", tab: "Sig" },
       { icon: "help", label: "Help", sub: "Your launch guide and scripts, in plain words.", tab: "Help" },
     ];
   }
   if (u.role === "pilot_partner") {
     return [
-      { icon: "sig", label: "Maggie", sub: "Your pilot's numbers, in plain sentences.", tab: "Sig" },
       ...(u.teamAdmin ? [{ icon: "users", label: "Team", sub: "Your pilot team's seats: invite, resend, revoke.", tab: "Team" }] : []),
       { icon: "help", label: "Help", sub: "How the pilot works, in plain words.", tab: "Help" },
     ];
@@ -3829,38 +3819,38 @@ function moreRowsFor() {
 // derives its order from this list: it lists the full
 // destination set in tabItemsFor() order (see tabBarHtml).
 // Build -313 (Jeff, 2026-12-10): the assistant's visible name
-// is Maggie everywhere. Every rail, menu and bar label that
-// read "Sig" now reads "Maggie" — the label fields in
+// is Sig everywhere. Every rail, menu and bar label that
+// read "Sig" now reads "Sig" — the label fields in
 // tabItemsFor()/moreRowsFor() and ADMIN_RAIL_PRIMARY_125
-// (which matches the admin item's Maggie label again, so
+// (which matches the admin item's Sig label again, so
 // its rail-p-maggie order slot in theme-v3.css applies as
 // designed). Tab ids, code symbols and destinations are
-// unchanged; the Sig tab already presented as Maggie.
+// unchanged; the Sig tab already presented as Sig.
 const PRIMARY_TABS_125 = {
-  // Build -230 (Jeff's locked bar): Home / Find / Maggie / Stats /
+  // Build -230 (Jeff's locked bar): Home / Find / Sig / Stats /
   // Menu on both sides. Stats is the Numbers tab for creators and
   // the Analytics tab for businesses (NAV_LABEL_125 names both
   // "Stats"); Menu is the hamburger slot the partner bar already
   // uses. The old fifth stops (Wallet, Offers, Start) stay one tap
   // away in the Menu panel and on the desktop rail.
-  business: ["Home", "Discover", "Sig", "Notifications", "__menu137"],
+  business: ["Home", "Discover", "Visits & Posts", "Notifications", "__menu137"],
   // Build -290 (role-dashboard cleanup, Jeff's locked pattern): the
-  // creator bar carries the daily jobs — Home / Find / Maggie /
+  // creator bar carries the daily jobs — Home / Find / Sig /
   // My offers / Menu. Stats (Numbers) is a monthly archive and
   // leaves the bar; it stays one tap away in the Menu and on the
-  // desktop rail. The partner bar carries Home / Wallet / Maggie /
+  // desktop rail. The partner bar carries Home / Wallet / Sig /
   // Links / Menu: Businesses and Performance leave the bar
   // (Performance's money tiles merged into Wallet, Build -290).
   // Build -383 (Jeff, 2026-12-13): the bell takes the FOURTH slot
   // on every bar: My offers yields for creators, Stats for
   // businesses, Money for managers, Links for partners. Home,
-  // Find and Maggie never move; Menu stays last with the full
+  // Find and Sig never move; Menu stays last with the full
   // destination set, and every yielded destination stays in the
   // Menu and on the desktop rail.
-  creator: ["Dashboard", "Find Offers", "Sig", "Notifications", "__menu137"],
-  partner: ["Home", "Earnings", "Sig", "Notifications", "__menu137"],
+  creator: ["Dashboard", "Find Offers", "My Visits", "Notifications", "__menu137"],
+  partner: ["Home", "Earnings", "Businesses", "Notifications", "__menu137"],
   pilot: ["Overview", "Businesses", "Results", "Report", "Notifications"],
-  recruiter: ["Queue", "Outreach", "Results", "Sig", "Help"],
+  recruiter: ["Queue", "Outreach", "Results", "Help"],
   // Build -309: the manager bar — Roster / Offers / Add / Account / Menu.
   // Build -433: Discover takes the slot directly after Offers
   // (Jeff's approved concept bar: Home · Roster · Offers ·
@@ -3874,7 +3864,7 @@ function primaryTabs125() {
   if (!u) return [];
   // Build -189 (PL-08): a national account's phone bar carries
   // its own daily stops, the national set, not the market set.
-  if (u.role === "business" && u.business && u.business.scope === "national") return ["Home", "NatCampaigns", "Sig", "Notifications", "NatDiscover"];
+  if (u.role === "business" && u.business && u.business.scope === "national") return ["Home", "NatCampaigns", "NatReports", "Notifications", "NatDiscover"];
   if (u.role === "pilot_partner" || (u.role === "partner" && state.pilotScopeId)) return PRIMARY_TABS_125.pilot;
   // Build -290: while a business has a visit upcoming (today, needs a
   // time, or waiting on its post — the bizVisits count the Sig queue
@@ -3882,13 +3872,13 @@ function primaryTabs125() {
   // the till is the most time-pressured job in the business's day and
   // must be one tap from everywhere. Stats yields its slot meanwhile.
   if (u.role === "business" && !(u.business && u.business.scope === "national") && ((state.waitCounts || {}).bizVisits || 0) > 0) {
-    return ["Home", "Discover", "Sig", "Counter", "__menu137"];
+    return ["Home", "Discover", "Visits & Posts", "Counter", "__menu137"];
   }
   return PRIMARY_TABS_125[u.role] || [];
 }
 // The bar's one-word display labels (design): the internal
 // tab ids stay stable; only what the person reads changes.
-const NAV_LABEL_125 = { Dashboard: "Home", "My Visits": "Visits", "Visits & Posts": "Visits", Earnings: "Wallet", Plan: "Wallet", Discover: "Find", "My Offers": "Campaigns", Performance: "Performance", Businesses: "Businesses", "Find Offers": "Find", Offers: "My offers", Invites: "Add", Roster: "Roster", Numbers: "Stats", Analytics: "Stats" };
+const NAV_LABEL_125 = { Dashboard: "Home", "My Visits": "Bookings", "Visits & Posts": "Bookings", Earnings: "Wallet", Plan: "Wallet", Discover: "Find", "My Offers": "Campaigns", Performance: "Performance", Businesses: "Businesses", "Find Offers": "Find", Offers: "My offers", Invites: "Add", Roster: "Roster", Numbers: "Stats", Analytics: "Stats" };
 // Where the identity row (photo + name) lands per role: the
 // person's own home base — the creator's real profile, the
 // business's page, the partner's account. (Build -125: it
@@ -3956,7 +3946,6 @@ function everythingGroups125() {
         R("users", "Team", "Who can do what in Admin", "Team"),
       ] },
       { title: "System", rows: [
-        R("sig", "Maggie", "Your attention list", "Sig"),
         R("users", "Deleted accounts", "Deleted accounts an admin can restore", "Deleted"),
         { icon: "building", label: "Preview as business", sub: "Walk the app as a business", act: "return enterPreview()" },
         { icon: "building", label: "Business dashboard", sub: "The founding business view", act: "return enterPreviewDashboard()" },
@@ -4020,7 +4009,7 @@ function everythingGroups125() {
   if (u.role === "partner" && !state.pilotScopeId) {
     return [
       { title: "Overview", rows: [
-        R("home", "Home", "Maggie, your highlights, your next steps", "Home"),
+        R("home", "Home", "Your highlights and next steps", "Home"),
         ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("bars", "Performance", "Visits, posts, and what they earned", "Performance"),
         R("bubble", "Messages", "Messages from the Magpie team", "Messages", { badge: b.messages || 0 }),
@@ -4041,7 +4030,6 @@ function everythingGroups125() {
         R("play", "Outreach", "Links & invites", "Links"),
         R("notice", "Marketing", "One-sheeter, deck, social posts and your QR code", "Marketing"),
         ...(u.partner && u.partner.teamAdmin ? [R("users", "Recruiters", "Who's bringing creators", "Team")] : []),
-        R("sig", "Maggie", "Your numbers and next moves, in plain sentences", "Sig"),
       ] },
       { title: "Account", rows: [
         R("sliders", "Account", "Your partner profile and agreement", "Account"),
@@ -4054,7 +4042,6 @@ function everythingGroups125() {
     return [
       { title: "Your pilot", rows: [
         ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
-        R("sig", "Maggie", "Your pilot's numbers, in plain sentences", "Sig"),
         ...(u.teamAdmin || (u.partner && u.partner.teamAdmin) ? [R("users", "Team", "Your pilot team's seats", "Team")] : []),
         R("help", "Help", "How the pilot works, in plain words", "Help"),
         R("profile", "Your account", "Your sign-in, email and password", "Account"),
@@ -4065,7 +4052,6 @@ function everythingGroups125() {
   if (u.role === "recruiter") {
     return [
       { title: "Your console", rows: [
-        R("sig", "Maggie", "Ask anything about your queue and your market", "Sig"),
         R("help", "Help", "Your launch guide and scripts, in plain words", "Help"),
         R("profile", "Your account", "Your sign-in, email and password", "Account"),
       ] },
@@ -4092,14 +4078,14 @@ function everythingGroups125() {
 function everythingRowHtml125(r) {
   const lock187 = !r.act && !r.href ? navLock187(r.tab) : "";
   if (lock187) {
-    const innerL = `<span class="more-ic">${r.icon === "sig" ? `${sigMarkHtml("tab-sig-img")}` : bnIcon(r.icon || "more")}</span><span class="more-tx"><span class="more-label">${esc(r.label)}</span><span class="more-sub nav-lock187-note">${esc(lock187)}</span></span>`;
+    const innerL = `<span class="more-ic">${bnIcon(r.icon || "more")}</span><span class="more-tx"><span class="more-label">${esc(r.label)}</span><span class="more-sub nav-lock187-note">${esc(lock187)}</span></span>`;
     return `<button type="button" class="more-row ev125-row nav-locked187" aria-disabled="true" onclick="closeEverything125(); return navLockedTap187('${lock187}')">${innerL}</button>`;
   }
   // Build -193 (PL-39, Jeff's Hapsta-measured shell): menu rows
   // are FLAT — one line icon and one single-line label. No
   // description line, no chevron. Badges and standing status
   // still ride the row's right edge.
-  const inner = `<span class="more-ic">${r.icon === "sig" ? `${sigMarkHtml("tab-sig-img")}` : bnIcon(r.icon || "more")}</span><span class="more-tx"><span class="more-label">${esc(r.label)}</span></span>${r.badge ? `<span class="tab-badge inline">${r.badge > 99 ? "99+" : r.badge}</span>` : ""}${r.status ? `<span class="ev125-status">${esc(r.status)}</span>` : ""}`;
+  const inner = `<span class="more-ic">${bnIcon(r.icon || "more")}</span><span class="more-tx"><span class="more-label">${esc(r.label)}</span></span>${r.badge ? `<span class="tab-badge inline">${r.badge > 99 ? "99+" : r.badge}</span>` : ""}${r.status ? `<span class="ev125-status">${esc(r.status)}</span>` : ""}`;
   const onCls189 = r.tab && r.tab === state.tab ? " row-on187" : "";
   if (r.href) return `<a class="more-row ev125-row${onCls189}" href="${esc(r.href)}" onclick="closeEverything125()">${inner}</a>`;
   const act = r.act || `return go('dashboard','${r.tab}')`;
@@ -4163,7 +4149,7 @@ function hamburgerGroups137() {
     const founding = !(u.founding && u.founding.marketLive);
     return [
       { title: "Your work", rows: [
-        R("home", "Home", "Maggie, your highlights, your next steps", "Dashboard"),
+        R("home", "Home", "Your highlights and next steps", "Dashboard"),
         ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("eye", "Creator Tools", "See how brands find you", "CreatorTools"),
         R("deck", "My offers", "Invites and deals you are working on", "Offers", { badge: wc.crInvites != null ? wc.crInvites : (b.offers || 0) }),
@@ -4177,7 +4163,6 @@ function hamburgerGroups137() {
         R("person", "My profile", "What businesses see, your rate, your links", "Profile"),
       ] },
       { title: "Standing", rows: [
-        R("sig", "Maggie", "Your numbers and next moves, in plain sentences", "Sig"),
         R("bars", "Stats", "What your posts and visits did", "Numbers"),
         R("bolt", "Momentum", "", "Momentum", { status: lvl }),
         R("users", "Bench", "The other creators in your market, and who you can bring as a +1", "Bench", { status: "Creators you can bring as a +1" }),
@@ -4200,9 +4185,8 @@ function hamburgerGroups137() {
     // pill only (the -219b group row duplicated it).
     return [
       { title: "Start", rows: [
-        R("home", "Home", "Maggie, your highlights, your next steps", "Home"),
+        R("home", "Home", "Your highlights and next steps", "Home"),
         ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
-        R("sig", "Maggie", "Your attention list", "Sig"),
         R("bell", "Notifications", "Campaign news", "Notifications", { badge: b.total || 0 }),
       ] },
       { title: "Campaigns", rows: [
@@ -4223,9 +4207,8 @@ function hamburgerGroups137() {
   if (u.role === "business") {
     return [
       { title: "Sell", rows: [
-        R("home", "Home", "Maggie, your highlights, your next steps", "Home"),
+        R("home", "Home", "Your highlights and next steps", "Home"),
         ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
-        R("sig", "Maggie", "Your attention list", "Sig"),
         R("bell", "Notifications", "Applications, visits and messages", "Notifications", { badge: b.total || 0 }),
         R("deck", "Find creators", "Shop local creators near you", "Discover"),
         R("eye", "Business Tools", "How customers find you, and your first campaign, ready", "BusinessTools"),
@@ -4263,7 +4246,7 @@ function hamburgerGroups137() {
         : null;
     return [
       { title: "Overview", rows: [
-        R("home", "Home", "Maggie, your highlights, your next steps", "Home"),
+        R("home", "Home", "Your highlights and next steps", "Home"),
         ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("bars", "Performance", "Visits, posts, and what they earned", "Performance"),
         R("bubble", "Messages", "Messages from the Magpie team", "Messages", { badge: b.messages || 0 }),
@@ -4285,7 +4268,6 @@ function hamburgerGroups137() {
         R("play", "Links & assets", "Your tracked links, QR codes, and the one-pager", "Links"),
         R("notice", "Marketing", "One-sheeter, deck, social posts and your QR code", "Marketing"),
         ...(u.partner && u.partner.teamAdmin ? [R("users", "Team", "Your people's seats: invite, resend, revoke", "Team", { tag: "Team admins" })] : []),
-        R("sig", "Maggie", "Your numbers and next moves, in plain sentences", "Sig"),
       ] },
       { title: "Account", rows: [
         ...(portalRow219 ? [portalRow219] : []),
@@ -4306,7 +4288,6 @@ function hamburgerGroups137() {
         R("bars", "Results", "What the visits did", "Results", { status: "Your numbers" }),
         R("receipt", "Report", "The report you take to your board", "Report", { status: "To share" }),
         R("bell", "Notifications", "News from your pilot", "Notifications", { badge: b.total || 0 }),
-        R("sig", "Maggie", "Your pilot's numbers, in plain sentences", "Sig"),
         ...((u.teamAdmin || (u.partner && u.partner.teamAdmin)) ? [R("users", "Team", "Your pilot team's seats: invite, resend, revoke", "Team", { tag: "Team admins" })] : []),
         R("help", "Help", "How the pilot works, in plain words", "Help"),
       ] },
@@ -4336,14 +4317,13 @@ function hamburgerGroups137() {
   if (u.role === "recruiter") {
     // Build -219b: the recruiter console gets the same shared
     // hamburger as every other shell (its menu button opened
-    // the Everything panel before, which carried only Maggie
+    // the Everything panel before, which carried only Sig
     // and Help). The header is just the role name.
     return [
       { title: "Your console", rows: [
         R("users", "Queue", "Creators waiting on you", "Queue"),
         R("bubble", "Outreach", "Your outreach workbench", "Outreach"),
         R("bars", "Results", "What your outreach did", "Results"),
-        R("sig", "Maggie", "Ask anything about your queue and your market", "Sig"),
         R("help", "Help", "Your launch guide and scripts, in plain words", "Help"),
         R("profile", "Your account", "Your sign-in, email and password", "Account"),
         { icon: "signout", label: "Sign out", sub: "Ends this session on this device", act: "signOut()" },
@@ -4353,8 +4333,7 @@ function hamburgerGroups137() {
   if (u.role === "admin") {
     return [
       { title: "Start", rows: [
-        R("home", "Home", "Maggie, your highlights, your next steps", "Home"),
-        R("sig", "Maggie", "Your attention list", "Sig"),
+        R("home", "Home", "Your highlights and next steps", "Home"),
         R("bell", "Notifications", "Platform messages and news for the admin account", "Notifications", { badge: b.total || 0 }),
       ] },
       { title: "Review & people", rows: [
@@ -4429,11 +4408,11 @@ function merchRow439() {
 function hamburgerRowHtml137(r) {
   const lock187 = !r.act && !r.href ? navLock187(r.tab) : "";
   if (lock187) {
-    const innerL = `<span class="more-ic">${r.icon === "sig" ? `${sigMarkHtml("tab-sig-img")}` : bnIcon(r.icon || "more")}</span><span class="more-tx"><span class="more-label">${esc(r.label)}</span><span class="more-sub nav-lock187-note">${esc(lock187)}</span></span>`;
+    const innerL = `<span class="more-ic">${bnIcon(r.icon || "more")}</span><span class="more-tx"><span class="more-label">${esc(r.label)}</span><span class="more-sub nav-lock187-note">${esc(lock187)}</span></span>`;
     return `<button type="button" class="more-row ev125-row nav-locked187" aria-disabled="true" onclick="closeHamburger137(); return navLockedTap187('${lock187}')">${innerL}</button>`;
   }
   // Build -193: flat rows, same treatment as everythingRowHtml125.
-  const inner = `<span class="more-ic">${r.icon === "sig" ? `${sigMarkHtml("tab-sig-img")}` : bnIcon(r.icon || "more")}</span><span class="more-tx"><span class="more-label">${esc(r.label)}</span></span>${r.badge ? `<span class="tab-badge inline">${r.badge > 99 ? "99+" : r.badge}</span>` : ""}${r.status ? `<span class="ev125-status">${esc(r.status)}</span>` : ""}${r.tag ? `<span class="ev125-status ev219-tag">${esc(r.tag)}</span>` : ""}`;
+  const inner = `<span class="more-ic">${bnIcon(r.icon || "more")}</span><span class="more-tx"><span class="more-label">${esc(r.label)}</span></span>${r.badge ? `<span class="tab-badge inline">${r.badge > 99 ? "99+" : r.badge}</span>` : ""}${r.status ? `<span class="ev125-status">${esc(r.status)}</span>` : ""}${r.tag ? `<span class="ev125-status ev219-tag">${esc(r.tag)}</span>` : ""}`;
   const onCls187 = r.tab && r.tab === state.tab ? " row-on187" : "";
   if (r.href) return `<a class="more-row ev125-row${onCls187}" href="${esc(r.href)}"${r.ext ? ` target="_blank" rel="noopener"` : ""} onclick="closeHamburger137()">${inner}</a>`;
   const act = r.act || `return go('dashboard','${r.tab}')`;
@@ -4699,67 +4678,12 @@ function closeBdDrawer168() {
 // The bar's Sig slot: on phones it opens the Sig sheet over
 // the current screen; on desktop it opens the Sig tab (the
 // floating orb opens the sheet there).
-function sigBarGo137() {
-  if (window.matchMedia && window.matchMedia("(max-width: 767.98px)").matches) return openSigSheet137();
-  // Admin lives in its own shell: its Sig tab is the admin one.
-  if (state.view === "admin") return go("admin", "Sig");
-  return go("dashboard", "Sig");
-}
-function openSigSheet137() {
-  // Build -188 (PL-03): she has been used once — the pill
-  // collapses to the avatar chip from here on.
-  if (!state.fabMini) { state.fabMini = true; try { renderAgentFab(); } catch (e) { /* fab re-renders on next shell paint */ } }
-  closeSigSheet137();
-  closeHamburger137();
-  closeEverything125();
-  closeIdentityMenu126();
-  const u = state.user;
-  if (!u) return false;
-  const q = (state.sigQueue || []).slice(0, 3);
-  const brief = state.sigQueue && state.sigQueue.length ? state.sigQueue[0].text : "";
-  const el = document.createElement("div");
-  el.id = "sig-sheet137";
-  el.className = "sigsheet137-overlay";
-  el.innerHTML = `
-  <div class="sigsheet137" role="dialog" aria-label="Maggie">
-    <div class="sigsheet137-head">${sigOrbMedia130(false)}<div class="sigsheet137-htext"><strong>Maggie</strong><span>Your helper — she works from your real numbers, not guesses.</span></div><button type="button" class="linklike" onclick="closeSigSheet137()" aria-label="Close">✕</button></div>
-    ${brief ? `<div class="sig-brief137">${esc(brief)}</div>` : ""}
-    ${sigChatBoxHtml("sheet")}
-    ${q.length ? `<div class="sigsheet137-steps"><div class="sigsheet137-slabel">Next steps</div>${q.map((r, i) => `<div class="nx-row"><div class="nx-tx">${esc(r.short || r.text)}</div>${r.btn ? `<button type="button" class="btn small-btn" data-sq="${i}">${esc(r.btn)}</button>` : ""}</div>`).join("")}</div>` : ""}
-  </div>`;
-  el.addEventListener("click", (e) => { if (e.target === el) closeSigSheet137(); });
-  document.body.appendChild(el);
-  // Maggie arrival: one flap-and-settle when the sheet opens.
-  if (SIG_MARK_BIRD) {
-    const mg = el.querySelector("[data-maggie]");
-    if (mg && !sigReducedMotion()) {
-      mg.setAttribute("data-state", "greet");
-      setTimeout(() => { if (document.body.contains(mg)) mg.setAttribute("data-state", "idle"); }, 1150);
-    }
-  }
-  const wrapped = q.map((r) => ({ ...r, act: r.act ? (btn) => { closeSigSheet137(); r.act(btn); } : null }));
-  wireSigQueue(el, wrapped, []);
-  return false;
-}
-function closeSigSheet137() {
-  const el = document.getElementById("sig-sheet137");
-  if (el) el.remove();
-  return false;
-}
 // The Sig hero at the top of every redesigned Home: Sig's
 // head, her brief from your live state, the OPEN chat box,
 // and her noticed chips underneath (loadSigTopNudges fills
 // them from GET /sig/home; nothing renders when she has
 // nothing true to say). The chat box's own head is hidden in
 // this context — the hero carries it.
-function sigHero137Html(brief) {
-  return `<section class="sighero137 panel">
-    <div class="sighero137-head">${sigOrbMedia130(false)}<div class="sigbox-htext"><strong>Maggie</strong><span>Your helper — she works from your real numbers, not guesses.</span></div></div>
-    ${brief ? `<div class="sig-brief137">${esc(brief)}</div>` : ""}
-    ${sigChatBoxHtml("home")}
-    <div class="sigtop-nudges" id="sigtop-nudges"></div>
-  </section>`;
-}
 // One card, 3–4 plain number rows. A row with a tab is a
 // door: it reads as a number and taps through (the Wallet
 // row is how money shows on Home without a bar slot fight).
@@ -4786,13 +4710,13 @@ function nextSteps137Html(items, links) {
 }
 
 // ---------- Build -288: the GA-style Admin Home board ----------
-// Jeff approved the GA-style concept 2026-12-08: a slim Maggie
+// Jeff approved the GA-style concept 2026-12-08: a slim Sig
 // card, a 2x2 stat grid, the 14-day signups area chart, Race to
 // 50 bars, then Next Steps. Every number here is READ from the
 // precomputed summary the server built (totals, the ONE
 // pendingReviewCount, signupsByDay, the market rows) — this
 // painter does no counting of its own, so the surfaces cannot
-// diverge the way the old Maggie line and Quick Highlights did.
+// diverge the way the old Sig line and Quick Highlights did.
 function fmtCompact288(n) {
   const v = Number(n) || 0;
   if (Math.abs(v) >= 1000000) return (Math.round(v / 100000) / 10).toString().replace(/\.0$/, "") + "M";
@@ -4801,14 +4725,6 @@ function fmtCompact288(n) {
 }
 function fmtDay288(isoDate) {
   try { return new Date(`${isoDate}T12:00:00.000Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }); } catch (e) { return isoDate || ""; }
-}
-function adminMaggieSlim288Html(brief) {
-  const briefHtml = brief ? esc(brief).replace(/([\d,]+)(?= creator| business)/g, "<b>$1</b>") : "";
-  return `<section class="sighero137 ah288-maggie panel">
-    <div class="sighero137-head">${sigOrbMedia130(false)}<div class="sigbox-htext"><strong>Maggie</strong>${brief ? `<span class="ah288-maggie-brief">${briefHtml}</span>` : ""}</div></div>
-    ${sigChatBoxHtml("home")}
-    <div class="sigtop-nudges" id="sigtop-nudges"></div>
-  </section>`;
 }
 function sparkPoints288(values, w, h, pad) {
   if (!values || values.length < 2) return "";
@@ -4863,7 +4779,7 @@ function adminHome288Html(summary, counts) {
   // five-card strip only repeated the grid. Nothing else moves:
   // the server still computes the one claims block
   // (summary.claims294), and the grid's Claims today card above,
-  // the Next Steps line, Maggie's claimsToday and Admin Stats
+  // the Next Steps line, Sig's claimsToday and Admin Stats
   // claimsByDay all keep reading it on the -294 definition.
   let chart = "";
   if (series.length >= 2) {
@@ -5097,7 +5013,7 @@ function closeIdentityMenu126() {
 async function switchSide180() {
   try {
     const data = await api("POST", "/auth/switch-side", {});
-    // Build -187 (scope addition 4): Maggie's queue, brief and
+    // Build -187 (scope addition 4): Sig's queue, brief and
     // conversation belong to the side that built them. They are
     // cleared here exactly as sign-out clears them, so the new
     // side never sees the other side's market, role or status
@@ -5107,7 +5023,7 @@ async function switchSide180() {
     state.sigQueueCount = 0;
     state.sigThread = [];
     state.natMe = null;
-    // Build -188 (PL-15): the "Maggie noticed" stack on Home
+    // Build -188 (PL-15): the "Sig noticed" stack on Home
     // renders from the cached state.sigHome (loadSigTopNudges
     // only fetches when the cache is empty). The -187 clear
     // missed this cache, so after a side switch the new side's
@@ -5303,9 +5219,9 @@ function railGroup189(tab) {
     // Build -300: the partner rail groups the way a media
     // partner thinks — Overview (the day at a glance), Money
     // (Wallet + the sales book), Markets & creators (the
-    // territory), Tools (links, assets, team, and Maggie —
+    // territory), Tools (links, assets, team, and Sig —
     // she is a tool, never a market), Account. The old map
-    // filed Maggie, Messages and Performance under "Your
+    // filed Sig, Messages and Performance under "Your
     // market", which Jeff called out as making no sense.
     partner: { Home: "Overview", Performance: "Overview", Messages: "Overview", Earnings: "Money", Sales: "Money", Markets: "Markets & creators", Creators: "Markets & creators", Businesses: "Markets & creators", SalesKit: "Tools", Links: "Tools", Marketing: "Tools", Team: "Tools", Sig: "Tools", Account: "Account", Help: "Account" },
   };
@@ -5402,12 +5318,11 @@ function tabBarHtml() {
     // Build -125 display names ride the -41 dual-span mechanism:
     // the full label on the wide rail, the design's one-word
     // label on the phone bar (NAV_LABEL_125 / RAIL_SHORT).
-    const full = it.tab === "Sig" ? "Maggie" : it.tab === "Plan" && u.role === "business" ? "Wallet" : it.label;
+    const full = it.tab === "Plan" && u.role === "business" ? "Wallet" : it.label;
     const short = (u.role === "manager" && it.tab === "Offers") ? "Offers" : (u.role === "manager" && it.tab === "Discover") ? "Discover" : (NAV_LABEL_125[it.tab] || RAIL_SHORT[it.tab] || full);
-    const isSig = it.tab === "Sig";
     const bi = barIdx[it.tab];
     const lock187 = navLock187(it.tab);
-    const click = lock187 ? `return navLockedTap187('${lock187}')` : isSig && redesigned137 ? "return sigBarGo137()" : `return go('dashboard','${it.tab}')`;
+    const click = lock187 ? `return navLockedTap187('${lock187}')` : `return go('dashboard','${it.tab}')`;
     // Build -137: for the redesigned roles the desktop rail
     // lists destinations in tabItemsFor order — an inline
     // order (the item's list position) beats the -125
@@ -5415,8 +5330,8 @@ function tabBarHtml() {
     // re-sequences by --bar-ord (CSS !important there).
     const style137 = redesigned137 ? ` style="${bi != null ? `--bar-ord:${bi};` : ""}order:${ix}"` : (bi != null ? ` style="--bar-ord:${bi}"` : "");
     return `
-    <button type="button" class="tab-item ${cls}${bi != null ? " tab-bar137" : ""}${isSig ? " tab-sig137" : ""}${it.tab === "GettingStarted" ? " tab-gs432" : ""}${u.role === "manager" && it.tab === "Discover" ? " tab-discover433" : ""} ${it.on ? "on" : ""}${lock187 ? " tab-locked187" : ""}"${style137} onclick="${click}" aria-label="${esc(full)}"${lock187 ? ` aria-disabled="true" title="${esc(lock187)}"` : ""}>
-      <span class="tab-ic">${it.icon === "sig" ? `${sigMarkHtml("tab-sig-img")}` : bnIcon(it.icon)}${it.badge ? `<span class="tab-badge">${it.badge > 99 ? "99+" : it.badge}</span>` : ""}</span>
+    <button type="button" class="tab-item ${cls}${bi != null ? " tab-bar137" : ""}${it.tab === "GettingStarted" ? " tab-gs432" : ""}${u.role === "manager" && it.tab === "Discover" ? " tab-discover433" : ""} ${it.on ? "on" : ""}${lock187 ? " tab-locked187" : ""}"${style137} onclick="${click}" aria-label="${esc(full)}"${lock187 ? ` aria-disabled="true" title="${esc(lock187)}"` : ""}>
+      <span class="tab-ic">${bnIcon(it.icon)}${it.badge ? `<span class="tab-badge">${it.badge > 99 ? "99+" : it.badge}</span>` : ""}</span>
       <span class="tab-label"><span class="lbl-full">${esc(full)}</span><span class="lbl-short">${esc(short)}</span>${lock187 ? `<span class="lbl-lock">${esc(lock187)}</span>` : ""}</span>
     </button>`;
   };
@@ -5597,14 +5512,10 @@ const SPARK_SVG = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="tru
 //   - prefers-reduced-motion: stills everywhere, no autoplay.
 //   - A clip that fails leaves its poster still standing; the
 //     surface is never an empty hole.
-const SIG_ART = "/assets/sig-orb";
-const SIG_ART_VIDEO = true;
-const SIG_STILL = "orb.webp";
-const SIG_CLIP = "orb.mp4";
 
-// Maggie (Jeff, 2026-11-07): Sig is renamed Maggie, and her
+// Sig (Jeff, 2026-11-07): Sig is renamed Sig, and her
 // mark has three modes behind ONE flag, SIG_MARK_MODE:
-//   "character" (current) — Jeff's character Maggie: the
+//   "character" (current) — Jeff's character Sig: the
 //     the real Magpie logo itself (Build -204, Jeff,
 //     2026-11-18: "Use the real logo in the app, park the
 //     bird" — the matte vinyl magpie of Builds -198/-200
@@ -5632,17 +5543,8 @@ const SIG_CLIP = "orb.mp4";
 //     are untouched.
 // SIG_MARK_BIRD keeps its historical meaning (the bird mode
 // is on) for every branch below.
-const SIG_MARK_MODE = "character";
-const SIG_MARK_BIRD = SIG_MARK_MODE === "bird";
-const SIG_MARK_CHAR = SIG_MARK_MODE === "character";
 let __mgUid = 0;
-function maggieMarkHtml(cls, state) {
-  const u = ++__mgUid;
-  const G = `url(#mg${u})`;
-  const bird = `<path d="M 72.3 29.5 Q 76.7 28.4 81.6 29.1 Q 86.5 29.8 92.1 34.2 Q 97.7 38.6 103.3 39.3 Q 108.8 40.0 108.8 44.9 Q 108.8 49.8 104.7 50.0 Q 100.5 50.2 99.1 50.9 Q 97.7 51.6 95.6 54.4 Q 93.5 57.2 92.6 68.9 Q 91.6 80.5 89.1 86.5 Q 86.5 92.6 83.0 95.6 Q 79.5 98.6 75.6 100.3 Q 71.6 101.9 56.7 102.1 Q 41.9 102.4 36.0 103.3 Q 30.2 104.2 25.1 106.5 Q 20.0 108.9 15.6 112.6 Q 11.2 116.3 11.2 98.6 Q 11.2 81.0 14.0 84.2 Q 16.7 87.5 18.8 84.4 Q 20.9 81.4 29.3 73.7 Q 37.7 66.1 45.8 54.4 Q 54.0 42.8 57.4 39.1 Q 60.9 35.4 64.4 33.0 Q 67.9 30.7 72.3 29.5 Z"/>`;
-  return `<svg class="maggie-mark ${cls || ""}" data-maggie data-state="${state || "idle"}" viewBox="0 0 120 134" role="img" aria-label="Maggie"><defs><linearGradient id="mg${u}" gradientUnits="userSpaceOnUse" x1="8" y1="126" x2="112" y2="8"><stop offset="0" stop-color="#006AFC"/><stop offset=".38" stop-color="#019BFC"/><stop offset=".72" stop-color="#03C9AB"/><stop offset="1" stop-color="#2FE07E"/></linearGradient><clipPath id="mgh${u}"><polygon points="50,14 120,14 120,62 64,59 50,38"/></clipPath><clipPath id="mgw${u}"><polygon points="34,50 92,50 92,104 34,104"/></clipPath><clipPath id="mgt${u}"><polygon points="0,68 62,77 60,120 0,120"/></clipPath></defs><g class="mg-bob"><path fill="${G}" d="M 47.9 3.0 Q 57.2 0.0 67.7 0.0 Q 78.1 0.0 84.0 1.6 Q 89.8 3.3 94.4 5.6 Q 99.1 7.9 102.6 10.5 Q 106.0 13.0 110.0 17.7 Q 114.0 22.3 116.3 27.0 Q 118.6 31.6 119.3 35.8 Q 120.0 40.0 110.2 39.8 Q 100.5 39.5 98.4 38.6 Q 96.3 37.7 93.3 34.7 Q 90.2 31.6 86.7 30.2 Q 83.3 28.8 80.0 28.6 Q 76.7 28.4 72.3 29.5 Q 67.9 30.7 62.1 35.4 Q 56.3 40.0 47.0 53.0 Q 37.7 66.1 31.9 71.2 Q 26.0 76.3 21.2 81.9 Q 16.3 87.5 13.5 84.0 Q 10.7 80.5 7.7 72.6 Q 4.7 64.7 4.4 58.6 Q 4.2 52.6 6.3 44.9 Q 8.4 37.2 13.0 29.8 Q 17.7 22.3 22.6 17.7 Q 27.4 13.0 33.0 9.5 Q 38.6 6.0 47.9 3.0 Z"/><path fill="${G}" d="M 100.2 50.7 Q 102.8 49.8 111.4 49.8 Q 120.0 49.8 120.0 70.3 Q 120.0 90.7 116.7 99.6 Q 113.5 108.4 107.4 115.6 Q 101.4 122.8 95.1 126.6 Q 88.8 130.3 82.1 132.1 Q 75.3 134.0 66.3 134.0 Q 57.2 134.0 42.1 131.2 Q 27.0 128.4 21.4 128.4 Q 15.8 128.4 8.6 130.0 Q 1.4 131.7 6.3 124.0 Q 11.2 116.3 18.1 111.2 Q 25.1 106.1 33.5 104.2 Q 41.9 102.4 55.6 102.4 Q 69.3 102.4 75.8 99.6 Q 82.3 96.8 85.3 93.3 Q 88.4 89.8 89.8 86.3 Q 91.2 82.8 92.3 70.0 Q 93.5 57.2 95.6 54.4 Q 97.7 51.6 100.2 50.7 Z"/><g fill="#0B0D0C">${bird}</g><path fill="${G}" d="M 57.7 63.0 Q 67.0 61.0 73.0 61.2 Q 79.1 61.4 81.2 63.0 Q 83.3 64.7 82.8 69.3 Q 82.3 74.0 78.4 78.6 Q 74.4 83.3 68.4 85.8 Q 62.3 88.4 51.6 89.1 Q 40.9 89.8 34.9 91.0 Q 28.8 92.1 22.3 95.1 Q 15.8 98.2 18.4 91.9 Q 20.9 85.6 26.5 79.8 Q 32.1 74.0 40.2 69.6 Q 48.4 65.1 57.7 63.0 Z"/><g clip-path="url(#mgt${u})"><g class="mg-tail-rot"><g fill="#0B0D0C">${bird}</g></g></g><g clip-path="url(#mgw${u})"><g class="mg-wing-rot"><path fill="${G}" d="M 57.7 63.0 Q 67.0 61.0 73.0 61.2 Q 79.1 61.4 81.2 63.0 Q 83.3 64.7 82.8 69.3 Q 82.3 74.0 78.4 78.6 Q 74.4 83.3 68.4 85.8 Q 62.3 88.4 51.6 89.1 Q 40.9 89.8 34.9 91.0 Q 28.8 92.1 22.3 95.1 Q 15.8 98.2 18.4 91.9 Q 20.9 85.6 26.5 79.8 Q 32.1 74.0 40.2 69.6 Q 48.4 65.1 57.7 63.0 Z"/></g></g><g clip-path="url(#mgh${u})"><g class="mg-head-rot"><g fill="#0B0D0C">${bird}</g><path fill="${G}" d="M 79.8 38.6 Q 80.9 37.7 82.1 37.7 Q 83.3 37.7 84.4 38.9 Q 85.6 40.0 84.9 42.3 Q 84.2 44.7 82.6 44.9 Q 80.9 45.1 79.8 44.2 Q 78.6 43.3 78.6 41.4 Q 78.6 39.5 79.8 38.6 Z"/></g></g></g></svg>`;
-}
-// Character Maggie (Jeff, 2026-11-07; face replaced on his
+// Character Sig (Jeff, 2026-11-07; face replaced on his
 // order, 2026-11-17, Build -196, again 2026-11-18, Build
 // -198, reframed wider 2026-11-18, Build -200, and
 // replaced again 2026-11-18, Build -204): her artwork is
@@ -5672,7 +5574,7 @@ function maggieMarkHtml(cls, state) {
 // (AI-generated video loops of her were built, audited, and
 // RETIRED the same day on Jeff's verdict: every generation
 // re-drew a different bird, so no clip was ever the same
-// Maggie. None ship, any version.)
+// Sig. None ship, any version.)
 // Build -206 (2026-11-18): same logo tiles, new
 // background. Jeff, looking at the -204 Admin Home render:
 // "Let's make the background behind her a color that
@@ -5705,11 +5607,8 @@ function maggieMarkHtml(cls, state) {
 // the one logo mark (the wordmark on celebrate), so the
 // motion carries the state, not a change of face. "cool"
 // has a still in the avatar mood map; no surface in the app
-// raises a good-numbers Maggie moment today, so it waits
+// raises a good-numbers Sig moment today, so it waits
 // for a real hook like every other mood got.
-const MAGGIE_CHAR = "/assets/maggie-logo-navy";
-const MAGGIE_CHAR_STILL = { idle: "curious.jpg", think: "curious.jpg", listen: "listen.jpg", talk: "chirp.jpg", greet: "greet.jpg", celebrate: "hearts.jpg" };
-const MAGGIE_CHAR_AVA = { greet: "greet.jpg", celebrate: "hearts.jpg", think: "chirp.jpg", talk: "chirp.jpg", chirp: "chirp.jpg", cool: "cool.jpg", listen: "listen.jpg" };
 // One resolver for the small slots (tab, rail, More rows,
 // FAB): character still in character mode, the bird when
 // SIG_MARK_BIRD, the orb still otherwise. The curious
@@ -5719,201 +5618,26 @@ const MAGGIE_CHAR_AVA = { greet: "greet.jpg", celebrate: "hearts.jpg", think: "c
 // at 27px; the retired vinyl tiles clipped at the
 // circular slots' edges in their first framing (Build
 // -200 widened them) and the character is now parked.
-function sigMarkHtml(cls) {
-  if (SIG_MARK_CHAR) return `<img class="${cls} maggie-char-img" src="${MAGGIE_CHAR}/curious.jpg" alt="" decoding="async">`;
-  if (SIG_MARK_BIRD) return maggieMarkHtml(cls, "idle");
-  return `<img class="${cls}" src="${SIG_ART}/${SIG_STILL}" alt="">`;
-}
-function sigAvatarHtml(mood) {
-  if (SIG_MARK_CHAR) {
-    const f = MAGGIE_CHAR_AVA[mood] || "curious.jpg";
-    return `<span class="sig-ava sig-ava-char${mood ? " sig-mood-" + mood : ""}" role="img" aria-label="Maggie"><img src="${MAGGIE_CHAR}/${f}" alt="" loading="lazy" decoding="async"></span>`;
-  }
-  if (SIG_MARK_BIRD) {
-    return `<span class="sig-ava sig-ava-bird${mood ? " sig-mood-" + mood : ""}" role="img" aria-label="Maggie">${maggieMarkHtml("", mood === "think" ? "think" : "idle")}</span>`;
-  }
-  return `<span class="sig-ava sig-ava-img${mood ? " sig-mood-" + mood : ""}" role="img" aria-label="Maggie"><img src="${SIG_ART}/${SIG_STILL}" alt="" loading="lazy" decoding="async"></span>`;
-}
-const SIG_AVATAR_HTML = sigAvatarHtml("");
 
 // The queue card's one-shot moods (greet per door, celebrate on
 // the win flag) are recorded here so the Sig-tab hero can play
 // the matching clip once when it renders in the same pass.
-let sigQueueBeat = "";
 
 // The hero stack: poster still underneath, the state video over
 // it, the think still for the thinking state. The video carries
 // NO sources in markup — sigHeroSet attaches only the visible
 // state's clips, so nothing downloads before the hero renders.
-function sigHeroMediaHtml() {
-  if (SIG_MARK_CHAR) {
-    return `<span class="sig-hero-media maggie-char-hero" data-sig-hero-media data-mode="idle"><img class="maggie-char-poster" src="${MAGGIE_CHAR}/curious.jpg" alt="" decoding="async"></span>`;
-  }
-  if (SIG_MARK_BIRD) {
-    return `<span class="sig-hero-media maggie-hero" data-sig-hero-media data-mode="idle">${maggieMarkHtml("maggie-hero-svg", "idle")}</span>`;
-  }
-  return `<span class="sig-hero-media" data-sig-hero-media>
-    <img class="sig-hero-still" src="${SIG_ART}/${SIG_STILL}" alt="" decoding="async">
-    <video class="sig-hero-video" data-sig-hero-video muted loop playsinline autoplay preload="none" poster="${SIG_ART}/${SIG_STILL}" aria-hidden="true"></video>
-    <img class="sig-hero-still sig-hero-think" src="${SIG_ART}/${SIG_STILL}" alt="" decoding="async" hidden>
-  </span>`;
-}
 // Build -130: the orb has a single living clip — every hero
 // state plays it (data-clip "orb" marks the attachment).
-let sigHeroMode = "";
-function sigReducedMotion() {
-  try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; }
-}
 // sigHeroSet(mode): idle | talk | greet | celebrate | think.
 // Loops: idle, talk. One-shots: greet, celebrate (the document
 // "ended" listener below returns them to idle). Think swaps the
 // video out for the think still. Rebuilt heroes re-attach on the
 // next call — the data-clip marker, not memory, decides.
-function sigHeroSet(mode) {
-  const host = document.querySelector("[data-sig-hero-media]");
-  if (!host) { sigHeroMode = ""; return; }
-  if (SIG_MARK_BIRD && host.classList.contains("maggie-hero")) {
-    // Maggie's hero states are CSS on the bird (data-state):
-    // think flutters, greet/celebrate flap once and settle back
-    // to idle, talk rides the idle bob.
-    const svg = host.querySelector("[data-maggie]");
-    host.setAttribute("data-mode", mode);
-    sigHeroMode = mode;
-    if (svg) {
-      const st = mode === "think" ? "think" : (mode === "greet" || mode === "celebrate") ? "greet" : "idle";
-      svg.setAttribute("data-state", st);
-      if (st === "greet") {
-        clearTimeout(host.__mgT);
-        host.__mgT = setTimeout(() => {
-          if (host.getAttribute("data-mode") === mode) { host.setAttribute("data-mode", "idle"); svg.setAttribute("data-state", "idle"); }
-        }, 1150);
-      }
-    }
-    return;
-  }
-  if (SIG_MARK_CHAR && host.classList.contains("maggie-char-hero")) {
-    // Character hero: tiles only. Her face swaps to the
-    // state's tile and data-mode keys the CSS transform
-    // motion for that state (theme-v3.css) — the artwork
-    // moves, the bird is never redrawn. Reduced motion
-    // freezes the transforms (media query); the mood faces
-    // still swap. Greet and celebrate are one-shot moods:
-    // after a while she settles back to idle.
-    const face = host.querySelector(".maggie-char-poster");
-    host.setAttribute("data-mode", mode);
-    sigHeroMode = mode;
-    clearTimeout(host.__charT);
-    const still = MAGGIE_CHAR_STILL[mode] || MAGGIE_CHAR_STILL.idle;
-    if (face && face.getAttribute("src") !== `${MAGGIE_CHAR}/${still}`) face.src = `${MAGGIE_CHAR}/${still}`;
-    if (mode === "greet" || mode === "celebrate") {
-      host.__charT = setTimeout(() => {
-        if (host.getAttribute("data-mode") === mode) sigHeroSet("idle");
-      }, 6500);
-    }
-    return;
-  }
-  const video = host.querySelector("[data-sig-hero-video]");
-  const think = host.querySelector(".sig-hero-think");
-  if (!video) return;
-  host.setAttribute("data-mode", mode);
-  if (mode === "think") {
-    sigHeroMode = "think";
-    try { video.pause(); } catch (e) {}
-    video.hidden = true;
-    if (think) think.hidden = false;
-    return;
-  }
-  if (think) think.hidden = true;
-  if (!SIG_ART_VIDEO || sigReducedMotion()) {
-    // Reduced motion (or a mark with no clip): the hero rests
-    // on the orb still, which carries every state.
-    sigHeroMode = mode;
-    try { video.pause(); } catch (e) {}
-    video.hidden = true;
-    return;
-  }
-  video.hidden = false;
-  if (video.getAttribute("data-clip") !== "orb") {
-    sigHeroMode = mode;
-    video.setAttribute("data-clip", "orb");
-    video.loop = true;
-    video.innerHTML = `<source src="${SIG_ART}/${SIG_CLIP}" type="video/mp4">`;
-    try { video.load(); } catch (e) {}
-  }
-  const p = video.play && video.play();
-  if (p && p.catch) p.catch(() => { /* the poster still carries the surface */ });
-}
 // The claim confirmation's celebration: the win hook's one
 // centered Sig gets the orb clip over its still (same
 // treatment as the hero, one shot). Reduced motion or a failed
 // clip leaves the still standing.
-function sigCelebMediaHtml() {
-  if (SIG_MARK_CHAR) {
-    return `<span class="sig-celeb-media maggie-char-celeb" data-sig-celeb-media><img src="${MAGGIE_CHAR}/hearts.jpg" alt="" decoding="async" data-sig-celeb-still></span>`;
-  }
-  if (SIG_MARK_BIRD) {
-    return `<span class="sig-celeb-media maggie-celeb" data-sig-celeb-media>${maggieMarkHtml("", "idle")}</span>`;
-  }
-  return `<span class="sig-celeb-media" data-sig-celeb-media>
-    <img src="${SIG_ART}/${SIG_STILL}" alt="" decoding="async" data-sig-celeb-still>
-    <video data-sig-celeb-video muted playsinline preload="none" poster="${SIG_ART}/${SIG_STILL}" aria-hidden="true" hidden></video>
-  </span>`;
-}
-function sigCelebKick() {
-  if (SIG_MARK_CHAR) {
-    // A booking/confirmation win is her hearts moment: the
-    // kick wiggles the real hearts tile (CSS transform on
-    // the artwork — nothing is redrawn or generated).
-    const host = document.querySelector("[data-sig-celeb-media]");
-    if (!host || sigReducedMotion()) return;
-    host.classList.remove("is-celebrating");
-    void host.offsetWidth; // restart the wiggle if re-kicked
-    host.classList.add("is-celebrating");
-    return;
-  }
-  if (SIG_MARK_BIRD) {
-    const host = document.querySelector("[data-sig-celeb-media]");
-    const svg = host && host.querySelector("[data-maggie]");
-    if (!svg || sigReducedMotion()) return;
-    svg.setAttribute("data-state", "greet");
-    setTimeout(() => { if (document.body.contains(svg)) svg.setAttribute("data-state", "idle"); }, 1150);
-    return;
-  }
-  if (!SIG_ART_VIDEO) return; // a mark with no clip: the orb still stands
-  const host = document.querySelector("[data-sig-celeb-media]");
-  if (!host || sigReducedMotion()) return;
-  const video = host.querySelector("[data-sig-celeb-video]");
-  if (!video) return;
-  video.innerHTML = `<source src="${SIG_ART}/${SIG_CLIP}" type="video/mp4">`;
-  video.hidden = false;
-  try { video.load(); } catch (e) {}
-  const p = video.play && video.play();
-  if (p && p.catch) p.catch(() => { video.hidden = true; });
-}
-if (typeof document !== "undefined") {
-  document.addEventListener("ended", (ev) => {
-    const v = ev.target;
-    if (!v || !v.hasAttribute) return;
-    if (v.hasAttribute("data-sig-hero-video")) {
-      const m = v.getAttribute("data-clip");
-      if (m === "greet" || m === "celebrate") sigHeroSet("idle");
-    }
-    if (v.hasAttribute("data-sig-celeb-video")) {
-      v.hidden = true;
-      const host = v.closest ? v.closest("[data-sig-celeb-media]") : null;
-      const still = host && host.querySelector("[data-sig-celeb-still]");
-      if (still) still.src = `${SIG_ART}/${SIG_STILL}`;
-    }
-  }, true);
-  document.addEventListener("error", (ev) => {
-    const t = ev.target;
-    if (!t || !t.tagName) return;
-    if (t.hasAttribute && (t.hasAttribute("data-sig-hero-video") || t.hasAttribute("data-sig-celeb-video"))) { t.hidden = true; return; }
-    if (t.tagName === "SOURCE" && t.parentNode && t.parentNode.tagName === "VIDEO" && t === t.parentNode.querySelector("source:last-of-type")) {
-      t.parentNode.hidden = true;
-    }
-  }, true);
-}
 
 // Overhaul V2 rail item sets (2026-10-27): the slim icon rail is
 // the navigation at EVERY width, mirroring the Grin template —
@@ -6037,7 +5761,9 @@ function railItems() {
     // Build -219c) was reachable only from the hamburger;
     // the rail carries it too, with the rest of the system set.
     add("c", "users", "Deleted", "return go('dashboard','Deleted')", t === "Deleted");
-    add("c", "sig", "Maggie", "return go('dashboard','Sig')", t === "Sig");
+    // Build -437: the assistant's rail item is gone. Requests
+    // (already a section-a rail item) takes her slot in the
+    // phone bar's primary set instead — no second item is added.
     // Build -138: a teammate's rail carries only their rooms —
     // the same rule the server enforces on every route.
     const allow138 = adminTabsAllowed138();
@@ -6120,11 +5846,11 @@ function renderRail() {
   // Build -130 (Part 9): the stops are Review · Creators ·
   // Markets · Stats — Creators is its own tab now and Admin
   // has no Wallet anywhere (the money views live in Stats).
-  const railLabel119 = (label) => label === "Sig" ? "Maggie" : label === "Applications" ? "Review" : label;
+  const railLabel119 = (label) => label === "Applications" ? "Review" : label;
   // Build -137: the phone bar is Home · Review · Sig ·
   // Stats · Markets (Jeff's ruling). Creators leaves the
   // bar; it stays in the rail, the section bar and the menu.
-  const ADMIN_RAIL_PRIMARY_125 = ["Home", "Applications", "Maggie", "Stats", "Markets"];
+  const ADMIN_RAIL_PRIMARY_125 = ["Home", "Applications", "Requests", "Stats", "Markets"];
   const railItems125 = items.slice();
   const ADMIN_SEC_LABELS_189 = { a: "Review & people", b: "Run the platform", c: "Team" };
   const rows = railItems125.map((it) => {
@@ -6133,8 +5859,8 @@ function renderRail() {
     const disp = railLabel119(it.label);
     const active = it.active;
     const labelHtml = `<span class="rail-label">${esc(disp)}</span>`;
-    const oc = it.label === "Sig" ? "return sigBarGo137()" : it.onclick;
-    return `${sec}<button type="button" class="rail-item ${ADMIN_RAIL_PRIMARY_125.includes(it.label) ? `rail-primary rail-p-${it.label.toLowerCase()}` : ""} ${active ? "on" : ""}" title="${esc(disp)}" aria-label="${esc(disp)}" onclick="${oc}"><span class="bn-icon">${it.icon === "sig" ? `${sigMarkHtml("rail-sig-img")}` : bnIcon(it.icon)}</span>${labelHtml}${it.badge ? `<span class="rail-badge">${it.badge > 99 ? "99+" : it.badge}</span>` : ""}</button>`;
+    const oc = it.onclick;
+    return `${sec}<button type="button" class="rail-item ${ADMIN_RAIL_PRIMARY_125.includes(it.label) ? `rail-primary rail-p-${it.label.toLowerCase()}` : ""} ${active ? "on" : ""}" title="${esc(disp)}" aria-label="${esc(disp)}" onclick="${oc}"><span class="bn-icon">${bnIcon(it.icon)}</span>${labelHtml}${it.badge ? `<span class="rail-badge">${it.badge > 99 ? "99+" : it.badge}</span>` : ""}</button>`;
   }).join("");
   rail.innerHTML = `
     <button type="button" class="rail-brand" title="Magpie" aria-label="Magpie home" onclick="return go('dashboard')"><img src="/assets/icon.png" alt="Magpie"></button>
@@ -6203,45 +5929,6 @@ function localHourNow() {
 // Ready-for-you queue: homes compute it from real records and
 // register it here; the card renders inline on the home and the
 // floating button opens the same queue as a sheet.
-function setAgentFab(queue) {
-  state.agentQueue = queue || null;
-  renderAgentFab();
-}
-function ensureSigFab() {
-  let fab = document.getElementById("agent-fab");
-  if (!fab) {
-    fab = document.createElement("button");
-    fab.id = "agent-fab";
-    fab.type = "button";
-    fab.setAttribute("aria-label", "Ask Maggie");
-    document.body.appendChild(fab);
-  }
-  // Build -188 (PL-03): the full pill introduces Maggie once;
-  // after the first scroll it collapses to a small avatar chip
-  // so it stops covering values, buttons and sentences at the
-  // bottom-right of every screen (audit D-X1: the pill sat on
-  // top of stat numbers, form inputs and buttons on six
-  // screens). First open collapses it too (openSigSheet137).
-  if (!window.__fabMiniScroll188) {
-    window.__fabMiniScroll188 = true;
-    window.addEventListener("scroll", () => {
-      if (!state.fabMini && window.scrollY > 24) { state.fabMini = true; renderAgentFab(); }
-      clearTimeout(window.__fabAvoidT188);
-      window.__fabAvoidT188 = setTimeout(fabAvoid188, 160);
-    }, { passive: true });
-  }
-  // Home content lands asynchronously (highlights, cards), so
-  // re-check placement whenever the app column changes.
-  if (!window.__fabObserve188) {
-    window.__fabObserve188 = true;
-    const appEl = document.getElementById("app");
-    if (appEl && window.MutationObserver) {
-      let t = null;
-      new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => { try { fabAvoid188(); } catch (e) { /* best-effort */ } }, 220); }).observe(appEl, { childList: true, subtree: true });
-    }
-  }
-  renderAgentFab();
-}
 // Build -188 (PL-03): the overlap guard. Even as a 46px chip,
 // a fixed corner element can graze a form field or a button on
 // dense screens (the national composer, the partner home). On
@@ -6265,149 +5952,14 @@ function ensureSigFab() {
 // range is fully clear (a solid wall of text), it settles where
 // the total overlap is smallest. The chip never rests on top
 // of a value, a button, or a sentence when a clear spot exists.
-function fabAvoid188() {
-  const fab = document.getElementById("agent-fab");
-  if (!fab || !fab.classList.contains("show")) return;
-  const base = window.innerWidth <= 767.98 ? 84 : 20;
-  fab.style.bottom = "";
-  const r0 = fab.getBoundingClientRect();
-  if (!r0.width || !r0.height) return;
-  // ---- collect blockers: [left, top, right, bottom] ----
-  const blockers = [];
-  const visCache = new Map();
-  const vis = (el) => {
-    if (!visCache.has(el)) {
-      const c = window.getComputedStyle(el);
-      visCache.set(el, c.display !== "none" && c.visibility !== "hidden");
-    }
-    return visCache.get(el);
-  };
-  try {
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-      acceptNode: (n) => {
-        if (!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-        const p = n.parentElement;
-        if (!p || p.closest("#agent-fab")) return NodeFilter.FILTER_REJECT;
-        if (!vis(p)) return NodeFilter.FILTER_REJECT;
-        return NodeFilter.FILTER_ACCEPT;
-      },
-    });
-    let node;
-    while ((node = walker.nextNode())) {
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      for (const gr of range.getClientRects()) {
-        if (gr.width && gr.height) blockers.push([gr.left, gr.top, gr.right, gr.bottom]);
-      }
-    }
-  } catch (e) { /* best-effort: fall through with what we have */ }
-  document.querySelectorAll("button, a, input, select, textarea, label, [role='button']").forEach((el) => {
-    if (el === fab || fab.contains(el)) return;
-    if (!vis(el)) return;
-    const r = el.getBoundingClientRect();
-    if (r.width && r.height) blockers.push([r.left, r.top, r.right, r.bottom]);
-  });
-  // NOTE (fix pass): whole element BOXES of text-bearing
-  // elements are deliberately NOT blockers. The audit's own harm
-  // standard is a cover: glyphs under the chip. A heading's box
-  // spans the full column width, so its empty right end is not a
-  // cover, and on the pending card the stacked row boxes leave
-  // no 46px box-free gap anywhere in the viewport: box-blocking
-  // was tried and pushed the chip to the top of the screen while
-  // still settling on a glyph sliver. Glyph rects are the exact
-  // geometry of "a value, a button, or a sentence".
-  // ---- overlap helpers (2px breathing room around the chip) ----
-  const PAD = 2;
-  const overlapArea = (top) => {
-    const l = r0.left - PAD, r = r0.right + PAD, t = top - PAD, b = top + r0.height + PAD;
-    let area = 0;
-    for (const bl of blockers) {
-      const ox = Math.min(r, bl[2]) - Math.max(l, bl[0]);
-      if (ox <= 0) continue;
-      const oy = Math.min(b, bl[3]) - Math.max(t, bl[1]);
-      if (oy > 0) area += ox * oy;
-    }
-    return area;
-  };
-  if (overlapArea(r0.top) === 0) return;
-  const maxUp = Math.max(0, r0.top - 8);
-  const maxDown = Math.max(0, window.innerHeight - 8 - r0.bottom);
-  const maxD = Math.max(maxUp, maxDown);
-  let chosen = null;
-  for (let d = 4; d <= maxD && chosen === null; d += 4) {
-    if (d <= maxUp && overlapArea(r0.top - d) === 0) chosen = base + d;
-    else if (d <= maxDown && overlapArea(r0.top + d) === 0) chosen = base - d;
-  }
-  if (chosen === null) {
-    // No fully clear spot within reach: settle at the least
-    // overlap found (searching up first at each distance).
-    let bestArea = Infinity, bestBottom = null;
-    for (let d = 0; d <= maxD; d += 8) {
-      if (d <= maxUp) { const a = overlapArea(r0.top - d); if (a < bestArea) { bestArea = a; bestBottom = base + d; } }
-      if (d <= maxDown) { const a = overlapArea(r0.top + d); if (a < bestArea) { bestArea = a; bestBottom = base - d; } }
-      if (bestArea === 0) break;
-    }
-    chosen = bestBottom;
-  }
-  if (chosen !== null && chosen !== base) fab.style.bottom = `${chosen}px`;
-}
-function renderAgentFab() {
-  const fab = document.getElementById("agent-fab");
-  if (!fab) return;
-  const q = state.agentQueue;
-  // Build -137 fix: the signed-in shell renders with
-  // state.view === "home" (the dashboard lives inside it), so
-  // keying on the view name kept the orb hidden for everyone.
-  // The v3 shell classes are the real "inside the app" test.
-  const inAppShell = !!state.user && !state.preview
-    && (document.body.classList.contains("v3-on") || document.body.classList.contains("v3-slim"));
-  if (!state.user || state.preview || (!q && !inAppShell)) { fab.classList.remove("show"); fab.innerHTML = ""; fab.onclick = null; document.body.classList.remove("fab-on188"); return; }
-  fab.classList.add("show");
-  document.body.classList.add("fab-on188");
-  // Build -188 (PL-03): the chip is the DEFAULT state, not just
-  // the after-scroll one — the audit's six captures were all
-  // landing screens at rest, pill on top of a value, a button
-  // or a sentence. Mini = avatar chip only (plus the
-  // waiting-count badge, which is Maggie's own news, not page
-  // content it could hide). The labeled pill remains available
-  // only if a future intro moment sets state.fabMini = false
-  // explicitly; nothing does today.
-  const mini188 = state.fabMini !== false;
-  fab.classList.toggle("fab-mini", mini188);
-  fab.innerHTML = mini188
-    ? `${sigMarkHtml("fab-sig-img")}${q && q.count ? `<span class="fab-badge">${q.count}</span>` : ""}`
-    : `${sigMarkHtml("fab-sig-img")}<span class="fab-dot" aria-hidden="true"></span>Maggie${q && q.count ? `<span class="fab-badge">${q.count}</span>` : ""}`;
-  // Build -137: the orb opens the Sig SHEET (her brief +
-  // the live chat) over the current screen, at every width.
-  fab.onclick = openSigSheet137;
-  requestAnimationFrame(() => { try { fabAvoid188(); } catch (e) { /* best-effort placement */ } });
-}
 // Overhaul V2: the ready-for-you card is the Grin agent card —
 // a soft accent-tint card, the agent's avatar, one bold line
 // ("Sig has N things ready for you"), and white pill actions.
 // In the sheet the same queue renders as full rows so long
 // explanations keep their room.
-function readyRowsHtml(q, opts) {
-  if (!q.rows || !q.rows.length) return `<p class="sig-empty">${esc(q.empty || "All caught up. Nothing is waiting on you.")}</p>`;
-  if (opts && opts.inSheet) {
-    return q.rows.map((r, i) => `
-    <div class="sig-srow"><div class="sig-stxt">${esc(r.text)}${r.sub ? `<div class="muted" style="font-size:.82rem">${esc(r.sub)}</div>` : ""}</div>${r.btn ? `<button type="button" class="btn small-btn" data-rq="${i}">${esc(r.btn)}</button>` : ""}</div>`).join("");
-  }
-  return `<div class="sig-pills">${q.rows.slice(0, 4).map((r, i) => `<button type="button" class="sig-pill" data-rq="${i}" title="${esc(r.text)}">${esc(r.pill || r.btn || r.text)}</button>`).join("")}${q.rows.length > 4 ? `<button type="button" class="sig-pill" onclick="openAgentSheet()">See all ${q.rows.length}</button>` : ""}</div>`;
-}
-function readyCardHtml(q) {
-  if (!q) return "";
-  const n = q.count || 0;
-  const title = n ? `Maggie has ${n} thing${n === 1 ? "" : "s"} ready for you` : esc(q.title || "Your queue is clear");
-  const sub = n ? "One tap takes you straight to it." : esc(q.empty || "Maggie is watching the queue. New items land here first.");
-  return `<div class="sig-card"><div class="sig-top">${n ? sigAvatarHtml("chirp") : SIG_AVATAR_HTML}<div><div class="sig-title">${title}</div><div class="sig-sub">${sub}</div></div></div>${n ? readyRowsHtml(q) : ""}</div>`;
-}
 // The "Your goals" card (Grin pattern): a plain-language goal
 // slot on the home. Structure only in V2 — Sig does not act on
 // goals yet, and the card says so instead of implying it does.
-function goalsCardHtml() {
-  return `<div class="goals-card"><h3>Your goals</h3><p>No goals yet. Soon you will be able to tell Maggie what you want, in plain words, and watch progress here. Maggie does not act on goals yet.</p></div>`;
-}
 
 // ---------- Overhaul V3 components (spec §4–§6) ----------
 // Sig's queue card: a mint field, Sig's face at the head, at
@@ -6417,50 +5969,7 @@ function goalsCardHtml() {
 // at a manual address; the button navigates or pre-fills and
 // the user taps the final action there. The one exception is
 // the standard nudge, where this button IS the user's tap.
-function sigQueueHtml(items, opts) {
-  const o = opts || {};
-  const n = items.length;
-  // Sig's mood on the queue card: a just-claimed founding spot
-  // celebrates once; otherwise the first queue render of each
-  // door (Home, then the Sig tab) greets once per session. Every
-  // later render is the plain idle avatar.
-  let ava = SIG_AVATAR_HTML;
-  const beatBefore = sigQueueBeat;
-  if (state.sigCelebrate) { state.sigCelebrate = false; sigQueueBeat = "celebrate"; ava = sigAvatarHtml("celebrate"); }
-  else {
-    const gk = o.askBox ? "sigGreetHome" : "sigGreetTab";
-    if (!state[gk]) { state[gk] = 1; sigQueueBeat = "greet"; ava = sigAvatarHtml("greet"); }
-  }
-  // Items waiting means Maggie is announcing — a new offer, a
-  // reply, a visit that needs you: her chirp face fronts the
-  // card whenever no one-shot beat owns this render. Only the
-  // character maps the mood; the bird and the orb ignore it.
-  if (n && sigQueueBeat === beatBefore) ava = sigAvatarHtml("chirp");
-  if (!n) {
-    // Build -115: the caught-up line is role-aware. Creators used
-    // to read the business wording ("When a creator applies...");
-    // the business string stays verbatim for business and admin.
-    const emptyLine = state.user && state.user.role === "creator"
-      ? "When an offer lands, a visit needs you, or a business replies, it shows up here."
-      : "When a creator applies, a visit needs you, or a post lands, it shows up here.";
-    return `<div class="sig-card"><div class="sig-top">${ava}<div><div class="sig-title">You're all caught up.</div><div class="sig-sub">${emptyLine}</div></div></div>${o.askBox ? sigAskBoxHtml() : ""}${(o.links || []).length ? `<div class="sig-links">${o.links.map((l, i) => `<button type="button" class="sig-link" data-sq="L${i}">${esc(l.label)}</button>`).join("")}</div>` : ""}</div>`;
-  }
-  // leadShort (Homes only): the greeting above the card already
-  // carries the lead item's full sentence, so the lead row renders
-  // its short task form instead — Home never shows a sentence twice.
-  const row = (r, i) => `<div class="sig-item">${o.speaker ? `<span class="sig-says">Maggie</span>` : ""}<div class="sig-stxt">${esc(i === 0 && o.leadShort && r.short ? r.short : r.text)}</div>${r.btn ? `<button type="button" class="btn small-btn" data-sq="${i}">${esc(r.btn)}</button>` : ""}${r.dismissKey ? `<button type="button" class="sig-x" data-sqx="${i}" aria-label="Dismiss">&times;</button>` : ""}</div>`;
-  return `<div class="sig-card"><div class="sig-top">${ava}<div><div class="sig-title">Maggie has ${n} thing${n === 1 ? "" : "s"} for you</div><div class="sig-sub">In the order they need you.</div></div></div>
-  ${o.askBox ? sigAskBoxHtml() : ""}
-  ${items.slice(0, 3).map(row).join("")}
-  ${n > 3 ? `<div class="sig-more" hidden>${items.slice(3).map((r, j) => row(r, j + 3)).join("")}</div><button type="button" class="sig-seeall" onclick="return sigSeeAll(this)">See all ${n}</button>` : ""}
-  </div>`;
-}
-function sigSeeAll(btn) {
-  const card = btn && btn.closest ? btn.closest(".sig-card") : null;
-  const more = card && card.querySelector(".sig-more");
-  if (more) { more.hidden = false; btn.remove(); }
-  return false;
-}
+
 function wireSigQueue(root, items, links) {
   if (!root) return;
   root.querySelectorAll("[data-sq]").forEach((btn) => {
@@ -6790,197 +6299,21 @@ function snapshotHtml(cells, fillLine, tab) {
 // multi-step operator stays on the Sig tab by design (its
 // flows hold per-step state); the box answers questions and
 // carries the answer's own walk-to/action buttons.
-function sigOrbMedia130(still) {
-  if (SIG_MARK_CHAR) {
-    // Her head in the sheet, the home heroes and every chat
-    // box: Jeff's greet tile (sheet opens and home are her
-    // greet moments), bobbing gently in code. Maggie Rebuild
-    // v1 (Jeff, 2026-11-07): the "still" placements are
-    // retired in character mode — Jeff found her sitting
-    // frozen in the shipped build, so every chat-box head
-    // moves now; the motion is the same gentle bob everywhere
-    // and reduced motion still freezes it (theme-v3.css).
-    return `<span class="sigbox-orb maggie-char-head"><img src="${MAGGIE_CHAR}/greet.jpg" alt="" decoding="async"></span>`;
-  }
-  if (SIG_MARK_BIRD) {
-    const rest = still || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    return `<span class="sigbox-orb maggie-orb">${maggieMarkHtml("", rest ? "rest" : "idle")}</span>`;
-  }
-  if (still || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
-    return `<img class="sigbox-orb" src="${SIG_ART}/${SIG_STILL}" alt="">`;
-  }
-  return `<video class="sigbox-orb" autoplay muted loop playsinline poster="${SIG_ART}/${SIG_STILL}" src="${SIG_ART}/${SIG_CLIP}" aria-hidden="true"></video>`;
-}
-function sigChatBoxHtml(key, opts) {
-  const o = opts || {};
-  return `<div class="sigbox130" data-sigbox="${esc(key)}">
-    <div class="sigbox-head">${sigOrbMedia130(!!o.still)}<div class="sigbox-htext"><strong>Maggie</strong><span>${esc(o.hint || "Ask me anything. I work from your real numbers, and I can get things done.")}</span></div></div>
-    <div class="sigbox-thread" id="sigbox-thread-${esc(key)}" hidden></div>
-    <form class="sigbox-form" onsubmit="return sigBoxSend(event, '${esc(key)}')">
-      <input id="sigbox-input-${esc(key)}" type="text" placeholder="Ask Maggie anything" autocomplete="off" aria-label="Ask Maggie anything">
-      <button type="submit" class="btn sigbox-go">Ask</button>
-    </form>
-  </div>`;
-}
-const sigBoxTurns130 = {};
-// Maggie, listening: while the user composes in any Sig chat
+// Sig, listening: while the user composes in any Sig chat
 // box (the home/sheet boxes and the Sig tab's ask input), her
 // head cocks toward the words. Focus or typing sets the listen
 // state on the marks in the same surface; blur settles her.
-// Character Maggie, listening: while the user composes in a
+// Character Sig, listening: while the user composes in a
 // chat box, the head in the same surface swaps to the
 // headphones tile, and the Sig-tab hero (a sibling of the
 // chat block, like the bird's) swaps to it too, head cocked
 // by the listen tilt. Blur restores whatever each surface
 // was showing.
-function maggieCharListenSet(input, on) {
-  const scope = input.closest("[data-sigbox], .sighero137, .sigsheet137, .sig-hero, .sig-chat") || input.closest("section") || document;
-  scope.querySelectorAll(".maggie-char-head").forEach((h) => {
-    if (on) {
-      if (h.dataset.charRestore === undefined) {
-        h.dataset.charRestore = h.innerHTML;
-        h.innerHTML = `<img src="${MAGGIE_CHAR}/listen.jpg" alt="">`;
-      }
-    } else if (h.dataset.charRestore !== undefined) {
-      h.innerHTML = h.dataset.charRestore;
-      delete h.dataset.charRestore;
-    }
-  });
-  const hero = document.querySelector("[data-sig-hero-media].maggie-char-hero");
-  if (hero) {
-    if (on) {
-      if (!hero.dataset.charListen) {
-        hero.dataset.charListen = "1";
-        hero.dataset.charPrev = sigHeroMode && sigHeroMode !== "listen" ? sigHeroMode : "idle";
-        sigHeroSet("listen");
-      }
-    } else if (hero.dataset.charListen) {
-      delete hero.dataset.charListen;
-      const prev = hero.dataset.charPrev || "idle";
-      delete hero.dataset.charPrev;
-      sigHeroSet(prev);
-    }
-  }
-}
-function maggieListenSet(input, on) {
-  if (SIG_MARK_CHAR) { maggieCharListenSet(input, on); return; }
-  if (!SIG_MARK_BIRD) return;
-  const scope = input.closest("[data-sigbox], .sighero137, .sigsheet137, .sig-hero, .sig-chat") || input.closest("section") || document;
-  const marks = new Set(scope.querySelectorAll("[data-maggie]"));
-  // The Sig tab's hero is a sibling of the chat block, not an
-  // ancestor of the input: include her too, she is the one
-  // listening there.
-  const hero = document.querySelector("[data-sig-hero-media] [data-maggie]");
-  if (hero) marks.add(hero);
-  marks.forEach((s) => {
-    if (s.getAttribute("data-state") === "think") return;
-    s.setAttribute("data-state", on ? "listen" : "idle");
-  });
-}
-if (typeof document !== "undefined") {
-  const mgListenSel = 'input[id^="sigbox-input-"], #sig-ask-input, #cg-text';
-  document.addEventListener("focusin", (e) => { if (e.target && e.target.matches && e.target.matches(mgListenSel)) maggieListenSet(e.target, true); });
-  document.addEventListener("input", (e) => { if (e.target && e.target.matches && e.target.matches(mgListenSel)) maggieListenSet(e.target, true); });
-  document.addEventListener("focusout", (e) => { if (e.target && e.target.matches && e.target.matches(mgListenSel)) { const t = e.target; setTimeout(() => maggieListenSet(t, false), 400); } });
-}
-async function sigBoxSend(ev, key) {
-  if (ev) ev.preventDefault();
-  const input = document.getElementById("sigbox-input-" + key);
-  const thread = document.getElementById("sigbox-thread-" + key);
-  if (!input || !thread) return false;
-  const text = input.value.trim();
-  if (!text) return false;
-  input.value = "";
-  const turns = sigBoxTurns130[key] || (sigBoxTurns130[key] = []);
-  turns.push({ who: "user", text });
-  const pending = { who: "sig", text: "One sec.", pending: true };
-  turns.push(pending);
-  const paint = () => {
-    if (!document.body.contains(thread)) return;
-    thread.hidden = false;
-    thread.innerHTML = turns.map((t, ti) => t.who === "user"
-      ? `<div class="sig-turn user"><div class="sig-bub">${esc(t.text)}</div></div>`
-      : `<div class="sig-turn sig"><span class="sig-turn-ava">${t.pending ? sigAvatarHtml("think") : SIG_AVATAR_HTML}</span><div class="sig-bub">${esc(t.text)}${t.pending ? `<span class="sig-typing" aria-hidden="true"><i></i><i></i><i></i></span>` : ""}${t.cardKind ? sigCardsHtmlFor(t, ti) : ""}${t.flow != null && sigFlowsFor()[t.flow] ? `<button type="button" class="btn small-btn sig-turn-act" onclick="return sigBoxFlow(${t.flow})">${esc(sigFlowsFor()[t.flow].label)}</button>` : ""}${t.linkDest ? `<button type="button" class="btn small-btn sig-turn-act" onclick="return sigLinkGo('${esc(t.linkDest)}')">${esc(t.linkLabel || "Open")}</button>` : ""}</div></div>`).join("");
-    // Maggie Real-AI: card actions inside a box turn act on
-    // this box's own turns (same descriptors the Sig thread
-    // uses; the handlers are the turn's own closures).
-    thread.querySelectorAll("[data-sigcard]").forEach((btn) => {
-      btn.onclick = async () => {
-        const parts = btn.getAttribute("data-sigcard").split(":");
-        const turn = turns[Number(parts[0])];
-        const acts = turn && turn.cardActs && turn.cardActs[Number(parts[1])];
-        const fn = acts && acts[parts[2]];
-        if (typeof fn !== "function") return;
-        btn.disabled = true;
-        try { await fn(); } catch (e) { /* card handlers surface their own errors */ }
-        paint();
-      };
-    });
-    thread.querySelectorAll("[data-sigprofile]").forEach((el) => {
-      el.onclick = (ev) => {
-        if (ev.target.closest("[data-sigcard]")) return;
-        const uid = el.getAttribute("data-sigprofile");
-        if (uid) openCreatorProfile(uid);
-      };
-    });
-    thread.scrollTop = thread.scrollHeight;
-  };
-  paint();
-  // Build -198: while she works on the answer, this box is
-  // in its talking state — the head (and the pending turn's
-  // avatar) run the quicker charTalk loop (theme-v3.css keys
-  // it off .is-talking). The class comes off the moment the
-  // reply lands, whatever path it took, and she settles
-  // back to the idle bob.
-  const boxEl = thread.closest("[data-sigbox]");
-  if (boxEl) boxEl.classList.add("is-talking");
-  let reply;
-  try { reply = await sigAsk(text); } finally { if (boxEl) boxEl.classList.remove("is-talking"); }
-  pending.text = reply.text;
-  pending.flow = reply.flow != null ? reply.flow : null;
-  if (reply.link && reply.link.dest) { pending.linkDest = reply.link.dest; pending.linkLabel = reply.link.label; }
-  sigAiCardsAttach(pending, reply);
-  delete pending.pending;
-  paint();
-  if (document.body.contains(input)) input.focus();
-  return false;
-}
-function sigBoxFlow(i) {
-  const f = sigFlowsFor()[i];
-  // Build -187 (scope addition 4): close the Maggie sheet first.
-  // The flow's navigation used to happen UNDER the open sheet,
-  // so the button looked dead (Jeff's "Post an offer" tap).
-  if (f && f.act) { closeSigSheet137(); f.act(); }
-  return false;
-}
 // The top of every role home (Build -130 Part 7): the working
 // chat box FIRST, with Sig's proactive reminders under it —
 // her live-state chips from GET /sig/home, the same facts her
 // tab opens with. Nothing is fabricated: with no chips the
 // reminder zone renders nothing at all.
-function sigHomeTopHtml() {
-  return `<section class="sigtop130 panel">${sigChatBoxHtml("home")}<div class="sigtop-nudges" id="sigtop-nudges"></div></section>`;
-}
-async function loadSigTopNudges() {
-  const host = document.getElementById("sigtop-nudges");
-  if (!host) return;
-  let d = state.sigHome;
-  if (!d) {
-    try { d = await api("GET", "/sig/home"); state.sigHome = d; } catch (e) { d = null; }
-  }
-  const host2 = document.getElementById("sigtop-nudges");
-  if (!host2) return;
-  const chips = (d && d.chips) || [];
-  if (!chips.length) { host2.innerHTML = ""; return; }
-  // Maggie Rebuild v1 UX pass: three noticed rows, not four.
-  // The hero already carries her brief; a fourth stacked row is
-  // clutter, and the queue is priority-ordered, so the top
-  // three are the ones that matter today.
-  host2.innerHTML = `<div class="sigtop-nlabel">Maggie noticed</div>` + chips.slice(0, 3).map((c) => {
-    const dest = sigChipDest(c);
-    return dest ? `<button type="button" class="sigtop-nudge" onclick="return sigLinkGo('${dest}')">${esc(c)}</button>` : `<div class="sigtop-nudge plain">${esc(c)}</div>`;
-  }).join("");
-}
 
 // ---------- Prompting systems (Build -148, spec §6 + §7) ----------
 // One proactive card under the hero: a campaign idea with named,
@@ -7005,8 +6338,8 @@ function promptCreatorRowHtml(c) {
   return `<div class="prompt-crow">${pic}<div class="prompt-cmain"><div class="prompt-cname">${esc(c.name || "")}${handleLabel(c.handle) ? ` <span class="muted">${esc(handleLabel(c.handle))}</span>` : ""} <span class="badge info">${c.score} match</span></div><div class="prompt-cwhy">${esc(c.why || "")}</div></div></div>`;
 }
 function campaignPromptHtml(p) {
-  return `<section class="wcard prompt-card" aria-label="Maggie's campaign idea">
-    <div class="prompt-head"><span class="sig-turn-ava">${SIG_AVATAR_HTML}</span><div><div class="prompt-kicker">Maggie has an idea</div><div class="prompt-headline">${esc(p.headline || "")}</div></div></div>
+  return `<section class="wcard prompt-card" aria-label="Campaign idea">
+    <div class="prompt-head"><div><div class="prompt-kicker">An idea for you</div><div class="prompt-headline">${esc(p.headline || "")}</div></div></div>
     <div class="prompt-creators">${(p.creators || []).map(promptCreatorRowHtml).join("")}</div>
     <p class="small muted" style="margin:10px 0 0">${esc(p.budgetLine || "")}</p>
     <div class="prompt-actions">
@@ -7068,7 +6401,7 @@ const COACH_GO_LABELS = { city: "Set my market", audience: "Add my audience", lo
 function coachingCardHtml(s) {
   if (s.type === "catbackfill") {
     return `<section class="wcard prompt-card" aria-label="Your next step">
-    <div class="prompt-head"><span class="sig-turn-ava">${SIG_AVATAR_HTML}</span><div><div class="prompt-kicker">Your next step</div><div class="prompt-headline">${esc(s.headline || "")}</div></div></div>
+    <div class="prompt-head"><div><div class="prompt-kicker">Your next step</div><div class="prompt-headline">${esc(s.headline || "")}</div></div></div>
     <p style="margin:10px 0 0">${esc(s.why || "")}</p>
     <div class="prompt-actions">
       <button type="button" class="btn" data-cat-all>Add all of them</button>
@@ -7078,7 +6411,7 @@ function coachingCardHtml(s) {
   </section>`;
   }
   return `<section class="wcard prompt-card" aria-label="Your next step">
-    <div class="prompt-head"><span class="sig-turn-ava">${SIG_AVATAR_HTML}</span><div><div class="prompt-kicker">Your next step</div><div class="prompt-headline">${esc(s.headline || "")}</div></div></div>
+    <div class="prompt-head"><div><div class="prompt-kicker">Your next step</div><div class="prompt-headline">${esc(s.headline || "")}</div></div></div>
     <p style="margin:10px 0 0">${esc(s.why || "")}</p>
     <div class="prompt-actions">
       <button type="button" class="btn" data-coach-go>${esc(COACH_GO_LABELS[s.target] || "Do it now")}</button>
@@ -7144,19 +6477,9 @@ function wireCoachingCard(host, s) {
 
 // The Ask Sig row (spec §4.1; Build -130: the working box,
 // not a door to the sheet).
-function askSigRowHtml() {
-  return sigChatBoxHtml("foot", { still: true });
-}
 
 // The Home chat box (V4.1's door, retired by Build -130): the
 // Sig card's ask slot now carries the working box itself.
-function sigAskBoxHtml() {
-  return sigChatBoxHtml("card", { still: true });
-}
-function goSigChat() {
-  state.sigFocusAsk = true;
-  return go("dashboard", "Sig");
-}
 
 // Deadline helpers shared by the queue and the Visits screens.
 function addBizDays(fromMs, n) {
@@ -7634,7 +6957,7 @@ function renderMomentumTab() {
 // at face value — value received, never cash, never added
 // into a cash total), History (the combined dated ledger,
 // each line tagged Cash or Comp).
-// ---------- Build -213: Book the Block, Maggie pitches, Money ----------
+// ---------- Build -213: Book the Block, Sig pitches, Money ----------
 // Business Block tab + the home panels + the Wallet money top.
 // Every number on these surfaces comes from the -213 endpoints;
 // nothing is estimated client-side beyond adding up the roster's
@@ -7729,8 +7052,8 @@ async function blockBookSubmit213() {
 }
 function pitchCardHtml213(p, forRole) {
   return `<div class="mp-card" data-pitch-card="${esc(p.id)}">
-    <div style="display:flex;gap:10px;align-items:flex-start">${sigAvatarHtml("")}<div style="flex:1;min-width:0">
-    <p class="mp-t">Maggie pitched ${forRole === "creator" ? `you to ${esc(p.otherName || "a business")}` : `${esc(p.otherName || "a creator")} to you`}</p>
+    <div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0">
+    <p class="mp-t">${forRole === "creator" ? `You were pitched to ${esc(p.otherName || "a business")}` : `${esc(p.otherName || "a creator")} was pitched to you`}</p>
     <p class="mp-s">${esc(p.text || "")}</p>
     <div class="mp-acts">
       ${p.saved ? `<span class="badge ok">Saved</span>` : `<button type="button" class="btn small-btn ws-primary" onclick="return pitchAct213('${esc(p.id)}','save')">Save</button>`}
@@ -7772,8 +7095,8 @@ async function renderBlockTab213() {
   <p class="small muted" style="margin:0 2px 14px">Those posts reached about <strong>${fmtNum(pr.totals.neighborsReached)} local followers</strong>, counted from each creator's own local audience. Every booking you make reports back here.</p>` : `
   <div class="empty-card"><div class="ec-t">Your proof board is ready when you are</div><div class="ec-s">Book your first Block below. When creators check in, post, and bring local followers in, the counts land here where you can read them at a glance.</div></div>`;
     const picks = (pd.pitches || []).slice(0, 3);
-    const picksHtml = picks.length ? `<h3 style="margin:20px 0 8px">Maggie's picks for you</h3>${picks.map((p) => pitchCardHtml213(p, "business")).join("")}` : "";
-    const forming = roster.length < 2 ? `<div class="empty-card"><div class="ec-t">Your Block is still forming in ${esc(bd.market)}</div><div class="ec-s">${roster.length === 1 ? "One creator is listed so far, below. " : ""}Maggie adds creators the moment they finish their profiles, and your Block fills in on its own. Whoever is here is real and bookable today.</div></div>` : "";
+    const picksHtml = picks.length ? `<h3 style="margin:20px 0 8px">Picks for you</h3>${picks.map((p) => pitchCardHtml213(p, "business")).join("")}` : "";
+    const forming = roster.length < 2 ? `<div class="empty-card"><div class="ec-t">Your Block is still forming in ${esc(bd.market)}</div><div class="ec-s">${roster.length === 1 ? "One creator is listed so far, below. " : ""}Creators are added the moment they finish their profiles, and your Block fills in on its own. Whoever is here is real and bookable today.</div></div>` : "";
     const history = (bd.blocks || []).length ? `<h3 style="margin:22px 0 6px">Your Block bookings</h3><div class="wcard" style="padding-top:6px;padding-bottom:6px">${(bd.blocks || []).map((x) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(x.title)}</div><div class="lib-meta">${esc(fmtDay(x.createdAt))} &middot; ${x.memberCount} creator${x.memberCount === 1 ? "" : "s"} &middot; ${x.sent} sent &middot; ${x.drafted} saved for opening day${x.skipped ? ` &middot; ${x.skipped} skipped` : ""}</div></div><span class="badge info">${x.kind === "paid" ? "Paid" : "Comp"}</span></div>`).join("")}</div>` : "";
     el.innerHTML = `
   ${wsHead("Book the Block", { sub: "The creators whose followers live closest to your door, booked in one tap, with proof it worked.", subKey: "biz-block" })}
@@ -7813,8 +7136,8 @@ async function renderBlockTab213() {
     el.innerHTML = `${wsHead("Book the Block")}<div class="error-box">${esc(e.message)}</div>`;
   }
 }
-// The home panels: business gets its Block teaser + Maggie's
-// picks; creators get Maggie's pitches + the businesses near
+// The home panels: business gets its Block teaser + Sig's
+// picks; creators get Sig's pitches + the businesses near
 // their followers. Inserted once the home's own content lands;
 // silent when there is nothing true to show.
 async function loadBlockHome213(role) {
@@ -7858,9 +7181,9 @@ async function loadBlockHome213(role) {
         if (!pitches.length && !biz.length) { div.remove(); return; }
         const weekCount = pd ? pd.thisWeek || 0 : 0;
         div.innerHTML = `
-  ${weekCount ? `<div class="mp-card"><div style="display:flex;gap:10px;align-items:flex-start">${sigAvatarHtml("")}<div style="flex:1;min-width:0"><p class="mp-t">Maggie pitched you to ${weekCount} business${weekCount === 1 ? "" : "es"} this week</p><p class="mp-s">She matches you with businesses near the followers you already have. When they book, the invite lands in your Offers like any other.</p></div></div></div>` : ""}
+  ${weekCount ? `<div class="mp-card"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><p class="mp-t">You were pitched to ${weekCount} business${weekCount === 1 ? "" : "es"} this week</p><p class="mp-s">You are matched with businesses near the followers you already have. When they book, the invite lands in your Offers like any other.</p></div></div></div>` : ""}
   ${pitches.slice(0, 2).map((p) => pitchCardHtml213(p, "creator")).join("")}
-  ${biz.length ? `<div class="wcard"><h3 style="margin:0 0 4px">Businesses near your followers</h3><p class="small muted" style="margin:0 0 6px">On the streets where your audience lives. Maggie is pitching you in.</p>${biz.slice(0, 5).map((x) => `<div class="btb-row"><div class="btb-main"><div class="btb-name">${esc(x.businessName)}</div><div class="btb-meta">${esc(x.category || "")} &middot; ${esc(x.market)} &middot; <strong>${fmtNum(x.yourLocalFollowers)} of your followers are here</strong>${x.pitch ? " &middot; Maggie pitched you here" : ""}</div></div>${btbBandChip213(x.band)}</div>`).join("")}</div>` : ""}`;
+  ${biz.length ? `<div class="wcard"><h3 style="margin:0 0 4px">Businesses near your followers</h3><p class="small muted" style="margin:0 0 6px">On the streets where your audience lives. You are being pitched in.</p>${biz.slice(0, 5).map((x) => `<div class="btb-row"><div class="btb-main"><div class="btb-name">${esc(x.businessName)}</div><div class="btb-meta">${esc(x.category || "")} &middot; ${esc(x.market)} &middot; <strong>${fmtNum(x.yourLocalFollowers)} of your followers are here</strong>${x.pitch ? " &middot; You were pitched here" : ""}</div></div>${btbBandChip213(x.band)}</div>`).join("")}</div>` : ""}`;
       }
     } catch (e) { div.remove(); }
   }, 300);
@@ -7872,7 +7195,7 @@ async function loadBlockHome213(role) {
 function moneyTopHtml213(m) {
   if (!m) return "";
   const next = m.next || {};
-  const btnLabel = next.tab === "Find Offers" ? "See offers" : next.tab === "Dashboard" ? "See Maggie's pitches" : "Open your profile";
+  const btnLabel = next.tab === "Find Offers" ? "See offers" : next.tab === "Dashboard" ? "See your pitches" : "Open your profile";
   // Build -218: the third card returns. GET /me/money has
   // always computed paidOut server-side; the -213 top block
   // rendered only Made and On its way, so money that had
@@ -7887,7 +7210,7 @@ function moneyTopHtml213(m) {
   </div>
   <div class="money-next">
     <p class="mn-k">Your next move</p>
-    <p class="mn-t">${esc(next.title || "Maggie is pitching you")}</p>
+    <p class="mn-t">${esc(next.title || "You are being pitched")}</p>
     <p class="mn-s">${esc(next.sub || "")}</p>
     <button type="button" class="btn small-btn ws-primary" onclick="return go('dashboard','${esc(next.tab || "Profile")}')">${btnLabel}</button>
   </div>
@@ -8367,16 +7690,6 @@ function funnel2Html(stages) {
   const top = Math.max(...stages.map((s) => s.n || 0), 1);
   return stages.map((s) => `<div class="fn2-row"><span class="fn2-stage">${esc(s.label)}</span><span class="fn2-num">${fmtNum(s.n || 0)}</span><span class="fn2-cap">${esc(s.cap)}</span><span></span><span class="fn2-bar"><i style="width:${Math.round(((s.n || 0) / top) * 100)}%"></i></span></div>`).join("");
 }
-function wireReady(root) {
-  if (!root || !state.agentQueue) return;
-  root.querySelectorAll("[data-rq]").forEach((btn) => {
-    btn.onclick = () => {
-      const r = state.agentQueue && state.agentQueue.rows[Number(btn.getAttribute("data-rq"))];
-      closeAgentSheet();
-      if (r && r.act) r.act();
-    };
-  });
-}
 // ---------- Sig: one queue, one conversation, two doors ----------
 // Ask Sig's content is built ONCE here and shared by the Ask Sig
 // sheet (Home's foot row, the header's quick door) and the Sig tab
@@ -8391,101 +7704,10 @@ function wireReady(root) {
 // fallback: it answers when the AI is unreachable or not
 // configured, and it picks the walk-to button under AI answers.
 // One bank, three jobs, all fed by the same locked facts.
-function sigFlowsFor() {
-  const u = state.user;
-  if (!u) return [];
-  const biz = u.role === "business";
-  const live = biz ? businessAccessState(u) === "active" : !!(u.founding && u.founding.marketLive);
-  const flow = (label, keys, act) => ({ label, keys, act });
-  if (biz) {
-    // Build -187 (scope addition 4): the walk-to doors are
-    // state- and scope-true. A pending business has no usable
-    // doors (its only surface is its status page), so Maggie
-    // offers none rather than a button into the pending wall.
-    if (u.status === "pending") return [];
-    // A national business gets the national tabs by name: the
-    // market tab names do not exist on its dashboard, and its
-    // founding state cannot use Find creators yet (activation
-    // opens it), so that door is only offered when it works.
-    if (u.business && u.business.scope === "national") {
-      const natFlows = [
-        flow("Start a campaign", ["campaign", "new campaign", "start a campaign", "post an offer", "draft"], () => go("dashboard", "NatNew")),
-        flow("Finish your brand profile", ["brand", "profile", "logo", "website"], () => go("dashboard", "NatBrand")),
-        flow("See your results", ["result", "report", "numbers", "how am i doing"], () => go("dashboard", "NatReports")),
-      ];
-      if (businessAccessState(u) === "active") natFlows.splice(1, 0, flow("Find creators", ["find creator", "browse creator", "discover", "invite a creator", "find creators"], () => go("dashboard", "NatDiscover")));
-      return natFlows;
-    }
-    return [
-    flow("Post an offer", ["post an offer", "new offer", "create offer", "make an offer"], () => go("dashboard", "Campaign Setup")),
-    flow("Review applicants", ["applicant", "review", "applied", "decide", "answer"], () => { state.offersSeg = "applicants"; go("dashboard", "My Offers"); }),
-    flow("Find creators", ["find creator", "browse creator", "discover", "invite a creator", "find creators"], () => go("dashboard", "Discover")),
-    flow("Redeem a visit", ["redeem", "counter", "code", "check in", "check-in"], () => go("dashboard", "Counter")),
-    flow("Set the staff PIN", ["pin", "staff"], () => go("dashboard", "Settings")),
-    flow("See your results", ["result", "analytics", "how am i doing", "numbers", "roas"], () => go("dashboard", "Analytics")),
-    ];
-  }
-  if (live) return [
-    flow("See offers near you", ["offer", "offers near", "see offers"], () => go("dashboard", "Find Offers")),
-    flow("Answer an invite", ["invite", "invited", "answer an"], () => { state.crOffersSeg = "invited"; go("dashboard", "Offers"); }),
-    flow("Add a post link", ["post link", "add a post", "submit post", "post is live", "deliver"], () => { state.visitsSeg = "needs"; go("dashboard", "My Visits"); }),
-    flow("Fix the ad label", ["ad label", "#ad", "fix the ad"], () => { state.visitsSeg = "done"; go("dashboard", "My Visits"); }),
-    flow("See my wallet", ["earning", "paid", "money", "license request", "payout", "wallet"], () => go("dashboard", "Earnings")),
-    flow("Check my Momentum", ["momentum", "points", "tier"], () => go("dashboard", "Momentum")),
-    flow("Finish my profile", ["profile", "finish", "complete my"], () => go("dashboard", "Profile")),
-  ];
-  return [
-    flow("Finish my profile", ["profile", "finish", "complete my"], () => go("dashboard", "Profile")),
-    flow("Check my Momentum", ["momentum", "points", "tier"], () => go("dashboard", "Momentum")),
-  ];
-}
 
 // Sig's context: the handful of facts about THIS user that change
 // what the right answer is. Built client-side for the bank, and
 // rebuilt server-side (authoritative) for the AI.
-function sigCtx() {
-  const u = state.user || {};
-  const biz = u.role === "business";
-  const live = biz ? businessAccessState(u) === "active" : !!(u.founding && u.founding.marketLive);
-  const pc = u.profileCompletion || (u.creator ? { complete: u.creator.profileComplete === true, missing: [] } : { complete: false, missing: [] });
-  const ctx = { biz, live, profileComplete: !!pc.complete, missing: pc.missing || [], status: u.status || "", market: (u.founding && u.founding.market) || u.market || "", charter: !!(u.creator && u.creator.charter) };
-  // Build -98: the creator's rate starting defaults ride the
-  // Sig context, so the fallback bank states the same numbers
-  // the Profile boxes pre-fill.
-  if (!biz && u.creator) {
-    try { const d98 = rateStartingDefaults(u.creator); ctx.rateTier = d98.tier; ctx.rateStartPaid = d98.paidRate; ctx.rateStartFee = d98.licensingFee; } catch (e) { /* defaults are a pre-fill only */ }
-    // Build -131: the creator's own audience stack rides the
-    // context so the fallback bank's audience answer states the
-    // same numbers the server answer and the Profile show.
-    try {
-      const parts = stackList(u.creator);
-      if (parts.length) { ctx.audParts = parts; ctx.audTotal = parts.reduce((s, p) => s + (Number(p.count) || 0), 0); }
-      else if (Number(u.creator.followerCount) > 0) { ctx.audParts = [{ label: "Instagram", count: Number(u.creator.followerCount) }]; ctx.audTotal = Number(u.creator.followerCount); }
-      else { ctx.audParts = []; ctx.audTotal = 0; }
-      ctx.localPct = u.creator.localAudiencePct != null ? u.creator.localAudiencePct : null;
-    } catch (e) { ctx.audParts = []; ctx.audTotal = 0; ctx.localPct = null; }
-  }
-  // Build -187 (scope addition 5): when Maggie is opened from
-  // the campaign composer, the draft in progress rides her
-  // context, so she helps with THIS campaign, not campaigns in
-  // general.
-  if (biz && state.sigCampaignCtx187) ctx.campaignDraft = state.sigCampaignCtx187;
-  // Build -68: a business's own plan facts ride the context so
-  // Sig answers "what does my plan include?" from the record,
-  // never from the generic plan table.
-  if (biz) {
-    ctx.founding = !live;
-    // Build -178: a national account has no plan. The Sig bank
-    // must never quote it a local founding plan or a price.
-    ctx.national = !!(u.business && u.business.scope === "national");
-    const plan = ctx.national ? null : (((state.boot && state.boot.plans) || []).find((p) => p.id === (u.business || {}).plan) || null);
-    ctx.planName = (u.business && u.business.planName) || (plan ? plan.name : "");
-    ctx.planPrice = plan ? plan.priceMonthly : null;
-    ctx.planVisits = plan ? plan.visitsPerMonth : null;
-    ctx.planCredit = plan && typeof plan.foundingCredit === "number" ? plan.foundingCredit : 100;
-  }
-  return ctx;
-}
 
 // The canon bank. Each topic: display question (q), strong phrases
 // (ph), word groups (g: a group scores when any variant appears,
@@ -8493,198 +7715,19 @@ function sigCtx() {
 // (s: distinctive words that score on their own), the answer
 // (a: string or function of ctx), and the walk-to flow label
 // (flow: string or function of ctx returning a label or null).
-function sigBankFor(biz) {
-  if (biz) return [
-    { id: "nextstep", q: "What should I do next?", ph: ["what should i do next", "what do i do next", "whats next", "what's next", "what next", "next step", "next steps", "where do i start", "what should i do", "what do i do", "what do i need to do"], g: [["next", "do", "start"], ["step", "steps", "now", "first", "should"]], s: [],
-      a: (c) => sigNextStepsText218(c) || (c.national ? "Your account is set up. The next step is a campaign: post what creators get and what you ask, and creators across every market can raise a hand." : (c.live ? "Nothing is open on your account. Your market is open and your business is active, so the next step is Find creators or a fresh offer." : "Nothing is open on your account right now. While your market is founding, posting an offer saves it as a draft for opening day.")),
-      flow: (c) => c.status === "pending" ? null : (c.national ? "Start a campaign" : (c.live ? "Find creators" : "Post an offer")) },
-    { id: "cost", q: "What does Magpie cost?", ph: ["how much does it cost", "what does it cost", "how much is it", "how much is", "per month", "cost", "price", "pricing"], g: [["plan", "subscription", "month"], ["cost", "price", "much", "pay"]], s: ["cost", "pricing"],
-      a: (c) => c.national
-        ? "National runs on custom Enterprise pricing, set with the Magpie team for the markets you operate in. Nothing is charged at signup, and your pricing is set with you before anything is billed."
-        : "Signing up is free and no plan is picked at signup. Your first campaign is free when your market opens, and you pick a founding plan only after that. Founding plans: Self-Service is $199 a month for 5 creators a month, Growth is $349 for 10, Managed is $699 for 20. Founding businesses get $100 off the first month, so $99, $249, or $599, and keep the founding rate while the plan stays active. The minimum is 3 months, there is no per-location charge, and unused visits roll into the next month, then expire." },
-    { id: "plans", q: "What is the difference between the plans?", ph: ["difference between", "which plan", "compare plans", "growth plan", "managed plan"], g: [["growth", "managed", "self-service", "self service", "tiers"], ["difference", "which", "compare", "best", "include", "get"]], s: ["growth", "managed"],
-      a: "The difference is volume and how much is done for you. Self-Service is $199 a month for 5 creators and you run it yourself. Growth is $349 for 10, built for businesses doing paid work and reusing posts, with the license library and renewal tracking. Managed is $699 for 20, the most done for you. Paid bookings and licensing are available on every plan." },
-    { id: "myplan", q: "What does my plan include?", ph: ["what does my plan include", "what is in my plan", "my plan include", "what do i get with my plan", "what do i get"], g: [["plan"], ["include", "get", "come", "have"]], s: [],
-      a: (c) => {
-        if (c.national) return "Your national account runs on custom Enterprise pricing, set with the Magpie team; there is no set plan. What your account does is campaigns: you post what creators get and what you ask, creators across every market raise a hand, and you pick the ones you want.";
-        const head = c.planName ? `Your plan is ${c.planName}${c.planPrice ? `, $${c.planPrice} a month` : ""}${c.planVisits ? `, with ${c.planVisits} creator visits a month` : ""}.` : "You have not picked a plan yet, and you do not need one yet: your first campaign is free, and you pick a founding plan only after you use it.";
-        if (c.founding) return `${head} Your $${c.planCredit} founding credit is banked for your first month, and your founding rate holds while your plan stays active. Nothing is due and nothing is charged while your market is founding. When ${c.market || "your market"} opens, ${c.planName ? "your plan starts: unused visits roll one month, then expire, and the minimum is 3 months." : "your first campaign is free, and you pick a founding plan only after you use it. Once a plan is picked, unused visits roll one month, then expire, and the minimum is 3 months."}`;
-        return `${head} Your founding rate holds while your plan stays active. Unused visits roll one month, then expire, and the minimum is 3 months. Paid bookings and licensing are on every plan.`;
-      } },
-    { id: "howitworks", q: "How does Magpie work for a business?", ph: ["how does magpie work", "how it works", "what is magpie", "how does this work", "how does signl work", "what is signl"], g: [["magpie", "platform", "this", "signl"], ["work", "works", "start", "process"]], s: [],
-      a: (c) => "You post an offer, comped or paid, or browse the roster and invite a creator directly at their listed rate. The creator visits, your staff check them in with their visit code, and they post to the terms on the booking. On a comped visit, the creator posts one post plus one story that shares the post, honest and disclosed. You see the post, its numbers, and your returns on your dashboard. Creators are ranked by local reach, the share of their audience that lives here, not follower count. Bookings that start on Magpie stay on Magpie, where the Visit Guarantee and payment protection apply." + (c.founding ? " While your market is founding, what you build saves as a draft for opening day; nothing is sent to a creator before the market opens." : ""), flow: (c) => c.national ? "Start a campaign" : (c.status === "pending" ? null : "Post an offer") },
-    { id: "campaigns", q: "How do campaigns work?", ph: ["how do campaigns work", "campaign work", "how do offers work", "run a campaign", "how do i campaign"], g: [["campaign", "campaigns", "offer", "offers"], ["work", "run", "start", "post", "send", "make"]], s: ["campaign"],
-      a: (c) => {
-        let t = "Two ways. Post an open call: you post it to your market, creators who fit can apply, and you pick from the stack. Or invite a creator: pick one by name in Find creators, and the invite goes only to them. Either way the creator visits, posts to the terms on the booking (on a comped visit, one post plus one story that shares the post), and you see the post and its numbers here.";
-        if (c.founding) t += " While your market is founding, both ways save as drafts for opening day. Nothing is sent to a creator until your market opens.";
-        return t;
-      }, flow: (c) => c.national ? "Start a campaign" : (c.status === "pending" ? null : "Post an offer") },
-    { id: "ugc", q: "Is this UGC? Can I reuse a creator's post?", ph: ["ugc", "reuse", "repost", "run it as an ad", "use their post", "whitelist"], g: [["post", "content", "photo", "video"], ["reuse", "repost", "ad", "ads", "marketing", "license", "licence", "rights", "use"]], s: ["ugc", "licensing", "licence"],
-      a: "In plain terms, yes: this is UGC, but local. Creators post on their own accounts, and the license is what lets you reuse it. A comped visit is native share only: you may reshare it with credit, nothing more. Paid bookings include one standard license: 90 days from the post date to repost and run ads, never longer. That licence is included and automatic: a dated record created with the booking, never a form to fill in and never an add-on. A comped post can be licensed at the creator's listed fee for 90 days from the creator's approval; the creator approves each use and keeps 97%. To keep using a post past its 90 days, use Extend or license separately on the post: the same creator-approved request at their listed fee, a fresh 90 days from approval." },
-    { id: "paidlane", q: "How do paid bookings work?", ph: ["paid booking", "book a creator", "pay a creator", "how much do creators charge", "creator rate"], g: [["paid", "pay", "book", "rate", "charge"], ["creator", "booking", "how", "work"]], s: [],
-      a: (c) => `Two lanes. Comped: you cover the visit and the creator posts. Paid: you book a creator at the rate they list, which starts at a ${/london/i.test(c.market || "") ? "£40" : "$50"} floor. The paid lane carries a 6% total fee, split evenly between you and the creator, so the creator keeps 97% of their listed rate. Every paid booking includes one standard license: 90 days from the post date to repost the post and run it as an ad, never longer.`, flow: "Find creators" },
-    { id: "invite", q: "How do I invite a creator?", ph: ["invite a creator", "find creators", "browse creators", "discover creators", "who can i book", "who can i invite"], g: [["creator", "creators", "roster"], ["invite", "find", "browse", "choose", "pick", "discover"]], s: ["discover"],
-      a: (c) => "From Find creators. Creators are ranked by local reach, and each card shows their tier and their rate. Invite one directly at their listed rate, or post an open offer and let creators apply. A creator can voluntarily accept a lower posted rate; their listed rate otherwise stands, and there is no haggling on a post." + (c.founding ? " The founding roster is still joining, so new creators show up in Find creators as they finish their pages." : ""), flow: "Find creators" },
-    { id: "applicants", q: "How fast do I have to answer applicants?", ph: ["answer applicants", "how fast", "how long to decide", "deadline to answer", "respond to applicants"], g: [["applicant", "applicants", "applications"], ["answer", "respond", "decide", "fast", "long", "deadline"]], s: [],
-      a: "Every applicant gets an answer within 2 business days. That is the deal, and the app tracks it. Fast, clear answers are how the roster stays strong for everyone.", flow: "Review applicants" },
-    { id: "noshow", q: "What if a creator does not show up?", ph: ["does not show", "doesn't show", "no show", "no-show", "ghost", "never posted", "did not post", "didn't post"], g: [["creator"], ["show", "ghost", "post", "turn up", "cancel"]], s: ["ghost"],
-      a: VISIT_GUARANTEE_LINE },
-    { id: "honesty", q: "Can I ask for a positive post?", ph: ["positive post", "good review", "approve the post", "what to say", "negative post", "bad post"], g: [["post", "review"], ["positive", "negative", "approve", "require", "script", "say", "honest"]], s: [],
-      a: "No, and that is deliberate. Creators post honestly, in their own words. A business can never require a positive post, a rating, or specific words, and posts are never pre-approved. A brief can give key points, never a script. That honesty is why local posts work. If a post is factually wrong about your business, email hello@magpielocal.com and a person looks at it." },
-    { id: "redeem", q: "How does redeeming a visit work?", ph: ["redeem", "visit code", "check in", "check-in", "counter code"], g: [["code", "counter", "redeem", "pin"], ["enter", "work", "staff", "scan", "check"]], s: ["redeem"],
-      a: "The creator arrives with a visit code. Your staff enter it at the counter, which checks the creator in and starts the post clock on the deadline in the booking's terms, when it has one. If the code does not work, staff can confirm the visit from your side instead. Keeping your staff PIN set keeps the counter quick.", flow: "Redeem a visit" },
-    { id: "metrics", q: "How do I see my results?", ph: ["roas", "my results", "analytics", "metrics", "return on", "how am i doing", "track results"], g: [["results", "numbers", "performance", "sales", "returns"], ["see", "track", "measure", "show", "doing"]], s: ["roas", "analytics", "metrics"],
-      a: "Your dashboard follows every visit: the post, its reach and engagement, refreshed as a day 7, 14, and 30 series. When a visit code is redeemed, the sale your staff rang up is counted in dollars on your dashboard, so your return on spend is a number, not a guess. Nothing is shown before it is real, so a campaign that has not run shows no numbers at all.", flow: "See your results" },
-    { id: "marketbiz", q: "When does my market open?", ph: ["market open", "when can i start", "join now", "launch", "my city"], g: [["market", "city", "launch"], ["when", "open", "start", "live", "join", "coming"]], s: [],
-      a: (c) => c.national ? "Your national account is not in a market queue. The order for your account is: application approved, brand verification (a person on the Magpie team checks your website and store by hand), then activation. When you are activated, Find creators and campaigns open, and we email you." : (c.live ? "Your market is open and your business is active. You can post offers and invite creators now." : "Businesses join the founding list now and sign up free; no plan is picked at sign-up and no card is charged during founding. Businesses sign up when we are ready to launch, market by market as each founding roster completes. When yours activates, your first campaign is free, you land in Find creators with the founding roster ready, and you get an email the moment it opens. You pick a founding plan only after your free campaign is used.") },
-    { id: "counting", q: "How will my results be counted?", ph: ["how will my results be counted", "results counted", "how do you count", "how is it counted", "count my results"], g: [["results", "receipt", "count", "sales"], ["counted", "count", "measured", "measure", "work"]], s: ["receipt"],
-      a: "Every visit carries a code your staff enter at the counter. That counts the visit and starts the creator's post clock on the deadline in the booking's terms, when it has one, and their post links back to the visit. Your receipt then keeps three lines separate: visits and posts that happened, the sales your register reported on visit days, and any modeled estimate, labeled as one. Counted, recorded, and modeled numbers are never blended into one figure. Set one of your usual open days under Results, in Proof Controls, and visit days measure against it in real dollars.", flow: "See your results" },
-    { id: "opens", q: "What happens when my market opens?", ph: ["what happens when my market opens", "what happens when", "market opens", "opening day", "when it opens"], g: [["market", "opening"], ["opens", "open", "happens", "day"]], s: [],
-      a: (c) => c.national ? "Once your brand is verified and Magpie activates your account, your campaigns can go out to creators in every market. We email you the day it happens. Until then your drafts wait, and nothing is sent to a creator." : (c.live ? "Your market is open and your business is active. Campaigns can go out and creators can be booked now." : `We email you the day ${c.market || "your market"} opens. Your account turns on, the campaigns you saved as drafts can go out, and your first campaign is free. You pick a founding plan only after you use that free campaign, and your founding rate and $${c.planCredit || 100} first-month credit apply to the plan you pick. Until that day, nothing is due and nothing is sent to a creator.`) },
-    { id: "delete-account", q: "How do I delete my account?", ph: ["delete my account", "delete account", "remove my account", "close my account", "erase my account"], g: [["delete", "remove", "close", "erase"], ["account"]], s: [],
-      a: (c) => "Before you do: keeping your account keeps your founding rate locked for as long as your plan stays active. Deleting gives that up, and any banked founding credit (like the $100 first-month credit) is lost with it." + (c.founding ? " And one thing worth knowing plainly: your market has not launched yet, it is launching soon, and deleting now means losing your early, founding status in it. Signing back up later starts you over as new." : "") + " If you still want to go ahead: open Settings, then Account, and choose \"Delete my account\" at the bottom. That screen says exactly what goes (your profile, sign-in, referral links and notification settings) and what happens to anything still in flight: open offers and deals close, and bookings that have not happened yet are cancelled, with any held amount going back to you. You confirm by typing DELETE, so it cannot happen by accident." },
-    { id: "help", q: "How do I reach a person?", ph: ["password", "contact", "human", "support", "talk to someone", "staff pin", "change my email"], g: [["password", "email", "account", "contact", "support", "human", "help", "pin"], ["change", "reset", "forgot", "update", "talk", "reach", "set"]], s: ["support"],
-      a: "Settings, staff, and counter basics live right in the app. For anything a person needs to handle, email hello@magpielocal.com and a person answers.", flow: "Set the staff PIN" },
-  ];
-  return [
-    { id: "nextstep", q: "What should I do next?", ph: ["what should i do next", "what do i do next", "whats next", "what's next", "what next", "next step", "next steps", "where do i start", "what should i do", "what do i do", "what do i need to do"], g: [["next", "do", "start"], ["step", "steps", "now", "first", "should"]], s: [],
-      a: (c) => sigNextStepsText218(c) || (c.live ? "Nothing is open on your account: your profile is finished and your market is open. The next step is yours to pick: check new offers, or your Momentum." : "Nothing else is open on your account: your profile is finished. Bookings start the day your market opens, and finished founding profiles are first in line."),
-      flow: (c) => !c.profileComplete ? "Finish my profile" : (c.live ? "See my wallet" : "Check my Momentum") },
-    { id: "payout", q: "When and how do I get paid?", ph: ["when do i get paid", "paid out", "payout", "pay out", "when do i get", "how do i get paid", "payment timing", "cuando me pagan", "cuando cobro", "como me pagan", "cuando recibo mi pago"], g: [["paid", "pay", "payout", "payment"], ["when", "how", "long", "timing", "arrive", "receive"]], s: ["payout"],
-      a: (c) => (typeof ST === "function" ? ST("For a paid booking, the rate you set is the rate the business books at, and you keep 97% of it. Payout setup runs on Stripe's secure pages: Stripe asks for identity details, your address, your bank account, and tax information, and a first payout can be held briefly while identity checks clear. Payment lands within 48 hours after you complete the booking, once your payout details are set up. Your Wallet keeps the record of every booking and license, so it is always there to check.", "Para una reserva pagada, la tarifa que fijas es la tarifa a la que reserva el negocio, y te quedas con el 97% de ella. La configuración de pagos se hace en las páginas seguras de Stripe: Stripe pide datos de identidad, tu dirección, tu cuenta bancaria e información fiscal, y un primer pago puede retenerse brevemente mientras se completan las verificaciones de identidad. El pago llega dentro de 48 horas después de que completes la reserva, una vez que tus datos de pago estén configurados. Tu Billetera guarda el registro de cada reserva y licencia, para que siempre puedas consultarlo.") : "For a paid booking, the rate you set is the rate the business books at, and you keep 97% of it. Payout setup runs on Stripe's secure pages: Stripe asks for identity details, your address, your bank account, and tax information, and a first payout can be held briefly while identity checks clear. Payment lands within 48 hours after you complete the booking, once your payout details are set up. Your Wallet keeps the record of every booking and license, so it is always there to check."), flow: (c) => c.live ? "See my wallet" : null },
-    { id: "terms98", q: "Where are the creator terms in plain words?", ph: ["creator terms", "terms in plain words", "my terms", "the terms"], g: [["terms", "term"], ["creator", "plain", "where", "read", "my"]], s: ["terms"],
-      a: "Creator terms in plain words: https://magpielocal.com/creator-terms.html. The short version: a comped visit is one post plus one story, native share only. A paid booking pays your listed rate, you keep 97%, and it includes one standard licence for 90 days, never longer." },
-    { id: "money", q: "How do I make money on Magpie?", ph: ["make money", "earn money", "making money", "how do i earn", "can i make money", "make some money", "earn cash"], g: [["money", "earn", "earning", "income", "cash", "paid", "pay"], ["how", "can", "do i", "ways", "make", "get"]], s: ["money"],
-      a: (c) => {
-        let t = "Two ways. First, comped visits: a local business covers your meal, service, or experience, and you post honestly about it. Second, paid bookings: businesses book you at the rate you set, and you keep 97% of it. There is also licensing: if a business wants to reuse your post, they pay your licensing fee and you keep 97% of that too.";
-        if (!c.live) t += " Your city is building right now, and you're early. Bookings start when it opens, and a finished profile is what puts you first in line when it does: first pick goes to completed founding profiles.";
-        else if (!c.profileComplete) t += " One thing first: businesses only see finished profiles, so finishing yours is the step that makes all of this reachable.";
-        return t;
-      }, flow: (c) => !c.profileComplete ? "Finish my profile" : (c.live ? "See my wallet" : "Check my Momentum") },
-    { id: "rates", q: "How do I set my rate?", ph: ["set my rate", "my rate", "how much should i charge", "charge for", "rate"], g: [["rate", "charge", "price"], ["set", "my", "should", "how much", "change", "pick"]], s: ["rate"],
-      a: (c) => `Your paid rate is yours to set, on your profile. Paid bookings start at a ${/london/i.test(c.market || "") ? "£40" : "$50"} floor, and there is no Magpie price list on top of that.${c.rateStartPaid ? ` Because your boxes were blank, they start at a starting point for ${c.rateTier || "your"} tier: paid rate ${/london/i.test(c.market || "") ? "£" : "$"}${c.rateStartPaid} and licensing fee ${/london/i.test(c.market || "") ? "£" : "$"}${c.rateStartFee}. Change them to whatever you charge; a starting point is not a price you have to use.` : ""} Businesses weigh your rate against your local reach, so a strong local audience carries a smaller account a long way. You can also take comped visits whenever you would rather have the experience.`, flow: "Finish my profile" },
-    { id: "audience", q: "How many followers do I have?", ph: ["how many followers", "followers do i have", "my followers", "my audience", "how big is my audience", "how many people follow me", "audience do i have"], g: [["followers", "audience"], ["my", "many", "big", "have", "got", "much"]], s: ["followers"],
-      a: (c) => {
-        if (!c.audTotal) return "No audience counts are on your record yet, so there is no follower total to show. Add your counts platform by platform in the audience stack on your Profile and they stack into one total; that total and your local share are what businesses rank by.";
-        const split = (c.audParts || []).length ? ` (${c.audParts.map((p) => `${p.label} ${Number(p.count).toLocaleString("en-US")}`).join(", ")})` : "";
-        return `You have ${Number(c.audTotal).toLocaleString("en-US")} followers counted across your platforms${split}.${c.localPct != null ? ` ${c.localPct}% of your audience is local to ${c.market || "your home market"}; that local share is the number businesses rank by, not follower count.` : " You have not reported your local audience share yet; it is the number businesses rank by."}`;
-      }, flow: "Finish my profile" },
-    { id: "localreach", q: "What is local reach?", ph: ["local reach", "local audience", "local percent", "local %"], g: [["local"], ["reach", "audience", "percent", "%", "share", "followers"]], s: ["reach"],
-      a: "Local reach is the share of your audience that actually lives in your market, applied to your audience size. It is the number businesses rank creators by on Magpie, not follower count. A smaller account whose people are all here can outrank a huge account whose followers are spread across the country.", flow: (c) => !c.profileComplete ? "Finish my profile" : null },
-    { id: "momentum", q: "How does Momentum work?", ph: ["momentum", "points", "earn points", "how does momentum"], g: [["momentum", "points"], ["how", "earn", "work", "get", "mean"]], s: ["momentum"],
-      a: "Momentum is points for doing the work well. Points order the list businesses see, so they are priority, not cash; they also raise your level, and higher levels see new offers earlier. The big earners: +20 for a post on time, +25 every 5 on-time posts in a row, +25 when a business runs your post as an ad, +10 for each review you write, +5 for a late post inside the week and +5 for reporting a post's numbers. Your profile earns too: photo +10, bio +5, neighborhood +5, local audience +5, audience stack +10, best work links +5 each up to 3. Invites pay +3 when someone joins from your link and +10 when they are approved, and approved referrals unlock badge bonuses up to +150.", flow: "Check my Momentum" },
-    { id: "tiers", q: "How do tiers work?", ph: ["tier", "neighbors", "locals", "headliners", "what tier"], g: [["tier", "neighbors", "locals", "headliners"], ["what", "how", "am i", "mean", "work", "level"]], s: ["tier", "headliners"],
-      a: "Magpie starts at 500 total followers across your platforms. Tiers come from your stacked audience, counted across all your platforms, and they set themselves. Neighbors is 500 to 2,000, Locals is 2,000 to 15,000, Headliners is 15,000 and up. Tier shapes which offers you are eligible for. Paid bookings at your own rate are open to every tier; paid campaigns are a Headliners extra.", flow: "Check my Momentum" },
-    { id: "visits", q: "How does a visit work, start to finish?", ph: ["visit work", "how does a visit", "visit code", "check in", "redeem", "how do visits work"], g: [["visit", "visits"], ["how", "work", "happen", "process", "code", "redeem"]], s: [],
-      a: "A business books you, or you apply to an offer and get picked. You receive a visit code; at the business, staff enter it to check you in. Then you post: one post + one story that shares the post, honest and disclosed. If anything goes wrong at the counter, the business can confirm your visit from their side instead.", flow: (c) => c.live ? "Add a post link" : null },
-    { id: "owe", q: "What do I owe after a visit?", ph: ["owe", "deliverable", "have to post", "after a visit", "what do i post"], g: [["owe", "deliver", "post", "required"], ["after", "what", "visit", "need"]], s: [],
-      a: "One post + one story that shares the post. Post honestly, in your own words: nobody can require a positive post or approve your words first, and every comped post gets disclosed, as the FTC requires. Keep the post live for at least 30 days.", flow: (c) => c.live ? "Add a post link" : null },
-    { id: "cantmake", q: "What if I can't make a visit?", ph: ["can't make", "cant make", "miss a visit", "running late", "cancel a visit", "reschedule", "something came up"], g: [["visit", "booking"], ["cancel", "miss", "late", "cant", "cannot", "reschedule", "sick", "emergency"]], s: [],
-      a: "Message the business in the app as early as you can; a heads-up before the visit is always better than silence. A visit you accept and skip costs Momentum points, and repeated no-shows can cost you your spot on the roster." },
-    { id: "licensing", q: "What is a license request?", ph: ["license request", "licensing", "license my post", "reuse my post", "license fee"], g: [["licens"], ["request", "what", "how", "fee", "approve", "work"]], s: ["licensing"],
-      a: "Licensing is how a business reuses a post you already made. They request a license at the fee you set, and you approve or decline each use. An approved license lets them repost it and run it as an ad for 90 days, starting the day you approve it and never longer. You keep 97% of the fee, and when the business runs your post as an ad, you earn +25 Momentum. A paid booking is different: its standard license is included automatically for 90 days from the post date, with nothing for you or the business to fill in. A request to extend past those 90 days comes to you the same way, at your listed fee, for your yes or no.", flow: (c) => c.live ? "See my wallet" : null },
-    { id: "adlabel", q: "My London post says ad label missing. What do I do?", ph: ["ad label", "ad label missing", "#ad", "london post not delivered", "post does not count as delivered"], g: [["ad", "label", "#ad"], ["missing", "fix", "what", "do", "count", "delivered", "london"]], s: ["ad label"],
-      a: "UK rules count a comped or paid London post as an ad, so the post must carry #ad up front. If the caption you submitted did not carry it, the visit is blocked as Ad label missing and does not count as delivered yet. The fix is on the visit card itself: open Visits, find the visit under Done, check the caption box (it starts with your disclosure line), and tap Confirm the ad label. The visit counts as delivered the moment the label is verified.", flow: (c) => c.live ? "Fix the ad label" : null },
-    { id: "postingterms", q: "What are posting terms on a paid booking?", ph: ["posting terms", "post by a date", "when is my post due", "paid post due", "special terms"], g: [["posting", "post"], ["terms", "due", "date", "when", "special"]], s: ["posting terms"],
-      a: "On a paid booking the business picks the posting terms before you accept: Standard (post within 7 days of the visit), Post by a specific date, or Special terms (a date window with a short note). The exact terms are on the offer and on your visit card, and accepting the booking accepts them. A paid visit follows those agreed terms, not the comped visit standards.", flow: (c) => c.live ? "Add a post link" : null },
-    { id: "ladder", q: "What happens if I post late, or never post?", ph: ["post late", "never post", "didn't post", "silent no-show", "strike", "removed", "paused", "late posts in a row"], g: [["post", "strike", "silent"], ["late", "never", "paused", "removed", "strike", "happens"]], s: ["late"],
-      a: "On comped visits: a late post inside the week still counts as delivered, with no on-time Momentum and a hit on your on-time record. Three late posts in a row pause new offers for 14 days. No post at one week pauses your account until the post lands. A redeemed visit that ends with no post and no word from you (no message to the business or to Magpie) is a silent no-show strike; two strikes remove you. And a comp you consumed with no post a month later makes the account no longer active. If something goes wrong, message the business in the app: a word from you is what keeps a miss from counting as silent." },
-    { id: "profilegate", q: "What do I need to finish my profile?", ph: ["finish my profile", "complete my profile", "profile complete", "businesses see me", "not showing up", "why can't businesses"], g: [["profile", "businesses", "roster"], ["finish", "complete", "need", "missing", "see", "visible", "showing"]], s: [],
-      a: (c) => {
-        let t = "Businesses only see creators with a finished profile, and approval is not the gate; a finished profile is. Finished means four things: your home city, an audience count above zero, at least one category, and your local audience share reported. A photo is not required, but it earns +10 Momentum and makes your card stronger.";
-        if (!c.profileComplete && c.missing && c.missing.length) t += " On yours, still missing: " + c.missing.join(", ") + ".";
-        return t;
-      }, flow: "Finish my profile" },
-    { id: "invites", q: "How do invites and referrals work?", ph: ["invite link", "referral", "invite a", "recruit", "invite friends", "invite other creators"], g: [["invit", "referral", "recruit", "link"], ["how", "work", "earn", "share", "get"]], s: ["referral"],
-      a: "Your invite link lives on your profile. When a creator joins through it, you earn +3 Momentum; when they are approved, +10. Approved referrals also climb the badge ladder: 1 approved referral is Connector with a +25 bonus, 3 is Super Connector +50, 5 is Roster Builder +75, 10 is City Lead +150. A milestone unlocks once that referral has delivered their first post.", flow: "Finish my profile" },
-    { id: "charter", q: "What is a Charter Creator?", ph: ["charter", "founding class", "early access", "24 hours before", "see offers first"], g: [["charter", "founding"], ["what", "mean", "perk", "get", "class"]], s: ["charter"],
-      a: "Charter Creators are the founding class: creators who finished their profile and were approved before their market launched. The seal is permanent. The headline perk: you see new paid offers 24 hours before everyone else once your market is live. Your Charter card is on your founding home, and your book-me page settings are on your Profile.", flow: "Finish my profile" },
-    { id: "bookme", q: "What is my book-me page?", ph: ["book-me", "book me page", "public page", "my page", "share my link"], g: [["page", "link"], ["public", "book", "share", "turn on", "my"]], s: [],
-      a: "Your book-me page is your public Magpie page at your profile link. Turn it on under Profile: it shows your handle, your local reach, your categories, and your featured posts, and nothing private. Signed-in businesses see your listed rate and book you inside Magpie. Businesses with a paid, active account can also see your social channels and message you in the app. Bookings that start on Magpie stay on Magpie.", flow: "Finish my profile" },
-    { id: "offers", q: "How do I get offers?", ph: ["get offers", "no offers", "offers yet", "find work", "get booked", "bookings", "get work"], g: [["offer", "offers", "booked", "work", "gigs", "jobs"], ["how", "get", "find", "none", "no", "why", "any"]], s: [],
-      a: (c) => {
-        let t = c.live ? "Businesses post offers and invite creators straight from the roster. Finished profiles with strong local reach get invited first. Applying is one tap, and your profile card is the application, so a finished profile is the whole game." : "Your city is building right now, and you're early. Offers start when it opens, and a market opens at 50 approved creators: approvals are the count that moves a city toward opening. Finishing yours now puts you first in line when it does: first pick goes to completed founding profiles.";
-        if (c.charter) t += " And as a Charter Creator, you see new paid offers 24 hours before everyone else" + (c.live ? "." : " once your market is live.");
-        return t;
-      }, flow: (c) => c.live ? "See offers near you" : "Finish my profile" },
-    { id: "reviews", q: "Do I review the business?", ph: ["review", "rating", "stars", "rate the business"], g: [["review", "rating", "stars"], ["how", "do i", "leave", "business", "write"]], s: ["review"],
-      a: "Yes. After a completed visit you review the business, any star rating you honestly give, and each review earns +10 Momentum. Businesses rate creators too, and your rating sits next to your points on your card." },
-    { id: "markets", q: "When does my market open?", ph: ["market open", "when does", "launch", "my city", "open in", "when will"], g: [["market", "city", "launch"], ["when", "open", "start", "live", "coming"]], s: [],
-      a: (c) => c.live ? "Your market is open, and offers are live now." : "Your market is a founding market, and you get an email the moment it opens. Being approved with a finished profile is what puts you on the roster when it does." },
-    { id: "delete-account", q: "How do I delete my account?", ph: ["delete my account", "delete account", "remove my account", "close my account", "erase my account", "delete my profile"], g: [["delete", "remove", "close", "erase"], ["account", "profile"]], s: [],
-      a: (c) => "Before you do: Magpie is free for creators, always. Keeping your account keeps your founding creator status, your Momentum, your referral link, and your place in line for offers when your market opens." + (c.live ? "" : " And one thing worth knowing plainly: your market has not launched yet, it is launching soon, and deleting now means losing your early, founding status in it. Signing back up later starts you over as new.") + " If you still want to go ahead: open Settings, then Account, and choose \"Delete my account\" at the bottom. That screen says exactly what goes (your profile, sign-in, public page, referral links and notification settings) and what happens to anything still in flight: pending applications are withdrawn, open offers and deals close, and bookings that have not happened yet are cancelled. You confirm by typing DELETE, so it cannot happen by accident." },
-    { id: "help", q: "How do I reach a person?", ph: ["password", "contact", "human", "support", "talk to someone", "change my email", "log out"], g: [["password", "email", "account", "contact", "support", "human", "help"], ["change", "reset", "forgot", "update", "talk", "reach"]], s: ["support"],
-      a: "Account basics like your password and notifications live under More, and your profile details live on your Profile. For anything a person needs to handle, email hello@magpielocal.com and a person answers." },
-  ];
-}
 
 // The matcher: phrase hits are strongest, then word-group hits,
 // then solo tokens. Longer words tolerate a one-letter typo.
 // Scores are compared across the whole bank; a clear winner
 // answers, anything murky falls back honestly with suggestions.
-function sigNorm(text) {
-  return " " + String(text || "").toLowerCase().replace(/can't/g, "cant").replace(/don't/g, "dont").replace(/won't/g, "wont").replace(/[^a-z0-9% ]+/g, " ").replace(/\s+/g, " ").trim() + " ";
-}
-function sigLev(a, b) {
-  if (Math.abs(a.length - b.length) > 1) return 2;
-  let d = 0;
-  const m = Math.min(a.length, b.length);
-  for (let i = 0; i < m; i++) if (a[i] !== b[i]) d++;
-  d += Math.abs(a.length - b.length);
-  return d;
-}
-function sigTokenHit(t, toks, variant) {
-  if (variant.includes(" ")) return t.includes(" " + variant + " ") ? 3 : 0;
-  if (t.includes(" " + variant + " ") || t.includes(" " + variant)) return 3;
-  if (variant.length >= 5) for (const tok of toks) if (tok.length >= 4 && sigLev(tok, variant) <= 1) return 2;
-  return 0;
-}
-function sigScoreTopic(topic, t, toks) {
-  let score = 0;
-  for (const p of topic.ph || []) { const np = p.replace(/can't/g, "cant").replace(/don't/g, "dont").replace(/won't/g, "wont"); if (t.includes(np)) score += 10; }
-  for (const group of topic.g || []) {
-    let best = 0;
-    for (const v of group) best = Math.max(best, sigTokenHit(t, toks, v));
-    score += best === 3 ? 4 : best === 2 ? 3 : 0;
-  }
-  for (const s of topic.s || []) if (sigTokenHit(t, toks, s)) score += 6;
-  return score;
-}
-function sigMatch(text, biz) {
-  const bank = sigBankFor(biz);
-  const t = sigNorm(text);
-  const toks = t.split(" ").filter(Boolean);
-  const scored = bank.map((topic, i) => ({ topic, i, score: sigScoreTopic(topic, t, toks) })).sort((a, b) => b.score - a.score || a.i - b.i);
-  const top = scored[0];
-  const second = scored[1];
-  if (top && top.score >= 8 && (!second || top.score > second.score || top.score >= 14)) return { topic: top.topic, score: top.score, scored };
-  return { topic: null, score: top ? top.score : 0, scored };
-}
 // SIGBANK-END (verify-sig extracts the bank + matcher between
 // the sigBankFor definition and this marker)
 
 // The straight answers accordion (Sig tab + Ask Sig sheet) reads
 // the same bank, so what Sig says in chat and what is listed can
 // never drift apart.
-function sigQaFor() {
-  const u = state.user;
-  if (!u) return [];
-  const ctx = sigCtx();
-  return sigBankFor(ctx.biz).map((topic) => ({ q: topic.q, keys: topic.ph || [], a: typeof topic.a === "function" ? topic.a(ctx) : topic.a }));
-}
 
-function sigFlowIndex(label) {
-  if (!label) return null;
-  const flows = sigFlowsFor();
-  const i = flows.findIndex((f) => f.label === label);
-  return i > -1 ? i : null;
-}
-function sigTopicReply(topic, ctx) {
-  const text = typeof topic.a === "function" ? topic.a(ctx) : topic.a;
-  const label = typeof topic.flow === "function" ? topic.flow(ctx) : topic.flow;
-  return { text, flow: sigFlowIndex(label) };
-}
-// Build -218 (Jeff's live walk, 2026-11-20): Maggie answers
+// Build -218 (Jeff's live walk, 2026-11-20): Sig answers
 // from the asker's own scoped state. A free-typed "What
 // should I do next?" from a creator with an unfinished
 // profile used to land on the canned "I don't know that one
@@ -8693,65 +7736,8 @@ function sigTopicReply(topic, ctx) {
 // open-items answer; the nextstep bank topics and the
 // fallback both speak from them, and neither invents
 // anything the context does not carry.
-function sigOpenItems218(c) {
-  const items = [];
-  if (!c) return items;
-  if (c.status === "pending") items.push("your application is still in review, and every applicant is owed an answer within 2 business days");
-  if (!c.biz && c.missing && c.missing.length) items.push(`your profile is still missing: ${c.missing.join(", ")}`);
-  if (!c.biz && !c.audTotal) items.push("no audience counts are on your record yet, so there is no follower total for businesses to rank");
-  if (!c.live && !c.national) items.push(`${c.market || "your market"} has not opened yet, so bookings have not started`);
-  if (c.biz && c.founding && !c.national) items.push("while your market is founding, offers save as drafts and nothing is sent to a creator before opening day");
-  return items;
-}
-function sigNextStepsText218(c) {
-  const items = sigOpenItems218(c);
-  if (!items.length) return "";
-  const head = items.length === 1 ? "Here is the one thing open on your account: " : "Here is what is open on your account: ";
-  let tail = "";
-  if (!c.biz && c.missing && c.missing.length) tail = " Finishing your profile is the next step: businesses only see finished profiles, and finished founding profiles get first pick when your market opens.";
-  else if (!c.live && !c.national) tail = " Nothing else is waiting on you; the moment your market opens, you get an email and everything you set up counts from day one.";
-  else if (c.status === "pending") tail = " There is nothing you need to send in the meantime.";
-  return head + items.join("; ") + "." + tail;
-}
-function sigFallbackReply(match, ctx) {
-  const near = (match.scored || []).filter((s) => s.score >= 4).slice(0, 3).map((s) => s.topic);
-  const c = ctx || sigCtx();
-  // Build -218: when the asker has live state, the fallback
-  // answers from it (open items, next steps) instead of
-  // deflecting. The canned line remains only for a genuinely
-  // unknown question from an account with nothing open.
-  const steps = sigNextStepsText218(c);
-  if (steps) {
-    const reply = { text: steps, suggest: [] };
-    if (near.length) {
-      reply.text += " If one of these is closer to what you meant, tap it and I will tell you straight. For anything else, hello@magpielocal.com reaches a person.";
-      reply.suggest = near.map((topic) => topic.q);
-    }
-    return reply;
-  }
-  // Maggie Rebuild v1 (Jeff, 2026-11-07): the canned
-  // deflection is retired. A genuine unknown gets an honest
-  // plain answer and a useful offer, in her voice.
-  const reply = { text: "I don't know that one yet.", suggest: [] };
-  if (near.length) {
-    reply.text += " The closest things I can answer are right here; tap one and I will tell you straight. For anything else, hello@magpielocal.com reaches a person.";
-    reply.suggest = near.map((topic) => topic.q);
-  } else {
-    reply.text += " What I can answer: how Magpie works, what things cost, your own numbers, and the next step on anything you are setting up. For anything else, hello@magpielocal.com reaches a person.";
-  }
-  return reply;
-}
 // The bank route: Sig's offline brain. Also used to pick the
 // walk-to button under an AI answer.
-function sigRouteAsk(text) {
-  const ctx = sigCtx();
-  const match = sigMatch(text, ctx.biz);
-  if (match.topic) return sigTopicReply(match.topic, ctx);
-  const t = sigNorm(text);
-  const flows = sigFlowsFor();
-  for (let i = 0; i < flows.length; i++) if (flows[i].keys.some((k) => t.includes(k))) return { text: `That lives under "${flows[i].label}". One tap takes you there.`, flow: i };
-  return sigFallbackReply(match, ctx);
-}
 // Ask Sig: the server first (Build -69: its live-data brain
 // answers factual questions straight from the records with
 // source "data"; the real AI, canon-grounded and fed the same
@@ -8763,75 +7749,6 @@ function sigRouteAsk(text) {
 // Admin keys point only at the console's own record tabs, so
 // the console stays read-only: the walk never edits a record
 // and never lands on someone else's surface.
-function sigLinkGo(dest) {
-  // Build -102: a same-origin path dest (a public roster page)
-  // opens as a page, in a new tab so the dashboard stays put.
-  if (typeof dest === "string" && dest.startsWith("/roster/")) { window.open(dest, "_blank", "noopener"); return false; }
-  switch (dest) {
-    case "biz-home": return go("dashboard", "Home");
-    case "biz-results": return go("dashboard", "Analytics");
-    case "biz-applicants": state.offersSeg = "applicants"; return go("dashboard", "My Offers");
-    case "biz-offers": return go("dashboard", "My Offers");
-    case "biz-setup": return go("dashboard", "Campaign Setup");
-    case "biz-drafts": state.offersSeg = "drafts"; return go("dashboard", "My Offers");
-    case "biz-discover": return go("dashboard", "Discover");
-    case "biz-visits": return go("dashboard", "Visits & Posts");
-    case "biz-regulars": return go("dashboard", "Regulars");
-    case "biz-profile": return go("dashboard", "Profile");
-    case "biz-content": return go("dashboard", "Content");
-    case "cr-numbers": return go("dashboard", "Numbers");
-    case "cr-momentum": return go("dashboard", "Momentum");
-    case "cr-offers": return go("dashboard", "Offers");
-    case "cr-offers-applied": state.crOffersSeg = "applied"; return go("dashboard", "Offers");
-    case "cr-offers-invited": state.crOffersSeg = "invited"; return go("dashboard", "Offers");
-    case "cr-visits": state.visitsSeg = "needs"; return go("dashboard", "My Visits");
-    case "cr-visits-done": state.visitsSeg = "done"; return go("dashboard", "My Visits");
-    case "cr-earnings": return go("dashboard", "Earnings");
-    // Build -125: Sig names the Wallet now; the deep links
-    // follow the new names to the same screens.
-    case "cr-wallet": return go("dashboard", "Earnings");
-    case "biz-wallet": return go("dashboard", "Plan");
-    case "biz-wallet-bookings": state.bizWalletSeg125 = "bookings"; return go("dashboard", "Plan");
-    case "biz-wallet-receipts": state.bizWalletSeg125 = "receipts"; return go("dashboard", "Plan");
-    case "partner-wallet": return go("dashboard", "Earnings");
-    case "admin-wallet": ccTab = "money"; astView = "revenue"; return go("dashboard", "Stats");
-    case "admin-creators": return go("dashboard", "Creators");
-    case "cr-settings": state.openDeleteAccount = false; return go("dashboard", "Settings");
-    case "biz-settings": state.openDeleteAccount = false; return go("dashboard", "Settings");
-    case "cr-terms": window.open("https://magpielocal.com/creator-terms.html", "_blank", "noopener"); return false;
-    case "cr-profile": return go("dashboard", "Profile");
-    // Build -342: Getting Started step walks land on the exact
-    // Profile section where the step is done (the earn-row deep
-    // link mechanics: go, then scroll/focus when ready).
-    case "cr-ob-photo": go("dashboard", "Profile"); earnScrollWhenReady("p-gallery"); return false;
-    case "cr-ob-markets": go("dashboard", "Profile"); earnFocusWhenReady(["p-market"], null, false); return false;
-    case "cr-ob-audience": go("dashboard", "Profile"); earnFocusWhenReady(EARN_STACK_IDS, null, true); return false;
-    case "cr-ob-connect": go("dashboard", "Profile"); earnScrollWhenReady("connected-accounts"); return false;
-    case "cr-ob-rates": go("dashboard", "Profile"); earnFocusWhenReady(["lane-rate", "lane-controls"], null, false); return false;
-    case "cr-ob-payout": go("dashboard", "Profile"); earnScrollWhenReady("lane-controls"); return false;
-    // Build -383: the notifications Getting started steps land
-    // on the exact editor field each step is finished in.
-    case "cr-ob-handles": go("dashboard", "Profile"); earnFocusWhenReady(["p-handle", "p-tiktok"], null, false); return false;
-    case "cr-ob-languages": go("dashboard", "Profile"); earnScrollWhenReady("p-langpick"); return false;
-    case "cr-ob-topics": go("dashboard", "Profile"); earnScrollWhenReady("p-cat-all"); return false;
-    case "cr-ob-about": go("dashboard", "Profile"); earnFocusWhenReady(["p-bio"], null, false); return false;
-    case "cr-ob-neighborhood": go("dashboard", "Profile"); earnFocusWhenReady(["p-neighborhood"], null, false); return false;
-    case "cr-ob-avgviews": go("dashboard", "Profile"); earnFocusWhenReady(["p-avgviews"], null, false); return false;
-    case "admin-applications": return go("dashboard", "Applications");
-    case "admin-businesses": ccTab = "businesses"; astView = "businesses"; return go("dashboard", "Stats");
-    case "admin-partners": return go("dashboard", "Partners");
-    case "admin-compliance": return go("dashboard", "Compliance");
-    case "admin-markets": return go("dashboard", "Markets");
-    // Partner Sig walks (Build -106): the partner shell's own
-    // tabs, and the Impact Portal's Report.
-    case "partner-earnings": return go("dashboard", "Earnings");
-    case "partner-links": return go("dashboard", "Links");
-    case "partner-markets": return go("dashboard", "Markets");
-    case "partner-team": return go("dashboard", "Team");
-    case "pilot-report": return go("dashboard", "Report");
-    default: return false;
-  }
-}
 
 // The Sig home chips are built server-side from fixed label
 // templates (sigdata buildHomeState), so a chip's walk is
@@ -8839,357 +7756,20 @@ function sigLinkGo(dest) {
 // set, a view of your own numbers) navigate; pure status chips
 // (founding list, market live) and the bare visits-left count
 // stay plain text.
-function sigChipDest(label) {
-  const t = " " + String(label || "").toLowerCase() + " ";
-  // Build -140: the geography prompts land on the Profile
-  // fields themselves. Checked first: their text also carries
-  // the word Momentum, which would otherwise route to the
-  // Momentum tab instead of the fields.
-  if (t.includes("under-counted")) return "cr-profile";
-  if (t.includes("no local % yet")) return "cr-profile";
-  if (t.includes("pack is final")) return "partner-earnings";
-  if (t.includes("end-of-pilot pack")) return "pilot-report";
-  if (t.includes("through your links")) return "partner-markets";
-  if (t.includes("accrued and owed")) return "partner-earnings";
-  if (t.includes("london race")) return "partner-markets";
-  if (t.includes("hasn't accepted their invite")) return "partner-team";
-  if (t.includes("square register")) return "biz-home";
-  if (t.includes("left to set up")) return "biz-home";
-  if (t.includes("first campaign")) return "biz-setup";
-  if (t.includes("visits unused")) return "biz-setup";
-  if (t.includes("applicants waiting")) return "biz-applicants";
-  if (t.includes("draft")) return "biz-drafts";
-  if (t.includes("offers live")) return "biz-offers";
-  if (t.includes("posts live")) return "biz-content";
-  if (t.includes("ending soon")) return "biz-content";
-  if (t.includes("book again")) return "biz-regulars";
-  if (t.includes("standing hours")) return "biz-profile";
-  if (t.includes("receipt is ready")) return "biz-results";
-  if (t.includes("roster")) return "biz-discover";
-  if (t.includes("set up payouts")) return "cr-profile";
-  if (t.includes("rate card")) return "cr-profile";
-  if (t.includes("connect instagram")) return "cr-profile";
-  if (t.includes("lower local share")) return "cr-profile";
-  if (t.includes("audience verified in")) return "cr-profile";
-  if (t.includes("invite")) return "cr-offers-invited";
-  if (t.includes("offers waiting")) return "cr-offers";
-  if (t.includes("posts owed")) return "cr-visits";
-  if (t.includes("applications waiting")) return "cr-offers-applied";
-  if (t.includes("license")) return "cr-earnings";
-  if (t.includes("momentum")) return "cr-momentum";
-  if (t.includes("profile")) return "cr-profile";
-  return null;
-}
 
-let sigSetupGuide342 = false;
-async function sigAsk(text, opts342) {
-  const ctx = sigCtx();
-  const isAdmin = !!state.user && state.user.role === "admin";
-  const history = (state.sigThread || []).filter((turn) => !turn.pending && (turn.who === "user" || turn.who === "sig")).map((turn) => ({ who: turn.who, text: turn.text }));
-  const guide342 = !!((opts342 && opts342.setupGuide) || sigSetupGuide342);
-  sigSetupGuide342 = false;
-  if (history.length && history[history.length - 1].who === "user" && history[history.length - 1].text === text) history.pop();
-  try {
-    const data = await Promise.race([
-      api("POST", "/sig/ask", { q: text, history, ...(guide342 ? { setupGuide: true } : {}) }),
-      new Promise((_, reject) => setTimeout(() => reject(new Error("sig timeout")), 10000)),
-    ]);
-    if (data && (data.source === "ai" || data.source === "data") && data.text) {
-      // Admin: the business/creator walk-to flow picker below
-      // never applies to the console: no button into someone
-      // else's surface. Build -81: a data answer may carry its
-      // own link, and admin links point only at the console's
-      // own record tabs (Applications, Partners, Compliance),
-      // so the console Sig stays read-only: the walk opens the
-      // queue, it never edits it. The admin fallback bank
-      // answers instead of the creator bank when the AI cannot.
-      if (isAdmin) return { text: data.text, flow: null, link: data.link || null, suggest: data.suggest || [] };
-      // Partner + funder Sig (Build -106) is scoped answers
-      // only: no business/creator flow matching ever attaches
-      // to a partner answer; the answer's own link is the walk.
-      if (state.user && (state.user.role === "partner" || state.user.role === "pilot_partner")) return { text: data.text, flow: null, link: data.link || null, action: data.action || null, suggest: data.suggest || [] };
-      const match = sigMatch(text, ctx.biz);
-      let flow = null;
-      if (match.topic) {
-        const label = typeof match.topic.flow === "function" ? match.topic.flow(ctx) : match.topic.flow;
-        flow = sigFlowIndex(label);
-      }
-      // Build -131: a clarify answer's tappable options ride
-      // through as suggest chips, same as the bank's.
-      // Maggie Real-AI: an AI answer that ran the discover
-      // tool carries the ranked cards + the resolved brief;
-      // they ride through so the turn renders Find's exact
-      // cards (sigAskSubmit attaches them like a B2 run).
-      return { text: data.text, flow, link: data.link || null, suggest: data.suggest || [], cards: Array.isArray(data.cards) && data.cards.length ? data.cards : null, matchBrief: data.matchBrief || null };
-    }
-  } catch (e) { /* the bank answers instead */ }
-  if (state.user && state.user.role === "partner") return { text: "I cannot reach your numbers right now. Everything is still on your tabs: Wallet for money and packs, Markets for the funnel, Links for your claim links.", flow: null, link: null };
-  if (state.user && state.user.role === "pilot_partner") return { text: "I cannot reach your pilot's numbers right now. The Overview and Report tabs still hold everything, including the downloadable pack.", flow: null, link: null };
-  return isAdmin ? sigAdminRouteAsk(text) : sigRouteAsk(text);
-}
-function sigThreadHtml() {
-  const flows = sigFlowsFor();
-  // Operator chips render ONLY on the newest turn that carries
-  // them: an old step's buttons staying live would let a stray
-  // tap rewind or corrupt the active flow. One live step at a
-  // time, like every other chat surface.
-  const turns = state.sigThread || [];
-  let lastActionTurn = -1;
-  turns.forEach((t, i) => { if (t.who !== "user" && (t.actions || []).length) lastActionTurn = i; });
-  return turns.map((turn, ti) => turn.who === "user"
-    ? `<div class="sig-turn user"><div class="sig-bub">${esc(turn.text)}</div></div>`
-    : `<div class="sig-turn sig"><span class="sig-turn-ava">${turn.pending ? sigAvatarHtml("think") : turn.talk ? sigAvatarHtml("talk") : SIG_AVATAR_HTML}</span><div class="sig-bub">${esc(turn.text)}${turn.pending ? `<span class="sig-typing" aria-hidden="true"><i></i><i></i><i></i></span>` : ""}${turn.cardKind ? sigCardsHtmlFor(turn, ti) : ""}${turn.flow != null && flows[turn.flow] ? `<button type="button" class="btn small-btn sig-turn-act" data-sigflow="${turn.flow}">${esc(flows[turn.flow].label)}</button>` : ""}${(turn.suggest || []).map((q) => `<button type="button" class="btn small-btn sig-turn-act" data-sigask="${esc(q)}">${esc(q)}</button>`).join("")}${ti === lastActionTurn ? (turn.actions || []).map((a, ai) => `<button type="button" class="btn small-btn sig-turn-act${a.primary ? "" : " ghost"}" data-opact="${ti}:${ai}">${esc(a.label)}</button>`).join("") : ""}</div></div>`).join("");
-}
-// Maggie Real-AI: attach an AI answer's discover cards to a
+// Sig Real-AI: attach an AI answer's discover cards to a
 // chat turn, in Find's exact card language and with the same
 // per-card actions a B2 run builds (Invite starts the
 // pick-first offer flow — Book when the brief scored them —
 // Save is the favorites toggle). Match order and the Top
 // match tag follow the resolved brief, exactly as B2 does
 // it. Shared by the Sig tab thread and the home chat box.
-function sigAiCardsAttach(turn, reply) {
-  if (!reply || !reply.cards || !reply.cards.length) return;
-  const cards = reply.cards.slice();
-  const matchMode = !!(reply.matchBrief && cards.some((c) => c.match && typeof c.match.score === "number"));
-  if (matchMode) {
-    cards.sort((a, b) => (((b.matchScore != null ? b.matchScore : b.match.score) || 0) - ((a.matchScore != null ? a.matchScore : a.match.score) || 0)) || (sigLocalPct(b) - sigLocalPct(a)) || ((Number(b.totalAudience) || 0) - (Number(a.totalAudience) || 0)));
-    if (cards.length) cards[0].__topMatch = true;
-  }
-  const top = cards.slice(0, 5);
-  state.sigOpData = { cards, universities: [] };
-  turn.cardKind = "creators";
-  turn.cards = top.map((c) => ({ c }));
-  turn.cardActs = top.map((c) => ({
-    invite: () => sigOpPick(`${ST("Invite", "Invitar")} @${(c.profile || {}).handle || ""}`, async () => {
-      state.sigFlow = null;
-      sigB1Start({ creatorId: c.userId, creatorName: c.name, creatorRate: (c.profile || {}).paidRate || null, creatorTier: (c.profile || {}).tierBand || null, sourceBrief: sigBriefArg(reply.matchBrief) });
-    }),
-    save: async () => {
-      try { const r = await api("POST", "/favorites", { creatorId: c.userId }); c.isFavorite = !!r.isFavorite; }
-      catch (e) { sigOpSay(e.message, sigOpHomeActions()); }
-    },
-  }));
-}
-async function sigAskSubmit(ev) {
-  if (ev) ev.preventDefault();
-  const input = document.getElementById("sig-ask-input");
-  const text = input ? input.value.trim() : "";
-  if (!text) return false;
-  // Sig Operator routing (Jeff, 2026-10-28): an active flow
-  // consumes the message first; then action intents; only then
-  // does the question path (AI, then the canon bank) run. The
-  // operator never writes anything before a plain summary and
-  // an explicit yes.
-  if (typeof sigOpTry === "function" && (await sigOpTry(text))) {
-    if (input) input.value = "";
-    return false;
-  }
-  state.sigThread = state.sigThread || [];
-  state.sigThread.push({ who: "user", text });
-  const pending = { who: "sig", text: "One sec.", flow: null, pending: true };
-  state.sigThread.push(pending);
-  if (input) input.value = "";
-  const paint = () => {
-    const host = document.getElementById("sig-thread");
-    if (host) { host.innerHTML = sigThreadHtml(); wireSigThread(host); host.scrollTop = host.scrollHeight; }
-    const anyPending = state.sigThread.some((t) => t.pending);
-    const anyTalk = state.sigThread.some((t) => t.talk);
-    const presText = document.querySelector("[data-sig-presence-text]");
-    const presSub = document.querySelector("[data-sig-presence-sub]");
-    const heroAva = document.querySelector("[data-sig-hero-media]");
-    const dot = document.querySelector("[data-sig-presence-dot]");
-    if (presText) presText.textContent = anyPending ? "Thinking" : anyTalk ? "Talking" : "Ready";
-    if (presSub) presSub.textContent = anyPending ? "Lining up a straight answer." : anyTalk ? "Answering now." : "Listening. Your queue is in order.";
-    if (dot) dot.classList.toggle("thinking", anyPending);
-    if (heroAva) sigHeroSet(anyPending ? "think" : anyTalk ? "talk" : "idle");
-  };
-  paint();
-  const reply = await sigAsk(text);
-  pending.text = reply.text;
-  pending.flow = reply.flow != null ? reply.flow : null;
-  // Build -81: a data answer that shows records carries its
-  // walk as this turn's action (rendered like an operator
-  // action while the turn is the newest action-bearing one).
-  if (reply.link && reply.link.dest && reply.link.label) {
-    const dest = reply.link.dest;
-    pending.actions = [{ label: reply.link.label, primary: true, run: async () => sigLinkGo(dest) }];
-  }
-  // Team seats (Build -107): a confirm-first action rides a
-  // scoped partner/funder answer. Nothing has happened yet;
-  // the button is the confirmation, and the team endpoint
-  // re-checks every fence when it is tapped.
-  if (reply.action && reply.action.type) {
-    const act = reply.action;
-    pending.actions = [{
-      label: act.label || "Confirm",
-      primary: true,
-      run: async () => {
-        try {
-          if (act.type === "team_invite") {
-            const r = await api("POST", "/partner/team/invite", act.payload || {});
-            sigOpSay(r && r.emailSent === false ? "Done, the seat is created, but the invite email did not go out. Resend it from the Team view." : `Done. The invite is on its way to ${(act.payload || {}).email || "them"}; the seat shows on your Team view right away.`);
-          } else if (act.type === "team_revoke") {
-            await api("POST", "/partner/team/revoke", act.payload || {});
-            sigOpSay("Done. That seat is revoked: their access ends on their next request, and everything they brought in stays credited.");
-          }
-        } catch (e) {
-          sigOpSay(`That did not go through: ${e.message}`);
-        }
-        sigOpPaint();
-      },
-    }];
-  }
-  pending.suggest = reply.suggest || [];
-  // Maggie Real-AI: cards from the AI's discover run render
-  // on this turn in Find's exact card language.
-  sigAiCardsAttach(pending, reply);
-  delete pending.pending;
-  pending.talk = true;
-  paint();
-  setTimeout(() => { pending.talk = false; paint(); }, 2000);
-  const inp2 = document.getElementById("sig-ask-input");
-  if (inp2) inp2.focus();
-  return false;
-}
-function wireSigThread(root) {
-  if (!root) return;
-  root.querySelectorAll("[data-sigflow]").forEach((btn) => {
-    btn.onclick = () => { const f = sigFlowsFor()[Number(btn.getAttribute("data-sigflow"))]; if (f && f.act) { closeSigSheet137(); f.act(); } };
-  });
-  root.querySelectorAll("[data-sigask]").forEach((btn) => {
-    btn.onclick = () => { const input = document.getElementById("sig-ask-input"); if (input) input.value = btn.getAttribute("data-sigask"); sigAskSubmit(); };
-  });
-  // Sig result cards (Build -78): a results turn carries card
-  // descriptors plus per-card action closures (Invite / Save,
-  // Apply / Pass). Unlike flow chips, card buttons stay live on
-  // their own turn: they act on real records, not on a flow
-  // step, so an older result card can still be used after the
-  // conversation moves on. The handlers repaint the thread.
-  root.querySelectorAll("[data-sigcard]").forEach((btn) => {
-    btn.onclick = async () => {
-      const parts = btn.getAttribute("data-sigcard").split(":");
-      const turn = (state.sigThread || [])[Number(parts[0])];
-      const acts = turn && turn.cardActs && turn.cardActs[Number(parts[1])];
-      const fn = acts && acts[parts[2]];
-      if (typeof fn !== "function") return;
-      btn.disabled = true;
-      try { await fn(); } catch (e) { /* card handlers surface their own errors as turns */ }
-      if (typeof sigOpPaint === "function") sigOpPaint();
-    };
-  });
-  // Build -81: a creator card's body (photo, name, stats) is
-  // the walk to that creator's full profile, the same
-  // destination a Discover tap opens. Invite and Save are
-  // buttons inside the card and keep their own tap: a click
-  // that lands on one never navigates. Demo cards ride the
-  // same path: openCreatorProfile is the Discover door, with
-  // its fencing, exactly as tapped there.
-  root.querySelectorAll("[data-sigprofile]").forEach((el) => {
-    el.onclick = (ev) => {
-      if (ev.target.closest("[data-sigcard]")) return;
-      const uid = el.getAttribute("data-sigprofile");
-      if (uid) openCreatorProfile(uid);
-    };
-  });
-  // Build -81: an offer card's body opens the offer's home:
-  // the creator Offers tab, on the Invited segment for a
-  // direct invite. Apply/Accept and Pass keep their own tap.
-  root.querySelectorAll("[data-sigoffer]").forEach((el) => {
-    el.onclick = (ev) => {
-      if (ev.target.closest("[data-sigcard]")) return;
-      // Build -134: an open offer's home is Find Offers (the
-      // Mirror); a direct invite's home stays the Offers tab's
-      // Invited segment.
-      if (el.getAttribute("data-sigoffer") === "accept") { state.crOffersSeg = "invited"; go("dashboard", "Offers"); }
-      else go("dashboard", "Find Offers");
-    };
-  });
-  // Sig Operator action chips: a turn's actions are closures
-  // held in memory with the thread (session-only, like the
-  // thread itself). A tap runs the step; the flow repaints.
-  root.querySelectorAll("[data-opact]").forEach((btn) => {
-    btn.onclick = async () => {
-      const parts = btn.getAttribute("data-opact").split(":");
-      const turn = (state.sigThread || [])[Number(parts[0])];
-      const act = turn && turn.actions && turn.actions[Number(parts[1])];
-      if (!act || typeof act.run !== "function") return;
-      btn.disabled = true;
-      try { await act.run(); } catch (e) { /* flows surface their own errors as turns */ }
-      if (typeof sigOpPaint === "function") sigOpPaint();
-    };
-  });
-}
 
 // The Sig tab (V4.1): Sig's whole surface as a destination —
 // the same queue Home shows (same items, same actions), the
 // conversation with its chat input, the guided flows and the
 // straight answers. One Sig, one queue, one thread; Home's
 // field and this tab are two doors into it.
-function renderSigTab() {
-  const el = document.getElementById("tab-body");
-  if (!el) return;
-  const items = state.sigQueue || [];
-  const links = state.sigQueueLinks || [];
-  const flows = sigFlowsFor();
-  const qa = (item) => `<details class="help-qa"><summary>${esc(item.q)}</summary><p class="small">${esc(item.a)}</p></details>`;
-  const anyPending = (state.sigThread || []).some((t) => t.pending);
-  const anyTalk = (state.sigThread || []).some((t) => t.talk);
-  const presence = anyPending ? "Thinking" : anyTalk ? "Talking" : "Ready";
-  const presenceSub = anyPending ? "Lining up a straight answer." : anyTalk ? "Answering now." : "Listening. Your queue is in order.";
-  const queueHtml = sigQueueHtml(items, { links, speaker: true });
-  el.innerHTML = `
-  <section class="sig-hero" aria-label="Maggie">
-    <div class="sig-hero-ava">${sigHeroMediaHtml()}</div>
-    <div class="sig-hero-copy">
-      <div class="sig-hero-kicker">Your guide</div>
-      <h2>Maggie</h2>
-      <div class="sig-presence"><span class="sig-live-dot${anyPending ? " thinking" : ""}" data-sig-presence-dot></span><strong data-sig-presence-text>${presence}</strong><span data-sig-presence-sub>${presenceSub}</span></div>
-      <p>Ask in plain words, or tell me to do it: campaigns, people, numbers, right here. I keep the queue in order, and I confirm before anything is saved.</p>
-    </div>
-  </section>
-  ${state.user && state.user.role !== "admin" ? `<div class="sig-home" id="sig-home">
-    <div class="sig-home-greet" id="sig-home-greet"></div>
-    <div class="sig-home-chips" id="sig-home-chips"><span class="sig-chip is-quiet">${ST("Loading your numbers…", "Cargando tus números…")}</span></div>
-  </div>` : ""}
-  <div id="sig-queue-host">${queueHtml}</div>
-  ${state.user && state.user.role !== "admin" ? promptSlotHtml() : ""}
-  ${state.user && state.user.role === "business" ? sigBizStartersHtml(state.user) : ""}
-  ${state.user && state.user.role === "creator" ? sigCreatorStartersHtml() : ""}
-  <div class="sig-chat">
-    <div class="sig-chat-head"><div><div class="sig-chat-title">Conversation</div><div class="muted small">Straight answers and real actions, with the next step attached. Nothing posts, sends, or saves until you confirm a plain summary.</div></div>${anyPending ? `<span class="sig-typing" aria-hidden="true"><i></i><i></i><i></i></span>` : ""}</div>
-    <div id="sig-thread" class="sig-thread">${sigThreadHtml() || `<div class="sig-turn sig"><span class="sig-turn-ava">${SIG_AVATAR_HTML}</span><div class="sig-bub">${state.user && state.user.role === "business" ? "Ask me anything about how Magpie works for your business, or tell me to do something: draft a campaign, find creators, set your staff PIN. I confirm before anything is saved." : state.user && state.user.role === "creator" ? "Ask me anything about how Magpie works for creators: how visits and points run, what you earn, when your market opens. Or tell me to do something: find offers, finish your profile, show your numbers. I confirm before anything is saved." : "Ask me anything about how Magpie works, or tell me to do something. I confirm before anything is saved."}</div></div>`}</div>
-    <form class="sig-ask-form" onsubmit="return sigAskSubmit(event)">
-      <input id="sig-ask-input" type="text" placeholder="Ask Maggie anything" autocomplete="off" aria-label="Ask Maggie anything">
-      <button class="btn" type="submit">Ask</button>
-    </form>
-  </div>
-  <h3 style="margin:22px 0 6px">${esc(ST("What Maggie can do", "Lo que Maggie puede hacer"))}</h3>
-  <div class="sig-panel">
-    ${sigOpCapabilities().map((c) => `<div class="sheet-row" style="cursor:default"><span>${esc(c)}</span></div>`).join("")}
-    <div style="padding:10px 2px 2px;display:flex;gap:8px;flex-wrap:wrap">${sigOpHomeActions().map((a, i) => `<button type="button" class="btn small-btn" data-opstart="${i}">${esc(a.label)}</button>`).join("")}</div>
-  </div>
-  <h3 style="margin:22px 0 6px">Things Maggie can walk you to</h3>
-  <div class="sig-panel">
-    ${flows.map((f, i) => `<button type="button" class="sheet-row ask-flow" data-flow="${i}"><span>${esc(f.label)}</span><span class="ask-chev">›</span></button>`).join("")}
-  </div>
-  <h3 style="margin:22px 0 2px">Straight answers</h3>
-  ${sigQaFor().map(qa).join("")}`;
-  wireSigQueue(el, items, links);
-  wireSigThread(el);
-  if (state.user && state.user.role !== "admin") { loadSigHome(); loadPromptSlot(); }
-  if (!anyPending && !anyTalk && sigQueueBeat) { const beat = sigQueueBeat; sigQueueBeat = ""; sigHeroSet(beat); }
-  else sigHeroSet(anyPending ? "think" : anyTalk ? "talk" : "idle");
-  el.querySelectorAll("[data-flow]").forEach((btn) => {
-    btn.onclick = () => { const f = flows[Number(btn.getAttribute("data-flow"))]; if (f && f.act) f.act(); };
-  });
-  el.querySelectorAll("[data-opstart]").forEach((btn) => {
-    btn.onclick = async () => { const a = sigOpHomeActions()[Number(btn.getAttribute("data-opstart"))]; if (a && a.run) { btn.disabled = true; try { await a.run(); } catch (e) { /* flows surface errors as turns */ } } };
-  });
-  if (state.sigFocusAsk) {
-    state.sigFocusAsk = false;
-    setTimeout(() => { const i = document.getElementById("sig-ask-input"); if (i) i.focus(); }, 60);
-  }
-}
 
 // Business starters (Build -68, Jeff: Sig front and center,
 // focused on what a business would want and need): the five
@@ -9197,115 +7777,19 @@ function renderSigTab() {
 // Questions route through the same ask path a typed question
 // takes; the campaign chip starts the same B1 flow the home
 // action starts.
-function sigBizStartersHtml(u) {
-  const place = foundingBizPlace(u);
-  return `<div class="sig-starters" style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0">
-    <button type="button" class="rchip" onclick="return sigBizStarterCampaign()">Draft my first campaign</button>
-    <button type="button" class="rchip" onclick="return sigBizStarterFind()">Find creators near me</button>
-    <button type="button" class="rchip" onclick="return sigBizStarterAsk('What does my plan include?')">What does my plan include?</button>
-    <button type="button" class="rchip" onclick="return sigBizStarterAsk('How will my results be counted?')">How will my results be counted?</button>
-    <button type="button" class="rchip" onclick="return sigBizStarterAsk('What happens when ${esc(place)} opens?')">What happens when ${esc(place)} opens?</button>
-  </div>`;
-}
-function sigBizStarterCampaign() {
-  sigB1Start();
-  sigOpPaint();
-  return false;
-}
 // Sig home state (Build -78): the tab opens the way the
 // benchmark does — a greeting, the asker's real live state as
 // chips, and "where should we pick up?" The numbers come from
 // GET /sig/home, which the server builds from the same sigdata
 // fact sheet the answers come from; the client never counts
 // anything itself here.
-async function loadSigHome() {
-  const host = document.getElementById("sig-home");
-  if (!host) return;
-  let d = null;
-  try { d = await api("GET", "/sig/home"); } catch (e) { d = null; }
-  const greetEl = document.getElementById("sig-home-greet");
-  const chipsEl = document.getElementById("sig-home-chips");
-  if (!greetEl || !chipsEl) return;
-  if (!d) { chipsEl.innerHTML = ""; return; }
-  state.sigHome = d;
-  const hour = localHourNow();
-  const day = hour < 12 ? ST("Good morning", "Buenos días") : hour < 18 ? ST("Good afternoon", "Buenas tardes") : ST("Good evening", "Buenas noches");
-  const name = d.displayName || "";
-  greetEl.innerHTML = `<div class="sig-home-h">${esc(day)}${name ? `, ${esc(name)}` : ""}.</div><div class="sig-home-sub">${ST("Where should we pick up?", "¿Por dónde seguimos?")}</div>`;
-  chipsEl.innerHTML = (d.chips && d.chips.length)
-    ? d.chips.map((c) => { const dest = sigChipDest(c); return dest ? `<button type="button" class="sig-chip sig-chip-link" data-sigchip="${dest}">${esc(c)}</button>` : `<span class="sig-chip">${esc(c)}</span>`; }).join("")
-    : `<span class="sig-chip is-quiet">${ST("All quiet right now", "Todo tranquilo por ahora")}</span>`;
-  chipsEl.querySelectorAll("[data-sigchip]").forEach((el) => el.addEventListener("click", () => sigLinkGo(el.getAttribute("data-sigchip"))));
-}
 // "Find creators near me" runs the search right here in Sig
 // (Build -78): same ranked cards a typed request gets, no
 // detour through Discover.
-function sigBizStarterFind() {
-  (async () => { sigB2FlowStart(); await sigB2Run({}); sigOpPaint(); })();
-  return false;
-}
 // Creator pick-up starters (Build -78): the creator mirror of
 // the business chips — the four jobs a creator opens Sig for,
 // each running its real flow in the thread.
-function sigCreatorStartersHtml() {
-  return `<div class="sig-starters" style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0">
-    <button type="button" class="rchip" onclick="return sigCreatorStarter('offers')">${ST("Find offers for me", "Buscar ofertas para mí")}</button>
-    <button type="button" class="rchip" onclick="return sigCreatorStarter('finish')">${ST("Finish my profile", "Terminar mi perfil")}</button>
-    <button type="button" class="rchip" onclick="return sigCreatorStarter('earn')">${ST("How do I earn more?", "¿Cómo gano más?")}</button>
-    <button type="button" class="rchip" onclick="return sigCreatorStarter('numbers')">${ST("How am I doing?", "¿Cómo voy?")}</button>
-  </div>`;
-}
-function sigCreatorStarter(kind) {
-  (async () => {
-    if (kind === "offers") await sigC1Start();
-    else if (kind === "finish") await sigC2Start();
-    else if (kind === "earn") await sigC5Run();
-    else await sigC3Run();
-    sigOpPaint();
-  })();
-  return false;
-}
-function sigBizStarterAsk(text) {
-  const input = document.getElementById("sig-ask-input");
-  if (input) input.value = text;
-  return sigAskSubmit({ preventDefault: () => {} });
-}
 
-function openAgentSheet() {
-  // Ask Sig (V3, spec §4.1): guided flows that walk you to the
-  // exact screen, plus straight answers from Magpie's locked
-  // facts. This sheet stays a walk-to surface; the operator
-  // (Sig doing the doing, confirm-first) lives on the Sig tab.
-  // The content is shared with the Sig tab (sigFlowsFor/sigQaFor).
-  closeAgentSheet();
-  const u = state.user;
-  if (!u) return false;
-  const flows = sigFlowsFor();
-  const qa = (item) => `<details class="help-qa"><summary>${esc(item.q)}</summary><p class="small">${esc(item.a)}</p></details>`;
-  const el = document.createElement("div");
-  el.id = "agent-sheet";
-  el.className = "sheet-overlay";
-  el.innerHTML = `
-  <div class="sheet" role="dialog" aria-label="Ask Maggie">
-    <div class="flex-between"><span class="sig-top" style="gap:10px">${SIG_AVATAR_HTML}<strong>Ask Maggie</strong></span><button class="linklike" onclick="closeAgentSheet()">Close</button></div>
-    ${sigChatBoxHtml("sheet", { still: true, hint: "Ask me anything, or pick a walk-through below." })}
-    <p class="small muted" style="margin:8px 0 4px">Tell Maggie what you want to do. Maggie walks you to the exact screen.</p>
-    ${flows.map((f, i) => `<button type="button" class="sheet-row ask-flow" data-flow="${i}"><span>${esc(f.label)}</span><span class="ask-chev">›</span></button>`).join("")}
-    <h4 style="margin:16px 0 4px">Straight answers</h4>
-    ${sigQaFor().map(qa).join("")}
-  </div>`;
-  el.addEventListener("click", (e) => { if (e.target === el) closeAgentSheet(); });
-  document.body.appendChild(el);
-  el.querySelectorAll("[data-flow]").forEach((btn) => {
-    btn.onclick = () => { const f = flows[Number(btn.getAttribute("data-flow"))]; closeAgentSheet(); if (f && f.act) f.act(); };
-  });
-  return false;
-}
-function closeAgentSheet() {
-  const el = document.getElementById("agent-sheet");
-  if (el) el.remove();
-  return false;
-}
 
 // Generic home segments (same grammar as the business dashSegs):
 // buttons switch [data-seg] panels inside the [data-dash] root.
@@ -11629,7 +10113,6 @@ async function render() {
   // The Ready-for-you queue belongs to the home that computed it;
   // every navigation clears it and the new home re-registers.
   state.agentQueue = null;
-  renderAgentFab();
   renderNav();
   // Build -68: while a public profile is on screen, the
   // profile-view CSS centers the content column in the page
@@ -12643,7 +11126,7 @@ async function doMusicSignup(event, kind) {
 
 // ---------- THE THREE BUYER DASHBOARDS + MENUS ----------
 function stBotBar(active) {
-  // The app shell already carries the Home / Find / Maggie /
+  // The app shell already carries the Home / Find / Sig /
   // Notifications / Menu bottom bar for every business account,
   // music included. The Street Team footer is therefore a single
   // row into (or out of) the music menu, never a second bar.
@@ -12651,7 +11134,7 @@ function stBotBar(active) {
   return `<button type="button" class="st-mrow" onclick="return stGo('menu')"><div style="flex:1"><div class="h">Street Team menu</div><div class="s">Your music, your dates, campaigns, reports, and settings</div></div><span class="chev">&rsaquo;</span></button>`;
 }
 function stGo(view) {
-  if (view === "maggie" || view === "notifications" || view === "find") {
+  if (view === "notifications" || view === "find") {
     // These ride the account's existing business shell tabs; the
     // music home stays one tap back from the Menu.
     window.__stView = view; render(); window.scrollTo(0, 0); return false;
@@ -12674,9 +11157,9 @@ function renderMusicDash() {
   const view = window.__stView || "home";
   if (view === "menu") return renderMusicMenu(m);
   if (view === "tools" || view === "tools2" || view.indexOf("tools-") === 0 || view.indexOf("tools2-") === 0) { app.innerHTML = renderSttScreen434(m, view); setTimeout(() => sttLoad434(), 40); return false; }
-  if (view !== "home" && view !== "maggie" && view !== "notifications") { app.innerHTML = renderStScreen(m, view); setTimeout(() => { if (view === "find") stLoadFind(m); if (view === "campaigns" || view === "reports") stLoadCampaigns(); if (view === "report") stLoadReport(); if (view === "saved" || view === "grow") stLoadSaved(); if (view === "proof") stLoadProof(); if (view === "wallet" || view === "settlement") stLoadWallet(m); if (view === "connections") stLoadConnections(m); if (view === "create-show" || view === "create-merch") stLoadConnections(m); if (view === "route") stLoadRoute(); }, 40); return false; }
-  if (view === "maggie" || view === "notifications") {
-    app.innerHTML = `${stStyle()}<div class="st-page">${stHead(m)}<div class="st-sec">${view === "maggie" ? "Maggie" : "Notifications"}</div><div class="st-card"><p class="st-note" style="margin-top:0">${view === "maggie" ? "Talk to Maggie from your business home. Your music account rides the same login and the same inbox." : "Your notifications ride the same bell as every Magpie account."}</p></div>${stBotBar(view)}</div>`;
+  if (view !== "home" && view !== "notifications") { app.innerHTML = renderStScreen(m, view); setTimeout(() => { if (view === "find") stLoadFind(m); if (view === "campaigns" || view === "reports") stLoadCampaigns(); if (view === "report") stLoadReport(); if (view === "saved" || view === "grow") stLoadSaved(); if (view === "proof") stLoadProof(); if (view === "wallet" || view === "settlement") stLoadWallet(m); if (view === "connections") stLoadConnections(m); if (view === "create-show" || view === "create-merch") stLoadConnections(m); if (view === "route") stLoadRoute(); }, 40); return false; }
+  if (view === "notifications") {
+    app.innerHTML = `${stStyle()}<div class="st-page">${stHead(m)}<div class="st-sec">Notifications</div><div class="st-card"><p class="st-note" style="margin-top:0">Your notifications ride the same bell as every Magpie account.</p></div>${stBotBar(view)}</div>`;
     return false;
   }
   let body = "";
@@ -12843,7 +11326,7 @@ function renderStScreen(m, view) {
   if (view === "settlement") return P("Settlement and closeout", `<div class="st-card" id="st-wallet"><p class="st-note" style="margin-top:0">What each date cost and what it brought in, ready for the artist agent. Loading.</p></div>`);
   if (view === "wallet") return P("Wallet and payments", `<div class="st-card" id="st-wallet"><p class="st-note" style="margin-top:0">What you have spent, what is held, and receipts. Loading.</p></div>`);
   if (view === "settings") return P("Settings", `<div class="st-card"><p class="st-note" style="margin-top:0">Account, notifications, and your team, if you add one. Turning the music setting off takes the Street Team surfaces off this account. Your campaigns and reports stay on your business account.</p><button type="button" class="st-btn" onclick="return stSaveProfile()">Save profile</button></div>`);
-  if (view === "help") return P("Help and support", `<div class="st-card"><p class="st-note" style="margin-top:0">Talk to Maggie, or read the short guides.</p><button type="button" class="st-btn" onclick="return stGo('maggie')">Talk to Maggie</button></div>`);
+  if (view === "help") return P("Help and support", `<div class="st-card"><p class="st-note" style="margin-top:0">Read the short guides, or reach us from your business home.</p></div>`);
   return P("Street Team", `<div class="st-card"><p class="st-note" style="margin-top:0">That screen is on your home.</p></div>`);
 }
 async function stAddDateForm() { try { await api("POST", "/streetteam/dates", { date: { title: stVal("st-d-title"), kind: "show", date: stVal("st-d-date"), city: stVal("st-d-city"), venue: stVal("st-d-venue") } }); const d = await api("GET", "/streetteam/home"); if (state.user) state.user.music = d.music; render(); } catch (e) { showToast("That date did not save."); } return false; }
@@ -12883,7 +11366,7 @@ function renderMusicMenu(m) {
         + row("star", "Moments worth amplifying", "A radio add, a press piece, a vote for any artist on the roster: push it in its city while it is fresh", "moments")
         + row("doc", "Your proof file", "Every post using a roster artist&rsquo;s songs, by city, ready for pitching and brand talks", "proof")
         + row("gear", "Settings", "Label account and notifications", "settings")
-        + row("help", "Help &amp; support", "Talk to Maggie, or read the short guides", "help"));
+        + row("help", "Help &amp; support", "Guides and support", "help"));
   } else if (m.kind === "promoter") {
     groups = card(
       row("doc", "Street Team Tools", "Your release checklist, your terms in plain words, and what creators charge", "tools")
@@ -12896,7 +11379,7 @@ function renderMusicMenu(m) {
       + row("link", "Connections", "Eventbrite and your rooms, so each date carries its own ticket links", "connections")
       + row("wallet", "Wallet &amp; payments", "What you have spent, what is held, and receipts", "wallet")
       + row("gear", "Settings", "Account, notifications, rooms, and your team", "settings")
-      + row("help", "Help &amp; support", "Talk to Maggie, or read the short guides", "help"));
+      + row("help", "Help &amp; support", "Guides and support", "help"));
   } else {
     groups = card(
       row("doc", "Street Team Tools", "Your release checklist, your terms in plain words, and what creators charge", "tools")
@@ -12915,7 +11398,7 @@ function renderMusicMenu(m) {
         + row("star", "Moments worth amplifying", "A radio add, a press piece, a vote: push it in its city while it is fresh", "moments")
         + row("doc", "Your proof file", "Every post using your songs, by city, ready for pitching and brand talks", "proof")
         + row("gear", "Settings", "Account, notifications, and your team, if you add one", "settings")
-        + row("help", "Help &amp; support", "Talk to Maggie, or read the short guides", "help"));
+        + row("help", "Help &amp; support", "Guides and support", "help"));
   }
   app.innerHTML = `${stStyle()}
   <div class="st-page">
@@ -13692,138 +12175,6 @@ function syncPaidOptionProfile() {
 //    as written; that is the named S1 limit.
 // Operator text matching folds accents first (sigOpNorm), so
 // Spanish phrasing matches with or without them.
-function sigOpNorm(text) {
-  return sigNorm(String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
-}
-function sigOpSay(text, actions) {
-  state.sigThread = state.sigThread || [];
-  state.sigThread.push({ who: "sig", text, actions: actions && actions.length ? actions : undefined });
-}
-function sigOpUserTurn(text) {
-  state.sigThread = state.sigThread || [];
-  state.sigThread.push({ who: "user", text });
-}
-function sigOpPaint() {
-  const host = document.getElementById("sig-thread");
-  if (host) { host.innerHTML = sigThreadHtml(); wireSigThread(host); host.scrollTop = host.scrollHeight; }
-  const inp = document.getElementById("sig-ask-input");
-  if (inp) inp.focus();
-}
-async function sigOpPick(label, fn) {
-  sigOpUserTurn(label);
-  await fn();
-  sigOpPaint();
-}
-function sigOpCancelAction() {
-  const label = ST("Never mind", "Cancelar");
-  return { label, run: () => sigOpPick(label, async () => {
-    state.sigFlow = null;
-    state.sigOpData = null;
-    sigOpSay(ST("Stopped. Nothing was saved, sent, or posted.", "Listo. No se guardó, envió ni publicó nada."), sigOpHomeActions());
-  }) };
-}
-function sigOpAsk(text, actions) {
-  sigOpSay(text, [...(actions || []), sigOpCancelAction()]);
-}
-function sigOpIsCancel(norm) {
-  return [" never mind ", " cancel ", " cancelar ", " olvida ", " olvidalo ", " forget it ", " stop here ", " detente "].some((p) => norm.includes(p));
-}
-function sigOpNum(text) {
-  const m = String(text || "").replace(/[$,]/g, "").match(/(\d+(?:\.\d+)?)/);
-  return m ? Number(m[1]) : null;
-}
-function sigOpHomeActions() {
-  const u = state.user;
-  if (!u) return [];
-  if (u.role === "business") return [
-    { label: ST("Start a campaign", "Iniciar una campaña"), primary: true, run: async () => { sigB1Start(); sigOpPaint(); } },
-    { label: ST("Find creators", "Buscar creadores"), run: async () => { sigB2Start(); sigOpPaint(); } },
-    { label: ST("My Regulars", "Mis clientes habituales"), run: async () => { await sigB95Regulars(); sigOpPaint(); } },
-    { label: ST("Licences ending soon", "Licencias por vencer"), run: async () => { await sigB95Licences(); sigOpPaint(); } },
-    { label: ST("Monthly receipt", "Recibo mensual"), run: async () => { await sigB96Receipt(); sigOpPaint(); } },
-    { label: ST("Standing hours", "Horario habitual"), run: async () => { await sigB96AvailabilityStart(); sigOpPaint(); } },
-    { label: ST("How am I doing?", "¿Cómo voy?"), run: async () => { await sigB3Run(); sigOpPaint(); } },
-    { label: ST("Build my asset packet", "Crear mi paquete"), run: async () => { sigPacketStart(); sigOpPaint(); } },
-    { label: ST("Setup from Instagram", "Configúrame desde Instagram"), run: async () => { sigSetupStart("business"); sigOpPaint(); } },
-  ];
-  return [
-    { label: ST("Find offers for me", "Buscar ofertas para mí"), primary: true, run: async () => { await sigC1Start(); sigOpPaint(); } },
-    { label: ST("Licence requests", "Solicitudes de licencia"), run: async () => { await sigC95Licences(); sigOpPaint(); } },
-    { label: ST("Payout setup", "Configurar pagos"), run: async () => { sigC98Payout(); sigOpPaint(); } },
-    { label: ST("Rate starting points", "Tarifas iniciales"), run: async () => { sigC98Rates(); sigOpPaint(); } },
-    { label: ST("Finish my profile", "Terminar mi perfil"), run: async () => { await sigC2Start(); sigOpPaint(); } },
-    { label: ST("Setup from Instagram", "Configúrame desde Instagram"), run: async () => { sigSetupStart("creator"); sigOpPaint(); } },
-    { label: ST("How am I doing?", "¿Cómo voy?"), run: async () => { await sigC3Run(); sigOpPaint(); } },
-    { label: ST("How do I earn more?", "¿Cómo gano más?"), run: async () => { await sigC5Run(); sigOpPaint(); } },
-    { label: ST("Invite a creator", "Invitar a un creador"), run: async () => { sigC4Run(); sigOpPaint(); } },
-  ];
-}
-function sigOpCapabilities() {
-  const u = state.user;
-  if (!u) return [];
-  if (u.role === "business") return [
-    ST("Set you up from your Instagram handle: profile, asset packet and a first play, after one summary.", "Configurarte desde tu usuario de Instagram: perfil, paquete y una primera jugada, tras un resumen."),
-    ST("Start a campaign here, brief included. I confirm before anything posts.", "Iniciar una campaña aquí, con el brief incluido. Confirmas antes de que se publique nada."),
-    ST("Find micro-influencers by category, local reach, Spanish content, musicians, and more.", "Buscar microinfluencers por categoría, alcance local, contenido en español, músicos y más."),
-    ST("Track your campaigns: visits, posts, day 7 / 14 / 30 numbers, redemptions, and one clear next move.", "Seguir tus campañas: visitas, publicaciones, números al día 7 / 14 / 30, canjes y un siguiente paso claro."),
-    ST("Build your asset packet: logo link, key links, talking points, handle, hashtags.", "Crear tu paquete: enlace del logo, enlaces clave, puntos de conversación, usuario y hashtags."),
-    ST("Show your Regulars and draft a repeat visit from the last deal, and flag licences ending soon with a renew request to the creator.", "Mostrar tus clientes habituales y crear una visita repetida desde el último trato, y avisarte de licencias por vencer con una solicitud de renovación al creador."),
-    ST("Pull up your forwardable monthly receipt (counted, recorded, and intent kept separate) with the CSV download and print view, and set or change your standing hours in plain words.", "Mostrar tu recibo mensual para reenviar (contado, registrado e intención por separado) con la descarga CSV y la vista de impresión, y fijar o cambiar tu horario habitual en palabras simples."),
-    ST("Answer questions about plans, rights, and how Magpie works.", "Responder preguntas sobre planes, derechos y cómo funciona Magpie."),
-  ];
-  return [
-    ST("Find offers that fit you, with the reason, and apply or accept after a summary.", "Buscar ofertas que te convienen, con el motivo, y aplicar o aceptar tras un resumen."),
-    ST("Change your home market right here if your invite or sign-up put you in the wrong one; your audience numbers move with you.", "Cambiar tu mercado principal aquí mismo si tu invitación o registro te puso en el equivocado; tus números de audiencia se mueven contigo."),
-    ST("Set you up from your Instagram handle: name and audience pulled for your confirmation, the rest asked here.", "Configurarte desde tu usuario de Instagram: nombre y audiencia traídos para tu confirmación, lo demás se pregunta aquí."),
-    ST("Finish your profile with me, one gap at a time, saved in one go.", "Terminar tu perfil conmigo, un dato a la vez, guardado de una vez."),
-    ST("Track your numbers: posts live, on-time record, day 7 / 14 / 30, Momentum.", "Seguir tus números: publicaciones, puntualidad, día 7 / 14 / 30, Momentum."),
-    ST("Invite other creators with your link and a ready-to-send message.", "Invitar a otros creadores con tu enlace y un mensaje listo para enviar."),
-    ST("Show licence and renewal requests waiting on you, and approve or decline them right here.", "Mostrar las solicitudes de licencia y renovación que te esperan, y aprobarlas o rechazarlas aquí mismo."),
-    ST("Explain what payout setup will ask for before you start it, and show the rate starting points for your tier, which are yours to change.", "Explicar qué pedirá la configuración de pagos antes de empezarla, y mostrar las tarifas iniciales de tu nivel, que puedes cambiar."),
-    ST("Answer questions about pay, visits, licensing, and how Magpie works.", "Responder preguntas sobre pagos, visitas, licencias y cómo funciona Magpie."),
-  ];
-}
-function sigOpIntent(norm) {
-  const u = state.user;
-  if (!u) return null;
-  const has = (...ps) => ps.some((p) => norm.includes(p));
-  if (u.role === "business") {
-    if (has("monthly receipt", "receipt export", "forward my receipt", "export my receipt", "receipt for my bookkeeper")) return async () => sigB96Receipt();
-    if (has("standing hours", "standing availability", "set my hours", "my opening hours", "when are we open", "when am i open")) return async () => sigB96AvailabilityStart();
-    if (has("my regulars", "regulars", "book again", "rebook")) return async () => sigB95Regulars();
-    if (has("licence expiring", "license expiring", "licences ending", "licenses ending", "licence ending", "license ending", "renew licence", "renew license", "renew my licence", "renew my license", "extend licence", "extend license", "extend my licence", "extend my license", "extend or license", "license separately", "licence separately")) return async () => sigB95Licences();
-    if (has("asset packet", "paquete de recursos", "paquete", "brand assets", "mis enlaces")) return async () => sigPacketStart();
-    if (has("how am i doing", "como voy", "my numbers", "mis numeros", "my results", "mis resultados", "rendimiento", "track my data", "performance")) return async () => sigB3Run();
-    if (has("who should i invite", "who do i invite", "who should we invite", "invite first", "quien invito primero")) return async () => { sigB2FlowStart(); await sigB2Run({}); };
-    if (has("find creator", "find me creator", "buscar creador", "encuentra creador", "show me creator", "ver creadores", "buscar creadores") || (has("creator", "creators", "creador", "creadores") && has("find", "show me", "near me", "nearby", "looking for", "search", "buscar", "muestra"))) return async () => {
-      // A request that already says what it wants ("find me
-      // food creators near me") runs the search right away and
-      // answers with cards; a bare "find creators" still opens
-      // the criteria prompt first.
-      const crit = sigB2ParseCrit(norm);
-      if (Object.keys(crit).length || norm.includes(" near me ") || norm.includes(" nearby ")) { sigB2FlowStart(); await sigB2Run(crit); }
-      else sigB2Start();
-    };
-    if (has("set up a campaign", "create an offer", "post an offer", "new offer", "make an offer", "start a campaign", "draft a campaign", "draft my campaign", "draft my first", "draft an offer", "make a campaign", "make me a campaign", "campaign for my", "campaign for our", "crear una oferta", "publicar una oferta", "nueva oferta", "crear campana", "una campana", "quiero una oferta", "lanzar una oferta")) return async () => sigB1Start();
-    if (has("set me up", "set up my business", "setup my business", "set up from instagram", "use my instagram", "from my instagram", "configura mi negocio", "configurar mi negocio")) return async () => sigSetupStart("business");
-    return null;
-  }
-  if (u.role === "creator") {
-    if (has("change my market", "move my market", "switch my market", "wrong market", "my market is wrong", "im in the wrong market", "i am in the wrong market", "cambiar mi mercado", "mi mercado esta mal", "mercado equivocado")) return async () => sigC129MarketStart();
-    if (has("payout setup", "set up payouts", "what will stripe ask", "1099", "payout paperwork")) return async () => sigC98Payout();
-    if (has("starting point", "starting rate", "starting default")) return async () => sigC98Rates();
-    if (has("creator terms", "terms in plain words")) return async () => sigC98Terms();
-    if (has("licence request", "license request", "licence requests", "license requests", "renewal request", "licence renewal", "license renewal")) return async () => sigC95Licences();
-    if (has("invite a creator", "invite link", "invitar a un creador", "mi enlace de invitacion", "referral link", "invite creators")) return async () => sigC4Run();
-    if (has("set me up", "set up from instagram", "use my instagram", "from my instagram", "set up my profile from", "configura mi perfil")) return async () => sigSetupStart("creator");
-    if (has("finish my profile", "complete my profile", "build my profile", "what do i still need", "still need to finish", "need to finish", "left to finish", "what is missing", "whats missing", "what am i missing", "terminar mi perfil", "completar mi perfil", "completar perfil", "que me falta")) return async () => sigC2Start();
-    if (has("how do i earn more", "earn more", "make more money", "how do i make money", "earn more money", "ganar mas", "como gano mas")) return async () => sigC5Run();
-    if (has("how am i doing", "como voy", "my numbers", "mis numeros", "my momentum", "track my data", "mis resultados")) return async () => sigC3Run();
-    if (has("find offers", "offers for me", "find work", "find gigs", "buscar ofertas", "ofertas para mi", "see offers", "show me offers", "ver ofertas")) return async () => sigC1Start();
-    return null;
-  }
-  return null;
-}
 // ---------- Build -95: Sig Operator for Regulars + licences ----------
 // Business Sig DOES the item-10 work in-thread, confirm-first
 // like every other operator flow: show the business's real
@@ -13832,237 +12183,25 @@ function sigOpIntent(norm) {
 // Creator Sig shows the real pending licence and renewal
 // requests waiting on them, with Approve / Decline that write
 // through the same endpoints the Earnings tab uses.
-async function sigB95Regulars() {
-  let rows = [];
-  try { const d = await api("GET", "/me/regulars"); rows = d.regulars || []; } catch (e) { sigOpSay("I could not load your Regulars just now. Try again, or open Regulars in the rail.", sigOpHomeActions()); return; }
-  if (!rows.length) {
-    sigOpSay("No Regulars yet. A creator becomes one of your Regulars the day a visit with them is completed and their post is live. Then they sit in your Regulars view with the deal that ran and a Book again button.", [{ label: "Open Regulars", run: async () => go("dashboard", "Regulars") }, ...sigOpHomeActions()]);
-    return;
-  }
-  const head = rows.length === 1 ? "You have 1 Regular:" : `You have ${rows.length} Regulars:`;
-  const list = rows.slice(0, 5).map((r) => `${r.creatorName} (@${r.creatorHandle}), ${r.visits} ${r.visits === 1 ? "visit" : "visits"}, last one ${r.lastVisitAt ? fmtDay(r.lastVisitAt) : "on record"}${r.rebookedSince ? ", already rebooked since" : ""}`).join(". ") + ".";
-  sigOpSay(`${head} ${list} Tap one to draft a repeat visit with the same deal.`, [
-    ...rows.slice(0, 5).map((r) => ({
-      label: `Book again: @${r.creatorHandle}`,
-      run: async () => sigOpPick(`Book again: @${r.creatorHandle}`, async () => {
-        sigOpAsk(`Book ${r.creatorName} again? I will copy the last visit's deal ("${r.lastTitle || "your last visit"}", ${r.deal.line}) into a new draft in Your campaigns. Nothing sends until you publish the draft.`, [
-          { label: "Yes, draft it", primary: true, run: async () => sigOpPick("Yes, draft it", async () => {
-            try {
-              const d = await api("POST", `/me/regulars/${r.creatorId}/book-again`, {});
-              sigOpSay(`Draft created: "${d.offer.title}" is saved in Your campaigns as a draft with the same terms as the last visit. Nothing was sent.`, [
-                { label: "Open the draft", primary: true, run: async () => { state.offersSeg = "drafts"; go("dashboard", "My Offers"); } },
-                { label: "Back to Regulars", run: async () => sigB95Regulars() },
-              ]);
-            } catch (e) { sigOpSay(`That draft did not save: ${e.message}`, sigOpHomeActions()); }
-          }) },
-        ]);
-      }),
-    })),
-    { label: "Open Regulars", run: async () => go("dashboard", "Regulars") },
-  ]);
-}
-async function sigB95Licences() {
-  let rows = [];
-  try { const d = await api("GET", "/me/licences-expiring"); rows = d.licences || []; } catch (e) { sigOpSay("I could not load your licences just now. Try again, or open Posts and licenses in the rail.", sigOpHomeActions()); return; }
-  if (!rows.length) {
-    sigOpSay("No licences are ending in the next 14 days. Every licence you hold shows its end date in Posts and licenses, and you get an alert 14 days and again 1 day before one ends.", [{ label: "Open Posts and licenses", run: async () => go("dashboard", "Content") }, ...sigOpHomeActions()]);
-    return;
-  }
-  const list = rows.map((l) => `${l.creatorName}'s post "${l.title}" ends ${fmtDay(l.windowEndsAt)}${l.ended ? " (already ended)" : ""}`).join(". ") + ".";
-  sigOpSay(`Ending soon: ${list} Tap one to ask to renew. The request goes to the creator at their listed fee, and a fresh 90 days starts only if they approve.`, [
-    ...rows.map((l) => ({
-      label: `Ask to renew: @${l.creatorHandle}`,
-      run: async () => sigOpPick(`Ask to renew: @${l.creatorHandle}`, async () => {
-        if (!l.fee) { sigOpSay("This creator has not listed a licensing fee, so this post cannot be renewed through Magpie. It stays shareable inside Instagram with credit.", sigOpHomeActions()); return; }
-        sigOpAsk(`Ask to renew the licence on ${l.creatorName}'s post "${l.title}"? It ends ${fmtDay(l.windowEndsAt)}. The request goes to the creator at their $${fmtPrice(l.fee)} fee: you pay $${fmtMoney(Math.round(l.fee * 1.03 * 100) / 100)} only if they approve, the creator keeps $${fmtMoney(Math.round(l.fee * 0.97 * 100) / 100)} (97%), and a fresh 90 days starts the day they approve. Nothing renews unless they say yes.`, [
-          { label: "Yes, ask to renew", primary: true, run: async () => sigOpPick("Yes, ask to renew", async () => {
-            try {
-              await api("POST", `/posts/${l.postId}/license-request`, {});
-              sigOpSay("Renewal request sent. It is waiting on the creator's yes or no, and the licence only continues if they approve.", [
-                { label: "Open Posts and licenses", run: async () => go("dashboard", "Content") },
-                { label: "Check again", run: async () => sigB95Licences() },
-              ]);
-            } catch (e) { sigOpSay(`That request did not send: ${e.message}`, sigOpHomeActions()); }
-          }) },
-        ]);
-      }),
-    })),
-    { label: "Open Posts and licenses", run: async () => go("dashboard", "Content") },
-  ]);
-}
 // ---- Build -96: Business Sig serves the monthly receipt export ----
 // One fetch of the real export record; the answer states the
 // three honesty classes separately (never summed), then the
 // actions carry the actual CSV download link and the print
 // view. The Results view stays one tap away.
-async function sigB96Receipt() {
-  try {
-    const data = await api("GET", "/me/receipt-export");
-    const exp = data.export;
-    const c = exp.counted || {}, r = exp.recorded || {}, it = exp.intent || {}, v = exp.visits || {};
-    const lines = ST(
-      `Your ${exp.monthLabel} receipt, ready to forward. Counted at the register: ${fmtNum(c.customers)} customers, $${fmtMoney(c.registerDollars)}. Recorded from posts: ${fmtNum(r.views)} views across ${fmtNum(r.reportedPosts)} reported posts. Intent recorded: ${fmtNum(it.total)} shares and saves. Three separate kinds of numbers, never added together. Visits used: ${fmtNum(v.used)} of ${fmtNum(v.allowance)} (${fmtNum(v.carriedIn)} rolled over). ${(exp.credit || {}).line || ""}${(exp.licences || []).length ? ` Licences held: ${exp.licences.map((l) => `${l.creatorName}'s post ends ${String(l.windowEndsAt).slice(0, 10)}`).join("; ")}.` : " No licences held right now."}`,
-      `Tu recibo de ${exp.monthLabel}, listo para reenviar. Contado en caja: ${fmtNum(c.customers)} clientes, $${fmtMoney(c.registerDollars)}. Registrado de publicaciones: ${fmtNum(r.views)} vistas en ${fmtNum(r.reportedPosts)} publicaciones. Intención registrada: ${fmtNum(it.total)} compartidos y guardados. Tres tipos de cifras, nunca sumadas. Visitas usadas: ${fmtNum(v.used)} de ${fmtNum(v.allowance)} (${fmtNum(v.carriedIn)} trasladadas).`);
-    sigOpSay(lines, [
-      { label: ST("Download CSV", "Descargar CSV"), run: async () => sigOpPick(ST("Download CSV", "Descargar CSV"), async () => { window.location.href = `/api/me/receipt-export/csv?month=${encodeURIComponent(exp.month)}`; sigOpSay(ST("Your CSV download has started. Any month can be picked from Results.", "La descarga de tu CSV empezó. Puedes elegir cualquier mes en Resultados.")); }) },
-      { label: ST("Print view", "Vista de impresión"), run: async () => sigOpPick(ST("Print view", "Vista de impresión"), async () => { state._receiptExport = exp; receiptExportPrint(); sigOpSay(ST("The print view is open in a new tab: print it, or save it as a PDF from there.", "La vista de impresión está abierta en una pestaña nueva.")); }) },
-      { label: ST("Open Results", "Abrir Resultados"), run: async () => sigOpPick(ST("Open Results", "Abrir Resultados"), async () => go("dashboard", "Analytics")) },
-    ]);
-  } catch (e) { sigOpSay(ST("I could not load your receipt just now. It lives in Results, and the export card sits at the foot of it.", "No pude cargar tu recibo ahora. Vive en Resultados, y la tarjeta de exportación está al pie.")); }
-}
 // ---- Build -96: Business Sig reads and sets standing availability ----
 // Read is instant from the account record. Set is confirm-
 // first: Sig parses the plain words, reads the line back, and
 // saves only on Yes, through the same business-page PATCH.
-async function sigB96AvailabilityStart() {
-  const cur = state.user.business ? availabilitySummaryClient(state.user.business.standingAvailability) : null;
-  if (cur) sigOpSay(ST(`Your standing availability reads: "${cur}". Creators see that line on your offers, and new offers pre-fill their timing from it. Tell me the new version in plain words, like "Fri to Sun, 12 to 4 · Tue to Thu by appointment", or say clear to take it off.`,
-    `Tu horario habitual dice: "${cur}". Los creadores ven esa línea en tus ofertas. Dime la nueva versión en palabras simples, o di borrar para quitarlo.`));
-  else sigOpSay(ST("You have not set standing availability yet. Tell me your usual open days and hours in plain words, like \"Fri to Sun, 12 to 4 · Tue to Thu by appointment\", and I will read it back before saving. Creators see it on your offers, and new offers pre-fill their timing from it.",
-    "Aún no fijaste tu horario habitual. Dime tus días y horas habituales en palabras simples, y te lo leo antes de guardar."));
-  state.sigFlow = { id: "b96avail", step: "collect", data: {} };
-  sigOpPaint();
-}
 // The collect step of the availability flow: parse the plain
 // words, then confirm with a button (the codebase's confirm
 // pattern) before anything saves. "Clear" clears, on confirm.
-async function sigB96AvailStep(f, text) {
-  const t = String(text || "").trim();
-  const tl = t.toLowerCase();
-  if (tl === "clear" || tl === "remove" || tl === "borrar" || tl === "quitar") {
-    state.sigFlow = null;
-    sigOpAsk(ST("Take your standing availability off entirely? Creators stop seeing the line, and new offers stop pre-filling from it.", "¿Quitar tu horario habitual por completo?"), [
-      { label: ST("Yes, take it off", "Sí, quitarlo"), primary: true, run: async () => sigOpPick(ST("Yes, take it off", "Sí, quitarlo"), async () => {
-        try {
-          const data = await api("PATCH", "/me/profile", { standingAvailability: null });
-          state.user = data.user;
-          sigOpSay(ST("Cleared. Your standing availability is off; creators no longer see a standing line, and offers carry their own timing notes.", "Borrado. Tu horario habitual está desactivado."), [{ label: ST("Open your business page", "Abrir tu página"), run: async () => go("dashboard", "Profile") }]);
-        } catch (e) { sigOpSay(ST("I could not save that just now. Your business page holds the same setting, under When creators can come.", "No pude guardarlo ahora."), sigOpHomeActions()); }
-      }) },
-    ]);
-    return;
-  }
-  const parsed = parseAvailabilityText(t);
-  if (!parsed) { sigOpAsk(ST("I could not pick days or hours out of that. Try the plain shape: \"Fri to Sun, 12 to 4\" and, if you take them, \"Tue to Thu by appointment\".", "No pude leer días ni horas ahí. Prueba la forma simple: \"Vie a Dom, 12 a 4\".")); return; }
-  state.sigFlow = null;
-  const summary = availabilitySummaryClient(parsed);
-  sigOpAsk(ST(`Save this as your standing availability? It will read: "${summary}". Creators see it on your offers, and new offers pre-fill their timing from it.`, `¿Guardar esto como tu horario habitual? Dirá: "${summary}".`), [
-    { label: ST("Yes, save it", "Sí, guardarlo"), primary: true, run: async () => sigOpPick(ST("Yes, save it", "Sí, guardarlo"), async () => {
-      try {
-        const data = await api("PATCH", "/me/profile", { standingAvailability: parsed });
-        state.user = data.user;
-        sigOpSay(ST(`Saved. Your standing availability now reads: "${summary}".`, `Guardado. Tu horario habitual ahora dice: "${summary}".`), [{ label: ST("Open your business page", "Abrir tu página"), run: async () => go("dashboard", "Profile") }]);
-      } catch (e) { sigOpSay(ST("I could not save that just now. Your business page holds the same setting, under When creators can come.", "No pude guardarlo ahora."), sigOpHomeActions()); }
-    }) },
-  ]);
-}
 // ---------- Build -98: Sig Operator for payout paperwork,
 // rate starting points, and the creator terms page ----------
 // Creator-side only: the answers are the explainer and the
 // defaults themselves, with the walk to the real surface.
-function sigC98Payout() {
-  const c = (state.user && state.user.creator) || {};
-  const ready = !!(c.payouts && c.payouts.ready);
-  if (isUkUser()) {
-    sigOpSay(`Payout setup runs on Stripe's secure pages, from the paid lane on your Profile. Stripe will ask for identity details, because payment companies have to check who money is going to. It will ask for your address, as part of that check, and a UK bank account, your sort code and account number, so money can go to your bank by Faster Payments; bank details go to Stripe, never to Magpie. Whether you sign up as a sole trader or through a limited company changes what Stripe asks for: a sole trader uses their own identity details; a limited company also gives the company's details and a director's. You are responsible for your own UK tax position, and Magpie does not withhold tax from your earnings. Your first payout can be held briefly while identity checks clear. Paid bookings are recorded in the app, and payment lands within 48 hours after you complete the booking, once your payout details are set up. ${ready ? "Your payouts are ready on your record." : "Your payouts are not set up yet on your record."}`, [
-      { label: ST("Open payout setup on my Profile", "Abrir los pagos en mi perfil"), primary: true, run: async () => go("dashboard", "Profile") },
-      { label: ST("Read it in Help", "Leerlo en Ayuda"), run: async () => go("dashboard", "Help") },
-    ]);
-    return;
-  }
-  sigOpSay(`Payout setup runs on Stripe's secure pages, from the paid lane on your Profile. Stripe will ask for identity details, because payment companies have to check who money is going to. It will ask for your address, as part of that check, and your bank account, so money can go to your bank; bank details go to Stripe, never to Magpie. It will ask for tax information, so paid earnings can be reported the right way. If your paid earnings pass the reporting threshold for a tax year, you may get a Form 1099-K for that year; it is a tax record, not a bill. Your first payout can be held briefly while identity checks clear. Paid bookings are recorded in the app, and payment lands within 48 hours after you complete the booking, once your payout details are set up. ${ready ? "Your payouts are ready on your record." : "Your payouts are not set up yet on your record."}`, [
-    { label: ST("Open payout setup on my Profile", "Abrir los pagos en mi perfil"), primary: true, run: async () => go("dashboard", "Profile") },
-    { label: ST("Read it in Help", "Leerlo en Ayuda"), run: async () => go("dashboard", "Help") },
-  ]);
-}
-function sigC98Rates() {
-  const c = (state.user && state.user.creator) || {};
-  const d = rateStartingDefaults(c);
-  const sym = ownCurrencySymbol();
-  const set = laneRateOf(c) || laneFeeOf(c);
-  sigOpSay(set
-    ? `Your own rates are already set, and starting points never overwrite them. Starting points only fill blank boxes: for ${d.tier}, the starting point is a paid rate of ${sym}${fmtPrice(d.paidRate)} and a licensing fee of ${sym}${fmtPrice(d.licensingFee)}.`
-    : `Because your rate boxes are blank, they start at a starting point for your ${d.tier} tier: a paid rate of ${sym}${fmtPrice(d.paidRate)} and a licensing fee of ${sym}${fmtPrice(d.licensingFee)}. Change them to whatever you charge. They are starting points only, not a price you have to use, and nothing is saved until you save it.`, [
-    { label: ST("Set my rates", "Fijar mis tarifas"), primary: true, run: async () => go("dashboard", "Profile") },
-  ]);
-}
-function sigC98Terms() {
-  sigOpSay(ST("Creator terms in plain words are here: https://magpielocal.com/creator-terms.html. The short version: a comped visit is one post plus one story, native share only. A paid booking pays your listed rate, you keep 97%, and it includes one standard licence for 90 days, never longer.", "Los términos para creadores en palabras simples están aquí: https://magpielocal.com/creator-terms.html."), [
-    { label: ST("Read creator terms in plain words", "Leer los términos"), primary: true, run: async () => { window.open("https://magpielocal.com/creator-terms.html", "_blank", "noopener"); } },
-  ]);
-}
-async function sigC95Licences() {
-  let rows = [];
-  try { const d = await api("GET", "/license-requests"); rows = (d.licenseRequests || []).filter((l) => l.status === "pending"); } catch (e) { sigOpSay("I could not load your licence requests just now. Try again, or open your Wallet.", sigOpHomeActions()); return; }
-  if (!rows.length) {
-    sigOpSay("No licence requests are waiting on you. When a business asks to license one of your posts, or to renew a licence that is ending, it lands here and in your Wallet for your yes or no.", [{ label: "Open Wallet", run: async () => go("dashboard", "Earnings") }, ...sigOpHomeActions()]);
-    return;
-  }
-  const list = rows.map((l) => `${l.businessName || "A business"} at your $${fmtPrice(l.fee)} fee${l.renewal ? " (a renewal: their current licence is ending)" : ""}`).join(". ") + ".";
-  sigOpSay(`Waiting on your decision: ${list} Approving starts a fresh 90 days of repost and ad use that day, and you keep 97% of the fee. Declining leaves the post native share only.`, [
-    ...rows.slice(0, 5).flatMap((l) => ([
-      { label: `Approve: ${l.businessName || "licence"}`, primary: true, run: async () => sigOpPick(`Approve: ${l.businessName || "licence"}`, async () => {
-        sigOpAsk(`Approve this licence? ${l.businessName || "The business"} can repost this post and run it as an ad for 90 days. You keep $${fmtMoney(l.creatorNet)} (97% of your fee). The 90 days start today, the day you approve, and end ${fmtDayFull(new Date(Date.now() + 90 * 86400000).toISOString())}. Never longer.`, [
-          { label: "Yes, approve", primary: true, run: async () => sigOpPick("Yes, approve", async () => {
-            try { await api("POST", `/license-requests/${l.id}/respond`, { decision: "approve" }); sigOpSay("Approved. The licence runs 90 days from today.", [{ label: "Check again", run: async () => sigC95Licences() }]); }
-            catch (e) { sigOpSay(`That approval did not save: ${e.message}`, sigOpHomeActions()); }
-          }) },
-        ]);
-      }) },
-      { label: `Decline: ${l.businessName || "licence"}`, run: async () => sigOpPick(`Decline: ${l.businessName || "licence"}`, async () => {
-        sigOpAsk(`Decline this licence? The post stays native share only: the business can reshare it with credit, with no ad use. Nothing is charged.`, [
-          { label: "Yes, decline", run: async () => sigOpPick("Yes, decline", async () => {
-            try { await api("POST", `/license-requests/${l.id}/respond`, { decision: "decline" }); sigOpSay("Declined. The post stays native share only.", [{ label: "Check again", run: async () => sigC95Licences() }]); }
-            catch (e) { sigOpSay(`That decline did not save: ${e.message}`, sigOpHomeActions()); }
-          }) },
-        ]);
-      }) },
-    ])),
-    { label: "Open Wallet", run: async () => go("dashboard", "Earnings") },
-  ]);
-}
 
 // The routing entry sigAskSubmit calls first. Returns true when
 // the operator consumed the message (a flow step or an intent).
-async function sigOpTry(text) {
-  const u = state.user;
-  if (!u || (u.role !== "business" && u.role !== "creator")) return false;
-  const norm = sigOpNorm(text);
-  if (state.sigFlow) {
-    if (sigOpIsCancel(norm)) {
-      sigOpUserTurn(text);
-      state.sigFlow = null;
-      state.sigOpData = null;
-      sigOpSay(ST("Stopped. Nothing was saved, sent, or posted.", "Listo. No se guardó, envió ni publicó nada."), sigOpHomeActions());
-      sigOpPaint();
-      return true;
-    }
-    sigOpUserTurn(text);
-    try { await sigOpStep(text, norm); } catch (e) { sigOpSay(ST("Something hiccuped on my side. Your flow is still open; answer again, or say never mind to stop.", "Algo falló de mi lado. Tu proceso sigue abierto; responde de nuevo, o di cancelar para parar."), [sigOpCancelAction()]); }
-    sigOpPaint();
-    return true;
-  }
-  const intent = sigOpIntent(norm);
-  if (intent) {
-    sigOpUserTurn(text);
-    await intent();
-    sigOpPaint();
-    return true;
-  }
-  return false;
-}
-async function sigOpStep(text, norm) {
-  const f = state.sigFlow;
-  if (!f) return;
-  if (f.id === "b1") return sigB1Step(f, text, norm);
-  if (f.id === "b2") return sigB2Step(f, text, norm);
-  if (f.id === "packet") return sigPacketStep(f, text, norm);
-  if (f.id === "bsetup" || f.id === "csetup") return sigSetupStep(f, text, norm);
-  if (f.id === "c1") return sigC1Step(f, text, norm);
-  if (f.id === "c2") return sigC2Step(f, text, norm);
-  if (f.id === "b96avail") return sigB96AvailStep(f, text, norm);
-  if (f.id === "c129market") return sigC129MarketStep(f, text, norm);
-}
 
 // ---- Build -129: Creator Sig changes the creator's own market ----
 // The Zamp Camp fix, in chat: an invite or sign-up filed the
@@ -14072,57 +12211,6 @@ async function sigOpStep(text, norm) {
 // it, confirm, then POST /me/market (the route the Profile
 // control uses). Audience numbers move with the record on the
 // server; the status never changes, so there is no re-approval.
-function sigC129MarketStart() {
-  const u = state.user;
-  sigOpSay(ST(`Your market is ${u.market} right now. Which market should it be? Type the market name, like Charlotte or London. I will ask your home city there before anything changes.`, `Tu mercado ahora es ${u.market}. ¿Cuál debería ser? Escribe el nombre del mercado, como Charlotte o Londres. Te preguntaré tu ciudad antes de cambiar nada.`));
-  state.sigFlow = { id: "c129market", step: "market", data: {} };
-}
-async function sigC129MarketStep(f, text, norm) {
-  const markets = (state.boot && state.boot.markets) || [];
-  if (f.step === "market") {
-    const t = String(text || "").trim();
-    const exact = markets.find((x) => sigOpNorm(x.name) === sigOpNorm(t) || sigOpNorm(x.label || "") === sigOpNorm(t));
-    const partial = markets.filter((x) => sigOpNorm(x.name).includes(sigOpNorm(t)) || sigOpNorm(t).includes(sigOpNorm(x.name)));
-    const match = exact || (partial.length === 1 ? partial[0] : null);
-    if (!match) {
-      sigOpSay(ST("I could not match that to a Magpie market. Type the market name as it appears in the list, for example Charlotte, Nashville or London. Or say never mind to stop.", "No pude relacionar eso con un mercado de Magpie. Escribe el nombre del mercado, por ejemplo Charlotte, Nashville o Londres. O di cancelar para parar."), [sigOpCancelAction()]);
-      return;
-    }
-    if (match.name === state.user.market) {
-      state.sigFlow = null;
-      sigOpSay(ST(`You are already in ${match.name}, so there is nothing to change.`, `Ya estás en ${match.name}, así que no hay nada que cambiar.`), sigOpHomeActions());
-      return;
-    }
-    f.data.market = match.name;
-    f.step = "city";
-    state.sigFlow = f;
-    const cities = match.cities || [];
-    sigOpSay(ST(`Got it: ${match.name}. Which city in ${match.name} is home?${cities.length && cities.length <= 14 ? ` It has to be one of these: ${cities.join(", ")}.` : " Type your home city there."}`, `Perfecto: ${match.name}. ¿Qué ciudad de ${match.name} es tu casa? Escríbela.`));
-    return;
-  }
-  if (f.step === "city") {
-    const t = String(text || "").trim();
-    const m = markets.find((x) => x.name === f.data.market);
-    const cities = (m && m.cities) || [];
-    const city = cities.find((c) => sigOpNorm(c) === sigOpNorm(t)) || cities.find((c) => sigOpNorm(c).includes(sigOpNorm(t)) && sigOpNorm(t).length >= 3);
-    if (!city) {
-      sigOpSay(ST(`That city is not in the ${f.data.market} market. It has to be one of: ${cities.join(", ")}.`, `Esa ciudad no está en el mercado ${f.data.market}. Tiene que ser una de: ${cities.join(", ")}.`), [sigOpCancelAction()]);
-      return;
-    }
-    const market = f.data.market;
-    const fromMarket = state.user.market;
-    state.sigFlow = null;
-    sigOpAsk(ST(`Move your market from ${fromMarket} to ${market}, home city ${city}? Your audience numbers move with you, and you do not need a new approval.`, `¿Mover tu mercado de ${fromMarket} a ${market}, con ciudad ${city}? Tus números de audiencia se mueven contigo, y no necesitas una nueva aprobación.`), [
-      { label: ST("Yes, move my market", "Sí, mover mi mercado"), primary: true, run: async () => sigOpPick(ST("Yes, move my market", "Sí, mover mi mercado"), async () => {
-        try {
-          const data = await api("POST", "/me/market", { market, city });
-          state.user = data.user;
-          sigOpSay(ST(`Done. Your market is now ${data.user.market}, home city ${data.user.city}. Businesses there find you at the local share you reported for that market; add or update it any time in your Profile.`, `Listo. Tu mercado ahora es ${data.user.market}, ciudad ${data.user.city}. Los negocios de ahí te encuentran con la parte local que reportaste para ese mercado; agrégala o actualízala cuando quieras en tu Perfil.`), [{ label: ST("Open my profile", "Abrir mi perfil"), run: async () => go("dashboard", "Profile") }]);
-        } catch (e) { sigOpSay(ST("That move did not save", "Ese cambio no se guardó") + `: ${e.message}`, sigOpHomeActions()); }
-      }) },
-    ]);
-  }
-}
 
 // ---------- Sig result cards (Build -78) ----------
 // The clean-execution pattern Jeff pointed at: Sig answers a
@@ -14133,10 +12221,6 @@ async function sigC129MarketStep(f, text, norm) {
 // carries live descriptors (cardKind + cards + cardActs); the
 // HTML is rebuilt from the descriptors at every paint, so a
 // Save toggle or a Pass shows its new state on the repaint.
-function sigOpSayCards(text, cardKind, cards, cardActs, actions) {
-  state.sigThread = state.sigThread || [];
-  state.sigThread.push({ who: "sig", text, cardKind, cards, cardActs, actions: actions && actions.length ? actions : undefined });
-}
 // Magpie's ranking basis: how local a creator's audience is —
 // the local share itself, the same order the Discover deck
 // deals and the number each card leads with.
@@ -14166,7 +12250,7 @@ function sigCreatorCardHtml(c, ti, ci) {
   // why-line replaces the fit line: one why-line per card,
   // never two stacked.
   const match = c.match && typeof c.match.score === "number" ? c.match : null;
-  // Build -175: Maggie's cards carry the same two-number reading
+  // Build -175: Sig's cards carry the same two-number reading
   // as Find — the absolute local count big, the local % under it.
   const people = peopleHereBits(c);
   const why = !match && c.fit && c.fit.reasons && c.fit.reasons.length ? c.fit.reasons[0] : "";
@@ -14238,328 +12322,25 @@ function sigBriefArg(matchBrief) {
 // commits the composer's exact payload after a plain summary
 // and a yes. Direct mode starts from B2's Invite (a creator is
 // already picked) or explains the pick-first path.
-function sigB1Start(prefill) {
-  const f = { id: "b1", step: "lane", data: Object.assign({ lane: "open", kind: "comp", spots: 1, covers: 1, tiers: [], spanish: false, packetAttach: null, paidBrief: "" }, prefill || {}) };
-  state.sigFlow = f;
-  if (prefill && prefill.creatorId) {
-    f.data.lane = "direct";
-    sigB1AskKind();
-    return;
-  }
-  sigOpAsk(ST("Let's set up the campaign. An open offer goes to your market and creators apply; you pick. A direct invite goes to one creator you choose first.", "Vamos a crear la campaña. Una oferta abierta llega a tu mercado y los creadores aplican; tú eliges. Una invitación directa va a un creador que eliges primero."), [
-    { label: ST("Open offer", "Oferta abierta"), primary: true, run: () => sigOpPick(ST("Open offer", "Oferta abierta"), async () => { f.data.lane = "open"; sigB1AskKind(); }) },
-    { label: ST("Direct invite", "Invitación directa"), run: () => sigOpPick(ST("Direct invite", "Invitación directa"), async () => {
-      state.sigFlow = null;
-      sigOpSay(ST("For a direct invite, pick the creator first and I will build the offer around them.", "Para una invitación directa, elige primero al creador y armo la oferta a su medida."), [
-        { label: ST("Find creators", "Buscar creadores"), primary: true, run: async () => { sigB2Start(); sigOpPaint(); } },
-        { label: ST("Open Discover", "Abrir Descubrir"), run: async () => go("dashboard", "Discover") },
-      ]);
-    }) },
-  ]);
-}
-function sigB1AskKind() {
-  const f = state.sigFlow;
-  const d = f.data;
-  f.step = "kind";
-  const who = d.creatorName ? ` for ${d.creatorName}` : "";
-  if (d.lane === "direct" && d.creatorRate) {
-    sigOpAsk(ST(`How do you want to book${who}? At their listed rate of $${fmtPrice(d.creatorRate)} (they keep 97%), a comp offer, your product on you, or a coupon as the payment?`, `¿Cómo quieres reservar${who}? A su tarifa publicada de $${fmtPrice(d.creatorRate)} (se queda con el 97%), una oferta de cortesía, tu producto por tu cuenta, o un cupón como pago?`), [
-      { label: ST(`Paid at $${fmtPrice(d.creatorRate)}`, `Pagado a $${fmtPrice(d.creatorRate)}`), primary: true, run: () => sigOpPick(ST("Paid", "Pagado"), async () => { d.kind = "paid"; d.rate = d.creatorRate; sigB1AskTitle(); }) },
-      { label: ST("Comp offer", "Oferta de cortesía"), run: () => sigOpPick(ST("Comp offer", "Oferta de cortesía"), async () => { d.kind = "comp"; sigB1AskPlay(); }) },
-      { label: ST("Coupon", "Cupón"), run: () => sigOpPick(ST("Coupon", "Cupón"), async () => { d.kind = "coupon"; sigB1AskTitle(); }) },
-    ]);
-    return;
-  }
-  sigOpAsk(ST(`How is the creator paid${who}? Comp means your product is the payment. Cash means you pay a rate for a paid booking. Coupon means a coupon is the payment for the post.`, `¿Cómo se paga al creador${who}? Cortesía significa que tu producto es el pago. En efectivo pagas una tarifa por una reserva pagada. Cupón significa que un cupón es el pago por la publicación.`), [
-    { label: ST("Comp", "Cortesía"), primary: true, run: () => sigOpPick(ST("Comp", "Cortesía"), async () => { d.kind = "comp"; sigB1AskPlay(); }) },
-    { label: ST("Cash", "Efectivo"), run: () => sigOpPick(ST("Cash", "Efectivo"), async () => { d.kind = "paid"; sigB1AskPlay(); }) },
-    { label: ST("Coupon", "Cupón"), run: () => sigOpPick(ST("Coupon", "Cupón"), async () => { d.kind = "coupon"; sigB1AskPlay(); }) },
-  ]);
-}
 // R1: packaged plays. Offered on open offers, matched to the
 // business's category; a play presets the goal, the spots and
 // window pattern, and (at brief-draft time) the brief text.
-function sigB1AskPlay() {
-  const f = state.sigFlow;
-  const d = f.data;
-  if (d.lane === "direct") { sigB1AskTitle(); return; }
-  // A play seeded into the flow (the handle-setup suggestion
-  // routes here) is a decision already made with the business;
-  // honor it instead of asking the play question twice.
-  if (d.play && sigPlay(d.play)) { sigB1AskTitle(); return; }
-  f.step = "play";
-  const cat = (state.user && state.user.business && state.user.business.category) || "";
-  const recId = SIG_PLAY_BY_CATEGORY[cat] || "weekend_fill";
-  const rec = sigPlay(recId);
-  sigOpAsk(ST(`Start from a play? Most ${cat ? cat.toLowerCase() + " spots" : "businesses"} here start with ${rec.name}. ${rec.mix}`, `¿Empezamos con una jugada preparada? La mayoría de los negocios como el tuyo empieza con ${rec.name}.`), [
-    ...SIG_PLAYS.map((p) => ({ label: p.name + (p.id === recId ? ST(" · fits you", " · para ti") : ""), primary: p.id === recId, run: () => sigOpPick(p.name, async () => { d.play = p.id; d.briefGoal = p.goal; d.spots = p.spots; d.applyDays = p.applyDays; d.windowDays = p.windowDays; sigB1AskTitle(); }) })),
-    { label: ST("No play, freeform", "Sin jugada, libre"), run: () => sigOpPick(ST("No play", "Sin jugada"), async () => { d.play = null; sigB1AskTitle(); }) },
-  ]);
-}
-function sigB1AskTitle() {
-  const f = state.sigFlow;
-  f.step = "title";
-  const d = f.data;
-  const actions = [];
-  if (d.lane === "direct" && d.kind === "comp") {
-    for (const s of compSuggestions(d.creatorTier)) {
-      actions.push({ label: s.label, run: () => sigOpPick(s.label, async () => { d.title = s.label; d.comped = s.comp; d.cap = s.cap; sigB1AskCovers(); }) });
-    }
-  }
-  sigOpAsk(ST("What should the offer be called? Name the experience, not the deal. For example: Dinner for two on us.", "¿Cómo se llama la oferta? Nombra la experiencia, no el trato. Por ejemplo: Cena para dos por nuestra cuenta."), actions);
-}
-function sigB1AskComped() {
-  const f = state.sigFlow;
-  f.step = "comped";
-  sigOpAsk(ST("Exactly what is included? One line: what the creator gets. For example: Two entrees and two drinks.", "¿Qué incluye exactamente? Una línea: lo que recibe el creador. Por ejemplo: Dos platos fuertes y dos bebidas."));
-}
-function sigB1AskValue() {
-  const f = state.sigFlow;
-  const d = f.data;
-  if (d.kind === "paid") {
-    f.step = "rate";
-    sigOpAsk(ST(`What cash rate? Paid bookings start at ${ownCurrencySymbol()}${ownPaidFloor()}. You pay the rate plus 3%; the creator keeps 97%.`, `¿Qué tarifa en efectivo? Las reservas pagadas empiezan en ${ownCurrencySymbol()}${ownPaidFloor()}. Pagas la tarifa más 3%; el creador se queda con el 97%.`));
-  } else {
-    f.step = "cap";
-    sigOpAsk(ST("What is the comp value, in dollars? The most it can ring up, at menu value. For example: 100.", "¿Cuál es el valor de la cortesía, en dólares? Lo máximo que puede sumar, a precio de menú. Por ejemplo: 100."));
-  }
-}
-function sigB1AskCovers() {
-  const f = state.sigFlow;
-  f.step = "covers";
-  sigOpAsk(ST("How many people does the comp cover?", "¿A cuántas personas cubre la cortesía?"), [
-    { label: ST("Just the creator", "Solo el creador"), run: () => sigOpPick("1", async () => { f.data.covers = 1; sigB1AskSpots(); }) },
-    { label: ST("Creator + a guest", "Creador + un invitado"), primary: true, run: () => sigOpPick("2", async () => { f.data.covers = 2; sigB1AskSpots(); }) },
-  ]);
-}
-function sigB1AskPaidBrief() {
-  const f = state.sigFlow;
-  f.step = "paidbrief";
-  sigOpAsk(ST("Key points for the creator on this paid booking: what to feature, names, dates. Short is fine, or skip.", "Puntos clave para el creador en esta reserva pagada: qué destacar, nombres, fechas. Corto está bien, o salta."), [
-    { label: ST("Skip", "Saltar"), run: () => sigOpPick(ST("Skip", "Saltar"), async () => { f.data.paidBrief = ""; sigB1AskSpots(); }) },
-  ]);
-}
 // Coupon steps (Build -84): the coupon IS the payment. Type,
 // value, what it is good for, expiry — the same four facts the
 // composer asks, in the same words.
-function sigB1AskCouponType() {
-  const f = state.sigFlow;
-  f.step = "coupontype";
-  sigOpAsk(ST("What kind of coupon? The coupon is the payment for the post: the creator accepts it as their pay. No cash changes hands.", "¿Qué tipo de cupón? El cupón es el pago por la publicación: el creador lo acepta como su pago. No cambia dinero en efectivo."), [
-    { label: ST("Store credit", "Crédito en tienda"), primary: true, run: () => sigOpPick(ST("Store credit", "Crédito en tienda"), async () => { f.data.ctype = "store_credit"; sigB1AskCouponAmount(); }) },
-    { label: ST("Money off", "Dinero de descuento"), run: () => sigOpPick(ST("Money off", "Dinero de descuento"), async () => { f.data.ctype = "amount_off"; sigB1AskCouponAmount(); }) },
-    { label: ST("Percent off", "Porcentaje de descuento"), run: () => sigOpPick(ST("Percent off", "Porcentaje de descuento"), async () => { f.data.ctype = "percent_off"; sigB1AskCouponPercent(); }) },
-  ]);
-}
-function sigB1AskCouponAmount() {
-  const f = state.sigFlow;
-  f.step = "couponamount";
-  sigOpAsk(f.data.ctype === "store_credit"
-    ? ST("How much store credit, in dollars? For example: 200.", "¿Cuánto crédito en tienda, en dólares? Por ejemplo: 200.")
-    : ST("How much money off, in dollars? For example: 50.", "¿Cuánto dinero de descuento, en dólares? Por ejemplo: 50."));
-}
-function sigB1AskCouponPercent() {
-  const f = state.sigFlow;
-  f.step = "couponpercent";
-  sigOpAsk(ST("What percent off? A whole number from 1 to 100. For example: 25.", "¿Qué porcentaje de descuento? Un número entero de 1 a 100. Por ejemplo: 25."));
-}
-function sigB1AskCouponCap() {
-  const f = state.sigFlow;
-  f.step = "couponcap";
-  sigOpAsk(ST("Cap it at a dollar amount off? Type the cap (for example: 50), or skip and the percent stands on its own.", "¿Lo limitamos a una cantidad en dólares? Escribe el tope (por ejemplo: 50), o salta y el porcentaje queda solo."), [
-    { label: ST("Skip, no cap", "Saltar, sin tope"), run: () => sigOpPick(ST("Skip, no cap", "Saltar, sin tope"), async () => { f.data.ccap = null; sigB1AskCouponApplies(); }) },
-  ]);
-}
-function sigB1AskCouponApplies() {
-  const f = state.sigFlow;
-  f.step = "couponapplies";
-  sigOpAsk(ST("What is the coupon good for? For example: Anything in the store.", "¿Para qué sirve el cupón? Por ejemplo: Para cualquier cosa en la tienda."));
-}
-function sigB1AskCouponExpires() {
-  const f = state.sigFlow;
-  f.step = "couponexpires";
-  sigOpAsk(ST("When does the coupon expire? Type a date like Dec 31, or take the standard: 30 days after the deal is set.", "¿Cuándo vence el cupón? Escribe una fecha como 31 de diciembre, o toma lo estándar: 30 días después de cerrar el trato."), [
-    { label: ST("30 days (the standard)", "30 días (lo estándar)"), primary: true, run: () => sigOpPick(ST("30 days", "30 días"), async () => { f.data.cexpires = ""; sigB1AskSpots(); }) },
-  ]);
-}
-function sigB1CouponOf() {
-  const d = state.sigFlow.data;
-  return { type: d.ctype || "store_credit", amount: d.camount || null, percent: d.cpercent || null, cap: d.ccap || null, appliesTo: d.capplies || "", expiresAt: d.cexpires || null };
-}
 // The deliverables step (Build -84): what the creator owes,
 // starting from the kind's recommended standard. Toggle chips
 // re-ask with the new state, the tiers pattern; the creator
 // sees the final terms before accepting, in Sig and everywhere.
-function sigB1DeliverablesOf() {
-  const d = state.sigFlow.data;
-  if (!d.deliverables) d.deliverables = { ...deliverableStandardClient(d.kind || "comp") };
-  return d.deliverables;
-}
-function sigB1AskDeliverables() {
-  const f = state.sigFlow;
-  const d = f.data;
-  f.step = "deliverables";
-  const cur = sigB1DeliverablesOf();
-  const std = deliverableStandardClient(d.kind || "comp");
-  const isStd = cur.posts === std.posts && cur.story === std.story && cur.windowHours === std.windowHours;
-  const winCycle = [null, 24, 48, 72, 168];
-  sigOpAsk(ST(`What does the creator owe? Right now: ${deliverablePhraseClient({ kind: d.kind, deliverables: cur })}${cur.windowHours ? `, post within ${windowPhraseClient(cur.windowHours)}` : ", with no posting deadline"}.${isStd ? " That is Magpie's standard for this kind of deal." : ""}${d.kind === "paid" ? " A paid booking also includes the standard license (repost and ad use for 90 days from the post date); that part is set by Magpie and cannot be changed." : " Rights on this deal: native share only."} Tap a chip to change a piece, or keep it as shown.`, `¿Qué debe entregar el creador? Ahora: ${deliverablePhraseClient({ kind: d.kind, deliverables: cur })}${cur.windowHours ? `, publicar en ${windowPhraseClient(cur.windowHours)}` : ", sin fecha límite de publicación"}.${isStd ? " Es el estándar de Magpie para este tipo de trato." : ""}${d.kind === "paid" ? " Una reserva pagada también incluye la licencia estándar (republicar y anuncios por noventa días desde la publicación); esa parte la fija Magpie y no se puede cambiar." : " Derechos en este trato: solo compartir nativo."} Toca una opción para cambiar algo, o déjalo así.`), [
-    { label: ST("Keep as shown", "Dejar así"), primary: true, run: () => sigOpPick(ST("Keep as shown", "Dejar así"), async () => { if (d.kind === "paid") sigB1AskPostingTerms(); else sigB1AskBriefGoal(); }) },
-    { label: `${ST("Story", "Historia")}: ${cur.story ? ST("yes", "sí") : ST("no", "no")}`, run: () => sigOpPick(ST("Story", "Historia"), async () => { cur.story = !cur.story; sigB1AskDeliverables(); }) },
-    { label: `${ST("Posts", "Publicaciones")}: ${cur.posts}`, run: () => sigOpPick(ST("Posts", "Publicaciones"), async () => { cur.posts = cur.posts >= 3 ? 1 : cur.posts + 1; sigB1AskDeliverables(); }) },
-    { label: `${ST("Post within", "Publicar en")}: ${cur.windowHours ? windowPhraseClient(cur.windowHours) : ST("no deadline", "sin fecha límite")}`, run: () => sigOpPick(ST("Post within", "Publicar en"), async () => { cur.windowHours = winCycle[(winCycle.indexOf(cur.windowHours) + 1) % winCycle.length]; sigB1AskDeliverables(); }) },
-  ]);
-}
 // The posting-terms step (Phase C): paid offers only, the same
 // ONE control as the composer and the paid sheet, in chips:
 // Standard (pre-picked), a post-by date, or special terms (a
 // window plus a short note). Dates are typed; a bad or past
 // date re-asks in plain words and nothing is stored.
-function sigB1AskPostingTerms() {
-  const f = state.sigFlow;
-  const d = f.data;
-  f.step = "postingterms";
-  const cur = d.postingTerms || { type: "standard" };
-  sigOpAsk(ST(`When is the post due? Right now: ${postingTermsLineClient({ postingTerms: cur }).replace(/^Posting terms: /, "")} The creator sees the exact terms before accepting, and accepting accepts them.`, `¿Cuándo debe publicarse? Ahora: ${postingTermsLineClient({ postingTerms: cur }).replace(/^Posting terms: /, "")} El creador ve los términos exactos antes de aceptar, y aceptar es aceptarlos.`), [
-    { label: ST("Standard: within 7 days of the visit", "Estándar: en 7 días desde la visita"), primary: cur.type === "standard", run: () => sigOpPick(ST("Standard", "Estándar"), async () => { d.postingTerms = { type: "standard" }; sigB1AskBriefGoal(); }) },
-    { label: ST("Post by a specific date", "Publicar en una fecha"), run: () => sigOpPick(ST("Post by a date", "En una fecha"), async () => { f.step = "postingbydate"; sigOpAsk(ST("Type the date the post is due by, like 2026-11-20.", "Escribe la fecha límite, como 2026-11-20.")); }) },
-    { label: ST("Special terms: a date window + a note", "Términos especiales: ventana + nota"), run: () => sigOpPick(ST("Special terms", "Términos especiales"), async () => { f.step = "postingfrom"; sigOpAsk(ST("Special terms: type the FIRST day the post can go up, like 2026-11-20.", "Términos especiales: escribe el PRIMER día para publicar, como 2026-11-20.")); }) },
-  ]);
-}
-function sigB1AskSpots() {
-  const f = state.sigFlow;
-  f.step = "spots";
-  const chips = [1, 2, 3, 5].map((n) => ({ label: String(n), primary: n === 1, run: () => sigOpPick(String(n), async () => { f.data.spots = n; sigB1AfterSpots(); }) }));
-  sigOpAsk(ST("How many creators will you pick? (Spots.) You can also type a number.", "¿A cuántos creadores elegirás? (Cupos.) También puedes escribir un número."), chips);
-}
-function sigB1AfterSpots() {
-  const f = state.sigFlow;
-  if (f.data.lane === "open") sigB1AskTiers();
-  else sigB1AskWindowMode();
-}
-function sigB1AskTiers() {
-  const f = state.sigFlow;
-  f.step = "tiers";
-  const sel = f.data.tiers || [];
-  const toggle = (t) => ({ label: `${sel.includes(t) ? "✓ " : ""}${t}`, run: () => sigOpPick(t, async () => {
-    const i = f.data.tiers.indexOf(t);
-    if (i >= 0) f.data.tiers.splice(i, 1); else f.data.tiers.push(t);
-    sigB1AskTiers();
-  }) });
-  sigOpAsk(ST(`Who can apply? Tap tiers to narrow, or leave all off and every tier your comp fits can apply. Selected: ${sel.length ? sel.join(", ") : "all tiers"}.`, `¿Quién puede aplicar? Toca los niveles para limitar, o déjalo vacío y aplica todo nivel que encaje. Seleccionados: ${sel.length ? sel.join(", ") : "todos"}.`), [
-    toggle("Neighbors"), toggle("Locals"), toggle("Headliners"),
-    { label: ST("Done", "Listo"), primary: true, run: () => sigOpPick(ST("Done", "Listo"), async () => sigB1AskApplyDays()) },
-  ]);
-}
-function sigB1AskApplyDays() {
-  const f = state.sigFlow;
-  f.step = "applydays";
-  sigOpAsk(ST("Applications open for how many days? Three is the usual.", "¿Cuántos días abiertas las aplicaciones? Tres es lo usual."), [1, 3, 5, 7].map((n) => ({ label: `${n}`, primary: n === 3, run: () => sigOpPick(String(n), async () => { f.data.applyDays = n; sigB1AskWindowDays(); }) })));
-}
-function sigB1AskWindowDays() {
-  const f = state.sigFlow;
-  f.step = "windowdays";
-  sigOpAsk(ST("After you pick, how many days do creators have to come in? Seven is the usual.", "Tras elegir, ¿cuántos días tienen los creadores para venir? Siete es lo usual."), [3, 7, 14, 30].map((n) => ({ label: `${n}`, primary: n === 7, run: () => sigOpPick(String(n), async () => { f.data.windowDays = n; sigB1AskWindowNote(); }) })));
-}
-function sigB1AskWindowMode() {
-  const f = state.sigFlow;
-  f.step = "windowmode";
-  // Build -137: Sig offers the same flexible timing windows
-  // as the booking flow — a window, not an appointment, and a
-  // specific day only as the last option (typed as a date).
-  const pick = (label, tw, wm) => ({ label, primary: tw === "week", run: () => sigOpPick(label, async () => { f.data.timingWindow = tw; f.data.windowMode = wm; if (tw === "day") { f.step = "windowday"; sigOpAsk(ST("Which day? Type it like Dec 12.", "¿Qué día? Escríbelo como 12 de diciembre.")); } else sigB1AskWindowNote(); }) });
-  sigOpAsk(ST("When should the visit happen?", "¿Cuándo debe ser la visita?"), [
-    pick(ST("Within the next week", "En la próxima semana"), "week", "7days"),
-    pick(ST("This week", "Esta semana"), "thisweek", "thisweek"),
-    pick(ST("Next week", "La próxima semana"), "nextweek", "7days"),
-    pick(ST("Two weeks", "Dos semanas"), "twoweeks", "7days"),
-    pick(ST("A specific day", "Un día específico"), "day", "7days"),
-  ]);
-}
-function sigB1AskWindowNote() {
-  const f = state.sigFlow;
-  f.step = "windownote";
-  sigOpAsk(ST("Any note about timing for the creator? For example: Evenings are best. Or skip.", "¿Alguna nota sobre el horario para el creador? Por ejemplo: Las tardes son mejores. O salta."), [
-    { label: ST("Skip", "Saltar"), run: () => sigOpPick(ST("Skip", "Saltar"), async () => { f.data.windowNote = ""; sigB1AskSpanish(); }) },
-  ]);
-}
-function sigB1AskSpanish() {
-  const f = state.sigFlow;
-  f.step = "spanish";
-  sigOpAsk(ST("Should this offer ask for content in Spanish? It marks the offer; it never blocks anyone from applying.", "¿Esta oferta pide contenido en español? Marca la oferta; nunca bloquea a nadie."), [
-    { label: ST("Yes, Spanish content", "Sí, en español"), run: () => sigOpPick(ST("Yes", "Sí"), async () => { f.data.spanish = true; sigB1AskDeliverables(); }) },
-    { label: ST("No", "No"), primary: true, run: () => sigOpPick(ST("No", "No"), async () => { f.data.spanish = false; sigB1AskDeliverables(); }) },
-  ]);
-}
-function sigB1AskBriefGoal() {
-  const f = state.sigFlow;
-  f.step = "briefgoal";
-  const goalActs = BRIEF_GOALS.map((g) => { const gl = ST(g.label, g.labelEs || g.label); return { label: gl + (f.data.briefGoal === g.id ? ST(" · your play's pick", " · de tu jugada") : ""), primary: f.data.briefGoal === g.id, run: () => sigOpPick(gl, async () => { f.data.briefGoal = g.id; sigB1DraftBrief(); }) }; });
-  goalActs.push({ label: ST("No set goal", "Sin objetivo"), run: () => sigOpPick(ST("No set goal", "Sin objetivo"), async () => { f.data.briefGoal = null; sigB1DraftBrief(); }) });
-  const playNote = f.data.play && sigPlay(f.data.play) ? ST(` Your ${sigPlay(f.data.play).name} play already picked one; keep it or choose another.`, ` Tu jugada ${sigPlay(f.data.play).name} ya eligió uno; déjalo o elige otro.`) : "";
-  sigOpAsk(ST("Last thing, the brief: what is this offer for? I will draft the creator's brief from your answers and you can edit it before the yes.", "Lo último, el brief: ¿para qué es esta oferta? Redacto el brief del creador con tus respuestas y puedes editarlo antes del sí.") + playNote, goalActs);
-}
 // The drafted brief: hook from what is comped, must-mention the
 // business's own name, timing from the window note, and the
 // locked deliverable the server will stamp. Editable here and
 // again at the summary.
-function sigB1DraftBrief() {
-  const f = state.sigFlow;
-  const d = f.data;
-  if (!d.briefDrafted) {
-    const bizName = (state.user.business && state.user.business.businessName) || "";
-    d.briefHook = d.comped || d.title || "";
-    d.briefMust = bizName ? [bizName] : [];
-    d.briefDont = [];
-    d.briefTiming = d.windowNote || "";
-    d.briefCta = "";
-    // R1: a chosen play drafts the brief from its templates
-    // (the business still edits every field at this step).
-    const play = sigPlay(d.play);
-    if (play) {
-      d.briefHook = playFill(play.hook, bizName, d.comped || d.title || "");
-      d.briefTiming = d.briefTiming || play.timing;
-      d.briefCta = play.cta;
-      d.briefMust = [...new Set([...d.briefMust, ...play.mustExtra])].slice(0, 3);
-    }
-    d.briefDrafted = true;
-  }
-  f.step = "briefdraft";
-  const lines = [
-    ST("Here is the brief creators will see:", "Este es el brief que verán los creadores:"),
-    `${ST("Goal", "Objetivo")}: ${d.briefGoal ? briefGoalLabel(d.briefGoal) : ST("no set goal", "sin objetivo")}`,
-    `${ST("Hook", "Gancho")}: ${d.briefHook || "—"}`,
-    `${ST("Must mention", "Debe mencionar")}: ${(d.briefMust || []).join(" · ") || "—"}`,
-    ...(d.briefDont && d.briefDont.length ? [`${ST("Do not say", "No decir")}: ${d.briefDont.join(" · ")}`] : []),
-    `${ST("Deliverable", "Entrega")}: ${d.kind === "paid" ? ST("set in the booking terms; post on the agreed posting terms, live at least 30 days", "según los términos de la reserva; publicar en los términos acordados, activo al menos 30 días") : `${deliverablePhraseClient({ kind: d.kind, deliverables: sigB1DeliverablesOf() })}${sigB1DeliverablesOf().windowHours ? `; ${ST("post within", "publicar en")} ${windowPhraseClient(sigB1DeliverablesOf().windowHours)}` : `; ${ST("no posting deadline", "sin fecha límite de publicación")}`}`}`,
-    ...(d.briefTiming ? [`${ST("Timing", "Tiempo")}: ${d.briefTiming}`] : []),
-    ...(d.briefCta ? [`${ST("Call to action", "Llamada a la acción")}: ${d.briefCta}`] : []),
-  ];
-  sigOpAsk(lines.join("\n"), [
-    { label: ST("Use this brief", "Usar este brief"), primary: true, run: () => sigOpPick(ST("Use this brief", "Usar este brief"), async () => sigB1AskPacket()) },
-    { label: ST("Change the hook", "Cambiar el gancho"), run: () => sigOpPick(ST("Change the hook", "Cambiar el gancho"), async () => { f.step = "briefhook"; sigOpAsk(ST("Say the hook in one line: the one thing that makes this visit worth posting about.", "Di el gancho en una línea: lo que hace que esta visita valga una publicación.")); }) },
-    { label: ST("Change must-mention", "Cambiar debe-mencionar"), run: () => sigOpPick(ST("Change must-mention", "Cambiar debe-mencionar"), async () => { f.step = "briefmust"; sigOpAsk(ST("Up to 3 must-mentions, one per line, or separated by commas.", "Hasta 3 puntos obligatorios, uno por línea, o separados por comas.")); }) },
-    { label: ST("Add a do-not-say", "Añadir un no-decir"), run: () => sigOpPick(ST("Add a do-not-say", "Añadir un no-decir"), async () => { f.step = "briefdont"; sigOpAsk(ST("Up to 3 things the creator should not say, one per line, or separated by commas.", "Hasta 3 cosas que el creador no debe decir, una por línea, o separadas por comas.")); }) },
-  ]);
-}
-function sigB1AskPacket() {
-  const f = state.sigFlow;
-  f.step = "packet";
-  const pk = state.user.business && state.user.business.assetPacket;
-  const hasPacket = !!pk && (!!(pk.links || []).length || !!pk.logoUrl || !!pk.talkingPoints);
-  if (!hasPacket) {
-    sigOpAsk(ST("You do not have an asset packet yet (logo link, key links, talking points). Paid offers attach it by default; it helps creators post well. Build it now, or skip and add it later on your Profile.", "Aún no tienes un paquete (enlace del logo, enlaces clave, puntos de conversación). Las ofertas pagadas lo adjuntan por defecto; ayuda a publicar bien. Créalo ahora, o salta y añádelo luego en tu Perfil."), [
-      { label: ST("Skip for now", "Saltar por ahora"), primary: true, run: () => sigOpPick(ST("Skip for now", "Saltar por ahora"), async () => { f.data.packetAttach = false; sigB1Summary(); }) },
-      { label: ST("Build my packet", "Crear mi paquete"), run: () => sigOpPick(ST("Build my packet", "Crear mi paquete"), async () => { sigPacketStart({ resumeFlow: f }); }) },
-    ]);
-    return;
-  }
-  const dflt = f.data.kind === "paid";
-  sigOpAsk(ST(`Attach your asset packet to this offer? The creator sees your links and talking points in their visit view. ${dflt ? "Paid offers attach it by default." : "Comp offers do not, unless you say so."}`, `¿Adjuntar tu paquete a esta oferta? El creador ve tus enlaces y puntos en su visita. ${dflt ? "Las pagadas lo adjuntan por defecto." : "Las de cortesía no, salvo que lo pidas."}`), [
-    { label: ST("Attach it", "Adjuntarlo"), primary: dflt, run: () => sigOpPick(ST("Attach it", "Adjuntarlo"), async () => { f.data.packetAttach = true; sigB1Summary(); }) },
-    { label: ST("Leave it off", "No adjuntar"), primary: !dflt, run: () => sigOpPick(ST("Leave it off", "No adjuntar"), async () => { f.data.packetAttach = false; sigB1Summary(); }) },
-  ]);
-}
 // Free first campaign (Jeff, 2026-11-23): the credit reads
 // available when the record carries it as available, and also
 // when the record predates the field (the server grants it the
@@ -14643,485 +12424,20 @@ async function choosePlan255(planId) {
   }
   return false;
 }
-function sigB1SummaryText() {
-  const d = state.sigFlow.data;
-  const bizName = (state.user.business && state.user.business.businessName) || "";
-  const lines = [
-    ST("Here is the campaign. Nothing posts until you say yes:", "Esta es la campaña. Nada se publica hasta que digas que sí:"),
-    ...(ffcAvailableClient() ? [d.useFreeFirst
-      ? ST("Free first campaign: ON for this offer. Your first campaign is free. You still pay or comp your creator as normal, we just take nothing.", "Primera campaña gratis: ACTIVADA para esta oferta. Tu primera campaña es gratis: sigues pagando o compensando a tu creador como siempre, nosotros no tomamos nada.")
-      : ST("Free first campaign: available. Your first campaign is free. Use it on this offer and Magpie takes nothing on it.", "Primera campaña gratis: disponible. Tu primera campaña es gratis: úsala en esta oferta y Magpie no toma nada en ella.")] : []),
-    ...(d.play && sigPlay(d.play) ? [`Play: ${sigPlay(d.play).name}`] : []),
-    `${ST("Offer", "Oferta")}: "${d.title}" (${d.lane === "direct" ? ST(`direct to ${d.creatorName || "one creator"}`, `directa a ${d.creatorName || "un creador"}`) : ST("open to your market", "abierta a tu mercado")})`,
-    d.kind === "paid" ? `${ST("Paid", "Pago")}: $${fmtPrice(d.rate)} cash${d.lane === "direct" && d.creatorRate ? ST(" at their listed rate", " a su tarifa publicada") : ""}` : d.kind === "coupon" ? `${ST("Coupon", "Cupón")}: ${couponSummaryClient(sigB1CouponOf(), bizName)}${d.cexpires ? ` · ${ST("expires", "vence")} ${fmtDay(d.cexpires)}` : ""}` : `${ST("Comp", "Cortesía")}: ${d.comped} (cap $${fmtMoney(d.cap)}, covers ${d.covers})`,
-    `${ST("Deliverables", "Entregas")}: ${deliverablePhraseClient({ kind: d.kind, deliverables: sigB1DeliverablesOf() })}${d.kind === "paid" ? "" : (sigB1DeliverablesOf().windowHours ? ` · ${ST("post within", "publicar en")} ${windowPhraseClient(sigB1DeliverablesOf().windowHours)}` : ` · ${ST("no posting deadline", "sin fecha límite de publicación")}`)}${d.kind === "paid" ? ST(" · standard license included (90 days)", " · licencia estándar incluida (noventa días)") : ST(" · native share only", " · solo compartir nativo")}`,
-    ...(d.kind === "paid" ? [`${postingTermsLineClient({ postingTerms: d.postingTerms || { type: "standard" } })}`] : []),
-    `${ST("Spots", "Cupos")}: ${d.spots}${d.lane === "open" && (d.tiers || []).length ? ` · ${ST("tiers", "niveles")}: ${d.tiers.join(", ")}` : ""}`,
-    d.lane === "open" ? `${ST("Timing", "Tiempo")}: ${ST("applications", "aplicaciones")} ${d.applyDays || 3}d · ${ST("visits within", "visitas en")} ${d.windowDays || 7}d` : `${ST("Timing", "Tiempo")}: ${d.timingWindow ? timingLabel137(d.timingWindow, d.visitDate) : (d.windowMode === "thisweek" ? ST("this week", "esta semana") : ST("within 7 days", "en 7 días"))}`,
-    ...(d.paidBrief ? [`${ST("Key points", "Puntos clave")}: ${d.paidBrief}`] : []),
-    `${ST("Brief", "Brief")}: ${d.briefGoal ? briefGoalLabel(d.briefGoal) + " · " : ""}${d.briefHook || ""}${(d.briefMust || []).length ? ` · ${ST("must mention", "debe mencionar")}: ${d.briefMust.join(" · ")}` : ""}`,
-    `${ST("Asset packet", "Paquete")}: ${d.packetAttach ? ST("attached", "adjunto") : ST("not attached", "no adjunto")}`,
-    ...(d.spanish ? [ST("Spanish content requested.", "Contenido en español solicitado.")] : []),
-    ...(bizName ? [`${ST("From", "De")}: ${bizName}`] : []),
-  ];
-  return lines.join("\n");
-}
-function sigB1Summary() {
-  const f = state.sigFlow;
-  f.step = "summary";
-  // Build -68: a founding business's commit saves a draft for
-  // opening day (the server forces it), so the confirm says
-  // save, not post.
-  const yesLabel = state.user && state.user.role === "business" && isFoundingBusiness(state.user)
-    ? ST("Yes, save it for opening day", "Sí, guárdala para el día de apertura")
-    : ST("Yes, post it", "Sí, publícala");
-  const ffcToggle = ffcAvailableClient() ? [{ label: (state.sigFlow.data.useFreeFirst ? ST("Free first campaign: ON. Tap to take it off this offer", "Primera campaña gratis: ACTIVADA. Toca para quitarla de esta oferta") : ST("Use my free first campaign on this offer", "Usar mi primera campaña gratis en esta oferta")), run: () => sigOpPick(ST("Free first campaign", "Primera campaña gratis"), async () => { state.sigFlow.data.useFreeFirst = !state.sigFlow.data.useFreeFirst; sigB1Summary(); }) }] : [];
-  sigOpAsk(sigB1SummaryText(), [
-    { label: yesLabel, primary: true, run: () => sigOpPick(yesLabel, async () => sigB1Commit()) },
-    ...ffcToggle,
-    { label: ST("Edit the brief", "Editar el brief"), run: () => sigOpPick(ST("Edit the brief", "Editar el brief"), async () => sigB1DraftBrief()) },
-    { label: ST("Start over", "Empezar de nuevo"), run: () => sigOpPick(ST("Start over", "Empezar de nuevo"), async () => { state.sigFlow = null; sigB1Start(); }) },
-  ]);
-}
-async function sigB1Commit() {
-  const f = state.sigFlow;
-  const d = f.data;
-  const payload = {
-    title: d.title || "",
-    whatComped: d.comped || "",
-    includes: "",
-    experience: "",
-    kind: d.kind,
-    spots: d.spots || 1,
-    visitWindow: d.windowNote || "",
-    templateId: null,
-    draft: false,
-    creatorId: d.lane === "direct" ? (d.creatorId || null) : null,
-    requiresSpanish: !!d.spanish,
-    play: d.play || null,
-    brief: briefFromParts({ goal: d.briefGoal || null, hook: d.briefHook, mustMention: d.briefMust, doNotSay: d.briefDont, timing: d.briefTiming, callToAction: d.briefCta }),
-    assetPacketAttached: d.packetAttach !== null && d.packetAttach !== undefined ? !!d.packetAttach : d.kind === "paid",
-  };
-  // Build -145: the brief this booking was picked from (threaded
-  // by sigB1Start from the briefed list's matchBrief) persists
-  // on the offer; absent when the booking had no brief context.
-  if (d.sourceBrief) payload.sourceBrief = d.sourceBrief;
-  // Free first campaign: the summary step's toggle designates
-  // this offer; the server reserves the credit against it.
-  if (d.useFreeFirst) payload.freeFirstCampaign = true;
-  // Build -84: the deliverables set in the deliverables step
-  // ride every commit, and a coupon commit carries the coupon.
-  payload.deliverables = sigB1DeliverablesOf();
-  if (d.kind === "paid") {
-    payload.cashRate = Number(d.rate);
-    // Phase C: the posting terms set in the posting-terms step
-    // (Standard when the step kept the default).
-    payload.postingTerms = d.postingTerms || { type: "standard" };
-    if (d.paidBrief && d.paidBrief.trim()) payload.paidBrief = d.paidBrief.trim();
-  } else if (d.kind === "coupon") {
-    payload.coupon = sigB1CouponOf();
-    payload.whatComped = "";
-  } else {
-    payload.dollarCap = Number(d.cap);
-    payload.covers = d.covers || 1;
-  }
-  if (d.lane === "open") {
-    payload.targetTiers = d.tiers || [];
-    payload.applyWindowDays = d.applyDays || 3;
-    payload.windowDays = d.windowDays || 7;
-  } else {
-    payload.windowMode = d.windowMode || "7days";
-    // Build -137: the flexible timing window rides the offer.
-    payload.timingWindow = d.timingWindow || (d.windowMode === "thisweek" ? "thisweek" : "week");
-    if (d.timingWindow === "day" && d.visitDate) payload.visitDate = d.visitDate;
-  }
-  try {
-    const res = await api("POST", "/offers", payload);
-    state.sigFlow = null;
-    state.sigOpData = null;
-    refreshBadges();
-    const created = res && res.offer ? res.offer : null;
-    // Build -68: a draft result gets the founding-honest line,
-    // never "creators can apply now" for an offer no creator
-    // can see.
-    sigOpSay(created && created.status === "draft"
-      ? ST(`Done. "${d.title}" is saved as a draft for opening day. Nothing is sent to creators until your market opens, and it waits for you under Your campaigns, in Drafts.`, `Listo. "${d.title}" quedó guardado como borrador para el día de apertura. Nada se envía a los creadores hasta que abra tu mercado.`)
-      : ST(`Done. "${d.title}" is live. Creators can ${d.lane === "direct" ? "answer it now" : "apply now"}.`, `Listo. "${d.title}" está activa. Los creadores ya pueden ${d.lane === "direct" ? "responder" : "aplicar"}.`), [
-      { label: ST("See it in Your campaigns", "Verla en Tus campañas"), primary: true, run: async () => { if (created && created.status === "draft") state.offersSeg = "drafts"; go("dashboard", "My Offers"); if (created && created.id) setTimeout(() => jumpToOffer(created.id), 80); } },
-      { label: ST("Set up another", "Crear otra"), run: async () => { sigB1Start(); sigOpPaint(); } },
-      { label: ST("How am I doing?", "¿Cómo voy?"), run: async () => { await sigB3Run(); sigOpPaint(); } },
-    ]);
-  } catch (err) {
-    if (err.data && err.data.code === "plan_choice_required") {
-      // Post-test conversion (Jeff, 2026-11-23): the free
-      // campaign is done, so the next campaign starts with the
-      // plan prompt, not an error.
-      state.sigFlow = null;
-      state.sigOpData = null;
-      sigOpSay(ST("Your first campaign is done. Pick a plan to start your next one. Nothing is due until your market launches.", "Tu primera campaña terminó. Elige un plan para empezar la siguiente. No se debe nada hasta que abra tu mercado."), []);
-      openPlanChoice255();
-      return;
-    }
-    if (err.data && err.data.existingOfferId) {
-      // Double-confirm guard: the 409 IS the dedupe. Nothing
-      // new was created; point at the one that exists.
-      const existingId = err.data.existingOfferId;
-      state.sigFlow = null;
-      state.sigOpData = null;
-      sigOpSay(ST("That offer is already open, so I did not create a second one.", "Esa oferta ya está abierta, así que no creé una segunda."), [
-        { label: ST("Jump to that offer", "Ir a esa oferta"), primary: true, run: async () => { state.offersSeg = "live"; go("dashboard", "My Offers"); setTimeout(() => jumpToOffer(existingId), 80); } },
-      ]);
-      return;
-    }
-    const msg = err.message || "";
-    const dign = /dignity floor for (.+?) \(floor \$([\d,]+)/.exec(msg);
-    if (dign && d.kind === "comp") {
-      // Refusal recovery in the same turn: the server's reason,
-      // plus the two compliant fixes it names. Nothing written.
-      const tier = dign[1];
-      const floor = Number(dign[2].replace(/,/g, ""));
-      f.step = "summary";
-      sigOpAsk(`${msg}\n${ST("Nothing was posted. Fix it one of these ways:", "No se publicó nada. Corrígelo de una de estas formas:")}`, [
-        { label: ST(`Raise the comp to $${fmtPrice(floor)}`, `Subir la cortesía a $${fmtPrice(floor)}`), primary: true, run: () => sigOpPick(ST(`Raise the comp to $${fmtPrice(floor)}`, `Subir a $${fmtPrice(floor)}`), async () => { d.cap = floor; sigB1Summary(); }) },
-        { label: ST(`Remove ${tier}`, `Quitar ${tier}`), run: () => sigOpPick(ST(`Remove ${tier}`, `Quitar ${tier}`), async () => { d.tiers = (d.tiers || []).filter((t) => t !== tier); sigB1Summary(); }) },
-        { label: ST("Edit the value myself", "Editar el valor yo"), run: () => sigOpPick(ST("Edit the value myself", "Editar el valor yo"), async () => sigB1AskValue()) },
-      ]);
-      return;
-    }
-    f.step = "summary";
-    sigOpAsk(`${msg}\n${ST("Nothing was posted. Review the summary and try again, or stop here.", "No se publicó nada. Revisa el resumen e inténtalo de nuevo, o para aquí.")}`, [
-      { label: ST("Review the summary", "Revisar el resumen"), primary: true, run: () => sigOpPick(ST("Review the summary", "Revisar el resumen"), async () => sigB1Summary()) },
-    ]);
-  }
-}
-async function sigB1Step(f, text, norm) {
-  const d = f.data;
-  const t = String(text || "").trim();
-  switch (f.step) {
-    case "windowday": {
-      const ms = Date.parse(t);
-      if (!Number.isFinite(ms)) { sigOpAsk(ST("I could not read that date. Try a date like Dec 12.", "No pude leer esa fecha. Prueba con una fecha como 12 de diciembre.")); return; }
-      const dt = new Date(ms);
-      d.timingWindow = "day";
-      d.visitDate = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
-      sigB1AskWindowNote();
-      return;
-    }
-    case "title":
-      if (!t) { sigOpAsk(ST("Give the offer a title first: name the experience.", "Ponle un título primero: nombra la experiencia.")); return; }
-      d.title = t.slice(0, 120);
-      if (d.kind === "coupon") sigB1AskCouponType();
-      else sigB1AskComped();
-      return;
-    case "couponamount": {
-      const n = sigOpNum(t);
-      if (!(n >= 1)) { sigOpAsk(ST("I need a dollar amount for the coupon. For example: 200.", "Necesito una cantidad en dólares para el cupón. Por ejemplo: 200.")); return; }
-      d.camount = Math.round(n);
-      sigB1AskCouponApplies();
-      return;
-    }
-    case "couponpercent": {
-      const n = sigOpNum(t);
-      if (!(n >= 1 && n <= 100)) { sigOpAsk(ST("I need a percent from 1 to 100. For example: 25.", "Necesito un porcentaje de 1 a 100. Por ejemplo: 25.")); return; }
-      d.cpercent = Math.round(n);
-      sigB1AskCouponCap();
-      return;
-    }
-    case "couponcap": {
-      const n = sigOpNum(t);
-      if (!(n > 0)) { sigOpAsk(ST("Type the cap in dollars, or tap Skip, no cap.", "Escribe el tope en dólares, o toca Saltar, sin tope.")); return; }
-      d.ccap = Math.round(n);
-      sigB1AskCouponApplies();
-      return;
-    }
-    case "couponapplies":
-      if (!t) { sigOpAsk(ST("Say what the coupon is good for, in a few words.", "Di para qué sirve el cupón, en pocas palabras.")); return; }
-      d.capplies = t.slice(0, 120);
-      sigB1AskCouponExpires();
-      return;
-    case "couponexpires": {
-      const ms = Date.parse(t);
-      if (!Number.isFinite(ms)) { sigOpAsk(ST("I could not read that date. Try a date like Dec 31, or tap the 30 days standard.", "No pude leer esa fecha. Prueba con una fecha como 31 de diciembre, o toca lo estándar de 30 días.")); return; }
-      d.cexpires = new Date(ms).toISOString();
-      sigB1AskSpots();
-      return;
-    }
-    case "comped":
-      if (!t) { sigOpAsk(ST("Say exactly what the creator gets, in one line.", "Di exactamente lo que recibe el creador, en una línea.")); return; }
-      d.comped = t.slice(0, 200);
-      if (d.kind === "paid" && d.lane === "direct" && d.creatorRate) { d.rate = d.creatorRate; sigB1AskPaidBrief(); }
-      else sigB1AskValue();
-      return;
-    case "cap": {
-      const n = sigOpNum(t);
-      if (!(n > 0)) { sigOpAsk(ST("I need a dollar amount for the comp value. For example: 100.", "Necesito una cantidad en dólares. Por ejemplo: 100.")); return; }
-      d.cap = Math.round(n);
-      sigB1AskCovers();
-      return;
-    }
-    case "rate": {
-      const n = sigOpNum(t);
-      if (!(n > 0)) { sigOpAsk(ST(`I need an amount for the rate. Paid bookings start at ${ownCurrencySymbol()}${ownPaidFloor()}.`, `Necesito una cantidad para la tarifa. Las pagadas empiezan en ${ownCurrencySymbol()}${ownPaidFloor()}.`)); return; }
-      d.rate = Math.round(n);
-      sigB1AskPaidBrief();
-      return;
-    }
-    case "paidbrief":
-      d.paidBrief = t.slice(0, 500);
-      sigB1AskSpots();
-      return;
-    case "postingbydate": case "postingfrom": case "postingto": {
-      const iso = cgParseDate(t);
-      if (!iso) { sigOpAsk(ST("I could not read that date. Type it like 2026-11-20.", "No pude leer esa fecha. Escríbela como 2026-11-20.")); return; }
-      if (iso < new Date().toISOString().slice(0, 10)) { sigOpAsk(ST("That date is in the past. Pick a date from today on.", "Esa fecha ya pasó. Elige una desde hoy.")); return; }
-      if (f.step === "postingbydate") { d.postingTerms = { type: "bydate", byDate: iso }; sigB1AskBriefGoal(); return; }
-      if (f.step === "postingfrom") {
-        d.postingTerms = { type: "window", notBefore: iso, byDate: "", note: "" };
-        f.step = "postingto";
-        sigOpAsk(ST("Now type the day the post is due by, like 2026-11-27.", "Ahora escribe el día límite, como 2026-11-27."));
-        return;
-      }
-      if (d.postingTerms && iso < d.postingTerms.notBefore) { sigOpAsk(ST("The due-by date cannot be before the window's first day. Type a later due-by date.", "La fecha límite no puede ser antes del primer día. Escribe una fecha límite posterior.")); return; }
-      d.postingTerms.byDate = iso;
-      f.step = "postingnote";
-      sigOpAsk(ST("Last piece: a short note for the creator about these terms, or tap Skip.", "Lo último: una nota corta para el creador, o toca Saltar."), [
-        { label: ST("Skip", "Saltar"), run: () => sigOpPick(ST("Skip", "Saltar"), async () => { if (d.postingTerms) d.postingTerms.note = ""; sigB1AskBriefGoal(); }) },
-      ]);
-      return;
-    }
-    case "postingnote":
-      if (d.postingTerms) d.postingTerms.note = t.slice(0, 200);
-      sigB1AskBriefGoal();
-      return;
-    case "spots": {
-      const n = sigOpNum(t);
-      if (n && n >= 1 && n <= 30) { d.spots = Math.round(n); sigB1AfterSpots(); return; }
-      sigOpAsk(ST("Pick a spot count: 1, 2, 3, or 5, or type a number up to 30.", "Elige cupos: 1, 2, 3 o 5, o escribe un número hasta 30."), [1, 2, 3, 5].map((n) => ({ label: String(n), run: () => sigOpPick(String(n), async () => { d.spots = n; sigB1AfterSpots(); }) })));
-      return;
-    }
-    case "windownote":
-      d.windowNote = t.slice(0, 140);
-      sigB1AskSpanish();
-      return;
-    case "briefhook":
-      d.briefHook = t.slice(0, 140);
-      sigB1DraftBrief();
-      return;
-    case "briefmust":
-      d.briefMust = t.split(/[,\n]+/).map((x) => x.trim()).filter(Boolean).slice(0, 3);
-      sigB1DraftBrief();
-      return;
-    case "briefdont":
-      d.briefDont = t.split(/[,\n]+/).map((x) => x.trim()).filter(Boolean).slice(0, 3);
-      sigB1DraftBrief();
-      return;
-    default:
-      sigOpAsk(ST("Tap one of the options above, or say never mind to stop. Nothing is saved until you confirm at the end.", "Toca una de las opciones de arriba, o di cancelar para parar. Nada se guarda hasta que confirmes al final."));
-      return;
-  }
-}
 // ---------- B2: find creators (business) ----------
 // Criteria in plain words (or chips), the real Discover query
 // behind it, cards Sig can state a reason for, and Invite,
 // which starts B1 in direct mode at the creator's listed rate.
-function sigB2FlowStart() {
-  state.sigFlow = { id: "b2", step: "criteria", data: {} };
-}
 // Plain-words criteria parsing, shared by the B2 criteria step
 // and the ask-intent path, so "find me food creators near me"
 // and the same words typed at the criteria prompt mean the
 // same search. Category names match in full first, then by
 // their first word ("food" for Food & Drink).
-function sigB2ParseCrit(norm) {
-  const crit = {};
-  const cats = state.boot.creatorCategories || [];
-  let cat = null;
-  for (const c of cats) { const cn = sigOpNorm(c).trim(); if (cn && norm.includes(" " + cn + " ")) { cat = c; break; } }
-  if (!cat) {
-    for (const c of cats) {
-      const tok = sigOpNorm(c).trim().split(" ")[0];
-      if (!tok || tok.length < 4 || tok === "local" || tok === "other") continue;
-      if (norm.includes(" " + tok + " ") || norm.includes(" " + tok + "s ")) { cat = c; break; }
-    }
-  }
-  if (cat) crit.category = cat;
-  if (norm.includes("spanish") || norm.includes("espanol")) crit.spanish = true;
-  if (norm.includes("perform")) crit.musician = "perform";
-  else if (norm.includes("musician") || norm.includes("musico") || norm.includes("music")) crit.musician = "1";
-  if (norm.includes("creat") && norm.includes("music")) crit.musician = "create";
-  const pct = /(\d{1,3})\s*%/.exec(norm) || /(\d{1,3})\s*(?:percent|por ciento)/.exec(norm);
-  if (pct) crit.minLocalPct = Number(pct[1]);
-  // Match Engine v1 join: a stated budget ("under $200",
-  // "$150 budget", "within 300") rides the criteria; with a
-  // category it forms the brief the discover endpoint scores
-  // (sort=match), exactly as the Find filters do.
-  const bud = /(?:under|below|max|budget(?: of)?|within|up to|<=?)\s*\$?\s*(\d{2,5})/.exec(norm) || /\$\s*(\d{2,5})/.exec(norm) || /(\d{2,5})\s*(?:dollars|bucks|usd)/.exec(norm);
-  if (bud) crit.budget = Number(bud[1]);
-  if (norm.includes("paid")) crit.paid = true;
-  if (norm.includes("student") || norm.includes("estudiant") || norm.includes("campus")) crit.students = true;
-  return crit;
-}
-function sigB2Start() {
-  const f = { id: "b2", step: "criteria", data: {} };
-  state.sigFlow = f;
-  const catActs = (state.boot.creatorCategories || []).slice(0, 4).map((c) => ({ label: c, run: () => sigOpPick(c, async () => sigB2Run({ category: c })) }));
-  sigOpAsk(ST("Who are you looking for? Say it in plain words: a category, Spanish-speaking, musicians, students, a local reach floor like 50% local, or paid-ready. Or tap a starting point.", "¿A quién buscas? Dilo en palabras simples: una categoría, que hable español, músicos, estudiantes, un mínimo de alcance local como 50%, o listos para pagados. O toca un punto de partida."), [
-    ...catActs,
-    { label: ST("Spanish-speaking", "Habla español"), run: () => sigOpPick(ST("Spanish-speaking", "Habla español"), async () => sigB2Run({ spanish: true })) },
-    { label: ST("Musicians", "Músicos"), run: () => sigOpPick(ST("Musicians", "Músicos"), async () => sigB2Run({ musician: "1" })) },
-    { label: ST("Top local reach", "Mayor alcance local"), run: () => sigOpPick(ST("Top local reach", "Mayor alcance local"), async () => sigB2Run({ sort: "momentum" })) },
-  ]);
-}
-async function sigB2Step(f, text, norm) {
-  if (f.step !== "criteria") { sigOpAsk(f.data && f.data.matchMode ? ST("Tap Book on a creator above to build their offer, start a new search, or say never mind.", "Toca Reservar en un creador para armar su oferta, inicia otra búsqueda, o di cancelar.") : ST("Tap Invite on a creator above to build their offer, start a new search, or say never mind.", "Toca Invitar en un creador para armar su oferta, inicia otra búsqueda, o di cancelar.")); return; }
-  await sigB2Run(sigB2ParseCrit(norm));
-}
-async function sigB2Run(crit) {
-  const f = state.sigFlow;
-  if (f) f.step = "results";
-  const u = state.user;
-  const params = new URLSearchParams();
-  params.set("market", u.market || "");
-  if (crit.category) params.set("category", crit.category);
-  if (crit.spanish) params.set("spanish", "1");
-  if (crit.musician) params.set("musician", crit.musician);
-  if (crit.minLocalPct) params.set("minLocalPct", String(crit.minLocalPct));
-  if (crit.paid) params.set("paid", "1");
-  if (crit.sort) params.set("sort", crit.sort);
-  // Match Engine v1 join: a category plus a budget is a brief.
-  // Ask the discover endpoint to score it (the same code path
-  // as Find's Best match sort); the cards come back carrying
-  // matchScore + match { score, parts, reasons } and the
-  // response carries the resolved matchBrief. No brief (or a
-  // server without the engine) leaves every card matchless and
-  // the run below ranks by local reach exactly as before.
-  if (crit.category && crit.budget) { params.set("sort", "match"); params.set("budget", String(crit.budget)); }
-  let cards = [];
-  let matchBrief = null;
-  try {
-    const data = await api("GET", `/discover?${params.toString()}`);
-    cards = data.creators || [];
-    matchBrief = data.matchBrief || null;
-    state.sigOpData = { cards, universities: data.universities || [] };
-  } catch (e) {
-    sigOpSay(`${e.message}`, sigOpHomeActions());
-    state.sigFlow = null;
-    return;
-  }
-  // Client-side refinement for the modes the base query may not
-  // know yet (musician modes, students): the card carries the
-  // same stored flags, so the cohort Sig states is the cohort
-  // shown. Spanish rides the same belt-and-braces filter.
-  if (crit.musician === "perform") cards = cards.filter((c) => c.profile && c.profile.musician && c.profile.musicPerform);
-  if (crit.musician === "create") cards = cards.filter((c) => c.profile && c.profile.musician && c.profile.musicCreate);
-  if (crit.musician === "1") cards = cards.filter((c) => c.profile && c.profile.musician);
-  if (crit.spanish) cards = cards.filter((c) => c.profile && c.profile.spanishContent === true);
-  if (crit.students) cards = cards.filter((c) => c.campusBadge);
-  if (!cards.length) {
-    sigOpAsk(ST("Nobody on the roster matches that today. That is the real count, not a placeholder. Widen the search, or post an open offer and let creators come to you.", "Nadie en la lista coincide hoy. Es el conteo real, no un relleno. Amplía la búsqueda, o publica una oferta abierta y deja que vengan a ti."), [
-      { label: ST("New search", "Nueva búsqueda"), primary: true, run: () => sigOpPick(ST("New search", "Nueva búsqueda"), async () => sigB2Start()) },
-      { label: ST("Post an open offer", "Publicar oferta abierta"), run: () => sigOpPick(ST("Post an open offer", "Publicar oferta abierta"), async () => { state.sigFlow = null; sigB1Start(); }) },
-    ]);
-    return;
-  }
-  // Ranked by how local the audience is, Magpie's basis: the
-  // local share first (the number each card leads with), the
-  // bigger audience breaking a tie. The confirmation line
-  // states the count and the basis, then the cards carry the
-  // people (Build -78).
-  // Match Engine v1 join: when the brief resolved and the
-  // cards carry scores, the match order and the match line
-  // take over — the same ranking and the same card language
-  // as Find creators, so a creator found here is the creator
-  // Find shows, scored the same way for the same brief.
-  const matchMode = !!(matchBrief && cards.some((c) => c.match && typeof c.match.score === "number"));
-  if (f) f.data.matchMode = matchMode;
-  if (matchMode) {
-    cards.sort((a, b) => (((b.matchScore != null ? b.matchScore : b.match.score) || 0) - ((a.matchScore != null ? a.matchScore : a.match.score) || 0)) || (sigLocalPct(b) - sigLocalPct(a)) || ((Number(b.totalAudience) || 0) - (Number(a.totalAudience) || 0)));
-  } else {
-    cards.sort((a, b) => (sigLocalPct(b) - sigLocalPct(a)) || ((Number(b.totalAudience) || 0) - (Number(a.totalAudience) || 0)));
-  }
-  const top = cards.slice(0, 5);
-  if (matchMode && top.length) top[0].__topMatch = true;
-  const desc = crit.category ? crit.category + " " + ST("micro-influencers", "microinfluencers")
-    : crit.spanish ? ST("Spanish-speaking creators", "Creadores que hablan español")
-    : crit.musician ? ST("Musicians", "Músicos")
-    : crit.students ? ST("Student creators", "Creadores estudiantes")
-    : ST("micro-influencers", "microinfluencers");
-  const line = matchMode
-    ? ST(`Found ${cards.length} ${desc} in ${marketTalkNameClient(u.market)}, ranked by match${matchBrief.category ? ` for ${matchBrief.category}` : ""}${matchBrief.budget ? ` within a $${fmtPrice(Number(matchBrief.budget))} budget` : ""}. The score weighs local reach, category, your budget, reliability, and Momentum.`, `Encontré ${cards.length} ${desc} en ${marketTalkNameClient(u.market)}, ordenados por coincidencia${matchBrief.category ? ` para ${matchBrief.category}` : ""}${matchBrief.budget ? ` dentro de un presupuesto de $${fmtPrice(Number(matchBrief.budget))}` : ""}.`)
-      + (cards.length > top.length ? " " + ST(`Here are the top ${top.length}.`, `Aquí están los ${top.length} mejores.`) : "")
-    : ST(`Found ${cards.length} ${desc} in ${marketTalkNameClient(u.market)}, ranked by how local their audience is.`, `Encontré ${cards.length} ${desc} en ${marketTalkNameClient(u.market)}, ordenados por qué tan local es su audiencia.`)
-    + (cards.length > top.length ? " " + ST(`Here are the top ${top.length}.`, `Aquí están los ${top.length} mejores.`) : "");
-  const cardActs = top.map((c) => ({
-    invite: () => sigOpPick(`${ST("Invite", "Invitar")} @${(c.profile || {}).handle || ""}`, async () => {
-      state.sigFlow = null;
-      sigB1Start({ creatorId: c.userId, creatorName: c.name, creatorRate: (c.profile || {}).paidRate || null, creatorTier: (c.profile || {}).tierBand || null, sourceBrief: sigBriefArg(matchBrief) });
-    }),
-    // The deck's Save, in chat: the same favorites toggle the
-    // grid heart and the deck card use, fence included server
-    // side. The card repaints with its new state.
-    save: async () => {
-      try { const r = await api("POST", "/favorites", { creatorId: c.userId }); c.isFavorite = !!r.isFavorite; }
-      catch (e) { sigOpSay(e.message, sigOpHomeActions()); }
-    },
-  }));
-  const acts = [
-    { label: ST("See them in Find creators", "Verlos en Find creators"), run: async () => {
-      if (crit.category) state.discoverCats = [crit.category];
-      if (crit.spanish) state.discoverSpanish = true;
-      state.sigFlow = null;
-      go("dashboard", "Discover");
-    } },
-    { label: ST("New search", "Nueva búsqueda"), run: () => sigOpPick(ST("New search", "Nueva búsqueda"), async () => sigB2Start()) },
-  ];
-  sigOpSayCards(line, "creators", top.map((c) => ({ c })), cardActs, acts);
-}
 
 // ---------- B3: track my data (business) ----------
 // Read-only. The same normalized readout the Home Performance
 // card renders (GET /me/performance-readout), spoken as lines.
 // No completed data = the honest empty line + the next action.
-async function sigB3Run() {
-  let ro = null;
-  try { ro = await api("GET", "/me/performance-readout"); } catch (e) { ro = null; }
-  if (!ro || ro.empty) {
-    let openCount = 0;
-    try { const od = await api("GET", "/offers"); openCount = (od.offers || []).filter((o) => o.status === "open").length; } catch (e) { /* the empty line stands alone */ }
-    sigOpSay(ST(`Your funnel fills in once your campaigns are live. No completed visits yet${openCount ? `, and you have ${openCount} open offer${openCount === 1 ? "" : "s"} working` : ""}. The next best action: ${openCount ? "invite a creator directly so the first visit lands sooner" : "post your first offer"}.`, `Tu embudo se llena cuando tus campañas estén activas. Aún no hay visitas completadas${openCount ? `, y tienes ${openCount} oferta${openCount === 1 ? "" : "s"} abierta${openCount === 1 ? "" : "s"}` : ""}. El mejor siguiente paso: ${openCount ? "invita a un creador directamente para que la primera visita llegue antes" : "publica tu primera oferta"}.`), [
-      openCount
-        ? { label: ST("Find creators", "Buscar creadores"), primary: true, run: async () => { sigB2Start(); sigOpPaint(); } }
-        : { label: ST("Start a campaign", "Iniciar una campaña"), primary: true, run: async () => { sigB1Start(); sigOpPaint(); } },
-      { label: ST("See Analytics", "Ver Analíticas"), run: async () => go("dashboard", "Analytics") },
-    ]);
-    return;
-  }
-  const o = ro.overall || {};
-  const lines = [
-    ST(`Here is where things stand: ${o.visitsRedeemed || 0} of ${o.visitsBooked || 0} visits redeemed, ${o.postsLive || 0} posts live.`, `Así van las cosas: ${o.visitsRedeemed || 0} de ${o.visitsBooked || 0} visitas canjeadas, ${o.postsLive || 0} publicaciones activas.`),
-  ];
-  const series = perfSeriesText(o.series);
-  if (series) lines.push(`${ST("Post views over time", "Vistas en el tiempo")}: ${series}.`);
-  if (o.redemptions && o.redemptions.count > 0) lines.push(`${ST("Redemptions rung up", "Canjes registrados")}: ${o.redemptions.count} ($${fmtMoney(o.redemptions.basketTotal || 0)}).`);
-  if (o.registerValue) lines.push(`${ST("Register value", "Valor en caja")}: $${fmtMoney(o.registerValue)}${o.roasScore !== null && o.roasScore !== undefined && Number(o.roasScore) > 0 ? ` · ${ST("modeled estimate", "estimación modelada")} ${o.roasScore}` : ""}.`);
-  else if (o.estimatedRegisterValue) lines.push(`${ST("Estimated register value", "Valor estimado en caja")}: $${fmtMoney(o.estimatedRegisterValue)}.`);
-  if (o.intent && o.intent.intent > 0) lines.push(`${ST("Intent", "Intención")}: ${fmtNum(o.intent.intent)} ${ST("saves and shares recorded on your posts (people planning to come)", "guardados y compartidos registrados en tus publicaciones (gente planeando venir)")}${o.returnScore ? ` · ${ST("Return score", "Puntuación de retorno")} ${o.returnScore.score} ${ST("of 100", "de 100")}` : ""}.`);
-  const topRows = (ro.offers || []).filter((r) => (r.postsLive || 0) > 0 || (r.visitsBooked || 0) > 0).slice(0, 3);
-  for (const r of topRows) lines.push(`"${r.title}": ${r.visitsBooked || 0} ${ST("booked", "reservadas")} · ${r.postsLive || 0} ${ST("posts live", "publicaciones")}${r.views ? ` · ${fmtNum(r.views)} ${ST("views", "vistas")}` : ""}.`);
-  const lic = o.licenseRequests || {};
-  if ((lic.pending || 0) > 0) lines.push(`${lic.pending} ${ST("license request(s) waiting on a creator's answer", "solicitud(es) de licencia esperando respuesta del creador")}.`);
-  if (o.visitsAllowance) lines.push(`${ST("Plan", "Plan")}: ${o.visitsUsed || 0} ${ST("of", "de")} ${o.visitsAllowance} ${ST("visits used this month", "visitas usadas este mes")}.`);
-  const rec = ro.recommendation || {};
-  const acts = [];
-  if (rec.type === "repeat") {
-    lines.push(`${ST("Repeat this", "Repite esto")}: "${rec.title}"${rec.creatorName ? ` ${ST("with", "con")} ${rec.creatorName}` : ""}. ${rec.reason || ""}`);
-    if (rec.offerId) acts.push({ label: ST("Run it again", "Repetirla"), primary: true, run: async () => sigRepeatProposal(ro) });
-  }
-  acts.push({ label: ST("See Results", "Ver Resultados"), run: async () => go("dashboard", "Analytics") });
-  acts.push({ label: ST("Open the Performance card", "Abrir la tarjeta de Rendimiento"), run: async () => go("dashboard", "Home") });
-  acts.push({ label: ST("Start a campaign", "Iniciar una campaña"), run: async () => { sigB1Start(); sigOpPaint(); } });
-  sigOpSay(lines.join("\n"), acts);
-}
 
 // ---------- R2: closed-loop repeat (Jeff, 2026-10-28) ----------
 // The readout's deterministic best performer becomes a proposal,
@@ -15129,51 +12445,9 @@ async function sigB3Run() {
 // clones the winning offer (brief + play + packet attachment
 // ride along) into the standard B1 confirmation summary.
 // Nothing posts until the business says yes there.
-function sigRepeatProposal(ro) {
-  const rec = (ro && ro.recommendation) || {};
-  if (rec.type !== "repeat" || !rec.offerId) return;
-  const quote = `${rec.creatorName ? rec.creatorName + "'s post" : "That post"} ${ST("for", "para")} "${rec.title}" ${rec.reason ? rec.reason.charAt(0).toLowerCase() + rec.reason.slice(1) : ""}`;
-  sigOpSay(`${ST("Run it again?", "¿La repetimos?")} ${quote} ${ST("I can clone that offer, brief and packet attached, into a fresh one. You review the summary before anything posts.", "Puedo clonar esa oferta, con brief y paquete adjuntos, en una nueva. Revisas el resumen antes de que se publique nada.")}`, [
-    { label: ST("Repeat it", "Repetirla"), primary: true, run: async () => sigRepeatClone(rec) },
-    { label: ST("Not now", "Ahora no"), run: async () => { sigOpSay(ST("Left as is. Say the word any time and I will set it up.", "Queda como está. Dime cuando sea y la armo.")); } },
-  ]);
-}
 // The Performance card's button routes through the same Sig
 // proposal (one behavior everywhere); returns false for the
 // inline onclick.
-function perfRepeatFromCard() {
-  go("dashboard", "Sig");
-  setTimeout(async () => {
-    const ro = await api("GET", "/me/performance-readout").catch(() => null);
-    if (ro) sigRepeatProposal(ro);
-  }, 400);
-  return false;
-}
-async function sigRepeatClone(rec) {
-  let offer = null;
-  try { const res = await api("GET", "/offers"); offer = (res.offers || []).find((o) => o.id === rec.offerId) || null; } catch (e) { /* handled below */ }
-  if (!offer) {
-    sigOpSay(ST("That offer is no longer on your list, so there is nothing to clone. Start a fresh campaign and I will rebuild it with you.", "Esa oferta ya no está en tu lista, así que no hay nada que clonar. Crea una campaña nueva y la reconstruimos juntos."), [
-      { label: ST("Start a campaign", "Iniciar una campaña"), primary: true, run: async () => { sigB1Start(); sigOpPaint(); } },
-    ]);
-    return;
-  }
-  const b = offer.brief || {};
-  const f = { id: "b1", step: "summary", data: {
-    lane: offer.creatorId ? "direct" : "open", kind: offer.kind || "comp",
-    creatorId: offer.creatorId || null, creatorName: "",
-    title: offer.title || "", comped: offer.whatComped || "", cap: offer.dollarCap || 0, rate: offer.cashRate || 0,
-    covers: offer.covers || 1, spots: offer.spots || 1, tiers: offer.targetTiers || [],
-    applyDays: offer.applyWindowDays || 3, windowDays: offer.windowDays || 7, windowMode: offer.windowMode || "7days",
-    windowNote: offer.visitWindow || "", spanish: !!offer.requiresSpanish, paidBrief: offer.paidBrief || "",
-    briefGoal: b.goal || null, briefHook: b.hook || "", briefMust: (b.mustMention || []).slice(), briefDont: (b.doNotSay || []).slice(),
-    briefTiming: b.timing || "", briefCta: b.callToAction || "", briefDrafted: true,
-    packetAttach: !!offer.assetPacketAttached, play: offer.play || null,
-  } };
-  state.sigFlow = f;
-  sigOpSay(ST(`Cloned "${offer.title}" with its brief${offer.assetPacketAttached ? " and asset packet" : ""}. Here is the fresh copy; post it only if it still reads right:`, `Cloné "${offer.title}" con su brief${offer.assetPacketAttached ? " y paquete" : ""}. Esta es la copia nueva; publícala solo si todo se lee bien:`));
-  sigB1Summary();
-}
 
 // ---------- Asset packet (business) ----------
 // The C2-style walk for the packet: collect, summarize,
@@ -15182,206 +12456,12 @@ async function sigRepeatClone(rec) {
 // (and the server refuses again at save). Can run inside B1
 // (opts.resumeFlow): saving hands the flow back to B1's packet
 // question.
-function sigPacketStart(opts) {
-  const pk = (state.user.business && state.user.business.assetPacket) || {};
-  const f = { id: "packet", step: "logo", resumeFlow: (opts && opts.resumeFlow) || null, data: {
-    logoUrl: pk.logoUrl || "",
-    links: (pk.links || []).map((l) => ({ label: l.label || "", url: l.url || "" })),
-    talkingPoints: pk.talkingPoints || "",
-    handle: pk.handle || "",
-    hashtags: (pk.hashtags || []).slice(),
-  } };
-  state.sigFlow = f;
-  // R3 (packet assist): a cold packet starts from the business's
-  // own links; an existing packet edits step by step as before.
-  const empty = !f.data.logoUrl && !f.data.links.length && !f.data.talkingPoints && !f.data.handle;
-  if (empty) sigPacketAskAssist(); else sigPacketAskLogo();
-}
 // R3: the assist. The business hands Sig its links; Sig classifies
 // them (menu, Instagram, booking page, website), pulls the handle
 // out of the Instagram URL, and prefills the tag line from the
 // business's own name and city. Everything lands in the summary
 // for a per-field confirm or fix. Only business-provided data is
 // used; nothing is scraped or invented.
-function sigPacketAskAssist() {
-  const f = state.sigFlow;
-  f.step = "assist";
-  sigOpAsk(ST("Hand me your links: your menu, your Instagram, your website, your booking page. Paste them here, one per line (plain addresses are fine), and I will set the packet up from them. You confirm or fix each piece before anything saves.", "Pásame tus enlaces: tu menú, tu Instagram, tu sitio web, tu página de reservas. Pégalos aquí, uno por línea (direcciones simples sirven), y armo el paquete con ellos. Confirmas o corriges cada parte antes de guardar."), [
-    { label: ST("Build it step by step instead", "Armarlo paso a paso"), run: () => sigOpPick(ST("Step by step", "Paso a paso"), async () => sigPacketAskLogo()) },
-  ]);
-}
-function sigPacketAssistParse(text) {
-  const biz = (state.user && state.user.business) || {};
-  const tokens = String(text || "").split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
-  const links = [];
-  let handle = "";
-  for (const tok of tokens) {
-    let url = tok;
-    if (!/^https?:\/\//i.test(url)) {
-      if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(url)) continue;
-      url = "https://" + url;
-    }
-    if (!/^https:\/\//i.test(url)) continue;
-    let host = "", path = "";
-    try { const u = new URL(url); host = u.hostname.replace(/^www\./, ""); path = u.pathname || ""; } catch (e) { continue; }
-    let label = "Website";
-    if (host.includes("instagram.com")) {
-      label = "Instagram";
-      const seg = path.split("/").filter(Boolean)[0];
-      if (seg && !["p", "reel", "reels", "explore", "stories"].includes(seg)) handle = seg.replace(/^@/, "").slice(0, 40);
-    } else if (/menu/i.test(path) || /menu/i.test(host)) label = "Menu";
-    else if (/resy|opentable|toasttab|square\.site|tock/i.test(host) || /book|reserv/i.test(path)) label = "Booking";
-    else if (/photo|gallery/i.test(path)) label = "Photos";
-    else if (links.some((l) => l.label === "Website")) label = host.split(".")[0].slice(0, 40) || "Link";
-    if (!links.some((l) => l.url === url)) links.push({ label, url: url.slice(0, 1000) });
-    if (links.length >= 6) break;
-  }
-  const camel = (s) => String(s || "").split(/[^A-Za-z0-9]+/).filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join("");
-  const hashtags = [];
-  const nameTag = camel(biz.businessName);
-  if (nameTag) hashtags.push(nameTag);
-  const cityTag = camel(biz.city || (state.user && state.user.city));
-  if (cityTag && cityTag !== nameTag) hashtags.push(cityTag);
-  return { links, handle, hashtags: hashtags.slice(0, 6), talkingPoints: (biz.about || "").slice(0, 600) };
-}
-function sigPacketAskLogo() {
-  const f = state.sigFlow;
-  f.step = "logo";
-  const cur = f.data.logoUrl;
-  sigOpAsk(`${ST("Your asset packet: the links and lines a creator needs to post well. It rides with paid offers by default and the creator sees it in their visit view.", "Tu paquete: los enlaces y textos que un creador necesita para publicar bien. Viaja con las ofertas pagadas por defecto y el creador lo ve en su visita.")}\n${ST("First, your logo link (an https URL), or skip.", "Primero, el enlace de tu logo (una URL https), o salta.")}${cur ? `\n${ST("Current", "Actual")}: ${cur}` : ""}`, [
-    ...(cur ? [{ label: ST("Keep current", "Mantener actual"), run: () => sigOpPick(ST("Keep current", "Mantener actual"), async () => sigPacketAskLinks()) }] : []),
-    { label: ST("Skip", "Saltar"), run: () => sigOpPick(ST("Skip", "Saltar"), async () => { f.data.logoUrl = ""; sigPacketAskLinks(); }) },
-  ]);
-}
-function sigPacketAskLinks(asFixTarget) {
-  const f = state.sigFlow;
-  if (f.data.fixReturn && !asFixTarget) { f.data.fixReturn = false; sigPacketSummary(); return; }
-  f.step = "links";
-  const cur = (f.data.links || []).length;
-  sigOpAsk(ST(`Key links, up to 6, one per line: Label | https://... (menu, photos, booking page). ${cur ? `You have ${cur} saved; type new ones to replace them, or keep them.` : "Or skip."}`, `Enlaces clave, hasta 6, uno por línea: Etiqueta | https://... (menú, fotos, reservas). ${cur ? `Tienes ${cur} guardados; escribe nuevos para reemplazarlos, o manténlos.` : "O salta."}`), [
-    ...(cur ? [{ label: ST("Keep current", "Mantener actuales"), run: () => sigOpPick(ST("Keep current", "Mantener actuales"), async () => sigPacketAskPoints()) }] : []),
-    { label: ST("Skip", "Saltar"), run: () => sigOpPick(ST("Skip", "Saltar"), async () => { f.data.links = []; sigPacketAskPoints(); }) },
-  ]);
-}
-function sigPacketAskPoints(asFixTarget) {
-  const f = state.sigFlow;
-  if (f.data.fixReturn && !asFixTarget) { f.data.fixReturn = false; sigPacketSummary(); return; }
-  f.step = "points";
-  sigOpAsk(ST("Talking points: the short version of what makes you worth posting about. Two or three honest lines, or skip.", "Puntos de conversación: la versión corta de por qué vale la pena publicar sobre ti. Dos o tres líneas honestas, o salta."), [
-    { label: ST("Skip", "Saltar"), run: () => sigOpPick(ST("Skip", "Saltar"), async () => { f.data.talkingPoints = ""; sigPacketAskHandle(); }) },
-  ]);
-}
-function sigPacketAskHandle(asFixTarget) {
-  const f = state.sigFlow;
-  if (f.data.fixReturn && !asFixTarget) { f.data.fixReturn = false; sigPacketSummary(); return; }
-  f.step = "handle";
-  sigOpAsk(ST("Your handle, so creators tag the right account. For example: yourbusiness. And hashtags, space separated, up to 6, on the next line if you want both.", "Tu usuario, para que los creadores etiqueten la cuenta correcta. Por ejemplo: tunegocio. Y hashtags, separados por espacios, hasta 6."), [
-    { label: ST("Skip", "Saltar"), run: () => sigOpPick(ST("Skip", "Saltar"), async () => sigPacketSummary()) },
-  ]);
-}
-function sigPacketSummary() {
-  const f = state.sigFlow;
-  f.step = "summary";
-  const d = f.data;
-  const lines = [
-    d.assisted
-      ? ST("I set this up from the links you gave me, plus your own profile words. Check each piece and fix anything that is off. Nothing saves until you say yes:", "Armé esto con los enlaces que me diste, más las palabras de tu propio perfil. Revisa cada parte y corrige lo que no esté bien. Nada se guarda hasta que digas que sí:")
-      : ST("Here is your packet. Nothing saves until you say yes:", "Este es tu paquete. Nada se guarda hasta que digas que sí:"),
-    `${ST("Logo", "Logo")}: ${d.logoUrl || "—"}`,
-    `${ST("Links", "Enlaces")}: ${(d.links || []).length ? d.links.map((l) => `${l.label || l.url} (${l.url})`).join(" · ") : "—"}`,
-    `${ST("Talking points", "Puntos")}: ${d.talkingPoints || "—"}`,
-    `${ST("Tag", "Etiqueta")}: ${d.handle ? "@" + d.handle : "—"}${(d.hashtags || []).length ? " · " + d.hashtags.map((h) => "#" + h).join(" ") : ""}`,
-  ];
-  sigOpAsk(lines.join("\n"), [
-    { label: ST("Yes, save it", "Sí, guardarlo"), primary: true, run: () => sigOpPick(ST("Yes, save it", "Sí, guardarlo"), async () => sigPacketCommit()) },
-    { label: ST("Fix links", "Corregir enlaces"), run: () => sigOpPick(ST("Fix links", "Corregir enlaces"), async () => { f.data.fixReturn = true; sigPacketAskLinks(true); }) },
-    { label: ST("Fix tag", "Corregir etiqueta"), run: () => sigOpPick(ST("Fix tag", "Corregir etiqueta"), async () => { f.data.fixReturn = true; sigPacketAskHandle(true); }) },
-    { label: ST("Fix points", "Corregir puntos"), run: () => sigOpPick(ST("Fix points", "Corregir puntos"), async () => { f.data.fixReturn = true; sigPacketAskPoints(true); }) },
-    { label: ST("Logo link", "Enlace del logo"), run: () => sigOpPick(ST("Logo link", "Enlace del logo"), async () => { f.data.fixReturn = true; sigPacketAskLogo(); }) },
-    { label: ST("Start over", "Empezar de nuevo"), run: () => sigOpPick(ST("Start over", "Empezar de nuevo"), async () => { const rf = f.resumeFlow; state.sigFlow = null; sigPacketStart({ resumeFlow: rf }); }) },
-  ]);
-}
-async function sigPacketCommit() {
-  const f = state.sigFlow;
-  const d = f.data;
-  try {
-    const res = await api("PATCH", "/me/profile", { assetPacket: { logoUrl: d.logoUrl, links: d.links, talkingPoints: d.talkingPoints, handle: d.handle, hashtags: d.hashtags } });
-    if (res && res.user) state.user = res.user;
-    const resume = f.resumeFlow;
-    state.sigFlow = null;
-    if (resume) {
-      state.sigFlow = resume;
-      sigOpSay(ST("Packet saved. Back to your campaign:", "Paquete guardado. Volvemos a tu campaña:"));
-      sigB1AskPacket();
-      return;
-    }
-    sigOpSay(ST("Packet saved. It now rides with your paid offers by default, and you can attach it to any offer from the composer or right here.", "Paquete guardado. Ahora viaja con tus ofertas pagadas por defecto, y puedes adjuntarlo a cualquier oferta desde el compositor o aquí."), [
-      { label: ST("Start a campaign", "Iniciar una campaña"), primary: true, run: async () => { sigB1Start(); sigOpPaint(); } },
-    ]);
-  } catch (err) {
-    f.step = "summary";
-    sigOpAsk(`${err.message}\n${ST("Nothing was saved. Fix the link and try again, or stop here.", "No se guardó nada. Corrige el enlace e inténtalo de nuevo, o para aquí.")}`, [
-      { label: ST("Review the packet", "Revisar el paquete"), primary: true, run: () => sigOpPick(ST("Review the packet", "Revisar el paquete"), async () => sigPacketSummary()) },
-    ]);
-  }
-}
-async function sigPacketStep(f, text, norm) {
-  const d = f.data;
-  const t = String(text || "").trim();
-  const httpsOk = (u) => /^https:\/\/[^\s]+\.[^\s]+$/i.test(u);
-  switch (f.step) {
-    case "assist": {
-      const parsed = sigPacketAssistParse(t);
-      if (!parsed.links.length) {
-        sigOpAsk(ST("I could not find a usable link in that. Paste addresses like yoursite.com/menu or instagram.com/yourname, one per line. Plain addresses are fine; only https links can be saved.", "No encontré un enlace usable ahí. Pega direcciones como tusitio.com/menu o instagram.com/tunombre, una por línea. Las direcciones simples sirven; solo se pueden guardar enlaces https."));
-        return;
-      }
-      d.links = parsed.links;
-      if (parsed.handle) d.handle = parsed.handle;
-      if (parsed.hashtags.length) d.hashtags = parsed.hashtags;
-      if (parsed.talkingPoints && !d.talkingPoints) d.talkingPoints = parsed.talkingPoints;
-      d.assisted = true;
-      sigPacketSummary();
-      return;
-    }
-    case "logo":
-      if (!httpsOk(t)) { sigOpAsk(ST("That is not an https link. Links must start with https:// so creators land somewhere safe. Try again, or skip.", "Ese no es un enlace https. Los enlaces deben empezar con https:// para que los creadores lleguen a un sitio seguro. Inténtalo de nuevo, o salta."), [{ label: ST("Skip", "Saltar"), run: () => sigOpPick(ST("Skip", "Saltar"), async () => { d.logoUrl = ""; sigPacketAskLinks(); }) }]); return; }
-      d.logoUrl = t.slice(0, 1000);
-      sigPacketAskLinks();
-      return;
-    case "links": {
-      const lines = t.split(/\n+/).map((x) => x.trim()).filter(Boolean);
-      const parsed = [];
-      for (const line of lines) {
-        const parts = line.split("|").map((x) => x.trim());
-        const url = parts.length > 1 ? parts.slice(1).join("|") : parts[0];
-        const label = parts.length > 1 ? parts[0] : "";
-        if (!httpsOk(url)) { sigOpAsk(ST(`That link is not https: ${url}. Every packet link must start with https://. Nothing was saved. Fix the line and send the list again, or skip.`, `Ese enlace no es https: ${url}. Todo enlace del paquete debe empezar con https://. No se guardó nada. Corrige la línea y envía la lista de nuevo, o salta.`), [{ label: ST("Skip links", "Saltar enlaces"), run: () => sigOpPick(ST("Skip links", "Saltar enlaces"), async () => { d.links = []; sigPacketAskPoints(); }) }]); return; }
-        parsed.push({ label: label.slice(0, 40), url });
-      }
-      if (parsed.length > 6) { sigOpAsk(ST("That is more than 6 links. Send your best 6.", "Son más de 6 enlaces. Envía tus mejores 6.")); return; }
-      d.links = parsed;
-      sigPacketAskPoints();
-      return;
-    }
-    case "points":
-      d.talkingPoints = t.slice(0, 600);
-      sigPacketAskHandle();
-      return;
-    case "handle": {
-      const parts = t.split(/\s+/).filter(Boolean);
-      const tags = parts.filter((x) => x.startsWith("#")).map((x) => x.replace(/^#/, "")).slice(0, 6);
-      const handleTok = parts.find((x) => !x.startsWith("#")) || "";
-      d.handle = handleTok.replace(/^@/, "").slice(0, 40);
-      if (tags.length) d.hashtags = tags;
-      sigPacketSummary();
-      return;
-    }
-    default:
-      sigOpAsk(ST("Tap one of the options above, or say never mind to stop. Nothing is saved until you confirm at the end.", "Toca una de las opciones de arriba, o di cancelar para parar. Nada se guarda hasta que confirmes al final."));
-      return;
-  }
-}
 
 // ---------- Handle setup (business + creator) ----------
 // One input, an Instagram handle, becomes a draft setup the
@@ -15394,95 +12474,6 @@ async function sigPacketStep(f, text, norm) {
 // C2 exactly as today; a business's category, city and links
 // are asked in this flow's ladder.
 const IG_OWNERSHIP_LINE = () => ST("Pulled from your public profile. It does not prove the account is yours.", "Tomado de tu perfil público. No prueba que la cuenta sea tuya.");
-async function sigIgFetch(handle, side) {
-  try {
-    const res = await api("POST", "/ig-prefill", { handle, side });
-    return res || { draft: null, reason: "fetch_failed" };
-  } catch (e) {
-    return { draft: null, reason: "fetch_failed" };
-  }
-}
-function sigSetupAskHandle(side) {
-  const f = state.sigFlow;
-  f.step = "handle";
-  sigOpAsk(ST("Give me your Instagram handle and I will draft your setup from your public profile: your name, your photo, the basics. You check and fix everything before anything saves. No Instagram, or rather type it yourself? Start blank instead.", "Dame tu usuario de Instagram y armo tu configuración desde tu perfil público: tu nombre, tu foto, lo básico. Revisas y corriges todo antes de guardar. ¿Sin Instagram, o prefieres escribirlo tú? Empieza en blanco."), [
-    { label: ST("Start blank instead", "Empezar en blanco"), run: () => sigOpPick(ST("Blank", "En blanco"), async () => sigSetupBlank()) },
-  ]);
-}
-async function sigSetupBlank() {
-  const f = state.sigFlow;
-  if (!f) return;
-  if (f.id === "csetup") {
-    state.sigFlow = null;
-    sigOpSay(ST("Blank it is. We will build it the regular way, one answer at a time.", "En blanco, entonces. Lo armamos de la forma regular, una respuesta a la vez."));
-    await sigC2Start();
-    sigOpPaint();
-    return;
-  }
-  f.data.values = { businessName: "", photoUrl: null, handle: "" };
-  f.step = "name";
-  sigOpAsk(ST("Blank it is. What is your business called, exactly as customers know it?", "En blanco, entonces. ¿Cómo se llama tu negocio, tal como lo conocen tus clientes?"));
-}
-async function sigSetupHandleResult(side, res) {
-  const f = state.sigFlow;
-  if (!res || !res.draft) {
-    const reason = res && res.reason;
-    f.step = "handle";
-    if (reason === "not_found") {
-      sigOpAsk(ST("That handle did not come back. Check the spelling and send it again, or start blank instead and we type everything.", "Ese usuario no apareció. Revisa cómo se escribe y envíalo de nuevo, o empieza en blanco y lo escribimos todo."), [
-        { label: ST("Start blank instead", "Empezar en blanco"), run: () => sigOpPick(ST("Blank", "En blanco"), async () => sigSetupBlank()) },
-      ]);
-    } else {
-      sigOpAsk(ST("The lookup is not answering right now, so I cannot pull your profile. Send the handle again in a moment, or start blank instead and we type everything.", "La búsqueda no responde ahora mismo, así que no puedo traer tu perfil. Envía el usuario de nuevo en un momento, o empieza en blanco y lo escribimos todo."), [
-        { label: ST("Start blank instead", "Empezar en blanco"), run: () => sigOpPick(ST("Blank", "En blanco"), async () => sigSetupBlank()) },
-      ]);
-    }
-    return;
-  }
-  const d = res.draft;
-  f.data.draft = d;
-  const fv = (k) => (d.fields[k] && d.fields[k].value !== undefined ? d.fields[k].value : null);
-  if (side === "business") {
-    f.data.values = { businessName: fv("businessName") || "", photoUrl: fv("photoUrl"), handle: d.handle };
-    f.step = "review";
-    sigOpAsk(`${ST("Here is what your public profile gives me", "Esto es lo que me da tu perfil público")}:\n${ST("Name", "Nombre")}: ${f.data.values.businessName}\n@${d.handle}${fv("photoUrl") ? `\n${ST("Photo: pulled. It can ride as your asset packet logo if you keep it.", "Foto: traída. Puede ir como el logo de tu paquete si la dejas.")}` : ""}\n${IG_OWNERSHIP_LINE()}`, [
-      ...(fv("photoUrl") ? [{ label: ST("Looks right, keep the photo", "Se ve bien, deja la foto"), primary: true, run: () => sigOpPick(ST("Looks right", "Se ve bien"), async () => { f.data.keepLogo = true; sigSetupAskCategory(); }) }] : []),
-      { label: fv("photoUrl") ? ST("Looks right, no photo", "Se ve bien, sin foto") : ST("Looks right", "Se ve bien"), primary: !fv("photoUrl"), run: () => sigOpPick(ST("Looks right", "Se ve bien"), async () => { f.data.keepLogo = false; sigSetupAskCategory(); }) },
-      { label: ST("Fix the name", "Corregir el nombre"), run: () => sigOpPick(ST("Fix name", "Corregir nombre"), async () => { f.step = "fixname"; sigOpAsk(ST("What should the name be, exactly as customers know it?", "¿Cómo debe ser el nombre, tal como lo conocen tus clientes?")); }) },
-      { label: ST("Different handle", "Otro usuario"), run: () => sigOpPick(ST("Different handle", "Otro usuario"), async () => sigSetupAskHandle("business")) },
-    ]);
-    return;
-  }
-  const fc = d.fields.followerCount;
-  f.data.values = { name: fv("displayName") || "", followerCount: fc ? fc.value : null, followerApprox: fc ? !!fc.approx : false };
-  f.step = "review";
-  sigOpAsk(`${ST("Here is what your public profile gives me", "Esto es lo que me da tu perfil público")}:\n${ST("Name", "Nombre")}: ${f.data.values.name}\n@${d.handle}${f.data.values.followerCount !== null ? ` · ${f.data.values.followerApprox ? "~" : ""}${fmtNum(f.data.values.followerCount)} ${ST("followers", "seguidores")}` : ""}\n${IG_OWNERSHIP_LINE()}\n${ST("Your categories, your city and your local reach are not public, so I will ask those the regular way right after.", "Tus categorías, tu ciudad y tu alcance local no son públicos, así que te los pregunto de la forma regular justo después.")}`, [
-    { label: ST("Looks right, save it", "Se ve bien, guardarlo"), primary: true, run: () => sigOpPick(ST("Save it", "Guardarlo"), async () => sigCSetupCommit()) },
-    { label: ST("Fix the name", "Corregir el nombre"), run: () => sigOpPick(ST("Fix name", "Corregir nombre"), async () => { f.step = "fixname"; sigOpAsk(ST("What name should your profile carry?", "¿Qué nombre debe llevar tu perfil?")); }) },
-    { label: ST("Different handle", "Otro usuario"), run: () => sigOpPick(ST("Different handle", "Otro usuario"), async () => sigSetupAskHandle("creator")) },
-  ]);
-}
-function sigSetupAskCategory() {
-  const f = state.sigFlow;
-  f.step = "category";
-  const cats = state.boot.businessCategories || [];
-  sigOpAsk(ST("What kind of business is it? Tap your category.", "¿Qué tipo de negocio es? Toca tu categoría."), cats.map((c) => ({
-    label: c,
-    run: () => sigOpPick(c, async () => { f.data.category = c; sigSetupAskCity(); }),
-  })));
-}
-function sigSetupAskCity() {
-  const f = state.sigFlow;
-  f.step = "city";
-  sigOpAsk(ST("Which city is the business in?", "¿En qué ciudad está el negocio?"));
-}
-function sigSetupAskAbout() {
-  const f = state.sigFlow;
-  f.step = "about";
-  sigOpAsk(ST("Last piece: one line about the business. It becomes your talking points, the short version creators read. Or skip.", "La última pieza: una línea sobre el negocio. Se vuelve tus puntos de conversación, la versión corta que leen los creadores. O salta."), [
-    { label: ST("Skip", "Saltar"), run: () => sigOpPick(ST("Skip", "Saltar"), async () => { f.data.about = ""; sigBSetupSummary(); }) },
-  ]);
-}
 function sigBSetupSummary() {
   const f = state.sigFlow;
   f.step = "summary";
@@ -15529,41 +12520,6 @@ async function sigBSetupCommit() {
 // The one-play suggestion (Phase 1's deterministic rule, served
 // by the endpoint so the rule lives in exactly one place).
 // Signals come from confirmed answers only.
-function sigSetupAskPlaySignal() {
-  const f = state.sigFlow;
-  const cat = f.data.category || "";
-  if (cat === "Attraction") { sigSetupSuggest({ category: cat }); return; }
-  f.step = "opening";
-  sigOpAsk(ST("Saved. One last question so I can point your first campaign the right way: are you opening soon, or already open?", "Guardado. Una última pregunta para orientar bien tu primera campaña: ¿abres pronto, o ya estás abierto?"), [
-    { label: ST("Opening soon", "Abro pronto"), primary: true, run: () => sigOpPick(ST("Opening soon", "Abro pronto"), async () => sigSetupSuggest({ category: cat, opening: true })) },
-    { label: ST("Already open", "Ya abierto"), run: () => sigOpPick(ST("Already open", "Ya abierto"), async () => {
-      if (["Restaurant", "Bar", "Coffee & Bakery"].includes(cat)) {
-        f.step = "weekend";
-        sigOpAsk(ST("Are weekends your big days?", "¿Los fines de semana son tus días fuertes?"), [
-          { label: ST("Yes", "Sí"), primary: true, run: () => sigOpPick(ST("Yes", "Sí"), async () => sigSetupSuggest({ category: cat, weekendHeavy: true })) },
-          { label: ST("Not really", "No mucho"), run: () => sigOpPick(ST("Not really", "No mucho"), async () => sigSetupSuggest({ category: cat })) },
-        ]);
-      } else sigSetupSuggest({ category: cat });
-    }) },
-  ]);
-}
-async function sigSetupSuggest(signals) {
-  const f = state.sigFlow;
-  let sug = null;
-  try { const res = await api("POST", "/ig-prefill", { suggest: signals }); sug = res && res.suggestion; } catch (e) { sug = null; }
-  state.sigFlow = null;
-  if (!sug || !sigPlay(sug.play)) {
-    sigOpSay(ST("You are set up. When you are ready, say set up a campaign and we build your first offer together.", "Ya estás configurado. Cuando quieras, di crear una campaña y armamos tu primera oferta juntos."), [
-      { label: ST("Start a campaign", "Iniciar una campaña"), primary: true, run: async () => { sigB1Start(); sigOpPaint(); } },
-    ]);
-    return;
-  }
-  const play = sigPlay(sug.play);
-  sigOpSay(`${ST("You are set up. Your first play", "Ya estás configurado. Tu primera jugada")}: ${sug.playLabel}. ${sug.reason}`, [
-    { label: ST("Start this play", "Empezar esta jugada"), primary: true, run: async () => { sigB1Start({ play: play.id, briefGoal: play.goal, spots: play.spots, applyDays: play.applyDays, windowDays: play.windowDays }); sigOpPaint(); } },
-    { label: ST("Not now", "Ahora no"), run: async () => { sigOpSay(ST("Left as is. The play is here whenever you are; say set up a campaign and we start from it.", "Queda así. La jugada está aquí cuando quieras; di crear una campaña y empezamos con ella.")); } },
-  ]);
-}
 async function sigCSetupCommit() {
   const f = state.sigFlow;
   const v = f.data.values;
@@ -15586,447 +12542,29 @@ async function sigCSetupCommit() {
     ]);
   }
 }
-function sigSetupStart(side) {
-  const f = { id: side === "business" ? "bsetup" : "csetup", step: "handle", data: {} };
-  state.sigFlow = f;
-  sigSetupAskHandle(side);
-}
-async function sigSetupStep(f, text, norm) {
-  const side = f.id === "bsetup" ? "business" : "creator";
-  const t = String(text || "").trim();
-  switch (f.step) {
-    case "handle": {
-      if (!t) { sigSetupAskHandle(side); return; }
-      const res = await sigIgFetch(t, side);
-      await sigSetupHandleResult(side, res);
-      return;
-    }
-    case "fixname": {
-      if (!t) { sigOpAsk(ST("Send the name as it should read.", "Envía el nombre como debe leerse.")); return; }
-      if (side === "business") { f.data.values.businessName = t.slice(0, 120); sigSetupAskCategory(); }
-      else {
-        f.data.values.name = t.slice(0, 80);
-        f.step = "review";
-        sigOpAsk(`${ST("Name set to", "Nombre fijado en")} ${f.data.values.name}. ${IG_OWNERSHIP_LINE()}`, [
-          { label: ST("Looks right, save it", "Se ve bien, guardarlo"), primary: true, run: () => sigOpPick(ST("Save it", "Guardarlo"), async () => sigCSetupCommit()) },
-          { label: ST("Different handle", "Otro usuario"), run: () => sigOpPick(ST("Different handle", "Otro usuario"), async () => sigSetupAskHandle("creator")) },
-        ]);
-      }
-      return;
-    }
-    case "name":
-      if (!t) { sigOpAsk(ST("Send the business name as customers know it.", "Envía el nombre del negocio como lo conocen los clientes.")); return; }
-      f.data.values.businessName = t.slice(0, 120);
-      sigSetupAskCategory();
-      return;
-    case "city":
-      if (!t) { sigOpAsk(ST("Which city is the business in?", "¿En qué ciudad está el negocio?")); return; }
-      f.data.city = t.slice(0, 60);
-      sigSetupAskAbout();
-      return;
-    case "about":
-      f.data.about = t.slice(0, 600);
-      if (f.data.fixReturn) { f.data.fixReturn = false; sigBSetupSummary(); return; }
-      sigBSetupSummary();
-      return;
-    default:
-      sigOpAsk(ST("Tap one of the options above, or say never mind to stop. Nothing is saved until you confirm at the end.", "Toca una de las opciones de arriba, o di cancelar para parar. Nada se guarda hasta que confirmes al final."));
-      return;
-  }
-}
 
 // ---------- C1: find offers (creator) ----------
 // Direct invites plus open offers, fit-ranked with the reason
 // stated; apply/accept only after a summary and a yes.
-async function sigC1Start() {
-  const u = state.user;
-  if (u.profileCompletion && !u.profileCompletion.complete) {
-    sigOpSay(ST("Businesses only see finished profiles, so offers open up once yours is finished. Let me walk you through what is missing.", "Los negocios solo ven perfiles terminados, así que las ofertas se abren cuando el tuyo lo esté. Te guío por lo que falta."), [
-      { label: ST("Finish my profile", "Terminar mi perfil"), primary: true, run: async () => { await sigC2Start(); sigOpPaint(); } },
-    ]);
-    return;
-  }
-  if (!(u.founding && u.founding.marketLive)) {
-    sigOpSay(ST("Your city is building right now — you're early, so there are no live offers to apply to today. Finished profiles are the roster businesses meet on day one, they count toward your city opening, and your invite link works right now.", "Tu ciudad se está construyendo ahora mismo — entraste temprano, así que hoy no hay ofertas activas. Los perfiles terminados son la lista que los negocios conocen el primer día, cuentan para que tu ciudad abra, y tu enlace de invitación ya funciona."), [
-      { label: ST("Invite a creator", "Invitar a un creador"), primary: true, run: async () => { sigC4Run(); sigOpPaint(); } },
-      { label: ST("Check my profile", "Revisar mi perfil"), run: async () => { await sigC2Start(); sigOpPaint(); } },
-    ]);
-    return;
-  }
-  const f = { id: "c1", step: "list", data: {} };
-  state.sigFlow = f;
-  let direct = [], open = [], appliedIds = new Set(), bookedIds = new Set();
-  try {
-    const [od, oo, ad, bd] = await Promise.all([
-      api("GET", "/offers").catch(() => ({ offers: [] })),
-      api("GET", "/open-offers").catch(() => ({ offers: [] })),
-      api("GET", "/applications").catch(() => ({ applications: [] })),
-      api("GET", "/bookings").catch(() => ({ bookings: [] })),
-    ]);
-    bookedIds = new Set((bd.bookings || []).filter((b) => b.offerId && b.status !== "cancelled" && b.status !== "expired").map((b) => b.offerId));
-    appliedIds = new Set((ad.applications || []).filter((a) => a.status === "applied").map((a) => a.offerId));
-    direct = (od.offers || []).filter((o) => o.lane !== "open" && !bookedIds.has(o.id));
-    const myCats = (u.creator && u.creator.categories) || [];
-    open = (oo.offers || []).filter((o) => !appliedIds.has(o.id) && !bookedIds.has(o.id)).map((o) => {
-      let score = 0;
-      const bizCats = o.businessCategory ? [o.businessCategory] : [];
-      if (bizCats.some((c) => myCats.includes(c))) score += 2;
-      if (o.requiresSpanish && u.creator && u.creator.spanishContent) score += 2;
-      if (o.fitNote) score += 1;
-      return { o, score };
-    }).sort((a, b) => b.score - a.score).map((x) => x.o);
-  } catch (e) { /* the empty line below covers a failed read */ }
-  const picks = [
-    ...direct.map((o) => ({ o, mode: "accept" })),
-    ...open.slice(0, 4).map((o) => ({ o, mode: "apply" })),
-  ].slice(0, 5);
-  f.data.picks = picks;
-  if (!picks.length) {
-    state.sigFlow = null;
-    sigOpSay(ST("No open offers fit you in your market right now. That is the real board, not a placeholder. New offers land here first, and a stronger profile gets invited directly.", "Ninguna oferta abierta te conviene en tu mercado ahora. Es el tablero real, no un relleno. Las nuevas llegan aquí primero, y un perfil más fuerte recibe invitaciones directas."), [
-      { label: ST("Strengthen my profile", "Mejorar mi perfil"), primary: true, run: async () => { await sigC2Start(); sigOpPaint(); } },
-      { label: ST("Invite a creator", "Invitar a un creador"), run: async () => { sigC4Run(); sigOpPaint(); } },
-    ]);
-    return;
-  }
-  // Cards, not a list (Build -78): each offer carries its own
-  // Apply / Accept and Pass, so the creator acts in the chat.
-  // Apply still lands on the same confirm-first summary as
-  // before; Pass is final in the same way the Offers deck's
-  // pass is (a direct invite is declined; an open offer leaves
-  // the creator's decks through deck state).
-  const cardActs = picks.map((p) => ({
-    apply: () => sigOpPick(`${p.mode === "accept" ? ST("Accept", "Aceptar") : ST("Apply", "Aplicar")}: ${p.o.title}`, async () => sigC1Confirm(p)),
-    pass: async () => { await sigC1Pass(p); },
-  }));
-  sigOpSayCards(ST(`Found ${picks.length} ${picks.length === 1 ? ST("offer that fits you", "oferta que te conviene") : ST("offers that fit you", "ofertas que te convienen")}, best first:`, `Esto te conviene, lo mejor primero:`), "offers", picks.map((p) => ({ p })), cardActs, []);
-}
-async function sigC1Pass(p) {
-  const o = p.o;
-  try {
-    if (p.mode === "accept") await api("POST", `/offers/${o.id}/decline`, {});
-    else await api("POST", "/deck-state", { deck: "offers", action: "hide", itemId: o.id });
-  } catch (e) {
-    sigOpSay(e.message, sigOpHomeActions());
-    return;
-  }
-  for (const t of state.sigThread || []) {
-    if (t.cardKind === "offers") t.cards = (t.cards || []).filter((d) => d.p !== p);
-  }
-  const f = state.sigFlow;
-  let left = null;
-  if (f && f.data) { f.data.picks = (f.data.picks || []).filter((x) => x !== p); left = f.data.picks.length; }
-  if (!left) state.sigFlow = null;
-  sigOpSay(ST(`Passed on "${o.title}". It is off your list.`, `Pasaste de "${o.title}". Salió de tu lista.`), left ? [] : sigOpHomeActions());
-}
-function sigC1Confirm(p) {
-  const f = state.sigFlow;
-  const o = p.o;
-  f.step = "confirm";
-  f.data.picked = p;
-  const b = o.brief || {};
-  const briefLines = [
-    ...(b.goal ? [`${ST("Goal", "Objetivo")}: ${briefGoalLabel(b.goal)}`] : []),
-    ...(b.hook ? [`${ST("Hook", "Gancho")}: ${b.hook}`] : []),
-    ...(b.mustMention && b.mustMention.length ? [`${ST("Must mention", "Debe mencionar")}: ${b.mustMention.join(" · ")}`] : []),
-    ...(b.deliverable ? [`${ST("Deliverable", "Entrega")}: ${b.deliverable}`] : []),
-  ];
-  const packetLine = o.businessAssetPacket ? `\n${ST("Their asset packet (links and talking points) will be inside your visit view.", "Su paquete (enlaces y puntos) estará en tu vista de visita.")}` : "";
-  // Build -84: the kind line states the deal's real payment in
-  // plain words. A coupon deal is never stated as cash: what
-  // the creator gets, what they owe, and the native-share-only
-  // rights, all before the yes.
-  const dv84 = deliverablesOfClient(o);
-  const kindLine = o.kind === "paid"
-    ? `$${fmtPrice(o.cashRate)} ${ST("paid; you keep 97%", "pagada; te quedas con el 97%")}`
-    : o.kind === "coupon"
-      ? `${ST("You'd get", "Recibirías")}: ${o.couponSummary || couponSummaryClient(o.coupon, o.businessName)}${o.coupon && o.coupon.expiresAt ? `, ${ST("expires", "vence")} ${fmtDay(o.coupon.expiresAt)}` : ""}. ${ST("You'd owe", "Debes")}: ${deliverablePhraseClient(o)}${dv84.windowHours ? ` ${ST("within", "en")} ${windowPhraseClient(dv84.windowHours)}` : ""}. ${ST("The coupon is the payment. No cash changes hands. Rights: native share only; ad use would be a separate license at your fee, with your approval.", "El cupón es el pago. No cambia dinero en efectivo. Derechos: solo compartir nativo; el uso en anuncios sería una licencia aparte a tu tarifa, con tu aprobación.")}`
-      : `${o.whatComped} (${ST("comp value", "valor")} $${fmtMoney(o.dollarCap)})`;
-  // Visit rules (Build -60): a first acceptance through Sig shows
-  // the combined rules inside this same yes-step; the yes carries
-  // the attestation, exactly like the checkbox on the forms.
-  const rulesLine = p.mode === "accept" && !visitRulesAttestedClient() ? `\n${ST("First visit rules, confirmed by your yes: your posts stay your honest opinion (no business can require a positive post), you disclose every comp as the FTC requires, and you post for a comped visit — or by the terms on the booking when it sets them — and paste the link in the app. A post that never lands doesn't count, and repeated misses can pause your account.", "Reglas de la primera visita, confirmadas con tu sí: tus publicaciones son tu opinión honesta (ningún negocio puede exigirte publicar en positivo), revelas cada cortesía como exige la FTC, y publicas por una visita de cortesía — o según los términos de la reserva cuando los establezca — y pegas el enlace en la app. Una publicación que nunca llega no cuenta, y las faltas repetidas pueden pausar tu cuenta.")}` : "";
-  sigOpAsk(`${p.mode === "accept" ? ST("Accept this invite?", "¿Aceptar esta invitación?") : ST("Apply to this offer?", "¿Aplicar a esta oferta?")}\n"${o.title}" — ${o.businessName} · ${kindLine}${briefLines.length ? `\n${briefLines.join("\n")}` : ""}${packetLine}${rulesLine}\n${ST("Nothing is sent until you say yes.", "Nada se envía hasta que digas que sí.")}`, [
-    { label: p.mode === "accept" ? ST("Yes, accept", "Sí, aceptar") : ST("Yes, apply", "Sí, aplicar"), primary: true, run: () => sigOpPick(ST("Yes", "Sí"), async () => sigC1Commit()) },
-    { label: ST("Back to offers", "Volver a ofertas"), run: () => sigOpPick(ST("Back to offers", "Volver a ofertas"), async () => { state.sigFlow = null; await sigC1Start(); }) },
-  ]);
-}
-async function sigC1Commit() {
-  const f = state.sigFlow;
-  const p = f.data.picked;
-  const o = p.o;
-  try {
-    if (p.mode === "accept") {
-      const sigRules = visitRulesAttestedClient() ? {} : { agreedVisitRules: true };
-      await api("POST", `/offers/${o.id}/accept`, sigRules);
-      visitRulesMarkAttested(sigRules);
-    }
-    // Build -137 wiring fix: the canonical apply route is
-    // POST /offers/:id/apply (the old POST /applications call
-    // matched no route, so a Sig-guided apply could only fail).
-    else await api("POST", `/offers/${o.id}/apply`, poSelectedFor(o.id));
-    state.sigFlow = null;
-    refreshBadges();
-    sigOpSay(p.mode === "accept"
-      ? ST(`Accepted. "${o.title}" is booked; your visit code and the brief are in My Visits.`, `Aceptada. "${o.title}" está reservada; tu código de visita y el brief están en Mis Visitas.`)
-      : ST(`Applied to "${o.title}". The business answers within 2 business days; your application is in Offers, under Applied.`, `Aplicaste a "${o.title}". El negocio responde en 2 días hábiles; tu aplicación está en Ofertas, en Aplicadas.`), [
-      { label: p.mode === "accept" ? ST("Open My Visits", "Abrir Mis Visitas") : ST("See my applications", "Ver mis aplicaciones"), primary: true, run: async () => { if (p.mode !== "accept") state.crOffersSeg = "applied"; go("dashboard", p.mode === "accept" ? "My Visits" : "Offers"); } },
-      { label: ST("More offers", "Más ofertas"), run: async () => { await sigC1Start(); sigOpPaint(); } },
-    ]);
-  } catch (err) {
-    f.step = "confirm";
-    sigOpAsk(`${err.message}\n${ST("Nothing was sent. Try again, or go back to the list.", "No se envió nada. Inténtalo de nuevo, o vuelve a la lista.")}`, [
-      { label: ST("Try again", "Intentar de nuevo"), primary: true, run: () => sigOpPick(ST("Try again", "Intentar de nuevo"), async () => sigC1Commit()) },
-      { label: ST("Back to offers", "Volver a ofertas"), run: () => sigOpPick(ST("Back to offers", "Volver a ofertas"), async () => { state.sigFlow = null; await sigC1Start(); }) },
-    ]);
-  }
-}
-async function sigC1Step(f, text, norm) {
-  sigOpAsk(ST("Tap one of the offers above, or say never mind to stop.", "Toca una de las ofertas de arriba, o di cancelar para parar."));
-}
 
 // ---------- C2: build my profile (creator) ----------
 // Walks the server-computed completion gaps in order, collects
 // the answers, and saves them in ONE PATCH after one summary.
 // Photo cannot be done in chat (it is a file), so that gap ends
 // in a walk-to chip, stated plainly.
-const SIG_C2_TEXT_GAPS = {
-  city: { ask: () => ST("Which city is home? Use the city your audience thinks of as yours.", "¿Qué ciudad es tu casa? Usa la ciudad que tu audiencia asocia contigo."), set: (f, t) => { f.data.patch.city = t.slice(0, 60); }, label: (v) => `${ST("Home city", "Ciudad")}: ${v}` },
-  audience: { ask: () => ST("How many followers on your main platform? A plain number is fine; you can split platforms on your Profile screen later.", "¿Cuántos seguidores en tu plataforma principal? Un número simple basta; luego puedes dividir plataformas en tu Perfil."), set: (f, t) => { const n = sigOpNum(t); if (!(n > 0)) return false; const key = (state.user.creator && state.user.creator.primaryPlatform) || "instagram"; f.data.patch.audienceStack = { [key]: Math.round(n) }; return true; }, label: (v) => `${ST("Audience", "Audiencia")}: ${fmtNum(Object.values(v)[0] || 0)}` },
-  local: { ask: () => ST("What share of your audience lives in your market? A percent, 0 to 100. Your best honest estimate; it is labeled self-reported.", "¿Qué parte de tu audiencia vive en tu mercado? Un porcentaje, 0 a 100. Tu mejor estimación honesta; se marca como autodeclarada."), set: (f, t) => { const n = sigOpNum(t); if (n === null || n < 0 || n > 100) return false; f.data.patch.localAudiencePct = Math.round(n); return true; }, label: (v) => `${ST("Local audience", "Audiencia local")}: ${v}%` },
-  bio: { ask: () => ST("Write your bio: two honest lines about what you post and where. 40 characters or more.", "Escribe tu bio: dos líneas honestas sobre lo que publicas y dónde. 40 caracteres o más."), set: (f, t) => { f.data.patch.bio = t.slice(0, 600); return true; }, label: (v) => `${ST("Bio", "Bio")}: ${String(v).slice(0, 80)}` },
-  neighborhood: { ask: () => ST("Your neighborhood or area: the part of town you actually post from.", "Tu vecindario o zona: la parte de la ciudad desde donde publicas de verdad."), set: (f, t) => { f.data.patch.neighborhood = t.slice(0, 80); }, label: (v) => `${ST("Neighborhood", "Vecindario")}: ${v}` },
-};
-async function sigC2Start() {
-  try { const me = await api("GET", "/auth/me"); if (me && me.user) state.user = me.user; } catch (e) { /* the loaded record stands */ }
-  const u = state.user;
-  const pc = u.profileCompletion || { items: [], complete: false };
-  const items = pc.items || [];
-  const gapOrder = ["city", "audience", "categories", "local", "bio", "neighborhood", "bestwork"];
-  const gaps = gapOrder.filter((id) => { if (id === "categories" && (state.user.creator || {}).categoriesLocked === true) return false; const it = items.find((i) => i.id === id); return it && !it.done; });
-  const photoMissing = (() => { const it = items.find((i) => i.id === "photo"); return it && !it.done; })();
-  if (!gaps.length && pc.complete) {
-    sigOpSay(ST(`Your profile is finished${photoMissing ? ", and the one thing chat cannot do is your photo: it is a file upload on your Profile screen" : ""}. Businesses can find you, and offers can reach you.`, `Tu perfil está terminado${photoMissing ? ", y lo único que el chat no puede hacer es tu foto: se sube en tu pantalla de Perfil" : ""}. Los negocios pueden encontrarte y las ofertas pueden llegarte.`), [
-      ...(photoMissing ? [{ label: ST("Add my photo", "Añadir mi foto"), primary: true, run: async () => go("dashboard", "Profile") }] : []),
-      { label: ST("Find offers for me", "Buscar ofertas para mí"), primary: !photoMissing, run: async () => { await sigC1Start(); sigOpPaint(); } },
-    ]);
-    return;
-  }
-  if (!gaps.length) {
-    sigOpSay(ST("Nothing is missing that chat can fill. Your remaining items live on your Profile screen.", "No falta nada que el chat pueda llenar. Lo que queda vive en tu pantalla de Perfil."), [
-      { label: ST("Open my Profile", "Abrir mi Perfil"), primary: true, run: async () => go("dashboard", "Profile") },
-    ]);
-    return;
-  }
-  const f = { id: "c2", step: "gap", data: { gaps, idx: 0, patch: {}, photoMissing } };
-  state.sigFlow = f;
-  sigOpSay(ST(`Let's finish your profile. ${gaps.length} thing${gaps.length === 1 ? "" : "s"} to fill, one at a time. I save everything in one go at the end, after you confirm. Say never mind any time and nothing is saved.`, `Terminemos tu perfil. ${gaps.length} dato${gaps.length === 1 ? "" : "s"} por llenar, uno a la vez. Guardo todo de una vez al final, tras tu confirmación. Di cancelar cuando quieras y no se guarda nada.`));
-  sigC2AskGap();
-}
-function sigC2AskGap() {
-  const f = state.sigFlow;
-  const gap = f.data.gaps[f.data.idx];
-  if (!gap) { sigC2Summary(); return; }
-  f.step = "gap";
-  if (gap === "categories") {
-    const sel = f.data.patch.categories || ((state.user.creator && state.user.creator.categories) || []).slice();
-    f.data.patch.categories = sel;
-    // Build -250 (bundle, -249 reviewer addition): no pre-ticking —
-    // a creator with zero saved categories starts with NONE checked,
-    // the same rule -249 applied on both signup doors. Done still
-    // requires at least one pick (below).
-    const toggle = (c) => ({ label: `${sel.includes(c) ? "✓ " : ""}${c}`, run: () => sigOpPick(c, async () => {
-      const i = sel.indexOf(c);
-      if (i >= 0) sel.splice(i, 1); else sel.push(c);
-      sigC2AskGap();
-    }) });
-    const catTotal = (state.boot.creatorCategories || []).length;
-    const selSuffixEn = sel.length > 4 ? `Selected: ${sel.length} of ${catTotal}.` : `Selected: ${sel.length ? sel.join(", ") : "none yet"}.`;
-    const selSuffixEs = sel.length > 4 ? `Seleccionadas: ${sel.length} de ${catTotal}.` : `Seleccionadas: ${sel.length ? sel.join(", ") : "ninguna aún"}.`;
-    sigOpAsk(ST(`What do you create in? Tap the ones you post about, then Done. ${selSuffixEn}`, `¿En qué categorías creas? Toca las que publicas, luego Listo. ${selSuffixEs}`), [
-      ...(state.boot.creatorCategories || []).map(toggle),
-      { label: ST("My page is only about one thing", "Mi página es de una sola cosa"), run: () => sigOpPick(ST("My page is only about one thing", "Mi página es de una sola cosa"), async () => {
-        if (!sel.length) { sigOpAsk(ST("Pick the one thing your page is about first, then tap that again.", "Elige primero la única cosa de la que trata tu página y luego toca eso de nuevo.")); return; }
-        f.data.patch.categoriesLocked = true;
-        f.data.idx += 1;
-        sigC2AskGap();
-      }) },
-      { label: ST("Done", "Listo"), primary: true, run: () => sigOpPick(ST("Done", "Listo"), async () => {
-        if (!sel.length) { sigOpAsk(ST("Pick at least one category: it is one of the four things a finished profile needs.", "Elige al menos una categoría: es una de las cuatro cosas que un perfil terminado necesita.")); return; }
-        f.data.idx += 1;
-        sigC2AskGap();
-      }) },
-    ]);
-    return;
-  }
-  if (gap === "bestwork") {
-    const have = ((state.user.creator && state.user.creator.bestWork) || []).length;
-    const added = (f.data.newWork || []).length;
-    sigOpAsk(ST(`Best-work links: send one link to a post that shows your work (${have + added} of 3). Send them one at a time; tap Done when you have sent what you have.`, `Enlaces de tu mejor trabajo: envía un enlace a una publicación que muestre tu trabajo (${have + added} de 3). Uno a la vez; toca Listo cuando hayas enviado los que tengas.`), [
-      { label: ST("Done", "Listo"), primary: true, run: () => sigOpPick(ST("Done", "Listo"), async () => { f.data.idx += 1; sigC2AskGap(); }) },
-    ]);
-    f.step = "bestwork";
-    return;
-  }
-  const spec = SIG_C2_TEXT_GAPS[gap];
-  if (!spec) { f.data.idx += 1; sigC2AskGap(); return; }
-  sigOpAsk(spec.ask());
-}
-function sigC2Summary() {
-  const f = state.sigFlow;
-  f.step = "summary";
-  if ((f.data.newWork || []).length && !f.data.patch.bestWork) {
-    const cur = ((state.user.creator && state.user.creator.bestWork) || []).slice();
-    f.data.patch.bestWork = [...new Set([...cur, ...f.data.newWork])].slice(0, 3);
-  }
-  const patch = f.data.patch;
-  const lines = [ST("Here is what I will save to your profile. Nothing is saved until you say yes:", "Esto guardaré en tu perfil. Nada se guarda hasta que digas que sí:")];
-  for (const [k, v] of Object.entries(patch)) {
-    if (k === "categories") lines.push(`${ST("Categories", "Categorías")}: ${(v || []).join(", ")}`);
-    else if (k === "categoriesLocked") { if (v === true) lines.push(ST("Categories: settled — your page is only about one thing, so we won't ask again.", "Categorías: definido — tu página es de una sola cosa, así que no volveremos a preguntar.")); }
-    else if (k === "bestWork") lines.push(`${ST("Best work", "Mejor trabajo")}: ${(v || []).length} ${ST("link(s)", "enlace(s)")}`);
-    else if (k === "audienceStack") lines.push(SIG_C2_TEXT_GAPS.audience.label(v));
-    else if (SIG_C2_TEXT_GAPS[k]) lines.push(SIG_C2_TEXT_GAPS[k].label(v));
-  }
-  if (f.data.photoMissing) lines.push(ST("Still to do after this: your profile photo, a file upload on your Profile screen.", "Pendiente tras esto: tu foto de perfil, una subida de archivo en tu pantalla de Perfil."));
-  sigOpAsk(lines.join("\n"), [
-    { label: ST("Yes, save it", "Sí, guardarlo"), primary: true, run: () => sigOpPick(ST("Yes, save it", "Sí, guardarlo"), async () => sigC2Commit()) },
-    { label: ST("Start over", "Empezar de nuevo"), run: () => sigOpPick(ST("Start over", "Empezar de nuevo"), async () => { state.sigFlow = null; await sigC2Start(); }) },
-  ]);
-}
-async function sigC2Commit() {
-  const f = state.sigFlow;
-  try {
-    const res = await api("PATCH", "/me/profile", f.data.patch);
-    if (res && res.user) state.user = res.user;
-    state.sigFlow = null;
-    const pc = state.user.profileCompletion;
-    if (pc && pc.complete) {
-      sigOpSay(ST("Saved, and your profile is finished. Businesses can find you now, and offers can reach you.", "Guardado, y tu perfil está terminado. Los negocios ya pueden encontrarte y las ofertas pueden llegarte."), [
-        { label: ST("Find offers for me", "Buscar ofertas para mí"), primary: true, run: async () => { await sigC1Start(); sigOpPaint(); } },
-        ...(f.data.photoMissing ? [{ label: ST("Add my photo", "Añadir mi foto"), run: async () => go("dashboard", "Profile") }] : []),
-      ]);
-    } else {
-      const missing = pc && pc.missing ? pc.missing.join(", ") : "";
-      sigOpSay(ST(`Saved. Still missing before businesses can find you: ${missing || "a couple of items on your Profile screen"}.`, `Guardado. Aún falta antes de que los negocios te encuentren: ${missing || "un par de datos en tu pantalla de Perfil"}.`), [
-        { label: ST("Open my Profile", "Abrir mi Perfil"), primary: true, run: async () => go("dashboard", "Profile") },
-      ]);
-    }
-  } catch (err) {
-    f.step = "summary";
-    sigOpAsk(`${err.message}\n${ST("Nothing was saved. Review the summary and try again, or stop here.", "No se guardó nada. Revisa el resumen e inténtalo de nuevo, o para aquí.")}`, [
-      { label: ST("Review the summary", "Revisar el resumen"), primary: true, run: () => sigOpPick(ST("Review the summary", "Revisar el resumen"), async () => sigC2Summary()) },
-    ]);
-  }
-}
-async function sigC2Step(f, text, norm) {
-  const t = String(text || "").trim();
-  const gap = f.data.gaps[f.data.idx];
-  if (f.step === "bestwork") {
-    if (!/^https:\/\/[^\s]+\.[^\s]+$/i.test(t)) { sigOpAsk(ST("That is not a link I can save. Send a full https:// link to a post, or tap Done.", "Ese no es un enlace que pueda guardar. Envía un enlace https:// completo a una publicación, o toca Listo."), [{ label: ST("Done", "Listo"), primary: true, run: () => sigOpPick(ST("Done", "Listo"), async () => { f.data.idx += 1; sigC2AskGap(); }) }]); return; }
-    // New links collect in data.newWork; the summary folds them
-    // into the full replacement list (the server replaces
-    // bestWork wholesale, so the PATCH carries stored + new).
-    f.data.newWork = [...new Set([...(f.data.newWork || []), t])];
-    const total = ((state.user.creator && state.user.creator.bestWork) || []).length + f.data.newWork.length;
-    if (total >= 3) { f.data.idx += 1; sigC2AskGap(); return; }
-    sigC2AskGap();
-    return;
-  }
-  if (f.step !== "gap" || !gap) { sigOpAsk(ST("Tap one of the options above, or say never mind to stop.", "Toca una de las opciones de arriba, o di cancelar para parar.")); return; }
-  const spec = SIG_C2_TEXT_GAPS[gap];
-  if (!spec) { f.data.idx += 1; sigC2AskGap(); return; }
-  if (!t) { sigOpAsk(spec.ask()); return; }
-  const ok = spec.set(f, t);
-  if (ok === false) { sigOpAsk(ST("I could not use that answer. Try again in plain words or a plain number.", "No pude usar esa respuesta. Inténtalo de nuevo en palabras simples o un número simple.")); return; }
-  if (gap === "bio" && String(f.data.patch.bio || "").length < 40) {
-    sigOpAsk(ST("That bio is under 40 characters, and a finished bio needs 40 or more. Add a line and send it again, or use it as is and finish it later on your Profile.", "Esa bio tiene menos de 40 caracteres, y una bio terminada necesita 40 o más. Añade una línea y envíala de nuevo, o úsala así y termínala luego en tu Perfil."), [
-      { label: ST("Use it as is", "Usarla así"), run: () => sigOpPick(ST("Use it as is", "Usarla así"), async () => { f.data.idx += 1; sigC2AskGap(); }) },
-    ]);
-    return;
-  }
-  f.data.idx += 1;
-  sigC2AskGap();
-}
 
 // ---------- C3: track my data (creator) ----------
 // Read-only mirror of B3: founding standing, bookings,
 // applications, license requests, Momentum. Real lines only.
-async function sigC3Run() {
-  const u = state.user;
-  let ro = null;
-  try { ro = await api("GET", "/me/performance-readout"); } catch (e) { ro = null; }
-  const m = u.momentum || {};
-  const acts = [
-    { label: ST("Open Your numbers", "Abrir Tus números"), run: async () => go("dashboard", "Numbers") },
-    { label: ST("Find offers for me", "Buscar ofertas para mí"), primary: true, run: async () => { await sigC1Start(); sigOpPaint(); } },
-  ];
-  if (!ro || ro.empty) {
-    sigOpSay(ST(`No visits or posts on record yet, so there are no numbers to show. That is the honest state, not a placeholder. Your Momentum stands at ${fmtNum(m.points || 0)} points. Points are priority: they move you up the list businesses choose from, and they raise your level. The fastest way to change the record: a finished profile, then your first visit.`, `Aún no hay visitas ni publicaciones en tu registro, así que no hay números que mostrar. Es el estado honesto, no un relleno. Tu Momentum está en ${fmtNum(m.points || 0)} puntos. Los puntos son prioridad: te suben en la lista de la que eligen los negocios, y suben tu nivel. La vía más rápida de cambiar el registro: un perfil terminado y luego tu primera visita.`), acts);
-    return;
-  }
-  const o = ro.overall || {};
-  const lines = [
-    ST(`Your record: ${o.visitsRedeemed || 0} of ${o.visitsBooked || 0} visits done, ${o.postsLive || 0} posts live${o.onTimePct !== null && o.onTimePct !== undefined ? `, ${o.onTimePct}% on time` : ""}. Momentum: ${fmtNum(m.points || 0)} points. Points are priority: they move you up the list businesses choose from, and they raise your level.`, `Tu registro: ${o.visitsRedeemed || 0} de ${o.visitsBooked || 0} visitas hechas, ${o.postsLive || 0} publicaciones activas${o.onTimePct !== null && o.onTimePct !== undefined ? `, ${o.onTimePct}% a tiempo` : ""}. Momentum: ${fmtNum(m.points || 0)} puntos. Los puntos son prioridad: te suben en la lista de la que eligen los negocios, y suben tu nivel.`),
-  ];
-  for (const p of (ro.posts || []).slice(0, 3)) {
-    const s = perfSeriesText(p.series);
-    lines.push(`"${p.title}": ${fmtNum(p.views || 0)} ${ST("views", "vistas")}${s ? ` (${s})` : ""}${p.onTime ? ` · ${ST("on time", "a tiempo")}` : ""}.`);
-  }
-  if ((o.applicationsPending || 0) > 0) lines.push(`${o.applicationsPending} ${ST("application(s) waiting on a business answer", "aplicación(es) esperando respuesta de un negocio")}.`);
-  if ((o.licenseRequestsPending || 0) > 0) lines.push(`${o.licenseRequestsPending} ${ST("license request(s) waiting on your answer", "solicitud(es) de licencia esperando tu respuesta")}.`);
-  if ((o.paidBookings || 0) > 0) lines.push(`${ST("Paid bookings on record", "Reservas pagadas en registro")}: ${o.paidBookings} · $${fmtMoney(o.paidRecordedNet || 0)} ${ST("recorded as yours (97% of your rate)", "registrado como tuyo (97% de tu tarifa)")}.`);
-  sigOpSay(lines.join("\n"), acts);
-}
 
 // ---------- C4: invite creators (creator) ----------
 // Read-only: the existing referral link plus a ready-to-send
 // message that leads with both lanes. Nothing is sent by Sig.
-function sigC4Run() {
-  const u = state.user;
-  const handle = u.creator && u.creator.handle;
-  if (!handle) {
-    sigOpSay(ST("Your invite link rides on your handle, and yours is not set yet. Set it on your Profile and the link is yours.", "Tu enlace de invitación va con tu usuario, y el tuyo aún no está fijado. Fíjalo en tu Perfil y el enlace es tuyo."), [
-      { label: ST("Open my Profile", "Abrir mi Perfil"), primary: true, run: async () => go("dashboard", "Profile") },
-    ]);
-    return;
-  }
-  const url = `https://app.magpielocal.com/?ref=${encodeURIComponent(handle)}`;
-  const market = marketTalkNameClient(u.market);
-  const msg = ST(`I am a founding creator on Magpie in ${market}. Local businesses book local creators here: comped visits (a meal, service, or experience on the business) or paid bookings at your own listed rate, and you keep 97% of paid work. Join through my link: ${url}`, `Soy creador fundador en Magpie en ${market}. Los negocios locales reservan creadores locales aquí: visitas de cortesía (una comida, servicio o experiencia por cuenta del negocio) o reservas pagadas a tu propia tarifa, y te quedas con el 97% del trabajo pagado. Únete con mi enlace: ${url}`);
-  sigOpSay(`${ST("Your invite link:", "Tu enlace de invitación:")} ${url}\n${ST("You earn +3 Momentum when a creator joins through it, +10 when they are approved. Points are priority: they move you up the list businesses choose from, and they raise your level.", "Ganas +3 Momentum cuando un creador se une con él, +10 cuando es aprobado. Los puntos son prioridad: te suben en la lista de la que eligen los negocios, y suben tu nivel.")}\n${ST("Ready-to-send message (copy it into any app):", "Mensaje listo para enviar (cópialo en cualquier app):")}\n${msg}`, [
-    { label: ST("Copy invite link", "Copiar enlace"), primary: true, run: async () => { try { await navigator.clipboard.writeText(url); sigOpSay(ST("Copied. Send it anywhere.", "Copiado. Envíalo donde quieras."), sigOpHomeActions()); } catch (e) { sigOpSay(ST("Copy did not work here; the link is in the message above, ready to select.", "La copia no funcionó aquí; el enlace está en el mensaje de arriba, listo para seleccionar."), sigOpHomeActions()); } } },
-    { label: ST("See my Momentum", "Ver mi Momentum"), run: async () => go("dashboard", "Momentum") },
-  ]);
-}
 
 // ---------- C5: how do I earn more (creator, Build -78) ----------
 // Not a lecture: the creator's own earnings and license state
 // from the records, then the one action that moves it. Recorded
 // money only, labeled recorded, like everywhere else.
-async function sigC5Run() {
-  const u = state.user;
-  const c = u.creator || {};
-  let ro = null;
-  try { ro = await api("GET", "/me/performance-readout"); } catch (e) { ro = null; }
-  let pendingLic = 0;
-  try { const lr = await api("GET", "/license-requests"); pendingLic = (lr.licenseRequests || []).filter((l) => l.status === "pending").length; } catch (e) { /* the readout line still stands */ }
-  const o = (ro && ro.overall) || {};
-  const lines = [];
-  lines.push(ST(`Your earnings on record: ${o.paidBookings || 0} paid ${o.paidBookings === 1 ? "booking" : "bookings"}, ${ownCurrencySymbol()}${fmtMoney(o.paidRecordedNet || 0)} recorded as yours. Recorded means the bookings in the app. For paid bookings, payment lands within 48 hours after you complete the booking, once your payout details are set up.`, `Tus ganancias en registro: ${o.paidBookings || 0} reservas pagadas, ${ownCurrencySymbol()}${fmtMoney(o.paidRecordedNet || 0)} registrado como tuyo. Registrado significa las reservas en la app. En las reservas pagadas, el pago llega dentro de 48 horas después de que completes la reserva, una vez que tus datos de pago estén configurados.`));
-  if (pendingLic) lines.push(ST(`${pendingLic} license ${pendingLic === 1 ? "request is" : "requests are"} waiting on your answer in your Wallet. Each one you approve pays you 97% of your licensing fee, and the business gets 90 days of repost and ad use from the day you approve.`, `${pendingLic} solicitud${pendingLic === 1 ? "" : "es"} de licencia esperando tu respuesta en tu Billetera. Cada una que apruebas te paga el 97% de tu tarifa de licencia, y el negocio obtiene tres meses de republicación y uso en anuncios desde el día en que apruebas.`));
-  const licFee = c.licensingFee || c.licenseFee || null;
-  if (!c.paidRate) lines.push(ST("No paid rate on your profile yet. Without one, businesses can only book you for comped visits.", "Aún no tienes tarifa pagada en tu perfil. Sin ella, los negocios solo pueden reservarte visitas de cortesía."));
-  else lines.push(ST(`Your paid rate is ${ownCurrencySymbol()}${fmtPrice(c.paidRate)}${licFee ? ` and your licensing fee is ${ownCurrencySymbol()}${fmtPrice(licFee)}` : ", and your licensing fee is not set yet"}. You keep 97% of both.`, `Tu tarifa pagada es ${ownCurrencySymbol()}${fmtPrice(c.paidRate)}${licFee ? ` y tu tarifa de licencia es ${ownCurrencySymbol()}${fmtPrice(licFee)}` : ", y tu tarifa de licencia aún no está fijada"}. Te quedas con el 97% de ambas.`));
-  const pc = u.profileCompletion || {};
-  if (!pc.complete) lines.push(ST("Your profile is not finished, and businesses only see finished profiles. Finishing it is the biggest earn-more move there is.", "Tu perfil no está terminado, y los negocios solo ven perfiles terminados. Terminarlo es el paso que más mueve tus ganancias."));
-  const acts = [];
-  if (pendingLic) acts.push({ label: ST("Answer license requests", "Responder licencias"), primary: true, run: async () => go("dashboard", "Earnings") });
-  if (!c.paidRate || !licFee) acts.push({ label: ST("Set my rates", "Fijar mis tarifas"), primary: !pendingLic, run: async () => go("dashboard", "Profile") });
-  if (!pc.complete) acts.push({ label: ST("Finish my profile", "Terminar mi perfil"), primary: !pendingLic && !!c.paidRate && !!licFee, run: async () => { await sigC2Start(); sigOpPaint(); } });
-  acts.push({ label: ST("Find offers for me", "Buscar ofertas para mí"), primary: !acts.length, run: async () => { await sigC1Start(); sigOpPaint(); } });
-  sigOpSay(lines.join("\n"), acts);
-}
 
 // ---------- claim flow (Build -85, Jeff, 2026-11-02) ----------
 // The claim door rebuilt to the simplification spec (Jeff,
@@ -16348,7 +12886,7 @@ function igAssistCardHtml(uid, side, opts = {}) {
   const handleField = opts.handleFrom ? `<p class="small muted">${T("Uses the handle you typed above.", "Usa el usuario que escribiste arriba.")}</p>` : `<div class="field"><label>${T("Your Instagram handle", "Tu usuario de Instagram")}</label><input id="${uid}-ig-handle" placeholder="yourhandle"></div>`;
   return `<div class="fgroup tint" id="${uid}-ig-card">
     <p class="fg-kicker">${T("Fast setup", "Configuración rápida")}</p>
-    <p class="small muted"${uid === "qc" ? ` id="qc-ig-intro"` : ""}>${T("Maggie is Magpie's built-in helper. Give Maggie your Instagram handle and it drafts your details from your public profile. You check and fix everything before any of it is used. The draft isn't kept: you review and save what you like.", "Maggie es el asistente integrado de Magpie. Dale a Maggie tu usuario de Instagram y arma tus datos desde tu perfil público. Revisas y corriges todo antes de que se use. El borrador no se guarda: revisas y guardas lo que quieras.")}</p>
+    <p class="small muted"${uid === "qc" ? ` id="qc-ig-intro"` : ""}>${T("Give us your Instagram handle and Magpie drafts your details from your public profile. You check and fix everything before any of it is used. The draft isn't kept: you review and save what you like.", "Danos tu usuario de Instagram y Magpie arma tus datos desde tu perfil público. Revisas y corriges todo antes de que se use. El borrador no se guarda: revisas y guardas lo que quieras.")}</p>
     ${handleField}
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="btn" onclick="igAssistLookup('${uid}','${side}')">${T("Draft my setup", "Arma mi configuración")}</button>
@@ -16400,8 +12938,8 @@ function igAssistSummaryHtml(uid, draft) {
     ${fc && fc.value !== null ? `<div class="field"><label>${T("Instagram followers", "Seguidores en Instagram")}</label><input type="number" id="${uid}-ig-followers" min="0" value="${fc.value}">${fc.approx ? `<p class="small muted">${esc(T("Instagram shows this rounded. Type the exact count if you know it.", "Instagram lo muestra redondeado. Escribe el número exacto si lo sabes."))}</p>` : ""}</div>` : ""}
     ${uid === "bp" && photo ? `<div class="field"><label class="ckrow"><input type="checkbox" class="ckbox" id="bp-ig-logo" checked><span>${T("Use this photo as my asset packet logo", "Usa esta foto como el logo de mi paquete")}</span></label></div>` : ""}
     <p class="small muted">${esc(draft.side === "business"
-      ? T("Your category, city and links are not public, so they stay yours to add in the form. Maggie never guesses them.", "Tu categoría, ciudad y enlaces no son públicos, así que los agregas tú en el formulario. Maggie nunca los adivina.")
-      : T("Your categories, your city and your local reach are not public, so they stay yours to add in the form. Maggie never guesses them.", "Tus categorías, tu ciudad y tu alcance local no son públicos, así que los agregas tú en el formulario. Maggie nunca los adivina."))}</p>
+      ? T("Your category, city and links are not public, so they stay yours to add in the form. We never guess them.", "Tu categoría, ciudad y enlaces no son públicos, así que los agregas tú en el formulario. Nunca los adivinamos.")
+      : T("Your categories, your city and your local reach are not public, so they stay yours to add in the form. We never guess them.", "Tus categorías, tu ciudad y tu alcance local no son públicos, así que los agregas tú en el formulario. Nunca los adivinamos."))}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="btn" onclick="igAssistUse('${uid}')">${T("Use these details", "Usar estos datos")}</button>
       <button type="button" class="btn ws-outline" onclick="igAssistBlank('${uid}')">${T("Start blank instead", "Empezar en blanco")}</button>
@@ -17275,7 +13813,7 @@ function renderClaimDone() {
 }
 
 // ---------- Build -156: the live stack moment + Neighbor Card ----------
-// On the done screen Maggie prompts the stack ("Want a bigger
+// On the done screen Sig prompts the stack ("Want a bigger
 // number? Add your TikTok"). Every added platform saves through
 // the same profile write as always, then the number recomputes
 // on screen. The FOUNDING rank locked at claim never moves.
@@ -17302,7 +13840,7 @@ function neighborPanelHtml() {
     <p style="margin:4px 0 0">${T("of your followers live in", "de tus seguidores viven en")} ${esc(marketLabel)}.</p>
     ${f ? `<p class="small" style="margin:10px 0 0"><strong>${T(`You're a founding creator in ${marketLabel}.`, `Eres creadora fundadora en ${marketLabel}.`)}</strong> ${T("Founding creators see offers first, and that standing never expires.", "Las creadoras fundadoras ven las ofertas primero, y esa condición nunca vence.")}</p>` : ""}
     ${nextPlat ? `<div class="notice blue" style="text-align:left;margin-top:14px">
-      <p style="margin:0 0 8px"><strong>Maggie:</strong> ${T(`Want a bigger number? Add your ${nextPlat.label.replace(/ followers| subscribers| connections/g, "")}.`, `¿Quieres un número más grande? Agrega tu ${nextPlat.label.replace(/ followers| subscribers| connections/g, "")}.`)}</p>
+      <p style="margin:0 0 8px">${T(`Want a bigger number? Add your ${nextPlat.label.replace(/ followers| subscribers| connections/g, "")}.`, `¿Quieres un número más grande? Agrega tu ${nextPlat.label.replace(/ followers| subscribers| connections/g, "")}.`)}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
         <div class="field" style="margin:0"><label>${T("Platform", "Plataforma")}</label><select id="nb-plat">${missing.map((p) => `<option value="${p.id}">${esc(p.label)}</option>`).join("")}</select></div>
         <div class="field" style="margin:0"><label>${T("Followers", "Seguidores")}</label><input type="number" id="nb-plat-count" min="1" inputmode="numeric" placeholder="0" style="width:130px"></div>
@@ -18014,8 +14552,6 @@ function renderForBusinesses() {
       </div>
     </form>
     <div class="jb-sec jb-sec-after">
-    <p class="small muted" style="margin-top:0">Rather talk it through? <a class="tlink" href="#" id="jb-convo-start" onclick="jbConvoStart(); return false">Apply by conversation</a>: Maggie asks one question at a time and files the same application.</p>
-    <div id="jb-convo"></div>
     <p class="small muted mt" id="jb-foot-line">Your account is active as soon as you join. You can build your first campaign right away, and it opens to creators when your market launches. Creators join separately: <a href="#" onclick="return go('join-creator')">become a founding creator</a>.</p>
     </div>
     </div>
@@ -18116,146 +14652,6 @@ function jbCategorySync354() {
 // makes, with applicationSource "conversation" stamped on the
 // record server-side. There is one application record; this is
 // a second way to answer it, never a fork of it.
-let jbConvoState = null;
-function jbConvoSteps(a) {
-  const steps = [
-    { key: "businessName", q: "What is your business called?", type: "text", ph: "Your business as customers know it" },
-    { key: "name", q: "And your name, the person running this account?", type: "text", ph: "Your name" },
-    { key: "email", q: "What email should the account use?", type: "email", ph: "you@yourbusiness.com" },
-    { key: "password", q: "Set a password, 10 characters or more.", type: "password", ph: "Password" },
-    { key: "category", q: "What kind of business is it? Tap every kind that fits, then tap Continue.", type: "multichips", options: () => (state.boot.businessCategories || []).map((c) => ({ value: c, label: c })) },
-    ...((Array.isArray(a.category) && a.category.includes("Other")) ? [{ key: "categoryOther", q: "You picked Other. What kind of business is it, in your words?", type: "text", ph: "For example: Food truck" }] : []),
-    { key: "market", q: "Which market are you in?", type: "chips", options: () => (state.boot.markets || []).map((m) => ({ value: m.name, label: m.label || m.name })).concat([{ value: unlistedLabel(), label: "My city is not listed yet" }]) },
-  ];
-  if (a.market === unlistedLabel()) {
-    steps.push({ key: "customCity", q: "What city are you in? Your sign-up counts toward opening Magpie there.", type: "text", ph: "For example: Tulsa" });
-    steps.push({ key: "customCountry", q: "And the country?", type: "text", ph: "For example: United States" });
-    steps.push({ key: "customState", q: "State or province? Optional, say skip by leaving it empty.", type: "text", optional: true, ph: "Optional" });
-  } else if (a.market) {
-    const mkt = (state.boot.markets || []).find((m) => m.name === a.market);
-    steps.push({ key: "city", q: "Which city?", type: "chips", options: () => ((mkt && mkt.cities) || []).map((c) => ({ value: c, label: c })) });
-  }
-  steps.push({ key: "neighborhood", q: "Neighborhood or area? Optional, leave it empty to skip.", type: "text", optional: true, ph: "For example: Oceanfront, Ghent" });
-  steps.push({ key: "moment", q: "Last question: what is your first month about? The moment names the play your first month runs.", type: "chips", options: () => momentsClient().map((m) => ({ value: m.id, label: m.label })).concat([{ value: "", label: "Not sure yet" }]) });
-  steps.push({ key: "terms", q: "That is everything. Agree to the terms and Maggie files your founding application.", type: "terms" });
-  return steps;
-}
-function jbConvoStart() {
-  const host = document.getElementById("jb-convo");
-  const startBtn = document.getElementById("jb-convo-start");
-  if (startBtn) startBtn.style.display = "none";
-  jbConvoState = { answers: {}, idx: 0, log: [] };
-  jbConvoRender();
-  if (host) host.scrollIntoView({ behavior: "smooth", block: "center" });
-}
-function jbConvoRender() {
-  const host = document.getElementById("jb-convo");
-  if (!host || !jbConvoState) return;
-  const st = jbConvoState;
-  const steps = jbConvoSteps(st.answers);
-  const step = steps[st.idx];
-  const logHtml = st.log.map((m) => m.who === "sig"
-    ? `<p class="small" style="margin:6px 0"><strong>Maggie:</strong> ${esc(m.text)}</p>`
-    : `<p class="small muted" style="margin:6px 0 6px 18px"><strong>You:</strong> ${esc(m.text)}</p>`).join("");
-  if (!step) { host.innerHTML = logHtml; return; }
-  let inputHtml = "";
-  if (step.type === "multichips") {
-    inputHtml = `<div class="chip-row" id="jb-convo-multi">${step.options().map((o) => `<button type="button" class="chip" data-val="${esc(o.value)}" onclick="this.classList.toggle('on')">${esc(o.label)}</button>`).join("")}</div><div style="margin-top:8px"><button class="btn small-btn" type="button" onclick="jbConvoAnswerMulti('${esc(step.key)}')">Continue</button></div>`;
-  } else if (step.type === "chips") {
-    inputHtml = `<div class="chip-row">${step.options().map((o) => `<button type="button" class="chip" onclick="jbConvoAnswer('${esc(step.key)}', '${esc(o.value)}', '${esc(o.label)}')">${esc(o.label)}</button>`).join("")}</div>`;
-  } else if (step.type === "terms") {
-    inputHtml = `<label class="ckrow" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" class="ckbox" id="jb-convo-terms"><span>I agree to the Terms of Service and Privacy Policy, and to account and marketing emails from Magpie. I also agree that booking a creator I met on Magpie off the platform breaks this agreement.</span></label>
-      <div id="jb-convo-error"></div>
-      <button class="btn mt" type="button" onclick="jbConvoFile()">File my founding application</button>`;
-  } else {
-    inputHtml = `<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="jb-convo-input" type="${step.type}" placeholder="${esc(step.ph || "")}" style="flex:1;min-width:200px" onkeydown="if(event.key==='Enter'){event.preventDefault();jbConvoAnswerText('${esc(step.key)}');}"><button class="btn small-btn" type="button" onclick="jbConvoAnswerText('${esc(step.key)}')">${step.optional ? "Continue" : "Next"}</button></div>`;
-  }
-  host.innerHTML = `${logHtml}<p class="small muted" style="margin:10px 0 0">Question ${st.idx + 1} of ${steps.length}</p><p class="small" style="margin:4px 0 6px"><strong>Maggie:</strong> ${esc(step.q)}</p>${inputHtml}`;
-  const inp = document.getElementById("jb-convo-input");
-  if (inp) inp.focus();
-}
-function jbConvoAnswerMulti(key) {
-  const st = jbConvoState;
-  if (!st) return;
-  const host = document.getElementById("jb-convo-multi");
-  const vals = host ? [...host.querySelectorAll(".chip.on")].map((b) => b.getAttribute("data-val") || "").filter(Boolean) : [];
-  if (!vals.length) return;
-  const steps = jbConvoSteps(st.answers);
-  const step = steps[st.idx];
-  st.log.push({ who: "sig", text: step.q });
-  st.log.push({ who: "you", text: vals.join(", ") });
-  st.answers[key] = vals;
-  st.idx += 1;
-  jbConvoRender();
-}
-function jbConvoAnswer(key, value, label) {
-  const st = jbConvoState;
-  if (!st) return;
-  const steps = jbConvoSteps(st.answers);
-  const step = steps[st.idx];
-  st.log.push({ who: "sig", text: step.q });
-  st.log.push({ who: "you", text: label || value || "(skipped)" });
-  st.answers[key] = value;
-  st.idx += 1;
-  jbConvoRender();
-}
-function jbConvoAnswerText(key) {
-  const inp = document.getElementById("jb-convo-input");
-  const val = inp ? inp.value.trim() : "";
-  const st = jbConvoState;
-  if (!st) return;
-  const steps = jbConvoSteps(st.answers);
-  const step = steps[st.idx];
-  if (!step.optional && !val) { if (inp) inp.focus(); return; }
-  if (key === "password" && val.length < 10) { st.log.push({ who: "sig", text: "That password is short. Set one with 10 characters or more." }); jbConvoRender(); return; }
-  st.log.push({ who: "sig", text: step.q });
-  st.log.push({ who: "you", text: key === "password" ? "(password set)" : (val || "(skipped)") });
-  st.answers[key] = val;
-  st.idx += 1;
-  jbConvoRender();
-}
-async function jbConvoFile() {
-  const st = jbConvoState;
-  const errHost = document.getElementById("jb-convo-error");
-  const terms = document.getElementById("jb-convo-terms");
-  if (!terms || !terms.checked) { if (errHost) errHost.innerHTML = `<div class="error-box">Agree to the terms and Maggie can file it.</div>`; return; }
-  const a = st.answers;
-  const isUnlisted = a.market === unlistedLabel();
-  try {
-    const data = await api("POST", "/auth/register", {
-      role: "business",
-      name: a.name,
-      businessName: a.businessName,
-      email: a.email,
-      password: a.password,
-      market: a.market,
-      customCity: isUnlisted ? a.customCity : undefined,
-      customCountry: isUnlisted ? a.customCountry : undefined,
-      customState: isUnlisted ? (a.customState || undefined) : undefined,
-      city: isUnlisted ? undefined : a.city,
-      categories: Array.isArray(a.category) ? a.category : (a.category ? [a.category] : undefined),
-      category: Array.isArray(a.category) ? a.category[0] : a.category,
-      categoryOther: a.categoryOther || undefined,
-      neighborhood: a.neighborhood || "",
-      moment: a.moment || undefined,
-      applicationSource: "conversation",
-      agreedTerms: true, agreedPostCompliance: true,
-      signupSource: storedSrc() || undefined,
-      claimLink: storedClaim() ? true : undefined,
-      utmSource: storedAttribution().utmSource || undefined,
-      utmMedium: storedAttribution().utmMedium || undefined,
-      utmCampaign: storedAttribution().utmCampaign || undefined,
-      referrerHost: storedAttribution().referrerHost || undefined,
-    });
-    state.user = data.user;
-    state.view = "dashboard";
-    state.tab = null;
-    render();
-  } catch (err) {
-    if (errHost) errHost.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
-  }
-  return false;
-}
 
 // Build -181: the business form's scope choice. National hides
 // every market-bound control (plan cards, market picker, city)
@@ -18637,7 +15033,7 @@ function foundingLastAdHtml() {
   return `<section class="wcard">
     <p class="ui-kicker">Your last ad, graded</p>
     <h3>What did your last ad actually buy?</h3>
-    <p class="wc-sub">Tell Maggie about the last promo you paid for. You get your own receipt back, restated plainly, and the same dollars priced at founding rates.</p>
+    <p class="wc-sub">Tell us about the last promo you paid for. You get your own receipt back, restated plainly, and the same dollars priced at founding rates.</p>
     <div class="form-2col" style="margin-top:12px">
       <div class="field"><label>What was it?</label><select id="la-type">
         <option>An influencer post</option>
@@ -18667,7 +15063,7 @@ function gradeLastAd() {
   const type = (document.getElementById("la-type") || {}).value || "Something else";
   const point = (document.getElementById("la-point") || {}).value || "Nothing I can point to";
   const cost = Math.round(Number((document.getElementById("la-cost") || {}).value) || 0);
-  if (!(cost > 0)) { out.innerHTML = `<p class="small muted">Enter what it cost and Maggie will grade it.</p>`; return; }
+  if (!(cost > 0)) { out.innerHTML = `<p class="small muted">Enter what it cost and we will grade it.</p>`; return; }
   const plan = (state.boot.plans || []).find((x) => x.id === "self-service") || { priceMonthly: 199, visitsPerMonth: 5, firstMonthPriceMonthly: 99 };
   const verdicts = {
     "Nothing I can point to": "Grade: unproven. Not because the ad was bad, because nothing about it could be counted.",
@@ -18791,13 +15187,12 @@ function foundingFirstOfferHtml(u) {
   const deliverable = `${(visit.deliverables || ["1 post or reel", "1 story that shares the post"]).join(" + ")}`;
   return `<section class="wcard">
     <div style="display:flex;gap:12px;align-items:center">
-      ${sigAvatarHtml("greet")}
       <div>
-        <p class="ui-kicker" style="margin:0">Preview &middot; drafted by Maggie</p>
+        <p class="ui-kicker" style="margin:0">Preview &middot; drafted for you</p>
         <h3 style="margin:2px 0 0">Your first offer is already drafted</h3>
       </div>
     </div>
-    <p class="wc-sub" style="margin-top:10px">Maggie picked the <strong>${esc(play.name)}</strong> play${bz.category && bz.category !== "Other" ? ` for a ${esc(String(bz.category).toLowerCase())} business` : " for your business"}. A play is a ready-made offer pattern: the goal, the brief and the timing are preset, and you can edit every word. ${esc(play.mix)} You never start from a blank screen here.</p>
+    <p class="wc-sub" style="margin-top:10px">The <strong>${esc(play.name)}</strong> play was picked${bz.category && bz.category !== "Other" ? ` for a ${esc(String(bz.category).toLowerCase())} business` : " for your business"}. A play is a ready-made offer pattern: the goal, the brief and the timing are preset, and you can edit every word. ${esc(play.mix)} You never start from a blank screen here.</p>
     <div class="panel" style="margin-top:12px">
       <div class="ui-row"><span class="k">Play</span><span class="v">${esc(play.name)}</span></div>
       <div class="ui-row"><span class="k">Spots</span><span class="v">${play.spots} creators, picked by you</span></div>
@@ -18805,7 +15200,7 @@ function foundingFirstOfferHtml(u) {
       <div class="ui-row"><span class="k">Lane</span><span class="v">Open offer. Creators apply, you pick. Comped, or paid at a creator's listed rate.</span></div>
     </div>
     ${briefBlockHtml({ brief: { ...brief, deliverable } })}
-    <p class="small muted" style="margin:10px 0 0">This is a preview of a draft. Nothing is saved, nothing is sent, and no creator has been contacted. At activation, Maggie rebuilds this as a real draft in your account, with what you comp filled in, and you approve it before anything goes out. Maggie confirms with you before anything posts, always.</p>
+    <p class="small muted" style="margin:10px 0 0">This is a preview of a draft. Nothing is saved, nothing is sent, and no creator has been contacted. At activation, this becomes a real draft in your account, with what you comp filled in, and you approve it before anything goes out. Nothing posts without your say, always.</p>
   </section>`;
 }
 
@@ -18963,12 +15358,9 @@ function renderPending() {
   // screen render exactly as before. (A claim that lands already
   // approved never reaches this screen; the queue card on the
   // founding home consumes the same flag there instead.)
-  const celebAva = state.sigCelebrate ? `<div style="display:flex;justify-content:center;margin-bottom:12px">${sigCelebMediaHtml()}</div>` : "";
-  if (state.sigCelebrate) { state.sigCelebrate = false; setTimeout(sigCelebKick, 30); }
   app.innerHTML = `
   ${ntfPendingBellHtml383()}
   <section class="panel center" style="max-width:560px;margin:40px auto">
-    ${celebAva}
     <p class="small muted" style="margin:0 0 4px">${T("Welcome to Magpie — you are signed up.", "Bienvenido a Magpie: ya estás registrado.")}</p>
     <h2>${claimedOnly ? T("Your spot is claimed", "Tu lugar está reclamado") : T("Founding profile received", "Perfil fundador recibido")}</h2>
     ${claimedOnly
@@ -18981,7 +15373,7 @@ function renderPending() {
       <h3 style="margin:0 0 6px">${T("What happens next", "Qué sigue")}</h3>
       <ol style="padding-left:20px;margin:0">
         <li>${T("We review your application by hand. You get a decision or a clear status within 2 business days, by email.", "Revisamos tu solicitud a mano. Recibes una decisión o un estado claro en 2 días laborables, por correo.")}</li>
-        <li>${T("When you are approved, we email you and this page opens into your full home: Maggie first, then your highlights and your next steps.", "Cuando te aprueben, te escribimos y esta página se abre a tu panel completo: Maggie primero, luego tus destacados y tus próximos pasos.")}</li>
+        <li>${T("When you are approved, we email you and this page opens into your full home: your highlights and your next steps.", "Cuando te aprueben, te escribimos y esta página se abre a tu panel completo: tus destacados y tus próximos pasos.")}</li>
         <li>${T("When your market opens to businesses, finished profiles are what businesses find and book.", "Cuando tu mercado abra para los negocios, los perfiles terminados son los que los negocios encuentran y reservan.")}</li>
       </ol>
       <h3 style="margin:14px 0 6px">${T("What you can do now", "Lo que puedes hacer ahora")}</h3>
@@ -19844,14 +16236,14 @@ function creatorCard(c, viewer, opts) {
 
 // ---------- creator ----------
 
-const LIVE_CREATOR_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "Offers", "Find Offers", "My Visits", "Messages", "Earnings", "Momentum", "Numbers", "Settings", "Help", "Sig", "Bench", "Manager", "Notifications"];
+const LIVE_CREATOR_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "Offers", "Find Offers", "My Visits", "Messages", "Earnings", "Momentum", "Numbers", "Settings", "Help", "Bench", "Manager", "Notifications"];
 // V4.1: founding creators get the SAME tab set as live ones.
 // The old founding whitelist hid Offers / My Visits / Earnings
 // until the market launched — paired with the old 2-item tab
 // bar, a founding creator (Jeff's own account) had no way to
 // even see the explore door. The screens themselves carry the
 // honest pre-launch states (completion gate, empty decks).
-const FOUNDING_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "Status", "Momentum", "Numbers", "Messages", "Settings", "Help", "Offers", "Find Offers", "My Visits", "Earnings", "Sig", "Bench", "Manager", "Notifications"];
+const FOUNDING_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "Status", "Momentum", "Numbers", "Messages", "Settings", "Help", "Offers", "Find Offers", "My Visits", "Earnings", "Bench", "Manager", "Notifications"];
 
 function renderCreatorDash() {
   const u = state.user;
@@ -19862,7 +16254,7 @@ function renderCreatorDash() {
   state.tab = tab;
   if (tab !== "Dashboard") stopHomeCountdown();
   let body = "";
-  if (tab === "Dashboard") body = `<div id="creator-home" class="vx-stagger"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading your dashboard...", 2)}</div>`;
+  if (tab === "Dashboard") body = `<div id="creator-home" class="vx-stagger">${skelHtml("Loading your dashboard...", 2)}</div>`;
   if (tab === "Find Offers") body = wsHead("Find offers", { sub: "Open visits from businesses in your markets, stated like prices. Grab the ones that fit.", subKey: "cr-findoffers" }) + `<div id="cr-findoffers">${skelHtml("Loading open offers...", 2)}</div>`;
   if (tab === "Bench") body = `<div id="bench-body">${skelHtml("Loading the bench...", 1)}</div>`;
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
@@ -19885,7 +16277,6 @@ function renderCreatorDash() {
   if (tab === "Numbers") renderCreatorNumbers();
   if (tab === "Settings") renderSettingsTab();
   if (tab === "Help") renderHelpTab();
-  if (tab === "Sig") renderSigTab();
   if (tab === "Bench") loadBench();
   if (tab === "Manager") loadMyManager311();
   if (tab === "Notifications") loadNotificationsPage();
@@ -19969,7 +16360,7 @@ function renderFoundingHome() {
   state.tab = tab;
   const placeBadge = u.market === unlistedLabel() ? esc(u.city || u.market) : esc(marketDisplayName(u.market));
   let body = "";
-  if (tab === "Dashboard") body = `<div id="founding-dash" class="vx-stagger"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading your dashboard...", 2)}</div>`;
+  if (tab === "Dashboard") body = `<div id="founding-dash" class="vx-stagger">${skelHtml("Loading your dashboard...", 2)}</div>`;
   if (tab === "Find Offers") body = wsHead("Find offers", { sub: "Offers land here the day your market opens. When it opens, this is where businesses post visits and you grab the ones that fit.", subKey: "cr-findoffers" }) + `<div id="cr-findoffers">${skelHtml("Loading open offers...", 2)}</div>`;
   if (tab === "Bench") body = `<div id="bench-body">${skelHtml("Loading the bench...", 1)}</div>`;
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
@@ -19995,7 +16386,6 @@ function renderFoundingHome() {
   if (tab === "Offers") loadCreatorOffers();
   if (tab === "My Visits") loadMyVisits("creator");
   if (tab === "Earnings") renderEarningsTab();
-  if (tab === "Sig") renderSigTab();
   if (tab === "Bench") loadBench();
   if (tab === "Manager") loadMyManager311();
   if (tab === "Notifications") loadNotificationsPage();
@@ -20101,7 +16491,6 @@ async function loadFoundingDashboard() {
     ${wsHead("Home", { sub: "Start here.", subKey: "cr-home" })}
     <div class="home-greet"><div class="hg-hi">Hi, ${esc(firstName)}</div><div class="hg-line serif-line">${esc(greet)}. ${isUnl ? `${esc(f.city)} is building right now, and you're early. We email you as it gets close.` : `${esc(marketTalkNameClient(f.market))} is a founding market. We email you the moment it opens.`}</div></div>
     ${ob342HomeHtml(u.onboarding)}
-    ${sigHero137Html(queueItems.length ? queueItems[0].text : "You are a founding creator.")}
     ${activationCardHtml()}
     <div id="ct-entry-slot" class="ct434"></div>
     ${pinnedVisit226Html(fBk.bookings || [])}
@@ -20116,7 +16505,6 @@ async function loadFoundingDashboard() {
     <p class="small" style="margin:10px 2px 0">${listedMarketsLineHtml(card)}</p>`;
     wireSigQueue(el, queueItems.slice(0, 3), []);
     mountCtEntry434();
-    loadSigTopNudges();
     loadPromptSlot();
     ob342MaybeWelcome(u.onboarding);
     renderBottomNav();
@@ -21248,7 +17636,7 @@ function benchIntroCardHtml(intro) {
   if (intro.sharedStreets && intro.sharedStreets.length) shared.push(intro.sharedStreets[0]);
   if (intro.sharedCategories && intro.sharedCategories.length) shared.push(intro.sharedCategories[0]);
   return `<div class="wcard bench-intro">
-    <div class="kpi-label">Maggie introduction</div>
+    <div class="kpi-label">Introduction</div>
     <h3 style="margin:6px 0 4px">${esc(benchMeetLine(intro))}</h3>
     <p class="small muted" style="margin:0 0 10px">You share ground${shared.length ? `: ${esc(shared.join(", "))}` : ""}. Bring them on a visit as your +1 and you each post your own post and story.</p>
     <div class="cta-row" style="justify-content:flex-start"><button type="button" class="btn small-btn" onclick="return benchIntroBring()">Bring on a visit</button><button type="button" class="btn small-btn ghost" onclick="return benchIntroDismiss()">Not now</button></div>
@@ -21359,7 +17747,7 @@ function poRenderPicker(ctx) {
   host.innerHTML = `<div class="plusone-box">
     <p class="small" style="margin-top:0"><strong>Bring a +1.</strong> Another finished creator from your market joins the visit. You each post your own post and story, and the business approves you as a pair.${plusOneKind[ctx] === "paid" ? " On a paid visit your +1 is a guest (comped presence) unless the business books them at their own rate too." : ""}</p>
     ${sel ? `<div class="lrow"><div style="flex:1"><span class="lname">${esc(sel.name)}</span>${handleLabel(sel.handle) ? ` <span class="muted">${esc(handleLabel(sel.handle))}</span>` : ""}<div class="small muted">Your +1 on this one.</div></div><button type="button" class="btn small-btn ghost" onclick="poClear('${ctx}')">Change</button></div>`
-    : `${intro && intro.creator ? `<div class="lrow"><div style="flex:1"><span class="lname">Maggie suggests ${esc(intro.creator.name)}</span> ${handleLabel(intro.creator.handle) ? `<span class="muted">${esc(handleLabel(intro.creator.handle))}</span>` : ""}<div class="small muted">${esc(benchMeetLine(intro))}</div></div><button type="button" class="btn small-btn" onclick="poPick('${ctx}','${intro.creator.userId}')">Bring them</button></div>` : ""}
+    : `${intro && intro.creator ? `<div class="lrow"><div style="flex:1"><span class="lname">Suggested: ${esc(intro.creator.name)}</span> ${handleLabel(intro.creator.handle) ? `<span class="muted">${esc(handleLabel(intro.creator.handle))}</span>` : ""}<div class="small muted">${esc(benchMeetLine(intro))}</div></div><button type="button" class="btn small-btn" onclick="poPick('${ctx}','${intro.creator.userId}')">Bring them</button></div>` : ""}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input id="po-q-${ctx}" placeholder="Exact name or @handle" maxlength="80" style="flex:1;min-width:180px"><button type="button" class="btn small-btn ghost" onclick="poSearch('${ctx}')">Find</button></div>
     <div id="po-res-${ctx}"></div>`}
   </div>`;
@@ -21727,7 +18115,7 @@ async function loadFoundingStatus() {
       <p>Your market is not taking business offers yet, and that is on purpose: Magpie opens each market with its founding roster in place. The moment ${esc(marketTalkNameClient(f.market))} opens, we email you at <strong>${esc(state.user.email)}</strong>.</p>
       ${f.priorityBand ? `<p><span class="badge tier badge-line" style="font-size:0.95rem;padding:6px 14px">You're one of the first ${f.priorityBand} founding creators in ${esc(marketTalkNameClient(f.market))}</span></p>
       <p class="muted">You signed up early, and it counts: when businesses search the ${esc(marketTalkNameClient(f.market))} roster, founding creators are ordered by sign-up time, earliest first.</p>` : ""}
-      <p class="muted">Your profile, your messages and Maggie are open now. Offers land the day your market opens, and visits follow from there. Keep your profile current in the meantime; your local audience percentage is what businesses look at first.</p>
+      <p class="muted">Your profile and your messages are open now. Offers land the day your market opens, and visits follow from there. Keep your profile current in the meantime; your local audience percentage is what businesses look at first.</p>
     </div>`}`;
     // Build -64: the founding home's depth moved here (audit
     // F3). Home keeps status, next step, local reach, and the
@@ -22406,7 +18794,7 @@ function pitchDraftFill() {
   api("GET", "/me/pitch-draft").then((d) => {
     const inp = document.getElementById("p-pitch");
     if (inp && d && d.draft) { inp.value = d.draft; if (note) note.textContent = "Drafted from your profile. Edit it, then save."; }
-  }).catch(() => { if (note) note.textContent = "Maggie could not draft just now. Write your own line and save."; });
+  }).catch(() => { if (note) note.textContent = "That draft could not be made just now. Write your own line and save."; });
   return false;
 }
 function laneFeaturedSave() {
@@ -23575,7 +19963,6 @@ async function loadCreatorHome() {
     ${pinnedVisit226Html(bookings)}
     ${postNudge226Html(bkData.postNudge || (bkData.postNudges || [])[0] || fData.postNudge || (fData.postNudges || [])[0] || null)}
     ${pushReminder226Html("creator", "home")}
-    ${sigHero137Html(brief137)}
     ${activationCardHtml()}
     <div id="ct-entry-slot" class="ct434"></div>
     ${promptSlotHtml()}
@@ -23588,7 +19975,6 @@ async function loadCreatorHome() {
     ${nextSteps137Html(q3, caughtLinks)}`;
     wireSigQueue(el, q3, caughtLinks);
     mountCtEntry434();
-    loadSigTopNudges();
     loadPromptSlot();
     ob342MaybeWelcome(u.onboarding);
     renderBottomNav();
@@ -24156,7 +20542,7 @@ function creatorProfileHtml(u) {
         <p class="small muted">Your strongest posts, shown on your public profile and to businesses in search results as Watch cards. Instagram, TikTok, or YouTube links only. Clear a box to remove that link.</p>
       </div>
       <div class="field" id="pf-bio"><label>${T("Bio", "Biografía")}</label><textarea id="p-bio" rows="2">${esc(c.bio || "")}</textarea></div>
-      <div class="field"><label>${T("Your pitch line", "Tu línea de presentación")}</label><input id="p-pitch" value="${esc(c.pitchLine || "")}" maxlength="200" placeholder="${T("One line that introduces you, at the top of your profile", "Una línea que te presenta, arriba de tu perfil")}"><p class="small muted">${T("Maggie can draft it from your real profile: your categories, your local percentage, your streets. Accept it, edit it, or write your own.", "Maggie puede redactarla desde tu perfil real: tus categorías, tu porcentaje local, tus calles. Acéptala, edítala o escribe la tuya.")}</p><button type="button" class="btn small-btn ghost" onclick="return pitchDraftFill()">${T("Draft it with Maggie", "Redactarla con Maggie")}</button> <span id="p-pitch-note" class="small muted"></span></div>
+      <div class="field"><label>${T("Your pitch line", "Tu línea de presentación")}</label><input id="p-pitch" value="${esc(c.pitchLine || "")}" maxlength="200" placeholder="${T("One line that introduces you, at the top of your profile", "Una línea que te presenta, arriba de tu perfil")}"><p class="small muted">${T("We can draft it from your real profile: your categories, your local percentage, your streets. Accept it, edit it, or write your own.", "Podemos redactarla desde tu perfil real: tus categorías, tu porcentaje local, tus calles. Acéptala, edítala o escribe la tuya.")}</p><button type="button" class="btn small-btn ghost" onclick="return pitchDraftFill()">${T("Draft it", "Redactarla")}</button> <span id="p-pitch-note" class="small muted"></span></div>
       <div class="sec-save189"><button class="btn ghost small-btn" type="submit">Save changes</button></div>
       </div>
       <div class="save-bar"><div id="save-warn"></div><button class="btn" type="submit">${T("Save profile", "Guardar perfil")}</button> <span id="save-ok" class="saved"></span><span id="profile-complete-share"></span></div>
@@ -24849,7 +21235,7 @@ function lineupCreatorBlockHtml(o) {
   return `<div class="notice blue" style="margin-top:10px">
     <strong>You're in the Lineup for ${esc(lu.businessName || o.businessName)}</strong>
     <div style="display:flex;gap:6px;margin:8px 0;flex-wrap:wrap">${faces}</div>
-    <p class="small" style="margin:0">Maggie picked ${nWord} local creators for ${esc(lu.businessName || o.businessName)} — together you reach about ${fmtNum(lu.combinedNeighbors)} ${lu.anyExtrapolated ? "potential local followers" : "local followers"}. You each visit on your own; this invite is yours alone, like any booking.</p>
+    <p class="small" style="margin:0">${nWord} local creators were picked for ${esc(lu.businessName || o.businessName)} — together you reach about ${fmtNum(lu.combinedNeighbors)} ${lu.anyExtrapolated ? "potential local followers" : "local followers"}. You each visit on your own; this invite is yours alone, like any booking.</p>
     <p style="margin:8px 0 0"><button type="button" class="btn small-btn ghost" onclick="return lineupShareCard('${o.id}')">Save my Lineup card</button></p>
   </div>`;
 }
@@ -24858,7 +21244,7 @@ function lineupShareCard(offerId) {
   if (!o || !o.lineup) return false;
   const lu = o.lineup;
   const others = (lu.members || []).filter((m) => m.userId !== (state.user && state.user.id)).map((m) => m.name).join(" · ");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080"><rect width="1080" height="1080" fill="#0B0D0C"/><rect x="60" y="60" width="960" height="960" rx="36" fill="#FFFFFF"/><text x="540" y="300" font-family="Arial, sans-serif" font-size="54" font-weight="700" fill="#5F7265" text-anchor="middle">I'M IN THE LINEUP</text><text x="540" y="430" font-family="Arial, sans-serif" font-size="76" font-weight="800" fill="#0B0D0C" text-anchor="middle">${esc(lu.businessName || o.businessName || "A local business")}</text><text x="540" y="540" font-family="Arial, sans-serif" font-size="40" fill="#0B0D0C" text-anchor="middle">with ${esc(others || "four other local creators")}</text><text x="540" y="680" font-family="Arial, sans-serif" font-size="48" font-weight="700" fill="#0B0D0C" text-anchor="middle">Together: about ${fmtNum(lu.combinedNeighbors)} ${lu.anyExtrapolated ? "potential local followers" : "local followers"}</text><text x="540" y="880" font-family="Arial, sans-serif" font-size="36" fill="#5F7265" text-anchor="middle">Picked by Maggie · Magpie</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080"><rect width="1080" height="1080" fill="#0B0D0C"/><rect x="60" y="60" width="960" height="960" rx="36" fill="#FFFFFF"/><text x="540" y="300" font-family="Arial, sans-serif" font-size="54" font-weight="700" fill="#5F7265" text-anchor="middle">I'M IN THE LINEUP</text><text x="540" y="430" font-family="Arial, sans-serif" font-size="76" font-weight="800" fill="#0B0D0C" text-anchor="middle">${esc(lu.businessName || o.businessName || "A local business")}</text><text x="540" y="540" font-family="Arial, sans-serif" font-size="40" fill="#0B0D0C" text-anchor="middle">with ${esc(others || "four other local creators")}</text><text x="540" y="680" font-family="Arial, sans-serif" font-size="48" font-weight="700" fill="#0B0D0C" text-anchor="middle">Together: about ${fmtNum(lu.combinedNeighbors)} ${lu.anyExtrapolated ? "potential local followers" : "local followers"}</text><text x="540" y="880" font-family="Arial, sans-serif" font-size="36" fill="#5F7265" text-anchor="middle">Picked for you · Magpie</text></svg>`;
   const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   const a = document.createElement("a");
   a.href = url;
@@ -27203,16 +23589,13 @@ async function loadFoundingBusinessHome() {
   ${wsHead("Home", { sub: "Start here.", subKey: "biz-home" })}
   <div class="home-greet"><div class="hg-hi">Hi, ${esc(bz137.businessName || u.name || "")}</div><div class="hg-line serif-line">Your founding spot is held. ${esc(foundingBizPlace(u))} opens soon, and we email you the day it does.</div></div>
   <div id="fbz-onboarding"></div>
-  ${sigHero137Html(`You are on the founding roster for ${foundingBizPlace(u)}. Nothing is due and nothing is charged. Get your page ready and draft your first campaign now; it goes out the day your market opens.`)}
   <div id="bt-entry-slot" class="ct434"></div>
   ${planChoiceCard255()}
-  ${bizGuideStartersHtml()}
   ${sqNoticeHtml()}
   <div id="fbz-highlights"></div>
   <div id="biz-setup-checklist"></div>
   <div id="fbz-sig-queue" style="margin-top:14px"></div>`;
   mountBtEntry434();
-  loadSigTopNudges();
   // Sig's queue for a founding business: the two things worth
   // doing before opening day. The same items feed the Sig tab
   // and the rail badge, like every other queue.
@@ -27239,7 +23622,7 @@ async function loadFoundingBusinessHome() {
     const od = await api("GET", "/offers");
     const myOffers = (od && od.offers) || [];
     state._fbzOfferCount = myOffers.length;
-    if (!myOffers.length) items.push({ text: "No campaign drafts yet. Set one up now, with Maggie or step by step, and it is ready for opening day.", btn: "Start a campaign", act: () => go("dashboard", "Campaign Setup") });
+    if (!myOffers.length) items.push({ text: "No campaign drafts yet. Set one up now, step by step, and it is ready for opening day.", btn: "Start a campaign", act: () => go("dashboard", "Campaign Setup") });
   } catch (e) { /* the queue is a nudge, never a blocker */ }
   // Build -99: the ONE setup checklist renders on this Home
   // too, and its register item joins the queue when Square is
@@ -27293,61 +23676,6 @@ async function loadFoundingBusinessHome() {
 // "Open draft" loads the play into the real composer as a
 // draft the business edits and saves; "Start fresh" clears
 // the composer draft back to blank.
-function sigDraftCardHtml(u) {
-  const bz = u.business || {};
-  const bizName = bz.businessName || "your business";
-  const recId = SIG_PLAY_BY_CATEGORY[bz.category || ""] || "weekend_fill";
-  const play = sigPlay(recId) || sigPlay("weekend_fill");
-  if (!play) return "";
-  return `<section class="wcard" style="margin-top:14px">
-    <div style="display:flex;gap:12px;align-items:center">
-      ${sigAvatarHtml("greet")}
-      <div>
-        <p class="ui-kicker" style="margin:0">Drafted by Maggie</p>
-        <h3 style="margin:2px 0 0">Your first campaign is already drafted</h3>
-      </div>
-    </div>
-    <p class="wc-sub" style="margin-top:10px">Maggie picked the <strong>${esc(play.name)}</strong> play for ${esc(bizName)}: ${esc(play.spots)} creators, a ${esc(play.windowDays)} day visit window, brief and timing preset. Open it, change anything, and save it for opening day.</p>
-    <div class="cta-row" style="justify-content:flex-start;margin-top:12px">
-      <button class="btn" type="button" onclick="return foundingOpenSigDraft()">Open draft</button>
-      <button class="btn ghost" type="button" onclick="return foundingStartFresh()">Start fresh</button>
-    </div>
-  </section>`;
-}
-function foundingOpenSigDraft() {
-  const u = state.user;
-  const bz = u.business || {};
-  const recId = SIG_PLAY_BY_CATEGORY[bz.category || ""] || "weekend_fill";
-  const play = sigPlay(recId) || sigPlay("weekend_fill");
-  if (!play) return false;
-  const d = state.offerDraft || (state.offerDraft = {});
-  const bizName = bz.businessName || "";
-  d.play = play.id;
-  d.briefGoal = play.goal;
-  d.briefHook = playFill(play.hook, bizName, d.comped || "a visit on us");
-  d.briefMust = [bizName, ...play.mustExtra].filter(Boolean).join("\n");
-  d.briefDont = "";
-  d.briefTiming = play.timing;
-  d.briefCta = play.cta;
-  d.spots = String(play.spots);
-  d.windowdays = String(play.windowDays);
-  d.applydays = String(play.applyDays);
-  if (bz.moment) d.moment = bz.moment;
-  state.composerLane = "open";
-  state.offerTarget = null;
-  state.offersSeg = "live";
-  loadCampaignSetup();
-  setTimeout(() => { const c = document.getElementById("offer-composer"); if (c) c.scrollIntoView({ behavior: "smooth" }); }, 60);
-  return false;
-}
-function foundingStartFresh() {
-  state.offerDraft = {};
-  state.offerTarget = null;
-  state.composerLane = "open";
-  loadCampaignSetup();
-  setTimeout(() => { const c = document.getElementById("offer-composer"); if (c) c.scrollIntoView({ behavior: "smooth" }); }, 60);
-  return false;
-}
 
 function renderFoundingVisitsTab() {
   const el = document.getElementById("tab-body");
@@ -27408,7 +23736,7 @@ function renderFoundingMessagesTab() {
   </section>`;
 }
 
-const BUSINESS_TABS = ["Home", "GettingStarted", "Requests", "Discover", "Block", "Favorites", "Campaign Setup", "My Offers", "Counter", "Visits & Posts", "Regulars", "Content", "Analytics", "Plan", "Messages", "Profile", "Settings", "Help", "Sig", "Notifications", "BusinessTools"];
+const BUSINESS_TABS = ["Home", "GettingStarted", "Requests", "Discover", "Block", "Favorites", "Campaign Setup", "My Offers", "Counter", "Visits & Posts", "Regulars", "Content", "Analytics", "Plan", "Messages", "Profile", "Settings", "Help", "Notifications", "BusinessTools"];
 
 function renderBusinessDash() {
   const u = state.user;
@@ -27442,7 +23770,6 @@ function renderBusinessDash() {
   if (tab === "Profile") renderBizProfileTab();
   if (tab === "Settings") renderSettingsTab();
   if (tab === "Help") renderHelpTab();
-  if (tab === "Sig") renderSigTab();
   if (tab === "Notifications") mountNotifications383();
   if (tab === "GettingStarted") mountGettingStarted432();
   if (tab === "BusinessTools") { const el = document.getElementById("tab-body"); if (el) { el.innerHTML = btPageHtml434(); loadBusinessTools434(); } }
@@ -27454,7 +23781,7 @@ function renderBusinessDash() {
 // (GET /partner/summary) computed from the records stamped with
 // the partner's own signup source. A partner with no activity
 // yet gets the fills-in voice, never a grid of zeros.
-const PARTNER_TABS = ["Home", "GettingStarted", "Markets", "Creators", "Businesses", "SalesKit", "Messages", "Performance", "Earnings", "Links", "Account", "Help", "Sig", "Team", "Sales", "Marketing", "Notifications"];
+const PARTNER_TABS = ["Home", "GettingStarted", "Markets", "Creators", "Businesses", "SalesKit", "Messages", "Performance", "Earnings", "Links", "Account", "Help", "Team", "Sales", "Marketing", "Notifications"];
 
 // Co-brand (Build -105): when Admin has set a partner brand,
 // the partner's name and logo lead their shell and "Powered by
@@ -27489,7 +23816,7 @@ function renderPartnerDash() {
   let tab = state.tab || "Home";
   if (!PARTNER_TABS.includes(tab)) tab = "Home";
   state.tab = tab;
-  app.innerHTML = `<div class="wrap"><div id="tab-body"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading your dashboard...", 2)}</div></div>`;
+  app.innerHTML = `<div class="wrap"><div id="tab-body">${skelHtml("Loading your dashboard...", 2)}</div></div>`;
   loadPartnerSummary().then(() => renderPartnerTab(tab)).catch((e) => {
     const el = document.getElementById("tab-body");
     if (el) el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
@@ -27517,7 +23844,7 @@ function renderPartnerTab(tab) {
   const el = document.getElementById("tab-body");
   if (!el || !state.partnerData) return;
   const d = state.partnerData;
-  if (tab === "Home") { el.innerHTML = partnerHomeHtml(d); wireSigQueue(el, [], state.sigQueueLinks || []); loadSigTopNudges(); sb332RenderSeller(); }
+  if (tab === "Home") { el.innerHTML = partnerHomeHtml(d); wireSigQueue(el, [], state.sigQueueLinks || []); sb332RenderSeller(); }
   if (tab === "Markets") el.innerHTML = partnerMarketsHtml(d);
   if (tab === "Creators") el.innerHTML = partnerCreatorsHtml(d);
   if (tab === "Businesses") el.innerHTML = partnerBusinessesHtml(d);
@@ -27533,7 +23860,6 @@ function renderPartnerTab(tab) {
   if (tab === "Marketing") { el.innerHTML = partnerMarketingHtml(d); pt292RenderQr(); }
   if (tab === "Notifications") { el.innerHTML = notifPageHtml383(); loadNotificationsPage(); }
   if (tab === "GettingStarted") { el.innerHTML = gsPageHtml432(); loadGettingStarted432(); }
-  if (tab === "Sig") el.innerHTML = partnerSigHtml(d);
   // Co-brand (Build -105): the partner's brand leads every tab
   // of their shell; no brand set, nothing changes.
   const pBrand = d.partner && d.partner.brand;
@@ -27544,7 +23870,6 @@ function renderPartnerTab(tab) {
   // One nav system per role: rail on desktop, bar + menu on
   // phones. partnerStrip119 stays defined for older callers but
   // renders nothing.
-  if (tab === "Sig") wireScopedSig(el);
   if (tab === "Home") loadPartnerScopeHeads(d);
   if (tab === "Earnings") loadPartnerPacks();
   if (tab === "Markets") { loadPartnerRace(); loadPartnerRadar336(); }
@@ -27553,10 +23878,6 @@ function renderPartnerTab(tab) {
   // (sigHeroSet): idle on the Overview presence card; a greet
   // one-shot the first time the partner opens their Sig, idle
   // after. Reduced motion and failed clips leave the poster.
-  if (el.querySelector("[data-sig-hero-media]")) {
-    if (tab === "Sig" && !state._ptSigGreeted) { state._ptSigGreeted = 1; sigHeroSet("greet"); }
-    else sigHeroSet("idle");
-  }
 }
 
 // ---------- Partner Sales Kit (Build -331) ----------
@@ -27749,53 +24070,22 @@ function partnerFillsIn(what) {
 // Sig's one line on the partner Overview: real counts from the
 // summary payload, or the fills-in voice when nothing has come
 // through the partner's links yet. Never an invented number.
-function partnerSigLine(d) {
-  const t = d.totals;
-  const bs = d.businesses.stages;
-  if (t.creatorsAttributed === 0 && t.businessesAttributed === 0) return "Your funnel fills in here. Share your creator link and I will keep count from the first claim.";
-  // Build -290: Maggie's line no longer restates the highlight
-  // counts (Creators / Businesses / Wallet live in Quick
-  // Highlights only — one home per number). Her line carries the
-  // first next action instead, which is not a highlight row.
-  const act0 = partnerSigActions(d)[0];
-  return act0 ? `${act0.h}. Ask me anything about your markets.` : "Ask me anything about your markets.";
-}
 
 // Sig's presence on the partner Overview (Jeff, 2026-10-28): the
 // same hero media stack as the Sig tab (poster + idle loop,
 // stills under reduced motion), his line, and the door into the
 // partner Sig surface.
-function partnerSigCardHtml(d) {
-  return `
-  <div class="card mb pt-sig-card">
-    <div class="pt-sig-media">${sigHeroMediaHtml()}</div>
-    <div class="pt-sig-copy">
-      <div class="flex-between"><strong>Maggie</strong><span class="badge info">Your guide</span></div>
-      <p class="small" style="margin:6px 0 10px">${esc(partnerSigLine(d))}</p>
-      <button class="btn small-btn" onclick="return go('dashboard','Sig')">Ask Maggie</button>
-    </div>
-  </div>`;
-}
 
 // Multi-scope home (Build -106): when one login carries more
 // than the license scope, Home opens with the rollup: one
 // headline line per scope, never a summed total, and the door
 // into each scope. Pilot headlines fill in from each pilot's
 // own overview (loadPartnerScopeHeads).
-// Maggie on the partner Home (Build -300, Jeff, 2026-12-09):
+// Sig on the partner Home (Build -300, Jeff, 2026-12-09):
 // ONE slim line, not a section. Her orb, her name, her one
 // sentence (the same partnerSigLine the old hero carried), and
 // the chevron into her tab. The line truncates with an
 // ellipsis rather than wrapping: one line at every width.
-function partnerMaggieLine300Html(d) {
-  return `
-  <button type="button" class="pt300-maggie" onclick="return go('dashboard','Sig')" aria-label="Ask Maggie">
-    <span class="pt300-maggie-orb">${sigMarkHtml("pt300-maggie-mark")}</span>
-    <span class="pt300-maggie-name">Maggie</span>
-    <span class="pt300-maggie-line">${esc(PT301_MAGGIE_LINE)}</span>
-    <span class="pt300-maggie-go" aria-hidden="true">›</span>
-  </button>`;
-}
 
 function partnerScopesCardHtml(d) {
   const scopes = d.scopes || [];
@@ -27911,7 +24201,6 @@ function pt292Cards(d) {
 // deal engine's territory figures are never used for display:
 // they carry the split and can pick up other partners'
 // activity in shared markets.
-const PT301_MAGGIE_LINE = "Hi, I'm Maggie, I'm here to help you with anything you need.";
 function pt301Gross(d) {
   const list = (d.businesses && d.businesses.list) || [];
   const paying = list.filter((b) => b.accessState === "active" && (b.planPriceMonthly || 0) > 0);
@@ -28343,7 +24632,6 @@ function partnerHomeHtml(d) {
   return `
   ${wsHead("Home", { chip: partnerSampleChip(d), sub: "Start here.", subKey: "pt-home" })}
   <div class="home-greet"><div class="hg-hi">Hi, ${esc(p.name || "")}</div>${greetParts300.length ? `<div class="hg-line">${esc(greetParts300.join(" · "))}</div>` : ""}</div>
-  ${partnerMaggieLine300Html(d)}
   ${isEmpty285 ? `
   ${highlights137Html([
     { label: "Creators", sub: "Signed up", value: String(d.platformCreators) },
@@ -28881,28 +25169,6 @@ function partnerAccountHtml(d) {
 // next actions computed from the data. Sig explains and points;
 // every write stays behind the existing buttons on the pages he
 // points to. Nothing here sends, posts, or saves.
-function partnerSigActions(d) {
-  const t = d.totals;
-  const cs = d.creators.stages;
-  const bs = d.businesses.stages;
-  const acts = [];
-  if (t.creatorsAttributed === 0 && t.businessesAttributed === 0) {
-    acts.push({ h: "Share your creator link", p: "Nothing has come through your links yet. Your creator claim link is the front door: every claim through it is credited to you, permanently.", btn: "Get links", tab: "Links" });
-  }
-  let gap = null;
-  for (const m of d.markets) {
-    const g = (m.creators.claimed || 0) - (m.creators.complete || 0);
-    if (g > 0 && (!gap || g > gap.g)) gap = { market: m.market, claimed: m.creators.claimed, complete: m.creators.complete, g };
-  }
-  if (gap) acts.push({ h: `Push completes in ${gap.market}`, p: `Creators are still finishing their profiles in ${gap.market}. Share your creator link there again this week: finished creators are what businesses book.`, btn: "Get links", tab: "Links" });
-  const zb = d.markets.find((m) => (m.businesses.applied || 0) === 0);
-  if (zb && t.creatorsAttributed + t.businessesAttributed > 0) acts.push({ h: `Send your business link in ${zb.market}`, p: "No businesses have joined through you there yet. One business on a paid plan starts revenue building in your markets.", btn: "Get links", tab: "Links" });
-  if (bs.applied > 0 && bs.active === 0) acts.push({ h: "Founding businesses are waiting", p: `${bs.applied} ${bs.applied === 1 ? "business has" : "businesses have"} joined through you and ${bs.applied === 1 ? "sits" : "sit"} on the founding list. They activate at launch; nothing for you to do but keep your creators growing.`, btn: "See businesses", tab: "Businesses" });
-  if (d.partner.agreementStatus !== "signed") acts.push({ h: "Agreement not signed yet", p: "Your agreement is handled with the Magpie team directly. Payouts wait on it; recruiting does not.", btn: "See account", tab: "Account" });
-  if (bs.active > 0 && t.offersLive === 0) acts.push({ h: "No offers live yet", p: "Businesses are active in your markets but no campaigns are live. When the first offer posts, it shows under Performance.", btn: "See performance", tab: "Performance" });
-  if (!acts.length) acts.push({ h: "Nothing needs you", p: "Your funnel is moving and your links are working. Performance has the latest numbers.", btn: "See performance", tab: "Performance" });
-  return acts.slice(0, 4);
-}
 
 // Scoped Sig chat (Build -106): the real Sig conversation for
 // partner and funder shells — the same thread and ask machinery
@@ -28911,70 +25177,15 @@ function partnerSigActions(d) {
 // buildPilotFacts). The static explainer page this replaces
 // could only repeat the dashboard; this Sig answers, walks,
 // and produces the month pack on request.
-function scopedSigChatHtml(opts) {
-  return `
-  <section class="sig-hero" aria-label="Maggie">
-    <div class="sig-hero-ava">${sigHeroMediaHtml()}</div>
-    <div class="sig-hero-copy">
-      <div class="sig-hero-kicker">Your guide</div>
-      <h2>Maggie</h2>
-      <div class="sig-presence"><span class="sig-live-dot"></span><strong>Ready</strong><span>Your numbers, in plain sentences.</span></div>
-      <p>${esc(opts.intro)}</p>
-    </div>
-  </section>
-  <div class="sig-home" id="sig-home">
-    <div class="sig-home-greet" id="sig-home-greet"></div>
-    <div class="sig-home-chips" id="sig-home-chips"><span class="sig-chip is-quiet">Loading your numbers…</span></div>
-  </div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px">
-    ${(opts.starters || []).map((q) => `<button type="button" class="btn small-btn ghost" data-scoped-sig-start="${esc(q)}">${esc(q)}</button>`).join("")}
-  </div>
-  <div class="sig-chat">
-    <div class="sig-chat-head"><div><div class="sig-chat-title">Conversation</div><div class="muted small">Straight answers from your own records, with the next step attached.</div></div></div>
-    <div id="sig-thread" class="sig-thread">${sigThreadHtml() || `<div class="sig-turn sig"><span class="sig-turn-ava">${SIG_AVATAR_HTML}</span><div class="sig-bub">${esc(opts.greeting)}</div></div>`}</div>
-    <form class="sig-ask-form" onsubmit="return sigAskSubmit(event)">
-      <input id="sig-ask-input" type="text" placeholder="Ask Maggie anything" autocomplete="off" aria-label="Ask Maggie anything">
-      <button class="btn" type="submit">Ask</button>
-    </form>
-  </div>`;
-}
 
-function wireScopedSig(el) {
-  if (!el) return;
-  wireSigThread(el);
-  loadSigHome();
-  el.querySelectorAll("[data-scoped-sig-start]").forEach((btn) => {
-    btn.onclick = () => {
-      const input = document.getElementById("sig-ask-input");
-      if (input) input.value = btn.getAttribute("data-scoped-sig-start") || "";
-      sigAskSubmit();
-    };
-  });
-}
 
-function partnerSigHtml(d) {
-  return scopedSigChatHtml({
-    intro: "I read only your records: your sign-ups, your revenue, your monthly statement, and your markets. Ask in plain words and I answer from the same numbers your dashboard prints, with the next step attached.",
-    greeting: "Ask me how much revenue came in this month, whether your latest monthly statement is final, how your portal looks, or which markets are yours. I answer from your records only.",
-    starters: ["How much revenue came in this month?", "Send me my latest monthly statement", "How does my portal look?", "What does my territory cover?"],
-  });
-}
 
-function pilotSigHtml() {
-  const p = (pilotState.me && pilotState.me.pilot) || {};
-  return scopedSigChatHtml({
-    intro: `I read only your pilot: the fund, the chosen businesses, and what the visits did. Counted and recorded customers stay separate in every answer, the way they do everywhere in Magpie.`,
-    greeting: `Ask me how much of the fund is left, how many customers were counted, or which businesses joined Magpie after their visit. Everything comes from ${p.name ? p.name + "'s" : "your pilot's"} own records.`,
-    starters: ["How much of the fund is left?", "How many customers were counted?", "Which businesses joined Magpie afterwards?", "Where is my end-of-pilot pack?"],
-  });
-}
 
 function partnerHelpHtml(d) {
   const p = (state.partnerData || {}).partner || {};
   const qa = (q, a) => `<details class="help-qa"><summary>${esc(q)}</summary><p class="small">${a}</p></details>`;
   return `
   ${wsHead("Help", { sub: "How partnering with Magpie works, in plain words.", subKey: "pt-help" })}
-  ${partnerMaggieLine300Html(d)}
   <div class="wcard">
     ${qa("What do I actually do?", "Share your links. Creators claim through your creator link and join your creators in your markets. Businesses sign up through your business link. Magpie runs everything else: the platform, the campaigns, the payments, the guarantees.")}
     ${qa("How do I earn?", "Businesses in your markets pay Magpie a monthly subscription. Your console totals that revenue as it builds, market by market, and payouts follow your agreement with Magpie. Your Wallet is where the money collects: what has built up, what has been paid out, and what is still to come.")}
@@ -29062,6 +25273,75 @@ function ntfWhen383(iso) {
   try { return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" }); } catch (e) { return ""; }
 }
 function ntfGo383(tab) { closeNtfPanel383(); return go("dashboard", tab); }
+function sigLinkGo(dest) {
+  // Build -102: a same-origin path dest (a public roster page)
+  // opens as a page, in a new tab so the dashboard stays put.
+  if (typeof dest === "string" && dest.startsWith("/roster/")) { window.open(dest, "_blank", "noopener"); return false; }
+  switch (dest) {
+    case "biz-home": return go("dashboard", "Home");
+    case "biz-results": return go("dashboard", "Analytics");
+    case "biz-applicants": state.offersSeg = "applicants"; return go("dashboard", "My Offers");
+    case "biz-offers": return go("dashboard", "My Offers");
+    case "biz-setup": return go("dashboard", "Campaign Setup");
+    case "biz-drafts": state.offersSeg = "drafts"; return go("dashboard", "My Offers");
+    case "biz-discover": return go("dashboard", "Discover");
+    case "biz-visits": return go("dashboard", "Visits & Posts");
+    case "biz-regulars": return go("dashboard", "Regulars");
+    case "biz-profile": return go("dashboard", "Profile");
+    case "biz-content": return go("dashboard", "Content");
+    case "cr-numbers": return go("dashboard", "Numbers");
+    case "cr-momentum": return go("dashboard", "Momentum");
+    case "cr-offers": return go("dashboard", "Offers");
+    case "cr-offers-applied": state.crOffersSeg = "applied"; return go("dashboard", "Offers");
+    case "cr-offers-invited": state.crOffersSeg = "invited"; return go("dashboard", "Offers");
+    case "cr-visits": state.visitsSeg = "needs"; return go("dashboard", "My Visits");
+    case "cr-visits-done": state.visitsSeg = "done"; return go("dashboard", "My Visits");
+    case "cr-earnings": return go("dashboard", "Earnings");
+    // Build -125: Sig names the Wallet now; the deep links
+    // follow the new names to the same screens.
+    case "cr-wallet": return go("dashboard", "Earnings");
+    case "biz-wallet": return go("dashboard", "Plan");
+    case "biz-wallet-bookings": state.bizWalletSeg125 = "bookings"; return go("dashboard", "Plan");
+    case "biz-wallet-receipts": state.bizWalletSeg125 = "receipts"; return go("dashboard", "Plan");
+    case "partner-wallet": return go("dashboard", "Earnings");
+    case "admin-wallet": ccTab = "money"; astView = "revenue"; return go("dashboard", "Stats");
+    case "admin-creators": return go("dashboard", "Creators");
+    case "cr-settings": state.openDeleteAccount = false; return go("dashboard", "Settings");
+    case "biz-settings": state.openDeleteAccount = false; return go("dashboard", "Settings");
+    case "cr-terms": window.open("https://magpielocal.com/creator-terms.html", "_blank", "noopener"); return false;
+    case "cr-profile": return go("dashboard", "Profile");
+    // Build -342: Getting Started step walks land on the exact
+    // Profile section where the step is done (the earn-row deep
+    // link mechanics: go, then scroll/focus when ready).
+    case "cr-ob-photo": go("dashboard", "Profile"); earnScrollWhenReady("p-gallery"); return false;
+    case "cr-ob-markets": go("dashboard", "Profile"); earnFocusWhenReady(["p-market"], null, false); return false;
+    case "cr-ob-audience": go("dashboard", "Profile"); earnFocusWhenReady(EARN_STACK_IDS, null, true); return false;
+    case "cr-ob-connect": go("dashboard", "Profile"); earnScrollWhenReady("connected-accounts"); return false;
+    case "cr-ob-rates": go("dashboard", "Profile"); earnFocusWhenReady(["lane-rate", "lane-controls"], null, false); return false;
+    case "cr-ob-payout": go("dashboard", "Profile"); earnScrollWhenReady("lane-controls"); return false;
+    // Build -383: the notifications Getting started steps land
+    // on the exact editor field each step is finished in.
+    case "cr-ob-handles": go("dashboard", "Profile"); earnFocusWhenReady(["p-handle", "p-tiktok"], null, false); return false;
+    case "cr-ob-languages": go("dashboard", "Profile"); earnScrollWhenReady("p-langpick"); return false;
+    case "cr-ob-topics": go("dashboard", "Profile"); earnScrollWhenReady("p-cat-all"); return false;
+    case "cr-ob-about": go("dashboard", "Profile"); earnFocusWhenReady(["p-bio"], null, false); return false;
+    case "cr-ob-neighborhood": go("dashboard", "Profile"); earnFocusWhenReady(["p-neighborhood"], null, false); return false;
+    case "cr-ob-avgviews": go("dashboard", "Profile"); earnFocusWhenReady(["p-avgviews"], null, false); return false;
+    case "admin-applications": return go("dashboard", "Applications");
+    case "admin-businesses": ccTab = "businesses"; astView = "businesses"; return go("dashboard", "Stats");
+    case "admin-partners": return go("dashboard", "Partners");
+    case "admin-compliance": return go("dashboard", "Compliance");
+    case "admin-markets": return go("dashboard", "Markets");
+    // Partner Sig walks (Build -106): the partner shell's own
+    // tabs, and the Impact Portal's Report.
+    case "partner-earnings": return go("dashboard", "Earnings");
+    case "partner-links": return go("dashboard", "Links");
+    case "partner-markets": return go("dashboard", "Markets");
+    case "partner-team": return go("dashboard", "Team");
+    case "pilot-report": return go("dashboard", "Report");
+    default: return false;
+  }
+}
 function ntfDest383(dest) { closeNtfPanel383(); return sigLinkGo(dest); }
 function ntfAction383(n) {
   const role = state.user ? state.user.role : "";
@@ -29177,7 +25457,7 @@ function gsStepsHtml432(gs) {
   return `${head}<div class="ntf-list-in383">${gs.steps.map((s) => ntfStepRow383(s)).join("")}</div>`;
 }
 function gsPageHtml432() {
-  return `<div class="ntf-head383"><h2>Getting started</h2></div><div id="gs-list432"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading your checklist...", 2)}</div>`;
+  return `<div class="ntf-head383"><h2>Getting started</h2></div><div id="gs-list432">${skelHtml("Loading your checklist...", 2)}</div>`;
 }
 async function loadGettingStarted432() {
   try {
@@ -29439,7 +25719,7 @@ function ctEntryStats434(d) {
 
 // ----- Section shell -----
 function ctPageHtml434() {
-  return `<div class="ct434"><div id="ct-body"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading Creator Tools...", 2)}</div></div>`;
+  return `<div class="ct434"><div id="ct-body">${skelHtml("Loading Creator Tools...", 2)}</div></div>`;
 }
 async function loadCreatorTools434() {
   if (state.ctTools434) {
@@ -31144,7 +27424,7 @@ function btStartPoll434() {
   setTimeout(tick, 15000);
 }
 function btPageHtml434() {
-  return `<div class="ct434 bt434"><div id="bt-body"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading Business Tools...", 2)}</div></div>`;
+  return `<div class="ct434 bt434"><div id="bt-body">${skelHtml("Loading Business Tools...", 2)}</div></div>`;
 }
 function btRender434() {
   const el = document.getElementById("bt-body");
@@ -31567,7 +27847,7 @@ async function loadRosterTools434() {
   }
 }
 function rtPageHtml434() {
-  return `<div class="ct434 rt434"><div id="rt-body"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading Roster Tools...", 2)}</div></div>`;
+  return `<div class="ct434 rt434"><div id="rt-body">${skelHtml("Loading Roster Tools...", 2)}</div></div>`;
 }
 function rtRender434() {
   const el = document.getElementById("rt-body");
@@ -32116,7 +28396,7 @@ async function sttMountEntry434() {
 
 function notifPageHtml383() {
   return `<div class="ntf-head383"><h2>Notifications</h2><button type="button" class="ntf-markall383" onclick="return ntfMarkAllRead383()">Mark all read</button></div>
-  <div id="ntf-list383"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading your notifications...", 2)}</div>`;
+  <div id="ntf-list383">${skelHtml("Loading your notifications...", 2)}</div>`;
 }
 async function loadNotificationsPage() {
   const el = document.getElementById("ntf-list383");
@@ -32164,7 +28444,7 @@ function ntfBellTap383() {
   el.className = "ntf-panel383";
   el.innerHTML = `<div class="ntf-panel-card383" role="dialog" aria-label="Notifications">
     <div class="ntf-panel-head383"><strong>Notifications</strong><button type="button" class="ntf-markall383" onclick="return ntfMarkAllRead383()">Mark all read</button></div>
-    <div class="ntf-panel-list383" id="ntf-panel-list383"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading...", 1)}</div>
+    <div class="ntf-panel-list383" id="ntf-panel-list383">${skelHtml("Loading...", 1)}</div>
     <button type="button" class="ntf-panel-foot383" onclick="return ntfGo383('Notifications')">See all notifications</button>
   </div>`;
   el.addEventListener("click", (e) => { if (e.target === el) closeNtfPanel383(); });
@@ -32228,7 +28508,7 @@ function ntfStandalone383() {
   // rides this screen as its own headed section ABOVE the
   // notifications card — separate from the list, which keeps
   // notifications only.
-  app.innerHTML = `<div class="wrap"><button type="button" class="ntf-back383" onclick="return ntfStandaloneBack383()">‹ Back</button><div class="ntf-head383"><h2>Getting started</h2></div><div id="gs-standalone432"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading your checklist...", 1)}</div>${notifPageHtml383()}</div>`;
+  app.innerHTML = `<div class="wrap"><button type="button" class="ntf-back383" onclick="return ntfStandaloneBack383()">‹ Back</button><div class="ntf-head383"><h2>Getting started</h2></div><div id="gs-standalone432">${skelHtml("Loading your checklist...", 1)}</div>${notifPageHtml383()}</div>`;
   loadGettingStarted432();
   loadNotificationsPage();
   return false;
@@ -32620,7 +28900,7 @@ async function loadBusinessHome() {
   const el = document.getElementById("tab-body");
   if (!el) return;
   const u = state.user;
-  el.innerHTML = `${wsHead("Home", { sub: "Start here. Maggie shows you what needs you, in order.", subKey: "biz-home" })}${skelHtml("Loading your home...", 3)}`;
+  el.innerHTML = `${wsHead("Home", { sub: "Start here. What needs you, in order.", subKey: "biz-home" })}${skelHtml("Loading your home...", 3)}`;
   try {
     // Perf (2026-10-28): notifications, offers and bookings do not
     // depend on the business-home payload, so all four requests now
@@ -32858,7 +29138,7 @@ async function loadBusinessHome() {
     const rod = await readoutPromise;
     if (rod && !rod.empty && rod.recommendation && rod.recommendation.type === "repeat" && rod.recommendation.bookingId) {
       const recR = rod.recommendation;
-      pushIdea("biz_repeat_" + recR.bookingId, `Repeat what worked: "${recR.title}"${recR.creatorName ? ` with ${recR.creatorName}` : ""}. ${recR.reason || ""}`, "Repeat it", () => { go("dashboard", "Sig"); setTimeout(() => sigRepeatProposal(rod), 400); }, `Repeat: "${recR.title}"`);
+      pushIdea("biz_repeat_" + recR.bookingId, `Repeat what worked: "${recR.title}"${recR.creatorName ? ` with ${recR.creatorName}` : ""}. ${recR.reason || ""}`, "Repeat it", () => go("dashboard", "Campaign Setup"), `Repeat: "${recR.title}"`);
     }
     // Build -91: wishlist and roster-digest alerts ride the
     // queue as people-class items, off the same notes the feed
@@ -32877,7 +29157,7 @@ async function loadBusinessHome() {
     // checklist in d.setupChecklist, rendered below. Its page
     // and campaign items carry the old launch steps' state.
     const fresh = !(bz.businessName && bz.category && bz.about) || !offers.length;
-    const greetLine = fresh ? "Let's get your first campaign live. Maggie walks you through it, three steps." : (queue.length ? queue[0].text : "You're all caught up.");
+    const greetLine = fresh ? "Let's get your first campaign live. Three steps and you are set." : (queue.length ? queue[0].text : "You're all caught up.");
     const greetDup = !fresh && queue.length > 0;
     const hasNumbers = (h.postsLive || 0) > 0 || (h.localReachDelivered || 0) > 0 || (h.visitsUsed || 0) > 0;
     const snapCells = hasNumbers ? [
@@ -32943,10 +29223,8 @@ async function loadBusinessHome() {
     ${bizReviewNudge378Html(bookings)}
     ${ob342HomeHtml(d.onboarding)}
     ${sqNoticeHtml()}
-    ${sigHero137Html(briefBiz)}
     ${promptSlotHtml()}
     ${planChoiceCard255()}
-    ${bizGuideStartersHtml()}
     ${highlights137Html([
       { label: "Creators waiting", sub: "Waiting on your answer", value: String(waiting.length) },
       { label: "Visits counted", sub: "Counted at your counter", value: String(countedVisits) },
@@ -32963,7 +29241,6 @@ async function loadBusinessHome() {
     </div>`;
     wireSigQueue(el, nq3, caughtLinks);
     mountBtEntry434();
-    loadSigTopNudges();
     loadPromptSlot();
     ob342MaybeWelcome(d.onboarding);
     renderBottomNav();
@@ -33006,7 +29283,7 @@ function performanceCardHtml(ro) {
   }).join("");
   const rec = ro.recommendation || {};
   const recHtml = rec.type === "repeat"
-    ? `<div class="notice blue" style="margin-top:12px"><strong>Repeat this:</strong> ${esc(rec.title || "")}${rec.creatorName ? ` with ${esc(rec.creatorName)}` : ""}. ${esc(rec.reason || "")}${rec.offerId ? `<br><button type="button" class="btn small-btn" style="margin-top:8px" onclick="return perfRepeatFromCard()">Run it again</button>` : ""}</div>`
+    ? `<div class="notice blue" style="margin-top:12px"><strong>Repeat this:</strong> ${esc(rec.title || "")}${rec.creatorName ? ` with ${esc(rec.creatorName)}` : ""}. ${esc(rec.reason || "")}</div>`
     : "";
   const lic = o.licenseRequests || {};
   const licLine = (lic.pending || 0) > 0 ? `<p class="small muted" style="margin:8px 0 0">${lic.pending} license request${lic.pending === 1 ? "" : "s"} waiting on a creator's answer.</p>` : "";
@@ -33117,7 +29394,6 @@ function reqRowHtml(r) {
   const statusBadge = { applied: `<span class="badge info">Waiting</span>`, selected: `<span class="badge ok">Selected</span>`, released: `<span class="badge">Released</span>`, expired: `<span class="badge">Window passed</span>`, backfill_offered: `<span class="badge warn">Backfill offered</span>`, backfill_accepted: `<span class="badge ok">Took backfill</span>` }[a.status] || esc(a.status);
   const menu = `<div class="kebab-menu">
     <button type="button" onclick="openCreatorProfile('${c.userId}')">View creator profile</button>
-    <button type="button" onclick="openAgentSheet()">Ask Maggie</button>
     ${a.status === "applied" ? `<button type="button" data-ctx="${esc(r.offer.title)}" onclick="return openThreadCtx('${c.userId}', this.dataset.ctx)">Request info</button>
     <button type="button" onclick="return reqLater('${a.id}')">${reqState.later[a.id] ? "Move back to waiting" : "Later"}</button>
     <div class="km-sep"></div>
@@ -34061,7 +30337,7 @@ async function renderBizProfileTab() {
       <div class="wcard" id="bp-optional" style="margin-top:14px">
         <h3>Optional</h3>
         <p class="wc-sub">Language, who you are open to, and the packet creators post with. Skip any of it; change it any time.</p>
-        <div class="field"><label>Preferred language / Idioma preferido</label><select id="bp-lang"><option value="en"${b.preferredLanguage !== "es" ? " selected" : ""}>English</option><option value="es"${b.preferredLanguage === "es" ? " selected" : ""}>Español</option></select><p class="small muted">Maggie answers you in this language, and our team writes to you in it.</p></div>
+        <div class="field"><label>Preferred language / Idioma preferido</label><select id="bp-lang"><option value="en"${b.preferredLanguage !== "es" ? " selected" : ""}>English</option><option value="es"${b.preferredLanguage === "es" ? " selected" : ""}>Español</option></select><p class="small muted">Our team writes to you in this language.</p></div>
         <div class="field"><label class="tgl-row"><input type="checkbox" class="sw" id="bp-music-open" ${b.musicOpen ? "checked" : ""} onchange="syncBizMusicRows()"><span><strong>Open to booking musicians</strong><br><span class="small muted">Marks your offers and your page as open to musicians. Any booking still runs as a normal visit, the same as any other creator.</span></span></label></div>
         <div id="bp-music-rows" style="display:${b.musicOpen ? "" : "none"}">
           <div class="field"><label class="tgl-row"><input type="checkbox" class="sw" id="bp-music-live" ${b.musicLive ? "checked" : ""}><span>For live performances</span></label></div>
@@ -34444,29 +30720,29 @@ async function wishlistSave(creatorId, btn) {
 // on the real surface where the step lives (SIG LINKING RULE).
 
 // ---------- Build -342: Onboarding Guide (Home) ----------
-// The Maggie banner, the Getting Started card and the welcome
+// The Sig banner, the Getting Started card and the welcome
 // popup all render from the server payload block (state.user for
 // creators, the business-home payload for businesses, the lazy
 // setup-checklist payload for founding businesses): the same
-// onboardingStepsFor state Maggie's guided setup answers from.
+// onboardingStepsFor state Sig's guided setup answers from.
 const OB342_COPY = {
   creator: {
-    bannerLine: "I'm Maggie. I can walk you through getting set up, step by step.",
+    bannerLine: "We can walk you through getting set up, step by step.",
     welcomeHead: "You're in.",
     welcomeLines: [
       "Businesses here book you for your local audience, not your follower count.",
       "A finished profile is a bookable profile when your market launches.",
-      "Setup takes a few minutes, and Maggie can walk you through it.",
+      "Setup takes a few minutes, and we can walk you through it.",
     ],
     welcomeBtn: "Set up my profile",
   },
   business: {
-    bannerLine: "I'm Maggie. I can help you get set up and find your first creators.",
+    bannerLine: "We can help you get set up and find your first creators.",
     welcomeHead: "Welcome to Magpie.",
     welcomeLines: [
       "Every creator is vetted and approved, with their real local numbers shown before you choose.",
       "Your first campaign is free. You still pay or comp the creator, Magpie takes nothing.",
-      "Maggie can walk you through setup in a few minutes.",
+      "We can walk you through setup in a few minutes.",
     ],
     welcomeBtn: "Set up my business",
   },
@@ -34484,8 +30760,8 @@ function ob342BannerHtml(ob) {
   const copy = OB342_COPY[ob.role] || OB342_COPY.creator;
   return `<div class="card ob342-banner" id="ob342-banner">
     <button type="button" class="ob342-x" aria-label="Dismiss" onclick="return ob342Dismiss('banner')">&#10005;</button>
-    <div class="ob342-banner-top"><span class="ob342-ava">${SIG_AVATAR_HTML}</span>
-      <div class="ob342-banner-text"><div class="ob342-name">Maggie</div><p>${esc(copy.bannerLine)}</p></div>
+    <div class="ob342-banner-top">
+      <div class="ob342-banner-text"><p>${esc(copy.bannerLine)}</p></div>
     </div>
     <button type="button" class="ob342-cta" onclick="return ob342Walk()">Walk me through it</button>
   </div>`;
@@ -34511,17 +30787,14 @@ function ob342Dismiss(piece) {
   ob342Act(piece, "dismiss");
   return false;
 }
-// The banner CTA: open the Maggie tab and ask the primed setup
+// The banner CTA: open the Sig tab and ask the primed setup
 // question through the existing ask flow, flagged as a guided
 // setup ask so the deterministic guide answers it.
 function ob342Walk() {
-  sigSetupGuide342 = true;
-  go("dashboard", "Sig");
-  setTimeout(() => {
-    const input = document.getElementById("sig-ask-input");
-    if (input) { input.value = "Walk me through my setup"; sigAskSubmit({ preventDefault: () => {} }); }
-  }, 400);
-  return false;
+  const ob = state.user && state.user.onboarding;
+  const next = ob && (ob.steps || []).find((st) => !st.done);
+  if (next && next.dest) return sigLinkGo(next.dest);
+  return go("dashboard", "Home");
 }
 // The welcome popup (renders s2/s5): shown once per the server
 // gate. The X and the button both stamp welcomeSeenAt; the button
@@ -35671,7 +31944,7 @@ async function loadDiscover() {
 }
 
 // ---------- The Lineup (Build -154) ----------
-// Maggie's top five matched creators for this business, as ONE
+// Sig's top five matched creators for this business, as ONE
 // optional card at the top of Find creators. Packaging only:
 // every creator still books and visits on their own through
 // the existing flow, and tapping a row's View opens their
@@ -35741,7 +32014,7 @@ function lineupCardHtml(lu) {
       <h3 style="margin:0">Your Lineup</h3>
       <button type="button" class="btn small-btn ghost" onclick="return lineupDismiss()">Not now</button>
     </div>
-    <p class="small" style="margin:6px 0 0">Maggie picked the ${nWord} creators who match ${esc(lu.businessName || "your business")} best. <strong>A Lineup is optional:</strong> each creator visits on their own, exactly like any booking — book one, book all ${nWord}, or skip it.</p>
+    <p class="small" style="margin:6px 0 0">The ${nWord} creators who match ${esc(lu.businessName || "your business")} best, picked for you. <strong>A Lineup is optional:</strong> each creator visits on their own, exactly like any booking — book one, book all ${nWord}, or skip it.</p>
     <div class="lineup-grid374">${lu.creators.map((c) => lineupMemberCard374Html(c, lu.market || "")).join("")}</div>
     <p style="margin:10px 0 0"><strong>Together: about ${fmtNum(lu.combinedNeighbors)} ${lu.anyExtrapolated ? "potential local followers" : "local followers"}</strong> <span class="muted">The ${nWord} creators' local audiences added up${lu.anyExtrapolated ? ", and part of that count is estimated at each creator's confirmed local rate, so it is labeled potential" : ""}. ${esc(terms)}.</span></p>
     <p style="margin:12px 0 0"><button type="button" class="btn" onclick="return lineupBookAll()">Book all ${nWord}</button> <span class="small muted">One offer, sent as ${nWord} separate invites. Booking one at a time works exactly as always.</span></p>
@@ -36326,7 +32599,6 @@ function openBookingFlow(creatorId) {
   el.innerHTML = `
     <button type="button" class="btn ghost small-btn" onclick="return backToDiscover()">← Back to Find creators</button>
     ${wsHead(`Book ${esc(first)}`, { sub: "Just this creator — not a campaign. Three short steps and the offer is on its way." })}
-    ${sigChatBoxHtml("book")}
     <div class="panel" style="margin-top:14px">
       <div class="shelf-tray-name" style="font-size:1.05rem">${esc(c.name || "")}${handleLabel(p.handle) ? ` <span class="muted">${esc(handleLabel(p.handle))}</span>` : ""}</div>
       ${pct !== null ? `<div class="small" style="margin-top:2px"><strong>${pct}% local</strong>${count !== null ? ` · about ${fmtFull(count)} local followers` : ""}</div>` : ""}
@@ -36772,12 +33044,12 @@ const INFO290 = {
   impactscore: { title: "Your scores", body: "Your Local Impact Score is computed only from your stored profile and your real visit history on Magpie. Both scores run 0 to 100. Reliability starts at a neutral 50 before you have any visits; your real visits move it from there. Your local audience figure shows as Self-reported until Instagram verification is available: self-reported means it is your own number, typed by you, not yet checked against Instagram." },
   publicpage: { title: "Your public profile", body: "Share this link anywhere, including your Instagram bio. Your page is live only while you keep it on, in the book-me page settings below. Visitors see your name, handle, market and neighborhood, categories, and local audience share. Signed-in businesses see your listed rate and book you inside Magpie. Your email and account details are never shown, and there is no public roster: this page exists only at your link. The listing proof sheet is the one-page version of your record (visits done, on-time posts, customers counted), made to send to a business." },
   block: { title: "Book the Block", body: "The creators whose followers live closest to your door, booked together in one tap. Each creator visits on their own, exactly like any booking; the Block just picks and books them as a set." },
-  lineup: { title: "Your Lineup", body: "Maggie picked the creators who match your business best. A Lineup is optional: each creator visits on their own, exactly like any booking. Book one, book all, or skip it." },
+  lineup: { title: "Your Lineup", body: "The creators who match your business best, picked for you. A Lineup is optional: each creator visits on their own, exactly like any booking. Book one, book all, or skip it." },
   audienceoffers: { title: "Audience offers", body: "A deal for a creator's followers, not a visit booking: creators in your market post it with their own unique code, and every redemption counts on your receipt. Give their audience a reason to come in." },
   reviewpages: { title: "Your review pages", body: "Optional. When a creator completes a visit with you, your review pages appear in their visit flow as a courtesy, one tap out. Nothing is ever required, and no points attach to reviews left there." },
   ticket: { title: "Your average ticket", body: "What a typical customer spends with you. Code-use estimates use this until you enter an actual tally on a visit, so your counted numbers stay honest." },
   codediscount: { title: "Audience code discount", body: "Every creator who visits you gets a personal audience code, and the code counts the customers their post sends you whether or not it carries a discount. A discount is entirely your choice: it is off unless you turn it on, and the percentage is yours to pick (5 to 50). Nothing is ever applied by default. Most businesses that turn this on start at 20%: with codes off, the creator's card shows the code as a counting code and promises their audience nothing." },
-  assetpacket: { title: "Asset packet", body: "The links and lines a creator needs to post well: your logo, your key pages, your talking points. It rides with paid offers by default (your choice per offer) and the creator sees it inside their visit view. Links must start with https://. Maggie can build this with you in chat, too." },
+  assetpacket: { title: "Asset packet", body: "The links and lines a creator needs to post well: your logo, your key pages, your talking points. It rides with paid offers by default (your choice per offer) and the creator sees it inside their visit view. Links must start with https://." },
   teamseats: { title: "Team seats", body: "People you seat get their own login for your scopes only. They set their own password from the invite email; nobody ever sees it but them. Revoking a seat ends access on their next request, and everything they brought in stays credited. You can only seat people inside your own markets and pilots, and a seat never carries your deal terms or team controls." },
   agreement: { title: "Your agreement", body: "Your agreement is handled with the Magpie team directly (hello@magpielocal.com); this page updates the moment it is signed. Nothing here waits on it except payouts." },
 };
@@ -37035,432 +33307,16 @@ function offerCoachUpdate() {
 // Your campaigns. Flow state lives in memory only until the
 // summary confirmation, so no draft exists before the
 // business taps Save this draft.
-function campaignGuideKnown() {
-  const u = state.user || {};
-  const bz = u.business || {};
-  const plan = foundingPlan() || (state.boot && state.boot.plans || []).find((p) => p.id === bz.plan) || null;
-  return {
-    businessName: bz.businessName || "",
-    market: u.market || "",
-    category: bz.category || "",
-    visits: plan ? plan.visitsPerMonth : null,
-    availability: availabilitySummaryClient(bz.standingAvailability),
-  };
-}
-function campaignGuideParse(text) {
-  const raw = String(text || "").trim();
-  const t = " " + raw.toLowerCase() + " ";
-  const out = {};
-  if (/\b(paid|cash|pay|paying)\b/.test(t)) out.kind = "paid";
-  else if (/\bcoupon\b/.test(t)) out.kind = "coupon";
-  else if (/\b(comp|comped|on us|on the house|free meal)\b/.test(t)) out.kind = "comp";
-  const spots = /(\d+)\s*(creators|spots|visits|people)/.exec(t);
-  if (spots) out.spots = Math.min(30, Math.max(1, parseInt(spots[1], 10)));
-  const money = /\$\s*(\d+)/.exec(t) || /(\d+)\s*dollars/.exec(t);
-  if (money) out.amount = parseInt(money[1], 10);
-  if (/store credit/.test(t)) out.ctype = "store_credit";
-  if (/weekend/.test(t)) out.whenText = "This weekend";
-  else if (/weekday/.test(t)) out.whenText = "Weekdays";
-  else if (/evenings?/.test(t)) out.whenText = "Evenings";
-  const tiers = [];
-  if (/headliner/.test(t)) tiers.push("Headliners");
-  if (/\blocals?\b/.test(t)) tiers.push("Locals");
-  if (/neighbou?r/.test(t)) tiers.push("Neighbors");
-  if (tiers.length) out.tiers = tiers;
-  // Build -136: categories, Spanish and musicians ride the same
-  // sentence. Spanish has a real offer field (requiresSpanish);
-  // categories and musicians have none, so they bite at the
-  // matched-creators step (Discover reads the same state) and
-  // the summary says exactly that. Gender words are spotted
-  // ONLY so Sig can say plainly that creators do not list that
-  // — they never become a filter or a count.
-  const catNames = (state.boot && state.boot.creatorCategories) || [];
-  const catsHit = catNames.filter((cn) => {
-    const base = String(cn || "").toLowerCase().trim();
-    if (!base) return false;
-    const variants = [base, base.replace(/s$/, ""), ...base.split(/[^a-z]+/).filter((w) => w.length > 3)];
-    return variants.some((v) => v && t.includes(" " + v));
-  });
-  if (catsHit.length) out.cats = catsHit;
-  if (/\bspanish\b/.test(t)) out.spanish = true;
-  if (/\b(musicians?|music|live music)\b/.test(t)) out.musician = true;
-  if (/\b(women|woman|female|females|men|male|males|girls?|guys|ladies|gentlemen|moms?|dads?)\b/.test(t)) out.trait = true;
-  const pctOff = /(\d+)\s*(?:%|percent)\s*off/.exec(t);
-  if (pctOff) { out.cpercent = parseInt(pctOff[1], 10); out.ctype = "percent_off"; if (!out.kind) out.kind = "coupon"; }
-  let s = raw.replace(/\s+/g, " ")
-    .replace(/^i will pay [^,]*,\s*/i, "")
-    .replace(/^(please\s+)?(i want|i need|we want|we need|let's|lets)\s+/i, "")
-    .replace(/^(local\s+)?creators\s+(for|to)\s+/i, "")
-    .replace(/^for\s+/i, "").replace(/^an?\s+/i, "")
-    // Phase B (Build -111): the pay word the parser already read
-    // (comped / paid / coupon) is a term of the deal, not part of
-    // the campaign's name: "weekend brunch push, comped" drafts
-    // the title "Weekend brunch push", never "..., comped".
-    .replace(/[,\s]+(comped|comp|paid|cash|coupon)\s*$/i, "");
-  if (s.length >= 8 && s.length <= 70) out.title = s.charAt(0).toUpperCase() + s.slice(1);
-  return out;
-}
-function campaignGuideHtml() {
-  const known = campaignGuideKnown();
-  const cg = state.campaignGuide;
-  return `<section class="wcard" id="campaign-guide">
-    <div style="display:flex;gap:12px;align-items:center">${sigAvatarHtml("greet")}<div><p class="ui-kicker" style="margin:0">Start with Maggie</p><h3 style="margin:2px 0 0">Tell Maggie what you want</h3></div></div>
-    <p class="small muted" style="margin:10px 0 0">Say it in one sentence and Maggie builds the whole campaign: she fills in what she already knows about your business, asks only for what is missing, one question at a time, shows you the full draft, and saves it when you say yes. Then she walks you to the creators who match.</p>
-    <div class="cg-starters"><span class="small muted">Tap one to start:</span> <button type="button" class="chip" onclick="return campaignGuideStart('Find me 15 creators who would take a comped meal')">Find me 15 creators who would take a comped meal</button> <button type="button" class="chip" onclick="return campaignGuideStart('I will pay 3 creators $100 each, I want fashion lovers')">I will pay 3 creators $100 each, I want fashion lovers</button></div>
-    <p class="small" style="margin:8px 0 0"><strong>Already on file for you:</strong> ${esc(known.businessName || "Your business")}${known.market ? ` in ${esc(known.market)}` : ""}${known.category ? ` · ${esc(known.category)}` : ""}${known.visits ? ` · your plan includes ${known.visits} visits a month` : ""}${known.availability ? ` · your usual hours: ${esc(known.availability)}` : ""}. Maggie will not ask you for any of that again.</p>
-    <div id="cg-thread" class="sig-thread" style="margin-top:12px">${cg ? "" : `<div class="sig-turn sig"><span class="sig-turn-ava">${SIG_AVATAR_HTML}</span><div class="sig-bub">Tell me the campaign in one line. For example: I want creators for a weekend brunch push. I will build the draft from there.</div></div>`}</div>
-    <form class="sig-ask-form" onsubmit="return campaignGuideSubmit(event)">
-      <input id="cg-text" type="text" placeholder="I want creators for a weekend brunch push" autocomplete="off" aria-label="Tell Maggie what you want">
-      <button class="btn" type="submit">Tell Maggie</button>
-    </form>
-    <p class="small muted" style="margin:8px 0 0">Rather build it yourself? The step by step form is right below. Both ways land in the same place: a draft in Your campaigns.</p>
-  </section>`;
-}
-function campaignGuideRender() {
-  const host = document.getElementById("cg-thread");
-  if (!host) return;
-  const cg = state.campaignGuide;
-  if (!cg) return;
-  host.innerHTML = cg.turns.map((t) => t.who === "user"
-    ? `<div class="sig-turn user"><div class="sig-bub">${esc(t.text)}</div></div>`
-    : `<div class="sig-turn sig"><span class="sig-turn-ava">${SIG_AVATAR_HTML}</span><div class="sig-bub">${esc(t.text)}</div></div>`).join("")
-    + (cg.chips && cg.chips.length ? `<div class="sig-turn sig"><div class="sig-bub">${cg.chips.map((c) => `<button type="button" class="btn small-btn sig-turn-act${c.primary ? "" : " ghost"}" onclick="return campaignGuidePick('${c.field}','${c.value}')">${esc(c.label)}</button>`).join("")}</div></div>` : "")
-    + (cg.step === "done" ? `<div class="sig-turn sig"><div class="sig-bub"><button type="button" class="btn small-btn sig-turn-act" onclick="return campaignGuideGoMatches()">See the creators who match</button> <button type="button" class="btn small-btn sig-turn-act ghost" onclick="return campaignGuideGoCampaigns()">See it in Your campaigns</button> <button type="button" class="btn small-btn sig-turn-act ghost" onclick="return campaignGuideRestart()">Start another</button></div></div>` : "");
-  host.scrollTop = host.scrollHeight;
-}
-function campaignGuideSay(text, chips) {
-  const cg = state.campaignGuide;
-  cg.turns.push({ who: "sig", text });
-  cg.chips = chips || [];
-  campaignGuideRender();
-}
-function campaignGuideStart(requestText) {
-  const known = campaignGuideKnown();
-  const parsed = campaignGuideParse(requestText);
-  const d = {
-    request: requestText, lane: "open", title: parsed.title || "", kind: parsed.kind || "",
-    comped: "", cap: null, rate: null, ctype: parsed.ctype || "amount_off", camount: null, cpercent: parsed.cpercent || null, capplies: "", ccap: null,
-    spots: parsed.spots || null, windowNote: parsed.whenText || known.availability || "",
-    tiers: parsed.tiers || [], briefGoal: /weekend/.test(" " + requestText.toLowerCase() + " ") ? "more_weekend_customers" : null, dposts: undefined, dstory: undefined, dwindow: undefined, deliverablesTouched: false,
-    deliverablesSeen: false, fitSeen: false,
-    cats: parsed.cats || [], spanish: !!parsed.spanish, musician: !!parsed.musician, trait: !!parsed.trait,
-    includes: "", includesSeen: false,
-  };
-  if (parsed.amount) {
-    if (d.kind === "paid") d.rate = parsed.amount;
-    else if (d.kind === "coupon" && !d.cpercent) d.camount = parsed.amount;
-    else d.cap = parsed.amount;
-  }
-  state.campaignGuide = { step: "", data: d, turns: [{ who: "user", text: requestText }], chips: [] };
-  const filled = [];
-  if (d.title) filled.push(`the name "${d.title}"`);
-  if (d.kind) filled.push(d.kind === "paid" ? "cash pay" : d.kind === "coupon" ? "a coupon as the payment" : "a comp, your product on you");
-  if (d.spots) filled.push(`${d.spots} creator spot${d.spots === 1 ? "" : "s"}`);
-  if (d.cats.length) filled.push(`${d.cats.join(", ")} creators`);
-  if (d.spanish) filled.push("Spanish content");
-  if (d.musician) filled.push("musicians");
-  if (d.windowNote) filled.push(`timing: ${d.windowNote}`);
-  campaignGuideSay(filled.length
-    ? `Got it. From your words I have ${filled.join(", ")}. I already know your market (${known.market || "your market"}), your kind of business${known.category ? ` (${known.category})` : ""}${known.visits ? `, and that your plan includes ${known.visits} visits a month` : ""}, so I will not ask about those. A few things are still missing.`
-    : `Got it. I already know your market (${known.market || "your market"}), your kind of business${known.category ? ` (${known.category})` : ""}${known.visits ? `, and that your plan includes ${known.visits} visits a month` : ""}, so I will not ask about those. A few things are still missing.`);
-  // Build -136: the unlisted-trait rule. Sig says it plainly,
-  // once, and builds with everything else — she never turns a
-  // trait creators do not list into a filter or a count.
-  if (d.trait) campaignGuideSay("One thing I can't do: creators don't list their gender, so I can't filter by it and I won't guess at it. Their profiles will speak for themselves. I'll build the campaign with everything else you gave me.");
-  campaignGuideNext();
-  return false;
-}
-function campaignGuideNext() {
-  const cg = state.campaignGuide;
-  if (!cg) return;
-  const d = cg.data;
-  if (!d.title) { cg.step = "title"; campaignGuideSay("What should we call it? Name the experience, not the deal. For example: Dinner for two on us."); return; }
-  if (!d.kind) {
-    cg.step = "kind";
-    campaignGuideSay("How will the creator be paid? Comp means your product is the payment. Cash means you pay a rate for a paid booking. A coupon can be the payment instead.", [
-      { label: "Comp", field: "kind", value: "comp", primary: true },
-      { label: "Cash", field: "kind", value: "paid" },
-      { label: "Coupon", field: "kind", value: "coupon" },
-    ]);
-    return;
-  }
-  if (!d.comped) {
-    // Every offer carries the "what the creator gets" line —
-    // the server requires it for comp and paid alike, and the
-    // creator's card leads with it. One question for all kinds.
-    cg.step = "comped";
-    campaignGuideSay(d.kind === "comp"
-      ? "Exactly what does the creator get? One line is enough. For example: Brunch for two, on us."
-      : "What does the creator get on the visit? The meal, the class, the treatment — one line. For example: Dinner for two, on us.");
-    return;
-  }
-  if (d.kind === "comp" && !d.cap) { cg.step = "value"; campaignGuideSay("What is that worth, in dollars? That number is the most it can cost you, and creators see it before they apply. For example: 100."); return; }
-  if (d.kind === "paid" && !d.rate) { cg.step = "value"; campaignGuideSay(`What rate will you pay the creator? Paid bookings start at ${ownCurrencySymbol()}${ownPaidFloor()}. The creator keeps 97% of the rate.`); return; }
-  if (d.kind === "coupon" && !d.camount && !d.cpercent) { cg.step = "couponamount"; campaignGuideSay("What is the coupon worth, in dollars? For example: 50 means $50 off."); return; }
-  if (d.kind === "coupon" && !d.capplies) { cg.step = "couponapplies"; campaignGuideSay("What is the coupon good for? For example: Anything on the brunch menu."); return; }
-  if (d.kind === "coupon" && d.ctype === "percent_off" && !d.ccap) { cg.step = "couponcap"; campaignGuideSay("A percent-off coupon needs a cap: the most it can take off, in dollars, so its value is real money. For example: 50."); return; }
-  if (!d.includesSeen) {
-    cg.step = "includes";
-    campaignGuideSay("What's included beyond that? Spell out what's included — specific offers get grabbed first. Think of the extras: mats, towels and the smoothie after are on us. One line, or tap Skip.", [
-      { label: "Skip", field: "includes", value: "skip" },
-    ]);
-    return;
-  }
-  if (!d.spots) {
-    cg.step = "spots";
-    campaignGuideSay("How many creators do you want for this campaign? Each one you pick uses one visit from your plan.", [1, 2, 3, 5].map((n) => ({ label: String(n), field: "spots", value: String(n), primary: n === 1 })));
-    return;
-  }
-  if (!d.windowNote) { cg.step = "dates"; campaignGuideSay("When should creators come in? For example: This weekend, or Saturday and Sunday mornings."); return; }
-  if (!d.deliverablesSeen) {
-    cg.step = "deliverables";
-    const cur = draftDeliverables(d, d.kind);
-    campaignGuideSay(`What the creator owes: ${deliverablePhraseClient({ kind: d.kind, deliverables: cur })}${cur.windowHours ? `, post within ${windowPhraseClient(cur.windowHours)}` : ", with no posting deadline"}. That is the standard setup for this kind of campaign${d.kind === "paid" ? ". A paid booking also includes the standard licence: repost and ad use for 90 days. That part is set and cannot be changed" : ""}. Keep it, or change one part.`, [
-      { label: "Keep as shown", field: "deliverables", value: "keep", primary: true },
-      { label: `Story: ${cur.story ? "yes" : "no"}`, field: "deliverables", value: "story" },
-      { label: `Posts: ${cur.posts}`, field: "deliverables", value: "posts" },
-      { label: `Post within: ${cur.windowHours ? windowPhraseClient(cur.windowHours) : "no deadline"}`, field: "deliverables", value: "window" },
-    ]);
-    return;
-  }
-  if (d.kind === "paid" && !d.postingTermsSeen) {
-    // Phase C: the same ONE posting-terms control, in chips.
-    cg.step = "postingterms";
-    const cur = d.postingTerms ? postingTermsLineClient({ postingTerms: d.postingTerms }) : "Posting terms: post within 7 days of the visit.";
-    campaignGuideSay(`When is the post due on this paid campaign? Right now: ${cur.replace(/^Posting terms: /, "")} The creator sees the exact terms before accepting, and accepting accepts them.`, [
-      { label: "Standard: within 7 days of the visit", field: "postingterms", value: "standard", primary: !d.postingTerms || d.postingTerms.type === "standard" },
-      { label: "Post by a specific date", field: "postingterms", value: "bydate", primary: d.postingTerms && d.postingTerms.type === "bydate" },
-      { label: "Special terms: a date window + a note", field: "postingterms", value: "window", primary: d.postingTerms && d.postingTerms.type === "window" },
-    ]);
-    return;
-  }
-  if (!d.fitSeen) {
-    cg.step = "fit";
-    campaignGuideSay("Who fits this campaign? Tap any that fit, then tap Done. Leave all untapped and any creator who fits can apply.", [
-      ...["Neighbors", "Locals", "Headliners"].map((t) => ({ label: `${d.tiers.includes(t) ? "✓ " : ""}${t}`, field: "tier", value: t, primary: d.tiers.includes(t) })),
-      { label: "Done", field: "fitdone", value: "done", primary: !d.tiers.length },
-    ]);
-    return;
-  }
-  campaignGuideSummary();
-}
-function campaignGuideSummary() {
-  const cg = state.campaignGuide;
-  const d = cg.data;
-  const known = campaignGuideKnown();
-  const cur = draftDeliverables(d, d.kind);
-  const payLine = d.kind === "paid"
-    ? `Cash $${fmtPrice(d.rate)}. The creator keeps $${fmtMoney(Number(d.rate) * 0.97)} (97%).`
-    : d.kind === "coupon"
-      ? `A coupon: ${couponSummaryClient({ type: d.ctype, amount: d.camount, percent: d.cpercent, appliesTo: d.capplies }, known.businessName)}. The coupon is the payment. No cash changes hands.`
-      : `Comp: ${d.comped} (worth up to $${fmtMoney(d.cap)}, on you). Your business can share the creator's post inside the app only.`;
-  const lines = [
-    "Here is your draft. Nothing is saved until you tap Save this draft:",
-    `Campaign: "${d.title}"`,
-    `Pay: ${payLine}`,
-    ...(d.comped && d.kind !== "comp" ? [`The visit: ${d.comped}`] : []),
-    `Creators: ${d.spots} spot${d.spots === 1 ? "" : "s"}, open to creators in ${known.market || "your market"}${known.category ? ` who fit a ${known.category}` : ""}.`,
-    `Who fits: ${d.tiers.length ? d.tiers.join(", ") : "any creator who fits"}.`,
-    ...(d.cats && d.cats.length ? [`Kind of creator: ${d.cats.join(", ")}. Categories are not a field on the offer itself — they line up first when you review the creators who match.`] : []),
-    ...(d.spanish ? ["Content in Spanish: yes. The offer is marked as needing Spanish content."] : []),
-    ...(d.musician ? ["Musicians: yes. Musicians line up first when you review the creators who match."] : []),
-    ...(d.includes ? [`Included: ${d.includes}`] : []),
-    `When: ${d.windowNote}.`,
-    `What the creator owes: ${deliverablePhraseClient({ kind: d.kind, deliverables: cur })}${cur.windowHours ? `, post within ${windowPhraseClient(cur.windowHours)}` : ", with no posting deadline"}${d.kind === "paid" ? ". The standard licence is included: repost and ad use for 90 days" : ""}.`,
-    ...(d.kind === "paid" ? [`${postingTermsLineClient({ postingTerms: d.postingTerms || { type: "standard" } })} The creator sees these terms before accepting.`] : []),
-    `From: ${known.businessName || "your business"}${known.visits ? `. Your plan includes ${known.visits} visits a month` : ""}.`,
-    ...(isFoundingBusiness(state.user) ? ["Your market has not opened yet, so this saves as a draft for opening day. Nothing sends to a creator until then."] : ["It saves as a draft. You can check it, change it, or send it from Your campaigns."]),
-  ];
-  cg.step = "summary";
-  campaignGuideSay(lines.join("\n"), [
-    { label: isFoundingBusiness(state.user) ? "Save this draft for opening day" : "Save this draft", field: "confirm", value: "yes", primary: true },
-    { label: "Start over", field: "restart", value: "yes" },
-  ]);
-}
-async function campaignGuideConfirm() {
-  const cg = state.campaignGuide;
-  const d = cg.data;
-  const payload = {
-    title: d.title || "", whatComped: d.comped || "", includes: d.includes || "", experience: "",
-    kind: d.kind, spots: d.spots || 1, visitWindow: d.windowNote || "", templateId: null,
-    draft: true, creatorId: null, requiresSpanish: d.spanish === true, play: null, brief: briefFromParts({ goal: d.briefGoal || null, hook: "", mustMention: [], doNotSay: [], timing: d.windowNote || "", callToAction: "" }),
-    assetPacketAttached: d.kind === "paid",
-    deliverables: draftDeliverables(d, d.kind),
-    targetTiers: d.tiers || [], applyWindowDays: 3, windowDays: 7,
-  };
-  if (d.kind === "paid") { payload.cashRate = Number(d.rate); payload.postingTerms = d.postingTerms || { type: "standard" }; }
-  else if (d.kind === "coupon") {
-    payload.coupon = { type: d.ctype || "amount_off", amount: d.camount != null ? Number(d.camount) : null, percent: d.cpercent != null ? Number(d.cpercent) : null, cap: d.ccap != null ? Number(d.ccap) : null, appliesTo: String(d.capplies || "").trim(), expiresAt: null };
-    payload.whatComped = "";
-  } else { payload.dollarCap = Number(d.cap); payload.covers = 2; }
-  try {
-    const res = await api("POST", "/offers", payload);
-    const created = res && res.offer ? res.offer : null;
-    cg.step = "done";
-    cg.chips = [];
-    refreshBadges();
-    campaignGuideSay(created && created.status === "draft"
-      ? `Saved. "${d.title}" is a draft in Your campaigns. Nothing was sent to a creator.`
-      : `Saved. "${d.title}" is in Your campaigns.`);
-  } catch (err) {
-    if (err.data && err.data.code === "plan_choice_required") {
-      // Post-test conversion (Jeff, 2026-11-23): open the plan
-      // prompt instead of an error.
-      cg.step = "summary";
-      campaignGuideSay("Your first campaign is done. Pick a plan to start your next one. Nothing is due until your market launches.", []);
-      openPlanChoice255();
-      return;
-    }
-    cg.step = "summary";
-    campaignGuideSay(`${err.message || "That did not save."} Nothing was saved. Check the summary and try again, or start over.`, [
-      { label: "Try again", field: "confirm", value: "yes", primary: true },
-      { label: "Start over", field: "restart", value: "yes" },
-    ]);
-  }
-}
-function campaignGuidePick(field, value) {
-  const cg = state.campaignGuide;
-  if (!cg) return false;
-  const d = cg.data;
-  const labelOf = (c) => c.label;
-  const chip = (cg.chips || []).find((c) => c.field === field && c.value === value);
-  cg.turns.push({ who: "user", text: chip ? labelOf(chip) : value });
-  if (field === "kind") { d.kind = value; campaignGuideNext(); }
-  else if (field === "includes") { d.includesSeen = true; campaignGuideNext(); }
-  else if (field === "spots") { d.spots = parseInt(value, 10); campaignGuideNext(); }
-  else if (field === "deliverables") {
-    const cur = draftDeliverables(d, d.kind);
-    if (value === "keep") { d.deliverablesSeen = true; campaignGuideNext(); }
-    else {
-      d.deliverablesTouched = true;
-      if (value === "story") d.dstory = !cur.story;
-      if (value === "posts") d.dposts = String(cur.posts >= 3 ? 1 : cur.posts + 1);
-      if (value === "window") { const cyc = [null, 24, 48, 72, 168]; const nxt = cyc[(cyc.indexOf(cur.windowHours) + 1) % cyc.length]; d.dwindow = nxt === null ? "none" : String(nxt); }
-      campaignGuideNext();
-    }
-  }
-  else if (field === "postingterms") {
-    if (value === "standard") { d.postingTerms = { type: "standard" }; d.postingTermsSeen = true; campaignGuideNext(); }
-    else if (value === "bydate") { cg.step = "postingbydate"; campaignGuideSay("Type the date the post is due by, like 2026-11-20."); }
-    else if (value === "window") { cg.step = "postingfrom"; campaignGuideSay("Special terms: type the FIRST day the post can go up, like 2026-11-20."); }
-    else campaignGuideRender();
-  }
-  else if (field === "postingnoteskip") { if (d.postingTerms) d.postingTerms.note = ""; d.postingTermsSeen = true; campaignGuideNext(); }
-  else if (field === "tier") { d.tiers = d.tiers.includes(value) ? d.tiers.filter((t) => t !== value) : [...d.tiers, value]; campaignGuideNext(); }
-  else if (field === "fitdone") { d.fitSeen = true; campaignGuideNext(); }
-  else if (field === "confirm") { cg.chips = []; campaignGuideRender(); campaignGuideConfirm(); }
-  else if (field === "restart") { campaignGuideRestart(); }
-  else campaignGuideRender();
-  return false;
-}
 // A date typed in the campaign guide: ISO (2026-11-20) first,
 // then anything Date.parse can read ("Nov 20 2026"). Returns a
 // YYYY-MM-DD string or null.
-function cgParseDate(text) {
-  const t = String(text || "").trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
-  const ms = Date.parse(t);
-  if (!Number.isFinite(ms)) return null;
-  const d = new Date(ms);
-  const p = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
-function campaignGuideAnswer(text) {
-  const cg = state.campaignGuide;
-  const d = cg.data;
-  cg.turns.push({ who: "user", text });
-  const num = (() => { const m = String(text).replace(/[$,]/g, "").match(/(\d+(?:\.\d+)?)/); return m ? Number(m[1]) : null; })();
-  switch (cg.step) {
-    case "title": d.title = text.slice(0, 120); break;
-    case "comped": d.comped = text.slice(0, 200); break;
-    case "value":
-      if (!(num > 0)) { campaignGuideSay("I need a dollar amount. For example: 100."); return; }
-      if (d.kind === "paid") d.rate = Math.round(num); else d.cap = Math.round(num);
-      break;
-    case "couponamount":
-      if (!(num >= 1)) { campaignGuideSay("I need a dollar amount for the coupon. For example: 50."); return; }
-      d.camount = Math.round(num); break;
-    case "couponapplies": d.capplies = text.slice(0, 120); break;
-    case "couponcap":
-      if (!(num >= 1)) { campaignGuideSay("I need the cap in dollars. For example: 50."); return; }
-      d.ccap = Math.round(num); break;
-    case "includes": d.includes = text.slice(0, 200); d.includesSeen = true; break;
-    case "dates": d.windowNote = text.slice(0, 140); break;
-    case "postingbydate": case "postingfrom": case "postingto": {
-      const iso = cgParseDate(text);
-      if (!iso) { campaignGuideSay("I could not read that date. Type it like 2026-11-20."); return; }
-      if (iso < new Date().toISOString().slice(0, 10)) { campaignGuideSay("That date is in the past. Pick a date from today on."); return; }
-      if (cg.step === "postingbydate") { d.postingTerms = { type: "bydate", byDate: iso }; d.postingTermsSeen = true; }
-      else if (cg.step === "postingfrom") {
-        d.postingTerms = { type: "window", notBefore: iso, byDate: "", note: "" };
-        cg.step = "postingto";
-        campaignGuideSay("Now type the day the post is due by, like 2026-11-27.");
-        return;
-      } else {
-        if (d.postingTerms && iso < d.postingTerms.notBefore) { campaignGuideSay("The due-by date cannot be before the window's first day. Type a later due-by date."); return; }
-        d.postingTerms.byDate = iso;
-        cg.step = "postingnote";
-        campaignGuideSay("Last piece: a short note for the creator about these terms, or tap Skip.", [{ label: "Skip the note", field: "postingnoteskip", value: "skip" }]);
-        return;
-      }
-      break;
-    }
-    case "postingnote": if (d.postingTerms) d.postingTerms.note = text.slice(0, 200); d.postingTermsSeen = true; break;
-    default: campaignGuideSay("Tap one of the choices above, or start over below the summary."); return;
-  }
-  campaignGuideNext();
-}
-function campaignGuideSubmit(ev) {
-  if (ev) ev.preventDefault();
-  const input = document.getElementById("cg-text");
-  const text = input ? input.value.trim() : "";
-  if (!text) return false;
-  if (input) input.value = "";
-  const cg = state.campaignGuide;
-  if (!cg) { campaignGuideStart(text); return false; }
-  if (["title", "comped", "value", "couponamount", "couponapplies", "couponcap", "includes", "dates", "postingbydate", "postingfrom", "postingto", "postingnote"].includes(cg.step)) { campaignGuideAnswer(text); return false; }
-  cg.turns.push({ who: "user", text });
-  // Build -136 (wiring fix): a typed answer at a chip step used
-  // to strand the conversation — the "tap a choice" line cleared
-  // the chips, so the choices vanished and nothing could move.
-  // Now Sig re-asks the same question with its choices intact.
-  if (cg.step === "done") { campaignGuideSay("That one is saved already. Tap See the creators who match to keep going, or Start another for a fresh draft."); return false; }
-  campaignGuideSay("One question at a time keeps the draft right — tap one of the choices for this one:");
-  campaignGuideNext();
-  return false;
-}
-function campaignGuideRestart() {
-  state.campaignGuide = null;
-  if (state.tab === "Campaign Setup") loadCampaignSetup();
-  return false;
-}
-function campaignGuideGoCampaigns() {
-  state.offersSeg = "drafts";
-  return go("dashboard", "My Offers");
-}
 // Build -136: the walk after the save — Sig hands the business
 // to Find creators with the sentence's own filters already set
 // (categories, comp acceptance, Spanish, musicians — the real
 // Discover fields, nothing invented), ranked by local fit as
 // Discover always ranks. The draft waits in Your campaigns.
-function campaignGuideGoMatches() {
-  const cg = state.campaignGuide;
-  const d = cg ? cg.data : {};
-  state.discoverCats = Array.isArray(d.cats) ? d.cats.slice() : [];
-  state.discoverSpanish = !!d.spanish;
-  state.discoverMusician = d.musician ? "1" : "";
-  state.discoverBookMode = d.kind === "paid" ? "paid" : d.kind === "comp" ? "comp" : "any";
-  return go("dashboard", "Discover");
-}
 // Build -136: a tapped starter example on the business home —
 // the sentence rides to Start a campaign and Sig starts from it.
-function bizGuideStarter(text) {
-  state.campaignGuideSeed = text;
-  return go("dashboard", "Campaign Setup");
-}
-function bizGuideStartersHtml() {
-  return `<div class="cg-starters panel" style="margin-top:12px"><span class="small muted">Maggie can build the whole campaign from one sentence. Tap one to start:</span> <button type="button" class="chip" onclick="return bizGuideStarter('Find me 15 creators who would take a comped meal')">Find me 15 creators who would take a comped meal</button> <button type="button" class="chip" onclick="return bizGuideStarter('I will pay 3 creators $100 each, I want fashion lovers')">I will pay 3 creators $100 each, I want fashion lovers</button></div>`;
-}
 
 // ---------- Build -97: the manual builder, one step at a time ----------
 // The composer's own sections become the steps: one section
@@ -37542,7 +33398,7 @@ function campaignPromptsHtml(offers) {
   const all = offers || [];
   const drafts = all.filter((o) => o.status === "draft");
   if (!all.length) {
-    return `<div class="wcard" id="camp-prompt" style="text-align:center"><h3 style="margin-top:0">No campaigns yet</h3><p class="small muted">Your first campaign takes about a minute to set up. Maggie can build the draft with you.</p><button type="button" class="btn ws-primary" onclick="return go('dashboard','Campaign Setup')">Set up your first campaign</button></div>`;
+    return `<div class="wcard" id="camp-prompt" style="text-align:center"><h3 style="margin-top:0">No campaigns yet</h3><p class="small muted">Your first campaign takes about a minute to set up, step by step.</p><button type="button" class="btn ws-primary" onclick="return go('dashboard','Campaign Setup')">Set up your first campaign</button></div>`;
   }
   if (drafts.length) {
     return `<div class="notice blue" id="camp-prompt"><strong>${drafts.length} draft${drafts.length === 1 ? "" : "s"} waiting.</strong> A draft sends nothing until you publish it. Open the Drafts list below to finish one, or start a new one in Start a campaign.</div>`;
@@ -37602,7 +33458,6 @@ async function loadCampaignSetup() {
   <div class="panel camp-form189 k370-form" id="offer-composer" style="margin-top:18px">
     <h3 style="margin-top:0">Create an offer</h3>
     <div id="form-error"></div>
-    ${campaignGuideHtml()}
     <div class="field"><label>Who sees this offer ${infoBtn("lane")}</label>
     <div class="bookseg" role="tablist">
       <button type="button" class="${mode === "open" ? "on" : ""}" onclick="setComposerLane('open')">Post an open call</button>
@@ -37625,7 +33480,7 @@ async function loadCampaignSetup() {
         ${momentsClient().map((m) => `<label class="radio-chip"><input type="radio" name="o2-moment" value="${m.id}" ${dft.moment === m.id ? "checked" : ""} onchange="state.offerDraft.moment=this.value"><span>${esc(m.label)}</span></label>`).join("")}
         <label class="radio-chip"><input type="radio" name="o2-moment" value="" ${!dft.moment ? "checked" : ""} onchange="state.offerDraft.moment=''"><span>No set moment</span></label>
         </div>
-        <p class="small muted">Pick one and your first campaign is built around it. Skip it and Maggie suggests one. Change it any time.</p>
+        <p class="small muted">Pick one and your first campaign is built around it. Skip it and we suggest one. Change it any time.</p>
       </div>
       <div class="field"><label>The one number we count <span class="req-tag">Required</span></label>
         <div class="radio-stack">
@@ -37679,7 +33534,7 @@ async function loadCampaignSetup() {
       </div>
       <div class="fgroup">
       <p class="fg-kicker">The brief</p>
-      <p class="small muted" style="margin:0 0 10px">The creator's instructions, in one block. Maggie can draft this with you in chat; here it is by hand. Key points, never a script: creators post honestly, in their own words.</p>
+      <p class="small muted" style="margin:0 0 10px">The creator's instructions, in one block, written by hand. Key points, never a script: creators post honestly, in their own words.</p>
       <div class="field"><label>What is this offer for?</label>
         <div class="radio-stack">
         ${BRIEF_GOALS.map((g) => `<label class="radio-chip"><input type="radio" name="o2-bgoal" value="${g.id}" ${dft.briefGoal === g.id ? "checked" : ""} onchange="offerDraftSync()"><span>${esc(g.label)}</span></label>`).join("")}
@@ -37751,13 +33606,6 @@ async function loadCampaignSetup() {
   <div id="applicant-stack"></div>`;
   offerCoachUpdate();
   campaignStepsInit();
-  // Build -136: a starter sentence tapped on Home starts the
-  // guide the moment this view lands.
-  if (state.campaignGuideSeed) {
-    const seed = state.campaignGuideSeed;
-    state.campaignGuideSeed = null;
-    campaignGuideStart(seed);
-  }
 }
 
 // ---------- Build -97: Your campaigns (its own view) ----------
@@ -38004,7 +33852,7 @@ async function createOfferV2(e, draft) {
     creatorId: mode === "direct" ? (target || null) : null,
   };
   payload.requiresSpanish = !!d.spanish;
-  // Build -148: an offer composed from a Maggie campaign prompt
+  // Build -148: an offer composed from a Sig campaign prompt
   // carries the prompt's sourceBrief (with promptId) so the
   // outcome chain prompt -> offer -> bookings joins end-to-end.
   if (state.promptSourceBrief) payload.sourceBrief = state.promptSourceBrief;
@@ -39322,7 +35170,7 @@ function msgSetMode(v) { msgMode = v; renderThreadList(); return false; }
 function msgSetQ(v) { msgQ = v; renderThreadList(true); return false; }
 // Conversation avatar (Jeff, 2026-11-07): show who is sending —
 // a business's lead photo/logo, a creator's profile photo, or
-// Maggie's curious tile for Magpie team threads. The initial
+// Sig's curious tile for Magpie team threads. The initial
 // tile sits underneath, so a missing or failed photo still
 // shows a clean brand initial, never a broken icon.
 function threadAvatarHtml(t, lg) {
@@ -39768,7 +35616,7 @@ function adminFinishPanelHtml() {
   return `
   <div class="panel" style="margin-top:14px">
   <h3 style="margin-top:0">Finish Engine</h3>
-  <p class="muted small">Unfinished creators get up to three messages (the blunt truth, the booking page, the founding first look), Maggie can finish a profile with a creator inside their message thread, and finishing fires one finish-moment message. The engine is <strong>${d.enabled ? "on" : "off"}</strong>${d.epochAt ? ` since ${String(d.epochAt).slice(0, 10)}` : ""}.
+  <p class="muted small">Unfinished creators get up to three messages (the blunt truth, the booking page, the founding first look), a profile can be finished with a creator inside their message thread, and finishing fires one finish-moment message. The engine is <strong>${d.enabled ? "on" : "off"}</strong>${d.epochAt ? ` since ${String(d.epochAt).slice(0, 10)}` : ""}.
   <button type="button" class="btn small-btn ${d.enabled ? "ghost" : ""}" onclick="return adminFinishToggle(this)">${d.enabled ? "Turn engine off" : "Turn engine on"}</button></p>
   <p class="muted small">${c.audience || 0} approved and unfinished &middot; ${c.inSequence || 0} in the sequence &middot; ${c.conciergeActive || 0} finishing by message &middot; ${c.conciergePaused || 0} paused &middot; ${c.optedOut || 0} opted out &middot; ${c.finishMoments || 0} finish moments sent &middot; ${c.finished || 0} finished</p>
   ${(d.roster || []).length ? `<div data-uxmore><div class="table-wrap panel"><table><tr><th>Creator</th><th>Market</th><th>State</th><th>Still missing</th><th></th></tr>${rosterRows}</table></div>${(d.roster || []).length > 12 ? uxMoreBtn((d.roster || []).length) : ""}</div>${d.rosterTruncated ? `<p class="muted small">Roster trimmed to the first 100.</p>` : ""}` : `<p class="muted">No unfinished approved creators right now.</p>`}
@@ -40892,7 +36740,6 @@ async function loadAdminHome137() {
   const first = (state.user.name || "").trim().split(" ")[0] || "";
   el.innerHTML = `
     <div class="home-greet"><div class="hg-hi">${greet}${first ? `, ${esc(first)}` : ""}.</div></div>
-    <div id="ah-sig">${adminMaggieSlim288Html("Checking what needs you…")}</div>
     <div id="ah-bizdev"></div>
     <div id="ah-highlights">${skelHtml("Loading your numbers…", 1)}</div>
     <div id="ah-steps"><div class="home-sec138"><div class="home-sec-t">Next steps</div><p class="small muted">Loading…</p></div></div>
@@ -40908,9 +36755,8 @@ async function loadAdminHome137() {
   const homeAlive = () => !!document.getElementById("admin-home137");
   const paintSteps = (apps, marketsData, partnersData, approvalQ) => {
     const host = document.getElementById("ah-steps");
-    const sigHost = document.getElementById("ah-sig");
     if (!host || !homeAlive()) return;
-    const items = adminSigItems(apps, marketsData, partnersData);
+    const items = [];
     const aqRows = [];
     if (approvalQ) {
       if (approvalQ.marketingDrafts > 0) aqRows.push({ text: `${approvalQ.marketingDrafts} marketing email${approvalQ.marketingDrafts === 1 ? " is" : "s are"} waiting for your approval`, btn: "Review", tab: "Marketing" });
@@ -40921,22 +36767,6 @@ async function loadAdminHome137() {
     state.sigQueue = queue;
     state.sigQueueLinks = [];
     state.sigQueueCount = queue.length;
-    let brief = items.length ? items[0].text : "Nothing needs a decision right now. Approvals, claims, activations, and partners are all caught up.";
-    // Build -288 (Jeff's ruling): when anything is waiting,
-    // Maggie's line states creators and businesses SEPARATELY,
-    // from the same two server counts the stat cards print —
-    // never one blended waiting number.
-    if (apps && typeof apps.pendingReviewCount === "number") {
-      const pc = apps.pendingReviewCount;
-      const pb = typeof apps.pendingBusinessCount === "number" ? apps.pendingBusinessCount : 0;
-      if (pc > 0 || pb > 0) {
-        const parts = [];
-        if (pc > 0) parts.push(`${pc} creator application${pc === 1 ? "" : "s"}`);
-        if (pb > 0) parts.push(`${pb} business application${pb === 1 ? "" : "s"}`);
-        brief = `${parts.join(" and ")} ${pc + pb === 1 ? "is" : "are"} waiting for a decision.`;
-      }
-    }
-    if (sigHost) sigHost.innerHTML = adminMaggieSlim288Html(brief);
     host.innerHTML = nextSteps137Html(queue, []);
     wireSigQueue(el, queue.slice(0, 3), []);
   };
@@ -40964,7 +36794,6 @@ async function loadAdminHome137() {
   const paintSummary = (summary) => {
     const { apps, marketsData, partnersData } = homeSummaryAdapters212(summary);
     paintSteps(apps, marketsData, partnersData, summary.queue);
-    if (!summary.fallback) loadSigTopNudges();
     // Build -161 Biz Dev waiting entry, from the summary's
     // counts (the same shape abdWaitingCounts returns, so the
     // menu badges and this home still never disagree). It
@@ -40988,12 +36817,12 @@ async function loadAdminHome137() {
     // Race to 50) replaces the Quick Highlights rows. Its
     // pending figures are counts.waitingCreators /
     // counts.waitingBusinesses — the summary's two ONE-source
-    // counts, stated separately, matching Maggie's line and
+    // counts, stated separately, matching Sig's line and
     // the Next Steps queue exactly.
     const hl = document.getElementById("ah-highlights");
     if (hl) {
       const counts = adminSummaryCounts121(apps, null, null);
-      hl.innerHTML = adminHome288Html(summary, counts) + asOfLine212(summary.asOf) + (summary.fallback ? `<p class="small muted" style="margin:2px 2px 0">These are the latest numbers on file. Maggie is still preparing your full home — the market and partner rows fill in on their own in a moment.</p>` : "");
+      hl.innerHTML = adminHome288Html(summary, counts) + asOfLine212(summary.asOf) + (summary.fallback ? `<p class="small muted" style="margin:2px 2px 0">These are the latest numbers on file. Your full home is still preparing — the market and partner rows fill in on their own in a moment.</p>` : "");
     }
   };
   const run213 = ++adminHomeRun213;
@@ -41001,8 +36830,6 @@ async function loadAdminHome137() {
     const summary = await loadAdminHomeSummary212();
     if (!homeAlive() || run213 !== adminHomeRun213) return;
     if (!summary) {
-      const sigHost = document.getElementById("ah-sig");
-      if (sigHost) sigHost.innerHTML = `<div class="panel"><strong>Your home could not load just now.</strong><p class="small muted">The platform did not answer. Nothing is lost — try again.</p><button type="button" class="btn small-btn" onclick="loadAdminHome137()">Retry</button></div>`;
       const host = document.getElementById("ah-steps");
       if (host) host.innerHTML = "";
       const hl = document.getElementById("ah-highlights");
@@ -41018,8 +36845,6 @@ async function loadAdminHome137() {
       if (summary.fallback && summary.totals) {
         paintSummary(summary);
       } else {
-        const sigHost = document.getElementById("ah-sig");
-        if (sigHost) sigHost.innerHTML = adminMaggieSlim288Html("Your numbers are being prepared. This takes a moment, then your home fills in on its own.");
         const hl = document.getElementById("ah-highlights");
         if (hl) hl.innerHTML = `<div class="home-sec138"><div class="home-sec-t">Quick highlights</div><p class="small muted">Preparing your numbers…</p></div>`;
         const host = document.getElementById("ah-steps");
@@ -41720,6 +37545,20 @@ function adminSiteTrafficHtml324(d) {
   return head + funnels + signupSection + `<div class="ah316-grid">${srcCards}</div>` + (landCard ? `<div class="ah316-grid">${landCard}</div>` : "") + asOfLine212(d && d.asOf);
 }
 
+// Assistant removal (Build -437): the admin landing summary strip,
+// painted from the same precomputed home summary the admin Home
+// uses. Replaces the old loadAdminSig, which also built the Sig
+// tab's attention list.
+async function loadAdminSummary218() {
+  const host = document.getElementById("admin-summary");
+  if (!host) return;
+  try {
+    const summary = await loadAdminHomeSummary212();
+    if (!summary) { host.innerHTML = ""; return; }
+    const { apps } = homeSummaryAdapters212(summary);
+    host.innerHTML = adminSummaryHtml121(adminSummaryCounts121(apps, null, null));
+  } catch (e) { host.innerHTML = ""; }
+}
 function renderAdmin() {
   const tab = state.tab || "Home";
   state.tab = tab;
@@ -41733,7 +37572,7 @@ function renderAdmin() {
   if (tab === "Home") {
     app.innerHTML = `
     <h2>Magpie Admin</h2>
-    <div id="admin-home137"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading your home...", 2)}</div>`;
+    <div id="admin-home137">${skelHtml("Loading your home...", 2)}</div>`;
     loadAdminHome137();
     return;
   }
@@ -41744,11 +37583,11 @@ function renderAdmin() {
   // Build -218 (Jeff's live walk, 2026-11-20): Review is its
   // OWN queue view. The -121 landing stacked a copy of Home
   // above the queue (the Sig home hero, the platform totals
-  // strip, the Preview-as tabs, and Maggie's attention panel
+  // strip, the Preview-as tabs, and Sig's attention panel
   // in a side column), so Review read as Home with a queue
   // underneath, and the rail's Review highlight looked stuck
   // while Home content was on screen. That furniture lives on
-  // Home and on the Maggie destination now. Review keeps only
+  // Home and on the Sig destination now. Review keeps only
   // what belongs to the queue itself: its summary strip (the
   // queue counts loadAdminSig computes from the same payloads)
   // and the queue, full width.
@@ -41759,10 +37598,9 @@ function renderAdmin() {
     <div id="admin-mgrinvites-309"></div>
     <div id="tab-body">${skelHtml("Loading the review queue...", 2)}</div>` : `
     <div id="tab-body">${skelHtml("Loading this room...", 2)}</div>`}`;
-  if (landing) { loadAdminSig(); loadAdminMgrInvites309(); }
+  if (landing) { loadAdminSummary218(); loadAdminMgrInvites309(); }
   if (tab === "Account") renderAdminAccount126();
   if (tab === "Notifications") mountNotifications383();
-  if (tab === "Sig") renderAdminSig();
   if (tab === "Applications") loadApplications();
   if (tab === "Requests") loadAdminRequests();
   if (tab === "Markets") loadMarkets();
@@ -41914,76 +37752,6 @@ async function adminDemoShowcaseRemove(count) {
 // Admin tab where the action lives, and Jeff's taps there remain
 // the only writes. Sig's face rides the shared hero stack (poster
 // + idle loop; stills under reduced motion).
-function adminSigItems(apps, marketsData, partnersData) {
-  const items = [];
-  if (apps) {
-    const pending = apps.pending || [];
-    // Build -288: ONE source — the server's pendingReviewCount
-    // (the Markets predicate: creator + pending + non-tester).
-    // The old slice recount (creators only, but testers never
-    // excluded server-side) is only a pre--288 payload fallback.
-    const pendCreators = typeof apps.pendingReviewCount === "number" ? apps.pendingReviewCount : pending.filter((u) => u.role === "creator").length;
-    // Build -288: the business count reads its own ONE source
-    // too (pendingBusinessCount) — creators and businesses are
-    // always stated separately, never blended.
-    const pendBiz = typeof apps.pendingBusinessCount === "number" ? apps.pendingBusinessCount : pending.filter((u) => u.role === "business").length;
-    if (pendCreators) items.push({ text: `${pendCreators} creator ${pendCreators === 1 ? "application is" : "applications are"} waiting for a decision.`, tab: "Applications", btn: "Review queue" });
-    if (pendBiz) items.push({ text: `${pendBiz} founding business ${pendBiz === 1 ? "application is" : "applications are"} waiting for a decision.`, tab: "Applications", btn: "Review queue" });
-    // Build -295: the Claims today line reads the server's ONE
-    // claims block (apps.claims294 — ET day, tester-fenced,
-    // approved|pending, the -294 definition) for BOTH its count
-    // and its per-market breakdown (claimsTodayByMarket, counted
-    // in the same server pass, so it sums to the count). This
-    // was the last unmigrated claimsToday producer: it recounted
-    // the pending+decided slice by browser-local day with no
-    // status gate and no tester fence, and printed 4 on the
-    // -294 walk fixture where the grid card and the Claims &
-    // signups section both said 1. The slice recount below
-    // survives ONLY for pre-294 payloads, mirroring
-    // adminSummaryCounts121.
-    if (apps.claims294 && typeof apps.claims294.claimsToday === "number") {
-      const n294 = apps.claims294.claimsToday;
-      if (n294) {
-        const byM = apps.claims294.claimsTodayByMarket || {};
-        const parts = Object.entries(byM).sort((a, b) => b[1] - a[1]).map(([m, n]) => `${marketDisplayName(m)} ${n}`).join(" · ");
-        items.push({ text: parts ? `Claims today: ${n294} (${parts}).` : `Claims today: ${n294}.`, tab: "Applications", btn: "Review queue" });
-      }
-    } else {
-      const all = pending.concat(apps.decided || []);
-      const now = new Date();
-      const isToday = (iso) => { const dt = new Date(iso || ""); return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth() && dt.getDate() === now.getDate(); };
-      const claimsToday = all.filter((u) => u.role === "creator" && isToday(u.createdAt));
-      if (claimsToday.length) {
-        const byMarket = new Map();
-        for (const u of claimsToday) byMarket.set(u.market || "Unlisted", (byMarket.get(u.market || "Unlisted") || 0) + 1);
-        const parts = [...byMarket.entries()].sort((a, b) => b[1] - a[1]).map(([m, n]) => `${marketDisplayName(m)} ${n}`).join(" · ");
-        items.push({ text: `Claims today: ${claimsToday.length} (${parts}).`, tab: "Applications", btn: "Review queue" });
-      }
-    }
-  }
-  if (marketsData) {
-    for (const m of marketsData.markets || []) {
-      if (m.businessesFounding > 0) items.push({ text: `${m.businessesFounding} approved founding ${m.businessesFounding === 1 ? "business" : "businesses"} in ${m.label} ${m.businessesFounding === 1 ? "is" : "are"} waiting on activation.`, tab: "Markets", btn: "Open Markets" });
-    }
-    // Build -116: the reach leader, from the same combined
-    // totals the Markets cards print (never a second source).
-    const reachRows = (marketsData.markets || []).filter((m) => (m.combinedFollowers || 0) > 0);
-    if (reachRows.length) {
-      const top = reachRows.slice().sort((a, b) => (b.combinedFollowers || 0) - (a.combinedFollowers || 0))[0];
-      items.push({ text: `${top.label} carries the most combined reach: ${fmtNum(top.combinedFollowers)} combined followers across ${fmtNum(top.creatorsListed || 0)} listed ${(top.creatorsListed || 0) === 1 ? "creator" : "creators"} (as reported by creators).`, tab: "Markets", btn: "Open Markets" });
-    }
-  }
-  if (partnersData) {
-    const partners = partnersData.partners || [];
-    if (!partners.length) items.push({ text: "No partners yet. Create the first one, or seed the demo to show the partner dashboard.", tab: "Partners", btn: "Open Partners" });
-    else {
-      if (!partners.some((p) => p.demo)) items.push({ text: "The demo partner is not seeded. Seed Demo Media Group before you demo the partner dashboard.", tab: "Partners", btn: "Open Partners" });
-      const paused = partners.filter((p) => p.status !== "active").length;
-      if (paused) items.push({ text: `${paused} ${paused === 1 ? "partner is" : "partners are"} paused.`, tab: "Partners", btn: "Open Partners" });
-    }
-  }
-  return items;
-}
 
 // Build -121: the Admin home summary strip — the counts
 // Jeff scans for (applications waiting, claims today,
@@ -41998,7 +37766,7 @@ function adminSummaryCounts121(apps, marketsData, partnersData) {
     // pendingReviewCount (creators) and pendingBusinessCount
     // (businesses), each creator/business + pending +
     // non-tester. The old raw slice length blended both kinds
-    // (and counted testers): that was the 96 next to Maggie's
+    // (and counted testers): that was the 96 next to Sig's
     // 94. The two kinds are NEVER added together on any Admin
     // surface; c.waiting survives only as the creator figure
     // for older readers of this object.
@@ -42040,88 +37808,6 @@ function adminSummaryHtml121(c) {
 // for the stored summary so the surface upgrades itself when
 // the background compute lands. Capped per host; a real
 // summary paint clears the counter.
-const sigUpgrade213 = {};
-function scheduleSigUpgrade213(hid) {
-  const n = (sigUpgrade213[hid] || 0) + 1;
-  if (n > 12) return;
-  sigUpgrade213[hid] = n;
-  setTimeout(() => { if (document.getElementById(hid)) loadAdminSig(hid); }, 5000);
-}
-async function loadAdminSig(hostId) {
-  const hid = hostId || "admin-sig";
-  const host = document.getElementById(hid);
-  // Build -218: Review no longer carries the #admin-sig panel
-  // (it is a queue view now), but its summary strip still comes
-  // from this loader. Summary-only mode: fill #admin-summary
-  // from the same payload and skip every panel write.
-  const summaryOnly218 = !host && !!document.getElementById("admin-summary");
-  if (!host && !summaryOnly218) return;
-  // Build -212: the attention list reads the same precomputed
-  // summary Admin Home reads (one fetch), not three aggregate
-  // computes.
-  const summary = await loadAdminHomeSummary212();
-  if (summaryOnly218 ? !document.getElementById("admin-summary") : !document.getElementById(hid)) return;
-  if (summary && summary.preparing && !summary.fallback) {
-    if (summaryOnly218) {
-      pingAdminHomeRefresh212();
-      setTimeout(() => { if (document.getElementById("admin-summary") && !document.getElementById(hid)) loadAdminSig(hostId); }, 4000);
-      return;
-    }
-    host.innerHTML = `<div class="panel"><p class="small muted" style="margin:0">Maggie is preparing the Admin numbers. They will be ready in a moment.</p></div>`;
-    pingAdminHomeRefresh212();
-    scheduleSigUpgrade213(hid);
-    return;
-  }
-  // Build -213: a preparing answer WITH the fallback numbers
-  // paints the attention list from the records on file (the
-  // summary chips stay unpainted — their market/partner counts
-  // are not in the fallback, and a zero there would read as a
-  // fact), flagged as provisional, and the surface re-checks
-  // until the stored summary lands.
-  const isFallback213 = !!(summary && summary.fallback);
-  if (isFallback213) {
-    pingAdminHomeRefresh212();
-    if (!summaryOnly218) scheduleSigUpgrade213(hid);
-  } else if (summary) {
-    delete sigUpgrade213[hid];
-  }
-  const { apps, marketsData, partnersData } = summary ? homeSummaryAdapters212(summary) : { apps: null, marketsData: null, partnersData: null };
-  const items = adminSigItems(apps, marketsData, partnersData);
-  // Build -340: keep the attention list (and the ONE pending
-  // count behind it) where the admin Maggie fallback bank can
-  // answer "What should I do next?" from the same real items.
-  // Until this build the bank had no next-step topic and
-  // state.waitCounts.adminPending was never written by anyone,
-  // so the probe fell to "I don't know that one yet." while
-  // these exact items sat rendered in the brief above the chat.
-  state.adminAttention340 = items;
-  if (apps && typeof apps.pendingReviewCount === "number") {
-    state.waitCounts = state.waitCounts || {};
-    state.waitCounts.adminPending = apps.pendingReviewCount + (typeof apps.pendingBusinessCount === "number" ? apps.pendingBusinessCount : 0);
-  }
-  const sumEl = document.getElementById("admin-summary");
-  if (sumEl && !isFallback213) sumEl.innerHTML = adminSummaryHtml121(adminSummaryCounts121(apps, marketsData, partnersData));
-  if (summaryOnly218) return;
-  const loaded = apps || marketsData || partnersData;
-  host.innerHTML = `
-  <div class="panel admin-sig-panel">
-    <div class="admin-sig-head">
-      <span class="admin-sig-media">${sigHeroMediaHtml()}</span>
-      <div>
-        <div class="flex-between"><strong>Maggie</strong><span class="badge info">Attention list</span></div>
-        <p class="small muted" style="margin:4px 0 0">Plain sentences, real counts, from the same records Admin shows. Maggie points; your taps decide.</p>
-      </div>
-    </div>
-    ${items.length ? items.map((it) => `
-    <div class="admin-sig-item">
-      <span class="admin-sig-dot" aria-hidden="true"></span>
-      <p class="small" style="margin:0;flex:1">${esc(it.text)}</p>
-      <button class="btn small-btn ghost" onclick="return go('dashboard','${it.tab}')">${esc(it.btn)}</button>
-    </div>`).join("") : `<p class="small" style="margin:10px 0 0">${loaded ? "Nothing needs a decision right now. Approvals, claims, activations, and partners are all caught up." : "Maggie could not load the Admin numbers just now. The tabs below carry the same records."}</p>`}
-    ${isFallback213 ? `<p class="small muted" style="margin:8px 0 0">Maggie is still preparing the full Admin numbers — this list covers the latest records on file.</p>` : (loaded && (!apps || !marketsData || !partnersData) ? `<p class="small muted" style="margin:8px 0 0">Some Admin numbers could not load; this list covers what answered.</p>` : "")}
-  </div>`;
-  sigHeroSet("idle");
-}
 
 // Sig in Admin, the destination (Jeff, 2026-10-28): the rail
 // rail destination lands here. Same chat machinery
@@ -42944,48 +38630,6 @@ function src197Render() {
   `;
 }
 
-function renderAdminSig() {
-  const el = document.getElementById("tab-body");
-  if (!el) return;
-  const anyPending = (state.sigThread || []).some((t) => t.pending);
-  const anyTalk = (state.sigThread || []).some((t) => t.talk);
-  const presence = anyPending ? "Thinking" : anyTalk ? "Talking" : "Ready";
-  const presenceSub = anyPending ? "Lining up a straight answer." : anyTalk ? "Answering now." : "Listening. The console is in order.";
-  const dests = [
-    ["Applications", "Review queue"], ["Markets", "Markets"], ["Recruiters", "Recruiters"], ["Partners", "Partners"],
-    ["Event Log", "Event Log"], ["Compliance", "Compliance"], ["Campaign", "Campaign"], ["Stats", "Stats"],
-  ];
-  el.innerHTML = `
-  <section class="sig-hero" aria-label="Maggie">
-    <div class="sig-hero-ava">${sigHeroMediaHtml()}</div>
-    <div class="sig-hero-copy">
-      <div class="sig-hero-kicker">Admin console</div>
-      <h2>Maggie</h2>
-      <div class="sig-presence"><span class="sig-live-dot${anyPending ? " thinking" : ""}" data-sig-presence-dot></span><strong data-sig-presence-text>${presence}</strong><span data-sig-presence-sub>${presenceSub}</span></div>
-      <p>Ask me what needs you, what a number means, or how a rule works. I read the same records Admin shows, and I point; your taps stay the only writes.</p>
-    </div>
-  </section>
-  <div id="admin-sig-brief"><div class="panel"><div class="sig-load-row">${sigAvatarHtml("think")}</div><p class="muted small" style="margin:0">Maggie is reading the same numbers Admin shows...</p></div></div>
-  <div class="sig-chat">
-    <div class="sig-chat-head"><div><div class="sig-chat-title">Conversation</div><div class="muted small">Straight answers from the locked rules and the live Admin counts. Nothing here approves, sends, or changes anything.</div></div>${anyPending ? `<span class="sig-typing" aria-hidden="true"><i></i><i></i><i></i></span>` : ""}</div>
-    <div id="sig-thread" class="sig-thread">${sigThreadHtml() || `<div class="sig-turn sig"><span class="sig-turn-ava">${SIG_AVATAR_HTML}</span><div class="sig-bub">I'm Maggie, on your side of the console. Ask me what's waiting on you, what any number here means, or how a Magpie rule works. The brief above is your live attention list; this chat is where you ask about it.</div></div>`}</div>
-    <form class="sig-ask-form" onsubmit="return sigAskSubmit(event)">
-      <input id="sig-ask-input" type="text" placeholder="Ask Maggie anything" autocomplete="off" aria-label="Ask Maggie anything">
-      <button class="btn" type="submit">Ask</button>
-    </form>
-  </div>
-  <h3 style="margin:22px 0 6px">Where things live</h3>
-  <div class="sig-panel">
-    ${dests.map(([tab, label]) => `<button type="button" class="sheet-row ask-flow" onclick="return go('dashboard','${tab}')"><span>${esc(label)}</span><span class="ask-chev">›</span></button>`).join("")}
-  </div>`;
-  loadAdminSig("admin-sig-brief");
-  wireSigThread(el);
-  sigHeroSet(anyPending ? "think" : anyTalk ? "talk" : "idle");
-  if (state.sigFocusAsk) {
-    state.sigFocusAsk = false;
-    setTimeout(() => { const i = document.getElementById("sig-ask-input"); if (i) i.focus(); }, 60);
-  }
-}
 
 // The admin fallback bank: Sig's offline brain on the console,
 // used only when the AI path cannot answer. Same topic shape
@@ -43001,66 +38645,6 @@ function renderAdminSig() {
 // to the canned fallback. When no attention list has loaded
 // yet on this surface, the answer points at the brief and the
 // Review queue instead of inventing items.
-function sigAdminNextStepsText340() {
-  const items = (typeof state !== "undefined" && state.adminAttention340) || [];
-  if (!items.length) return "Nothing is waiting on you right now: the brief at the top of this tab is your live attention list, and it is clear. Applications are decided, claims are counted, and partners are in order. If that brief has not loaded yet, open Review — the queue there is the first place a next step would show up.";
-  const head = items.length === 1 ? "Here is the one thing open on the console: " : "Here is what is open on the console, in order: ";
-  return head + items.map((it, i) => `${i + 1}. ${it.text}`).join(" ") + " The Review queue under Applications is where the decisions themselves live; this chat stays read-only.";
-}
-const SIG_ADMIN_BANK = [
-  { id: "nextstep", q: "What should I do next?", ph: ["what should i do next", "what do i do next", "whats next", "what's next", "what next", "next step", "next steps", "where do i start", "what should i do", "what do i do", "what do i need to do"], g: [["next", "do", "start"], ["step", "steps", "now", "first", "should"]], s: [],
-    a: () => sigAdminNextStepsText340() },
-  { id: "attention", q: "What needs my attention?", ph: ["what needs", "attention", "waiting on me", "whats waiting", "to decide", "decisions"], g: [["pending", "waiting", "queue", "attention"], ["what", "need", "needs", "how many", "count"]], s: ["attention"],
-    a: "The brief at the top of this tab is the live list, computed from the same records Admin shows: creator and business applications waiting on a decision, claims that landed today, approved founding businesses waiting on activation, and partner state. The Review queue under Applications is where the decisions themselves live." },
-  { id: "approvals", q: "How do approvals work?", ph: ["how do approvals work", "approve", "pending mean", "what does pending mean", "review queue", "reject"], g: [["approv", "pending", "reject", "application"], ["how", "work", "mean", "decide", "long"]], s: [],
-    a: "Applications land in the queue as pending. Approving a creator puts them on the founding roster. Approving a business puts it on the founding list; it still needs activation, per business or for a whole market at once, before it gets full access. Every applicant is owed an answer within 2 business days, and the app tracks that." },
-  { id: "marketsadmin", q: "How do markets and activation work?", ph: ["activate a market", "market live", "founding only", "launch number", "profile complete"], g: [["market", "markets", "activation"], ["activate", "live", "open", "work", "mean"]], s: [],
-    a: "A market that is not live shows creators their founding status page only: no offers, no discovery. Activating a market opens publishing and bookings there, but founding businesses activate separately, per business or for every founding business in the market. The launch number is 50 approved creators: a market opens at 50 approved. Finished profiles are reported alongside that count, not as the bar: a finished profile has a home city, an audience count above zero, at least one category, and local audience share reported, and finished profiles are the roster businesses can see." },
-  { id: "partnersadmin", q: "How do partners work?", ph: ["partner", "demo partner", "share", "tracked link"], g: [["partner", "partners", "demo"], ["how", "work", "create", "share", "seed"]], s: ["partner"],
-    a: "Partners recruit creators and businesses through tracked links and keep their share of subscription revenue in their markets. Create one under Partners; the partner sets their own password from the sign-in page with Forgot password. Demo Media Group is the seeded demo partner: its records are Sample-tagged and tester-flagged, so they stay out of every real count while the partner dashboard demos end to end." },
-  { id: "pricing", q: "What do the plans cost?", ph: ["cost", "price", "pricing", "plans", "per month"], g: [["plan", "plans", "cost", "price"], ["what", "how much", "difference", "include"]], s: ["pricing"],
-    a: "Founding plans: Self-Service is $199 a month for 5 creators a month, Growth is $349 for 10, Managed is $699 for 20. Founding businesses get $100 off the first month, so $99, $249, or $599, and keep the founding rate while the plan stays active. The minimum is 3 months, there is no per-location charge, and unused visits roll into the next month, then expire." },
-  { id: "recruitersadmin", q: "How does the Recruiters leaderboard work?", ph: ["recruiter", "leaderboard", "momentum points"], g: [["recruiter", "leaderboard", "momentum"], ["how", "work", "rank", "points"]], s: ["leaderboard"],
-    a: "Recruiters ranks creators by Momentum earned from recruiting: +3 when a creator signs up through their invite link, +10 more when that creator is approved, with badge bonuses up the ladder. Points are priority, not money: they order the list businesses see." },
-  { id: "complianceadmin", q: "What does Compliance do?", ph: ["compliance", "sweep", "post checks"], g: [["compliance", "sweep"], ["what", "how", "work", "run"]], s: ["compliance", "sweep"],
-    a: "Compliance watches delivered visits that carry a posting deadline in their own terms: a reminder at the booking's deadline, then two more as its hard stop (deadline plus 5 days) approaches, a pause at the hard stop, and the final determination 23 days after that. A booking with no deadline has no clock and is never chased. The sweep runs on a schedule; Run sweep now forces a pass. A visit past its hard stop with no post falls under the Visit Guarantee and is replaced for the business, in credits, not cash." },
-  { id: "campaignadmin", q: "How do campaigns send?", ph: ["campaign", "outreach sends", "email lanes"], g: [["campaign", "campaigns", "sends"], ["how", "work", "lane", "send"]], s: ["campaign"],
-    a: "Campaign runs the founding creator outreach: both campaigns send through the same sweep, up to 8 emails per campaign every 30 minutes, split across the creators@signlteam.com and hello@magpielocal.com lanes. Sends, bounces, and skips are counted from the stored recipient records." },
-  { id: "eventsadmin", q: "What is the Event Log?", ph: ["event log", "audit", "history"], g: [["event", "events", "log", "audit"], ["what", "show", "history"]], s: [],
-    a: "Event Log is the audit trail: applications, approvals, market activations, campaign sends, and system jobs, newest first. If something happened in Admin, its record is there." },
-  { id: "statsadmin", q: "What does Stats count?", ph: ["stats", "totals", "platform numbers"], g: [["stats", "numbers", "totals"], ["what", "count", "show", "mean"]], s: ["stats"],
-    a: "Stats counts the whole platform from stored records: creators, businesses, pending applications, offers, visits, and posts. Testers are excluded from roster counts and shown on their own line, so the headline numbers are always the real roster." },
-  { id: "visitsrules", q: "What does a creator owe for a visit?", ph: ["visit owe", "deliverable", "48 hours", "post deadline", "visit guarantee", "no show"], g: [["visit", "post"], ["owe", "deadline", "late", "guarantee", "replace"]], s: [],
-    a: "A comped visit is one post plus one story that shares the post. The posting deadline, when a booking has one, is the one in that booking's terms; a booking with no deadline has no clock. If a booked creator does not show or does not post, the visit does not count against the business's monthly visits: it is replaced under the Visit Guarantee, in credits, not cash." },
-  { id: "rights", q: "What are the usage rights?", ph: ["rights", "license", "reuse", "ad use", "native share"], g: [["rights", "license", "licensing"], ["what", "how", "work", "mean"]], s: ["licensing"],
-    a: "A comped visit is native share only on every plan: the business may reshare the post inside Instagram, with credit, and gets no ad use. A paid booking includes one standard license: 90 days to repost the post and run it as an ad, never perpetuity. Licensing a comped post runs at the creator's listed fee for 90 days; the creator approves each use and keeps 97%." },
-  { id: "help", q: "How do I reach a person?", ph: ["human", "contact", "support", "real person"], g: [["human", "person", "contact", "support"], ["reach", "talk", "email"]], s: ["support"],
-    a: "For anything a person needs to handle, hello@magpielocal.com and a person answers. Inside the console, every action lives on its own tab; this chat and the brief above are read-only guidance on top of those same records." },
-];
-function sigAdminRouteAsk(text) {
-  const t = sigNorm(text);
-  const toks = t.split(" ").filter(Boolean);
-  const scored = SIG_ADMIN_BANK.map((topic, i) => ({ topic, i, score: sigScoreTopic(topic, t, toks) })).sort((a, b) => b.score - a.score || a.i - b.i);
-  const top = scored[0];
-  // Build -340: a topic's answer may be a function of the live
-  // admin state (the next-step topic reads the attention list);
-  // plain-string answers pass through exactly as before.
-  if (top && top.score >= 8) return { text: typeof top.topic.a === "function" ? top.topic.a() : top.topic.a, flow: null };
-  const near = scored.filter((s) => s.score >= 4).slice(0, 3).map((s) => s.topic);
-  const reply = { text: "I don't know that one yet.", flow: null, suggest: [] };
-  // Build -218: same rule as the member fallback. When the
-  // console has live waiting state, the admin fallback leads
-  // with it instead of only deflecting.
-  const pending218 = Number(((typeof state !== "undefined" && state.waitCounts) || {}).adminPending) || 0;
-  if (pending218 > 0) reply.text = `${pending218} application${pending218 === 1 ? " is" : "s are"} waiting in the Review queue right now; that is the open item on the console. On the question itself: I don't know that one yet.`;
-  if (near.length) {
-    reply.text += " The closest things I can answer are right here; tap one and I will tell you straight.";
-    reply.suggest = near.map((topic) => topic.q);
-  } else {
-    reply.text += " Try me on what needs attention, how approvals, markets, partners, compliance, and campaigns work, or the locked rules: pricing, visits, rights, Momentum.";
-  }
-  return reply;
-}
 
 // Admin: distribution partners (Jeff, 2026-10-28). Create and
 // manage partners, their markets, share, and status; their
@@ -44442,7 +40026,7 @@ function completionFlag221Html(u) {
 
 // Build -221: the creator home prompt. Plain words, no insider
 // terms. It names only the fields actually missing, in the same
-// wording Maggie's launch nudge uses, and it is computed from the
+// wording Sig's launch nudge uses, and it is computed from the
 // payload on every home load, so it clears itself once the profile
 // is complete. No dismiss control, no stored state.
 function completionPrompt221Html(u) {
@@ -47181,15 +42765,15 @@ async function astLoadSuggestions() {
       // Build -211: no computed board has been stored yet (the
       // board is precomputed off the read path now). Say that
       // plainly instead of claiming nothing needs a decision.
-      host.innerHTML = `<div class="panel" style="margin:0 0 14px"><h3 style="margin:0 0 4px">Suggestions</h3><p class="small muted" style="margin:0 0 8px">Maggie is preparing your board. It refreshes itself every few minutes, so the first one lands shortly.</p><button type="button" class="btn small" onclick="astLoadSuggestions(); return false">Try again</button></div>`;
+      host.innerHTML = `<div class="panel" style="margin:0 0 14px"><h3 style="margin:0 0 4px">Suggestions</h3><p class="small muted" style="margin:0 0 8px">Your board is being prepared. It refreshes itself every few minutes, so the first one lands shortly.</p><button type="button" class="btn small" onclick="astLoadSuggestions(); return false">Try again</button></div>`;
       return;
     }
     if (!astSuggestList.length) {
-      host.innerHTML = `<div class="panel" style="margin:0 0 14px"><h3 style="margin:0 0 4px">Suggestions</h3><p class="small muted" style="margin:0">Nothing needs a decision right now. Maggie is watching: ${(d.watching || []).map((w) => esc(w)).join(" · ")}.</p></div>`;
+      host.innerHTML = `<div class="panel" style="margin:0 0 14px"><h3 style="margin:0 0 4px">Suggestions</h3><p class="small muted" style="margin:0">Nothing needs a decision right now. Being watched: ${(d.watching || []).map((w) => esc(w)).join(" · ")}.</p></div>`;
       return;
     }
     const asOf = d.generatedAt ? new Date(d.generatedAt) : null;
-    host.innerHTML = `<div class="panel" style="margin:0 0 14px"><h3 style="margin:0 0 8px">Suggestions <span class="muted" style="font-weight:400">(${astSuggestList.length})</span></h3>${d.preparing ? `<p class="small muted" style="margin:0 0 8px">Maggie is still preparing your full board. These are the latest actions on file.</p>` : ""}${astSuggestList.map((s, i) => `
+    host.innerHTML = `<div class="panel" style="margin:0 0 14px"><h3 style="margin:0 0 8px">Suggestions <span class="muted" style="font-weight:400">(${astSuggestList.length})</span></h3>${d.preparing ? `<p class="small muted" style="margin:0 0 8px">Your full board is still being prepared. These are the latest actions on file.</p>` : ""}${astSuggestList.map((s, i) => `
       <div class="kv sug-row" style="align-items:flex-start;gap:10px"><span>${esc(s.text)}<br><span class="small muted">${esc(astReceiptLine(s.receipt))}</span></span><span class="sug-acts">${s.action ? `<button type="button" class="btn small" onclick="return astOpenSuggestionIdx(${i})">${esc(s.action.label)}</button>` : ""}<button type="button" class="btn small ghost" onclick="return astDismissSuggestionIdx(${i})">Dismiss</button></span></div>`).join("")}
       <p class="small muted" style="margin:8px 0 0">Open one to act on it; nothing happens from this card alone. A dismissed suggestion stays away until its numbers change or two weeks pass.${asOf ? ` As of ${esc(asOf.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }))}.` : ""}</p></div>`;
   } catch (e) {
@@ -47355,7 +42939,7 @@ const AST_DATA_RENDER = {
   <tr><td>Creators</td>${Object.entries(rel.byOnTime).map(([k, v]) => `<td data-label="${esc(k)} on-time">${v}</td>`).join("")}</tr></table></div>
   <p class="small muted" style="margin:8px 0 0">${rel.paused || 0} paused by the standards ladder · ${rel.banned || 0} removed.</p>
   </div>`;
-  // Prompting systems (Build -148): Maggie's campaign prompts to
+  // Prompting systems (Build -148): Sig's campaign prompts to
   // businesses and the creator coaching ladder — shown / used /
   // dismissed from the event log, plus the LIVE ladder-step
   // distribution over approved creators.
@@ -47367,7 +42951,7 @@ const AST_DATA_RENDER = {
     const famLine = Object.entries(pc.byFamily || {}).map(([k, v]) => `${esc(k)} ${astFull(v)}`).join(" · ");
     const distEntries = Object.entries(pco.distribution || {});
     const distRows = distEntries.map(([k, v], i) => `<div class="kv${i >= 8 ? " ux-extra" : ""}"${i >= 8 ? " hidden" : ""}><span>Stuck at: ${esc(k)}</span><b>${astFull(v)} creator${v === 1 ? "" : "s"}</b></div>`).join("");
-    html += `<div class="panel" style="margin-top:14px"><h3 style="margin:0 0 8px">Maggie's prompts — campaigns &amp; coaching</h3>
+    html += `<div class="panel" style="margin-top:14px"><h3 style="margin:0 0 8px">Prompts — campaigns &amp; coaching</h3>
   <p class="small muted" style="margin:0 0 8px">Proactive prompts from the last ${d.rangeDays} days. Campaign prompts go to active businesses only (one active card, at most two a week, family snoozed 30 days on a dismissal). Coaching walks each creator one step at a time; the distribution below is computed live.</p>
   <div class="stat-band" style="margin:0 0 6px">${astDataCell(astFull(pc.shown || 0), "Campaign prompts shown")}${astDataCell(astFull(pc.used || 0), "Prompt actions: used")}${astDataCell(astFull(pc.offersCreated || 0), "Offers created from prompts")}${astDataCell(astFull(pc.dismissed || 0), "Dismissed")}${astDataCell(astFull(pc.snoozed || 0), "Snoozed (later)")}${astDataCell(astFull(pc.expired || 0), "Expired unanswered")}</div>
   ${trigLine ? `<p class="small" style="margin:8px 0 0"><strong>By trigger:</strong> ${trigLine}</p>` : ""}
@@ -49732,7 +45316,7 @@ window.magpieNativeRoute = function (path) {
 // draft, sends it from her own app, and marks it sent. That is
 // the honest mechanic, and the guide in Help says so.
 
-const RECRUITER_TABS = ["Queue", "Outreach", "Results", "Sig", "Help"];
+const RECRUITER_TABS = ["Queue", "Outreach", "Results", "Help"];
 const RC_STATUS_LABEL = { to_contact: "To contact", sent: "Sent", replied: "Replied", claimed: "Claimed", approved: "Approved", not_interested: "Not interested", do_not_contact: "Do not contact" };
 const RC_STATUS_BADGE = { to_contact: "info", sent: "warn", replied: "info", claimed: "ok", approved: "ok", not_interested: "bad", do_not_contact: "bad" };
 let rcState = { entity: null, market: null, queue: null, filter: "all", focusId: null, channel: "instagram", drafts: null, adminMode: false };
@@ -49762,7 +45346,6 @@ function renderRecruiterTab(tab) {
   const el = document.getElementById("tab-body");
   if (!el) return;
   if (tab === "Account") { el.innerHTML = accountViewHtml126("Recruiter"); return; }
-  if (tab === "Sig") { renderSigTab(); return; }
   if (tab === "Help") { el.innerHTML = recruiterHelpHtml(); return; }
   if (tab === "Results") { loadRecruiterResults(el); return; }
   if (tab === "Outreach") { loadRecruiterOutreach(el); return; }
@@ -50044,7 +45627,7 @@ function recruiterHelpHtml() {
     </ul>
     <h3>The one rule</h3>
     <p>Only message people from your console list, and always mark what happened: sent, replied, not interested. If someone asks not to be contacted, tap <strong>Do not contact</strong> and they are never messaged again.</p>
-    <p class="muted">Stuck? Open the Maggie tab and ask in plain words. Anything Maggie cannot answer, ask Jeff.</p>
+    <p class="muted">Stuck? Ask Jeff.</p>
   </div>`;
 }
 
@@ -50057,7 +45640,7 @@ function recruiterHelpHtml() {
 // one long page, and the portal is read-only: every number comes
 // from the pilot's ledger and the businesses' real records.
 
-const PILOT_TABS = ["Overview", "GettingStarted", "Businesses", "Results", "Report", "Sig", "Team", "Help", "Notifications"];
+const PILOT_TABS = ["Overview", "GettingStarted", "Businesses", "Results", "Report", "Team", "Help", "Notifications"];
 
 // Pilot API calls carry the open scope (Build -106): a legacy
 // pilot_partner login needs no parameter (the server reads the
@@ -50101,7 +45684,6 @@ function renderPilotTab(tab) {
   const pBrand = (pilotState.me && pilotState.me.pilot && pilotState.me.pilot.brand) || null;
   coBrandShellOn(el, pBrand);
   if (tab === "Account") { el.innerHTML = coBrandHeadHtml(pBrand) + accountViewHtml126("Impact Portal"); return; }
-  if (tab === "Sig") { el.innerHTML = coBrandHeadHtml(pBrand) + pilotSigHtml(); wireScopedSig(el); return; }
   if (tab === "Team") { el.innerHTML = coBrandHeadHtml(pBrand) + teamTabHtml(); loadTeamTab(); return; }
   if (tab === "Help") { el.innerHTML = coBrandHeadHtml(pBrand) + pilotHelpHtml(); return; }
   if (tab === "Businesses") { loadPilotBusinesses(el); return; }
@@ -50139,7 +45721,6 @@ async function loadPilotOverview(el) {
     el.innerHTML = `
     ${pilotHeadHtml(p)}
     ${pilotStrip119("Overview")}
-    ${sigHomeTopHtml()}
     <div class="panel">
       <h3 style="margin-top:0">The fund</h3>
       <div style="display:flex;gap:14px;flex-wrap:wrap;text-align:center">
@@ -50170,7 +45751,6 @@ async function loadPilotOverview(el) {
       <p style="font-size:17px;margin:0">${pilotMoney(f.spentCents)} spent &middot; ${c.visitsDone} visit${c.visitsDone === 1 ? "" : "s"} done &middot; ${c.postsLive} post${c.postsLive === 1 ? "" : "s"} live &middot; ${c.countedCustomers} customer${c.countedCustomers === 1 ? "" : "s"} counted at the register${c.recordedCustomers ? ` &middot; ${c.recordedCustomers} more recorded by the businesses themselves` : ""}.</p>
       ${c.businesses === 0 ? `<p class="muted" style="margin-bottom:0">No businesses have been chosen yet. They will appear here as the pilot is set up.</p>` : ""}
     </div>`;
-    loadSigTopNudges();
   } catch (err) {
     el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
   }
@@ -50974,16 +46554,9 @@ async function bdLoadHome(el) {
   ${bdCitySwitcherHtml()}
   ${bdIsAdminSeller161() ? `<p class="small" style="margin:0 0 10px">You're selling as HQ-JEFF. <button type="button" class="linklike" onclick="return bdGoManage161()">Back to Manage</button></p>` : ""}
   ${offline ? `<p class="bd-offline">You're seeing a saved copy — no signal right now. Anything you log saves on this phone and sends itself later.</p>` : ""}
-  <section class="sigtop130 panel">
-    <div class="sigbox130">
-      <div class="sigbox-head">${sigOrbMedia130(true)}<div class="sigbox-htext"><strong>Maggie</strong><span>Your morning brief</span></div></div>
-      <div class="bd-brief">${d.brief.map((line) => `<p>${esc(line)}</p>`).join("")}</div>
-      <form class="sigbox-form" onsubmit="return bdCoachSend(event)">
-        <input id="bd-coach-input" type="text" placeholder="Objection? Ask Maggie" autocomplete="off" aria-label="Ask Maggie about an objection">
-        <button type="submit" class="btn sigbox-go">Ask</button>
-      </form>
-      <div class="sigbox-thread" id="bd-coach-thread" hidden></div>
-    </div>
+  <section class="panel">
+    <h3 style="margin-top:0">Your morning brief</h3>
+    <div class="bd-brief">${d.brief.map((line) => `<p>${esc(line)}</p>`).join("")}</div>
   </section>
   ${bdOutbox().length ? `<div class="bd-banner bd-banner-warn">${bdOutbox().length} saved item${bdOutbox().length === 1 ? "" : "s"} on this phone waiting for signal.</div>` : ""}
   <section class="panel">
@@ -51005,7 +46578,7 @@ async function bdLoadHome(el) {
   </section>
   ${(d.followUps || []).length ? `<section><h3 class="bd-h">Follow-ups due <span class="badge info">${d.followUps.length}</span></h3>${d.followUps.map((l) => bdLeadCard(l)).join("")}</section>` : ""}
   ${(d.plan.onHold || []).length ? `<section><h3 class="bd-h">On hold <span class="badge info">${d.plan.onHold.length}</span></h3><p class="muted small" style="margin:0 0 8px">These leads are on a category hold. They stay off your route and out of your counts until Jeff clears the hold.</p>${d.plan.onHold.map((l) => bdLeadCard(l)).join("")}</section>` : ""}
-  ${(d.alarms && d.alarms.length) ? `<section class="panel bd-alarm-panel"><h3 style="margin-top:0">Maggie noticed</h3><p class="muted small" style="margin:0 0 8px">A few doors are still waiting on you. No rush — here's what Maggie spotted.</p>${d.alarms.map((a) => `<div class="bd-logrow"><strong>${esc(a.name)}</strong><br><span>${esc(a.line || "")}</span> <button type="button" class="btn ghost small-btn" style="margin-left:6px" onclick="return bdOpenLead('${a.leadId}')">Open</button></div>`).join("")}</section>` : ""}
+  ${(d.alarms && d.alarms.length) ? `<section class="panel bd-alarm-panel"><h3 style="margin-top:0">Needs attention</h3><p class="muted small" style="margin:0 0 8px">A few doors are still waiting on you. No rush — here's what needs you.</p>${d.alarms.map((a) => `<div class="bd-logrow"><strong>${esc(a.name)}</strong><br><span>${esc(a.line || "")}</span> <button type="button" class="btn ghost small-btn" style="margin-left:6px" onclick="return bdOpenLead('${a.leadId}')">Open</button></div>`).join("")}</section>` : ""}
   ${queue189.length ? `<section><h3 class="bd-h">Your next best doors</h3>${queue189.map((item) => bdQueueCard(item)).join("")}<button type="button" class="btn ghost" onclick="return bdShowTrips()">I've got some time — where should I go?</button><div id="bd-trips-slot"></div></section>` : `<div id="bd-trips-slot"></div>`}
   ${d.scoreboard ? `<section class="panel"><h3 style="margin-top:0">Your last week, in one look</h3>${(d.scoreboard.lines || []).map((line) => `<p style="margin:6px 0">${esc(line)}</p>`).join("")}<p class="muted small" style="margin:8px 0 0">Week of ${esc(d.scoreboard.weekOf || "")}</p></section>` : ""}
   ${(d.newLeads || []).length ? `<section><h3 class="bd-h">New leads for you</h3>${d.newLeads.map((l) => bdLeadCard(l)).join("")}</section>` : ""}
@@ -51020,21 +46593,6 @@ async function bdLoadHome(el) {
   </section>`;
 }
 
-async function bdCoachSend(ev) {
-  ev.preventDefault();
-  const input = document.getElementById("bd-coach-input");
-  const thread = document.getElementById("bd-coach-thread");
-  const q = (input.value || "").trim();
-  if (!q) return false;
-  thread.hidden = false;
-  thread.innerHTML = `<div class="bd-coach-q">${esc(q)}</div><p class="muted small">Maggie is checking the Seller Kit...</p>`;
-  try {
-    const d = await api("POST", bdPath("/bdev/maggie/coach"), { q });
-    thread.innerHTML = `<div class="bd-coach-q">${esc(q)}</div><div class="bd-coach-a"><strong>${esc(d.title || "From the Seller Kit")}</strong><p>${esc(d.answer || "")}</p></div>`;
-    input.value = "";
-  } catch (e) { thread.innerHTML = `<div class="bd-coach-q">${esc(q)}</div><p class="muted small">${esc(e.message)}</p>`; }
-  return false;
-}
 
 async function bdCheckin(id) {
   try {
@@ -51360,7 +46918,7 @@ function bdRenderLead(el) {
     ${l.championName ? `<p class="small">Introduced by Champion — ${esc(l.championName)}</p>` : ""}
     <p style="margin:8px 0"><strong>Who runs it:</strong> ${l.dmName ? `${esc(l.dmName)}${l.dmRoleLabel ? ` — ${esc(l.dmRoleLabel)}` : ""}` : "Owner — name not on file, ask on your first visit"}${l.secondContact ? `<br><span class="muted small">Also: ${esc(l.secondContact.name)} — ${esc(l.secondContact.roleLabel || "")}</span>` : ""}${l.usuallyHere ? `<br><span class="muted small">Usually here: ${esc(l.usuallyHere)}</span>` : ""}</p>
     ${bdContactLine(l)}
-    <div id="bd-oneliner" class="bd-oneliner"><span class="muted small">Maggie's one-liner is loading...</span></div>
+    <div id="bd-oneliner" class="bd-oneliner"><span class="muted small">Your one-liner is loading...</span></div>
     ${bdPlaybookHtml(l)}
     <div class="bd-routes">${routes.join("")}</div>
     ${l.flags.noEmail && !l.email ? `<p class="muted small">No email on file — visit or phone only.</p>` : ""}
@@ -51386,7 +46944,7 @@ function bdRenderLead(el) {
   </div>`;
   api("GET", bdPath(`/bdev/leads/${l.id}/oneliner`)).then((d) => {
     const s = document.getElementById("bd-oneliner");
-    if (s && d.text) s.innerHTML = `<strong>Maggie:</strong> ${esc(d.text)}`;
+    if (s && d.text) s.innerHTML = `<strong>One-liner:</strong> ${esc(d.text)}`;
   }).catch(() => { const s = document.getElementById("bd-oneliner"); if (s) s.innerHTML = ""; });
 }
 
@@ -51607,7 +47165,7 @@ function bdShowScreens() {
     { title: `Your next regulars are already following people right here in ${mktName}.`, body: `<p>Magpie is a local list of creators — neighbors with local followings. Local shops use them to get local people in the door. You're being invited in early, before we open here.</p>` },
     { title: `These are founding creators in ${mktName}.`, body: bench.length ? `${cards}${af ? `<p class="bd-show-reach">Based in ${esc(af.label)}: ${af.count} of these creators — together they reach about ${fmtNum(af.combinedNeighbors)} ${af.anyExtrapolated ? "potential local followers" : "local followers"}.</p>` : ""}<p class="muted">The founding list is growing every week. Shops that claim a spot now get first pick when we open.</p>` : `<p>The founding list is growing every week — the first creators in this category are being added now. Shops that claim a spot now get first pick when we open.</p>` },
     { title: "You pick. You approve. Nothing posts without you.", body: `<ol class="bd-show-steps"><li>Invite a creator to come in. Treat them to a visit — a meal, a service, an experience — and they post 1 post + 1 story.</li><li>Or book them at their own listed price for bigger work. They set their rate. (Creators keep 97% of their rate — the 3% is card processing.)</li><li>Every visit is counted at your register with their own code — you'll see exactly who came in because of them.</li></ol><p><strong>You choose every creator. You approve every visit. You see the count.</strong></p>` },
-    { title: "We don't guess. We count.", body: `<p>Magpie's match system ranks creators by how many of their followers actually live here — not by who's most famous. When you want an idea, Maggie, our in-app helper, suggests a campaign and names the creators she'd pick for your shop, and why. After a visit, you don't get “good vibes” — you get a count: how many of their people came in and used the code.</p>` },
+    { title: "We don't guess. We count.", body: `<p>Magpie's match system ranks creators by how many of their followers actually live here — not by who's most famous. When you want an idea, Magpie suggests a campaign and names the creators it would pick for your shop, and why. After a visit, you don't get “good vibes” — you get a count: how many of their people came in and used the code.</p>` },
     { title: `${mktName} founding spots are open now.`, body: `<p>We're building the founding creator list for ${mktName} right now. Shops that claim a founding spot are first in line when we open — first pick of creators, founding pricing locked, and we'll set your page up with you. There's nothing to pay today — paying starts when we open here, and we open when the founding creator roster is full. You're being invited in early.</p>` },
     { title: "Claim your founding spot.", body: BD_PREVIEW ? `
       <form id="bd-show-claim" onsubmit="return bdShowClaim(event)">
@@ -51810,8 +47368,8 @@ function bdRenderPractice() {
   if (!host) return;
   const items = bd.practiceItems || [];
   if (!items.length) { host.innerHTML = ""; return; }
-  host.innerHTML = `<h3 class="bd-h">Practice with Maggie</h3>
-  <p class="muted small" style="margin:4px 0 10px">Maggie plays the owner. Pick what you'd say — she'll tell you straight.</p>
+  host.innerHTML = `<h3 class="bd-h">Practice</h3>
+  <p class="muted small" style="margin:4px 0 10px">The owner pushes back. Pick what you'd say — and get told straight.</p>
   ${items.map((item) => {
     const n = item.n;
     const picked = bdPractice[n];
@@ -52201,10 +47759,10 @@ function abdPvHome() {
   const pv = abd.preview; const h = (pv && pv.home) || {};
   const stops = (h.plan && h.plan.stops) || [];
   return `
-  ${h.brief ? `<section class="panel"><strong>Maggie — morning brief</strong>${h.brief.map((line) => `<p style="margin:6px 0">${esc(line)}</p>`).join("")}</section>` : ""}
+  ${h.brief ? `<section class="panel"><strong>Morning brief</strong>${h.brief.map((line) => `<p style="margin:6px 0">${esc(line)}</p>`).join("")}</section>` : ""}
   ${stops.length ? `<h3 class="bd-h">Today's visits</h3>${stops.map((l) => abdPvLeadCard(l)).join("")}` : ""}
   ${(h.followUps || []).length ? `<h3 class="bd-h">Follow-ups due</h3>${h.followUps.map((l) => abdPvLeadCard(l)).join("")}` : ""}
-  ${(h.alarms && h.alarms.length) ? `<section class="panel bd-alarm-panel"><h3 style="margin-top:0">Maggie noticed</h3>${h.alarms.map((a) => `<div class="bd-logrow"><strong>${esc(a.name)}</strong><br><span>${esc(a.line || "")}</span> <button type="button" class="btn ghost small-btn" style="margin-left:6px" onclick="return abdPvOpenLead('${a.leadId}')">Open</button></div>`).join("")}</section>` : ""}
+  ${(h.alarms && h.alarms.length) ? `<section class="panel bd-alarm-panel"><h3 style="margin-top:0">Needs attention</h3>${h.alarms.map((a) => `<div class="bd-logrow"><strong>${esc(a.name)}</strong><br><span>${esc(a.line || "")}</span> <button type="button" class="btn ghost small-btn" style="margin-left:6px" onclick="return abdPvOpenLead('${a.leadId}')">Open</button></div>`).join("")}</section>` : ""}
   ${((pv.queue && pv.queue.length) || (h.queue && h.queue.length)) ? `<h3 class="bd-h">Your next best doors</h3>${(pv.queue && pv.queue.length ? pv.queue : h.queue).map((item) => abdPvQueueCard(item)).join("")}` : ""}
   ${h.scoreboard ? `<section class="panel"><h3 style="margin-top:0">Your last week, in one look</h3>${(h.scoreboard.lines || []).map((line) => `<p style="margin:6px 0">${esc(line)}</p>`).join("")}<p class="muted small" style="margin:8px 0 0">Week of ${esc(h.scoreboard.weekOf || "")}</p></section>` : ""}
   ${h.progress ? `<section class="panel"><h3 style="margin-top:0">Founding progress</h3><p style="margin:0">Creators: ${h.progress.creators} of ${h.progress.gateLow} approved${h.progress.creators < h.progress.gateLow ? ` — ${h.progress.gateLow - h.progress.creators} to go` : ""}</p><p class="muted small">Businesses on the founding list: ${h.progress.foundingClaimed}</p></section>` : ""}
@@ -52233,7 +47791,7 @@ function abdPvKit() {
   <h4 class="bd-h">Price answers</h4>${(k.priceAnswers || []).map((o) => card(o.title, o.text)).join("")}
   ${(k.printKit && k.printKit.length) ? `<h4 class="bd-h">Your print kit</h4>${k.printKit.map((p) => `<div class="card bd-kit-card"><strong>${esc(p.label)}</strong><p>${esc(p.note || "")}</p><p style="margin:10px 0 0"><a class="btn ghost small-btn" href="${esc(p.url)}" download>Download the PDF</a></p></div>`).join("")}` : ""}
   <h4 class="bd-h">Objections</h4>${(k.objections || []).map((o) => card(o.q, o.a)).join("")}
-  ${practice.length ? `<h4 class="bd-h">Practice with Maggie</h4><p class="muted small">Maggie plays the owner. Pick what you'd say — she'll tell you straight.</p>${practice.map((item) => `<div class="card bd-kit-card"><p class="muted small" style="margin:0">The owner says:</p><p style="margin:6px 0"><em>“${esc(item.label || "")}”</em></p><p class="muted small" style="margin:0">Answer they'd hear: ${esc(item.answer || "")}</p></div>`).join("")}` : ""}
+  ${practice.length ? `<h4 class="bd-h">Practice</h4><p class="muted small">The owner pushes back. Pick what you'd say — and get told straight.</p>${practice.map((item) => `<div class="card bd-kit-card"><p class="muted small" style="margin:0">The owner says:</p><p style="margin:6px 0"><em>“${esc(item.label || "")}”</em></p><p class="muted small" style="margin:0">Answer they'd hear: ${esc(item.answer || "")}</p></div>`).join("")}` : ""}
   <h4 class="bd-h">Closing</h4>${(k.closing || []).map((o) => card(o.title, o.text)).join("")}
   ${(k.faq && k.faq.length) ? `<h4 class="bd-h">Questions businesses ask</h4>${k.faq.map((f) => card(f.q, f.a)).join("")}` : ""}`;
 }
@@ -52709,16 +48267,15 @@ function renderNationalBusinessDash() {
   // actually lives, never on a silent Home.
   const map = { "Campaign Setup": "NatNew", "My Offers": "NatCampaigns", "Discover": "NatDiscover", "Favorites": "NatDiscover", "Analytics": "NatReports", "Profile": "NatBrand", "Plan": "NatBrand", "Counter": "Home", "Visits & Posts": "NatCampaigns", "Regulars": "NatDiscover", "Content": "NatCampaigns" };
   if (map[tab]) tab = map[tab];
-  if (![...NAT_TABS, "Sig", "Settings", "Help", "Messages", "Notifications"].includes(tab)) tab = "Home";
+  if (![...NAT_TABS, "Settings", "Help", "Messages", "Notifications"].includes(tab)) tab = "Home";
   state.tab = tab;
   app.innerHTML = `<div class="wrap">${tab === "Home" ? foundingLaunchBannerHtml(u) : ""}<div id="tab-body"></div></div>`;
-  if (tab === "Sig") return renderSigTab();
   if (tab === "Settings") return renderSettingsTab();
   if (tab === "Help") return renderHelpTab();
   if (tab === "Messages") return isFoundingBusiness(u) ? renderNatFoundingMessages187() : loadThreads();
   const el = document.getElementById("tab-body");
   const head = `${natHeadHtml(u)}`;
-  if (tab === "Home") { el.innerHTML = head + sigHomeTopHtml() + `<div id="nat-home">${skelHtml("Loading your campaigns...", 2)}</div>`; loadNatHome(); }
+  if (tab === "Home") { el.innerHTML = head + `<div id="nat-home">${skelHtml("Loading your campaigns...", 2)}</div>`; loadNatHome(); }
   if (tab === "NatCampaigns") { el.innerHTML = head + `<div id="nat-campaigns">${skelHtml("Loading your campaigns...", 2)}</div>`; loadNatCampaigns(); }
   if (tab === "NatNew") { el.innerHTML = head + natComposerHtml(null); natPreviewRefresh187(); }
   if (tab === "NatDiscover") { el.innerHTML = head + `<div id="nat-discover">${skelHtml("Loading creators...", 2)}</div>`; loadNatDiscover(); }
@@ -52785,7 +48342,7 @@ async function loadNatHome() {
     const d = await api("GET", "/national/me");
     const a = d.account;
     const founding = a.accessState !== "active";
-    // Build -187 (scope additions 3 + 4): Maggie's queue on this
+    // Build -187 (scope additions 3 + 4): Sig's queue on this
     // home is built from THIS side's record only — brand profile,
     // verification, first draft — so her brief and Next steps on
     // a national business side can never carry another side's
@@ -52793,7 +48350,7 @@ async function loadNatHome() {
     const nq = [];
     if (!(a.brandAbout || a.logoUrl)) nq.push({ text: "Finish your brand profile. Creators check your logo, your website and what your brand is about before they raise a hand.", btn: "Open brand profile", act: () => go("dashboard", "NatBrand") });
     if (!a.verified) nq.push({ text: "Brand verification is done by a person on the Magpie team, who checks your website and your store by hand. The Verified by Magpie mark is what creators look for.", btn: "See my brand profile", act: () => go("dashboard", "NatBrand") });
-    if (!d.counts.campaigns) nq.push({ text: "Write your first campaign draft. It takes a few minutes, and Maggie can draft the words with you in the composer.", btn: "Start a campaign", act: () => go("dashboard", "NatNew") });
+    if (!d.counts.campaigns) nq.push({ text: "Write your first campaign draft. It takes a few minutes, and you draft the words right in the composer.", btn: "Start a campaign", act: () => go("dashboard", "NatNew") });
     state.sigQueue = nq;
     state.sigQueueLinks = [];
     state.sigQueueCount = nq.length;
@@ -52818,7 +48375,6 @@ async function loadNatHome() {
             ${d.counts.draft ? `<p class="small muted" style="margin:2px 0 0">${natNoun(d.counts.draft, "draft")} waiting in Campaigns.</p>` : ""}`}
       </div>
       ${(d.campaigns || []).map((c) => natCampaignRowHtml(c)).join("")}`;
-    loadSigTopNudges();
   } catch (e) { host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
 }
 async function loadNatCampaigns() {
@@ -52863,7 +48419,6 @@ function natComposerHtml(c) {
   return `<form class="camp-form189" onsubmit="return natSaveCampaign(event, ${c ? `'${c.id}'` : "null"})">
     <h3 style="margin:14px 0 4px">${c ? "Edit campaign" : "New campaign"}</h3>
     <p class="small muted" style="margin:0 0 10px">Creators see this exactly as you write it. Say the thing itself: "2 products of your choice, free" lands better than any category word.</p>
-    ${natMaggieCard187()}
     <label class="nfld178"><span>Headline, in plain words</span><input id="nc-title" value="${esc((c && c.title) || "")}" placeholder="For example: Try our best seller, free" oninput="natPreviewRefresh187()"><span class="small muted">The first line creators read. Name the thing, not the category.</span></label>
     <label class="nfld178"><span>What the creator gets</span><input id="nc-get" value="${esc((c && c.whatYouGet) || "")}" placeholder="For example: 2 products of your choice, free" oninput="natPreviewRefresh187()"><span class="small muted">State it as a thing a person receives, with the count.</span></label>
     <label class="nfld178"><span>What you ask for, in one line</span><input id="nc-ask" value="${esc((c && c.whatWeAsk) || "")}" placeholder="Post 1 video and 1 story about your honest experience, and tag the brand" oninput="natPreviewRefresh187()"><span class="small muted">One line: the posts you want and the tag.</span></label>
@@ -52887,66 +48442,6 @@ function natComposerHtml(c) {
   </div>`;
 }
 
-// Build -187 (scope additions 4 + 5): Maggie inside the national
-// composer. The entry is always visible, whatever the account
-// state; her draft fills EMPTY fields only and never overwrites
-// typed work without an explicit yes, and Ask Maggie opens her
-// with the current draft riding in her context (sigCtx carries
-// state.sigCampaignCtx187). When the account cannot publish yet
-// she says what unlocks it instead of vanishing.
-function natMaggieCard187() {
-  const u = state.user || {};
-  const founding = isFoundingBusiness(u);
-  return `<section class="wcard" style="margin:0 0 14px">
-    <div style="display:flex;gap:12px;align-items:center">${sigAvatarHtml("greet")}<div><p class="ui-kicker" style="margin:0">Draft this with Maggie</p><h3 style="margin:2px 0 0">Maggie can write the first draft</h3></div></div>
-    <p class="small muted" style="margin:10px 0 0">She drafts the headline, what creators get and what you ask, from your brand profile. She fills empty fields only: anything you have already typed stays yours unless you tell her to replace it.</p>
-    ${founding ? `<p class="small" style="margin:8px 0 0">Your account is not active yet, so this saves as a draft. A campaign can go out once your brand is verified and Magpie activates your account.</p>` : ""}
-    <div class="cta-row" style="justify-content:flex-start;margin-top:12px">
-      <button class="btn" type="button" onclick="return natMaggieDraft187()">Draft the words with Maggie</button>
-      <button class="btn ghost" type="button" onclick="return natAskMaggie187()">Ask Maggie</button>
-    </div>
-    <p class="small" id="nat-maggie-note187" style="margin:10px 0 0"></p>
-  </section>`;
-}
-function natMaggieWords187() {
-  const bz = (state.user && state.user.business) || {};
-  const brand = bz.brandName || bz.businessName || "our products";
-  const about = (bz.brandAbout || bz.about || "").trim();
-  const thing = about ? about.split(/[.!]/)[0].slice(0, 60).trim() : "";
-  return {
-    title: thing ? `Try ${thing.charAt(0).toLowerCase()}${thing.slice(1)}, free` : `Try ${brand}, free`,
-    whatYouGet: "A free product package from " + brand + ", yours to keep",
-    whatWeAsk: "Post 1 video and 1 story about your honest experience, and tag " + brand,
-    picksCount: 10,
-  };
-}
-function natMaggieDraft187() {
-  const w = natMaggieWords187();
-  const note = document.getElementById("nat-maggie-note187");
-  const fields = [["nc-title", w.title], ["nc-get", w.whatYouGet], ["nc-ask", w.whatWeAsk]];
-  const filled = [];
-  const kept = [];
-  for (const [id, val] of fields) {
-    const el = document.getElementById(id);
-    if (!el) continue;
-    if (el.value.trim()) kept.push(el.previousElementSibling ? id : id);
-    else { el.value = val; filled.push(id); }
-  }
-  const picks = document.getElementById("nc-picks");
-  if (picks && !picks.value) { picks.value = w.picksCount; filled.push("nc-picks"); }
-  natPreviewRefresh187();
-  if (note) {
-    if (!kept.length) note.textContent = "Maggie drafted the words below from your brand profile. Change anything before you save.";
-    else if (!filled.length) note.textContent = "Every field already has your words, so Maggie changed nothing. Clear a field and tap again, and she will draft just that one.";
-    else note.textContent = "Maggie filled the empty fields and left your typed words alone.";
-  }
-  return false;
-}
-function natAskMaggie187() {
-  const g = (id) => { const el = document.getElementById(id); return el ? el.value : ""; };
-  state.sigCampaignCtx187 = { scope: "national", title: g("nc-title"), whatYouGet: g("nc-get"), whatWeAsk: g("nc-ask"), picksCount: g("nc-picks") };
-  return sigBarGo137();
-}
 // The live preview renders through nationalCampaignCardHtml,
 // the exact card creators get, fed a draft-shaped campaign.
 function natPreviewCampaign187() {
