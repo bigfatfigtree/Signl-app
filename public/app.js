@@ -35186,14 +35186,17 @@ let msgFolder = "all";
 function msgSetMode(v) { msgMode = v; renderThreadList(); return false; }
 function msgSetQ(v) { msgQ = v; renderThreadList(true); return false; }
 // Conversation avatar (Jeff, 2026-11-07): show who is sending —
-// a business's lead photo/logo, a creator's profile photo, or
-// Sig's curious tile for Magpie team threads. The initial
-// tile sits underneath, so a missing or failed photo still
-// shows a clean brand initial, never a broken icon.
+// a business's lead photo/logo, or a creator's profile photo.
+// Magpie team (platform) threads carry no photo: since the
+// persona removal (Build -440) they fall back to the initial
+// tile underneath, so a missing or failed photo still shows
+// a clean brand initial, never a broken icon. (Build -446:
+// the last MAGGIE_CHAR reference lived here and crashed the
+// whole Conversations list for anyone with a platform thread.)
 function threadAvatarHtml(t, lg) {
   const name = (t && (t.otherBusinessName || t.otherName)) || "Magpie";
   const initial = esc((name.trim().charAt(0) || "M").toUpperCase());
-  const src = t && t.platform ? `${MAGGIE_CHAR}/curious.jpg` : (t && t.otherPhotoUrl) || "";
+  const src = (t && !t.platform && t.otherPhotoUrl) || "";
   return `<span class="thread-avwrap${lg ? " lg" : ""}"><span class="thread-av init" aria-hidden="true">${initial}</span>${src ? `<img class="thread-av" src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}${t && t.unread && !lg ? `<span class="thread-dot av" title="Unread"></span>` : ""}</span>`;
 }
 function threadItemsHtml() {
