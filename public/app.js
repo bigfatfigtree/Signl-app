@@ -32,6 +32,7 @@ const state = {
   neighbor: null, // Build -156: my live local followers view (GET /neighbor/me or claim-complete)
   bizPrefill: null, // business-wave prefill: sanitized ?biz=&market=&category=
   publicHandle: null, // set when the URL is /c/<handle>
+  kitHandle: null, // set when the URL is /kit/<handle> (personal share kit, Build -448)
   resetToken: "", // password reset token from a /?reset= email link
   googlePrefill: null, // Build -123: { token, name, email } from a Continue with Google apply return (/?googlelink=), persisted in localStorage like ref/src
   googleNotice: "", // Build -123: one-shot plain-words outcome of a Google return (/?google=), shown on the sign-in screen
@@ -10131,6 +10132,7 @@ async function render() {
   document.body.classList.toggle("shop-takeover",
     !!state.user && state.user.role === "creator" && state.tab === "Find Offers");
   if (state.view === "public-profile") return renderPublicProfile();
+  if (state.view === "share-kit") return renderShareKit();
   if (state.view === "public-proof") return renderPublicProof();
   // Build -178: the national campaign page + the brand profile a
   // creator opens from a campaign card.
@@ -45228,6 +45230,18 @@ function previewDashboardHtml(d) {
       state.publicHandle = h.trim().replace(/^@/, "").slice(0, 40) || h;
       state.view = "public-profile";
     }
+    // A personal share kit URL (/kit/<handle>) wins the same way
+    // the public profile does (Build -448): the December email's
+    // one button lands here, already personal, no login wall. The
+    // page shows that creator's ready-made Share Card and captions
+    // carrying their tracked referral link.
+    const kitMatch = location.pathname.match(/^\/kit\/([^/]+)\/?$/);
+    if (kitMatch) {
+      let h = kitMatch[1];
+      try { h = decodeURIComponent(h); } catch (e) { /* keep raw */ }
+      state.kitHandle = h.trim().replace(/^@/, "").slice(0, 40) || h;
+      state.view = "share-kit";
+    }
     // A register card link (/redeem/<staff code>) opens the staff
     // screen pre-identified to that business, whatever else the
     // URL carried. The PIN is still asked every shift.
@@ -51721,3 +51735,240 @@ window.__sc437 = {
   state: () => sc437S,
   facts: () => sc437D,
 };
+
+/* ---------- Personal Share Kit (/kit/<handle>), Build -448 ----------
+   The December creator email's one button lands here: a personal
+   page per creator with their Share Card ready (Feed + Story) and
+   three captions that already carry their tracked referral link
+   (https://app.magpielocal.com/?ref=<handle>, the existing
+   inviteUrlFor format; signup stores referredBy and
+   referralCounts() credits the referrer by name, recognition
+   only, no cash anywhere). The view reuses the sc437 card engine
+   read-only: preview + canvas export + share, NEVER sc437Persist.
+   Facts come from the public /api/c/<handle> payload, so the page
+   renders the same logged out as the public profile does; when
+   the signed-in visitor IS this creator, their real editor facts
+   (founding number included) and saved design take over once the
+   creator-tools payload lands. */
+const KIT448_CAPTION_BUILDERS = [
+  (link) => `I joined Magpie early, before most people had even heard of it. It is where local businesses find and book creators for honest posts, and founding creators join free. If you post about where you live, come join me: ${link}`,
+  (link) => `I am a founding creator on Magpie, and I got in before my city opens. It is where businesses in your city go to book creators for real posts, and being early matters. Claim your spot here: ${link}`,
+  (link) => `Why I joined Magpie: I want the businesses where I live to find me first. I joined early, I am a founding creator, and it is free for creators. Join me here: ${link}`,
+];
+let kit448Caps = [];
+let kit448FitBound = false;
+
+function kit448Facts(p) {
+  const total = totalAudienceOf(p) || 0;
+  const pct = (typeof p.localAudiencePct === "number") ? p.localAudiencePct : null;
+  const reach = (total > 0 && pct != null) ? Math.round(total * pct / 100) : null;
+  const name = String(p.name || "").trim();
+  // The /api/c/ JSON route answers the book-me payload: its stack
+  // rides `channels` ({platform, followers}); the server-rendered
+  // payload calls it `audienceStack` ({platform, count}). Read both.
+  const stackSrc = (Array.isArray(p.audienceStack) && p.audienceStack.length)
+    ? p.audienceStack
+    : (Array.isArray(p.channels) ? p.channels : []);
+  const stackKeys = stackSrc
+    .filter((e) => e && (e.count > 0 || e.followers > 0))
+    .map((e) => e.platform)
+    .filter((k) => COUNT_PLATFORM_KEYS_CLIENT.includes(k));
+  return {
+    name: name || "Magpie creator",
+    first: name.split(/\s+/)[0] || "You",
+    handle: String(p.handle || "").replace(/^@/, ""),
+    city: p.city || p.market || "",
+    photo: p.photoUrl || "",
+    total, pct, reach,
+    founding: null, // the exact number is never public; the owner upgrade below fills it in for the owner only
+    profileUrl: p.handle ? `https://app.magpielocal.com/c/${encodeURIComponent(p.handle)}` : "",
+    stackKeys,
+    nicheDefault: (Array.isArray(p.categories) && p.categories[0]) || "",
+    initials: (name || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase(),
+  };
+}
+
+function kit448PreloadPhoto() {
+  if (!sc437D || !sc437D.photo || sc437D.photoW) return;
+  const pSrc = sc437D.photo, pim = new Image();
+  pim.onload = () => {
+    if (sc437D && sc437D.photo === pSrc) { sc437D.photoW = pim.naturalWidth; sc437D.photoH = pim.naturalHeight; kit448Previews(); }
+  };
+  pim.src = pSrc;
+}
+
+function kit448Fit() {
+  for (const fmt of ["feed", "story"]) {
+    const stage = document.getElementById("kit-stage-" + fmt), wrap = document.getElementById("kit-canvas-" + fmt);
+    if (!stage || !wrap) continue;
+    const card = wrap.firstElementChild; if (!card) continue;
+    const H = fmt === "story" ? 1920 : 1350;
+    const w = stage.clientWidth || 360;
+    const scale = w / 1080;
+    card.style.width = "1080px"; card.style.height = H + "px";
+    wrap.style.width = "1080px"; wrap.style.height = H + "px";
+    wrap.style.transform = `scale(${scale})`;
+    stage.style.height = (H * scale) + "px";
+  }
+}
+
+function kit448Previews() {
+  if (!sc437S || !sc437D) return;
+  const prev = sc437S.format;
+  for (const fmt of ["feed", "story"]) {
+    const wrap = document.getElementById("kit-canvas-" + fmt);
+    if (!wrap) continue;
+    sc437S.format = fmt;
+    wrap.innerHTML = sc437CardHtml();
+  }
+  sc437S.format = prev;
+  kit448Fit();
+}
+
+function kit448Render(p) {
+  const d = sc437D;
+  const link = `https://app.magpielocal.com/?ref=${encodeURIComponent(d.handle)}`;
+  kit448Caps = KIT448_CAPTION_BUILDERS.map((fn) => fn(link));
+  // A record with no name yet carries its handle as the payload
+  // name (the server's own fallback); greet by name only when
+  // there is a real one.
+  const greet = d.name && d.name.toLowerCase() !== d.handle.toLowerCase() ? `, ${esc(d.first)}` : "";
+  document.title = `Your share kit${greet} | Magpie`;
+  app.innerHTML = `
+  <main class="kit448">
+    <header class="kit448-head">
+      <img class="kit448-logo" src="/assets/logo.png" alt="Magpie">
+      <h1>Your share kit${greet}</h1>
+      <p>Your card is ready. Post it anywhere. Every signup that comes through your link is credited to you by name.</p>
+    </header>
+    <section class="kit448-card">
+      <h2>Your card, Feed size</h2>
+      <p class="kit448-note">For Instagram and Facebook posts, 1080 x 1350.</p>
+      <div class="kit448-stage" id="kit-stage-feed"><div class="kit448-canvas" id="kit-canvas-feed"></div></div>
+      <div class="kit448-btnrow">
+        <button type="button" class="btn" onclick="kit448Download('feed')">Download Feed PNG</button>
+        <button type="button" class="btn ghost" onclick="kit448Share('feed')">Share</button>
+      </div>
+    </section>
+    <section class="kit448-card">
+      <h2>Your card, Story size</h2>
+      <p class="kit448-note">For stories, 1080 x 1920.</p>
+      <div class="kit448-stage" id="kit-stage-story"><div class="kit448-canvas" id="kit-canvas-story"></div></div>
+      <div class="kit448-btnrow">
+        <button type="button" class="btn" onclick="kit448Download('story')">Download Story PNG</button>
+        <button type="button" class="btn ghost" onclick="kit448Share('story')">Share</button>
+      </div>
+    </section>
+    <section class="kit448-card">
+      <h2>Words to go with it</h2>
+      <p class="kit448-note">Copy one, paste it with your card. Your link is already in it.</p>
+      ${kit448Caps.map((txt, i) => `<div class="kit448-cap"><p>${esc(txt)}</p><button type="button" class="btn ghost" id="kit-copy-${i}" onclick="kit448Copy(${i})">Copy caption</button></div>`).join("")}
+    </section>
+    <p class="kit448-fine">Free for creators. Credit is by name in the app.</p>
+    <p class="kit448-fine"><a href="/c/${encodeURIComponent(d.handle)}">See your public page</a></p>
+  </main>`;
+  kit448Previews();
+  if (!kit448FitBound) { kit448FitBound = true; window.addEventListener("resize", () => kit448Fit()); }
+}
+
+async function renderShareKit() {
+  document.body.classList.toggle("k357-public", !state.user);
+  const handle = state.kitHandle || "";
+  app.innerHTML = `<section class="panel center" style="max-width:560px;margin:40px auto"><p class="muted">Loading your share kit...</p></section>`;
+  let p = null;
+  try {
+    const data = await api("GET", "/c/" + encodeURIComponent(handle));
+    p = data.profile;
+  } catch (e) { p = null; }
+  if (!p) {
+    document.title = "Share kit not found | Magpie";
+    app.innerHTML = `
+    <section class="panel center" style="max-width:560px;margin:40px auto">
+      <h2>This share kit is not live</h2>
+      <p class="muted">There is no public Magpie page at this link, so there is no kit to show. The creator may not have turned their page on, may still be in review, or the link may be wrong.</p>
+      <div class="cta-row" style="justify-content:center">
+        ${state.user ? `<a class="btn" href="#" onclick="return go('dashboard')">Back to my dashboard</a>` : `<a class="btn" href="#" onclick="return go('join-creator')">Become a Founding Creator</a>`}
+      </div>
+    </section>`;
+    return;
+  }
+  sc437D = kit448Facts(p);
+  sc437S = sc437Defaults(sc437D);
+  kit448Render(p);
+  kit448PreloadPhoto();
+  // Owner upgrade: the signed-in visitor IS this creator, so swap
+  // in their real editor facts (founding number included) and
+  // their saved design once the creator-tools payload lands. The
+  // public page above is already complete without it.
+  const myHandle = state.user && state.user.role === "creator"
+    ? String(((state.user.creator || {}).handle || "")).replace(/^@/, "").toLowerCase() : "";
+  if (myHandle && myHandle === String(p.handle || "").replace(/^@/, "").toLowerCase()) {
+    loadCreatorTools434().then(() => {
+      if (state.view !== "share-kit" || !ctP434().shareCard) return;
+      sc437D = sc437Facts();
+      const dfl = sc437Defaults(sc437D);
+      let saved = (ctP434().shareCard && ctP434().shareCard.settings) || null;
+      if (!saved) { try { saved = JSON.parse(localStorage.getItem("sc437:" + ((state.user || {}).id || "")) || "null"); } catch (e) { saved = null; } }
+      sc437S = Object.assign(dfl, saved || {});
+      sc437S.show = Object.assign({}, dfl.show, (saved && saved.show) || {});
+      if (!Array.isArray(sc437S.platforms) || !sc437S.platforms.length) sc437S.platforms = dfl.platforms;
+      sc437S.platforms = sc437S.platforms.filter((k) => COUNT_PLATFORM_KEYS_CLIENT.includes(k));
+      if (!sc437S.platforms.length) sc437S.platforms = ["instagram"];
+      kit448Previews();
+      kit448PreloadPhoto();
+    }).catch(() => { /* the public kit above stands */ });
+  }
+}
+
+async function kit448Download(format) {
+  try {
+    const blob = await sc437CanvasBlob(format);
+    if (!blob) { sc437Toast("That photo would not export. Try again in a moment."); return; }
+    sc437SaveBlob(blob, `magpie-share-card-${format}.png`);
+    sc437Toast(`Saved your ${format === "story" ? "Story" : "Feed"} card, 1080px PNG.`);
+  } catch (e) {
+    sc437Toast("Export hit a snag with that photo. Try again in a moment.");
+  }
+}
+
+async function kit448Share(format) {
+  try {
+    const blob = await sc437CanvasBlob(format);
+    if (blob && navigator.canShare) {
+      const file = new File([blob], `magpie-share-card-${format}.png`, { type: "image/png" });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });
+        sc437Toast("Shared. Looking sharp.");
+        return;
+      }
+    }
+    if (blob) {
+      sc437SaveBlob(blob, `magpie-share-card-${format}.png`);
+      sc437Toast("Saved the PNG. Post it from your downloads.");
+    }
+  } catch (e) {
+    if (e && e.name === "AbortError") return;
+    sc437Toast("That share did not go through. The Download button always works.");
+  }
+}
+
+function kit448Copy(i) {
+  const txt = kit448Caps[i] || "";
+  if (!txt) return;
+  const done = () => {
+    const b = document.getElementById("kit-copy-" + i);
+    if (b) { const old = b.textContent; b.textContent = "Copied"; setTimeout(() => { b.textContent = old; }, 2200); }
+    sc437Toast("Caption copied. Your link is in it.");
+  };
+  const fallback = () => {
+    const ta = document.createElement("textarea");
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+    if (ok) done(); else sc437Toast("Copy did not work here. Your link: " + txt);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(fallback);
+  else fallback();
+}
+window.__kit448 = { captions: () => kit448Caps, download: kit448Download, share: kit448Share };

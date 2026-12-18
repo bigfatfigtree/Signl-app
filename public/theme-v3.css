@@ -4391,6 +4391,23 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
 .sc437-stage{position:relative;width:100%;margin:0 auto;border-radius:14px;overflow:hidden;background:radial-gradient(rgba(140,180,255,.13) 1.5px, transparent 1.6px);background-size:14px 14px;background-color:#050f26;border:1px solid #1d3a75;box-shadow:inset 0 0 60px rgba(0,0,0,.5);}
 .sc437-canvas{position:absolute;top:0;left:0;transform-origin:top left;box-shadow:0 30px 60px rgba(0,0,0,.5);}
 .sc437-stagenote{margin-top:10px;font-size:12px;color:#64748b;font-weight:600;text-align:center;line-height:1.5;}
+/* Personal Share Kit (/kit/<handle>), Build -448: the creator's card ready-made plus captions. */
+.kit448{max-width:560px;margin:0 auto;padding:28px 18px 60px;}
+.kit448-head{text-align:center;margin-bottom:26px;}
+.kit448-logo{height:44px;width:auto;margin:0 auto 14px;display:block;}
+.kit448-head h1{font-size:30px;line-height:1.15;margin:0 0 8px;color:#0b1e42;}
+.kit448-head p{color:#475569;margin:0 auto;max-width:430px;line-height:1.55;}
+.kit448-card{background:#fff;border:1px solid #dbe4f0;border-radius:16px;padding:20px;margin-bottom:20px;box-shadow:0 10px 30px rgba(4,18,46,.08);}
+.kit448-card h2{margin:0 0 4px;font-size:20px;color:#0b1e42;}
+.kit448-note{color:#64748b;font-size:13.5px;margin:0 0 14px;}
+.kit448-stage{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#050f26;}
+.kit448-canvas{position:absolute;top:0;left:0;transform-origin:top left;}
+.kit448-btnrow{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;}
+.kit448-cap{border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:12px;}
+.kit448-cap:last-child{margin-bottom:0;}
+.kit448-cap p{margin:0 0 10px;line-height:1.55;color:#1e293b;font-size:15px;overflow-wrap:break-word;}
+.kit448-fine{text-align:center;color:#64748b;font-size:13px;margin:6px 0;}
+.kit448-fine a{color:#0b5fff;}
 .sc437-sec{margin-bottom:24px;}
 .sc437-sec>h3{font-size:11.5px;font-weight:800;letter-spacing:3px;color:#0284c7;margin:0 0 12px;display:flex;align-items:center;gap:12px;}
 .sc437-sec>h3::after{content:'';flex:1;height:1px;background:#e2e8f0;}
