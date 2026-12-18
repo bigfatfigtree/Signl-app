@@ -1689,20 +1689,25 @@ div.deal-terms p:last-child { margin-bottom: 6px; }
    paragraphs, and a fixed flex column squeezed them. */
 .tgl-row { display: block; font-weight: 500; cursor: pointer; margin: 0; }
 .tgl-row input.sw { float: left; margin: 2px 12px 6px 0; }
+/* State language (Build -451 fix, Jeff 2026-12-18: "How do you know
+   which way is on or off"): ON wears the brand blue-to-green gradient
+   with the knob pushed right and bright white; OFF is flat neutral
+   grey with the knob left and dulled. Color + position + brightness
+   all carry the state, so it reads at a glance with no label. */
 input.sw {
   appearance: none; -webkit-appearance: none;
   width: 52px; height: 30px; flex: none; padding: 0;
-  border: none; border-radius: 999px; background: #D9E9DE;
+  border: none; border-radius: 999px; background: #C2C9CF;
   position: relative; cursor: pointer; transition: background .15s ease;
 }
 input.sw::after {
   content: ""; position: absolute; top: 3px; left: 3px;
-  width: 24px; height: 24px; border-radius: 50%; background: #fff;
+  width: 24px; height: 24px; border-radius: 50%; background: #E8ECEE;
   box-shadow: 0 1px 3px rgba(0,0,0,.25);
   transition: left .15s ease, background .15s ease;
 }
-input.sw:checked { background: var(--black); }
-input.sw:checked::after { left: 25px; background: var(--mint); }
+input.sw:checked { background: linear-gradient(100deg,#185BFF,#00B67A); }
+input.sw:checked::after { left: 25px; background: #fff; }
 input.sw:focus-visible { outline: 2px solid var(--mint-deep); outline-offset: 2px; }
 
 /* ---------- steppers (bound to the same number input) ---------- */
