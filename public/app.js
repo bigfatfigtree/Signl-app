@@ -6654,6 +6654,7 @@ function renderSettingsTab() {
   ${gsSettingsPanel432()}
   ${notificationPrefsHtml(u)}
   ${emailPrefsPanelHtml(u)}
+  ${pushPrefsPanelHtml(u)}
   <div class="panel mt">
     <h3>Payout details</h3>
     <p class="small muted">Paid bookings record your rate in the app: booked at your rate, you keep 97%. Payment lands within 48 hours after you complete the booking, once your payout details are set up.</p>
@@ -6662,6 +6663,7 @@ function renderSettingsTab() {
     loadAlertPrefs();
     loadStandingTerms();
     loadEmailPrefs();
+    loadPushPrefs();
     return;
   }
   const rl = u.business.reviewLinks || {};
@@ -6714,9 +6716,11 @@ function renderSettingsTab() {
   </div>
   ${notificationPrefsHtml(u)}
   ${emailPrefsPanelHtml(u)}
+  ${pushPrefsPanelHtml(u)}
   ${accountHtml(u)}`;
   loadStaffSettings();
   loadEmailPrefs();
+  loadPushPrefs();
 }
 
 // Notifications: ONE consolidated screen (Build -132, merging
@@ -6992,6 +6996,144 @@ async function claimEmailPrefsToken451() {
   } catch (e) { /* a stale link still lands on the section; the choices there are live */ }
   loadEmailPrefs();
   setTimeout(() => { const el = document.getElementById("email-prefs-panel"); if (el) el.scrollIntoView({ block: "start" }); }, 80);
+}
+
+// ---------- Notification preference center (Build -452) ----------
+// The push mirror of the email preference center above: the
+// person's own category switches for PUSH notifications, stored
+// server-side on their record (user.pushPrefs, a separate record
+// from emailPrefs) and honored at send time by the one push
+// funnel. Everything is ON by default. Messages always arrive
+// in the app; the Messages switch governs only the push alert
+// about a new message, the same way the emailMessages switch
+// governs the alert email. Account pushes (account status, team
+// seats, staff codes) always send and are not switches.
+//
+// OS HONESTY: if push permission is off at the phone or browser
+// level, no switch here can work. The panel reads that state
+// (the same detection chain the push reminder cards use) and
+// says so in plain words, with the switches shown ineffective,
+// instead of pretending a choice took effect.
+function pushPrefsPanelHtml(u) {
+  return `
+  <div class="panel mt" id="push-prefs-panel">
+    <h3>Notifications</h3>
+    <div id="push-prefs-body"><p class="small muted">Loading your notification choices…</p></div>
+  </div>`;
+}
+
+// The OS-level push permission on THIS device, read the same
+// way refreshPushCards226 reads it: the native bridge first,
+// Capacitor next, the web Notification API last. Answers
+// "granted", "denied", "default" (not asked yet) or "unknown".
+function pushPermState452(done) {
+  try {
+    if (window.MagpieNative && window.MagpieNative.isNative && typeof window.MagpieNative.getPushPermission === "function") {
+      window.MagpieNative.getPushPermission().then((p) => done(p || "unknown")).catch(() => done("unknown"));
+      return;
+    }
+    const capPush = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
+    if (window.MagpieNative && window.MagpieNative.isNative && capPush && typeof capPush.checkPermissions === "function") {
+      capPush.checkPermissions().then((res) => done(res && res.receive ? res.receive : "unknown")).catch(() => done("unknown"));
+      return;
+    }
+  } catch (e) { /* fall through to the web permission */ }
+  try { if (typeof Notification !== "undefined") { done(Notification.permission); return; } } catch (e) { /* no permission API */ }
+  done("unknown");
+}
+function pushPermIsNative452() {
+  try { return !!(window.MagpieNative && window.MagpieNative.isNative); } catch (e) { return false; }
+}
+
+function renderPushPrefsBody() {
+  const box = document.getElementById("push-prefs-body");
+  if (!box || !state.user) return;
+  const u = state.user;
+  const p = u.pushPrefs || {};
+  const on = (v) => (v === false ? "" : " checked");
+  const oppLabel = u.role === "business" ? "New creators in your market" : "Opportunities near you";
+  box.innerHTML = `
+    <p class="small muted">Choose which notifications Magpie sends to your phone. Everything is on unless you turn it off. Messages always arrive in the app; the Messages switch is only about the alert. Account notifications (your account status, team seats, staff codes) always send while your account is active.</p>
+    <div id="pp-os-note"></div>
+    <div id="pp-switches">
+    <label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw pp-sw" id="pp-booking"${on(p.booking)} onchange="pushPrefsBookingWarn()"><span>Booking notifications</span></label>
+    <p class="small" id="pp-booking-warn" style="display:${p.booking === false ? "block" : "none"};margin:0 0 6px"><span class="badge info">Heads up</span> With booking notifications off, you will miss booking alerts: requests, changes and payout notices will not ping your phone.</p>
+    <label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw pp-sw" id="pp-opportunities"${on(p.opportunities)}><span>${oppLabel}</span></label>
+    <label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw pp-sw" id="pp-messages"${on(p.messages)}><span>Messages</span></label>
+    <label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw pp-sw" id="pp-news"${on(p.news)}><span>News and updates</span></label>
+    <label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw pp-sw" id="pp-tips"${on(p.tips)}><span>Tips</span></label>
+    <label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw pp-sw" id="pp-community"${on(p.community)}><span>Community and events</span></label>
+    </div>
+    <div style="margin-top:10px"><button class="btn" id="pp-save" onclick="savePushPrefs()">Save notification preferences</button> <span id="pp-ok" class="saved"></span></div>`;
+  pushPermState452((perm) => {
+    const note = document.getElementById("pp-os-note");
+    const wrap = document.getElementById("pp-switches");
+    const save = document.getElementById("pp-save");
+    if (!note) return;
+    if (perm === "denied") {
+      note.innerHTML = pushPermIsNative452()
+        ? `<p class="small" style="margin:8px 0"><span class="badge info">Heads up</span> Notifications are off in your phone settings, so these switches cannot work yet. To turn them on: open Settings, tap Magpie, tap Notifications, and turn on Allow Notifications.</p>`
+        : `<p class="small" style="margin:8px 0"><span class="badge info">Heads up</span> Notifications are blocked in your browser settings for this site, so these switches cannot work yet. To turn them on: open your browser's site settings for Magpie and set Notifications to Allow.</p>`;
+      if (wrap) { wrap.style.opacity = "0.55"; wrap.querySelectorAll(".pp-sw").forEach((sw) => { sw.disabled = true; }); }
+      if (save) save.disabled = true;
+    } else if (perm === "default") {
+      note.innerHTML = `<p class="small" style="margin:8px 0"><span class="badge info">Heads up</span> Notifications are not turned on for Magpie on this device yet. <button class="btn small-btn" type="button" onclick="return requestPushPerm452()">Turn on notifications</button></p>`;
+    }
+  });
+}
+
+function pushPrefsBookingWarn() {
+  const sw = document.getElementById("pp-booking");
+  const warn = document.getElementById("pp-booking-warn");
+  if (sw && warn) warn.style.display = sw.checked ? "none" : "block";
+  return true;
+}
+
+function requestPushPerm452() {
+  const finish = () => setTimeout(() => renderPushPrefsBody(), 700);
+  try {
+    if (window.MagpieNative && typeof window.MagpieNative.requestPush === "function") { window.MagpieNative.requestPush(); finish(); return false; }
+    if (window.MagpieNative && typeof window.MagpieNative.initPush === "function") { window.MagpieNative.initPush(); finish(); return false; }
+  } catch (e) { /* fall through to the web prompt */ }
+  try {
+    if (typeof Notification !== "undefined" && Notification.requestPermission) {
+      const p = Notification.requestPermission();
+      if (p && p.then) p.then(finish).catch(() => {}); else finish();
+      return false;
+    }
+  } catch (e) { /* nothing to request on this surface */ }
+  finish();
+  return false;
+}
+
+async function loadPushPrefs() {
+  const box = document.getElementById("push-prefs-body");
+  if (!box) return;
+  try {
+    const data = await api("GET", "/me/push-prefs");
+    if (state.user) state.user.pushPrefs = data.pushPrefs;
+  } catch (e) { /* the record's own state already painted below */ }
+  renderPushPrefsBody();
+}
+
+async function savePushPrefs() {
+  const ok = document.getElementById("pp-ok");
+  try {
+    const data = await api("PATCH", "/me/push-prefs", {
+      booking: !!document.getElementById("pp-booking").checked,
+      opportunities: !!document.getElementById("pp-opportunities").checked,
+      messages: !!document.getElementById("pp-messages").checked,
+      news: !!document.getElementById("pp-news").checked,
+      tips: !!document.getElementById("pp-tips").checked,
+      community: !!document.getElementById("pp-community").checked,
+    });
+    if (state.user) state.user.pushPrefs = data.pushPrefs;
+    renderPushPrefsBody();
+    const ok2 = document.getElementById("pp-ok");
+    if (ok2) ok2.textContent = "Saved. Magpie notifications follow these choices from now on.";
+  } catch (err) {
+    if (ok) ok.textContent = err.message;
+  }
 }
 
 // UK privacy wording (Build -109, item 20): the SAME words as

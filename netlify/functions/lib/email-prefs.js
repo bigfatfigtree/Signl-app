@@ -248,18 +248,24 @@ function normalizePrefsInput(input) {
   return out;
 }
 
-// ---------- the per-person change trail ----------
-// Every change to a person's choices leaves an entry on their
-// own record (user.emailPrefsLog), so an admin can answer, for
-// any person: what are their email settings, and when did they
-// last change them? Each entry names the source and carries one
-// {category, from, to} per category that actually flipped —
-// a save that changes nothing writes no entry. The log is
-// capped at the newest 50 entries. Forced-off holds (above)
-// never write here: they are Jeff's rulings in code, not the
-// person's choices, and the GET response names them separately
-// (forcedOff), so a held-off category is always distinguishable
-// from a self-chosen one.
+// ---------- the per-person change trails (-451 shipped + -452 shared) ----------
+// Jeff's tracking rule (2026-12-18): every preference change is
+// kept track of per person — who changed it, what changed, and
+// when. TWO views of the same facts live on the user record:
+//   1. user.emailPrefsLog (-451, as shipped): one entry per save,
+//      { at, source, changes: [{category, from, to}] }, capped at
+//      the newest 50. This is what GET/PATCH /me/email-prefs
+//      return as `history`, and its source names are the shipped
+//      ones ("settings", "list_unsubscribe_oneclick").
+//   2. user.prefChangeLog (-452): the ONE shared, channel-tagged
+//      trail both channels write, one entry per category flipped:
+//      { channel: "email" | "push", category, from, to, at, by },
+//      capped at the newest 100. Push prefs (lib/push-prefs.js)
+//      write here only; email writes BOTH, so neither view can
+//      drift from the other.
+// Forced-off holds never write to either trail: they are Jeff's
+// rulings in code, not the person's choices, and the GET
+// response names them separately (forcedOff).
 const PREFS_LOG_CAP = 50;
 function recordPrefsChange(user, source, changes, atIso) {
   if (!user || !Array.isArray(changes) || !changes.length) return null;
@@ -275,6 +281,31 @@ function recordPrefsChange(user, source, changes, atIso) {
 function storedCategoryValue(user, category) {
   const stored = (user && user.emailPrefs) || {};
   return stored[category] !== false;
+}
+const PREF_TRAIL_CAP = 100;
+// The -452 shared-trail writer. `by` names the actor ("self" for
+// the person's own settings save; a token or admin path names
+// itself). For the email channel it ALSO appends the -451
+// emailPrefsLog entry (sources mapped back to the shipped
+// names), keeping the shipped history whole.
+function recordPrefChanges(user, channel, before, after, by) {
+  if (!user || typeof user !== "object") return [];
+  const entries = [];
+  for (const c of Object.keys(after || {})) {
+    const from = before ? before[c] : undefined;
+    const to = after[c];
+    if (typeof to !== "boolean") continue;
+    if (from === to) continue;
+    entries.push({ channel: channel === "push" ? "push" : "email", category: c, from: from !== false, to, at: new Date().toISOString(), by: by || "self" });
+  }
+  if (!entries.length) return entries;
+  const log = Array.isArray(user.prefChangeLog) ? user.prefChangeLog : [];
+  user.prefChangeLog = [...log, ...entries].slice(-PREF_TRAIL_CAP);
+  if (entries[0].channel === "email") {
+    const source = by === "one-click unsubscribe link" ? "list_unsubscribe_oneclick" : (by && by !== "self" ? String(by) : "settings");
+    recordPrefsChange(user, source, entries.map((e) => ({ category: e.category, from: e.from, to: e.to })), entries[0].at);
+  }
+  return entries;
 }
 
 // ---------- tokenized links ----------
@@ -350,6 +381,8 @@ module.exports = {
   recordPrefsChange,
   storedCategoryValue,
   PREFS_LOG_CAP,
+  PREF_TRAIL_CAP,
+  recordPrefChanges,
   signPrefsToken,
   verifyPrefsToken,
   prefsPageUrl,

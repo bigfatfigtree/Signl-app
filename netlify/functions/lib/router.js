@@ -3894,6 +3894,7 @@ const ZIP_CENTROIDS = require("./zip-centroids.json");
 const perms138 = require("./permissions");
 const automationsCatalog = require("./automations-catalog");
 const emailPrefsLib = require("./email-prefs");
+const pushPrefsLib = require("./push-prefs");
 const templatesLib = require("./templates");
 const gaLib = require("./analytics-ga");
 
@@ -38671,8 +38672,14 @@ async function route(event) {
     const already = emailPrefsLib.prefsOf(target)[claim.category] === false;
     if (!already) {
       const ts451 = nowIso();
+      const beforeOneclick = emailPrefsLib.prefsOf(target);
       target.emailPrefs = { ...((target && target.emailPrefs) || {}), [claim.category]: false, updatedAt: ts451 };
-      emailPrefsLib.recordPrefsChange(target, "list_unsubscribe_oneclick", [{ category: claim.category, from: true, to: false }], ts451);
+      // Build -453 port: recordPrefChanges writes BOTH trails —
+      // the shared prefChangeLog (actor: the one-click link
+      // itself) and, for the email channel, the shipped
+      // emailPrefsLog entry under its shipped source name
+      // ("list_unsubscribe_oneclick").
+      emailPrefsLib.recordPrefChanges(target, "email", beforeOneclick, { [claim.category]: false }, "one-click unsubscribe link");
       target.updatedAt = ts451;
       await store.set(`user:${target.id}`, target);
     }
@@ -42274,23 +42281,48 @@ async function route(event) {
     if (!user) return err(401, "Sign in required");
     const b = parseBody(event);
     const patch = emailPrefsLib.normalizePrefsInput(b);
-    // The per-person change trail: one {category, from, to} per
-    // category this save actually flips, appended to the record
-    // (lib/email-prefs.js recordPrefsChange) and mirrored into
-    // the event below, so the stored record and the Event Log
-    // tell the same story.
+    // The per-person change trails: recordPrefChanges writes
+    // BOTH the shared prefChangeLog (-452) and, for the email
+    // channel, the shipped emailPrefsLog entry (-451, source
+    // "settings"), so the stored record, the response history
+    // below and the Event Log all tell the same story.
     const ts451 = nowIso();
-    const changes451 = [];
-    for (const c of Object.keys(patch)) {
-      const from = emailPrefsLib.storedCategoryValue(user, c);
-      if (from !== patch[c]) changes451.push({ category: c, from, to: patch[c] });
-    }
+    const beforeEmailPrefs = emailPrefsLib.prefsOf(user);
     user.emailPrefs = { ...((user && user.emailPrefs) || {}), ...patch, updatedAt: ts451 };
-    emailPrefsLib.recordPrefsChange(user, "settings", changes451, ts451);
+    const trailEntries = emailPrefsLib.recordPrefChanges(user, "email", beforeEmailPrefs, patch, "self");
+    const changes451 = trailEntries.map((e) => ({ category: e.category, from: e.from, to: e.to }));
     user.updatedAt = ts451;
     await store.set(`user:${user.id}`, user);
-    await logEvent({ type: "email_prefs_saved", actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: { changed: Object.keys(patch), changes: changes451, emailPrefs: emailPrefsLib.prefsOf(user) } });
+    await logEvent({ type: "email_prefs_saved", actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: { changed: Object.keys(patch), changes: changes451, emailPrefs: emailPrefsLib.prefsOf(user), trail: trailEntries } });
     return json(200, { ok: true, emailPrefs: emailPrefsLib.prefsOf(user), forcedOff: emailPrefsLib.forcedOffCategories(user), updatedAt: ts451, history: Array.isArray(user.emailPrefsLog) ? user.emailPrefsLog : [] });
+  }
+
+  // ---------- push notification preference center (Build -452) ----------
+  // The push mirror of the email preference center above: the
+  // person's own category switches for PUSH notifications,
+  // stored on the user record as pushPrefs — a SEPARATE record
+  // from emailPrefs (the channels are independent) — and read at
+  // send time by the one push funnel (lib/push.js dispatchPush)
+  // through lib/push-prefs.js. Defaults are all ON. The account
+  // bucket (account status, team seats, staff codes) is not a
+  // switch and is never written here. Changes write the shared
+  // per-person change trail (user.prefChangeLog) plus the same
+  // style of event the email save writes.
+  if (method === "GET" && seg[0] === "me" && seg[1] === "push-prefs") {
+    if (!user) return err(401, "Sign in required");
+    return json(200, { ok: true, pushPrefs: pushPrefsLib.prefsOf(user), labels: pushPrefsLib.labelsFor(user.role) });
+  }
+  if (method === "PATCH" && seg[0] === "me" && seg[1] === "push-prefs") {
+    if (!user) return err(401, "Sign in required");
+    const b = parseBody(event);
+    const patch = pushPrefsLib.normalizePrefsInput(b);
+    const beforePushPrefs = pushPrefsLib.prefsOf(user);
+    user.pushPrefs = { ...((user && user.pushPrefs) || {}), ...patch, updatedAt: nowIso() };
+    const trailEntries = emailPrefsLib.recordPrefChanges(user, "push", beforePushPrefs, patch, "self");
+    user.updatedAt = nowIso();
+    await store.set(`user:${user.id}`, user);
+    await logEvent({ type: "push_prefs_saved", actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: { changed: Object.keys(patch), pushPrefs: pushPrefsLib.prefsOf(user), trail: trailEntries } });
+    return json(200, { ok: true, pushPrefs: pushPrefsLib.prefsOf(user) });
   }
   // The footer-link claim: an email's manage-preferences link
   // carries a signed token naming the account and one category.

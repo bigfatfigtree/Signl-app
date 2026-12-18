@@ -33,6 +33,13 @@
 // set (tests drain it with flushPush()), and swallows every
 // error: push is best-effort, the in-app note is the record.
 //
+// PREFERENCE GATE (Build -452): before any send, dispatchPush
+// reads the recipient's pushPrefs (lib/push-prefs.js) and skips
+// — with a logged push_not_sent event — any note whose kind's
+// category the person turned off. This is the ONLY push gate,
+// because this is the only push sender: the notify rail has no
+// push leg, and every in-app note fans out through here.
+//
 // DEAD TOKENS: an FCM UNREGISTERED /
 // registration-token-not-registered answer prunes that device
 // record, so a dead token is asked once, never again.
@@ -46,6 +53,8 @@
 const crypto = require("crypto");
 const store = require("./store");
 const webpush = require("./webpush");
+const pushPrefsLib = require("./push-prefs");
+const { logEvent } = require("./events");
 
 const PROJECT_ID = process.env.FIREBASE_PROJECT_ID || "magpielocal";
 const FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
@@ -160,6 +169,27 @@ function dispatchPush(userId, note) {
   if (!pushConfigured() && !webpush.webPushConfigured()) return; // gated until a credential lands
   const work = (async () => {
     try {
+      // Build -452: the push preference center gates HERE, the
+      // one funnel every push passes (notifyUser in router.js
+      // calls this and nothing else sends push). The in-app
+      // note was already written by the caller and ALWAYS
+      // lands — the inbox is not a preference. Only the push
+      // alert is governed: a note whose kind's category the
+      // person turned off in user.pushPrefs (lib/push-prefs.js)
+      // is skipped, and the skip is logged as a push_not_sent
+      // event with the reason and category named — the same
+      // shape as -451's email skips. The account bucket always
+      // sends. A missing user record (deleted mid-flight)
+      // sends nothing and logs nothing: there is nobody to
+      // notify.
+      const user = await store.get(`user:${userId}`);
+      if (!user) return;
+      if (!pushPrefsLib.kindAllowed(user, note.kind)) {
+        try {
+          await logEvent({ type: "push_not_sent", actorId: null, actorRole: "system", subjectId: userId, market: user.market || null, data: { reason: "pref_category_off", category: pushPrefsLib.kindCategory(note.kind), kind: String(note.kind || "") } });
+        } catch (e) { /* the skip stands even if the log write fails */ }
+        return;
+      }
       const sends = [];
       if (pushConfigured()) {
         const rows = await store.list(`pushdevice:${userId}:`);
