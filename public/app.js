@@ -29467,8 +29467,10 @@ function ctRender434() {
   else if (view === "res2-posting") html = ctr2PostingHtml434();
   else if (view === "res2-captions") html = ctr2CaptionsHtml434();
   else if (view === "res2-retention") html = ctr2RetentionHtml434();
+  else if (view === "sharecard") html = scHtml437();
   else html = ctHomeHtml434();
   el.innerHTML = html;
+  if (view === "sharecard") scInit437();
 }
 
 // ----- Shared cards -----
@@ -29535,6 +29537,14 @@ function ctRatesCard434() {
     <button type="button" class="ct434-linkrow" onclick="return ctGoView434('rates')">See what to charge &rarr;</button>
   </div>`;
 }
+function ctShareCard434() {
+  return `<div class="ct434-card">
+    <h3>Share Card</h3>
+    <p>Your numbers on one good-looking card. Five looks, your photo, your colors. Post it anywhere.</p>
+    <button type="button" class="ct434-linkrow" onclick="return ctGoView434('sharecard')">Open your Share Card &rarr;</button>
+  </div>`;
+}
+
 function ctBrandCard434() {
   return `<div class="ct434-card">
     <h3>Your brand page</h3>
@@ -29595,7 +29605,7 @@ function ctHomeHtml434() {
       <button type="button" class="ct434-linkrow" onclick="return ctGoView434('checkup')">Open your checkup &rarr;</button>
     </div>` : "";
     const winners = (d.winners && d.winners.length) ? `<h2 class="ct434-sec">Who gets picked</h2>${ctWinnersCard434({ winners: [d.winners[0]] }, true)}` : "";
-    return `${head}${top}${nextBand}${visCard}${checkCard}${ctLocalCard434()}${winners}${ctRatesCard434()}${ctPlaysList434()}${ctResourcesDoor434()}${ctBrandCard434()}<p class="ct434-small" style="margin:16px 4px 0">Everything in Creator Tools is free. Your results are private to you and are never published or added to any public list.</p>`;
+    return `${head}${top}${nextBand}${visCard}${checkCard}${ctLocalCard434()}${winners}${ctRatesCard434()}${ctPlaysList434()}${ctResourcesDoor434()}${ctShareCard434()}${ctBrandCard434()}<p class="ct434-small" style="margin:16px 4px 0">Everything in Creator Tools is free. Your results are private to you and are never published or added to any public list.</p>`;
   }
   if (tools.hasAudit && !tools.building) {
     const fragCard = `<div class="ct434-card">
@@ -29604,7 +29614,7 @@ function ctHomeHtml434() {
       ${ctRunBtn434("Run it again")}
       <button type="button" class="ct434-linkrow" onclick="return ctGoView434('check')">See your saved check &rarr;</button>
     </div>`;
-    return `${head}${top}${fragCard}${ctLocalCard434()}${ctRatesCard434()}${ctPlaysList434()}${ctResourcesDoor434()}${ctBrandCard434()}<p class="ct434-small" style="margin:16px 4px 0">Everything in Creator Tools is free. Your results are private to you and are never published or added to any public list.</p>`;
+    return `${head}${top}${fragCard}${ctLocalCard434()}${ctRatesCard434()}${ctPlaysList434()}${ctResourcesDoor434()}${ctShareCard434()}${ctBrandCard434()}<p class="ct434-small" style="margin:16px 4px 0">Everything in Creator Tools is free. Your results are private to you and are never published or added to any public list.</p>`;
   }
   if (!tools.building) {
     const u = state.user || {};
@@ -29616,7 +29626,7 @@ function ctHomeHtml434() {
       <div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctRun434()">Run my free check</button></div>
     </div>`;
   }
-  return `${head}${top}${ctLocalCard434()}${ctRatesCard434()}${ctPlaysList434()}${ctResourcesDoor434()}${ctBrandCard434()}<p class="ct434-small" style="margin:16px 4px 0">Everything in Creator Tools is free. Your results are private to you and are never published or added to any public list.</p>`;
+  return `${head}${top}${ctLocalCard434()}${ctRatesCard434()}${ctPlaysList434()}${ctResourcesDoor434()}${ctShareCard434()}${ctBrandCard434()}<p class="ct434-small" style="margin:16px 4px 0">Everything in Creator Tools is free. Your results are private to you and are never published or added to any public list.</p>`;
 }
 
 // ----- View: visibility check (mock b) -----
@@ -55036,3 +55046,1015 @@ async function crmClaimSubmit311(token) {
   return false;
 }
 setTimeout(crmClaimBoot311, 900);
+
+/* ================= Build -437: Share Card (Creator Tools) =================
+   Jeff, 2026-12-17: a living card in Creator Tools. Her numbers
+   come from her profile and connected accounts, never typed in.
+   The founding number is read-only from the locked record:
+   she can hide it, she can never edit it. Five looks, six
+   gradient themes, Story 1080x1920 and Feed 1080x1350, a real
+   PNG export drawn on canvas (SVG foreignObject export was
+   rejected: WebKit will not render it, and most creators are
+   on iPhones), and share buttons that do what the web can
+   honestly do. Settings persist per creator on her record
+   (POST /me/creator-tools/share-card) with a local mirror. */
+const SC437_THEMES = {
+  magpie: { name: "Magpie", stops: ["#2f6bff", "#00b7ff", "#00c2a8", "#3ae08a"], glow: "rgba(0,183,255,.5)", deep: "#0e4fd8", pop: "#00b7ff", bgStops: ["#0a2a66", "#04122e", "#02081a"] },
+  sunset: { name: "Sunset", stops: ["#ff5f6d", "#ff9a3d", "#ffc371", "#ff3d8a"], glow: "rgba(255,122,61,.5)", deep: "#d63d2f", pop: "#ff7a3d", bgStops: ["#57152b", "#23081d", "#12030f"] },
+  ultra: { name: "Ultraviolet", stops: ["#7b2fff", "#c22fff", "#ff2fb3", "#5f2fff"], glow: "rgba(178,47,255,.55)", deep: "#6d1fd0", pop: "#c22fff", bgStops: ["#2a0a5e", "#12042e", "#070214"] },
+  gold: { name: "Golden Hour", stops: ["#f7b733", "#fc4a1a", "#f7b733", "#ffe259"], glow: "rgba(247,183,51,.5)", deep: "#b96a00", pop: "#f7a81b", bgStops: ["#4a2c05", "#241103", "#140801"] },
+  rose: { name: "Rose", stops: ["#ff5e8a", "#ff8fb2", "#ffb3c9", "#ff2f6d"], glow: "rgba(255,94,138,.5)", deep: "#d81b60", pop: "#ff5e8a", bgStops: ["#571028", "#26040f", "#14020a"] },
+  arctic: { name: "Arctic", stops: ["#56ccf2", "#2f80ed", "#56ccf2", "#a8e063"], glow: "rgba(86,204,242,.5)", deep: "#1565c0", pop: "#2f80ed", bgStops: ["#0a3350", "#041626", "#020a12"] },
+};
+const SC437_TPLS = [
+  { id: "headliner", name: "Headliner" },
+  { id: "baseball", name: "Baseball Card" },
+  { id: "nineties", name: "90s Picture Day" },
+  { id: "wrapped", name: "Wrapped" },
+  { id: "sixties", name: "60s Ad" },
+];
+const SC437_PLAT_SHORT = { instagram: "IG", tiktok: "TIKTOK", facebook: "FB", x: "X", linkedin: "IN", youtube: "YT", snapchat: "SNAP", pinterest: "PIN", reddit: "REDDIT", twitch: "TWITCH", kick: "KICK", threads: "THREADS", bluesky: "BSKY", discord: "DISCORD", spotify: "SPOTIFY", patreon: "PATREON", substack: "SUBSTACK" };
+let sc437S = null, sc437D = null, sc437SaveT = null, sc437FitBound = false;
+
+function sc437Esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function sc437Icon(name) {
+  const P = {
+    check: '<path d="M20 6L9 17l-5-5"/>',
+    instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/>',
+    music: '<path d="M9 18V6l10-2v11.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
+    share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+    link: '<path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    download: '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>',
+  };
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || P.share}</svg>`;
+}
+function sc437Fmt(n) { return n == null ? "" : Number(n).toLocaleString("en-US"); }
+
+function sc437Facts() {
+  const u = state.user || {};
+  const c = u.creator || {};
+  const tools = ctP434() || {};
+  const stack = stackList(c);
+  const total = totalAudienceOf(c) || 0;
+  const pctRaw = (typeof c.localAudiencePct === "number") ? c.localAudiencePct : (typeof u.localAudiencePct === "number" ? u.localAudiencePct : null);
+  const reach = (total > 0 && pctRaw != null) ? Math.round(total * pctRaw / 100) : null;
+  const name = String(u.name || c.displayName || "").trim();
+  const first = name.split(/\s+/)[0] || "";
+  const handle = String(c.handle || "").replace(/^@/, "");
+  let photo = "";
+  try { photo = selfAvatarUrl122(u) || ""; } catch (e) { photo = ""; }
+  return {
+    name: name || "Your name", first: first || "You", handle,
+    city: ctCity434() || "",
+    photo, total, pct: pctRaw, reach,
+    founding: (tools.shareCard && typeof tools.shareCard.foundingNumber === "number") ? tools.shareCard.foundingNumber : null,
+    profileUrl: (tools.brandPage && tools.brandPage.url) || "",
+    stackKeys: stack.map((s) => s.key),
+    nicheDefault: (Array.isArray(c.categories) && c.categories[0]) || "",
+    initials: (name || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase(),
+  };
+}
+function sc437Defaults(d) {
+  return {
+    template: "headliner", theme: "magpie", format: "story", hero: "followers",
+    show: { founding: true, followers: true, reach: true, niche: true, platforms: true, city: true },
+    platforms: d.stackKeys.length ? d.stackKeys.slice() : ["instagram"],
+    niche: d.nicheDefault || "", pos: 14, zoom: 100,
+  };
+}
+function sc437HeroVal() {
+  const s = sc437S, d = sc437D;
+  if (s.hero === "reach" && d.reach != null) return { num: sc437Fmt(d.reach), label: "LOCAL REACH", sub: `${d.pct}% of their audience is right here in ${d.city || "their city"}` };
+  return { num: sc437Fmt(d.total), label: "TOTAL FOLLOWERS", sub: `across ${d.stackKeys.length || s.platforms.length} connected platform${(d.stackKeys.length || s.platforms.length) === 1 ? "" : "s"}` };
+}
+function sc437PlatLong() { return sc437S.platforms.map((k) => (PLATFORM_LABELS_ALL[k] || k)).join(" + ").toUpperCase(); }
+function sc437PlatShort() { return sc437S.platforms.map((k) => SC437_PLAT_SHORT[k] || k.toUpperCase()).join(" · "); }
+function sc437NameLines() { return sc437D.name.toUpperCase().split(/\s+/).filter(Boolean); }
+function sc437FoundingOn() { return !!(sc437S.show.founding && sc437D.founding != null); }
+function sc437PhotoHtml(cls, monoPx) {
+  const s = sc437S, d = sc437D;
+  if (d.photo) return `<img class="ph ${cls}" src="${sc437Esc(d.photo)}" alt="" crossorigin="anonymous" style="object-position:center ${s.pos}%;transform:scale(${s.zoom / 100})">`;
+  return `<div class="sc437-mono ${cls}"><span style="font-size:${monoPx || 200}px">${sc437Esc(d.initials)}</span></div>`;
+}
+
+/* ---------- DOM card renderers (preview) ---------- */
+function sc437StatCells437(kind) {
+  const s = sc437S, d = sc437D, cells = [];
+  if (sc437FoundingOn()) cells.push({ v: `#${d.founding}`, l: "FOUNDING CREATOR", grad: true });
+  if (s.show.followers && s.hero !== "followers") cells.push({ v: sc437Fmt(d.total), l: "TOTAL FOLLOWERS" });
+  if (s.show.reach && d.reach != null && s.hero !== "reach") cells.push({ v: sc437Fmt(d.reach), l: "LOCAL REACH" });
+  if (s.show.niche && s.niche) cells.push({ v: s.niche.toUpperCase(), l: "NICHE", small: true });
+  if (s.show.platforms && s.platforms.length) cells.push({ v: sc437PlatShort(), l: "ON", small: true });
+  return cells.slice(0, kind === "grid" ? 4 : 3);
+}
+function sc437HlHtml() {
+  const s = sc437S, d = sc437D, t = SC437_THEMES[s.theme], hero = sc437HeroVal();
+  const cells = sc437StatCells437("grid").map((c) => `<div class="sccv-hl-cell"><div class="sccv-hl-cv2 ${c.small ? "sm" : ""} ${c.grad ? "grad" : ""}">${sc437Esc(c.v)}</div><div class="sccv-hl-cl">${sc437Esc(c.l)}</div></div>`).join("");
+  const foot = sc437FoundingOn() ? `<div class="sccv-hl-foot">One of the first creators picked${d.city ? ` in ${sc437Esc(d.city)}` : ""}. Bookable on Magpie.</div>` : "";
+  return `<div class="sccv-hl-photo">${sc437PhotoHtml("", 380)}</div><div class="sccv-hl-shade"></div>
+    <img class="sccv-hl-logo" src="/assets/logo-white.png" alt="Magpie">
+    <div class="sccv-hl-body">
+      <div class="sccv-hl-kick" style="color:${t.stops[1]}">${sc437FoundingOn() ? "FOUNDING CREATOR" : "MAGPIE CREATOR"}${s.show.city && d.city ? ` &middot; ${sc437Esc(d.city.toUpperCase())}` : ""}</div>
+      <div class="sccv-hl-name">${sc437NameLines().map(sc437Esc).join("<br>")}</div>
+      <div class="sccv-hl-handle">@${sc437Esc(d.handle)}${s.show.city && d.city ? ` <span>&middot; ${sc437Esc(d.city)}</span>` : ""}</div>
+      <div class="sccv-hl-rule"></div>
+      <div class="sccv-hl-bignum grad">${sc437Esc(hero.num)}</div>
+      <div class="sccv-hl-biglabel">${sc437Esc(hero.label)}</div>
+      <div class="sccv-hl-bigsub">${sc437Esc(hero.sub)}</div>
+      ${cells ? `<div class="sccv-hl-grid">${cells}</div>` : ""}
+    </div>${foot}`;
+}
+function sc437BbHtml() {
+  const s = sc437S, d = sc437D, hero = sc437HeroVal();
+  const rows = [{ l: hero.label, v: hero.num, hero: true }];
+  if (sc437FoundingOn()) rows.push({ l: "FOUNDING", v: `#${d.founding}` });
+  if (s.show.followers && s.hero !== "followers") rows.push({ l: "TOTAL FOLLOWERS", v: sc437Fmt(d.total) });
+  if (s.show.reach && d.reach != null && s.hero !== "reach") rows.push({ l: "LOCAL REACH", v: sc437Fmt(d.reach) });
+  if (s.show.niche && s.niche) rows.push({ l: "NICHE", v: s.niche.toUpperCase(), txt: true });
+  if (s.show.platforms && s.platforms.length) rows.push({ l: "PLATFORMS", v: sc437PlatShort(), txt: true });
+  const rowsHtml = rows.slice(0, 5).map((r) => `<div class="sccv-bb-srow ${r.hero ? "hero" : ""}"><span class="sccv-bb-sl">${sc437Esc(r.l)}</span><span class="sccv-bb-sv ${r.hero ? "grad" : ""} ${r.txt ? "txt" : ""}">${sc437Esc(r.v)}</span></div>`).join("");
+  const seal = sc437FoundingOn() ? `<div class="sccv-bb-seal gradbg"><span>FOUNDING</span><b>#${d.founding}</b><span>CREATOR</span></div>` : "";
+  return `${s.format === "story" ? `<div class="sccv-bb-topnote">THE OFFICIAL CREATOR CARD</div>` : ""}
+    <div class="sccv-bb-cardbg"><div class="sccv-bb-card">
+      <div class="sccv-bb-chead"><img src="/assets/logo-white.png" alt="Magpie"></div>
+      <div class="sccv-bb-team">${sc437Esc((d.city || "MAGPIE").toUpperCase())} &middot; ${sc437FoundingOn() ? "FOUNDING CREATOR" : "CREATOR"}</div>
+      <div class="sccv-bb-frame">${sc437PhotoHtml("", 300)}${seal}</div>
+      <div class="sccv-bb-plate gradbg"><div class="sccv-bb-pname">${sc437Esc(d.name.toUpperCase())}</div><div class="sccv-bb-psub">@${sc437Esc(d.handle)}${s.show.niche && s.niche ? ` &middot; ${sc437Esc(s.niche)}` : ""}</div></div>
+      <div class="sccv-bb-stats">${rowsHtml}</div>
+      <div class="sccv-bb-cfoot"><span>MAGPIE &middot; EST. MMXXVI</span><span class="r">BOOKABLE ON MAGPIE</span></div>
+    </div></div>`;
+}
+function sc437NnHtml() {
+  const s = sc437S, d = sc437D;
+  const stats = [];
+  if (s.show.followers) stats.push({ v: sc437Fmt(d.total), l: "FOLLOWERS" });
+  if (s.show.reach && d.reach != null) stats.push({ v: sc437Fmt(d.reach), l: "LOCAL REACH" });
+  if (sc437FoundingOn()) stats.push({ v: `#${d.founding}`, l: "FOUNDING" });
+  const statsHtml = stats.slice(0, 3).map((c) => `<div class="sccv-nn-stat"><div class="sccv-nn-sv">${sc437Esc(c.v)}</div><div class="sccv-nn-sl">${sc437Esc(c.l)}</div></div>`).join("");
+  return `<div class="sccv-nn-photo">${sc437PhotoHtml("", 380)}</div><div class="sccv-nn-shade"></div>
+    <div class="sccv-nn-star s1">&#9733;</div><div class="sccv-nn-star s2">&#9733;</div>
+    <img class="sccv-nn-logo" src="/assets/logo-white.png" alt="Magpie">
+    <div class="sccv-nn-body">
+      <div class="sccv-nn-daytag gradbg">PICTURE DAY &rsquo;26</div>
+      <div class="sccv-nn-name">${sc437Esc(d.name)}</div>
+      <div class="sccv-nn-handle">@${sc437Esc(d.handle)}${s.show.city && d.city ? ` <span>&middot; ${sc437Esc(d.city)}</span>` : ""}</div>
+      ${statsHtml ? `<div class="sccv-nn-stats">${statsHtml}</div>` : ""}
+      <div class="sccv-nn-sub">Most Likely to <b>Get Booked</b>${s.show.niche && s.niche ? ` &middot; ${sc437Esc(s.niche)}` : ""}</div>
+    </div>
+    ${s.format === "story" ? `<div class="sccv-nn-foot">MAGPIE &middot; FOUNDING CLASS OF 2026</div>` : ""}`;
+}
+function sc437WrHtml() {
+  const s = sc437S, d = sc437D, t = SC437_THEMES[s.theme], hero = sc437HeroVal();
+  const rows = [];
+  if (s.hero !== "reach" && s.show.reach && d.reach != null) rows.push({ l: "LOCAL REACH", v: sc437Fmt(d.reach) });
+  if (s.hero !== "followers" && s.show.followers) rows.push({ l: "TOTAL FOLLOWERS", v: sc437Fmt(d.total) });
+  if (sc437FoundingOn()) rows.push({ l: "FOUNDING CREATOR", v: `#${d.founding}` });
+  if (s.show.niche && s.niche) rows.push({ l: "TOP NICHE", v: s.niche.toUpperCase(), txt: true });
+  if (s.show.platforms && s.platforms.length) rows.push({ l: "TOP PLATFORMS", v: sc437PlatShort(), txt: true });
+  const rowsHtml = rows.slice(0, 4).map((r) => `<div class="sccv-wr-srow"><span class="sccv-wr-sl">${sc437Esc(r.l)}</span><span class="sccv-wr-sv ${r.txt ? "txt" : ""}">${sc437Esc(r.v)}</span></div>`).join("");
+  return `<div class="sccv-wr-top"><img src="/assets/logo-white.png" alt="Magpie"><span class="sccv-wr-chip">2026 WRAPPED</span></div>
+    <div class="sccv-wr-photocard">${sc437PhotoHtml("", 340)}<div class="sccv-wr-pshade"></div>
+      <div class="sccv-wr-pname">${sc437NameLines().map(sc437Esc).join("<br>")}<span>@${sc437Esc(d.handle)}${s.show.city && d.city ? ` &middot; ${sc437Esc(d.city)}` : ""}</span></div></div>
+    <div class="sccv-wr-body">
+      <div class="sccv-wr-kick" style="color:${t.stops[1]}">YOUR YEAR IN ONE CARD</div>
+      <div class="sccv-wr-bignum grad">${sc437Esc(hero.num)}</div>
+      <div class="sccv-wr-biglabel">${sc437Esc(hero.label)}</div>
+      ${rowsHtml ? `<div class="sccv-wr-stack">${rowsHtml}</div>` : ""}
+    </div>
+    ${s.format === "story" ? `<div class="sccv-wr-dots"><i></i><i></i><i></i><i></i><i class="on"></i></div><div class="sccv-wr-btag">THE SUMMARY CARD &middot; MAGPIE</div>` : ""}`;
+}
+function sc437SxHtml() {
+  const s = sc437S, d = sc437D, t = SC437_THEMES[s.theme];
+  const facts = [];
+  if (s.show.followers) facts.push({ v: sc437Fmt(d.total), l: "FOLLOWERS" });
+  if (s.show.reach && d.reach != null) facts.push({ v: sc437Fmt(d.reach), l: "LOCAL REACH" });
+  if (sc437FoundingOn()) facts.push({ v: `#${d.founding}`, l: "FOUNDING" });
+  if (s.show.platforms && s.platforms.length) facts.push({ v: sc437PlatShort(), l: "FIND THEM ON", small: true });
+  const factsHtml = facts.slice(0, 4).map((f) => `<div class="sccv-sx-fact"><div class="sccv-sx-fv ${f.small ? "sm" : ""}">${sc437Esc(f.v)}</div><div class="sccv-sx-fl">${sc437Esc(f.l)}</div></div>`).join("");
+  const burst = (cls, big, small) => `<div class="sccv-sx-burst ${cls}" style="background:${t.pop}"><div class="sccv-sx-bv">${big}</div><div class="sccv-sx-bl">${small}</div></div>`;
+  const b1 = sc437FoundingOn() ? burst("b1", `#${d.founding}`, "FOUNDING<br>CREATOR") : (d.reach != null ? burst("b1", sc437Fmt(d.reach), "LOCAL<br>REACH") : "");
+  const b2 = burst("b2", sc437Fmt(d.total), "TOTAL<br>FOLLOWERS");
+  const copy = `A familiar face${d.city ? ` around <b>${sc437Esc(d.city)}</b>` : ""} and one of the first names local businesses ask for. ${sc437Esc(d.first)} posts where ${sc437Esc(d.city || "town")} actually lives${s.show.niche && s.niche ? `, covering <b>${sc437Esc(s.niche)}</b>` : ""}, and the audience shows up. Now booking on Magpie.`;
+  return `<div class="sccv-sx-wrap">
+      <div class="sccv-sx-mast"><img class="sccv-sx-mlogo" src="/assets/logo.png" alt="Magpie"><div class="sccv-sx-mright">${s.show.city && d.city ? sc437Esc(d.city.toUpperCase()) : "MAGPIE"}</div></div>
+      <div class="sccv-sx-kick" style="color:${t.deep}">MAGPIE PRESENTS A ${sc437FoundingOn() ? "FOUNDING " : ""}CREATOR</div>
+      <div class="sccv-sx-head">The talk<br>of <em style="color:${t.deep}">${sc437Esc(d.city || "the town")}.</em></div>
+      <div class="sccv-sx-photowrap">${sc437PhotoHtml("sccv-sx-photo", 340)}${b1}${b2}</div>
+      <p class="sccv-sx-copy">${copy}</p>
+      ${factsHtml ? `<div class="sccv-sx-facts">${factsHtml}</div>` : ""}
+      <div class="sccv-sx-foot"><img src="/assets/logo-white.png" alt="Magpie"><span class="sccv-sx-ftag">Book local first.</span></div>
+    </div>`;
+}
+function sc437CardHtml() {
+  const s = sc437S, t = SC437_THEMES[s.theme];
+  const inner = { headliner: sc437HlHtml, baseball: sc437BbHtml, nineties: sc437NnHtml, wrapped: sc437WrHtml, sixties: sc437SxHtml }[s.template]();
+  const extra = s.template === "nineties" ? " sccv-nn" : s.template === "sixties" ? " sccv-sx" : "";
+  const bg = s.template === "wrapped" ? ` style="--g1:${t.stops[0]};--g2:${t.stops[1]};--g3:${t.stops[2]};--g4:${t.stops[3]};--glow:${t.glow};background:radial-gradient(600px 500px at 85% -5%, ${t.stops[1]}55, transparent 60%),radial-gradient(700px 600px at -10% 45%, ${t.stops[3]}38, transparent 60%),radial-gradient(500px 420px at 95% 88%, ${t.stops[0]}4d, transparent 60%),linear-gradient(170deg, ${t.bgStops[0]}, ${t.bgStops[1]} 55%, ${t.bgStops[2]})"` : ` style="--g1:${t.stops[0]};--g2:${t.stops[1]};--g3:${t.stops[2]};--g4:${t.stops[3]};--glow:${t.glow}"`;
+  return `<div class="sccv sccv-${s.format}${extra}"${bg}>${inner}</div>`;
+}
+
+/* ---------- Editor shell ---------- */
+function scHtml437() {
+  if (!ctP434()) return `${ctBack434("Share Card")}<div class="ct434-card"><p class="ct434-small">Loading your numbers&hellip;</p></div>`;
+  const d = sc437Facts();
+  const tplBtns = SC437_TPLS.map((tp) => `<button type="button" class="sc437-tpl" data-tpl="${tp.id}" onclick="sc437Set('template','${tp.id}')"><span class="th"><img src="/assets/sharecard/${tp.id}.png" alt=""></span><span class="tn">${tp.name}</span></button>`).join("");
+  const themeBtns = Object.entries(SC437_THEMES).map(([k, t]) => `<button type="button" class="sc437-theme" data-theme="${k}" onclick="sc437Set('theme','${k}')"><span class="bar" style="background:linear-gradient(92deg,${t.stops.join(",")})"></span><span class="tn">${t.name}</span></button>`).join("");
+  return `${ctBack434("Share Card")}
+  <div class="ct434-phead"><p class="ct434-kick">Marketing tools</p><h2>Share Card</h2>
+  <p class="ct434-sub">Your numbers, your photo, one good-looking card. Built from your profile, so it is always current. Post it anywhere.</p></div>
+  <div class="sc437-layout">
+    <div>
+      <div class="sc437-stage" id="sc437-stage"><div class="sc437-canvas" id="sc437-canvas"></div></div>
+      <p class="sc437-stagenote" id="sc437-stagenote"></p>
+    </div>
+    <div>
+      <div class="ct434-card">
+        <div class="sc437-sec"><h3>DESIGN</h3><div class="sc437-tplrow">${tplBtns}</div></div>
+        <div class="sc437-sec"><h3>SIZE</h3>
+          <div class="sc437-seg" id="sc437-fmtseg">
+            <button type="button" data-fmt="story" onclick="sc437Set('format','story')">Story 9:16</button>
+            <button type="button" data-fmt="feed" onclick="sc437Set('format','feed')">Feed 4:5</button>
+          </div></div>
+        <div class="sc437-sec"><h3>YOUR NUMBERS</h3>
+          <div class="sc437-facts" id="sc437-facts"></div>
+          <div class="sc437-note">${sc437Icon("check")}<span>These numbers come straight from your profile and connected accounts, so the card is never out of date. They are yours alone. Nothing about anyone else is ever on your card.</span></div>
+        </div>
+        <div class="sc437-sec"><h3>BIG NUMBER</h3>
+          <div class="sc437-seg" id="sc437-heroseg">
+            <button type="button" data-hero="followers" onclick="sc437Set('hero','followers')">Total followers</button>
+            <button type="button" data-hero="reach" onclick="sc437Set('hero','reach')">Local reach</button>
+          </div></div>
+        <div class="sc437-sec"><h3>ON THE CARD</h3><div id="sc437-toggles"></div></div>
+        <div class="sc437-sec"><h3>NICHE WORDING</h3>
+          <div class="sc437-field"><label for="sc437-niche">YOUR NICHE, YOUR WORDS</label>
+          <input type="text" id="sc437-niche" maxlength="80" oninput="sc437Set('niche', this.value, true)"></div></div>
+        <div class="sc437-sec"><h3>PLATFORMS SHOWN</h3><div class="sc437-chips" id="sc437-chips"></div></div>
+        <div class="sc437-sec"><h3>GRADIENT</h3><div class="sc437-themes">${themeBtns}</div></div>
+        <div class="sc437-sec"><h3>PHOTO</h3>
+          <div class="sc437-rangelab"><span>POSITION</span><span id="sc437-posval"></span></div>
+          <input type="range" min="0" max="60" step="1" id="sc437-pos" oninput="sc437Set('pos', +this.value, true)">
+          <div class="sc437-rangelab"><span>ZOOM</span><span id="sc437-zoomval"></span></div>
+          <input type="range" min="100" max="160" step="2" id="sc437-zoom" oninput="sc437Set('zoom', +this.value, true)">
+          <p class="ct434-small" style="margin-top:10px">Your card uses your profile photo. <a href="#" onclick="return go('dashboard','Profile')">Change it on your Profile</a> and the card follows.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="ct434-card" style="margin-top:22px">
+    <h3 style="margin-top:0">Share it</h3>
+    <p class="ct434-small" style="margin:0">Every button saves the real PNG first, in the size you picked. Post it anywhere.</p>
+    <div class="sc437-sharerow">
+      <button type="button" class="sc437-sharebtn" onclick="sc437Share('story')">${sc437Icon("instagram")}<span>IG Story</span></button>
+      <button type="button" class="sc437-sharebtn" onclick="sc437Share('feed')">${sc437Icon("instagram")}<span>IG Feed</span></button>
+      <button type="button" class="sc437-sharebtn" onclick="sc437Share('tiktok')">${sc437Icon("music")}<span>TikTok</span></button>
+      <button type="button" class="sc437-sharebtn" onclick="sc437Share('facebook')">${sc437Icon("share")}<span>Facebook</span></button>
+      <button type="button" class="sc437-sharebtn" onclick="sc437Share('x')">${sc437Icon("share")}<span>Post to X</span></button>
+      <button type="button" class="sc437-sharebtn" id="sc437-copybtn" onclick="sc437Share('copy')">${sc437Icon("link")}<span>Copy Link</span></button>
+      <button type="button" class="sc437-sharebtn primary" onclick="sc437Share('download')">${sc437Icon("download")}<span>Download PNG</span></button>
+    </div>
+    <p class="ct434-small" style="margin:12px 0 0"><a href="#" onclick="sc437Share('other'); return false;">Save the other size too</a> <span id="sc437-otherlabel"></span></p>
+    <p class="sc437-savestate" id="sc437-savestate"></p>
+  </div>`;
+}
+
+function sc437RenderControls() {
+  const s = sc437S, d = sc437D;
+  document.querySelectorAll(".sc437-tpl").forEach((b) => b.classList.toggle("sel", b.dataset.tpl === s.template));
+  document.querySelectorAll(".sc437-theme").forEach((b) => b.classList.toggle("sel", b.dataset.theme === s.theme));
+  document.querySelectorAll("#sc437-fmtseg button").forEach((b) => b.classList.toggle("sel", b.dataset.fmt === s.format));
+  document.querySelectorAll("#sc437-heroseg button").forEach((b) => b.classList.toggle("sel", b.dataset.hero === s.hero));
+  const facts = document.getElementById("sc437-facts");
+  if (facts) facts.innerHTML = `
+    <div class="sc437-fact"><span class="fl">NAME</span><span class="fv">${sc437Esc(d.name)}<small>@${sc437Esc(d.handle)}${d.city ? ` &middot; ${sc437Esc(d.city)}` : ""}</small></span></div>
+    <div class="sc437-fact"><span class="fl">TOTAL FOLLOWERS</span><span class="fv">${sc437Fmt(d.total)}<small>from your connected accounts</small></span></div>
+    <div class="sc437-fact"><span class="fl">LOCAL REACH</span><span class="fv">${d.reach != null ? sc437Fmt(d.reach) : "Not set"}<small>${d.reach != null ? `${d.pct}% of your audience is local` : "Connect an account with audience location to set this"}</small></span></div>
+    <div class="sc437-fact"><span class="fl">FOUNDING NUMBER</span><span class="fv">${d.founding != null ? `#${d.founding}` : "Not locked yet"}<small>${d.founding != null ? "Yours. It never changes, and only you see it here." : "It locks the moment your founding spot is confirmed."}</small></span></div>`;
+  const tog = document.getElementById("sc437-toggles");
+  if (tog) {
+    const row = (key, label, desc, disabled) => `<div class="sc437-togrow"><div><div class="tl">${label}</div>${desc ? `<div class="td">${desc}</div>` : ""}</div><label class="sc437-switch"><input type="checkbox" ${s.show[key] ? "checked" : ""} ${disabled ? "disabled" : ""} onchange="sc437Toggle('${key}', this.checked)"><span class="tr"></span></label></div>`;
+    tog.innerHTML =
+      row("founding", "Founding number", d.founding != null ? "Only you see your own number. Nobody else's is ever shown." : "Locks when your founding spot is confirmed.", d.founding == null) +
+      row("followers", "Total followers", "") +
+      row("reach", "Local reach", d.reach == null ? "Not set on your profile yet." : "", d.reach == null) +
+      row("niche", "Niche line", "") +
+      row("platforms", "Platforms line", "") +
+      row("city", "City", "");
+  }
+  const chips = document.getElementById("sc437-chips");
+  if (chips) chips.innerHTML = Object.keys(PLATFORM_LABELS_ALL).filter((k) => COUNT_PLATFORM_KEYS_CLIENT.includes(k)).map((k) => `<button type="button" class="sc437-chip ${s.platforms.includes(k) ? "sel" : ""}" onclick="sc437Plat('${k}')">${sc437Esc(PLATFORM_LABELS_ALL[k])}</button>`).join("");
+  const ni = document.getElementById("sc437-niche"); if (ni && ni.value !== s.niche) ni.value = s.niche;
+  const pos = document.getElementById("sc437-pos"); if (pos) pos.value = s.pos;
+  const zoom = document.getElementById("sc437-zoom"); if (zoom) zoom.value = s.zoom;
+  const pv = document.getElementById("sc437-posval"); if (pv) pv.textContent = `${s.pos}%`;
+  const zv = document.getElementById("sc437-zoomval"); if (zv) zv.textContent = `${s.zoom}%`;
+  const note = document.getElementById("sc437-stagenote");
+  if (note) note.textContent = s.format === "story" ? "Story size, 1080 x 1920. This is the exact card the Download button saves." : "Feed size, 1080 x 1350. This is the exact card the Download button saves.";
+  const ol = document.getElementById("sc437-otherlabel");
+  if (ol) ol.textContent = s.format === "story" ? "(the Feed 4:5 version)" : "(the Story 9:16 version)";
+}
+function sc437RenderCard() {
+  const wrap = document.getElementById("sc437-canvas");
+  if (!wrap || !sc437S) return;
+  wrap.innerHTML = sc437CardHtml();
+  sc437Fit();
+}
+function sc437Fit() {
+  const stage = document.getElementById("sc437-stage"), wrap = document.getElementById("sc437-canvas");
+  if (!stage || !wrap || !sc437S) return;
+  const card = wrap.firstElementChild; if (!card) return;
+  const H = sc437S.format === "story" ? 1920 : 1350;
+  const w = stage.clientWidth || 360;
+  const scale = w / 1080;
+  card.style.width = "1080px"; card.style.height = H + "px";
+  wrap.style.width = "1080px"; wrap.style.height = H + "px";
+  wrap.style.transform = `scale(${scale})`;
+  stage.style.height = (H * scale) + "px";
+}
+function sc437RenderAll() { sc437RenderControls(); sc437RenderCard(); }
+
+function sc437SaveState(msg) { const el = document.getElementById("sc437-savestate"); if (el) el.textContent = msg; }
+function sc437Persist() {
+  try { localStorage.setItem("sc437:" + ((state.user || {}).id || ""), JSON.stringify(sc437S)); } catch (e) {}
+  clearTimeout(sc437SaveT);
+  sc437SaveT = setTimeout(async () => {
+    sc437SaveState("Saving\u2026");
+    try {
+      const r = await api("POST", "/me/creator-tools/share-card", { settings: sc437S });
+      if (r && r.ok) {
+        const p = ctP434(); if (p) { p.shareCard = p.shareCard || {}; p.shareCard.settings = r.settings; }
+        sc437SaveState("Saved to your account");
+      } else sc437SaveState("Saved on this device");
+    } catch (e) { sc437SaveState("Saved on this device"); }
+  }, 600);
+}
+function sc437Set(key, val, silent) {
+  if (!sc437S) return;
+  sc437S[key] = val;
+  if (key === "template" || key === "theme" || key === "format" || key === "hero") sc437RenderAll();
+  else { sc437RenderCard(); sc437RenderControls(); }
+  sc437Persist();
+}
+function sc437Toggle(key, on) {
+  if (!sc437S) return;
+  sc437S.show[key] = !!on;
+  sc437RenderCard();
+  sc437Persist();
+}
+function sc437Plat(k) {
+  if (!sc437S) return;
+  const i = sc437S.platforms.indexOf(k);
+  if (i >= 0) {
+    if (sc437S.platforms.length <= 1) { sc437Toast("Keep at least <b>one platform</b> on the card."); return; }
+    sc437S.platforms.splice(i, 1);
+  } else sc437S.platforms.push(k);
+  sc437RenderControls(); sc437RenderCard();
+  sc437Persist();
+}
+function sc437Toast(html) {
+  let t = document.getElementById("sc437-toast");
+  if (!t) { t = document.createElement("div"); t.id = "sc437-toast"; document.body.appendChild(t); }
+  t.innerHTML = html;
+  t.classList.add("show");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove("show"), 3400);
+}
+function scInit437() {
+  if (!ctP434()) { loadCreatorTools434(); return; }
+  sc437D = sc437Facts();
+  // A late payload refresh re-renders the section; if the tool
+  // is already open with her edits in flight, keep her state
+  // and only refresh the facts underneath it.
+  if (sc437S && sc437S._uid === ((state.user || {}).id || "")) {
+    sc437RenderAll();
+    if (!sc437FitBound) { sc437FitBound = true; window.addEventListener("resize", () => sc437Fit()); }
+    return;
+  }
+  const tools = ctP434() || {};
+  let saved = (tools.shareCard && tools.shareCard.settings) || null;
+  if (!saved) { try { saved = JSON.parse(localStorage.getItem("sc437:" + ((state.user || {}).id || "")) || "null"); } catch (e) { saved = null; } }
+  const dfl = sc437Defaults(sc437D);
+  sc437S = Object.assign(dfl, saved || {});
+  sc437S.show = Object.assign({}, dfl.show, (saved && saved.show) || {});
+  if (!Array.isArray(sc437S.platforms) || !sc437S.platforms.length) sc437S.platforms = dfl.platforms;
+  sc437S.platforms = sc437S.platforms.filter((k) => COUNT_PLATFORM_KEYS_CLIENT.includes(k));
+  if (!sc437S.platforms.length) sc437S.platforms = ["instagram"];
+  sc437S._uid = (state.user || {}).id || "";
+  sc437RenderAll();
+  if (!sc437FitBound) { sc437FitBound = true; window.addEventListener("resize", () => sc437Fit()); }
+}
+
+/* ---------- Canvas PNG export ---------- */
+function sc437LoadImg(src) {
+  return new Promise((res, rej) => {
+    const i = new Image();
+    if (!/^data:/.test(src)) i.crossOrigin = "anonymous";
+    i.onload = () => res(i); i.onerror = rej; i.src = src;
+  });
+}
+function sc437HexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+function sc437GradX(ctx, x, w, stops) {
+  const g = ctx.createLinearGradient(x, 0, x + w, 0);
+  const pos = [0, 0.42, 0.72, 1];
+  stops.forEach((c, i) => g.addColorStop(pos[i] || i / (stops.length - 1), c));
+  return g;
+}
+function sc437RR(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function sc437T(ctx, txt, x, yBase, font, fill, align, ls) {
+  ctx.font = font; ctx.fillStyle = fill; ctx.textAlign = align || "left"; ctx.textBaseline = "alphabetic";
+  try { ctx.letterSpacing = (ls || 0) + "px"; } catch (e) {}
+  ctx.fillText(txt, x, yBase);
+  try { ctx.letterSpacing = "0px"; } catch (e) {}
+}
+function sc437DrawPhoto(ctx, img, x, y, w, h, monoPx) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  if (img) {
+    const s = sc437S;
+    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight) * (s.zoom / 100);
+    const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
+    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) * (s.pos / 100), dw, dh);
+  } else {
+    const g = ctx.createLinearGradient(x, y, x + w, y + h);
+    g.addColorStop(0, "#0d3468"); g.addColorStop(1, "#04122e");
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+    sc437T(ctx, sc437D.initials, x + w / 2, y + h / 2 + (monoPx || 200) * 0.36, `${monoPx || 200}px Anton, sans-serif`, "rgba(255,255,255,.85)", "center", 0);
+  }
+  ctx.restore();
+}
+async function sc437FontsReady() {
+  const specs = ["106px Anton", "202px Anton", "218px Anton", "700 25px Inter", "800 29px Inter", "600 37px Inter", "500 26px Inter", "italic 800 112px Inter", "italic 700 34px Inter", "700 29px Fraunces", "900 104px Fraunces", "italic 900 104px Fraunces", "900 44px Fraunces", "900 40px Fraunces", "italic 27px Fraunces"];
+  try { await Promise.all(specs.map((x) => document.fonts.load(x))); } catch (e) {}
+}
+async function sc437Canvas(format) {
+  await sc437FontsReady();
+  const H = format === "story" ? 1920 : 1350;
+  const cv = document.createElement("canvas");
+  cv.width = 1080; cv.height = H;
+  const ctx = cv.getContext("2d");
+  const img = sc437D.photo ? await sc437LoadImg(sc437D.photo).catch(() => null) : null;
+  const logos = {
+    white: await sc437LoadImg("/assets/logo-white.png").catch(() => null),
+    color: await sc437LoadImg("/assets/logo.png").catch(() => null),
+  };
+  const draw = { headliner: sc437DrawHl, baseball: sc437DrawBb, nineties: sc437DrawNn, wrapped: sc437DrawWr, sixties: sc437DrawSx }[sc437S.template];
+  const prev = sc437S.format;
+  sc437S.format = format;
+  try { draw(ctx, { img, logos, H }); } finally { sc437S.format = prev; }
+  return cv;
+}
+
+function sc437DrawHl(ctx, R) {
+  const s = sc437S, d = sc437D, t = SC437_THEMES[s.theme], H = R.H, feed = s.format === "feed";
+  const photoH = feed ? 660 : 1024;
+  ctx.fillStyle = "#04122e"; ctx.fillRect(0, 0, 1080, H);
+  sc437DrawPhoto(ctx, R.img, 0, 0, 1080, photoH, 380);
+  const sh = ctx.createLinearGradient(0, 0, 0, H);
+  sh.addColorStop(0, "rgba(4,18,46,.18)"); sh.addColorStop(0.34, "rgba(4,18,46,0)"); sh.addColorStop(0.55, "rgba(4,18,46,0)"); sh.addColorStop(0.97, "#04122e");
+  ctx.fillStyle = sh; ctx.fillRect(0, 0, 1080, H);
+  if (R.logos.white) ctx.drawImage(R.logos.white, 56, 52, 270, 270 * 247 / 863);
+  const hero = sc437HeroVal();
+  const cells = sc437StatCells437("grid");
+  const nameLines = sc437NameLines();
+  const nameSize = feed ? 88 : 106, nameLH = nameSize * 0.98;
+  const bigSize = feed ? 158 : 202;
+  let total = (feed ? 30 : 32)
+    + (feed ? 14 : 18) + nameLines.length * nameLH
+    + (feed ? 16 : 20) + (feed ? 40 : 46)
+    + (feed ? 52 : 74) + bigSize
+    + (feed ? 8 : 10) + (feed ? 36 : 38)
+    + (feed ? 8 : 8) + 36;
+  if (cells.length) {
+    const rows = Math.ceil(cells.length / 2);
+    total += (feed ? 28 : 40) + 3 + (feed ? 20 : 26) + rows * ((feed ? 82 : 94) + (feed ? 18 : 24));
+  }
+  let y = feed ? (H - 64 - total) : 812;
+  const X = 64, W = 952;
+  const kick = `${sc437FoundingOn() ? "FOUNDING CREATOR" : "MAGPIE CREATOR"}${s.show.city && d.city ? " \u00B7 " + d.city.toUpperCase() : ""}`;
+  sc437T(ctx, kick, X, y + (feed ? 23 : 25) * 0.82, `700 ${feed ? 23 : 25}px Inter, sans-serif`, t.stops[1], "left", 6);
+  y += (feed ? 30 : 32) + (feed ? 14 : 18);
+  nameLines.forEach((ln) => { sc437T(ctx, ln, X, y + nameSize * 0.8, `${nameSize}px Anton, sans-serif`, "#ffffff", "left", 0); y += nameLH; });
+  y += feed ? 16 : 20;
+  const hSize = feed ? 32 : 37;
+  ctx.font = `600 ${hSize}px Inter, sans-serif`;
+  const hTxt = "@" + d.handle;
+  const hW = ctx.measureText(hTxt).width;
+  sc437T(ctx, hTxt, X, y + hSize * 0.8, `600 ${hSize}px Inter, sans-serif`, "#ffffff", "left", 0);
+  if (s.show.city && d.city) sc437T(ctx, " \u00B7 " + d.city, X + hW, y + hSize * 0.8, `600 ${hSize}px Inter, sans-serif`, "rgba(255,255,255,.5)", "left", 0);
+  y += (feed ? 40 : 46) + (feed ? 28 : 40);
+  ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.fillRect(X, y, W, 3);
+  y += (feed ? 24 : 34);
+  sc437T(ctx, hero.num, X, y + bigSize * 0.8, `${bigSize}px Anton, sans-serif`, sc437GradX(ctx, X, Math.max(ctx.measureText(hero.num).width, 200), t.stops), "left", 0);
+  ctx.font = `${bigSize}px Anton, sans-serif`;
+  y += bigSize + (feed ? 8 : 10);
+  sc437T(ctx, hero.label, X, y + 24, `800 ${feed ? 27 : 29}px Inter, sans-serif`, "#ffffff", "left", 5);
+  y += (feed ? 36 : 38) + 8;
+  sc437T(ctx, hero.sub, X, y + 21, `500 26px Inter, sans-serif`, "rgba(255,255,255,.6)", "left", 0);
+  y += 36;
+  if (cells.length) {
+    y += feed ? 28 : 40;
+    ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.fillRect(X, y, W, 3);
+    y += 3 + (feed ? 20 : 26);
+    const colW = W / 2;
+    cells.forEach((c, i) => {
+      const cx = X + (i % 2) * colW, cy = y + Math.floor(i / 2) * ((feed ? 82 : 94) + (feed ? 18 : 24));
+      if (c.small) sc437T(ctx, c.v, cx, cy + 29, "800 36px Inter, sans-serif", c.grad ? sc437GradX(ctx, cx, 300, t.stops) : "#ffffff", "left", 0);
+      else sc437T(ctx, c.v, cx, cy + 47, `${feed ? 52 : 58}px Anton, sans-serif`, c.grad ? sc437GradX(ctx, cx, 300, t.stops) : "#ffffff", "left", 0);
+      sc437T(ctx, c.l, cx, cy + (feed ? 82 : 94) - 6, "700 20px Inter, sans-serif", "rgba(255,255,255,.6)", "left", 3);
+      if (i % 2 === 0 && cells.length > 1) { ctx.fillStyle = "rgba(255,255,255,.14)"; ctx.fillRect(cx + colW - 22, cy, 3, feed ? 82 : 94); }
+    });
+  }
+  if (!feed && sc437FoundingOn()) {
+    sc437T(ctx, `One of the first creators picked${d.city ? " in " + d.city : ""}. Bookable on Magpie.`, X, H - 54, "500 24px Inter, sans-serif", "rgba(255,255,255,.55)", "left", 0);
+  }
+}
+
+function sc437DrawBb(ctx, R) {
+  const s = sc437S, d = sc437D, t = SC437_THEMES[s.theme], H = R.H, feed = s.format === "feed";
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#061a3d"); bg.addColorStop(1, "#030b20");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, 1080, H);
+  const glow = ctx.createRadialGradient(540, H * 0.3, 60, 540, H * 0.3, 700);
+  glow.addColorStop(0, "rgba(13,52,104,.9)"); glow.addColorStop(1, "rgba(13,52,104,0)");
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, 1080, H);
+  const hero = sc437HeroVal();
+  const rows = [{ l: hero.label, v: hero.num, hero: true }];
+  if (sc437FoundingOn()) rows.push({ l: "FOUNDING", v: `#${d.founding}` });
+  if (s.show.followers && s.hero !== "followers") rows.push({ l: "TOTAL FOLLOWERS", v: sc437Fmt(d.total) });
+  if (s.show.reach && d.reach != null && s.hero !== "reach") rows.push({ l: "LOCAL REACH", v: sc437Fmt(d.reach) });
+  if (s.show.niche && s.niche) rows.push({ l: "NICHE", v: s.niche.toUpperCase(), txt: true });
+  if (s.show.platforms && s.platforms.length) rows.push({ l: "PLATFORMS", v: sc437PlatShort(), txt: true });
+  const R5 = rows.slice(0, 5);
+  const cardW = feed ? 950 : 960, cardX = (1080 - cardW) / 2;
+  const padX = feed ? 40 : 44, padTop = feed ? 32 : 40, padBot = feed ? 28 : 36;
+  const frameH = feed ? 400 : 520, plateH = feed ? 124 : 135, rowH = feed ? 64 : 71;
+  const innerH = padTop + 64 + 14 + 29 + 26 + frameH + 34 + plateH + 28 + R5.length * rowH + 20 + 25 + padBot;
+  const cardH = innerH + 20;
+  const noteH = feed ? 0 : (33 + 34);
+  const totalH = noteH + cardH;
+  let y = (H - totalH) / 2;
+  if (!feed) {
+    sc437T(ctx, "THE OFFICIAL CREATOR CARD", 540, y + 21, "700 26px Inter, sans-serif", "rgba(255,255,255,.5)", "center", 8);
+    y += noteH;
+  }
+  const cardGrad = ctx.createLinearGradient(cardX, y, cardX + cardW, y + cardH);
+  cardGrad.addColorStop(0, t.stops[0]); cardGrad.addColorStop(0.42, t.stops[1]); cardGrad.addColorStop(0.72, t.stops[2]); cardGrad.addColorStop(1, t.stops[3]);
+  sc437RR(ctx, cardX, y, cardW, cardH, 36); ctx.fillStyle = cardGrad; ctx.fill();
+  const ix = cardX + 10, iy = y + 10, iw = cardW - 20, ih = cardH - 20;
+  sc437RR(ctx, ix, iy, iw, ih, 28);
+  const inner = ctx.createLinearGradient(0, iy, 0, iy + ih);
+  inner.addColorStop(0, "#081c42"); inner.addColorStop(0.55, "#04122e"); inner.addColorStop(1, "#030b20");
+  ctx.fillStyle = inner; ctx.fill();
+  ctx.save();
+  sc437RR(ctx, ix, iy, iw, ih, 28); ctx.clip();
+  const ig = ctx.createRadialGradient(ix + iw, iy, 40, ix + iw, iy, 560);
+  ig.addColorStop(0, t.glow); ig.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = ig; ctx.fillRect(ix, iy, iw, ih);
+  ctx.restore();
+  const cx = ix + padX, cw = iw - padX * 2;
+  let cy = iy + padTop;
+  if (R.logos.white) { const lw = 225, lh = lw * 247 / 863; ctx.drawImage(R.logos.white, ix + iw / 2 - lw / 2, cy, lw, lh); }
+  cy += 64 + 14;
+  sc437T(ctx, `${(d.city || "MAGPIE").toUpperCase()} \u00B7 ${sc437FoundingOn() ? "FOUNDING CREATOR" : "CREATOR"}`, ix + iw / 2, cy + 20, "700 24px Inter, sans-serif", "rgba(255,255,255,.62)", "center", 5);
+  cy += 29 + 26;
+  sc437DrawPhoto(ctx, R.img, cx, cy, cw, frameH, 300);
+  ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 3; ctx.strokeRect(cx, cy, cw, frameH);
+  if (sc437FoundingOn()) {
+    const sealD = feed ? 140 : 168;
+    const scx = cx + cw + 24 - sealD / 2, scy = cy + frameH + 30 - sealD / 2;
+    ctx.save(); ctx.translate(scx, scy); ctx.rotate(10 * Math.PI / 180);
+    ctx.beginPath(); ctx.arc(0, 0, sealD / 2, 0, Math.PI * 2);
+    ctx.fillStyle = sc437GradX(ctx, -sealD / 2, sealD, t.stops); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.stroke();
+    sc437T(ctx, "FOUNDING", 0, -sealD * 0.22, "800 19px Inter, sans-serif", "#02122e", "center", 2);
+    sc437T(ctx, `#${d.founding}`, 0, sealD * 0.14, `${feed ? 32 : 37}px Anton, sans-serif`, "#02122e", "center", 0);
+    sc437T(ctx, "CREATOR", 0, sealD * 0.36, "800 16px Inter, sans-serif", "#02122e", "center", 2);
+    ctx.restore();
+  }
+  cy += frameH + 34;
+  const plateGrad = sc437GradX(ctx, cx, cw, t.stops);
+  ctx.fillStyle = plateGrad; ctx.fillRect(cx, cy, cw, plateH);
+  sc437T(ctx, d.name.toUpperCase(), ix + iw / 2, cy + 20 + (feed ? 62 : 74) * 0.72, `${feed ? 62 : 74}px Anton, sans-serif`, "#02122e", "center", 0);
+  sc437T(ctx, `@${d.handle}${s.show.niche && s.niche ? " \u00B7 " + s.niche : ""}`, ix + iw / 2, cy + plateH - 16 - 6, "700 23px Inter, sans-serif", "rgba(2,18,46,.75)", "center", 1);
+  cy += plateH + 28;
+  R5.forEach((r, i) => {
+    if (i > 0) { ctx.fillStyle = "rgba(255,255,255,.14)"; ctx.fillRect(cx, cy, cw, 2); }
+    const ry = cy + 13;
+    sc437T(ctx, r.l, cx, ry + 17, "700 22px Inter, sans-serif", r.hero ? "#ffffff" : "rgba(255,255,255,.62)", "left", 4);
+    if (r.txt) sc437T(ctx, r.v, cx + cw, ry + 24, "800 31px Inter, sans-serif", "#ffffff", "right", 0);
+    else sc437T(ctx, r.v, cx + cw, ry + 36, `${feed ? 40 : 47}px Anton, sans-serif`, r.hero ? sc437GradX(ctx, cx + cw - 320, 320, t.stops) : "#ffffff", "right", 0);
+    cy += rowH;
+  });
+  cy += 20;
+  sc437T(ctx, "MAGPIE \u00B7 EST. MMXXVI", cx, cy + 17, "700 21px Inter, sans-serif", "rgba(255,255,255,.55)", "left", 4);
+  sc437T(ctx, "BOOKABLE ON MAGPIE", cx + cw, cy + 17, "700 21px Inter, sans-serif", t.stops[1], "right", 4);
+}
+
+function sc437DrawNn(ctx, R) {
+  const s = sc437S, d = sc437D, t = SC437_THEMES[s.theme], H = R.H, feed = s.format === "feed";
+  ctx.fillStyle = "#0a0530"; ctx.fillRect(0, 0, 1080, H);
+  sc437DrawPhoto(ctx, R.img, 0, 0, 1080, feed ? 856 : 1399, 380);
+  const sh = ctx.createLinearGradient(0, 0, 0, H);
+  sh.addColorStop(0, "rgba(10,5,48,.05)"); sh.addColorStop(0.45, "rgba(10,5,48,0)"); sh.addColorStop(0.78, "rgba(10,5,48,.88)"); sh.addColorStop(1, "#0a0530");
+  ctx.fillStyle = sh; ctx.fillRect(0, 0, 1080, H);
+  if (R.logos.white) ctx.drawImage(R.logos.white, 56, 50, 250, 250 * 247 / 863);
+  ctx.save();
+  ctx.shadowColor = "#ffd94d"; ctx.shadowBlur = 34; ctx.fillStyle = "#ffd94d";
+  ctx.font = "64px Inter, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillText("\u2605", 70, H * 0.5);
+  ctx.font = "46px Inter, sans-serif";
+  ctx.fillText("\u2605", 1080 - 80 - 40, H * 0.57);
+  ctx.restore();
+  let y = feed ? 700 : 1180;
+  const tag = "PICTURE DAY \u201926";
+  ctx.font = "800 24px Inter, sans-serif";
+  try { ctx.letterSpacing = "7px"; } catch (e) {}
+  const tagW = ctx.measureText(tag).width + tag.length * 7 + 52;
+  try { ctx.letterSpacing = "0px"; } catch (e) {}
+  ctx.save();
+  ctx.translate(540, y + 23); ctx.rotate(-2 * Math.PI / 180);
+  const tg = ctx.createLinearGradient(-tagW / 2, 0, tagW / 2, 0);
+  tg.addColorStop(0, t.stops[2]); tg.addColorStop(1, t.stops[3]);
+  ctx.fillStyle = tg; ctx.fillRect(-tagW / 2, -23, tagW, 46);
+  sc437T(ctx, tag, 0, 8, "800 24px Inter, sans-serif", "#0a0530", "center", 7);
+  ctx.restore();
+  y += 46 + 30;
+  const nameSize = feed ? 92 : 112;
+  ctx.save();
+  ctx.translate(540, y + nameSize * 0.8);
+  ctx.transform(1, 0, -0.0875, 1, 0, 0);
+  ctx.shadowColor = "rgba(255,45,150,.55)"; ctx.shadowOffsetX = 5; ctx.shadowOffsetY = 5; ctx.shadowBlur = 0;
+  const chrome = ctx.createLinearGradient(0, -nameSize * 0.8, 0, nameSize * 0.25);
+  chrome.addColorStop(0, "#fdfdff"); chrome.addColorStop(0.28, "#bfe9ff"); chrome.addColorStop(0.48, "#5fc6ff"); chrome.addColorStop(0.52, "#1a4fd0"); chrome.addColorStop(0.55, "#7fd0ff"); chrome.addColorStop(0.78, "#2f6bff"); chrome.addColorStop(1, "#d8f6ff");
+  ctx.font = `italic 800 ${nameSize}px Inter, sans-serif`;
+  ctx.fillStyle = chrome; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  ctx.fillText(d.name, 0, 0);
+  ctx.restore();
+  y += nameSize * 1.02 + 14;
+  ctx.save();
+  ctx.shadowColor = "rgba(120,40,200,.55)"; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 3; ctx.shadowBlur = 0;
+  const hf = "italic 700 34px Inter, sans-serif";
+  ctx.font = hf;
+  const p1 = "@" + d.handle, p2 = (s.show.city && d.city) ? " \u00B7 " + d.city : "";
+  const w1 = ctx.measureText(p1).width, w2 = p2 ? ctx.measureText(p2).width : 0;
+  let hx = 540 - (w1 + w2) / 2;
+  sc437T(ctx, p1, hx, y + 27, hf, "#aee6ff", "left", 0);
+  if (p2) sc437T(ctx, p2, hx + w1, y + 27, hf, "rgba(255,255,255,.65)", "left", 0);
+  ctx.restore();
+  y += 42;
+  const stats = [];
+  if (s.show.followers) stats.push({ v: sc437Fmt(d.total), l: "FOLLOWERS" });
+  if (s.show.reach && d.reach != null) stats.push({ v: sc437Fmt(d.reach), l: "LOCAL REACH" });
+  if (sc437FoundingOn()) stats.push({ v: `#${d.founding}`, l: "FOUNDING" });
+  const ST = stats.slice(0, 3);
+  if (ST.length) {
+    y += 34;
+    ctx.fillStyle = "rgba(140,220,255,.35)"; ctx.fillRect(64, y, 952, 3);
+    const rowH = 26 + (feed ? 52 : 62) + 8 + 25 + 22;
+    ST.forEach((c, i) => {
+      const cxp = 64 + 952 * (i + 0.5) / ST.length;
+      ctx.save();
+      ctx.shadowColor = "rgba(255,45,150,.5)"; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 3; ctx.shadowBlur = 0;
+      sc437T(ctx, c.v, cxp, y + 26 + (feed ? 52 : 62) * 0.8, `${feed ? 52 : 62}px Anton, sans-serif`, "#ffffff", "center", 0);
+      ctx.restore();
+      sc437T(ctx, c.l, cxp, y + 26 + (feed ? 52 : 62) + 8 + 15, "800 19px Inter, sans-serif", t.stops[1], "center", 3);
+    });
+    y += rowH;
+    ctx.fillStyle = "rgba(140,220,255,.35)"; ctx.fillRect(64, y, 952, 3);
+  }
+  y += 26;
+  const sf = "italic 700 25px Inter, sans-serif";
+  ctx.font = sf;
+  const s1 = "Most Likely to ", s2 = "Get Booked", s3 = (s.show.niche && s.niche) ? " \u00B7 " + s.niche : "";
+  const tw = ctx.measureText(s1).width + ctx.measureText(s2).width + (s3 ? ctx.measureText(s3).width : 0);
+  let sx = 540 - tw / 2;
+  sc437T(ctx, s1, sx, y + 20, sf, "rgba(255,255,255,.85)", "left", 0); sx += ctx.measureText(s1).width;
+  sc437T(ctx, s2, sx, y + 20, sf, "#ffd94d", "left", 0); sx += ctx.measureText(s2).width;
+  if (s3) sc437T(ctx, s3, sx, y + 20, sf, "rgba(255,255,255,.85)", "left", 0);
+  if (!feed) sc437T(ctx, "MAGPIE \u00B7 FOUNDING CLASS OF 2026", 540, H - 50, "600 22px Inter, sans-serif", "rgba(255,255,255,.5)", "center", 4);
+}
+
+function sc437DrawWr(ctx, R) {
+  const s = sc437S, d = sc437D, t = SC437_THEMES[s.theme], H = R.H, feed = s.format === "feed";
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, t.bgStops[0]); bg.addColorStop(0.55, t.bgStops[1]); bg.addColorStop(1, t.bgStops[2]);
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, 1080, H);
+  const glowAt = (x, y, r, hex, a) => {
+    const g = ctx.createRadialGradient(x, y, 10, x, y, r);
+    g.addColorStop(0, sc437HexA(hex, a)); g.addColorStop(1, sc437HexA(hex, 0));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, H);
+  };
+  glowAt(918, -96, 600, t.stops[1], 0.33);
+  glowAt(-108, H * 0.45, 700, t.stops[3], 0.22);
+  glowAt(1026, H * 0.88, 500, t.stops[0], 0.3);
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = "rgba(255,255,255,.16)";
+  [90, 140, 190, 240].forEach((r) => { ctx.beginPath(); ctx.ellipse(950, H * 0.3, r, r * 0.78, 0, 0, Math.PI * 2); ctx.stroke(); });
+  ctx.strokeStyle = "rgba(255,255,255,.13)";
+  [70, 110, 150, 190].forEach((r) => { ctx.beginPath(); ctx.ellipse(65, H * 0.72, r, r * 0.78, 0, 0, Math.PI * 2); ctx.stroke(); });
+  if (R.logos.white) ctx.drawImage(R.logos.white, 56, 52, 262, 262 * 247 / 863);
+  ctx.font = "800 23px Inter, sans-serif";
+  try { ctx.letterSpacing = "4px"; } catch (e) {}
+  const chipTxt = "2026 WRAPPED";
+  const chipW = ctx.measureText(chipTxt).width + chipTxt.length * 4 + 44;
+  try { ctx.letterSpacing = "0px"; } catch (e) {}
+  ctx.fillStyle = "#ffffff";
+  sc437RR(ctx, 1024 - chipW, 52, chipW, 47, 24); ctx.fill();
+  sc437T(ctx, chipTxt, 1024 - chipW / 2, 52 + 31, "800 23px Inter, sans-serif", "#02122e", "center", 4);
+  const pcY = feed ? 140 : 150, pcH = feed ? 520 : 844;
+  ctx.save();
+  ctx.translate(540, pcY + pcH / 2); ctx.rotate(-1.6 * Math.PI / 180);
+  sc437RR(ctx, -476, -pcH / 2, 952, pcH, 30); ctx.clip();
+  const prevPos = sc437S.pos;
+  sc437DrawPhoto(ctx, R.img, -476, -pcH / 2, 952, pcH, 340);
+  const psh = ctx.createLinearGradient(0, -pcH / 2, 0, pcH / 2);
+  psh.addColorStop(0.52, "rgba(2,10,30,0)"); psh.addColorStop(1, "rgba(2,10,30,.55)");
+  ctx.fillStyle = psh; ctx.fillRect(-476, -pcH / 2, 952, pcH);
+  sc437RR(ctx, -476, -pcH / 2, 952, pcH, 30);
+  ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.stroke();
+  const lines = sc437NameLines();
+  const nSize = feed ? 80 : 104, nLH = nSize * 0.98;
+  const handleBase = pcH / 2 - 26;
+  const nameBottom = handleBase - 29 - 12;
+  lines.forEach((ln, i) => {
+    const base = nameBottom - (lines.length - 1 - i) * nLH - nSize * 0.2;
+    sc437T(ctx, ln, -442, base, `${nSize}px Anton, sans-serif`, "#ffffff", "left", 0);
+  });
+  sc437T(ctx, `@${d.handle}${s.show.city && d.city ? " \u00B7 " + d.city : ""}`, -442, handleBase, "700 29px Inter, sans-serif", "#ffffff", "left", 0);
+  ctx.restore();
+  let y = feed ? 716 : 1038;
+  const X = 64, W = 952;
+  const hero = sc437HeroVal();
+  sc437T(ctx, "YOUR YEAR IN ONE CARD", X, y + 20, "800 25px Inter, sans-serif", t.stops[1], "left", 6);
+  y += 32 + 6;
+  const bigSize = feed ? 170 : 218;
+  ctx.font = `${bigSize}px Anton, sans-serif`;
+  const bw = ctx.measureText(hero.num).width;
+  sc437T(ctx, hero.num, X, y + bigSize * 0.8, `${bigSize}px Anton, sans-serif`, sc437GradX(ctx, X, Math.max(bw, 200), t.stops), "left", 0);
+  y += bigSize + 10;
+  sc437T(ctx, hero.label, X, y + 22, "800 28px Inter, sans-serif", "#ffffff", "left", 5);
+  y += 36;
+  const rows = [];
+  if (s.hero !== "reach" && s.show.reach && d.reach != null) rows.push({ l: "LOCAL REACH", v: sc437Fmt(d.reach) });
+  if (s.hero !== "followers" && s.show.followers) rows.push({ l: "TOTAL FOLLOWERS", v: sc437Fmt(d.total) });
+  if (sc437FoundingOn()) rows.push({ l: "FOUNDING CREATOR", v: `#${d.founding}` });
+  if (s.show.niche && s.niche) rows.push({ l: "TOP NICHE", v: s.niche.toUpperCase(), txt: true });
+  if (s.show.platforms && s.platforms.length) rows.push({ l: "TOP PLATFORMS", v: sc437PlatShort(), txt: true });
+  const R4 = rows.slice(0, 4);
+  if (R4.length) {
+    y += feed ? 26 : 36;
+    R4.forEach((r, i) => {
+      if (i > 0) { ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.fillRect(X, y, W, 2); y += 2; }
+      const ry = y + 15;
+      sc437T(ctx, r.l, X, ry + 17, "700 22px Inter, sans-serif", "rgba(255,255,255,.72)", "left", 4);
+      if (r.txt) sc437T(ctx, r.v, X + W, ry + 24, "800 31px Inter, sans-serif", "#ffffff", "right", 0);
+      else sc437T(ctx, r.v, X + W, ry + (feed ? 30 : 36), `${feed ? 38 : 46}px Anton, sans-serif`, "#ffffff", "right", 0);
+      y += (feed ? 66 : 74);
+    });
+  }
+  if (!feed) {
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath(); ctx.arc(64 + i * 30, H - 59, 7.5, 0, Math.PI * 2);
+      ctx.fillStyle = i === 4 ? "#ffffff" : "rgba(255,255,255,.35)"; ctx.fill();
+    }
+    sc437T(ctx, "THE SUMMARY CARD \u00B7 MAGPIE", 1016, H - 52, "700 21px Inter, sans-serif", "rgba(255,255,255,.65)", "right", 4);
+  }
+}
+
+function sc437FitFont(ctx, txt, startPx, maxW, family) {
+  let px = startPx;
+  while (px > 16) {
+    ctx.font = `900 ${px}px ${family}`;
+    if (ctx.measureText(txt).width <= maxW) break;
+    px -= 2;
+  }
+  return px;
+}
+function sc437DrawBurst(ctx, cxp, cyp, size, rot, fill, big, l1, l2, bigPx) {
+  const PTS = [[0.50, 0.00], [0.59, 0.13], [0.72, 0.06], [0.76, 0.20], [0.90, 0.17], [0.89, 0.31], [1.00, 0.36], [0.93, 0.48], [1.00, 0.57], [0.88, 0.64], [0.89, 0.78], [0.75, 0.77], [0.71, 0.91], [0.59, 0.84], [0.50, 0.96], [0.41, 0.84], [0.29, 0.91], [0.25, 0.77], [0.12, 0.78], [0.13, 0.64], [0.00, 0.57], [0.07, 0.48], [0.00, 0.36], [0.11, 0.31], [0.10, 0.17], [0.24, 0.20], [0.28, 0.06], [0.41, 0.13]];
+  ctx.save();
+  ctx.translate(cxp, cyp); ctx.rotate(rot * Math.PI / 180);
+  ctx.beginPath();
+  PTS.forEach((p, i) => { const px = (p[0] - 0.5) * size, py = (p[1] - 0.5) * size; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+  ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill();
+  const bp = sc437FitFont(ctx, big, bigPx, size * 0.62, "Fraunces, serif");
+  sc437T(ctx, big, 0, 6, `900 ${bp}px Fraunces, serif`, "#ffffff", "center", 0);
+  sc437T(ctx, l1, 0, 32, "800 17px Inter, sans-serif", "#ffffff", "center", 2);
+  sc437T(ctx, l2, 0, 52, "800 17px Inter, sans-serif", "#ffffff", "center", 2);
+  ctx.restore();
+}
+function sc437SxRuns() {
+  const s = sc437S, d = sc437D, runs = [{ t: "A familiar face" }];
+  if (d.city) { runs.push({ t: " around " }, { t: d.city, b: 1 }); }
+  runs.push({ t: " and one of the first names local businesses ask for. " });
+  runs.push({ t: d.first });
+  runs.push({ t: ` posts where ${d.city || "town"} actually lives` });
+  if (s.show.niche && s.niche) { runs.push({ t: ", covering " }, { t: s.niche, b: 1 }); }
+  runs.push({ t: ", and the audience shows up. Now booking on Magpie." });
+  return runs;
+}
+function sc437DrawSx(ctx, R) {
+  const s = sc437S, d = sc437D, t = SC437_THEMES[s.theme], H = R.H, feed = s.format === "feed";
+  ctx.fillStyle = "#f3e9d2"; ctx.fillRect(0, 0, 1080, H);
+  const dot = document.createElement("canvas"); dot.width = 9; dot.height = 9;
+  const dctx = dot.getContext("2d");
+  dctx.fillStyle = "rgba(18,41,77,.05)"; dctx.beginPath(); dctx.arc(4.5, 4.5, 1.5, 0, Math.PI * 2); dctx.fill();
+  ctx.fillStyle = ctx.createPattern(dot, "repeat"); ctx.fillRect(0, 0, 1080, H);
+  const X = feed ? 56 : 64, W = feed ? 968 : 952;
+  let y = feed ? 48 : 64;
+  ctx.fillStyle = "#12294d"; ctx.fillRect(X, y, W, 5);
+  const mastY = y + 5 + 16;
+  if (R.logos.color) ctx.drawImage(R.logos.color, X, mastY, 230, 230 * 247 / 863);
+  sc437T(ctx, (s.show.city && d.city ? d.city.toUpperCase() : "MAGPIE"), X + W, mastY + 42, "700 21px Inter, sans-serif", "#12294d", "right", 4);
+  y = mastY + 66 + 13;
+  ctx.fillStyle = "#12294d"; ctx.fillRect(X, y, W, 2);
+  y += 2 + (feed ? 24 : 36);
+  sc437T(ctx, `MAGPIE PRESENTS A ${sc437FoundingOn() ? "FOUNDING " : ""}CREATOR`, 540, y + 19, "700 24px Inter, sans-serif", t.deep, "center", 6);
+  y += 30 + (feed ? 12 : 18);
+  const hSize = feed ? 84 : 104;
+  sc437T(ctx, "The talk", 540, y + hSize * 0.82, `900 ${hSize}px Fraunces, serif`, "#12294d", "center", 0);
+  y += hSize * 1.02;
+  const cityTxt = (d.city || "the town") + ".";
+  ctx.font = `900 ${hSize}px Fraunces, serif`;
+  const wOf = ctx.measureText("of ").width;
+  ctx.font = `italic 900 ${hSize}px Fraunces, serif`;
+  const wCity = ctx.measureText(cityTxt).width;
+  let hx = 540 - (wOf + wCity) / 2;
+  sc437T(ctx, "of ", hx, y + hSize * 0.82, `900 ${hSize}px Fraunces, serif`, "#12294d", "left", 0);
+  sc437T(ctx, cityTxt, hx + wOf, y + hSize * 0.82, `italic 900 ${hSize}px Fraunces, serif`, t.deep, "left", 0);
+  y += hSize * 1.02 + (feed ? 26 : 36);
+  const photoH = feed ? 452 : 768;
+  const archPath = () => {
+    const r = Math.min(W / 2, photoH);
+    ctx.beginPath();
+    ctx.moveTo(X, y + photoH);
+    ctx.lineTo(X, y + r);
+    ctx.quadraticCurveTo(X, y, X + r, y);
+    ctx.lineTo(X + W - r, y);
+    ctx.quadraticCurveTo(X + W, y, X + W, y + r);
+    ctx.lineTo(X + W, y + photoH);
+    ctx.closePath();
+  };
+  ctx.save();
+  archPath(); ctx.clip();
+  try { ctx.filter = "sepia(.28) contrast(1.02)"; } catch (e) {}
+  sc437DrawPhoto(ctx, R.img, X, y, W, photoH, 340);
+  try { ctx.filter = "none"; } catch (e) {}
+  ctx.restore();
+  archPath(); ctx.lineWidth = 4; ctx.strokeStyle = "#12294d"; ctx.stroke();
+  const bSize = feed ? 180 : 212;
+  if (sc437FoundingOn()) sc437DrawBurst(ctx, X - 16 + bSize / 2, y + 36 + bSize / 2, bSize, -10, t.pop, `#${d.founding}`, "FOUNDING", "CREATOR", feed ? 37 : 44);
+  else if (d.reach != null) sc437DrawBurst(ctx, X - 16 + bSize / 2, y + 36 + bSize / 2, bSize, -10, t.pop, sc437Fmt(d.reach), "LOCAL", "REACH", feed ? 37 : 44);
+  sc437DrawBurst(ctx, X + W + 16 - bSize / 2, y + photoH - 8 - bSize / 2, bSize, 9, t.pop, sc437Fmt(d.total), "TOTAL", "FOLLOWERS", feed ? 37 : 44);
+  y += photoH + (feed ? 24 : 34);
+  const runs = sc437SxRuns();
+  const words = [];
+  runs.forEach((r) => { r.t.split(/\s+/).filter(Boolean).forEach((w) => {
+    if (/^[,.;:!?)]/.test(w) && words.length) words[words.length - 1].t += w;
+    else words.push({ t: w, b: !!r.b });
+  }); });
+  const fN = `700 ${feed ? 25 : 29}px Fraunces, serif`, fB = `900 ${feed ? 25 : 29}px Fraunces, serif`;
+  ctx.font = fN; const spaceW = ctx.measureText(" ").width;
+  const lines = [];
+  let cur = [], curW = 0;
+  words.forEach((w) => {
+    ctx.font = w.b ? fB : fN;
+    const ww = ctx.measureText(w.t).width;
+    const add = (cur.length ? spaceW : 0) + ww;
+    if (cur.length && curW + add > W) { lines.push(cur); cur = [w]; curW = ww; }
+    else { cur.push(w); curW += add; }
+  });
+  if (cur.length) lines.push(cur);
+  const lineStep = (feed ? 25 : 29) * 1.5;
+  lines.forEach((ln, li) => {
+    let lw = 0;
+    ln.forEach((w, i) => { ctx.font = w.b ? fB : fN; lw += ctx.measureText(w.t).width + (i ? spaceW : 0); });
+    let lx = 540 - lw / 2;
+    ln.forEach((w, i) => {
+      if (i) lx += spaceW;
+      ctx.font = w.b ? fB : fN;
+      sc437T(ctx, w.t, lx, y + (feed ? 25 : 29) * 0.82 + li * lineStep, w.b ? fB : fN, w.b ? "#12294d" : "#22355a", "left", 0);
+      lx += ctx.measureText(w.t).width;
+    });
+  });
+  y += lines.length * lineStep + (feed ? 22 : 30);
+  const facts = [];
+  if (s.show.followers) facts.push({ v: sc437Fmt(d.total), l: "FOLLOWERS" });
+  if (s.show.reach && d.reach != null) facts.push({ v: sc437Fmt(d.reach), l: "LOCAL REACH" });
+  if (sc437FoundingOn()) facts.push({ v: `#${d.founding}`, l: "FOUNDING" });
+  if (s.show.platforms && s.platforms.length) facts.push({ v: sc437PlatShort(), l: "FIND THEM ON", small: true });
+  const F4 = facts.slice(0, 4);
+  if (F4.length) {
+    ctx.fillStyle = "#12294d"; ctx.fillRect(X, y, W, 3);
+    const fvSize = feed ? 34 : 40;
+    F4.forEach((f, i) => {
+      const cxp = X + W * (i + 0.5) / F4.length;
+      if (f.small) sc437T(ctx, f.v, cxp, y + 3 + 16 + fvSize * 0.6, `800 ${Math.round(fvSize * 0.55)}px Inter, sans-serif`, "#12294d", "center", 0);
+      else sc437T(ctx, f.v, cxp, y + 3 + 16 + fvSize * 0.82, `900 ${fvSize}px Fraunces, serif`, "#12294d", "center", 0);
+      sc437T(ctx, f.l, cxp, y + 3 + 16 + fvSize + 3 + 13, "700 16px Inter, sans-serif", "#5a6a8a", "center", 2.5);
+    });
+    const factsH = 3 + 16 + fvSize + 3 + 20 + 13 + 3;
+    ctx.fillStyle = "#12294d"; ctx.fillRect(X, y + factsH - 3, W, 3);
+  }
+  const footH = 98, footY = H - footH;
+  ctx.fillStyle = "#12294d"; ctx.fillRect(0, footY, 1080, footH);
+  if (R.logos.white) ctx.drawImage(R.logos.white, 64, footY + (footH - 57) / 2, 200, 57);
+  sc437T(ctx, "Book local first.", 1016, footY + 60, "italic 27px Fraunces, serif", "#f3e9d2", "right", 0);
+}
+
+/* ---------- Share actions ---------- */
+function sc437SaveBlob(blob, filename) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function sc437CanvasBlob(format) {
+  return sc437Canvas(format).then((cv) => new Promise((res) => cv.toBlob(res, "image/png")));
+}
+async function sc437Share(kind) {
+  const d = sc437D, s = sc437S;
+  if (!d || !s) return;
+  const fname = (f) => `magpie-share-card-${f}.png`;
+  if (kind === "copy") {
+    const url = d.profileUrl;
+    if (!url) { sc437Toast("Your profile link is not ready yet."); return; }
+    let ok = false;
+    try { await navigator.clipboard.writeText(url); ok = true; }
+    catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = url; document.body.appendChild(ta); ta.select();
+      try { ok = document.execCommand("copy"); } catch (e2) {}
+      ta.remove();
+    }
+    if (ok) {
+      const b = document.getElementById("sc437-copybtn");
+      if (b) { b.classList.add("done"); setTimeout(() => b.classList.remove("done"), 2200); }
+      sc437Toast("Profile link copied. It is <b>yours</b>, send it anywhere.");
+    } else sc437Toast("Copy did not work here. Your link: " + url);
+    return;
+  }
+  const wantFmt = kind === "story" || kind === "tiktok" ? "story" : kind === "feed" ? "feed" : kind === "other" ? (s.format === "story" ? "feed" : "story") : s.format;
+  if (kind === "story" || kind === "feed" || kind === "tiktok") {
+    try {
+      const blob = await sc437CanvasBlob(wantFmt);
+      if (blob && navigator.canShare) {
+        const file = new File([blob], fname(wantFmt), { type: "image/png" });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file] });
+          sc437Toast("Shared. Looking sharp.");
+          return;
+        }
+      }
+      if (blob) sc437SaveBlob(blob, fname(wantFmt));
+      window.open(kind === "tiktok" ? "https://www.tiktok.com/" : "https://www.instagram.com/", "_blank");
+      sc437Toast(`PNG saved (${wantFmt === "story" ? "Story 9:16" : "Feed 4:5"}). Post it from your downloads.`);
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+      sc437Toast("That share did not go through. The Download button always works.");
+    }
+    return;
+  }
+  if (kind === "facebook" || kind === "x") {
+    try {
+      const blob = await sc437CanvasBlob(s.format);
+      if (blob) sc437SaveBlob(blob, fname(s.format));
+    } catch (e) {}
+    if (kind === "facebook") {
+      window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(d.profileUrl), "_blank", "width=600,height=540");
+      sc437Toast("PNG saved, and Facebook is open with your profile link. Add the card photo to the post.");
+    } else {
+      const text = "My Magpie creator card. Local brands book me here:";
+      window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(d.profileUrl), "_blank", "width=600,height=460");
+      sc437Toast("PNG saved, and X is open. Attach the card to your post.");
+    }
+    return;
+  }
+  try {
+    const blob = await sc437CanvasBlob(wantFmt);
+    if (!blob) { sc437Toast("That photo would not export. Try again in a moment."); return; }
+    sc437SaveBlob(blob, fname(wantFmt));
+    sc437Toast(`Saved your ${wantFmt === "story" ? "Story 9:16" : "Feed 4:5"} card, 1080px PNG.`);
+  } catch (e) {
+    sc437Toast("Export hit a snag with that photo. The Download button works with your profile photo.");
+  }
+}
+window.__sc437 = {
+  dataUrl: async (f) => (await sc437Canvas(f || sc437S.format)).toDataURL("image/png"),
+  state: () => sc437S,
+  facts: () => sc437D,
+};

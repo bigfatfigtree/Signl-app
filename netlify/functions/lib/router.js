@@ -47763,6 +47763,46 @@ async function route(event) {
     return json(200, { gettingStarted: await gettingStartedLive432(user) });
   }
 
+  // Build -437: Share Card settings save. Creator role only,
+  // self-only: the sanitized editor settings land on her own
+  // record (creator.shareCardSettings) and ride back on the
+  // GET /me/creator-tools payload above. The founding number
+  // is never accepted from the client: it is read-only from
+  // the locked foundingNeighbor record.
+  if (method === "POST" && seg[0] === "me" && seg[1] === "creator-tools" && seg.length === 3 && seg[2] === "share-card") {
+    if (user.role !== "creator") return json(403, { error: "Share Card is for creator accounts." });
+    const b437 = parseBody(event) || {};
+    const s437 = (b437 && typeof b437.settings === "object" && b437.settings) || {};
+    const TPLS437 = ["headliner", "baseball", "nineties", "wrapped", "sixties"];
+    const THEMES437 = ["magpie", "sunset", "ultra", "gold", "rose", "arctic"];
+    const showIn437 = (s437 && typeof s437.show === "object" && s437.show) || {};
+    const clamp437 = (v, lo, hi, dflt) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : dflt; };
+    const clean437 = {
+      template: TPLS437.includes(s437.template) ? s437.template : "headliner",
+      theme: THEMES437.includes(s437.theme) ? s437.theme : "magpie",
+      format: s437.format === "feed" ? "feed" : "story",
+      hero: s437.hero === "reach" ? "reach" : "followers",
+      show: {
+        founding: showIn437.founding !== false,
+        followers: showIn437.followers !== false,
+        reach: showIn437.reach !== false,
+        niche: showIn437.niche !== false,
+        platforms: showIn437.platforms !== false,
+        city: showIn437.city !== false,
+      },
+      platforms: Array.isArray(s437.platforms) ? [...new Set(s437.platforms.filter((k) => COUNT_PLATFORM_KEYS.includes(k)))].slice(0, COUNT_PLATFORM_KEYS.length) : [],
+      niche: String(s437.niche || "").replace(/\s+/g, " ").trim().slice(0, 80),
+      pos: clamp437(s437.pos, 0, 60, 14),
+      zoom: clamp437(s437.zoom, 100, 160, 100),
+    };
+    const fresh437 = (await store.get(`user:${user.id}`)) || user;
+    fresh437.creator = fresh437.creator || {};
+    fresh437.creator.shareCardSettings = clean437;
+    fresh437.updatedAt = nowIso();
+    await store.set(`user:${fresh437.id}`, fresh437);
+    return json(200, { ok: true, settings: clean437 });
+  }
+
   // Build -434 (Jeff, 2026-12-17): Creator Tools. Above the
   // approved-account gate on purpose, like getting-started
   // above: pending founding creators are the audience. Creator
@@ -47835,6 +47875,16 @@ async function route(event) {
           url: user.creator && user.creator.handle ? `https://app.magpielocal.com/c/${encodeURIComponent(String(user.creator.handle).replace(/^@/, ""))}` : "",
           publicOn: !!(user.creator && user.creator.publicPage === true),
           handle: (user.creator && user.creator.handle) || "",
+        },
+        // Build -437: Share Card. The founding number is the
+        // creator's OWN locked founding rank, served only on this
+        // self-only payload (Jeff, 2026-12-17: the card shows the
+        // creator her own number; she can hide it, never edit it).
+        // It rides no other payload: the -156/-188 band-only rule
+        // for everyone else's views is untouched.
+        shareCard: {
+          foundingNumber: (user.creator && user.creator.foundingNeighbor && typeof user.creator.foundingNeighbor.rank === "number") ? user.creator.foundingNeighbor.rank : null,
+          settings: (user.creator && user.creator.shareCardSettings) || null,
         },
       };
       const basis434 = "Estimated from the location signals in your public follower and engagement data, the same method Magpie uses across the platform.";
