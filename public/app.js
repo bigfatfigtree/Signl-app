@@ -45086,6 +45086,37 @@ function previewDashboardHtml(d) {
     if (!state.user && ((params.get("join") || "").trim().toLowerCase() === "manager" || openParam238 === "manager")) {
       state.view = "join-manager";
     }
+    // Build -445: the Google sign-in handoff landing. An
+    // existing-account callback now lands on
+    // /auth/google/done?token=<single-use> instead of
+    // /?google=signedin, because the flow finishes in whatever
+    // browser Google sent the person to (on a phone, Chrome)
+    // and the session cookie it set may live in that browser's
+    // jar, not this one's. state.user above is THIS context's
+    // truth: signed in means the cookie made it here and the
+    // token is left to expire; signed out (the app's WebView)
+    // means the token is exchanged for a session in this jar.
+    // The /auth/me read that produced state.user already
+    // consumed the <head> early-fetch stash, so nothing stale
+    // can be served after the exchange — the user below comes
+    // from the exchange response itself. The token is scrubbed
+    // from the address bar first, before anything can copy it.
+    if (location.pathname.replace(/\/+$/, "") === "/auth/google/done") {
+      const handoffParam = (params.get("token") || "").trim().slice(0, 128);
+      try { history.replaceState(null, "", "/" + location.hash); } catch (e) { /* cosmetic only */ }
+      if (handoffParam && !state.user) {
+        try {
+          const data = await api("POST", "/auth/google/exchange", { token: handoffParam });
+          state.user = data.user;
+          state.view = "dashboard";
+          applyPendingOpen238(); // Build -238: a stashed email deep link lands now, same as a sign-in-link consume
+          setTimeout(() => showToast("You're signed in"), 300);
+        } catch (e) {
+          state.googleNotice = "That Google sign-in has expired. Sign in below, or tap Continue with Google once more.";
+          state.view = "signin";
+        }
+      }
+    }
     // Build -123 landings: Google returns and sign-in links come
     // back to "/" with one-shot params, consumed and stripped
     // like every other lane above.

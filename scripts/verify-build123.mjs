@@ -17,6 +17,11 @@
 //     a brand-new Google identity on the apply path prefills
 //     only, and register-with-token links ONLY when the emails
 //     match — and never approves anyone;
+//   - the Build -445 app handoff: the callback lands existing
+//     accounts on /auth/google/done with a single-use token,
+//     and a cookie-less exchange mints a session for the SAME
+//     account in the new context (the app WebView picking up
+//     what Chrome finished); replay and forgery refused;
 //   - the self-serve sign-in link: neutral answers, single-use,
 //     expiring, newest-wins, password untouched, rate-limited;
 //   - env-off behavior in a child process (no button state, the
@@ -145,7 +150,7 @@ async function invoke(method, p, { body, cookie, headers: extra } = {}) {
 }
 const qs = (p) => Object.fromEntries(new URL(p, "http://x").searchParams);
 async function registerCreator(email, password, extra = {}) {
-  const r = await invoke("POST", "/api/auth/register", { body: { role: "creator", quickClaim: true, name: "Test Creator", email, password, market: "Nashville", handle: email.split("@")[0].replace(/[^a-z0-9._]/g, ""), agreedHonestPosts: true, agreedFtcDisclosure: true, agreedPostCompliance: true, agreedTerms: true, ...extra } });
+  const r = await invoke("POST", "/api/auth/register", { body: { role: "creator", quickClaim: true, name: "Test Creator", email, password, market: "Nashville", handle: email.split("@")[0].replace(/[^a-z0-9._]/g, ""), followerCount: 2500, localAudiencePct: 40, agreedHonestPosts: true, agreedFtcDisclosure: true, agreedPostCompliance: true, agreedTerms: true, ...extra } });
   if (r.status !== 201) throw new Error(`register ${email} -> ${r.status}: ${r.raw.slice(0, 200)}`);
   return r;
 }
@@ -188,9 +193,25 @@ const ginaId = gina.json.user.id;
     const v = (mockGoogle.lastTokenBody || {}).code_verifier || "";
     return v && b64url(crypto.createHash("sha256").update(v).digest()) === q.code_challenge;
   })());
-  check("callback signs in (302 signedin + session cookie)", cb.status === 302 && (cb.headers.location || "").includes("google=signedin") && !!cb.cookie, `${cb.status} ${cb.headers.location}`);
+  check("callback signs in (302 to the handoff landing + session cookie for this browser)", cb.status === 302 && (cb.headers.location || "").includes("/auth/google/done?token=") && !!cb.cookie, `${cb.status} ${cb.headers.location}`);
   const me = await invoke("GET", "/api/auth/me", { cookie: cb.cookie });
   check("Google sign-in lands on the EXISTING account (no duplicate)", me.json && me.json.user && me.json.user.id === ginaId);
+  // Build -445 handoff: the callback's token is how a context
+  // WITHOUT the cookie (the app's WebView, after Chrome kept
+  // the session) picks the sign-in up. Exchange runs in a
+  // fresh, cookie-less context on purpose.
+  const handoffToken = qs(cb.headers.location || "").token || "";
+  check("callback carries a handoff token", handoffToken.length >= 32, handoffToken.slice(0, 8));
+  const ex = await invoke("POST", "/api/auth/google/exchange", { body: { token: handoffToken } });
+  check("handoff exchange signs in (200 + the same user + a session cookie for the new context)", ex.status === 200 && !!ex.cookie && !!(ex.json && ex.json.user && ex.json.user.id === ginaId), `${ex.status} ${ex.raw.slice(0, 120)}`);
+  const meEx = await invoke("GET", "/api/auth/me", { cookie: ex.cookie });
+  check("the exchanged session reads back the same account", !!(meEx.json && meEx.json.user && meEx.json.user.id === ginaId));
+  const exReplay = await invoke("POST", "/api/auth/google/exchange", { body: { token: handoffToken } });
+  check("handoff token is single-use (replay refused, no cookie minted)", exReplay.status === 400 && !exReplay.cookie, `${exReplay.status}`);
+  const exBogus = await invoke("POST", "/api/auth/google/exchange", { body: { token: "deadbeef".repeat(8) } });
+  check("unknown handoff token refused", exBogus.status === 400 && !exBogus.cookie, `${exBogus.status}`);
+  const exEmpty = await invoke("POST", "/api/auth/google/exchange", { body: {} });
+  check("missing handoff token refused", exEmpty.status === 400 && !exEmpty.cookie, `${exEmpty.status}`);
   check("me exposes google as {email, linkedAt} only — the subject id never reaches the client", !!(me.json.user.google && me.json.user.google.email === "gina.google@b123.dev") && !JSON.stringify(me.json).includes("google-sub-0001"));
   // state is single-use: replaying the same callback refuses.
   const replay = await invoke("GET", `/api/auth/google/callback?code=mock-code&state=${encodeURIComponent(q.state)}`);

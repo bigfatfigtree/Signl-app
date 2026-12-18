@@ -73,6 +73,16 @@
   to = "/.netlify/functions/api/proposalpage/:splat"
   status = 200
 
+# Deep-link association files (Build -445): force the real
+# files in public/.well-known/ to serve as themselves, never
+# the SPA shell — both platforms reject an HTML answer when
+# they come to verify the app. Before the SPA fallback.
+[[redirects]]
+  from = "/.well-known/*"
+  to = "/.well-known/:splat"
+  status = 200
+  force = true
+
 # SPA fallback: every other route serves the app shell.
 [[redirects]]
   from = "/*"
@@ -118,8 +128,10 @@
 # mobile/deep-links/), so the unforced SPA fallback below
 # never sees these paths — the real files serve. These rules
 # pin the JSON content type both platforms require (the AASA
-# file has no extension to infer from). Team ID and SHA-256
-# values inside stay placeholders until submission.
+# file has no extension to infer from). Build -445: the files
+# are committed for real; the assetlinks SHA-256 is the best
+# existing value and stays UNCONFIRMED until Jeff supplies
+# the Play App Signing fingerprint from Play Console.
 [[headers]]
   for = "/.well-known/apple-app-site-association"
   [headers.values]

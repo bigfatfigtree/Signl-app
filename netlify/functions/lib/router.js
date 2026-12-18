@@ -26951,13 +26951,57 @@ async function handleGoogleCallback(event, ctx) {
     await logEvent({ type: "user_signed_in", actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: { via: "google" } });
     const token = await auth.createSession(user.id);
     const secure = (event.headers["x-forwarded-proto"] || "").includes("https");
-    return back("google=signedin", { "Set-Cookie": auth.sessionCookie(token, secure) });
+    // Build -445: the session cookie above is set in whatever
+    // browser finished the OAuth flow — on a phone that is
+    // usually Chrome, while the app's WebView keeps its own
+    // cookie jar and would open signed out (Jeff, 2026-12-18).
+    // So the landing is the handoff page carrying a single-use
+    // token: a context that already holds the session (this
+    // browser) ignores it; a context without one (the app)
+    // exchanges it for a session of its own. The cookie still
+    // rides along exactly as before, so a plain browser flow
+    // behaves identically to the old ?google=signedin landing.
+    const handoff = await googleAuth.issueGoogleHandoff(user.id);
+    return {
+      statusCode: 302,
+      headers: {
+        Location: `${base}/auth/google/done?token=${handoff}`,
+        "Set-Cookie": auth.sessionCookie(token, secure),
+      },
+      body: "",
+    };
   }
   // No account: no account is created here. The prefill token
   // carries the identity back to the join form, which files a
   // normal application and links on submit.
   const prefill = await googleAuth.issueGooglePrefill(identity);
   return back(`googlelink=${prefill}`);
+}
+
+// Build -445: the handoff exchange. The client on
+// /auth/google/done posts the token here when it loaded
+// WITHOUT a session (the app's WebView, after Chrome finished
+// the OAuth flow and kept the cookie). Mirrors the sign-in
+// link consume below: the token record dies before the
+// session is born, and the answer is the signed-in user plus
+// the session cookie for THIS context.
+async function handleGoogleExchange(event) {
+  const b = parseBody(event);
+  const token = typeof b.token === "string" ? b.token.trim() : "";
+  if (!token) return err(400, "That Google sign-in is not valid. Sign in again from the sign-in page.");
+  const rec = await googleAuth.consumeGoogleHandoff(token);
+  if (!rec) return err(400, "That Google sign-in has expired, or it has already been used. Sign in again from the sign-in page.");
+  const user = await store.get(`user:${rec.userId}`);
+  if (!user || isAccountDeleted(user)) {
+    return err(400, "That Google sign-in is not valid. Sign in again from the sign-in page.");
+  }
+  await stampLastSignIn(user);
+  await logEvent({ type: "user_signed_in", actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: { via: "google_handoff" } });
+  const session = await auth.createSession(user.id);
+  const secure = (event.headers["x-forwarded-proto"] || "").includes("https");
+  const payload = await withFounding(user);
+  await withLinkedSide(payload, user);
+  return json(200, { user: payload }, { "Set-Cookie": auth.sessionCookie(session, secure) });
 }
 
 async function handleGooglePrefill(event, ctx) {
@@ -38570,9 +38614,14 @@ async function route(event) {
   // Google sign-in (Build -123): start + callback are full-page
   // navigations answering 302s, exactly like the platform
   // connects; prefill reads the apply token back; unlink and the
-  // sign-in link pair are ordinary JSON posts.
+  // sign-in link pair are ordinary JSON posts. Build -445 adds
+  // the exchange: the callback lands existing accounts on
+  // /auth/google/done with a single-use handoff token, and a
+  // session-less context (the app) trades it for its own
+  // session here.
   if (method === "GET" && seg[0] === "auth" && seg[1] === "google" && seg[2] === "start" && seg.length === 3) return handleGoogleStart(event, ctx);
   if (method === "GET" && seg[0] === "auth" && seg[1] === "google" && seg[2] === "callback" && seg.length === 3) return handleGoogleCallback(event, ctx);
+  if (method === "POST" && seg[0] === "auth" && seg[1] === "google" && seg[2] === "exchange" && seg.length === 3) return handleGoogleExchange(event);
   if (method === "GET" && seg[0] === "auth" && seg[1] === "google" && seg[2] === "prefill" && seg.length === 3) return handleGooglePrefill(event, ctx);
   if (method === "POST" && seg[0] === "auth" && seg[1] === "google" && seg[2] === "unlink" && seg.length === 3) return handleGoogleUnlink(event, ctx);
   if (method === "POST" && seg[0] === "auth" && seg[1] === "signin-link" && seg.length === 2) return handleSigninLinkRequest(event);

@@ -248,6 +248,49 @@ async function consumeGooglePrefill(token) {
   return rec;
 }
 
+// ---------- sign-in handoff tokens (Build -445) ----------
+// THE APP PROBLEM (Jeff, 2026-12-18): on a phone, "Continue
+// with Google" leaves the app for Chrome (Google refuses the
+// flow inside an embedded webview), so the callback's session
+// cookie is set in CHROME's jar and the app's own WebView —
+// a separate jar — opens signed out. The callback for an
+// existing account therefore ALSO issues a handoff token
+// (same discipline as the prefill: random token, SHA-256 hash
+// at rest, single-use) and lands on /auth/google/done?token=.
+// When that page loads in a context WITHOUT the session (the
+// app), the client exchanges the token and the exchange sets
+// the session cookie in THAT context. When it loads in the
+// browser that finished the flow, the session is already
+// there, nothing is exchanged, and the token simply expires.
+// Five minutes is plenty: the landing either happens right
+// away or the person signs in again.
+
+const HANDOFF_TTL_MS = 1000 * 60 * 5;
+
+async function issueGoogleHandoff(userId) {
+  const token = crypto.randomBytes(32).toString("hex");
+  const created = new Date().toISOString();
+  await store.set(`gho:${prefillHash(token)}`, {
+    userId,
+    createdAt: created,
+    expiresAt: new Date(Date.now() + HANDOFF_TTL_MS).toISOString(),
+  });
+  return token;
+}
+
+async function consumeGoogleHandoff(token) {
+  if (!token || typeof token !== "string") return null;
+  const key = `gho:${prefillHash(token)}`;
+  const rec = await store.get(key);
+  if (!rec) return null;
+  // Single-use: the record dies on first presentation, valid
+  // or not, so a replayed token can never mint a second
+  // session in a second context.
+  await store.del(key);
+  if (Date.now() > Date.parse(rec.expiresAt)) return null;
+  return rec;
+}
+
 module.exports = {
   appBaseUrl,
   googleConfigured,
@@ -260,4 +303,6 @@ module.exports = {
   issueGooglePrefill,
   peekGooglePrefill,
   consumeGooglePrefill,
+  issueGoogleHandoff,
+  consumeGoogleHandoff,
 };
