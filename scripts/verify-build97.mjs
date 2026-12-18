@@ -204,9 +204,9 @@ console.log("== Source checks ==");
   check("two views: separate tabs in the business shell, both wired in renderBusinessDash",
     appJs.includes('"Campaign Setup", "My Offers"') && appJs.includes('if (tab === "Campaign Setup") loadCampaignSetup();') && appJs.includes('if (tab === "My Offers") loadMyOffers();'));
   check("rail: two rows, Start a campaign then Your campaigns, following the Regulars pattern",
-    appJs.includes('label: "Start a campaign", sub: "Build a new campaign, step by step or with Sig.", tab: "Campaign Setup"')
+    appJs.includes('label: "Start a campaign", sub: "Build a new campaign, step by step or with Maggie.", tab: "Campaign Setup"')
     && appJs.includes('label: "Your campaigns", sub: "Current and past campaigns, who applied, and what they did.", tab: "My Offers"')
-    && appJs.includes('RAIL_SHORT["Campaign Setup"] = "Start"'));
+    && appJs.includes('RAIL_SHORT["Campaign Setup"] = "Start a campaign"'));
   check("setup view: its own head, the composer, and no tracking list; tracking view: its own head, no composer",
     appJs.includes('wsHead("Start a campaign"') && appJs.includes('id="offer-composer"')
     && appJs.slice(appJs.indexOf("async function loadMyOffers()"), appJs.indexOf("async function loadMyOffers()") + 3200).includes('wsHead("Your campaigns"')
@@ -236,7 +236,7 @@ console.log("== Source checks ==");
   check("prompts: Sig home chips in sigdata, facts in the router, queues in both business Homes, prompt card in tracking",
     sigdataJs.includes('"Set up your first campaign"') && sigdataJs.includes('"Finish your draft campaign"') && sigdataJs.includes("visits unused this month")
     && routerJs.includes("offersTotal:") && routerJs.includes("unfinishedDrafts:") && routerJs.includes("visitsUnusedMidMonth:")
-    && appJs.includes("No campaign drafts yet. Set one up now, with Sig or step by step")
+    && appJs.includes("No campaign drafts yet. Set one up now, with Maggie or step by step")
     && appJs.includes("You started a draft campaign,") && appJs.includes("plan visits are still unused")
     && appJs.includes("function campaignPromptsHtml("));
   check("Sig answerer: the setup branch links to biz-setup in plain words",
@@ -244,7 +244,7 @@ console.log("== Source checks ==");
   check("sigai canon: the two-views line", sigaiJs.includes("Campaign setup and tracking are two separate views."));
   check("canon locks untouched: founding Stripe prices stay env-or-empty (no market live for money)",
     routerJs.includes('STRIPE_PRICE_FOUNDING_SELF_SERVICE || ""') && routerJs.includes('STRIPE_PRICE_FOUNDING_GROWTH || ""') && routerJs.includes('STRIPE_PRICE_FOUNDING_MANAGED || ""'));
-  check("no em dashes in the new copy", ["Start a campaign", "Build a new campaign, step by step or with Sig.", "Current and past campaigns, who applied, and what they did.", "Tell Sig what you want", "Nothing is saved until you tap Save this draft", "Partway through the month,"].every((l) => !l.includes("—") && !l.includes("–")));
+  check("no em dashes in the new copy", ["Start a campaign", "Build a new campaign, step by step or with Maggie.", "Current and past campaigns, who applied, and what they did.", "Tell Maggie what you want", "Nothing is saved until you tap Save this draft", "Partway through the month,"].every((l) => !l.includes("—") && !l.includes("–")));
   check("build stamp is 2026.11.06-140 on both sides",
     fs.readFileSync(path.join(root, "netlify/functions/lib/build.js"), "utf8").includes('exports.BUILD_ID = "2026.11.06-140"')
     && fs.readFileSync(path.join(root, "public/index.html"), "utf8").includes('window.__SIGNL_BUILD__ = "2026.11.06-140"'), "");

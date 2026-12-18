@@ -52,6 +52,12 @@
 const crypto = require("crypto");
 const store = require("./lib/store");
 const { sendEmail } = require("./lib/email");
+// Build -434: request creation (record shape, bridge email,
+// bridgeEmailSent second write, and the dashboard lookup index)
+// lives in ONE shared pipe, lib/biz-audit-pipe.js, used by this
+// intake (source "site") and by the dashboard re-run in
+// lib/router.js (source "dashboard").
+const { createBizAuditRequest, sanitizeBizDashData } = require("./lib/biz-audit-pipe");
 
 const SITE_ORIGINS = ["https://magpielocal.com", "https://www.magpielocal.com"];
 const TEAM_INBOX = "team@magpielocal.com";
@@ -124,58 +130,15 @@ async function handleIntake(event, headers) {
   const name = clean(b.name, 80);
   const email = clean(b.email, 120).toLowerCase();
   const website = clean(b.website, 200);
+  // Lane (spec section F, 2026-12-17): the form's "Which best
+  // describes you?" answer, whitelisted; stored on the record and
+  // carried on the bridge email. Absent on older submissions.
+  const laneRaw = clean(b.lane, 20);
+  const lane = ["creator", "business", "manager", "music"].includes(laneRaw) ? laneRaw : "";
   if (!business || !category || !city || !name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json(400, { error: "Missing or invalid fields" }, headers);
   }
-  const id = crypto.randomUUID();
-  const token = crypto.randomBytes(24).toString("hex");
-  const rec = {
-    id,
-    business,
-    category,
-    city,
-    name,
-    email,
-    website,
-    status: "building",
-    tokenHash: sha256(token),
-    createdAt: new Date().toISOString(),
-    readyAt: null,
-    fragment: null,
-  };
-  await store.set(KEY(id), rec);
-  let bridgeEmailSent = false;
-  try {
-    const result = await sendEmail({
-      to: TEAM_INBOX,
-      subject: `Business Creator Audit request ${id}`,
-      text: [
-        "A business just requested a Local Creator Marketing Audit on magpielocal.com.",
-        "The instant-report worker picks the request up from this email.",
-        "",
-        `Request ID: ${id}`,
-        `Business: ${business}`,
-        `Category: ${category}`,
-        `City: ${city}`,
-        `Contact name: ${name}`,
-        `Email: ${email}`,
-        `Website: ${website || "(not given)"}`,
-        `Submitted: ${rec.createdAt}`,
-        `Write-back token: ${token}`,
-        "",
-        "When the report is built, POST the fragment to:",
-        "https://app.magpielocal.com/.netlify/functions/biz-audit-api/report",
-        'with JSON { "id": "<Request ID>", "token": "<Write-back token>", "fragment": "<report HTML fragment>" }.',
-      ].join("\n"),
-    });
-    bridgeEmailSent = !!(result && result.sent);
-  } catch (e) {
-    console.error("Business audit intake bridge email failed (request saved):", e);
-  }
-  try {
-    const saved = (await store.get(KEY(id))) || rec;
-    await store.set(KEY(id), Object.assign({}, saved, { bridgeEmailSent }));
-  } catch (e) { /* the record itself is already saved */ }
+  const { id } = await createBizAuditRequest({ business, category, city, name, email, website, lane, source: "site" });
   return json(200, { ok: true, id }, headers);
 }
 
@@ -198,6 +161,11 @@ async function handleReportPost(event, headers) {
     fragment,
     readyAt: new Date().toISOString(),
   });
+  // Build -434: an optional slimmed dashboard data object rides
+  // the same write-back. When present it is whitelist-sanitized
+  // before it is stored; when absent the record is unchanged in
+  // that respect. Token logic above is untouched.
+  if (b.data !== undefined && b.data !== null) updated.data = sanitizeBizDashData(b.data);
   delete updated.tokenHash;
   await store.set(KEY(id), updated);
   return json(200, { ok: true, id, status: "ready" }, headers);
@@ -256,6 +224,7 @@ async function handleRegen(event, headers) {
         `Contact name: ${rec.name}`,
         `Email: ${rec.email}`,
         `Website: ${rec.website || "(not given)"}`,
+        ...(rec.lane ? [`Lane: ${rec.lane}`] : []),
         `Regeneration: ${regenCount + 1} of ${MAX_REGENS}`,
         `Issued: ${now}`,
         `Write-back token: ${token}`,

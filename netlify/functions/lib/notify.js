@@ -21,6 +21,24 @@
 // attempted over the provider's HTTPS API (no SDK dependency)
 // and the outbox records the outcome ("sent" / "failed").
 //
+// EMAIL FALLBACK (email-fix build): when NEITHER provider key is
+// set but the app's own SMTP transport (lib/email.js, the default
+// sender profile that carries every lifecycle email) IS
+// configured, the email leg sends through that SMTP path instead
+// of sandbox-recording. Production has no provider keys but does
+// have the SMTP profile, so before this fix the rail was dark in
+// production while lifecycle mail sent fine. The outbox records
+// the TRUE outcome of the SMTP attempt ("sent" / "failed" with
+// the reason, provider "smtp") — never a sandbox row dressed as
+// a send. A provider key, when set later, still wins over the
+// fallback. Sandbox recording remains only for an environment
+// with no email transport configured at all, and those rows say
+// so (reason "email_transport_not_configured").
+// SMS has no fallback transport anywhere in the codebase (Twilio
+// is the only SMS path), so an unconfigured SMS leg keeps its
+// honestly-labelled sandbox row (transmitted: false) and now
+// also carries reason "sms_provider_not_configured".
+//
 // Tester fencing (canon): a tester-flagged account NEVER receives
 // a real notification. Its would-be sends are recorded with
 // status "fenced_tester" and transmitted: false, and testers
@@ -33,7 +51,7 @@
 const crypto = require("crypto");
 const store = require("./store");
 const { logEvent } = require("./events");
-const { designedEmailHtml, escapeHtml } = require("./email");
+const { designedEmailHtml, escapeHtml, sendEmail, senderProfile } = require("./email");
 
 // Build -239: every email this rail sends links at the surface
 // its own words name, through the app's ?open= deep-link stash
@@ -232,13 +250,29 @@ function emailProvider() {
   // still wins when its token is set (handled above).
   if (process.env.RESEND_API_KEY) return "resend";
   if (process.env.POSTMARK_SERVER_TOKEN) return "postmark";
-  return null; // sandbox
+  return null; // no dedicated provider: the SMTP fallback decides
+}
+// The email-fix fallback: the app's own SMTP transport (the
+// default sender profile in lib/email.js) is a real, configured
+// email path. Availability is env-based, read at call time
+// exactly like senderProfile itself, so an environment with no
+// SMTP credentials (the verify suites, a fresh dev box) keeps
+// the sandbox behaviour below and production — which has the
+// profile — sends.
+function smtpFallbackAvailable() {
+  try { const p = senderProfile("default"); return !!(p && p.available); } catch (e) { return false; }
+}
+// The transport the email leg will actually use: a configured
+// provider wins; otherwise the SMTP fallback; otherwise null
+// (no transport at all — sandbox recording, honestly labelled).
+function emailTransport() {
+  return emailProvider() || (smtpFallbackAvailable() ? "smtp" : null);
 }
 function providerStatus() {
   return {
     sms: smsConfigured() ? "twilio" : "sandbox",
-    email: emailProvider() || "sandbox",
-    sandbox: !smsConfigured() && !emailProvider(),
+    email: emailTransport() || "sandbox",
+    sandbox: !smsConfigured() && !emailTransport(),
   };
 }
 
@@ -281,6 +315,21 @@ async function transmitEmail(to, subject, text, html) {
   return data.MessageID || null;
 }
 
+// The SMTP fallback transmit: the same sendEmail call lifecycle
+// mail uses (default profile, From Magpie <hello@magpielocal.com>
+// unless SIGNL_MAIL_FROM says otherwise — the rail does NOT
+// change sender identities). sendEmail reports outcomes instead
+// of throwing, so a non-send becomes an Error here and the
+// caller's catch records it as a failed outbox row with the
+// reason attached. A "queued" result means the transport was
+// not configured after all; that is a failure to transmit, and
+// the row says so.
+async function transmitEmailSmtp(to, subject, text, html) {
+  const result = await sendEmail({ to, subject, text, html });
+  if (!result || !result.sent) throw new Error((result && result.reason) || "smtp_send_failed");
+  return null; // SMTP hands back no provider reference
+}
+
 // ---------- the one call ----------
 async function recordOutbox(entry) {
   await store.set(`notifyoutbox:${entry.id}`, entry);
@@ -302,13 +351,13 @@ async function notify(user, eventType, payload = {}) {
   // Tester fence first: never transmitted, whatever the prefs say.
   if (isTester(user)) {
     entries.push(await recordOutbox(mk("sms", phoneOf(user) || null, { text: rendered.sms, status: "fenced_tester", sandbox: !smsConfigured(), transmitted: false, reason: "tester_account" })));
-    entries.push(await recordOutbox(mk("email", user.email || null, { subject: rendered.subject, text: rendered.email, status: "fenced_tester", sandbox: !emailProvider(), transmitted: false, reason: "tester_account" })));
+    entries.push(await recordOutbox(mk("email", user.email || null, { subject: rendered.subject, text: rendered.email, status: "fenced_tester", sandbox: !emailTransport(), transmitted: false, reason: "tester_account" })));
     return { ok: true, fenced: true, entries };
   }
   // Per-type preference: OFF suppresses this type only.
   if (!prefEnabled(user, eventType)) {
     entries.push(await recordOutbox(mk("sms", phoneOf(user) || null, { text: rendered.sms, status: "suppressed_pref", sandbox: !smsConfigured(), transmitted: false, reason: `pref_${def.prefKey}_off` })));
-    entries.push(await recordOutbox(mk("email", user.email || null, { subject: rendered.subject, text: rendered.email, status: "suppressed_pref", sandbox: !emailProvider(), transmitted: false, reason: `pref_${def.prefKey}_off` })));
+    entries.push(await recordOutbox(mk("email", user.email || null, { subject: rendered.subject, text: rendered.email, status: "suppressed_pref", sandbox: !emailTransport(), transmitted: false, reason: `pref_${def.prefKey}_off` })));
     return { ok: true, suppressed: true, entries };
   }
 
@@ -330,7 +379,7 @@ async function notify(user, eventType, payload = {}) {
     if (entry && !entry.critical) {
       if ((await templates.disabledEntryIds()).has(entry.id)) {
         entries.push(await recordOutbox(mk("sms", phoneOf(user) || null, { text: rendered.sms, status: "suppressed_admin", sandbox: !smsConfigured(), transmitted: false, reason: "automation_disabled" })));
-        entries.push(await recordOutbox(mk("email", user.email || null, { subject: rendered.subject, text: rendered.email, status: "suppressed_admin", sandbox: !emailProvider(), transmitted: false, reason: "automation_disabled" })));
+        entries.push(await recordOutbox(mk("email", user.email || null, { subject: rendered.subject, text: rendered.email, status: "suppressed_admin", sandbox: !emailTransport(), transmitted: false, reason: "automation_disabled" })));
         return { ok: true, suppressed: true, suppressedAdmin: true, entries };
       }
       const ov = await templates.currentOverride(entry.templateRef);
@@ -356,7 +405,10 @@ async function notify(user, eventType, payload = {}) {
   if (!phone) {
     entries.push(await recordOutbox(mk("sms", null, { text: rendered.sms, status: "no_phone", sandbox: !smsConfigured(), transmitted: false, reason: "no_phone_on_record" })));
   } else if (!smsConfigured()) {
-    entries.push(await recordOutbox(mk("sms", phone, { text: rendered.sms, status: "sandbox", sandbox: true, transmitted: false })));
+    // No SMS fallback exists anywhere in the codebase, so this
+    // stays a sandbox record — labelled, never transmitted, and
+    // now carrying the plain reason instead of silence.
+    entries.push(await recordOutbox(mk("sms", phone, { text: rendered.sms, status: "sandbox", sandbox: true, transmitted: false, reason: "sms_provider_not_configured" })));
   } else {
     try {
       const ref = await transmitSms(phone, rendered.sms);
@@ -367,15 +419,27 @@ async function notify(user, eventType, payload = {}) {
   }
   // Transactional email leg.
   if (!user.email) {
-    entries.push(await recordOutbox(mk("email", null, { subject: rendered.subject, text: rendered.email, status: "no_email", sandbox: !emailProvider(), transmitted: false, reason: "no_email_on_record" })));
+    entries.push(await recordOutbox(mk("email", null, { subject: rendered.subject, text: rendered.email, status: "no_email", sandbox: !emailTransport(), transmitted: false, reason: "no_email_on_record" })));
+  } else if (!emailTransport()) {
+    // No provider key AND no SMTP profile: nothing can transmit,
+    // so the row is a sandbox record that says exactly that.
+    entries.push(await recordOutbox(mk("email", user.email, { subject: rendered.subject, text: rendered.email, status: "sandbox", sandbox: true, transmitted: false, reason: "email_transport_not_configured" })));
   } else if (!emailProvider()) {
-    entries.push(await recordOutbox(mk("email", user.email, { subject: rendered.subject, text: rendered.email, status: "sandbox", sandbox: true, transmitted: false })));
+    // Email-fix fallback: no Resend/Postmark key, but the app's
+    // own SMTP transport is configured — send through it and
+    // record the true outcome, provider "smtp".
+    try {
+      await transmitEmailSmtp(user.email, rendered.subject, rendered.email, rendered.html);
+      entries.push(await recordOutbox(mk("email", user.email, { subject: rendered.subject, text: rendered.email, status: "sent", sandbox: false, transmitted: true, provider: "smtp", providerRef: null })));
+    } catch (e) {
+      entries.push(await recordOutbox(mk("email", user.email, { subject: rendered.subject, text: rendered.email, status: "failed", sandbox: false, transmitted: false, provider: "smtp", reason: String(e && e.message || e).slice(0, 200) })));
+    }
   } else {
     try {
       const ref = await transmitEmail(user.email, rendered.subject, rendered.email, rendered.html);
-      entries.push(await recordOutbox(mk("email", user.email, { subject: rendered.subject, text: rendered.email, status: "sent", sandbox: false, transmitted: true, providerRef: ref })));
+      entries.push(await recordOutbox(mk("email", user.email, { subject: rendered.subject, text: rendered.email, status: "sent", sandbox: false, transmitted: true, provider: emailProvider(), providerRef: ref })));
     } catch (e) {
-      entries.push(await recordOutbox(mk("email", user.email, { subject: rendered.subject, text: rendered.email, status: "failed", sandbox: false, transmitted: false, reason: String(e && e.message || e).slice(0, 200) })));
+      entries.push(await recordOutbox(mk("email", user.email, { subject: rendered.subject, text: rendered.email, status: "failed", sandbox: false, transmitted: false, provider: emailProvider(), reason: String(e && e.message || e).slice(0, 200) })));
     }
   }
   try {
@@ -446,4 +510,4 @@ async function listOutbox(limit = 200) {
   return rows.slice(0, Math.max(1, Math.min(1000, limit)));
 }
 
-module.exports = { notify, notifyById, render, clockPrefsOf, prefEnabled, defaultPrefs, EVENT_TYPES, PREF_KEYS, providerStatus, smsConfigured, emailProvider, runPostClockSweep, listOutbox, phoneOf };
+module.exports = { notify, notifyById, render, clockPrefsOf, prefEnabled, defaultPrefs, EVENT_TYPES, PREF_KEYS, providerStatus, smsConfigured, emailProvider, emailTransport, smtpFallbackAvailable, runPostClockSweep, listOutbox, phoneOf };

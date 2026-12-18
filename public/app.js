@@ -494,6 +494,15 @@ function parseClaimParams(params) {
   if (/^\d{1,3}$/.test(localpctRaw)) out.localpct = Math.max(0, Math.min(100, parseInt(localpctRaw, 10)));
   const cityRaw = String(params.get("city") || "").trim().slice(0, 60);
   if (cityRaw) out.city = cityRaw;
+  // Audit claim links (spec section E, 2026-12-17): a personalized
+  // link may also carry the requester's name and email, so she
+  // does not type what she already gave us. Sanitized here like
+  // every other param; they only SEED the draft and the account
+  // step's email field, never a submit.
+  const nameRaw = String(params.get("name") || "").trim().slice(0, 80);
+  if (nameRaw) out.name = nameRaw;
+  const emailRaw = String(params.get("email") || "").trim().slice(0, 120);
+  if (emailRaw && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw)) out.email = emailRaw;
   return out;
 }
 
@@ -513,7 +522,12 @@ function parseBizParams(params) {
   let marketRaw = String(params.get("market") || "").trim().slice(0, 60);
   if (marketRaw === "Hampton Roads") marketRaw = "Virginia Beach";
   if (marketRaw && state.boot) {
-    const m = state.boot.markets.find((x) => x.name === marketRaw || x.id === marketRaw);
+    // Spec section E (2026-12-17): resolve through the SAME
+    // normalizer the creator claim flow uses (case/punctuation
+    // insensitive, alias-aware). The old exact name/id match
+    // silently dropped market strings like "raleigh" or
+    // "Raleigh, NC" that the creator flow resolves fine.
+    const m = resolveClaimMarket173(marketRaw);
     if (m) out.market = m.name;
   }
   const catRaw = String(params.get("category") || "").trim().slice(0, 60);
@@ -3517,6 +3531,17 @@ function tabItemsFor() {
     const gsItem432 = { icon: "check", label: "Getting started", tab: "GettingStarted", on: state.tab === "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 };
     if (anchor >= 0) items.splice(anchor + 1, 0, gsItem432); else items.unshift(gsItem432);
   }
+  // Build -434: Creator Tools sits directly after the
+  // Home/Dashboard anchor for creators only (after the Getting
+  // started item when that one is riding in the same slot).
+  if (state.user && state.user.role === "creator") {
+    const ctAnchor434 = items.findIndex((i) => i.tab === "Home" || i.tab === "Dashboard" || i.tab === "Overview");
+    const ctItem434 = { icon: "eye", label: "Creator Tools", tab: "CreatorTools", on: state.tab === "CreatorTools" };
+    if (ctAnchor434 >= 0) {
+      const afterGs434 = items[ctAnchor434 + 1] && items[ctAnchor434 + 1].tab === "GettingStarted" ? 1 : 0;
+      items.splice(ctAnchor434 + 1 + afterGs434, 0, ctItem434);
+    } else items.unshift(ctItem434);
+  }
   return items;
 }
 function tabItemsForRaw432() {
@@ -3573,7 +3598,7 @@ function tabItemsForRaw432() {
       { icon: "deck", label: "Find creators", tab: "Discover", on: t === "Discover" || t === "Favorites" },
       { icon: "bell", label: "Notifications", tab: "Notifications", on: t === "Notifications", badge: b.total || 0 },
       ...counterItem290,
-      ...extraIn137(rows, ["Block", "Campaign Setup", "My Offers", "Visits & Posts", "Profile", "Plan", "Analytics", "Regulars", "Content", "Favorites", "Messages", "Settings", "Help"], ["Home", "Sig", "Discover"]),
+      ...extraIn137(rows, ["Block", "Campaign Setup", "My Offers", "Visits & Posts", "Profile", "Plan", "Analytics", "Regulars", "Content", "Favorites", "Messages", "Settings", "Help", "BusinessTools"], ["Home", "Sig", "Discover"]),
     ];
   }
   if (u.role === "creator") {
@@ -3652,6 +3677,7 @@ function tabItemsForRaw432() {
     return [
       { icon: "home", label: "Home", tab: "Home", on: t === "Home" || !t },
       { icon: "users", label: "Roster", tab: "Roster", on: t === "Roster" },
+      { icon: "eye", label: "Roster Tools", tab: "RosterTools", on: t === "RosterTools" },
       { icon: "deck", label: "Offers", tab: "Offers", on: t === "Offers" },
       { icon: "search", label: "Discover", tab: "Discover", on: t === "Discover" },
       { icon: "bell", label: "Notifications", tab: "Notifications", on: t === "Notifications", badge: b.total || 0 },
@@ -3684,6 +3710,7 @@ function moreRowsFor() {
   if (u.role === "business") {
     return [
       ...(gsNavShow432() ? [{ icon: "check", label: "Getting started", sub: "Your checklist, until every step is done.", tab: "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 }] : []),
+      { icon: "eye", label: "Business Tools", sub: "How customers find you, what creators charge, and your first campaign, ready.", tab: "BusinessTools" },
       { icon: "pin", label: "Book the Block", sub: "The creators closest to your door, booked together.", tab: "Block" },
       { icon: "notice", label: "Start a campaign", sub: "Build a new campaign, step by step or with Maggie.", tab: "Campaign Setup" },
       { icon: "bars", label: "Your campaigns", sub: "Current and past campaigns, who applied, and what they did.", tab: "My Offers", badge: wc.bizApps != null ? wc.bizApps : (b.offers || 0) },
@@ -3711,6 +3738,7 @@ function moreRowsFor() {
   if (u.role === "creator") {
     const rows = [
       ...(gsNavShow432() ? [{ icon: "check", label: "Getting started", sub: "Your checklist, until every step is done.", tab: "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 }] : []),
+      { icon: "eye", label: "Creator Tools", sub: "Your visibility check, profile checkup and short plays. Free.", tab: "CreatorTools" },
       // Build -230: Find Offers is a bottom-bar stop (Home / Find /
       // Maggie / Stats / Menu), so it must be a real row here;
       // before this build the tab existed as a view but never as
@@ -3946,6 +3974,7 @@ function everythingGroups125() {
     return [
       { title: "Grow", rows: [
         ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
+        R("eye", "Creator Tools", "See how brands find you", "CreatorTools"),
         R("bars", "Your numbers", "What your posts did", "Numbers"),
         R("bolt", "Momentum", "", "Momentum", { status: lvl }),
         R("users", "Bench", "The other creators in your market, and who you can bring as a +1", "Bench"),
@@ -3972,6 +4001,7 @@ function everythingGroups125() {
       ] },
       { title: "Grow", rows: [
         R("notice", "Start a campaign", "Build a new campaign", "Campaign Setup"),
+        R("eye", "Business Tools", "How customers find you, and your first campaign, ready", "BusinessTools"),
         R("heart", "Saved creators", "Your shortlist", "Favorites", { badge: wc.bizSaved || 0 }),
         ...(u.business && u.business.scope === "national" ? [] : [R("users", "My Regulars", "Creators who visited you", "Regulars")]),
         R("play", "License library", "Posts you can reuse", "Content"),
@@ -4134,6 +4164,7 @@ function hamburgerGroups137() {
       { title: "Your work", rows: [
         R("home", "Home", "Maggie, your highlights, your next steps", "Dashboard"),
         ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
+        R("eye", "Creator Tools", "See how brands find you", "CreatorTools"),
         R("deck", "My offers", "Invites and deals you are working on", "Offers", { badge: wc.crInvites != null ? wc.crInvites : (b.offers || 0) }),
         R("calendar", "Visits", "Your visits and post deadlines", "My Visits", { badge: wc.crVisits || 0 }),
         Object.assign(R("heart", "Saved", "Your saved businesses and offers", "Favorites"), { act: "return openSaved226()" }),
@@ -4196,6 +4227,7 @@ function hamburgerGroups137() {
         R("sig", "Maggie", "Your attention list", "Sig"),
         R("bell", "Notifications", "Applications, visits and messages", "Notifications", { badge: b.total || 0 }),
         R("deck", "Find creators", "Shop local creators near you", "Discover"),
+        R("eye", "Business Tools", "How customers find you, and your first campaign, ready", "BusinessTools"),
         R("pin", "Book the Block", "The creators closest to your door, booked together", "Block", { status: "Near your door" }),
         R("bars", "Your campaigns", "Current and past campaigns, who applied, and what they did", "My Offers", { badge: wc.bizApps != null ? wc.bizApps : (b.offers || 0) }),
         Object.assign(R("requests", "Applicants", "Creators who applied to your campaigns", "Requests"), { act: "return goApplicants()", tag: "In Your campaigns" }),
@@ -4900,7 +4932,31 @@ function adminHome288Html(summary, counts) {
     </div>
   </div>`;
   }
-  return cards + chart + race + audit;
+  // Build -434 (Jeff, 2026-12-16): the geography row, directly
+  // under the stat cards — total cities and total countries we
+  // have creators in, cumulative, off the SAME totals object
+  // (platformTotals126 extended server-side; one population,
+  // one pass). Same card style as the grid above. A summary
+  // stored before -434 carries no geo fields: the row waits
+  // (the -316 pattern) rather than painting zeros, and the
+  // background refresh fills it in on its own.
+  let geo434 = "";
+  if (typeof totals.totalCities === "number" && typeof totals.totalCountries === "number") {
+    geo434 = `
+  <div class="ah288-grid ah434-geo">
+    <div class="ah288-card"><div class="ah288-bar"></div>
+      <div class="ah288-label">Total cities</div>
+      <div class="ah288-num" data-ah434="totalCities">${fmtNum(totals.totalCities)}</div>
+      <div class="ah288-sub">with creators, all time</div>
+    </div>
+    <div class="ah288-card"><div class="ah288-bar green"></div>
+      <div class="ah288-label">Total countries</div>
+      <div class="ah288-num" data-ah434="totalCountries">${fmtNum(totals.totalCountries)}</div>
+      <div class="ah288-sub">with creators, all time</div>
+    </div>
+  </div>`;
+  }
+  return cards + geo434 + chart + race + audit;
 }
 
 // ---------- Build -126: the identity menu ----------
@@ -12596,6 +12652,7 @@ function renderMusicDash() {
   if (!m) return renderBusinessDash();
   const view = window.__stView || "home";
   if (view === "menu") return renderMusicMenu(m);
+  if (view === "tools" || view === "tools2" || view.indexOf("tools-") === 0 || view.indexOf("tools2-") === 0) { app.innerHTML = renderSttScreen434(m, view); setTimeout(() => sttLoad434(), 40); return false; }
   if (view !== "home" && view !== "maggie" && view !== "notifications") { app.innerHTML = renderStScreen(m, view); setTimeout(() => { if (view === "find") stLoadFind(m); if (view === "campaigns" || view === "reports") stLoadCampaigns(); if (view === "report") stLoadReport(); if (view === "saved" || view === "grow") stLoadSaved(); if (view === "proof") stLoadProof(); if (view === "wallet" || view === "settlement") stLoadWallet(m); if (view === "connections") stLoadConnections(m); if (view === "create-show" || view === "create-merch") stLoadConnections(m); if (view === "route") stLoadRoute(); }, 40); return false; }
   if (view === "maggie" || view === "notifications") {
     app.innerHTML = `${stStyle()}<div class="st-page">${stHead(m)}<div class="st-sec">${view === "maggie" ? "Maggie" : "Notifications"}</div><div class="st-card"><p class="st-note" style="margin-top:0">${view === "maggie" ? "Talk to Maggie from your business home. Your music account rides the same login and the same inbox." : "Your notifications ride the same bell as every Magpie account."}</p></div>${stBotBar(view)}</div>`;
@@ -12624,9 +12681,11 @@ function renderMusicDash() {
     ${stHead(m)}
     ${foundingLaunchBannerHtml(state.user, "music")}
     ${body}
+    <div id="stt-entry-slot"></div>
     ${stTermsLine()}
     ${stBotBar("home")}
   </div>`;
+  setTimeout(() => sttMountEntry434(), 40);
   return false;
 }
 // ---------- Build -390: Street Team working screens ----------
@@ -12785,7 +12844,8 @@ function renderMusicMenu(m) {
   let groups = "";
   if (m.kind === "label") {
     groups = card(
-      row("people", "Your artists", `${(m.roster || []).map((a) => esc(a.name)).join(", ") || "Your roster"}: dates and campaigns per artist`, "roster")
+      row("doc", "Street Team Tools", "Your release checklist, your terms in plain words, and what creators charge", "tools")
+      + row("people", "Your artists", `${(m.roster || []).map((a) => esc(a.name)).join(", ") || "Your roster"}: dates and campaigns per artist`, "roster")
       + row("plus", "Add an artist", "Name, home base, and music links. They never need their own login", "roster")
       + row("calendar", "Dates across the roster", "Every release, show, and drop in the next eight weeks, gaps first", "dates")
       + row("flag", "Campaigns across the roster", "Running and finished pushes, grouped by artist", "campaigns")
@@ -12805,7 +12865,8 @@ function renderMusicMenu(m) {
         + row("help", "Help &amp; support", "Talk to Maggie, or read the short guides", "help"));
   } else if (m.kind === "promoter") {
     groups = card(
-      row("pin", "Your venues &amp; rooms", `${(m.rooms || []).map((r) => `${esc(r.name)} (${esc(String(r.capacity || ""))})`).join(" and ") || "Your rooms"}, capacities and house rules`)
+      row("doc", "Street Team Tools", "Your release checklist, your terms in plain words, and what creators charge", "tools")
+      + row("pin", "Your venues &amp; rooms", `${(m.rooms || []).map((r) => `${esc(r.name)} (${esc(String(r.capacity || ""))})`).join(" and ") || "Your rooms"}, capacities and house rules`)
       + row("calendar", "Your dates", "Every date across your rooms, slowest selling first", "dates")
       + row("flag", "Campaigns", "Running, booked, and finished pushes, date by date", "campaigns")
       + row("search", "Find creators", "Ranked by local followers in the city the date is in", "find")
@@ -12817,7 +12878,8 @@ function renderMusicMenu(m) {
       + row("help", "Help &amp; support", "Talk to Maggie, or read the short guides", "help"));
   } else {
     groups = card(
-      row("music", "Your music &amp; profile", "Artist page, songs, and your Spotify, Apple Music, and social links", "profile")
+      row("doc", "Street Team Tools", "Your release checklist, your terms in plain words, and what creators charge", "tools")
+      + row("music", "Your music &amp; profile", "Artist page, songs, and your Spotify, Apple Music, and social links", "profile")
       + row("calendar", "Your dates", "Releases, shows, and merch drops, each with its phases and countdown", "dates")
       + row("flag", "Campaigns", "Running, booked, and finished pushes, date by date", "campaigns")
       + row("search", "Find creators", "Ranked by local followers in the city your date is in", "find")
@@ -16014,7 +16076,8 @@ function claimDraftInit() {
   state.claimDraft = {
     handle: pf.handle || "",
     platform: pf.platform || "instagram",
-    displayName: "",
+    displayName: pf.name || "",
+    email: pf.email || "",
     photoUrl: "",
     resolvedFor: "",
     resolving: false,
@@ -16965,7 +17028,7 @@ function renderClaimAccount() {
       ${gp ? `<div class="notice blue" style="text-align:left">${T(`You're applying with Google: ${esc(gp.email)} is filled in from your Google account. Pick a password to finish, and Google stays linked, so signing in later is one tap.`, `Estás aplicando con Google: ${esc(gp.email)} viene de tu cuenta de Google. Elige una contraseña para terminar, y Google queda vinculado, así entrar luego es un toque.`)}</div>` : (googleConfigured123() ? `<a class="btn ghost" style="width:100%;margin-bottom:10px" href="#" onclick="return claimGoogleStart()"><strong style="margin-right:6px">G</strong> ${T("Continue with Google", "Continuar con Google")}</a><p class="small muted" style="text-align:center;margin:0 0 10px">${T("or finish with email", "o termina con tu correo")}</p>` : "")}
       <div id="form-error"></div>
       <form novalidate onsubmit="return doQuickClaim(event)">
-        <div class="field"><label>${T("Email (how we reach you)", "Correo electrónico (así te contactamos)")}</label><input type="email" id="c85-email" required autocomplete="email" value="${esc(gp ? gp.email : "")}"></div>
+        <div class="field"><label>${T("Email (how we reach you)", "Correo electrónico (así te contactamos)")}</label><input type="email" id="c85-email" required autocomplete="email" value="${esc(gp ? gp.email : (d.email || ""))}"></div>
         <div class="field"><label>${T("Password (10+ characters)", "Contraseña (10 o más caracteres)")}</label><input type="password" id="c85-password" required minlength="10" autocomplete="new-password"></div>
         <div class="field"><label class="ckrow"><input type="checkbox" class="ckbox" id="c85-agree-post" required><span>${T("I agree to the post agreement: I will follow the terms of each offer I accept on Magpie. Every offer shows its own terms (what to post, when to post it, and how long it stays up) before I accept it.", "Acepto el acuerdo de publicación: seguiré los términos de cada oferta que acepte en Magpie. Cada oferta muestra sus propios términos (qué publicar, cuándo publicarlo y cuánto tiempo queda publicado) antes de aceptarla.")}</span></label></div>
         <div class="field"><label class="ckrow"><input type="checkbox" class="ckbox" id="c85-agree-ftc" required><span>${T("I agree to disclose every comped or paid post, as the FTC requires (for example, starting the caption with #ad).", "Acepto revelar cada publicación por cortesía o pagada, como exige la FTC (por ejemplo, empezando el texto con #ad).")}</span></label></div>
@@ -19760,14 +19823,14 @@ function creatorCard(c, viewer, opts) {
 
 // ---------- creator ----------
 
-const LIVE_CREATOR_TABS = ["Dashboard", "GettingStarted", "Profile", "Offers", "Find Offers", "My Visits", "Messages", "Earnings", "Momentum", "Numbers", "Settings", "Help", "Sig", "Bench", "Manager", "Notifications"];
+const LIVE_CREATOR_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "Offers", "Find Offers", "My Visits", "Messages", "Earnings", "Momentum", "Numbers", "Settings", "Help", "Sig", "Bench", "Manager", "Notifications"];
 // V4.1: founding creators get the SAME tab set as live ones.
 // The old founding whitelist hid Offers / My Visits / Earnings
 // until the market launched — paired with the old 2-item tab
 // bar, a founding creator (Jeff's own account) had no way to
 // even see the explore door. The screens themselves carry the
 // honest pre-launch states (completion gate, empty decks).
-const FOUNDING_TABS = ["Dashboard", "GettingStarted", "Profile", "Status", "Momentum", "Numbers", "Messages", "Settings", "Help", "Offers", "Find Offers", "My Visits", "Earnings", "Sig", "Bench", "Manager", "Notifications"];
+const FOUNDING_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "Status", "Momentum", "Numbers", "Messages", "Settings", "Help", "Offers", "Find Offers", "My Visits", "Earnings", "Sig", "Bench", "Manager", "Notifications"];
 
 function renderCreatorDash() {
   const u = state.user;
@@ -19785,6 +19848,7 @@ function renderCreatorDash() {
   if (tab === "Notifications") body = notifPageHtml383();
   if (tab === "GettingStarted") body = gsPageHtml432();
   if (tab === "GettingStarted") body = gsPageHtml432();
+  if (tab === "CreatorTools") body = ctPageHtml434();
   if (tab === "Profile") body = wsHead("My profile", { chip: (u.creator && u.creator.publicPage === true) ? livePill("Live") : `<span class="live-pill off">Public page off</span>`, sub: "Your public creator profile. This is what businesses see when they find you.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + connectedAccountsHtml(u) + creatorProfileHtml(u) + audienceDataSection431() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
@@ -19805,6 +19869,7 @@ function renderCreatorDash() {
   if (tab === "Manager") loadMyManager311();
   if (tab === "Notifications") loadNotificationsPage();
   if (tab === "GettingStarted") loadGettingStarted432();
+  if (tab === "CreatorTools") loadCreatorTools434();
 }
 
 // The approved creator's home before their market activates. It is
@@ -19889,6 +19954,7 @@ function renderFoundingHome() {
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
   if (tab === "Notifications") body = notifPageHtml383();
   if (tab === "GettingStarted") body = gsPageHtml432();
+  if (tab === "CreatorTools") body = ctPageHtml434();
   if (tab === "Status") body = `<h3 style="margin-top:0">Your founding status</h3><div id="founding-body">${skelHtml("Loading your founding profile...", 1)}</div><div id="founding-buzz"></div><div id="founding-depth"></div>`;
   if (tab === "Profile") body = wsHead("My profile", { sub: "Your public creator profile. Complete profiles get booked first.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + connectedAccountsHtml(u) + creatorProfileHtml(u) + audienceDataSection431() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
   if (tab === "Status") body = wsHead("Status", { sub: "Where your founding enrollment stands." }) + body;
@@ -19913,6 +19979,7 @@ function renderFoundingHome() {
   if (tab === "Manager") loadMyManager311();
   if (tab === "Notifications") loadNotificationsPage();
   if (tab === "GettingStarted") loadGettingStarted432();
+  if (tab === "CreatorTools") loadCreatorTools434();
 }
 
 // The founding Dashboard tab: greeting, a compact founding status
@@ -20015,6 +20082,7 @@ async function loadFoundingDashboard() {
     ${ob342HomeHtml(u.onboarding)}
     ${sigHero137Html(queueItems.length ? queueItems[0].text : "You are a founding creator.")}
     ${activationCardHtml()}
+    <div id="ct-entry-slot" class="ct434"></div>
     ${pinnedVisit226Html(fBk.bookings || [])}
     ${promptSlotHtml()}
     ${highlights137Html([
@@ -20026,6 +20094,7 @@ async function loadFoundingDashboard() {
     ${nextSteps137Html(queueItems.slice(0, 3), [])}
     <p class="small" style="margin:10px 2px 0">${listedMarketsLineHtml(card)}</p>`;
     wireSigQueue(el, queueItems.slice(0, 3), []);
+    mountCtEntry434();
     loadSigTopNudges();
     loadPromptSlot();
     ob342MaybeWelcome(u.onboarding);
@@ -23487,6 +23556,7 @@ async function loadCreatorHome() {
     ${pushReminder226Html("creator", "home")}
     ${sigHero137Html(brief137)}
     ${activationCardHtml()}
+    <div id="ct-entry-slot" class="ct434"></div>
     ${promptSlotHtml()}
     ${highlights137Html([
       { label: "Momentum", sub: `Your score for showing up and posting on time. Businesses see it when they pick a creator. ${momNext ? `${standingLevelName(momPts)} \u00b7 ${fmtNum(momNext - momPts)} pts to ${standingLevelName(momNext)}` : `${standingLevelName(momPts)} \u00b7 top level`}`, value: `${fmtNum(momPts)} pts` },
@@ -23496,6 +23566,7 @@ async function loadCreatorHome() {
     ])}
     ${nextSteps137Html(q3, caughtLinks)}`;
     wireSigQueue(el, q3, caughtLinks);
+    mountCtEntry434();
     loadSigTopNudges();
     loadPromptSlot();
     ob342MaybeWelcome(u.onboarding);
@@ -27112,12 +27183,14 @@ async function loadFoundingBusinessHome() {
   <div class="home-greet"><div class="hg-hi">Hi, ${esc(bz137.businessName || u.name || "")}</div><div class="hg-line serif-line">Your founding spot is held. ${esc(foundingBizPlace(u))} opens soon, and we email you the day it does.</div></div>
   <div id="fbz-onboarding"></div>
   ${sigHero137Html(`You are on the founding roster for ${foundingBizPlace(u)}. Nothing is due and nothing is charged. Get your page ready and draft your first campaign now; it goes out the day your market opens.`)}
+  <div id="bt-entry-slot" class="ct434"></div>
   ${planChoiceCard255()}
   ${bizGuideStartersHtml()}
   ${sqNoticeHtml()}
   <div id="fbz-highlights"></div>
   <div id="biz-setup-checklist"></div>
   <div id="fbz-sig-queue" style="margin-top:14px"></div>`;
+  mountBtEntry434();
   loadSigTopNudges();
   // Sig's queue for a founding business: the two things worth
   // doing before opening day. The same items feed the Sig tab
@@ -27314,7 +27387,7 @@ function renderFoundingMessagesTab() {
   </section>`;
 }
 
-const BUSINESS_TABS = ["Home", "GettingStarted", "Requests", "Discover", "Block", "Favorites", "Campaign Setup", "My Offers", "Counter", "Visits & Posts", "Regulars", "Content", "Analytics", "Plan", "Messages", "Profile", "Settings", "Help", "Sig", "Notifications"];
+const BUSINESS_TABS = ["Home", "GettingStarted", "Requests", "Discover", "Block", "Favorites", "Campaign Setup", "My Offers", "Counter", "Visits & Posts", "Regulars", "Content", "Analytics", "Plan", "Messages", "Profile", "Settings", "Help", "Sig", "Notifications", "BusinessTools"];
 
 function renderBusinessDash() {
   const u = state.user;
@@ -27351,6 +27424,7 @@ function renderBusinessDash() {
   if (tab === "Sig") renderSigTab();
   if (tab === "Notifications") mountNotifications383();
   if (tab === "GettingStarted") mountGettingStarted432();
+  if (tab === "BusinessTools") { const el = document.getElementById("tab-body"); if (el) { el.innerHTML = btPageHtml434(); loadBusinessTools434(); } }
 }
 
 // ---------- partner dashboard (Jeff, 2026-10-28) ----------
@@ -29122,6 +29196,2893 @@ function gsSettingsCardMgr432() {
   </div>`;
 }
 
+// ---------- Build -434: Creator Tools (client) ----------
+// A free section inside the creator dashboard: her visibility
+// check (the audit, saved and re-runnable), her profile checkup
+// as a to-do list, who gets picked and why, her local reach, a
+// published-ranges rate guide, six short plays, and her brand
+// page. Data: GET /me/creator-tools; runs: POST
+// /me/creator-tools/run. Copy law: plain human words, no em
+// dashes, no insider terms, frequency never verdicts, local
+// figures always labeled estimates with the method line.
+function ctDate434(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+}
+function ctMonthDay434(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString(undefined, { month: "long", day: "numeric" });
+}
+function ctFirstName434() {
+  const u = state.user || {};
+  return (u.name || "").trim().split(" ")[0] || u.name || "there";
+}
+function ctP434() { return (state.ctTools434 && state.ctTools434.tools) || {}; }
+function ctLatest434() { return ctP434().latest || null; }
+function ctData434() { const l = ctLatest434(); return (l && l.data) || null; }
+function ctChecks434() { const d = ctData434(); return (d && d.checks) || []; }
+function ctPassed434() { return ctChecks434().filter((c) => c.status === "pass").length; }
+function ctCity434() {
+  const l = ctLatest434();
+  const u = state.user || {};
+  return (l && l.city) || u.city || u.market || "your city";
+}
+function ctNiche434() {
+  const l = ctLatest434();
+  return (l && l.niche) || "creators";
+}
+function ctNichePhrase434() {
+  const n = ctNiche434();
+  return (!n || String(n).toLowerCase() === "creators") ? "creators" : n + " creators";
+}
+function ctNicheOne434() {
+  const n = ctNiche434();
+  return (!n || String(n).toLowerCase() === "creators") ? "creator" : n + " creator";
+}
+function ctHandle434() {
+  const l = ctLatest434();
+  const u = state.user || {};
+  const h = (l && l.handle) || (u.creator && u.creator.handle) || u.handle || "";
+  if (!h) return "";
+  return h.startsWith("@") ? h : "@" + h;
+}
+function ctRunDate434() {
+  const l = ctLatest434();
+  return l ? (l.readyAt || l.createdAt) : null;
+}
+function ctGoView434(view) {
+  state.ctView434 = view;
+  ctRender434();
+  try { window.scrollTo(0, 0); } catch (e) { /* scroll is cosmetic */ }
+  return false;
+}
+function ctGoPlay434(idx) {
+  state.ctPlay434 = idx;
+  state.ctView434 = "play";
+  ctRender434();
+  try { window.scrollTo(0, 0); } catch (e) { /* scroll is cosmetic */ }
+  return false;
+}
+function ctBack434(where) {
+  return `<div class="ct434-backbar"><button type="button" class="ct434-back" onclick="return ctGoView434('home')">&#8249; Creator Tools</button><span class="ct434-where">${esc(where)}</span></div>`;
+}
+function ctRunBtn434(label) {
+  const tools = ctP434();
+  if (!ctLatest434()) label = "Run my free check";
+  if (tools.building) {
+    return `<div class="ct434-btnrow"><button type="button" class="btn" disabled>Your check is running</button></div><p class="ct434-small" style="margin-top:10px">Results land here in a few minutes. This page refreshes itself while you wait.</p>`;
+  }
+  const wait = tools.runWaitUntil ? Date.parse(tools.runWaitUntil) : NaN;
+  if (tools.canRun === false && !Number.isNaN(wait) && wait > Date.now()) {
+    return `<div class="ct434-btnrow"><button type="button" class="btn" disabled>${esc(label || "Run it again")}</button></div><p class="ct434-small" style="margin-top:10px">You can run it again after ${esc(ctDate434(tools.runWaitUntil))}.</p>`;
+  }
+  return `<div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctRun434()">${esc(label || "Run it again")}</button></div>`;
+}
+function ctRunMsg434() {
+  return state.ctRunMsg434 ? `<div class="notice" style="margin-top:14px">${esc(state.ctRunMsg434)}</div>` : "";
+}
+async function ctRun434() {
+  state.ctRunMsg434 = "";
+  try {
+    const r = await api("POST", "/me/creator-tools/run", {});
+    if (r && r.ok) {
+      state.ctRunMsg434 = "Your check is running. This page refreshes itself; results usually land in a few minutes.";
+      try {
+        const fresh = await api("GET", "/me/creator-tools");
+        state.ctTools434 = fresh;
+      } catch (e) {
+        const t = ctP434();
+        t.building = true;
+        if (state.ctTools434) state.ctTools434.tools = t;
+        else state.ctTools434 = { tools: t };
+      }
+      state.ctPollTries434 = 0;
+      ctRender434();
+      ctStartPoll434();
+      const slot = document.getElementById("ct-entry-slot");
+      if (slot && !document.getElementById("ct-body")) mountCtEntry434();
+    } else if (r && r.reason === "building") {
+      state.ctRunMsg434 = "Your check is already running. Results land here in a few minutes.";
+      ctRender434();
+      ctStartPoll434();
+    } else if (r && r.reason === "wait") {
+      const wt = ctP434();
+      if (r.runWaitUntil) wt.runWaitUntil = r.runWaitUntil;
+      wt.canRun = false;
+      state.ctRunMsg434 = `You can run it again after ${ctDate434(r.runWaitUntil)}, so each run has time to reflect your fixes.`;
+      ctRender434();
+    } else {
+      state.ctRunMsg434 = "That run did not start. Nothing changed; you can try again in a moment.";
+      ctRender434();
+    }
+  } catch (e) {
+    state.ctRunMsg434 = (e && e.message) || "That run did not start. Nothing changed; you can try again in a moment.";
+    ctRender434();
+  }
+  return false;
+}
+function ctStartPoll434() {
+  if (state.ctPollOn434) return;
+  if (!ctP434().building) return;
+  state.ctPollOn434 = true;
+  state.ctPollTries434 = state.ctPollTries434 || 0;
+  const tick = async () => {
+    state.ctPollOn434 = false;
+    if (!document.getElementById("ct-body")) return;
+    if ((state.ctPollTries434 || 0) >= 24) return;
+    state.ctPollTries434 = (state.ctPollTries434 || 0) + 1;
+    const before = ctLatest434() ? `${ctLatest434().id}:${ctLatest434().status}` : "";
+    try {
+      const fresh = await api("GET", "/me/creator-tools");
+      state.ctTools434 = fresh;
+    } catch (e) { /* a missed poll is fine; the next one retries */ }
+    const after = ctLatest434() ? `${ctLatest434().id}:${ctLatest434().status}` : "";
+    if (before !== after || !ctP434().building) {
+      if (!ctP434().building) state.ctRunMsg434 = "";
+      ctRender434();
+    }
+    if (ctP434().building) ctStartPoll434();
+  };
+  setTimeout(tick, 25000);
+}
+
+// ----- Home entry card (mock e) -----
+async function mountCtEntry434() {
+  const slot = document.getElementById("ct-entry-slot");
+  if (!slot) return;
+  try {
+    let p = state.ctTools434;
+    if (!p) {
+      p = await api("GET", "/me/creator-tools");
+      state.ctTools434 = p;
+    }
+    const slot2 = document.getElementById("ct-entry-slot");
+    if (!slot2) return;
+    slot2.innerHTML = ctEntryHtml434();
+  } catch (e) {
+    const slot3 = document.getElementById("ct-entry-slot");
+    if (slot3) slot3.innerHTML = "";
+  }
+}
+function ctEntryHtml434() {
+  const tools = ctP434();
+  const d = (tools.latest && tools.latest.data) || null;
+  const open = `<div class="ct434-btnrow"><button type="button" class="btn" onclick="return go('dashboard','CreatorTools')">Open Creator Tools</button></div>`;
+  if (tools.building) {
+    return `<div class="ct434-inkband">
+      <div class="ct434-kicker">Creator Tools &middot; Free</div>
+      <h3>See how brands find you</h3>
+      <p>Your new check is running. Results land here in a few minutes.</p>
+      ${d ? ctEntryStats434(d) : ""}
+      ${open}
+    </div>`;
+  }
+  if (tools.hasAudit && d) {
+    return `<div class="ct434-inkband">
+      <div class="ct434-kicker">Creator Tools &middot; Free</div>
+      <h3>See how brands find you</h3>
+      <p>Your visibility check, your profile checkup, and short plays that help you get picked. <strong>Free, and private to you.</strong></p>
+      ${ctEntryStats434(d)}
+      ${open}
+    </div>`;
+  }
+  if (tools.hasAudit) {
+    return `<div class="ct434-inkband">
+      <div class="ct434-kicker">Creator Tools &middot; Free</div>
+      <h3>See how brands find you</h3>
+      <p>Your visibility check, your profile checkup, and short plays that help you get picked. <strong>Free, and private to you.</strong></p>
+      ${open}
+    </div>`;
+  }
+  return `<div class="ct434-inkband">
+    <div class="ct434-kicker">Creator Tools &middot; Free</div>
+    <h3>See how brands find you</h3>
+    <p>Run the free visibility check brands use, right here in your dashboard. See whether AI answers and Google name you, who they name instead, and the small fixes that change it. <strong>Free, and private to you.</strong></p>
+    ${open}
+  </div>`;
+}
+function ctEntryStats434(d) {
+  const checks = d.checks || [];
+  const passed = checks.filter((c) => c.status === "pass").length;
+  const todo = ctNextTodo434(checks, d.fixes || []);
+  const when = ctMonthDay434(ctRunDate434());
+  return `<div class="ct434-statgrid">
+    <div class="ct434-ministat"><div class="ct434-ministat-n">${esc(String(d.named))} of ${esc(String(d.runsOk))}</div><div class="ct434-ministat-l">AI answers that named you${when ? `, ${esc(when)}` : ""}</div></div>
+    <div class="ct434-ministat"><div class="ct434-ministat-n">${passed} of ${checks.length}</div><div class="ct434-ministat-l">Profile checks passed${todo ? `. Next up: ${esc(todo.label)}` : ""}</div></div>
+  </div>`;
+}
+
+// ----- Section shell -----
+function ctPageHtml434() {
+  return `<div class="ct434"><div id="ct-body"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading Creator Tools...", 2)}</div></div>`;
+}
+async function loadCreatorTools434() {
+  if (state.ctTools434) {
+    ctRender434();
+    if (ctP434().building) { state.ctPollTries434 = 0; ctStartPoll434(); }
+    return;
+  }
+  try {
+    const data = await api("GET", "/me/creator-tools");
+    state.ctTools434 = data;
+    ctRender434();
+    if (ctP434().building) { state.ctPollTries434 = 0; ctStartPoll434(); }
+  } catch (e) {
+    const el = document.getElementById("ct-body");
+    if (el) el.innerHTML = `<div class="error-box">${esc((e && e.message) || "Creator Tools did not load.")}</div>`;
+  }
+}
+function ctRender434() {
+  const el = document.getElementById("ct-body");
+  if (!el) return;
+  const view = state.ctView434 || "home";
+  let html = "";
+  if (view === "check") html = ctCheckHtml434();
+  else if (view === "checkup") html = ctCheckupHtml434();
+  else if (view === "rates") html = ctRatesHtml434();
+  else if (view === "play") html = ctPlayHtml434(state.ctPlay434 || 0);
+  else if (view === "brand") html = ctBrandHtml434();
+  else if (view === "res-agreement") html = ctrAgreementHtml434();
+  else if (view === "res-scam") html = ctrScamHtml434();
+  else if (view === "res-ftc") html = ctrFtcHtml434();
+  else if (view === "res-ratecard") html = ctrRatecardHtml434();
+  else if (view === "res-tax") html = ctrTaxHtml434();
+  else if (view === "res-invoice") html = ctrInvoiceHtml434();
+  else if (view === "resources") html = ctrIndexHtml434();
+  else if (view === "res2-music") html = ctr2MusicHtml434();
+  else if (view === "res2-takedown") html = ctr2TakedownHtml434();
+  else if (view === "res2-records") html = ctr2RecordsHtml434();
+  else if (view === "res2-taxpack") html = ctr2TaxpackHtml434();
+  else if (view === "res2-release") html = ctr2ReleaseHtml434();
+  else if (view === "res2-recovery") html = ctr2RecoveryHtml434();
+  else if (view === "res2-strikes") html = ctr2StrikesHtml434();
+  else if (view === "res2-payments") html = ctr2PaymentsHtml434();
+  else if (view === "res2-w8") html = ctr2W8Html434();
+  else if (view === "res2-pension") html = ctr2PensionHtml434();
+  else if (view === "res2-insurance") html = ctr2InsuranceHtml434();
+  else if (view === "res2-posting") html = ctr2PostingHtml434();
+  else if (view === "res2-captions") html = ctr2CaptionsHtml434();
+  else if (view === "res2-retention") html = ctr2RetentionHtml434();
+  else html = ctHomeHtml434();
+  el.innerHTML = html;
+}
+
+// ----- Shared cards -----
+function ctCheckKey434(text) {
+  const t = String(text || "").toLowerCase();
+  if (t.includes("city in name field") || t.includes("name field")) return "namefield";
+  if (t.includes("city in bio") || t.includes("in bio") || t.includes("bio")) return "bio";
+  if (t.includes("handle consistency") || t.includes("same handle") || t.includes("handle everywhere")) return "handlecons";
+  if (t.includes("display name consistency") || t.includes("display name")) return "displayname";
+  if (t.includes("handle search") || t.includes("own handle") || t.includes("searching your")) return "handlesearch";
+  if (t.includes("contact route") || t.includes("contact")) return "contact";
+  if (t.includes("location signals") || t.includes("location") || t.includes("recent")) return "location";
+  return "";
+}
+function ctNextTodo434(checks, fixes) {
+  const todos = (checks || []).filter((c) => c.status === "todo");
+  if (!todos.length) return null;
+  if (fixes && fixes.length) {
+    const key = ctCheckKey434(`${fixes[0].title || ""} ${fixes[0].body || ""}`);
+    if (key) {
+      const matched = todos.find((c) => ctCheckKey434(c.label || "") === key) || todos.find((c) => ctCheckKey434(`${c.label || ""} ${c.note || ""}`) === key);
+      if (matched) return matched;
+    }
+  }
+  return todos[0];
+}
+function ctLocalCard434() {
+  const lr = ctP434().localReach || null;
+  const city = ctCity434();
+  if (!lr) {
+    return `<div class="ct434-card">
+      <h3>Your local reach</h3>
+      <p>We have not measured your local audience yet. It appears here once your audience data is connected.</p>
+    </div>`;
+  }
+  return `<div class="ct434-card">
+    <h3>Your local reach</h3>
+    <div class="ct434-big">About ${esc(String(lr.pct))}%</div>
+    <div class="ct434-biglab">of your followers are in the ${esc(city)} area</div>
+    ${lr.basis ? `<p class="ct434-bignote">${esc(lr.basis)}</p>` : ""}
+    <p class="ct434-bignote">This is the number ${esc(city)} businesses see on your profile.</p>
+  </div>`;
+}
+const CT_PLAYS434 = [
+  { title: "Put your city where search reads it", sub: "2 minute read &middot; from your own check", mins: 2 },
+  { title: "One handle, one name, everywhere", sub: "2 minute read &middot; one identity a brand can follow", mins: 2 },
+  { title: "A contact route a brand can find in ten seconds", sub: "2 minute read &middot; the route brands actually use", mins: 2 },
+  { title: "Set your first rate, and what to say when a brand offers less", sub: "3 minute read &middot; with the words to reply", mins: 3 },
+  { title: "Usage rights in plain words", sub: "3 minute read &middot; the charge most creators give away free", mins: 3 },
+  { title: "What brands look at besides follower count", sub: "2 minute read &middot; what actually gets you picked", mins: 2 },
+];
+function ctPlaysList434() {
+  const hasAudit = !!ctP434().hasAudit;
+  return `<h2 class="ct434-sec">Plays: short guides that help</h2>` + CT_PLAYS434.map((pl, i) => {
+    const sub = i === 0 && !hasAudit ? "2 minute read &middot; the places search reads first" : pl.sub;
+    return `
+  <div class="ct434-card" style="margin-top:11px"><button type="button" class="ct434-play" onclick="return ctGoPlay434(${i})"><span class="ct434-thumb">${i + 1}</span><span class="ct434-playtx"><strong>${esc(pl.title)}</strong><span>${sub}</span></span><span class="ct434-arr">&rsaquo;</span></button></div>`;
+  }).join("");
+}
+function ctRatesCard434() {
+  return `<div class="ct434-card">
+    <h3>What to charge</h3>
+    <p>Published ranges, and the two charges creators most often give away free.</p>
+    <button type="button" class="ct434-linkrow" onclick="return ctGoView434('rates')">See what to charge &rarr;</button>
+  </div>`;
+}
+function ctBrandCard434() {
+  return `<div class="ct434-card">
+    <h3>Your brand page</h3>
+    <p>One page you can send any brand: your city and what you post, your counted local reach, your rates if you show them, and a way for brands to reach you. It updates from your profile, so it never goes stale.</p>
+    <button type="button" class="ct434-linkrow" onclick="return ctGoView434('brand')">See your brand page &rarr;</button>
+  </div>`;
+}
+function ctWinnersCard434(d, linkPicked) {
+  const rows = (d.winners || []).map((w) => `<p class="ct434-winner"><strong>${esc(w.handle || "")}</strong>${w.name ? ` (${esc(w.name)})` : ""} &middot; <span class="ct434-countxt">named in ${esc(String(w.count))} of ${esc(String(w.of))} answers</span></p>`).join("");
+  return `<div class="ct434-card">${rows}${linkPicked ? `<button type="button" class="ct434-linkrow" onclick="return ctGoView434('check')">See the full check &rarr;</button>` : ""}</div>`;
+}
+
+// ----- View: home (mock a) -----
+function ctHomeHtml434() {
+  const tools = ctP434();
+  const d = ctData434();
+  const first = ctFirstName434();
+  const city = ctCity434();
+  const niche = ctNiche434();
+  const head = `<div class="ct434-phead">
+    <div class="ct434-kicker" style="color:#0284c7">Free, in your dashboard</div>
+    <h1 class="ct434-title">Creator Tools</h1>
+    <p class="ct434-sub">Tools that help brands find you, and help you be ready when they do. Hi, ${esc(first)}.</p>
+  </div>${ctRunMsg434()}`;
+  let top = "";
+  if (tools.building) {
+    top = `<div class="ct434-inkband">
+      <div class="ct434-kicker">Your check is running</div>
+      <h3>Your check is running</h3>
+      <p>We are asking the same questions again and reading the same searches. This page refreshes itself; results usually land in a few minutes.</p>
+    </div>`;
+  }
+  if (d) {
+    const checks = d.checks || [];
+    const passed = checks.filter((c) => c.status === "pass").length;
+    const fixes = d.fixes || [];
+    const todo = ctNextTodo434(checks, fixes);
+    const nextBand = fixes.length ? `<div class="ct434-inkband">
+      <div class="ct434-kicker">Your next best move</div>
+      <h3>${esc(fixes[0].title)}</h3>
+      <p>${esc(fixes[0].body)}${/name field/i.test(fixes[0].title) ? " <strong>It takes about 2 minutes.</strong>" : ""}</p>
+      <div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctGoView434('checkup')">See how to fix it</button></div>
+    </div>` : "";
+    const visCard = `<div class="ct434-card">
+      <h3>How brands find you</h3>
+      <div class="ct434-big">${esc(String(d.named))} of ${esc(String(d.runsOk))}</div>
+      <div class="ct434-biglab">AI answers that named you</div>
+      <p class="ct434-bignote">We asked the 3 questions brands ask about ${esc(ctNichePhrase434())} in ${esc(city)}, 3 times each, on ${esc(ctDate434(ctRunDate434()))}. Page one of the Google buyer searches: ${esc(String(d.googlePageOne))} of ${esc(String(d.googleSearches))}.</p>
+      ${ctRunBtn434("Run it again")}
+      <button type="button" class="ct434-linkrow" onclick="return ctGoView434('check')">See the full check &rarr;</button>
+    </div>`;
+    const checkCard = checks.length ? `<div class="ct434-card">
+      <h3>Profile checkup</h3>
+      <div class="ct434-big">${passed} of ${checks.length}</div>
+      <div class="ct434-biglab">Profile checks passed</div>
+      <div class="ct434-progress"><i style="width:${checks.length ? Math.round((passed / checks.length) * 100) : 0}%"></i></div>
+      ${todo ? `<p style="margin-top:12px">Next up: ${esc(todo.label)}. Most checks take under ten minutes, and each one makes you easier to find.</p>` : `<p style="margin-top:12px">Every check passed on the last run. Run the check again after any profile change to keep it that way.</p>`}
+      <button type="button" class="ct434-linkrow" onclick="return ctGoView434('checkup')">Open your checkup &rarr;</button>
+    </div>` : "";
+    const winners = (d.winners && d.winners.length) ? `<h2 class="ct434-sec">Who gets picked</h2>${ctWinnersCard434({ winners: [d.winners[0]] }, true)}` : "";
+    return `${head}${top}${nextBand}${visCard}${checkCard}${ctLocalCard434()}${winners}${ctRatesCard434()}${ctPlaysList434()}${ctResourcesDoor434()}${ctBrandCard434()}<p class="ct434-small" style="margin:16px 4px 0">Everything in Creator Tools is free. Your results are private to you and are never published or added to any public list.</p>`;
+  }
+  if (tools.hasAudit && !tools.building) {
+    const fragCard = `<div class="ct434-card">
+      <h3>Your visibility check</h3>
+      <p>Your last check is saved. This run predates the in-dashboard breakdown, so your checkup and winners list fill in on your next run.</p>
+      ${ctRunBtn434("Run it again")}
+      <button type="button" class="ct434-linkrow" onclick="return ctGoView434('check')">See your saved check &rarr;</button>
+    </div>`;
+    return `${head}${top}${fragCard}${ctLocalCard434()}${ctRatesCard434()}${ctPlaysList434()}${ctResourcesDoor434()}${ctBrandCard434()}<p class="ct434-small" style="margin:16px 4px 0">Everything in Creator Tools is free. Your results are private to you and are never published or added to any public list.</p>`;
+  }
+  if (!tools.building) {
+    const u = state.user || {};
+    const nicheWord = (ctLatest434() && ctLatest434().niche) || (u.creator && u.creator.categories && u.creator.categories[0]) || "creators";
+    top = `<div class="ct434-inkband">
+      <div class="ct434-kicker">Free, and private to you</div>
+      <h3>Your free visibility check</h3>
+      <p>The same check we run for any creator: the 3 questions brands ask AI about ${esc(nicheWord)} in ${esc(city)}, asked 3 times each, plus the Google searches brands run. You see who gets named, why, and the small fixes that change it.</p>
+      <div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctRun434()">Run my free check</button></div>
+    </div>`;
+  }
+  return `${head}${top}${ctLocalCard434()}${ctRatesCard434()}${ctPlaysList434()}${ctResourcesDoor434()}${ctBrandCard434()}<p class="ct434-small" style="margin:16px 4px 0">Everything in Creator Tools is free. Your results are private to you and are never published or added to any public list.</p>`;
+}
+
+// ----- View: visibility check (mock b) -----
+function ctCheckHtml434() {
+  const tools = ctP434();
+  const frag434 = (ctLatest434() && ctLatest434().fragment) || null;
+  const d = ctData434();
+  const first = ctFirstName434();
+  const city = ctCity434();
+  const niche = ctNiche434();
+  const headBits = [ctHandle434(), niche, city].filter(Boolean).map(esc).join(" &middot; ");
+  const head = `${ctBack434("Visibility check")}<div class="ct434-phead">
+    <h1 class="ct434-title">How brands find ${esc(first)}</h1>
+    ${headBits ? `<p class="ct434-sub">${headBits}</p>` : ""}
+    ${ctLatest434() ? `<p class="ct434-small" style="margin-top:8px">Last run ${esc(ctDate434(ctRunDate434()))}. Real runs, dated. No ranking promise. Local figure is an estimate.</p>` : ""}
+    ${ctRunBtn434("Run it again")}
+  </div>${ctRunMsg434()}`;
+  if (!d) {
+    if (frag434) {
+      return `${head}<div class="ct434-card">${frag434}</div>
+      <div class="ct434-card"><h3>About this run</h3><p>This run predates the in-dashboard breakdown, so your checkup and winners list fill in on your next run.</p>${ctRunBtn434("Run it again")}</div>`;
+    }
+    return `${head}<div class="ct434-card"><h3>No check yet</h3><p>You have not run your visibility check yet. It takes a few minutes, and the results stay saved here, private to you.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctRun434()">Run my free check</button></div></div>`;
+  }
+  const totalAnswers = d.runsOk;
+  const namedSentence = d.named > 0
+    ? `Gemini named you in ${esc(String(d.named))} of the ${esc(String(totalAnswers))} answers`
+    : `Gemini did not name you in any of the ${esc(String(totalAnswers))} answers`;
+  const googleSentence = d.googlePageOne > 0
+    ? `you were on page one of ${esc(String(d.googlePageOne))} of the ${esc(String(d.googleSearches))} Google buyer searches`
+    : `you were not on page one of any of the ${esc(String(d.googleSearches))} Google buyer searches`;
+  const shortCard = `<div class="ct434-card ct434-lede">
+    <h3>The short version</h3>
+    <p>We asked Gemini the three questions brands ask when they look for a ${esc(ctNicheOne434())} in ${esc(city)}, three times each, and ran the Google searches brands run. ${namedSentence}, and ${googleSentence}.</p>
+    ${d.patterns && d.patterns.length ? `<p>${esc(d.patterns[0])}</p>` : ""}
+  </div>`;
+  const perQ = (d.perQuestion || []).map((q) => `<div class="ct434-score"><div class="ct434-big">${esc(String(q.namedIn))} of ${esc(String(q.runs))}</div><div class="ct434-scorelab">&ldquo;${esc(q.prompt)}&rdquo;</div><div class="ct434-scorenote">Gemini answers naming you, of ${esc(String(q.runs))} runs, ${esc(ctDate434(ctRunDate434()))}.</div></div>`).join("");
+  const gQueries434 = (d.googleQueries || []).map((g) => `<div class="ct434-point"><strong>&ldquo;${esc(g.q)}&rdquo;</strong>: ${g.appears ? "your name appears on page one." : "you do not appear on page one."}</div>`).join("");
+  const googleCard = `<div class="ct434-score"><div class="ct434-big">${esc(String(d.googlePageOne))} of ${esc(String(d.googleSearches))}</div><div class="ct434-scorelab">Google buyer searches</div><div class="ct434-scorenote">Page one of the ${esc(String(d.googleSearches))} searches a brand runs.${!gQueries434 && d.controlNote ? ` ${esc(d.controlNote)}` : ""}</div></div>`;
+  const googleQueriesSec = gQueries434 ? `<h2 class="ct434-sec">On Google, search by search</h2><div class="ct434-card">${gQueries434}${d.controlNote ? `<p class="ct434-small" style="margin-top:10px">${esc(d.controlNote)}</p>` : ""}</div>` : "";
+  const checks = d.checks || [];
+  const passed = checks.filter((c) => c.status === "pass").length;
+  const checksLine = checks.length ? `<p class="ct434-small" style="margin:12px 4px 0">Profile findability checks: ${passed} of ${checks.length} passed. They are one by one in your checkup, with what we found. <button type="button" class="ct434-inlinelink" onclick="return ctGoView434('checkup')">Open your checkup</button></p>` : "";
+  const winnersSec = (d.winners && d.winners.length) ? `<h2 class="ct434-sec">Who gets named instead of you</h2>${ctWinnersCard434(d, false)}` : "";
+  const patternsSec = (d.patterns && d.patterns.length) ? `<h2 class="ct434-sec">Why they get named</h2><div class="ct434-card">${d.patterns.map((pt) => `<div class="ct434-point">${esc(pt)}</div>`).join("")}</div>` : "";
+  const fixesSec = (d.fixes && d.fixes.length) ? `<h2 class="ct434-sec">Your fix list for this week</h2><div class="ct434-card">${d.fixes.map((f, i) => `<div class="ct434-fix"><span class="ct434-fixnum">${i + 1}.</span><div class="ct434-fixbody"><strong>${esc(f.title)}</strong><p>${esc(f.body)}</p></div></div>`).join("")}</div>` : "";
+  const hist = (tools.history || []);
+  const histSec = hist.length ? `<h2 class="ct434-sec">Your runs</h2><div class="ct434-card">${hist.map((h, i) => {
+    const hasCounts = h.named != null && h.runsOk != null && h.checksPassed != null && h.checksTotal != null;
+    if (!hasCounts) return `<div class="ct434-point"><strong>${esc(ctDate434(h.date))}</strong>${i === hist.length - 1 ? " Your first run. Run it again after a fix and watch these numbers move." : ""}</div>`;
+    return `<div class="ct434-point"><strong>${esc(ctDate434(h.date))}</strong> &middot; named in ${esc(String(h.named))} of ${esc(String(h.runsOk))} AI answers &middot; checks ${esc(String(h.checksPassed))} of ${esc(String(h.checksTotal))}.</div>`;
+  }).join("")}</div>` : "";
+  const runsPer = (d.perQuestion && d.perQuestion[0] && d.perQuestion[0].runs) || 3;
+  return `${head}${shortCard}
+  <h2 class="ct434-sec">Your results, question by question</h2>
+  <div class="ct434-scores">${perQ}${googleCard}</div>
+  ${googleQueriesSec}${checksLine}${winnersSec}${patternsSec}${fixesSec}${histSec}
+  <p class="ct434-small" style="margin:16px 4px 0">Method, printed honestly. Queries and prompts run ${esc(ctDate434(ctRunDate434()))}. Google results are as of that date, from a US location, signed out; results shift over time and by place, so nothing here is a permanent position. AI surface run: Gemini, each prompt ${esc(String(runsPer))} times, reported as a frequency. This check is private to you and is never published.</p>`;
+}
+
+// ----- View: profile checkup (mock c) -----
+function ctGuide434(check, city, handle) {
+  const t = `${check.label || ""} ${check.note || ""}`.toLowerCase();
+  const key = ctCheckKey434(check.label || "");
+  if (key === "namefield") return `<p><strong>On Instagram and TikTok:</strong> open Edit profile, and add your city to the Name field, not the username. For example: &ldquo;Your Name | ${esc(city)} ${esc(ctNiche434())}&rdquo;.</p><p><strong>On YouTube:</strong> the same words go in your channel name or your About line. Two minutes, and it is the highest-value fix on this page.</p>`;
+  if (key === "bio") return `<p>Add one line to your bio on every platform naming ${esc(city)} as your base, in words a person would type: &ldquo;${esc(city)} ${esc(ctNiche434())} creator.&rdquo;</p><p>Same line everywhere. It gives search and AI a direct location signal to match when a brand searches by city.</p>`;
+  if (key === "handlecons") return `<p>Use ${esc(handle || "one handle")} on every platform. Where the exact handle is taken, get as close as you can and keep the rest of the name identical.</p><p>Then update the older pointers: old posts, old pages, and listings that still name an older handle. One handle everywhere joins your identity into one a brand can follow.</p>`;
+  if (key === "contact") return `<p>Put one clear contact route where a brand lands first: an email in your bio link page, your About page, or your profile contact button.</p><p>Test it as a stranger: open your own profile signed out and time how long the route takes to find. If it takes more than ten seconds, it is buried.</p>`;
+  if (key === "location") return `<p>On posts that are truly about where you live, add the location tag and name the place in the caption: the neighborhood, the street, the business.</p><p>Not every post. The local ones, done consistently, build the local signal search reads over time.</p>`;
+  if (key === "handlesearch") return `<p>Search your own handle exactly, signed out, the way a brand would. You want your own profiles and pages to come back first.</p><p>If an older account or an old page with a similar name shows up ahead of you, update it or close it, so the first result is the real you.</p>`;
+  if (t.includes("display name")) return `<p>Pick one display name and use it word for word on every platform: the same spelling, the same order, the same city line if you add one.</p><p>Brands cross-check you across platforms. Two different names read like two different people, and search treats them that way too.</p>`;
+  if (t.includes("handle search") || t.includes("own handle") || t.includes("searching your")) return `<p>Search your own handle exactly, signed out, the way a brand would. You want your own profiles and pages to come back first.</p><p>If an older account or an old page with a similar name shows up ahead of you, update it or close it, so the first result is the real you.</p>`;
+  if (t.includes("same handle") || t.includes("handle everywhere")) return `<p>Use ${esc(handle || "one handle")} on every platform. Where the exact handle is taken, get as close as you can and keep the rest of the name identical.</p><p>Then update the older pointers: old posts, old pages, and listings that still name an older handle. One handle everywhere joins your identity into one a brand can follow.</p>`;
+  if (t.includes("bio")) return `<p>Add one line to your bio on every platform naming ${esc(city)} as your base, in words a person would type: &ldquo;${esc(city)} ${esc(ctNiche434())} creator.&rdquo;</p><p>Same line everywhere. It gives search and AI a direct location signal to match when a brand searches by city.</p>`;
+  if (t.includes("contact")) return `<p>Put one clear contact route where a brand lands first: an email in your bio link page, your About page, or your profile contact button.</p><p>Test it as a stranger: open your own profile signed out and time how long the route takes to find. If it takes more than ten seconds, it is buried.</p>`;
+  if (t.includes("location") || t.includes("recent")) return `<p>On posts that are truly about where you live, add the location tag and name the place in the caption: the neighborhood, the street, the business.</p><p>Not every post. The local ones, done consistently, build the local signal search reads over time.</p>`;
+  return `<p>Work this one on the platform where the note points, then run your check again. The next run reads your public profiles fresh and updates this check.</p>`;
+}
+function ctToggleGuide434(btn, id) {
+  const el = document.getElementById(id);
+  if (!el) return false;
+  const open = el.style.display !== "none";
+  el.style.display = open ? "none" : "";
+  btn.innerHTML = open ? "How to fix this &darr;" : "Hide the guide &uarr;";
+  return false;
+}
+function ctCheckupHtml434() {
+  const tools = ctP434();
+  const d = ctData434();
+  const head = `${ctBack434("Profile checkup")}<div class="ct434-phead">
+    <h1 class="ct434-title">Your profile checkup</h1>
+    <p class="ct434-sub">The small things brands and search look for, checked against your public profiles${ctRunDate434() ? ` on ${esc(ctDate434(ctRunDate434()))}` : ""}.</p>
+  </div>${ctRunMsg434()}`;
+  if (!d || !ctChecks434().length) {
+    const msg = ((ctLatest434() && ctLatest434().fragment) || tools.hasAudit)
+      ? "This run predates the in-dashboard breakdown, so your checkup fills in on your next run."
+      : "Run your free visibility check and your checkup appears here, one small fix at a time.";
+    return `${head}<div class="ct434-card"><h3>Nothing to check yet</h3><p>${esc(msg)}</p>${ctRunBtn434("Run it again")}</div>`;
+  }
+  const checks = ctChecks434();
+  const passed = checks.filter((c) => c.status === "pass").length;
+  const city = ctCity434();
+  const handle = ctHandle434();
+  const summary = `<div class="ct434-card">
+    <div class="ct434-big">${passed} of ${checks.length}</div>
+    <div class="ct434-biglab">Checks passed</div>
+    <div class="ct434-progress"><i style="width:${Math.round((passed / checks.length) * 100)}%"></i></div>
+    <p style="margin-top:12px">Work them top to bottom, and each fix is checked again on your next run.</p>
+  </div>`;
+  const rows = checks.map((c, i) => {
+    const st = c.status === "pass"
+      ? `<span class="ct434-state done">&#10003;</span>`
+      : c.status === "unknown"
+        ? `<span class="ct434-state unknown">?</span>`
+        : `<span class="ct434-state todo">!</span>`;
+    const tag = c.status === "pass"
+      ? `<span class="ct434-tag ok">Done</span>`
+      : c.status === "unknown"
+        ? `<span class="ct434-tag unk">Not checked</span>`
+        : `<span class="ct434-tag bad">To do</span>`;
+    const guide = c.status === "todo" ? `<button type="button" class="ct434-howlink" onclick="return ctToggleGuide434(this,'ct-guide434-${i}')">How to fix this &darr;</button><div class="ct434-howto" id="ct-guide434-${i}" style="display:none">${ctGuide434(c, city, handle)}</div>` : "";
+    return `<div class="ct434-check">${st}<div class="ct434-checkbody"><strong>${esc(c.label)}</strong>${tag}<p>${esc(c.note || "")}</p>${guide}</div></div>`;
+  }).join("");
+  return `${head}${summary}<div class="ct434-card">${rows}</div><p class="ct434-small" style="margin:16px 4px 0">Checks re-run every time you run your visibility check, so a fix you make today shows up here on the next run.</p>`;
+}
+
+// ----- View: what to charge -----
+function ctRatesHtml434() {
+  const u = state.user || {};
+  const rate = u.creator && typeof u.creator.paidRate === "number" && u.creator.paidRate > 0 ? u.creator.paidRate : null;
+  const sym = typeof ownCurrencySymbol === "function" ? ownCurrencySymbol() : "$";
+  const head = `${ctBack434("What to charge")}<div class="ct434-phead">
+    <h1 class="ct434-title">What to charge</h1>
+    <p class="ct434-sub">Published ranges from benchmark reports, labeled as published ranges. None of this is Magpie booking data, and none of it is a promise of what any one brand will pay.</p>
+  </div>`;
+  return `${head}
+  <div class="ct434-card">
+    <h3>Where most deals land</h3>
+    <p>In Collabstr's 2026 report (21,000+ brand deals), nearly 80 percent of creator engagements cost under $300.</p>
+    <p class="ct434-small" style="margin-top:10px">Published, not Magpie booking data. Yours depends on your audience and how local it is.</p>
+  </div>
+  <div class="ct434-card">
+    <h3>The two charges creators give away free</h3>
+    <p><strong>Usage rights.</strong> Your base rate covers the post on your own page. When a brand wants to run that post as an ad, or reuse it on their own channels, that is usage, and it adds roughly 25 to 100 percent on top of your base rate. Most creators never charge for it at all.</p>
+    <p><strong>Exclusivity.</strong> When a brand asks you not to work with their competitors for a set time, that ask has a price too: roughly 30 to 50 percent on top, for the time you are off the market for everyone else in their category.</p>
+  </div>
+  <div class="ct434-card">
+    <h3>Your rate</h3>
+    ${rate ? `<div class="ct434-big">${esc(sym)}${esc(fmtPrice(rate))}</div><div class="ct434-biglab">Your rate on Magpie</div><p class="ct434-bignote">Change it any time on your profile.</p>` : `<p>You have not set your rate yet. A starting rate, even a rough one, means a brand can book you paid instead of guessing.</p>`}
+    <div class="ct434-btnrow"><button type="button" class="btn" onclick="return go('dashboard','Profile')">${rate ? "Change your rate" : "Set your rate"}</button></div>
+  </div>
+  <p class="ct434-small" style="margin:16px 4px 0">Ranges refreshed from published benchmark guides. What you charge is your call; these numbers are context, not a quote.</p>`;
+}
+
+// ----- View: a play (mock d) -----
+function ctPlayHtml434(idx) {
+  const d = ctData434();
+  const city = ctCity434();
+  const niche = ctNiche434();
+  const first = ctFirstName434();
+  const u = state.user || {};
+  const plays = [
+    {
+      title: "Put your city where search reads it",
+      sub: `When a brand searches &ldquo;${esc(ctNichePhrase434())} in ${esc(city)},&rdquo; the tools doing the searching read three places on your profile, in this order: your name field, your bio, and your recent posts.`,
+      lede: (() => {
+        if (d && d.winners && d.winners.length) {
+          const w = d.winners[0];
+          return { title: "Why it works", body: `In your own check on ${esc(ctDate434(ctRunDate434()))}, the ${esc(city)} creator named most often, <strong>${esc(w.handle || "")}, came up in ${esc(String(w.count))} of ${esc(String(w.of))} AI answers</strong>. The names at the top of that list carry their city in the places search reads first. Every place you add yours, the easier you are to find.` };
+        }
+        return { title: "Why it works", body: `In check after check, the creators named most often carry their city in the places search reads first: the handle, the name field, or the bio. It is the single most common pattern in who gets named, and it costs nothing to copy.` };
+      })(),
+      movesTitle: "The three moves",
+      moves: [
+        { t: "Name field first.", b: `Add your city to the Name field on Instagram and TikTok (Edit profile, then Name, not Username). It is the field platform search actually indexes.` },
+        { t: "One line in your bio.", b: `Name your city as your base, in words a person would type: &ldquo;${esc(city)} ${esc(ctNicheOne434())}.&rdquo; Same line on every platform.` },
+        { t: "Tag the place when the post is local.", b: "A location tag and a local name in the caption on local posts. Not every post, just the ones that are truly about where you live." },
+      ],
+      ba: { beforeLabel: "Your name field today", before: esc(u.name || first), afterLabel: "With the fix", after: `${esc(u.name || first)} | ${esc(city)} ${esc(niche)}` },
+      bandTitle: "Do it now, then watch it move",
+      bandBody: "The name field change takes about two minutes. After you make it, run your visibility check again and see whether the answers start to change.",
+      action: "Open your checkup", view: "checkup",
+      foot: `Based on the patterns in visibility checks like yours${d ? ` and your own check of ${esc(ctDate434(ctRunDate434()))}` : ""}. Search and AI answers shift over time; no single change guarantees a naming, and this play does not promise one.`,
+    },
+    {
+      title: "One handle, one name, everywhere",
+      sub: "A brand who finds you in one place goes looking for you in two more. If the handle changes and the name changes, the trail goes cold, and search reads you as several smaller people instead of one creator.",
+      lede: { title: "Why it works", body: "Search and AI answers repeat what they can confirm in more than one place. One handle and one display name, identical everywhere, gives them one identity to repeat. Split names split the credit." },
+      movesTitle: "The three moves",
+      moves: [
+        { t: "Pick the handle you will keep.", b: `Choose one handle, ideally ${esc(ctHandle434() || "the one you use most")}, and use it on every platform. Where it is taken, get as close as you can and keep everything else identical.` },
+        { t: "Match the display name, word for word.", b: "Same spelling, same order, same city line, on every platform. Small differences read as different people." },
+        { t: "Update the older pointers.", b: "Old posts, old pages, and listings that still name an older handle or name: update the ones you control, so every road leads to the same you." },
+      ],
+      bandTitle: "One identity, everywhere",
+      bandBody: "Your checkup shows what your last check found on this, one evidence note per check.",
+      action: "Open your checkup", view: "checkup",
+      foot: "Handles you cannot change everywhere are common. Get as close as you can; close and consistent beats perfect and scattered.",
+    },
+    {
+      title: "A contact route a brand can find in ten seconds",
+      sub: "Brands move fast and shortlists are long. When the contact route takes hunting, the brand books the creator whose route took none.",
+      lede: { title: "Why it works", body: "A booking starts as a message. The creators who get the message are the ones a brand can reach from their profile, signed out, in under ten seconds: one email, one contact button, or one clear line that says how to reach you about work." },
+      movesTitle: "The three moves",
+      moves: [
+        { t: "Put the route where brands land.", b: "Your bio link page, your About page, or your profile contact button. One route, stated plainly: an email you actually read." },
+        { t: "Say what it is for.", b: "One short line does the work: &ldquo;For brand work, email me here.&rdquo; It tells a brand this route is open to them, not just to friends." },
+        { t: "Test it as a stranger.", b: "Open your own profile signed out and time it. If the route takes more than ten seconds to find, it is buried, and buried routes do not get messages." },
+      ],
+      bandTitle: "Check your own route",
+      bandBody: "Your checkup includes this check, with what the last run found on your profiles.",
+      action: "Open your checkup", view: "checkup",
+      foot: "Use an email you check daily. A route nobody reads is the same as no route.",
+    },
+    {
+      title: "Set your first rate, and what to say when a brand offers less",
+      sub: "A rate you have written down changes every negotiation. You stop pricing in the moment, under pressure, and start answering from a number you chose when you were calm.",
+      lede: { title: "Why it works", body: "Most first offers are a starting point, not a final one. Creators with a set rate negotiate from it. Creators without one often accept the first number just to end the conversation, and the Collabstr numbers in the rate guide show how much room that leaves on the table." },
+      movesTitle: "The three moves",
+      moves: [
+        { t: "Start from where deals actually land.", b: "In Collabstr's 2026 report, nearly 80 percent of creator engagements cost under $300. Pick a starting number that fits your audience and where most deals land, and write it down. A starting rate is a draft, not a contract." },
+        { t: "Put it where brands see it.", b: "Set the rate on your Magpie profile. A brand who can see a rate can budget for you; a brand who cannot has to guess, and guessing usually ends the conversation." },
+        { t: "When an offer comes in under it, trade scope, not price.", b: "A smaller deliverable at their budget keeps your rate intact. A discount on the same deliverable teaches every brand after this one to open low." },
+      ],
+      script: { title: "Words you can copy", body: "&ldquo;Thanks for thinking of me. My rate for that post is [your rate], which covers the post itself on my page. If the budget is firm, I can do [a story, or a shorter video] for that amount, or we can keep the full post at my rate. Happy either way.&rdquo;" },
+      bandTitle: "See the ranges first",
+      bandBody: "The rate guide shows where most deals land, and the two charges creators most often give away free.",
+      action: "See what to charge", view: "rates",
+      foot: "The Collabstr numbers are published context from a benchmark report, not a promise of what any one brand will pay.",
+    },
+    {
+      title: "Usage rights in plain words",
+      sub: "Usage is the charge most creators give away without knowing it had a name. This play names it, prices it in plain ranges, and gives you the sentence to reply with.",
+      lede: { title: "What usage means", body: "Your base rate buys the post on your page, in front of your audience. Usage is everything after that: the brand running your post as their ad, posting it on their own channels, or putting it on their site. Each of those reaches people your rate never priced." },
+      movesTitle: "The three moves",
+      moves: [
+        { t: "Ask what the post is for.", b: "One question before you agree: &ldquo;Is this just for my page, or will you use it in ads or on your channels too?&rdquo; The answer decides whether usage is even on the table." },
+        { t: "Price it as an add-on.", b: "Published guides put usage at roughly 25 to 100 percent on top of your base rate, scaled by how long and how widely the brand uses it. For example, a month of use on their page sits at the low end; a year of paid ads sits at the high end." },
+        { t: "Put the time on it.", b: "Usage is always for a set time. When the time runs out, the brand renews it or stops using the post. Say the time out loud when you quote it." },
+      ],
+      script: { title: "Words you can copy", body: "&ldquo;That rate covers the post on my page. If you would like to use it in ads or on your own channels, that is usage, and it adds [percent] for [time]. Happy to add it to the booking.&rdquo;" },
+      bandTitle: "The full rate picture",
+      bandBody: "Usage and exclusivity, the two charges creators give away free, are both laid out in the rate guide.",
+      action: "See what to charge", view: "rates",
+      foot: "Ranges are published benchmark context. What you charge for usage is your call.",
+    },
+    {
+      title: "What brands look at besides follower count",
+      sub: "Follower count is the number creators watch. It is not the number brands book on. Here is what they actually weigh, and what you can do about each one.",
+      lede: { title: "Why it works", body: "Brands book outcomes: people nearby who trust you and act on what you post. A smaller creator whose audience is local and responsive is worth more to a local business than a bigger account whose audience is scattered and quiet." },
+      movesTitle: "What they weigh",
+      moves: [
+        { t: "How local your audience is.", b: `Your local reach, the share of your followers in your own area, is the number a local business is really buying. Yours sits in Creator Tools, measured the same way businesses see it.` },
+        { t: "Whether people respond.", b: "Comments, saves, and shares from real people near you beat a big silent count. Replying to your own comments keeps that alive." },
+        { t: "Whether your profile answers fast.", b: "City, what you post, who it is for, and how to reach you, readable in five seconds. That is the whole checkup, and it is free to fix." },
+      ],
+      bandTitle: d ? "See your own numbers" : "Start with your check",
+      bandBody: d ? "Your visibility check shows how the answers and searches see you today, and your checkup shows the fixes in order." : "Your free visibility check shows how the answers and searches see you, who they name instead, and the small fixes that change it.",
+      action: d ? "See the full check" : "Run your check", view: d ? "check" : "home",
+      foot: "Nothing here is a ranking or a promise. It is what brands weigh, in plain words, so you can weigh it too.",
+    },
+  ];
+  const pl = plays[idx] || plays[0];
+  const lede = pl.lede ? `<div class="ct434-card ct434-lede"><h3>${esc(pl.lede.title)}</h3><p>${pl.lede.body}</p></div>` : "";
+  const moves = `<h2 class="ct434-sec">${esc(pl.movesTitle)}</h2><div class="ct434-card">${pl.moves.map((m, i) => `<div class="ct434-fix"><span class="ct434-fixnum">${i + 1}.</span><div class="ct434-fixbody"><strong>${esc(m.t)}</strong><p>${m.b}</p></div></div>`).join("")}</div>`;
+  const ba = pl.ba ? `<h2 class="ct434-sec">Yours, before and after</h2><div class="ct434-ba"><div class="ct434-barow"><span class="ct434-balab">${esc(pl.ba.beforeLabel)}</span>${pl.ba.before}</div><div class="ct434-barow after"><span class="ct434-balab">${esc(pl.ba.afterLabel)}</span><strong>${pl.ba.after}</strong></div></div>` : "";
+  const script = pl.script ? `<div class="ct434-card"><h3>${esc(pl.script.title)}</h3><p>${pl.script.body}</p></div>` : "";
+  return `${ctBack434("Plays")}<div class="ct434-phead">
+    <div class="ct434-kicker" style="color:#0284c7">Play ${idx + 1} &middot; ${CT_PLAYS434[idx] ? CT_PLAYS434[idx].mins : 2} minute read</div>
+    <h1 class="ct434-title">${esc(pl.title)}</h1>
+    <p class="ct434-sub">${pl.sub}</p>
+  </div>
+  ${lede}${moves}${ba}${script}
+  <div class="ct434-inkband">
+    <h3>${esc(pl.bandTitle)}</h3>
+    <p>${esc(pl.bandBody)}</p>
+    <div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctGoView434('${esc(pl.view)}')">${esc(pl.action)}</button></div>
+  </div>
+  <p class="ct434-small" style="margin:16px 4px 0">${pl.foot}</p>`;
+}
+
+// ----- View: your brand page -----
+function ctCopyBrand434() {
+  const bp = ctP434().brandPage || {};
+  const url = bp.url || "";
+  const btn = document.getElementById("ct-copy-btn434");
+  const done = () => { if (btn) btn.textContent = "Copied"; };
+  if (!url) return false;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done).catch(() => { ctCopyFallback434(url); done(); });
+  } else { ctCopyFallback434(url); done(); }
+  return false;
+}
+function ctCopyFallback434(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); } catch (e) { /* the link stays on screen to copy by hand */ }
+  ta.remove();
+}
+function ctBrandHtml434() {
+  const bp = ctP434().brandPage || {};
+  const head = `${ctBack434("Your brand page")}<div class="ct434-phead">
+    <h1 class="ct434-title">Your brand page</h1>
+    <p class="ct434-sub">One page you can send any brand. It updates from your profile, so it never goes stale.</p>
+  </div>`;
+  if (!bp.url) {
+    return `${head}<div class="ct434-card"><h3>Your link is not ready yet</h3><p>Your brand page link appears here once your profile is set up. Finish your profile and this page turns into your shareable link.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return go('dashboard','Profile')">Open your profile</button></div></div>`;
+  }
+  const off = bp.publicOn === false ? `<div class="ct434-card">
+    <h3>Your page is off right now</h3>
+    <p>Turn it on under Profile and this link starts working. Until then, anyone who opens it sees that the page is not public.</p>
+    <div class="ct434-btnrow"><button type="button" class="btn" onclick="return go('dashboard','Profile')">Go to Profile</button></div>
+  </div>` : "";
+  return `${head}
+  <div class="ct434-card">
+    <h3>Your link</h3>
+    <div class="ct434-urlrow"><span class="ct434-url">${esc(bp.url)}</span></div>
+    <div class="ct434-btnrow"><button type="button" class="btn" id="ct-copy-btn434" onclick="return ctCopyBrand434()">Copy</button> <a class="btn ghost" href="${esc(bp.url)}" target="_blank" rel="noopener">Open</a></div>
+  </div>
+  ${off}
+  <div class="ct434-card">
+    <h3>What is on it</h3>
+    ${(() => {
+      const u = state.user || {};
+      const c = u.creator || {};
+      const rows = [];
+      const cityVal = (ctLatest434() && ctLatest434().city) || u.city || u.market || "";
+      if (cityVal) rows.push(`<div class="ct434-point"><strong>Your city:</strong> ${esc(cityVal)}</div>`);
+      const cats = Array.isArray(c.categories) && c.categories.length ? c.categories.join(", ") : ((ctLatest434() && ctLatest434().niche) || "");
+      if (cats) rows.push(`<div class="ct434-point"><strong>What you post:</strong> ${esc(cats)}</div>`);
+      const lrB = ctP434().localReach || null;
+      if (lrB && typeof lrB.pct === "number") rows.push(`<div class="ct434-point"><strong>Your local reach:</strong> About ${esc(String(lrB.pct))}% of your followers are in the ${esc(cityVal || "your")} area (an estimate).</div>`);
+      const rateB = typeof c.paidRate === "number" && c.paidRate > 0 ? c.paidRate : null;
+      if (rateB) { const symB = typeof ownCurrencySymbol === "function" ? ownCurrencySymbol() : "$"; rows.push(`<div class="ct434-point"><strong>Your rate:</strong> ${esc(symB)}${esc(fmtPrice(rateB))}</div>`); }
+      rows.push(`<div class="ct434-point">A way for brands to reach you.</div>`);
+      return rows.join("");
+    })()}
+  </div>
+  <div class="ct434-card">
+    <h3>What is never on it</h3>
+    <p>Your visibility check stays private. It is never on this page.</p>
+  </div>`;
+}
+
+
+
+// ===== Creator resources, round 2 (prefix ctr2; views res2-*) =====
+const CTR2_RESOURCES434 = [
+  ["res2-music", "Music in your posts", "Claims, strikes, and the libraries that keep a brand post safe."],
+  ["res2-takedown", "If your post is stolen", "The real takedown steps, and the six things a valid notice needs."],
+  ["res2-records", "Keep the right records", "What to keep, and for how long, in the United Kingdom, from GOV.UK."],
+  ["res2-taxpack", "Tax dates in your country", "The United Kingdom, Canada, Australia, and South Africa, from each tax office."],
+  ["res2-release", "Filming people and places", "When you need a release, when you do not, and a short form."],
+  ["res2-recovery", "If your account is hacked", "The Instagram recovery steps that are actually real."],
+  ["res2-strikes", "Strikes and appeals", "How YouTube and Instagram discipline works, and where appeals live."],
+  ["res2-payments", "Getting paid from another country", "What a 1,000 dollar payment actually costs on each rail."],
+  ["res2-w8", "The W-8BEN form, explained", "For creators outside the US who get paid by US businesses."],
+  ["res2-pension", "A pension, in plain words", "The basics for the self-employed, United Kingdom and United States."],
+  ["res2-insurance", "Insurance, in plain words", "The two policies brands ask about, and the one that is compulsory."],
+  ["res2-posting", "When to post", "Three studies that disagree, printed side by side, plus a test on your own numbers."],
+  ["res2-captions", "Captions: what is actually true", "The 85 percent figure, traced to where it really came from."],
+  ["res2-retention", "Find the moment people leave", "How to read your own retention curve. A method, not a magic number."]
+];
+function ctResources2Card434() {
+  return `<h2 class="ct434-sec">More resources: money, safety, and the rules</h2>` + CTR2_RESOURCES434.map(r => `
+  <div class="ct434-card" style="margin-top:11px"><button type="button" class="ct434-play" onclick="return ctGoView434('${r[0]}')"><span class="ct434-playtx"><strong>${esc(r[1])}</strong><span>${esc(r[2])}</span></span><span class="ct434-arr">&rsaquo;</span></button></div>`).join("");
+}
+function ctr2Head434(title, sub) {
+  return `${ctrResBack434()}<div class="ct434-phead"><h1 class="ct434-title">${title}</h1><p class="ct434-sub">${sub}</p></div>`;
+}
+function ctr2Src434(text) { return `<p class="ct434-small" style="margin-top:14px">${text}</p>`; }
+
+function ctr2MusicHtml434() {
+  return `${ctr2Head434("Music in your posts", "The most common creator mistake with a brand deal attached. A claim and a strike are not the same thing, and a personal account does not make a brand post personal.")}
+  <div class="ct434-card"><h3>YouTube: a claim is not a strike</h3>
+  <p class="ct434-p"><strong>A Content ID claim</strong> means the music owner was notified. They can block the video, make money from it, or just track it. A claim usually has no effect on your channel's standing.</p>
+  <p class="ct434-p"><strong>A copyright strike</strong> is a legal removal request. Three strikes in 90 days can end your channel. A strike expires after 90 days if you complete Copyright School. If you dispute, the claimant has 30 days to answer, and 7 days to answer an appeal.</p></div>
+  <div class="ct434-card"><h3>TikTok: brand posts use the commercial library</h3>
+  <p class="ct434-p">TikTok's Commercial Music Library holds about 1 million tracks cleared in advance for business use, on TikTok only. Using a song from the general library, from a personal account, for a brand post still counts as commercial use. The account type does not change what the post is.</p></div>
+  <div class="ct434-card"><h3>Facebook and Instagram</h3>
+  <p class="ct434-p">Meta's cleared library is the Sound Collection. If a brand post needs music, pick from the commercial library on whichever platform the post lives on, and keep the track name in your notes for the deal.</p>
+  <p class="ct434-p"><strong>The rule that covers most cases:</strong> if the post promotes a business, it is commercial use, whatever account it sits on.</p></div>
+  ${ctr2Src434("Sources: YouTube Help (Content ID and copyright strikes), TikTok's Commercial Music Library pages, and Meta's Sound Collection, checked December 2026. Platform rules change; this page is refreshed twice a year.")}`;
+}
+function ctr2TakedownHtml434() {
+  return `${ctr2Head434("If your post is stolen", "Someone reposted your work as theirs. The copyright form is the tool, not the report button, and only you (or someone you authorize) can file it.")}
+  <div class="ct434-card"><h3>A valid takedown notice needs six things</h3>
+  <p class="ct434-p">1. Your signature (an electronic one counts).<br>2. The work that was copied, identified.<br>3. The web address of the infringing post.<br>4. Your contact details.<br>5. A statement that you believe in good faith the use is not authorized.<br>6. A statement, under penalty of perjury, that your notice is accurate and you are the owner or authorized to act.</p>
+  <p class="ct434-p">Know before you file: your name and email are usually passed to the uploader. If they send a counter-notice, the platform restores the post in 10 to 14 business days unless you file a court action.</p></div>
+  <div class="ct434-card"><h3>Where to file</h3>
+  <p class="ct434-p"><strong>YouTube:</strong> the copyright removal form. A valid request puts a strike on the uploader's channel, which is why YouTube checks it carefully.<br><strong>TikTok:</strong> the copyright report form at tiktok.com/legal/report/Copyright.<br><strong>Facebook and Instagram:</strong> Meta's copyright reporting, and Rights Manager if you have access to it.</p>
+  <p class="ct434-p">Use the copyright form, not the general report button. The report button is for community rules; it does not start the legal process.</p></div>
+  ${ctr2Src434("Sources: the US Copyright Office and the notice rules in 17 USC 512, plus each platform's copyright pages, checked December 2026. This is general information, not legal advice.")}`;
+}
+function ctr2RecordsHtml434() {
+  return `${ctr2Head434("Keep the right records", "What to keep, and for how long, so a tax question two years from now is a filing cabinet question, not a panic.")}
+  <div class="ct434-card"><h3>United Kingdom (from GOV.UK)</h3>
+  <p class="ct434-p">If you are self-employed, keep records of:</p>
+  <p class="ct434-p">• All sales and income<br>• All business expenses<br>• VAT records, if you are registered<br>• PAYE records, if you employ anyone<br>• Your personal income records</p>
+  <p class="ct434-p"><strong>How long:</strong> at least 5 years after the 31 January filing deadline for that tax year. Example from GOV.UK: a 2022-23 return filed by 31 January 2024 is kept until the end of January 2029.</p></div>
+  <div class="ct434-card"><h3>The 30-minute monthly routine</h3>
+  <p class="ct434-p">Once a month, same day: save the month's invoices and receipts in one folder, screenshot or export your platform earnings, write down any cash or comped deals and their value, and check the folder matches your bank deposits. Thirty minutes a month is the whole system.</p></div>
+  ${ctr2Src434("Source: GOV.UK, \"Business records if you're self-employed\", checked December 2026. General information, not tax advice.")}`;
+}
+function ctr2TaxpackHtml434() {
+  const card = (country, source, lines) => `<div class="ct434-card"><h3>${country}</h3>${lines.map(l => `<p class="ct434-p">${l}</p>`).join("")}<p class="ct434-small">Source: ${source}.</p></div>`;
+  return `${ctr2Head434("Tax dates in your country", "Four separate cards, one per country, each from that country's own tax office. General information, not tax advice.")}
+  ${card("United Kingdom", "GOV.UK, checked December 2026", [
+    "Register for Self Assessment by <strong>5 October</strong>. Paper return by <strong>31 October</strong>. Online return, the balancing payment, and the first payment on account are all due <strong>31 January</strong>. The second payment on account is due <strong>31 July</strong>.",
+    "<strong>Making Tax Digital</strong> is arriving in stages: from 6 April 2026 if your self-employed income is over £50,000; from 6 April 2027 over £30,000; from 6 April 2028 over £20,000. Quarterly updates are due 7 August, 7 November, 7 February, and 7 May."
+  ])}
+  ${card("Canada", "Canada Revenue Agency, guide RC4022, checked December 2026", [
+    "Register for GST/HST once your taxable sales pass <strong>CAD 30,000</strong> in one quarter, or over four straight quarters. That is revenue before expenses. Register within 29 days of the day you pass it.",
+    "A sole proprietor's year end is December 31. Tax owing is paid by <strong>April 30</strong>; the return is filed by <strong>June 15</strong>. Instalments fall on March 15, June 15, September 15, and December 15 when net tax owing is over $3,000 ($1,800 in Quebec)."
+  ])}
+  ${card("Australia", "Australian Taxation Office, checked December 2026", [
+    "Register for GST at <strong>AUD 75,000</strong> turnover (150,000 for non-profits). The test is this month plus the previous 11 months, or the projected month plus the next 11. Register within 21 days of passing it. GST is 10 percent.",
+    "Quarterly activity statements (BAS), self-lodged, are due <strong>28 October, 28 February, 28 April, and 28 July</strong>."
+  ])}
+  ${card("South Africa", "South African Revenue Service, provisional tax guide, checked December 2026", [
+    "The tax year runs 1 March to the end of February. The first provisional return (IRP6) is due <strong>31 August</strong>; the second is due the <strong>last day of February</strong>; an optional third top-up can be paid by 30 September.",
+    "Both IRP6 returns are filed even when no tax is payable. Late payment carries a 10 percent penalty."
+  ])}`;
+}
+function ctr2ReleaseHtml434() {
+  const s = ctrS434();
+  if (!s.release2) s.release2 = { person: "", shoot: "", date: "", uses: "social media posts and ads for the business named in the shoot", pay: "" };
+  const f = s.release2;
+  return `${ctr2Head434("Filming people and places", "When a shoot needs a signed release, when it does not, and a short form that covers the basics. This is a general template, not legal advice.")}
+  <div class="ct434-card"><h3>The dividing line: commercial or editorial</h3>
+  <p class="ct434-p"><strong>Commercial</strong> use promotes, sells, or endorses something: paid ads, packaging, and social marketing posts, including a paid brand post on your own page. Commercial use of a recognizable person needs a release.</p>
+  <p class="ct434-p"><strong>Editorial</strong> use (news, documentary, education, commentary) generally does not.</p>
+  <p class="ct434-p">Recognizable means more than a face: tattoos, birthmarks, a uniform, distinctive clothing or equipment, and a recognizable location can all identify someone.</p></div>
+  <div class="ct434-card"><h3>Build a short release</h3>
+  <label class="ct434-lab">Person being filmed (full name)</label><input class="ct434-in" id="ctr2-rel-person" value="${esc(f.person)}" placeholder="Their full name">
+  <label class="ct434-lab">The shoot (what, where)</label><input class="ct434-in" id="ctr2-rel-shoot" value="${esc(f.shoot)}" placeholder="Example: tasting menu filming at Hero Bakery">
+  <label class="ct434-lab">Date</label><input class="ct434-in" type="date" id="ctr2-rel-date" value="${esc(f.date)}">
+  <label class="ct434-lab">What the footage can be used for</label><input class="ct434-in" id="ctr2-rel-uses" value="${esc(f.uses)}">
+  <label class="ct434-lab">What they get in return (payment, products, the meal)</label><input class="ct434-in" id="ctr2-rel-pay" value="${esc(f.pay)}" placeholder="Example: dinner for two">
+  <div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctr2ReleaseBuild434()">Build the release</button></div>
+  <span id="ctr2-rel-out">${s.release2Text ? ctrDocCard434("Your release", "Read it before anyone signs. Anything in brackets is a blank to fill in.", s.release2Text) : ""}</span></div>
+  ${ctr2Src434("The basics follow the right of publicity and stock-industry release practice (Cornell Law Institute; Adobe Stock contributor guidelines), checked December 2026. A parent or guardian signs for anyone under 18; the form includes that line. For a large campaign, have a lawyer look at it first.")}`;
+}
+function ctr2ReleaseBuild434() {
+  const s = ctrS434();
+  const g = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; };
+  s.release2 = { person: g("ctr2-rel-person"), shoot: g("ctr2-rel-shoot"), date: g("ctr2-rel-date"), uses: g("ctr2-rel-uses"), pay: g("ctr2-rel-pay") };
+  const f = s.release2, p = ctrProfile434();
+  const lines = ["APPEARANCE RELEASE (short form)", "",
+    "I, " + (f.person || "[full name]") + ", agree to be filmed and photographed at: " + (f.shoot || "[the shoot]") + (f.date ? ", on " + f.date : "") + ".",
+    "The footage and photos may be used for: " + (f.uses || "[uses]") + ". They may be edited for length and clarity.",
+    "In return I receive: " + (f.pay || "[what they receive]") + ".",
+    "I understand this release covers the uses written above, and no others, unless I agree in writing.",
+    "",
+    "Signed: ____________________________ Date: ____________",
+    "Person filmed" + (f.person ? " (" + f.person + ")" : ""),
+    "",
+    "Signed: ____________________________ Date: ____________",
+    (p.name || "Creator") + (p.handle ? " (" + p.handle + ")" : "") + ", filming",
+    "",
+    "If the person filmed is under 18, a parent or guardian signs here:",
+    "Signed: ____________________________ (parent or guardian) Date: ____________",
+    "",
+    "This is a general template in plain words, not legal advice."];
+  s.release2Text = lines.join("\n");
+  ctRender434();
+  setTimeout(() => { const el = document.getElementById("ctr2-rel-out"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60);
+}
+function ctr2RecoveryHtml434() {
+  return `${ctr2Head434("If your account is hacked", "The Instagram steps below are the real ones, from Instagram's own pages. Anyone who DMs you offering account recovery for a fee is running a scam.")}
+  <div class="ct434-card"><h3>Instagram: work these in order</h3>
+  <p class="ct434-p">1. Go to <strong>instagram.com/hacked</strong> and follow the flow for your situation.<br>2. If your email was changed, find the message from <strong>security@mail.instagram.com</strong> about the change and use its "secure my account" link. That can undo the change.<br>3. Ask for a login link: on the login screen, tap Forgot password and have the link sent to your email or phone.<br>4. If those fail, verify it is you: Instagram may ask for a video selfie if your account has photos of you. If it does not, they ask for the email or phone you signed up with, and the type of device you used.</p></div>
+  <div class="ct434-card"><h3>Once you are back in, lock it down</h3>
+  <p class="ct434-p">Change the password to one you use nowhere else. Turn on two-factor authentication. Check Settings, Accounts Center, Password and security, Login activity, and log out anything you do not recognize. Remove third-party apps you do not use.</p></div>
+  ${ctr2Src434("Source: Instagram Help Center, checked December 2026.")}`;
+}
+function ctr2StrikesHtml434() {
+  return `${ctr2Head434("Strikes and appeals", "How discipline actually works on YouTube and Instagram, and where the appeal button lives on each.")}
+  <div class="ct434-card"><h3>YouTube (Community Guidelines)</h3>
+  <p class="ct434-p">A first violation usually brings a <strong>warning</strong>, which expires after 90 days; optional policy training can clear it sooner.<br><strong>Strike 1:</strong> no posting for 1 week. The strike stays on the channel for 90 days.<br><strong>Strike 2</strong> within the same 90 days: no posting for 2 weeks.<br><strong>Three strikes</strong> in the same 90 days: the channel can be removed for good.<br>Deleting the video does not remove the strike. Appeals live inside YouTube Studio.</p></div>
+  <div class="ct434-card"><h3>Instagram</h3>
+  <p class="ct434-p">Open <strong>Profile, then Menu, then Help, then Account Status, then Removed content</strong>. It shows what was removed and which features are restricted, and that is where you request a review. A review can take up to 90 days.</p>
+  <p class="ct434-p"><strong>There is no official Instagram support phone number.</strong> Anyone selling you one, or offering paid support by DM, is running a scam.</p></div>
+  ${ctr2Src434("Sources: YouTube Help (Community Guidelines strikes) and Instagram Help Center (Account Status), checked October to December 2026. Refreshed twice a year.")}`;
+}
+function ctr2PaymentsHtml434() {
+  const rows = [
+    ["Wise", "The real exchange rate (mid-market), plus a fee shown before you send.", "Fees from 0.23 percent. In Wise's own example, checked 29 September 2026, sending 1,000 US dollars to pounds cost 0.33 percent in fees."],
+    ["PayPal", "A conversion spread of 3 to 4 percent over the base exchange rate, charged on top of fees.", "Plus commercial receiving at 3.49 percent plus a fixed fee, plus a 1.50 percent international fee (US page). On 1,000 dollars the layers together can take 80 dollars or more."],
+    ["Payoneer", "1 percent (minimum 1 dollar) to receive into a non-local-currency account; 0.5 percent between your own balances.", "Withdrawals run 1.2 to 4 percent once conversion is in. A 29.95 dollar annual fee applies if you receive under 6,000 dollars in 12 months."]
+  ];
+  return `${ctr2Head434("Getting paid from another country", "A US business pays you 1,000 dollars. What arrives depends on the rail, and the biggest cost is usually the exchange rate, not the fee with a label on it.")}
+  <div class="ct434-card">${rows.map(r => `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="font-weight:800">${r[0]}</div><p class="ct434-p">${r[1]}</p><p class="ct434-p">${r[2]}</p></div>`).join("")}
+  <p class="ct434-p" style="margin-top:12px"><strong>The habit that saves the money:</strong> before a deal, agree in writing who covers the transfer costs and which rail you will use. "1,000 dollars" should mean 1,000 dollars sent, on a named service.</p></div>
+  ${ctr2Src434("Figures from each provider's own pricing pages, checked December 2026 (the Wise example is dated 29 September 2026 on its page). Fees change; this page is refreshed every 6 to 12 months. General information, not financial advice.")}`;
+}
+function ctr2W8Html434() {
+  return `${ctr2Head434("The W-8BEN form, explained", "For creators outside the US: when a US business pays you, this one form is the difference between being paid in full and losing 30 percent off the top.")}
+  <div class="ct434-card"><h3>What the form does</h3>
+  <p class="ct434-p">Form W-8BEN certifies that you are not a US tax person, and claims a lower treaty rate if your country has one. You give it to the business paying you. It is not sent to the IRS.</p>
+  <p class="ct434-p"><strong>Without it,</strong> US-source income is withheld at 30 percent under the IRS rules (sections 1441 and 1442).</p></div>
+  <div class="ct434-card"><h3>The part most creators get wrong: where the work happened</h3>
+  <p class="ct434-p">Services are sourced where they are performed. Filming and posting done entirely outside the US is foreign-source income, and is generally outside US withholding entirely.</p>
+  <p class="ct434-p">Income that IS US-source includes earnings from US viewers (YouTube pays this way) and royalties for the use of your work in the US. That income faces the 30 percent unless a tax treaty lowers it. The treaty claim goes in Part II of the form.</p>
+  <p class="ct434-p"><strong>How long it lasts:</strong> a signed form stays valid until the last day of the third calendar year after the year you signed it. Signed in 2026, it runs through the end of 2029.</p></div>
+  ${ctr2Src434("Source: the IRS instructions for Form W-8BEN (revised October 2021). General information, not tax advice; treaty rates differ by country.")}`;
+}
+function ctr2PensionHtml434() {
+  return `${ctr2Head434("A pension, in plain words", "Nobody auto-enrolls you when you are self-employed. The basics, for the United Kingdom and the United States, and nothing more. This is not financial advice.")}
+  <div class="ct434-card"><h3>United Kingdom</h3>
+  <p class="ct434-p">Auto-enrolment never applied to the self-employed: there is no employer, so there are no employer contributions unless you set them up yourself. The routes people use: <strong>NEST</strong> (the scheme set up for auto-enrolment, open to the self-employed), a <strong>personal pension</strong> from a provider, a <strong>SIPP</strong> if you want to pick investments yourself, or a <strong>stakeholder pension</strong> with capped charges.</p></div>
+  <div class="ct434-card"><h3>United States</h3>
+  <p class="ct434-p"><strong>Solo 401(k):</strong> employee deferrals up to $23,500 for 2025 and $24,500 for 2026; the overall limit is $70,000 for 2025 and $72,000 for 2026.</p>
+  <p class="ct434-p"><strong>SEP IRA:</strong> contributions come from the employer side only (that is you, as your own employer), up to 25 percent of compensation, and there are no catch-up contributions.</p></div>
+  ${ctr2Src434("Sources: IRS Publication 560 (2025 edition) and Notice 2025-67 for the US figures; UK routes per the Department for Communities guidance on self-employed pensions, checked December 2026. Limits change yearly; the US figures are refreshed each year.")}`;
+}
+function ctr2InsuranceHtml434() {
+  return `${ctr2Head434("Insurance, in plain words", "The two policies that come up in brand deals, what each one actually covers, and the one policy the law does require once you hire.")}
+  <div class="ct434-card"><p class="ct434-p"><strong>Public liability</strong> covers injury to a member of the public, or damage to their property, caused by your activities. Someone trips over your tripod at a shoot: this one.</p>
+  <p class="ct434-p"><strong>Professional indemnity</strong> covers financial loss caused by negligent advice, services, or errors and omissions. A post that goes out with the wrong claim and costs the client money: this one.</p>
+  <p class="ct434-p">Typical UK public liability limits run from £1 million to £10 million. Neither policy is legally required for most sole traders, but clients, venues, and councils often require them before you work on their premises or their campaign.</p>
+  <p class="ct434-p"><strong>The compulsory one:</strong> employers liability insurance, at least £5 million of cover, is required by law (GOV.UK) as soon as you employ staff.</p></div>
+  <div class="ct434-card"><h3>"Send us your certificate of insurance"</h3>
+  <p class="ct434-p">A certificate of insurance is the one-page proof that a policy exists, with the cover amount and dates. When a brand asks for it, they usually mean the public liability policy. Send the certificate, not the whole policy document.</p></div>
+  ${ctr2Src434("Definitions follow the Association of British Insurers' plain-English guides and GOV.UK's employers liability page, checked December 2026. General information, not insurance or legal advice.")}`;
+}
+function ctr2PostingHtml434() {
+  return `${ctr2Head434("When to post", "Three large studies, printed side by side. They do not agree, and that disagreement is the honest answer.")}
+  <div class="ct434-card"><h3>Sprout Social (published 31 March 2026)</h3>
+  <p class="ct434-p">Best overall: <strong>Tuesday and Wednesday, 11 a.m. to 6 p.m.</strong> Sunday was weakest. For Instagram specifically: Tuesday 1 to 7 p.m., Wednesday 12 to 9 p.m. Measured on about 2 billion engagements across about 307,000 profiles, 27 November 2025 to 27 February 2026, in local time.</p></div>
+  <div class="ct434-card"><h3>Hootsuite (published 19 November 2025)</h3>
+  <p class="ct434-p">Found <strong>Monday, 3 to 9 p.m.</strong> among the best times to post.</p></div>
+  <div class="ct434-card"><h3>Buffer (March 2026)</h3>
+  <p class="ct434-p">Found <strong>Thursday, 9 a.m.</strong> performed best in its data.</p></div>
+  <div class="ct434-card"><h3>Why they disagree, and what to do instead</h3>
+  <p class="ct434-p">Each study measures that company's own customers, whose audiences are not your audience. Treat the windows above as reasonable starting slots, then run the two-week test on your own account: post at varied times for two weeks, open your own analytics, and compare reach per post. Your curve beats any study, including these.</p></div>
+  ${ctr2Src434("Sources as named on each card. Sample sizes and dates are printed because a study is only as good as its sample.")}`;
+}
+function ctr2CaptionsHtml434() {
+  return `${ctr2Head434("Captions: what is actually true", "You have seen the claim that 85 percent of Facebook video is watched without sound. Here is where it came from, and what the real studies say.")}
+  <div class="ct434-card"><h3>The 85 percent figure, traced</h3>
+  <p class="ct434-p">It traces to a Digiday article of 17 May 2016 quoting individual publishers about their own pages. It was never a platform-wide study, and it was never about YouTube. It has been repeated for a decade as if it were a measurement of everyone.</p></div>
+  <div class="ct434-card"><h3>What is actually sourced</h3>
+  <p class="ct434-p"><strong>Verizon Media and Publicis Media</strong> (April 2019; 5,616 US adults, 18 to 54): 69 percent watch video with the sound off in public, 25 percent in private; 50 percent say captions are important because they often watch without audio; 80 percent of people who use captions are not deaf or hard of hearing; captions on mobile ads came with an 8 percent lift in ad recall.</p>
+  <p class="ct434-p"><strong>Facebook for Business</strong> (February 2016): in its internal tests, captioned video ads were viewed 12 percent longer; 41 percent of Facebook video ads made no sense without sound.</p>
+  <p class="ct434-p"><strong>The counterpoint, printed as what it is:</strong> Meta said in November 2024 that over 75 percent of Reels views are sound-on. That is a platform claim with no published method, not a study finding.</p></div>
+  <div class="ct434-card"><p class="ct434-p"><strong>The honest bottom line:</strong> captions help, they cost little, and they make posts accessible. The exact share of sound-off viewing is genuinely unknown. Caption your posts because the sourced half of this page says it works, not because of the 85 percent.</p></div>`;
+}
+function ctr2RetentionHtml434() {
+  return `${ctr2Head434("Find the moment people leave", "Your retention curve is the most useful free data you own. This is the method. There are no borrowed percentages on this page, on purpose.")}
+  <div class="ct434-card"><h3>The method, four steps</h3>
+  <p class="ct434-p">1. Open the video's analytics: YouTube Studio's retention report, or TikTok's analytics for the post.<br>2. Find the moment the curve drops fastest. Note the timestamp.<br>3. Watch your own video at that timestamp and name what happened on screen: a pause, a repeated point, a slow intro, an ask that came too early.<br>4. Next video, cut that moment or move it later. Then compare the two curves.</p>
+  <p class="ct434-p">Do this for your last five videos and a pattern shows up that no general advice can give you, because it is yours.</p></div>
+  <div class="ct434-card"><p class="ct434-p"><strong>Why no statistics here:</strong> the hook numbers shared around (claims like "71 percent of viewers decide in the first 3 seconds") could not be traced to any real study when we checked. A method you can run on your own numbers beats a number nobody can source.</p></div>
+  ${ctr2Src434("Method only. Your own platform analytics are the data source.")}`;
+}
+
+// ===== Business resources, round 2 (views res2-* on btRender434) =====
+function bt2S434() { if (!state.bt2x434) state.bt2x434 = {}; return state.bt2x434; }
+function bt2Head434(title, sub) { return `${bt2ResBack434()}<div class="ct434-phead"><h1 class="ct434-title">${title}</h1><p class="ct434-sub">${sub}</p></div>`; }
+function bt2Src434(text) { return `<p class="ct434-small" style="margin-top:14px">${text}</p>`; }
+const BT2_RESOURCES434 = [
+  ["res2-gbp", "Your Google profile, field by field", "The ranked fix list, plus the short list of things to stop doing."],
+  ["res2-reviewask", "Asking for reviews the legal way", "The FTC rule, Google's stricter rule, and four ask scripts."],
+  ["res2-reviewtargets", "Review targets for 2026", "The numbers customers actually hold you to, from BrightLocal."],
+  ["res2-suspension", "If your profile is suspended", "The appeal, the evidence that works, and the one move that makes it worse."],
+  ["res2-w9", "Paying a creator in another country", "W-9 or W-8BEN: the decision tree, and who owes the tax if it goes wrong."],
+  ["res2-rails", "What paying abroad actually costs", "The three main rails on the same 1,000 dollars, priced December 2026."],
+  ["res2-tiktokshop", "TikTok Shop: the real rules", "Fees and requirements from TikTok's own pages, US and UK."],
+  ["res2-hiring", "Hiring for your busy season", "A countdown that works backwards from your peak date."],
+  ["res2-sponsor", "Sponsoring something local", "What it costs, what to get in writing, and your break-even line."],
+  ["res2-landscape2", "Your market, quarter by quarter", "Dated snapshots of the creators near you, starting now."],
+  ["res2-winners", "Who keeps getting named", "Patterns across your own checks. Needs two runs to mean anything."]
+];
+function bt2GbpHtml434() {
+  const rows = [
+    ["Your primary Google category", "#1", "The single biggest factor. Pick the category that matches what customers pay you for, not the broadest one."],
+    ["Keywords in your business name", "#3", "Real names only. Adding words to your name can rank, and can also get the profile suspended. See the stop list below."],
+    ["Being open at the moment of the search", "#5", "Accurate hours do double duty: they rank, and they are the thing customers act on."],
+    ["A high Google star rating", "#6", "Rating is its own factor, separate from review count."],
+    ["Additional categories", "#8", "Add every category that honestly fits. It is free and it is ranked 8th of 187."],
+    ["How many Google reviews have text", "#9", "Reviews with words in them, not just stars."],
+    ["Accurate hours of operation", "#21", "Holiday hours included. Wrong hours cost rankings and customers."],
+    ["Services listed on the profile", "#22", "The biggest riser in this year's study. List the services you actually offer."]
+  ];
+  return `${bt2Head434("Your Google profile, field by field", "The ranked fix list for the profile customers find first, in the order the evidence says to fix them.")}
+  <div class="ct434-card"><p class="ct434-p">Profile signals like these carry about <strong>32 percent</strong> of what decides the local results, and review signals about <strong>20 percent</strong>. Work this list top down; each line is a 20-minute fix at most.</p>
+  ${rows.map(r => `<div class="ct434-checkrow"><div style="flex:1"><div style="font-weight:800">${r[0]} <span class="ct434-small">(${r[1]} of 187 factors)</span></div><div class="ct434-small">${r[2]}</div></div></div>`).join("")}
+  <p class="ct434-p" style="margin-top:12px"><strong>Photos:</strong> a check of 16,098 profiles found that photo quantity separated the top-3 profiles by 25.4 percentage points. Add real photos of the work, the room, and the team.</p></div>
+  <div class="ct434-card"><h3>Stop doing these</h3>
+  <p class="ct434-p"><strong>Google Posts</strong> rank 148th of 187 factors. Post if you enjoy it; it is not a ranking lever.<br><strong>Seeding your own Q&A</strong> ranks 142nd. The Q&A feature's developer access was discontinued on 3 November 2025, replaced by an AI feature called Ask Maps.<br><strong>Stuffing keywords into your business name.</strong> Your name ranks 3rd for impact, which is exactly why the temptation exists. Google's own guidelines require your real-world name, extra words can cause suspension, and the same study rates stuffing a top suspension risk.</p></div>
+  ${bt2Src434("Rankings: Whitespark Local Search Ranking Factors 2026 (published 6 November 2025; 47 local search experts, 187 factors). This is expert opinion, not Google data, and it is labeled that way here on purpose. Photo figure: Localo's check of 16,098 profiles. Ask Maps: BrightLocal, April 2026.")}`;
+}
+function bt2ReviewAskHtml434() {
+  const s = bt2S434();
+  const scripts = [
+    ["At the counter", "\"If we earned it, a Google review helps more than anything we could buy. The QR code is right here, and honest is what we want, good or bad.\""],
+    ["On the receipt", "\"Tell the next customer what you thought: [your review link]. We read every one, and we answer.\""],
+    ["By text, same day", "\"Thanks for coming in today. If you have 60 seconds, a Google review helps a small team more than an ad: [link]. Honest either way.\""],
+    ["By email, next day", "\"Thank you for choosing us. Reviews are how new customers decide, so if you are willing, here is the link: [link]. Whatever you write, we will read it and reply.\""]
+  ];
+  return `${bt2Head434("Asking for reviews the legal way", "The rule card, then the scripts. Asking is allowed and worth doing. Two sets of rules govern how, and Google's are stricter than the law's.")}
+  <div class="ct434-card"><h3>Never do these (the FTC rule)</h3>
+  <p class="ct434-p">The FTC's Rule on Consumer Reviews and Testimonials (16 CFR Part 465, in force since 21 October 2024) bans: fake reviews; rewards tied to a happy review (an incentive conditioned on the sentiment); insider reviews without disclosure (officers, managers, employees, and their relatives); suppressing reviews with threats or intimidation; and buying fake social proof. Civil penalties run up to <strong>$53,088 per violation</strong> (FTC adjustment, 17 January 2025). The first warning letters went to 10 companies in December 2025.</p></div>
+  <div class="ct434-card"><h3>Google is stricter than the law</h3>
+  <p class="ct434-p">Under Google's Maps contributed-content policy (checked November 2026): <strong>no review gating</strong> (you may not discourage unhappy customers from reviewing, or steer only happy ones to the public link), and <strong>no incentive at all</strong>, not even a discount or a free extra.</p>
+  <p class="ct434-p"><strong>Allowed under both:</strong> ask every customer the same way, with the same link or QR code, and offer nothing in return. A private feedback route can exist alongside the public link, never instead of it.</p></div>
+  <div class="ct434-card"><h3>Four ask scripts, ready to copy</h3>
+  ${scripts.map((x, i) => `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="font-weight:800">${x[0]}</div><div class="ct434-doc docsm" style="margin-top:6px">${esc(x[1])}</div><div style="height:8px"></div><button type="button" class="btn" onclick="ctrCopy434(BT2_ASK_SCRIPTS434[${i}])">Copy</button></div>`).join("")}</div>
+  ${bt2Src434("This is general information about the rules, not legal advice. Sources: the FTC rule and its 2025 penalty adjustment; Google Maps contributed-content policy.")}`;
+}
+const BT2_ASK_SCRIPTS434 = [
+  "If we earned it, a Google review helps more than anything we could buy. The QR code is right here, and honest is what we want, good or bad.",
+  "Tell the next customer what you thought: [your review link]. We read every one, and we answer.",
+  "Thanks for coming in today. If you have 60 seconds, a Google review helps a small team more than an ad: [link]. Honest either way.",
+  "Thank you for choosing us. Reviews are how new customers decide, so if you are willing, here is the link: [link]. Whatever you write, we will read it and reply."
+];
+function bt2ReviewTargetsHtml434() {
+  const stats = [
+    ["47%", "of customers will not use a business with fewer than 20 reviews. Only 9 percent will use one with 5 or fewer."],
+    ["74%", "only care about reviews from the last 3 months. 32 percent look for reviews from the last 2 weeks, up from 20 percent in 2025."],
+    ["68%", "require at least 4 stars. 31 percent now require 4.5, up from 17 percent a year earlier."],
+    ["89%", "expect the owner to respond to reviews. 19 percent expect a same-day response, up from 6 percent."]
+  ];
+  return `${bt2Head434("Review targets for 2026", "What customers actually hold you to, from the year's biggest survey of review readers.")}
+  ${stats.map(x => `<div class="ct434-card"><div class="ct434-big">${x[0]}</div><p class="ct434-p">${x[1]}</p></div>`).join("")}
+  <div class="ct434-card"><h3>The practical read</h3>
+  <p class="ct434-p">Twenty reviews is the floor, not a goal. A steady drip beats a one-time push, because readers discount old reviews. And reply speed is part of the product now: a same-day answer is what a fifth of your customers expect.</p>
+  <p class="ct434-p">One more from the 2025 edition of the same survey: 96 percent of customers are open to writing a review, and only 29 percent did in the past year. The gap is not willingness. It is being asked, once, at the right moment.</p></div>
+  ${bt2Src434("Source: BrightLocal Local Consumer Review Survey 2026 (published 11 February 2026; 1,002 US adults) and the 2025 edition (1,026 adults). Refreshed each February.")}`;
+}
+function bt2SuspensionHtml434() {
+  return `${bt2Head434("If your profile is suspended", "It happens to real businesses, often in a sweep aimed at fake ones. Work the appeal properly and do not make the one move that makes it worse.")}
+  <div class="ct434-card"><h3>The steps, in order</h3>
+  <p class="ct434-p">1. Appeal through Google's <strong>Business Profile appeals tool</strong>. You get one appeal per decision, so make it complete.<br>2. Decisions can take up to <strong>5 business days</strong>.<br>3. <strong>Never create a new profile</strong> for the same business while you appeal. It reads as evasion and makes the case harder.<br>4. If your whole Google Account is restricted, appeal that first, then each profile under it.<br>5. If the appeal is denied, an additional review can be requested through a separate contact form, with <strong>new evidence only</strong>.</p></div>
+  <div class="ct434-card"><h3>Evidence that works</h3>
+  <p class="ct434-p">Official business registration, your business license, tax certificates, and utility bills, with the business name and address matching the profile exactly. A mismatch between the paperwork and the profile is the most common reason a true business stays suspended.</p></div>
+  <div class="ct434-card"><p class="ct434-p"><strong>Why this happens to real businesses:</strong> Google's April 2026 Maps safety update said more than 13 million fake Business Profiles were removed in 2025. Sweeps that size catch real listings too, which is why the appeal evidence matters more than the appeal wording.</p></div>
+  ${bt2Src434("Source: Google Business Profile Help, checked December 2026.")}`;
+}
+function bt2W9Html434() {
+  const s = bt2S434();
+  const a = s.w9 || {};
+  let outcome = "";
+  if (a.us === "yes") outcome = `<div class="ct434-alertcard"><strong>Collect a W-9.</strong> US persons give a W-9 wherever they live, including citizens living abroad. Collect it before payment, keep it on file, and do not send it to the IRS.</div>`;
+  else if (a.us === "no" && a.kind === "person") outcome = `<div class="ct434-alertcard"><strong>Collect a W-8BEN.</strong> For a foreign individual. Collect it before payment; you keep the form, you do not send it to the IRS. It generally stays valid through the last day of the third calendar year after the year it was signed.</div>`;
+  else if (a.us === "no" && a.kind === "company") outcome = `<div class="ct434-alertcard"><strong>Collect a W-8BEN-E.</strong> That is the entity version of the form. Same handling: before payment, kept by you, not sent to the IRS, generally valid through the last day of the third calendar year after the signing year.</div>`;
+  if (a.us === "no" && a.where === "outside") outcome += `<div class="ct434-card" style="margin-top:12px"><p class="ct434-p"><strong>Where the work happened decides the rest.</strong> Services performed entirely outside the US are foreign-source: generally no withholding, no 1099, and no 1042-S. Keep the form and a note of where the work was done.</p></div>`;
+  if (a.us === "no" && a.where === "inside") outcome += `<div class="ct434-card" style="margin-top:12px"><p class="ct434-p"><strong>Work performed in the US is US-source.</strong> Withhold 30 percent of the gross unless a treaty or an exemption applies, and file Form 1042-S and Form 1042 by 15 March of the following year. A treaty exemption for services performed in the US is claimed on Form 8233. And know this part cold: <strong>you are the withholding agent</strong>, personally liable for tax that should have been withheld and was not.</p></div>`;
+  const yn = (key, val, label) => `<button type="button" class="ct434-segbtn ${a[key] === val ? "on" : ""}" onclick="bt2W9Set434('${key}','${val}')">${label}</button>`;
+  return `${bt2Head434("Paying a creator in another country", "The wrong form costs real money in both directions: overpay by 30 percent, or owe the tax yourself. Three questions settle it.")}
+  <div class="ct434-card"><label class="ct434-lab">1. Is the creator a US citizen or US tax resident (wherever they live)?</label><div class="ct434-seg">${yn("us", "yes", "Yes")}${yn("us", "no", "No")}</div>
+  ${a.us === "no" ? `<label class="ct434-lab">2. Are you paying a person, or a company?</label><div class="ct434-seg">${yn("kind", "person", "A person")}${yn("kind", "company", "A company")}</div>
+  <label class="ct434-lab">3. Where will the work actually be done?</label><div class="ct434-seg">${yn("where", "outside", "Entirely outside the US")}${yn("where", "inside", "In the US")}</div>` : ""}
+  <div style="height:12px"></div>${outcome || `<p class="ct434-small">Answer the questions and the form you need appears here.</p>`}</div>
+  ${bt2Src434("Source: IRS Publication 515 (2026 edition) and the sourcing rules at IRC 861(a)(3) and 862(a)(3). This is general information, not tax advice. Talk to your CPA before the first foreign payment, not after.")}`;
+}
+function bt2W9Set434(key, val) { const s = bt2S434(); s.w9 = s.w9 || {}; s.w9[key] = val; if (key === "us" && val === "yes") { delete s.w9.kind; delete s.w9.where; } btRender434(); }
+function bt2RailsHtml434() {
+  const rows = [
+    ["Wise Business", "One-time 31 dollar US setup for account details in 22 currencies. Receiving domestic non-wire payments is free; a USD wire costs a flat 6.11 dollars. Conversion starts from 0.23 percent at the mid-market rate."],
+    ["Payoneer", "1 percent (minimum 1 dollar) to receive into a non-local-currency account; up to 3.99 percent plus 0.49 dollars for client card payments. Withdrawals run 1.2 to 4 percent with conversion. A 29.95 dollar annual fee applies under 6,000 dollars received in 12 months."],
+    ["PayPal", "A cross-border commercial card payment on an invoice: 2.99 percent plus a fixed fee plus a 1.50 percent international fee. Converting a balance adds a 3 percent spread over the base exchange rate."]
+  ];
+  return `${bt2Head434("What paying abroad actually costs", "The same three rails as the creator version of this page, from the paying side. On 1,000 dollars, Wise usually costs single digits. PayPal runs roughly 45 dollars before conversion.")}
+  <div class="ct434-card">${rows.map(r => `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="font-weight:800">${r[0]}</div><p class="ct434-p">${r[1]}</p></div>`).join("")}
+  <p class="ct434-p" style="margin-top:12px">Every figure is dated, because these prices move. Check your own corridor (the two currencies involved) in the provider's calculator before a large payment.</p></div>
+  ${bt2Src434("Provider pricing pages checked 10 December 2026; Payoneer's pricing page is dated 1 January 2026. Refreshed every 6 months.")}`;
+}
+function bt2TiktokShopHtml434() {
+  return `${bt2Head434("TikTok Shop: the real rules", "Fees and requirements from TikTok's own seller pages. Seller blogs get these wrong often enough that the warning is part of the page.")}
+  <div class="ct434-card"><h3>United States</h3>
+  <p class="ct434-p">Individual sellers: 18 or older, a US resident, with a US passport, passport card, driver's license, state ID, or Permanent Resident Card, plus an SSN or ITIN. Business sellers need a US primary business address and a US-based representative. <strong>There is no follower minimum to open a shop.</strong></p>
+  <p class="ct434-p"><strong>Referral fee: 6 percent</strong> for most categories, 5 percent for some (pre-owned, some fine jewelry), per TikTok's own fee chart updated 1 December 2026. Seller blogs claiming an August 2026 rise to 8 percent are wrong against TikTok's chart; confirm your category's rate in Seller Center before you price. A refund administration fee of 20 percent of the referral fee, capped at 5 dollars per item, has applied since 15 May 2025.</p>
+  <p class="ct434-p">New sellers wait 31 days after delivery for money to settle, dropping to 8, then 5, then 1 day at higher performance levels. Affiliate creator commission is separate, set by you, from 1 to 80 percent.</p></div>
+  <div class="ct434-card"><h3>United Kingdom</h3>
+  <p class="ct434-p">Commission is <strong>9 percent including VAT</strong>, with an effective 5 percent on specified Electronics and Beauty and Personal Care (Commission Rate Policy, 18 September 2025). Sellers are UK resident sole traders, 18 or older, or UK companies, with a UK bank account and stock held in the UK. New shops start on probation, up to 30 orders a day.</p></div>
+  <div class="ct434-card"><h3>Selling live, briefly</h3>
+  <p class="ct434-p">Affiliate creators need at least 1,000 followers and to be 18 or older, in both the US and the UK. Sellers need no followers at all. New shops in both countries start in a probation program with daily order and product caps.</p></div>
+  ${bt2Src434("Sources: TikTok Shop Seller University and seller policy pages, checked October to December 2026. Refreshed every 6 months.")}`;
+}
+function bt2HiringHtml434() {
+  const s = bt2S434();
+  if (!s.hiring2) s.hiring2 = { peak: "", kind: "retail" };
+  const h = s.hiring2;
+  const d = x => new Date(x + "T12:00:00Z");
+  const fmt = x => x.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const minus = (base, weeks) => { const t = new Date(base.getTime()); t.setUTCDate(t.getUTCDate() - weeks * 7); return t; };
+  let rows = "";
+  if (h.peak) {
+    const peak = d(h.peak);
+    const row = (label, when, note) => `<div class="ct434-checkrow"><div style="flex:1"><div style="font-weight:800">${label}</div><div class="ct434-small">${note}</div></div><span class="ct434-small" style="font-weight:700">${when}</span></div>`;
+    rows = `<div class="ct434-card"><h3>Your countdown to ${fmt(peak)}</h3>
+    ${row("Decide how many people you need", fmt(minus(peak, 12)) + " to " + fmt(minus(peak, 10)), "Headcount settled 10 to 12 weeks out.")}
+    ${row("Job postings live", fmt(minus(peak, 10)) + " to " + fmt(minus(peak, 8)), "Live 8 to 10 weeks out, while the pool is still wide.")}
+    ${row("Training shifts finished", fmt(minus(peak, 4)) + " to " + fmt(minus(peak, 2)), "Nobody's first shift should land in the peak itself.")}
+    ${row("Peak", fmt(peak), h.kind === "retail" ? "Holiday retail peak." : "Summer hospitality peak.")}</div>`;
+  }
+  return `${bt2Head434("Hiring for your busy season", "Seasonal hiring is a countdown, not a scramble. Pick your peak date and the calendar works backwards. The same shape works for holiday retail and summer hospitality; only the peak moves.")}
+  <div class="ct434-card"><label class="ct434-lab">Your peak date</label><input class="ct434-in" type="date" id="bt2-hire-peak" value="${esc(h.peak)}">
+  <label class="ct434-lab">Season</label><div class="ct434-seg"><button type="button" class="ct434-segbtn ${h.kind === "retail" ? "on" : ""}" onclick="bt2HireSet434('retail')">Holiday retail</button><button type="button" class="ct434-segbtn ${h.kind === "hospitality" ? "on" : ""}" onclick="bt2HireSet434('hospitality')">Summer hospitality</button></div>
+  <div style="height:10px"></div><button type="button" class="btn" onclick="bt2HireBuild434()">Build the countdown</button></div>
+  <span id="bt2-hire-out">${rows}</span>
+  <div class="ct434-card"><h3>Why the countdown starts this early</h3>
+  <p class="ct434-p">The National Retail Federation expected <strong>265,000 to 365,000</strong> seasonal hires for the 2025 holidays, down from 442,000 in 2024, and its reporting has Macy's planning holiday staffing as early as August to build a selective applicant pool. Indeed's Hiring Lab (October 2025) found retail-related postings fell 16 percent in October year over year while seasonal job searches rose sharply: fewer postings, more searchers, earlier winners. For scale, the Bureau of Labor Statistics counted 492,000 seasonal employees added across five retail industries from October to December 2024, most of them let go in January and February.</p></div>
+  ${bt2Src434("Sources: NRF 2025 holiday forecast and staffing reporting; Indeed Hiring Lab, October 2025; Bureau of Labor Statistics. Refreshed each summer.")}`;
+}
+function bt2HireSet434(kind) { const s = bt2S434(); s.hiring2 = s.hiring2 || { peak: "", kind: "retail" }; s.hiring2.kind = kind; btRender434(); }
+function bt2HireBuild434() { const s = bt2S434(); s.hiring2 = s.hiring2 || { peak: "", kind: "retail" }; const e = document.getElementById("bt2-hire-peak"); s.hiring2.peak = e ? e.value : ""; btRender434(); }
+function bt2SponsorHtml434() {
+  const s = bt2S434();
+  if (!s.sponsor2) s.sponsor2 = { cost: "", activation: "", sale: "", margin: "" };
+  const f = s.sponsor2;
+  const cost = parseFloat(f.cost) || 0, act = parseFloat(f.activation) || 0, sale = parseFloat(f.sale) || 0, margin = parseFloat(f.margin) || 0;
+  const perCustomer = sale * (margin / 100);
+  const needed = (cost + act) > 0 && perCustomer > 0 ? Math.ceil((cost + act) / perCustomer) : null;
+  return `${bt2Head434("Sponsoring something local", "The youth team, the festival, the school program. What it costs, what to get in writing, and the one honest line: how many new customers it has to produce.")}
+  <div class="ct434-card"><h3>The honesty first</h3>
+  <p class="ct434-p">No published, reliable average return on local sponsorship exists. Anyone who quotes you one is guessing. What the published record does say: <strong>65 percent of local-level sponsors have no formal method at all for measuring their return</strong> (IEG Sponsorship Report). This page exists so you are not in the 65 percent.</p>
+  <p class="ct434-p">What sponsorships cost (TeamSnap's sponsorship pricing guide): a youth field banner runs about <strong>$250 to $1,000</strong> a season; a jersey sponsorship <strong>$250 to $2,000</strong>; a league website banner about <strong>$150 to $250</strong>. And the audience is real: the average family spent <strong>$1,016</strong> on a child's primary sport in 2024, up 46 percent since 2019 (Aspen Institute Project Play 2025).</p></div>
+  <div class="ct434-card"><h3>Get it in writing</h3>
+  <p class="ct434-p">Before you pay: where exactly your name appears, and how big; the season or event dates it covers; whether your category is exclusive; proof afterward (photos of the placement, and any report they promised); what happens if the season is cut short; and the renewal terms, so next year's price is not a surprise.</p></div>
+  <div class="ct434-card"><h3>Your break-even line</h3>
+  <label class="ct434-lab">Sponsorship cost, in dollars</label><input class="ct434-in" type="number" min="0" id="bt2-sp-cost" value="${esc(f.cost)}">
+  <label class="ct434-lab">Activation cost (the banner, the booth, your time), in dollars</label><input class="ct434-in" type="number" min="0" id="bt2-sp-act" value="${esc(f.activation)}">
+  <label class="ct434-lab">Your average sale, in dollars</label><input class="ct434-in" type="number" min="0" id="bt2-sp-sale" value="${esc(f.sale)}">
+  <label class="ct434-lab">Margin on that sale, in percent</label><input class="ct434-in" type="number" min="0" max="100" id="bt2-sp-margin" value="${esc(f.margin)}">
+  <div style="height:10px"></div><button type="button" class="btn" onclick="bt2SponsorCalc434()">Do the math</button>
+  <span id="bt2-sp-out">${needed !== null ? `<div class="ct434-alertcard" style="margin-top:12px">This sponsorship pays for itself at <strong>${needed} new customers</strong>. That is the number to judge it by when the season ends, counted however you count a new customer today.</div>` : ""}</span></div>
+  ${bt2Src434("Sources: TeamSnap sponsorship pricing guide (2023, still cited in 2026 roundups); IEG Sponsorship Report; Aspen Institute Project Play 2025 National Youth Sports Parent Survey.")}`;
+}
+function bt2SponsorCalc434() {
+  const s = bt2S434(); const g = id => { const e = document.getElementById(id); return e ? e.value : ""; };
+  s.sponsor2 = { cost: g("bt2-sp-cost"), activation: g("bt2-sp-act"), sale: g("bt2-sp-sale"), margin: g("bt2-sp-margin") };
+  btRender434();
+  setTimeout(() => { const el = document.getElementById("bt2-sp-out"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60);
+}
+function bt2Landscape2Html434() {
+  const t = btP434();
+  const ms = t.marketSnapshot || null;
+  const cur = ms && ms.current ? ms.current : null;
+  const prev = ms && ms.previous ? ms.previous : null;
+  const fmtD = iso => new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  if (!cur) return `${bt2Head434("Your market, quarter by quarter", "Dated snapshots of the creators in your market, saved as they are, so change over time is measured instead of remembered.")}<div class="ct434-card"><p class="ct434-p">Your first snapshot is being saved now. Snapshots are taken once a quarter and never rewritten, so the history stays honest. Open this page again in a moment and the first one will be here, dated.</p></div>`;
+  const list = arr => (arr || []).map(x => `<div class="ct434-checkrow"><span style="flex:1">${esc(x.name)}</span><strong>${fmtNum(x.count)}</strong></div>`).join("");
+  return `${bt2Head434("Your market, quarter by quarter", "Dated snapshots of the creators in your market, saved as they are, so change over time is measured instead of remembered.")}
+  ${ms.isFirst || !prev ? `<div class="ct434-alertcard">This is your <strong>first snapshot</strong>, saved ${fmtD(cur.at)}. The quarter-by-quarter view starts with the next one. Nothing here is compared against a past we did not save.</div><div style="height:12px"></div>` : ""}
+  <div class="ct434-card"><div class="ct434-kick">${esc(cur.quarter || "")} snapshot</div><div class="ct434-big">${fmtNum(cur.total || 0)}</div><div style="font-weight:800">Creators in ${esc((t.business && t.business.city) || "your market")}</div>
+  ${prev ? `<p class="ct434-p">Last snapshot (${fmtD(prev.at)}): ${fmtNum(prev.total || 0)}. Change: ${(cur.total || 0) - (prev.total || 0) >= 0 ? "+" : ""}${fmtNum((cur.total || 0) - (prev.total || 0))}.</p>` : ""}
+  <h3 style="margin-top:14px">By kind of creator</h3>${list(cur.categories)}<p class="ct434-small" style="margin-top:8px">Creators appear under every kind they post about, so these rows can add up to more than the total above.</p>
+  <h3 style="margin-top:14px">By main platform</h3>${list(cur.platforms)}
+  <h3 style="margin-top:14px">By audience size</h3>${(cur.bands || []).map(b => `<div class="ct434-checkrow"><span style="flex:1">${esc(b.label)}</span><strong>${fmtNum(b.count)}</strong></div>`).join("")}</div>
+  ${bt2Src434("Counted from Magpie's own creator register for your market, the same counting used across your dashboard: real people, approved and pending. Snapshots save once a quarter and are never edited afterward.")}`;
+}
+function bt2WinnersHtml434() {
+  const t = btP434();
+  const wp = t.winnerPatterns || { runs: 0, patterns: [] };
+  if (!wp.runs || wp.runs < 2) return `${bt2Head434("Who keeps getting named", "Across your own checks, which creators the AI answers name again and again. That pattern is the useful part, and it needs two runs to exist.")}
+  <div class="ct434-card"><p class="ct434-p">Patterns need at least <strong>two comparable checks</strong>. You have ${wp.runs || 0} so far. When your next check finishes, this page starts showing who keeps getting named, counted across your runs. Nothing is projected or filled in before the data exists.</p>
+  <div style="height:10px"></div><button type="button" class="btn" onclick="btGo434('check')">See your check</button></div>`;
+  return `${bt2Head434("Who keeps getting named", "Across your own checks, the creators the AI answers name again and again, counted run by run.")}
+  <div class="ct434-card"><p class="ct434-p">Counted across your <strong>${wp.runs} checks</strong>. A name on this list is not winning once. It is the answer the AI reaches for in your category.</p>
+  ${(wp.patterns || []).map(p => `<div class="ct434-checkrow"><div style="flex:1"><div style="font-weight:800">${esc(p.name)}</div><div class="ct434-small">Named in ${p.runsNamed} of your ${wp.runs} checks, ${p.namedTotal} mentions in total</div></div></div>`).join("") || `<p class="ct434-p">No creator has been named in two different checks yet. That is a real result: the answers are still unsettled in your category, which is exactly when showing up consistently matters most.</p>`}</div>
+  ${bt2Src434("Counted from your own check results only, stored run by run. This is not a market-wide claim about anyone.")}`;
+}
+
+// ===== Manager resources, round 2 (views res2-* on rtRender434) =====
+function rt2Head434(title, sub) { return `${rt2ResBack434()}<div class="ct434-phead"><h1 class="ct434-title">${title}</h1><p class="ct434-sub">${sub}</p></div>`; }
+function rt2Src434(text) { return `<p class="ct434-small" style="margin-top:14px">${text}</p>`; }
+const RT2_RESOURCES434 = [
+  ["res2-onboarding", "The new client packet", "The staged checklist: signed, taxed, connected, and pitch-ready in 30 days."],
+  ["res2-invoicing", "Commission invoices and tax forms", "Who invoices whom, and the paperwork that unblocks payment."],
+  ["res2-weekly", "The weekly roster review", "Seven stages, a Monday routine, and the sheet to copy."],
+  ["res2-terms", "Term, exclusivity, and the sunset", "What management agreements usually say, in plain words."]
+];
+const RT2_ONBOARD434 = [
+  ["Before day one", [
+    ["agreement", "Signed agreement", "Paperwork signed before the first deal, not after."],
+    ["taxform", "Tax form collected", "W-9 from US creators, W-8BEN from creators outside the US."],
+    ["payout", "Payout details, collected securely", "Through a secure method. Never by text or DM."]
+  ]],
+  ["First week", [
+    ["deals", "Existing deals and exclusivity windows listed", "Every active obligation, including running paid usage, written down before you pitch anyone."],
+    ["connect", "Accounts connected through platform tools", "Every sponsored-content account, connected on day one. Never shared passwords."],
+    ["intake", "Intake survey done", "Goals, boundaries, categories they will and will not promote."]
+  ]],
+  ["First two weeks", [
+    ["mediakit", "Media kit on file", "Current numbers, audience, best work."],
+    ["ratecard", "Rate card agreed", "Covers usage, whitelisting, and exclusivity, not just the post. A provisional rate comes from tracked median views, not the follower count."],
+    ["pitchbio", "Pitch bio written", "Two or three lines a brand can forward internally."]
+  ]],
+  ["The first list", [
+    ["targets", "First target brand list agreed", "10 to 20 brands, chosen together."]
+  ]],
+  ["Day 30", [
+    ["firstcheck", "30-day check-in held", "What is working, what is next, and whether the rate card still fits. Posting cadence, response times, and brand safety expectations were put in writing back in week one."]
+  ]]
+];
+function rt2OnboardingHtml434() {
+  const t = rtP434();
+  const checks = (t.onboarding && t.onboarding.checks) || {};
+  const total = RT2_ONBOARD434.reduce((n, st) => n + st[1].length, 0);
+  const done = RT2_ONBOARD434.reduce((n, st) => n + st[1].filter(x => checks[x[0]]).length, 0);
+  return `${rt2Head434("The new client packet", "Everything a new signing needs, staged by when it is due. Two published agency checklists agree on this shape, and the boxes save here as you tick them.")}
+  <div class="ct434-card"><div class="ct434-big">${done} of ${total}</div><div style="font-weight:800">Packet complete</div><div class="ct434-bar"><span style="width:${total ? Math.round(done / total * 100) : 0}%"></span></div></div>
+  ${RT2_ONBOARD434.map(st => `<div class="ct434-card"><h3>${st[0]}</h3>${st[1].map(x => `<div class="ct434-checkrow"><div style="flex:1"><div style="font-weight:700">${x[1]}</div><div class="ct434-small">${x[2]}</div></div><button type="button" class="ct434-tick ${checks[x[0]] ? "on" : ""}" onclick="rt2OnboardToggle434('${x[0]}')" aria-label="Toggle ${esc(x[1])}">${checks[x[0]] ? "✓" : ""}</button></div>`).join("")}</div>`).join("")}
+  ${rt2Src434("Built from two independent published checklists that agree with each other: July's \"Creator Onboarding Checklist for Talent Agencies\" (2026) and Sway9's \"Onboarding a Creator to Your Roster\" (2 October 2026). Refreshed yearly.")}`;
+}
+async function rt2OnboardToggle434(key) {
+  const t = rtP434(); if (!t) return;
+  t.onboarding = t.onboarding || { checks: {} };
+  t.onboarding.checks = t.onboarding.checks || {};
+  t.onboarding.checks[key] = !t.onboarding.checks[key];
+  rtRender434();
+  try { await api("POST", "/me/roster-tools/onboarding", { checks: t.onboarding.checks }); } catch (e) { /* the tick stays on screen; it saves again on the next toggle */ }
+}
+function rt2InvoicingHtml434() {
+  return `${rt2Head434("Commission invoices and tax forms", "The chase kit in Roster Tools is for money that is late. This kit is for the paperwork failures that make money late in the first place.")}
+  <div class="ct434-card"><h3>Two models. Pick one, write it down</h3>
+  <p class="ct434-p"><strong>Model A:</strong> you invoice the brand for the full amount, and remit the creator's share to her after your commission.<br><strong>Model B:</strong> the creator invoices the brand, and you invoice the creator for your commission.</p>
+  <p class="ct434-p">Both work. What breaks payments is mixing them deal by deal. The model belongs in the management agreement, applied the same way across the roster.</p></div>
+  <div class="ct434-card"><h3>What a brand-ready invoice needs</h3>
+  <p class="ct434-p">Collect these at contract stage, not at payment stage: your billing details, the brand's accounts payable email, the exact billing entity name, and any PO number. A brand's vendor setup often blocks payment entirely until <strong>your agency's W-9</strong> is on file, which is why this is a signing-week task, not a chasing task.</p>
+  <p class="ct434-p">Payment terms count from the invoice date, and 30 to 90 days is normal in this industry.</p></div>
+  <div class="ct434-card"><h3>The habits that keep the books clean</h3>
+  <p class="ct434-p">• Record commission <strong>when a deal is agreed</strong>, not when it is paid, so you can forecast.<br>• Collect W-9s from every creator you pay out, at onboarding (it is in the packet checklist).<br>• Keep the <strong>gross</strong> amount visible on every record. Creators need it for their own taxes.<br>• Year end: the 1099-NEC reporting threshold is <strong>$2,000 or more for payments made after 31 December 2025</strong>, up from $600.</p></div>
+  ${rt2Src434("Sources: July, \"How to Invoice Brands for Influencer Campaigns\" (2026); Ryxa's deal and payment tracking guides (December 2026); the 1099-NEC threshold per IRS guidance, matching the creator tax card in Creator Tools. General information, not tax advice. Refreshed each January.")}`;
+}
+function rt2WeeklyHtml434() {
+  const t = rtP434();
+  const names = (t.roster || []).map(r => r.name).filter(Boolean);
+  return `${rt2Head434("The weekly roster review", "Deals rot quietly. A short weekly pass over every deal on the roster is what stops that, and this is the shape of it.")}
+  <div class="ct434-card"><h3>Every deal sits in one of seven stages</h3>
+  <p class="ct434-p">Pitched, negotiating, contracted, in production, posted, invoiced, paid. Each deal carries five things: the amount, your commission, the post date, the payment terms, and the invoice date.</p></div>
+  <div class="ct434-card"><h3>The Monday routine</h3>
+  <p class="ct434-p">1. Move every deal to its current stage.<br>2. Invoice anything that posted last week.<br>3. Follow up anything past due.<br>4. Check drafts due this week.<br>5. Follow up pitches older than 5 days.<br>6. Send each creator a short pipeline update.</p>
+  <p class="ct434-p">One working week shape from a published roster guide: Monday is list and pipeline, Tuesday and Wednesday are sending blocks, Thursday is follow-ups, Friday is contracts, invoices, and overdue.</p></div>
+  <div class="ct434-card"><h3>How often the numbers refresh</h3>
+  <p class="ct434-p">Followers and average views: <strong>monthly</strong>, and again before every pitch. Audience demographics: <strong>quarterly</strong>. Rate card: <strong>every 6 months</strong>, or right after a growth spurt. The pipeline itself: the same day anything changes.</p>
+  <div style="height:10px"></div><button type="button" class="btn" onclick="ctrCopy434(rt2WeeklySheet434())">Copy the weekly sheet</button>
+  <p class="ct434-small" style="margin-top:8px">The sheet lists your roster by name, with the seven stages and the refresh dates, ready to paste wherever you track deals.</p></div>
+  ${rt2Src434("No published survey of what top managers track weekly exists; this is a working routine assembled from named tools, and it says so rather than dressing up as research. Sources: Ryxa, \"How to Track Brand Deals and Payments for Multiple Creators\" and \"Influencer Roster Template\" (updated 11 December 2026); UGC Roster's published week shape (platform data verified 23 September 2026). Your roster right now: " + (names.length ? esc(names.join(", ")) : "nobody yet") + ".")}`;
+}
+function rt2WeeklySheet434() {
+  const t = rtP434(); const names = t && t.roster ? t.roster.map(r => r.name).filter(Boolean) : [];
+  const lines = ["WEEKLY ROSTER REVIEW", "Week of: ____________", "", "THE SEVEN STAGES", "Pitched / Negotiating / Contracted / In production / Posted / Invoiced / Paid", "Every deal carries: amount, commission, post date, payment terms, invoice date.", "", "MONDAY", "Move every deal to its current stage. Invoice anything posted last week. Follow up past-due. Check drafts due this week. Follow up pitches older than 5 days. Send each creator a pipeline update.", "", "THE ROSTER"];
+  names.forEach(n => { lines.push("", n + ":", "  Pitched: ", "  Negotiating: ", "  Contracted: ", "  In production: ", "  Posted: ", "  Invoiced: ", "  Paid: "); });
+  lines.push("", "REFRESH DATES", "Followers and average views: monthly, and before every pitch. Demographics: quarterly. Rate card: every 6 months or after a growth spurt. Pipeline: the day anything changes.");
+  return lines.join("\n");
+}
+function rt2TermsHtml434() {
+  return `${rt2Head434("Term, exclusivity, and the sunset", "What management agreements usually say, so a contract on your desk can be read against the norms. This is a reader page, not a template, and it is not legal advice.")}
+  <div class="ct434-card"><h3>Commission</h3>
+  <p class="ct434-p">Creator managers commonly charge <strong>15 to 20 percent</strong> of gross income from the deals they manage, with 15 percent the more typical figure. Agents sit nearer 10 percent. Rates of 10 to 25 percent appear only in special circumstances.</p></div>
+  <div class="ct434-card"><h3>Term and exclusivity</h3>
+  <p class="ct434-p">Initial terms commonly run <strong>1 to 3 years</strong>, with options to extend. From the creator's side of the table, a 12-month term with 30 days notice reads as fair, and a sunset of 12 to 24 months on brands the manager introduced is normal. <strong>Perpetual commission, with no end date, is the walk-away point.</strong></p></div>
+  <div class="ct434-card"><h3>The sunset: what happens after the term ends</h3>
+  <p class="ct434-p">A common shape: commission at 20 percent during the term, stepping down 15, then 10, then 5 percent over the following three years, reaching zero somewhere between 1 and 5 years out. Two common variants: commission only on deals signed during the term, or full rate for 6 months after the end, half rate for 6 more, then nothing.</p></div>
+  ${rt2Src434("These are commonly cited norms from law-firm explainers and manager publications, printed as norms and never as an official standard: Keysig's \"Management Agreements\" guide (2026), citing Los Angeles music attorney Erin M. Jacobson, with Arts Law, Player Law, and Romano Law explainers; Ryxa's manager pricing guide (updated 11 December 2026); Flossi's creator-side guide (2026). For a real agreement, a lawyer in your state or country is the check that counts. Refreshed yearly.")}`;
+}
+
+// ===== Street Team resources, round 2 (views tools2-* on renderSttScreen434) =====
+function stt2Src434(text) { return `<p class="ct434-small" style="margin-top:14px">${text}</p>`; }
+function stt2Head434(sub) { return `${stt2BackHtml434()}<p class="ct434-sub" style="margin-bottom:12px">${sub}</p>`; }
+const STT2_RESOURCES434 = [
+  ["tools2-releasecalc", "Work backwards from release day", "Upload, pitch, and pre-save dates from your distributor's own deadlines."],
+  ["tools2-deal", "The show deal worksheet", "Run one show four ways, merch cut included, before you sign."],
+  ["tools2-rights", "Neighboring rights: who pays you", "The registration map, country by country. Money that sits uncollected."],
+  ["tools2-sync", "Sync readiness", "Two licenses, one yes is not enough, and the cue sheet."],
+  ["tools2-distributors", "Distributors, side by side", "Prices checked 14 and 15 December 2026, printed on the page."]
+];
+const STT2_DISTRIBUTORS434 = [
+  ["DistroKid", "Musician plan, $24.99 a year", "None published in our check", "Not stated on the pages we checked. Ask before you rely on it."],
+  ["TuneCore", "CORE plan, $22.99 a year", "20 percent of TikTok, Facebook, Instagram, and YouTube earnings", "Not stated on the pages we checked."],
+  ["CD Baby", "$9.99 per single, $14.99 per album, one time, plus a 9 percent commission", "30 percent of social video earnings; 40 percent of sync", "Releases stay live on the one-time fee model; the commission continues."],
+  ["Amuse", "Artist plan, $23.99 a year", "25 percent of royalties once no plan is active", "That 25 percent is the stop-paying answer: lapsing the plan starts the cut."],
+  ["Ditto", "Starter, $19 a year", "15 percent of publishing and sync on paid tiers", "Not stated on the pages we checked."],
+  ["UnitedMasters", "DEBUT+ $19.99 a year; SELECT $59.99 a year", "None published in our check", "Not stated on the pages we checked."]
+];
+function stt2ReleaseCalcHtml434() {
+  const s = sttS434();
+  if (!s.calc2) s.calc2 = { date: "", dist: "DistroKid" };
+  const c = s.calc2;
+  const dists = ["DistroKid", "TuneCore", "CD Baby", "Amuse", "Ditto", "UnitedMasters", "Another distributor"];
+  const lead = { "DistroKid": [28, "DistroKid's help center: pick a release date at least 4 weeks ahead for a set date on every platform."], "TuneCore": [28, "TuneCore's help center: submit 3 to 4 weeks ahead; review takes about 2 business days; the release should be processed in stores at least 2 weeks ahead for playlist consideration."], "CD Baby": [42, "CD Baby's help center: at least 3 weeks, ideally 4 to 6; inspection runs 7 to 14 business days without the paid fast option. This uses the ideal 6 weeks."], "Amuse": [21, "Amuse's guidance: upload at least 21 days ahead to pitch to Spotify editors."], "Ditto": [28, "No lead time from Ditto's own pages in our check; the safe general rule of 4 weeks is used. Check their help center."], "UnitedMasters": [28, "No lead time from UnitedMasters' own pages in our check; the safe general rule of 4 weeks is used. Check their help center."], "Another distributor": [28, "The safe general rule of 4 weeks is used. Your distributor's own help center is the check that counts."] };
+  let rows = "";
+  if (c.date) {
+    const rel = new Date(c.date + "T12:00:00Z");
+    const fmt = x => x.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+    const minus = days => { const t = new Date(rel.getTime()); t.setUTCDate(t.getUTCDate() - days); return t; };
+    const L = lead[c.dist] || lead["Another distributor"];
+    rows = `<div class="ct434-card"><h3>Your dates for ${fmt(rel)}</h3>
+    <div class="ct434-checkrow"><div style="flex:1"><div style="font-weight:800">Upload to ${esc(c.dist)} by</div><div class="ct434-small">${esc(L[1])}</div></div><span class="ct434-small" style="font-weight:700">${fmt(minus(L[0]))}</span></div>
+    <div class="ct434-checkrow"><div style="flex:1"><div style="font-weight:800">Pitch the song on Spotify for Artists by</div><div class="ct434-small">Spotify's pitching guidance: pitch an unreleased song at least 7 days before release. That deadline is also what puts the song in your followers' Release Radar. The song has to be delivered and visible in Spotify for Artists first, so pitch as soon as it lands, not on the last day.</div></div><span class="ct434-small" style="font-weight:700">${fmt(minus(7))}</span></div>
+    <div class="ct434-checkrow"><div style="flex:1"><div style="font-weight:800">Pre-save can start</div><div class="ct434-small">As soon as your distributor delivers the release, usually a few days after upload. Start it then; every day of pre-save runway is free.</div></div><span class="ct434-small" style="font-weight:700">Right after delivery</span></div>
+    <p class="ct434-p" style="margin-top:10px">A missed pitch deadline cannot be fixed after the fact. That is what makes this a calculator and not an article.</p></div>`;
+  }
+  return `${stt2Head434("Your distributor's deadlines, turned into your dates. Different tool from the show planner: that one works backwards from a show, this one from a release.")}
+  <div class="ct434-card"><label class="ct434-lab">Release date</label><input class="ct434-in" type="date" id="stt2-calc-date" value="${esc(c.date)}">
+  <label class="ct434-lab">Your distributor</label><div class="ct434-seg" style="flex-wrap:wrap">${dists.map(x => `<button type="button" class="ct434-segbtn ${c.dist === x ? "on" : ""}" onclick="stt2CalcSet434('${x}')">${x}</button>`).join("")}</div>
+  <div style="height:10px"></div><button type="button" class="btn" onclick="stt2CalcBuild434()">Work out my dates</button></div>
+  <span id="stt2-calc-out">${rows}</span>
+  ${stt2Src434("Deadlines from Spotify for Artists' pitching guidance and each distributor's own help center, checked December 2026. Refreshed yearly, with a holiday-season check each fall.")}`;
+}
+function stt2CalcSet434(dist) { const s = sttS434(); s.calc2 = s.calc2 || { date: "", dist: "DistroKid" }; s.calc2.dist = dist; sttGo434(window.__stView); }
+function stt2CalcBuild434() { const s = sttS434(); s.calc2 = s.calc2 || { date: "", dist: "DistroKid" }; const e = document.getElementById("stt2-calc-date"); s.calc2.date = e ? e.value : ""; sttGo434(window.__stView); }
+function stt2DealHtml434() {
+  const s = sttS434();
+  if (!s.deal2) s.deal2 = { gross: "", guarantee: "", doorpct: "70", splitpoint: "", bonuspct: "80", costs: "", merch: "", merchcut: "20" };
+  const f = s.deal2;
+  const n = v => parseFloat(v) || 0;
+  const gross = n(f.gross), guarantee = n(f.guarantee), costs = n(f.costs), merch = n(f.merch), cut = n(f.merchcut);
+  const net = Math.max(0, gross - costs);
+  const door = net * (n(f.doorpct) / 100);
+  const versus = Math.max(guarantee, door);
+  const bonus = guarantee + Math.max(0, net - n(f.splitpoint)) * (n(f.bonuspct) / 100);
+  const merchNet = merch * (1 - cut / 100);
+  const money = v => "$" + Math.round(v).toLocaleString("en-US");
+  const has = gross > 0 || guarantee > 0;
+  const shape = (name, take, note) => `<div class="ct434-checkrow"><div style="flex:1"><div style="font-weight:800">${name}</div><div class="ct434-small">${note}</div></div><strong>${money(take + merchNet)}</strong></div>`;
+  return `${stt2Head434("One show, run four ways, with the venue's merch cut taken out, so the take-home number is on the table before anything is signed.")}
+  <div class="ct434-card"><h3>The show, in numbers</h3>
+  <label class="ct434-lab">Expected door gross, in dollars (tickets times price)</label><input class="ct434-in" type="number" min="0" id="stt2-d-gross" value="${esc(f.gross)}">
+  <label class="ct434-lab">The guarantee on offer, in dollars</label><input class="ct434-in" type="number" min="0" id="stt2-d-guarantee" value="${esc(f.guarantee)}">
+  <label class="ct434-lab">Door percentage offered, if any</label><input class="ct434-in" type="number" min="0" max="100" id="stt2-d-doorpct" value="${esc(f.doorpct)}">
+  <label class="ct434-lab">Split point for a guarantee-plus deal, in dollars (the net figure above which the bonus share starts)</label><input class="ct434-in" type="number" min="0" id="stt2-d-split" value="${esc(f.splitpoint)}">
+  <label class="ct434-lab">Bonus percentage above the split point</label><input class="ct434-in" type="number" min="0" max="100" id="stt2-d-bonus" value="${esc(f.bonuspct)}">
+  <label class="ct434-lab">Agreed show costs that come off the door, in dollars</label><input class="ct434-in" type="number" min="0" id="stt2-d-costs" value="${esc(f.costs)}">
+  <label class="ct434-lab">Expected merch sales, in dollars</label><input class="ct434-in" type="number" min="0" id="stt2-d-merch" value="${esc(f.merch)}">
+  <label class="ct434-lab">The venue's merch cut, in percent</label><input class="ct434-in" type="number" min="0" max="100" id="stt2-d-cut" value="${esc(f.merchcut)}">
+  <div style="height:10px"></div><button type="button" class="btn" onclick="stt2DealCalc434()">Run the four deals</button>
+  <span id="stt2-deal-out">${has ? `<div style="margin-top:14px"><p class="ct434-small">Take-home per shape: the deal, minus nothing else, plus your merch after the venue's ${esc(f.merchcut)} percent cut (${money(merchNet)}). Your own travel and crew costs come off whichever line you pick.</p>
+  ${shape("Flat guarantee", guarantee, "The guarantee, whatever the door does.")}
+  ${shape("Door deal", door, "No guarantee. " + esc(f.doorpct) + " percent of the net door (" + money(net) + " after agreed costs). Common at club level.")}
+  ${shape("Versus deal", versus, "The greater of the guarantee or the percentage. It pays whichever is bigger, not both.")}
+  ${shape("Guarantee plus a share above the split point", bonus, "The guarantee, plus " + esc(f.bonuspct) + " percent of the net above " + money(n(f.splitpoint)) + ".")}</div>` : ""}</span></div>
+  <div class="ct434-card"><h3>Read this before the worksheet</h3>
+  <p class="ct434-p">Most settlement disputes come from deductions nobody named in advance. Name every cost before the show, in writing. Directional ranges from a published deal calculator (Ticket Fairy, 2026): door deals often run 50 to 80 percent of net; versus deals often a guarantee against 70 to 90 percent after costs.</p>
+  <p class="ct434-p"><strong>Merch:</strong> 20 to 25 percent of gross merch sales is the standard venue cut (Billboard, June 2024), with Madison Square Garden cited at 30 percent. It is negotiable more often than it is presented: the Featured Artists Coalition's 100% Venues directory lists over 700 UK venues charging 0 percent, and Live Nation's On the Road Again program charges no merch fee at its clubs and pays each headliner and support act $1,500 in gas and travel money per show. And the context from Ditto Music's Independent Music Report 2026: 82 percent of independent artists cannot currently afford touring expenses, which is why this math matters before the signature, not after.</p></div>
+  ${stt2Src434("Deal shapes: ConducTour, \"Show Settlement Explained\" (2026), and Keysig, \"Live Performance Agreements\" (2026). This worksheet is a planning tool, not a contract or legal advice.")}`;
+}
+function stt2DealCalc434() {
+  const s = sttS434(); const g = id => { const e = document.getElementById(id); return e ? e.value : ""; };
+  s.deal2 = { gross: g("stt2-d-gross"), guarantee: g("stt2-d-guarantee"), doorpct: g("stt2-d-doorpct"), splitpoint: g("stt2-d-split"), bonuspct: g("stt2-d-bonus"), costs: g("stt2-d-costs"), merch: g("stt2-d-merch"), merchcut: g("stt2-d-cut") };
+  sttGo434(window.__stView);
+  setTimeout(() => { const el = document.getElementById("stt2-deal-out"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60);
+}
+function stt2RightsHtml434() {
+  const rows = [
+    ["United Kingdom", "PPL", "Register as a performer and, if you own your masters, as a recording rightsholder. PPL splits license money 50/50 between the rightsholder and qualifying performers."],
+    ["United States", "SoundExchange (digital only)", "There is no US performance right for over-the-air AM and FM radio. SoundExchange collects for non-interactive digital only: satellite and internet radio. The split is 50 percent to the rights owner, 45 percent to featured artists, 5 percent to the fund for non-featured musicians and vocalists."],
+    ["Canada", "Re:Sound, plus both sides below", "Re:Sound sets the tariffs and collects. CONNECT Music Licensing distributes the owners' share. ACTRA RACS, MROC, and Artisti distribute the performers' share. Registering only with CONNECT misses the performer side entirely."],
+    ["Australia", "PPCA", "Register as a performer and as a licensor if you own the recordings."],
+    ["South Africa", "SAMPRA", "Register on both sides if you perform on and own your recordings."],
+    ["Germany", "GVL", "For broadcasts and public performance in Germany."],
+    ["Netherlands", "SENA", "For broadcasts and public performance in the Netherlands."]
+  ];
+  return `${stt2Head434("Money that is simply left uncollected when an artist never registers. This is the map of where to register, and the one country where the obvious door is only half the answer.")}
+  <div class="ct434-card"><h3>What neighboring rights are</h3>
+  <p class="ct434-p">When a recording is broadcast or played in public, the people who performed on it and the owner of the master are owed a royalty. That is the neighboring right, and it is separate from the songwriting performance royalty, which pays the writer. Different money, different societies, different registration.</p>
+  <p class="ct434-p"><strong>Register twice if both are you:</strong> once as a performer, once as a master owner. Artists who own their masters and only register one way collect half of what is theirs.</p></div>
+  ${rows.map(r => `<div class="ct434-card"><h3>${r[0]}: ${r[1]}</h3><p class="ct434-p">${r[2]}</p></div>`).join("")}
+  ${stt2Src434("From SoundExchange and PPL guidance and the societies' own pages, summarized December 2026. Several societies spell it \"neighbouring\" in their own material. Refreshed yearly.")}`;
+}
+function stt2SyncHtml434() {
+  const s = sttS434();
+  if (!s.sync2) s.sync2 = {};
+  const items = [
+    ["master", "You know who owns the master, in writing"],
+    ["shares", "Every songwriting share is known, and adds up to 100 percent"],
+    ["split", "A signed split sheet exists for the song"],
+    ["inst", "An instrumental version is ready"],
+    ["stems", "Stems are ready"],
+    ["contact", "One contact can say yes for both sides, fast"]
+  ];
+  const done = items.filter(x => s.sync2[x[0]]).length;
+  return `${stt2Head434("Getting a song into a film, a show, or an ad is a process test before it is a money talk. A pitch that cannot be cleared in a day does not get used.")}
+  <div class="ct434-card"><h3>Two licenses, and one yes is not enough</h3>
+  <p class="ct434-p">A song in a production carries two copyrights. The <strong>composition</strong>, usually held by the publisher, needs a <strong>synchronization license</strong>. The specific <strong>recording</strong>, usually held by the label or the artist, needs a <strong>master use license</strong>. Both sides must say yes, separately (US Copyright Office, Circular 56A).</p>
+  <p class="ct434-p">Fees are negotiated deal by deal, on the media, the territory, and the term. A most favored nations clause can raise both sides together. No trade body publishes a verified sync rate card, so there is no fee table on this page: the only public figures we found are from 2008, and 2008 figures presented as current would be invented precision.</p>
+  <p class="ct434-p"><strong>The cue sheet</strong> is the document listing every piece of music in a production, with timings and owners. It is how writers and publishers get paid their performance royalties afterward. If your song is placed, make sure the cue sheet is filed, with your shares right.</p></div>
+  <div class="ct434-card"><h3>The readiness check (${done} of ${items.length})</h3>
+  ${items.map(x => `<div class="ct434-checkrow"><span style="flex:1">${x[1]}</span><button type="button" class="ct434-tick ${s.sync2[x[0]] ? "on" : ""}" onclick="stt2SyncToggle434('${x[0]}')" aria-label="Toggle">${s.sync2[x[0]] ? "✓" : ""}</button></div>`).join("")}
+  <p class="ct434-small" style="margin-top:8px">This checklist lives on this device for now. The six answers are the pitch: a music supervisor who hears yes six times can use the song today.</p></div>
+  ${stt2Src434("Sources: US Copyright Office Circular 56A; Keysig's sync guide (2026) and Zoundroom's (checked September 2026) on process and negotiation shape.")}`;
+}
+function stt2SyncToggle434(key) { const s = sttS434(); s.sync2 = s.sync2 || {}; s.sync2[key] = !s.sync2[key]; sttGo434(window.__stView); }
+function stt2DistributorsHtml434() {
+  return `${stt2Head434("The headline fees are close. The side cuts are where they differ, and they differ a lot.")}
+  <div class="ct434-alertcard"><strong>Prices checked 14 and 15 December 2026</strong>, from each provider's own pricing page. This table decays faster than anything else in Street Team Tools; if the check date above is old, trust the providers' pages over this one.</div><div style="height:12px"></div>
+  ${STT2_DISTRIBUTORS434.map(r => `<div class="ct434-card"><h3>${r[0]}</h3><p class="ct434-p"><strong>Price:</strong> ${r[1]}.</p><p class="ct434-p"><strong>Extra cuts:</strong> ${r[2]}.</p><p class="ct434-p"><strong>If you stop paying:</strong> ${r[3]}</p></div>`).join("")}
+  <div class="ct434-card"><p class="ct434-p">Why the check date is printed at the top: TuneCore renamed its plans on 18 November 2026. Prices and plan names in this business move in weeks, and a table without a date on it pretends otherwise.</p></div>
+  ${stt2Src434("Prices read from each provider's own pricing page on 14 and 15 December 2026, cross-checked against November 2026 comparisons. This page is refreshed on a standing check.")}`;
+}
+
+// ================= Build -434 Tools package (second piece): Creator Resources,
+// Business Tools, Roster Tools, Street Team Tools. =================
+
+// ----- Resources (Build -434, second piece): paperwork and
+// plain-words know-how inside Creator Tools. Every document is
+// generated from her own profile numbers and her own answers.
+// Templates are labeled as templates; nothing here is legal or
+// tax advice, and the screens say so.
+function ctrS434() {
+  if (!state.ctRes434) state.ctRes434 = {};
+  return state.ctRes434;
+}
+function ctrProfile434() {
+  const u = state.user || {};
+  return { user: u, c: u.creator || {}, name: u.name || "", handle: (u.creator && u.creator.handle) || "", city: ctCity434() };
+}
+function ctrCopy434(text, msg) {
+  const done = () => showToast(msg || "Copied. Paste it wherever you need it.");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => { ctrCopyFallback434(text); done(); });
+  } else { ctrCopyFallback434(text); done(); }
+  return false;
+}
+function ctrCopyFallback434(text) {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+  } catch (e) { /* the document is on screen to copy by hand */ }
+}
+function ctrDocCard434(title, sub, text) {
+  ctrS434().docText = text;
+  return `<div class="ct434-card"><h3>${esc(title)}</h3>${sub ? `<p>${sub}</p>` : ""}
+  <div class="ct434-doc">${esc(text).replace(/\n/g, "<br>")}</div>
+  <div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctrCopy434(ctrS434().docText)">Copy the whole thing</button></div></div>`;
+}
+function ctResourcesCard434() {
+  const rows = [
+    ["res-agreement", "A booking agreement in plain words", "Your rate filled in. For deals you book yourself."],
+    ["res-scam", "Is this offer a scam?", "Seven questions. Answer honestly and get a straight verdict."],
+    ["res-ftc", "What you have to disclose, by format", "The actual rules, and the exact words to use."],
+    ["res-ratecard", "Build your rate card", "Your numbers, with published ranges beside them."],
+    ["res-tax", "Taxes, the simple version", "What to set aside, and the dates that matter. US."],
+    ["res-invoice", "An invoice that charges for usage", "The usage line most invoices leave off."],
+  ];
+  return `<h2 class="ct434-sec">Resources: the paperwork, handled</h2>` + rows.map((r) => `
+  <div class="ct434-card" style="margin-top:11px"><button type="button" class="ct434-play" onclick="return ctGoView434('${r[0]}')"><span class="ct434-playtx"><strong>${esc(r[1])}</strong><span>${esc(r[2])}</span></span><span class="ct434-arr">&rsaquo;</span></button></div>`).join("");
+}
+
+// ----- Resource: booking agreement -----
+function ctrAgreementText434(f) {
+  const p = ctrProfile434();
+  const lines = [
+    `BOOKING AGREEMENT`,
+    ``,
+    `Between: ${f.business || "[business name]"} (the Business)`,
+    `And: ${p.name}${p.handle ? ` (@${p.handle})` : ""} (the Creator)`,
+    `Date: ${f.date || ""}`,
+    ``,
+    `WHAT THE CREATOR WILL DO`,
+    `${f.deliverable || "One post about the Business, in the Creator's own voice and style."}`,
+    `Posted by: ${f.due || "[date]"}. The post stays live on the Creator's page for at least 30 days.`,
+    ``,
+    `WHAT THE BUSINESS WILL DO`,
+    f.payKind === "cash"
+      ? `Pay $${f.amount || "0"} for the post. Payment is due within 48 hours after the post goes live.`
+      : `Provide the following, worth about $${f.amount || "0"}: ${f.compWhat || "the visit or product described in the offer"}. Provided on the day of the visit or as agreed in writing.`,
+    f.usage === "90"
+      ? `The Business may reuse the post for 90 days from the post date, in its own ads and on its own pages. After 90 days, reuse stops unless both sides agree in writing to extend it, at the Creator's licensing rate.`
+      : f.usage === "none"
+        ? `The Business may not reuse the post in ads or on its own pages. The post lives on the Creator's page only.`
+        : `The Business may reuse the post for ${f.usage || "90"} days from the post date, in its own ads and on its own pages. After that, reuse stops unless both sides agree in writing to extend it, at the Creator's licensing rate.`,
+    ``,
+    `BOTH SIDES AGREE`,
+    `The Creator will label the post as an ad or paid partnership, as the law requires.`,
+    `The Creator keeps ownership of the post. This agreement gives the Business the reuse rights written above, nothing more.`,
+    `If the Business needs to move the date, both sides agree on a new date in writing.`,
+    `If something goes wrong, both sides try in good faith to fix it before anything else.`,
+    f.extra ? `` : null,
+    f.extra ? `Anything else, agreed by both sides: ${f.extra}` : null,
+    ``,
+    `Signed: ______________________ (Business)   ______________________ (Creator)`,
+    ``,
+    `This is a general template in plain words, not legal advice. For a large deal, have a lawyer look at it first.`,
+  ].filter((x) => x !== null);
+  return lines.join("\n");
+}
+function ctrAgreementHtml434() {
+  const p = ctrProfile434();
+  const s = ctrS434();
+  const f = s.agreement || (s.agreement = { business: "", date: new Date().toISOString().slice(0, 10), deliverable: "", due: "", payKind: (p.c.paidRate > 0 ? "cash" : "comp"), amount: p.c.paidRate > 0 ? String(p.c.paidRate) : "", compWhat: "", usage: "90", extra: "", built: false });
+  const head = `${ctrResBack434()}<div class="ct434-phead"><h1 class="ct434-title">A booking agreement in plain words</h1><p class="ct434-sub">For deals you book yourself, off Magpie. Your name and your rate are already filled in from your profile. This is a general template, not legal advice.</p></div>`;
+  const form = `<div class="ct434-card"><h3>The deal, in your words</h3>
+    <label class="ct434-lab">Business name</label><input id="ctr-ag-biz" class="ct434-in" value="${esc(f.business)}" placeholder="The business you are working with">
+    <label class="ct434-lab">What you will post</label><input id="ctr-ag-del" class="ct434-in" value="${esc(f.deliverable)}" placeholder="One video post about their Saturday brunch">
+    <label class="ct434-lab">Posted by</label><input id="ctr-ag-due" class="ct434-in" type="date" value="${esc(f.due)}">
+    <label class="ct434-lab">How you are paid</label><select id="ctr-ag-kind" class="ct434-in"><option value="cash" ${f.payKind === "cash" ? "selected" : ""}>Cash</option><option value="comp" ${f.payKind === "comp" ? "selected" : ""}>Comped visit or product, no cash</option></select>
+    <label class="ct434-lab">Amount in dollars (your rate, or the comp value)</label><input id="ctr-ag-amt" class="ct434-in" type="number" min="0" value="${esc(f.amount)}">
+    <label class="ct434-lab">If comped, what you get</label><input id="ctr-ag-comp" class="ct434-in" value="${esc(f.compWhat)}" placeholder="Dinner for two, up to $120">
+    <label class="ct434-lab">Can they reuse your post?</label><select id="ctr-ag-usage" class="ct434-in"><option value="90" ${f.usage === "90" ? "selected" : ""}>Yes, for 90 days (the usual Magpie term)</option><option value="none" ${f.usage === "none" ? "selected" : ""}>No, the post stays on my page only</option><option value="30" ${f.usage === "30" ? "selected" : ""}>Yes, for 30 days</option><option value="180" ${f.usage === "180" ? "selected" : ""}>Yes, for 180 days</option></select>
+    <label class="ct434-lab">Anything else you both agreed</label><input id="ctr-ag-extra" class="ct434-in" value="${esc(f.extra)}" placeholder="Optional">
+    <div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctrAgreementBuild434()">Build the agreement</button></div></div>`;
+  return `${head}${form}${f.built ? ctrDocCard434("Your agreement", "Read it before you send it. Anything in brackets is a blank to fill in.", ctrAgreementText434(f)) : ""}`;
+}
+function ctrAgreementBuild434() {
+  const s = ctrS434(); const f = s.agreement || (s.agreement = {});
+  const v = (id) => { const e = document.getElementById(id); return e ? e.value.trim() : ""; };
+  f.business = v("ctr-ag-biz"); f.deliverable = v("ctr-ag-del"); f.due = v("ctr-ag-due");
+  f.payKind = v("ctr-ag-kind") || "cash"; f.amount = v("ctr-ag-amt"); f.compWhat = v("ctr-ag-comp");
+  f.usage = v("ctr-ag-usage") || "90"; f.extra = v("ctr-ag-extra");
+  f.date = f.date || new Date().toISOString().slice(0, 10);
+  f.built = true; ctRender434();
+  return false;
+}
+
+// ----- Resource: scam-offer checker -----
+const CTR_SCAM434 = [
+  { q: "They ask you to pay anything up front: a fee, a deposit, or buying the product first with a promise to pay you back.", hard: true },
+  { q: "They ask you to pay, or to be paid, in gift cards or crypto.", hard: true },
+  { q: "They ask for your password, a login code, or access to your bank account.", hard: true },
+  { q: "They will only talk inside direct messages and refuse to use email or put anything in writing.", hard: false },
+  { q: "There is no real business name, no address, and no website you can check.", hard: false },
+  { q: "They push you to sign or post today, before you can think it over.", hard: false },
+  { q: "The pay sounds far above what creators your size usually get, for almost no work.", hard: false },
+];
+function ctrScamHtml434() {
+  const s = ctrS434();
+  const head = `${ctrResBack434()}<div class="ct434-phead"><h1 class="ct434-title">Is this offer a scam?</h1><p class="ct434-sub">Seven questions about the offer in front of you. Answer honestly. The verdict is plain, and it errs on the side of keeping you safe.</p></div>`;
+  const rows = CTR_SCAM434.map((it, i) => `<div class="ct434-checkrow"><span class="ct434-checktx">${esc(it.q)}</span><span class="ct434-yn"><label><input type="radio" name="ctr-scam-${i}" value="yes"> Yes</label><label><input type="radio" name="ctr-scam-${i}" value="no"> No</label></span></div>`).join("");
+  let verdict = "";
+  if (s.scamVerdict) {
+    verdict = s.scamVerdict.kind === "stop"
+      ? `<div class="ct434-card ct434-alertcard"><h3>Do not take this offer</h3><p>${esc(s.scamVerdict.why)}</p><p>A real brand never needs your password, a login code, or money from you. Stop replying, and do not click anything they sent.</p></div>`
+      : s.scamVerdict.kind === "caution"
+        ? `<div class="ct434-card"><h3>Slow down and check first</h3><p>${esc(s.scamVerdict.why)}</p><p>Before you agree to anything: get the offer in writing, check the business exists, and use the agreement in these resources. A real business will not mind any of that.</p></div>`
+        : `<div class="ct434-card"><h3>Nothing on the list showed up</h3><p>That is a good sign, not a guarantee. Still get the terms in writing before you post, and never hand over a password or a login code to anyone, ever.</p></div>`;
+  }
+  return `${head}<div class="ct434-card"><h3>The seven questions</h3>${rows}<div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctrScamRun434()">See the verdict</button></div></div>${verdict}`;
+}
+function ctrScamRun434() {
+  let hard = 0, soft = 0, answered = 0;
+  CTR_SCAM434.forEach((it, i) => {
+    const el = document.querySelector(`input[name="ctr-scam-${i}"]:checked`);
+    if (el) { answered++; if (el.value === "yes") { if (it.hard) hard++; else soft++; } }
+  });
+  const s = ctrS434();
+  if (!answered) { showToast("Answer at least one question first."); return false; }
+  if (hard > 0) s.scamVerdict = { kind: "stop", why: "You said yes to at least one of the first three questions. Those are the moves scammers make, every time." };
+  else if (soft > 0) s.scamVerdict = { kind: "caution", why: `You said yes to ${soft} warning sign${soft === 1 ? "" : "s"}. None of them proves a scam on its own. Together, they are worth a careful look.` };
+  else s.scamVerdict = { kind: "ok", why: "" };
+  ctRender434();
+  return false;
+}
+
+// ----- Resource: FTC disclosure card -----
+const CTR_FTC_LINES434 = [
+  "Paid partnership with [Business]. I only post about places I actually like.",
+  "#ad Paid partnership with [Business]",
+  "Thanks to [Business] for having me in. This visit was comped.",
+  "Gifted by [Business]. My honest take, as always.",
+];
+function ctrFtcHtml434() {
+  const head = `${ctrResBack434()}<div class="ct434-phead"><h1 class="ct434-title">What you have to disclose, by format</h1><p class="ct434-sub">The US rules, in plain words. They come from the Federal Trade Commission's endorsement guides (16 CFR Part 255). This is general information, not legal advice.</p></div>`;
+  const card = (title, body, lineIdx) => `<div class="ct434-card"><h3>${esc(title)}</h3><p>${body}</p>${typeof lineIdx === "number" ? `<div class="ct434-doc ct434-docsm">${esc(CTR_FTC_LINES434[lineIdx])}</div><div class="ct434-btnrow"><button type="button" class="btn ghost" onclick="return ctrCopy434(CTR_FTC_LINES434[${lineIdx}], 'Copied. Swap in the business name before you post.')">Copy this line</button></div>` : ""}</div>`;
+  return `${head}
+  <div class="ct434-card"><h3>The rule underneath all of it</h3><p>If a business gave you money, a free visit, a free product, or anything of value, your audience has to be able to tell, clearly, without hunting for it. A disclosure buried in a pile of hashtags, or one people have to tap to expand, does not count. When in doubt, say it earlier and plainer than feels necessary.</p></div>
+  ${card("A post or a photo", "Put the disclosure at the start of the caption, before anything else, where it shows without tapping. The platform's paid partnership label helps, and on its own it may not be enough, so use the words too.", 0)}
+  ${card("A story", "Say it on the story itself: a text sticker people can actually read, in a size and color that stand out, and say it out loud too if you are talking. A tiny line in a corner does not count.", 2)}
+  ${card("A video", "Say it out loud in the first few seconds, and put it in the caption too. People who watch with the sound off still have to be able to see it.", 1)}
+  ${card("Going live", "Say it at the start, and repeat it every so often while you are live. People join in the middle, and the disclosure has to reach them too.", 3)}
+  ${card("A review", "Only say what you actually experienced. If you did not visit, eat it, or use it, you cannot review it as if you did. That has been the rule for everyone since the FTC's 2024 review rule, and it applies to businesses too.", null)}
+  <p class="ct434-small" style="margin:16px 4px 0">Rules summarized from the FTC endorsement guides, 16 CFR Part 255, and the FTC's 2024 rule on fake and misleading reviews. If a brand ever asks you to hide a disclosure, that is a no, every time.</p>`;
+}
+
+// ----- Resource: rate card builder -----
+function ctrRateBands434() {
+  return [
+    ["Instagram post", "under 10K followers", "$65"],
+    ["TikTok video", "under 10K followers", "$35"],
+    ["YouTube video", "under 10K followers", "$150"],
+    ["A UGC video (you film it, the brand posts it)", "any size", "$212"],
+  ];
+}
+function ctrRatecardHtml434() {
+  const p = ctrProfile434();
+  const s = ctrS434();
+  if (!s.rateInit) {
+    s.rateInit = true;
+    s.rates = {};
+    const fr = (p.c.formatRates && typeof p.c.formatRates === "object") ? p.c.formatRates : {};
+    for (const [pid] of RATECARD427_PLATFORMS) for (const [fid] of RATECARD427_FORMATS) {
+      const cell = fr[`${pid}:${fid}`] || {};
+      s.rates[`${pid}:${fid}`] = cell.rate != null ? String(cell.rate) : "";
+    }
+  }
+  const head = `${ctrResBack434()}<div class="ct434-phead"><h1 class="ct434-title">Build your rate card</h1><p class="ct434-sub">Your numbers, in one place, ready to send a brand. Published medians sit beside them, labeled, so you can see where you stand. Saving updates the rate card on your Magpie profile.</p></div>`;
+  const groups = RATECARD427_PLATFORMS.map(([pid, plabel]) => `<div class="ct434-card" style="margin-top:11px"><h3>${esc(plabel)}</h3>${RATECARD427_FORMATS.map(([fid, flabel]) => `<div class="ct434-raterow"><span>${esc(flabel)}</span><span class="ct434-ratein">$<input id="ctr-rate-${pid}-${fid}" type="number" min="0" value="${esc(s.rates[`${pid}:${fid}`] || "")}" placeholder="${p.c.paidRate > 0 ? esc(String(p.c.paidRate)) : "Your rate"}"></span></div>`).join("")}</div>`).join("");
+  const bands = ctrRateBands434().map((b) => `<div class="ct434-point"><strong>${esc(b[2])}</strong> &middot; the published median for a ${esc(b[0]).toLowerCase()}, ${esc(b[1])}. Collabstr 2026 report.</div>`).join("");
+  return `${head}
+  <div class="ct434-card"><h3>Published, for comparison</h3>${bands}<p class="ct434-small" style="margin-top:10px">Published medians from the Collabstr 2026 report, not Magpie booking data. Half of deals land under these numbers and half over. In the same report, nearly 80 percent of engagements cost under $300.</p></div>
+  ${groups}
+  <div class="ct434-card"><h3>Two lines worth adding</h3><p><strong>Usage.</strong> Your rate covers the post on your own page. If a brand reuses it in ads or on their channels, that adds roughly 25 to 100 percent${p.c.licensingFee > 0 ? `, and your licensing fee on Magpie is $${esc(fmtPrice(p.c.licensingFee))}` : ""}. On Magpie, a paid booking includes one 90-day license.</p><p><strong>Exclusivity.</strong> Being asked to stay away from a brand's competitors for a set time adds roughly 30 to 50 percent.</p>
+  <div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctrRatecardSave434()">Save to my profile</button><button type="button" class="btn ghost" onclick="return ctrRatecardCopy434()">Copy my rate card</button></div><div id="ctr-rate-note"></div></div>`;
+}
+function ctrReadRates434() {
+  const card = {};
+  for (const [pid] of RATECARD427_PLATFORMS) for (const [fid] of RATECARD427_FORMATS) {
+    const el = document.getElementById(`ctr-rate-${pid}-${fid}`);
+    const raw = el ? el.value.trim() : "";
+    if (raw !== "") { const n = Math.round(Number(raw) * 100) / 100; if (Number.isFinite(n) && n > 0) card[`${pid}:${fid}`] = { rate: n, comp: "both" }; }
+  }
+  return card;
+}
+function ctrRatecardSave434() {
+  const card = ctrReadRates434();
+  const s = ctrS434(); s.rates = {};
+  for (const k of Object.keys(card)) s.rates[k] = String(card[k].rate);
+  laneSave({ formatRates: card });
+  const note = document.getElementById("ctr-rate-note");
+  if (note) note.innerHTML = `<p class="ct434-small" style="margin-top:10px">Saved. These are the rates on your profile now.</p>`;
+  return false;
+}
+function ctrRatecardText434() {
+  const p = ctrProfile434();
+  const card = ctrReadRates434();
+  const lines = [`${p.name}${p.handle ? ` (@${p.handle})` : ""} &middot; rates`.replace(/&middot;/g, "-"), p.city ? `${p.city}` : "", ""];
+  for (const [pid, plabel] of RATECARD427_PLATFORMS) {
+    const cells = RATECARD427_FORMATS.map(([fid, flabel]) => { const cell = card[`${pid}:${fid}`]; return cell ? `${flabel} $${cell.rate}` : null; }).filter(Boolean);
+    if (cells.length) lines.push(`${plabel}: ${cells.join("  |  ")}`);
+  }
+  if (p.c.paidRate > 0) lines.push(`Base rate for a local business booking: $${p.c.paidRate}`);
+  lines.push("", "A paid booking includes the post on my page and one 90-day license for the business to reuse it. Usage past 90 days and exclusivity are priced separately, just ask.", "I keep my rates the same for everyone. Happy to send examples of past posts.");
+  return lines.filter((x) => x !== "").join("\n");
+}
+function ctrRatecardCopy434() {
+  return ctrCopy434(ctrRatecardText434(), "Copied. Your rate card is ready to send.");
+}
+
+// ----- Resource: tax set-aside card -----
+function ctrTaxHtml434() {
+  const s = ctrS434();
+  const head = `${ctrResBack434()}<div class="ct434-phead"><h1 class="ct434-title">Taxes, the simple version</h1><p class="ct434-sub">United States. General information, not tax advice. Enough to stop the April surprise, which is the one that hurts.</p></div>`;
+  let calc = "";
+  if (s.taxMade) {
+    const made = Number(s.taxMade) || 0;
+    calc = `<div class="ct434-card"><h3>On $${esc(fmtPrice(made))} of creator income</h3><div class="ct434-ministats"><div class="ct434-ministat"><div class="ct434-ministatnum">$${esc(fmtPrice(Math.round(made * 0.25)))}</div><div class="ct434-ministatlab">Set aside at 25 percent</div></div><div class="ct434-ministat"><div class="ct434-ministatnum">$${esc(fmtPrice(Math.round(made * 0.30)))}</div><div class="ct434-ministatlab">Set aside at 30 percent, the safer end</div></div></div><p>That is the habit, not a calculation of your exact bill. Your real number depends on your other income, your state, and what you can deduct.</p></div>`;
+  }
+  return `${head}
+  <div class="ct434-card"><h3>The set-aside habit</h3><p>Every time money lands, move 25 to 30 percent of it into a separate savings account the same day, and do not touch it. Most creators who get hurt by taxes are not underpaying on purpose. The money just sat in the main account and got spent.</p>
+  <label class="ct434-lab">What you made from creating, roughly, this year so far</label><input id="ctr-tax-made" class="ct434-in" type="number" min="0" value="${esc(s.taxMade || "")}" placeholder="5000">
+  <div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctrTaxRun434()">Show my set-aside</button></div></div>
+  ${calc}
+  <div class="ct434-card"><h3>Why the percentage is that high</h3><p>Creator income is self-employment income. On top of regular income tax, self-employment tax is 15.3 percent, charged on 92.35 percent of what you net. Nobody withholds any of it for you, the way a job would. The 25 to 30 percent set-aside covers both for most creators.</p></div>
+  <div class="ct434-card"><h3>The four dates</h3><p>Estimated taxes are due four times a year. For 2026 income: April 15, 2026; June 15, 2026; September 15, 2026; and January 15, 2027. Miss one and the IRS charges interest on the gap, even if you pay in full later.</p></div>
+  <div class="ct434-card"><h3>The form to expect</h3><p>From 2026, a business that pays you $2,000 or more in a year sends you a Form 1099-NEC. Under that, many still send one anyway, and you owe the tax either way. Keep your own list of who paid you what; it is the record that matters when a form never arrives.</p></div>
+  <p class="ct434-small" style="margin:16px 4px 0">General information about US taxes for self-employed creators, not tax advice. A local tax preparer who works with creators is worth the fee the first year the money gets real.</p>`;
+}
+function ctrTaxRun434() {
+  const el = document.getElementById("ctr-tax-made");
+  ctrS434().taxMade = el ? el.value.trim() : "";
+  ctRender434();
+  return false;
+}
+
+// ----- Resource: invoice with the usage line -----
+function ctrInvoiceText434(f) {
+  const p = ctrProfile434();
+  const usageTotal = (Number(f.usageMonths) || 0) * (Number(f.usageRate) || 0);
+  const postTotal = Number(f.amount) || 0;
+  const lines = [
+    `INVOICE`,
+    `From: ${p.name}${p.handle ? ` (@${p.handle})` : ""}`,
+    `To: ${f.business || "[business name]"}`,
+    `Date: ${f.date || ""}   Due: ${f.due || ""}`,
+    ``,
+    `${f.deliverable || "Post"} &middot; $${postTotal}`.replace(/&middot;/g, "-"),
+    usageTotal > 0 ? `Usage license, ${f.usageMonths} month${Number(f.usageMonths) === 1 ? "" : "s"} past the first 90 days &middot; $${usageTotal}`.replace(/&middot;/g, "-") : null,
+    ``,
+    `Total due: $${postTotal + usageTotal}`,
+    f.payTo ? `Pay to: ${f.payTo}` : null,
+    ``,
+    `Thank you. The post stays live at least 30 days. Questions, just reply to this invoice.`,
+  ].filter((x) => x !== null);
+  return lines.join("\n");
+}
+function ctrInvoiceHtml434() {
+  const p = ctrProfile434();
+  const s = ctrS434();
+  const due = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+  const f = s.invoice || (s.invoice = { business: "", date: new Date().toISOString().slice(0, 10), due, deliverable: "Post", amount: p.c.paidRate > 0 ? String(p.c.paidRate) : "", usageMonths: "0", usageRate: p.c.licensingFee > 0 ? String(p.c.licensingFee) : "", payTo: "", built: false });
+  const head = `${ctrResBack434()}<div class="ct434-phead"><h1 class="ct434-title">An invoice that charges for usage</h1><p class="ct434-sub">Most creator invoices have one line: the post. The money that gets left behind is the second line, the license for the months after the first 90 days. This invoice writes both.</p></div>`;
+  const form = `<div class="ct434-card"><h3>The bill</h3>
+    <label class="ct434-lab">Business name</label><input id="ctr-inv-biz" class="ct434-in" value="${esc(f.business)}" placeholder="The business you are billing">
+    <label class="ct434-lab">What you posted</label><input id="ctr-inv-del" class="ct434-in" value="${esc(f.deliverable)}" placeholder="One video post, March 4">
+    <label class="ct434-lab">Post price in dollars</label><input id="ctr-inv-amt" class="ct434-in" type="number" min="0" value="${esc(f.amount)}">
+    <label class="ct434-lab">Due date</label><input id="ctr-inv-due" class="ct434-in" type="date" value="${esc(f.due)}">
+    <label class="ct434-lab">Extra usage months past the first 90 days (0 if none)</label><input id="ctr-inv-um" class="ct434-in" type="number" min="0" value="${esc(f.usageMonths)}">
+    <label class="ct434-lab">Your licensing rate per month</label><input id="ctr-inv-ur" class="ct434-in" type="number" min="0" value="${esc(f.usageRate)}">
+    <label class="ct434-lab">Pay to (your payment handle or details)</label><input id="ctr-inv-pay" class="ct434-in" value="${esc(f.payTo)}" placeholder="Venmo @yourhandle">
+    <div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctrInvoiceBuild434()">Build the invoice</button></div></div>`;
+  return `${head}${form}${f.built ? ctrDocCard434("Your invoice", "Copy it into an email, or paste it into your invoicing app as is.", ctrInvoiceText434(f)) : ""}`;
+}
+function ctrInvoiceBuild434() {
+  const s = ctrS434(); const f = s.invoice || (s.invoice = {});
+  const v = (id) => { const e = document.getElementById(id); return e ? e.value.trim() : ""; };
+  f.business = v("ctr-inv-biz"); f.deliverable = v("ctr-inv-del"); f.amount = v("ctr-inv-amt");
+  f.due = v("ctr-inv-due"); f.usageMonths = v("ctr-inv-um"); f.usageRate = v("ctr-inv-ur"); f.payTo = v("ctr-inv-pay");
+  f.date = f.date || new Date().toISOString().slice(0, 10);
+  f.built = true; ctRender434();
+  return false;
+}
+
+
+// ----- Business Tools (Build -434): how customers find the
+// business, what local creators cost, and the paperwork for a
+// first campaign. Data is the business's own audit run (the
+// shared biz pipe) or honest empty states. Nothing is invented:
+// a business that has never run the check gets the offer to run
+// it free, never filled-in results.
+// ===== Resources restructure (Jeff, 2026-12-17): homes keep next best move,
+// own numbers, and doors only. Resources live one layer down, grouped under a
+// few plain-words group names, ordered by how often they are needed. =====
+function ctrResBack434() { return `<div class="ct434-backbar"><button type="button" class="ct434-back" onclick="return ctGoView434('resources')">&#8249; Resources</button></div>`; }
+function bt2ResBack434() { return `<div class="ct434-backbar"><button type="button" class="ct434-back" onclick="return btGo434('resources')">&#8249; Resources</button></div>`; }
+function rt2ResBack434() { return `<div class="ct434-backbar"><button type="button" class="ct434-back" onclick="return rtGo434('resources')">&#8249; Resources</button></div>`; }
+function stt2BackHtml434() { return `<div class="ct434-backbar"><button type="button" class="ct434-back" onclick="return sttGo434('tools2')">&#8249; Resources</button></div>`; }
+function resRow434(goFn, r) {
+  return `<div class="ct434-card" style="margin-top:11px"><button type="button" class="ct434-play" onclick="return ${goFn}('${r[0]}')"><span class="ct434-playtx"><strong>${esc(r[1])}</strong><span>${esc(r[2])}</span></span><span class="ct434-arr">&rsaquo;</span></button></div>`;
+}
+function resIndex434(goFn, groups) {
+  return groups.map(g => `<h2 class="ct434-sec">${esc(g[0])}</h2>` + g[1].map(r => resRow434(goFn, r)).join("")).join("");
+}
+
+// ----- Creator resources, grouped -----
+const CTR_GROUPS434 = [
+  ["Getting booked", [
+    ["res-ratecard", "Build your rate card", "Your numbers, with published ranges beside them."],
+    ["res-agreement", "A booking agreement in plain words", "Your rate filled in. For deals you book yourself."],
+    ["res-invoice", "An invoice that charges for usage", "The usage line most invoices leave off."]
+  ]],
+  ["Staying safe", [
+    ["res2-music", "Music in your posts", "Claims, strikes, and the libraries that keep a brand post safe."],
+    ["res-scam", "Is this offer a scam?", "Seven questions. Answer honestly and get a straight verdict."],
+    ["res2-takedown", "If your post is stolen", "The real takedown steps, and the six things a valid notice needs."],
+    ["res2-strikes", "Strikes and appeals", "How YouTube and Instagram discipline works, and where appeals live."],
+    ["res2-recovery", "If your account is hacked", "The Instagram recovery steps that are actually real."]
+  ]],
+  ["Posting well", [
+    ["res-ftc", "What you have to disclose, by format", "The actual rules, and the exact words to use."],
+    ["res2-captions", "Captions: what is actually true", "The 85 percent figure, traced to where it really came from."],
+    ["res2-release", "Filming people and places", "When you need a release, when you do not, and a short form."],
+    ["res2-retention", "Find the moment people leave", "How to read your own retention curve. A method, not a magic number."],
+    ["res2-posting", "When to post", "Three studies that disagree, printed side by side, plus a test on your own numbers."]
+  ]],
+  ["Money", [
+    ["res2-payments", "Getting paid from another country", "What a 1,000 dollar payment actually costs on each rail."],
+    ["res2-w8", "The W-8BEN form, explained", "For creators outside the US who get paid by US businesses."],
+    ["res2-insurance", "Insurance, in plain words", "The two policies brands ask about, and the one that is compulsory."],
+    ["res2-pension", "A pension, in plain words", "The basics for the self-employed, United Kingdom and United States."]
+  ]],
+  ["Taxes and records", [
+    ["res2-records", "Keep the right records", "What to keep, and for how long, in the United Kingdom, from GOV.UK."],
+    ["res-tax", "Taxes, the simple version", "What to set aside, and the dates that matter. US."],
+    ["res2-taxpack", "Tax dates in your country", "The United Kingdom, Canada, Australia, and South Africa, from each tax office."]
+  ]]
+];
+function ctResourcesDoor434() {
+  return `<h2 class="ct434-sec">Resources</h2><div class="ct434-card" style="margin-top:11px"><button type="button" class="ct434-play" onclick="return ctGoView434('resources')"><span class="ct434-playtx"><strong>The paperwork, handled</strong><span>Grouped by job: getting booked, staying safe, posting well, money, taxes. One tap from here.</span></span><span class="ct434-arr">&rsaquo;</span></button></div>`;
+}
+function ctrIndexHtml434() {
+  return `${ctBack434("Resources")}<div class="ct434-phead"><h1 class="ct434-title">Resources</h1><p class="ct434-sub">Grouped by the job, everyday things first. Every resource is one tap from here.</p></div>` + resIndex434("ctGoView434", CTR_GROUPS434);
+}
+
+// ----- Business resources, grouped -----
+const BT_GROUPS434 = [
+  ["Getting found on Google", [
+    ["res2-gbp", "Your Google profile, field by field", "The ranked fix list, plus the short list of things to stop doing."],
+    ["res2-suspension", "If your profile is suspended", "The appeal, the evidence that works, and the one move that makes it worse."]
+  ]],
+  ["Reviews", [
+    ["reviews", "Review replies that sound like you", "Five starters for the reviews every business gets."],
+    ["res2-reviewask", "Asking for reviews the legal way", "The FTC rule, Google's stricter rule, and four ask scripts."],
+    ["res2-reviewtargets", "Review targets for 2026", "The numbers customers actually hold you to, from BrightLocal."]
+  ]],
+  ["Creator campaigns", [
+    ["brief", "Your campaign brief", "Five short answers. Saved here, ready when you start the campaign."],
+    ["terms", "Your offer and terms, on one page", "Comped and paid, in plain words. The page to send anyone who asks."],
+    ["after", "After your campaign", "Your counted receipt, your post, and the day the license ends."],
+    ["res2-w9", "Paying a creator in another country", "W-9 or W-8BEN: the decision tree, and who owes the tax if it goes wrong."],
+    ["res2-rails", "What paying abroad actually costs", "The three main rails on the same 1,000 dollars, priced December 2026."]
+  ]],
+  ["Your market and your year", [
+    ["res2-landscape2", "Your market, quarter by quarter", "Dated snapshots of the creators near you, starting now."],
+    ["res2-winners", "Who keeps getting named", "Patterns across your own checks. Needs two runs to mean anything."],
+    ["res2-hiring", "Hiring for your busy season", "A countdown that works backwards from your peak date."],
+    ["res2-sponsor", "Sponsoring something local", "What it costs, what to get in writing, and your break-even line."],
+    ["res2-tiktokshop", "TikTok Shop: the real rules", "Fees and requirements from TikTok's own pages, US and UK."]
+  ]]
+];
+function bt2IndexHtml434() {
+  return `${btBack434("Resources")}<div class="ct434-phead"><h1 class="ct434-title">Resources</h1><p class="ct434-sub">Grouped by the job, everyday things first. Every resource is one tap from here.</p></div>` + resIndex434("btGo434", BT_GROUPS434);
+}
+
+// ----- Manager resources, grouped -----
+const RT_GROUPS434 = [
+  ["Signing creators", [
+    ["res2-onboarding", "The new client packet", "The staged checklist: signed, taxed, connected, and pitch-ready in 30 days."],
+    ["agreement", "A manager and creator agreement", "Plain words, labeled a template. Payout identity stays the creator's."],
+    ["res2-terms", "Term, exclusivity, and the sunset", "What management agreements usually say, in plain words."]
+  ]],
+  ["Pitching and the week", [
+    ["pitch", "The one-page pitch", "Built from your roster's own brand pages and counted local reach."],
+    ["res2-weekly", "The weekly roster review", "Seven stages, a Monday routine, and the sheet to copy."]
+  ]],
+  ["Money", [
+    ["res2-invoicing", "Commission invoices and tax forms", "Who invoices whom, and the paperwork that unblocks payment."],
+    ["chase", "The payment-chase kit", "Three messages, day 1, day 7, day 14, that get invoices paid."]
+  ]]
+];
+function rt2IndexHtml434() {
+  return `${rtBack434("Resources")}<div class="ct434-phead"><h1 class="ct434-title">Resources</h1><p class="ct434-sub">Grouped by the job, everyday things first. Every resource is one tap from here.</p></div>` + resIndex434("rtGo434", RT_GROUPS434);
+}
+
+// ----- Music resources, grouped -----
+const STT_GROUPS434 = [
+  ["Release day", [
+    ["tools2-releasecalc", "Work backwards from release day", "Upload, pitch, and pre-save dates from your distributor's own deadlines."],
+    ["tools2-distributors", "Distributors, side by side", "Prices checked 14 and 15 December 2026, printed on the page."]
+  ]],
+  ["Playing live", [
+    ["tools2-deal", "The show deal worksheet", "Run one show four ways, merch cut included, before you sign."]
+  ]],
+  ["Rights and sync", [
+    ["tools2-rights", "Neighboring rights: who pays you", "The registration map, country by country. Money that sits uncollected."],
+    ["tools2-sync", "Sync readiness", "Two licenses, one yes is not enough, and the cue sheet."]
+  ]]
+];
+function stt2IndexHtml434() {
+  return resIndex434("sttGo434", STT_GROUPS434);
+}
+
+function btP434() { return (state.btTools434 && state.btTools434) || {}; }
+function btLatest434() { return btP434().latest || null; }
+function btData434() { const l = btLatest434(); return (l && l.data) || null; }
+function btGo434(view) {
+  state.btView434 = view;
+  btRender434();
+  try { window.scrollTo(0, 0); } catch (e) { /* scroll is cosmetic */ }
+  return false;
+}
+function btBack434(where) {
+  return `<div class="ct434-backbar"><button type="button" class="ct434-back" onclick="return btGo434('home')">&#8249; Business Tools</button><span class="ct434-where">${esc(where)}</span></div>`;
+}
+function btRunBtn434(label) {
+  const t = btP434();
+  if (!btLatest434()) label = "Run my free check";
+  if (t.building) return `<div class="ct434-btnrow"><button type="button" class="btn" disabled>Your check is running</button></div><p class="ct434-small" style="margin-top:10px">Results land here in a few minutes. This page refreshes itself while you wait.</p>`;
+  if (t.canRun === false && t.runGate && t.runGate.state === "wait") return `<div class="ct434-btnrow"><button type="button" class="btn" disabled>${esc(label || "Run it again")}</button></div><p class="ct434-small" style="margin-top:10px">You can run it again in about ${esc(String(t.runGate.retryAfterHours || 24))} hours. Checks are capped at one a day so the answers stay honest.</p>`;
+  return `<div class="ct434-btnrow"><button type="button" class="btn" onclick="return btRun434()">${esc(label || "Run it again")}</button></div>`;
+}
+async function btRun434() {
+  try {
+    const out = await api("POST", "/me/business-tools/run", {});
+    if (out && out.ok) { state.btTools434 = null; showToast("Your check is running. Results land here in a few minutes."); await loadBusinessTools434(); }
+    else if (out && out.reason === "wait") showToast("You can run it again in about " + (out.retryAfterHours || 24) + " hours.");
+    else showToast("Your check is already running.");
+  } catch (e) { showToast((e && e.message) || "The check did not start."); }
+  return false;
+}
+async function loadBusinessTools434() {
+  if (state.btTools434) { btRender434(); if (btP434().building) btStartPoll434(); return; }
+  try {
+    const data = await api("GET", "/me/business-tools");
+    state.btTools434 = data;
+    btRender434();
+    if (btP434().building) btStartPoll434();
+  } catch (e) {
+    const el = document.getElementById("bt-body");
+    if (el) el.innerHTML = `<div class="error-box">${esc((e && e.message) || "Business Tools did not load.")}</div>`;
+  }
+}
+function btStartPoll434() {
+  let tries = 0;
+  const tick = async () => {
+    tries++;
+    try {
+      const data = await api("GET", "/me/business-tools");
+      state.btTools434 = data;
+      if (!data.building || tries > 20) { if (state.btView434) btRender434(); return; }
+    } catch (e) { return; }
+    setTimeout(tick, 15000);
+  };
+  setTimeout(tick, 15000);
+}
+function btPageHtml434() {
+  return `<div class="ct434 bt434"><div id="bt-body"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading Business Tools...", 2)}</div></div>`;
+}
+function btRender434() {
+  const el = document.getElementById("bt-body");
+  if (!el) return;
+  const view = state.btView434 || "home";
+  let html = "";
+  if (view === "check") html = btCheckHtml434();
+  else if (view === "checkup") html = btCheckupHtml434();
+  else if (view === "landscape") html = btLandscapeHtml434();
+  else if (view === "ready") html = btReadyHtml434();
+  else if (view === "rates") html = btRatesHtml434();
+  else if (view === "play") html = btPlayHtml434(state.btPlay434 || 0);
+  else if (view === "brief") html = btBriefHtml434();
+  else if (view === "terms") html = btTermsHtml434();
+  else if (view === "after") html = btAfterHtml434();
+  else if (view === "reviews") html = btReviewsHtml434();
+  else if (view === "resources") html = bt2IndexHtml434();
+  else if (view === "res2-gbp") html = bt2GbpHtml434();
+  else if (view === "res2-reviewask") html = bt2ReviewAskHtml434();
+  else if (view === "res2-reviewtargets") html = bt2ReviewTargetsHtml434();
+  else if (view === "res2-suspension") html = bt2SuspensionHtml434();
+  else if (view === "res2-w9") html = bt2W9Html434();
+  else if (view === "res2-rails") html = bt2RailsHtml434();
+  else if (view === "res2-tiktokshop") html = bt2TiktokShopHtml434();
+  else if (view === "res2-hiring") html = bt2HiringHtml434();
+  else if (view === "res2-sponsor") html = bt2SponsorHtml434();
+  else if (view === "res2-landscape2") html = bt2Landscape2Html434();
+  else if (view === "res2-winners") html = bt2WinnersHtml434();
+  else html = btHomeHtml434();
+  el.innerHTML = html;
+}
+function btGoPlay434(i) { state.btPlay434 = i; return btGo434("play"); }
+function btBasicsPassed434() {
+  const d = btData434();
+  if (!d || !d.basics) return null;
+  return { passed: d.basics.filter((b) => b.status === "pass").length, total: d.basics.length };
+}
+function btReadyDone434() {
+  const t = btP434();
+  const r = t.ready || {};
+  const items = [
+    { key: "offer", label: "Pick the offer: comped or paid", done: r.offer === "comp" || r.offer === "paid" },
+    { key: "filming", label: "Name one thing worth filming", done: !!(r.filming && String(r.filming).trim()) },
+    { key: "license", label: "Know what a paid booking includes: one 90-day license", done: !!r.licenseAck },
+    { key: "day", label: "Know what happens on the day: the visit, the post, the counted receipt", done: !!r.dayAck },
+    { key: "brief", label: "Fill in your campaign brief", done: !!t.brief },
+  ];
+  return { items, done: items.filter((i) => i.done).length };
+}
+
+// ----- Home -----
+function btHomeHtml434() {
+  const t = btP434();
+  const d = btData434();
+  const biz = t.business || {};
+  const head = `<div class="ct434-phead">
+    <div class="ct434-kicker" style="color:#0284c7">Free, in your dashboard</div>
+    <h1 class="ct434-title">Business Tools</h1>
+    <p class="ct434-sub">See how customers actually find ${esc(biz.name || "your business")}, what local creators charge, and get your first campaign ready.</p>
+  </div>`;
+  if (t.building) {
+    return `${head}<div class="ct434-inkband"><div class="ct434-kicker">Your check is running</div><h3>Your check is running</h3><p>We are asking the questions customers ask and running the searches they run. This page refreshes itself; results usually land in a few minutes.</p></div>${btReadyCard434()}${btRatesCard434()}${btPlaysList434()}${btResourcesList434()}`;
+  }
+  if (d) {
+    const bp = btBasicsPassed434();
+    const fixes = d.fixes || [];
+    const band = fixes.length ? `<div class="ct434-inkband"><div class="ct434-kicker">Your next best move</div><h3>${esc(fixes[0].title)}</h3><p>${esc(fixes[0].body)}</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return btGo434('checkup')">See how to fix it</button></div></div>` : "";
+    const vis = `<div class="ct434-card"><h3>How customers find you</h3>
+      <div class="ct434-big">${esc(String(d.named))} of ${esc(String(d.runsOk))}</div><div class="ct434-biglab">AI answers that named you</div>
+      <p class="ct434-bignote">Plus ${esc(String(d.googleFound))} of ${esc(String(d.googleSearches))} Google searches where you showed up.</p>
+      ${btRunBtn434("Run it again")}
+      <button type="button" class="ct434-linkrow" onclick="return btGo434('check')">See the full check &rarr;</button></div>`;
+    const basics = bp ? `<div class="ct434-card"><h3>The basics, checked</h3>
+      <div class="ct434-big">${bp.passed} of ${bp.total}</div><div class="ct434-biglab">Basics in place</div>
+      <div class="ct434-progress"><i style="width:${bp.total ? Math.round((bp.passed / bp.total) * 100) : 0}%"></i></div>
+      <button type="button" class="ct434-linkrow" onclick="return btGo434('checkup')">Open your checkup &rarr;</button></div>` : "";
+    return `${head}${band}${vis}${basics}${btLandscapeCard434()}${btReadyCard434()}${btRatesCard434()}${btPlaysList434()}${btResourcesList434()}<p class="ct434-small" style="margin:16px 4px 0">Everything in Business Tools is free. Your results are private to you.</p>`;
+  }
+  if (t.hasAudit) {
+    const frag = `<div class="ct434-card"><h3>Your visibility check</h3><p>Your last check is saved. This run predates the in-dashboard breakdown, so the checkup and the local landscape fill in on your next run.</p>${btRunBtn434("Run it again")}<button type="button" class="ct434-linkrow" onclick="return btGo434('check')">See your saved check &rarr;</button></div>`;
+    return `${head}${frag}${btLandscapeCard434()}${btReadyCard434()}${btRatesCard434()}${btPlaysList434()}${btResourcesList434()}<p class="ct434-small" style="margin:16px 4px 0">Everything in Business Tools is free. Your results are private to you.</p>`;
+  }
+  const offer = `<div class="ct434-inkband"><div class="ct434-kicker">Free, and private to you</div><h3>See how customers find you</h3><p>We ask the questions customers ask AI about places like yours, and run the Google searches they run, then show you who gets named instead of you and the small fixes that change it.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return btRun434()">Run my free check</button></div></div>`;
+  return `${head}${offer}${btLandscapeCard434()}${btReadyCard434()}${btRatesCard434()}${btPlaysList434()}${btResourcesList434()}<p class="ct434-small" style="margin:16px 4px 0">Everything in Business Tools is free. Your results are private to you.</p>`;
+}
+function btLandscapeCard434() {
+  const d = btData434();
+  if (d && d.market) {
+    return `<div class="ct434-card"><h3>Local creators near you</h3>
+      <div class="ct434-ministats"><div class="ct434-ministat"><div class="ct434-ministatnum">${esc(String(d.market.found))}</div><div class="ct434-ministatlab">Found</div></div><div class="ct434-ministat"><div class="ct434-ministatnum">${esc(String(d.market.verified))}</div><div class="ct434-ministatlab">Verified</div></div><div class="ct434-ministat"><div class="ct434-ministatnum">${esc(fmtFull(d.market.audience || 0))}</div><div class="ct434-ministatlab">Combined followers</div></div></div>
+      <button type="button" class="ct434-linkrow" onclick="return btGo434('landscape')">See the local landscape &rarr;</button></div>`;
+  }
+  if (d) {
+    return `<div class="ct434-card"><h3>Local creators near you</h3><p>Your check ran, and it did not find enough verified local creators to print honest figures yet. We only print market numbers when a run finds at least 5 creators and verifies at least 3.</p><button type="button" class="ct434-linkrow" onclick="return btGo434('landscape')">See the local landscape &rarr;</button></div>`;
+  }
+  return `<div class="ct434-card"><h3>Local creators near you</h3><p>Run your free check and this fills in with the local creator landscape from that run, when there is enough of one to print honestly.</p></div>`;
+}
+function btReadyCard434() {
+  const rd = btReadyDone434();
+  return `<div class="ct434-card"><h3>Your first campaign, ready to run</h3>
+    <div class="ct434-big">${rd.done} of ${rd.items.length}</div><div class="ct434-biglab">Ready</div>
+    <div class="ct434-progress"><i style="width:${Math.round((rd.done / rd.items.length) * 100)}%"></i></div>
+    <button type="button" class="ct434-linkrow" onclick="return btGo434('ready')">Open the checklist &rarr;</button></div>`;
+}
+function btRatesCard434() {
+  return `<div class="ct434-card"><h3>What local creators charge</h3><p>Published starting points, with the sources named. The two charges most businesses forget to budget for are in there too.</p><button type="button" class="ct434-linkrow" onclick="return btGo434('rates')">See what creators charge &rarr;</button></div>`;
+}
+const BT_PLAYS434 = [
+  { title: "Build your first offer around the name customers already find", sub: "3 minute read &middot; starts from your own check" },
+  { title: "Comped or paid: pick on purpose", sub: "2 minute read &middot; what each one really buys" },
+  { title: "Your first 90 days of the license", sub: "2 minute read &middot; a paid post keeps working" },
+];
+function btPlaysList434() {
+  const hasCheck = !!btLatest434();
+  return `<h2 class="ct434-sec">Plays: short guides that help</h2>` + BT_PLAYS434.map((pl, i) => `
+  <div class="ct434-card" style="margin-top:11px"><button type="button" class="ct434-play" onclick="return btGoPlay434(${i})"><span class="ct434-thumb">${i + 1}</span><span class="ct434-playtx"><strong>${esc(pl.title)}</strong><span>${i === 0 && !hasCheck ? "3 minute read &middot; starts from your first check" : pl.sub}</span></span><span class="ct434-arr">&rsaquo;</span></button></div>`).join("");
+}
+function btResourcesList434() {
+  return `<h2 class="ct434-sec">Resources</h2><div class="ct434-card" style="margin-top:11px"><button type="button" class="ct434-play" onclick="return btGo434('resources')"><span class="ct434-playtx"><strong>The paperwork, handled</strong><span>Grouped by job: getting found, reviews, campaigns, your market. One tap from here.</span></span><span class="ct434-arr">&rsaquo;</span></button></div>`;
+}
+// ----- View: visibility check -----
+function btCheckHtml434() {
+  const t = btP434();
+  const d = btData434();
+  const frag = (btLatest434() && btLatest434().fragment) || null;
+  const biz = t.business || {};
+  const head = `${btBack434("Visibility check")}<div class="ct434-phead"><h1 class="ct434-title">How customers find ${esc(biz.name || "you")}</h1><p class="ct434-sub">${esc([biz.category, biz.city].filter(Boolean).join(" · "))}</p>${btRunBtn434("Run it again")}</div>`;
+  if (!d) {
+    if (frag) return `${head}<div class="ct434-card">${frag}</div><div class="ct434-card"><h3>About this run</h3><p>This run predates the in-dashboard breakdown, so your checkup and winners list fill in on your next run.</p>${btRunBtn434("Run it again")}</div>`;
+    return `${head}<div class="ct434-card"><h3>No check yet</h3><p>You have not run your visibility check yet. It takes a few minutes, and the results stay saved here, private to you.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return btRun434()">Run my free check</button></div></div>`;
+  }
+  const perQ = (d.perQuestion || []).map((q) => `<div class="ct434-score"><div class="ct434-big">${esc(String(q.namedIn))} of ${esc(String(q.runs))}</div><div class="ct434-scorelab">&ldquo;${esc(q.prompt)}&rdquo;</div><div class="ct434-scorenote">Answers naming you, of ${esc(String(q.runs))} runs.</div></div>`).join("");
+  const winners = (d.winners && d.winners.length) ? `<h2 class="ct434-sec">Who gets named instead</h2><div class="ct434-card">${d.winners.map((w) => `<p class="ct434-winner"><strong>${esc(w.name || "")}</strong> &middot; <span class="ct434-countxt">named in ${esc(String(w.count))} of ${esc(String(w.of))} answers</span></p>`).join("")}</div>` : "";
+  const google = `<div class="ct434-card"><h3>On Google</h3><div class="ct434-big">${esc(String(d.googleFound))} of ${esc(String(d.googleSearches))}</div><div class="ct434-biglab">Searches where you showed up</div>${d.controlNote ? `<p class="ct434-bignote">${esc(d.controlNote)}</p>` : ""}</div>`;
+  const hist = (t.history || []);
+  const histSec = hist.length > 1 ? `<h2 class="ct434-sec">Your runs</h2><div class="ct434-card">${hist.map((h) => `<div class="ct434-point"><strong>${esc(ctDate434(h.createdAt))}</strong> &middot; named in ${esc(String(h.named))} of ${esc(String(h.runsOk))} AI answers &middot; found in ${esc(String(h.googleFound))} of ${esc(String(h.googleSearches))} Google searches.</div>`).join("")}</div>` : "";
+  return `${head}<div class="ct434-card ct434-lede"><h3>The short version</h3><p>We asked the questions customers ask about ${esc(biz.category || "places like yours")} near ${esc(biz.city || "you")}, three times each, and ran the Google searches they run. You were named in ${esc(String(d.named))} of ${esc(String(d.runsOk))} AI answers, and you showed up in ${esc(String(d.googleFound))} of ${esc(String(d.googleSearches))} Google searches.</p>${(d.gap && d.gap[0]) ? `<p>${esc(d.gap[0])}</p>` : ""}</div>
+  <h2 class="ct434-sec">Question by question</h2><div class="ct434-scores">${perQ}</div>${google}${winners}${histSec}
+  <p class="ct434-small" style="margin:16px 4px 0">Method, printed honestly. Results are from the run dated above, from a US location, signed out. AI answers shift run to run, which is why results are reported as a count of answers, never a ranking. This check is private to you.</p>`;
+}
+
+// ----- View: basics checkup -----
+const BT_BASIC_GUIDES434 = {
+  "own-name": { title: "Win your own name first", body: "When someone searches your exact name, your own website and your Google Business Profile should be the first things they see. If a directory or a review site sits above you, the fix is usually your profile: the exact business name, the same address and phone everywhere, and your own site linked from the profile." },
+  website: { title: "The site basics search reads", body: "Search reads your site for three things: your name and what you are, in words, on the home page; your city and neighborhood named in text, not only in a photo; and a page that loads fast on a phone. If your site is one image or a menu PDF, search has almost nothing to read." },
+  reviews: { title: "Reviews and directories agree with each other", body: "Your name, address, and phone should read exactly the same on Google, Yelp, TripAdvisor, and your own site. Mismatches make search trust all of them less. Then reviews: reply to them, and ask happy customers, in person, at the moment they are happiest." },
+  category: { title: "Be named for what you do", body: "Your Google Business Profile has one primary category, and it is the single biggest factor in whether you show up for searches like the ones in your check. Pick the most specific true one. A restaurant is not just a restaurant if it is really a raw bar." },
+};
+function btCheckupHtml434() {
+  const d = btData434();
+  const head = `${btBack434("Checkup")}<div class="ct434-phead"><h1 class="ct434-title">The basics, checked</h1><p class="ct434-sub">Four things search and AI read before anything fancy matters. Each one shows what your check found, in its own words.</p></div>`;
+  if (!d || !d.basics || !d.basics.length) {
+    return `${head}<div class="ct434-card"><h3>No breakdown yet</h3><p>${btLatest434() ? "This run predates the in-dashboard breakdown. Run the check again and the four basics land here, one by one, with what we found." : "Run your free check and the four basics land here, one by one, with what we found."}</p>${btRunBtn434("Run the check")}</div>`;
+  }
+  const rows = d.basics.map((b) => {
+    const g = BT_BASIC_GUIDES434[b.key] || null;
+    return `<div class="ct434-check"><span class="ct434-chip ${b.status === "pass" ? "ct434-chip-pass" : b.status === "fix" ? "ct434-chip-fix" : ""}">${b.status === "pass" ? "In place" : b.status === "fix" ? "Worth fixing" : "Not checked"}</span><div class="ct434-checkbody"><strong>${esc(b.label || "")}</strong><p>${esc(b.note || "")}</p>${g ? `<p style="margin-top:8px"><strong>${esc(g.title)}.</strong> ${esc(g.body)}</p>` : ""}</div></div>`;
+  }).join("");
+  const bp = btBasicsPassed434();
+  return `${head}<div class="ct434-card"><div class="ct434-big">${bp.passed} of ${bp.total}</div><div class="ct434-biglab">Basics in place</div><div class="ct434-progress"><i style="width:${Math.round((bp.passed / bp.total) * 100)}%"></i></div></div><div class="ct434-card">${rows}</div>
+  <div class="ct434-card"><h3>One honest note on fixing your Google profile</h3><p>The form itself takes about five minutes. Google then verifies most businesses by video or postcard, and that part takes days, not minutes. Anyone who tells you otherwise is selling something.</p></div>`;
+}
+
+// ----- View: local landscape -----
+function btLandscapeHtml434() {
+  const d = btData434();
+  const head = `${btBack434("Local landscape")}<div class="ct434-phead"><h1 class="ct434-title">Local creators near you</h1><p class="ct434-sub">From your own check, on the date it ran. Counts of creators a run found and verified, and their combined followers.</p></div>`;
+  if (!d) return `${head}<div class="ct434-card"><h3>Nothing to print yet</h3><p>Run your free check and this page fills in from that run.</p>${btRunBtn434("Run the check")}</div>`;
+  if (!d.market) return `${head}<div class="ct434-card"><h3>Not enough to print honestly</h3><p>Your check ran, and it did not find enough verified local creators to print figures. We print market numbers only when a run finds at least 5 creators and verifies at least 3 of them. Under that line, a number would look precise and mean very little.</p></div>`;
+  return `${head}<div class="ct434-card"><div class="ct434-ministats"><div class="ct434-ministat"><div class="ct434-ministatnum">${esc(String(d.market.found))}</div><div class="ct434-ministatlab">Creators found</div></div><div class="ct434-ministat"><div class="ct434-ministatnum">${esc(String(d.market.verified))}</div><div class="ct434-ministatlab">Verified</div></div><div class="ct434-ministat"><div class="ct434-ministatnum">${esc(fmtFull(d.market.audience || 0))}</div><div class="ct434-ministatlab">Combined followers</div></div></div><p>Verified means a real, active local creator whose page checks out. Combined followers is the sum of their audiences, not a reach promise: the same person can follow three of them.</p></div>
+  <div class="ct434-card"><h3>What this means for you</h3><p>A bench this size is enough for a first campaign. You do not need all of them. Two or three whose style fits your place will do more than twenty who do not.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return btGo434('ready')">Get your first campaign ready</button></div></div>`;
+}
+
+// ----- View: readiness checklist -----
+function btReadyHtml434() {
+  const t = btP434();
+  const r = t.ready || {};
+  const rd = btReadyDone434();
+  const head = `${btBack434("First campaign")}<div class="ct434-phead"><h1 class="ct434-title">Your first campaign, ready to run</h1><p class="ct434-sub">Five things. Each one is a decision, not homework, and each one saves you a scramble later.</p></div>`;
+  const offerRow = `<div class="ct434-check"><div class="ct434-checkbody"><strong>1. Pick the offer: comped or paid</strong><p>A comped visit costs you the visit. A paid booking costs the creator's rate, and includes the license below. Neither is the cheap version of the other; they buy different things. The play "Comped or paid: pick on purpose" walks through it.</p>
+    <div class="ct434-seg"><button type="button" class="ct434-segbtn ${r.offer === "comp" ? "on" : ""}" onclick="return btReadySet434('offer','comp')">Comped visit</button><button type="button" class="ct434-segbtn ${r.offer === "paid" ? "on" : ""}" onclick="return btReadySet434('offer','paid')">Paid booking</button></div></div></div>`;
+  const filmRow = `<div class="ct434-check"><div class="ct434-checkbody"><strong>2. Name one thing worth filming</strong><p>The dish that lands with a sizzle, the corner table at golden hour, the thing regulars photograph already. One is enough.</p><input id="bt-ready-filming" class="ct434-in" value="${esc(r.filming || "")}" placeholder="The oyster tower coming out of the kitchen"></div></div>`;
+  const ackRow = (key, title, body) => `<div class="ct434-check"><button type="button" class="ct434-tick ${r[key] ? "on" : ""}" onclick="return btReadySet434('${key}', ${r[key] ? "false" : "true"})">${r[key] ? "&#10003;" : ""}</button><div class="ct434-checkbody"><strong>${title}</strong><p>${body}</p></div></div>`;
+  const briefRow = `<div class="ct434-check"><span class="ct434-chip ${t.brief ? "ct434-chip-pass" : ""}">${t.brief ? "Done" : "Not yet"}</span><div class="ct434-checkbody"><strong>5. Fill in your campaign brief</strong><p>Five short answers that become the campaign. Two minutes, and it is saved here.</p><button type="button" class="ct434-linkrow" onclick="return btGo434('brief')">${t.brief ? "See your brief" : "Fill in the brief"} &rarr;</button></div></div>`;
+  return `${head}<div class="ct434-card"><div class="ct434-big">${rd.done} of ${rd.items.length}</div><div class="ct434-biglab">Ready</div><div class="ct434-progress"><i style="width:${Math.round((rd.done / rd.items.length) * 100)}%"></i></div></div>
+  <div class="ct434-card">${offerRow}${filmRow}${ackRow("licenseAck", "3. Know what a paid booking includes", "One 90-day license: for 90 days you can reuse the post in your own ads and on your own pages. After that it ends, unless you extend it with the creator.")}${ackRow("dayAck", "4. Know what happens on the day", "The creator visits, posts, and you get a counted receipt: the visit, the post, and the day the license ends, all in one place.")}${briefRow}
+  <div class="ct434-btnrow"><button type="button" class="btn" onclick="return btReadySave434()">Save my answers</button></div><div id="bt-ready-note"></div></div>`;
+}
+function btReadySet434(key, val) {
+  const t = btP434();
+  state.btTools434 = state.btTools434 || {};
+  state.btTools434.ready = Object.assign({}, t.ready || {}, { [key]: val });
+  const film = document.getElementById("bt-ready-filming");
+  if (film && key !== "filming") state.btTools434.ready.filming = film.value;
+  btRender434();
+  return false;
+}
+async function btReadySave434() {
+  const t = btP434();
+  const film = document.getElementById("bt-ready-filming");
+  const ready = Object.assign({}, t.ready || {}, { filming: film ? film.value.trim() : (t.ready || {}).filming || "" });
+  try {
+    const out = await api("POST", "/me/business-tools/ready", ready);
+    if (out && out.ready) state.btTools434.ready = out.ready;
+    showToast("Saved.");
+    btRender434();
+  } catch (e) { showToast((e && e.message) || "That did not save."); }
+  return false;
+}
+
+// ----- View: what creators charge -----
+function btRatesHtml434() {
+  const head = `${btBack434("What creators charge")}<div class="ct434-phead"><h1 class="ct434-title">What local creators charge</h1><p class="ct434-sub">Published starting points from 2026 creator rate guides, with the medians from the Collabstr 2026 report (21,000+ brand deals) named as published. None of this is Magpie booking data.</p></div>`;
+  const rows = [
+    ["TikTok video", "From about $150", "Published median $291 across all sizes, and $35 for creators under 10K followers. Local creators with a loyal home audience often land above the small-account median."],
+    ["Instagram post", "$100 to $250", "The usual published range for a local business post. Stories and reels price separately on most rate cards."],
+    ["YouTube video", "From about $250", "Published median $150 for creators under 10K subscribers, and $362.50 at 10K to 50K."],
+    ["UGC video (they film it, you post it)", "$150 to $250", "Published median $212. You are buying the filming and the file, not their audience."],
+  ].map((r) => `<div class="ct434-check"><div class="ct434-checkbody"><strong>${esc(r[0])} &middot; ${esc(r[1])}</strong><p>${esc(r[2])}</p></div></div>`).join("");
+  return `${head}<div class="ct434-card">${rows}</div>
+  <div class="ct434-card"><h3>The two charges businesses forget</h3><p><strong>Usage.</strong> A rate covers the post on the creator's own page. Reusing it in your ads or on your channels adds roughly 25 to 100 percent. On Magpie, a paid booking already includes one 90-day license, so this is priced in, in writing, before anyone visits.</p><p><strong>Exclusivity.</strong> Asking a creator to stay away from your competitors for a set time adds roughly 30 to 50 percent. If you do not need it, do not buy it.</p><p class="ct434-small" style="margin-top:10px">In the Collabstr 2026 report, nearly 80 percent of creator engagements cost under $300. A local first campaign is a few hundred dollars of decision, not a few thousand.</p></div>`;
+}
+
+// ----- View: a play -----
+function btPlayHtml434(idx) {
+  const d = btData434();
+  const t = btP434();
+  const biz = t.business || {};
+  const head = (title) => `${btBack434("Plays")}<div class="ct434-phead"><h1 class="ct434-title">${esc(title)}</h1></div>`;
+  const steps = (arr) => `<div class="ct434-card">${arr.map((s, i) => `<div class="ct434-fix"><span class="ct434-fixnum">${i + 1}.</span><div class="ct434-fixbody"><strong>${esc(s[0])}</strong><p>${esc(s[1])}</p></div></div>`).join("")}</div>`;
+  if (idx === 0) {
+    const w = d && d.winners && d.winners.length ? d.winners[0] : null;
+    return `${head(BT_PLAYS434[0].title)}
+    <div class="ct434-card ct434-lede"><h3>Why it works</h3><p>${w ? `In your own check, <strong>${esc(w.name || "")}</strong> was named in ${esc(String(w.count))} of ${esc(String(w.of))} AI answers about ${esc(biz.category || "places like yours")} near you. That is the name customers already hear. Your first offer should be built to sit next to that name, in the same feeds, answering the same craving.` : `When customers ask AI where to go, the same few names come back. Your first offer should be built to sit next to those names, in the same feeds, answering the same craving. Run your free check and this play names the actual name from your run.`}</p></div>
+    ${steps([
+      ["Open your check and take the winner's shape.", "Not their menu, their shape: what they post, how often, and the one thing every post shows. That shape is what the answers reward."],
+      ["Set the visit around your version of it.", "Pick the one thing worth filming at your place (it is on your readiness checklist) and build the offer around that moment."],
+      ["Write the offer in one sentence.", "Who it is for, what they get, what you want posted, and by when. If it takes a paragraph, it is not ready."],
+      ["Send it to two or three creators, not twenty.", "A bench this size answers fast, and you learn what your offer is worth from real replies."],
+    ])}
+    <div class="ct434-btnrow"><button type="button" class="btn" onclick="return btGo434('ready')">Open the readiness checklist</button></div>`;
+  }
+  if (idx === 1) {
+    return `${head(BT_PLAYS434[1].title)}
+    <div class="ct434-card ct434-lede"><h3>The honest difference</h3><p>A comped visit costs you the cost of the visit, and buys a post if the creator loves it and chooses to post. A paid booking costs the creator's rate, and buys a post on a date, in writing, with a 90-day license to reuse it. One is a hope with good odds. The other is a plan.</p></div>
+    ${steps([
+      ["Comp when you are testing.", "New place, new creator, low visit cost: comp two or three visits and see who posts and how it lands."],
+      ["Pay when the date matters.", "A launch weekend, a holiday, a new menu: if the post has to exist by a day, pay for it and get it in writing."],
+      ["Pay when you want the license.", "If you already know you want the post in your ads, the paid booking is the honest route. The license is included for 90 days."],
+      ["Never comp and expect paid terms.", "A comped creator owes you a fair shot, not a schedule, not revisions, not reuse rights. Asking for those on a comp is how businesses get a reputation creators warn each other about."],
+    ])}`;
+  }
+  return `${head(BT_PLAYS434[2].title)}
+  <div class="ct434-card ct434-lede"><h3>What the license is</h3><p>A paid booking on Magpie includes one 90-day license: for 90 days from the post, you can reuse that post in your own ads and on your own pages. Most businesses use about a week of it. Here is the whole 90 days, used well.</p></div>
+  ${steps([
+    ["Week 1: post it yourself.", "Share the creator's post to your own pages while it is fresh, and save the file somewhere you will find it again."],
+    ["Month 1: one small ad test.", "Put a small budget behind the post as an ad. A real customer's voice usually outperforms a produced ad, and you will know within days."],
+    ["Month 2: put it where customers decide.", "Your Google profile photos, your menu page, the window. The places people check right before they choose."],
+    ["Day 75: decide on purpose.", "Two weeks before the license ends, decide: extend it with the creator, book the next post, or let it end. Deciding at day 75 is free. Realizing at day 95 costs you the post."],
+    ["Day 90: it ends, cleanly.", "Reuse stops unless you extended it. The post itself stays on the creator's page, working for you there, for good."],
+  ])}`;
+}
+
+// ----- Resource: campaign brief -----
+function btBriefHtml434() {
+  const t = btP434();
+  const b = t.brief || {};
+  const head = `${bt2ResBack434()}<div class="ct434-phead"><h1 class="ct434-title">Your campaign brief</h1><p class="ct434-sub">Five short answers. They save here, on your account, and they are the same answers the campaign builder asks for, so starting the campaign becomes copying, not thinking from zero.</p></div>`;
+  return `${head}<div class="ct434-card"><h3>The brief</h3>
+  <label class="ct434-lab">What is this campaign for?</label><select id="bt-brief-goal" class="ct434-in"><option value="">Pick one</option>${["A new menu or product", "A slow day or season", "A launch or opening", "Just getting our name out locally"].map((g) => `<option ${b.goal === g ? "selected" : ""}>${g}</option>`).join("")}</select>
+  <label class="ct434-lab">The offer: comped or paid?</label><select id="bt-brief-offer" class="ct434-in"><option value="">Pick one</option>${["Comped visit", "Paid booking", "Not sure yet"].map((g) => `<option ${b.offer === g ? "selected" : ""}>${g}</option>`).join("")}</select>
+  <label class="ct434-lab">What does the creator get on the visit?</label><input id="bt-brief-visit" class="ct434-in" value="${esc(b.visit || "")}" placeholder="Dinner for two, up to $120">
+  <label class="ct434-lab">The one thing worth filming</label><input id="bt-brief-filming" class="ct434-in" value="${esc(b.filming || "")}" placeholder="The oyster tower coming out of the kitchen">
+  <label class="ct434-lab">When should the post land?</label><input id="bt-brief-timing" class="ct434-in" value="${esc(b.timing || "")}" placeholder="The week the spring menu starts">
+  <label class="ct434-lab">Anything the creator should know?</label><input id="bt-brief-notes" class="ct434-in" value="${esc(b.notes || "")}" placeholder="We are family-run, kids welcome, parking in back">
+  <div class="ct434-btnrow"><button type="button" class="btn" onclick="return btBriefSave434()">Save the brief</button>${t.brief ? `<button type="button" class="btn ghost" onclick="return btBriefStart434()">Start the campaign</button>` : ""}</div><div id="bt-brief-note"></div></div>`;
+}
+function btBriefStart434() {
+  // The brief prefills the campaign builder's fresh draft, the
+  // same way standing availability does (Build -96): only
+  // fields the draft does not already carry, never over the
+  // business's own in-progress words.
+  const b = (btP434() || {}).brief || null;
+  if (b) {
+    const dft = state.offerDraft || (state.offerDraft = {});
+    if (dft.briefTiming === undefined && b.timing) dft.briefTiming = b.timing;
+    if (dft.kind === undefined) { if (b.offer === "Comped visit") dft.kind = "comp"; else if (b.offer === "Paid booking") dft.kind = "paid"; }
+    if (dft.brief === undefined) {
+      const parts = [];
+      if (b.visit) parts.push(`The visit: ${b.visit}.`);
+      if (b.filming) parts.push(`Worth filming: ${b.filming}.`);
+      if (b.notes) parts.push(b.notes);
+      if (parts.length) dft.brief = parts.join(" ");
+    }
+  }
+  return go("dashboard", "Campaign Setup");
+}
+async function btBriefSave434() {
+  const v = (id) => { const e = document.getElementById(id); return e ? e.value.trim() : ""; };
+  const brief = { goal: v("bt-brief-goal"), offer: v("bt-brief-offer"), visit: v("bt-brief-visit"), filming: v("bt-brief-filming"), timing: v("bt-brief-timing"), notes: v("bt-brief-notes") };
+  try {
+    const out = await api("POST", "/me/business-tools/brief", brief);
+    if (out && out.brief) state.btTools434.brief = out.brief;
+    showToast("Brief saved.");
+    btRender434();
+  } catch (e) { showToast((e && e.message) || "That did not save."); }
+  return false;
+}
+
+// ----- Resource: offer and terms one-pager -----
+function btTermsText434() {
+  const t = btP434();
+  const biz = t.business || {};
+  const lines = [
+    `HOW BOOKING A LOCAL CREATOR WORKS HERE`,
+    biz.name || "",
+    ``,
+    `THE TWO WAYS TO BOOK`,
+    `Comped: the creator visits, on us, and posts if they love it. No cash changes hands, and no reuse rights come with a comp.`,
+    `Paid: you pay the creator's rate. The booking is in writing, on a date, and it includes one 90-day license to reuse the post in your ads and on your pages.`,
+    ``,
+    `WHAT YOU PAY`,
+    `Founding plans run $199, $349, or $699 a month for 5, 10, or 20 bookings, with $100 off each of the first 3 months and a 3-month minimum. Unused bookings roll forward one month.`,
+    `Creators keep 97 percent of every rate they set. There is no charge to the creator, ever.`,
+    `Your first campaign is free when your market opens.`,
+    ``,
+    `WHAT YOU GET, EVERY TIME`,
+    `A counted receipt: the visit, the post, and the day the license ends, in one place.`,
+    `Local reach shown before you choose a creator, so you pick on the audience near you, not a follower count from everywhere.`,
+    ``,
+    `Questions: reply to any email from us, or ask in the dashboard. Everything above is the whole deal. There is no second page.`,
+  ];
+  return lines.join("\n");
+}
+function btTermsHtml434() {
+  const head = `${bt2ResBack434()}<div class="ct434-phead"><h1 class="ct434-title">Your offer and terms, on one page</h1><p class="ct434-sub">The whole deal in plain words. Send it to a partner, a manager, or anyone who asks how this works.</p></div>`;
+  ctrS434().docText = btTermsText434();
+  return `${head}<div class="ct434-card"><div class="ct434-doc">${esc(btTermsText434()).replace(/\n/g, "<br>")}</div><div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctrCopy434(ctrS434().docText)">Copy the page</button></div></div>`;
+}
+
+// ----- Resource: after your campaign -----
+function btAfterHtml434() {
+  const t = btP434();
+  const lc = t.lastCampaign || null;
+  const head = `${bt2ResBack434()}<div class="ct434-phead"><h1 class="ct434-title">After your campaign</h1><p class="ct434-sub">Everything a campaign leaves behind, in one place: the receipt, the post, and the day the license ends.</p></div>`;
+  if (!lc) {
+    return `${head}<div class="ct434-card"><h3>Nothing here yet, and that is the honest state</h3><p>This page fills in with your first completed campaign: the counted receipt, the post link, and the license end date, all read from your own bookings. Nothing is estimated and nothing is filled in early.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return btGo434('ready')">Get the first one ready</button></div></div>`;
+  }
+  const ends = lc.licenseEndsAt ? Date.parse(lc.licenseEndsAt) : NaN;
+  const days = !Number.isNaN(ends) ? Math.ceil((ends - Date.now()) / 86400000) : null;
+  return `${head}<div class="ct434-card"><h3>${esc(lc.offerTitle || "Your last campaign")}</h3>
+  <p>With ${esc(lc.creatorName || "your creator")}${lc.completedAt ? `, completed ${esc(ctDate434(lc.completedAt))}` : ""}.</p>
+  ${lc.postUrl ? `<p><a href="${esc(lc.postUrl)}" target="_blank" rel="noopener">See the post</a></p>` : ""}
+  ${lc.licenseEndsAt ? `<div class="ct434-big">${esc(ctDate434(lc.licenseEndsAt))}</div><div class="ct434-biglab">The day your 90-day license ends${days !== null ? (days > 0 ? `, ${days} day${days === 1 ? "" : "s"} from now` : ", it has ended") : ""}</div><p class="ct434-bignote">Reuse the post in your ads and on your pages until that day. After it, extending is a short conversation with the creator, at their licensing rate.</p>` : ""}
+  <div class="ct434-btnrow"><button type="button" class="btn" onclick="return go('dashboard','Analytics')">Open your results</button><button type="button" class="btn ghost" onclick="return go('dashboard','Campaign Setup')">Run it again</button></div></div>
+  <div class="ct434-card"><h3>One thing worth doing this week</h3><p>Reply to the comments on the post, as the business, like a neighbor. Then ask the happy customers it brought in for a review, in person. The review starters are in these resources.</p><button type="button" class="ct434-linkrow" onclick="return btGo434('reviews')">Open the review starters &rarr;</button></div>`;
+}
+
+// ----- Resource: review reply starters -----
+const BT_REVIEW_STARTERS434 = [
+  { t: "The happy one", b: "Thank you, [name]. [The thing they praised] is the thing we work hardest on, so this made our day. See you next time." },
+  { t: "The specific one", b: "Thanks for saying that about [the dish, the room, the person]. We passed it on to [name on our team], and it landed. Come back and try [the next thing] on us next time." },
+  { t: "The short one", b: "Thank you, [name]. Short and sweet and we appreciate it." },
+  { t: "The unhappy one", b: "I am sorry, [name]. That is not the visit we want anyone to have. I would like to hear what happened and make it right. Call us at [phone] and ask for [your name]. We read every word of this." },
+  { t: "The unfair one", b: "We do not have a record of this visit, and a few details do not match our place. If we have that wrong, call us at [phone] and we will sort it out. We answer every review, including this one." },
+];
+function btReviewsHtml434() {
+  const head = `${bt2ResBack434()}<div class="ct434-phead"><h1 class="ct434-title">Review replies that sound like you</h1><p class="ct434-sub">Five starters. Fill the brackets, change any word that is not how you talk, and post. A reply in your own voice, a little rough, beats a polished one that sounds like a form.</p></div>`;
+  const cards = BT_REVIEW_STARTERS434.map((s, i) => `<div class="ct434-card" style="margin-top:11px"><h3>${esc(s.t)}</h3><div class="ct434-doc ct434-docsm">${esc(s.b)}</div><div class="ct434-btnrow"><button type="button" class="btn ghost" onclick="return ctrCopy434(BT_REVIEW_STARTERS434[${i}].b, 'Copied. Fill the brackets before you post it.')">Copy this starter</button></div></div>`).join("");
+  return `${head}${cards}
+  <div class="ct434-card"><h3>If a review is fake</h3><p>It happens, and there is a real route. One: report it inside your Google Business Profile (find the review, tap the flag, pick the reason). Two: reply once, in public, with the unfair-one starter above, and do not argue past that. Three: never pay anyone who offers to remove it. Fake reviews are against the FTC's 2024 rule on reviews, and Google removes them on its own schedule, which is slower than anyone wants and faster than arguing.</p></div>`;
+}
+
+// ----- Home entry card -----
+function btEntryHtml434() {
+  const t = btP434();
+  const d = btData434();
+  if (t.building) return `<div class="ct434-card"><h3>Business Tools</h3><p>Your visibility check is running. Results land in a few minutes.</p><button type="button" class="ct434-linkrow" onclick="return go('dashboard','BusinessTools')">Open Business Tools &rarr;</button></div>`;
+  if (d) {
+    const bp = btBasicsPassed434();
+    return `<div class="ct434-card"><h3>Business Tools</h3><div class="ct434-ministats"><div class="ct434-ministat"><div class="ct434-ministatnum">${esc(String(d.named))} of ${esc(String(d.runsOk))}</div><div class="ct434-ministatlab">AI answers naming you</div></div>${bp ? `<div class="ct434-ministat"><div class="ct434-ministatnum">${bp.passed} of ${bp.total}</div><div class="ct434-ministatlab">Basics in place</div></div>` : ""}</div><button type="button" class="ct434-linkrow" onclick="return go('dashboard','BusinessTools')">Open Business Tools &rarr;</button></div>`;
+  }
+  if (t.hasAudit) return `<div class="ct434-card"><h3>Business Tools</h3><p>Your visibility check is saved. See it, and get your first campaign ready.</p><button type="button" class="ct434-linkrow" onclick="return go('dashboard','BusinessTools')">Open Business Tools &rarr;</button></div>`;
+  return `<div class="ct434-card"><h3>Business Tools</h3><p>See how customers find you: a free check, what local creators charge, and your first campaign, ready to run.</p><button type="button" class="ct434-linkrow" onclick="return go('dashboard','BusinessTools')">Open Business Tools &rarr;</button></div>`;
+}
+async function mountBtEntry434() {
+  const slot = document.getElementById("bt-entry-slot");
+  if (!slot) return;
+  if (!state.btTools434) {
+    try { state.btTools434 = await api("GET", "/me/business-tools"); } catch (e) { slot.innerHTML = ""; return; }
+  }
+  const s2 = document.getElementById("bt-entry-slot");
+  if (s2) s2.innerHTML = btEntryHtml434();
+}
+
+
+// ----- Roster Tools (Build -434): the manager's version of the
+// same instruments, run across a roster. Frequencies per
+// creator, never a roster score. Fixes grouped so one fix can
+// be worked across everyone who needs it.
+function rtP434() { return state.rtTools434 || {}; }
+function rtRoster434() { return rtP434().roster || []; }
+function rtGo434(view) {
+  state.rtView434 = view;
+  rtRender434();
+  try { window.scrollTo(0, 0); } catch (e) { /* scroll is cosmetic */ }
+  return false;
+}
+function rtBack434(where) {
+  return `<div class="ct434-backbar"><button type="button" class="ct434-back" onclick="return rtGo434('home')">&#8249; Roster Tools</button><span class="ct434-where">${esc(where)}</span></div>`;
+}
+async function loadRosterTools434() {
+  if (state.rtTools434) { rtRender434(); return; }
+  try {
+    state.rtTools434 = await api("GET", "/me/roster-tools");
+    rtRender434();
+  } catch (e) {
+    const el = document.getElementById("rt-body");
+    if (el) el.innerHTML = `<div class="error-box">${esc((e && e.message) || "Roster Tools did not load.")}</div>`;
+  }
+}
+function rtPageHtml434() {
+  return `<div class="ct434 rt434"><div id="rt-body"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading Roster Tools...", 2)}</div></div>`;
+}
+function rtRender434() {
+  const el = document.getElementById("rt-body");
+  if (!el) return;
+  const view = state.rtView434 || "home";
+  let html = "";
+  if (view === "roster") html = rtRosterHtml434();
+  else if (view === "checkup") html = rtCheckupHtml434();
+  else if (view === "rates") html = rtRatesHtml434();
+  else if (view === "play") html = rtPlayHtml434(state.rtPlay434 || 0);
+  else if (view === "pitch") html = rtPitchHtml434();
+  else if (view === "agreement") html = rtAgreementHtml434();
+  else if (view === "chase") html = rtChaseHtml434();
+  else if (view === "resources") html = rt2IndexHtml434();
+  else if (view === "res2-onboarding") html = rt2OnboardingHtml434();
+  else if (view === "res2-invoicing") html = rt2InvoicingHtml434();
+  else if (view === "res2-weekly") html = rt2WeeklyHtml434();
+  else if (view === "res2-terms") html = rt2TermsHtml434();
+  else html = rtHomeHtml434();
+  el.innerHTML = html;
+}
+function rtGoPlay434(i) { state.rtPlay434 = i; return rtGo434("play"); }
+async function rtRun434() {
+  try {
+    const out = await api("POST", "/me/roster-tools/run", {});
+    state.rtTools434 = null;
+    const startedN = out && Array.isArray(out.started) ? out.started.length : (out && typeof out.started === "number" ? out.started : 0);
+    if (out && out.ok) showToast(startedN ? `Checks started for ${startedN} creator${startedN === 1 ? "" : "s"}. Results land in a few minutes.` : "Everyone on the roster was checked in the last day. Nothing new to run.");
+    await loadRosterTools434();
+  } catch (e) { showToast((e && e.message) || "The runs did not start."); }
+  return false;
+}
+function rtNamedLine434(c) {
+  const l = c.latest;
+  if (!l) return "No visibility run yet";
+  if (l.building) return "Check running now";
+  if (!l.hasData) return "Run saved, breakdown lands on the next run";
+  return `Named in ${l.named} of ${l.runsOk} AI answers &middot; page one of ${l.googleFound} of ${l.googleSearches} Google searches &middot; ${ctDate434(l.runDate)}`;
+}
+function rtHomeHtml434() {
+  const t = rtP434();
+  const totals = t.totals || { creators: 0, withAudit: 0, namedAny: 0, fixesOutstanding: 0 };
+  const head = `<div class="ct434-phead">
+    <div class="ct434-kicker" style="color:#0284c7">Free, in your portal</div>
+    <h1 class="ct434-title">Roster Tools</h1>
+    <p class="ct434-sub">How findable every creator on your roster is, what to fix first across all of them, and what to charge for each.</p>
+  </div>`;
+  if (!totals.creators) {
+    return `${head}<div class="ct434-card"><h3>No roster yet</h3><p>Roster Tools reads your roster. Add creators and their visibility, rates, and brand pages gather here, one place for the whole roster.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return go('dashboard','Invites')">Add creators</button></div></div>`;
+  }
+  const topFix = (t.fixes || [])[0] || null;
+  const band = topFix ? `<div class="ct434-inkband"><div class="ct434-kicker">Your next best move</div><h3>One fix, ${esc(String(topFix.count))} creators: ${esc(topFix.label || "")}</h3><p>The same fix is open on ${esc(String(topFix.count))} of your creators. Work it once, as one note to all of them, and every one of their checks moves.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return rtGo434('checkup')">See the grouped fixes</button></div></div>` : "";
+  const rosterCard = `<div class="ct434-card"><h3>Roster visibility</h3>
+    <div class="ct434-ministats"><div class="ct434-ministat"><div class="ct434-ministatnum">${esc(String(totals.namedAny))} of ${esc(String(totals.withAudit))}</div><div class="ct434-ministatlab">Checked creators getting named</div></div><div class="ct434-ministat"><div class="ct434-ministatnum">${esc(String(totals.creators))}</div><div class="ct434-ministatlab">On your roster</div></div></div>
+    <p class="ct434-bignote">Frequencies per creator, dated, from their own runs. There is no roster score: an average would hide exactly the creators who need the work.</p>
+    <button type="button" class="ct434-linkrow" onclick="return rtGo434('roster')">See the roster, creator by creator &rarr;</button></div>`;
+  const checkCard = `<div class="ct434-card"><h3>Roster checkup</h3>
+    <div class="ct434-big">${esc(String(totals.fixesOutstanding))}</div><div class="ct434-biglab">Fixes open across the roster</div>
+    <button type="button" class="ct434-linkrow" onclick="return rtGo434('checkup')">Open the grouped checkup &rarr;</button></div>`;
+  return `${head}${band}${rosterCard}${checkCard}${rtRatesCard434()}${rtPlaysList434()}${rtResourcesList434()}
+  <div class="ct434-card"><h3>Run the checks</h3><p>One run per creator, on request. A creator can re-run once a day, and a run takes a few minutes. Nothing here runs on a schedule behind your back.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return rtRun434()">Run checks for the roster</button></div></div>
+  <p class="ct434-small" style="margin:16px 4px 0">Everything in Roster Tools is free. Your creators' results stay inside your portal and theirs.</p>`;
+}
+function rtRatesCard434() {
+  return `<div class="ct434-card"><h3>What to charge, across the roster</h3><p>Every creator's own rates in one table, the two adders most deals forget, and a rate sheet you can copy and send.</p><button type="button" class="ct434-linkrow" onclick="return rtGo434('rates')">Open roster rates &rarr;</button></div>`;
+}
+const RT_PLAYS434 = [
+  { title: "Pitch the counted local reach, not the follower count", sub: "3 minute read &middot; anchored to your roster's own numbers" },
+  { title: "Lead with your most findable creator", sub: "2 minute read &middot; proof first, roster second" },
+  { title: "Usage and exclusivity, in plain words", sub: "3 minute read &middot; the clauses that decide deals" },
+];
+function rtPlaysList434() {
+  return `<h2 class="ct434-sec">Plays: short guides that help</h2>` + RT_PLAYS434.map((pl, i) => `
+  <div class="ct434-card" style="margin-top:11px"><button type="button" class="ct434-play" onclick="return rtGoPlay434(${i})"><span class="ct434-thumb">${i + 1}</span><span class="ct434-playtx"><strong>${esc(pl.title)}</strong><span>${pl.sub}</span></span><span class="ct434-arr">&rsaquo;</span></button></div>`).join("");
+}
+function rtResourcesList434() {
+  return `<h2 class="ct434-sec">Resources</h2><div class="ct434-card" style="margin-top:11px"><button type="button" class="ct434-play" onclick="return rtGo434('resources')"><span class="ct434-playtx"><strong>The paperwork, handled</strong><span>Grouped by job: signing creators, pitching, money. One tap from here.</span></span><span class="ct434-arr">&rsaquo;</span></button></div>`;
+}
+// ----- View: roster visibility -----
+function rtRosterHtml434() {
+  const head = `${rtBack434("Roster visibility")}<div class="ct434-phead"><h1 class="ct434-title">Roster visibility</h1><p class="ct434-sub">Every creator, their own numbers, dated. One run per creator per run of this page's button, and a creator can re-run once a day.</p></div>`;
+  const rows = rtRoster434().map((c) => `<div class="ct434-check"><div class="ct434-checkbody"><strong>${esc(c.name || "")} <span class="ct434-small">@${esc(c.handle || "")}${c.market ? ` &middot; ${esc(c.market)}` : ""}</span></strong><p>${rtNamedLine434(c)}</p>${c.latest && c.latest.hasData && c.latest.checksTotal ? `<p>Profile checks: ${esc(String(c.latest.checksPassed))} of ${esc(String(c.latest.checksTotal))} passed.</p>` : ""}<p>${c.brandPage && c.brandPage.publicOn ? `Brand page is live.` : `Brand page is not public yet.`}</p></div></div>`).join("");
+  return `${head}<div class="ct434-card">${rows || `<p>No creators on the roster yet.</p>`}</div>
+  <div class="ct434-card"><h3>Run the checks</h3><p>Starts a run for every creator who is due. Creators checked in the last day, and creators whose check is already running, are skipped and named in the result.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return rtRun434()">Run checks for the roster</button></div></div>`;
+}
+
+// ----- View: roster checkup, grouped by fix -----
+function rtCheckupHtml434() {
+  const t = rtP434();
+  const head = `${rtBack434("Roster checkup")}<div class="ct434-phead"><h1 class="ct434-title">Roster checkup, grouped by fix</h1><p class="ct434-sub">The same fix, grouped across everyone who needs it, so one note from you moves the whole roster.</p></div>`;
+  const fixes = t.fixes || [];
+  if (!fixes.length) {
+    return `${head}<div class="ct434-card"><h3>Nothing grouped yet</h3><p>${(t.totals || {}).withAudit ? "No open fixes across the creators who have been checked. That is the goal, and it is worth re-checking after any profile change." : "No creator on the roster has a check with a breakdown yet. Run the checks and the fixes land here, grouped."}</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return rtRun434()">Run checks for the roster</button></div></div>`;
+  }
+  const byId = {};
+  for (const c of rtRoster434()) byId[c.id] = c;
+  const groups = fixes.map((f) => {
+    const ids = f.creatorIds || [];
+    const names = (f.creatorNames || []).map((n, i) => {
+      const cid = ids[i];
+      return cid ? `${esc(n)} <button type="button" class="ct434-inlinelink" onclick="return mgrNudge311('${cid}','One fix from your roster checkup is waiting in your Creator Tools, with the steps.')">Nudge</button>` : esc(n);
+    }).join(" &middot; ");
+    return `<div class="ct434-check"><span class="ct434-chip ct434-chip-fix">${esc(String(f.count))} creator${f.count === 1 ? "" : "s"}</span><div class="ct434-checkbody"><strong>${esc(f.label || "")}</strong><p>${names}</p></div></div>`;
+  }).join("");
+  return `${head}<div class="ct434-card">${groups}</div><div class="ct434-card"><h3>How to work a group</h3><p>Send one note to everyone in the group, with the fix and the two-minute version of how. The fix guides live in each creator's own checkup, so your note can be short: name the fix, link nothing, and let their checkup carry the steps.</p></div>`;
+}
+
+// ----- View: roster rates + rate sheet -----
+function rtRatesText434() {
+  const lines = [`ROSTER RATE SHEET`, ``];
+  for (const c of rtRoster434()) {
+    const r = c.rates || {};
+    const cells = [];
+    if (r.formatRates) for (const k of Object.keys(r.formatRates)) cells.push(`${k.replace(":", " ")} $${r.formatRates[k]}`);
+    lines.push(`${c.name || ""} (@${c.handle || ""})${c.market ? `, ${c.market}` : ""}`);
+    lines.push(`  Post rate: ${r.paidRate > 0 ? "$" + r.paidRate : "not set"}${r.licensingFee > 0 ? ` &middot; licensing fee $${r.licensingFee}` : ""}`.replace(/&middot;/g, "-"));
+    if (cells.length) lines.push(`  By format: ${cells.join("  |  ")}`);
+  }
+  lines.push(``, `Every paid booking includes the post on the creator's page and one 90-day license. Usage past 90 days adds roughly 25 to 100 percent of the base rate. Exclusivity adds roughly 30 to 50 percent. Rates are each creator's own, set on their profile.`);
+  return lines.join("\n");
+}
+function rtRatesHtml434() {
+  const head = `${rtBack434("Roster rates")}<div class="ct434-phead"><h1 class="ct434-title">What to charge, across the roster</h1><p class="ct434-sub">Each creator's own rates, from their own profile. A creator with no rate set is a conversation, not a zero.</p></div>`;
+  const rows = rtRoster434().map((c) => {
+    const r = c.rates || {};
+    const cells = r.formatRates ? Object.keys(r.formatRates).length : 0;
+    return `<div class="ct434-check"><div class="ct434-checkbody"><strong>${esc(c.name || "")} <span class="ct434-small">@${esc(c.handle || "")}</span></strong><p>${r.paidRate > 0 ? `Post rate $${esc(fmtPrice(r.paidRate))}` : "No rate set yet"}${r.licensingFee > 0 ? ` &middot; licensing fee $${esc(fmtPrice(r.licensingFee))}` : ""}${cells ? ` &middot; ${cells} format rate${cells === 1 ? "" : "s"} set` : ""}</p></div></div>`;
+  }).join("");
+  ctrS434().docText = rtRatesText434();
+  return `${head}<div class="ct434-card">${rows || `<p>No creators on the roster yet.</p>`}</div>
+  <div class="ct434-card"><h3>The two adders, for every deal</h3><p><strong>Usage</strong> past the first 90 days adds roughly 25 to 100 percent of the base rate. <strong>Exclusivity</strong> adds roughly 30 to 50 percent for the time the creator is off the market in that category. Both traced to the same published benchmarks your creators see in their own tools (Collabstr 2026), so your numbers and theirs agree.</p>
+  <div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctrCopy434(ctrS434().docText, 'Copied. The roster rate sheet is ready to send.')">Copy the roster rate sheet</button></div></div>`;
+}
+
+// ----- View: a play -----
+function rtPlayHtml434(idx) {
+  const totals = rtP434().totals || { creators: 0, withAudit: 0, namedAny: 0 };
+  const combined = rtRoster434().reduce((n, c) => n + (c.localFollowers || 0), 0);
+  const head = (title) => `${rtBack434("Plays")}<div class="ct434-phead"><h1 class="ct434-title">${esc(title)}</h1></div>`;
+  const steps = (arr) => `<div class="ct434-card">${arr.map((s, i) => `<div class="ct434-fix"><span class="ct434-fixnum">${i + 1}.</span><div class="ct434-fixbody"><strong>${esc(s[0])}</strong><p>${esc(s[1])}</p></div></div>`).join("")}</div>`;
+  if (idx === 0) {
+    return `${head(RT_PLAYS434[0].title)}
+    <div class="ct434-card ct434-lede"><h3>Why it works</h3><p>A brand does not buy a follower count from everywhere. It buys the people near its door. Your roster's counted local reach right now is <strong>${esc(fmtFull(combined))} local followers</strong> across ${esc(String(totals.creators))} creators, counted creator by creator from their own audience data. That is the number to pitch, because it is the number that walks in.</p></div>
+    ${steps([
+      ["Lead with the counted number.", "Open with the combined local reach and the markets it covers. It is smaller than a follower total and worth more, and any brand that has bought influencer posts knows it."],
+      ["Name the creators behind it.", "Two or three names, with their brand pages. A number with faces is a roster; a number alone is a claim."],
+      ["Offer one first campaign, scoped tight.", "One business, one creator, one visit, one receipt. Proof first, program second."],
+    ])}
+    <div class="ct434-btnrow"><button type="button" class="btn" onclick="return rtGo434('pitch')">Build the one-page pitch</button></div>`;
+  }
+  if (idx === 1) {
+    const sorted = [...rtRoster434()].filter((c) => c.latest && c.latest.hasData).sort((a, b) => (b.latest.named / Math.max(1, b.latest.runsOk)) - (a.latest.named / Math.max(1, a.latest.runsOk)));
+    const top = sorted[0] || null;
+    return `${head(RT_PLAYS434[1].title)}
+    <div class="ct434-card ct434-lede"><h3>Why it works</h3><p>${top ? `On the latest runs, <strong>${esc(top.name || "")}</strong> is your most findable creator: named in ${esc(String(top.latest.named))} of ${esc(String(top.latest.runsOk))} AI answers. A brand meeting your roster through the creator who already gets named starts the conversation believing the rest of the roster is real.` : `Once your creators have visibility runs, this play names your most findable one from their own results, and builds the pitch around them. Run the checks first.`}</p></div>
+    ${steps([
+      ["Put the most findable creator first.", "First name in the pitch, first brand page linked, their check results quoted with the date they ran."],
+      ["Let proof introduce the roster.", "The pitch order is: the proof, then the roster it came from, then the offer. Never the roster first and proof if asked."],
+      ["Rotate as results change.", "Findability moves. Re-run the checks each quarter and let the current results pick the lead, not habit."],
+    ])}`;
+  }
+  return `${head(RT_PLAYS434[2].title)}
+  <div class="ct434-card ct434-lede"><h3>The two clauses, in words a brand cannot misunderstand</h3><p><strong>Usage:</strong> the rate buys the post on the creator's page, plus 90 days of the brand reusing it. More time is more money, priced before the visit, not argued after. <strong>Exclusivity:</strong> the creator stays away from the brand's direct competitors for a set number of days, and that time off the market is priced too.</p></div>
+  ${steps([
+    ["Say both numbers in the first reply.", "Base rate, usage adder, exclusivity adder, each as its own line. Deals die in the gap between a quoted rate and an invoice with surprises."],
+    ["Put the end dates in writing.", "The license ends on a date. The exclusivity ends on a date. If it is not dated, it will be disputed."],
+    ["Never give usage away to close.", "A discount on the base rate is a negotiation. Free usage forever is a leak, and it follows every creator on your roster into their next deal."],
+  ])}`;
+}
+
+// ----- Resource: the one-page pitch -----
+function rtPitchState434() {
+  const s = ctrS434();
+  if (!s.rtPitch) { s.rtPitch = {}; for (const c of rtRoster434()) if (c.brandPage && c.brandPage.publicOn) s.rtPitch[c.id] = true; }
+  return s.rtPitch;
+}
+function rtPitchText434() {
+  const picks = rtRoster434().filter((c) => rtPitchState434()[c.id]);
+  const combined = picks.reduce((n, c) => n + (c.localFollowers || 0), 0);
+  const mgr = (state.mgrData && state.mgrData.manager) || {};
+  const lines = [
+    `${mgr.agencyName || "Our roster"} &middot; local creators, counted`.replace(/&middot;/g, "-"),
+    ``,
+    `Combined local reach: ${fmtFull(combined)} followers who are actually in the market, counted creator by creator.`,
+    ``,
+  ];
+  for (const c of picks) {
+    lines.push(`${c.name || ""} (@${c.handle || ""})${c.market ? `, ${c.market}` : ""}`);
+    lines.push(`  ${fmtFull(c.localFollowers || 0)} local followers${c.localPct ? ` (${c.localPct}% of their audience)` : ""}`);
+    lines.push(`  Brand page: ${location.origin}${c.brandPage.url}`);
+  }
+  lines.push(``, `Every booking comes with a counted receipt: the visit, the post, and the results, in one place. A paid booking includes one 90-day license. Creators keep 97 percent of their rate.`, ``, `First step: one campaign, one creator, one receipt. Then we talk about a program.`);
+  return lines.join("\n");
+}
+function rtPitchHtml434() {
+  const picks = rtPitchState434();
+  const chosen = rtRoster434().filter((c) => picks[c.id]);
+  const combined = chosen.reduce((n, c) => n + (c.localFollowers || 0), 0);
+  const head = `${rt2ResBack434()}<div class="ct434-phead"><h1 class="ct434-title">The one-page pitch</h1><p class="ct434-sub">Generated from your roster's own brand pages and counted local reach. Pick who is on it; the page builds itself. Creators whose brand page is not public yet cannot be pitched with a link, so they are not listed.</p></div>`;
+  const rows = rtRoster434().filter((c) => c.brandPage && c.brandPage.publicOn).map((c) => `<div class="ct434-checkrow"><span class="ct434-checktx"><strong>${esc(c.name || "")}</strong> &middot; ${esc(fmtFull(c.localFollowers || 0))} local followers</span><input type="checkbox" ${picks[c.id] ? "checked" : ""} onchange="rtPitchToggle434('${c.id}')"></div>`).join("");
+  if (!rows) return `${head}<div class="ct434-card"><h3>Nobody pitchable yet</h3><p>No creator on your roster has a public brand page yet. A brand page goes public when the creator is approved and their profile is live. The pitch builds itself the moment the first one is.</p></div>`;
+  ctrS434().docText = rtPitchText434();
+  return `${head}<div class="ct434-card"><h3>Who is on the page</h3>${rows}<p class="ct434-small" style="margin-top:10px">Combined local reach on this page: <strong>${esc(fmtFull(combined))}</strong> across ${chosen.length} creator${chosen.length === 1 ? "" : "s"}.</p></div>
+  <div class="ct434-card"><h3>The page</h3><div class="ct434-doc">${esc(rtPitchText434()).replace(/\n/g, "<br>")}</div><div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctrCopy434(ctrS434().docText, 'Copied. The pitch page is ready to send.')">Copy the pitch</button></div></div>`;
+}
+function rtPitchToggle434(id) {
+  const picks = rtPitchState434();
+  picks[id] = !picks[id];
+  rtRender434();
+  return false;
+}
+
+// ----- Resource: manager and creator agreement -----
+function rtAgreementText434(f) {
+  const lines = [
+    `MANAGER AND CREATOR AGREEMENT`,
+    ``,
+    `Between: ${f.agency || "[agency or manager name]"} (the Manager)`,
+    `And: ${f.creator || "[creator name]"} (the Creator)`,
+    `Date: ${f.date || ""}`,
+    ``,
+    `WHAT THE MANAGER DOES`,
+    `Pitches the Creator to brands and businesses, negotiates the terms of each deal, and handles the paperwork and the chasing when a payment is late.`,
+    ``,
+    `WHAT THE CREATOR DOES`,
+    `Keeps their profiles current, answers offers in good time, posts what they agreed to post, and labels paid work as the law requires.`,
+    ``,
+    `THE MONEY`,
+    `The Manager's commission is ${f.pct || "[ ]"} percent of each paid booking the Manager brings in, agreed here in writing before any deal.`,
+    `Payment always lands in the Creator's own account, in the Creator's own name. The Manager never holds the Creator's payout identity, payment accounts, or passwords, and never asks to. Commission is settled between the two sides from the Creator's own records and the counted receipts.`,
+    `Deals the Creator brings in themselves are not commissioned unless both sides agree in writing, deal by deal.`,
+    ``,
+    `THE WORK ITSELF`,
+    `The Creator's accounts are the Creator's. The Manager may be given access to run agreed parts of them, and that access can be taken back at any time.`,
+    `Neither side signs the other into anything without the other's written say-so.`,
+    ``,
+    `ENDING IT`,
+    `Either side can end this agreement with 30 days' written notice. Deals already booked still run, and commission on them is still paid. Everything the Creator made stays the Creator's.`,
+    ``,
+    `Signed: ______________________ (Manager)   ______________________ (Creator)`,
+    ``,
+    `This is a general template in plain words, not legal advice. For anything beyond a first deal, have a lawyer look at it first.`,
+  ];
+  return lines.join("\n");
+}
+function rtAgreementHtml434() {
+  const s = ctrS434();
+  const mgr = (state.mgrData && state.mgrData.manager) || {};
+  const f = s.rtAgreement || (s.rtAgreement = { agency: mgr.agencyName || "", creator: "", pct: "", date: new Date().toISOString().slice(0, 10), built: false });
+  const head = `${rt2ResBack434()}<div class="ct434-phead"><h1 class="ct434-title">A manager and creator agreement</h1><p class="ct434-sub">Plain words, labeled a template, not legal advice. Two lines in it are not negotiable in our book: payment lands in the creator's own account, and nobody holds anybody's passwords.</p></div>`;
+  const opts = rtRoster434().map((c) => `<option value="${esc(c.name || "")}" ${f.creator === c.name ? "selected" : ""}>${esc(c.name || "")} (@${esc(c.handle || "")})</option>`).join("");
+  const form = `<div class="ct434-card"><h3>The two sides</h3>
+  <label class="ct434-lab">Manager or agency</label><input id="rt-ag-agency" class="ct434-in" value="${esc(f.agency)}" placeholder="Your agency name">
+  <label class="ct434-lab">Creator</label><select id="rt-ag-creator" class="ct434-in"><option value="">Pick from your roster</option>${opts}</select>
+  <label class="ct434-lab">Your commission, percent of each paid booking you bring in</label><input id="rt-ag-pct" class="ct434-in" type="number" min="0" max="100" value="${esc(f.pct)}" placeholder="20">
+  <div class="ct434-btnrow"><button type="button" class="btn" onclick="return rtAgreementBuild434()">Build the agreement</button></div></div>`;
+  return `${head}${form}${f.built ? ctrDocCard434("Your agreement", "Read it before you send it. Anything in brackets is a blank to fill in.", rtAgreementText434(f)) : ""}`;
+}
+function rtAgreementBuild434() {
+  const s = ctrS434(); const f = s.rtAgreement || (s.rtAgreement = {});
+  const v = (id) => { const e = document.getElementById(id); return e ? e.value.trim() : ""; };
+  f.agency = v("rt-ag-agency"); f.creator = v("rt-ag-creator"); f.pct = v("rt-ag-pct");
+  f.date = f.date || new Date().toISOString().slice(0, 10);
+  f.built = true; rtRender434();
+  return false;
+}
+
+// ----- Resource: payment-chase kit -----
+const RT_CHASE434 = [
+  { day: "Day 1 after the due date", t: "The friendly one", b: "Hi [name], quick one from me. Invoice [number] for [creator]'s post for [business] was due yesterday, at $[amount]. These sometimes sit in the wrong inbox, so I am floating it back to the top. The post is live here: [post link]. Happy to resend the invoice if that helps. Thanks." },
+  { day: "Day 7", t: "The clear one", b: "Hi [name], following up on invoice [number], $[amount], now a week past due. The work is done and live, and [creator] is asking me about it, fairly. Can you confirm the payment date today? If something is blocking it, tell me what, and I will sort my side the same day." },
+  { day: "Day 14 and after", t: "The last one", b: "Hi [name], invoice [number] for $[amount] is two weeks past due, for work that is live and performing. I am pausing new bookings with [business] until this one clears, which I do not want to do, because the campaign worked. Payment this week closes it out cleanly. After that I will have to hand it to collections, and neither of us wants that paperwork." },
+];
+function rtChaseHtml434() {
+  const head = `${rt2ResBack434()}<div class="ct434-phead"><h1 class="ct434-title">The payment-chase kit</h1><p class="ct434-sub">About half of brand payments to creators arrive late (Lumanu's published figure). Chasing is not rude; it is the job. Three messages, in the order to send them.</p></div>`;
+  const cards = RT_CHASE434.map((s, i) => `<div class="ct434-card" style="margin-top:11px"><h3>${esc(s.day)}: ${esc(s.t)}</h3><div class="ct434-doc ct434-docsm">${esc(s.b)}</div><div class="ct434-btnrow"><button type="button" class="btn ghost" onclick="return ctrCopy434(RT_CHASE434[${i}].b, 'Copied. Fill the brackets before you send it.')">Copy this message</button></div></div>`).join("");
+  return `${head}${cards}
+  <div class="ct434-card"><h3>Three rules that make the kit work</h3><p><strong>Chase the invoice, not the person.</strong> Every message names the invoice, the amount, and the live post. Facts, no feelings.</p><p><strong>Payment identity never moves.</strong> The money goes to the creator's own account, in the creator's own name, the way it was set up. If anyone asks to reroute a payment mid-chase, stop and check by phone. That request is the scam, every time.</p><p><strong>Keep the receipts.</strong> The counted receipt from the booking is your proof the work ran. It settles most disputes before they start.</p></div>`;
+}
+
+// ----- Home entry card (manager Home slot) -----
+function rtEntryHtml434() {
+  const totals = rtP434().totals || null;
+  if (!totals) return "";
+  return `<div class="mgrc-card mgrc-tap312" role="button" tabindex="0" onclick="return go('dashboard','RosterTools')" style="margin-top:12px">
+    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Roster Tools</span><span class="mgrc-quiet">${totals.namedAny} of ${totals.withAudit} checked creators getting named &middot; ${totals.fixesOutstanding} fixes open across the roster</span></span><span class="mgrc-chev312 mgrc-chev-static312">&rsaquo;</span></div>
+  </div>`;
+}
+async function mountRtEntry434() {
+  const slot = document.getElementById("rt-entry-slot");
+  if (!slot) return;
+  if (!state.rtTools434) {
+    try { state.rtTools434 = await api("GET", "/me/roster-tools"); } catch (e) { return; }
+  }
+  const s2 = document.getElementById("rt-entry-slot");
+  if (s2) s2.innerHTML = rtEntryHtml434();
+}
+
+
+// ----- Street Team Tools (Build -434): the release checklist,
+// the terms in plain words, and published music-promo
+// benchmarks, inside the Street Team shell. Buyers only: this
+// section rides the music setting, shows no creator counts,
+// and says nothing about how matching works beyond the line
+// the Find screen already uses.
+function sttS434() { if (!state.stt434) state.stt434 = { loaded: false, release: null, planner: null, campaigns: [] }; return state.stt434; }
+async function sttLoad434() {
+  const s = sttS434();
+  if (s.loaded) return;
+  try {
+    const d = await api("GET", "/me/street-tools");
+    s.release = d.release || null; s.planner = d.planner || null; s.campaigns = d.campaigns || [];
+    s.loaded = true;
+    const v = window.__stView || "";
+    if (v.indexOf("tools") === 0) renderMusicDash();
+  } catch (e) { /* the screens show their pre-states */ }
+}
+function sttRelease434() {
+  const s = sttS434();
+  return s.release || { title: "", artist: "", kind: "", trackLink: "", postAsk: "", ticketsNote: "", giveaway: "", budgetCap: "", termsAck: false, releaseDate: "", showDate: "" };
+}
+function sttProgress434() {
+  const r = sttRelease434();
+  const items = [
+    { label: "The track link is in", done: !!(r.trackLink && String(r.trackLink).trim()) },
+    { label: "The post ask is written", done: !!(r.postAsk && String(r.postAsk).trim()) },
+    { label: "Tickets to film, and backstage, decided", done: !!(r.ticketsNote && String(r.ticketsNote).trim()) },
+    { label: "The giveaway pair is decided", done: r.giveaway === "yes" || r.giveaway === "no" },
+    { label: "A per-creator budget is set", done: Number(r.budgetCap) > 0 },
+    { label: "The terms are understood", done: !!r.termsAck },
+  ];
+  return { items, done: items.filter((i) => i.done).length };
+}
+function sttGo434(view) { window.__stView = view; renderMusicDash(); try { window.scrollTo(0, 0); } catch (e) { /* cosmetic */ } return false; }
+function sttShell434(m, title, body) {
+  return `${stStyle()}<div class="st-page">${stHead(m)}<div class="st-sec">${esc(title)}</div><div class="ct434">${body}</div>${stBotBar("x")}</div>`;
+}
+function sttBack434() {
+  return `<div class="ct434-backbar"><button type="button" class="ct434-back" onclick="return sttGo434('tools')">&#8249; Street Team Tools</button></div>`;
+}
+function renderSttScreen434(m, view) {
+  if (view === "tools-ready") return sttShell434(m, "Release readiness", sttBack434() + sttReadyHtml434(m));
+  if (view === "tools-rates") return sttShell434(m, "What creators charge", sttBack434() + sttRatesHtml434());
+  if (view === "tools-play") return sttShell434(m, "Plays that work", sttBack434() + sttPlaysHtml434());
+  if (view === "tools-onepager") return sttShell434(m, "Your release campaign, on one page", sttBack434() + sttOnePagerHtml434(m));
+  if (view === "tools-terms") return sttShell434(m, "Your offer terms, in plain words", sttBack434() + sttTermsHtml434(m));
+  if (view === "tools-planner") return sttShell434(m, "Show-promo planner", sttBack434() + sttPlannerHtml434());
+  if (view === "tools-receipt") return sttShell434(m, "Campaign receipt", sttBack434() + sttReceiptHtml434());
+  if (view === "tools2") return sttShell434(m, "Resources", sttBack434() + stt2IndexHtml434());
+  if (view === "tools2-releasecalc") return sttShell434(m, "Work backwards from release day", stt2ReleaseCalcHtml434());
+  if (view === "tools2-deal") return sttShell434(m, "The show deal worksheet", stt2DealHtml434());
+  if (view === "tools2-rights") return sttShell434(m, "Neighboring rights: who pays you", stt2RightsHtml434());
+  if (view === "tools2-sync") return sttShell434(m, "Sync readiness", stt2SyncHtml434());
+  if (view === "tools2-distributors") return sttShell434(m, "Distributors, side by side", stt2DistributorsHtml434());
+  return sttShell434(m, "Street Team Tools", sttHomeHtml434(m));
+}
+function sttHomeHtml434(m) {
+  const pr = sttProgress434();
+  const rows = [
+    ["tools-ready", "Release readiness", `Your checklist is ${pr.done} of ${pr.items.length}. Track link, the ask, the tickets, the giveaway, the budget, the terms.`],
+    ["tools-rates", "What creators charge", "Published figures with the sources named, and the two adders."],
+    ["tools-play", "Plays that work", "Three short guides: the giveaway pair, filming the show, and what a comp really is."],
+    ["tools-onepager", "Your release campaign, on one page", "Built from your checklist answers. Send it to anyone on the team."],
+    ["tools-terms", "Your offer terms, in plain words", "One block. Copy it into any email or deck."],
+    ["tools-planner", "Show-promo planner", "Your dates, worked backwards. What goes out, and when."],
+    ["tools-receipt", "Campaign receipt", "Your campaigns and their counted reports."],
+    ["tools2", "Resources", "Release timing, show deals, rights and sync, grouped by job. One tap each."],
+  ];
+  return `<div class="ct434-card"><h3>Street Team Tools</h3><p>Everything around the campaign, in one place: getting a release ready, knowing what things cost, and the paperwork in plain words.</p>
+  <div class="ct434-big">${pr.done} of ${pr.items.length}</div><div class="ct434-biglab">Release checklist done</div><div class="ct434-progress"><i style="width:${Math.round((pr.done / pr.items.length) * 100)}%"></i></div></div>` +
+  rows.map((r) => `<div class="ct434-card" style="margin-top:11px"><button type="button" class="ct434-play" onclick="return sttGo434('${r[0]}')"><span class="ct434-playtx"><strong>${esc(r[1])}</strong><span>${esc(r[2])}</span></span><span class="ct434-arr">&rsaquo;</span></button></div>`).join("");
+}
+
+// ----- Release readiness checklist -----
+function sttReadyHtml434(m) {
+  const r = sttRelease434();
+  const pr = sttProgress434();
+  return `<div class="ct434-card"><div class="ct434-big">${pr.done} of ${pr.items.length}</div><div class="ct434-biglab">Ready</div><div class="ct434-progress"><i style="width:${Math.round((pr.done / pr.items.length) * 100)}%"></i></div>
+  <p style="margin-top:12px">Six things, and every one of them is something a campaign actually asks for. Fill them in once and they stay saved here, and they build your one-pager for you.</p></div>
+  <div class="ct434-card"><h3>The release</h3>
+  <label class="ct434-lab">Project or show title</label><input id="stt-r-title" class="ct434-in" value="${esc(r.title || "")}" placeholder="Neon Weather">
+  <label class="ct434-lab">Artist</label><input id="stt-r-artist" class="ct434-in" value="${esc(r.artist || m.displayName || "")}">
+  <label class="ct434-lab">This push is for</label><select id="stt-r-kind" class="ct434-in"><option value="">Pick one</option><option value="release" ${r.kind === "release" ? "selected" : ""}>A release</option><option value="show" ${r.kind === "show" ? "selected" : ""}>A show</option><option value="both" ${r.kind === "both" ? "selected" : ""}>A release and a show</option></select>
+  <label class="ct434-lab">Release date</label><input id="stt-r-rdate" class="ct434-in" type="date" value="${esc(r.releaseDate || "")}">
+  <label class="ct434-lab">Show date, if there is one</label><input id="stt-r-sdate" class="ct434-in" type="date" value="${esc(r.showDate || "")}"></div>
+  <div class="ct434-card"><h3>The six things</h3>
+  <label class="ct434-lab">1. The track link. The one link a creator needs to hear it and use the sound.</label><input id="stt-r-track" class="ct434-in" value="${esc(r.trackLink || "")}" placeholder="TikTok sound link or smart link">
+  <label class="ct434-lab">2. The post ask. One sentence: what should the post do?</label><input id="stt-r-ask" class="ct434-in" value="${esc(r.postAsk || "")}" placeholder="First listen and an honest reaction, your words, your style">
+  <label class="ct434-lab">3. Tickets to film, and backstage. Who gets in, to film what, where?</label><input id="stt-r-tickets" class="ct434-in" value="${esc(r.ticketsNote || "")}" placeholder="Two tickets each, film from the pit, backstage after for one photo">
+  <label class="ct434-lab">4. A pair to give away?</label><select id="stt-r-give" class="ct434-in"><option value="">Not decided</option><option value="yes" ${r.giveaway === "yes" ? "selected" : ""}>Yes, one pair per creator to give away</option><option value="no" ${r.giveaway === "no" ? "selected" : ""}>No giveaway this time</option></select>
+  <label class="ct434-lab">5. Per-creator budget cap, in dollars. Paid posts run at each creator's own rate, up to this.</label><input id="stt-r-budget" class="ct434-in" type="number" min="0" value="${esc(r.budgetCap || "")}" placeholder="300">
+  <div class="ct434-checkrow"><span class="ct434-checktx"><strong>6. The terms are understood.</strong> Paid means the rate plus one 90-day license. Comped means the experience itself, shared natively, with no reuse rights. Creators keep 97 percent of paid bookings.</span><input type="checkbox" id="stt-r-terms" ${r.termsAck ? "checked" : ""}></div>
+  <div class="ct434-btnrow"><button type="button" class="btn" onclick="return sttReadySave434()">Save the checklist</button></div><div id="stt-ready-note"></div></div>`;
+}
+async function sttReadySave434() {
+  const v = (id) => { const e = document.getElementById(id); return e ? e.value.trim() : ""; };
+  const release = {
+    title: v("stt-r-title"), artist: v("stt-r-artist"), kind: v("stt-r-kind"),
+    trackLink: v("stt-r-track"), postAsk: v("stt-r-ask"), ticketsNote: v("stt-r-tickets"),
+    giveaway: v("stt-r-give"), budgetCap: v("stt-r-budget") === "" ? null : Number(v("stt-r-budget")),
+    termsAck: !!(document.getElementById("stt-r-terms") || {}).checked,
+    releaseDate: v("stt-r-rdate"), showDate: v("stt-r-sdate"),
+  };
+  try {
+    const out = await api("POST", "/me/street-tools/release", release);
+    const s = sttS434();
+    if (out && out.release) { s.release = out.release; s.planner = { releaseDate: out.release.releaseDate || "", showDate: out.release.showDate || "" }; }
+    s.loaded = true;
+    showToast("Checklist saved.");
+    renderMusicDash();
+  } catch (e) { showToast((e && e.message) || "That did not save."); }
+  return false;
+}
+
+// ----- What creators charge (music) + published benchmarks -----
+function sttRatesHtml434() {
+  return `<div class="ct434-card"><h3>What a music post costs</h3>
+  <p>You pay each creator's own rate, the one on their profile. Published guides put a local music post's starting point around $150 for a TikTok video, $100 to $250 for an Instagram post, and $150 to $250 for a UGC video you post yourself. In the Collabstr 2026 report (21,000+ brand deals), nearly 80 percent of creator engagements cost under $300.</p>
+  <p><strong>Usage</strong> past the first 90 days adds roughly 25 to 100 percent. <strong>Exclusivity</strong> adds roughly 30 to 50 percent. On Magpie, a paid booking already includes the 90-day license, in writing.</p>
+  <p class="ct434-small">Published figures, named as published. Not Magpie booking data, and not a promise of any one creator's rate.</p></div>
+  <div class="ct434-card"><h3>Where fans actually come from</h3>
+  <div class="ct434-point"><strong>67 percent</strong> of artists name social video as their biggest source of new fans. Playlists: <strong>1 percent</strong>. Ditto's 2026 artist survey, published figures.</div>
+  <div class="ct434-point">That is the whole case for this section: the post is the promo. Budget for the post first, and let everything else be the bonus.</div></div>`;
+}
+
+// ----- Plays -----
+function sttPlaysHtml434() {
+  const play = (title, lede, steps) => `<div class="ct434-card" style="margin-top:11px"><h3>${esc(title)}</h3><p>${esc(lede)}</p>${steps.map((s, i) => `<div class="ct434-fix"><span class="ct434-fixnum">${i + 1}.</span><div class="ct434-fixbody"><strong>${esc(s[0])}</strong><p>${esc(s[1])}</p></div></div>`).join("")}</div>`;
+  return play("A pair to give away", "One pair of tickets, given away in the creator's post, does two jobs: it gives their followers a reason to act today, and it gives the creator a post they would make anyway. It costs you two seats you had not sold yet.", [
+    ["Put the pair in the offer, in writing.", "One pair per creator, their name on the list, a deadline for the winner. Vague giveaways die in the comments."],
+    ["Let the creator pick the winner their way.", "A comment, a share, a tag. Their audience trusts their mechanic, not yours."],
+    ["Count it on their link.", "Entries and clicks land on the creator's own tracked link, and they show in the campaign report under their name."],
+  ]) + play("Film the show, not the flyer", "A poster screenshot converts nobody. Thirty seconds of the room, the sound, and the crowd going up is the ad, and only a creator inside the room can make it.", [
+    ["Tickets to film are the offer.", "Two tickets, permission to film from a good spot, and one backstage moment if you can give it. That is the whole comp, and it is a good one."],
+    ["Brief the three shots.", "The room filling, the first chorus, the crowd at the end. Everything else is their style, which is why you picked them."],
+    ["Post window: that night and the next morning.", "Show content has a half-life of about a day. Agree the window in the offer, not in a panic at midnight."],
+  ]) + play("Native share, in plain words", "A comped ticket is not a free post. Here is what each side actually gives, said the way we say it everywhere on Magpie.", [
+    ["What you give.", "The experience: the tickets, the access, the moment. At face value, it is a real cost to you and a real gift to them."],
+    ["What they give.", "A post in their own voice, on their own page, shared natively. Not an ad read, not your caption pasted in."],
+    ["What nobody gives.", "No reuse rights ride along with a comp. If you want the post in your ads, that is a paid booking with the 90-day license, priced up front."],
+  ]);
+}
+
+// ----- One-pager -----
+function sttOnePagerText434(m) {
+  const r = sttRelease434();
+  const lines = [
+    `${r.title || "Release campaign"} &middot; ${r.artist || m.displayName || ""}`.replace(/&middot;/g, "-"),
+    ``,
+    `THE MOMENT`,
+    `${r.kind === "show" ? "A show" : r.kind === "both" ? "A release and a show" : "A release"}${r.releaseDate ? ` &middot; release ${r.releaseDate}` : ""}${r.showDate ? ` &middot; show ${r.showDate}` : ""}`.replace(/&middot;/g, "-"),
+    r.trackLink ? `Hear it: ${r.trackLink}` : null,
+    ``,
+    `WHAT WE ARE ASKING CREATORS TO POST`,
+    r.postAsk || "First listen and an honest reaction, in their own words and style.",
+    ``,
+    `WHAT CREATORS GET`,
+    r.ticketsNote ? `In the room: ${r.ticketsNote}` : "Tickets and access, set per creator in the offer.",
+    r.giveaway === "yes" ? "A pair of tickets each to give away to their followers." : r.giveaway === "no" ? "No giveaway this time." : "Giveaway: to be decided.",
+    Number(r.budgetCap) > 0 ? `Paid posts at each creator's own rate, up to $${r.budgetCap} per creator.` : "Paid posts at each creator's own rate.",
+    ``,
+    `THE TERMS, PLAINLY`,
+    "Creators keep 97 percent of paid bookings. A paid booking includes one 90-day license to reuse the post. A comped offer is the experience itself, shared natively, with no reuse rights. The first campaign on Magpie is free; you still pay or comp the creator.",
+  ].filter((x) => x !== null);
+  return lines.join("\n");
+}
+function sttOnePagerHtml434(m) {
+  const r = sttRelease434();
+  if (!r.title && !r.trackLink) {
+    return `<div class="ct434-card"><h3>Nothing to print yet</h3><p>The one-pager builds itself from your release checklist: the title, the track link, the ask, the dates. Fill the checklist in and this page is written.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return sttGo434('tools-ready')">Open the checklist</button></div></div>`;
+  }
+  ctrS434().docText = sttOnePagerText434(m);
+  return `<div class="ct434-card"><h3>Your release campaign, on one page</h3><div class="ct434-doc">${esc(sttOnePagerText434(m)).replace(/\n/g, "<br>")}</div><div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctrCopy434(ctrS434().docText, 'Copied. The one-pager is ready to send.')">Copy the one-pager</button></div></div>`;
+}
+
+// ----- Terms, copy-paste -----
+function sttTermsText434(m) {
+  const r = sttRelease434();
+  return [
+    `THE TERMS, IN PLAIN WORDS &middot; ${r.artist || m.displayName || ""}`.replace(/&middot;/g, "-"),
+    ``,
+    `Paid booking: you pay the creator's own rate. The creator keeps 97 percent of it. The booking includes one 90-day license: for 90 days from the post, you can reuse the post in your ads and on your pages. After 90 days, reuse stops unless you extend it with the creator.`,
+    `Comped offer: the creator gets the experience itself (tickets, access, the moment) and posts about it in their own voice, on their own page. No reuse rights come with a comp.`,
+    `The post stays live on the creator's page. Payment lands within 48 hours after the booking is complete.`,
+    `Your first campaign on Magpie is free. You still pay or comp the creator; free means the platform takes nothing on that one.`,
+  ].join("\n");
+}
+function sttTermsHtml434(m) {
+  ctrS434().docText = sttTermsText434(m);
+  return `<div class="ct434-card"><h3>One block, ready to paste</h3><p>Into an email, a deck, or a message to your team. It says the whole deal and nothing it does not.</p><div class="ct434-doc">${esc(sttTermsText434(m)).replace(/\n/g, "<br>")}</div><div class="ct434-btnrow"><button type="button" class="btn" onclick="return ctrCopy434(ctrS434().docText, 'Copied. Paste it wherever the deal gets discussed.')">Copy the terms</button></div></div>`;
+}
+
+// ----- Show-promo planner -----
+function sttPlannerRows434() {
+  const r = sttRelease434();
+  const rows = [];
+  const fmt = (dt) => dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  const parse = (s) => { const d = new Date(String(s || "") + "T12:00:00Z"); return Number.isNaN(d.getTime()) ? null : d; };
+  const add = (base, days, what) => { if (!base) return; const d = new Date(base.getTime() + days * 86400000); rows.push({ date: d, when: fmt(d), what }); };
+  const rel = parse(r.releaseDate), show = parse(r.showDate);
+  if (rel) {
+    add(rel, -21, "Book your creators. Offers out, with the track link and the ask. Three weeks is the honest lead time for a creator to plan a post around a release.");
+    add(rel, -14, "First-listen posts. Creators hear it early and post reactions. Their words, embargoed links only.");
+    add(rel, -7, "Sound-push posts. Short clips on the sound, pointing at the release date.");
+    add(rel, 0, "Release day. Your post, their posts, the smart link everywhere. Reply to comments in the first hours.");
+    add(rel, 7, "One week on: the best-performing post gets the show push, if there is a show.");
+  }
+  if (show) {
+    add(show, -14, "Ticket push. Creator posts with their own ticket links. Clicks land in the report under their names.");
+    add(show, -7, "The giveaway closes. Winners picked, names on the list, creators post the winners.");
+    add(show, 0, "Show night. Creators film the room, not the flyer. Three shots: the room filling, the first chorus, the crowd at the end.");
+    add(show, 2, "Recap posts. The best footage, cut short, while the night is still fresh.");
+  }
+  rows.sort((a, b) => a.date - b.date);
+  return rows;
+}
+function sttPlannerHtml434() {
+  const rows = sttPlannerRows434();
+  if (!rows.length) {
+    return `<div class="ct434-card"><h3>No dates yet</h3><p>The planner works backwards from your release date and your show date. Add them on the checklist and the whole run of posts lays itself out, dated.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return sttGo434('tools-ready')">Add the dates</button></div></div>`;
+  }
+  return `<div class="ct434-card"><h3>Worked backwards from your dates</h3><p>Lead times here are rules of thumb from how campaigns actually run, not promises. Adjust the dates and the plan re-lays itself.</p>${rows.map((x) => `<div class="ct434-check"><span class="ct434-chip">${esc(x.when)}</span><div class="ct434-checkbody"><p>${esc(x.what)}</p></div></div>`).join("")}</div>`;
+}
+
+// ----- Campaign receipt -----
+function sttReceiptHtml434() {
+  const s = sttS434();
+  if (!s.campaigns.length) {
+    return `<div class="ct434-card"><h3>No campaigns yet</h3><p>When a campaign runs, its receipt lands here: the posts, the clicks, and the sales on each creator's own link, counted by Magpie. Nothing is estimated, and nothing lands here early.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return stGo('create')">Start a campaign</button></div></div>`;
+  }
+  const rows = s.campaigns.map((o) => `<button type="button" class="ct434-play" onclick="return stOpenReport('${o.id}')"><span class="ct434-playtx"><strong>${esc(o.title || "")}</strong><span>${esc(o.status || "")}${o.use ? ` &middot; ${esc(o.use)}` : ""}${o.artistName ? ` &middot; ${esc(o.artistName)}` : ""}</span></span><span class="ct434-arr">&rsaquo;</span></button>`).join("");
+  return `<div class="ct434-card"><h3>Your campaigns</h3><p>Tap one for its counted report: posts live, views, clicks, and what it cost, all read from the campaign itself.</p>${rows}</div>`;
+}
+
+// ----- Home entry card (music home slot) -----
+async function sttMountEntry434() {
+  const slot = document.getElementById("stt-entry-slot");
+  if (!slot) return;
+  await sttLoad434();
+  const s2 = document.getElementById("stt-entry-slot");
+  if (!s2) return;
+  const pr = sttProgress434();
+  s2.innerHTML = `<div class="st-sec">Street Team Tools</div><div class="st-card"><div class="cn" style="font-weight:800">Your release checklist is ${pr.done} of ${pr.items.length}</div><p class="st-note" style="margin-top:4px">The checklist, the terms in plain words, what creators charge, and your campaign paperwork, in one place.</p><button type="button" class="st-btn" onclick="return stGo('tools')">Open Street Team Tools</button></div>`;
+}
+
+
 function notifPageHtml383() {
   return `<div class="ntf-head383"><h2>Notifications</h2><button type="button" class="ntf-markall383" onclick="return ntfMarkAllRead383()">Mark all read</button></div>
   <div id="ntf-list383"><div class="sig-load-row">${sigAvatarHtml("think")}</div>${skelHtml("Loading your notifications...", 2)}</div>`;
@@ -29965,10 +32926,12 @@ async function loadBusinessHome() {
       (d.plan || bz.scope === "national") ? { label: "Wallet", sub: `$${fmtPrice(credit137)} founding credit left`, value: plan137.name || bz.planName || "Plan", tab: "Plan" } : { label: "Wallet", sub: bz.freeCampaignEntitlement && bz.freeCampaignEntitlement.state === "used" ? "Free campaign used. Pick a plan to keep going" : "No plan yet. Your first campaign is free", value: "No plan yet", tab: "Plan" },
     ])}
     ${nextSteps137Html(nq3, caughtLinks)}
+    <div id="bt-entry-slot" class="ct434"></div>
     ${streetBundleBizCard332(d.streetBundle)}
     ${d.setupChecklist && !d.setupChecklist.allDone ? setupChecklistHtml(d.setupChecklist) : ""}
     </div>`;
     wireSigQueue(el, nq3, caughtLinks);
+    mountBtEntry434();
     loadSigTopNudges();
     loadPromptSlot();
     ob342MaybeWelcome(d.onboarding);
@@ -38098,7 +41061,7 @@ function adminAuditLeadsHtml316(d) {
   if (!leads.length) {
     return head + `<div class="panel" style="margin-top:6px"><strong>Everyone who got an audit has signed up.</strong><p class="small muted" style="margin:4px 0 0">New audit requests land here until they join.</p></div>`;
   }
-  const cards = leads.map((L) => {
+  const cardFor = (L) => {
     const days = typeof L.daysSince === "number" ? (L.daysSince === 0 ? "today" : L.daysSince === 1 ? "1 day ago" : `${L.daysSince} days ago`) : "";
     const statusWord = L.status === "ready" ? `<span class="ah316-status ready">Report delivered</span>` : `<span class="ah316-status">Report building</span>`;
     return `<div class="ah316-card">
@@ -38112,8 +41075,23 @@ function adminAuditLeadsHtml316(d) {
         ${L.readyAt ? `<div class="ah316-line muted">Report delivered ${esc(auditLeadWhen316(L.readyAt))}</div>` : ""}
       </div>
     </div>`;
+  };
+  // Lane grouping (spec section F, 2026-12-17): the form's
+  // "Which best describes you?" answer groups the list, so a
+  // manager or a music lead is never worked as a creator lead.
+  // Records from before the question existed sit in their own
+  // group at the end. Groups with no leads do not render.
+  const LANE_GROUPS_316 = [
+    ["creator", "Creators"], ["business", "Businesses"],
+    ["manager", "Managers and agents"], ["music", "Music"],
+    ["", "No lane given"],
+  ];
+  const grouped = LANE_GROUPS_316.map(([lane, label]) => {
+    const inLane = leads.filter((L) => (L.lane || "") === lane);
+    if (!inLane.length) return "";
+    return `<div class="ah288-section" style="margin-top:14px"><h4 class="ah288-h" style="font-size:16px">${esc(label)} <span class="muted" style="font-weight:600">(${inLane.length})</span></h4><div class="ah316-grid">${inLane.map(cardFor).join("")}</div></div>`;
   }).join("");
-  return head + `<div class="ah316-grid">${cards}</div>` + asOfLine212(d && d.asOf);
+  return head + grouped + asOfLine212(d && d.asOf);
 }
 function auditLeadToggle316(btn) {
   const card = btn.closest(".ah316-card");
@@ -39170,15 +42148,31 @@ async function loadAdminAutomations138() {
       ${e.state === "on" || e.state === "off" || e.state === "recipient" ? `<label class="tgl-row a138-tgl a307-tgl"><input type="checkbox" class="sw" ${e.state === "off" ? "" : "checked"} ${auto.canManage ? "" : "disabled"} onchange="return a138AutoToggle('${e.id}', this.checked)"><span>${e.state === "off" ? "Off" : "On"}</span></label>` : `<span class="a307-always">Always on</span>`}
       <button type="button" class="btn small-btn ghost" onclick="return a138AutoOpen('${e.id}')">Open</button></div>
     </article>`).join("")}</div></section>`).join("");
+    const critAlert = auto.criticalEmailAlert || { count: 0, failures: [] };
+    const critHtml = critAlert.count ? `<div class="panel a138-critfail"><h4 style="margin:0 0 6px">Critical email failures: ${critAlert.count} unresolved</h4><p class="small muted" style="margin:0 0 4px">Account-critical emails (approvals, password resets, sign-in links, welcomes) that did not go out and have not been repaired by a later send. Resend re-issues a fresh email with a fresh link; it never replays the lost one.</p>${(critAlert.failures || []).map((f) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(f.kind)}</strong><span class="small muted">to ${esc(f.domain || "unknown domain")} · ${a138When(f.ts)}${f.reason ? ` · ${esc(f.reason)}` : ""}${f.attempts ? ` · ${f.attempts} attempts` : ""}</span></div><div class="a138-row-side">${f.resendable ? `<button type="button" class="btn small-btn" onclick="return a138EmailResend('${esc(f.kind)}', '${esc(f.userId)}')">Resend</button>` : `<span class="small muted">No one-tap resend for this kind</span>`}</div></div>`).join("")}</div>` : "";
     el.innerHTML = `<h3>Automations & connections</h3>
     <p class="a307-intro">Every email and text Magpie sends on its own. Account-critical mail always stays on.</p>
     <p class="a307-checked small muted">Last checked ${a138When(auto.generatedAt)}</p>
+    ${critHtml}
     <div id="a138-auto-detail"></div>
     ${groupsHtml}
     <section class="a307-connections"><h3 class="a138-h a307-group-h">Connections</h3><div class="a307-conn-list">${connHtml}</div></section>`;
     el.querySelectorAll(".a308-master-sw").forEach((inp) => { if (inp.dataset.masterState === "mixed") inp.indeterminate = true; });
     if (a138.autoEntry) a138AutoOpen(a138.autoEntry);
   } catch (e) { a138Err(el, e); }
+}
+// Email-fix build, fix 3: one-tap resend behind each unresolved
+// critical failure in the banner above. The server re-issues a
+// fresh email (fresh link) or re-queues the approval fan-out;
+// the toast says which happened and whether it went out.
+async function a138EmailResend(kind, userId) {
+  try {
+    const r = await api("POST", "/admin/email-health/resend", { kind, userId });
+    if (r.queued !== undefined) showToast(r.note || (r.queued ? "Queued." : "Already delivered."));
+    else showToast(r.emailSent ? `Resent: the ${kind} email went out.` : `Resend attempted, but the email did not go out (${r.emailReason || "unknown"}).`);
+    loadAdminAutomations138();
+  } catch (e) { alert(e.message); }
+  return false;
 }
 async function a138ConnNote(id) {
   const text = prompt("Dated note for this connection (leave empty to clear):", "");
@@ -41634,11 +44628,22 @@ async function adminDeckDecide(userId, decision) {
   }
   document.querySelectorAll(".admin-deck-btn").forEach((b) => { b.disabled = true; });
   try {
-    await api("POST", "/admin/review", { userId, decision, ...(reason ? { reason } : {}) });
+    const r = await api("POST", "/admin/review", { userId, decision, ...(reason ? { reason } : {}) });
     adminDeckSession.decided += 1;
     if (decision === "approve") adminDeckSession.approved += 1; else adminDeckSession.rejected += 1;
-    adminDeckNote = decision === "approve" ? `Approved ${label}.` : `Rejected ${label}.`;
-    adminDeckNoteBad = false;
+    // Email-fix build, fix 2a: the deck note carries the email
+    // outcome the API returned — queued, re-send queued, or
+    // suppressed for approvals; sent / not sent for rejections.
+    if (decision === "approve" && r.approvalEmail && r.approvalEmail.note) {
+      adminDeckNote = `Approved ${label}. ${r.approvalEmail.note}`;
+      adminDeckNoteBad = r.approvalEmail.action === "suppressed";
+    } else if (decision === "reject" && r.emailOutcome) {
+      adminDeckNote = r.emailOutcome.sent ? `Rejected ${label}. The rejection email was sent.` : `Rejected ${label}. The rejection email did NOT go out (${r.emailOutcome.reason || "unknown"}).`;
+      adminDeckNoteBad = !r.emailOutcome.sent;
+    } else {
+      adminDeckNote = decision === "approve" ? `Approved ${label}.` : `Rejected ${label}.`;
+      adminDeckNoteBad = false;
+    }
     adminDeckNoteRole = src ? src.role : "";
   } catch (e) {
     // The server's own refusal (the under-500 answer lands
@@ -41686,8 +44691,8 @@ function adminUserCardHtml(u) {
 
 async function adminCardApprove(userId) {
   try {
-    await api("POST", "/admin/review", { userId, decision: "approve" });
-    showToast("Approved.");
+    const r = await api("POST", "/admin/review", { userId, decision: "approve" });
+    showToast(r.approvalEmail && r.approvalEmail.note ? `Approved. ${r.approvalEmail.note}` : "Approved.");
     loadApplications();
   } catch (e) { alert(e.message); }
 }
@@ -41707,8 +44712,8 @@ async function adminCardConfirmReject(userId) {
   const reason = sel ? sel.value : "";
   if (!(await adminConfirmReject(userId, reason))) return;
   try {
-    await api("POST", "/admin/review", { userId, decision: "reject", ...(reason ? { reason } : {}) });
-    showToast("Rejected.");
+    const r = await api("POST", "/admin/review", { userId, decision: "reject", ...(reason ? { reason } : {}) });
+    showToast(r.emailOutcome ? (r.emailOutcome.sent ? "Rejected. The rejection email was sent." : `Rejected. The rejection email did NOT go out (${r.emailOutcome.reason || "unknown"}).`) : "Rejected.");
     loadApplications();
   } catch (e) { alert(e.message); }
 }
@@ -41807,8 +44812,14 @@ function adminQueueRealCount368(data, role) {
 
 async function reviewMgrApp380(id, decision) {
   try {
-    await api("POST", `/admin/manager-applications/${id}/review`, { decision });
-    showToast(decision === "approve" ? "Manager account created. The set-password email is on its way to them." : "Manager application rejected. They have been emailed.");
+    const r = await api("POST", `/admin/manager-applications/${id}/review`, { decision });
+    // Email-fix build, fix 2a: the toast reports the email's
+    // actual outcome from the response, never an assumed one.
+    if (decision === "approve") {
+      showToast(r.emailSent === false ? `Manager account created, but the set-password email did NOT go out (${r.emailReason || "unknown"}). Send them a sign-in link from Find a user.` : "Manager account created. The set-password email was sent to them.");
+    } else {
+      showToast(r.emailSent === false ? "Manager application rejected, but the rejection email did not go out." : "Manager application rejected. They have been emailed.");
+    }
     loadApplications();
   } catch (e) { showToast(e.message); }
   return false;
@@ -42196,6 +45207,7 @@ async function adminAppApproveSelected243(role) {
   let approvedTotal = 0;
   const heldNames = [];
   let skippedTotal = 0;
+  let emailSuppressedTotal = 0;
   try {
     for (let at = 0; at < ids.length; at += 10) {
       const chunkIds = ids.slice(at, at + 10);
@@ -42205,6 +45217,7 @@ async function adminAppApproveSelected243(role) {
       for (const r of (res.results || [])) {
         if (r.outcome === "held") heldNames.push(nameOf(r.userId));
         if (r.outcome === "skipped") skippedTotal += 1;
+        if (r.outcome === "approved" && r.approvalEmail && r.approvalEmail.action === "suppressed") emailSuppressedTotal += 1;
         if (r.outcome === "approved") adminAppSel243[role].delete(r.userId);
       }
       adminDeckSession.decided += res.approved || 0;
@@ -42212,6 +45225,7 @@ async function adminAppApproveSelected243(role) {
     }
     let note = `Approved ${approvedTotal} of ${ids.length}.`;
     if (heldNames.length) note += ` Held under the 500 minimum: ${heldNames.join(", ")}.`;
+    if (emailSuppressedTotal) note += ` ${emailSuppressedTotal} approval email${emailSuppressedTotal === 1 ? " was" : "s were"} not re-sent (one was already sent for ${emailSuppressedTotal === 1 ? "that record" : "those records"}).`;
     if (skippedTotal) note += ` ${skippedTotal} could not be approved and ${skippedTotal === 1 ? "was" : "were"} skipped.`;
     adminAppBulkNote243[role] = note;
     adminAppBulkNoteBad243[role] = approvedTotal !== ids.length;
@@ -42523,8 +45537,13 @@ async function reviewApp(userId, decision) {
   const row = btn ? btn.closest("tr, .app-row, .panel, div") : null;
   if (btn) { btn.disabled = true; btn.textContent = decision === "approve" ? "Approving…" : "Working…"; }
   try {
-    await api("POST", "/admin/review", { userId, decision });
-    showToast(decision === "approve" ? "Approved. The list is refreshing." : "Done. The list is refreshing.");
+    const r = await api("POST", "/admin/review", { userId, decision });
+    // Email-fix build, fix 2a: surface the email outcome the API
+    // returns (the approval email's queue state, or the rejection
+    // email's sent/failed) instead of a bare "Approved."
+    if (decision === "approve" && r.approvalEmail && r.approvalEmail.note) showToast(`Approved. ${r.approvalEmail.note}`);
+    else if (decision === "reject" && r.emailOutcome) showToast(r.emailOutcome.sent ? "Rejected. The rejection email was sent." : `Rejected. The rejection email did NOT go out (${r.emailOutcome.reason || "unknown"}).`);
+    else showToast(decision === "approve" ? "Approved. The list is refreshing." : "Done. The list is refreshing.");
     reviewBusy138.delete(userId);
     loadApplications();
   } catch (err) {
@@ -42653,7 +45672,8 @@ async function confirmRejectApp(userId) {
   const reason = sel ? sel.value : "";
   if (!(await adminConfirmReject(userId, reason))) return;
   try {
-    await api("POST", "/admin/review", { userId, decision: "reject", ...(reason ? { reason } : {}) });
+    const r = await api("POST", "/admin/review", { userId, decision: "reject", ...(reason ? { reason } : {}) });
+    if (r.emailOutcome) showToast(r.emailOutcome.sent ? "Rejected. The rejection email was sent." : `Rejected. The rejection email did NOT go out (${r.emailOutcome.reason || "unknown"}).`);
     loadApplications();
   } catch (err) { alert(err.message); }
 }
@@ -43802,63 +46822,113 @@ function cmEnsureLeaflet() {
   });
   return cmLeafletPromise;
 }
+// Build -434 (Jeff, 2026-12-16): the Creators | Total
+// followers toggle from the standalone shareable map (Dec
+// 13), ported into the admin map. Followers mode re-sizes
+// each city circle by that city's follower sum, labels
+// switch to compact follower numbers, the ranked list
+// re-sorts by followers, popups carry the follower total
+// in BOTH modes, and the headline band leads with total
+// followers. Same payload, same population — the toggle
+// only re-paints from the cached aggregate, no refetch.
+let cmMode434 = "creators";
+let cmData364 = null;
+function cmSetMode434(mode) {
+  cmMode434 = mode === "followers" ? "followers" : "creators";
+  if (cmData364) cmPaint364();
+  return false;
+}
+async function cmPaint364() {
+  const host = document.getElementById("ast-map");
+  if (!host || !cmData364) return;
+  const d = cmData364;
+  const followersMode = cmMode434 === "followers";
+  const t = (d && d.totals) || {};
+  const cities = (d && d.cities) || [];
+  const placed = cities.filter((c) => typeof c.lat === "number" && typeof c.lng === "number");
+  const hasUnplaced = cities.some((c) => typeof c.lat !== "number" || typeof c.lng !== "number");
+  const seq = ++cmRenderSeq;
+  const mapId = "cm364-map-" + seq;
+  const ranked = followersMode
+    ? cities.slice().sort((a, b) => ((b.followers || 0) - (a.followers || 0)) || ((b.total || 0) - (a.total || 0)) || String(a.city).localeCompare(String(b.city)))
+    : cities;
+  const band = followersMode ? `
+      ${astDataCell(fmtCompact288(t.followers || 0), "Total followers")}
+      ${astDataCell(astFull(t.total || 0), "Creators")}
+      ${astDataCell(astFull(t.approved || 0), "Approved")}
+      ${astDataCell(astFull(t.cities || 0), "Cities")}
+      ${astDataCell(astFull(t.countries || 0), "Countries")}` : `
+      ${astDataCell(astFull(t.total || 0), "Creators")}
+      ${astDataCell(astFull(t.approved || 0), "Approved")}
+      ${astDataCell(astFull(t.pending || 0), "Pending")}
+      ${astDataCell(astFull(t.cities || 0), "Cities")}
+      ${astDataCell(astFull(t.countries || 0), "Countries")}`;
+  host.innerHTML = `
+  ${asOfLine212(d && d.asOf)}
+  <div class="panel" style="margin-top:10px">
+    <h3 style="margin:0 0 4px">Creators by city</h3>
+    <p class="muted small" style="margin:0 0 10px">Every creator on the map, counted live from the platform. Approvals move the split here as they land.</p>
+    <div class="stat-band">${band}
+    </div>
+    <div class="cm434-seg" role="group" aria-label="Map shows">
+      <button type="button" class="cm434-segbtn${followersMode ? "" : " on"}" onclick="return cmSetMode434('creators')">Creators</button><button type="button" class="cm434-segbtn${followersMode ? " on" : ""}" onclick="return cmSetMode434('followers')">Total followers</button>
+    </div>
+    <div id="${mapId}" class="cm364-map" style="margin-top:12px"></div>
+    <p class="small muted" id="cm364-map-note" style="margin:8px 0 0">Loading the map...</p>
+  </div>
+  <div class="panel" style="margin-top:14px">
+    <h3 style="margin:0 0 8px">${followersMode ? "Every city, ranked by followers" : "Every city, ranked"}</h3>
+    ${ranked.length ? `<div class="table-wrap ct199"><table>
+      <tr><th>Rank</th><th>City</th><th>Country</th>${followersMode ? "<th>Followers</th>" : ""}<th>Creators</th><th>Approved</th><th>Pending</th></tr>
+      ${ranked.map((c, i) => `<tr><td>${i + 1}</td><td><strong>${esc(c.city)}</strong></td><td data-label="Country">${esc(c.country || "")}</td>${followersMode ? `<td data-label="Followers">${astFull(c.followers || 0)}</td>` : ""}<td data-label="Creators">${astFull(c.total || 0)}</td><td data-label="Approved">${astFull(c.approved || 0)}</td><td data-label="Pending">${astFull(c.pending || 0)}</td></tr>`).join("")}
+    </table></div>` : `<p class="small muted" style="margin:0">No creators yet.</p>`}
+    <p class="small muted" style="margin:10px 0 0">Real people only: approved and waiting creators. Test and fixture records are not counted.${hasUnplaced ? " Cities without a map point yet are listed here with their counts." : ""}</p>
+  </div>`;
+  const note = document.getElementById("cm364-map-note");
+  const ok = await cmEnsureLeaflet();
+  if (seq !== cmRenderSeq) return;
+  if (!ok || !window.L) {
+    if (note) note.textContent = "The map could not load, so the cities are listed below with their counts.";
+    return;
+  }
+  const el = document.getElementById(mapId);
+  if (!el) return;
+  if (cmMapInstance) { try { cmMapInstance.remove(); } catch (e) {} cmMapInstance = null; }
+  const map = window.L.map(el).setView([31, -27], 3);
+  cmMapInstance = map;
+  window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "Esri, USGS, NOAA", maxZoom: 12 }).addTo(map);
+  window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 12 }).addTo(map);
+  const maxFollowers434 = placed.reduce((m, c) => Math.max(m, c.followers || 0), 0) || 1;
+  const topFollowers434 = new Set(placed.slice().sort((a, b) => (b.followers || 0) - (a.followers || 0)).slice(0, 24).map((c) => c.city + "|" + c.country));
+  for (const c of placed) {
+    let diam;
+    let label;
+    if (followersMode) {
+      diam = Math.round(26 + Math.sqrt((c.followers || 0) / maxFollowers434) * 54);
+      label = fmtCompact288(c.followers || 0);
+    } else {
+      diam = Math.round(20 + Math.sqrt(c.total) * 5);
+      label = String(c.total);
+    }
+    const icon = window.L.divIcon({ className: "", html: `<div class="cm364-pin" style="width:${diam}px;height:${diam}px;font-size:${Math.max(11, Math.round(diam * 0.42))}px">${label}</div>`, iconSize: [diam, diam], iconAnchor: [diam / 2, diam / 2] });
+    const marker = window.L.marker([c.lat, c.lng], { icon }).addTo(map);
+    marker.bindPopup(`<div class="cm364-pop"><b>${esc(c.city)}</b> <span>${esc(c.country || "")}</span><br>${astFull(c.followers || 0)} total followers<br>${c.total} creators<br><span>${c.approved} approved &middot; ${c.pending} pending</span></div>`);
+    if (followersMode) {
+      if (topFollowers434.has(c.city + "|" + c.country)) marker.bindTooltip(`${esc(c.city)} &middot; ${fmtCompact288(c.followers || 0)} followers`, { permanent: true, direction: (c.city === "Los Angeles" || c.city === "San Francisco") ? "left" : "right", offset: [diam / 2 + 2, 0], className: "cm364-city-label" });
+    } else if (c.total >= 8) {
+      marker.bindTooltip(`${esc(c.city)} &middot; ${c.total}`, { permanent: true, direction: (c.city === "Los Angeles" || c.city === "San Francisco") ? "left" : "right", offset: [diam / 2 + 2, 0], className: "cm364-city-label" });
+    }
+  }
+  if (note) note.textContent = placed.length ? "" : "No city has a map point yet, so the cities are listed below with their counts.";
+}
 async function loadAdminCreatorMap364() {
   const host = document.getElementById("ast-map");
   if (!host) return;
   if (!host.innerHTML) host.innerHTML = `<p class="muted">Loading the map...</p>`;
   try {
     const d = await api("GET", "/admin/creator-map");
-    const t = (d && d.totals) || {};
-    const cities = (d && d.cities) || [];
-    const placed = cities.filter((c) => typeof c.lat === "number" && typeof c.lng === "number");
-    const hasUnplaced = cities.some((c) => typeof c.lat !== "number" || typeof c.lng !== "number");
-    const seq = ++cmRenderSeq;
-    const mapId = "cm364-map-" + seq;
-    host.innerHTML = `
-  ${asOfLine212(d && d.asOf)}
-  <div class="panel" style="margin-top:10px">
-    <h3 style="margin:0 0 4px">Creators by city</h3>
-    <p class="muted small" style="margin:0 0 10px">Every creator on the map, counted live from the platform. Approvals move the split here as they land.</p>
-    <div class="stat-band">
-      ${astDataCell(astFull(t.total || 0), "Creators")}
-      ${astDataCell(astFull(t.approved || 0), "Approved")}
-      ${astDataCell(astFull(t.pending || 0), "Pending")}
-      ${astDataCell(astFull(t.cities || 0), "Cities")}
-      ${astDataCell(astFull(t.countries || 0), "Countries")}
-    </div>
-    <div id="${mapId}" class="cm364-map" style="margin-top:12px"></div>
-    <p class="small muted" id="cm364-map-note" style="margin:8px 0 0">Loading the map...</p>
-  </div>
-  <div class="panel" style="margin-top:14px">
-    <h3 style="margin:0 0 8px">Every city, ranked</h3>
-    ${cities.length ? `<div class="table-wrap ct199"><table>
-      <tr><th>Rank</th><th>City</th><th>Country</th><th>Creators</th><th>Approved</th><th>Pending</th></tr>
-      ${cities.map((c, i) => `<tr><td>${i + 1}</td><td><strong>${esc(c.city)}</strong></td><td data-label="Country">${esc(c.country || "")}</td><td data-label="Creators">${astFull(c.total || 0)}</td><td data-label="Approved">${astFull(c.approved || 0)}</td><td data-label="Pending">${astFull(c.pending || 0)}</td></tr>`).join("")}
-    </table></div>` : `<p class="small muted" style="margin:0">No creators yet.</p>`}
-    <p class="small muted" style="margin:10px 0 0">Real people only: approved and waiting creators. Test and fixture records are not counted.${hasUnplaced ? " Cities without a map point yet are listed here with their counts." : ""}</p>
-  </div>`;
-    const note = document.getElementById("cm364-map-note");
-    const ok = await cmEnsureLeaflet();
-    if (seq !== cmRenderSeq) return;
-    if (!ok || !window.L) {
-      if (note) note.textContent = "The map could not load, so the cities are listed below with their counts.";
-      return;
-    }
-    const el = document.getElementById(mapId);
-    if (!el) return;
-    if (cmMapInstance) { try { cmMapInstance.remove(); } catch (e) {} cmMapInstance = null; }
-    const map = window.L.map(el).setView([31, -27], 3);
-    cmMapInstance = map;
-    window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "Esri, USGS, NOAA", maxZoom: 12 }).addTo(map);
-    window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 12 }).addTo(map);
-    for (const c of placed) {
-      const diam = Math.round(20 + Math.sqrt(c.total) * 5);
-      const icon = window.L.divIcon({ className: "", html: `<div class="cm364-pin" style="width:${diam}px;height:${diam}px;font-size:${Math.max(11, Math.round(diam * 0.42))}px">${c.total}</div>`, iconSize: [diam, diam], iconAnchor: [diam / 2, diam / 2] });
-      const marker = window.L.marker([c.lat, c.lng], { icon }).addTo(map);
-      marker.bindPopup(`<div class="cm364-pop"><b>${esc(c.city)}</b> <span>${esc(c.country || "")}</span><br>${c.total} creators<br><span>${c.approved} approved &middot; ${c.pending} pending</span></div>`);
-      if (c.total >= 8) marker.bindTooltip(`${esc(c.city)} &middot; ${c.total}`, { permanent: true, direction: (c.city === "Los Angeles" || c.city === "San Francisco") ? "left" : "right", offset: [diam / 2 + 2, 0], className: "cm364-city-label" });
-    }
-    if (note) note.textContent = placed.length ? "" : "No city has a map point yet, so the cities are listed below with their counts.";
+    cmData364 = d;
+    await cmPaint364();
   } catch (err) {
     host.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
   }
@@ -50616,7 +53686,7 @@ async function adminNatResults(id) {
 // creator view) — no separate logins, and the creator's own
 // account is never touched.
 // =====================================================================
-const MANAGER_TABS = ["Home", "GettingStarted", "Roster", "Offers", "Discover", "Money", "Menu", "Invites", "Account", "Help", "SeatNew", "Search", "Notifications"];
+const MANAGER_TABS = ["Home", "GettingStarted", "Roster", "Offers", "Discover", "Money", "Menu", "Invites", "Account", "Help", "SeatNew", "Search", "Notifications", "RosterTools"];
 
 function renderManagerDash() {
   const u = state.user;
@@ -50722,7 +53792,8 @@ function renderManagerTab(tab) {
   const el = document.getElementById("tab-body");
   if (!el || !state.mgrData) return;
   const d = state.mgrData;
-  if (tab === "Home") { el.innerHTML = skelHtml("Loading your command view...", 2); mgrLoadHome311().then((h) => { const e2 = document.getElementById("tab-body"); if (e2 && state.tab === "Home") e2.innerHTML = mgrHomeHtml311(d, h); }).catch((e) => { const e2 = document.getElementById("tab-body"); if (e2) e2.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }); }
+  if (tab === "Home") { el.innerHTML = skelHtml("Loading your command view...", 2); mgrLoadHome311().then((h) => { const e2 = document.getElementById("tab-body"); if (e2 && state.tab === "Home") { e2.innerHTML = mgrHomeHtml311(d, h); mountRtEntry434(); } }).catch((e) => { const e2 = document.getElementById("tab-body"); if (e2) e2.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }); }
+  if (tab === "RosterTools") { el.innerHTML = rtPageHtml434(); loadRosterTools434(); }
   if (tab === "Roster") {
     if (state.mgrCreatorId) { el.innerHTML = mgrCreatorLoading309(); loadManagerCreator311(state.mgrCreatorId); }
     else el.innerHTML = mgrRosterHtml309(d);
@@ -51381,6 +54452,7 @@ function mgrHomeHtml311(d, h) {
     </div>
     <div class="mgrc-detail" id="mgrc-home-agency"><div class="mgrc-drow"><span>Full run</span><strong>${a.fullRun || 0}</strong></div><div class="mgrc-drow"><span>Monitor</span><strong>${a.monitor || 0}</strong></div><div class="mgrc-drow"><span>Seats not claimed</span><strong>${a.seats || 0}</strong></div></div>
   </div>
+  <div id="rt-entry-slot"></div>
   <div class="mgrc-card">
     <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Needs you now</span></span>${mgrInfoBtn310("mgrc-home-needs", "What needs you")}</div>
     <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">${n.total || 0}</span> <span class="mgrc-herolab">offers waiting</span></div>
@@ -51438,6 +54510,7 @@ function mgrMenuHtml311(d) {
   ${wsHead("Menu", { subKey: "mgr-menu" })}
   ${gsNavShow432() ? row("Getting started", "Your checklist, until every step is done", "GettingStarted") : ""}
   ${row("Add creators", "Batch invites for founding review", "Invites")}
+  ${row("Roster Tools", "Visibility, fixes, rates, and the pitch, across your roster", "RosterTools")}
   ${row("Add a seat", "Set up a creator now, hand them the account later", "SeatNew")}
   ${row("Find a creator", "Search Magpie and request the link", "Search")}
   ${row("Account", "Your sign-in and agency", "Account")}

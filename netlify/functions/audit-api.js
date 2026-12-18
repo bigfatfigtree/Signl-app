@@ -47,6 +47,12 @@
 const crypto = require("crypto");
 const store = require("./lib/store");
 const { sendEmail } = require("./lib/email");
+// Build -434: request creation (record shape, bridge email,
+// bridgeEmailSent second write, and the dashboard lookup
+// indexes) lives in ONE shared pipe, lib/audit-pipe.js, used by
+// this intake (source "site") and by the dashboard re-run in
+// lib/router.js (source "dashboard").
+const { createAuditRequest, sanitizeDashData } = require("./lib/audit-pipe");
 
 const SITE_ORIGINS = ["https://magpielocal.com", "https://www.magpielocal.com"];
 const TEAM_INBOX = "team@magpielocal.com";
@@ -118,56 +124,15 @@ async function handleIntake(event, headers) {
   const city = clean(b.city, 60);
   const niche = clean(b.niche, 80);
   const email = clean(b.email, 120).toLowerCase();
+  // Lane (spec section F, 2026-12-17): the form's "Which best
+  // describes you?" answer, whitelisted; stored on the record and
+  // carried on the bridge email. Absent on older submissions.
+  const laneRaw = clean(b.lane, 20);
+  const lane = ["creator", "business", "manager", "music"].includes(laneRaw) ? laneRaw : "";
   if (!name || !handle || !city || !niche || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json(400, { error: "Missing or invalid fields" }, headers);
   }
-  const id = crypto.randomUUID();
-  const token = crypto.randomBytes(24).toString("hex");
-  const rec = {
-    id,
-    name,
-    handle,
-    city,
-    niche,
-    email,
-    status: "building",
-    tokenHash: sha256(token),
-    createdAt: new Date().toISOString(),
-    readyAt: null,
-    fragment: null,
-  };
-  await store.set(KEY(id), rec);
-  let bridgeEmailSent = false;
-  try {
-    const result = await sendEmail({
-      to: TEAM_INBOX,
-      subject: `AI Visibility Audit request ${id}`,
-      text: [
-        "A creator just requested an AI Visibility Audit on magpielocal.com.",
-        "The instant-report worker picks the request up from this email.",
-        "",
-        `Request ID: ${id}`,
-        `Name: ${name}`,
-        `Handle: ${handle}`,
-        `City: ${city}`,
-        `Niche: ${niche}`,
-        `Email: ${email}`,
-        `Submitted: ${rec.createdAt}`,
-        `Write-back token: ${token}`,
-        "",
-        "When the report is built, POST the fragment to:",
-        "https://app.magpielocal.com/.netlify/functions/audit-api/report",
-        'with JSON { "id": "<Request ID>", "token": "<Write-back token>", "fragment": "<report HTML fragment>" }.',
-      ].join("\n"),
-    });
-    bridgeEmailSent = !!(result && result.sent);
-  } catch (e) {
-    console.error("Audit intake bridge email failed (request saved):", e);
-  }
-  try {
-    const saved = (await store.get(KEY(id))) || rec;
-    await store.set(KEY(id), Object.assign({}, saved, { bridgeEmailSent }));
-  } catch (e) { /* the record itself is already saved */ }
+  const { id } = await createAuditRequest({ name, handle, city, niche, email, lane, source: "site" });
   return json(200, { ok: true, id }, headers);
 }
 
@@ -190,6 +155,11 @@ async function handleReportPost(event, headers) {
     fragment,
     readyAt: new Date().toISOString(),
   });
+  // Build -434: an optional slimmed dashboard data object rides
+  // the same write-back. When present it is whitelist-sanitized
+  // before it is stored; when absent the record is unchanged in
+  // that respect. Token logic above is untouched.
+  if (b.data !== undefined && b.data !== null) updated.data = sanitizeDashData(b.data);
   delete updated.tokenHash;
   await store.set(KEY(id), updated);
   return json(200, { ok: true, id, status: "ready" }, headers);
@@ -247,6 +217,7 @@ async function handleRegen(event, headers) {
         `City: ${rec.city}`,
         `Niche: ${rec.niche}`,
         `Email: ${rec.email}`,
+        ...(rec.lane ? [`Lane: ${rec.lane}`] : []),
         `Regeneration: ${regenCount + 1} of ${MAX_REGENS}`,
         `Issued: ${now}`,
         `Write-back token: ${token}`,
