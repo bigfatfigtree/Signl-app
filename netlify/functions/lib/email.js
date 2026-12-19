@@ -265,6 +265,7 @@ function designedEmailHtml(v) {
   if (input.headline) {
     parts.push(`<p style="margin:0 0 16px 0;font-size:42px;line-height:1.05;font-weight:800;color:#FFFFFF;">${esc(input.headline)}</p>`);
   }
+  if (input.marketBlock) parts.push(marketBand453(input.marketBlock));
   for (const para of input.paras || []) {
     parts.push(`<p style="margin:0 0 16px 0;font-size:17px;line-height:1.55;color:#D7DEE3;">${para}</p>`);
   }
@@ -372,6 +373,27 @@ function designedEmailHtml(v) {
 // Badge rule (Jeff, 2026-12-10): the Google Play badge renders at
 // exactly the Apple badge's height (40px), width following its own
 // artwork, the treatment approved in the mocks.
+// ---------- Build -453: the market-status highlight band ----------
+// A designed gradient band that sits near the top of the claim,
+// welcome and approval emails when the recipient's market is not
+// live yet (Jeff, 2026-12-18): the headline names the market and
+// says it is not live; the body frames the prep they are doing
+// and promises the word the moment it opens. Callers pass
+// v.marketBlock = { headline, body } (plain text); when it is
+// absent, nothing renders, so a live market's email is untouched.
+// One renderer for both shells so the band looks the same in the
+// light welcome design and the dark designed shell.
+function marketBand453(block) {
+  const F = "font-family:Arial,Helvetica,sans-serif;";
+  return [
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px 0;"><tr>',
+    `<td style="border-radius:14px;background-color:#006AFC;background-image:${EMAIL_GRADIENT};padding:18px 22px;${F}">`,
+    `<p style="margin:0 0 6px 0;font-size:19px;line-height:1.3;font-weight:800;color:#FFFFFF;">${escapeHtml(block.headline)}</p>`,
+    `<p style="margin:0;font-size:15px;line-height:1.55;color:#FFFFFF;">${escapeHtml(block.body)}</p>`,
+    "</td></tr></table>",
+  ].join("");
+}
+
 function welcomeEmailHtml(v) {
   const F = "font-family:Arial,Helvetica,sans-serif;";
   const esc = escapeHtml;
@@ -411,6 +433,7 @@ function welcomeEmailHtml(v) {
   if (input.photo) {
     parts.push(`<img src="${esc(input.photo.src)}" width="300" alt="${esc(input.photo.alt || "")}" style="display:block;border:0;width:100%;max-width:300px;height:auto;border-radius:18px;margin:4px 0 20px 0;">`);
   }
+  if (input.marketBlock) parts.push(marketBand453(input.marketBlock));
   for (const para of input.paras || []) parts.push(para17(para));
   if (input.cta) {
     parts.push('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0 0;"><tr>');
@@ -609,4 +632,4 @@ async function sendEmail({ to, subject, text, html, listUnsubscribe, listUnsubsc
   }
 }
 
-module.exports = { emailEnabled, sendEmail, listUnsubscribeHeader, listUnsubscribeUrlHeaders, UNSUBSCRIBE_ADDR, senderProfile, senderProfileAvailable, SENDER_PROFILE_NAMES, TEAM_REPLY_TO, brandedEmailHtml, designedEmailHtml, welcomeEmailHtml, escapeHtml, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, withAppFooter, APP_STORE_URL, GOOGLE_PLAY_URL, EMAIL_APP_FOOTER_LINE, emailBadgeRowHtml };
+module.exports = { emailEnabled, sendEmail, listUnsubscribeHeader, listUnsubscribeUrlHeaders, UNSUBSCRIBE_ADDR, senderProfile, senderProfileAvailable, SENDER_PROFILE_NAMES, TEAM_REPLY_TO, brandedEmailHtml, designedEmailHtml, welcomeEmailHtml, marketBand453, escapeHtml, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, withAppFooter, APP_STORE_URL, GOOGLE_PLAY_URL, EMAIL_APP_FOOTER_LINE, emailBadgeRowHtml };

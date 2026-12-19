@@ -3821,7 +3821,7 @@ function topicPrimaries366(category, categories) {
   return foldTopics366(Array.isArray(categories) && categories.length ? categories : (category ? [category] : []));
 }
 const { computeMatchScore } = require("./match");
-const { emailEnabled, sendEmail, senderProfile, SENDER_PROFILE_NAMES, brandedEmailHtml, withAppFooter, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, APP_STORE_URL, GOOGLE_PLAY_URL, designedEmailHtml, welcomeEmailHtml, escapeHtml, emailBadgeRowHtml } = require("./email");
+const { emailEnabled, sendEmail, senderProfile, SENDER_PROFILE_NAMES, brandedEmailHtml, withAppFooter, EMAIL_LOGO_URL, EMAIL_BADGE_APPLE_URL, EMAIL_BADGE_PLAY_URL, APP_STORE_URL, GOOGLE_PLAY_URL, designedEmailHtml, welcomeEmailHtml, marketBand453, escapeHtml, emailBadgeRowHtml } = require("./email");
 const claimEvidence = require("./claim-evidence");
 const stripe = require("./stripe");
 const connect = require("./connect");
@@ -10519,6 +10519,22 @@ async function withFounding(user) {
     // slice of the ~15s claim-submit wait Jeff hit on 2026-11-10.
     const users = await allUsers();
     pub.founding = publicFounding(await foundingSummary(user, users));
+    // Build -453: the market-status overlay and banner must
+    // stay off when ANY of the creator's markets is live, not
+    // just the home market. One extra flag on the founding
+    // block: true when the home market or any listed extra
+    // market has launched.
+    if (pub.founding) {
+      try {
+        let anyLive453 = !!pub.founding.marketLive;
+        if (!anyLive453) {
+          for (const e453 of listedMarketsFor(user)) {
+            if (e453 && e453.market && await isMarketLive(e453.market)) { anyLive453 = true; break; }
+          }
+        }
+        pub.founding.anyMarketLive = anyLive453;
+      } catch (e) { pub.founding.anyMarketLive = !!pub.founding.marketLive; }
+    }
     // Two-step claim (Jeff, 2026-10-20): the creator's own payload
     // carries the completion checklist (items, points, what is
     // still missing) so the dashboard can run the finish-your-
@@ -11518,7 +11534,7 @@ async function runApprovalFanout246() {
         if (target.role === "creator") {
           if (!ranks246) ranks246 = creatorRanks(await allUsers());
           band = foundingBand(ranks246.approvedRank.get(target.id));
-          mail = approvalEmail(target, band);
+          mail = approvalEmail(target, band, { marketLive: await isMarketLive(target.market) });
         } else if (target.role === "business") {
           // Build -402: a business converted from a site
           // application never picked a password (its account was
@@ -11539,10 +11555,10 @@ async function runApprovalFanout246() {
           if (target.business && target.business.fromBizappId && target.invitePending) {
             deferBizappSetPassword411 = true;
           } else {
-            mail = businessApprovalEmail(target);
+            mail = businessApprovalEmail(target, { marketLive: await isMarketLive(target.market) });
           }
         } else {
-          mail = businessApprovalEmail(target);
+          mail = businessApprovalEmail(target, { marketLive: await isMarketLive(target.market) });
         }
         // The send sequence, built against overlapping drains
         // (the store has no compare-and-swap, so no single
@@ -11575,7 +11591,7 @@ async function runApprovalFanout246() {
           if (deferBizappSetPassword411) {
             const token = await issuePasswordResetToken(target);
             const appBase = process.env.APP_URL || "https://app.magpielocal.com";
-            const mailOpts = { setPasswordUrl: `${appBase}/?open=profile&reset=${token}` };
+            const mailOpts = { setPasswordUrl: `${appBase}/?open=profile&reset=${token}`, marketLive: await isMarketLive(target.market) };
             mail = businessApprovalEmail(target, mailOpts);
           }
           const res = await deliverEmail("approval", target, mail.subject, mail.text, band, {
@@ -13563,6 +13579,31 @@ const BUSINESS_QUESTION302 = "One question: what kind of customers are you most 
 const FOUNDING_CIRCLE_CARD302 = (inviteUrl) => ({ b: "Grow your founding circle", s: "Share your invite link. Creators who join through it are credited to you: +3 Momentum when they join, +10 when they are approved.", href: inviteUrl });
 const TERMS_LINE302 = "You agreed to Magpie's Terms of Service and Privacy Policy, and to receive account and marketing emails from Magpie. You can unsubscribe from marketing emails at any time.";
 
+// ---------- Build -453: the market-status block for lifecycle email ----------
+// Jeff, 2026-12-18: the claim, welcome and approval emails never
+// told a founding member their market was not open, which is how
+// a Richmond creator ended up rating the wait 2 stars. Now, when
+// the recipient's market is NOT live, these emails carry one
+// highlighted block near the top (copy approved by Jeff): the
+// prep they are doing counts, their founding place is held, we
+// tell them the moment the market goes live, and we are working
+// to make that soon. The block exists ONLY while the market is
+// unlaunched: callers pass opts.marketLive (from isMarketLive)
+// and the block is null the day the market opens. Unlisted-city
+// sign-ups keep their existing tailored copy (their place is a
+// city still earning a market, a different promise), so the
+// block covers listed markets only.
+function marketStatusBlock453(user, opts) {
+  if (!user || (opts && opts.marketLive)) return null;
+  if (!user.market || user.market === UNLISTED) return null;
+  const talk = marketTalkName(user.market);
+  const headline = `${talk} is not live yet.`;
+  const body = user.role === "business"
+    ? `What you are doing right now is the prep, and it counts. Build your profile, get ready, and your founding place is held. We will let you know the moment ${talk} goes live, and we are working to make that soon. When it opens, you can book founding creators from day one.`
+    : `What you are doing right now is the prep, and it counts. Build your profile, get ready, and your founding place is held. We will let you know the moment ${talk} goes live, and we are working to make that soon. When it opens, businesses can book you from day one.`;
+  return { headline, body, textLines: [headline, body] };
+}
+
 function signupConfirmationEmail(user, band, opts) {
   const first = greetingName(user);
   const named = first !== "there";
@@ -13576,6 +13617,7 @@ function signupConfirmationEmail(user, band, opts) {
   const bookingUrl = handle ? `https://app.magpielocal.com/c/${handle}` : null;
   const inviteUrl = inviteUrlForUser(user);
   const intro = `Hi ${first}, I'm Jeff. That's me in the photo. I founded Magpie, and I wanted to say thanks myself for signing up as a founding creator in ${place}.`;
+  const block453 = marketStatusBlock453(user, { marketLive });
   const why = CREATOR_WHY302(place);
   const bandPara = band ? `You are a founding creator in ${place}, and that founding standing never expires.` : null;
   const nextPara = unlisted
@@ -13590,6 +13632,7 @@ function signupConfirmationEmail(user, band, opts) {
   ];
   const lines = [
     intro,
+    ...(block453 ? ["", ...block453.textLines] : []),
     "",
     why,
     ...(bandPara ? ["", bandPara] : []),
@@ -13623,6 +13666,7 @@ function signupConfirmationEmail(user, band, opts) {
     headline: named ? `Welcome to Magpie, ${first}.` : "Welcome to Magpie.",
     intro: escapeHtml(intro),
     photo: { src: JEFF_FOUNDER_PHOTO302, alt: JEFF_FOUNDER_PHOTO_ALT302 },
+    marketBlock: block453,
     paras: [
       escapeHtml(why),
       ...(bandPara ? [escapeHtml(bandPara)] : []),
@@ -13675,6 +13719,7 @@ function claimConfirmationEmail(user, band, opts) {
   const bookingUrl = handle ? `https://app.magpielocal.com/c/${handle}` : null;
   const inviteUrl = inviteUrlForUser(user);
   const intro = `Hi ${first}, I'm Jeff. That's me in the photo. I founded Magpie, and I wanted to say thanks myself for claiming your founding spot in ${place}. Your application is in the review queue, and a real person reviews every one. Every founding application gets a decision or a clear status within 2 business days.`;
+  const block453 = marketStatusBlock453(user, { marketLive });
   const why = CREATOR_WHY302(place);
   const bandPara = band ? `You are a founding creator in ${place}, and that founding standing never expires.` : null;
   const finishPara = "What happens next: when you are approved, we email you again, and that is when you finish your profile: your home city, your audience counts, your local audience percentage, your categories, and the rest of what businesses see. A finished profile is what makes you visible to businesses, so the approval email is the one to act on.";
@@ -13685,6 +13730,7 @@ function claimConfirmationEmail(user, band, opts) {
   ];
   const lines = [
     intro,
+    ...(block453 ? ["", ...block453.textLines] : []),
     "",
     why,
     ...(bandPara ? ["", bandPara] : []),
@@ -13717,6 +13763,7 @@ function claimConfirmationEmail(user, band, opts) {
     headline: named ? `Spot claimed, ${first}.` : "Your spot is claimed.",
     intro: escapeHtml(intro),
     photo: { src: JEFF_FOUNDER_PHOTO302, alt: JEFF_FOUNDER_PHOTO_ALT302 },
+    marketBlock: block453,
     paras: [
       escapeHtml(why),
       ...(bandPara ? [escapeHtml(bandPara)] : []),
@@ -14037,6 +14084,11 @@ function approvalEmailHtml272(v) {
   parts.push(`<p style="margin:0 0 16px 0;font-size:42px;line-height:1.05;font-weight:800;color:#FFFFFF;">You're in, ${esc(v.first)}.</p>`);
   parts.push(`<p style="margin:0 0 16px 0;font-size:17px;line-height:1.55;color:#D7DEE3;">${v.para1Html}</p>`);
   parts.push(`<p style="margin:0;font-size:17px;line-height:1.55;color:#D7DEE3;">${v.para2Html}</p>`);
+  if (v.marketBlock) {
+    parts.push('<div style="margin:24px 0 0 0;">');
+    parts.push(marketBand453(v.marketBlock));
+    parts.push("</div>");
+  }
   parts.push('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0 0;"><tr>');
   parts.push(`<td align="center" style="border-radius:14px;background-color:#06B6D4;background-image:${APPROVAL_GRADIENT};"><a href="https://app.magpielocal.com/?open=profile" style="display:block;padding:17px 20px;font-size:18px;font-weight:bold;color:#FFFFFF;text-decoration:none;${F}">Finish my profile</a></td>`);
   parts.push("</tr></table>");
@@ -14079,8 +14131,9 @@ function approvalEmailHtml272(v) {
   return parts.join("\n");
 }
 
-function approvalEmail(user, band) {
+function approvalEmail(user, band, opts) {
   const first = greetingName(user);
+  const block453 = marketStatusBlock453(user, opts);
   const paidLine = paidCampaignLine(user);
   const handle = user.creator && user.creator.handle ? user.creator.handle : null;
   const inviteUrl = inviteUrlForUser(user);
@@ -14103,6 +14156,7 @@ function approvalEmail(user, band) {
     `Hi ${first},`,
     "",
     para1,
+    ...(block453 ? ["", ...block453.textLines] : []),
     "",
     para2,
     "Finish your profile: https://app.magpielocal.com/?open=profile",
@@ -14131,6 +14185,7 @@ function approvalEmail(user, band) {
     kicker: `FOUNDING CREATOR · ${String(place || "").toUpperCase()}`,
     para1Html,
     para2Html,
+    marketBlock: block453,
     handle,
     inviteUrl,
     paidLine,
@@ -14284,6 +14339,7 @@ function businessWelcomeActiveEmail(input) {
   const placeLine = (input && input.placeLine) || "";
   const place = (input && input.place) || "";
   const marketLive = !!(input && input.marketLive);
+  const block453 = !marketLive && place ? { headline: `${place} is not live yet.`, body: `What you are doing right now is the prep, and it counts. Build your profile, get ready, and your founding place is held. We will let you know the moment ${place} goes live, and we are working to make that soon. When it opens, you can book founding creators from day one.` } : null;
   const subject = "Your Magpie business account is active";
   const intro = `Hi ${first}, I'm Jeff. That's me in the photo. I founded Magpie, and I wanted to thank you myself for signing up ${businessName} as a founding business${place ? ` in ${place}` : ""}.`;
   const activePara = `${businessName} is signed up and your business account is active now. No review wait, nothing else to apply for.`;
@@ -14304,6 +14360,7 @@ function businessWelcomeActiveEmail(input) {
     intro,
     "",
     activePara,
+    ...(block453 ? ["", block453.headline, block453.body] : []),
     "",
     BUSINESS_WHY302,
     ...(placeLine ? ["", placeLine] : []),
@@ -14327,6 +14384,7 @@ function businessWelcomeActiveEmail(input) {
     headlineSize: 36,
     intro: escapeHtml(intro),
     photo: { src: JEFF_FOUNDER_PHOTO302, alt: JEFF_FOUNDER_PHOTO_ALT302 },
+    marketBlock: block453,
     paras: [
       escapeHtml(activePara),
       escapeHtml(BUSINESS_WHY302),
@@ -14345,6 +14403,7 @@ function businessWelcomeActiveEmail(input) {
 
 function businessApprovalEmail(user, opts) {
   const first = greetingName(user);
+  const block453 = marketStatusBlock453(user, opts);
   const bizName = (user.business && user.business.businessName) || user.name || "your business";
   const listed = !!user.market && user.market !== UNLISTED && !!marketByName(user.market);
   const subject = listed ? `You're in, ${first}. ${bizName} is a founding business.` : `You are approved: founding business for ${user.city}`;
@@ -14374,6 +14433,7 @@ function businessApprovalEmail(user, opts) {
     `Hi ${first},`,
     "",
     para1,
+    ...(block453 ? ["", ...block453.textLines] : []),
     "",
     ...stepLines,
     "",
@@ -14393,6 +14453,7 @@ function businessApprovalEmail(user, opts) {
     heroAlt: "A restaurant glowing at night",
     kicker: `Founding Business · ${place}`,
     headline: `You're in, ${first}.`,
+    marketBlock: block453,
     paras: [
       `Good news, and I get to deliver it personally: a real person reviewed your application, and ${strong273(bizName)} is now a founding business in ${strong273(place)}. You are part of the small group of businesses building Magpie here from the very start, and we do not take that lightly.`,
       ...(setPw ? [
@@ -19499,7 +19560,7 @@ async function applyAutoDecision(u, users, evidence, opts = {}) {
   try {
     const { approvedRank } = creatorRanks(await allUsers());
     const band = foundingBand(approvedRank.get(u.id));
-    const mail = approvalEmail(u, band);
+    const mail = approvalEmail(u, band, { marketLive: await isMarketLive(u.market) });
     // Build -284: the shared approval-email plan replaces the
     // bare -239 check — same suppression, plus the one
     // permitted re-send after a blocked status regression,
@@ -48532,6 +48593,22 @@ async function route(event) {
     if (user.role === "creator") {
       const dests = { photo: "cr-ob-photo", handles: "cr-ob-handles", languages: "cr-ob-languages", topics: "cr-ob-topics", rates: "cr-ob-rates", about: "cr-ob-about", neighborhood: "cr-ob-neighborhood", avgviews: "cr-ob-avgviews" };
       steps = mgrReadiness379(user).map((r) => ({ key: r.id, label: r.label, done: !!r.done, dest: dests[r.id] || "cr-ob-photo" }));
+      // Build -453: a PENDING creator's steps cannot be worked
+      // yet — every dest lands on the Profile tab, which the
+      // pending wall replaces, so each tap dead-ended while the
+      // menu said the list "Unlocks when your application is
+      // approved" (the contradiction behind a 2-star review).
+      // While the application is in review the steps ride
+      // locked: no dest, an explicit locked flag, and the
+      // client renders them as locked rows with the same words
+      // the menu uses. The photo step is the one exception in
+      // spirit — it is completable on the status page itself —
+      // so it stays marked done-able there; here it simply
+      // carries no dest either, and the status page's own
+      // upload control is where it gets done.
+      if (user.status === "pending") {
+        steps = steps.map((s) => ({ ...s, dest: null, locked: true }));
+      }
     } else if (user.role === "business") {
       const rec = await onboardingRecordFor(user.id).catch(() => ({}));
       const base = onboardingStepsFor(user, { offers: await allOffers(), record: rec || {} });
@@ -48556,7 +48633,7 @@ async function route(event) {
     }
     if (!steps) return null;
     const remaining = steps.filter((s) => !s.done).length;
-    return { role: user.role, steps, remaining, total: steps.length };
+    return { role: user.role, steps, remaining, total: steps.length, accountPending: user.status === "pending" };
   }
   // Build -432 (Jeff, 2026-12-16): the getting-started checklist
   // moved OUT of Notifications into its own home below Home in
