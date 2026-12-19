@@ -1,12 +1,14 @@
 // Magpie post-metrics sync trigger (UX redesign section 3, 2026-10-24).
 //
-// The metrics auto-sync seam (lib/metrics-sync.js) is feature-flagged
-// OFF until Meta App Review approves instagram_business_manage_insights
-// and the creator Instagram connection flow lands. This scheduled
-// function is the daily clock that will drive it: it POSTs to the
-// app's own sync endpoint, which answers with the runMetricsSync()
-// summary (today: { enabled: false, reason: "METRICS_AUTOSYNC is
-// off" }). Modeled exactly on compliance-sweep.mjs.
+// The metrics auto-sync (lib/metrics-sync.js) is ON as of Phase 2
+// (Jeff, 2026-12-19): Meta App Review approved
+// instagram_business_manage_insights, the creator Instagram
+// connection flow is built, fetchPostMetrics pulls real metrics
+// from connected accounts, and METRICS_AUTOSYNC=1 is set in
+// netlify.toml. This scheduled function is the daily clock that
+// drives it: it POSTs to the app's own sync endpoint, which
+// answers with the runMetricsSync() summary. Modeled exactly on
+// compliance-sweep.mjs.
 //
 // Auth: when SIGNL_SWEEP_TOKEN is set in the Netlify environment, the
 // call carries it as the x-signl-sweep-token header and the endpoint

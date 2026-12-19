@@ -1247,6 +1247,8 @@ module.exports = {
   exchangeInstagramCode,
   exchangeInstagramLongLived,
   refreshInstagramAccessToken,
+  instagramGraphBase,
+  saveConnection,
   fetchInstagramProfile,
   fetchInstagramAudienceCities,
   parseInstagramGenderAgeDemographics,

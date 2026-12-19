@@ -2701,6 +2701,106 @@ body.v3-slim .ham137-panel .more-row, body.v3-slim .ev125-panel .more-row, body.
   .j226-rk { flex-basis: 88px; }
 }
 
+/* Build -455 dashboard redo (Jeff's second read, 2026-12-19
+   08:49 ET): the receipt surfaces are an ROI dashboard — KPI
+   tiles, a chart, a line-item table, footnotes. Google
+   Analytics in feel, cleaner: numbers are the content, text
+   survives only as labels and small print. One accent system:
+   deep blue-ink numbers, the blue-to-green gradient spent on
+   the primary tile and the chart line only.
+   Numbers-first pass (Jeff, 2026-12-19 11:17 ET): the number
+   is the hero of every tile, and the footnotes are gone from
+   the default view — every explanation now sits behind the
+   .rc455d-info (i) affordance, revealed on tap. */
+.rc455d-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.rc455d-kick { font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #0AA6C2; }
+.rc455d-upd { font-size: .78rem; font-weight: 600; color: #0B6B4F; white-space: nowrap; }
+.rc455d-ctx { font-size: .9rem; color: #5B6B82; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc455d-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 0; }
+.rc455d-tile { background: #F7FAFC; border: 1px solid #E3EAF2; border-radius: 14px; padding: 13px 14px 11px; min-width: 0; }
+.rc455d-tv { font-size: 2.05rem; font-weight: 800; line-height: 1.02; color: #0B2B4F; letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc455d-tv-long { font-size: 1.78rem; }
+.rc455d-tl { font-size: .68rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #7A879C; margin-top: 5px; }
+.rc455d-tc { font-size: .78rem; color: #5B6B82; margin-top: 3px; line-height: 1.35; }
+.rc455d-tile-primary { background: var(--grad); border: none; color: #fff; box-shadow: 0 10px 24px rgba(0, 106, 252, .20); }
+.rc455d-tile-primary .rc455d-tv { color: #fff; }
+.rc455d-tile-primary .rc455d-tl { color: rgba(255, 255, 255, .85); }
+.rc455d-tile-primary .rc455d-tc { color: rgba(255, 255, 255, .78); }
+.rc455d-tile-good .rc455d-tv { color: #0B6B4F; }
+.rc455d-chart { border: 1px solid #E3EAF2; border-radius: 14px; padding: 12px 14px 10px; margin: 12px 0 0; background: #fff; }
+.rc455d-chart-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+.rc455d-chart-l { font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #7A879C; white-space: nowrap; }
+.rc455d-chart-r { font-size: .76rem; color: #7A879C; text-align: right; }
+.rc455d-svg { display: block; width: 100%; height: auto; }
+.rc455d-mets { display: flex; flex-wrap: wrap; gap: 8px 22px; border-top: 1px solid #E7EDF4; padding-top: 9px; margin-top: 2px; }
+.rc455d-met b { font-size: .95rem; font-weight: 800; color: #0B2B4F; margin-right: 5px; }
+.rc455d-met i { font-style: normal; font-size: .76rem; color: #7A879C; }
+.rc455d-table { margin: 6px 0 0; }
+.rc455d-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid #E7EDF4; }
+.rc455d-row:last-child { border-bottom: none; }
+.rc455d-rk { font-size: .9rem; color: #5B6B82; font-weight: 600; }
+.rc455d-rd { display: block; font-size: .79rem; color: #7A879C; font-weight: 400; margin-top: 2px; line-height: 1.4; }
+.rc455d-rv { font-size: .92rem; font-weight: 700; color: #0B2B4F; text-align: right; }
+.rc455d-rv a { color: #185BFF; }
+/* Receipt profile tap (Jeff, 2026-12-19 12:33): the
+   counterparty name reads as a link in the house blue, with
+   padding (offset by negative margin) so the phone tap area
+   is generous without moving the layout. */
+.rc455d-who { color: #185BFF; cursor: pointer; }
+a.rc455d-who { text-decoration: none; }
+.rc455d-who:hover, .rc455d-who:focus-visible { text-decoration: underline; }
+.rc455d-rv .rc455d-who { display: inline-block; padding: 6px 0; margin: -6px 0; }
+.rc455d-vmain .rc455d-who { display: inline-block; padding: 7px 8px; margin: -7px -8px; }
+.rc455d-vmain .rc455d-who b { color: #185BFF; }
+.rc455d-row-total .rc455d-rk, .rc455d-row-total .rc455d-rv { color: #0B2B4F; font-weight: 800; }
+.rc455d-dim { color: #7A879C; font-weight: 600; }
+/* Numbers-first pass (Jeff, 2026-12-19 11:17 ET): the info
+   (i) affordance — one style everywhere it appears on a
+   receipt surface. A 28px circle, clearly tappable at phone
+   size; .on is the open state (the house gradient, spent the
+   same way the mgrc-info toggle spends it). The panel it
+   reveals is quiet inset small print: the approved wording,
+   on demand only, never in the default view. */
+.rc455d-info { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid #C9D6E4; background: #fff; color: #185BFF; font: italic 700 14px Georgia, serif; line-height: 1; cursor: pointer; padding: 0; margin-left: 7px; vertical-align: 2px; }
+.rc455d-info:hover { border-color: #185BFF; }
+.rc455d-info.on { background: linear-gradient(120deg, #185BFF, #00B67A); border-color: transparent; color: #fff; }
+.rc455d-tile-primary .rc455d-info { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .55); color: #fff; }
+.rc455d-tile-primary .rc455d-info.on { background: #fff; border-color: #fff; color: #185BFF; }
+.rc455d-rk .rc455d-info { width: 24px; height: 24px; font-size: 12px; margin-left: 6px; vertical-align: -5px; }
+.rc455d-pop { flex: 1 1 100%; background: #F7FAFC; border: 1px solid #E3EAF2; border-radius: 10px; padding: 9px 11px; margin-top: 9px; font-size: .82rem; font-weight: 400; color: #5B6B82; line-height: 1.5; text-align: left; white-space: normal; }
+.rc455d-pop p { margin: 0 0 6px; }
+.rc455d-pop p:last-child { margin-bottom: 0; }
+.rc455d-tile .rc455d-pop { margin-top: 10px; }
+.rc455d-tile-primary .rc455d-pop { background: rgba(255, 255, 255, .96); border: none; color: #44536A; }
+.rc455d-about { display: flex; align-items: center; gap: 2px; border-top: 1px solid #E7EDF4; margin-top: 12px; padding-top: 10px; }
+.rc455d-about-l { font-size: .68rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #7A879C; }
+.rc455d-about .rc455d-info { margin-left: 4px; }
+.rc455d-about + .rc455d-pop { margin-top: 8px; }
+.rc455d-results .rc455d-kpis { margin-top: 12px; }
+.rc455d-visits { margin: 8px 0 0; }
+.rc455d-vhead, .rc455d-vrow { display: grid; grid-template-columns: 1.7fr .9fr .8fr .8fr .8fr; gap: 10px; align-items: center; width: 100%; }
+.rc455d-vhead { font-size: .68rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #7A879C; padding: 10px 2px 6px; }
+.rc455d-vhead span:not(:first-child) { text-align: right; }
+.rc455d-vrow { background: none; border: none; border-top: 1px solid #E7EDF4; padding: 11px 2px; font: inherit; text-align: left; cursor: pointer; color: inherit; }
+.rc455d-vrow:hover { background: #F7FAFC; }
+.rc455d-vmain { min-width: 0; }
+.rc455d-vmain b { font-size: .95rem; font-weight: 700; color: #14304F; }
+.rc455d-vsub { display: block; font-size: .79rem; color: #7A879C; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc455d-vn { text-align: right; }
+.rc455d-vn b { font-size: 1.18rem; font-weight: 800; color: #0B2B4F; }
+.rc455d-vn i { display: none; font-style: normal; }
+@media (max-width: 560px) {
+  .rc455d-kpis { grid-template-columns: repeat(2, 1fr); }
+  .rc455d-tv { font-size: 1.68rem; }
+  .rc455d-tv-long { font-size: 1.44rem; }
+  .rc455d-vhead { display: none; }
+  .rc455d-vrow { grid-template-columns: repeat(4, 1fr); row-gap: 7px; }
+  .rc455d-vmain { grid-column: 1 / -1; }
+  .rc455d-vn { text-align: left; }
+  .rc455d-vn b { font-size: 1.06rem; }
+  .rc455d-vn i { display: block; font-size: .66rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #7A879C; margin-top: 1px; }
+}
+
 /* Build -226 alignment: the exact class names the journey module emits. */
 .j226-kicker { font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #0AA6C2; margin: 0 0 6px; }
 .j226-hero .j226-kicker { color: rgba(255, 255, 255, .85); }

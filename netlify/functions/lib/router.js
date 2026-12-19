@@ -6670,6 +6670,777 @@ function roasRound2(n) {
   return Math.round((Number(n) || 0) * 100) / 100;
 }
 
+// ---------- The Receipt (Build -455, Jeff, 2026-12-19) ----------
+// The promise, in Jeff's words: a business sees the local number
+// BEFORE it books, and it gets the receipt AFTER. Every completed
+// booking issues its receipt automatically, from the completion
+// event itself — no admin button, no manual step, no exceptions
+// for lane or kind. This section is that engine.
+//
+// WHAT THE RECEIPT IS: one stored record per completed booking
+// (key receipt:{bookingId}, so a booking can only ever have one),
+// built entirely from stored facts: the booking's own money
+// (paidLane / comp value), the post that completed it, and the
+// creator's measured local audience IN THE BOOKING'S MARKET,
+// snapshotted onto the booking at creation (audienceSnapshot) so
+// a creator's later audience changes never rewrite a delivered
+// visit's numbers. Bookings created before the snapshot existed
+// fall back to a snapshot taken at completion, stamped
+// basis "at_completion_fallback" so the record says which it is.
+//
+// THE MATH: local audience delivered = total audience x the
+// creator's reported share in the booking's market, the same
+// formula every count on the platform uses. Cost per local
+// follower = amount the business actually paid / local audience;
+// the same figure is also shown per 1,000 local followers. A
+// comped or coupon visit paid $0: its receipt still issues and
+// shows the value delivered against $0 paid, in plain words.
+//
+// THE AD COMPARISON (the centerpiece, Jeff 2026-12-19): what the
+// same local reach would cost as ads, priced off ONE benchmark
+// constant below. It is a benchmark estimate for comparison,
+// labeled as such on the receipt itself — never a live quote,
+// never a price Magpie charges.
+//
+// THE BENCHMARK'S BASIS (revised 2026-12-19, after Jeff asked
+// where the number comes from, and set his rule: the comparison
+// rate is ALWAYS the highest of the published local rates).
+// Published broad Meta CPMs average $8.32 (Gupta Media CPM
+// Tracker, 2025) to $14.19 (Triple Whale, ~35,000 brands,
+// 2025); locally geo-targeted social campaigns carry a
+// documented premium (CPM runs 50-100% higher once a local
+// audience falls below 100,000 people — Ads Sensor local guide,
+// Nov 2026). The published rates for locally geo-targeted
+// SOCIAL ads top out at $20 per 1,000 local people reached:
+// Adwave's local geo-targeted range runs $6-$20 with narrow
+// audiences at $15-$20+; WordStream's local benchmarks for
+// mid-sized US cities run about $15-$20; the published range
+// for lead-gen and local-services social campaigns is $10-$20.
+// So $20 is the highest published local social rate. Higher figures exist in
+// print but are not this rate: geofenced CTV runs $20-$50
+// (GroundTruth — streaming TV, not social), US all-industry
+// median CPM is $23.42 (Superads — all US campaigns, not
+// local), and US CPM spiked near $30 in Black Friday week
+// (Birch tracker — a one-week seasonal spike, not local).
+// The earlier $30 constant had no published source at all.
+//
+// THE HONESTY LABEL rides every receipt verbatim: the number is
+// built on the creator's measured local audience, not a
+// click-by-click count like Google Ads, and the receipt says so.
+//
+// THE TRUST LINES (Jeff, 2026-12-19): the ad comparison must
+// never imply the reach is the same. A cold local ad is a
+// stranger interrupting; the creator's post lands with people
+// who chose to follow and trust them. Both sides get the line,
+// worded for who is reading.
+const AD_REACH_BENCHMARK_CPM_LOCAL = 20;
+const RECEIPT_BENCHMARK_BASIS = `Benchmark estimate: locally targeted social ads at $${AD_REACH_BENCHMARK_CPM_LOCAL} per 1,000 local people reached. A comparison figure, not a quote.`;
+const RECEIPT_HONESTY_LINE = "Built on the creator's measured local audience, counted when this visit was booked. It is a real number, not a click-by-click count like Google Ads, and we would rather show you a real number than a precise-looking guess.";
+function receiptTrustLines(creatorName, market) {
+  const where = market || "their neighborhood";
+  const from = creatorName ? `This post came from ${creatorName}, someone these followers chose to trust, right here in ${where}.` : `This post came from someone these followers chose to trust, right here in ${where}.`;
+  return {
+    business: `And it is not the same reach. An ad is a stranger interrupting. ${from} That trust is the part no ad can buy.`,
+    creator: `And your reach is not ad reach. An ad is a stranger interrupting. Your followers chose to follow you, right here in ${where}. That trust is the part no ad can buy, and it is why this number counts.`,
+  };
+}
+
+// THE LIVING RECEIPT (Jeff, 2026-12-19): Magpie's proprietary
+// receipt engine. The booked local audience above stays frozen
+// at booking; what the post goes on to DO keeps updating. The
+// delivered layer below is computed at read time from the post's
+// own performance record (the snapshots the product already
+// collects: creator-reported today, platform-pulled through the
+// metrics-sync lane when Meta App Review lands) and rides the
+// same receipt record. Nothing here is estimated: a metric the
+// post record does not carry stays null, and every figure
+// carries its as-of date and its source. Customer-facing wording
+// states results only, never the measurement recipe.
+const RECEIPT_LONGEVITY_LINE = "An ad stops the day you stop paying for it. This post is still up, still being found, and still working. You paid once.";
+const RECEIPT_LONGEVITY_LINE_CREATOR = "An ad stops the day the money stops. Your post is still up, still being found, and still building the track record businesses book on.";
+
+const RECEIPT_MONTHS_455 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function receiptDate455(iso) {
+  const t = Date.parse(iso || "");
+  if (!Number.isFinite(t)) return "";
+  const d = new Date(t);
+  return `${RECEIPT_MONTHS_455[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+}
+
+function receiptDelivery455(post) {
+  if (!post) return null;
+  const perf = performanceSummary(post);
+  const snaps = Array.isArray(post.snapshots) ? post.snapshots : [];
+  const firstSnap = snaps.find((s) => s && typeof s.views === "number") || null;
+  const ageDays = post.submittedAt ? Math.max(0, Math.floor((Date.now() - Date.parse(post.submittedAt)) / 86400000)) : null;
+  const reported = !!perf.reported && (perf.views !== null || perf.likes !== null || perf.comments !== null || perf.shares !== null || perf.saves !== null);
+  // ROI extension (Jeff, 2026-12-19 13:06): the post's counted
+  // unique reach and the profile actions it drove, each with
+  // its own source. Reach counting stands on its own — a post
+  // the platform counted reach for is counted even before any
+  // views figure exists, and a post with no reach on record is
+  // honestly uncounted (the receipt prices nothing for it).
+  const reachCounted = typeof perf.reach === "number";
+  return {
+    reported,
+    views: reported ? perf.views : null,
+    likes: reported ? perf.likes : null,
+    comments: reported ? perf.comments : null,
+    shares: reported ? perf.shares : null,
+    saves: reported ? perf.saves : null,
+    reach: reachCounted ? perf.reach : null,
+    reachCounted,
+    reachSource: reachCounted ? ((perf.metricSources && perf.metricSources.reach) === "platform" ? "platform" : "creator") : null,
+    profileVisits: typeof perf.profileVisits === "number" ? perf.profileVisits : null,
+    profileActions: perf.profileActions || null,
+    source: reported ? (perf.source === "platform" || perf.source === "meta_sync" ? "platform" : "creator") : null,
+    // Phase 2 (2026-12-19): the channel the post lives on, named
+    // on the receipt so creator-reported figures say where they
+    // came from; and the freeze state — a post deleted or made
+    // private after counting keeps its last counted values,
+    // labeled last counted {asOf}, never zeroed, never grown.
+    channel: post.platform || null,
+    frozen: post.metricsState === "gone",
+    asOf: reported ? perf.updatedAt : null,
+    firstCountedAt: firstSnap ? firstSnap.at || null : null,
+    firstViews: firstSnap ? firstSnap.views : null,
+    viewsGrowthPct: reported ? perf.viewsGrowthPct : null,
+    snapshots: perf.snapshots,
+    postAgeDays: ageDays,
+    longevity: RECEIPT_LONGEVITY_LINE,
+    longevityCreator: RECEIPT_LONGEVITY_LINE_CREATOR,
+  };
+}
+
+// Campaign add-ons, each one read from a record that already
+// exists in the product — nothing typed in for the receipt's
+// sake. Licensing reads the same terms object every surface
+// reads (included with a paid visit; agreed when the creator
+// granted a license request). A business reshare is the share
+// tap the business already makes in the app, recorded on the
+// booking; it carries no reach figure, because what the
+// business's own audience did with it is not ours to claim. A
+// boost is recorded on the booking when the business reports
+// their Spark or boost spend; its reach is paid reach and is
+// kept apart from the organic local audience, always.
+function receiptAddons455(booking, post, creatorRec, licenseRec) {
+  const addons = [];
+  if (post) {
+    const terms = termsFor226(booking, { creator: creatorRec || null, post });
+    if (terms.license.state === "included") {
+      addons.push({ type: "license", label: "Standard license", cost: 0, included: true, detail: terms.license.endsAt ? `Reposting and ad use through ${receiptDate455(terms.license.endsAt)}.` : "Reposting and ad use for 90 days from the post." });
+    } else if (terms.license.state === "agreed") {
+      const cost = licenseRec && Number.isFinite(Number(licenseRec.businessTotal)) ? Number(licenseRec.businessTotal) : Number(post.license.fee) || 0;
+      addons.push({ type: "license", label: "Content license", cost: roasRound2(cost), included: false, detail: terms.license.endsAt ? `Reposting and ad use through ${receiptDate455(terms.license.endsAt)}.` : "Reposting and ad use, agreed with the creator." });
+    }
+  }
+  const reshares = Array.isArray(booking.reshares) ? booking.reshares : [];
+  if (reshares.length) {
+    const first = reshares[0];
+    addons.push({ type: "reshare", label: "Shared by the business", cost: 0, included: false, detail: `Shared from the app on ${receiptDate455(first.at)}.${reshares.length > 1 ? ` Shared ${reshares.length} times in all.` : ""}` });
+  }
+  const boosts = Array.isArray(booking.boosts) ? booking.boosts : [];
+  if (boosts.length) {
+    let spend = 0;
+    let reach = 0;
+    let hasReach = false;
+    for (const b of boosts) {
+      spend += Number(b.spend) || 0;
+      if (b.reach !== null && b.reach !== undefined && Number.isFinite(Number(b.reach))) { reach += Number(b.reach); hasReach = true; }
+    }
+    addons.push({ type: "boost", label: "Boosted as an ad", cost: roasRound2(spend), included: false, boostReach: hasReach ? reach : null, source: "business_reported", detail: "Paid reach from the boost, counted on its own, never mixed into the followers above." });
+  }
+  return addons;
+}
+
+// Jeff's ruling (2026-12-19 11:18 ET): a boost IS ad spend, so
+// it never enters the saved-vs-ads comparison on either side —
+// grading a boost against the ad benchmark manufactures a
+// negative that reads as failure. Saved measures the CREATOR
+// WORK against ads only: the benchmark value of the creator's
+// organic local reach, minus the creator money (visit money
+// plus any paid license). The boost stays inside the all-in
+// paid total (nothing is hidden) and on its own receipt line,
+// its paid reach kept apart from the organic local audience.
+function receiptBoostCost455(addons) {
+  return roasRound2((Array.isArray(addons) ? addons : []).filter((a) => a && a.type === "boost").reduce((s, a) => s + (Number(a.cost) || 0), 0));
+}
+function receiptCreatorMoney455(amountPaid, addons) {
+  return roasRound2((Number(amountPaid) || 0) + (Array.isArray(addons) ? addons : []).filter((a) => a && a.type !== "boost").reduce((s, a) => s + (Number(a.cost) || 0), 0));
+}
+
+// RETURN ON INVESTMENT (Jeff, 2026-12-19 13:06 ET): "I don't
+// want to show negative compared. That's stupid of us. No one
+// else does that. We just need to show return on investment."
+// The signed saved-vs-ads figure is never displayed again. In
+// its place, on the counted-delivery basis of the comparison
+// memo: value delivered = the post's counted unique reach x
+// the creator's frozen in-market share (delivered LOCAL reach)
+// priced at a rate — the business's own ad rate when their
+// profile carries one (business.adRateCpmLocal), else the
+// published $20 local benchmark. The return multiple exists
+// only when the value delivered is at or above the money in
+// (visit money + any paid license; boost excluded, as always)
+// and money actually went in; below that, and on comped
+// visits, the receipt shows the value and the counted numbers
+// with no multiple and no loss language anywhere. Before the
+// post has been counted, there is no value and no multiple —
+// the booked audience stands as an unpriced fact. (The frozen
+// adBenchmark block keeps its booked-basis figures on the
+// record for internal use; no surface renders its saved.)
+// ROI v2 — THE BLEND (Jeff, 2026-12-19 13:41 ET): "Collectively
+// for all." The one Magpie ROI number is no longer priced on
+// reach alone. Three kinds of value add up, each also shown
+// separately on the receipt, in this order of weight:
+//   1. REGISTER REVENUE — money customers actually spent at the
+//      register on the creator's tracked codes / coupons. Real
+//      revenue the business RECEIVED, counted in full: it is
+//      the heaviest thing in the return because it is not an
+//      estimate of anything.
+//   2. DELIVERED LOCAL REACH VALUE — the reach basis above
+//      (counted local reach x the rate), unchanged.
+//   3. WEIGHTED ENGAGEMENT VALUE — what people DID with the
+//      post, priced per action at published ad costs for the
+//      equivalent action, weighted the way Jeff ordered:
+//      saves and shares (intent — someone kept it or passed it
+//      on) count for more than comments and likes, and views
+//      count least. Profile actions the post drove (calls,
+//      directions, emails, texts, link taps) are click-class
+//      actions and price at a click's published cost.
+// The per-action values below are the CONSERVATIVE end of the
+// published ranges, one named constant set in one place:
+//   saves / shares $0.25 — the top of the published Instagram
+//     cost-per-engagement range ($0.02-$0.25, Web Tonic's
+//     2025-2026 benchmark roundup of Buffer cost tracking).
+//     Saves and shares are the rarest engagements inside that
+//     blended CPE, so they price at its top; every other
+//     engagement prices at or below its published average.
+//   comments $0.06 — the published average CPE itself ($0.063,
+//     Buffer/Birch Instagram cost tracking, Feb 2025; $0.067 in
+//     Hootsuite's 2025 Instagram ads guide).
+//   likes $0.03 — the low end of WordStream's published CPE
+//     range ($0.03-$0.08, WordStream Instagram ads cost guide).
+//   views $0.002 each ($2 per 1,000) — the low end of
+//     WordStream's published Instagram CPM range ($2-$6).
+//   profile actions $1.00 — under Hootsuite's published
+//     Instagram average cost per click ($1.31, 2025 guide),
+//     and far under the published cost per lead ($9.23,
+//     Buffer/Birch Feb 2025; $11.31 Hootsuite 2025).
+// Ordering, as ordered: 0.25 = 0.25 > 0.06 > 0.03 > 0.002.
+// These values are INTERNAL. A receipt shows the resulting
+// figures, never the per-action prices or the formula — the
+// info text states the principle in plain words only.
+const ENGAGEMENT_ACTION_VALUE_455 = {
+  saves: 0.25,
+  shares: 0.25,
+  comments: 0.06,
+  likes: 0.03,
+  views: 0.002,
+  profileActions: 1.0,
+};
+
+// The weighted engagement value of one post's counted delivery,
+// or null when the post carries no counted action at all (an
+// absent figure is an absent component, never a zero invented
+// for the blend). Counts ride along so totals and tests read
+// the same breakdown the value was summed from.
+function receiptEngagementValue455(delivery) {
+  if (!delivery) return null;
+  const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const counts = {
+    views: num(delivery.views),
+    likes: num(delivery.likes),
+    comments: num(delivery.comments),
+    shares: num(delivery.shares),
+    saves: num(delivery.saves),
+  };
+  const pa = delivery.profileActions && typeof delivery.profileActions === "object" ? delivery.profileActions : null;
+  let profileActions = null;
+  if (pa) {
+    if (typeof pa.total === "number" && Number.isFinite(pa.total)) profileActions = pa.total;
+    else {
+      const parts = [pa.calls, pa.directions, pa.emails, pa.texts, pa.linkTaps].filter((v) => typeof v === "number" && Number.isFinite(v));
+      if (parts.length) profileActions = parts.reduce((s, v) => s + v, 0);
+    }
+  }
+  const any = Object.values(counts).some((v) => v !== null) || profileActions !== null;
+  if (!any) return null;
+  const value = roasRound2(
+    (counts.saves || 0) * ENGAGEMENT_ACTION_VALUE_455.saves
+    + (counts.shares || 0) * ENGAGEMENT_ACTION_VALUE_455.shares
+    + (counts.comments || 0) * ENGAGEMENT_ACTION_VALUE_455.comments
+    + (counts.likes || 0) * ENGAGEMENT_ACTION_VALUE_455.likes
+    + (counts.views || 0) * ENGAGEMENT_ACTION_VALUE_455.views
+    + (profileActions || 0) * ENGAGEMENT_ACTION_VALUE_455.profileActions);
+  return { value, counts: { ...counts, profileActions } };
+}
+
+// The register revenue one receipt carries, from its counted
+// outcomes: code spend counted at the register plus coupon
+// spend. Null when the visit has no counted outcome record at
+// all; a real counted zero stays a zero only when the record
+// itself exists.
+function receiptRegisterRevenue455(outcomes) {
+  if (!outcomes) return null;
+  return roasRound2((Number(outcomes.countedSpend) || 0) + (Number(outcomes.couponSpent) || 0));
+}
+
+function receiptRoi455(receiptLike, businessRec) {
+  const delivery = receiptLike.delivery || null;
+  const share = receiptLike.audience && typeof receiptLike.audience.marketSharePct === "number" ? receiptLike.audience.marketSharePct : null;
+  const reach = delivery && typeof delivery.reach === "number" ? delivery.reach : null;
+  const ownRate = businessRec && businessRec.business && Number.isFinite(Number(businessRec.business.adRateCpmLocal)) && Number(businessRec.business.adRateCpmLocal) > 0
+    ? roasRound2(Number(businessRec.business.adRateCpmLocal)) : null;
+  const rate = ownRate !== null ? ownRate : AD_REACH_BENCHMARK_CPM_LOCAL;
+  const counted = reach !== null && share !== null;
+  const deliveredLocalReach = counted ? Math.round((reach * share) / 100) : null;
+  const valueDelivered = counted ? roasRound2((deliveredLocalReach / 1000) * rate) : null;
+  const moneyIn = receiptCreatorMoney455(receiptLike.amountPaid, receiptLike.addons);
+  const multiple = counted && moneyIn > 0 && valueDelivered >= moneyIn
+    ? Math.round((valueDelivered / moneyIn) * 10) / 10 : null;
+  // ROI v2 — the combined figure (Jeff, 2026-12-19 13:41): the
+  // ONE Magpie ROI number the surfaces show. Register revenue
+  // (full weight) + delivered local reach value + weighted
+  // engagement value. It exists when at least one component is
+  // real: a counted reach, a counted engagement, or a counted
+  // dollar at the register. Its multiple follows the same law
+  // as every return figure here: only at or above the money
+  // in, never a sub-1x grade, never a negative. The reach-only
+  // valueDelivered / multiple above stay on the record as the
+  // reach component's own figures; the surfaces read combined.
+  const engagement = receiptEngagementValue455(delivery);
+  const registerRevenue = receiptRegisterRevenue455(receiptLike.outcomes || null);
+  const hasCombined = valueDelivered !== null || engagement !== null || (registerRevenue !== null && registerRevenue > 0);
+  const combinedValue = hasCombined
+    ? roasRound2((valueDelivered || 0) + (engagement ? engagement.value : 0) + (registerRevenue || 0))
+    : null;
+  const combined = hasCombined ? {
+    value: combinedValue,
+    reachValue: valueDelivered,
+    engagementValue: engagement ? engagement.value : null,
+    registerRevenue,
+    moneyIn,
+    multiple: moneyIn > 0 && combinedValue >= moneyIn ? Math.round((combinedValue / moneyIn) * 10) / 10 : null,
+  } : null;
+  return {
+    counted,
+    reach,
+    deliveredLocalReach,
+    valueDelivered,
+    rateCpmLocal: rate,
+    rateSource: ownRate !== null ? "business" : "benchmark",
+    moneyIn,
+    multiple,
+    combined,
+  };
+}
+
+// Counted register + coupon outcomes for one booking, read
+// from the records that already own them (the ROAS flow's
+// redevent: register events — the same counting predicate as
+// countedCodeSpend — and the coupon spend view). Business-
+// reported at the register, labeled as such on the receipt.
+// Null when the visit has no counted outcome at all: absent
+// data is an absent tile, never an estimate.
+async function receiptOutcomes455(booking) {
+  if (!booking || !booking.id) return null;
+  const rows = (await store.list("redevent:")).map((r) => r.value).filter((e) => e && e.bookingId === booking.id && !e.voided && !e.pendingConfirm);
+  const countedSpend = roasRound2(rows.reduce((a, e) => a + (Number(e.amount) || 0), 0));
+  const redemptions = rows.filter((e) => e.kind !== "return").length;
+  const cv = booking.kind === "coupon" ? await couponSpendView(booking) : null;
+  const couponSpent = cv ? cv.spent : null;
+  if (!(countedSpend > 0) && !(redemptions > 0) && !(couponSpent > 0)) return null;
+  // The as-of is the latest counted event's own date, never the
+  // read time — the living sync writes only on a real change,
+  // and a wall-clock stamp would fake one on every read.
+  const ats = rows.map((e) => e.at).concat(cv ? cv.events.map((e) => e.at) : []).filter(Boolean).sort();
+  return {
+    countedSpend,
+    redemptions,
+    couponSpent,
+    couponFace: cv ? cv.face : null,
+    couponSpends: cv ? cv.events.length : null,
+    asOf: ats.length ? ats[ats.length - 1] : null,
+  };
+}
+
+// The living sync: refreshes ONLY the living fields of an issued
+// receipt (delivery, add-ons, all-in totals). The frozen basis
+// (audience snapshot, visit price, benchmark, createdAt) is never
+// touched, no new record is written, and no event fires — the
+// receipt a business saved on day one is the same receipt, still
+// counting, on day thirty.
+function syncReceiptLiving455(receipt, booking, post, creatorRec, licenseRec, businessRec, outcomes) {
+  const delivery = receiptDelivery455(post);
+  const addons = receiptAddons455(booking, post, creatorRec, licenseRec);
+  const addonsCost = roasRound2(addons.reduce((s, a) => s + (Number(a.cost) || 0), 0));
+  const totalPaid = roasRound2((Number(receipt.amountPaid) || 0) + addonsCost);
+  const boostAddon = addons.find((a) => a.type === "boost") || null;
+  const boostCost = receiptBoostCost455(addons);
+  const creatorPaid = receiptCreatorMoney455(receipt.amountPaid, addons);
+  // Two money identities, both exact (Jeff, 2026-12-19 11:18):
+  // all-in paid === visit + license + boost (totalPaid, nothing
+  // hidden), and saved === adCostForSameReach - creatorPaid,
+  // where creatorPaid is the visit money plus any paid license
+  // only — boost spend is excluded from the saved comparison
+  // on both sides, because a boost is ad spend.
+  const adBenchmark = receipt.adBenchmark ? { ...receipt.adBenchmark } : receipt.adBenchmark;
+  if (adBenchmark && typeof adBenchmark.adCostForSameReach === "number") {
+    adBenchmark.savedVsAds = roasRound2(adBenchmark.adCostForSameReach - creatorPaid);
+  }
+  const roi = receiptRoi455({ amountPaid: receipt.amountPaid, addons, audience: receipt.audience || null, delivery, outcomes: outcomes !== undefined ? outcomes : (receipt.outcomes || null) }, businessRec || null);
+  const next = {
+    delivery,
+    addons,
+    addonsCost,
+    totalPaid,
+    boostCost,
+    creatorPaid,
+    adBenchmark,
+    roi,
+    outcomes: outcomes !== undefined ? outcomes : (receipt.outcomes || null),
+    boostReach: boostAddon ? boostAddon.boostReach : null,
+    costPerLocalFollower: totalPaid > 0 && receipt.localAudience ? roasRound2(totalPaid / receipt.localAudience) : null,
+    costPer1000Local: totalPaid > 0 && receipt.localAudience ? roasRound2((totalPaid / receipt.localAudience) * 1000) : null,
+    blendedCostPerLocalFollower: totalPaid > 0 && receipt.localAudience ? roasRound2(totalPaid / receipt.localAudience) : null,
+    blendedCostPer1000Local: totalPaid > 0 && receipt.localAudience ? roasRound2((totalPaid / receipt.localAudience) * 1000) : null,
+  };
+  const changed = JSON.stringify({ d: receipt.delivery || null, a: receipt.addons || null, t: receipt.totalPaid || null, b: receipt.adBenchmark || null, r: receipt.roi || null, o: receipt.outcomes || null }) !== JSON.stringify({ d: next.delivery, a: next.addons, t: next.totalPaid, b: next.adBenchmark, r: next.roi, o: next.outcomes });
+  Object.assign(receipt, next);
+  return changed;
+}
+
+// The creator's measured local audience in one market, frozen
+// into a plain record. pct null means the creator has reported
+// no share in that market: the snapshot says so (localAudience
+// null) rather than inventing a number.
+function audienceSnapshotFor(creatorUser, market, atIso) {
+  if (!creatorUser || !creatorUser.creator) return null;
+  const total = creatorTotalAudience(creatorUser.creator);
+  const pct = audienceShareInMarket(creatorUser, market);
+  const hasPct = pct !== null && pct !== undefined && Number.isFinite(Number(pct));
+  return {
+    totalAudience: total,
+    marketSharePct: hasPct ? Number(pct) : null,
+    localAudience: hasPct ? Math.round((total * Number(pct)) / 100) : null,
+    source: creatorUser.creator.localAudienceSource || "Self-reported",
+    market: market || creatorUser.market || null,
+    basis: "at_booking",
+    at: atIso || nowIso(),
+  };
+}
+
+// Pure builder: booking + snapshot + post -> the receipt record.
+// Exported for the verify suite; the engine below is the only
+// writer.
+function buildReceiptRecord(booking, snapshot, post, atIso, extras) {
+  const kind = booking.kind === "paid" || booking.paidLane ? "paid" : booking.kind === "coupon" ? "coupon" : "comp";
+  const amountPaid = kind === "paid"
+    ? roasRound2(booking.paidLane ? booking.paidLane.businessTotal : booking.compCostActual)
+    : 0;
+  const compValue = kind === "paid" ? null
+    : kind === "coupon" ? couponFaceValue(couponOf(booking))
+    : booking.dollarCap !== null && booking.dollarCap !== undefined ? Number(booking.dollarCap) : null;
+  const local = snapshot && snapshot.localAudience !== null && snapshot.localAudience !== undefined ? snapshot.localAudience : null;
+  const adCost = local !== null && local > 0 ? roasRound2((local / 1000) * AD_REACH_BENCHMARK_CPM_LOCAL) : null;
+  const trustLines = receiptTrustLines(booking.creatorName, booking.market || (snapshot && snapshot.market));
+  const initialAddons = receiptAddons455(booking, post, null, null);
+  const initialAddonsCost = roasRound2(initialAddons.reduce((s, a) => s + (Number(a.cost) || 0), 0));
+  const initialTotalPaid = roasRound2(amountPaid + initialAddonsCost);
+  const initialBoost = initialAddons.find((a) => a.type === "boost") || null;
+  const initialBoostCost = receiptBoostCost455(initialAddons);
+  const initialCreatorPaid = receiptCreatorMoney455(amountPaid, initialAddons);
+  const initialDelivery = receiptDelivery455(post);
+  const businessRec = extras && extras.business ? extras.business : null;
+  const initialOutcomes = extras && extras.outcomes !== undefined ? extras.outcomes : null;
+  const initialRoi = receiptRoi455({ amountPaid, addons: initialAddons, audience: snapshot || null, delivery: initialDelivery, outcomes: initialOutcomes }, businessRec);
+  return {
+    id: booking.id,
+    bookingId: booking.id,
+    businessId: booking.businessId || null,
+    businessName: booking.businessName || null,
+    creatorId: booking.creatorId || null,
+    creatorName: booking.creatorName || null,
+    creatorHandle: booking.creatorHandle || null,
+    market: booking.market || (snapshot && snapshot.market) || null,
+    category: booking.category || null,
+    title: booking.title || null,
+    kind,
+    amountPaid,
+    creatorNet: kind === "paid" && booking.paidLane ? booking.paidLane.creatorNet : null,
+    compValue,
+    audience: snapshot || null,
+    localAudience: local,
+    costPerLocalFollower: initialTotalPaid > 0 && local ? roasRound2(initialTotalPaid / local) : null,
+    costPer1000Local: initialTotalPaid > 0 && local ? roasRound2((initialTotalPaid / local) * 1000) : null,
+    adBenchmark: {
+      cpmLocal: AD_REACH_BENCHMARK_CPM_LOCAL,
+      adCostForSameReach: adCost,
+      savedVsAds: adCost !== null ? roasRound2(adCost - initialCreatorPaid) : null,
+      basis: RECEIPT_BENCHMARK_BASIS,
+    },
+    postUrl: post ? post.url || null : null,
+    postPlatform: post ? post.platform || null : null,
+    completedAt: (post && post.submittedAt) || booking.updatedAt || atIso,
+    createdAt: atIso,
+    honesty: RECEIPT_HONESTY_LINE,
+    trust: trustLines.business,
+    trustCreator: trustLines.creator,
+    // Living fields, computed at issuance and refreshed on every
+    // read by syncReceiptLiving455. A license granted after
+    // issuance refines its cost from the license record on the
+    // next read.
+    delivery: initialDelivery,
+    // ROI (Jeff, 2026-12-19 13:06): the counted-delivery return
+    // figure — value delivered and, when it earns one, the
+    // return multiple. Refreshed by the same living sync.
+    roi: initialRoi,
+    // Counted register/coupon outcomes, when the visit has any.
+    outcomes: initialOutcomes,
+    addons: initialAddons,
+    addonsCost: initialAddonsCost,
+    totalPaid: initialTotalPaid,
+    boostCost: initialBoostCost,
+    creatorPaid: initialCreatorPaid,
+    boostReach: initialBoost ? initialBoost.boostReach : null,
+    blendedCostPerLocalFollower: initialTotalPaid > 0 && local ? roasRound2(initialTotalPaid / local) : null,
+    blendedCostPer1000Local: initialTotalPaid > 0 && local ? roasRound2((initialTotalPaid / local) * 1000) : null,
+    version: 1,
+  };
+}
+
+// THE ENGINE. Idempotent by construction: the receipt's key is
+// the booking's id, an existing receipt is returned untouched,
+// and a booking that is not completed gets nothing. Called by
+// the completion paths themselves (post submission, the
+// auto-confirm sweep) and self-healing from the booking payload,
+// so a booking completed before this build still issues its
+// receipt the first time either side opens it.
+async function ensureReceiptForBooking(booking, creatorUser) {
+  if (!booking || booking.status !== "completed") return null;
+  const existing = await store.get(`receipt:${booking.id}`);
+  if (existing) {
+    if (!booking.receiptAt) booking.receiptAt = existing.createdAt;
+    // Living sync (Jeff, 2026-12-19): every read refreshes the
+    // delivered layer and the add-ons from the records that own
+    // them (post performance, license, reshares, boosts). The
+    // frozen basis never moves; the write happens only when a
+    // living field actually changed.
+    try {
+      const post = (await allPosts()).find((p) => p.bookingId === booking.id) || null;
+      const cu = creatorUser || (booking.creatorId ? await store.get(`user:${booking.creatorId}`) : null);
+      let licenseRec = null;
+      if (post && post.license && post.license.requestId) licenseRec = await store.get(`license:${post.license.requestId}`);
+      // ROI + outcomes inputs (Jeff, 2026-12-19 13:06): the
+      // business's own ad rate lives on their record; the
+      // counted register/coupon outcomes on theirs.
+      const bizRec = booking.businessId ? await store.get(`user:${booking.businessId}`) : null;
+      const outcomes = await receiptOutcomes455(booking);
+      if (syncReceiptLiving455(existing, booking, post, cu, licenseRec, bizRec, outcomes)) {
+        await store.set(`receipt:${booking.id}`, existing);
+      }
+    } catch (e) { /* the issued receipt stands even if a sync read fails */ }
+    return existing;
+  }
+  let snapshot = booking.audienceSnapshot || null;
+  if (!snapshot) {
+    const cu = creatorUser || (booking.creatorId ? await store.get(`user:${booking.creatorId}`) : null);
+    snapshot = audienceSnapshotFor(cu, booking.market, nowIso());
+    if (snapshot) snapshot.basis = "at_completion_fallback";
+  }
+  const post = (await allPosts()).find((p) => p.bookingId === booking.id) || null;
+  const bizRecNew = booking.businessId ? await store.get(`user:${booking.businessId}`) : null;
+  const outcomesNew = await receiptOutcomes455(booking);
+  const receipt = buildReceiptRecord(booking, snapshot, post, nowIso(), { business: bizRecNew, outcomes: outcomesNew });
+  await store.set(`receipt:${booking.id}`, receipt);
+  booking.receiptAt = receipt.createdAt;
+  await logEvent({ type: "receipt_generated", actorId: null, actorRole: "system", subjectId: booking.id, market: booking.market || null, data: { businessId: booking.businessId, creatorId: booking.creatorId, kind: receipt.kind, amountPaid: receipt.amountPaid, localAudience: receipt.localAudience, adCostForSameReach: receipt.adBenchmark.adCostForSameReach } });
+  return receipt;
+}
+
+async function allReceipts() {
+  return listMemoized210("receipt:");
+}
+
+// Roll-up over a set of receipts (one business's, or one
+// creator's). Sums first, divides once — the blended cost is the
+// totals divided, never an average of per-receipt costs — so the
+// roll-up always reconciles exactly with the receipts under it.
+function receiptTotalsFor(receipts) {
+  const rows = Array.isArray(receipts) ? receipts : [];
+  let totalLocal = 0;
+  let totalVisitPaid = 0;
+  let totalAddonsCost = 0;
+  let totalLicenseCost = 0;
+  let totalBoostCost = 0;
+  let totalCreatorPaid = 0;
+  let totalAdCost = 0;
+  let totalViews = 0;
+  let totalBoostReach = 0;
+  let viewsAsOf = null;
+  let paidVisits = 0;
+  let compedVisits = 0;
+  // ROI totals (Jeff, 2026-12-19 13:06): summed ONLY over
+  // visits whose posts have been counted — a total never mixes
+  // a counted visit with an uncounted one. The aggregate
+  // multiple follows the same rule as a single receipt: it
+  // exists only when the counted value delivered is at or
+  // above the counted money in, and money went in at all.
+  let countedVisits = 0;
+  let totalDeliveredLocalReach = 0;
+  let totalValueDelivered = 0;
+  let totalRoiMoneyIn = 0;
+  let totalCountedSpend = 0;
+  let totalRedemptions = 0;
+  // ROI v2 totals (Jeff, 2026-12-19 13:41): the collective
+  // figure — every visit's combined value (register revenue +
+  // reach value + weighted engagement) summed over the visits
+  // that carry one, components summed separately alongside, and
+  // the collective multiple under the same law as a single
+  // receipt: only at or above the combined money in.
+  let combinedVisits = 0;
+  let totalCombinedValue = 0;
+  let totalCombinedReachValue = 0;
+  let totalEngagementValue = 0;
+  let totalRegisterRevenue = 0;
+  let totalCombinedMoneyIn = 0;
+  // Engagement count totals (Jeff, 2026-12-19 14:24): the
+  // raw counted numbers behind the engagement value — saves,
+  // shares, comments, likes, and the profile actions — summed
+  // over the same reported deliveries the blend reads, so the
+  // Results surface shows each one as its own number. A
+  // metric no post reported stays null (its true state),
+  // never an invented zero; a post that reported a real zero
+  // counts as a zero.
+  let totalSaves = null;
+  let totalShares = null;
+  let totalComments = null;
+  let totalLikes = null;
+  let totalProfileVisits = null;
+  let totalProfileCalls = null;
+  let totalProfileDirections = null;
+  for (const r of rows) {
+    if (typeof r.localAudience === "number" && Number.isFinite(r.localAudience)) totalLocal += r.localAudience;
+    totalVisitPaid += Number(r.amountPaid) || 0;
+    totalAddonsCost += Number(r.addonsCost) || 0;
+    // The creator-money split (Jeff, 2026-12-19 11:18): license
+    // money counts with the visit in the saved comparison;
+    // boost money never does. Stored fields ride the receipt;
+    // the add-ons themselves are the fallback for older records.
+    totalLicenseCost += (Array.isArray(r.addons) ? r.addons : []).filter((a) => a && a.type === "license").reduce((s, a) => s + (Number(a.cost) || 0), 0);
+    totalBoostCost += typeof r.boostCost === "number" ? r.boostCost : receiptBoostCost455(r.addons);
+    totalCreatorPaid += typeof r.creatorPaid === "number" ? r.creatorPaid : receiptCreatorMoney455(r.amountPaid, r.addons);
+    if (r.adBenchmark && typeof r.adBenchmark.adCostForSameReach === "number") totalAdCost += r.adBenchmark.adCostForSameReach;
+    // Living totals: views sum across posts, each at its own
+    // as-of date (the latest rides along); boost reach sums on
+    // its own line and never enters totalLocalAudience.
+    if (r.delivery && r.delivery.reported && typeof r.delivery.views === "number") {
+      totalViews += r.delivery.views;
+      if (r.delivery.asOf && (!viewsAsOf || r.delivery.asOf > viewsAsOf)) viewsAsOf = r.delivery.asOf;
+    }
+    if (r.delivery && r.delivery.reported) {
+      const addEng455 = (cur, v) => (typeof v === "number" && Number.isFinite(v) ? (cur || 0) + v : cur);
+      totalSaves = addEng455(totalSaves, r.delivery.saves);
+      totalShares = addEng455(totalShares, r.delivery.shares);
+      totalComments = addEng455(totalComments, r.delivery.comments);
+      totalLikes = addEng455(totalLikes, r.delivery.likes);
+      totalProfileVisits = addEng455(totalProfileVisits, r.delivery.profileVisits);
+      const paEng455 = r.delivery.profileActions && typeof r.delivery.profileActions === "object" ? r.delivery.profileActions : null;
+      if (paEng455) {
+        totalProfileCalls = addEng455(totalProfileCalls, paEng455.calls);
+        totalProfileDirections = addEng455(totalProfileDirections, paEng455.directions);
+      }
+    }
+    if (typeof r.boostReach === "number" && Number.isFinite(r.boostReach)) totalBoostReach += r.boostReach;
+    if (r.roi && r.roi.counted) {
+      countedVisits += 1;
+      totalDeliveredLocalReach += Number(r.roi.deliveredLocalReach) || 0;
+      totalValueDelivered += Number(r.roi.valueDelivered) || 0;
+      totalRoiMoneyIn += Number(r.roi.moneyIn) || 0;
+    }
+    if (r.roi && r.roi.combined) {
+      combinedVisits += 1;
+      totalCombinedValue += Number(r.roi.combined.value) || 0;
+      totalCombinedReachValue += Number(r.roi.combined.reachValue) || 0;
+      totalEngagementValue += Number(r.roi.combined.engagementValue) || 0;
+      totalRegisterRevenue += Number(r.roi.combined.registerRevenue) || 0;
+      totalCombinedMoneyIn += Number(r.roi.combined.moneyIn) || 0;
+    }
+    if (r.outcomes) {
+      totalCountedSpend += Number(r.outcomes.countedSpend) || 0;
+      totalRedemptions += Number(r.outcomes.redemptions) || 0;
+    }
+    if (r.kind === "paid") paidVisits += 1; else compedVisits += 1;
+  }
+  totalVisitPaid = roasRound2(totalVisitPaid);
+  totalAddonsCost = roasRound2(totalAddonsCost);
+  totalLicenseCost = roasRound2(totalLicenseCost);
+  totalBoostCost = roasRound2(totalBoostCost);
+  totalCreatorPaid = roasRound2(totalCreatorPaid);
+  // The two money identities, exact on the totals just as on
+  // each receipt (Jeff, 2026-12-19 11:18): totalPaid (all-in)
+  // === totalVisitPaid + totalLicenseCost + totalBoostCost, and
+  // totalSavedVsAds === totalAdCostForSameReach -
+  // totalCreatorPaid, the boost excluded from the saved
+  // comparison on both sides. The components stay on the record
+  // for the breakdown line.
+  const totalPaid = roasRound2(totalVisitPaid + totalAddonsCost);
+  totalAdCost = roasRound2(totalAdCost);
+  totalValueDelivered = roasRound2(totalValueDelivered);
+  totalRoiMoneyIn = roasRound2(totalRoiMoneyIn);
+  totalCountedSpend = roasRound2(totalCountedSpend);
+  const totalReturnMultiple = countedVisits > 0 && totalRoiMoneyIn > 0 && totalValueDelivered >= totalRoiMoneyIn
+    ? Math.round((totalValueDelivered / totalRoiMoneyIn) * 10) / 10 : null;
+  totalCombinedValue = roasRound2(totalCombinedValue);
+  totalCombinedReachValue = roasRound2(totalCombinedReachValue);
+  totalEngagementValue = roasRound2(totalEngagementValue);
+  totalRegisterRevenue = roasRound2(totalRegisterRevenue);
+  totalCombinedMoneyIn = roasRound2(totalCombinedMoneyIn);
+  const totalCombinedMultiple = combinedVisits > 0 && totalCombinedMoneyIn > 0 && totalCombinedValue >= totalCombinedMoneyIn
+    ? Math.round((totalCombinedValue / totalCombinedMoneyIn) * 10) / 10 : null;
+  return {
+    visitsCompleted: rows.length,
+    paidVisits,
+    compedVisits,
+    totalLocalAudience: totalLocal,
+    totalVisitPaid,
+    totalAddonsCost,
+    totalLicenseCost,
+    totalBoostCost,
+    totalCreatorPaid,
+    totalPaid,
+    totalAdCostForSameReach: totalAdCost,
+    totalSavedVsAds: roasRound2(totalAdCost - totalCreatorPaid),
+    totalViews,
+    viewsAsOf,
+    totalBoostReach,
+    countedVisits,
+    totalDeliveredLocalReach,
+    totalValueDelivered,
+    totalRoiMoneyIn,
+    totalReturnMultiple,
+    totalCountedSpend,
+    totalRedemptions,
+    combinedVisits,
+    totalCombinedValue,
+    totalCombinedReachValue,
+    totalEngagementValue,
+    totalRegisterRevenue,
+    totalCombinedMoneyIn,
+    totalCombinedMultiple,
+    totalSaves,
+    totalShares,
+    totalComments,
+    totalLikes,
+    totalProfileVisits,
+    totalProfileCalls,
+    totalProfileDirections,
+    blendedCostPerLocalFollower: totalPaid > 0 && totalLocal > 0 ? roasRound2(totalPaid / totalLocal) : null,
+    blendedCostPer1000Local: totalPaid > 0 && totalLocal > 0 ? roasRound2((totalPaid / totalLocal) * 1000) : null,
+    benchmarkCpmLocal: AD_REACH_BENCHMARK_CPM_LOCAL,
+  };
+}
+
 // The audience code a creator shares for one business: their
 // handle, uppercased and stripped to letters and numbers, plus a
 // short random suffix. Human-readable on purpose (it gets said
@@ -16041,6 +16812,11 @@ async function createBookingForOffer({ offer, creator, via, applicationId = null
     // the business's named platform when it set one, else the
     // platform that resolves for this creator at booking time.
     platformRequired: platformRequiredOf226(offer),
+    // Build -455: the creator's measured local audience in this
+    // booking's market, snapshotted at booking time. The receipt
+    // this booking eventually issues reads THIS, never the live
+    // record, so later audience changes never rewrite history.
+    audienceSnapshot: audienceSnapshotFor(creator, offer.market, ts),
   };
   booking.resolvedPlatformName = resolvePlatform226(booking, creator, null).name;
   // Free first campaign (Jeff, 2026-11-23): a booking made from
@@ -17929,7 +18705,7 @@ function postState(booking, post) {
 // numbers came from. Legacy posts reported before snapshots existed
 // summarize from their flat fields with a zero snapshot count.
 function performanceSummary(post) {
-  const empty = { reported: false, views: null, likes: null, comments: null, shares: null, saves: null, firstAt: null, updatedAt: null, snapshots: 0, viewsGrowthPct: null, source: null };
+  const empty = { reported: false, views: null, likes: null, comments: null, shares: null, saves: null, reach: null, profileVisits: null, profileActions: null, firstAt: null, updatedAt: null, snapshots: 0, viewsGrowthPct: null, source: null };
   if (!post) return empty;
   const snaps = Array.isArray(post.snapshots) ? post.snapshots : [];
   const first = snaps.length ? snaps[0] : null;
@@ -17939,6 +18715,7 @@ function performanceSummary(post) {
   if (first && latest && snaps.length >= 2 && typeof first.views === "number" && first.views > 0 && typeof latest.views === "number") {
     viewsGrowthPct = Math.round((((latest.views - first.views) / first.views) * 100) * 10) / 10;
   }
+  const eng = engagementFor226(post);
   return {
     reported: !!post.reportedAt,
     views: num(post.views),
@@ -17946,12 +18723,15 @@ function performanceSummary(post) {
     comments: num(post.comments),
     shares: num(post.shares),
     saves: num(post.saves),
+    reach: num(post.reach),
+    profileVisits: num(post.profileVisits),
+    profileActions: eng.profileActions,
     firstAt: first ? first.at : null,
     updatedAt: post.lastSnapshotAt || (latest ? latest.at : null) || post.reportedAt || null,
     snapshots: snaps.length,
     viewsGrowthPct,
     source: latest ? latest.source || null : null,
-    metricSources: engagementFor226(post).metricSources,
+    metricSources: eng.metricSources,
   };
 }
 
@@ -18157,18 +18937,22 @@ function performanceReportWindow226(post, atMs) {
 // her ("screenshot", the Build -326 bridge). Legacy posts with
 // reported numbers and no source map read as creator.
 function engagementFor226(post) {
-  const empty = { views: null, likes: null, comments: null, shares: null, saves: null, reportedByCreator: false, source: null, metricSources: {} };
+  const empty = { views: null, likes: null, comments: null, shares: null, saves: null, reach: null, profileVisits: null, profileActions: null, reportedByCreator: false, source: null, metricSources: {} };
   if (!post) return empty;
   const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
   const sources = {};
   const stored = post.metricSources && typeof post.metricSources === "object" ? post.metricSources : {};
-  for (const k of ["views", "likes", "comments", "shares", "saves"]) {
-    if (num(post[k]) === null) continue;
+  for (const k of ["views", "likes", "comments", "shares", "saves", "reach", "profileVisits", "profileActions"]) {
+    if (k === "profileActions") {
+      if (!post.profileActions || typeof post.profileActions !== "object") continue;
+    } else if (num(post[k]) === null) continue;
     sources[k] = stored[k] === "platform" ? "platform" : stored[k] === "screenshot" ? "screenshot" : "creator";
   }
   const vals = Object.values(sources);
   return {
     views: num(post.views), likes: num(post.likes), comments: num(post.comments), shares: num(post.shares), saves: num(post.saves),
+    reach: num(post.reach), profileVisits: num(post.profileVisits),
+    profileActions: post.profileActions && typeof post.profileActions === "object" ? post.profileActions : null,
     reportedByCreator: vals.includes("creator") || vals.includes("screenshot"),
     source: vals.length && vals.every((s) => s === "platform") ? "platform" : vals.includes("creator") ? "creator" : vals.includes("screenshot") ? "screenshot" : null,
     metricSources: sources,
@@ -18637,6 +19421,9 @@ async function runPostFollowupSweep226(opts = {}) {
         if (bk.status !== "completed" && bk.status !== "cancelled" && bk.status !== "cancelled_by_business") bk.status = "completed";
         bk.updatedAt = nowStr;
         await store.set(`booking:${bk.id}`, bk);
+        // Build -455: auto-confirmation is a completion, and a
+        // completion issues its receipt — same engine, same moment.
+        try { await ensureReceiptForBooking(bk); if (bk.receiptAt) await store.set(`booking:${bk.id}`, bk); } catch (e) { /* the receipt self-heals from the booking payload */ }
       }
       await logEvent({ type: "post_auto_confirmed", actorId: null, actorRole: "system", subjectId: post.id, market: post.market || (bk && bk.market) || null, data: { bookingId: post.bookingId, creatorId: post.creatorId, businessId: post.businessId, windowHours: POST_CONFIRM_WINDOW_HOURS_226 } });
       await notifyBilingual226(post.creatorId, "post_auto_confirmed",
@@ -19140,7 +19927,12 @@ async function withPostState(booking, pre202) {
   // block on the card, never a failed payload.
   let walkin = null;
   try { walkin = await walkin334.walkinViewForBooking334(store, booking); } catch (e) { walkin = null; }
-  return { ...booking, terms: terms226, post: postPayload, creatorLicensingFee, postState: postState(booking, post), compliance: complianceStatusFor(booking, post, creatorStanding), businessReviewLinks, businessReferralProgram, businessReview, creatorReview, roas, collab, collabPrimaryName, adDisclosure: booking.adDisclosure || adDisclosureForMarket(booking.market), deliveryBlockers: deliveryBlockersFor(booking, post), postingTermsLine: booking.postingTermsLine || (isPaidBooking(booking) ? postingTermsLine(booking.postingTerms) : null), storyState, audienceCode, timeline, couponSpend, walkin };
+  // Build -455: a completed booking carries its receipt. The
+  // ensure call is the self-heal: a booking completed before the
+  // receipt engine existed issues its receipt the first time
+  // either side opens it, and an incomplete booking gets null.
+  const receipt = booking.status === "completed" ? await ensureReceiptForBooking(booking) : null;
+  return { ...booking, terms: terms226, post: postPayload, creatorLicensingFee, postState: postState(booking, post), compliance: complianceStatusFor(booking, post, creatorStanding), businessReviewLinks, businessReferralProgram, businessReview, creatorReview, roas, receipt, collab, collabPrimaryName, adDisclosure: booking.adDisclosure || adDisclosureForMarket(booking.market), deliveryBlockers: deliveryBlockersFor(booking, post), postingTermsLine: booking.postingTermsLine || (isPaidBooking(booking) ? postingTermsLine(booking.postingTerms) : null), storyState, audienceCode, timeline, couponSpend, walkin };
 }
 
 // ---------- Post compliance (Jeff, 2026-10-19; timeline final) ----------
@@ -24782,6 +25574,18 @@ async function businessHome(user) {
   } catch { roasV2 = null; }
   const totalViews = delivered.reduce((s, b) => s + (Number(postByBooking.get(b.id).views) || 0), 0);
 
+  // Build -455: this business's receipts, newest first. The
+  // ensure pass is the belt to the completion hooks' suspenders:
+  // any completed visit missing its receipt issues it here, so
+  // Home (and Results over it) never shows a completed visit
+  // without its receipt behind it.
+  for (const b of bookings) {
+    if (b.status === "completed" && !b.receiptAt) { try { await ensureReceiptForBooking(b); } catch (e) { /* the payload read below still stands */ } }
+  }
+  const bizReceipts = (await allReceipts())
+    .filter((r) => r.businessId === user.id)
+    .sort((a, b) => (String(a.completedAt || "") < String(b.completedAt || "") ? 1 : -1));
+
   const attention = [];
   for (const b of bookings) {
     const post = postByBooking.get(b.id);
@@ -24959,6 +25763,13 @@ async function businessHome(user) {
       planPacePct: allowance.allowance ? Math.round((allowance.used / allowance.allowance) * 100) : 0,
       topContent,
       nextVisits,
+      // Build -455: this business's receipts — the roll-up over
+      // its completed visits and the receipts themselves, newest
+      // first. The totals are receiptTotalsFor over exactly the
+      // rows listed, so the Results tab always reconciles with
+      // the per-visit receipts it sits above.
+      receiptTotals: receiptTotalsFor(bizReceipts),
+      receipts: bizReceipts,
       localReachDelivered: extras.localReachDelivered,
       funnel7: extras.funnel7,
       funnel30: extras.funnel30,
@@ -25193,7 +26004,13 @@ async function creatorPerformanceReadout(user) {
   } else {
     recommendation = { type: "next", text: "Track your posts and update their numbers as they grow.", action: "track" };
   }
-  return { role: "creator", empty: posts.length === 0, overall, posts: postRows, recommendation };
+  // Build -455: the creator's track record — the roll-up over
+  // the receipts her completed visits issued. Same receipts the
+  // businesses see, summed the same way, so both sides' numbers
+  // always agree.
+  const myReceipts = (await allReceipts()).filter((r) => r.creatorId === user.id);
+  const receiptTotals = receiptTotalsFor(myReceipts);
+  return { role: "creator", empty: posts.length === 0, overall, posts: postRows, recommendation, receiptTotals, receipts: myReceipts };
 }
 
 // ---------- Sig live fact sheets (Build -69) ----------
@@ -32932,6 +33749,10 @@ async function createCollabCompanion({ offer, primaryBooking, applicationId = nu
       paidBrief: null,
       covers: 1,
       compCostActual: 0,
+      // Build -455: the clone would otherwise inherit the
+      // PRIMARY creator's audience snapshot; the companion's
+      // receipt must price the companion's own local audience.
+      audienceSnapshot: audienceSnapshotFor(target, primaryBooking.market, ts),
       collabCompedPresence: true,
       code,
       codeStatus: "issued",
@@ -42558,6 +43379,22 @@ async function route(event) {
           const ticket = Number(b.averageTicket);
           if (!Number.isFinite(ticket) || ticket <= 0 || ticket > 100000) return err(400, "Average ticket must be a dollar amount above 0 and no more than 100000");
           bz.averageTicket = roasRound2(ticket);
+        }
+      }
+      // Your ad rate (ROI, Jeff, 2026-12-19): what the business
+      // pays to reach 1,000 local people with ads, when they run
+      // ads and choose to tell us. Optional, skippable, cleared
+      // by null or "". When it is on the record, visit receipts
+      // price their value-delivered comparison at this rate
+      // instead of the published local benchmark — their number,
+      // not ours. Nothing else reads it.
+      if (b.adRateCpmLocal !== undefined) {
+        if (b.adRateCpmLocal === null || b.adRateCpmLocal === "") {
+          delete bz.adRateCpmLocal;
+        } else {
+          const rate = Number(b.adRateCpmLocal);
+          if (!Number.isFinite(rate) || rate <= 0 || rate > 100000) return err(400, "Your ad rate must be a dollar amount above 0 and no more than 100000");
+          bz.adRateCpmLocal = roasRound2(rate);
         }
       }
       // Usual-weeknight baseline (Build -34, M4): one remembered
@@ -53856,6 +54693,11 @@ async function route(event) {
         source: "booking_default",
       },
       compCostActual: math.businessTotal,
+      // Build -455: same audience snapshot the offer path takes
+      // (this lane builds its booking inline): the creator's
+      // measured local audience in this market, frozen at
+      // booking time for the receipt this visit will issue.
+      audienceSnapshot: audienceSnapshotFor(creator, user.market, ts),
       // Sig Operator (Jeff, 2026-10-28): a direct paid booking's
       // brief derives from its paidBrief text (the hook is the
       // paidBrief), and the business's current asset packet is
@@ -55066,6 +55908,10 @@ async function route(event) {
       } catch (e) { /* the streak is bookkeeping; the proof itself already landed */ }
     }
     await store.set(`booking:${booking.id}`, booking);
+    // Build -455: this booking just completed (the post is the
+    // proof), so its receipt issues right here, from the
+    // completion event itself — no human assembles or sends it.
+    try { await ensureReceiptForBooking(booking, user); if (booking.receiptAt) await store.set(`booking:${booking.id}`, booking); } catch (e) { /* the receipt self-heals from the booking payload */ }
     // Build -226 (14a): the confirmation ask. The business has
     // 48 hours to confirm the proof; after that the follow-up
     // sweep closes the loop for the creator automatically (the
@@ -55727,8 +56573,9 @@ async function route(event) {
     const comments = num(b.comments);
     const shares = num(b.shares);
     const saves = num(b.saves);
-    if (views === "invalid" || likes === "invalid" || comments === "invalid" || shares === "invalid" || saves === "invalid") return err(400, "Post numbers must be whole numbers, 0 or more");
-    if (views === null && likes === null && comments === null && shares === null && saves === null) return err(400, "Add at least one number: views, likes, comments, shares, or saves");
+    const reach = num(b.reach);
+    if (views === "invalid" || likes === "invalid" || comments === "invalid" || shares === "invalid" || saves === "invalid" || reach === "invalid") return err(400, "Post numbers must be whole numbers, 0 or more");
+    if (views === null && likes === null && comments === null && shares === null && saves === null && reach === null) return err(400, "Add at least one number: views, likes, comments, shares, saves, or reach");
     const isFirstReport = !post.reportedAt;
     const carry = (provided, key) => (provided !== null ? provided : typeof post[key] === "number" && Number.isFinite(post[key]) ? post[key] : null);
     const snapshot = {
@@ -55738,13 +56585,14 @@ async function route(event) {
       comments: carry(comments, "comments"),
       shares: carry(shares, "shares"),
       saves: carry(saves, "saves"),
+      reach: carry(reach, "reach"),
       source: "creator_report",
     };
     if (!Array.isArray(post.snapshots)) post.snapshots = [];
     post.snapshots.push(snapshot);
     // Build -226 labeling: the metrics this report provided are
     // creator-reported; metrics it did not touch keep their label.
-    applyCreatorMetrics226(post, { views, likes, comments, shares, saves });
+    applyCreatorMetrics226(post, { views, likes, comments, shares, saves, reach });
     // Build -226 interim award: +10 once per report window. The
     // stamp lives on the post record (momentumAwardedForWindow is
     // the latest window; performanceMomentumAwards is the full
@@ -55764,10 +56612,11 @@ async function route(event) {
     post.comments = snapshot.comments;
     post.shares = snapshot.shares;
     post.saves = snapshot.saves;
+    post.reach = snapshot.reach;
     if (isFirstReport) post.reportedAt = snapshot.at;
     post.lastSnapshotAt = snapshot.at;
     await store.set(`post:${post.id}`, post);
-    await logEvent({ type: isFirstReport ? "post_performance_reported" : "post_performance_updated", actorId: user.id, actorRole: "creator", subjectId: post.id, market: booking.market, data: { bookingId: booking.id, views: post.views == null ? null : post.views, likes: post.likes == null ? null : post.likes, comments: post.comments == null ? null : post.comments, shares: post.shares == null ? null : post.shares, saves: post.saves == null ? null : post.saves, snapshots: post.snapshots.length } });
+    await logEvent({ type: isFirstReport ? "post_performance_reported" : "post_performance_updated", actorId: user.id, actorRole: "creator", subjectId: post.id, market: booking.market, data: { bookingId: booking.id, views: post.views == null ? null : post.views, likes: post.likes == null ? null : post.likes, comments: post.comments == null ? null : post.comments, shares: post.shares == null ? null : post.shares, saves: post.saves == null ? null : post.saves, reach: post.reach == null ? null : post.reach, snapshots: post.snapshots.length } });
     if (isFirstReport) {
       await notifyMilestone(booking.businessId, "performance_reported",
         `${user.name} reported their post numbers for "${booking.title}" (${post.views == null ? "no views figure" : `${post.views} views`}). Your results on this booking are updated.`,
@@ -55801,6 +56650,52 @@ async function route(event) {
         { bookingId: booking.id, postId: post.id });
     }
     return json(200, { post: postWithPerformance(post), momentumAward: momentumAward226 });
+  }
+
+  // Living-receipt capture (Jeff, 2026-12-19): the two add-on
+  // facts only the business can originate, recorded on the
+  // booking itself so the receipt's living sync picks them up on
+  // the next read with no further step from anyone.
+  //
+  // Reshare: the share tap the business already makes on the
+  // receipt or the post. It records THAT a share happened, from
+  // the app, and when — never a reach figure, because the
+  // business's own audience is not ours to count.
+  if (seg[0] === "bookings" && seg.length === 3 && seg[2] === "reshare" && method === "POST") {
+    if (user.role !== "business") return err(403, "Businesses only");
+    const booking = await store.get(`booking:${seg[1]}`);
+    if (!booking || booking.businessId !== user.id) return err(404, "Booking not found");
+    if (booking.status !== "completed") return err(409, "This visit is not completed yet.");
+    if (!Array.isArray(booking.reshares)) booking.reshares = [];
+    booking.reshares.push({ at: nowIso(), channel: "in_app" });
+    await store.set(`booking:${booking.id}`, booking);
+    await logEvent({ type: "booking_post_reshared", actorId: user.id, actorRole: "business", subjectId: booking.id, market: booking.market || null, data: { count: booking.reshares.length } });
+    return json(200, { ok: true, reshares: booking.reshares.length });
+  }
+
+  // Boost: when the business boosts the creator's post (Spark
+  // Ads, an Instagram boost), the spend and the platform's own
+  // reach figure live in their ads manager — no connection in
+  // the product reads them today, so the business reports them
+  // once, here, and the receipt labels them business-reported.
+  // The reach is paid reach: it rides its own line and never
+  // enters the organic local audience.
+  if (seg[0] === "bookings" && seg.length === 3 && seg[2] === "boost" && method === "POST") {
+    if (user.role !== "business") return err(403, "Businesses only");
+    const booking = await store.get(`booking:${seg[1]}`);
+    if (!booking || booking.businessId !== user.id) return err(404, "Booking not found");
+    if (booking.status !== "completed") return err(409, "This visit is not completed yet.");
+    const b = parseBody(event);
+    const spend = Number(b.spend);
+    if (!Number.isFinite(spend) || spend <= 0) return err(400, "Tell us what the boost cost (a dollar amount above zero).");
+    const reachRaw = b.reach === null || b.reach === undefined || b.reach === "" ? null : Number(b.reach);
+    if (reachRaw !== null && (!Number.isFinite(reachRaw) || reachRaw < 0)) return err(400, "The boost reach must be a whole number, or left blank.");
+    if (!Array.isArray(booking.boosts)) booking.boosts = [];
+    const rec = { spend: roasRound2(spend), reach: reachRaw === null ? null : Math.floor(reachRaw), platform: String(b.platform || "Boost").slice(0, 40), reportedAt: nowIso(), reportedBy: "business" };
+    booking.boosts.push(rec);
+    await store.set(`booking:${booking.id}`, booking);
+    await logEvent({ type: "booking_boost_reported", actorId: user.id, actorRole: "business", subjectId: booking.id, market: booking.market || null, data: { spend: rec.spend, reach: rec.reach, platform: rec.platform } });
+    return json(201, { boost: rec, boosts: booking.boosts.length });
   }
 
   // Code-use logging (UX redesign section 4, 2026-10-24): the
@@ -56918,4 +57813,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, maybeRefileNewMarkets425, maybeRefileNewMarkets430, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest395: { pageSignupWelcomeEmail395 }, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __buildersForTest380: { mgrHandoffEmail380, managerApplicationRejectionEmail380, createManagerAccount380 }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, formatRateFor427, formatCompFor427, formatCell427, sanitizeFormatRates427, publicFormatRates427, rateFrom427, formatCompBlock427, formatsImpliedBy427, FORMAT_RATE_PLATFORMS_427, FORMAT_RATE_FORMATS_427, rateCardFor, __bizappForTest402: { convertBizappToBusinessAccount402, runBizappConversion402, bizappLooksTest402 }, __test420: { classifyTestSignup420, stampTestExcluded420, TEST_SIGNUP_DOMAINS_420, TEST_SIGNUP_PATTERNS_420 }, __bizappForTest409: { approveBizappSend409, approvalEmailPlan284 }, claimsSignups294, etDayBounds294, etDateStr294, __notifForTest383: { notifyMarketPartners383, partnerMarkets383, enrichNoteActors383, partnerSignupNote383, notifyCreatorManager383 }, __test456: { lineFor, lineForIndexed456, buildReferralIndex456 } };
+module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, maybeRefileNewMarkets425, maybeRefileNewMarkets430, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, ensureReceiptForBooking, buildReceiptRecord, audienceSnapshotFor, receiptTotalsFor, receiptTrustLines, AD_REACH_BENCHMARK_CPM_LOCAL, RECEIPT_HONESTY_LINE, RECEIPT_BENCHMARK_BASIS, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest395: { pageSignupWelcomeEmail395 }, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __buildersForTest380: { mgrHandoffEmail380, managerApplicationRejectionEmail380, createManagerAccount380 }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, formatRateFor427, formatCompFor427, formatCell427, sanitizeFormatRates427, publicFormatRates427, rateFrom427, formatCompBlock427, formatsImpliedBy427, FORMAT_RATE_PLATFORMS_427, FORMAT_RATE_FORMATS_427, rateCardFor, __bizappForTest402: { convertBizappToBusinessAccount402, runBizappConversion402, bizappLooksTest402 }, __test420: { classifyTestSignup420, stampTestExcluded420, TEST_SIGNUP_DOMAINS_420, TEST_SIGNUP_PATTERNS_420 }, __bizappForTest409: { approveBizappSend409, approvalEmailPlan284 }, claimsSignups294, etDayBounds294, etDateStr294, __notifForTest383: { notifyMarketPartners383, partnerMarkets383, enrichNoteActors383, partnerSignupNote383, notifyCreatorManager383 }, __test456: { lineFor, lineForIndexed456, buildReferralIndex456 } };

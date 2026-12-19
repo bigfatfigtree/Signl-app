@@ -4794,7 +4794,8 @@ function highlights137Html(rows) {
     // Batch fix (Jeff, 2026-11-06): the chevron slot renders on
     // EVERY row (empty when the row is not a door) so the value
     // column's right edge is identical down the whole card.
-    const inner = `<span class="hl137-lab">${esc(r.label)}${r.sub ? `<span>${esc(r.sub)}</span>` : ""}</span><span class="hl137-num">${esc(r.value)}</span><span class="hl137-go" aria-hidden="true">${r.tab ? "›" : ""}</span>`;
+    const hlVal = r.value === null || r.value === undefined || (typeof r.value === "string" && r.value.trim() === "") ? "—" : r.value;
+    const inner = `<span class="hl137-lab">${esc(r.label)}${r.sub ? `<span>${esc(r.sub)}</span>` : ""}</span><span class="hl137-num">${esc(hlVal)}</span><span class="hl137-go" aria-hidden="true">${r.tab ? "›" : ""}</span>`;
     return r.tab ? `<button type="button" class="hl137-row hl137-door" onclick="return go('dashboard','${r.tab}')">${inner}</button>` : `<div class="hl137-row">${inner}</div>`;
   }).join("")}</div>`;
 }
@@ -6733,6 +6734,10 @@ function renderSettingsTab() {
     <p class="small muted">What one customer typically spends. Code-use estimates use this until you enter an actual tally on a visit.${u.business.averageTicket ? ` Your average ticket: $${fmtMoney(u.business.averageTicket)}.` : ""}</p>
     <div class="field"><label>Average ticket ($)</label><input type="number" id="me-avg-ticket" min="0" step="0.01" placeholder="40" value="${u.business.averageTicket ? esc(String(u.business.averageTicket)) : ""}"></div>
     <button class="btn" onclick="saveMyAverageTicket()">Save average ticket</button> <span id="ticket-ok" class="saved"></span>
+    <h3 class="mt">Your ad rate</h3>
+    <p class="small muted">Optional. If you run ads, what you pay to reach 1,000 local people. When it is here, your visit receipts price the value a creator's post delivered at your rate instead of the published local benchmark.${u.business.adRateCpmLocal ? ` Your rate: $${fmtMoney(u.business.adRateCpmLocal)} per 1,000 local people reached.` : ""}</p>
+    <div class="field"><label>Your ad rate ($ per 1,000 local people reached)</label><input type="number" id="me-ad-rate" min="0" step="0.01" placeholder="20" value="${u.business.adRateCpmLocal ? esc(String(u.business.adRateCpmLocal)) : ""}"></div>
+    <button class="btn" onclick="saveMyAdRate()">Save ad rate</button> <span id="adrate-ok" class="saved"></span>
   </div>
   ${notificationPrefsHtml(u)}
   ${emailPrefsPanelHtml(u)}
@@ -8899,9 +8904,451 @@ function tracked226Html(b) {
     <div class="j226-cta"><button class="btn" type="button" onclick="return go('dashboard','My Visits')">Done</button>
     ${p.url ? `<a class="btn ghost" href="${esc(p.url)}" target="_blank" rel="noopener">${J226("Open the post", "Abrir la publicación")}</a>` : ""}</div>
   </section>
+  ${receiptCardHtml455(b, "creator")}
   ${visitCompleteLine226Html(b, "creator")}
   ${reviewEntry250Html(b, "creator")}`;
 }
+/* The Receipt (Build -455, Jeff, 2026-12-19; living-receipt
+   expansion the same day; DASHBOARD REDO after Jeff's second
+   read, 2026-12-19 08:49 ET — "needs to feel like a Google
+   dashboard but easier to read"): Magpie's proprietary receipt
+   engine, rendered as an ROI dashboard for both sides of a
+   completed visit from the one receipt record the completion
+   event issued (b.receipt, from the booking payload — the same
+   record for both sides). Numbers are the content: a KPI tile
+   grid (big number, small label, one context line), a views
+   chart drawn from the post's real snapshot series, then a
+   clean line-item table (visit facts, then the campaign's
+   add-ons, the boost on its own line). The trust, longevity,
+   honesty and benchmark lines survive only as small-print
+   footnotes at the bottom. The dashboard shows results only,
+   never the measurement recipe. A booking with no receipt
+   (not completed) renders nothing here. */
+function fmtExact455(n) { return (Number(n) || 0).toLocaleString("en-US"); }
+async function shareReceiptPost455(ev, bookingId, url) {
+  if (ev) ev.preventDefault();
+  try { const p = api("POST", `/bookings/${bookingId}/reshare`, {}); if (p && p.catch) p.catch(() => {}); } catch (e) { /* the share itself still opens */ }
+  if (url) window.open(url, "_blank", "noopener");
+  return false;
+}
+const RC_MONTHS455 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function fmtShort455(iso) {
+  const t = Date.parse(iso || "");
+  if (!Number.isFinite(t)) return "";
+  const d = new Date(t);
+  return `${RC_MONTHS455[d.getUTCMonth()]} ${d.getUTCDate()}`;
+}
+function fmtDay455(iso) {
+  const t = Date.parse(iso || "");
+  if (!Number.isFinite(t)) return "";
+  const d = new Date(t);
+  return `${RC_MONTHS455[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+}
+let rcChartSeq455 = 0;
+/* A clean inline-SVG area chart from real points
+   ([{ t: ms, v: number }], ascending). No library: the app's
+   one chart pattern is hand-rolled SVG (see the share card),
+   and this matches it. One point draws as a single dot; the
+   axis is zero-based so growth is never exaggerated. */
+function rcChart455(points) {
+  const pts = (points || []).filter((p) => p && Number.isFinite(p.t) && Number.isFinite(p.v)).slice().sort((a, b) => a.t - b.t);
+  if (!pts.length) return "";
+  const uid = "rcg" + (++rcChartSeq455);
+  const W = 360, H = 118, PL = 7, PR = 7, PT = 16, PB = 18;
+  const iw = W - PL - PR, ih = H - PT - PB;
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+  const vmax = Math.max(1, ...pts.map((p) => p.v)) * 1.12;
+  const X = (t) => (t1 > t0 ? PL + ((t - t0) / (t1 - t0)) * iw : PL + iw / 2);
+  const Y = (v) => PT + ih - (v / vmax) * ih;
+  const grid = [0.34, 0.67].map((f) => { const y = (PT + ih * f).toFixed(1); return `<line x1="${PL}" y1="${y}" x2="${W - PR}" y2="${y}" stroke="#E7EDF4" stroke-width="1" stroke-dasharray="3 4"/>`; }).join("");
+  let body = "";
+  if (pts.length === 1) {
+    const p = pts[0], cx = X(p.t).toFixed(1), cy = Y(p.v).toFixed(1);
+    body = `<circle cx="${cx}" cy="${cy}" r="4.5" fill="#00B67A"/>
+      <text x="${cx}" y="${(Y(p.v) - 9).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" fill="#0B2B4F">${fmtExact455(p.v)}</text>
+      <text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="9.5" fill="#7A879C">${fmtShort455(new Date(p.t).toISOString())}</text>`;
+  } else {
+    const line = pts.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join(" ");
+    const area = `${line} L${X(t1).toFixed(1)},${(PT + ih).toFixed(1)} L${X(t0).toFixed(1)},${(PT + ih).toFixed(1)} Z`;
+    const first = pts[0], last = pts[pts.length - 1];
+    body = `<path d="${area}" fill="url(#${uid})" opacity="0.13"/>
+      <path d="${line}" fill="none" stroke="url(#${uid})" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${X(first.t).toFixed(1)}" cy="${Y(first.v).toFixed(1)}" r="3.2" fill="#185BFF"/>
+      <circle cx="${X(last.t).toFixed(1)}" cy="${Y(last.v).toFixed(1)}" r="4.2" fill="#00B67A"/>
+      <text x="${X(last.t).toFixed(1)}" y="${Math.max(11, Y(last.v) - 8).toFixed(1)}" text-anchor="end" font-size="12" font-weight="800" fill="#0B2B4F">${fmtExact455(last.v)}</text>
+      <text x="${X(first.t).toFixed(1)}" y="${H - 4}" font-size="9.5" fill="#7A879C">${fmtShort455(new Date(first.t).toISOString())}</text>
+      <text x="${X(last.t).toFixed(1)}" y="${H - 4}" text-anchor="end" font-size="9.5" fill="#7A879C">${fmtShort455(new Date(last.t).toISOString())}</text>`;
+  }
+  return `<svg class="rc455d-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Post views over time"><defs><linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#185BFF"/><stop offset="0.55" stop-color="#0AA6C2"/><stop offset="1" stop-color="#00B67A"/></linearGradient></defs>${grid}${body}</svg>`;
+}
+/* The views series for the chart: the post's own snapshot
+   series from the booking payload, with the receipt's current
+   delivered figure appended when it is newer than the last
+   snapshot. Real points only — nothing interpolated. */
+function rcViewPoints455(b, r) {
+  const d = r.delivery || null;
+  const snaps = b && b.post && Array.isArray(b.post.snapshots) ? b.post.snapshots : [];
+  const pts = [];
+  for (const s of snaps) {
+    if (s && typeof s.views === "number" && Number.isFinite(s.views) && s.at && Number.isFinite(Date.parse(s.at))) pts.push({ t: Date.parse(s.at), v: s.views });
+  }
+  pts.sort((a, b) => a.t - b.t);
+  if (d && typeof d.views === "number" && d.asOf && Number.isFinite(Date.parse(d.asOf))) {
+    const lt = Date.parse(d.asOf);
+    if (!pts.length || pts[pts.length - 1].t < lt || pts[pts.length - 1].v !== d.views) pts.push({ t: lt, v: d.views });
+  }
+  const out = [];
+  for (const p of pts) { if (out.length && out[out.length - 1].t === p.t) out[out.length - 1] = p; else out.push(p); }
+  return out;
+}
+let rcInfoSeq455 = 0;
+/* Numbers-first pass (Jeff, 2026-12-19 11:17 ET): the number
+   is the hero on every tile; every piece of explanatory copy
+   lives behind one consistent info (i) affordance and is
+   revealed on tap. rcInfo455 returns the button plus its
+   hidden panel as a pair — the panel renders inside the tile,
+   inside the table row, or under the About row — and
+   rcInfoToggle455 flips it. The copy inside is the approved
+   wording, relocated, never rewritten. */
+function rcInfo455(text, ariaLabel) {
+  if (!text) return { btn: "", pop: "" };
+  const id = "rcinfo455-" + (++rcInfoSeq455);
+  return {
+    btn: `<button type="button" class="rc455d-info" aria-expanded="false" aria-controls="${id}" aria-label="${esc(ariaLabel || "About this number")}" onclick="return rcInfoToggle455(this)">i</button>`,
+    pop: `<div class="rc455d-pop" id="${id}" hidden>${text}</div>`,
+  };
+}
+function rcInfoToggle455(btn) {
+  const id = btn && btn.getAttribute ? btn.getAttribute("aria-controls") : null;
+  const pop = id && typeof document !== "undefined" ? document.getElementById(id) : null;
+  if (!pop) return false;
+  const open = !!pop.hidden;
+  pop.hidden = !open;
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  btn.classList.toggle("on", open);
+  return false;
+}
+function rcTile455(value, label, ctx, cls, info) {
+  const inf = info && info.text ? rcInfo455(info.text, info.aria) : { btn: "", pop: "" };
+  /* A long figure (a money value with its ≈ prefix) steps one
+     size down instead of truncating: the number is the hero,
+     it is never the thing that gets cut. */
+  const vlen = String(value).replace(/&[a-z]+;/gi, "X").replace(/<[^>]*>/g, "").length;
+  return `<div class="rc455d-tile${cls ? " " + cls : ""}"><div class="rc455d-tv${vlen > 8 ? " rc455d-tv-long" : ""}">${value}</div><div class="rc455d-tl">${label}${inf.btn}</div>${ctx ? `<div class="rc455d-tc">${ctx}</div>` : ""}${inf.pop}</div>`;
+}
+/* The About row at the foot of a receipt surface: one info
+   button carrying the paragraphs that used to sit in the
+   footer (trust, longevity). The label is chrome; the copy
+   inside is the approved wording, relocated. */
+function rcAbout455(paras, label) {
+  const ps = (paras || []).filter(Boolean);
+  if (!ps.length) return "";
+  const inf = rcInfo455(ps.map((p) => `<p>${p}</p>`).join(""), label);
+  return `<div class="rc455d-about"><span class="rc455d-about-l">${esc(label)}</span>${inf.btn}</div>${inf.pop}`;
+}
+/* Return on investment (Jeff, 2026-12-19 13:06 ET): "I don't
+   want to show negative compared... We just need to show
+   return on investment." The signed saved figure is gone from
+   every surface. ROI v2 (Jeff, 2026-12-19 13:41): the figure
+   is the blend — register revenue in full, the delivered local
+   reach priced at a rate (the business's own ad rate when they
+   have given us one, else the published local benchmark), and
+   the weighted engagement, saves and shares counting for more
+   than comments and likes, views least. The info text states
+   that basis in plain words — the principle, never the
+   per-action prices; when their rate is the one in use it
+   says so. Money in is the visit and any license; a boost is
+   ad spend and never counts here. */
+function rcRoiInfo455(roi, biz) {
+  const rateLine = roi && roi.rateSource === "business"
+    ? (biz ? "The reach is priced at the ad rate on your profile, the one you gave us." : "The reach is priced at the business's own ad rate, the one they gave us.")
+    : `The reach is priced at ${money226(roi ? roi.rateCpmLocal : 20)} per 1,000 local people reached.`;
+  return biz
+    ? `Everything this visit earned, in one figure. Sales counted at your register count in full: real revenue counts most. Next, the local reach this post actually delivered, counted from the post itself. ${rateLine} What people did with the post counts too: saves and shares mean intent, so they count for more than comments and likes, and views count least. Money in is the visit money and any license. Boost spend never counts here: a boost is ad spend, and it sits on its own line.`
+    : `Everything this visit earned, in one figure. Sales counted at the register count in full: real revenue counts most. Next, the local reach your post actually delivered, counted from the post itself. ${rateLine} What people did with the post counts too: saves and shares mean intent, so they count for more than comments and likes, and views count least. Money in is the visit money and any license the business paid. Boost spend never counts here.`;
+}
+const RC_ROI_INFO_RESULTS455 = "Everything your visits earned, in one figure, added across every visit. Sales counted at the register count in full: real revenue counts most. Next, the local reach the posts actually delivered, counted post by post, each priced at your own ad rate when you have given us one, otherwise at $20 per 1,000 local people reached. What people did with the posts counts too: saves and shares mean intent, so they count for more than comments and likes, and views count least. Money in is visit money and any licenses. Boost spend never counts here: a boost is ad spend, and it sits on its own line.";
+const RC_OUTCOMES_INFO455 = "Spend counted on this visit at the register: customers who used the creator's code, and coupon spend, from the business's own register records.";
+/* The one multiple format, everywhere: "1.9×" as the number,
+   "$1.90 back for every $1 in" as its context. */
+function rcMultiple455(m) {
+  return `${(Math.round(m * 10) / 10).toFixed(1)}&times;`;
+}
+function rcMultipleCtx455(m, biz) {
+  return `$${(Math.round(m * 100) / 100).toFixed(2)} back for every $1 ${biz ? "in" : "they put in"}`;
+}
+/* Receipt profile taps (Jeff, 2026-12-19 12:33: "Should be
+   able to click on the creator too"): the counterparty's name
+   on a receipt opens their MAGPIE profile inside the app —
+   for a creator, the same profile page a business opens from
+   Find creators (openCreatorProfile, which renders the card
+   the discover endpoint returns); for a business, the mirror
+   below calls openBusiness226, the same in-app business page
+   a creator opens from an offer. Never a social profile,
+   never an external link. A receipt whose record carries no
+   counterparty id renders the name as plain text (see
+   receiptCardHtml455 / bizReceipts455Html). */
+async function openReceiptCreator455(creatorId, market) {
+  if (!creatorId) return false;
+  const inPools = () => (state.discover || []).some((x) => x.userId === creatorId)
+    || ((state.sigOpData && state.sigOpData.cards) || []).some((x) => x.userId === creatorId);
+  let card = (state.discover || []).concat((state.sigOpData && state.sigOpData.cards) || []).find((x) => x.userId === creatorId) || null;
+  if (!card) {
+    // Find creators has not run yet this session: load its
+    // cards the way it does (same endpoint, the receipt's own
+    // market) so the profile route has the card it renders.
+    try {
+      const data = await api("GET", "/discover?market=" + encodeURIComponent(market || ""));
+      const cards = (data && data.creators) || [];
+      const seen = new Set((state.discover || []).map((x) => x.userId));
+      state.discover = (state.discover || []).concat(cards.filter((c) => c && c.userId && !seen.has(c.userId)));
+      card = (state.discover || []).find((x) => x.userId === creatorId) || null;
+    } catch (e) { /* the note below is the graceful end */ }
+  }
+  if (!card) {
+    // The id is on the receipt but the profile itself is gone
+    // (deleted or no longer listed): say so, go nowhere.
+    if (typeof showToast === "function") showToast("That creator's profile is not available right now.");
+    return false;
+  }
+  if (!document.getElementById("tab-body")) {
+    // The completion screens are journey views with no
+    // dashboard body for the profile to render into: step
+    // into Find creators, wait for its deck to settle, then
+    // open the profile over it. runDiscover replaces
+    // state.discover with its own result set, so the card is
+    // put back below if it fell out.
+    const before = state.discover;
+    go("dashboard", "Discover");
+    for (let i = 0; i < 40; i++) {
+      if (document.querySelector("#tab-body .shop-layout") && state.discover !== before) break;
+      await new Promise((res) => setTimeout(res, 50));
+    }
+    if (!inPools()) state.discover = (state.discover || []).concat(card);
+  }
+  openCreatorProfile(creatorId);
+  return false;
+}
+
+function receiptCardHtml455(b, side) {
+  const r = b && b.receipt;
+  if (!r) return "";
+  const biz = side !== "creator";
+  const market = r.market || b.market || "your market";
+  const local = typeof r.localAudience === "number" ? r.localAudience : null;
+  const paid = Number(r.totalPaid != null ? r.totalPaid : r.amountPaid) || 0;
+  const roi = r.roi || null;
+  const d = r.delivery || null;
+  const reported = !!(d && d.reported && typeof d.views === "number");
+  const frozen = !!(d && d.frozen);
+  const tiles = [];
+  /* Numbers first (Jeff, 2026-12-19 11:17): tiles carry the
+     number, a small label, and figure-only context (a date, a
+     growth %, the paid breakdown). Every explanation — how the
+     local number is counted, how the ad comparison is priced,
+     how saved is figured — sits behind the tile's info button. */
+  const honestyInfo = r.honesty ? esc(r.honesty) : "Built on the creator's measured local audience, counted when this visit was booked. A real number, not a click-by-click count like Google Ads.";
+  /* Tile one is the counted truth when a count exists: the
+     local people the post actually reached (counted reach x
+     the creator's in-market share). Before any count, it is
+     the booked audience, labeled booked — the audience the
+     business chose, never priced (comparison memo, tile 1). */
+  if (roi && roi.counted && typeof roi.deliveredLocalReach === "number") {
+    tiles.push(rcTile455(fmtExact455(roi.deliveredLocalReach), "Local people reached", `in ${esc(market)}`, "rc455d-tile-primary", { text: rcRoiInfo455(roi, biz), aria: "How this local number is counted" }));
+  } else {
+    tiles.push(rcTile455(local !== null ? fmtExact455(local) : "—", biz ? "Local followers reached" : "Local followers delivered", `Booked · in ${esc(market)}`, "rc455d-tile-primary", { text: honestyInfo, aria: "How this local number is counted" }));
+  }
+  if (reported) {
+    let ctx;
+    if (frozen) ctx = d.asOf ? `Last counted ${esc(fmtDay455(d.asOf))}` : "";
+    else if (typeof d.firstViews === "number" && d.views > d.firstViews && d.viewsGrowthPct) ctx = `+${esc(String(d.viewsGrowthPct))}% since first count`;
+    else ctx = d.asOf ? `Counted ${esc(fmtDay455(d.asOf))}` : "";
+    tiles.push(rcTile455(fmtExact455(d.views), "Post views", ctx, frozen ? "" : "rc455d-tile-live"));
+  }
+  const licCost455 = (Array.isArray(r.addons) ? r.addons : []).filter((a) => a && a.type === "license").reduce((s, a) => s + (Number(a.cost) || 0), 0);
+  const bstCost455 = (Array.isArray(r.addons) ? r.addons : []).filter((a) => a && a.type === "boost").reduce((s, a) => s + (Number(a.cost) || 0), 0);
+  if (biz) {
+    // The all-in breakdown, as figures: Visit + License + Boost.
+    const bd = [];
+    if ((Number(r.addonsCost) || 0) > 0) {
+      if ((Number(r.amountPaid) || 0) > 0) bd.push(`Visit ${money226(r.amountPaid)}`);
+      if (licCost455 > 0) bd.push(`License ${money226(licCost455)}`);
+      if (bstCost455 > 0) bd.push(`Boost ${money226(bstCost455)}`);
+    }
+    const ctx = bd.length ? bd.join(" + ") : (r.kind === "paid" ? "All-in" : "Covered by the visit comp");
+    tiles.push(rcTile455(paid > 0 ? money226(paid) : "$0", "You paid", ctx));
+  } else if (r.kind === "paid" && r.creatorNet != null) {
+    tiles.push(rcTile455(money226(r.creatorNet), "You earned", "", "", { text: "Your net from this visit", aria: "About what you earned" }));
+  } else if (r.compValue != null) {
+    tiles.push(rcTile455(money226(r.compValue), "Comp value", "", "", { text: "Covered by the business", aria: "About the comp value" }));
+  } else {
+    tiles.push(rcTile455("$0", "You earned", "", "", { text: "Comped visit", aria: "About what you earned" }));
+  }
+  const costPer1000 = r.blendedCostPer1000Local != null ? r.blendedCostPer1000Local : r.costPer1000Local;
+  const costPerFollower = r.blendedCostPerLocalFollower != null ? r.blendedCostPerLocalFollower : r.costPerLocalFollower;
+  if (costPer1000 != null) {
+    tiles.push(rcTile455(money226(costPer1000), "Cost per 1,000 local", costPerFollower != null ? `${money226(costPerFollower)} per local follower` : "All-in"));
+  } else if (biz && r.compValue != null) {
+    tiles.push(rcTile455(money226(r.compValue), "Comp value", "", "", { text: "No cash changed hands", aria: "About the comp value" }));
+  }
+  /* Return on investment (Jeff, 2026-12-19 13:06): the value
+     the counted delivery earned, and the return multiple when
+     it earned one. Counted: value delivered, priced on the
+     delivered local reach — never on the booked audience.
+     Below the money in: the value and the counted numbers,
+     no multiple, no negative, no loss wording. Comped: value
+     only. Not yet counted: the booked audience as an unpriced
+     fact, and no value is claimed. */
+  /* Return on investment (Jeff, 2026-12-19 13:06 + 13:41):
+     the ONE combined figure — register revenue (full weight)
+     + delivered local reach value + weighted engagement
+     value — and the return multiple when it earned one. Each
+     component still shows separately: the register on its own
+     tile below, the reach as the hero tile, the engagement as
+     its own counted numbers. Below the money in: the combined
+     value and the counted numbers, no multiple, no negative,
+     no loss wording. Comped: value only. Nothing counted yet:
+     the booked audience as an unpriced fact, no value claimed.
+     (A receipt stored before the blend existed falls back to
+     its reach-only figure.) */
+  const comb455 = roi && roi.combined ? roi.combined : null;
+  if (comb455 && typeof comb455.value === "number") {
+    const parts455 = [];
+    if ((Number(comb455.registerRevenue) || 0) > 0) parts455.push(`Register ${money226(comb455.registerRevenue)}`);
+    if (typeof comb455.reachValue === "number" && comb455.reachValue > 0) parts455.push(`Reach ${money226(comb455.reachValue)}`);
+    if (typeof comb455.engagementValue === "number" && comb455.engagementValue > 0) parts455.push(`Engagement ${money226(comb455.engagementValue)}`);
+    let combCtx455;
+    if (parts455.length > 1) combCtx455 = parts455.join(" + ");
+    else if (typeof comb455.reachValue === "number" && typeof roi.deliveredLocalReach === "number") combCtx455 = `${fmtExact455(roi.deliveredLocalReach)} local people reached`;
+    else if ((Number(comb455.registerRevenue) || 0) > 0) combCtx455 = "Counted at the register";
+    else combCtx455 = "From what the post earned";
+    tiles.push(rcTile455(`&asymp; ${money226(comb455.value)}`, "Value delivered", combCtx455, "rc455d-tile-good", { text: rcRoiInfo455(roi, biz), aria: "How value delivered is counted" }));
+    if (typeof comb455.multiple === "number") {
+      tiles.push(rcTile455(rcMultiple455(comb455.multiple), "Return", rcMultipleCtx455(comb455.multiple, biz), "rc455d-tile-good"));
+    }
+  } else if (roi && roi.counted && typeof roi.valueDelivered === "number") {
+    tiles.push(rcTile455(`&asymp; ${money226(roi.valueDelivered)}`, "Value delivered", `${fmtExact455(roi.deliveredLocalReach)} local people reached`, "rc455d-tile-good", { text: rcRoiInfo455(roi, biz), aria: "How value delivered is counted" }));
+    if (typeof roi.multiple === "number") {
+      tiles.push(rcTile455(rcMultiple455(roi.multiple), "Return", rcMultipleCtx455(roi.multiple, biz), "rc455d-tile-good"));
+    }
+  } else if (local !== null) {
+    tiles.push(rcTile455(fmtExact455(local), "Booked with", "local followers · value counts once the post is counted"));
+  }
+  /* Counted outcomes (register + coupon): their own tile,
+     dollars counted at the register, no priced twin. Absent
+     outcomes, absent tile. */
+  const oc = r.outcomes || null;
+  if (oc && ((Number(oc.countedSpend) || 0) > 0 || (Number(oc.couponSpent) || 0) > 0)) {
+    const ocTotal = (Number(oc.countedSpend) || 0) + (Number(oc.couponSpent) || 0);
+    const ocCtx = [];
+    if ((Number(oc.countedSpend) || 0) > 0) ocCtx.push(`${fmtExact455(oc.redemptions || 0)} code redemption${(oc.redemptions || 0) === 1 ? "" : "s"}`);
+    if ((Number(oc.couponSpent) || 0) > 0) ocCtx.push(`coupon spend ${money226(oc.couponSpent)}`);
+    tiles.push(rcTile455(money226(ocTotal), "Counted at the register", ocCtx.join(" · "), "", { text: RC_OUTCOMES_INFO455, aria: "How register outcomes are counted" }));
+  }
+  /* The engagement counts as their own tiles (Jeff,
+     2026-12-19 14:24): saves, shares, comments, likes —
+     each one a counted number in the tile family, as its
+     own section under the money tiles, on both sides'
+     cards, the same section the Results surface carries.
+     These are the same figures the blend prices into
+     Value delivered; here they stand as the numbers they
+     are. A metric this post does not carry gets no tile
+     (the true state, never a placeholder). They used to
+     sit as small print under the views chart, and only
+     when the chart had points; the tiles are where they
+     live now. */
+  const engTiles455 = [];
+  if (reported) {
+    if (typeof d.saves === "number") engTiles455.push(rcTile455(fmtExact455(d.saves), "Saves", ""));
+    if (typeof d.shares === "number") engTiles455.push(rcTile455(fmtExact455(d.shares), "Shares", ""));
+    if (typeof d.comments === "number") engTiles455.push(rcTile455(fmtExact455(d.comments), "Comments", ""));
+    if (typeof d.likes === "number") engTiles455.push(rcTile455(fmtExact455(d.likes), "Likes", ""));
+  }
+  const engCardHtml455 = engTiles455.length ? `<div class="rc455d-kpis rc455d-eng">${engTiles455.join("")}</div>` : "";
+  const pts = rcViewPoints455(b, r);
+  const srcLine = !reported ? "" : frozen
+    ? (d.asOf ? `Last counted ${esc(fmtDay455(d.asOf))} · post no longer public` : "Post no longer public")
+    : d.source === "platform"
+      ? (biz ? "Counted from the creator's connected account" : "Counted from your connected account")
+      : (biz ? `Reported by ${esc(firstName226(r.creatorName) || r.creatorName || "the creator")}${d.channel ? ` · ${esc(d.channel)}` : ""}` : "From your number reports");
+  const chartHtml = pts.length ? `<div class="rc455d-chart">
+      <div class="rc455d-chart-h"><span class="rc455d-chart-l">Post views${d && d.postAgeDays ? ` · day ${d.postAgeDays}` : ""}</span><span class="rc455d-chart-r">${srcLine}</span></div>
+      ${rcChart455(pts)}
+    </div>` : "";
+  const rows = [];
+  /* The counterparty's name is a tap target to their Magpie
+     profile (Jeff, 2026-12-19 12:33) whenever the receipt
+     record carries their id; without an id (record missing
+     or deleted) the name renders as plain text, no dead
+     link. Business side -> the creator's profile, through
+     openReceiptCreator455; creator side -> the business's
+     in-app page, through openBusiness226. */
+  const whoHandle455 = biz && r.creatorHandle ? ` <span class="rc455d-dim">@${esc(r.creatorHandle)}</span>` : "";
+  const whoHtml455 = biz
+    ? (r.creatorId
+      ? `<a class="rc455d-who" href="#" onclick="return openReceiptCreator455('${r.creatorId}','${esc(r.market || b.market || "")}')">${esc(r.creatorName || "")}${whoHandle455}</a>`
+      : `${esc(r.creatorName || "")}${whoHandle455}`)
+    : (r.businessId
+      ? `<a class="rc455d-who" href="#" onclick="return openBusiness226('${r.businessId}')">${esc(r.businessName || "")}</a>`
+      : esc(r.businessName || ""));
+  rows.push([biz ? "Creator" : "Business", whoHtml455]);
+  rows.push(["Visit", esc(r.title || b.title || "")]);
+  if (r.completedAt) rows.push(["Completed", esc(fmtDate(r.completedAt))]);
+  if (r.postPlatform) rows.push(["Channel", esc(r.postPlatform)]);
+  if (r.postUrl) rows.push(["Post", `<a href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a>`]);
+  /* Once delivery is counted, the booked audience moves here
+     as a fact row — the audience the business chose on, never
+     priced (comparison memo, tile 8). */
+  if (roi && roi.counted && local !== null) rows.push(["Booked with", `${fmtExact455(local)} local followers`]);
+  /* Profile actions the post drove, as their own figures when
+     the platform returned them. No priced twin, ever. */
+  const pa455 = d && d.profileActions ? d.profileActions : null;
+  if (d && typeof d.profileVisits === "number") rows.push(["Profile visits", fmtExact455(d.profileVisits)]);
+  if (pa455 && pa455.calls) rows.push(["Calls from the post", fmtExact455(pa455.calls)]);
+  if (pa455 && pa455.directions) rows.push(["Directions from the post", fmtExact455(pa455.directions)]);
+  const tableRows = rows.map(([k, v]) => `<div class="rc455d-row"><span class="rc455d-rk">${k}</span><span class="rc455d-rv">${v}</span></div>`).join("");
+  const addons = Array.isArray(r.addons) ? r.addons : [];
+  const addonRows = addons.map((a) => {
+    if (a.type === "boost") {
+      /* The boost is its own line (Jeff, 2026-12-19 11:18):
+         spend + paid reach as figures, its explanation (paid
+         reach, counted on its own) behind the row's info
+         button. Its reach never joins the local audience and
+         its spend never enters the saved figure. */
+      const inf = rcInfo455(a.detail ? esc(a.detail) : "", "About the boost");
+      const det = a.boostReach !== null && a.boostReach !== undefined ? `<span class="rc455d-rd">+${fmtExact455(a.boostReach)} people reached (paid)</span>` : "";
+      return `<div class="rc455d-row"><span class="rc455d-rk">Boost${inf.btn}${det}</span><span class="rc455d-rv">${money226(a.cost || 0)}</span>${inf.pop}</div>`;
+    }
+    const inf = rcInfo455(a.detail ? esc(a.detail) : "", `About ${a.label || "this line"}`);
+    const val = a.included ? "Included" : (Number(a.cost) > 0 ? money226(a.cost) : "—");
+    return `<div class="rc455d-row"><span class="rc455d-rk">${esc(a.label || "")}${inf.btn}</span><span class="rc455d-rv">${val}</span>${inf.pop}</div>`;
+  }).join("");
+  const allInRow = (Number(r.addonsCost) || 0) > 0 ? `<div class="rc455d-row rc455d-row-total"><span class="rc455d-rk">All in</span><span class="rc455d-rv">${money226(r.totalPaid)}</span></div>` : "";
+  const shareRow = biz && r.postUrl ? `<div class="rc455d-row"><span class="rc455d-rk">Share</span><span class="rc455d-rv"><a href="${esc(r.postUrl)}" target="_blank" rel="noopener" onclick="return shareReceiptPost455(event,'${b.id}','${esc(r.postUrl)}')">Share this post with your followers</a></span></div>` : "";
+  const ctxParts = [r.completedAt ? fmtDay455(r.completedAt) : "", r.businessName || "", biz ? (r.creatorName || "") : "", r.title || b.title || ""].filter(Boolean);
+  const updated = reported && d.asOf ? `<span class="rc455d-upd">${frozen ? "Last counted " : "Updated "}${esc(fmtDay455(d.asOf))}</span>` : "";
+  /* The footer paragraphs are gone from the default view.
+     Trust + longevity live behind the About row's info button
+     (the record's full wording, with the previous footer
+     strings as the fallback); the honesty line rides the
+     primary tile and the benchmark basis rides the Same reach
+     tile, each behind its own info button. */
+  const trustText = biz
+    ? (r.trust ? esc(r.trust) : `An ad is a stranger interrupting. This post came from ${esc(firstName226(r.creatorName) || r.creatorName || "a creator")}, someone their followers chose to trust. That trust is the part no ad can buy.`)
+    : (r.trustCreator ? esc(r.trustCreator) : "An ad is a stranger interrupting. Your followers chose to follow you. That trust is the part no ad can buy.");
+  const aboutParas = [trustText];
+  if (reported) { const lg = biz ? d.longevity : d.longevityCreator; if (lg) aboutParas.push(esc(lg)); }
+  return `<section class="j226-card rc455 rc455d">
+    <div class="rc455d-head"><span class="rc455d-kick">${biz ? "Visit receipt" : "Your visit receipt"}</span>${updated}</div>
+    <div class="rc455d-ctx">${esc(ctxParts.join(" · "))}</div>
+    <div class="rc455d-kpis">${tiles.join("")}</div>
+    ${engCardHtml455}
+    ${chartHtml}
+    <div class="rc455d-table">${tableRows}${addonRows}${allInRow}${shareRow}</div>
+    ${rcAbout455(aboutParas, "About this receipt")}
+  </section>`;
+}
+
 /* Business completion (reference 17, both license states). */
 function bizComplete226Html(b) {
   const t = termsOf226(b);
@@ -8929,6 +9376,7 @@ function bizComplete226Html(b) {
     <div class="j226-cta"><button class="btn ghost" type="button" onclick="return openPostReport226('${b.id}')">${J226("See the post report", "Ver el reporte de la publicación")}</button>
     <button class="btn ghost" type="button" onclick="return go('dashboard','Visits &amp; Posts')">Back to visits</button></div>
   </section>
+  ${receiptCardHtml455(b, "business")}
   ${visitCompleteLine226Html(b, "business")}
   ${reviewEntry250Html(b, "business")}`;
 }
@@ -29779,6 +30227,13 @@ function performanceCardHtml(ro) {
   // is not a result; the cell appears once the estimate is real,
   // matching the Receipt's Forming doctrine.
   if (o.roasScore !== null && o.roasScore !== undefined && Number(o.roasScore) > 0) cells.push({ num: `${o.roasScore}`, label: "Modeled estimate" });
+  // Build -455: the creator's track record, summed from the
+  // receipts her completed visits issued — the same records the
+  // businesses see, so her numbers and theirs always agree.
+  if (ro.role === "creator" && ro.receiptTotals && ro.receiptTotals.visitsCompleted > 0) {
+    cells.push({ num: fmtExact455(ro.receiptTotals.totalLocalAudience || 0), label: "Local followers delivered" });
+    cells.push({ num: fmtNum(ro.receiptTotals.visitsCompleted), label: "Visits completed" });
+  }
   const series = perfSeriesText(o.series);
   const rows = (ro.offers || []).filter((r) => (r.visitsBooked || 0) > 0 || (r.postsLive || 0) > 0).slice(0, 5).map((r) => {
     const s = perfSeriesText(r.series);
@@ -30425,6 +30880,148 @@ function crStatsHtml(d) {
   return `<div class="panel">${head}${tiles}${pointsStrip}</div>${regularsPanel}${heldPanel}`;
 }
 
+/* Build -455 (dashboard redo after Jeff's second read,
+   2026-12-19 08:49 ET): the business's visit receipts on
+   Results — the ROI dashboard home. A KPI tile row over the
+   totals, a cumulative delivery chart built from the receipts
+   themselves, then a clean visits table; each row opens that
+   visit's receipt dashboard. Totals come from receiptTotalsFor
+   over exactly the rows listed, so this page always reconciles
+   with the per-visit receipts under it. Renders nothing until
+   a first visit completes: no zero grid, the fills-in rule. */
+function bizReceipts455Html(h) {
+  const t = h && h.receiptTotals;
+  const rows = (h && h.receipts) || [];
+  if (!t || !t.visitsCompleted) return "";
+  const tiles = [];
+  /* Counted first (comparison memo): once any post has been
+     counted, the hero is the delivered local reach and the
+     booked audience steps down to its own tile as a fact. */
+  if ((t.countedVisits || 0) > 0) {
+    tiles.push(rcTile455(fmtExact455(t.totalDeliveredLocalReach || 0), "Local people reached", `Counted across ${t.countedVisits} visit${t.countedVisits === 1 ? "" : "s"}`, "rc455d-tile-primary"));
+    tiles.push(rcTile455(fmtExact455(t.totalLocalAudience || 0), "Booked local audience", `Across ${t.visitsCompleted} visit${t.visitsCompleted === 1 ? "" : "s"}`));
+  } else {
+    tiles.push(rcTile455(fmtExact455(t.totalLocalAudience || 0), "Local followers reached", `Across ${t.visitsCompleted} visit${t.visitsCompleted === 1 ? "" : "s"}`, "rc455d-tile-primary"));
+  }
+  if ((t.totalViews || 0) > 0) tiles.push(rcTile455(fmtExact455(t.totalViews), "Post views counted", t.viewsAsOf ? `Latest count ${esc(fmtDay455(t.viewsAsOf))}` : ""));
+  const bdT = [];
+  if ((Number(t.totalAddonsCost) || 0) > 0) {
+    if ((Number(t.totalVisitPaid) || 0) > 0) bdT.push(`Visits ${money226(t.totalVisitPaid)}`);
+    if ((Number(t.totalLicenseCost) || 0) > 0) bdT.push(`License ${money226(t.totalLicenseCost)}`);
+    if ((Number(t.totalBoostCost) || 0) > 0) bdT.push(`Boost ${money226(t.totalBoostCost)}`);
+  }
+  tiles.push(rcTile455(money226(t.totalPaid || 0), "You paid", bdT.length ? bdT.join(" + ") : "All-in"));
+  /* Return on investment, collectively for all (Jeff,
+     2026-12-19 13:06 + 13:41): the combined value — register
+     revenue + reach value + weighted engagement — summed
+     across every visit that carries one, the components
+     summed separately on their own tiles, and the collective
+     return multiple only when the combined value clears the
+     combined money in. No saved figure, no negative, ever.
+     (Totals from before the blend fall back to the reach-only
+     figure.) */
+  if ((t.combinedVisits || 0) > 0) {
+    const partsT = [];
+    if ((Number(t.totalRegisterRevenue) || 0) > 0) partsT.push(`Register ${money226(t.totalRegisterRevenue)}`);
+    if ((Number(t.totalCombinedReachValue) || 0) > 0) partsT.push(`Reach ${money226(t.totalCombinedReachValue)}`);
+    if ((Number(t.totalEngagementValue) || 0) > 0) partsT.push(`Engagement ${money226(t.totalEngagementValue)}`);
+    tiles.push(rcTile455(`&asymp; ${money226(t.totalCombinedValue || 0)}`, "Value delivered", partsT.length > 1 ? partsT.join(" + ") : `Across ${t.combinedVisits} visit${t.combinedVisits === 1 ? "" : "s"}`, "rc455d-tile-good", { text: RC_ROI_INFO_RESULTS455, aria: "How value delivered is counted" }));
+    if (typeof t.totalCombinedMultiple === "number") {
+      tiles.push(rcTile455(rcMultiple455(t.totalCombinedMultiple), "Return", rcMultipleCtx455(t.totalCombinedMultiple, true), "rc455d-tile-good"));
+    }
+  } else if ((t.countedVisits || 0) > 0) {
+    tiles.push(rcTile455(`&asymp; ${money226(t.totalValueDelivered || 0)}`, "Value delivered", `Across ${t.countedVisits} counted visit${t.countedVisits === 1 ? "" : "s"}`, "rc455d-tile-good", { text: RC_ROI_INFO_RESULTS455, aria: "How value delivered is counted" }));
+    if (typeof t.totalReturnMultiple === "number") {
+      tiles.push(rcTile455(rcMultiple455(t.totalReturnMultiple), "Return", rcMultipleCtx455(t.totalReturnMultiple, true), "rc455d-tile-good"));
+    }
+  }
+  if ((t.totalCountedSpend || 0) > 0) {
+    tiles.push(rcTile455(money226(t.totalCountedSpend), "Counted at the register", `${fmtExact455(t.totalRedemptions || 0)} code redemption${(t.totalRedemptions || 0) === 1 ? "" : "s"}`, "", { text: RC_OUTCOMES_INFO455, aria: "How register outcomes are counted" }));
+  }
+  tiles.push(rcTile455(t.blendedCostPer1000Local ? money226(t.blendedCostPer1000Local) : "—", "Cost per 1,000 local", "", "", t.blendedCostPer1000Local ? null : { text: "Every visit so far was comped", aria: "About cost per 1,000 local" }));
+  /* The engagement counts themselves (Jeff, 2026-12-19
+     14:24: "Where's likes and saved and shares and
+     comments?"): every metric its own counted number, in
+     the same tile family, as its own section under the
+     money tiles — saves, shares, comments, likes, then the
+     profile actions. The blend prices these counts into the
+     Value delivered figure above; here they stand as the
+     numbers they are. A total the totals do not carry (no
+     post reported that metric) gets no tile: the true
+     state, never a placeholder. */
+  const engTiles = [];
+  if (typeof t.totalSaves === "number") engTiles.push(rcTile455(fmtExact455(t.totalSaves), "Saves", ""));
+  if (typeof t.totalShares === "number") engTiles.push(rcTile455(fmtExact455(t.totalShares), "Shares", ""));
+  if (typeof t.totalComments === "number") engTiles.push(rcTile455(fmtExact455(t.totalComments), "Comments", ""));
+  if (typeof t.totalLikes === "number") engTiles.push(rcTile455(fmtExact455(t.totalLikes), "Likes", ""));
+  if (typeof t.totalProfileVisits === "number") engTiles.push(rcTile455(fmtExact455(t.totalProfileVisits), "Profile visits", ""));
+  if (typeof t.totalProfileCalls === "number") engTiles.push(rcTile455(fmtExact455(t.totalProfileCalls), "Calls from posts", ""));
+  if (typeof t.totalProfileDirections === "number") engTiles.push(rcTile455(fmtExact455(t.totalProfileDirections), "Directions from posts", ""));
+  const engHtml = engTiles.length ? `<div class="rc455d-kpis rc455d-eng">${engTiles.join("")}</div>` : "";
+  let cum = [], cumLabel = "";
+  if ((t.totalViews || 0) > 0) {
+    const evs = [];
+    for (const r of rows) {
+      const dd = r.delivery || {};
+      if (!dd.reported || typeof dd.views !== "number") continue;
+      const hasFirst = dd.firstCountedAt && typeof dd.firstViews === "number" && Number.isFinite(Date.parse(dd.firstCountedAt));
+      if (hasFirst) evs.push({ t: Date.parse(dd.firstCountedAt), v: dd.firstViews });
+      if (dd.asOf && Number.isFinite(Date.parse(dd.asOf))) {
+        const delta = dd.views - (hasFirst ? dd.firstViews : 0);
+        if (delta !== 0 || !hasFirst) evs.push({ t: Date.parse(dd.asOf), v: delta });
+      }
+    }
+    evs.sort((a, b) => a.t - b.t);
+    let run = 0;
+    cum = evs.map((e) => ({ t: e.t, v: (run += e.v) }));
+    cumLabel = "Post views · cumulative";
+  }
+  if (!cum.length) {
+    const byDate = rows.slice().filter((r) => r.completedAt && Number.isFinite(Date.parse(r.completedAt))).sort((a, b) => Date.parse(a.completedAt) - Date.parse(b.completedAt));
+    let run = 0;
+    cum = byDate.map((r) => ({ t: Date.parse(r.completedAt), v: (run += (typeof r.localAudience === "number" ? r.localAudience : 0)) }));
+    cumLabel = "Local followers reached · cumulative";
+  }
+  const chartHtml = cum.length ? `<div class="rc455d-chart">
+      <div class="rc455d-chart-h"><span class="rc455d-chart-l">${cumLabel}</span><span class="rc455d-chart-r">${fmtExact455(cum[cum.length - 1].v)} total</span></div>
+      ${rcChart455(cum)}
+    </div>` : "";
+  const vrows = rows.map((r) => {
+    const rRoi = r.roi || null;
+    const rComb = rRoi && rRoi.combined ? rRoi.combined : null;
+    const rValue = rComb && typeof rComb.value === "number" ? `&asymp; ${money226(rComb.value)}`
+      : rRoi && rRoi.counted && typeof rRoi.valueDelivered === "number" ? `&asymp; ${money226(rRoi.valueDelivered)}` : "—";
+    const views = r.delivery && r.delivery.reported && typeof r.delivery.views === "number" ? fmtExact455(r.delivery.views) : "—";
+    const bst = (Array.isArray(r.addons) ? r.addons : []).find((a) => a && a.type === "boost") || null;
+    const bstLine = bst ? `<span class="rc455d-vsub">Boost ${money226(bst.cost || 0)} spent${typeof bst.boostReach === "number" ? ` · +${fmtExact455(bst.boostReach)} people reached (paid)` : ""}</span>` : "";
+    /* The creator's name is its own tap target to their
+       Magpie profile (Jeff, 2026-12-19 12:33), nested in the
+       row button with the row's own open stopped; a receipt
+       with no creator id on record keeps the plain name. */
+    const whoRow455 = r.creatorId
+      ? `<span class="rc455d-who" role="link" onclick="event.stopPropagation(); return openReceiptCreator455('${r.creatorId}','${esc(r.market || "")}')"><b>${esc(r.creatorName || "Creator")}</b>${r.creatorHandle ? `<span class="rc455d-dim"> @${esc(r.creatorHandle)}</span>` : ""}</span>`
+      : `<b>${esc(r.creatorName || "Creator")}</b>${r.creatorHandle ? `<span class="rc455d-dim"> @${esc(r.creatorHandle)}</span>` : ""}`;
+    return `<button class="rc455d-vrow" type="button" onclick="return openBizComplete226('${r.bookingId}')">
+      <span class="rc455d-vmain">${whoRow455}<span class="rc455d-vsub">${esc(r.title || "Visit")} · ${r.completedAt ? esc(fmtDay455(r.completedAt)) : ""}</span>${bstLine}</span>
+      <span class="rc455d-vn"><b>${typeof r.localAudience === "number" ? fmtExact455(r.localAudience) : "—"}</b><i>Booked local</i></span>
+      <span class="rc455d-vn"><b>${views}</b><i>Views</i></span>
+      <span class="rc455d-vn"><b>${money226(r.totalPaid != null ? r.totalPaid : (r.amountPaid || 0))}</b><i>Paid</i></span>
+      <span class="rc455d-vn"><b>${rValue}</b><i>Value</i></span>
+    </button>`;
+  }).join("");
+  return `<div class="wcard rc455d-results">
+    <h3 style="margin:0">Visit receipts</h3>
+    <div class="rc455d-kpis">${tiles.join("")}</div>
+    ${engHtml}
+    ${chartHtml}
+    <div class="rc455d-visits">
+      <div class="rc455d-vhead"><span>Creator</span><span>Booked local</span><span>Views</span><span>Paid</span><span>Value</span></div>
+      ${vrows}
+    </div>
+    ${rcAbout455((t.totalViews || 0) > 0 ? ["An ad stops the day you stop paying for it. Your posts are still up, still being found, still working."] : [], "About these results")}
+  </div>`;
+}
+
 async function renderAnalyticsTab() {
   const el = document.getElementById("tab-body");
   if (!el) return;
@@ -30442,6 +31039,7 @@ async function renderAnalyticsTab() {
     const funnelSum = (f30.invited || 0) + (f30.claimed || 0) + (f30.visited || 0) + (f30.posted || 0);
     const appsWin = anaDays === 7 ? (h.applications7 || 0) : (h.applications30 || 0);
     const nothingLive = funnelSum === 0 && (h.applications30 || 0) === 0 && !lib.length && !(h.postsLive || 0);
+    const receiptsHtml = bizReceipts455Html(h);
     if (nothingLive) {
       // §8: the fills-in states, never a grid of zeros.
       const hasLiveOffer = (d.openOffers || 0) > 0 || (state.myOffers || []).some((o) => o.status === "open" || o.status === "filled");
@@ -30451,6 +31049,7 @@ async function renderAnalyticsTab() {
       <div id="biz-stats226"></div>
       <div class="empty-card"><div class="ec-t">Your results</div><div class="ec-s">${hasLiveOffer ? "Your offer is live. This fills in as creators apply, visit, and post." : "This fills in once your campaigns are live. When creators start visiting and posting, you will see applications, visits, posts, and the local reach they delivered, right here."}</div></div>
       ${hasLiveOffer ? "" : `<p class="center"><button class="btn ws-primary" onclick="return go('dashboard','Campaign Setup')">Post an offer</button></p>`}
+      ${receiptsHtml}
       <div id="biz-receipt"></div>`;
       loadSampleResultsInto(true);
       loadReceipt();
@@ -30501,6 +31100,7 @@ async function renderAnalyticsTab() {
     ${h.costPerVisit && h.pipeline && (h.pipeline.clockRunning || 0) > 0 ? `<div class="wcard"><h3>Cost per visit</h3>
       <p style="margin:4px 0 0">Your plan works out to <strong>$${fmtMoney(h.costPerVisit)}</strong> per visit in your allowance${h.postsLive ? `, and every live post cost exactly one visit` : ""}. Register value and media value ride in the modeled estimate; your Magpie ROAS Score on Home counts register events only.</p>
     </div>` : ""}
+    ${receiptsHtml}
     <div id="biz-receipt"></div>`;
     loadSampleResultsInto(false);
     loadReceipt();
@@ -35556,6 +36156,16 @@ async function saveMyAverageTicket() {
     const data = await api("PATCH", "/me/profile", { averageTicket: raw === "" ? null : Number(raw) });
     state.user = data.user;
     document.getElementById("ticket-ok").textContent = "Saved.";
+    renderPlanTab();
+  } catch (err) { alert(err.message); }
+}
+
+async function saveMyAdRate() {
+  try {
+    const raw = document.getElementById("me-ad-rate").value;
+    const data = await api("PATCH", "/me/profile", { adRateCpmLocal: raw === "" ? null : Number(raw) });
+    state.user = data.user;
+    document.getElementById("adrate-ok").textContent = "Saved.";
     renderPlanTab();
   } catch (err) { alert(err.message); }
 }
@@ -43357,7 +43967,7 @@ const AST_EXPORT_DATASETS = ["creators", "businesses", "offers", "applications",
 const AST_DATA_SECTIONS = [["overview", "Overview"], ["supply", "Supply & demand"], ["funnel", "Match funnel"], ["outside", "Outside the app"], ["snapshots", "Snapshots"], ["export", "Export"]];
 let astDataSection = "overview";
 const astDataCache = {};
-function astDataCell(num, lbl) { return `<div class="stat-cell"><div class="stat-num">${num}</div><div class="stat-lbl">${lbl}</div></div>`; }
+function astDataCell(num, lbl) { const shown = num === null || num === undefined || num === "" ? "0" : num; return `<div class="stat-cell"><div class="stat-num">${shown}</div><div class="stat-lbl">${lbl}</div></div>`; }
 function astDataSectionLabel(id) { const hit = AST_DATA_SECTIONS.find(([k]) => k === id); return hit ? hit[1] : id; }
 async function astLoadData() {
   const host = document.getElementById("ast-data");

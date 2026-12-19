@@ -2,6 +2,18 @@
   publish = "public"
   functions = "netlify/functions"
 
+# Phase 2 (Jeff, 2026-12-19): the automatic post-metrics sync is
+# ON. Meta App Review is approved (instagram_business_manage_insights
+# in the approved submission, confirmed from Meta's console
+# 2026-12-19), the creator Instagram connection lane is built
+# (Build -108), and lib/metrics-sync.js now pulls real metrics from
+# connected accounts on the daily clock. With this set, the daily
+# metrics-sync function refreshes the receipts' delivered layer
+# with source "platform"; creator-reported figures remain the
+# fallback for every unconnected case, labeled as such.
+[build.environment]
+  METRICS_AUTOSYNC = "1"
+
 # Magpie flip (2026-11-07): the old app host must never serve
 # content — every old address lands on the same path at the new
 # domain, path + query preserved. Forced and FIRST, before the
