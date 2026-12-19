@@ -170,7 +170,7 @@ try {
   check("business label for opportunities present", appJs.includes("New creators in your market"));
   check("OS-denied honesty copy present (phone + browser)", appJs.includes("Notifications are off in your phone settings") && appJs.includes("Notifications are blocked in your browser settings"));
   check("OS-denied switches render ineffective (disabled + dimmed)", appJs.includes('wrap.style.opacity = "0.55"') && appJs.includes("sw.disabled = true"));
-  check("stamp is 2026.12.18-452 in index.html (6 spots)", (indexHtml.match(/2026\.12\.18-452/g) || []).length === 6 && !indexHtml.includes("2026.12.18-451"));
+  check("stamp is 2026.12.18-453 in index.html (6 spots)", (indexHtml.match(/2026\.12\.18-453/g) || []).length === 6 && !indexHtml.includes("2026.12.18-452"));
   check("no em dashes in the new client copy", !/pp-booking[\s\S]{0,400}—/.test(appJs));
 
   // ---------- 3. dispatch gate on the real path ----------

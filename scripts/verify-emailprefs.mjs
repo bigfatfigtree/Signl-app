@@ -190,7 +190,7 @@ try {
   check("business label for opportunities present", appJs.includes("New creators in your market"));
   check("deep link handled (?open=emailprefs + token claim)", appJs.includes('"emailprefs"') && appJs.includes("claimEmailPrefsToken451") && appJs.includes("/me/email-prefs/claim"));
   check("panel included in BOTH settings branches", (appJs.match(/\$\{emailPrefsPanelHtml\(u\)\}/g) || []).length === 2);
-  check("stamp is 2026.12.18-451 in index.html (6 spots)", (indexHtml.match(/2026\.12\.18-451/g) || []).length === 6 && !indexHtml.includes("2026.12.18-450"));
+  check("stamp is 2026.12.18-453 in index.html (6 spots)", (indexHtml.match(/2026\.12\.18-453/g) || []).length === 6 && !indexHtml.includes("2026.12.18-452"));
   check("no em dashes in the new client copy", !/ep-booking[\s\S]{0,400}—/.test(appJs));
 
   // ---------- 2-4. lib drives (sweeps + rail) ----------

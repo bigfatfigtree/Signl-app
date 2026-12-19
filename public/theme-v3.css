@@ -4231,6 +4231,39 @@ body.v3-on .ntf-topbell383 { display: none; }
 .flb395-body { font-size: 15px; font-weight: 500; line-height: 1.55; color: #D9E7F3; margin: 11px 0 0; max-width: 54ch; }
 .flb395-next { font-size: 15px; font-weight: 600; line-height: 1.55; color: #fff; margin: 13px 0 0; max-width: 54ch; }
 .st-page .flb395 { margin: 18px 0 4px; }
+/* Build -453: market-status components. The standing banner's
+   tappable rows, the login overlay, the locked checklist rows,
+   and the rebuilt pending home (status card, market card,
+   numbered next-step rows). Buttons, toggles and sections —
+   text is labels and short lines only (Jeff's design law). */
+.ms453-rows { margin-top: 16px; border-top: 1px solid rgba(255,255,255,.16); }
+.ms453-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 12px 2px; background: none; border: none; border-bottom: 1px solid rgba(255,255,255,.12); color: #fff; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; text-decoration: none; box-sizing: border-box; }
+.ms453-row:last-child { border-bottom: none; }
+.ms453-chev { font-size: 20px; line-height: 1; color: #7EE2B8; }
+.ms453-scrim { position: fixed; inset: 0; background: rgba(6, 20, 34, .55); z-index: 1300; display: flex; align-items: flex-start; justify-content: center; padding: 110px 20px 20px; }
+.ms453-modal { position: relative; background: #fff; border-radius: 20px; padding: 26px 24px 22px; box-shadow: 0 24px 60px rgba(6, 33, 55, .35); width: 100%; max-width: 430px; overflow: hidden; }
+.ms453-modal:before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(92deg, #185BFF 0%, #0AA6C2 38%, #00B67A 72%, #22C55E 100%); }
+.ms453-kick { font-size: 11.5px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: #0E7A5F; }
+.ms453-modal h2 { font-size: 27px; font-weight: 800; letter-spacing: -.02em; margin: 10px 0 0; color: #101418; }
+.ms453-modal p { font-size: 15.5px; line-height: 1.55; color: #3D4B5C; margin: 12px 0 0; }
+.ms453-human { display: inline-block; margin-top: 14px; font-size: 14.5px; font-weight: 700; color: #185BFF; text-decoration: none; }
+.ms453-cta { display: block; width: 100%; margin-top: 18px; background: linear-gradient(92deg, #185BFF 0%, #0AA6C2 38%, #00B67A 72%, #22C55E 100%); color: #fff; border: 0; border-radius: 12px; padding: 14px 16px; font-size: 16px; font-weight: 700; cursor: pointer; text-align: center; }
+.ntf-step383.locked453 { cursor: default; opacity: .85; }
+.ntf-check383.lock453 { color: #8A8272; background: #F5F1E6; border-color: #DAD2BC; }
+.ntf-step-sub453 { display: block; font-size: 12.5px; font-weight: 500; color: #8A8272; margin-top: 1px; }
+.pd453 { text-align: left; }
+.pd453-status { text-align: center; }
+.pd453-line { font-size: 15.5px; line-height: 1.55; color: #3D4B5C; margin: 0 0 10px; }
+.pd453-chip { display: inline-block; margin-top: 4px; padding: 6px 12px; border-radius: 999px; background: #EAF6F0; color: #0E7A5F; font-size: 13px; font-weight: 700; }
+.pd453-market { margin-top: 18px; border-radius: 16px; padding: 18px 20px; background: linear-gradient(165deg, #0E4066 0%, #0A2E4A 52%, #062137 100%); color: #fff; position: relative; overflow: hidden; }
+.pd453-market:before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(92deg, #0A9BDB 0%, #00C2A8 55%, #35D465 100%); }
+.pd453-market-head { font-size: 19px; font-weight: 800; }
+.pd453-market-line { font-size: 14.5px; line-height: 1.55; color: #D9E7F3; margin: 8px 0 0; }
+.pd453-human { display: inline-block; margin-top: 12px; font-size: 14px; font-weight: 700; color: #7EE2B8; text-decoration: none; }
+.pd453-next, .pd453-now { margin-top: 20px; }
+.pd453-next h3, .pd453-now h3 { margin: 0 0 8px; font-size: 16px; }
+.pd453-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #EFEAD9; font-size: 15px; line-height: 1.5; color: #3D4B5C; }
+.pd453-num { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #185BFF, #00B67A); color: #fff; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 @media (max-width: 560px) {
   .flb395 { padding: 23px 20px 21px; border-radius: 18px; }
   .flb395-head { font-size: 26px; }

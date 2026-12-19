@@ -3196,6 +3196,7 @@ function bnIcon(name) {
     search: `<circle cx="11" cy="11" r="6.5"/><path d="m20.5 20.5-4.6-4.6"/>`,
     eye: `<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>`,
     check: `<path d="m4.5 12.5 5 5 10-11"/>`,
+    lock: `<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/>`,
     bell: `<path d="M6 16.5v-5a6 6 0 0 1 12 0v5l1.3 2.7a.6.6 0 0 1-.55.9H5.25a.6.6 0 0 1-.55-.9Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>`,
     // Overhaul V3 icon set (spec §3): single-weight line glyphs
     // drawn for Magpie. None of these reuse the V2/Grin glyphs
@@ -10496,13 +10497,19 @@ async function render() {
   // on the pending wall (the server already treats the seat
   // that way; only this wall disagreed). The wall still applies
   // on the creator side itself, where bdShellActive() is false.
-  if (u.status === "pending" && !bdShellActive()) return u.role === "business" ? renderBusinessFoundingStatus() : renderPending();
+  if (u.status === "pending" && !bdShellActive()) {
+    const wall453 = u.role === "business" ? renderBusinessFoundingStatus() : renderPending();
+    ms453MaybeOverlay();
+    return wall453;
+  }
   if (u.status === "rejected") return renderRejected();
   // Build -68: approved founding businesses route into the
   // real dashboard like everyone else; the founding wall that
   // used to sit here is gone. renderBusinessFoundingStatus
   // remains only for the pending-review business above.
-  return renderDashboard();
+  const dash453 = renderDashboard();
+  ms453MaybeOverlay();
+  return dash453;
 }
 
 // ---------------- logged-out views ----------------
@@ -12184,6 +12191,7 @@ async function signOut() {
   if (state.user && state.user.viewAs) { await exitViewAs(); return; }
   try { await api("POST", "/auth/logout", {}); } catch (e) { /* ignore */ }
   state.user = null;
+  ms453OverlayShown = false;
   state.view = "home";
   // V4.1: Sig's queue + conversation belong to the signed-out
   // account; the next person on this device starts clean.
@@ -15181,21 +15189,21 @@ function renderBusinessFoundingStatus() {
     <p><span class="badge info">Application in review</span> <span class="badge">National account</span></p>
     <h2 style="margin-top:8px">Welcome to Magpie, ${esc(bz.brandName || bz.businessName || "your brand")}.</h2>
     <p><strong>Your profile was submitted to the Magpie team, and your application is in review.</strong> ${esc(bz.brandName || bz.businessName || "Your brand")} can reach creators in every Magpie market, not just one city. Every application gets a decision or a clear status within 2 business days. After approval the order is brand verification, then activation, and this page shows where you are.</p>
-    <h3 class="mt">What happens next</h3>
-    <ol style="padding-left:20px">
-      <li>We review your application. You will get a decision or a clear status within 2 business days.</li>
-      <li>When your application is approved, a person on the Magpie team checks your website and your store by hand. That check earns the Verified brand mark creators look for.</li>
-      <li>When we activate your account, this page opens into your full home: your brand profile, your campaigns, and creators across the country who can raise a hand for them.</li>
-    </ol>
-    <h3 class="mt">What you can do now</h3>
-    <ul style="padding-left:20px">
-      <li>Nothing more is needed from you right now. Your sign-up is complete.</li>
-      <li>Watch ${esc(u.email)}: your decision or status lands there within 2 business days.</li>
-      <li>Sign back in any time to check where things stand. This page is your home until your account opens.</li>
-    </ul>
+    <div class="pd453-next">
+      <h3>What happens next</h3>
+      <div class="pd453-row"><span class="pd453-num">1</span><span>We review your application. You will get a decision or a clear status within 2 business days.</span></div>
+      <div class="pd453-row"><span class="pd453-num">2</span><span>When your application is approved, a person on the Magpie team checks your website and your store by hand. That check earns the Verified brand mark creators look for.</span></div>
+      <div class="pd453-row"><span class="pd453-num">3</span><span>When we activate your account, this page opens into your full home: your brand profile, your campaigns, and creators across the country who can raise a hand for them.</span></div>
+    </div>
+    <div class="pd453-now">
+      <h3>What you can do now</h3>
+      <p class="pd453-line">Nothing more is needed from you right now. Your sign-up is complete.</p>
+      <p class="pd453-line">Watch ${esc(u.email)}: your decision or status lands there within 2 business days.</p>
+      <p class="pd453-line">Sign back in any time to check where things stand. This page is your home until your account opens.</p>
+    </div>
     <p class="small muted" id="fbz-account">You are signed in as ${esc(u.email)}. Password and account settings live under Settings once your account opens.</p>
     <div class="mt"><button class="btn" onclick="signOut()">Sign out for now</button></div>
-    <p class="muted small" style="margin-top:12px">Questions: hello@magpielocal.com</p>
+    <p class="muted small" style="margin-top:12px"><a href="mailto:hello@magpielocal.com">Questions? Talk to a human</a></p>
   </section></div>`;
     ntfPendingCount383();
     return;
@@ -15208,6 +15216,11 @@ function renderBusinessFoundingStatus() {
     <p><span class="badge info">Application in review</span></p>
     <h2 style="margin-top:8px">Welcome to Magpie, ${esc(bz.businessName || "your business")}.</h2>
     <p>You joined the <strong>Founding business list, ${esc(bizPlace)}</strong>. Your application is in review, and every founding application gets a decision or a clear status within 2 business days.</p>
+    ${ms453NotLive(u) ? `<div class="pd453-market">
+      <div class="pd453-market-head">${esc(bizPlace)} is not live yet</div>
+      <p class="pd453-market-line">Magpie opens city by city, and you are in early. Your founding place is held, and we email you the moment ${esc(bizPlace)} opens.</p>
+      <a class="pd453-human" href="mailto:hello@magpielocal.com">Questions? Talk to a human</a>
+    </div>` : ""}
     ${marketResolvedNote(u)}
     <div class="panel" style="margin-top:16px">
       <div class="ui-row"><span class="k">Plan</span><span class="v">${bz.planName ? esc(bz.planName) : "No plan picked yet. Your first campaign is free, and you pick a plan only after it."}</span></div>
@@ -15216,21 +15229,21 @@ function renderBusinessFoundingStatus() {
       <div class="ui-row"><span class="k">First campaign</span><span class="v">Your first campaign is free. You still pay or comp your creator as normal, we just take nothing.</span></div>
       <div class="ui-row"><span class="k">Payment</span><span class="v">Nothing is due now. Payment stays concierge: Jeff, Magpie's founder, sends the payment step by hand at activation</span></div>
     </div>
-    <h3 class="mt">What happens next</h3>
-    <ol style="padding-left:20px">
-      <li>We review your application. You will get a decision or a clear status within 2 business days.</li>
-      <li>When your application is approved, this page opens into the full app: the creator roster in ${esc(bizPlace)}, and your first campaign, which is free and which you can save as a draft for opening day. A plan comes only after that campaign.</li>
-      <li>When your market opens, we activate founding businesses by hand, in application order.</li>
-    </ol>
-    <h3 class="mt">What you can do now</h3>
-    <ul style="padding-left:20px">
-      <li>Nothing more is needed from you right now. Your sign-up is complete.</li>
-      <li>Watch ${esc(u.email)}: your decision or status lands there within 2 business days.</li>
-      <li>Sign back in any time to check where things stand. This page is your home until your account opens.</li>
-    </ul>
+    <div class="pd453-next">
+      <h3>What happens next</h3>
+      <div class="pd453-row"><span class="pd453-num">1</span><span>We review your application. You will get a decision or a clear status within 2 business days.</span></div>
+      <div class="pd453-row"><span class="pd453-num">2</span><span>When your application is approved, this page opens into the full app: the creator roster in ${esc(bizPlace)}, and your first campaign, which is free and which you can save as a draft for opening day. A plan comes only after that campaign.</span></div>
+      <div class="pd453-row"><span class="pd453-num">3</span><span>When your market opens, we activate founding businesses by hand, in application order.</span></div>
+    </div>
+    <div class="pd453-now">
+      <h3>What you can do now</h3>
+      <p class="pd453-line">Nothing more is needed from you right now. Your sign-up is complete.</p>
+      <p class="pd453-line">Watch ${esc(u.email)}: your decision or status lands there within 2 business days.</p>
+      <p class="pd453-line">Sign back in any time to check where things stand. This page is your home until your account opens.</p>
+    </div>
     <p class="small muted" id="fbz-account">You are signed in as ${esc(u.email)}. Password and account settings live under Settings once your account opens.</p>
     <div class="mt"><button class="btn" onclick="signOut()">Sign out for now</button></div>
-    <p class="muted small" style="margin-top:12px">Questions: hello@magpielocal.com</p>
+    <p class="muted small" style="margin-top:12px"><a href="mailto:hello@magpielocal.com">Questions? Talk to a human</a></p>
   </section></div>`;
   ntfPendingCount383();
 }
@@ -15708,31 +15721,38 @@ function renderPending() {
   // founding home consumes the same flag there instead.)
   app.innerHTML = `
   ${ntfPendingBellHtml383()}
-  <section class="panel center" style="max-width:560px;margin:40px auto">
-    <p class="small muted" style="margin:0 0 4px">${T("Welcome to Magpie — you are signed up.", "Bienvenido a Magpie: ya estás registrado.")}</p>
-    <h2>${claimedOnly ? T("Your spot is claimed", "Tu lugar está reclamado") : T("Founding profile received", "Perfil fundador recibido")}</h2>
-    ${claimedOnly
-      ? `<p>${T("Thanks,", "Gracias,")} ${esc(u.name)}. ${T("Your founding spot in", "Tu lugar de fundador en")} <strong>${place}</strong> ${T("is claimed and your application is in the review queue. Every founding application gets a decision or a clear status within 2 business days.", "está reclamado y tu solicitud está en la fila de revisión. Cada solicitud fundadora recibe una decisión o un estado claro en 2 días laborables.")}</p>
-    <p class="muted" style="text-align:left">${T("Your profile is not finished yet, and that is by design: when you are approved, we email you, and you finish your profile from the checklist on your dashboard (your home city, your audience counts, what share of it is local, your photo). A finished profile is what businesses see, so that step is what makes you bookable.", "Tu perfil aún no está terminado, y es así a propósito: cuando te aprobemos, te escribimos por correo, y terminas tu perfil desde la lista de tu panel (tu ciudad, tus conteos de audiencia, qué parte es local, tu foto). Un perfil terminado es lo que ven los negocios, así que ese paso es lo que te hace contratable.")}</p>`
-      : `<p>${T("Thanks,", "Gracias,")} ${esc(u.name)}. ${T("Your founding creator profile for", "Tu perfil de creador fundador para")} <strong>${place}</strong> ${T("is built and in the review queue. Every founding application gets a decision or a clear status within 2 business days.", "está creado y en la fila de revisión. Cada solicitud fundadora recibe una decisión o un estado claro en 2 días laborables.")}</p>`}
+  <section class="panel pd453" style="max-width:560px;margin:40px auto">
+    <div class="pd453-status">
+      <p class="small muted" style="margin:0 0 4px">${T("Welcome to Magpie — you are signed up.", "Bienvenido a Magpie: ya estás registrado.")}</p>
+      <h2 style="margin:0 0 8px">${claimedOnly ? T("Your spot is claimed", "Tu lugar está reclamado") : T("Founding profile received", "Perfil fundador recibido")}</h2>
+      <p class="pd453-line">${claimedOnly
+        ? `${T("Thanks,", "Gracias,")} ${esc(u.name)}. ${T("Your founding spot in", "Tu lugar de fundador en")} <strong>${place}</strong> ${T("is claimed and your application is in the review queue.", "está reclamado y tu solicitud está en la fila de revisión.")}`
+        : `${T("Thanks,", "Gracias,")} ${esc(u.name)}. ${T("Your founding creator profile for", "Tu perfil de creador fundador para")} <strong>${place}</strong> ${T("is built and in the review queue.", "está creado y en la fila de revisión.")}`}</p>
+      <span class="pd453-chip">${T("Decision or a clear status within 2 business days", "Decisión o un estado claro en 2 días laborables")}</span>
+    </div>
+    ${isCreator && ms453NotLive(u) ? `<div class="pd453-market">
+      <div class="pd453-market-head">${place} ${T("is not live yet", "aún no está activo")}</div>
+      <p class="pd453-market-line">${isUnlisted
+        ? T("Magpie is building there right now. It is not a launch market yet, and sign-ups like yours are how we pick what opens next.", "Magpie se está construyendo ahí ahora mismo. Aún no es un mercado de lanzamiento, y registros como el tuyo son cómo elegimos qué abre después.")
+        : `${T("Magpie opens city by city, and you are in early. Your founding place is held, and we email you the moment", "Magpie abre ciudad por ciudad, y entraste temprano. Tu lugar de fundador está guardado, y te escribimos en el momento en que")} ${place} ${T("opens.", "abra.")}`}</p>
+      <a class="pd453-human" href="mailto:${ms453Mail(u)}">${T("Questions? Talk to a human", "¿Preguntas? Habla con una persona")}</a>
+    </div>` : ""}
     ${pendingNote226Html(u)}
     ${activationCardHtml()}
-    ${isCreator ? `<div style="text-align:left;margin-top:14px" id="pending-home">
-      <h3 style="margin:0 0 6px">${T("What happens next", "Qué sigue")}</h3>
-      <ol style="padding-left:20px;margin:0">
-        <li>${T("We review your application by hand. You get a decision or a clear status within 2 business days, by email.", "Revisamos tu solicitud a mano. Recibes una decisión o un estado claro en 2 días laborables, por correo.")}</li>
-        <li>${T("When you are approved, we email you and this page opens into your full home: your highlights and your next steps.", "Cuando te aprueben, te escribimos y esta página se abre a tu panel completo: tus destacados y tus próximos pasos.")}</li>
-        <li>${T("When your market opens to businesses, finished profiles are what businesses find and book.", "Cuando tu mercado abra para los negocios, los perfiles terminados son los que los negocios encuentran y reservan.")}</li>
-      </ol>
-      <h3 style="margin:14px 0 6px">${T("What you can do now", "Lo que puedes hacer ahora")}</h3>
-      <ul style="padding-left:20px;margin:0">
-        <li>${T("Nothing more is required. Your sign-up is complete and your place in line is held.", "No se requiere nada más. Tu registro está completo y tu lugar en la fila está guardado.")}</li>
-        ${claimedOnly ? `<li>${T("Use the box below: your booking page is already live, and you can set your paid rate and add your photo on this page.", "Usa el cuadro de abajo: tu página de reservas ya está activa, y puedes poner tu tarifa pagada y agregar tu foto en esta página.")}</li>` : `<li>${T("Add your photo below if you have not yet. It is the first thing businesses see.", "Agrega tu foto abajo si aún no lo haces. Es lo primero que ven los negocios.")}</li>`}
-        <li>${T("Sign back in any time to check where things stand. This page is your home until you are approved.", "Entra cuando quieras para ver cómo va todo. Esta página es tu panel hasta que te aprueben.")}</li>
-      </ul>
-    </div>` : ""}
     ${isCreator && u.underMinimum ? `<div class="notice blue" style="text-align:left"><strong>${T("Your application is in line, and one thing is holding it:", "Tu solicitud está en la fila, y una cosa la está deteniendo:")}</strong> ${T("Magpie starts at 500 total followers across your platforms, and your total right now is", "Magpie empieza con 500 seguidores en total, sumando todas tus plataformas, y tu total ahora mismo es")} ${esc(fmtNum(u.underMinimum.total || 0))}. ${T("Nothing else is wrong, and your spot in line is kept. When your audience reaches 500 total, email hello@magpielocal.com and we will move your application forward from the same spot.", "Nada más está mal, y tu lugar en la fila se mantiene. Cuando tu audiencia llegue a 500 en total, escribe a hello@magpielocal.com y moveremos tu solicitud desde el mismo lugar.")}</div>` : ""}
-    ${isCreator ? `<p><strong>${T(CREATOR_FREE_LINE, "Unirte a Magpie es gratis para los creadores. Siempre.")}</strong></p>` : ""}
+    ${isCreator ? `<div class="pd453-next" id="pending-home">
+      <h3>${T("What happens next", "Qué sigue")}</h3>
+      <div class="pd453-row"><span class="pd453-num">1</span><span>${T("We review your application by hand. You get a decision or a clear status within 2 business days, by email.", "Revisamos tu solicitud a mano. Recibes una decisión o un estado claro en 2 días laborables, por correo.")}</span></div>
+      <div class="pd453-row"><span class="pd453-num">2</span><span>${T("When you are approved, we email you and this page opens into your full home: your highlights and your next steps.", "Cuando te aprueben, te escribimos y esta página se abre a tu panel completo: tus destacados y tus próximos pasos.")}</span></div>
+      <div class="pd453-row"><span class="pd453-num">3</span><span>${T("When your market opens to businesses, finished profiles are what businesses find and book.", "Cuando tu mercado abra para los negocios, los perfiles terminados son los que los negocios encuentran y reservan.")}</span></div>
+    </div>
+    <div class="pd453-now">
+      <h3>${T("What you can do now", "Lo que puedes hacer ahora")}</h3>
+      <p class="pd453-line">${T("Nothing more is required. Your sign-up is complete and your place in line is held.", "No se requiere nada más. Tu registro está completo y tu lugar en la fila está guardado.")}</p>
+      ${claimedOnly ? `<p class="pd453-line">${T("Your booking page is already live. You can set your paid rate and add your photo on this page.", "Tu página de reservas ya está activa. Puedes poner tu tarifa pagada y agregar tu foto en esta página.")}</p>` : `<p class="pd453-line">${T("Add your photo below if you have not yet. It is the first thing businesses see.", "Agrega tu foto abajo si aún no lo haces. Es lo primero que ven los negocios.")}</p>`}
+      <p class="pd453-line">${T("Sign back in any time to check where things stand. This page is your home until you are approved.", "Entra cuando quieras para ver cómo va todo. Esta página es tu panel hasta que te aprueben.")}</p>
+    </div>` : ""}
+    ${isCreator ? `<p style="margin:14px 0 0"><strong>${T(CREATOR_FREE_LINE, "Unirte a Magpie es gratis para los creadores. Siempre.")}</strong></p>` : ""}
     ${isCreator && !u.underMinimum ? `<p class="small">${T("One founding standard: Magpie starts at 500 total followers across your platforms.", "Un estándar fundador: Magpie empieza con 500 seguidores en total, sumando todas tus plataformas.")}</p>` : ""}
     ${isCreator ? marketResolvedNote(u) : ""}
     ${isCreator && isUnlisted && Array.isArray(u.marketCandidates) && u.marketCandidates.length ? `
@@ -15743,9 +15763,7 @@ function renderPending() {
     </div>` : ""}
     ${claimedOnly ? claimPayoffHtml(u) : ""}
     ${isCreator && f.queueBand ? `<p><span class="badge info">${isUnlisted ? `You are in the first ${f.queueBand} to sign up in ${esc(u.city)}` : `You are in the first ${f.queueBand} to sign up in ${esc(marketTalkNameClient(u.market))}`}</span></p><p class="small muted">Applications are reviewed in sign-up order. Founding status starts at approval, not at sign-up.</p>` : ""}
-    <p class="muted">${isUnlisted
-      ? `${T("You're in early.", "Entraste temprano.")} ${T("Magpie is building in", "Magpie se está construyendo en")} ${esc(u.city)} ${T("right now — it isn't a launch market yet, and sign-ups like yours are how we pick what opens next. Every application is reviewed by a person. The moment you are approved, your founding status page opens here. Finish your profile when you're approved and you're in the founding circle: founding creators hear first, and first pick goes to completed founding profiles. We will email you at", "ahora mismo — aún no es un mercado de lanzamiento, y registros como el tuyo son cómo elegimos qué abre después. Cada solicitud la revisa una persona. En cuanto te aprobemos, tu página de estado fundador se abre aquí. Termina tu perfil al aprobarte y entras al círculo fundador: los creadores fundadores se enteran primero, y la primera elección es para perfiles fundadores completos. Te escribimos a")} ${esc(u.email)} ${T("as", "cuando")} ${esc(u.city)} ${T("gets close. Sign back in any time to check your status.", "se acerque. Entra cuando quieras para ver tu estado.")}${state.boot && state.boot.email && state.boot.email.enabled ? ` ${T("A confirmation email is on its way to", "Un correo de confirmación va en camino a")} ${esc(u.email)}.` : ""}`
-      : `${T("Every application is reviewed by a person. The moment you are approved, your founding status page opens here, and we will email you at", "Cada solicitud la revisa una persona. En cuanto te aprobemos, tu página de estado fundador se abre aquí, y te escribimos a")} ${esc(u.email)} ${T("when", "cuando")} ${esc(marketTalkNameClient(u.market))} ${T("opens to businesses. Sign back in any time to check your status.", "abra para los negocios. Entra cuando quieras para ver tu estado.")}${state.boot && state.boot.email && state.boot.email.enabled ? ` ${T("A confirmation email is on its way to", "Un correo de confirmación va en camino a")} ${esc(u.email)}.` : ""}`}</p>
+    <p class="muted">${T("Every application is reviewed by a person.", "Cada solicitud la revisa una persona.")}${state.boot && state.boot.email && state.boot.email.enabled ? ` ${T("A confirmation email is on its way to", "Un correo de confirmación va en camino a")} ${esc(u.email)}.` : ""}</p>
     ${isCreator && !(u.creator && u.creator.hasPhoto) ? `
     <div style="text-align:left">
       <div class="field"><label>${T("Add your profile photo now (optional)", "Agrega tu foto de perfil ahora (opcional)")}</label><input type="file" id="pending-photo" accept="image/png,image/jpeg,image/webp"></div>
@@ -16693,12 +16711,98 @@ function foundingLaunchShow395(u, world) {
 }
 function foundingLaunchBannerHtml(u, world) {
   if (!foundingLaunchShow395(u, world)) return "";
+  // Build -453 (Jeff, 2026-12-18): for creators and local
+  // businesses the -395 box is REPLACED by the market-status
+  // banner: it names the market, says it is launching soon,
+  // and carries tappable rows to the real next steps. Manager
+  // and music surfaces keep the -395 words (they have no single
+  // market to name).
+  if ((u.role === "creator" || u.role === "business") && world !== "music" && !(u.business && u.business.scope === "national")) {
+    const place = ms453Place(u);
+    const roleWord = u.role === "business" ? "business" : "creator";
+    const mail = u.role === "business" ? "hello@magpielocal.com" : "creators@magpielocal.com";
+    const rows = u.role === "creator"
+      ? `<button type="button" class="ms453-row" onclick="return go('dashboard','Profile')"><span>Finish your profile</span><span class="ms453-chev" aria-hidden="true">›</span></button>
+        <button type="button" class="ms453-row" onclick="return kit450GoOwnKit()"><span>Open your Share Kit</span><span class="ms453-chev" aria-hidden="true">›</span></button>`
+      : `<button type="button" class="ms453-row" onclick="return go('dashboard','Profile')"><span>Finish your profile</span><span class="ms453-chev" aria-hidden="true">›</span></button>`;
+    return `<section class="flb395 ms453-banner" data-founding-banner="453">
+    <div class="flb395-kick">Founding ${roleWord} · ${esc(place)}</div>
+    <h2 class="flb395-head">${esc(place)} launching soon</h2>
+    <p class="flb395-body">You are a founding ${roleWord}. Here is what happens next.</p>
+    <div class="ms453-rows">${rows}
+      <a class="ms453-row" href="mailto:${mail}"><span>Questions? Talk to a human</span><span class="ms453-chev" aria-hidden="true">›</span></a>
+    </div>
+  </section>`;
+  }
   return `<section class="flb395" data-founding-banner="395">
     <div class="flb395-kick">Founding member</div>
     <h2 class="flb395-head">${FLB395_HEAD}</h2>
     <p class="flb395-body">${FLB395_BODY}</p>
     <p class="flb395-next">${FLB395_NEXT}</p>
   </section>`;
+}
+
+// ---------- Build -453: market status, said out loud ----------
+// Jeff, 2026-12-18 (after a creator's 2-star review said the
+// steps after joining were unclear): a member whose market is
+// not live yet gets told so, plainly, in four places: a login
+// overlay they close themselves, the standing Home banner
+// above, the First steps card's first line, and the lifecycle
+// emails. One gate family for all of it: the same signals the
+// -395 banner already used, plus the server's any-market-live
+// flag for creators (a creator listed in ANY live market is
+// not in the waiting story at all).
+function ms453Place(u) {
+  if (!u) return "Your market";
+  if (u.role === "creator" && u.market === unlistedLabel()) return unlistedPlace(u);
+  return marketTalkNameClient(u.market) || u.market || "Your market";
+}
+function ms453NotLive(u) {
+  if (!u || (u.role !== "creator" && u.role !== "business")) return false;
+  if (u.role === "creator") {
+    if (!u.founding) return false;
+    return !(u.founding.anyMarketLive != null ? u.founding.anyMarketLive : u.founding.marketLive);
+  }
+  if (u.business && u.business.scope === "national") return !(u.activation && u.activation.show);
+  return businessPreLaunch(u);
+}
+function ms453Mail(u) {
+  return u && u.role === "business" ? "hello@magpielocal.com" : "creators@magpielocal.com";
+}
+// The login overlay: once per session (a fresh sign-in, or a
+// fresh load of the app), for any creator or business whose
+// market is not live yet. It replaces nothing and stacks on
+// nothing: the -395 Home box became the standing banner above,
+// and this is the one modal. "Got it" closes it for the
+// session; it returns on the next login while the market
+// stays unlaunched, and never appears once any of the
+// member's markets is live.
+let ms453OverlayShown = false;
+function ms453MaybeOverlay() {
+  if (ms453OverlayShown || state.preview) return;
+  const u = state.user;
+  if (!u || (u.status !== "approved" && u.status !== "pending")) return;
+  if (!ms453NotLive(u)) return;
+  if (document.getElementById("ms453-overlay")) return;
+  ms453OverlayShown = true;
+  const place = ms453Place(u);
+  const roleWord = u.role === "business" ? "business" : "creator";
+  const el = document.createElement("div");
+  el.className = "ms453-scrim";
+  el.id = "ms453-overlay";
+  el.innerHTML = `<div class="ms453-modal" role="dialog" aria-modal="true" aria-label="${esc(place)} is not live yet">
+    <div class="ms453-kick">Founding ${roleWord}</div>
+    <h2>${esc(place)} is not live yet</h2>
+    <p>Magpie is launching city by city, and you are in early. Your spot as a founding ${roleWord} in ${esc(place)} is saved. We will tell you the moment ${esc(place)} opens. Stay tuned for updates.</p>
+    <a class="ms453-human" href="mailto:${ms453Mail(u)}">Questions? Talk to a human</a>
+    <button type="button" class="ms453-cta" onclick="return ms453OverlayClose()">Got it</button>
+  </div>`;
+  document.body.appendChild(el);
+}
+function ms453OverlayClose() {
+  const el = document.getElementById("ms453-overlay");
+  if (el) el.remove();
+  return false;
 }
 
 function renderFoundingHome() {
@@ -25762,6 +25866,16 @@ function ntfRow383(n) {
   </div>`;
 }
 function ntfStepRow383(s) {
+  // Build -453: a locked step (a pending account's, served
+  // locked by gettingStarted383) renders as a row, never a
+  // button: nothing tappable lands nowhere, and the subline
+  // says exactly when it opens, the menu's own words.
+  if (s.locked && !s.done) {
+    return `<div class="ntf-step383 locked453" aria-disabled="true">
+    <span class="ntf-check383 lock453">${bnIcon("lock")}</span>
+    <span class="ntf-step-tx383">${esc(s.label || "")}<span class="ntf-step-sub453">Unlocks when your application is approved.</span></span>
+  </div>`;
+  }
   const act = s.dest && s.dest.indexOf("tab:") === 0 ? `return ntfGo383('${esc(s.dest.slice(4))}')` : `return ntfDest383('${esc(s.dest || "")}')`;
   return `<button type="button" class="ntf-step383 ${s.done ? "done" : ""}" onclick="${act}">
     <span class="ntf-check383 ${s.done ? "on" : ""}">${s.done ? bnIcon("check") : ""}</span>
@@ -25800,6 +25914,11 @@ function ntfGroupsHtml383(data) {
 // plus the server-side completion notes the -432 endpoint
 // writes when a step lands (router gettingStartedLive432).
 function gsNavShow432() {
+  // Build -453: a pending account never sees this nav item.
+  // Its checklist lives on its status page's bell screen,
+  // locked, with the same "unlocks at approval" words the
+  // menu uses everywhere else — one story on every surface.
+  if (state.user && state.user.status === "pending") return false;
   return !!(state.gs432 && state.gs432.total > 0 && state.gs432.remaining > 0);
 }
 function gsComplete432() {
@@ -25822,7 +25941,9 @@ function gsStepsHtml432(gs) {
   if (!gs || !Array.isArray(gs.steps) || !gs.steps.length) return `<div class="ntf-empty383">Nothing on your list right now.</div>`;
   const head = gs.remaining === 0
     ? `<p class="small" style="margin:0 4px 10px">All done — every step is finished. This list now lives in Settings, any time you want another look.</p>`
-    : `<p class="small" style="margin:0 4px 10px">${gs.total - gs.remaining} of ${gs.total} done. Finish these and you are ready the moment your market opens.</p>`;
+    : gs.accountPending
+      ? `<p class="small" style="margin:0 4px 10px">${gs.total - gs.remaining} of ${gs.total} done. The rest unlocks when your application is approved. Nothing more is required from you right now.</p>`
+      : `<p class="small" style="margin:0 4px 10px">${gs.total - gs.remaining} of ${gs.total} done. Finish these and you are ready the moment your market opens.</p>`;
   return `${head}<div class="ntf-list-in383">${gs.steps.map((s) => ntfStepRow383(s)).join("")}</div>`;
 }
 function gsPageHtml432() {
@@ -28862,15 +28983,14 @@ function closeNtfPanel383() {
 // paints the same list standalone, over the status page, with a
 // way back.
 function ntfPendingBellHtml383() {
-  const gs = state.ntfPendingSteps || 0;
-  const unread = (state.badges || {}).total || 0;
-  const count = unread + gs;
+  // Build -453: the badge counts unread notifications ONLY.
+  // It used to add the open checklist steps, so a new creator
+  // read "6" as six waiting messages when there were none —
+  // one of the confusions in the review that sent us here.
+  // The checklist keeps its own count on its own screen.
+  const count = (state.badges || {}).total || 0;
   return `<div class="ntf-pending-head383"><span class="brand-lockup"><img src="/assets/logo.png" alt="Magpie"></span><button type="button" class="tr-bell383" id="ntf-pending-bell383" onclick="return ntfStandalone383()" aria-label="Notifications" title="Notifications">${bnIcon("bell")}${count ? `<span class="tr-bell-badge383">${count > 99 ? "99+" : count}</span>` : ""}</button></div>`;
 }
-// A pending shell's badge counts unread notes PLUS the steps
-// still open (the design's pending rule). One full read on
-// shell paint keeps the count honest; the list itself is the
-// same fetch when the bell is tapped.
 async function ntfPendingCount383() {
   try {
     const data = await api("GET", "/notifications?full=1");
@@ -28878,7 +28998,7 @@ async function ntfPendingCount383() {
     if (data.badges) state.badges = data.badges;
     const btn = document.getElementById("ntf-pending-bell383");
     if (btn) {
-      const count = ((state.badges || {}).total || 0) + (state.ntfPendingSteps || 0);
+      const count = (state.badges || {}).total || 0;
       btn.innerHTML = `${bnIcon("bell")}${count ? `<span class="tr-bell-badge383">${count > 99 ? "99+" : count}</span>` : ""}`;
     }
   } catch (e) { /* the badge is an enhancement on a pending shell */ }
@@ -31138,10 +31258,15 @@ async function ob342Act(piece, action) {
 function ob342BannerHtml(ob) {
   if (!ob || !ob.showBanner) return "";
   const copy = OB342_COPY[ob.role] || OB342_COPY.creator;
+  // Build -453: when the member's market is not live yet, the
+  // First steps card leads with that fact, in those words,
+  // before any walk-through offer.
+  const u453 = state.user;
+  const line453 = u453 && ms453NotLive(u453) ? `${ms453Place(u453)} is not live yet. Here is what to do while you wait.` : copy.bannerLine;
   return `<div class="card ob342-banner" id="ob342-banner">
     <button type="button" class="ob342-x" aria-label="Dismiss" onclick="return ob342Dismiss('banner')">&#10005;</button>
     <div class="ob342-banner-top">
-      <div class="ob342-banner-text"><h3 class="ob342-banner-head">First steps</h3><p>${esc(copy.bannerLine)}</p></div>
+      <div class="ob342-banner-text"><h3 class="ob342-banner-head">First steps</h3><p>${esc(line453)}</p></div>
     </div>
     <button type="button" class="ob342-cta" onclick="return ob342Walk()">Walk me through first steps</button>
   </div>`;
