@@ -744,6 +744,43 @@ const MARKETS = [
     cities: ["Edinburgh", "Musselburgh", "Dalkeith", "Bonnyrigg", "Loanhead", "Penicuik", "Gorebridge", "Tranent", "Prestonpans", "Haddington", "North Berwick", "Dunbar", "Livingston", "Broxburn", "Bathgate", "Linlithgow", "Whitburn", "Armadale", "South Queensferry", "Kirkliston", "Ratho", "Currie", "Balerno", "East Calder", "Mid Calder", "Falkirk"],
   },
   {
+    // Build -259 (Jeff, 2026-11-26): Belfast joins the roster
+    // as a founding market only, roster-only like San Francisco
+    // (Build -253) and Calgary (Build -252): it starts NOT live
+    // like every unlaunched market — founding sign-ups only.
+    // Belfast carries the identical GBP override as London
+    // (Build -89) and Manchester (Build -118) — every UK market
+    // prices in pounds: £40 paid floor, GBP founding book
+    // (planBookFor("GBP")). NAMING TIE, BY DESIGN: "Belfast"
+    // already sits in the Christchurch (New Zealand) market's
+    // city list below as the Christchurch suburb, and it stays
+    // there untouched — a typed "Belfast" is a two-market tie
+    // broken by the country hint in resolveTypedCity, the same
+    // designed outcome as Wellington/London in the header notes
+    // above (United Kingdom picks this market, New Zealand
+    // picks Christchurch).
+    // NORTHERN IRELAND-WIDE (Build -456 correction, Jeff,
+    // 2026-12-19): Belfast is the market for ALL of Northern
+    // Ireland — NI folds INTO Belfast, never into Dublin.
+    // Build -455 briefly folded the island the other way
+    // (Belfast removed, NI under Dublin); Jeff corrected it
+    // the same morning ("Belfast should be Northern Ireland.
+    // All of it."). The city list is now the whole of NI: the
+    // original Belfast metro above plus Derry/Londonderry,
+    // Newry, Armagh, Coleraine, Ballymena, Portadown,
+    // Craigavon, Omagh, Enniskillen and the remaining NI
+    // towns (the same NI set -455 had placed in Dublin's
+    // list). Country stays United Kingdom, currency GBP.
+    id: "belfast",
+    name: "Belfast",
+    label: "Belfast, United Kingdom",
+    country: "United Kingdom",
+    currency: "GBP",
+    currencySymbol: "£",
+    paidFloor: 40,
+    cities: ["Belfast", "Derry", "Londonderry", "Lisburn", "Newtownabbey", "Bangor", "Newtownards", "Holywood", "Carrickfergus", "Antrim", "Ballyclare", "Dundonald", "Castlereagh", "Carryduff", "Glengormley", "Jordanstown", "Whiteabbey", "Greenisland", "Dunmurry", "Hillsborough", "Crumlin", "Templepatrick", "Randalstown", "Larne", "Comber", "Donaghadee", "Saintfield", "Moira", "Dromore", "Newry", "Armagh", "Coleraine", "Ballymena", "Portadown", "Craigavon", "Omagh", "Enniskillen", "Cookstown", "Dungannon", "Strabane", "Limavady", "Downpatrick", "Ballymoney", "Banbridge"],
+  },
+  {
     // Build -259 (Jeff, 2026-11-26): Birmingham UK joins the
     // roster as a founding market only, roster-only like San
     // Francisco (Build -253) and Calgary (Build -252): it
@@ -977,44 +1014,27 @@ const MARKETS = [
     // for money (Jeff,
     // 2026-11-03): Dublin starts NOT live like every unlaunched
     // market — founding sign-ups only.
-    // IRELAND ONE MARKET (Jeff, 2026-12-19): Dublin is now the
-    // market for the WHOLE island of Ireland — see the
-    // alsoCountries and cities notes on the entry itself. It
-    // still starts NOT live; this change lists and files, it
-    // does not launch anything.
+    // REPUBLIC-WIDE LIST (Build -456 correction, Jeff,
+    // 2026-12-19): the city list covers the Republic of
+    // Ireland — the original Dublin metro plus the Republic's
+    // cities and towns (Cork, Galway, Limerick, Waterford,
+    // Kilkenny and the rest, which previously resolved to
+    // "Not listed yet"). Northern Ireland is NOT in this
+    // market: NI is the Belfast market (United Kingdom, GBP).
+    // Build -455 briefly put the whole island here; Jeff
+    // corrected it the same morning. NAMING TIES, BY DESIGN:
+    // "Athlone" also sits in Cape Town's list (the Cape Town
+    // suburb), "Wexford" in Pittsburgh's and "Dundalk" in
+    // Baltimore's; the country hint in resolveTypedCity
+    // breaks each tie.
     id: "dublin",
     name: "Dublin",
     label: "Dublin, Ireland",
     country: "Ireland",
-    // IRELAND ONE MARKET (Jeff, 2026-12-19): Northern Ireland is
-    // part of the United Kingdom, so a Belfast-area sign-up may
-    // honestly carry country "United Kingdom". alsoCountries
-    // tells resolveTypedCity that hint is COMPATIBLE with this
-    // market (it files here, and the record keeps its own typed
-    // country — the market fold never rewrites a record's
-    // country field). Without it, the resolver's country veto
-    // would refuse to file any Northern Ireland sign-up here.
-    alsoCountries: ["United Kingdom"],
     currency: "EUR",
     currencySymbol: "€",
     paidFloor: 45,
-    // IRELAND ONE MARKET (Jeff, 2026-12-19): the city list is now
-    // the WHOLE ISLAND. The first 23 entries are the original
-    // Dublin metro (Build -127). Then the Republic's cities and
-    // towns (Cork, Galway, Limerick, Waterford, Kilkenny and the
-    // rest — previously they resolved to "Not listed yet"), then
-    // Belfast and Northern Ireland (the removed Belfast market's
-    // list, plus Derry/Londonderry, Newry, Armagh and the other
-    // NI towns). NAMING TIES, BY DESIGN: "Athlone" also sits in
-    // Cape Town's list (the Cape Town suburb), "Wexford" in
-    // Pittsburgh's (the Pennsylvania suburb), "Dundalk" in
-    // Baltimore's (Dundalk, Maryland) and "Belfast" in
-    // Christchurch's (the Christchurch suburb); all stay
-    // untouched — the country hint in resolveTypedCity breaks
-    // each tie. A creator's home city is stored on their record
-    // separately from the market (user.city), so filing under
-    // Dublin never erases where on the island they live.
-    cities: ["Dublin", "Swords", "Tallaght", "Blanchardstown", "Dún Laoghaire", "Dundrum", "Blackrock", "Sandyford", "Lucan", "Clondalkin", "Ballyfermot", "Finglas", "Howth", "Malahide", "Rathfarnham", "Bray", "Greystones", "Naas", "Celbridge", "Leixlip", "Maynooth", "Skerries", "Balbriggan", "Cork", "Galway", "Limerick", "Waterford", "Kilkenny", "Drogheda", "Dundalk", "Athlone", "Sligo", "Ennis", "Tralee", "Wexford", "Carlow", "Letterkenny", "Castlebar", "Tullamore", "Portlaoise", "Mullingar", "Clonmel", "Killarney", "Belfast", "Derry", "Londonderry", "Lisburn", "Newtownabbey", "Bangor", "Newtownards", "Holywood", "Carrickfergus", "Antrim", "Ballyclare", "Dundonald", "Castlereagh", "Carryduff", "Glengormley", "Jordanstown", "Whiteabbey", "Greenisland", "Dunmurry", "Hillsborough", "Crumlin", "Templepatrick", "Randalstown", "Larne", "Comber", "Donaghadee", "Saintfield", "Moira", "Dromore", "Newry", "Armagh", "Coleraine", "Ballymena", "Portadown", "Craigavon", "Omagh", "Enniskillen", "Cookstown", "Dungannon", "Strabane", "Limavady", "Downpatrick", "Ballymoney", "Banbridge"],
+    cities: ["Dublin", "Swords", "Tallaght", "Blanchardstown", "Dún Laoghaire", "Dundrum", "Blackrock", "Sandyford", "Lucan", "Clondalkin", "Ballyfermot", "Finglas", "Howth", "Malahide", "Rathfarnham", "Bray", "Greystones", "Naas", "Celbridge", "Leixlip", "Maynooth", "Skerries", "Balbriggan", "Cork", "Galway", "Limerick", "Waterford", "Kilkenny", "Drogheda", "Dundalk", "Athlone", "Sligo", "Ennis", "Tralee", "Wexford", "Carlow", "Letterkenny", "Castlebar", "Tullamore", "Portlaoise", "Mullingar", "Clonmel", "Killarney"],
   },
   {
     // Build -127 (Jeff, 2026-11-04): Amsterdam, Copenhagen and
@@ -1884,17 +1904,6 @@ const MARKETS = [
 
 const MARKET_NAME_ALIASES = {
   "Hampton Roads": "Virginia Beach",
-  // IRELAND ONE MARKET (Jeff, 2026-12-19): "Belfast" was a
-  // market name until 2026-12-19 (Build -259). Ireland is now
-  // one market under the Dublin name, so a stored record, a
-  // claim link, or a count carrying "Belfast" behaves as Dublin
-  // everywhere markets are matched, counted or displayed — the
-  // exact Hampton Roads treatment above. No stored record is
-  // rewritten. NOTE: this alias is for MARKET names only; the
-  // city "Belfast" (in Dublin's and Christchurch's city lists)
-  // is matched on its raw spelling in matchCityInMarkets, so a
-  // typed "Belfast" never alias-expands into a typed "Dublin".
-  Belfast: "Dublin",
   // Build -346 (Jeff, 2026-12-12): the split-string folds,
   // fixed at the root. The Dec claim-link incident proved
   // the prose strings outreach actually uses ("Dallas-Fort
@@ -3355,6 +3364,12 @@ const COUNTRY_ALIASES = {
   uk: "United Kingdom",
   "great britain": "United Kingdom",
   england: "United Kingdom",
+  // Build -456 (Jeff, 2026-12-19): "Northern Ireland" typed
+  // as a country names the United Kingdom, the same way
+  // "England" does above — NI sign-ups belong to the
+  // Belfast market (UK/GBP). Build -455 mapped it to
+  // "Ireland" for the reversed island fold; corrected here.
+  "northern ireland": "United Kingdom",
   canada: "Canada",
   "new zealand": "New Zealand",
   nz: "New Zealand",
@@ -3362,14 +3377,6 @@ const COUNTRY_ALIASES = {
   ireland: "Ireland",
   "republic of ireland": "Ireland",
   eire: "Ireland",
-  // IRELAND ONE MARKET (Jeff, 2026-12-19): "Northern Ireland"
-  // typed as a country names the Dublin market's country, the
-  // same way "England" names the United Kingdom above. A typed
-  // "United Kingdom" from a Northern Ireland sign-up is handled
-  // by the Dublin entry's alsoCountries instead (their record
-  // keeps country "United Kingdom"; only the market files to
-  // Dublin).
-  "northern ireland": "Ireland",
   netherlands: "Netherlands",
   holland: "Netherlands",
   "the netherlands": "Netherlands",
@@ -3476,52 +3483,21 @@ function parseTypedCity(raw, hints) {
   push(normalizeCityKey(city));
   push(normalizeCityKey(normalizeMarketName(city)));
   if (state) push(`${normalizeCityKey(city)} ${state.toLowerCase()}`);
-  // The alias-expanded key (e.g. typed "Hampton Roads" -> "virginia
-  // beach"), tagged so resolveTypedCity can tell a hit that came
-  // ONLY from market-name alias expansion apart from a hit on the
-  // city as typed. Null when the typed city has no alias.
-  const aliasKey = normalizeCityKey(normalizeMarketName(city)) !== normalizeCityKey(city)
-    ? normalizeCityKey(normalizeMarketName(city))
-    : null;
-  return { city, state, country, keys, aliasKey };
+  return { city, state, country, keys };
 }
 
 function matchCityInMarkets(cityKey, markets) {
   const hits = [];
   for (const m of markets) {
-    // The market's own NAME matches raw or alias-expanded (a typed
-    // "Hampton Roads" lands on the Virginia Beach market).
-    if (normalizeCityKey(m.name) === cityKey || normalizeCityKey(normalizeMarketName(m.name)) === cityKey) {
-      hits.push({ market: m, matchedCity: m.name });
-      continue;
-    }
-    // CITY entries match on their raw spelling ONLY. They used to
-    // be alias-expanded too, which was harmless while the only
-    // alias was a market name no city carried; since 2026-12-19
-    // "Belfast" is both a retired market name (alias -> Dublin)
-    // and a real city in Dublin's and Christchurch's lists, and
-    // alias-expanding the city would make a typed "Dublin" match
-    // Christchurch through its Belfast suburb. Raw matching keeps
-    // every pre-2026-12-19 city outcome identical (no city entry
-    // carried an alias name before this change).
-    for (const n of m.cities || []) {
-      if (normalizeCityKey(n) === cityKey) {
+    const names = [m.name, ...(m.cities || [])];
+    for (const n of names) {
+      if (normalizeCityKey(normalizeMarketName(n)) === cityKey) {
         hits.push({ market: m, matchedCity: n });
         break;
       }
     }
   }
   return hits;
-}
-
-// The countries a market's sign-ups may honestly carry: its own
-// country plus any alsoCountries the entry declares (Dublin
-// declares "United Kingdom" for Northern Ireland, Jeff,
-// 2026-12-19). Used by the resolver's country filter and veto so
-// an also-country hint files into the market instead of vetoing
-// it, while the record keeps its own country value.
-function marketCountries(m) {
-  return [m.country || "United States", ...(Array.isArray(m.alsoCountries) ? m.alsoCountries : [])];
 }
 
 // resolveTypedCity(raw, hints, markets?) -> one of
@@ -3537,36 +3513,15 @@ function resolveTypedCity(raw, hints, markets) {
   const parsed = parseTypedCity(raw, hints);
   if (!parsed.city) return { status: "none", city: "" };
   const byId = new Map();
-  const sourceKeyOf = new Map();
   for (const key of parsed.keys) {
     for (const hit of matchCityInMarkets(key, list)) {
-      if (!byId.has(hit.market.id)) { byId.set(hit.market.id, hit); sourceKeyOf.set(hit.market.id, key); }
-    }
-  }
-  // Alias-only hits (IRELAND ONE MARKET guard, 2026-12-19): when
-  // the city AS TYPED already matched at least one market, a hit
-  // that came only from the market-name alias key and whose
-  // matched city is not the typed city is expansion noise, not
-  // evidence — typed "Belfast" alias-expands to "dublin", which
-  // would otherwise drag Columbus (Dublin, Ohio) into the pool.
-  // The alias key still does its original job when the typed
-  // city itself matches nothing (typed "Hampton Roads").
-  if (parsed.aliasKey) {
-    const rawKey = parsed.keys[0];
-    const rawIds = new Set();
-    for (const hit of matchCityInMarkets(rawKey, list)) rawIds.add(hit.market.id);
-    if (rawIds.size) {
-      for (const [id, hit] of [...byId.entries()]) {
-        if (sourceKeyOf.get(id) === parsed.aliasKey && !rawIds.has(id) && normalizeCityKey(hit.matchedCity) !== rawKey) {
-          byId.delete(id);
-        }
-      }
+      if (!byId.has(hit.market.id)) byId.set(hit.market.id, hit);
     }
   }
   let pool = [...byId.values()];
   if (!pool.length) return { status: "none", city: parsed.city };
   if (parsed.country) {
-    const byCountry = pool.filter((hit) => marketCountries(hit.market).includes(parsed.country));
+    const byCountry = pool.filter((hit) => (hit.market.country || "United States") === parsed.country);
     if (byCountry.length) pool = byCountry;
   }
   if (parsed.state) {
@@ -3580,7 +3535,7 @@ function resolveTypedCity(raw, hints, markets) {
     // means the typed town is a same-named place elsewhere; the
     // record stays unlisted with its typed city as the demand
     // signal instead of being auto-filed into the wrong metro.
-    if (parsed.country && !marketCountries(hit.market).includes(parsed.country)) {
+    if (parsed.country && (hit.market.country || "United States") !== parsed.country) {
       return { status: "none", city: parsed.city };
     }
     const homeStates = MARKET_STATES[hit.market.id] || [];
@@ -3707,4 +3662,4 @@ const MARKET_COORDS = {
   "Christchurch": [-43.53, 172.64],
 };
 
-module.exports = { MARKETS, MARKET_COORDS, MARKET_NAME_ALIASES, normalizeMarketName, marketCountries, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, TOPIC_CATEGORIES, TOPIC_FOLD, TOPIC_NEARBY, foldTopic, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, SGD_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };
+module.exports = { MARKETS, MARKET_COORDS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, TOPIC_CATEGORIES, TOPIC_FOLD, TOPIC_NEARBY, foldTopic, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, SGD_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };

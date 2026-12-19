@@ -2142,35 +2142,78 @@ function buildLocalListPayload304(users, ctx36, marketName) {
   // market-independent, so it is computed ONCE and memoized on
   // the shared context: the background refresh builds ~60
   // markets from one ctx and must pay it once, not per market.
-  const pointsById = ctx36.__pointsById304 || (ctx36.__pointsById304 = new Map(users.filter((u) => u.role === "creator").map((u) => [u.id, totalPointsFor(u, ctx36).total])));
+  // Build -456: each creator's points are computed under
+  // record isolation — a creator whose record throws in the
+  // points math is carried at 0 for this cycle and named on
+  // the refresh stamp (via ctx36.__failures456), never
+  // allowed to abort the map, the market, or the fleet.
+  const failures456 = ctx36.__failures456 || (ctx36.__failures456 = []);
+  const pointsById = ctx36.__pointsById304 || (ctx36.__pointsById304 = (() => {
+    const map = new Map();
+    for (const u of users) {
+      if (!u || u.role !== "creator") continue;
+      try { map.set(u.id, totalPointsFor(u, ctx36).total); }
+      catch (e) {
+        failures456.push({ scope: "record", stage: "points", market: null, recordId: u.id || null, error: String((e && e.message) || e) });
+        map.set(u.id, 0);
+      }
+    }
+    return map;
+  })());
+  // Build -456 record isolation, listing stage: every record
+  // is screened once through the exact predicate chain the
+  // filter below runs (plus the share read the sort performs
+  // for opted records). A record that throws is dropped for
+  // THIS market only and named on the stamp; the pinned
+  // filter then runs on the survivors, so one poisoned
+  // record can no longer abort a market's compute.
+  const safeUsers = [];
+  for (const u of users) {
+    try {
+      if (isRosterCreator(u) && profileCompleteOf(u) && standingState(u) !== "banned" && u.creator && u.creator.publicPage === true && isListedInMarket(u, marketName)) {
+        audienceShareInMarket(u, marketName);
+      }
+      safeUsers.push(u);
+    } catch (e) {
+      failures456.push({ scope: "record", stage: "listing", market: marketName, recordId: (u && u.id) || null, error: String((e && e.message) || e) });
+    }
+  }
   // Multi-market (2026-11-01): the list for a market carries
   // everyone listed in it, ranked by their share IN that
   // market: a creator based elsewhere whose audience is
   // strong here ranks by their here-share, same as a local.
-  const opted = users
+  const opted = safeUsers
     .filter((u) => isRosterCreator(u) && profileCompleteOf(u) && standingState(u) !== "banned" && u.creator && u.creator.publicPage === true && isListedInMarket(u, marketName))
     .sort((a, b) => ((audienceShareInMarket(b, marketName) || 0) - (audienceShareInMarket(a, marketName) || 0)) || ((pointsById.get(b.id) || 0) - (pointsById.get(a.id) || 0)) || (a.createdAt < b.createdAt ? -1 : 1));
   const byCategory = new Map();
   for (const u of opted) {
-    const lvl36 = levelForPoints(pointsById.get(u.id) || 0);
-    const entry = {
-      handle: u.creator.handle,
-      localAudiencePct: audienceShareInMarket(u, marketName),
-      homeMarket: normalizeMarketName(u.market),
-      categories: u.creator.categories || [],
-      charter: u.creator.charter === true,
-      neighborhood: u.creator.neighborhood || "",
-      streets: Array.isArray(u.creator.streets) ? u.creator.streets : [],
-      portfolioSample: u.creator.portfolioSample || null,
-      level: lvl36.level >= 2 ? lvl36.level : null,
-      levelName: lvl36.level >= 2 ? lvl36.name : null,
-      primaryPlatform: primaryPlatformOf(u.creator),
-      primaryPlatformLabel: primaryPlatformLabel(primaryPlatformOf(u.creator)),
-    };
-    for (const raw of entry.categories) {
-      const canon = canonicalFromList(raw, CREATOR_CATEGORIES) || raw;
-      if (!byCategory.has(canon)) byCategory.set(canon, []);
-      byCategory.get(canon).push(entry);
+    // Build -456 record isolation, entry stage: a record
+    // that throws while its entry is built is skipped for
+    // this market and named on the stamp.
+    try {
+      const lvl36 = levelForPoints(pointsById.get(u.id) || 0);
+      const entry = {
+        handle: u.creator.handle,
+        localAudiencePct: audienceShareInMarket(u, marketName),
+        homeMarket: normalizeMarketName(u.market),
+        categories: u.creator.categories || [],
+        charter: u.creator.charter === true,
+        neighborhood: u.creator.neighborhood || "",
+        streets: Array.isArray(u.creator.streets) ? u.creator.streets : [],
+        portfolioSample: u.creator.portfolioSample || null,
+        level: lvl36.level >= 2 ? lvl36.level : null,
+        levelName: lvl36.level >= 2 ? lvl36.name : null,
+        primaryPlatform: primaryPlatformOf(u.creator),
+        primaryPlatformLabel: primaryPlatformLabel(primaryPlatformOf(u.creator)),
+      };
+      const canons = [];
+      for (const raw of entry.categories) canons.push(canonicalFromList(raw, CREATOR_CATEGORIES) || raw);
+      for (const canon of canons) {
+        if (!byCategory.has(canon)) byCategory.set(canon, []);
+        byCategory.get(canon).push(entry);
+      }
+    } catch (e) {
+      failures456.push({ scope: "record", stage: "entry", market: marketName, recordId: u.id || null, error: String((e && e.message) || e) });
     }
   }
   return {
@@ -2191,15 +2234,55 @@ async function loadLocalListSnapshot304() {
 async function refreshLocalListSnapshot304() {
   const users = await allUsers();
   const ctx36 = await pointsContext(users);
+  // Build -456 (Jeff, 2026-12-19): two hardenings against
+  // the Dec 18/19 fleet-wide stall, whose cause was a throw
+  // or the background budget inside this compute.
+  // (1) The referral index is built ONCE here and reused by
+  // every totalPointsFor in this refresh via the shared ctx
+  // (see lineForIndexed456): lineFor used to re-walk the
+  // full user list three times per creator — O(N^2) at
+  // roster scale. Outputs are identical (parity-proven
+  // against the legacy walk on the same data).
+  ctx36.__failures456 = [];
+  ctx36.__lineIndex456 = buildReferralIndex456(users, ctx36.__failures456);
+  // (2) Per-market isolation: a market whose compute throws
+  // is skipped for this cycle — its previous payload is
+  // carried over when one exists — and the failure is
+  // returned for the refresh stamp, where the verify/counts
+  // diag surfaces it. One market can never freeze the fleet
+  // again. Record-level failures collected during the builds
+  // (ctx36.__failures456) ride the same list.
+  let prev = null;
+  try { prev = await store.get(LOCAL_LIST_SNAPSHOT_KEY); } catch (e) { prev = null; }
   const markets = {};
+  const failures = [];
   for (const m of MARKETS) {
     const name = normalizeMarketName(m.name);
     if (!name || name === NATIONAL_MARKET || markets[name]) continue;
-    markets[name] = buildLocalListPayload304(users, ctx36, name);
+    try {
+      markets[name] = buildLocalListPayload304(users, ctx36, name);
+    } catch (e) {
+      const failure = { scope: "market", stage: "build", market: name, recordId: (e && e.recordId) || null, error: String((e && e.message) || e) };
+      if (prev && prev.markets && prev.markets[name]) { markets[name] = prev.markets[name]; failure.carriedOver = true; }
+      failures.push(failure);
+    }
   }
   const computedAt = nowIso();
   await store.set(LOCAL_LIST_SNAPSHOT_KEY, { computedAt, markets });
-  return { markets: Object.keys(markets).length, computedAt };
+  // Assemble the stamp's failure list: market failures ride
+  // as-is; record failures are grouped by stage + record +
+  // error (a record that throws on a market-independent read
+  // is screened out of every market — one entry naming all
+  // of them, not one entry per market).
+  const assembled = failures.slice();
+  const groups = new Map();
+  for (const f of ctx36.__failures456 || []) {
+    const key = `${f.stage}|${f.recordId}|${f.error}`;
+    let g = groups.get(key);
+    if (!g) { g = { scope: "record", stage: f.stage, recordId: f.recordId, error: f.error, markets: [] }; groups.set(key, g); assembled.push(g); }
+    if (f.market && !g.markets.includes(f.market)) g.markets.push(f.market);
+  }
+  return { markets: Object.keys(markets).length, computedAt, failures: assembled };
 }
 
 // The compute runs ONLY in the local-list-refresh background
@@ -2227,8 +2310,19 @@ async function runLocalListRefresh304(opts) {
   }
   const startedAt = nowIso();
   await store.set(stampKey, { startedAt, ok: false }).catch(() => {});
-  const out = await refreshLocalListSnapshot304();
-  await store.set(stampKey, { startedAt, lastRunAt: nowIso(), ok: true, markets: out.markets }).catch(() => {});
+  // Build -456: a compute that still throws (a prefix load,
+  // the points context) writes its error onto the stamp
+  // before propagating, so the stall is self-announcing on
+  // the verify/counts diag instead of silent; a completed
+  // run carries its per-market / per-record failures here.
+  let out;
+  try {
+    out = await refreshLocalListSnapshot304();
+  } catch (e) {
+    await store.set(stampKey, { startedAt, lastRunAt: nowIso(), ok: false, error: String((e && e.message) || e) }).catch(() => {});
+    throw e;
+  }
+  await store.set(stampKey, { startedAt, lastRunAt: nowIso(), ok: true, markets: out.markets, failures: out.failures || [] }).catch(() => {});
   return out;
 }
 // Throttled off-path nudge, the maybeRefreshAdminHome212 shape:
@@ -8031,13 +8125,38 @@ async function handleVerifyCounts(event) {
   try { refile430 = await store.get(REFILE430_DIAG_KEY); } catch (e) { refile430 = null; }
   let irelandfold = null;
   try { irelandfold = await store.get(IRELAND_FOLD_DIAG_KEY); } catch (e) { irelandfold = null; }
+  // Build -456: the Ireland correction's diagnostic rides
+  // the same surface (reversal counts for the -455 fold:
+  // NI records refiled to Belfast, prospects renamed back,
+  // the audience reversal marked unidentifiable). Null
+  // until the correction pass has run.
+  let irelandcorrection = null;
+  try { irelandcorrection = await store.get(IRELAND_CORRECTION_DIAG_KEY); } catch (e) { irelandcorrection = null; }
+  // Build -456: the Local List snapshot's freshness rides
+  // the checker surface too. The refresh stalled on
+  // 2026-12-18/19 and nothing announced it (diagnosis ran
+  // as its own crew); the snapshot's computedAt plus the
+  // refresh stamp (config:localListSnapshotRefresh) make
+  // any future stall visible to the daily data-accuracy
+  // check the morning it happens. Freshness only — the
+  // snapshot payload itself stays off this surface.
+  let locallist = null;
+  try {
+    const snap = await store.get(LOCAL_LIST_SNAPSHOT_KEY);
+    const stamp = await store.get("config:localListSnapshotRefresh");
+    locallist = {
+      computedAt: (snap && snap.computedAt) || null,
+      markets: snap && snap.markets ? Object.keys(snap.markets).length : 0,
+      refresh: stamp || null,
+    };
+  } catch (e) { locallist = null; }
   // Hero band (2026-11-23): Jeff's per-platform local-followers
   // figure over all signed-up creators rides the checker surface too,
   // so the daily health check can watch the number the homepage
   // prints. Additive only: totals/markets/recount/agree above are
   // untouched, so the checker's agreement is exactly as before.
   const byPlatform = localFollowersByPlatform(users);
-  return json(200, { totals, markets, recount, agree, invariantViolations, bdev: bdev167, staff: staff169, minfix: minfix172, marketfix: marketfix173, refile207, refile265, refile268, refile270, refile271, refile282, refile425, refile430, irelandfold, byPlatform });
+  return json(200, { totals, markets, recount, agree, invariantViolations, bdev: bdev167, staff: staff169, minfix: minfix172, marketfix: marketfix173, refile207, refile265, refile268, refile270, refile271, refile282, refile425, refile430, irelandfold, irelandcorrection, locallist, byPlatform });
 }
 
 // The Admin home preview tabs' targets (Build -126), resolved in
@@ -13185,7 +13304,12 @@ async function runRefileNewMarkets430() {
 }
 
 // ---------- Ireland one-market fold (Build -455, Jeff, 2026-12-19) ----------
-// Jeff's ruling: Ireland — the whole island, Republic and
+// NEUTRALIZED by Build -456 the same day (see the correction
+// pass below): Jeff's actual ruling is the reverse — Belfast
+// is its own market for ALL of Northern Ireland. This block
+// is kept as the record of what -455 did; its entry point is
+// a no-op and nothing calls the pass anymore.
+// Jeff's ruling (as read by -455): Ireland — the whole island, Republic and
 // Northern Ireland — is ONE market under the Dublin name.
 // The markets.js half of the fold (Belfast market removed,
 // Dublin's city list island-wide, the "Belfast" -> "Dublin"
@@ -13229,17 +13353,16 @@ const IRELAND_FOLD_DIAG_KEY = "config:diagireland455";
 let irelandFoldDone = false;
 let irelandFoldInFlight = false;
 async function maybeIrelandFold455() {
-  if (irelandFoldDone || irelandFoldInFlight) return;
-  irelandFoldInFlight = true;
-  try {
-    const flag = await store.get(IRELAND_FOLD_KEY);
-    if (flag && flag.done) { irelandFoldDone = true; return; }
-    if (flag && flag.started && Date.now() - Date.parse(flag.startedAt || 0) < 10 * 60 * 1000) return;
-    await store.set(IRELAND_FOLD_KEY, { started: true, startedAt: nowIso() });
-    await runIrelandFold455();
-  } finally {
-    irelandFoldInFlight = false;
-  }
+  // NEUTRALIZED by Build -456 (Jeff's correction, 2026-12-19):
+  // the -455 fold ran the island the wrong way — Jeff's model
+  // is Belfast as its own market covering ALL of Northern
+  // Ireland, with NI folding INTO Belfast, never into Dublin.
+  // This entry point is a hard no-op and its preamble call is
+  // removed, so the Dublin fold can never fire again from
+  // this build. runIrelandFold455 below stays in the file as
+  // the record of what the pass did; the -456 correction pass
+  // after it repairs what it already filed.
+  return;
 }
 async function runIrelandFold455() {
   const diag = {
@@ -13338,6 +13461,142 @@ async function runIrelandFold455() {
   await store.set(IRELAND_FOLD_DIAG_KEY, diag);
   await store.set(IRELAND_FOLD_KEY, { done: true, at: nowIso(), filed: diag.refile.filed, audienceTouched: diag.audience.recordsTouched, prospectsRenamed: diag.prospects.renamed });
   irelandFoldDone = true;
+}
+
+// ---------- Ireland correction (Build -456, Jeff, 2026-12-19) ----------
+// Jeff's correction, the same morning -455 shipped: "Belfast
+// doesn't go into Dublin. Belfast is separate and is Northern
+// Ireland as a whole country. Northern Ireland folds into
+// Belfast." The -455 fold above is neutralized (its entry
+// point is a no-op and its preamble call is gone); the
+// markets.js half is reverted in this build (Belfast market
+// restored, UK/GBP, its city list now covering ALL of
+// Northern Ireland; Dublin's list is Republic-only, EUR, no
+// alsoCountries; the "Belfast" -> "Dublin" name alias is
+// removed). This one-time, flag-gated pass repairs what the
+// fold pass already did to live records, deriving every
+// repair from the records themselves:
+//   1 — REFILE: any user record the fold filed to Dublin
+//       (marketResolvedFrom "ireland_fold_2026-12-19", still
+//       sitting at market "Dublin") whose home city is a
+//       Northern Ireland city (the Belfast market's city
+//       list) is refiled to Belfast, stamped
+//       marketResolvedFrom "ireland_correction_2026-12-19"
+//       with a market_filed event via
+//       "ireland_one_market_correction". City, country and
+//       state are NEVER touched — NI records keep country
+//       "United Kingdom". Fold-filed records whose home city
+//       is a Republic city are correct under Dublin and stay.
+//       A stamped record that has since moved off Dublin on
+//       its own is respected, not dragged back.
+//   2 — audienceMarkets: NOT reversed. The fold renamed
+//       Belfast entries to Dublin, or merged them into an
+//       existing Dublin entry at max pct, and left no marker
+//       on any record — a genuine Dublin audience entry and
+//       a fold-made one are indistinguishable on the record,
+//       so this pass does not guess. The diag carries the
+//       fold pass's own audience counts (from its diag) and
+//       marks the reversal unidentifiable.
+//   3 — OUTPROSPECTS: the fold renamed market "Belfast" ->
+//       "Dublin" (and inside markets[]). A prospect is
+//       renamed back only when the record itself derives
+//       NI: an NI home city carried on the record, or a
+//       "Belfast" still sitting in verifiedMarkets (a field
+//       the fold never touched) with no "Dublin" there.
+//       Dublin prospects with no NI signal are counted as
+//       unattributable, never guessed at.
+// Runs fire-and-forget from the router preamble (LOADER
+// RULE: never awaited on the request path); the flag makes
+// every later call a single point read.
+const IRELAND_CORRECTION_KEY = "config:irelandcorrection456";
+const IRELAND_CORRECTION_DIAG_KEY = "config:diagirelandcorrection456";
+const IRELAND_FOLD_STAMP = "ireland_fold_2026-12-19";
+const IRELAND_CORRECTION_STAMP = "ireland_correction_2026-12-19";
+let irelandCorrectionDone = false;
+let irelandCorrectionInFlight = false;
+function irelandCityKey456(s) {
+  return String(s || "").toLowerCase().replace(/[.'’]/g, "").replace(/\s+/g, " ").trim();
+}
+async function maybeIrelandCorrection456() {
+  if (irelandCorrectionDone || irelandCorrectionInFlight) return;
+  irelandCorrectionInFlight = true;
+  try {
+    const flag = await store.get(IRELAND_CORRECTION_KEY);
+    if (flag && flag.done) { irelandCorrectionDone = true; return; }
+    if (flag && flag.started && Date.now() - Date.parse(flag.startedAt || 0) < 10 * 60 * 1000) return;
+    await store.set(IRELAND_CORRECTION_KEY, { started: true, startedAt: nowIso() });
+    await runIrelandCorrection456();
+  } finally {
+    irelandCorrectionInFlight = false;
+  }
+}
+async function runIrelandCorrection456() {
+  const diag = {
+    ranAt: nowIso(), build: 456,
+    refile: { scanned: 0, refiled: 0, byCity: {}, keptDublin: 0, movedOn: 0, unknownCity: 0, records: [] },
+    audience: { reversal: "unidentifiable", foldRenamed: null, foldMerged: null, foldRecordsTouched: null },
+    prospects: { scanned: 0, renamedBack: 0, unattributableDublin: 0, foldRenamed: null },
+  };
+  // Context from the fold pass's own diag: what it recorded
+  // doing, so this diag can report the reversal against it.
+  try {
+    const fd = await store.get(IRELAND_FOLD_DIAG_KEY);
+    if (fd && fd.audience) {
+      diag.audience.foldRenamed = fd.audience.renamed != null ? fd.audience.renamed : null;
+      diag.audience.foldMerged = fd.audience.merged != null ? fd.audience.merged : null;
+      diag.audience.foldRecordsTouched = fd.audience.recordsTouched != null ? fd.audience.recordsTouched : null;
+    }
+    if (fd && fd.prospects) diag.prospects.foldRenamed = fd.prospects.renamed != null ? fd.prospects.renamed : null;
+  } catch (e) { /* context only — the repair derives from the records */ }
+  const belfastEntry = MARKETS.find((m) => m.id === "belfast");
+  const niCityKeys = new Set(((belfastEntry && belfastEntry.cities) || []).map((c) => irelandCityKey456(c)));
+  const rows = await allUsers();
+  for (const target of rows) {
+    if (!target || target.role === "admin") continue;
+    if (target.marketResolvedFrom !== IRELAND_FOLD_STAMP) continue;
+    diag.refile.scanned += 1;
+    if (target.market !== "Dublin") { diag.refile.movedOn += 1; continue; }
+    const fromCity = target.city || "";
+    if (!fromCity || !niCityKeys.has(irelandCityKey456(fromCity))) {
+      if (fromCity) diag.refile.keptDublin += 1; else diag.refile.unknownCity += 1;
+      continue;
+    }
+    target.market = "Belfast";
+    target.marketResolvedFrom = IRELAND_CORRECTION_STAMP;
+    if (!target.marketResolvedCity) target.marketResolvedCity = fromCity;
+    target.marketFiledAt = nowIso();
+    target.updatedAt = nowIso();
+    await store.set(`user:${target.id}`, target);
+    await logEvent({ type: "market_filed", actorId: null, actorRole: "system", subjectId: target.id, market: "Belfast", data: { from: "Dublin", to: "Belfast", typedCity: fromCity, via: "ireland_one_market_correction" } });
+    diag.refile.refiled += 1;
+    diag.refile.byCity[fromCity] = (diag.refile.byCity[fromCity] || 0) + 1;
+    diag.refile.records.push({ userId: target.id, role: target.role, city: fromCity, market: "Belfast" });
+  }
+  // Prospects: rename back only the NI-derivable ones.
+  for (const row of await store.list("outprospect:")) {
+    const rec = row && row.value;
+    if (!rec) continue;
+    diag.prospects.scanned += 1;
+    const hasDublin = rec.market === "Dublin" || (Array.isArray(rec.markets) && rec.markets.includes("Dublin"));
+    if (!hasDublin) continue;
+    const cityHit = [rec.city, rec.cityRaw, rec.homeCity].some((v) => !!v && niCityKeys.has(irelandCityKey456(v)));
+    const verified = Array.isArray(rec.verifiedMarkets) ? rec.verifiedMarkets : [];
+    const verifiedHit = verified.includes("Belfast") && !verified.includes("Dublin");
+    if (!cityHit && !verifiedHit) { diag.prospects.unattributableDublin += 1; continue; }
+    let changed = false;
+    if (rec.market === "Dublin") { rec.market = "Belfast"; changed = true; }
+    if (Array.isArray(rec.markets) && rec.markets.includes("Dublin")) {
+      rec.markets = [...new Set(rec.markets.map((mm) => (mm === "Dublin" ? "Belfast" : mm)))];
+      changed = true;
+    }
+    if (changed) {
+      await store.set(row.key, rec);
+      diag.prospects.renamedBack += 1;
+    }
+  }
+  await store.set(IRELAND_CORRECTION_DIAG_KEY, diag);
+  await store.set(IRELAND_CORRECTION_KEY, { done: true, at: nowIso(), refiled: diag.refile.refiled, keptDublin: diag.refile.keptDublin, prospectsRenamedBack: diag.prospects.renamedBack });
+  irelandCorrectionDone = true;
 }
 
 // ---------- admin broadcasts (Build -152, reworked -153) ----------
@@ -30575,12 +30834,80 @@ function lineFor(user, users) {
   const points = counts[0] * INVITE_FINISH_POINTS[0] + counts[1] * INVITE_FINISH_POINTS[1] + counts[2] * INVITE_FINISH_POINTS[2];
   return { counts, points, gens };
 }
+// Build -456: the referral index for lineFor. lineFor's
+// three generation walks each filtered the FULL user list
+// per creator, so a refresh that prices every creator paid
+// O(N^2) — the budget half of the Dec 18/19 Local List
+// stall. The index maps a referrer's handle key to the
+// finished creators who carry it as referredBy — exactly
+// the records lineFor's filters match — and is built ONCE
+// per refresh (refreshLocalListSnapshot304 attaches it to
+// the shared points ctx). lineForIndexed456 reproduces
+// lineFor's counts and points exactly (same generations,
+// same self-exclusion per generation, same weights);
+// parity is proven against the legacy walk on the same
+// data in the -456 QA runs. Callers without an indexed ctx
+// keep the legacy walk, byte for byte.
+function buildReferralIndex456(users, failuresSink) {
+  const byReferrer = new Map();
+  for (const u of users || []) {
+    if (!u) continue;
+    // Record isolation (Build -456): a record that throws
+    // while being classified is left out of the index and,
+    // when a sink is passed (the Local List refresh passes
+    // its failure collector), named on the refresh stamp —
+    // it never aborts the index or the refresh.
+    let finished = false;
+    try { finished = finishedCreatorOf(u); }
+    catch (e) {
+      if (failuresSink) failuresSink.push({ scope: "record", stage: "referral-index", market: null, recordId: u.id || null, error: String((e && e.message) || e) });
+      continue;
+    }
+    if (!finished) continue;
+    const key = handleKey(u.referredBy);
+    if (!key) continue;
+    if (!byReferrer.has(key)) byReferrer.set(key, []);
+    byReferrer.get(key).push(u);
+  }
+  return byReferrer;
+}
+function lineForIndexed456(user, byReferrer) {
+  const myHandle = handleKey(user && user.creator && user.creator.handle);
+  const gens = [[], [], []];
+  if (myHandle) {
+    const pick = (keys) => {
+      const out = [];
+      const seen = new Set();
+      for (const k of keys) {
+        for (const u of byReferrer.get(k) || []) {
+          if (u.id === user.id || seen.has(u.id)) continue;
+          seen.add(u.id);
+          out.push(u);
+        }
+      }
+      return out;
+    };
+    gens[0] = pick([myHandle]);
+    const g1 = new Set(gens[0].map((u) => handleKey(u.creator && u.creator.handle)).filter(Boolean));
+    gens[1] = pick([...g1]);
+    const g2 = new Set(gens[1].map((u) => handleKey(u.creator && u.creator.handle)).filter(Boolean));
+    gens[2] = pick([...g2]);
+  }
+  const counts = gens.map((g) => g.length);
+  const points = counts[0] * INVITE_FINISH_POINTS[0] + counts[1] * INVITE_FINISH_POINTS[1] + counts[2] * INVITE_FINISH_POINTS[2];
+  return { counts, points, gens };
+}
 async function pointsContext(preloadedUsers) {
   const [users, bookings, posts, reviews, bizReviews] = await Promise.all([preloadedUsers || allUsers(), allBookings(), allPosts(), allReviews(), allBizReviews()]);
   return { users, momentum: createMomentum({ users, bookings, posts, reviews, bizReviews }) };
 }
 function totalPointsFor(user, ctx) {
-  const line = lineFor(user, ctx.users);
+  // Build -456: when the caller built the referral index
+  // (the Local List refresh does, once per refresh), the
+  // generations come from the index; every other caller
+  // keeps the legacy full-list walk. Same outputs either
+  // way (see buildReferralIndex456).
+  const line = ctx && ctx.__lineIndex456 ? lineForIndexed456(user, ctx.__lineIndex456) : lineFor(user, ctx.users);
   const momentumPoints = ctx.momentum.summaryFor(user).points;
   return { total: momentumPoints + line.points, momentumPoints, linePoints: line.points, line };
 }
@@ -37749,12 +38076,13 @@ async function route(event) {
     // the pass is one batched allUsers() list plus writes
     // for filed records only — no serial per-key scan.
     (async () => { try { await maybeRefileNewMarkets430(); } catch (e) { /* refile is best-effort off the request path */ } })(),
-    // Ireland one-market fold (Build -455): one-time pass —
-    // files the newly-resolvable unlisted into Dublin,
-    // cleans Belfast audience entries, drops any Belfast
-    // live-flag key, renames Belfast prospects. Flag-gated;
-    // after its first full pass this is one point read.
-    (async () => { try { await maybeIrelandFold455(); } catch (e) { /* fold is best-effort off the request path */ } })(),
+    // Ireland correction (Build -456): one-time repair pass —
+    // refiles the -455 fold's NI-city records from Dublin back
+    // to Belfast and renames derivable NI prospects back.
+    // Flag-gated; after its first full pass this is one point
+    // read. (The -455 fold's own preamble call is REMOVED:
+    // that pass is neutralized and can never fire again.)
+    (async () => { try { await maybeIrelandCorrection456(); } catch (e) { /* correction is best-effort off the request path */ } })(),
     // One-time profileComplete backfill, claimed-flag guarded.
     (async () => { try { await maybeRunProfileBackfill(); } catch (e) { /* backfill is best-effort on the request path */ } })(),
     // One-time Build -61 public-page backfill, claimed-flag guarded.
@@ -56590,4 +56918,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, maybeRefileNewMarkets425, maybeRefileNewMarkets430, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest395: { pageSignupWelcomeEmail395 }, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __buildersForTest380: { mgrHandoffEmail380, managerApplicationRejectionEmail380, createManagerAccount380 }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, formatRateFor427, formatCompFor427, formatCell427, sanitizeFormatRates427, publicFormatRates427, rateFrom427, formatCompBlock427, formatsImpliedBy427, FORMAT_RATE_PLATFORMS_427, FORMAT_RATE_FORMATS_427, rateCardFor, __bizappForTest402: { convertBizappToBusinessAccount402, runBizappConversion402, bizappLooksTest402 }, __test420: { classifyTestSignup420, stampTestExcluded420, TEST_SIGNUP_DOMAINS_420, TEST_SIGNUP_PATTERNS_420 }, __bizappForTest409: { approveBizappSend409, approvalEmailPlan284 }, claimsSignups294, etDayBounds294, etDateStr294, __notifForTest383: { notifyMarketPartners383, partnerMarkets383, enrichNoteActors383, partnerSignupNote383, notifyCreatorManager383 } };
+module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, maybeRefileNewMarkets425, maybeRefileNewMarkets430, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest395: { pageSignupWelcomeEmail395 }, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __buildersForTest380: { mgrHandoffEmail380, managerApplicationRejectionEmail380, createManagerAccount380 }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, formatRateFor427, formatCompFor427, formatCell427, sanitizeFormatRates427, publicFormatRates427, rateFrom427, formatCompBlock427, formatsImpliedBy427, FORMAT_RATE_PLATFORMS_427, FORMAT_RATE_FORMATS_427, rateCardFor, __bizappForTest402: { convertBizappToBusinessAccount402, runBizappConversion402, bizappLooksTest402 }, __test420: { classifyTestSignup420, stampTestExcluded420, TEST_SIGNUP_DOMAINS_420, TEST_SIGNUP_PATTERNS_420 }, __bizappForTest409: { approveBizappSend409, approvalEmailPlan284 }, claimsSignups294, etDayBounds294, etDateStr294, __notifForTest383: { notifyMarketPartners383, partnerMarkets383, enrichNoteActors383, partnerSignupNote383, notifyCreatorManager383 }, __test456: { lineFor, lineForIndexed456, buildReferralIndex456 } };
