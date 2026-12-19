@@ -25869,11 +25869,13 @@ function ntfStepRow383(s) {
   // Build -453: a locked step (a pending account's, served
   // locked by gettingStarted383) renders as a row, never a
   // button: nothing tappable lands nowhere, and the subline
-  // says exactly when it opens, the menu's own words.
-  if (s.locked && !s.done) {
-    return `<div class="ntf-step383 locked453" aria-disabled="true">
-    <span class="ntf-check383 lock453">${bnIcon("lock")}</span>
-    <span class="ntf-step-tx383">${esc(s.label || "")}<span class="ntf-step-sub453">Unlocks when your application is approved.</span></span>
+  // says exactly when it opens, the menu's own words. Done
+  // steps lock too — their editor sits behind the same wall,
+  // so a done step is a checked row, not a tappable one.
+  if (s.locked) {
+    return `<div class="ntf-step383 locked453 ${s.done ? "done" : ""}" aria-disabled="true">
+    <span class="ntf-check383 ${s.done ? "on" : "lock453"}">${s.done ? bnIcon("check") : bnIcon("lock")}</span>
+    <span class="ntf-step-tx383">${esc(s.label || "")}${s.done ? "" : `<span class="ntf-step-sub453">Unlocks when your application is approved.</span>`}</span>
   </div>`;
   }
   const act = s.dest && s.dest.indexOf("tab:") === 0 ? `return ntfGo383('${esc(s.dest.slice(4))}')` : `return ntfDest383('${esc(s.dest || "")}')`;
