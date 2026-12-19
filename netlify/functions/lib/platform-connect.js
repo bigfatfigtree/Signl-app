@@ -769,6 +769,41 @@ function facebookConnectOpenFor(user, viewAs) {
   return email === FACEBOOK_CONNECT_TEST_EMAIL;
 }
 
+// Build -459 (Jeff, 2026-12-19): the Facebook gate pattern now
+// covers EVERY platform connect. Until each lane is fixed and
+// verified end to end, Instagram, TikTok and YouTube read
+// "coming_soon" for ordinary creators, exactly like Facebook:
+// no connect button, and the start routes bounce them to the
+// coming-soon notice server-side. Jeff's own test paths stay
+// exactly as Facebook's works (his account, the admin creator
+// preview's viewAs marker, and the verify-only stub seams,
+// which production never sets). A completed connection is
+// untouched: publicStates checks the connection record first,
+// so connected creators keep their state and synced counts.
+// THE FLIP, per platform: set its *_CONNECT_PUBLIC flag to
+// true once that lane is proven, and every creator gets the
+// live button; nothing else changes.
+const INSTAGRAM_CONNECT_PUBLIC = false;
+const TIKTOK_CONNECT_PUBLIC = false;
+const YOUTUBE_CONNECT_PUBLIC = false;
+const CONNECT_TEST_EMAIL_459 = "wjrimmer@gmail.com";
+function connectOpenFor459(publicFlag, seamsActive, user, viewAs) {
+  if (publicFlag) return true;
+  if (viewAs) return true;
+  if (seamsActive) return true;
+  const email = user && user.email ? String(user.email).toLowerCase() : "";
+  return email === CONNECT_TEST_EMAIL_459;
+}
+function instagramConnectOpenFor(user, viewAs) {
+  return connectOpenFor459(INSTAGRAM_CONNECT_PUBLIC, !!(process.env.INSTAGRAM_AUTH_URL || process.env.INSTAGRAM_GRAPH_BASE), user, viewAs);
+}
+function tiktokConnectOpenFor(user, viewAs) {
+  return connectOpenFor459(TIKTOK_CONNECT_PUBLIC, !!process.env.TIKTOK_AUTH_URL, user, viewAs);
+}
+function youtubeConnectOpenFor(user, viewAs) {
+  return connectOpenFor459(YOUTUBE_CONNECT_PUBLIC, !!process.env.GOOGLE_AUTH_URL, user, viewAs);
+}
+
 function facebookRedirectUri() {
   if (process.env.FACEBOOK_REDIRECT_URI) return process.env.FACEBOOK_REDIRECT_URI;
   return `${appBaseUrl()}/api/me/platforms/facebook/callback`;
@@ -1175,15 +1210,21 @@ async function saveTikTokConnection(userId, tokens, user) {
 // ---------- public per-platform state (NO tokens, ever) ----------
 
 // The state machine every row of the Connect surface renders from:
-//   connected  — a live connection exists; the count is synced
-//   available  — the creator can connect right now (YouTube, once
-//                the Google OAuth env is set)
-//   enabling   — the provider works but its credentials are not in
-//                this environment yet (honest placeholder, no button)
-//   in_review  — no lane open yet (Facebook: no connect lane built)
-//   planned    — the developer application is being prepared (TikTok)
-//   manual     — no connect exists for this platform (X, LinkedIn,
-//                Snapchat); the count stays typed and Self-reported
+//   connected   — a live connection exists; the count is synced
+//   available   — the creator can connect right now (only on a
+//                 platform whose gate is open for this viewer)
+//   coming_soon — the uniform public state for Instagram,
+//                 TikTok, YouTube and Facebook (Build -459):
+//                 gated until each lane is fixed and verified,
+//                 whether its credentials are set or not, so the
+//                 public label always reads "Coming soon"
+//   enabling / planned / in_review — retired as public states
+//                 for the four connect platforms (Build -459);
+//                 the renderers still handle them, nothing maps
+//                 to them any more
+//   manual      — no connect exists for this platform (X,
+//                 LinkedIn, Snapchat); the count stays typed
+//                 and Self-reported
 async function publicStates(userId, gateCtx) {
   const conns = await listConnectionsForUser(userId);
   const byPlatform = {};
@@ -1201,16 +1242,28 @@ async function publicStates(userId, gateCtx) {
     const conn = byPlatform[d.platform] || null;
     let state;
     if (conn) state = "connected";
-    else if (d.platform === "youtube") state = youtubeConfigured() ? "available" : "enabling";
-    else if (d.platform === "instagram") state = instagramConfigured() ? "available" : "enabling";
+    // Build -459: YouTube, Instagram and TikTok sit behind the
+    // same gate as Facebook (see the *ConnectOpenFor family
+    // above): "available" only on Jeff's test path with the
+    // lane configured, "coming_soon" for everyone else,
+    // configured or not, so the public label is uniform.
+    else if (d.platform === "youtube") state = youtubeConfigured() && gateCtx && youtubeConnectOpenFor(gateCtx.user, gateCtx.viewAs) ? "available" : "coming_soon";
+    else if (d.platform === "instagram") state = instagramConfigured() && gateCtx && instagramConnectOpenFor(gateCtx.user, gateCtx.viewAs) ? "available" : "coming_soon";
     // Build -431 (addition 3): a configured-but-gated Facebook
     // lane reads "coming_soon" for everyone outside Jeff's test
-    // path (see facebookConnectOpenFor); unconfigured stays
-    // "in_review", a connected record stays "connected", and a
-    // caller that passes no viewer context gets the honest
-    // public state (gate closed).
-    else if (d.platform === "facebook") state = !facebookConfigured() ? "in_review" : (gateCtx && facebookConnectOpenFor(gateCtx.user, gateCtx.viewAs)) ? "available" : "coming_soon";
-    else if (d.platform === "tiktok") state = tiktokConfigured() ? "available" : "planned";
+    // path (see facebookConnectOpenFor); a connected record
+    // stays "connected", and a caller that passes no viewer
+    // context gets the honest public state (gate closed).
+    // Build -459 (Jeff's standing rule): Facebook's label must
+    // ALWAYS read "Coming soon" for the public, so the
+    // UNCONFIGURED state maps to "coming_soon" too, never to
+    // "in_review" (which the renderers label "In review with
+    // Meta"). Removing the Meta credentials must not be able
+    // to flip the public label without anyone touching the UI.
+    // Jeff's own test path (facebookConnectOpenFor) is
+    // untouched: it is only reachable when configured.
+    else if (d.platform === "facebook") state = !facebookConfigured() ? "coming_soon" : (gateCtx && facebookConnectOpenFor(gateCtx.user, gateCtx.viewAs)) ? "available" : "coming_soon";
+    else if (d.platform === "tiktok") state = tiktokConfigured() && gateCtx && tiktokConnectOpenFor(gateCtx.user, gateCtx.viewAs) ? "available" : "coming_soon";
     else state = "manual";
     return {
       platform: d.platform,
@@ -1258,6 +1311,12 @@ module.exports = {
   facebookConfigured,
   FACEBOOK_CONNECT_PUBLIC,
   facebookConnectOpenFor,
+  INSTAGRAM_CONNECT_PUBLIC,
+  TIKTOK_CONNECT_PUBLIC,
+  YOUTUBE_CONNECT_PUBLIC,
+  instagramConnectOpenFor,
+  tiktokConnectOpenFor,
+  youtubeConnectOpenFor,
   facebookRedirectUri,
   buildFacebookAuthUrl,
   exchangeFacebookCode,

@@ -41786,6 +41786,44 @@ async function route(event) {
     return json(200, { url: session.url, sessionId: session.id || null });
   }
 
+  // ---------- Support tab (Build -459, Jeff, 2026-12-19) ----------
+  // The in-app Support form (every role's left nav) lands here.
+  // The message is emailed to hello@magpielocal.com through the
+  // app's own mail route (sendEmail, the default profile) with
+  // the sender's name, account email, role, handle or business
+  // name and market attached, and Reply-To set to the sender so
+  // a reply goes straight back to them. Success is answered
+  // ONLY when the transport confirms the send: a queued or
+  // failed send returns 502, never a fake success.
+  if (method === "POST" && seg[0] === "support" && seg.length === 1) {
+    if (!user) return err(401, "Sign in required");
+    const b = parseBody(event);
+    const topic = String(b.topic || "").trim().slice(0, 80);
+    const subject = String(b.subject || "").trim().slice(0, 160);
+    const message = String(b.message || "").trim().slice(0, 6000);
+    if (!subject || !message) return err(400, "Add a subject and a message, then send.");
+    const record = (await store.get(`user:${user.id}`)) || user;
+    const handle = (record.creator && record.creator.handle) || record.handle || "";
+    const businessName = (record.business && (record.business.businessName || record.business.name)) || "";
+    const mailSubject = `[Support] ${topic ? `${topic}: ` : ""}${subject}`;
+    const mailText = [
+      "New support message from the Magpie app.",
+      "",
+      `From: ${record.name || ""} <${record.email || ""}>`,
+      `Role: ${record.role || ""}`,
+      handle ? `Handle: @${String(handle).replace(/^@/, "")}` : null,
+      businessName ? `Business: ${businessName}` : null,
+      `Market: ${record.market || ""}`,
+      `Topic: ${topic || "Something else"}`,
+      "",
+      message,
+    ].filter((l) => l !== null).join("\n");
+    const result = await sendEmail({ to: "hello@magpielocal.com", subject: mailSubject, text: mailText, replyTo: record.email || undefined });
+    if (!result || !result.sent) return err(502, "Your message did not send. Try again, or email hello@magpielocal.com.");
+    await logEvent({ type: "support_message_sent", actorId: user.id, actorRole: user.role, subjectId: user.id, market: user.market || null, data: { topic: topic || null, subject } });
+    return json(200, { ok: true });
+  }
+
   // ---------- Stripe Connect: creator payouts (2026-10-26) ----------
   // Payout setup lives ONLY in the paid lane: a creator never
   // needs it to join, claim, or take a comped visit. Starting it
@@ -41936,6 +41974,13 @@ async function route(event) {
     if (!platformConnect.youtubeConfigured()) {
       return { statusCode: 302, headers: { Location: `${base}/?yt=unavailable` }, body: "" };
     }
+    // Build -459: same server-side gate as Facebook's start
+    // route. An ordinary creator landing here directly is
+    // bounced to the coming-soon notice; no OAuth state is
+    // minted for them.
+    if (!platformConnect.youtubeConnectOpenFor(user, (ctx.session && ctx.session.viewAs) || null)) {
+      return { statusCode: 302, headers: { Location: `${base}/?yt=comingsoon` }, body: "" };
+    }
     const state = await platformConnect.createOAuthState(user.id, "youtube");
     return { statusCode: 302, headers: { Location: platformConnect.buildYouTubeAuthUrl(state) }, body: "" };
   }
@@ -41993,6 +42038,13 @@ async function route(event) {
     const base = platformConnect.appBaseUrl();
     if (!platformConnect.instagramConfigured()) {
       return { statusCode: 302, headers: { Location: `${base}/?ig=unavailable` }, body: "" };
+    }
+    // Build -459: same server-side gate as Facebook's start
+    // route. An ordinary creator landing here directly is
+    // bounced to the coming-soon notice; no OAuth state is
+    // minted for them.
+    if (!platformConnect.instagramConnectOpenFor(user, (ctx.session && ctx.session.viewAs) || null)) {
+      return { statusCode: 302, headers: { Location: `${base}/?ig=comingsoon` }, body: "" };
     }
     const state = await platformConnect.createOAuthState(user.id, "instagram");
     return { statusCode: 302, headers: { Location: platformConnect.buildInstagramAuthUrl(state) }, body: "" };
@@ -42165,6 +42217,13 @@ async function route(event) {
     const base = platformConnect.appBaseUrl();
     if (!platformConnect.tiktokConfigured()) {
       return { statusCode: 302, headers: { Location: `${base}/?tt=unavailable` }, body: "" };
+    }
+    // Build -459: same server-side gate as Facebook's start
+    // route. An ordinary creator landing here directly is
+    // bounced to the coming-soon notice; no OAuth state is
+    // minted for them.
+    if (!platformConnect.tiktokConnectOpenFor(user, (ctx.session && ctx.session.viewAs) || null)) {
+      return { statusCode: 302, headers: { Location: `${base}/?tt=comingsoon` }, body: "" };
     }
     const state = await platformConnect.createOAuthState(user.id, "tiktok");
     return { statusCode: 302, headers: { Location: platformConnect.buildTikTokAuthUrl(state) }, body: "" };

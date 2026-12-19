@@ -3682,6 +3682,7 @@ function tabItemsForRaw432() {
         { icon: "building", label: "Brand profile", tab: "NatBrand", on: t === "NatBrand" },
         { icon: "bubble", label: "Messages", tab: "Messages", on: t === "Messages", badge: b.messages || 0 },
         { icon: "sliders", label: "Settings", tab: "Settings", on: t === "Settings" },
+        { icon: "bubble", label: "Support", tab: "Support", on: t === "Support" },
         { icon: "help", label: "Help", tab: "Help", on: t === "Help" },
       ];
     }
@@ -3696,7 +3697,7 @@ function tabItemsForRaw432() {
       { icon: "deck", label: "Find creators", tab: "Discover", on: t === "Discover" || t === "Favorites" },
       { icon: "bell", label: "Notifications", tab: "Notifications", on: t === "Notifications", badge: b.total || 0 },
       ...counterItem290,
-      ...extraIn137(rows, ["Block", "Campaign Setup", "My Offers", "Visits & Posts", "Profile", "Plan", "Analytics", "Regulars", "Content", "Favorites", "Messages", "Settings", "Help", "BusinessTools"], ["Home", "Discover"]),
+      ...extraIn137(rows, ["Block", "Campaign Setup", "My Offers", "Visits & Posts", "Profile", "Plan", "Analytics", "Regulars", "Content", "Favorites", "Messages", "Settings", "Help", "Support", "BusinessTools"], ["Home", "Discover"]),
     ];
   }
   if (u.role === "creator") {
@@ -3707,7 +3708,7 @@ function tabItemsForRaw432() {
       { icon: "home", label: "Home", tab: "Dashboard", on: t === "Dashboard" || !t },
       { icon: "deck", label: "My offers", tab: "Offers", on: t === "Offers", badge: wc.crInvites != null ? wc.crInvites : (b.offers || 0) },
       { icon: "bell", label: "Notifications", tab: "Notifications", on: t === "Notifications", badge: b.total || 0 },
-      ...extraIn137(rows, ["Earnings", "My Visits", "Profile", "Numbers", "Momentum", "Bench", "Messages", "Settings", "Help"], ["Dashboard", "Offers"]),
+      ...extraIn137(rows, ["Earnings", "My Visits", "Profile", "Numbers", "Momentum", "Bench", "Messages", "Settings", "Help", "Support"], ["Dashboard", "Offers"]),
     ];
   }
   if (u.role === "partner" && !state.pilotScopeId) {
@@ -3721,7 +3722,7 @@ function tabItemsForRaw432() {
     const byTab300 = {};
     rows.forEach((r) => { byTab300[r.tab] = r; });
     const pick300 = (tb) => (byTab300[tb] ? [byTab300[tb]] : []);
-    const named300 = ["Performance", "Messages", "Sales", "Markets", "Creators", "Businesses", "Links", "Marketing", "Team", "Account", "Help"];
+    const named300 = ["Performance", "Messages", "Sales", "Markets", "Creators", "Businesses", "Links", "Marketing", "Team", "Account", "Support", "Help"];
     return [
       { icon: "home", label: "Home", tab: "Home", on: t === "Home" || !t },
       ...pick300("Performance"), ...pick300("Messages"),
@@ -3729,7 +3730,7 @@ function tabItemsForRaw432() {
       { icon: "bell", label: "Notifications", tab: "Notifications", on: t === "Notifications", badge: b.total || 0 },
       ...pick300("Sales"), ...pick300("Markets"), ...pick300("Creators"), ...pick300("Businesses"),
       ...pick300("Links"), ...pick300("Marketing"), ...pick300("Team"),
-      ...pick300("Account"), ...pick300("Help"),
+      ...pick300("Account"), ...pick300("Support"), ...pick300("Help"),
       // Any row not named above rides last, in its natural
       // order: nothing is ever dropped from the rail.
       ...rows.filter((r) => !named300.includes(r.tab)),
@@ -3779,6 +3780,7 @@ function tabItemsForRaw432() {
       { icon: "banknote", label: "Money", tab: "Money", on: t === "Money" },
       { icon: "profile", label: "Menu", tab: "Menu", on: t === "Menu" },
       { icon: "help", label: "Help", tab: "Help", on: t === "Help" },
+      { icon: "bubble", label: "Support", tab: "Support", on: t === "Support" },
     ];
   }
   return [];
@@ -3827,6 +3829,7 @@ function moreRowsFor() {
       { icon: "bubble", label: "Messages", sub: "Talk to a creator about a visit or an offer.", tab: "Messages", badge: b.messages || 0 },
       { icon: "sliders", label: "Settings", sub: "Account, staff PIN, notifications.", tab: "Settings" },
       { icon: "help", label: "Help", sub: "How Magpie works, in plain words.", tab: "Help" },
+      { icon: "bubble", label: "Support", sub: "Message the Magpie team. We reply by email.", tab: "Support" },
     ];
   }
   if (u.role === "creator") {
@@ -3848,6 +3851,7 @@ function moreRowsFor() {
       { icon: "bubble", label: "Messages", sub: "Talk to a business about a visit or an offer.", tab: "Messages", badge: b.messages || 0 },
       { icon: "sliders", label: "Settings", sub: "Account and notifications.", tab: "Settings" },
       { icon: "help", label: "Help", sub: "How Magpie works, in plain words.", tab: "Help" },
+      { icon: "bubble", label: "Support", sub: "Message the Magpie team. We reply by email.", tab: "Support" },
     ];
     return rows;
   }
@@ -3867,6 +3871,7 @@ function moreRowsFor() {
       { icon: "notice", label: "Marketing", sub: "One-sheeter, deck, social posts and your QR code.", tab: "Marketing" },
       { icon: "sliders", label: "Account", sub: "Your partner profile and agreement.", tab: "Account" },
       { icon: "help", label: "Help", sub: "How Magpie works, in plain words.", tab: "Help" },
+      { icon: "bubble", label: "Support", sub: "Message the Magpie team. We reply by email.", tab: "Support" },
     ];
   }
   if (u.role === "recruiter") {
@@ -3978,7 +3983,7 @@ function primaryTabs125() {
 }
 // The bar's one-word display labels (design): the internal
 // tab ids stay stable; only what the person reads changes.
-const NAV_LABEL_125 = { Dashboard: "Home", "My Visits": "Bookings", "Visits & Posts": "Bookings", Earnings: "Wallet", Plan: "Wallet", Discover: "Find", "My Offers": "Campaigns", Performance: "Performance", Businesses: "Businesses", "Find Offers": "Find", Offers: "My offers", Invites: "Add", Roster: "Roster", Numbers: "Stats", Analytics: "Stats" };
+const NAV_LABEL_125 = { Dashboard: "Home", "My Visits": "Bookings", "Visits & Posts": "Bookings", Earnings: "Wallet", Plan: "Wallet", Discover: "Find", "My Offers": "Campaigns", Performance: "Performance", Businesses: "Businesses", "Find Offers": "Find", Offers: "My offers", Invites: "Add", Roster: "Roster", Numbers: "Stats", Analytics: "Stats", Support: "Support" };
 // Where the identity row (photo + name) lands per role: the
 // person's own home base — the creator's real profile, the
 // business's page, the partner's account. (Build -125: it
@@ -4076,6 +4081,7 @@ function everythingGroups125() {
       ] },
       { title: "Help", rows: [
         R("help", "Help centre", "How Magpie works, in plain words", "Help"),
+        R("bubble", "Support", "Message the Magpie team", "Support"),
         review410Row(),
         { icon: "bubble", label: "Talk to support", sub: "hello@magpielocal.com", href: "mailto:hello@magpielocal.com" },
       ] },
@@ -4102,6 +4108,7 @@ function everythingGroups125() {
         R("bubble", "Messages", "Talk to a creator about a visit or an offer", "Messages", { badge: b.messages || 0 }),
         R("sliders", "Settings", "Account, staff PIN, notifications", "Settings"),
         R("help", "Help", "How Magpie works, in plain words", "Help"),
+        R("bubble", "Support", "Message the Magpie team", "Support"),
         review410Row(),
       ] },
     ];
@@ -4134,6 +4141,7 @@ function everythingGroups125() {
       { title: "Account", rows: [
         R("sliders", "Account", "Your partner profile and agreement", "Account"),
         R("help", "Help", "How Magpie works, in plain words", "Help"),
+        R("bubble", "Support", "Message the Magpie team", "Support"),
         { icon: "signout", label: "Sign out", sub: "Ends this session on this device", act: "signOut()" },
       ] },
     ];
@@ -4169,6 +4177,7 @@ function everythingGroups125() {
       { title: "Account", rows: [
         R("profile", "Your account", "Your sign-in, email and password", "Account"),
         R("help", "Help", "How the manager portal works, in plain words", "Help"),
+        R("bubble", "Support", "Message the Magpie team", "Support"),
         { icon: "signout", label: "Sign out", sub: "Ends this session on this device", act: "signOut()" },
       ] },
     ];
@@ -4273,6 +4282,7 @@ function hamburgerGroups137() {
         ...(u.bizdevSeat && u.bizdevSeat.active ? [Object.assign(R("building", "Biz Dev home", "Your seller dashboard", "BD Home"), { act: "return bdGoShell()", tag: "Seat holders" })] : []),
         R("sliders", "Settings", "Account and notifications", "Settings"),
         R("help", "Help", "How Magpie works, in plain words", "Help", { status: "Guides" }),
+        R("bubble", "Support", "Message the Magpie team", "Support"),
         review410Row(),
         { icon: "bubble", label: "Talk to support", sub: "hello@magpielocal.com", href: "mailto:hello@magpielocal.com", tag: "Email" },
         { icon: "signout", label: "Sign out", sub: "Ends this session on this device", act: "signOut()" },
@@ -4300,6 +4310,7 @@ function hamburgerGroups137() {
         R("bubble", "Messages", "Conversations on your campaigns", "Messages", { badge: b.messages || 0 }),
         R("sliders", "Settings", "Account and notifications", "Settings"),
         R("help", "Help", "How Magpie works, in plain words", "Help"),
+        R("bubble", "Support", "Message the Magpie team", "Support"),
         review410Row(),
         { icon: "signout", label: "Sign out", sub: "Ends this session on this device", act: "signOut()" },
       ] },
@@ -4333,6 +4344,7 @@ function hamburgerGroups137() {
         ...(u.bizdevSeat && u.bizdevSeat.active ? [Object.assign(R("building", "Biz Dev home", "Your seller dashboard", "BD Home"), { act: "return bdGoShell()", tag: "Seat holders" })] : []),
         R("sliders", "Settings", "Account, staff PIN, notifications", "Settings"),
         R("help", "Help", "How Magpie works, in plain words", "Help"),
+        R("bubble", "Support", "Message the Magpie team", "Support"),
         review410Row(),
         { icon: "signout", label: "Sign out", sub: "Ends this session on this device", act: "signOut()" },
       ] },
@@ -4374,6 +4386,7 @@ function hamburgerGroups137() {
         ...(portalRow219 ? [portalRow219] : []),
         R("sliders", "Account", "Your partner profile and agreement", "Account"),
         R("help", "Help", "How Magpie works, in plain words", "Help"),
+        R("bubble", "Support", "Message the Magpie team", "Support"),
         { icon: "signout", label: "Sign out", sub: "Ends this session on this device", act: "signOut()" },
       ] },
     ];
@@ -4411,6 +4424,7 @@ function hamburgerGroups137() {
       { title: "Account", rows: [
         R("profile", "Your account", "Your sign-in, email and password", "Account"),
         R("help", "Help", "How the manager portal works, in plain words", "Help"),
+        R("bubble", "Support", "Message the Magpie team", "Support"),
         { icon: "signout", label: "Sign out", sub: "Ends this session on this device", act: "signOut()" },
       ] },
     ];
@@ -5316,8 +5330,8 @@ function railGroup189(tab) {
   const u = state.user;
   if (!u) return "";
   const M = {
-    creator: { Dashboard: "Start here", Sig: "Start here", "Find Offers": "Find work", Offers: "Find work", Earnings: "Find work", "My Visits": "Find work", Profile: "You", Numbers: "You", Momentum: "You", Bench: "You", Messages: "You", Settings: "You", Help: "You" },
-    business: { Home: "Start here", Sig: "Start here", Discover: "Campaigns", "Campaign Setup": "Campaigns", "My Offers": "Campaigns", NatCampaigns: "Campaigns", NatNew: "Campaigns", NatDiscover: "Campaigns", NatReports: "Campaigns", "Visits & Posts": "Run the place", Profile: "Your business", Plan: "Your business", Analytics: "Your business", Regulars: "Your business", Content: "Your business", Favorites: "Your business", NatBrand: "Your business", Messages: "Account", Settings: "Account", Help: "Account" },
+    creator: { Dashboard: "Start here", Sig: "Start here", "Find Offers": "Find work", Offers: "Find work", Earnings: "Find work", "My Visits": "Find work", Profile: "You", Numbers: "You", Momentum: "You", Bench: "You", Messages: "You", Settings: "You", Help: "You", Support: "You" },
+    business: { Home: "Start here", Sig: "Start here", Discover: "Campaigns", "Campaign Setup": "Campaigns", "My Offers": "Campaigns", NatCampaigns: "Campaigns", NatNew: "Campaigns", NatDiscover: "Campaigns", NatReports: "Campaigns", "Visits & Posts": "Run the place", Profile: "Your business", Plan: "Your business", Analytics: "Your business", Regulars: "Your business", Content: "Your business", Favorites: "Your business", NatBrand: "Your business", Messages: "Account", Settings: "Account", Help: "Account", Support: "Account" },
     // Build -300: the partner rail groups the way a media
     // partner thinks — Overview (the day at a glance), Money
     // (Wallet + the sales book), Markets & creators (the
@@ -5325,7 +5339,8 @@ function railGroup189(tab) {
     // she is a tool, never a market), Account. The old map
     // filed Sig, Messages and Performance under "Your
     // market", which Jeff called out as making no sense.
-    partner: { Home: "Overview", Performance: "Overview", Messages: "Overview", Earnings: "Money", Sales: "Money", Markets: "Markets & creators", Creators: "Markets & creators", Businesses: "Markets & creators", SalesKit: "Tools", Links: "Tools", Marketing: "Tools", Team: "Tools", Sig: "Tools", Account: "Account", Help: "Account" },
+    partner: { Home: "Overview", Performance: "Overview", Messages: "Overview", Earnings: "Money", Sales: "Money", Markets: "Markets & creators", Creators: "Markets & creators", Businesses: "Markets & creators", SalesKit: "Tools", Links: "Tools", Marketing: "Tools", Team: "Tools", Sig: "Tools", Account: "Account", Help: "Account", Support: "Account" },
+    manager: { Support: "Account" },
   };
   return (M[u.role] || {})[tab] || "";
 }
@@ -7211,6 +7226,55 @@ function openReview410() {
     ${wsHead("Leave us a review")}
     <div class="wcard"><p class="small" style="margin-top:0">${REVIEW410_LINE}</p><p style="margin:14px 0 0"><a class="btn" href="${REVIEW410_TRUSTPILOT_URL}" target="_blank" rel="noopener">Review Magpie on Trustpilot</a></p><p style="margin:14px 0 0"><button type="button" class="btn ghost" onclick="render(); return false;">Back</button></p></div></div>`;
   window.scrollTo(0, 0);
+  return false;
+}
+
+// ---------- Support (Build -459, Jeff, 2026-12-19) ----------
+// One Support tab in every role's left nav: a short form that
+// lands in the hello@magpielocal.com inbox with the sender's
+// name, role and account attached, so the reply needs no
+// back-and-forth. POST /support answers success only when the
+// email actually sends, so the Sent panel below is never a
+// fake: a failed send keeps the form and says so plainly.
+function supportTopics459(u) {
+  if (!u) return ["Something else"];
+  if (u.role === "creator") return ["My account", "A booking or visit", "Payments", "Connecting Instagram", "Something else"];
+  if (u.role === "business") return ["My account", "A campaign", "Payments", "Connecting a platform", "Something else"];
+  if (u.role === "partner") return ["My account", "My markets", "Payments", "Something else"];
+  if (u.role === "manager") return ["My account", "My roster", "Payments", "Something else"];
+  return ["My account", "Something else"];
+}
+function renderSupportTab() {
+  const el = document.getElementById("tab-body");
+  if (!el) return;
+  const u = state.user;
+  if (!u) return;
+  el.innerHTML = `
+  ${wsHead("Support", { sub: "Message the Magpie team, right from here.", subKey: "support" })}
+  <div class="wcard" id="support-card">
+    <div class="field"><label>Topic</label><select id="support-topic">${supportTopics459(u).map((t) => `<option>${esc(t)}</option>`).join("")}</select></div>
+    <div class="field"><label>Subject</label><input id="support-subject" type="text" maxlength="120" placeholder="What is this about?"></div>
+    <div class="field"><label>Your message</label><textarea id="support-message" rows="5" maxlength="4000" placeholder="Tell us what is going on, and what you need."></textarea></div>
+    <div class="cta-row" style="justify-content:flex-start"><button type="button" class="btn" id="support-send" onclick="return submitSupport459()">Send to support</button></div>
+    <p class="small muted" id="support-note" style="margin-top:10px">Sending as ${esc(u.name || "your account")} (${esc(u.email || "")}). We read everything at hello@magpielocal.com and reply from there.</p>
+  </div>`;
+}
+async function submitSupport459() {
+  const btn = document.getElementById("support-send");
+  const note = document.getElementById("support-note");
+  const topic = (document.getElementById("support-topic") || {}).value || "";
+  const subject = ((document.getElementById("support-subject") || {}).value || "").trim();
+  const message = ((document.getElementById("support-message") || {}).value || "").trim();
+  if (!subject || !message) { if (note) note.textContent = "Add a subject and a few words about what you need, then send."; return false; }
+  if (btn) { btn.disabled = true; btn.textContent = "Sending..."; }
+  try {
+    await api("POST", "/support", { topic, subject, message });
+    const card = document.getElementById("support-card");
+    if (card) card.innerHTML = `<h3 style="margin-top:0">Sent</h3><p class="small">Your message is with the Magpie team. We read everything at hello@magpielocal.com and reply from there, to ${esc(state.user.email || "your account email")}.</p>`;
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = "Send to support"; }
+    if (note) note.textContent = "That did not send. Try again, or email us at hello@magpielocal.com.";
+  }
   return false;
 }
 
@@ -17051,14 +17115,14 @@ function creatorCard(c, viewer, opts) {
 
 // ---------- creator ----------
 
-const LIVE_CREATOR_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "Offers", "Find Offers", "My Visits", "Messages", "Earnings", "Momentum", "Numbers", "Settings", "Help", "Bench", "Manager", "Notifications"];
+const LIVE_CREATOR_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "Offers", "Find Offers", "My Visits", "Messages", "Earnings", "Momentum", "Numbers", "Settings", "Help", "Support", "Bench", "Manager", "Notifications"];
 // V4.1: founding creators get the SAME tab set as live ones.
 // The old founding whitelist hid Offers / My Visits / Earnings
 // until the market launched — paired with the old 2-item tab
 // bar, a founding creator (Jeff's own account) had no way to
 // even see the explore door. The screens themselves carry the
 // honest pre-launch states (completion gate, empty decks).
-const FOUNDING_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "Status", "Momentum", "Numbers", "Messages", "Settings", "Help", "Offers", "Find Offers", "My Visits", "Earnings", "Bench", "Manager", "Notifications"];
+const FOUNDING_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "Status", "Momentum", "Numbers", "Messages", "Settings", "Help", "Support", "Offers", "Find Offers", "My Visits", "Earnings", "Bench", "Manager", "Notifications"];
 
 function renderCreatorDash() {
   const u = state.user;
@@ -17092,6 +17156,7 @@ function renderCreatorDash() {
   if (tab === "Numbers") renderCreatorNumbers();
   if (tab === "Settings") renderSettingsTab();
   if (tab === "Help") renderHelpTab();
+  if (tab === "Support") renderSupportTab();
   if (tab === "Bench") loadBench();
   if (tab === "Manager") loadMyManager311();
   if (tab === "Notifications") loadNotificationsPage();
@@ -17284,6 +17349,7 @@ function renderFoundingHome() {
   if (tab === "Messages") loadThreads();
   if (tab === "Settings") renderSettingsTab();
   if (tab === "Help") renderHelpTab();
+  if (tab === "Support") renderSupportTab();
   if (tab === "Offers") loadCreatorOffers();
   if (tab === "My Visits") loadMyVisits("creator");
   if (tab === "Earnings") renderEarningsTab();
@@ -19845,7 +19911,11 @@ async function ytDisconnect() {
 }
 
 // Instagram connect (Build -108): the YouTube lane's shape,
-// word for word where the shape is the same.
+// word for word where the shape is the same. Build -459 gates
+// the lane server-side like every other platform (publicStates
+// reads coming_soon and the start route bounces for ordinary
+// creators), so this button only ever renders on Jeff's test
+// path, where the start is meant to work.
 function igConnect() {
   window.location.href = "/api/me/platforms/instagram/start";
   return false;
@@ -20023,7 +20093,11 @@ function pfPlatNoteHtml(p, c) {
   if (p.state === "enabling" && p.platform === "youtube") return { html: `<p class="small muted pf-note-line">Self-reported. YouTube connect is being switched on; until it opens, this count stays typed by you.</p>`, lock: false };
   if (p.state === "enabling" && p.platform === "instagram") return { html: `<p class="small muted pf-note-line">Self-reported. Instagram connect is being switched on; until it opens, this count stays typed by you.</p>`, lock: false };
   if (p.state === "in_review" && p.platform === "facebook") return { html: `<p class="small muted pf-note-line">Self-reported. Facebook connect is in review with Meta under its own App Review, separate from Instagram.</p>`, lock: false };
-  if (p.state === "coming_soon" && p.platform === "facebook") return { html: `<p class="small muted pf-note-line">Self-reported. Facebook connect is coming soon; until it opens, this count stays typed by you.</p>`, lock: false };
+  // Build -459: coming_soon is the uniform gated state for all
+  // four connect platforms (the server only ever sends it with
+  // one of these four), one line in Facebook's family with the
+  // platform name swapped in.
+  if (p.state === "coming_soon") return { html: `<p class="small muted pf-note-line">Self-reported. ${esc(p.label || p.platform)} connect is coming soon; until it opens, this count stays typed by you.</p>`, lock: false };
   if (p.state === "planned" && p.platform === "tiktok") return { html: `<p class="small muted pf-note-line">Self-reported. TikTok connect is not open yet; for now, this count stays typed by you.</p>`, lock: false };
   return { html: `<p class="small muted pf-note-line">Self-reported.</p>`, lock: false };
 }
@@ -20076,14 +20150,23 @@ function caRowHtml(p) {
           ? "Connect it, pick the Page you run, and your follower count syncs itself, and your local audience shares get checked against Facebook's own city data: markets that match earn the Verified mark."
           : "Connect it and your follower count syncs itself, and your local audience shares get checked against Instagram's own city data: markets that match earn the Verified mark.";
     body = `<p class="small muted" style="margin:0 0 6px">Not connected. ${does}</p>${go}`;
+  } else if (p.state === "coming_soon") {
+    // Build -431 (addition 3) gated Facebook this way; Build
+    // -459 extends the same gate to every connect platform.
+    // The row is visible but carries no button at all, nothing
+    // tappable that can fail, and the server enforces the same
+    // gate on the start routes. One copy family, the platform
+    // name swapped in (Facebook's original wording).
+    const nm = p.label || p.platform;
+    const noun = p.platform === "youtube" ? "subscriber count" : "count";
+    const suffix = p.platform === "facebook" && c.facebookUrl
+      ? ` Your Facebook link on your profile: ${esc(c.facebookUrl)}.`
+      : p.platform === "tiktok" && c.tiktokHandle
+        ? ` Your TikTok handle on file: @${esc(String(c.tiktokHandle).replace(/^@/, ""))}.`
+        : "";
+    body = `<p class="small muted" style="margin:0">Coming soon: ${esc(nm)} connect is not open to everyone yet, so there is no button to tap. Your ${esc(nm)} ${noun} stays typed by you until it opens.${suffix}</p>`;
   } else if (p.platform === "youtube") {
     body = `<p class="small muted" style="margin:0">Coming soon: YouTube connect is being switched on. Until it opens, your subscriber count stays typed by you.</p>`;
-  } else if (p.state === "coming_soon") {
-    // Build -431 (addition 3): Facebook connect is gated to
-    // Jeff's test path server-side until Meta grants Advanced
-    // Access; for everyone else the row is visible but carries
-    // no button at all, nothing tappable that can fail.
-    body = `<p class="small muted" style="margin:0">Coming soon: Facebook connect is not open to everyone yet, so there is no button to tap. Your Facebook count stays typed by you until it opens.${c.facebookUrl ? ` Your Facebook link on your profile: ${esc(c.facebookUrl)}.` : ""}</p>`;
   } else if (p.platform === "instagram") {
     body = `<p class="small muted" style="margin:0">Coming soon: Instagram connect is being switched on. Until it opens, your follower count and local shares stay typed by you.</p>`;
   } else if (p.platform === "tiktok") {
@@ -20171,6 +20254,7 @@ function ttNoticeHtml() {
   if (v === "connected") return `<div class="notice"><strong>TikTok is connected.</strong> Your follower count now updates on its own and shows to businesses as Synced. Find it in your audience section below.</div>`;
   if (v === "error") return `<div class="notice"><strong>TikTok connect did not finish.</strong> Nothing changed. You can try again from your audience section below.</div>`;
   if (v === "unavailable") return `<div class="notice blue"><strong>TikTok connect is being prepared.</strong> Until it opens, your TikTok count stays typed by you and labeled Self-reported.</div>`;
+  if (v === "comingsoon") return `<div class="notice blue"><strong>TikTok connect is coming soon.</strong> It is not open to everyone yet, so there is no button to tap. Your TikTok count stays typed by you until it opens.</div>`;
   if (v === "syncerror") return `<div class="notice"><strong>That sync did not come through.</strong> Your last synced count stands. Try Sync now again in a bit.</div>`;
   return "";
 }
@@ -20185,6 +20269,7 @@ function igNoticeHtml() {
   if (v === "nodata") return `<div class="notice blue"><strong>Instagram is connected.</strong> It has not shared city data yet (that can lag about 48 hours), so your local shares stay self-reported until it lands.</div>`;
   if (v === "error") return `<div class="notice"><strong>Instagram connect did not finish.</strong> Nothing changed. You can try again from your audience section below.</div>`;
   if (v === "unavailable") return `<div class="notice blue"><strong>Instagram connect is being switched on.</strong> Until it opens, your local shares stay typed by you and labeled Self-reported.</div>`;
+  if (v === "comingsoon") return `<div class="notice blue"><strong>Instagram connect is coming soon.</strong> It is not open to everyone yet, so there is no button to tap. Your Instagram count stays typed by you until it opens.</div>`;
   if (v === "syncerror") return `<div class="notice"><strong>That sync did not come through.</strong> Your last checked state stands. Try Sync now again in a bit.</div>`;
   return "";
 }
@@ -20198,6 +20283,7 @@ function ytNoticeHtml() {
   if (v === "connected") return `<div class="notice"><strong>YouTube is connected.</strong> Your subscriber count now updates on its own and shows to businesses as Synced. Find it in your audience section below.</div>`;
   if (v === "error") return `<div class="notice"><strong>YouTube connect did not finish.</strong> Nothing changed. You can try again from your audience section below.</div>`;
   if (v === "unavailable") return `<div class="notice blue"><strong>YouTube connect is being switched on.</strong> Until it opens, your subscriber count stays typed by you and labeled Self-reported.</div>`;
+  if (v === "comingsoon") return `<div class="notice blue"><strong>YouTube connect is coming soon.</strong> It is not open to everyone yet, so there is no button to tap. Your subscriber count stays typed by you until it opens.</div>`;
   if (v === "hidden") return `<div class="notice blue"><strong>Your YouTube channel hides its subscriber count,</strong> so there is nothing for the sync to read. Your typed count stays, labeled Self-reported.</div>`;
   if (v === "syncerror") return `<div class="notice"><strong>That sync did not come through.</strong> Your last synced count stands. Try Sync now again in a bit.</div>`;
   return "";
@@ -23939,7 +24025,10 @@ function aud431RowHtml(p) {
     // Build -431 (addition 3): same gate as the Connected
     // accounts hub: visible, honestly labeled, nothing
     // tappable. The server enforces it on the start route too.
-    body = `<p class="small muted" style="margin:0">Coming soon: Facebook connect is not open to everyone yet, so there is no button to tap. Your Facebook count stays typed by you until it opens.${c.facebookUrl ? ` Your Facebook link on your profile: ${esc(c.facebookUrl)}.` : ""}</p>`;
+    // Build -459: the same uniform gate on every platform, one
+    // copy family with the platform name swapped in (Facebook's
+    // original wording).
+    body = `<p class="small muted" style="margin:0">Coming soon: ${label} connect is not open to everyone yet, so there is no button to tap. Your ${label} count stays typed by you until it opens.${p.platform === "facebook" && c.facebookUrl ? ` Your Facebook link on your profile: ${esc(c.facebookUrl)}.` : ""}${p.platform === "tiktok" && c.tiktokHandle ? ` Your TikTok handle on file: @${esc(String(c.tiktokHandle).replace(/^@/, ""))}.` : ""}</p>`;
   } else if (p.platform === "instagram") {
     body = `<p class="small muted" style="margin:0">Coming soon: Instagram connect is being switched on. Until it opens, your follower count and local shares stay typed by you.</p>`;
   } else if (p.platform === "tiktok") {
@@ -24649,7 +24738,7 @@ function renderFoundingMessagesTab() {
   </section>`;
 }
 
-const BUSINESS_TABS = ["Home", "GettingStarted", "Requests", "Discover", "Block", "Favorites", "Campaign Setup", "My Offers", "Counter", "Visits & Posts", "Regulars", "Content", "Analytics", "Plan", "Messages", "Profile", "Settings", "Help", "Notifications", "BusinessTools"];
+const BUSINESS_TABS = ["Home", "GettingStarted", "Requests", "Discover", "Block", "Favorites", "Campaign Setup", "My Offers", "Counter", "Visits & Posts", "Regulars", "Content", "Analytics", "Plan", "Messages", "Profile", "Settings", "Help", "Support", "Notifications", "BusinessTools"];
 
 function renderBusinessDash() {
   const u = state.user;
@@ -24683,6 +24772,7 @@ function renderBusinessDash() {
   if (tab === "Profile") renderBizProfileTab();
   if (tab === "Settings") renderSettingsTab();
   if (tab === "Help") renderHelpTab();
+  if (tab === "Support") renderSupportTab();
   if (tab === "Notifications") mountNotifications383();
   if (tab === "GettingStarted") mountGettingStarted432();
   if (tab === "BusinessTools") { const el = document.getElementById("tab-body"); if (el) { el.innerHTML = btPageHtml434(); loadBusinessTools434(); } }
@@ -24694,7 +24784,7 @@ function renderBusinessDash() {
 // (GET /partner/summary) computed from the records stamped with
 // the partner's own signup source. A partner with no activity
 // yet gets the fills-in voice, never a grid of zeros.
-const PARTNER_TABS = ["Home", "GettingStarted", "Markets", "Creators", "Businesses", "SalesKit", "Messages", "Performance", "Earnings", "Links", "Account", "Help", "Team", "Sales", "Marketing", "Notifications"];
+const PARTNER_TABS = ["Home", "GettingStarted", "Markets", "Creators", "Businesses", "SalesKit", "Messages", "Performance", "Earnings", "Links", "Account", "Help", "Support", "Team", "Sales", "Marketing", "Notifications"];
 
 // Co-brand (Build -105): when Admin has set a partner brand,
 // the partner's name and logo lead their shell and "Powered by
@@ -24768,6 +24858,7 @@ function renderPartnerTab(tab) {
   if (tab === "Links") el.innerHTML = partnerLinksHtml(d);
   if (tab === "Account") el.innerHTML = partnerAccountHtml(d);
   if (tab === "Help") el.innerHTML = partnerHelpHtml(d);
+  if (tab === "Support") renderSupportTab();
   if (tab === "Team") el.innerHTML = teamTabHtml();
   if (tab === "Sales") el.innerHTML = partnerSalesHtml(d);
   if (tab === "Marketing") { el.innerHTML = partnerMarketingHtml(d); pt292RenderQr(); }
@@ -49464,11 +49555,12 @@ function renderNationalBusinessDash() {
   // actually lives, never on a silent Home.
   const map = { "Campaign Setup": "NatNew", "My Offers": "NatCampaigns", "Discover": "NatDiscover", "Favorites": "NatDiscover", "Analytics": "NatReports", "Profile": "NatBrand", "Plan": "NatBrand", "Counter": "Home", "Visits & Posts": "NatCampaigns", "Regulars": "NatDiscover", "Content": "NatCampaigns" };
   if (map[tab]) tab = map[tab];
-  if (![...NAT_TABS, "Settings", "Help", "Messages", "Notifications"].includes(tab)) tab = "Home";
+  if (![...NAT_TABS, "Settings", "Help", "Support", "Messages", "Notifications"].includes(tab)) tab = "Home";
   state.tab = tab;
   app.innerHTML = `<div class="wrap">${tab === "Home" ? foundingLaunchBannerHtml(u) : ""}<div id="tab-body"></div></div>`;
   if (tab === "Settings") return renderSettingsTab();
   if (tab === "Help") return renderHelpTab();
+  if (tab === "Support") return renderSupportTab();
   if (tab === "Messages") return isFoundingBusiness(u) ? renderNatFoundingMessages187() : loadThreads();
   const el = document.getElementById("tab-body");
   const head = `${natHeadHtml(u)}`;
@@ -50409,7 +50501,7 @@ async function adminNatResults(id) {
 // creator view) — no separate logins, and the creator's own
 // account is never touched.
 // =====================================================================
-const MANAGER_TABS = ["Home", "GettingStarted", "Roster", "Offers", "Discover", "Money", "Menu", "Invites", "Account", "Help", "SeatNew", "Search", "Notifications", "RosterTools"];
+const MANAGER_TABS = ["Home", "GettingStarted", "Roster", "Offers", "Discover", "Money", "Menu", "Invites", "Account", "Help", "Support", "SeatNew", "Search", "Notifications", "RosterTools"];
 
 function renderManagerDash() {
   const u = state.user;
@@ -50532,6 +50624,7 @@ function renderManagerTab(tab) {
   if (tab === "Invites") el.innerHTML = mgrInvitesHtml309(d);
   if (tab === "Account") el.innerHTML = mgrAccountHtml309(d);
   if (tab === "Help") el.innerHTML = mgrHelpHtml309();
+  if (tab === "Support") renderSupportTab();
 }
 
 function mgrRosterOrder312(list) {
