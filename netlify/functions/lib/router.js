@@ -8029,13 +8029,15 @@ async function handleVerifyCounts(event) {
   // loader has run (first request after deploy).
   let refile430 = null;
   try { refile430 = await store.get(REFILE430_DIAG_KEY); } catch (e) { refile430 = null; }
+  let irelandfold = null;
+  try { irelandfold = await store.get(IRELAND_FOLD_DIAG_KEY); } catch (e) { irelandfold = null; }
   // Hero band (2026-11-23): Jeff's per-platform local-followers
   // figure over all signed-up creators rides the checker surface too,
   // so the daily health check can watch the number the homepage
   // prints. Additive only: totals/markets/recount/agree above are
   // untouched, so the checker's agreement is exactly as before.
   const byPlatform = localFollowersByPlatform(users);
-  return json(200, { totals, markets, recount, agree, invariantViolations, bdev: bdev167, staff: staff169, minfix: minfix172, marketfix: marketfix173, refile207, refile265, refile268, refile270, refile271, refile282, refile425, refile430, byPlatform });
+  return json(200, { totals, markets, recount, agree, invariantViolations, bdev: bdev167, staff: staff169, minfix: minfix172, marketfix: marketfix173, refile207, refile265, refile268, refile270, refile271, refile282, refile425, refile430, irelandfold, byPlatform });
 }
 
 // The Admin home preview tabs' targets (Build -126), resolved in
@@ -13180,6 +13182,162 @@ async function runRefileNewMarkets430() {
   await store.set(REFILE430_DIAG_KEY, diag);
   await store.set(REFILE430_KEY, { done: true, at: nowIso(), filed: diag.filed, scanned: diag.scanned });
   refile430Done = true;
+}
+
+// ---------- Ireland one-market fold (Build -455, Jeff, 2026-12-19) ----------
+// Jeff's ruling: Ireland — the whole island, Republic and
+// Northern Ireland — is ONE market under the Dublin name.
+// The markets.js half of the fold (Belfast market removed,
+// Dublin's city list island-wide, the "Belfast" -> "Dublin"
+// MARKET_NAME_ALIASES fold, Dublin's alsoCountries) makes
+// every stored Belfast record count, display, rank and
+// price as Dublin with NO record rewritten. This one-time,
+// flag-gated pass is the canonical cleanup specced in
+// ireland-one-market-change-spec-2026-12-19 (change sets
+// B + A2 + C + D; the optional A1 market-field rewrite is
+// deliberately NOT run — the alias fold already presents
+// every Belfast record as Dublin, city and country fields
+// untouched):
+//   B — every still-unlisted record whose typed city now
+//       resolves UNIQUELY to Dublin is filed exactly as the
+//       -207 loader files (typed city stays the home city;
+//       city/country/state untouched), stamped
+//       marketResolvedFrom "ireland_fold_2026-12-19" with a
+//       market_filed event via "ireland_one_market_fold".
+//       Records that resolve ambiguously (bare "Belfast" =
+//       Dublin/Christchurch) are NEVER force-filed: they
+//       stay unlisted and their marketCandidates are
+//       refreshed through the normal resolution path.
+//   A2 — creator audienceMarkets hygiene: a "Belfast"
+//       entry becomes "Dublin"; when a Dublin entry already
+//       exists on the same record the two merge into ONE
+//       Dublin entry with pct = max of the two (the spec's
+//       conservative choice — the entries measured
+//       overlapping island audiences).
+//   C — config:markets: a "Belfast" flag key, if present,
+//       is deleted. No Dublin flag is added or set: Dublin
+//       stays NOT live; this change lists and files only.
+//   D — outprospect records carrying market "Belfast" or
+//       "Belfast" inside markets[] get the one-line rename
+//       to "Dublin" so prospect reporting stays consistent.
+// Runs fire-and-forget from the router preamble (LOADER
+// RULE: never awaited on the request path); batched reads
+// plus writes for changed records only, and the flag makes
+// every later call a single point read.
+const IRELAND_FOLD_KEY = "config:irelandfold455";
+const IRELAND_FOLD_DIAG_KEY = "config:diagireland455";
+let irelandFoldDone = false;
+let irelandFoldInFlight = false;
+async function maybeIrelandFold455() {
+  if (irelandFoldDone || irelandFoldInFlight) return;
+  irelandFoldInFlight = true;
+  try {
+    const flag = await store.get(IRELAND_FOLD_KEY);
+    if (flag && flag.done) { irelandFoldDone = true; return; }
+    if (flag && flag.started && Date.now() - Date.parse(flag.startedAt || 0) < 10 * 60 * 1000) return;
+    await store.set(IRELAND_FOLD_KEY, { started: true, startedAt: nowIso() });
+    await runIrelandFold455();
+  } finally {
+    irelandFoldInFlight = false;
+  }
+}
+async function runIrelandFold455() {
+  const diag = {
+    ranAt: nowIso(), build: 455,
+    flags: { belfastKeyFound: false, removed: false },
+    refile: { scanned: 0, filed: 0, byCity: {}, ambiguous: 0, ambiguousRefreshed: 0, otherMarket: 0, none: 0, records: [] },
+    audience: { recordsTouched: 0, renamed: 0, merged: 0 },
+    prospects: { scanned: 0, renamed: 0 },
+  };
+  // C — the live-flag map first: a Belfast flag key goes;
+  // no Dublin flag is ever written by this pass.
+  const cfg = await store.get("config:markets");
+  if (cfg && cfg.flags && Object.prototype.hasOwnProperty.call(cfg.flags, "Belfast")) {
+    diag.flags.belfastKeyFound = true;
+    delete cfg.flags.Belfast;
+    await store.set("config:markets", cfg);
+    diag.flags.removed = true;
+  }
+  const rows = await allUsers();
+  for (const target of rows) {
+    if (!target || target.role === "admin") continue;
+    let dirty = false;
+    // A2 — audienceMarkets hygiene (creators carry it).
+    const am = target.creator && Array.isArray(target.creator.audienceMarkets) ? target.creator.audienceMarkets : null;
+    if (am) {
+      const belf = am.find((e) => e && e.market === "Belfast");
+      if (belf) {
+        const dub = am.find((e) => e && e.market === "Dublin");
+        if (dub) {
+          dub.pct = Math.max(dub.pct || 0, belf.pct || 0);
+          target.creator.audienceMarkets = am.filter((e) => e !== belf);
+          diag.audience.merged += 1;
+        } else {
+          belf.market = "Dublin";
+          diag.audience.renamed += 1;
+        }
+        diag.audience.recordsTouched += 1;
+        dirty = true;
+      }
+    }
+    // B — file the still-unlisted whose typed city now
+    // resolves uniquely to Dublin; ambiguous stays unlisted
+    // with refreshed candidates. City/country never touched.
+    if (target.market === UNLISTED) {
+      diag.refile.scanned += 1;
+      const res = resolveTypedCity(target.city || "", { state: target.state, country: target.country });
+      if (res.status === "unique" && res.market === "Dublin") {
+        const fromCity = target.city || "";
+        target.market = "Dublin";
+        target.marketResolvedFrom = "ireland_fold_2026-12-19";
+        target.marketResolvedCity = res.city;
+        target.marketFiledAt = nowIso();
+        delete target.marketCandidates;
+        target.updatedAt = nowIso();
+        await store.set(`user:${target.id}`, target);
+        await logEvent({ type: "market_filed", actorId: null, actorRole: "system", subjectId: target.id, market: "Dublin", data: { from: UNLISTED, to: "Dublin", typedCity: fromCity, via: "ireland_one_market_fold" } });
+        diag.refile.filed += 1;
+        diag.refile.byCity[res.city] = (diag.refile.byCity[res.city] || 0) + 1;
+        diag.refile.records.push({ userId: target.id, role: target.role, city: fromCity, market: "Dublin" });
+        dirty = false;
+      } else if (res.status === "ambiguous") {
+        diag.refile.ambiguous += 1;
+        const before = JSON.stringify(target.marketCandidates || null);
+        applyTypedCityResolution(target, target.city || "");
+        if (JSON.stringify(target.marketCandidates || null) !== before) {
+          diag.refile.ambiguousRefreshed += 1;
+          dirty = true;
+        }
+      } else if (res.status === "unique") {
+        diag.refile.otherMarket += 1;
+      } else {
+        diag.refile.none += 1;
+      }
+    }
+    if (dirty) {
+      target.updatedAt = nowIso();
+      await store.set(`user:${target.id}`, target);
+    }
+  }
+  // D — prospect rename.
+  for (const row of await store.list("outprospect:")) {
+    const rec = row && row.value;
+    if (!rec) continue;
+    diag.prospects.scanned += 1;
+    let changed = false;
+    if (rec.market === "Belfast") { rec.market = "Dublin"; changed = true; }
+    if (Array.isArray(rec.markets) && rec.markets.includes("Belfast")) {
+      rec.markets = rec.markets.map((m) => (m === "Belfast" ? "Dublin" : m));
+      changed = true;
+    }
+    if (changed) {
+      await store.set(row.key, rec);
+      diag.prospects.renamed += 1;
+    }
+  }
+  await store.set(IRELAND_FOLD_DIAG_KEY, diag);
+  await store.set(IRELAND_FOLD_KEY, { done: true, at: nowIso(), filed: diag.refile.filed, audienceTouched: diag.audience.recordsTouched, prospectsRenamed: diag.prospects.renamed });
+  irelandFoldDone = true;
 }
 
 // ---------- admin broadcasts (Build -152, reworked -153) ----------
@@ -37591,6 +37749,12 @@ async function route(event) {
     // the pass is one batched allUsers() list plus writes
     // for filed records only — no serial per-key scan.
     (async () => { try { await maybeRefileNewMarkets430(); } catch (e) { /* refile is best-effort off the request path */ } })(),
+    // Ireland one-market fold (Build -455): one-time pass —
+    // files the newly-resolvable unlisted into Dublin,
+    // cleans Belfast audience entries, drops any Belfast
+    // live-flag key, renames Belfast prospects. Flag-gated;
+    // after its first full pass this is one point read.
+    (async () => { try { await maybeIrelandFold455(); } catch (e) { /* fold is best-effort off the request path */ } })(),
     // One-time profileComplete backfill, claimed-flag guarded.
     (async () => { try { await maybeRunProfileBackfill(); } catch (e) { /* backfill is best-effort on the request path */ } })(),
     // One-time Build -61 public-page backfill, claimed-flag guarded.
