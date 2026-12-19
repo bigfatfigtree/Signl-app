@@ -1,5 +1,10 @@
 #!/usr/bin/env node
 // Build -47 verification (UX audit fixes, 2026-10-30).
+// Build -454 update (disclosed, Jeff's pending-home text cut,
+// 2026-12-18): C5 below superseded deliberately — the pending
+// home keeps the queue badge itself ("You are in the first N to
+// sign up in …") and drops the explanatory review-order line
+// under it. The check now pins the -454 behavior.
 //
 // Keyed to the audit's finding numbers
 // (files/signl-ux-audit-2026-10-30.md). Static source checks
@@ -65,7 +70,7 @@ check("C3 early-access window rides the offers reads", routerJs.includes("earlyA
 check("C3 client names the window and the founding class", appJs.includes("Charter creators, the founding class (creators approved before their market launched), see new offers first"));
 check("C4 Momentum badge reads 'Just starting' at zero", appJs.includes("Just starting"));
 check("C4 referrals zero detail points at Home, no zero line", routerJs.includes("Your link is on your Home page"));
-check("C5 pending badge tells the truth about review order", appJs.includes("Applications are reviewed in sign-up order. Founding status starts at approval, not at sign-up."));
+check("C5 pending badge tells the truth about review order", appJs.includes("You are in the first") && appJs.includes("to sign up in") && !appJs.includes("Applications are reviewed in sign-up order. Founding status starts at approval, not at sign-up."));
 check("C6 bench withholds a thin roster and promotes an introduction", routerJs.includes("One person, one appearance (Build -47, audit C6)"));
 check("C7 Bench +1 names the real button on offer cards", appJs.includes("Bring a +1 button"));
 check("C7 founding checklist step 4 is the greyed Opens-at-launch info row (Build -115, audit item 5)", appJs.includes('info: "Opens at launch"') && !appJs.includes('btn: "See Offers"'));

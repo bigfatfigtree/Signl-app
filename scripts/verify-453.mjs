@@ -1,6 +1,17 @@
 #!/usr/bin/env node
 // Build -453 verification: the market-status bundle + the -452
 // port's preservation checks that are specific to this build.
+// Build -454 updates (disclosed, Jeff's text cut, 2026-12-18):
+// two checks below supersede -453 behavior deliberately —
+// (1) the pending-home check now asserts the -454 structure
+// (status card = heading + chip, one-line market card, the three
+// short next-step rows) AND the absence of the deleted
+// can-do-now block; (2) a new check asserts the business pending
+// panel's short -454 values/rows and the same absence in the
+// local branch; (3) section D expects the -454 stamp. The
+// national business branch keeps its -453 copy by design (a
+// separate dormant surface), so absence assertions are scoped
+// to the creator segment and the business LOCAL segment.
 //   A. Email builders (real functions, fake recipients): the
 //      gradient market band renders in the post-claim letter,
 //      the creator welcome, the approval email and both
@@ -84,7 +95,8 @@ check("checklist: pending head copy agrees (nothing more required right now)", a
 check("menu: the nav checklist item never shows for a pending account", seg(appJs, "function gsNavShow432()", "function gsNavLabel432()").includes('state.user.status === "pending") return false'));
 check("pending bell badge counts unread notifications only", seg(appJs, "function ntfPendingBellHtml383()", "// A pending shell").includes("const count = (state.badges || {}).total || 0;") || appJs.includes("the badge counts unread notifications ONLY"));
 const pendingSeg = seg(appJs, "function renderPending()", "async function uploadPendingPhoto");
-check("pending home rebuilt: status card + market card + numbered rows + can-do-now section", ["pd453-status", "pd453-market", "pd453-next", "pd453-row", "pd453-now", "Decision or a clear status within 2 business days"].every((x) => pendingSeg.includes(x)));
+check("pending home (-454 cut): status card + market card + numbered rows, can-do-now section DELETED", ["pd453-status", "pd453-market", "pd453-next", "pd453-row", "Decision or a clear status within 2 business days", "You are in early. Your founding place is held.", "We review applications by hand.", "Approval opens your full home.", "Businesses book finished profiles first.", "Add your photo"].every((x) => pendingSeg.includes(x)) && !pendingSeg.includes("pd453-now") && !pendingSeg.includes("What you can do now"));
+check("business pending (-454 cut): short panel values + short rows, can-do-now DELETED in the local branch", (() => { const s = seg(appJs, "const bizPlace", "function renderBusinessPreLaunch()"); return ["None picked. First campaign free.", "Held in application order", "Free. We take nothing.", "Nothing due now. Handled at activation.", "Decision within 2 business days.", "Activation in application order.", "You are in early. Your founding place is held.", "Founding business list, "].every((x) => s.includes(x)) && !s.includes("pd453-now") && !s.includes("What you can do now"); })());
 check("pending home keeps every working piece (photo upload, wrong-market form, candidates, payoff, roster)", ["pending-photo", "uploadPendingPhoto", "pm-market", "togglePendingMarket", "pickCandidateMarket", "claimPayoffHtml(u)", "growRosterHtml(u)", "pendingNote226Html(u)", "activationCardHtml()", "marketResolvedNote(u)"].every((x) => pendingSeg.includes(x)));
 check("business pending home: market card + numbered rows + human link", seg(appJs, "function renderBusinessFoundingStatus()", "function renderBusinessPreLaunch()").includes("pd453-market") && appJs.includes("is not live yet</div>"));
 check("CSS: overlay, banner rows, locked steps, pending components all styled", [".ms453-scrim", ".ms453-modal", ".ms453-row", ".ntf-step383.locked453", ".ntf-step-sub453", ".pd453-market", ".pd453-num", ".pd453-chip"].every((x) => themeCss.includes(x)));
@@ -100,7 +112,7 @@ check("pending creators' checklist steps are locked server-side", seg(routerJs, 
 
 // ---------- D. stamp ----------
 console.log("== D: stamp ==");
-check("stamp is 2026.12.18-453 in index.html (6 spots)", (indexHtml.match(/2026\.12\.18-453/g) || []).length === 6 && !indexHtml.includes("2026.12.18-452"));
+check("stamp is 2026.12.18-454 in index.html (6 spots)", (indexHtml.match(/2026\.12\.18-454/g) || []).length === 6 && !indexHtml.includes("2026.12.18-453"));
 
 console.log(`\nverify-453: ${passed} passed, ${failed} failed`);
 if (failures.length) { console.log("failures:", failures.join(" | ")); process.exit(1); }

@@ -1759,12 +1759,31 @@ function growRosterHtml(u) {
   if (!link) return "";
   const place = u.market === unlistedLabel() ? (u.city || "your city") : u.market;
   const m = u.momentum || { signups: 0, approved: 0, points: 0 };
+  // Build -454: the pending home carries the slim roster panel —
+  // numbers and labels only (no intro prose, no ladder explainer,
+  // no tap-to-copy line, points kept to the one short line). The
+  // full panel below is untouched, so the approved Momentum tab
+  // renders exactly as before. The share block is built once,
+  // above the branch, so the panel keeps its single approved
+  // share placement (verify-share pins the placement count).
+  const shareHtml = shareBlockHtml(u.creator && u.creator.handle, place, "Share your invite");
+  if (u.status === "pending") {
+    return `
+    <div class="panel mt" id="grow-roster" style="text-align:left">
+      <h3 style="margin-top:0">Grow your roster</h3>
+      <div class="field"><label>Your invite link</label><input type="text" readonly value="${esc(link)}" onclick="this.select()"></div>
+      <p class="small">${shareHtml}</p>
+      ${m.signups > 0 ? `<p class="small"><strong>Your roster:</strong> ${m.signups} ${m.signups === 1 ? "creator" : "creators"} joined through your link &middot; ${m.approved} approved &middot; <strong>${m.points} Momentum points</strong></p>` : ""}
+      ${m.campusCrew ? `<p class="small"><strong>Your campus crew: ${m.campusCrew.count} creator${m.campusCrew.count === 1 ? "" : "s"} from ${esc(m.campusCrew.university)}</strong></p>` : ""}
+      <p class="small">Points: +3 per sign-up &middot; +10 per approval.</p>
+    </div>`;
+  }
   return `
     <div class="panel mt" id="grow-roster" style="text-align:left">
       <h3 style="margin-top:0">Grow your roster</h3>
       <p class="small">Share your invite link — creators who join through it are credited to you.</p>
       <div class="field"><label>Your invite link</label><input type="text" readonly value="${esc(link)}" onclick="this.select()"></div>
-      <p class="small">${shareBlockHtml(u.creator && u.creator.handle, place, "Share your invite")}</p>
+      <p class="small">${shareHtml}</p>
       ${m.signups > 0 ? `<p class="small"><strong>Your roster:</strong> ${m.signups} ${m.signups === 1 ? "creator" : "creators"} joined through your link &middot; ${m.approved} approved &middot; <strong>${m.points} Momentum points</strong></p>` : ""}
       ${m.campusCrew ? `<p class="small"><strong>Your campus crew: ${m.campusCrew.count} creator${m.campusCrew.count === 1 ? "" : "s"} from ${esc(m.campusCrew.university)}</strong></p>` : ""}
       ${m.campusLead && m.campusLead.qualified ? `<p class="small"><strong>Campus Lead · ${esc(m.campusLead.university)}</strong> — ${m.campusLead.count} classmates you recruited are approved. The badge is on your profile.</p>` : m.campusLead && m.campusLead.count > 0 ? `<p class="small"><strong>Campus Lead at ${esc(m.campusLead.university)}:</strong> ${m.campusLead.count} of ${m.campusLead.threshold} classmates recruited and approved — ${m.campusLead.needed} more earns the badge.</p>` : ""}
@@ -15183,7 +15202,7 @@ function renderBusinessFoundingStatus() {
   // open, and it has no plan yet (spec §5.1).
   if (bz.scope === "national") {
     app.innerHTML = `<div class="wrap" style="max-width:680px">
-  ${wsHead("Home", { sub: "You are signed up. Here is what happens next." })}
+  ${wsHead("Home", { sub: "You are signed up." })}
   ${ntfPendingBellHtml383()}
   <section class="wcard" id="pending-home" style="margin-top:14px">
     <p><span class="badge info">Application in review</span> <span class="badge">National account</span></p>
@@ -15201,7 +15220,7 @@ function renderBusinessFoundingStatus() {
       <p class="pd453-line">Watch ${esc(u.email)}: your decision or status lands there within 2 business days.</p>
       <p class="pd453-line">Sign back in any time to check where things stand. This page is your home until your account opens.</p>
     </div>
-    <p class="small muted" id="fbz-account">You are signed in as ${esc(u.email)}. Password and account settings live under Settings once your account opens.</p>
+    <p class="small muted" id="fbz-account">Signed in as ${esc(u.email)}.</p>
     <div class="mt"><button class="btn" onclick="signOut()">Sign out for now</button></div>
     <p class="muted small" style="margin-top:12px"><a href="mailto:hello@magpielocal.com">Questions? Talk to a human</a></p>
   </section></div>`;
@@ -15211,37 +15230,31 @@ function renderBusinessFoundingStatus() {
   const bizPlace = u.market === unlistedLabel() ? (u.city || "your city") : marketTalkNameClient(u.market);
   app.innerHTML = `<div class="wrap" style="max-width:680px">
   ${ntfPendingBellHtml383()}
-  ${wsHead("Home", { sub: "You are signed up. Here is what happens next." })}
+  ${wsHead("Home", { sub: "You are signed up." })}
   <section class="wcard" id="pending-home" style="margin-top:14px">
     <p><span class="badge info">Application in review</span></p>
     <h2 style="margin-top:8px">Welcome to Magpie, ${esc(bz.businessName || "your business")}.</h2>
-    <p>You joined the <strong>Founding business list, ${esc(bizPlace)}</strong>. Your application is in review, and every founding application gets a decision or a clear status within 2 business days.</p>
+    <p>Founding business list, ${esc(bizPlace)}.</p>
     ${ms453NotLive(u) ? `<div class="pd453-market">
       <div class="pd453-market-head">${esc(bizPlace)} is not live yet</div>
-      <p class="pd453-market-line">Magpie opens city by city, and you are in early. Your founding place is held, and we email you the moment ${esc(bizPlace)} opens.</p>
+      <p class="pd453-market-line">You are in early. Your founding place is held.</p>
       <a class="pd453-human" href="mailto:hello@magpielocal.com">Questions? Talk to a human</a>
     </div>` : ""}
     ${marketResolvedNote(u)}
     <div class="panel" style="margin-top:16px">
-      <div class="ui-row"><span class="k">Plan</span><span class="v">${bz.planName ? esc(bz.planName) : "No plan picked yet. Your first campaign is free, and you pick a plan only after it."}</span></div>
-      <div class="ui-row"><span class="k">Category spot</span><span class="v">Your ${esc(bizCategoryLabel(bz) || "business")} spot is held in application order</span></div>
+      <div class="ui-row"><span class="k">Plan</span><span class="v">${bz.planName ? esc(bz.planName) : "None picked. First campaign free."}</span></div>
+      <div class="ui-row"><span class="k">Category spot</span><span class="v">Held in application order</span></div>
       <div class="ui-row"><span class="k">Founding pricing</span><span class="v">Locked while you stay subscribed</span></div>
-      <div class="ui-row"><span class="k">First campaign</span><span class="v">Your first campaign is free. You still pay or comp your creator as normal, we just take nothing.</span></div>
-      <div class="ui-row"><span class="k">Payment</span><span class="v">Nothing is due now. Payment stays concierge: Jeff, Magpie's founder, sends the payment step by hand at activation</span></div>
+      <div class="ui-row"><span class="k">First campaign</span><span class="v">Free. We take nothing.</span></div>
+      <div class="ui-row"><span class="k">Payment</span><span class="v">Nothing due now. Handled at activation.</span></div>
     </div>
     <div class="pd453-next">
       <h3>What happens next</h3>
-      <div class="pd453-row"><span class="pd453-num">1</span><span>We review your application. You will get a decision or a clear status within 2 business days.</span></div>
-      <div class="pd453-row"><span class="pd453-num">2</span><span>When your application is approved, this page opens into the full app: the creator roster in ${esc(bizPlace)}, and your first campaign, which is free and which you can save as a draft for opening day. A plan comes only after that campaign.</span></div>
-      <div class="pd453-row"><span class="pd453-num">3</span><span>When your market opens, we activate founding businesses by hand, in application order.</span></div>
+      <div class="pd453-row"><span class="pd453-num">1</span><span>Decision within 2 business days.</span></div>
+      <div class="pd453-row"><span class="pd453-num">2</span><span>Approval opens your full home.</span></div>
+      <div class="pd453-row"><span class="pd453-num">3</span><span>Activation in application order.</span></div>
     </div>
-    <div class="pd453-now">
-      <h3>What you can do now</h3>
-      <p class="pd453-line">Nothing more is needed from you right now. Your sign-up is complete.</p>
-      <p class="pd453-line">Watch ${esc(u.email)}: your decision or status lands there within 2 business days.</p>
-      <p class="pd453-line">Sign back in any time to check where things stand. This page is your home until your account opens.</p>
-    </div>
-    <p class="small muted" id="fbz-account">You are signed in as ${esc(u.email)}. Password and account settings live under Settings once your account opens.</p>
+    <p class="small muted" id="fbz-account">Signed in as ${esc(u.email)}.</p>
     <div class="mt"><button class="btn" onclick="signOut()">Sign out for now</button></div>
     <p class="muted small" style="margin-top:12px"><a href="mailto:hello@magpielocal.com">Questions? Talk to a human</a></p>
   </section></div>`;
@@ -15634,7 +15647,7 @@ function claimPayoffHtml(u) {
         <button class="btn small-btn" onclick="return copyClaimPage()">${T("Copy", "Copiar")}</button>
       </div>
       <p class="small" id="claim-copy-ok" style="margin:6px 0 0"></p>
-      <p class="small" style="margin:8px 0 0">${T("Put it in your bio. Anyone who taps it sees your page and your rate card.", "Ponlo en tu bio. Quien lo toque ve tu página y tus tarifas.")}</p>
+      <p class="small" style="margin:8px 0 0">${T("Put it in your bio.", "Ponlo en tu bio.")}</p>
       <p class="small muted" style="margin:6px 0 0">${isUnl
         ? T(`When Magpie opens in ${place}, founding creators get the first look at offers.`, `Cuando Magpie abra en ${place}, los creadores fundadores ven las ofertas primero.`)
         : T(`When ${place} businesses start booking, founding creators get the first look at offers.`, `Cuando los negocios de ${place} empiecen a reservar, los creadores fundadores ven las ofertas primero.`)}</p>
@@ -15642,7 +15655,7 @@ function claimPayoffHtml(u) {
         ? `<p class="small" style="margin:10px 0 0">${T(`Your paid rate is ${curSym}${fmtPrice(c.paidRate)}, and it is on your page. Change it any time on your profile.`, `Tu tarifa pagada es ${curSym}${fmtPrice(c.paidRate)}, y ya está en tu página. Cámbiala cuando quieras en tu perfil.`)}</p>`
         : `<div style="margin-top:12px">
             <p class="small" style="margin:0"><strong>${T("Set your paid rate (optional, 20 seconds)", "Pon tu tarifa pagada (opcional, 20 segundos)")}</strong></p>
-            <p class="small muted" style="margin:4px 0 0">${T(`It shows on your page. Businesses book at your rate, you keep 97%, and payment is held by Magpie, and payment lands within 48 hours after you complete the booking. Minimum ${curSym}${curFloor}. Comped visits work without it.`, `Aparece en tu página. Los negocios reservan a tu tarifa, te quedas con el 97%, y el pago lo retiene Magpie, y el pago llega dentro de 48 horas después de que completes la reserva. Mínimo ${curSym}${curFloor}. Las visitas de cortesía funcionan sin esto.`)}</p>
+            <p class="small muted" style="margin:4px 0 0">${T(`You keep 97%. Magpie holds the payment until the booking is done. Minimum ${curSym}${curFloor}.`, `Te quedas con el 97%. Magpie retiene el pago hasta que la reserva se complete. Mínimo ${curSym}${curFloor}.`)}</p>
             <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
               <span>${curSym}</span><input id="claim-rate" type="number" min="${curFloor}" step="1" inputmode="numeric" placeholder="150" style="width:110px">
               <button class="btn small-btn" onclick="return saveClaimRate()">${T("Put it on my page", "Ponla en mi página")}</button>
@@ -15723,18 +15736,14 @@ function renderPending() {
   ${ntfPendingBellHtml383()}
   <section class="panel pd453" style="max-width:560px;margin:40px auto">
     <div class="pd453-status">
-      <p class="small muted" style="margin:0 0 4px">${T("Welcome to Magpie — you are signed up.", "Bienvenido a Magpie: ya estás registrado.")}</p>
       <h2 style="margin:0 0 8px">${claimedOnly ? T("Your spot is claimed", "Tu lugar está reclamado") : T("Founding profile received", "Perfil fundador recibido")}</h2>
-      <p class="pd453-line">${claimedOnly
-        ? `${T("Thanks,", "Gracias,")} ${esc(u.name)}. ${T("Your founding spot in", "Tu lugar de fundador en")} <strong>${place}</strong> ${T("is claimed and your application is in the review queue.", "está reclamado y tu solicitud está en la fila de revisión.")}`
-        : `${T("Thanks,", "Gracias,")} ${esc(u.name)}. ${T("Your founding creator profile for", "Tu perfil de creador fundador para")} <strong>${place}</strong> ${T("is built and in the review queue.", "está creado y en la fila de revisión.")}`}</p>
       <span class="pd453-chip">${T("Decision or a clear status within 2 business days", "Decisión o un estado claro en 2 días laborables")}</span>
     </div>
     ${isCreator && ms453NotLive(u) ? `<div class="pd453-market">
       <div class="pd453-market-head">${place} ${T("is not live yet", "aún no está activo")}</div>
       <p class="pd453-market-line">${isUnlisted
-        ? T("Magpie is building there right now. It is not a launch market yet, and sign-ups like yours are how we pick what opens next.", "Magpie se está construyendo ahí ahora mismo. Aún no es un mercado de lanzamiento, y registros como el tuyo son cómo elegimos qué abre después.")
-        : `${T("Magpie opens city by city, and you are in early. Your founding place is held, and we email you the moment", "Magpie abre ciudad por ciudad, y entraste temprano. Tu lugar de fundador está guardado, y te escribimos en el momento en que")} ${place} ${T("opens.", "abra.")}`}</p>
+        ? T("Magpie is building there now. Sign-ups like yours pick what opens next.", "Magpie se está construyendo ahí ahora. Registros como el tuyo eligen qué abre después.")
+        : T("You are in early. Your founding place is held.", "Entraste temprano. Tu lugar de fundador está guardado.")}</p>
       <a class="pd453-human" href="mailto:${ms453Mail(u)}">${T("Questions? Talk to a human", "¿Preguntas? Habla con una persona")}</a>
     </div>` : ""}
     ${pendingNote226Html(u)}
@@ -15742,18 +15751,12 @@ function renderPending() {
     ${isCreator && u.underMinimum ? `<div class="notice blue" style="text-align:left"><strong>${T("Your application is in line, and one thing is holding it:", "Tu solicitud está en la fila, y una cosa la está deteniendo:")}</strong> ${T("Magpie starts at 500 total followers across your platforms, and your total right now is", "Magpie empieza con 500 seguidores en total, sumando todas tus plataformas, y tu total ahora mismo es")} ${esc(fmtNum(u.underMinimum.total || 0))}. ${T("Nothing else is wrong, and your spot in line is kept. When your audience reaches 500 total, email hello@magpielocal.com and we will move your application forward from the same spot.", "Nada más está mal, y tu lugar en la fila se mantiene. Cuando tu audiencia llegue a 500 en total, escribe a hello@magpielocal.com y moveremos tu solicitud desde el mismo lugar.")}</div>` : ""}
     ${isCreator ? `<div class="pd453-next" id="pending-home">
       <h3>${T("What happens next", "Qué sigue")}</h3>
-      <div class="pd453-row"><span class="pd453-num">1</span><span>${T("We review your application by hand. You get a decision or a clear status within 2 business days, by email.", "Revisamos tu solicitud a mano. Recibes una decisión o un estado claro en 2 días laborables, por correo.")}</span></div>
-      <div class="pd453-row"><span class="pd453-num">2</span><span>${T("When you are approved, we email you and this page opens into your full home: your highlights and your next steps.", "Cuando te aprueben, te escribimos y esta página se abre a tu panel completo: tus destacados y tus próximos pasos.")}</span></div>
-      <div class="pd453-row"><span class="pd453-num">3</span><span>${T("When your market opens to businesses, finished profiles are what businesses find and book.", "Cuando tu mercado abra para los negocios, los perfiles terminados son los que los negocios encuentran y reservan.")}</span></div>
-    </div>
-    <div class="pd453-now">
-      <h3>${T("What you can do now", "Lo que puedes hacer ahora")}</h3>
-      <p class="pd453-line">${T("Nothing more is required. Your sign-up is complete and your place in line is held.", "No se requiere nada más. Tu registro está completo y tu lugar en la fila está guardado.")}</p>
-      ${claimedOnly ? `<p class="pd453-line">${T("Your booking page is already live. You can set your paid rate and add your photo on this page.", "Tu página de reservas ya está activa. Puedes poner tu tarifa pagada y agregar tu foto en esta página.")}</p>` : `<p class="pd453-line">${T("Add your photo below if you have not yet. It is the first thing businesses see.", "Agrega tu foto abajo si aún no lo haces. Es lo primero que ven los negocios.")}</p>`}
-      <p class="pd453-line">${T("Sign back in any time to check where things stand. This page is your home until you are approved.", "Entra cuando quieras para ver cómo va todo. Esta página es tu panel hasta que te aprueben.")}</p>
+      <div class="pd453-row"><span class="pd453-num">1</span><span>${T("We review applications by hand.", "Revisamos las solicitudes a mano.")}</span></div>
+      <div class="pd453-row"><span class="pd453-num">2</span><span>${T("Approval opens your full home.", "La aprobación abre tu panel completo.")}</span></div>
+      <div class="pd453-row"><span class="pd453-num">3</span><span>${T("Businesses book finished profiles first.", "Los negocios reservan primero los perfiles terminados.")}</span></div>
     </div>` : ""}
-    ${isCreator ? `<p style="margin:14px 0 0"><strong>${T(CREATOR_FREE_LINE, "Unirte a Magpie es gratis para los creadores. Siempre.")}</strong></p>` : ""}
-    ${isCreator && !u.underMinimum ? `<p class="small">${T("One founding standard: Magpie starts at 500 total followers across your platforms.", "Un estándar fundador: Magpie empieza con 500 seguidores en total, sumando todas tus plataformas.")}</p>` : ""}
+    ${isCreator ? `<p class="pd453-line" style="margin:14px 0 0">${T("Magpie is free for creators. Always.", "Magpie es gratis para los creadores. Siempre.")}</p>` : ""}
+    ${isCreator && !u.underMinimum ? `<p class="small">${T("Magpie starts at 500 total followers.", "Magpie empieza con 500 seguidores en total.")}</p>` : ""}
     ${isCreator ? marketResolvedNote(u) : ""}
     ${isCreator && isUnlisted && Array.isArray(u.marketCandidates) && u.marketCandidates.length ? `
     <div style="text-align:left;margin-top:16px">
@@ -15762,16 +15765,14 @@ function renderPending() {
       <p class="small muted" style="margin:0">${T("Your typed city stays as your home city either way.", "Tu ciudad escrita se queda como tu ciudad de todos modos.")}</p>
     </div>` : ""}
     ${claimedOnly ? claimPayoffHtml(u) : ""}
-    ${isCreator && f.queueBand ? `<p><span class="badge info">${isUnlisted ? `You are in the first ${f.queueBand} to sign up in ${esc(u.city)}` : `You are in the first ${f.queueBand} to sign up in ${esc(marketTalkNameClient(u.market))}`}</span></p><p class="small muted">Applications are reviewed in sign-up order. Founding status starts at approval, not at sign-up.</p>` : ""}
-    <p class="muted">${T("Every application is reviewed by a person.", "Cada solicitud la revisa una persona.")}${state.boot && state.boot.email && state.boot.email.enabled ? ` ${T("A confirmation email is on its way to", "Un correo de confirmación va en camino a")} ${esc(u.email)}.` : ""}</p>
+    ${isCreator && f.queueBand ? `<p><span class="badge info">${isUnlisted ? `You are in the first ${f.queueBand} to sign up in ${esc(u.city)}` : `You are in the first ${f.queueBand} to sign up in ${esc(marketTalkNameClient(u.market))}`}</span></p>` : ""}
     ${isCreator && !(u.creator && u.creator.hasPhoto) ? `
     <div style="text-align:left">
-      <div class="field"><label>${T("Add your profile photo now (optional)", "Agrega tu foto de perfil ahora (opcional)")}</label><input type="file" id="pending-photo" accept="image/png,image/jpeg,image/webp"></div>
-      <button class="btn small-btn" onclick="return uploadPendingPhoto(event)">${T("Upload photo", "Subir foto")}</button> <span id="pending-photo-ok" class="saved"></span>
+      <label class="btn" for="pending-photo">${T("Add your photo", "Agrega tu foto")}</label><input type="file" id="pending-photo" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="return uploadPendingPhoto(event)"> <span id="pending-photo-ok" class="saved"></span>
     </div>` : ""}
     ${isCreator ? `
     <div style="text-align:left;margin-top:16px">
-      <p class="small" style="margin:0"><a href="#" onclick="return togglePendingMarket(event)"><strong>Wrong market?</strong></a> <span class="muted">If ${place} is not where your audience is, move your application now, while it is still in review. You can also change your market later, any time, from your Profile.</span></p>
+      <p class="small" style="margin:0"><a href="#" onclick="return togglePendingMarket(event)"><strong>Wrong market?</strong></a> Move it now, or later from Profile.</p>
       <div id="pm-wrap" style="display:none;margin-top:10px">
         <div id="pm-error"></div>
         <div class="field"><label>Your market</label><input id="pm-market-search" placeholder="Search markets, for example: Raleigh" oninput="filterPendingMarketOptions()" style="margin-bottom:6px"><select id="pm-market" onchange="syncPendingMarketChoice()">${marketOptions(u.market === unlistedLabel() ? "" : u.market, true)}</select></div>

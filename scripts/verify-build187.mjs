@@ -1,5 +1,14 @@
 #!/usr/bin/env node
 // Build -187 fixture suite: signup UX polish.
+// Build -454 updates (disclosed, Jeff's pending-home text cut,
+// 2026-12-18): three source checks below supersede -187 behavior
+// deliberately — the creator pending status card is now heading
+// + decision chip only (no "Welcome to Magpie" line), the
+// creator can-do-now block is deleted (the business LOCAL branch
+// too; the national branch keeps its -453 copy by design, which
+// is why the fbz-wide "What you can do now" check still reads
+// the whole-function segment), and the signed-in-as note reads
+// "Signed in as". The checks now pin the -454 behavior.
 // Jeff (2026-11-16) signed up Tropical Oasis as a national
 // business and landed on what read as the account settings page:
 // renderBusinessFoundingStatus appended the full accountHtml
@@ -50,12 +59,12 @@ check("founding status does NOT append accountHtml", !fbzSeg.includes("accountHt
 check("founding status carries no Change password / Delete my account", !fbzSeg.includes("Change password") && !fbzSeg.includes("Delete my account"));
 check("founding status is a welcome state (pending-home + Welcome to Magpie)", fbzSeg.includes('id="pending-home"') && fbzSeg.includes("Welcome to Magpie"));
 check("founding status explains what happens next + what you can do now", fbzSeg.includes("What happens next") && fbzSeg.includes("What you can do now"));
-check("founding status keeps a one-line signed-in-as note only (fbz-account)", fbzSeg.includes('id="fbz-account"') && fbzSeg.includes("You are signed in as"));
+check("founding status keeps a one-line signed-in-as note only (fbz-account)", fbzSeg.includes('id="fbz-account"') && fbzSeg.includes("Signed in as"));
 check("both business branches rebuilt (national + market welcome)", (fbzSeg.match(/Welcome to Magpie/g) || []).length === 2);
 
 const pendSeg = seg(appJs, "function renderPending()", "async function uploadPendingPhoto");
-check("creator pending is a welcome state", pendSeg.includes("Welcome to Magpie") && pendSeg.includes('id="pending-home"'));
-check("creator pending explains what happens next + what you can do now", pendSeg.includes("What happens next") && pendSeg.includes("What you can do now"));
+check("creator pending is a status state (founding heading + pending-home)", pendSeg.includes("Founding profile received") && pendSeg.includes('id="pending-home"'));
+check("creator pending explains what happens next (can-do-now block removed in -454)", pendSeg.includes("What happens next") && !pendSeg.includes("What you can do now"));
 check("creator pending carries no accountHtml", !pendSeg.includes("accountHtml("));
 
 console.log("== source: no register path routes to the account section ==");

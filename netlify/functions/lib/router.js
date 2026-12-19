@@ -18183,9 +18183,11 @@ function reviewOverdue226(u, nowMs) {
   return businessDaysBetween226(Date.parse(u.createdAt), nowMs || Date.now()) > 2;
 }
 function reviewStatusLine226(u) {
+  // Build -454: the overdue line is one short line now (was a
+  // 29-word paragraph): status + the email-on-decision promise.
   return msg226(u,
-    "We are still on your application. Reviews usually take up to two business days, and yours needs a little more time. We will email you the moment it is decided.",
-    "Seguimos trabajando en tu solicitud. Las revisiones suelen tardar hasta dos días hábiles, y la tuya necesita un poco más de tiempo. Te escribiremos por correo en cuanto se decida.");
+    "Still in review. We email you the moment it is decided.",
+    "Sigue en revisión. Te escribimos en cuanto se decida.");
 }
 
 // Post-confirmation closure + link re-check + review promise
