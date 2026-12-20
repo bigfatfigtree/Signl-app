@@ -16,6 +16,13 @@
 //      connected-suggestion add, and the listing library's
 //      independence from the settle field.
 //
+// Build -463 note (2026-12-20): the section, popup and
+// checklist step were rebuilt to the approved Direction B3
+// design (presentation only — every data/logic check below
+// is unchanged). Four static pins that named -461 layout
+// copy were updated to the B wording, and five B3 pins were
+// added; each change is listed in the -463 run report.
+//
 // Run: node scripts/verify-audiencecities461.mjs
 import { spawn } from "node:child_process";
 import crypto from "node:crypto";
@@ -126,10 +133,10 @@ console.log("Static pins");
 const appJs = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
 const routerJs = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
 const amLib = fs.readFileSync(path.join(root, "netlify/functions/lib/audience-markets.js"), "utf8");
-check("editor section: Where your audience lives + anchor", appJs.includes('id="pf-audience-cities461"') && appJs.includes("Where your audience lives"));
-check("home row: always listed and bookable at home", appJs.includes("You are always listed and bookable here."));
-check("opportunity copy: one upside line on the surface, why in the popup", appJs.includes("Add a city, and its businesses can find you and book you.") && appJs.includes("at least 5% of your followers live") && appJs.includes("Home city only is a complete choice too: you stay fully bookable at home."));
-check("popup carries every platform path + the TikTok plain truth", appJs.includes("How to find your cities") && appJs.includes("function showAudCitiesHelp461()") && appJs.includes("Tap Followers.") && appJs.includes("TikTok only shows countries, not cities."));
+check("editor section: Where you can be booked + anchor", appJs.includes('id="pf-audience-cities461"') && appJs.includes("Where you can be booked"));
+check("home band: in person, set from your profile, always on", appJs.includes("Businesses here book you to show up in person.") && appJs.includes("Set from your profile · always on"));
+check("opportunity copy: home already set, the 5% door, the settle line", appJs.includes("Your home city is already set.") && appJs.includes("at least 5% of your followers live") && appJs.includes("You stay fully bookable at home"));
+check("popup carries every platform path + the TikTok plain truth", appJs.includes("How to find your cities") && appJs.includes("function showAudCitiesHelp461()") && appJs.includes("Followers") && appJs.includes("Top cities") && appJs.includes("TikTok cannot give you cities"));
 check("screenshot door wired to the -327 lane", appJs.includes("function audCitiesShot461()") && appJs.includes('audDataSeg431Go("report")'));
 check("connected suggestions: one-tap add, save-gated", appJs.includes("function amAddSuggested461()") && appJs.includes("Nothing is added until you save."));
 check("settle toggle on the form + in the save payload", appJs.includes('id="p-am-homeonly"') && appJs.includes("Only book me in my home city") && appJs.includes("audienceHomeOnly: !!document.getElementById(\"p-am-homeonly\").checked"));
@@ -137,6 +144,14 @@ check("self-reported label: short line on surface, basis in popup (Nov 6 canon)"
 check("checklist dest lands on the section", appJs.includes('case "cr-ob-audience-cities"'));
 check("server: done helper reads both settle paths", routerJs.includes("function audienceCitiesDone461(user)") && routerJs.includes("Get booked in more cities"));
 check("listing library never reads the settle field (no penalty)", !amLib.includes("audienceHomeOnlyAt"));
+// Build -463 (Direction B3) presentation pins: the model is
+// held at every level of the surface, and the reversed -160
+// travel copy is gone for good.
+check("B3 section: POSTS ONLY zone header + not in person", appJs.includes("ac463-audhead") && appJs.includes("not in person"));
+check("B3 home band: IN PERSON badge on the gradient band", appJs.includes("ac463-badge-person") && appJs.includes("ac463-homeband"));
+check("B3 add button carries the full posts-only line", appJs.includes("Get booked in cities where you don't live. Posts only — you never show up in person."));
+check("B3 checklist hero: stacked rows, home already set", appJs.includes("ac463-herostep") && appJs.includes("you live here · in person") && appJs.includes("Add other cities · posts only · you never show up in person"));
+check("row copy is posts-only now (the -160 travel copy is gone)", !appJs.includes("mean going there") && appJs.includes("can book your posts. Posts only"));
 
 console.log(`\nverify-audiencecities461: ${passed} passed, ${failed} failed`);
 if (failed) { console.error("Failures:", fails.join(" | ")); process.exit(1); }

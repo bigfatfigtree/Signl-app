@@ -11307,8 +11307,12 @@ function audienceMarketOptions(selected, homeMarket) {
 // listed before the switch existed); a brand-new row starts
 // OFF.
 function amTravelCopy(market) {
-  if (market) return T(`Turn this on and businesses in ${market} can find you and send you offers. Offers there mean going there — a comped visit only counts when you show up in person. Only turn this on for places you actually get to.`, `Actívalo y los negocios en ${market} podrán encontrarte y enviarte ofertas. Las ofertas allí significan ir allí: una visita con cortesía solo cuenta cuando te presentas en persona. Actívalo solo para lugares a los que realmente vas.`);
-  return T("Turn this on and businesses in the market you pick can find you and send you offers. Offers there mean going there — a comped visit only counts when you show up in person. Only turn this on for places you actually get to.", "Actívalo y los negocios en el mercado que elijas podrán encontrarte y enviarte ofertas. Las ofertas allí significan ir allí: una visita con cortesía solo cuenta cuando te presentas en persona. Actívalo solo para lugares a los que realmente vas.");
+  // Build -463 (Jeff, 2026-12-20): the -160/-461 copy told
+  // creators the opposite of the two-mode model (it framed
+  // audience cities as travel-to offers). Audience cities
+  // are POSTS ONLY — the row copy now says exactly that.
+  if (market) return T(`Turn this on and businesses in ${market} can book your posts. Posts only — you never travel there or show up in person.`, `Actívalo y los negocios en ${market} podrán reservar tus publicaciones. Solo publicaciones: nunca viajas allí ni te presentas en persona.`);
+  return T("Turn this on and businesses in the market you pick can book your posts. Posts only — you never travel there or show up in person.", "Actívalo y los negocios en el mercado que elijas podrán reservar tus publicaciones. Solo publicaciones: nunca viajas allí ni te presentas en persona.");
 }
 function amSyncTravel(el) {
   const row = el && el.closest ? el.closest(".p-am-row") : null;
@@ -11317,9 +11321,61 @@ function amSyncTravel(el) {
   const note = row.querySelector(".p-am-travel");
   if (note) note.textContent = amTravelCopy(sel ? sel.value : "");
 }
+// Build -463: the follower-count line under a row's % hero —
+// computed from the creator's own total, never stored.
+function amMeta463(pct) {
+  const u = state.user || {};
+  const total = Number((u.creator || {}).totalAudience);
+  const p = pct === "" || pct === undefined || pct === null ? NaN : Number(pct);
+  if (!isFinite(total) || total <= 0 || !isFinite(p)) return "";
+  return `${Math.round(total * p / 100).toLocaleString()} ${T("of your followers live here", "de tus seguidores viven aquí")}`;
+}
+// Build -463: keep a row's meta line (and the add form's
+// microcopy city name) in step as the creator picks/types.
+function amSyncCard463(el) {
+  const row = el && el.closest ? el.closest(".p-am-row") : null;
+  if (!row) return;
+  const sel = row.querySelector(".p-am-market");
+  const pc = row.querySelector(".p-am-pct");
+  const meta = row.querySelector(".ac463-meta");
+  if (meta) meta.textContent = amMeta463(pc ? pc.value : "");
+  const citySpan = row.querySelector(".ac463-af-city");
+  if (citySpan) citySpan.textContent = sel && sel.value ? sel.value : T("the city you pick", "la ciudad que elijas");
+}
 function amRowHtml(market, pct, on) {
   const u = state.user || {};
-  return `<div class="p-am-row"><input class="p-am-search" placeholder="${T("Search markets, for example: Dubai", "Busca mercados, por ejemplo: Dubái")}" oninput="filterAmOptions(this)" style="margin-bottom:6px"><select class="p-am-market" style="width:100%" onchange="amSyncTravel(this)">${audienceMarketOptions(market || "", u.market)}</select><div style="display:flex;align-items:center;gap:8px;margin-top:6px"><input class="p-am-pct" type="number" min="0" max="100" style="width:96px" placeholder="%" value="${esc(pct === undefined || pct === null ? "" : String(pct))}"><span class="small muted">${T("% of my audience", "% de mi audiencia")}</span><button type="button" class="btn small-btn ghost" onclick="return amRemoveRow(this)">${T("Remove", "Quitar")}</button></div><label class="tgl-row" style="margin-top:10px"><input type="checkbox" class="sw p-am-active" ${on ? "checked" : ""}><span><strong>${T("List me in this market", "Aparecer en este mercado")}</strong></span></label><p class="small muted p-am-travel" style="margin:4px 0 2px">${amTravelCopy(market || "")}</p></div>`;
+  const pctVal = pct === undefined || pct === null ? "" : String(pct);
+  const foot = `<div class="ac463-row-foot"><label class="tgl-row"><input type="checkbox" class="sw p-am-active" ${on ? "checked" : ""}><span><strong>${T("List me in this market", "Aparecer en este mercado")}</strong></span></label><button type="button" class="btn small-btn ghost" onclick="return amRemoveRow(this)">${T("Remove", "Quitar")}</button></div>`;
+  const travel = `<p class="small muted p-am-travel">${amTravelCopy(market || "")}</p>`;
+  if (!market && pctVal === "") {
+    // Build -463: a blank row IS the B3 add form — it opens
+    // directly under the add button, full width, with the
+    // plain-% microcopy the approved mock carries.
+    return `<div class="p-am-row ac463-row am-blank463">
+      <div class="ac463-aftitle">${T("Add a city", "Agrega una ciudad")}</div>
+      <div class="ac463-aflabel">${T("City", "Ciudad")}</div>
+      <input class="p-am-search" placeholder="${T("Search markets, for example: Dubai", "Busca mercados, por ejemplo: Dubái")}" oninput="filterAmOptions(this)">
+      <select class="p-am-market" onchange="amSyncTravel(this); amSyncCard463(this)">${audienceMarketOptions("", u.market)}</select>
+      <p class="ac463-afmicro">${T("Pick the city as it appears in your platform's Top cities.", "Elige la ciudad tal como aparece en las Ciudades principales de tu plataforma.")}</p>
+      <div class="ac463-aflabel">${T("Share of your followers there", "Parte de tus seguidores allí")}</div>
+      <div class="ac463-pctline"><input class="p-am-pct" type="number" min="0" max="100" value="" oninput="amSyncCard463(this)"><span class="ac463-pctsym">%</span></div>
+      <p class="ac463-afmicro">${T("The", "El")} <b>% ${T("is your share of followers who live in", "es la parte de tus seguidores que vive en")} <span class="ac463-af-city">${T("the city you pick", "la ciudad que elijas")}</span></b>. ${T("6% means about 6 of every 100 followers.", "6% significa unos 6 de cada 100 seguidores.")}</p>
+      <p class="ac463-meta"></p>
+      ${travel}
+      ${foot}
+    </div>`;
+  }
+  // Build -463: a saved city renders as a B3 mini-card — %
+  // as the hero number, the POSTS ONLY badge on the card
+  // itself, the row's own switch and Remove kept as-is.
+  return `<div class="p-am-row ac463-row am-filled463">
+    <input class="p-am-search" placeholder="${T("Search markets, for example: Dubai", "Busca mercados, por ejemplo: Dubái")}" oninput="filterAmOptions(this)">
+    <div class="ac463-row-top"><select class="p-am-market" style="flex:1;min-width:0;width:auto" onchange="amSyncTravel(this); amSyncCard463(this)">${audienceMarketOptions(market || "", u.market)}</select><span class="ac463-badge-posts">${T("Posts only", "Solo publicaciones")}</span></div>
+    <div class="ac463-pctline"><input class="p-am-pct" type="number" min="0" max="100" placeholder="%" value="${esc(pctVal)}" oninput="amSyncCard463(this)"><span class="ac463-pctsym">%</span><span class="ac463-pctof">${T("of my audience", "de mi audiencia")}</span></div>
+    <p class="ac463-meta">${amMeta463(pctVal)}</p>
+    ${travel}
+    ${foot}
+  </div>`;
 }
 function amRowCount() {
   return document.querySelectorAll("#p-am-rows .p-am-row").length;
@@ -11351,10 +11407,18 @@ function amRemoveRow(btn) {
 }
 // Build -461 (Jeff, 2026-12-20): "How to find your cities" —
 // ONE popup carries the whole walkthrough so the profile
-// section itself stays nearly text-free. One short section
-// per platform, short numbered steps, no paragraphs. The
-// screenshot route lives here as a button, and the short
-// "why" lives here too.
+// section itself stays nearly text-free.
+// Build -463 (Jeff, 2026-12-20): the popup is rebuilt in
+// the Direction B3 shape and re-rendered on every open, in
+// two variants. Both open with home as a settled base line
+// (already set, nothing to pick), an arrow down to the
+// add-other-cities zone — whose own header carries POSTS
+// ONLY / not in person above the button — then the platform
+// paths and the screenshot door. The UNCONNECTED variant
+// adds the why line, numbered platform rows, and the
+// connect-later line; the CONNECTED variant (the creator
+// has connected data) uses the compact chips and drops the
+// connect line. The Nov 6 basis line closes both.
 function audCitiesHelp461El() {
   let pop = document.getElementById("aud-help461");
   if (!pop) {
@@ -11363,28 +11427,56 @@ function audCitiesHelp461El() {
     pop.className = "sheet-overlay";
     pop.style.display = "none";
     pop.setAttribute("onclick", "if(event.target===this) closeAudCitiesHelp461()");
-    const steps = (items) => `<ol style="margin:4px 0 10px;padding-left:20px">${items.map((s) => `<li class="small" style="margin:2px 0">${s}</li>`).join("")}</ol>`;
-    pop.innerHTML = `<div class="sheet">
-      <div class="flex-between"><strong>${T("How to find your cities", "Cómo encontrar tus ciudades")}</strong><button type="button" class="linklike" onclick="closeAudCitiesHelp461()">${T("Close", "Cerrar")}</button></div>
-      <p class="small" style="margin:8px 0">${T("Add a city where at least 5% of your followers live, and businesses in that city can find you and book you for posts. Home city only is a complete choice too: you stay fully bookable at home.", "Agrega una ciudad donde viva al menos el 5% de tus seguidores y los negocios de esa ciudad podrán encontrarte y reservarte para publicaciones. Solo tu ciudad también es una elección completa: sigues totalmente reservable en tu ciudad.")}</p>
-      <p style="margin:10px 0 0"><strong>Instagram</strong></p>
-      ${steps([T("Open your profile and tap Insights.", "Abre tu perfil y toca Estadísticas."), T("Tap Followers.", "Toca Seguidores."), T("Scroll to Top cities.", "Desplázate hasta Ciudades principales.")])}
-      <p style="margin:6px 0 0"><strong>Facebook</strong></p>
-      ${steps([T("Open Meta Business Suite and pick your Page.", "Abre Meta Business Suite y elige tu página."), T("Tap Insights, then Audience.", "Toca Estadísticas y luego Audiencia."), T("Your top cities are listed there.", "Tus ciudades principales aparecen allí.")])}
-      <p style="margin:6px 0 0"><strong>YouTube</strong></p>
-      ${steps([T("Open YouTube Studio and tap Analytics.", "Abre YouTube Studio y toca Analíticas."), T("Tap Audience.", "Toca Audiencia."), T("If Top cities shows, use it. If you only see countries, use Instagram or Facebook.", "Si aparecen Ciudades principales, úsalas. Si solo ves países, usa Instagram o Facebook.")])}
-      <p style="margin:6px 0 0"><strong>TikTok</strong></p>
-      <p class="small" style="margin:4px 0 10px">${T("TikTok only shows countries, not cities. Use one of the platforms above, or type in the cities you know.", "TikTok solo muestra países, no ciudades. Usa una de las plataformas de arriba o escribe las ciudades que conoces.")}</p>
-      <p class="small" style="margin:10px 0 6px">${T("Or skip the typing: upload a screenshot of a Top cities screen and we read the cities from it.", "O salta la escritura: sube una captura de una pantalla de Ciudades principales y leemos las ciudades por ti.")}</p>
-      <button type="button" class="btn small-btn" onclick="closeAudCitiesHelp461(); return audCitiesShot461()">${T("Upload my Top cities screenshot", "Subir mi captura de Ciudades principales")}</button>
-      <p class="small muted" style="margin:10px 0 0">${T("These percentages are based on your Instagram, Facebook and YouTube audiences, and show as self-reported until a platform connect verifies them.", "Estos porcentajes se basan en tus audiencias de Instagram, Facebook y YouTube, y se muestran como autodeclarados hasta que una conexión de plataforma los verifique.")}</p>
-    </div>`;
+    pop.innerHTML = `<div class="sheet"></div>`;
     document.body.appendChild(pop);
   }
   return pop;
 }
+function audCitiesHelp461Html() {
+  const u = state.user || {};
+  const c = u.creator || {};
+  const av = c.audienceVerification || null;
+  const connected = !!(av && (av.source || av.status === "verified" || (av.perMarket && Object.keys(av.perMarket).length)));
+  const home = u.market || T("Your home city", "Tu ciudad");
+  const title = connected ? T("How your cities work", "Cómo funcionan tus ciudades") : T("How to find your cities", "Cómo encontrar tus ciudades");
+  const paths = {
+    instagram: `${T("Insights", "Estadísticas")} → ${T("Followers", "Seguidores")} → <b>${T("Top cities", "Ciudades principales")}</b>`,
+    facebook: `${T("Business Suite", "Business Suite")} → ${T("Insights", "Estadísticas")} → <b>${T("Audience", "Audiencia")}</b>`,
+    youtube: `${T("Studio", "Studio")} → ${T("Analytics", "Analíticas")} → <b>${T("Audience", "Audiencia")}</b>`,
+  };
+  const platforms = connected
+    ? `<div class="ac463-chips">
+        <div class="ac463-chip"><div class="cn">Instagram</div><div class="cs">${paths.instagram}</div></div>
+        <div class="ac463-chip"><div class="cn">Facebook</div><div class="cs">${paths.facebook}</div></div>
+        <div class="ac463-chip"><div class="cn">YouTube</div><div class="cs">${paths.youtube}</div></div>
+        <div class="ac463-chip"><div class="cn">TikTok</div><div class="cs"><b>${T("Countries only", "Solo países")}</b>, ${T("no cities. Use a platform above.", "sin ciudades. Usa una plataforma de arriba.")}</div></div>
+      </div>`
+    : `<div class="ac463-prows">
+        <div class="ac463-prow"><div class="ac463-pnum">1</div><div><div class="pn">Instagram</div><div class="ps">${paths.instagram}</div></div></div>
+        <div class="ac463-prow"><div class="ac463-pnum">2</div><div><div class="pn">Facebook</div><div class="ps">${paths.facebook}</div></div></div>
+        <div class="ac463-prow"><div class="ac463-pnum">3</div><div><div class="pn">YouTube</div><div class="ps">${paths.youtube}</div></div></div>
+        <div class="ac463-prow"><div class="ac463-pnum">4</div><div><div class="pn">TikTok</div><div class="ps"><b>${T("Countries only.", "Solo países.")}</b> ${T("TikTok cannot give you cities — use one of the platforms above.", "TikTok no puede darte ciudades: usa una de las plataformas de arriba.")}</div></div></div>
+      </div>`;
+  return `
+      <div class="flex-between"><strong style="font-size:19px">${title}</strong><button type="button" class="linklike" onclick="closeAudCitiesHelp461()">${T("Close", "Cerrar")}</button></div>
+      ${connected ? "" : `<p class="ac463-pop-why">${T("Your audience cities come from", "Tus ciudades de audiencia salen de")} <b>${T("your own platform stats", "tus propias estadísticas de plataforma")}</b>. ${T("Nothing is connected yet, so here is exactly where each platform shows them. It takes about a minute.", "Aún no hay nada conectado, así que aquí está exactamente dónde las muestra cada plataforma. Toma un minuto.")}</p>`}
+      <div class="ac463-baseline"><span class="ac463-pin">${bnIcon("pin")}</span><div><div class="bt">${esc(home)} — ${T("you live here", "aquí vives")}</div><div class="bd">${T("Businesses here book you in person. This is already set — nothing to pick.", "Los negocios aquí te reservan en persona. Ya está fijo: no hay nada que elegir.")}</div></div><span class="ac463-setchip">✓ ${T("Already set", "Ya está fijo")}</span></div>
+      <div class="ac463-flow"><span class="arr">↓</span></div>
+      <div class="ac463-audhead"><span class="t">${T("Other cities", "Otras ciudades")}</span><span class="ac463-badge-posts lg">${T("Posts only", "Solo publicaciones")}</span><span class="not">— ${T("not in person", "no en persona")}</span></div>
+      <div class="ac463-pop-add"><span class="plus">+</span><span><span class="t">${T("Add other cities", "Agrega otras ciudades")}</span><span class="s">${T("Get booked in cities where you don't live. Posts only — you never show up in person.", "Recibe reservas en ciudades donde no vives. Solo publicaciones: nunca te presentas en persona.")}</span></span></div>
+      <div class="ac463-abmicro">${T("This is the button on your profile. Everything below is how to find the cities to add with it.", "Este es el botón de tu perfil. Todo lo de abajo es cómo encontrar las ciudades para agregarlo.")}</div>
+      <div class="ac463-findh">${connected ? T("Find your top cities", "Encuentra tus ciudades principales") : T("Where to look", "Dónde buscar")}</div>
+      <div class="ac463-findsub">${T("Add any city where at least 5% of your followers live.", "Agrega cualquier ciudad donde viva al menos el 5% de tus seguidores.")}</div>
+      ${platforms}
+      <div class="ac463-upload"><div class="ut"><b>${T("Skip the typing.", "Salta la escritura.")}</b> ${T("Upload a screenshot of a Top cities screen and we read the cities from it.", "Sube una captura de una pantalla de Ciudades principales y leemos las ciudades por ti.")}</div><button type="button" class="btn small-btn" onclick="closeAudCitiesHelp461(); return audCitiesShot461()">${T("Upload screenshot", "Subir captura")}</button></div>
+      ${connected ? "" : `<div class="ac463-connectline"><b>${T("Connect a platform later", "Conecta una plataforma después")}</b> ${T("and Magpie can fill these cities in for you automatically — no hunting through menus.", "y Magpie podrá completar estas ciudades por ti automáticamente, sin buscar en menús.")}</div>`}
+      <p class="ac463-pop-foot">${T("Percentages are based on your Instagram, Facebook and YouTube audiences, and show as self-reported until a platform connect verifies them.", "Los porcentajes se basan en tus audiencias de Instagram, Facebook y YouTube, y se muestran como autodeclarados hasta que una conexión de plataforma los verifique.")}</p>`;
+}
 function showAudCitiesHelp461() {
-  audCitiesHelp461El().style.display = "";
+  const pop = audCitiesHelp461El();
+  const sheet = pop.querySelector(".sheet");
+  if (sheet) sheet.innerHTML = audCitiesHelp461Html();
+  pop.style.display = "";
   return false;
 }
 function closeAudCitiesHelp461() {
@@ -11412,6 +11504,7 @@ function amAddSuggested461() {
   const c = u.creator || {};
   const per = ((c.audienceVerification || {}).perMarket) || {};
   const sug = Object.entries(per).filter(([m, p]) => m !== u.market && typeof p === "number" && p > 0).sort((a, b) => b[1] - a[1]);
+  const added463 = [];
   for (const [m, p] of sug) {
     const rows = Array.from(document.querySelectorAll("#p-am-rows .p-am-row"));
     if (rows.some((r) => { const s = r.querySelector(".p-am-market"); return s && s.value === m; })) continue;
@@ -11425,10 +11518,21 @@ function amAddSuggested461() {
     if (!row) break;
     const sel = row.querySelector(".p-am-market");
     const pc = row.querySelector(".p-am-pct");
-    if (sel) { sel.value = m; amSyncTravel(sel); }
     if (pc) pc.value = String(p);
+    if (sel) { sel.value = m; amSyncTravel(sel); amSyncCard463(sel); }
+    if (sel && sel.value === m) added463.push(m);
   }
   amSyncAddBtn();
+  // Build -463: the just-added confirmation strip — the B
+  // design's green line naming what landed, in the model's
+  // own words (posts only, never travel), plus the standing
+  // save reminder: rows are staged, not saved, until the
+  // profile saves.
+  const strip463 = document.getElementById("p-am-added463");
+  if (strip463 && added463.length) {
+    strip463.innerHTML = `<strong>${added463.map((m) => esc(m)).join(", ")} ${added463.length === 1 ? T("added", "agregada") : T("added", "agregadas")}</strong> — ${T("businesses there can book your posts now, posts only, you never travel there. Check the rows below, then save your profile to lock them in.", "los negocios allí ya pueden reservar tus publicaciones, solo publicaciones, nunca viajas allí. Revisa las filas de abajo y luego guarda tu perfil para confirmarlas.")}`;
+    strip463.style.display = "block";
+  }
   return false;
 }
 function filterAmOptions(input) {
@@ -21586,15 +21690,42 @@ function creatorProfileHtml(u) {
       <div class="field"><label>${T("Max visits per week", "Visitas máximas por semana")}</label>${dragBarHtml("p-maxvisits", 1, 7, `value="${c.maxVisitsPerWeek || 3}"`)}<p class="small muted">Your pace, your call: 1 to 7 comped visits a week. At your max, offers still arrive but accepting waits until next week, and businesses see you as booked up this week.</p></div>
       <div class="field"><label>${T("Typical post views", "Vistas típicas por publicación")}</label><input type="number" id="p-avgviews" min="0" value="${c.avgViews || 0}"></div>
       <div class="field"><label>${T("Top audience cities", "Ciudades principales de tu audiencia")}</label><input id="p-topcities" value="${esc((c.topAudienceCities || []).join(", "))}" placeholder="${T("Up to 5, comma separated", "Hasta 5, separadas por comas")}"><p class="small muted">${T("Free text, shown on your profile in words. The market list right below is a different thing: it is the one that actually lists you in other markets.", "Texto libre, se muestra en tu perfil en palabras. La lista de mercados justo debajo es otra cosa: es la que realmente te incluye en otros mercados.")}</p></div>
-      <div class="field" id="pf-audience-cities461"><label>${T("Where your audience lives", "Dónde vive tu audiencia")}</label>
-        <p class="small" style="margin:4px 0"><strong>${esc(u.market || T("Your home city", "Tu ciudad"))}</strong>${typeof c.localAudiencePct === "number" ? ` &middot; ${c.localAudiencePct}% ${T("of your audience", "de tu audiencia")}` : ""} <span class="muted">${T("— your home city. You are always listed and bookable here.", "— tu ciudad. Siempre apareces y eres reservable aquí.")}</span></p>
-        <p class="small muted" id="p-am-help">${T("Add a city, and its businesses can find you and book you.", "Agrega una ciudad y sus negocios podrán encontrarte y reservarte.")}</p>
-        ${(() => { const av = c.audienceVerification || null; const per = (av && av.perMarket) || {}; const have = new Set((c.audienceMarkets || []).map((e) => e && e.market)); const sug = Object.entries(per).filter(([m, p]) => m !== u.market && !have.has(m) && typeof p === "number" && p > 0).sort((a, b) => b[1] - a[1]); if (!sug.length) return ""; return `<p class="small" style="margin:4px 0">${T("From your connected", "De tu cuenta conectada de")} ${av.source === "facebook" ? "Facebook" : "Instagram"}: <strong>${sug.map(([m, p]) => `${esc(m)} ${p}%`).join(" &middot; ")}</strong> <button type="button" class="btn small-btn ghost" onclick="return amAddSuggested461()">${T("Add these cities", "Agregar estas ciudades")}</button></p><p class="small muted" style="margin:2px 0">${T("They land in the list below for you to check first. Nothing is added until you save.", "Aparecen en la lista de abajo para que las revises primero. Nada se agrega hasta que guardes.")}</p>`; })()}
-        <div id="p-am-rows">${(() => { const rows = (c.audienceMarkets || []).filter((e) => e && (e.market || e.pct !== undefined && e.pct !== null)); return (rows.length ? rows : [{}]).slice(0, 5).map((e) => amRowHtml(e.market || "", e.pct === undefined || e.pct === null ? "" : String(e.pct), e.market ? e.active !== false : false)).join(""); })()}</div>
-        <button type="button" class="btn small-btn ghost" id="p-am-add" onclick="return amAddRow()"${(c.audienceMarkets || []).filter((e) => e && (e.market || e.pct !== undefined && e.pct !== null)).length >= 5 ? ' style="display:none"' : ""}>${T("Add another market", "Agregar otro mercado")}</button>
-        <button type="button" class="btn small-btn ghost" onclick="return showAudCitiesHelp461()">${T("How to find your cities", "Cómo encontrar tus ciudades")}</button>
-        <label class="tgl-row" style="margin-top:10px"><input type="checkbox" class="sw" id="p-am-homeonly" ${c.audienceHomeOnlyAt ? "checked" : ""}><span><strong>${T("Only book me in my home city", "Solo resérvame en mi ciudad")}</strong> ${T("— a complete choice. You stay fully bookable at home, and you can change this any time.", "— una elección completa. Sigues totalmente reservable en tu ciudad y puedes cambiarlo cuando quieras.")}</span></label>
-        <p class="small muted" style="margin:4px 0">${T("Self-reported until a platform connect verifies them.", "Autodeclarado hasta que una conexión de plataforma lo verifique.")}</p>
+      <div class="field" id="pf-audience-cities461">
+        <!-- Build -463 (Jeff, 2026-12-20): Direction B3. The
+             summary strip states the model in counts; the
+             card's top half is home as a fixed base (IN
+             PERSON, always on, no toggle, nothing tappable);
+             the bottom half is owned by the one add button,
+             with POSTS ONLY / not in person in the zone
+             header, on the button, and on every city card.
+             All -461 fields, rows and save wiring unchanged:
+             #p-am-rows, #p-am-add, #p-am-homeonly. -->
+        <div class="ac463-seclabel">${T("Where you can be booked", "Dónde pueden reservarte")}</div>
+        <p class="ac463-secsub">${T("Your home city is already set. Add other cities and their businesses can book your posts.", "Tu ciudad ya está fija. Agrega otras ciudades y sus negocios podrán reservar tus publicaciones.")}</p>
+        ${(() => { const entries = (c.audienceMarkets || []).filter((e) => e && e.market); const on = entries.filter((e) => e.active !== false); const names = on.map((e) => e.market); const namesLine = !names.length ? T("None yet — add your first below", "Ninguna aún: agrega la primera abajo") : names.length === 1 ? `${esc(names[0])} ${T("is on", "está activa")}` : names.length === 2 ? `${esc(names[0])} ${T("and", "y")} ${esc(names[1])} ${T("are on", "están activas")}` : `${esc(names[0])}, ${esc(names[1])} +${names.length - 2} ${T("more are on", "más están activas")}`; return `<div class="ac463-summary"><div class="ac463-sum"><div class="n">1</div><div class="cap"><b>${T("city books you in person", "ciudad te reserva en persona")}</b>${esc(u.market || T("Your home city", "Tu ciudad"))} — ${T("where you live", "donde vives")}</div></div><div class="ac463-sum posts"><div class="n">${on.length}</div><div class="cap"><b>${on.length === 1 ? T("city can book your posts today", "ciudad puede reservar tus publicaciones hoy") : T("cities can book your posts today", "ciudades pueden reservar tus publicaciones hoy")}</b>${namesLine}</div></div></div>`; })()}
+        <div class="ac463-card">
+          <div class="ac463-homeband">
+            <span class="ac463-pin">${bnIcon("pin")}</span>
+            <div class="ac463-hb-main">
+              <div class="ac463-hb-eyebrow">${T("Home base", "Tu base")} <span class="ac463-badge-person">${T("In person", "En persona")}</span></div>
+              <div class="ac463-hb-city">${esc(u.market || T("Your home city", "Tu ciudad"))}</div>
+              <div class="ac463-hb-line">${T("Businesses here book you to show up in person.", "Los negocios aquí te reservan para que te presentes en persona.")}</div>
+              <div class="ac463-hb-set"><span class="ac463-setchip">✓ ${T("You live here", "Aquí vives")}</span><span class="ac463-hb-sett">${T("Set from your profile · always on", "Fijo desde tu perfil · siempre activo")}</span></div>
+            </div>
+            ${(() => { const total = Number(c.totalAudience); const pct = c.localAudiencePct; if (isFinite(total) && total > 0 && typeof pct === "number") return `<div class="ac463-hb-num"><div class="n">${Math.round(total * pct / 100).toLocaleString()}</div><div class="l">${T("followers here", "seguidores aquí")} · ${pct}% ${T("of your audience", "de tu audiencia")}</div></div>`; if (typeof pct === "number") return `<div class="ac463-hb-num"><div class="n">${pct}%</div><div class="l">${T("of your audience is here", "de tu audiencia está aquí")}</div></div>`; return ""; })()}
+          </div>
+          <div class="ac463-audhalf">
+            <div class="ac463-audhead"><span class="t">${T("Other cities", "Otras ciudades")}</span><span class="ac463-badge-posts lg">${T("Posts only", "Solo publicaciones")}</span><span class="not">— ${T("not in person", "no en persona")}</span></div>
+            ${(() => { const av = c.audienceVerification || null; const per = (av && av.perMarket) || {}; const have = new Set((c.audienceMarkets || []).map((e) => e && e.market)); const sug = Object.entries(per).filter(([m, p]) => m !== u.market && !have.has(m) && typeof p === "number" && p > 0).sort((a, b) => b[1] - a[1]); if (!sug.length) return ""; return `<div class="ac463-suggest"><p class="small" style="margin:4px 0">${T("From your connected", "De tu cuenta conectada de")} ${av.source === "facebook" ? "Facebook" : "Instagram"}: <strong>${sug.map(([m, p]) => `${esc(m)} ${p}%`).join(" &middot; ")}</strong> <button type="button" class="btn small-btn ghost" onclick="return amAddSuggested461()">${T("Add these cities", "Agregar estas ciudades")}</button></p><p class="small muted" style="margin:2px 0">${T("They land in the list below for you to check first. Nothing is added until you save.", "Aparecen en la lista de abajo para que las revises primero. Nada se agrega hasta que guardes.")}</p></div>`; })()}
+            <div class="ac463-added" id="p-am-added463" role="status"></div>
+            <button type="button" class="ac463-addbtn" id="p-am-add" onclick="return amAddRow()"${(c.audienceMarkets || []).filter((e) => e && (e.market || e.pct !== undefined && e.pct !== null)).length >= 5 ? ' style="display:none"' : ""}><span class="plus">+</span><span><span class="t">${T("Add other cities", "Agrega otras ciudades")}</span><span class="s">${T("Get booked in cities where you don't live. Posts only — you never show up in person.", "Recibe reservas en ciudades donde no vives. Solo publicaciones: nunca te presentas en persona.")}</span></span></button>
+            <button type="button" class="ac463-findlink" onclick="return showAudCitiesHelp461()"><span>${T("Not sure which cities are yours?", "¿No sabes qué ciudades son las tuyas?")} <b>${T("How to find your cities", "Cómo encontrar tus ciudades")}</b></span><span class="i">i</span></button>
+            <div class="ac463-gridlabel">${T("Your added cities", "Tus ciudades agregadas")}</div>
+            <div id="p-am-rows" class="ac463-rows">${(() => { const rows = (c.audienceMarkets || []).filter((e) => e && (e.market || e.pct !== undefined && e.pct !== null)); return (rows.length ? rows : [{}]).slice(0, 5).map((e) => amRowHtml(e.market || "", e.pct === undefined || e.pct === null ? "" : String(e.pct), e.market ? e.active !== false : false)).join(""); })()}</div>
+            <div class="ac463-settle"><label class="tgl-row"><input type="checkbox" class="sw" id="p-am-homeonly" ${c.audienceHomeOnlyAt ? "checked" : ""}><span><strong>${T("Only book me in my home city", "Solo resérvame en mi ciudad")}</strong> — ${T("turn off every added city. You stay fully bookable at home, in person, and you can change this any time.", "apaga todas las ciudades agregadas. Sigues totalmente reservable en tu ciudad, en persona, y puedes cambiarlo cuando quieras.")}</span></label></div>
+            <p class="ac463-fineprint">${T("Self-reported until a platform connect verifies them.", "Autodeclarado hasta que una conexión de plataforma lo verifique.")}</p>
+          </div>
+        </div>
       </div>
       <div class="field"><label>${T("Your local % by platform", "Tu % local por plataforma")}</label>
         <p class="small muted">${SETUP_BASIS_LINE} Filling this in stops you being under-counted. Finish the whole breakdown and you earn +10 Momentum.</p>
@@ -26508,6 +26639,27 @@ function ntfStepRow383(s) {
   </div>`;
   }
   const act = s.dest && s.dest.indexOf("tab:") === 0 ? `return ntfGo383('${esc(s.dest.slice(4))}')` : `return ntfDest383('${esc(s.dest || "")}')`;
+  // Build -463 (Jeff, 2026-12-20): the audience-cities step
+  // renders as the B2 hero step while it is open — the copy
+  // leads with home already set, and the footer is two
+  // STACKED full-width rows (gradient base row: home, in
+  // person, already set; pale action row: add other cities,
+  // posts only), never a split bar that reads as a choice.
+  // Done and locked steps keep the plain rows above/below.
+  if (s.key === "audiencecities" && !s.done) {
+    const home463 = (typeof state !== "undefined" && state.user && state.user.market) || T("Your home city", "Tu ciudad");
+    return `<button type="button" class="ntf-step383 ac463-herostep" onclick="${act}">
+    <span class="ac463-hero-in">
+      <span class="ntf-check383"></span>
+      <span class="ac463-hero-tx"><span class="ac463-hero-t">${esc(s.label || "")}</span><span class="ac463-hero-d">${T("Your home city is", "Tu ciudad ya está")} <b>${T("already set", "fija")}</b> — ${T("businesses there book you in person. Add other cities where your followers live, and their businesses can book your", "los negocios allí te reservan en persona. Agrega otras ciudades donde viven tus seguidores, y sus negocios podrán reservar tus")} <b>${T("posts", "publicaciones")}</b>. ${T("No travel, no showing up in person.", "Sin viajes, sin presentarte en persona.")}</span></span>
+      <span class="ntf-step-arrow383" aria-hidden="true">›</span>
+    </span>
+    <span class="ac463-stackbar">
+      <span class="ac463-srow base">✓ ${esc(home463)} — ${T("you live here · in person", "aquí vives · en persona")}<span class="ac463-settag">${T("Already set", "Ya está fijo")}</span></span>
+      <span class="ac463-srow add"><span class="plus">+</span> ${T("Add other cities · posts only · you never show up in person", "Agrega otras ciudades · solo publicaciones · nunca te presentas en persona")}</span>
+    </span>
+  </button>`;
+  }
   return `<button type="button" class="ntf-step383 ${s.done ? "done" : ""}" onclick="${act}">
     <span class="ntf-check383 ${s.done ? "on" : ""}">${s.done ? bnIcon("check") : ""}</span>
     <span class="ntf-step-tx383">${esc(s.label || "")}</span>
