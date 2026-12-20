@@ -9211,7 +9211,8 @@ function receiptCardHtml455(b, side) {
      growth %, the paid breakdown). Every explanation — how the
      local number is counted, how the ad comparison is priced,
      how saved is figured — sits behind the tile's info button. */
-  const honestyInfo = r.honesty ? esc(r.honesty) : "Built on the creator's measured local audience, counted when this visit was booked. A real number, not a click-by-click count like Google Ads.";
+  const postsOnly455 = r.bookingKind === "posts_only";
+  const honestyInfo = r.honesty ? esc(r.honesty) : postsOnly455 ? "Built on the creator's measured local audience, counted when this booking was made. A real number, not a click-by-click count like Google Ads." : "Built on the creator's measured local audience, counted when this visit was booked. A real number, not a click-by-click count like Google Ads.";
   /* Tile one is the counted truth when a count exists: the
      local people the post actually reached (counted reach x
      the creator's in-market share). Before any count, it is
@@ -9235,14 +9236,14 @@ function receiptCardHtml455(b, side) {
     // The all-in breakdown, as figures: Visit + License + Boost.
     const bd = [];
     if ((Number(r.addonsCost) || 0) > 0) {
-      if ((Number(r.amountPaid) || 0) > 0) bd.push(`Visit ${money226(r.amountPaid)}`);
+      if ((Number(r.amountPaid) || 0) > 0) bd.push(`${postsOnly455 ? "Post" : "Visit"} ${money226(r.amountPaid)}`);
       if (licCost455 > 0) bd.push(`License ${money226(licCost455)}`);
       if (bstCost455 > 0) bd.push(`Boost ${money226(bstCost455)}`);
     }
     const ctx = bd.length ? bd.join(" + ") : (r.kind === "paid" ? "All-in" : "Covered by the visit comp");
     tiles.push(rcTile455(paid > 0 ? money226(paid) : "$0", "You paid", ctx));
   } else if (r.kind === "paid" && r.creatorNet != null) {
-    tiles.push(rcTile455(money226(r.creatorNet), "You earned", "", "", { text: "Your net from this visit", aria: "About what you earned" }));
+    tiles.push(rcTile455(money226(r.creatorNet), "You earned", "", "", { text: postsOnly455 ? "Your net from this booking" : "Your net from this visit", aria: "About what you earned" }));
   } else if (r.compValue != null) {
     tiles.push(rcTile455(money226(r.compValue), "Comp value", "", "", { text: "Covered by the business", aria: "About the comp value" }));
   } else {
@@ -9356,7 +9357,12 @@ function receiptCardHtml455(b, side) {
       ? `<a class="rc455d-who" href="#" onclick="return openBusiness226('${r.businessId}')">${esc(r.businessName || "")}</a>`
       : esc(r.businessName || ""));
   rows.push([biz ? "Creator" : "Business", whoHtml455]);
-  rows.push(["Visit", esc(r.title || b.title || "")]);
+  if (postsOnly455) {
+    rows.push(["Booking", esc(r.title || b.title || "")]);
+    rows.push(["Visit", "None — posts only"]);
+  } else {
+    rows.push(["Visit", esc(r.title || b.title || "")]);
+  }
   if (r.completedAt) rows.push(["Completed", esc(fmtDate(r.completedAt))]);
   if (r.postPlatform) rows.push(["Channel", esc(r.postPlatform)]);
   if (r.postUrl) rows.push(["Post", `<a href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a>`]);
@@ -9403,7 +9409,7 @@ function receiptCardHtml455(b, side) {
   const aboutParas = [trustText];
   if (reported) { const lg = biz ? d.longevity : d.longevityCreator; if (lg) aboutParas.push(esc(lg)); }
   return `<section class="j226-card rc455 rc455d">
-    <div class="rc455d-head"><span class="rc455d-kick">${biz ? "Visit receipt" : "Your visit receipt"}</span>${updated}</div>
+    <div class="rc455d-head"><span class="rc455d-kick">${postsOnly455 ? (biz ? "Post receipt" : "Your post receipt") : (biz ? "Visit receipt" : "Your visit receipt")}</span>${postsOnly455 ? `<span class="badge kb464 kb464-posts">POSTS ONLY</span>` : ""}${updated}</div>
     <div class="rc455d-ctx">${esc(ctxParts.join(" · "))}</div>
     <div class="rc455d-kpis">${tiles.join("")}</div>
     ${engCardHtml455}
@@ -10563,7 +10569,7 @@ function feedCreatorCard226Html(c, opts) {
       ${p.paidRate ? `<div class="fc372-rate"><span class="fc372-ratel">${J226("Paid booking", "Reserva pagada")}</span><span class="fc372-ratev">${p.rateFrom && p.rateFrom < p.paidRate ? `${J226("from", "desde")} ${sym}${fmtPrice(p.rateFrom)}` : `${sym}${fmtPrice(p.paidRate)}`}</span></div>` : `<div class="fc372-rate"><span class="fc372-ratel">${p.compOpen !== false ? J226("Comped visits open", "Visitas en cortesía abiertas") : J226("Paid bookings only", "Solo reservas pagadas")}</span></div>`}
       ${compChip372Html(c)}
       ${c.music ? `<div class="fc372-ints" data-st-music="1">${esc((c.music.genres || []).join(" · "))}${c.music.fitLine ? `<div class="st-fitmuted" style="font-weight:800;margin-top:3px">${esc(c.music.fitLine)} ${typeof stSoonHtml === "function" ? stSoonHtml("fit") : ""}</div>` : ""}</div>` : ""}
-      ${opts.preview ? "" : `<div class="u226-acts"><button type="button" class="btn u226-primary" onclick="startOffer('${c.userId}')">${J226("Book", "Reservar")} ${esc(first)}</button><button type="button" class="btn ghost u226-secondary" onclick="openCreatorProfile('${c.userId}')">${J226("See profile", "Ver perfil")}</button></div>`}
+      ${opts.preview ? "" : opts.book464 ? `<div class="u226-acts"><button type="button" class="btn u226-primary" onclick="return bookFromDiscover464('${c.userId}')">${opts.book464 === "posts_only" ? "Book posts" : "Book a visit"}</button><button type="button" class="btn ghost u226-secondary" onclick="return openProfile464('${c.userId}','${opts.book464}')">${J226("See profile", "Ver perfil")}</button></div>` : `<div class="u226-acts"><button type="button" class="btn u226-primary" onclick="startOffer('${c.userId}')">${J226("Book", "Reservar")} ${esc(first)}</button><button type="button" class="btn ghost u226-secondary" onclick="openCreatorProfile('${c.userId}')">${J226("See profile", "Ver perfil")}</button></div>`}
       ${topChannel372Html(c)}
     </div>
   </article>`;
@@ -17215,7 +17221,7 @@ function creatorProfileDetailHtml(c, preview, opts) {
       ? `<div class="k356-section"><p class="k356-meta-line" style="margin:0">Local audience not reported yet</p></div>`
       : k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: `${esc(firstName)}'s local audience`, pct, total, market: marketDisplayName(c.market), possessive: `${esc(firstName)}'s`, sourceHtml: p.localAudienceSource === "Self-reported" || !p.localAudienceSource ? "Self-reported: the creator's own number" : esc(p.localAudienceSource), extraHtml: k359DemoHtml({ audienceDemographics: typeof demographicsProjection350 === "function" ? demographicsProjection350(c.audienceDemographics) : null }) })}
     <div class="k356-on-cream">
-    ${(!adminView && !preview) ? `<div class="k356-bookwrap" style="padding-left:0;padding-right:0"><button type="button" class="k356-book" onclick="startOffer('${c.userId}')">Book ${esc(firstName)}</button></div><div class="pdp-topacts" style="padding:10px 0 0">${c.haveBack && state.user && state.user.role === "business" ? `<button type="button" class="btn" onclick="return haveThemBack('${c.userId}', this)">${esc(c.haveBack.label)}</button>` : ""}<button type="button" class="btn ghost" id="pdp-save-top" onclick="return pdpSaveToggle('${c.userId}')">${c.isFavorite ? "Saved" : "Save"}</button><button type="button" class="btn ghost" onclick="openThread('${c.userId}')">Message</button></div>${c.haveBack && state.user && state.user.role === "business" ? `<p class="small muted" style="margin-top:6px">"${esc(c.haveBack.label)}" copies your last visit's terms into a new draft. Nothing sends until you check it and publish.</p>` : ""}` : ""}
+    ${(!adminView && !preview) ? `<div class="k356-bookwrap" style="padding-left:0;padding-right:0"><button type="button" class="k356-book" onclick="return bookNow464('${c.userId}')">Book ${esc(firstName)}</button></div><div class="pdp-topacts" style="padding:10px 0 0">${c.haveBack && state.user && state.user.role === "business" ? `<button type="button" class="btn" onclick="return haveThemBack('${c.userId}', this)">${esc(c.haveBack.label)}</button>` : ""}<button type="button" class="btn ghost" id="pdp-save-top" onclick="return pdpSaveToggle('${c.userId}')">${c.isFavorite ? "Saved" : "Save"}</button><button type="button" class="btn ghost" onclick="openThread('${c.userId}')">Message</button></div>${c.haveBack && state.user && state.user.role === "business" ? `<p class="small muted" style="margin-top:6px">"${esc(c.haveBack.label)}" copies your last visit's terms into a new draft. Nothing sends until you check it and publish.</p>` : ""}` : ""}
     ${c.standing === "paused" ? `<p><span class="badge warn">Paused: a late post is outstanding</span> <span class="small muted">Greyed out in search and unable to take new offers until the post is delivered.</span></p>` : ""}
     ${c.bookedUp ? `<p><span class="badge info">Booked up this week</span> <span class="small muted">At their weekly visit max. Offers can still be sent; accepting reopens next week.</span></p>` : ""}
     ${k356Section(kNext, `${esc(firstName)} everywhere`, everywhereInner)}
@@ -17241,7 +17247,7 @@ function creatorProfileDetailHtml(c, preview, opts) {
     </div>
     <div id="deal-sheet-host"></div>
     <div class="pdp-bar-spacer" aria-hidden="true"></div>
-    <div class="pdp-actionbar"><button type="button" class="btn" onclick="startOffer('${c.userId}')">Book ${esc(firstName)}</button><button type="button" class="btn ghost" id="pdp-save-bar" onclick="return pdpSaveToggle('${c.userId}')">${c.isFavorite ? "Saved" : "Save"}</button></div>`}
+    <div class="pdp-actionbar"><button type="button" class="btn" onclick="return bookNow464('${c.userId}')">Book ${esc(firstName)}</button><button type="button" class="btn ghost" id="pdp-save-bar" onclick="return pdpSaveToggle('${c.userId}')">${c.isFavorite ? "Saved" : "Save"}</button></div>`}
     ${p.paidRate ? `<p class="small muted">Paid bookings: ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)} &middot; you pay rate + 3% &middot; they keep 97% &middot; held by Magpie, paid within 48 hours after the creator completes the booking.</p>` : ""}
     ${preview ? `<p class="small muted">Preview: an offer sent from here is a simulation. It never reaches ${esc(c.name)} and nothing is saved.</p>` : ""}
     ${preview && c.trackRecord && c.trackRecord.postsDelivered > 0 ? `
@@ -17271,6 +17277,7 @@ function openCreatorProfile(userId) {
   // (state.discover still empty), so the Sig cohort is the
   // fallback source. Same objects, same detail render.
   const c = (state.discover || []).find((x) => x.userId === userId)
+    || (state.discoverAudience464 || []).find((x) => x.userId === userId)
     || ((state.sigOpData && state.sigOpData.cards) || []).find((x) => x.userId === userId);
   const el = document.getElementById("tab-body");
   if (!c || !el) return;
@@ -18454,7 +18461,8 @@ function dealCardHtml(b, role) {
   return `<div class="wcard k370-deal" style="margin:12px 0 0">
     <p class="k370-deal-h" style="margin:0"><strong>The deal, in plain words</strong></p>
     <div style="margin-top:4px">
-      <div class="lrow k370-lrow"><span>Posts</span><strong>${dv84.posts} post${dv84.posts === 1 ? "" : "s"}${dv84.story ? " + 1 story" : ""}${b.postDeadline ? `, by ${postDueText(b.postDeadline)}` : (dv84.windowHours ? `, within ${windowPhraseClient(dv84.windowHours)} of the visit` : "")}</strong></div>
+      ${b.bookingKind === "posts_only" ? `<div class="lrow k370-lrow"><span>Kind</span><strong>Posts only — no visit. The creator posts from home.</strong></div>` : b.bookingKind === "in_person" ? `<div class="lrow k370-lrow"><span>Kind</span><strong>In person — the creator comes to the business.</strong></div>` : ""}
+      <div class="lrow k370-lrow"><span>Posts</span><strong>${typeof dv84.stories === "number" ? `${dv84.posts} post${dv84.posts === 1 ? "" : "s"}${dv84.stories > 0 ? ` + ${dv84.stories} stor${dv84.stories === 1 ? "y" : "ies"}` : ""}${dv84.photos > 0 ? ` + ${dv84.photos} photo${dv84.photos === 1 ? "" : "s"}` : ""}` : `${dv84.posts} post${dv84.posts === 1 ? "" : "s"}${dv84.story ? " + 1 story" : ""}`}${b.postDeadline ? `, by ${postDueText(b.postDeadline)}` : (dv84.windowHours ? `, within ${windowPhraseClient(dv84.windowHours)} of the visit` : "")}</strong></div>
       <div class="lrow k370-lrow"><span>Edits</span><strong>One round of small fixes if something factual is off. Nobody can require a positive post.</strong></div>
       <div class="lrow k370-lrow"><span>Rights</span><strong>${rights}</strong></div>
       <div class="lrow k370-lrow"><span>Money</span><strong>${money}</strong></div>
@@ -22203,6 +22211,11 @@ function couponFaceOfTerms(terms) {
 }
 function dealDeliverablesLine(d) {
   if (!d) return "1 post + 1 story";
+  // Build -464: the extended deliverables shape (stories as a
+  // count, photos for the business's own pages).
+  if (typeof d.stories === "number") {
+    return `${d.posts || 1} post${(d.posts || 1) === 1 ? "" : "s"}${d.stories > 0 ? ` + ${d.stories} stor${d.stories === 1 ? "y" : "ies"}` : ""}${d.photos > 0 ? ` + ${d.photos} photo${d.photos === 1 ? "" : "s"} for the business's own pages` : ""}${d.windowHours ? `, within ${d.windowHours} hours of the visit` : ""}`;
+  }
   return `${d.posts || 1} post${(d.posts || 1) === 1 ? "" : "s"}${d.story ? " + 1 story" : ""}${d.windowHours ? `, within ${d.windowHours} hours of the visit` : ""}`;
 }
 function dealPostingLine(pt) {
@@ -22215,7 +22228,7 @@ function dealProposalCardHtml(deal, role) {
   const t = cur.terms || {};
   const other = role === "creator" ? deal.businessName : (deal.creatorName || "The creator");
   const expires = cur.expiresAt ? new Date(cur.expiresAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
-  const rows = `
+  const rows = deal.bookingKind ? dealRows464Html(deal, role, t) : `
     <div class="lrow"><span>${role === "creator" ? "You post" : "They post"}</span><strong>${esc(dealDeliverablesLine(t.deliverables))}</strong></div>
     <div class="lrow"><span>When</span><strong>${dealPostingLine(t.postingTerms)}</strong></div>
     ${t.timingWindow ? `<div class="lrow"><span>Visit timing</span><strong>${esc(timingLabel137(t.timingWindow, t.visitDate))}</strong></div>` : ""}
@@ -22225,7 +22238,7 @@ function dealProposalCardHtml(deal, role) {
     <div class="lrow"><span>Money</span><strong>${t.kind === "paid" || t.kind === "mix" ? "Magpie holds the payment when the deal is accepted, and the creator is paid within 48 hours after they complete the booking." : "No money moves on this deal."}</strong></div>`;
   let actions = "";
   if (deal.status === "accepted") {
-    actions = `<p class="small" style="margin:10px 0 0"><span class="badge ok">Booked</span> The visit is booked at exactly these terms — the code and clock are in ${role === "creator" ? "My Visits" : "Visits"}.</p>
+    actions = `<p class="small" style="margin:10px 0 0"><span class="badge ok">Booked</span> ${deal.bookingKind === "posts_only" ? "Booked at exactly these terms — posts only, no visit." : `The visit is booked at exactly these terms — the code and clock are in ${role === "creator" ? "My Visits" : "Visits"}.`}</p>
     ${role === "business" ? `<p style="margin:10px 0 0"><button class="btn small-btn ghost" onclick="dealRebook('${deal.id}')">Book again at these terms</button> <span id="deal-note-${deal.id}" class="saved"></span></p>` : ""}`;
   } else if (deal.status === "declined") {
     actions = `<p class="small" style="margin:10px 0 0"><span class="badge">Closed</span> ${esc(deal.declineLine || "Declined.")}${deal.autoRule ? " (Their standing terms answered automatically — no hard feelings, the numbers just did not fit.)" : ""}</p>${deal.nextStep ? `<p class="small muted" style="margin:4px 0 0">${esc(deal.nextStep)}</p>` : ""}`;
@@ -22248,6 +22261,7 @@ function dealProposalCardHtml(deal, role) {
         <span style="display:inline-flex;gap:6px;align-items:center"><select id="deal-reason-${deal.id}" aria-label="Why are you declining?">${reasonOpts}</select><button class="btn ghost" onclick="dealRespond('${deal.id}','decline')">Decline</button></span>
       </div>
     </div>
+    ${deal.bookingKind && (t.deliverables || {}).customNote ? `<p class="small muted" style="margin:8px 0 0">Accepting accepts everything on this card, the note included.</p>` : ""}
     <span id="deal-note-${deal.id}" class="saved"></span>
     <div id="deal-counter-${deal.id}" style="display:none;margin-top:12px">${dealCounterFormHtml(deal, role)}</div>`;
   } else {
@@ -22256,8 +22270,11 @@ function dealProposalCardHtml(deal, role) {
   }
   return `<div class="card mb">
     <div class="slot-top"><div class="slot-body">
-      <div class="slot-badges"><span class="badge tier">${esc(other)}</span>${deal.status === "pending" && expires ? `<span class="badge info">Answer by ${esc(expires)}</span>` : ""}</div>
+      <div class="slot-badges"><span class="badge tier">${esc(other)}</span>${kindBadge464Html(deal.bookingKind)}${deal.status === "pending" && expires ? `<span class="badge info">Answer by ${esc(expires)}</span>` : ""}</div>
       <div class="slot-name">${esc(deal.title || "A deal")}</div>
+      ${deal.bookingKind === "posts_only" ? (role === "creator"
+        ? `<p class="bk464-sayline">This is a <strong>posts-only</strong> booking. You are <strong>not</strong> expected to travel or visit in person — you post about them from home${state.user && state.user.market ? `, in ${esc(state.user.market)}` : ""}.</p>`
+        : `<p class="bk464-sayline"><strong>Posts only</strong> — the creator does not come in. The creator posts about your business from home.</p>`) : ""}
       ${deal.gap ? `<div class="slot-meta"><span>${esc(deal.gap.line)}</span></div>` : ""}
       ${deal.midpoint != null ? `<div class="slot-meta"><span>Halfway between you both: <strong>$${fmtPrice(deal.midpoint)}</strong></span></div>` : ""}
     </div></div>
@@ -22285,7 +22302,7 @@ function dealCounterFormHtml(deal, role) {
       <div class="field"><label>Include a story that shares the post?</label><select id="dc-story-${deal.id}"><option value="1" ${!t.deliverables || t.deliverables.story !== false ? "selected" : ""}>Yes — 1 post + 1 story</option><option value="0" ${t.deliverables && t.deliverables.story === false ? "selected" : ""}>Post only</option></select></div>
       <div class="field"><label>Answer window</label><select id="dc-expiry-${deal.id}"><option value="48">48 hours</option><option value="24">24 hours</option></select></div>
     </div>
-    <div class="field"><label>Visit timing</label>${timingPickerHtml(`dc-${deal.id}`, t.timingWindow || "week", t.visitDate || "")}</div>
+    ${deal.bookingKind === "posts_only" ? "" : `<div class="field"><label>Visit timing</label>${timingPickerHtml(`dc-${deal.id}`, t.timingWindow || "week", t.visitDate || "")}</div>`}
     <button class="btn" onclick="dealRespond('${deal.id}','counter')">Send counter</button>
   </div>`;
 }
@@ -32570,6 +32587,10 @@ function setDiscoverCount(n) {
   const rb = document.getElementById("disc-rail-btn");
   if (rb) rb.textContent = `Filters${discActiveCount() ? ` (${discActiveCount()})` : ""}`;
   if (!el) return;
+  // Build -464: two-mode Find shows no creator counts anywhere
+  // in its UI — the count line stays blank in this view (the
+  // filter buttons above still update).
+  if (document.getElementById("find-mode464")) { el.textContent = ""; return; }
   const sel = document.getElementById("f-market");
   const mkt = sel && sel.selectedOptions && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : "";
   el.innerHTML = `<strong>${n}</strong> creator${n === 1 ? "" : "s"}${mkt ? ` in ${esc(mkt)}` : " near you"}`;
@@ -32592,7 +32613,7 @@ function shelfTrayHtml() {
       <div class="shelf-tray-line">${esc(shelfPriceLine(c).main)}</div>
       <div class="shelf-tray-acc">${acceptanceHtml(c)}</div>
       <div class="shelf-tray-line">${esc(shelfProofLine(c))}</div>
-      <button type="button" class="btn small-btn" onclick="startOffer('${c.userId}')">Book</button>
+      <button type="button" class="btn small-btn" onclick="return bookFromDiscover464('${c.userId}')">Book a visit</button>
     </div>`; }).join("")}</div>
   </div>`;
 }
@@ -33382,6 +33403,7 @@ async function loadDiscover() {
     </div>
     <p id="discover-count" class="disc-count" aria-live="polite"></p>
     <p id="match-hint" class="small muted" style="margin:2px 0 0"></p>
+    <div id="find-mode464">${findModeSwitch464Html()}</div>
     <div id="discover-toggle"></div>
     <div id="discover-results">${skelHtml("Loading creators...", 2)}</div>
     <div id="lineup-slot"></div>
@@ -33390,6 +33412,426 @@ async function loadDiscover() {
   loadDiscCampaigns();
   loadLineup();
   runDiscover();
+}
+
+// ---------- Build -464: two-mode booking (Jeff, 2026-12-20) ----------
+// Find creators runs in one of two modes, picked at search:
+// "In person" (the creator lives in your city and comes to you)
+// or "By audience" (the creator's followers are in your city;
+// the creator lives elsewhere and posts only). The mode picked
+// at search IS the booking kind: it rides into the composer,
+// freezes onto the deal at send with the audience snapshot and
+// the confirmation statement, and every later surface reads it
+// off the record and prints the same badge words. No gendered
+// pronouns anywhere in this flow: copy says "the creator" or
+// uses the creator's name (Jeff, 2026-12-20).
+function findMode464() { return state.findMode464 === "audience" ? "audience" : "inperson"; }
+function findModeSwitch464Html() {
+  const mode = findMode464();
+  const seg = (v, t, s) => `<button type="button" class="fm464-seg${mode === v ? " on" : ""}" onclick="return setFindMode464('${v}')"><span class="fm464-t">${t}</span><span class="fm464-s">${s}</span></button>`;
+  return `<div class="fm464-switch" role="group" aria-label="How do you want to book?">${seg("inperson", "In person", "Lives in your city · can come to you")}${seg("audience", "By audience", "Followers in your city · can live anywhere")}</div>
+  <p class="fm464-explain">${mode === "inperson"
+    ? `<strong>In person</strong> is on. These creators live in your city and book <strong>visits</strong> — they come to your business. Switch to <strong>By audience</strong> to book <strong>posts only</strong> from creators whose followers are here.`
+    : `<strong>By audience</strong> is on. These creators have followers in your city but live somewhere else. They post about your business online — every booking here is <strong>posts only</strong>, no visit.`}</p>`;
+}
+function paintFindMode464() { const h = document.getElementById("find-mode464"); if (h) h.innerHTML = findModeSwitch464Html(); }
+function setFindMode464(mode) {
+  state.findMode464 = mode === "audience" ? "audience" : "inperson";
+  paintFindMode464();
+  runDiscover();
+  return false;
+}
+function audienceSourceLine464(src) {
+  if (!src || src === "Self-reported") return "Audience split self-reported by the creator";
+  if (/verified/i.test(src)) return `Audience split verified from ${src.replace(/-?verified/i, "").trim() || "the platform"}`;
+  if (src === "Instagram screenshot") return "Audience split from the creator's Instagram screenshot";
+  return `Audience split: ${src}`;
+}
+async function runDiscoverAudience464(el) {
+  if (!el) return;
+  const marketSel = document.getElementById("f-market");
+  const market = (marketSel && marketSel.value) || (state.user && state.user.market) || "";
+  el.innerHTML = skelHtml("Loading creators...", 2);
+  try {
+    const data = await api("GET", "/discover/audience?market=" + encodeURIComponent(market));
+    state.audienceMarket464 = data.market || market;
+    let pool = data.creators || [];
+    const cats = state.discoverCats || [];
+    if (cats.length) pool = pool.filter((c) => ((c.profile || {}).categories || []).some((x) => cats.includes(x)));
+    const qEl = document.getElementById("f-q");
+    const q = qEl ? qEl.value.trim().toLowerCase() : "";
+    if (q) pool = pool.filter((c) => `${c.name || ""} ${handleLabel((c.profile || {}).handle || "")}`.toLowerCase().includes(q));
+    state.discoverAudience464 = pool;
+    const dc = document.getElementById("discover-count"); if (dc) dc.textContent = "";
+    const mh = document.getElementById("match-hint"); if (mh) mh.textContent = "";
+    const tg = document.getElementById("discover-toggle"); if (tg) tg.innerHTML = "";
+    if (!pool.length) {
+      el.innerHTML = `<div class="empty-state"><span class="es-badge"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg></span><h3>No creators with followers here yet</h3><p>Nobody outside ${esc(state.audienceMarket464 || "your city")} has listed it in their audience cities yet. As creators add their cities, they show up here automatically.</p></div>`;
+      return;
+    }
+    el.innerHTML = `<div class="creator-grid vx-stagger">${pool.map((c) => audienceCard464Html(c)).join("")}</div>`;
+  } catch (e) {
+    el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+  }
+}
+function audienceCard464Html(c) {
+  const p = c.profile || {};
+  const cats = (p.categories || []).slice(0, 2).join(" · ");
+  const handle = typeof handleLabel === "function" ? handleLabel(p.handle || "") : "";
+  const sym = typeof currencySymbolForMarket === "function" ? currencySymbolForMarket(c.homeMarket || c.market) : "$";
+  const city = state.audienceMarket464 || (state.user && state.user.market) || "your city";
+  const share = typeof c.audienceSharePct === "number" ? c.audienceSharePct : null;
+  const inCity = typeof c.followersInMarket === "number" ? c.followersInMarket : null;
+  const total = totalAudienceOf226(c);
+  const initial = esc((c.name || "").trim().charAt(0).toUpperCase() || "S");
+  return `<article class="u226-card fc372-card aud464-card" data-u226="creator-card">
+    <div class="u226-photo fc372-photo">${c.photoUrl ? `<img src="${esc(c.photoUrl)}" alt="" loading="lazy">` : `<div class="u226-mono">${initial}</div>`}
+      <div class="fc372-scrim"></div>
+      ${favBtn226Html("creator", c.userId, c.isFavorite)}
+      <div class="fc372-id j226-heroid"><div class="fc372-name">${esc(c.name || "")}${blueCheck226Html(c)}</div>${handle || cats ? `<div class="fc372-handle">${esc([handle, cats].filter(Boolean).join(" · "))}</div>` : ""}</div>
+    </div>
+    <div class="u226-body fc372-body">
+      ${inCity !== null ? `<div class="fc372-loc"><span class="fc372-locn">${fmtFull(inCity)}</span></div><div class="fc372-loclab">followers in ${esc(city)}</div>` : ""}
+      ${share !== null ? `<div class="aud464-share">${share}% of the creator's audience is in ${esc(city)}</div>` : ""}
+      <div class="aud464-src">${esc(audienceSourceLine464(c.audienceSource))}</div>
+      ${total > 0 ? `<div class="fc372-tot"><b>${fmtFull(total)}</b> total followers</div>` : ""}
+      <div class="aud464-based"><span>Based in ${esc(c.homeMarket || c.market || "")}</span><span class="kb464 kb464-posts">POSTS ONLY</span></div>
+      <div class="aud464-foot">${p.paidRate ? `<span class="aud464-rate">${sym}${fmtPrice(p.paidRate)} / post</span>` : `<span></span>`}<span class="aud464-nov">Posts only · no visit</span></div>
+      <div class="u226-acts"><button type="button" class="btn u226-primary" onclick="return bookFromDiscover464('${c.userId}')">Book posts</button><button type="button" class="btn ghost u226-secondary" onclick="return openProfile464('${c.userId}','posts_only')">See profile</button></div>
+    </div>
+  </article>`;
+}
+function openProfile464(creatorId, kind) {
+  state.bookKind464 = { creatorId, kind: kind === "posts_only" ? "posts_only" : "in_person" };
+  openCreatorProfile(creatorId);
+  return false;
+}
+function bookFromDiscover464(creatorId) {
+  openBook464(creatorId, findMode464() === "audience" ? "posts_only" : "in_person");
+  return false;
+}
+function bookNow464(creatorId) {
+  const carry = state.bookKind464;
+  if (carry && carry.creatorId === creatorId) { openBook464(creatorId, carry.kind); return false; }
+  startOffer(creatorId);
+  return false;
+}
+function bookCard464(creatorId) {
+  return (state.discoverAudience464 || []).find((x) => x.userId === creatorId)
+    || (state.discover || []).find((x) => x.userId === creatorId)
+    || ((state.sigOpData && state.sigOpData.cards) || []).find((x) => x.userId === creatorId) || null;
+}
+function planHires464() {
+  const u = state.user;
+  if (!u || !u.business) return null;
+  const plan = ((state.boot && state.boot.plans) || []).find((p) => p.id === u.business.plan);
+  return plan && plan.visitsPerMonth ? plan.visitsPerMonth : null;
+}
+function planSlotLine464() {
+  const n = planHires464();
+  return n ? `Counts as 1 of your ${n} creators this month` : "Counts as 1 of your creators this month";
+}
+function fmtDateOnly464(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+  if (!m) return String(iso || "");
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${months[Number(m[2]) - 1]} ${Number(m[3])}`;
+}
+function fmtTime464(hhmm) {
+  const m = /^(\d{2}):(\d{2})$/.exec(String(hhmm || ""));
+  if (!m) return "";
+  let h = Number(m[1]);
+  const ap = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
+  return `${h}:${m[2]} ${ap}`;
+}
+function deliverablesLine464(d) {
+  if (!d) return "";
+  if (typeof d.stories === "number") {
+    const parts = [`${d.posts || 1} post${(d.posts || 1) === 1 ? "" : "s"}`];
+    if (d.stories > 0) parts.push(`${d.stories} stor${d.stories === 1 ? "y" : "ies"}`);
+    if (d.photos > 0) parts.push(`${d.photos} photo${d.photos === 1 ? "" : "s"} for your own pages`);
+    return parts.join(" + ");
+  }
+  return null;
+}
+function openBook464(creatorId, kind) {
+  const c = bookCard464(creatorId);
+  if (!c) { showToast("That creator is not in this list anymore."); return false; }
+  const p = c.profile || {};
+  if (!(Number(p.paidRate) > 0)) { showToast("This creator has not set a paid rate yet, so there is nothing to book yet."); return false; }
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const now = Date.now();
+  state.book464 = {
+    creatorId, kind: kind === "posts_only" ? "posts_only" : "in_person", card: c,
+    posts: 1, stories: 3, photosOn: false, photos: 3,
+    approve: false, runAd: false, bioLink: false, excl: 0, note: "",
+    visitDate: iso(new Date(now + 3 * 86400000)), visitTime: "11:00", features: "",
+    winFrom: iso(new Date(now)), winTo: iso(new Date(now + 7 * 86400000)),
+    ack: false, sending: false, sentDeal: null, err: "",
+  };
+  renderBook464();
+  return false;
+}
+function bk464Harvest() {
+  const s = state.book464;
+  if (!s) return;
+  const v = (id) => { const n = document.getElementById(id); return n ? n.value : null; };
+  const vd = v("bk464-visit-date"); if (vd !== null) s.visitDate = vd;
+  const vt = v("bk464-visit-time"); if (vt !== null) s.visitTime = vt;
+  const f = v("bk464-features"); if (f !== null) s.features = f;
+  const wf = v("bk464-win-from"); if (wf !== null) s.winFrom = wf;
+  const wt = v("bk464-win-to"); if (wt !== null) s.winTo = wt;
+  const nt = v("bk464-note"); if (nt !== null) s.note = nt;
+}
+function renderBook464() {
+  const s = state.book464;
+  if (!s) return;
+  bk464Harvest();
+  let host = document.getElementById("bk464-host");
+  if (!host) { host = document.createElement("div"); host.id = "bk464-host"; document.body.appendChild(host); }
+  host.innerHTML = s.sentDeal ? bookConfirm464Html(s) : bookComposer464Html(s);
+  const sc = host.querySelector(".bk464-scroll");
+  if (sc) sc.scrollTop = 0;
+}
+function closeBook464() {
+  const h = document.getElementById("bk464-host");
+  if (h) h.remove();
+  state.book464 = null;
+  return false;
+}
+function bk464Step(field, delta) {
+  const s = state.book464;
+  if (!s) return false;
+  bk464Harvest();
+  const lim = field === "posts" ? [1, 5] : field === "stories" ? [0, 5] : [1, 10];
+  s[field] = Math.max(lim[0], Math.min(lim[1], (Number(s[field]) || 0) + delta));
+  renderBook464();
+  return false;
+}
+function bk464Toggle(field) {
+  const s = state.book464;
+  if (!s) return false;
+  bk464Harvest();
+  s[field] = !s[field];
+  renderBook464();
+  return false;
+}
+function bk464Excl(days) {
+  const s = state.book464;
+  if (!s) return false;
+  bk464Harvest();
+  s.excl = days;
+  renderBook464();
+  return false;
+}
+function bk464Ack(on) {
+  const s = state.book464;
+  if (!s) return false;
+  bk464Harvest();
+  s.ack = !!on;
+  renderBook464();
+  return false;
+}
+function bk464StepperRow(field, label, sub, val) {
+  return `<div class="bk464-srow"><div class="bk464-srow-tx"><div class="bk464-srow-h">${label}</div><div class="bk464-srow-s">${sub}</div></div><div class="bk464-stepper"><button type="button" aria-label="Fewer" onclick="return bk464Step('${field}',-1)">&minus;</button><span>${val}</span><button type="button" aria-label="More" onclick="return bk464Step('${field}',1)">+</button></div></div>`;
+}
+function bk464XRow(field, head, line, on, extra) {
+  return `<div class="bk464-xrow"><div class="bk464-xrow-tx"><div class="bk464-xrow-h">${head}</div><div class="bk464-xrow-s">${line}</div>${extra || ""}</div><button type="button" class="bk464-sw${on ? " on" : ""}" role="switch" aria-checked="${on ? "true" : "false"}" aria-label="${esc(head)}" onclick="return bk464Toggle('${field}')"><span></span></button></div>`;
+}
+function bookComposer464Html(s) {
+  const c = s.card;
+  const p = c.profile || {};
+  const name = c.name || "The creator";
+  const postsOnly = s.kind === "posts_only";
+  const sym = typeof currencySymbolForMarket === "function" ? currencySymbolForMarket(c.homeMarket || c.market) : "$";
+  const handle = typeof handleLabel === "function" ? handleLabel(p.handle || "") : "";
+  const cats = (p.categories || []).slice(0, 2).join(" · ");
+  const whoLine = [handle, cats].filter(Boolean).join(" · ");
+  const audCity = state.audienceMarket464 || (state.user && state.user.market) || "your city";
+  const homeCity = c.homeMarket || c.market || "";
+  const localInPerson = localFollowers226(c);
+  const followersLine = postsOnly
+    ? (typeof c.followersInMarket === "number" ? `${fmtFull(c.followersInMarket)} followers in ${esc(audCity)}` : "")
+    : (localInPerson !== null && localInPerson !== undefined ? `${fmtFull(localInPerson)} followers in ${esc(c.market || audCity)}` : "");
+  const hero = postsOnly
+    ? `<section class="bk464-hero posts"><div class="bk464-modeline">&#9684; POSTS ONLY — THE CREATOR DOES NOT COME IN</div><h2>${esc(name)} posts from ${esc(homeCity)}</h2><p><b>No visit.</b> The creator's ${esc(audCity)} followers see the posts about you. You ship the product to the creator.</p><div class="bk464-who">${c.photoUrl ? `<img src="${esc(c.photoUrl)}" alt="">` : ""}<span><b>${esc(name)}</b>${whoLine ? ` ${esc(whoLine)}` : ""}</span>${followersLine ? `<span class="bk464-who-r">${followersLine}</span>` : ""}</div></section>`
+    : `<section class="bk464-hero inperson"><div class="bk464-modeline">&#9679; IN PERSON — THE CREATOR COMES TO YOU</div><h2>${esc(name)} visits your business</h2><p>The creator lives in ${esc(c.market || audCity)} and shows up in person, then posts about the visit.</p><div class="bk464-who">${c.photoUrl ? `<img src="${esc(c.photoUrl)}" alt="">` : ""}<span><b>${esc(name)}</b>${whoLine ? ` ${esc(whoLine)}` : ""}</span>${followersLine ? `<span class="bk464-who-r">${followersLine}</span>` : ""}</div></section>`;
+  const readyLine = `${s.posts} post${s.posts === 1 ? "" : "s"} · ${s.stories} stor${s.stories === 1 ? "y" : "ies"} · covered by your plan`;
+  const step2 = postsOnly
+    ? `<section class="bk464-step"><div class="bk464-steph"><span class="bk464-n">2</span><h3>When the creator posts</h3></div>
+        <div class="bk464-card">
+          <div class="bk464-flabel">Posts between</div>
+          <div class="bk464-dates"><input type="date" id="bk464-win-from" value="${esc(s.winFrom)}"><span class="bk464-dash">–</span><input type="date" id="bk464-win-to" value="${esc(s.winTo)}"></div>
+          <div class="bk464-flabel" style="margin-top:14px">What the creator features</div>
+          <input type="text" id="bk464-features" class="bk464-textin" placeholder="Your product, shipped to the creator" value="${esc(s.features)}">
+        </div></section>`
+    : `<section class="bk464-step"><div class="bk464-steph"><span class="bk464-n">2</span><h3>The visit</h3></div>
+        <div class="bk464-card">
+          <div class="bk464-flabel">Visit day and time</div>
+          <div class="bk464-dates"><input type="date" id="bk464-visit-date" value="${esc(s.visitDate)}"><input type="time" id="bk464-visit-time" value="${esc(s.visitTime)}"></div>
+          <div class="bk464-flabel" style="margin-top:14px">What the creator features</div>
+          <input type="text" id="bk464-features" class="bk464-textin" placeholder="Your Saturday tasting menu" value="${esc(s.features)}">
+        </div></section>`;
+  const photosExtra = s.photosOn ? `<div class="bk464-photosrow"><span>How many photos</span><span class="bk464-stepper sm"><button type="button" aria-label="Fewer photos" onclick="return bk464Step('photos',-1)">&minus;</button><span>${s.photos}</span><button type="button" aria-label="More photos" onclick="return bk464Step('photos',1)">+</button></span></div>` : "";
+  const exclSeg = `<div class="bk464-seg3">${[0, 7, 30].map((d) => `<button type="button" class="${s.excl === d ? "on" : ""}" onclick="return bk464Excl(${d})">${d === 0 ? "None" : `${d} days`}</button>`).join("")}</div>`;
+  const statement = postsOnly
+    ? `I understand ${name} is creating a post only and will not come to my business in person.`
+    : `I understand ${name} will come to my business in person for this visit.`;
+  return `<div class="bk464-overlay"><div class="bk464-scroll"><div class="bk464-sheet">
+    <button type="button" class="bk464-back" onclick="return closeBook464()">&larr; Back to results</button>
+    <p class="ui-kicker">Business · ${postsOnly ? "Book posts" : "Book a visit"}</p>
+    <h1 class="bk464-h1">${postsOnly ? `Book ${esc(name)} for posts` : `Book ${esc(name)}.`}</h1>
+    ${hero}
+    <div class="bk464-ready"><b>Ready as-is:</b> ${readyLine}. Change anything below, or just send.</div>
+    <section class="bk464-step"><div class="bk464-steph"><span class="bk464-n">1</span><h3>What the creator makes</h3></div>
+      <div class="bk464-card">
+        ${bk464StepperRow("posts", "Posts", "Photos or videos on the creator's profile", s.posts)}
+        ${bk464StepperRow("stories", "Stories", "Quick posts that disappear in 24 hours, with your link", s.stories)}
+      </div></section>
+    ${step2}
+    <section class="bk464-step"><div class="bk464-steph"><span class="bk464-n">3</span><h3>Optional extras</h3></div>
+      ${bk464XRow("approve", "Approve it before it goes live", "The creator sends you the post first. You get 3 days to ask for one round of changes.", s.approve)}
+      ${bk464XRow("runAd", "Run the creator's post as an ad", "The creator shares an ad code for a 30-day run. The ad runs from the creator's account, so people see it as the creator's post, not an ad from your business.", s.runAd)}
+      ${bk464XRow("bioLink", "Your link in the creator's profile", "A link to your business sits in the creator's profile for 24 hours after the post.", s.bioLink)}
+      ${bk464XRow("photosOn", "Get photos to post yourself", "The creator sends you the photo files. You can post them on your own pages.", s.photosOn, photosExtra)}
+      <div class="bk464-xrow"><div class="bk464-xrow-tx"><div class="bk464-xrow-h">No competitors for a while</div><div class="bk464-xrow-s">The creator won't post for a competing business during that time.</div>${exclSeg}</div></div>
+      <div class="bk464-noteblock">
+        <label class="bk464-flabel" for="bk464-note">Anything else? Write exactly what you'd like (optional)</label>
+        <textarea id="bk464-note" maxlength="300" rows="2" placeholder="The creator sees this word for word.">${esc(s.note)}</textarea>
+        <p class="bk464-guard">The standard terms always apply and a note can't change them: honest, disclosed posts, and the 90-day license included with every paid booking.</p>
+      </div>
+    </section>
+    <label class="bk464-check"><input type="checkbox" ${s.ack ? "checked" : ""} onchange="bk464Ack(this.checked)"><span>${postsOnly ? `<b>${esc(statement)}</b>` : esc(statement)}</span></label>
+    ${s.err ? `<div class="error-box" style="margin-top:10px">${esc(s.err)}</div>` : ""}
+    <button type="button" class="bk464-send" ${s.ack && !s.sending ? "" : "disabled"} onclick="return sendBook464()">${s.sending ? "Sending..." : postsOnly ? "Send post booking" : "Send offer"}</button>
+    <p class="bk464-planline">${sym}${fmtPrice(p.paidRate)} / ${postsOnly ? "post" : "visit"} · Covered by your plan · ${planSlotLine464()}</p>
+  </div></div></div>`;
+}
+async function sendBook464() {
+  const s = state.book464;
+  if (!s || s.sending || !s.ack) return false;
+  bk464Harvest();
+  const c = s.card;
+  const p = c.profile || {};
+  const statement = s.kind === "posts_only"
+    ? `I understand ${c.name} is creating a post only and will not come to my business in person.`
+    : `I understand ${c.name} will come to my business in person for this visit.`;
+  const body = {
+    creatorId: s.creatorId,
+    kind: "paid",
+    cashRate: p.paidRate,
+    bookingKind: s.kind,
+    kindAck: { confirmed: true, statement },
+    includes: s.features || undefined,
+    deliverables: {
+      posts: s.posts, stories: s.stories, photos: s.photosOn ? s.photos : 0,
+      approveBeforePost: s.approve, runAsAd: s.runAd, bioLink: s.bioLink,
+      exclusivityDays: s.excl, customNote: s.note.trim() || undefined,
+    },
+    expiresInHours: 48,
+  };
+  if (s.kind === "posts_only") {
+    body.postingWindow = { notBefore: s.winFrom, byDate: s.winTo };
+  } else {
+    body.timingWindow = "day";
+    body.visitDate = s.visitDate;
+    if (s.visitTime) body.visitTime = s.visitTime;
+    body.postingTerms = { type: "standard" };
+  }
+  s.sending = true;
+  s.err = "";
+  renderBook464();
+  try {
+    const d = await api("POST", "/deals", body);
+    s.sentDeal = d.deal || {};
+    s.sending = false;
+    renderBook464();
+  } catch (e) {
+    s.sending = false;
+    s.err = e.message;
+    renderBook464();
+  }
+  return false;
+}
+function bookConfirm464Html(s) {
+  const deal = s.sentDeal || {};
+  const c = s.card;
+  const p = c.profile || {};
+  const name = c.name || "The creator";
+  const postsOnly = s.kind === "posts_only";
+  const sym = typeof currencySymbolForMarket === "function" ? currencySymbolForMarket(c.homeMarket || c.market) : "$";
+  const accepted = deal.status === "accepted";
+  const line = deliverablesLine464({ posts: s.posts, stories: s.stories, photos: s.photosOn ? s.photos : 0 });
+  const snap = deal.audienceSnapshot || null;
+  const audCity = (snap && snap.market) || state.audienceMarket464 || (state.user && state.user.market) || "your city";
+  const rows = postsOnly
+    ? `<div class="lrow"><span>Visit</span><strong>None — posts only</strong></div>
+       <div class="lrow"><span>Posts between</span><strong>${fmtDateOnly464(s.winFrom)} – ${fmtDateOnly464(s.winTo)}</strong></div>
+       <div class="lrow"><span>You get</span><strong>${esc(line || "")}</strong></div>
+       <div class="lrow"><span>Plan</span><strong>Covered · ${planSlotLine464().replace("Counts as", "counts as")}</strong></div>
+       ${snap && typeof snap.marketSharePct === "number" ? `<div class="lrow"><span>Audience at booking</span><strong>${snap.marketSharePct}% of the creator's audience is in ${esc(audCity)} · ${fmtFull(snap.localAudience || 0)} followers there</strong></div>` : ""}`
+    : `<div class="lrow"><span>Visit</span><strong>${fmtDateOnly464(s.visitDate)}${s.visitTime ? ` · ${esc(fmtTime464(s.visitTime))}` : ""}</strong></div>
+       <div class="lrow"><span>You get</span><strong>${esc(line || "")}</strong></div>
+       <div class="lrow"><span>Rate</span><strong>${sym}${fmtPrice(p.paidRate)} / visit</strong></div>
+       <div class="lrow"><span>Plan</span><strong>Covered by your plan · ${planSlotLine464().replace("Counts as", "counts as")}</strong></div>`;
+  return `<div class="bk464-overlay"><div class="bk464-scroll"><div class="bk464-sheet">
+    <div class="bk464-done">
+      <div class="bk464-done-t">${accepted ? "&#10003; Booked" : "&#10003; Offer sent"}</div>
+      <p class="bk464-done-s">${accepted ? `Booked. ${esc(name)} has the details.` : `${esc(name)} has it now. The booking is set the moment the creator accepts.`}</p>
+      <span class="kb464 ${postsOnly ? "kb464-posts" : "kb464-inperson"}">${postsOnly ? "POSTS ONLY" : "IN PERSON"}</span>
+      <div class="bk464-done-rows">${rows}</div>
+      <button type="button" class="bk464-send" onclick="return closeBook464()">Done</button>
+    </div>
+  </div></div></div>`;
+}
+function kindBadge464Html(kind) {
+  if (kind !== "posts_only" && kind !== "in_person") return "";
+  return `<span class="badge kb464 ${kind === "posts_only" ? "kb464-posts" : "kb464-inperson"}">${kind === "posts_only" ? "POSTS ONLY" : "IN PERSON"}</span>`;
+}
+function dealExtrasRows464Html(t, role) {
+  const d = (t && t.deliverables) || {};
+  const biz = role === "business";
+  const rows = [];
+  if (d.approveBeforePost) rows.push(`<div class="lrow"><span>Approve first</span><strong>${biz ? "The creator sends you the post first. You get 3 days to ask for one round of changes." : "You send the post to the business first. They get 3 days to ask for one round of changes."}</strong></div>`);
+  if (d.runAsAd) rows.push(`<div class="lrow"><span>Run as an ad</span><strong>${biz ? "The creator shares an ad code for a 30-day run. The ad runs from the creator's account." : "You share an ad code for a 30-day run. The ad runs from your account."}</strong></div>`);
+  if (d.bioLink) rows.push(`<div class="lrow"><span>Profile link</span><strong>${biz ? "A link to your business sits in the creator's profile for 24 hours after the post." : "Your profile carries a link to the business for 24 hours after the post."}</strong></div>`);
+  if (d.photos > 0) rows.push(`<div class="lrow"><span>Photos</span><strong>${biz ? `The creator sends you ${d.photos} photo file${d.photos === 1 ? "" : "s"} for your own pages.` : `You send ${d.photos} photo file${d.photos === 1 ? "" : "s"} for the business's own pages.`}</strong></div>`);
+  if (d.exclusivityDays > 0) rows.push(`<div class="lrow"><span>No competitors</span><strong>The creator won't post for a competing business for ${d.exclusivityDays} days.</strong></div>`);
+  return rows.join("");
+}
+function dealRows464Html(deal, role, t) {
+  const d = t.deliverables || {};
+  const postsOnly = deal.bookingKind === "posts_only";
+  const biz = role === "business";
+  const rows = [];
+  rows.push(`<div class="lrow"><span>${biz ? "They post" : "You post"}</span><strong>${esc(dealDeliverablesLine(d))}</strong></div>`);
+  if (postsOnly) {
+    const pt = t.postingTerms || {};
+    rows.push(`<div class="lrow"><span>Posting window</span><strong>${pt.notBefore && pt.byDate ? `${fmtDateOnly464(pt.notBefore)} – ${fmtDateOnly464(pt.byDate)}` : dealPostingLine(pt)}</strong></div>`);
+    if (t.includes) rows.push(`<div class="lrow"><span>${biz ? "They feature" : "You feature"}</span><strong>${esc(t.includes)}</strong></div>`);
+    rows.push(`<div class="lrow"><span>In person?</span><strong>No — posts only, no visit</strong></div>`);
+    if (biz) {
+      rows.push(`<div class="lrow"><span>Plan</span><strong>Covered by your plan · ${planSlotLine464().replace("Counts as", "counts as")}</strong></div>`);
+    } else {
+      rows.push(`<div class="lrow"><span>Money</span><strong>Covered by the business's plan. You keep 97% of your rate, paid within 48 hours after you complete the booking.</strong></div>`);
+    }
+    const snap = deal.audienceSnapshot;
+    if (snap && typeof snap.marketSharePct === "number") rows.push(`<div class="lrow"><span>Audience at booking</span><strong>${snap.marketSharePct}% of the creator's audience is in ${esc(snap.market || deal.market || "the city")} · ${fmtFull(snap.localAudience || 0)} followers there</strong></div>`);
+  } else {
+    rows.push(`<div class="lrow"><span>When</span><strong>${dealPostingLine(t.postingTerms)}</strong></div>`);
+    if (t.timingWindow) rows.push(`<div class="lrow"><span>Visit timing</span><strong>${esc(timingLabel137(t.timingWindow, t.visitDate))}${t.visitTime ? ` · ${esc(fmtTime464(t.visitTime))}` : ""}</strong></div>`);
+    if (t.includes) rows.push(`<div class="lrow"><span>Included</span><strong>${esc(t.includes)}</strong></div>`);
+    if (t.note) rows.push(`<div class="lrow"><span>Note</span><strong>${esc(t.note)}</strong></div>`);
+    rows.push(`<div class="lrow"><span>Rights</span><strong>One standard licence included: 90 days of repost + ad use. Fixed — never longer.</strong></div>`);
+    rows.push(`<div class="lrow"><span>Money</span><strong>${biz ? "Covered by your plan — this hire counts as 1 of your creators this month. No per-booking charge." : "Covered by the business's plan. You keep 97% of your rate, paid within 48 hours after you complete the booking."}</strong></div>`);
+  }
+  rows.push(dealExtrasRows464Html(t, role));
+  if (d.customNote) {
+    rows.push(`<div class="bk464-quoteblock"><div class="bk464-qb-label">${biz ? "In your words" : "In the business's words"}</div><p>&ldquo;${esc(d.customNote)}&rdquo;</p></div>`);
+    rows.push(`<p class="small muted" style="margin:6px 0 0">The standard terms always apply and a note can't change them: honest, disclosed posts, and the 90-day license included with every paid booking.</p>`);
+  }
+  return rows.join("");
 }
 
 // ---------- The Lineup (Build -154) ----------
@@ -33529,6 +33971,10 @@ function syncUniversityOptions(facet) {
 async function runDiscover() {
   await ensureDeckState();
   const el = document.getElementById("discover-results");
+  // Build -464: By audience mode is its own pool and its own
+  // endpoint — the two pools never mix, so the in-person search
+  // below never runs in audience mode.
+  if (findMode464() === "audience") { await runDiscoverAudience464(el); return; }
   const params = new URLSearchParams();
   const market = document.getElementById("f-market").value;
   const tier = document.getElementById("f-tier").value;
@@ -33537,6 +33983,10 @@ async function runDiscover() {
   const cats = state.discoverCats || [];
   const q = document.getElementById("f-q").value;
   if (market) params.set("market", market);
+  // Build -464: In person mode is the home-city pool only —
+  // creators who live in the searched city. (Find-only: every
+  // other /discover caller keeps the listed pool.)
+  params.set("homeOnly", "1");
   if (tier) params.set("tier", tier);
   if (cats.length) params.set("category", cats.join(","));
   if (q) params.set("q", q);
@@ -33581,7 +34031,11 @@ async function runDiscover() {
     }
     state.discover = data.creators;
     state.discoverReconciliation202 = data.reconciliation || null;
-    { const rc = state.discoverReconciliation202; const dc = document.getElementById("discover-count"); if (dc && rc) dc.textContent = `${rc.bookable} bookable here \u00b7 ${rc.approvedHome} approved call this market home \u00b7 ${Math.max(0, rc.approvedHome - rc.approvedComplete)} still finishing profiles (${rc.bookableAtHome != null ? rc.bookableAtHome : rc.approvedComplete} finished and bookable-ready at home${rc.listedFromElsewhere ? `, plus ${rc.listedFromElsewhere} listed from another market` : ""})`; }
+    // Build -464: the reconciliation line counts the whole
+    // listed pool; two-mode Find shows no creator counts, so
+    // it is not painted here (setDiscoverCount clears the line
+    // in this view — see the find-mode464 guard there).
+    { const rc = state.discoverReconciliation202; const dc = document.getElementById("discover-count"); if (dc && rc && !document.getElementById("find-mode464")) dc.textContent = `${rc.bookable} bookable here \u00b7 ${rc.approvedHome} approved call this market home \u00b7 ${Math.max(0, rc.approvedHome - rc.approvedComplete)} still finishing profiles (${rc.bookableAtHome != null ? rc.bookableAtHome : rc.approvedComplete} finished and bookable-ready at home${rc.listedFromElsewhere ? `, plus ${rc.listedFromElsewhere} listed from another market` : ""})`; }
     // Build -146 (the -145 remainder): the brief this list was
     // scored against rides a grid Book into the deal (and the
     // offer it becomes) as sourceBrief, the same normalization
@@ -33711,7 +34165,7 @@ function renderDiscoverResults() {
     }
     const sortSel = document.getElementById("f-sort");
     const localSort = !sortSel || !sortSel.value || sortSel.value === "local" || sortSel.value === "match";
-    el.innerHTML = `<div class="shelf-grid">${vis.map((c, i) => shelfTileHtml(c, { topMatch: i === 0 && localSort })).join("")}</div>` + shelfTrayHtml();
+    el.innerHTML = `<div class="shelf-grid">${vis.map((c, i) => shelfTileHtml(c, { topMatch: i === 0 && localSort, book464: "in_person" })).join("")}</div>` + shelfTrayHtml();
     syncDeckChrome("discover");
     return;
   }
@@ -33751,7 +34205,7 @@ function renderDiscoverResults() {
       cardHtml: (c) => discoverStackCard(c),
       goLabel: "Invite",
       passLabel: "Next",
-      onGo: (c) => { pileUnlater("discover", c.userId); startOffer(c.userId); },
+      onGo: (c) => { pileUnlater("discover", c.userId); openBook464(c.userId, "in_person"); },
       onPass: (c) => { pileLater("discover", c.userId); },
       onTap: (c) => { openCreatorProfile(c.userId); },
       onSave: (c) => { deckToggleFav(c); },
@@ -33775,12 +34229,12 @@ function renderDiscoverResults() {
 function discoverListHtml(list) {
   const bands = ["Same neighborhood", "Under 2 miles", "Under 5 miles"];
   if (!list.some((c) => c.distanceBand)) {
-    return `<div class="creator-grid vx-stagger">${list.map((c) => creatorCard(c, state.user)).join("")}</div>`;
+    return `<div class="creator-grid vx-stagger">${list.map((c) => creatorCard(c, state.user, { book464: "in_person" })).join("")}</div>`;
   }
   const groups = bands.map((b) => ({ band: b, items: list.filter((c) => c.distanceBand === b) })).filter((g) => g.items.length);
   const rest = list.filter((c) => !c.distanceBand);
-  return groups.map((g) => `<div class="band-group"><h3 class="band-h">${esc(g.band)}</h3><div class="creator-grid vx-stagger">${g.items.map((c) => creatorCard(c, state.user)).join("")}</div></div>`).join("")
-    + (rest.length ? `<div class="band-group"><h3 class="band-h">Everyone else in ${esc(marketTalkNameClient(state.user.market))}</h3><div class="creator-grid vx-stagger">${rest.map((c) => creatorCard(c, state.user)).join("")}</div></div>` : "");
+  return groups.map((g) => `<div class="band-group"><h3 class="band-h">${esc(g.band)}</h3><div class="creator-grid vx-stagger">${g.items.map((c) => creatorCard(c, state.user, { book464: "in_person" })).join("")}</div></div>`).join("")
+    + (rest.length ? `<div class="band-group"><h3 class="band-h">Everyone else in ${esc(marketTalkNameClient(state.user.market))}</h3><div class="creator-grid vx-stagger">${rest.map((c) => creatorCard(c, state.user, { book464: "in_person" })).join("")}</div></div>` : "");
 }
 function discoverStackCard(c) {
   const p = c.profile || {};
@@ -33812,7 +34266,7 @@ function discoverStackCard(c) {
       ${thumbs.length > 1 ? `<div class="deck2-thumbs">${thumbs.map((t) => `<img src="${esc(t)}" alt="" loading="lazy">`).join("")}</div>` : ""}
       ${c.bookedUp ? `<p class="small muted" style="margin:8px 0 0">Booked up this week. Invites still land, accepting reopens next week.</p>` : ""}
       ${c.standing === "paused" ? `<p class="small muted" style="margin:8px 0 0">Paused: a late post is outstanding, so this creator cannot take new offers yet.</p>` : ""}
-      <div class="u226-acts"><button type="button" class="btn u226-primary" onclick="event.stopPropagation(); startOffer('${c.userId}')">${J226("Book", "Reservar")} ${esc(first)}</button><button type="button" class="btn ghost u226-secondary" onclick="event.stopPropagation(); openCreatorProfile('${c.userId}')">${J226("See profile", "Ver perfil")}</button></div>
+      <div class="u226-acts"><button type="button" class="btn u226-primary" onclick="event.stopPropagation(); return bookFromDiscover464('${c.userId}')">${"Book a visit"}</button><button type="button" class="btn ghost u226-secondary" onclick="event.stopPropagation(); return openProfile464('${c.userId}','in_person')">${J226("See profile", "Ver perfil")}</button></div>
     </div>
   </div>`;
 }

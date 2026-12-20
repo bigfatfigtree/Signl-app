@@ -4842,6 +4842,26 @@ function deliverableStandard(kind) {
 // Clamp, never refuse: a missing or malformed deliverables
 // object reads as the kind's standard, and out-of-range values
 // land on the nearest sane one.
+// Build -464: the two-mode composer's extended deliverables
+// shape. An input carrying ANY of these fields validates into
+// the extended shape; every other input keeps the legacy shape
+// byte for byte, so existing bookings and composers are
+// untouched. stories is a count (the legacy story bool rides
+// along, derived, for older readers); photos is a count of
+// photo files for the business's own pages; the three flags
+// are the composer's extras; exclusivityDays is one of the
+// three offered spans; customNote is the business's own line,
+// trimmed and capped at 300 characters, frozen on the booking.
+const DELIVERABLES_464_FIELDS = ["stories", "photos", "approveBeforePost", "runAsAd", "bioLink", "exclusivityDays", "customNote"];
+function hasDeliverables464(input) {
+  return !!input && typeof input === "object" && !Array.isArray(input)
+    && DELIVERABLES_464_FIELDS.some((k) => input[k] !== undefined);
+}
+function clampCount464(v, lo, hi, dflt) {
+  const n = Math.floor(Number(v));
+  if (!Number.isFinite(n)) return dflt;
+  return Math.min(hi, Math.max(lo, n));
+}
 function validateDeliverables(input, kind) {
   const std = deliverableStandard(kind);
   if (!input || typeof input !== "object" || Array.isArray(input)) return { ...std };
@@ -4856,6 +4876,23 @@ function validateDeliverables(input, kind) {
   if (input.windowHours !== null && input.windowHours !== undefined && input.windowHours !== "none") {
     const w = Math.floor(Number(input.windowHours));
     if (Number.isFinite(w)) windowHours = Math.min(336, Math.max(12, w));
+  }
+  if (hasDeliverables464(input)) {
+    const stories = clampCount464(input.stories, 0, 5, story ? 1 : 0);
+    const exclN = Math.floor(Number(input.exclusivityDays));
+    const noteRaw = typeof input.customNote === "string" ? input.customNote.trim().slice(0, 300) : "";
+    return {
+      posts,
+      story: stories > 0,
+      stories,
+      photos: clampCount464(input.photos, 0, 10, 0),
+      approveBeforePost: input.approveBeforePost === true,
+      runAsAd: input.runAsAd === true,
+      bioLink: input.bioLink === true,
+      exclusivityDays: [0, 7, 30].includes(exclN) ? exclN : 0,
+      customNote: noteRaw || null,
+      windowHours,
+    };
   }
   return { posts, story, windowHours };
 }
@@ -4874,6 +4911,13 @@ function windowPhrase(hours) {
 // long-standing Standard Visit line byte for byte.
 function deliverableLineFor(deliverables, kind) {
   const d = validateDeliverables(deliverables, kind);
+  // Build -464: the extended shape renders its counts.
+  if (typeof d.stories === "number") {
+    const parts = [`${d.posts} post${d.posts === 1 ? "" : "s"}`];
+    if (d.stories > 0) parts.push(`${d.stories} stor${d.stories === 1 ? "y" : "ies"}`);
+    if (d.photos > 0) parts.push(`${d.photos} photo${d.photos === 1 ? "" : "s"} for the business's own pages`);
+    return parts.join(" + ") + ".";
+  }
   return `${d.posts} post${d.posts === 1 ? "" : "s"}${d.story ? " + 1 story that shares the post" : ""}.`;
 }
 // The post clock a booking runs on (Build -416): the deal's OWN
@@ -5235,11 +5279,62 @@ function normalizeDealTerms(input, ctx) {
     const vd = String((input && input.visitDate) || "").trim();
     if (!dateOnlyOk(vd)) return { error: "Pick the specific day for the visit, or choose a timing window instead." };
     terms.visitDate = vd;
+    // Build -464: the composer's arrival time rides the terms
+    // as a plain HH:MM string; absent everywhere else.
+    const vt = String((input && input.visitTime) || "").trim();
+    if (/^([01]\d|2[0-3]):[0-5]\d$/.test(vt)) terms.visitTime = vt;
   }
   if (terms.timingWindow === "thisweek") terms.windowMode = "thisweek";
   terms.deliverables = validateDeliverables(input.deliverables, kind === "mix" ? "coupon" : kind);
   if (!terms.title) terms.title = kind === "paid" ? "Paid visit" : kind === "comp" ? "Comped visit" : "Coupon deal";
   return { terms };
+}
+// ---------- Build -464: two-mode booking kinds (Jeff, 2026-12-20) ----------
+// The booking kind is picked once, at search — "in_person" (the
+// creator lives in the business's city and comes to them) or
+// "posts_only" (the creator's followers are in the city; the
+// creator lives elsewhere and never comes in). The kind is
+// frozen onto the deal at send and read off the record by every
+// later surface. It never lives in the negotiable terms, so a
+// counter can move money and counts but can never move the kind.
+const BOOKING_KINDS_464 = ["in_person", "posts_only"];
+function bookingKind464(input) {
+  const k = input && input.bookingKind;
+  return BOOKING_KINDS_464.includes(k) ? k : null;
+}
+// The confirmation statement the composer prints for a kind,
+// word for word (the creator's NAME, never a pronoun).
+function kindStatement464(kind, creatorName) {
+  const name = String(creatorName || "The creator");
+  return kind === "posts_only"
+    ? `I understand ${name} is creating a post only and will not come to my business in person.`
+    : `I understand ${name} will come to my business in person for this visit.`;
+}
+// The tick that rode in with a two-mode send, validated: the
+// statement must be exactly the one the composer showed for
+// this kind and this creator. Returns the frozen ack or null.
+function kindAck464(input, kind, creatorName) {
+  const ack = input && input.kindAck;
+  if (!ack || ack.confirmed !== true || typeof ack.statement !== "string") return null;
+  const statement = ack.statement.trim().slice(0, 220);
+  if (statement !== kindStatement464(kind, creatorName)) return null;
+  return { statement, confirmed: true };
+}
+// Posts-only terms carry NO visit fields — not hidden, absent:
+// no visit date, no timing window. The posting window is the
+// only clock a posts-only booking runs on.
+function scrubTermsPostsOnly464(terms, input) {
+  terms.timingWindow = null;
+  terms.visitDate = null;
+  terms.visitTime = null;
+  const pw = (input && input.postingWindow) || {};
+  const today = new Date().toISOString().slice(0, 10);
+  const plus7 = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  const notBefore = dateOnlyOk(String(pw.notBefore || "")) ? String(pw.notBefore) : today;
+  let byDate = dateOnlyOk(String(pw.byDate || "")) ? String(pw.byDate) : plus7;
+  if (byDate < notBefore) byDate = notBefore;
+  terms.postingTerms = { type: "window", notBefore, byDate, note: "" };
+  return terms;
 }
 function dealCurrentProposal(deal) {
   return deal && Array.isArray(deal.history) && deal.history.length ? deal.history[deal.history.length - 1] : null;
@@ -5353,6 +5448,7 @@ async function materializeDeal(deal) {
     windowMode: t.windowMode,
     timingWindow: t.timingWindow || null,
     visitDate: t.visitDate || null,
+    visitTime: t.visitTime || null,
     spots: 1,
     status: "open",
     createdAt: ts, updatedAt: ts, publishedAt: ts, nudgeSentAt: null,
@@ -5360,9 +5456,16 @@ async function materializeDeal(deal) {
     ...(t.coupon ? { coupon: t.coupon } : {}),
     ...(t.postingTerms ? { postingTerms: t.postingTerms, postingTermsLine: postingTermsLine(t.postingTerms) } : {}),
     ...(deal.sourceBrief ? { sourceBrief: deal.sourceBrief } : {}),
+    // Build -464: the frozen kind rides deal -> offer -> booking.
+    ...(deal.bookingKind ? { bookingKind: deal.bookingKind, planCovered: true, kindAck: deal.kindAck || null, audienceSnapshot: deal.audienceSnapshot || null } : {}),
     dealId: deal.id,
     assetPacketAttached: t.kind === "paid",
   };
+  // Build -464: a posts-only offer has no visit window; its
+  // window is the posting window, in plain words.
+  if (deal.bookingKind === "posts_only" && t.postingTerms && t.postingTerms.type === "window") {
+    offer.visitWindow = `Posts between ${fmtDateOnly(t.postingTerms.notBefore)} and ${fmtDateOnly(t.postingTerms.byDate)}`;
+  }
   offer.brief = normalizeBriefInput(null, kindOf(offer), briefSeedFromFields(offer));
   await store.set(`offer:${offer.id}`, offer);
   // Build -148: a deal accepted from a prompt brief closes the
@@ -5396,15 +5499,26 @@ async function notifyDealParties(deal, kind, extra = {}) {
   const cur = dealCurrentProposal(deal);
   const payload = { offerTitle: deal.title || "a deal", businessName: deal.businessName, amountText: cur ? `$${fmtPriceS(cur.amount)}` : "", expiresText: cur && cur.expiresAt ? `by ${milestoneDeadlineText(cur.expiresAt)}` : "in 48 hours", creatorName: deal.creatorName || "The creator", ...extra };
   if (kind === "new") {
-    await notifyUser(deal.creatorId, "deal_received", `${deal.businessName} sent you a deal: "${deal.title}" at $${fmtPriceS(cur ? cur.amount : 0)}. Accept it, counter it once, or decline with a tap — no messages needed. It expires ${payload.expiresText}.`, { dealId: deal.id });
+    // Build -464: a posts-only deal says so up front — no visit
+    // language anywhere in the creator's notification.
+    if (deal.bookingKind === "posts_only") {
+      await notifyUser(deal.creatorId, "deal_received", `${deal.businessName} sent you a posts-only booking: "${deal.title}" at $${fmtPriceS(cur ? cur.amount : 0)}. Posts only — no visit, you post from home. Accept it, counter it once, or decline with a tap — no messages needed. It expires ${payload.expiresText}.`, { dealId: deal.id });
+    } else {
+      await notifyUser(deal.creatorId, "deal_received", `${deal.businessName} sent you a deal: "${deal.title}" at $${fmtPriceS(cur ? cur.amount : 0)}. Accept it, counter it once, or decline with a tap — no messages needed. It expires ${payload.expiresText}.`, { dealId: deal.id });
+    }
     try { await notifyLib.notifyById(deal.creatorId, "creator_deal_new", payload); } catch (e) { /* rail best-effort */ }
   } else if (kind === "countered") {
     const toCreator = deal.turn === "creator";
     await notifyUser(toCreator ? deal.creatorId : deal.businessId, "deal_countered", `"${deal.title}" was countered at $${fmtPriceS(cur ? cur.amount : 0)}. ${midpointLineFor(deal)} It expires ${payload.expiresText}.`, { dealId: deal.id });
     try { await notifyLib.notifyById(toCreator ? deal.creatorId : deal.businessId, toCreator ? "creator_deal_countered" : "business_deal_countered", payload); } catch (e) { /* rail best-effort */ }
   } else if (kind === "accepted") {
-    await notifyUser(deal.creatorId, "deal_accepted", `Your deal with ${deal.businessName} is booked: "${deal.title}". Your visit code is in My Visits.`, { dealId: deal.id, bookingId: deal.bookingId });
-    await notifyUser(deal.businessId, "deal_accepted", `${deal.creatorName || "The creator"} accepted your deal: "${deal.title}". The visit is booked at the agreed terms.`, { dealId: deal.id, bookingId: deal.bookingId });
+    if (deal.bookingKind === "posts_only") {
+      await notifyUser(deal.creatorId, "deal_accepted", `Your posts-only booking with ${deal.businessName} is set: "${deal.title}". Posts only — no visit. The posting window is on the booking.`, { dealId: deal.id, bookingId: deal.bookingId });
+      await notifyUser(deal.businessId, "deal_accepted", `${deal.creatorName || "The creator"} accepted your posts-only booking: "${deal.title}". Posts only — no visit.`, { dealId: deal.id, bookingId: deal.bookingId });
+    } else {
+      await notifyUser(deal.creatorId, "deal_accepted", `Your deal with ${deal.businessName} is booked: "${deal.title}". Your visit code is in My Visits.`, { dealId: deal.id, bookingId: deal.bookingId });
+      await notifyUser(deal.businessId, "deal_accepted", `${deal.creatorName || "The creator"} accepted your deal: "${deal.title}". The visit is booked at the agreed terms.`, { dealId: deal.id, bookingId: deal.bookingId });
+    }
     try { await notifyLib.notifyById(deal.creatorId, "creator_deal_resolved", { ...payload, text: `Your deal "${deal.title}" with ${deal.businessName} is booked at the agreed terms.` }); } catch (e) { /* best-effort */ }
     try { await notifyLib.notifyById(deal.businessId, "business_deal_resolved", { ...payload, text: `Your deal "${deal.title}" was accepted and booked at the agreed terms.` }); } catch (e) { /* best-effort */ }
   } else if (kind === "declined") {
@@ -7166,6 +7280,12 @@ function buildReceiptRecord(booking, snapshot, post, atIso, extras) {
     category: booking.category || null,
     title: booking.title || null,
     kind,
+    // Build -464: the frozen booking kind rides the receipt, so
+    // the receipt prints POSTS ONLY / "Visit: None — posts only"
+    // off the record, and planCovered marks the hire as a plan
+    // slot rather than a per-booking charge.
+    bookingKind: booking.bookingKind || "in_person",
+    planCovered: booking.planCovered === true,
     amountPaid,
     creatorNet: kind === "paid" && booking.paidLane ? booking.paidLane.creatorNet : null,
     compValue,
@@ -10002,7 +10122,11 @@ function planAllowanceFor(bookings, plan, nowMs) {
   const counts = new Map();
   let earliest = null;
   for (const b of bookings || []) {
-    if (!b || b.kind === "paid") continue;
+    // Build -464: a plan-covered two-mode hire is a paid
+    // booking that DOES count against the monthly allotment
+    // (Jeff's ruling, 2026-12-20: every hire counts, both
+    // kinds). Legacy paid bookings keep the long-standing skip.
+    if (!b || (b.kind === "paid" && b.planCovered !== true)) continue;
     // Visit Guarantee (Build -266): a visit an admin replaced
     // after a dispute case does not count against the month.
     if (b.visitReplaced) continue;
@@ -16771,6 +16895,7 @@ async function createBookingForOffer({ offer, creator, via, applicationId = null
     timingWindow: offer.timingWindow || null,
     redeemBy,
     visitDate: offer.timingWindow === "day" && offer.visitDate ? offer.visitDate : "",
+    visitTime: offer.timingWindow === "day" && offer.visitTime ? offer.visitTime : "",
     code,
     codeStatus: "issued",
     status: "booked",
@@ -16816,7 +16941,10 @@ async function createBookingForOffer({ offer, creator, via, applicationId = null
     // booking's market, snapshotted at booking time. The receipt
     // this booking eventually issues reads THIS, never the live
     // record, so later audience changes never rewrite history.
-    audienceSnapshot: audienceSnapshotFor(creator, offer.market, ts),
+    // Build -464: the snapshot frozen at send (on the offer)
+    // wins; every other lane snapshots at booking as always.
+    audienceSnapshot: offer.audienceSnapshot || audienceSnapshotFor(creator, offer.market, ts),
+    ...(offer.bookingKind ? { bookingKind: offer.bookingKind, planCovered: true, kindAck: offer.kindAck || null } : {}),
   };
   booking.resolvedPlatformName = resolvePlatform226(booking, creator, null).name;
   // Free first campaign (Jeff, 2026-11-23): a booking made from
@@ -16945,10 +17073,16 @@ async function createBookingForOffer({ offer, creator, via, applicationId = null
     // (visible to the business and in Admin), never silent; the
     // paid offer itself was card-gated at posting.
     const bizUser = await store.get(`user:${offer.businessId}`);
-    const offerFunds = await attachPaidFunds(booking, bizUser);
-    if (offerFunds) {
-      booking.updatedAt = nowIso();
-      await store.set(`booking:${booking.id}`, booking);
+    // Build -464: a plan-covered hire never charges the card —
+    // the plan covers it and the hire counts against the
+    // monthly allotment instead. The paidLane record above
+    // still carries the creator's pay accounting.
+    if (!booking.planCovered) {
+      const offerFunds = await attachPaidFunds(booking, bizUser);
+      if (offerFunds) {
+        booking.updatedAt = nowIso();
+        await store.set(`booking:${booking.id}`, booking);
+      }
     }
     await promptCreatorPayoutSetup(booking, creator);
   }
@@ -17573,6 +17707,11 @@ async function discoverCards(query, viewer, opts) {
   // listing floor. An unresolvable market name matches nobody,
   // exactly as before.
   if (market) creators = creators.filter((u) => !!marketName && isListedInMarket(u, marketName));
+  // Build -464: Find's In person mode asks for the home pool
+  // only (homeOnly=1) — creators whose home market IS this
+  // market. Every other /discover caller leaves the flag off
+  // and keeps the listed pool exactly as before.
+  if (query.homeOnly === "1" && marketName) creators = creators.filter((u) => canonicalMarketName(u.market) === marketName);
   // Campus facet (university layers U1, Jeff, 2026-10-28): the
   // universities a business can filter this market by — the
   // canonical schools of roster, profile-complete CURRENT students
@@ -51951,6 +52090,44 @@ async function route(event) {
     });
   }
 
+  // Build -464: by-audience discovery — the posts-only pool.
+  // Creators who do NOT live in the market but carry a listed
+  // audience share there (at or above the listing floor, switch
+  // on). The pools never mix: a home-market creator can never
+  // appear here, and the in-person search never returns this
+  // pool. Cards are the standard public cards plus the audience
+  // facts the results screen prints (share, followers in the
+  // city, home market, source label).
+  if (method === "GET" && seg[0] === "discover" && seg[1] === "audience") {
+    if (!user || user.role !== "business") return err(403, "Businesses only");
+    const marketRaw464 = query.market || user.market || "";
+    const marketName464 = ((marketForCityQuery(marketRaw464) || {}).name) || canonicalMarketName(marketRaw464) || null;
+    if (!marketName464) return json(200, { creators: [], market: null });
+    const users464 = await allUsers();
+    let pool464 = users464.filter((u) => isRosterCreator(u) && profileCompleteOf(u) && standingState(u) !== "banned");
+    const selfFam464 = await selfFamilyIds(user, users464, ctx.user);
+    if (selfFam464.size) pool464 = pool464.filter((u) => !selfFam464.has(u.id));
+    pool464 = pool464.filter((u) => {
+      const home = canonicalMarketName(u.market);
+      if (!home || home === marketName464) return false;
+      return isListedInMarket(u, marketName464);
+    });
+    const revealed464 = businessRevealedCreatorIds(await allBookings(), user.id);
+    const cards464 = [];
+    for (const u of pool464) {
+      const card = await publicCreator(u, user, null, marketName464, { revealedIds: revealed464 });
+      const share464 = audienceShareInMarket(u, marketName464);
+      const total464 = typeof card.totalAudience === "number" ? card.totalAudience : 0;
+      card.audienceSharePct = share464;
+      card.followersInMarket = share464 !== null ? Math.round((total464 * share464) / 100) : null;
+      card.homeMarket = canonicalMarketName(u.market) || u.market || null;
+      card.audienceSource = verifiedInMarket(u, marketName464) ? `${verificationSourceLabel(u)}-verified` : ((u.creator && u.creator.localAudienceSource) || "Self-reported");
+      card.bookingKind = "posts_only";
+      cards464.push(card);
+    }
+    cards464.sort((a, b) => (b.followersInMarket || 0) - (a.followersInMarket || 0));
+    return json(200, { creators: cards464, market: marketName464 });
+  }
   if (method === "GET" && seg[0] === "discover") {
     // Build -342: opening the matched creators surface stamps the
     // business's onboarding record, once, so the Getting Started
@@ -53508,7 +53685,48 @@ async function route(event) {
         if (checked.error) return err(400, checked.error);
         terms = checked.terms;
       }
-      if ((terms.kind === "paid" || terms.kind === "mix") && connect.connectConfigured() && !businessCardOnFile(user)) {
+      // Build -464: two-mode sends. The kind rode in from the
+      // search mode and is enforced here, at send: posts-only
+      // only for a city on the creator's audience list (never
+      // the creator's home city — that books in person), and
+      // in-person only in the creator's home city. The
+      // confirmation tick must carry the exact statement the
+      // composer showed for this kind and this creator. A
+      // rebook of a two-mode deal inherits the original kind
+      // and its recorded ack.
+      let kind464 = bookingKind464(b);
+      let ack464 = null;
+      if (rebookOf && rebookOf.bookingKind) {
+        kind464 = rebookOf.bookingKind;
+        ack464 = rebookOf.kindAck || null;
+      }
+      if (kind464) {
+        if (terms.kind !== "paid") return err(400, "A two-mode booking is a paid booking covered by your plan.");
+        const home464 = canonicalMarketName(creator.market);
+        const bizMarket464 = canonicalMarketName(user.market);
+        if (kind464 === "posts_only") {
+          if (home464 && bizMarket464 && home464 === bizMarket464) return err(400, "That creator lives in your city — book them in person instead.");
+          const share464 = audienceShareInMarket(creator, user.market);
+          if (share464 === null || share464 < MULTI_MARKET_MIN_PCT) return err(400, "That creator does not carry your city in their audience list, so a posts-only booking cannot be sent.");
+          if (!(creator.creator && typeof creator.creator.paidRate === "number" && creator.creator.paidRate > 0)) return err(400, "That creator has not set a paid rate yet, so there is nothing to book yet.");
+          // The rate is the creator's listed rate, pinned here —
+          // never whatever the client sent.
+          terms.cashRate = creator.creator.paidRate;
+          scrubTermsPostsOnly464(terms, b);
+          if (terms.title === "Paid visit") terms.title = "Post booking";
+        } else if (!home464 || !bizMarket464 || home464 !== bizMarket464) {
+          return err(400, "An in-person booking needs a creator who lives in your city.");
+        }
+        if (!rebookOf) {
+          ack464 = kindAck464(b, kind464, creator.name);
+          if (!ack464) return err(400, "Tick the confirmation line so both sides know exactly what is being booked.");
+          ack464 = { ...ack464, at: nowIso() };
+        }
+      }
+      // Build -464: a plan-covered hire skips the card-on-file
+      // gate — the plan covers it; the hire counts against the
+      // monthly allotment instead of charging the card.
+      if (!kind464 && (terms.kind === "paid" || terms.kind === "mix") && connect.connectConfigured() && !businessCardOnFile(user)) {
         return err(400, "Add a card before sending a paid deal. When the creator accepts, the booking charges your card on file and Magpie holds the money, and the creator is paid within 48 hours after they complete the booking. Add your card in the Plan tab, under Your plan.");
       }
       const hours = b.expiresInHours === 24 ? 24 : 48;
@@ -53538,8 +53756,17 @@ async function route(event) {
       };
       deal.creatorRateText = deal.creatorRate !== null ? `$${fmtPriceS(deal.creatorRate)}` : null;
       if (sourceBrief) deal.sourceBrief = sourceBrief;
+      // Build -464: the kind, the plan cover, the frozen
+      // confirmation and the audience snapshot freeze onto the
+      // deal at send; every later surface reads them here.
+      if (kind464) {
+        deal.bookingKind = kind464;
+        deal.planCovered = true;
+        deal.kindAck = ack464;
+        deal.audienceSnapshot = audienceSnapshotFor(creator, user.market, ts);
+      }
       await store.set(`vdeal:${deal.id}`, deal);
-      await logEvent({ type: "deal_created", actorId: user.id, actorRole: "business", subjectId: deal.id, market: deal.market, data: { creatorId: creator.id, kind: terms.kind, amount, rebook: !!rebookOf, ...(sourceBrief ? { sourceBrief } : {}) } });
+      await logEvent({ type: "deal_created", actorId: user.id, actorRole: "business", subjectId: deal.id, market: deal.market, data: { creatorId: creator.id, kind: terms.kind, amount, rebook: !!rebookOf, ...(kind464 ? { bookingKind: kind464 } : {}), ...(sourceBrief ? { sourceBrief } : {}) } });
       // Standing terms resolve qualifying deals instantly, with
       // no conversation at all (the eBay pattern).
       const standing = await evaluateStandingTerms(deal, creator, user.id);
@@ -53624,6 +53851,36 @@ async function route(event) {
           const creator = await store.get(`user:${deal.creatorId}`);
           const checked = normalizeDealTerms({ ...dealCurrentProposal(deal).terms, ...(b.terms || {}), kind: deal.kind }, { market: deal.market, creatorTier: normalizeTierBand(creator && creator.creator ? creator.creator.tierBand : "") });
           if (checked.error) return err(400, checked.error);
+          // Build -464: a counter on a two-mode deal can move
+          // counts and money, never the kind. The counter form
+          // speaks the legacy deliverables shape, so the frozen
+          // extras ride over from the current proposal (the
+          // story toggle still maps onto the stories count);
+          // posts-only counters are re-scrubbed of every visit
+          // field and keep the posting window and listed rate.
+          if (deal.bookingKind) {
+            const prevTerms464 = dealCurrentProposal(deal).terms || {};
+            const prevD464 = prevTerms464.deliverables || {};
+            const newD464 = checked.terms.deliverables || {};
+            if (hasDeliverables464(prevD464) && !hasDeliverables464(newD464)) {
+              checked.terms = { ...checked.terms, deliverables: validateDeliverables({
+                posts: newD464.posts,
+                stories: typeof prevD464.stories === "number" ? (newD464.story ? prevD464.stories : 0) : undefined,
+                photos: prevD464.photos,
+                approveBeforePost: prevD464.approveBeforePost,
+                runAsAd: prevD464.runAsAd,
+                bioLink: prevD464.bioLink,
+                exclusivityDays: prevD464.exclusivityDays,
+                customNote: prevD464.customNote || undefined,
+                windowHours: newD464.windowHours,
+              }, "paid") };
+            }
+            if (deal.bookingKind === "posts_only") {
+              if (typeof deal.creatorRate === "number" && deal.creatorRate > 0) checked.terms.cashRate = deal.creatorRate;
+              const prevPw464 = prevTerms464.postingTerms || {};
+              scrubTermsPostsOnly464(checked.terms, { postingWindow: prevPw464.type === "window" ? { notBefore: prevPw464.notBefore, byDate: prevPw464.byDate } : {} });
+            }
+          }
           const hours = b.expiresInHours === 24 ? 24 : 48;
           const ts = nowIso();
           deal.counters = deal.counters || { business: 0, creator: 0 };
@@ -57917,4 +58174,4 @@ async function route(event) {
 
 // The email builders are exported alongside the router so the verify
 // suites can assert on the exact copy a creator receives.
-module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, maybeRefileNewMarkets425, maybeRefileNewMarkets430, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, ensureReceiptForBooking, buildReceiptRecord, audienceSnapshotFor, receiptTotalsFor, receiptTrustLines, AD_REACH_BENCHMARK_CPM_LOCAL, RECEIPT_HONESTY_LINE, RECEIPT_BENCHMARK_BASIS, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest395: { pageSignupWelcomeEmail395 }, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __buildersForTest380: { mgrHandoffEmail380, managerApplicationRejectionEmail380, createManagerAccount380 }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, formatRateFor427, formatCompFor427, formatCell427, sanitizeFormatRates427, publicFormatRates427, rateFrom427, formatCompBlock427, formatsImpliedBy427, FORMAT_RATE_PLATFORMS_427, FORMAT_RATE_FORMATS_427, rateCardFor, __bizappForTest402: { convertBizappToBusinessAccount402, runBizappConversion402, bizappLooksTest402 }, __test420: { classifyTestSignup420, stampTestExcluded420, TEST_SIGNUP_DOMAINS_420, TEST_SIGNUP_PATTERNS_420 }, __bizappForTest409: { approveBizappSend409, approvalEmailPlan284 }, claimsSignups294, etDayBounds294, etDateStr294, __notifForTest383: { notifyMarketPartners383, partnerMarkets383, enrichNoteActors383, partnerSignupNote383, notifyCreatorManager383 }, __test456: { lineFor, lineForIndexed456, buildReferralIndex456 } };
+module.exports = { route, runLocalListRefresh304, buildLocalListPayload304, runSuggestionBoardRefresh211, runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249, runLearnSync202, maybeRefileCharlottesville207, maybeRefileNewMarkets265, maybeRefileNewMarkets268, maybeRefileNewMarkets270, maybeRefileNewMarkets271, maybeRefileNewMarkets282, maybeRefileNewMarkets425, maybeRefileNewMarkets430, passwordResetEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, emailChangeDoneEmail, recruiterWelcomeEmail, partnerWelcomeEmail, teamWelcomeEmail, approvalEmail, rejectionEmail, REJECTION_REASONS, signupConfirmationEmail, claimConfirmationEmail, profileCompletionReminderEmail, recruiterKitEmail, strikePauseEmail, createMomentum, runComplianceSweep, roasFor, ensureReceiptForBooking, buildReceiptRecord, audienceSnapshotFor, receiptTotalsFor, receiptTrustLines, AD_REACH_BENCHMARK_CPM_LOCAL, RECEIPT_HONESTY_LINE, RECEIPT_BENCHMARK_BASIS, performanceSummary, enrichRoasEstimateInputs, normalizeBriefInput, briefForOffer, validateAssetPacket, assetPacketView, postSeries, complianceReminderEmail, postPerformanceEmail, postPerformanceUpdateEmail, runOfferSweep, runCampaignSweep, runProfileCompletionReminderSweep, runWinbackSweep, winBackEmail, runProfileBackfill, runPublicPageBackfill, profileCompleteOf, profileCompletionFor, completionGaps221, launchNudgeBody221, runLaunchNudges221, gapListText221, PRIMARY_PLATFORMS, normalizePrimaryPlatform, normalizeHandle, runHandleRepair151, runCategoryFold366, nameLooksLikeUrlJunk, cityLooksLikeLanguage218, discoverReconciliation218, displayBusinessName, plausibleBizName, primaryPlatformOf, primaryPlatformLabel, primaryPlatformUrl, primaryProfileOf, normalizeAudienceStack, normalizeAudienceAccounts, audienceAccountsOf, sanitizeCustomPlatformLabel, customPlatformKey, isCustomPlatformKey, parseHumanCount, audienceCorrectionPlan, audienceStackOf, audienceTotalOf, audienceView, campaignEmail, crossoverEmail, campaignEmailFor, businessWaveEmail, businessSignupLink, DEFAULT_CAMPAIGN_ID, CROSSOVER_CAMPAIGN_ID, BUSINESS_CAMPAIGN_ID, HELLO_CAMPAIGN_ID, CAMPAIGN_MAILBOXES, campaignFromMailbox, campaignStoredMailbox, CAMPAIGN_RETIRED_MAILBOXES, teamMailDailyCap, STANDARD_VISIT, visitRightsForVisit, adUseWindowEnd, LICENSE_WINDOW_DAYS, RECRUITER_KIT_FLAG_KEY, COMP_GUIDANCE, offerTimeline, dignityBlock, offerStrength, CREATOR_FREE_LINE, PAID_BRIEF_GUIDANCE, PAID_BRIEF_MAX, VISIT_GUARANTEE_LINE, STRIKE_LIMIT, STRIKE_PROBATION_COUNT, PREVIEW_STAFF_DEMO, coversOf, coversText, noShowStrikesOf, strikeStatusLine, REFERRAL_MILESTONES, ELITE_RULE, UNIVERSITY_OPTIONS, normalizeUniversity, universityOfRecord, sameUniversity, campusBadgeText, UNIVERSITY_STATUSES, UNIVERSITY_STATUS_LABELS, normalizeUniversityStatus, universityStatusOfRecord, universityStatusLabel, campusBadgeFor, universityKey, resolveUniversity, collegesData, cleanProfession, cleanFarmAreas, creatorIsRealtor, validateReferralProgram, referralProgramOf, referralProgramView, musicOpenView, studentOpenView, PLATFORM_PEER_ID, platformThreadId, platformMessageEmail, MESSAGE_TEMPLATES, maybeBackfillMsgCampaigns163, MSG_CAMPAIGN_BACKFILLS_163, peerDisplayName163, runFinishEngineSweep, maybeFireFinishMoment, handleFinishEngineReply, finishEngineConfig, recordRosterDrop, runRosterDigestSweep, setupChecklistFor, regularsFor, licencesExpiringFor, runLicenceExpirySweep, monthlyReceiptExportFor, monthlyReceiptCsv, normalizeStandingAvailability, standingAvailabilitySummary, standingAvailabilityView, normalizeCoupon, couponOf, couponFaceValue, couponSummary, validateDeliverables, deliverablesOf, deliverableLineFor, deliverableStandard, postWindowHours, DELIVERABLE_STANDARDS, normalizePostingTerms, postingTermsOf, postingTermsLine, postingDeadlineFor, isPaidBooking, isCompedLane, silentStrikesOf, silentStrikeStatusLine, lateStreakPaused, lateStreakPauseMessage, consumedCompReason, silentRemovalReason, silentRemovalEmail, consumedCompEmail, lateStreakPauseEmail, LATE_STREAK_LIMIT, LATE_STREAK_PAUSE_DAYS, SILENT_STRIKE_LIMIT, couponRuleError, negotiationOf, negotiationPublicView, normalizeNegotiation, alertPrefsOf, alertMatchesOffer, normalizeAlertPrefs, proofKitState, audienceCodeState, audienceCodeLine, codeSafetyOf, dealView, normalizeDealTerms, dealAmountOf, couponSpendView, countedCodeSpend, foundingPriceIds, fanoutOpenOffer, visitTimeline, storyStateOf, eraseAccount, softDeleteAccount, restoreAccount219c, isAccountDeleted, accountDeletionEmail, termsFor226, postReportFor226, postNudgeFor226, postNudgesFor226, performanceReportWindow226, normalizeChips226, engagementFor226, largestLocalPlatform226, normalizePlatformId226, cancelBooking226, bookingLane226, runPostFollowupSweep226, businessReviews, fireReviewPrompt378, fireReviewReminders378, reviewPromptLink378, reviewPromptCopy378, reviewOverdue226, businessDaysBetween226, creatorMessagedBeforeExpiry226, channelsFor226, channelsForBusiness226, socialUrl373, showcaseView226, normalizeShowcase226, businessPhotoCountOf, businessPhotoUrlsFor, businessCard226, savedOfferCard226, savedSets226, matchInputs226, matchView226, defaultMatch226, BLUE_CHECK_POINTS, BLUE_CHECK_BAND50_POINTS, blueCheckFromPoints, blueCheckFastestStep245, maybeBlueCheckMoments245, __buildersForTest395: { pageSignupWelcomeEmail395 }, __buildersForTest239: { businessApplicationConfirmationEmail, businessWelcomeActiveEmail, businessApprovalEmail, businessRejectionEmail }, __buildersForTest380: { mgrHandoffEmail380, managerApplicationRejectionEmail380, createManagerAccount380 }, __checkedForTest339: { checkedNeighborSet, computeCheckedNeighborSet, invalidateCheckedSets }, __onboardingForTest342: { onboardingStepsFor, onboardingFor, onboardingRecordFor, stampOnboarding }, creatorWelcomeFollowupEmail, businessWelcomeFollowupEmail, runWelcomeFollowupSweep, formatRateFor427, formatCompFor427, formatCell427, sanitizeFormatRates427, publicFormatRates427, rateFrom427, formatCompBlock427, formatsImpliedBy427, FORMAT_RATE_PLATFORMS_427, FORMAT_RATE_FORMATS_427, rateCardFor, __bizappForTest402: { convertBizappToBusinessAccount402, runBizappConversion402, bizappLooksTest402 }, __test420: { classifyTestSignup420, stampTestExcluded420, TEST_SIGNUP_DOMAINS_420, TEST_SIGNUP_PATTERNS_420 }, __bizappForTest409: { approveBizappSend409, approvalEmailPlan284 }, claimsSignups294, etDayBounds294, etDateStr294, __notifForTest383: { notifyMarketPartners383, partnerMarkets383, enrichNoteActors383, partnerSignupNote383, notifyCreatorManager383 }, __test456: { lineFor, lineForIndexed456, buildReferralIndex456 }, __twoMode464: { bookingKind464, kindStatement464, kindAck464, scrubTermsPostsOnly464, hasDeliverables464, planAllowanceFor } };
