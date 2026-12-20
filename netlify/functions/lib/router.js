@@ -38282,7 +38282,21 @@ async function connectionsBoard138() {
   push("smtp_default", "Email — hello@magpielocal.com", "Sends account and lifecycle email from the main Magpie mailbox.",
     liveOrStale(() => (senderProfile("default").available ? "Sending" : "Not sending — its mailbox credentials are not set")), "live");
   push("smtp_creators", "Email — creators@signlteam.com", "The founding-outreach mailbox on the signlteam domain.",
-    liveOrStale(() => (senderProfileAvailable("creators@signlteam.com") ? "Sending" : "Down — its last checks failed; sends from it are paused")), "live");
+    // Build -462: this row called senderProfileAvailable(), a
+    // helper lib/email.js exports but this module never imported
+    // — every read threw, liveOrStale swallowed it, and the row
+    // permanently read "Could not check just now" (platform
+    // health, 2026-12-20). It also passed the mailbox ADDRESS
+    // where senderProfile takes a profile KEY. The truthful
+    // state comes from the same facts the campaign machinery
+    // runs on: the profile is on the retired list
+    // (CAMPAIGN_RETIRED_MAILBOXES — its SMTP login is dead), so
+    // it sends nothing and campaigns that named it resolve to
+    // hello@; if the retirement is ever lifted, the row falls
+    // back to the live profile-availability read.
+    liveOrStale(() => (Object.prototype.hasOwnProperty.call(CAMPAIGN_RETIRED_MAILBOXES, "creators")
+      ? "Retired — its SMTP login is dead, so it sends nothing; campaigns that named it now send from hello@magpielocal.com"
+      : (senderProfile("creators") && senderProfile("creators").available ? "Sending" : "Not sending — its mailbox credentials are not set"))), "live");
   push("twilio", "Texts — Twilio", "Sends the notification rail's text messages.",
     liveOrStale(() => (ps.sms !== "sandbox" ? "Live" : "Sandbox — texts are recorded in the outbox, not sent")), "live");
   push("twilio_a2p", "Texts — A2P registration", "The carrier registration that lets Magpie text US numbers.",

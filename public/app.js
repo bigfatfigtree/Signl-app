@@ -43713,9 +43713,32 @@ async function loadAdminOverview244() {
     }
     astOverviewRetries244 = 0;
     host.innerHTML = adminOverviewHtml244(d);
+    astOverviewPaintCheck462(host);
   } catch (err) {
     host.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
   }
+}
+// Build -462: paint-time proof for the Overview bands. The
+// renderer (astFull + astDataCell) already turns every value
+// into a non-empty string, and both guards refuse partial
+// payloads — yet the daily health walk kept reporting single
+// tiles painted label-only. Whatever paints an empty stat
+// cell from here is caught on the spot: one automatic refetch
+// and repaint, and if a cell is STILL empty after that, it
+// takes the honest dash instead of sitting blank, with a
+// console warning naming the count. A label-only cell can
+// never sit on this screen silently again.
+let astOverviewRefetched462 = false;
+function astOverviewPaintCheck462(host) {
+  const empty = [...host.querySelectorAll(".stat-num")].filter((n) => !n.textContent || !n.textContent.trim());
+  if (!empty.length) { astOverviewRefetched462 = false; return; }
+  console.warn(`Admin Stats Overview: ${empty.length} stat cell(s) painted empty; ${astOverviewRefetched462 ? "filling with a dash" : "refetching once"}.`);
+  if (!astOverviewRefetched462) {
+    astOverviewRefetched462 = true;
+    setTimeout(() => { if (astView === "overview" && document.getElementById("ast-overview")) loadAdminOverview244(); }, 1500);
+    return;
+  }
+  for (const n of empty) n.textContent = "—";
 }
 
 // ---------- Admin Stats: Creator map (Build -364, Jeff, 2026-12-13) ----------

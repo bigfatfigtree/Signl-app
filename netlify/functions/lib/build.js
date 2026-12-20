@@ -10,4 +10,17 @@
 // matching one in index.html) on any deploy that changes client
 // or server behavior; both live in the same commit, so a bump
 // is one search-and-replace.
-exports.BUILD_ID = "2026.12.16-434";
+// Build -462 (2026-12-20): this id sat at 2026.12.16-434 while
+// index.html moved on through -461 — every deploy after -434
+// bumped only the shell stamp, so the server kept reporting
+// -434, no tab ever saw a NEWER server build, and the self-heal
+// was silently dead: a long-lived tab stayed on whatever code
+// it loaded with, indefinitely, while the shipped code moved
+// on. (The recurring "Admin Stats tiles paint label-only"
+// health findings could not be reproduced from the -461 code
+// or any payload its guards serve; a stale tab is the one
+// surface left that can disagree with the shipped build, and
+// this heal is the mechanism meant to close it.) The two
+// stamps move in lockstep from here; a build that bumps one
+// without the other re-breaks the heal.
+exports.BUILD_ID = "2026.12.20-462";
