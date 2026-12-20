@@ -1982,6 +1982,73 @@ const MARKETS = [
     cities: ["Montreal", "Laval", "Longueuil", "Terrebonne", "Brossard", "Repentigny", "Saint-Jean-sur-Richelieu", "Boucherville", "Dollard-des-Ormeaux", "Blainville", "Châteauguay", "Saint-Eustache", "Mascouche", "Vaudreuil-Dorion", "Kirkland", "Pointe-Claire", "Sainte-Thérèse", "Mirabel", "La Prairie", "Candiac"],
   },
   {
+    // Build -465 (Jeff, 2026-12-20: "You can add other
+    // markets whatever you see fit, just make sure they get
+    // the treatment to be available and have city pages etc
+    // like all the rest"): four Canadian markets join the
+    // roster on genuine harvested benches, in the Build -460
+    // listing pattern. Ottawa carries an 8-record bench
+    // (ottawa-emailable-bench-2026-12-18 plus converted and
+    // nondir benches), Halifax 3 records, Saskatoon 2 and
+    // Victoria 2 — every record a measured creator with a
+    // verified published email, previously reachable only
+    // city-free because these markets were not listed. Each
+    // is ONE market with its genuine metro list, Canada /
+    // CAD / $ / CA$70 paid floor, pricing from the CAD_PLANS
+    // founding book like Toronto, Calgary, Montreal and
+    // Vancouver. Shared-name discipline run programmatically
+    // against every other market's name and city list:
+    // Chelsea and Wakefield (Ottawa) sit in other markets'
+    // lists, Fairview, Enfield and Chester (Halifax) and
+    // Aberdeen (Saskatoon) likewise, so all six are left out
+    // rather than made ambiguous. ONE deliberate shared
+    // name: "Halifax" also sits in Leeds' city list (the
+    // West Yorkshire town); the country hint in
+    // resolveTypedCity breaks the tie, the same designed
+    // pattern as Athlone, Wexford and Dundalk in the Dublin
+    // entry. All four start NOT live like every unlaunched
+    // market: they file and count, they do not launch
+    // themselves.
+    id: "ottawa",
+    name: "Ottawa",
+    label: "Ottawa, Canada",
+    country: "Canada",
+    currency: "CAD",
+    currencySymbol: "$",
+    paidFloor: 70,
+    cities: ["Ottawa", "Gatineau", "Kanata", "Nepean", "Orléans", "Barrhaven", "Stittsville", "Manotick", "Rockcliffe Park", "Vanier", "Gloucester", "Hull", "Aylmer", "Kemptville", "Carleton Place", "Arnprior", "Rockland", "Embrun", "Russell"],
+  },
+  {
+    id: "halifax",
+    name: "Halifax",
+    label: "Halifax, Canada",
+    country: "Canada",
+    currency: "CAD",
+    currencySymbol: "$",
+    paidFloor: 70,
+    cities: ["Halifax", "Dartmouth", "Bedford", "Sackville", "Cole Harbour", "Spryfield", "Hammonds Plains", "Timberlea", "Fall River", "Waverley", "Eastern Passage", "Cow Bay", "Herring Cove", "Clayton Park", "Rockingham", "Mount Uniacke", "Elmsdale", "Lantz", "Musquodoboit Harbour", "Tantallon", "Hubbards"],
+  },
+  {
+    id: "saskatoon",
+    name: "Saskatoon",
+    label: "Saskatoon, Canada",
+    country: "Canada",
+    currency: "CAD",
+    currencySymbol: "$",
+    paidFloor: 70,
+    cities: ["Saskatoon", "Warman", "Martensville", "Osler", "Dalmeny", "Langham", "Clavet", "Dundurn", "Delisle", "Rosthern", "Hague", "Vanscoy", "Asquith", "Borden", "Radisson", "Allan", "Bradwell", "Colonsay", "Viscount"],
+  },
+  {
+    id: "victoria",
+    name: "Victoria",
+    label: "Victoria, Canada",
+    country: "Canada",
+    currency: "CAD",
+    currencySymbol: "$",
+    paidFloor: 70,
+    cities: ["Victoria", "Saanich", "Oak Bay", "Esquimalt", "Langford", "Colwood", "View Royal", "Highlands", "Metchosin", "Sooke", "Sidney", "North Saanich", "Central Saanich", "Brentwood Bay", "Saanichton", "Cordova Bay", "Gordon Head", "Cadboro Bay"],
+  },
+  {
     // Build -117 (2026-11-03): Auckland restored (it was on the
     // roster 2026-10-18 to 2026-10-23) as a full metro market:
     // the supercity suburbs plus the commutable fringe (the
@@ -3878,6 +3945,11 @@ const MARKET_COORDS = {
   "Calgary": [51.05, -114.07],
   "Toronto": [43.65, -79.38],
   "Montreal": [45.5, -73.57],
+  // Build -465: coords for the four Canadian markets.
+  "Ottawa": [45.42, -75.7],
+  "Halifax": [44.65, -63.57],
+  "Saskatoon": [52.13, -106.67],
+  "Victoria": [48.43, -123.37],
   "Auckland": [-36.85, 174.76],
   "Wellington": [-41.29, 174.78],
   "Christchurch": [-43.53, 172.64],
