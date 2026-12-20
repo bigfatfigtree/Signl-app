@@ -23380,7 +23380,7 @@ function businessWaveEmail(recipient) {
     "",
     businessSignupLink(recipient),
     "",
-    `Claiming it costs nothing and commits you to nothing. It puts ${business} in early, ahead of the public launch, and you'll get updates from me as we get close to opening day. If you decide to activate when the market opens, founding pricing is locked at $199, $349 or $699 a month depending on the creator visits you want, with $100 off your first month on any plan. If you never activate, that's fine too.`,
+    `Claiming it costs nothing and commits you to nothing. It puts ${business} in early, ahead of the public launch, and you'll get updates from me as we get close to opening day. If you decide to activate when the market opens, founding pricing is locked at $199, $349 or $599 a month depending on the creator visits you want, with $100 off your first month on any plan. If you never activate, that's fine too.`,
     "",
     "Jeff",
     "Founder, Magpie",
@@ -23396,7 +23396,7 @@ function businessWaveEmail(recipient) {
     cta: { label: "Claim my founding spot", href: businessSignupLink(recipient) },
     perks: [
       { b: "Costs nothing, commits you to nothing.", t: "Claiming puts you in early, ahead of the public launch, with updates from me as opening day gets close." },
-      { b: "Founding pricing, locked.", t: "$199, $349, or $699 a month depending on the creator visits you want, with $100 off your first month on any plan, if you activate when the market opens." },
+      { b: "Founding pricing, locked.", t: "$199, $349, or $599 a month depending on the creator visits you want, with $100 off your first month on any plan, if you activate when the market opens." },
       { b: "Never activate? Fine too.", t: "The spot is yours either way." },
     ],
     signoff: "jeff",
@@ -35421,10 +35421,15 @@ function ccBusinesses(P) {
     const hasCharge = subCharges.some((c) => c.status === "succeeded" || c.status === "partially_refunded" || c.status === "refunded");
     const creditTotal = plan && typeof plan.foundingCredit === "number" ? plan.foundingCredit : 100;
     const creditUsed = Math.min(creditTotal, ccMoney(subCharges.reduce((s, c) => s + (Number(c.creditApplied) || 0), 0)));
-    const minMonths = typeof b.planMinMonths === "number" ? b.planMinMonths : plan && typeof plan.minMonths === "number" ? plan.minMonths : 3;
-    const anchor = b.planSelectedAt || b.activatedAt || u.createdAt || null;
-    const minimumEnd = hasAgreement && anchor ? ccAddMonthsIso(anchor, minMonths) : null;
-    const monthsLeft = minimumEnd ? Math.max(0, Math.ceil((Date.parse(minimumEnd) - nowMs) / (30.44 * 86400000))) : 0;
+    // Build -467 (2026-12-20, Jeff): the plan minimum is abolished —
+    // every plan is month to month, so there is no minimum end to
+    // compute and nothing left on one. This block used to read
+    // b.planMinMonths / plan.minMonths with a hardcoded fallback of
+    // 3; the fallback is removed with the minimum itself, so a
+    // missing value can never silently reinstate a minimum.
+    const minMonths = 0;
+    const minimumEnd = null;
+    const monthsLeft = 0;
     const billingState = !hasAgreement ? "no-plan"
       : sub.status === "past_due" ? "past-due"
       : hasCharge ? (sub.status === "canceled" ? "charged-canceled" : "charged")
@@ -35443,7 +35448,7 @@ function ccBusinesses(P) {
       accessState: businessAccessState(u),
       plan: hasAgreement ? { id: planId, name: planName, monthly, currency, foundingRate: true, selectedAt: b.planSelectedAt || null } : null,
       credit: hasAgreement ? { total: creditTotal, used: creditUsed, remaining: ccMoney(creditTotal - creditUsed), applied: creditUsed > 0 } : null,
-      minimum: hasAgreement ? { months: minMonths, end: minimumEnd, monthsLeft } : null,
+      minimum: hasAgreement && minMonths > 0 ? { months: minMonths, end: minimumEnd, monthsLeft } : null,
       billing: { state: billingState, subscriptionStatus: sub.status || null, currentPeriodEnd: sub.currentPeriodEnd || null, lastChargeAt: lastChargeAt || null, chargesCount: subCharges.length },
       rollover: { base: roll.base, carriedIn: roll.carried, available: roll.remaining, allowance: roll.allowance, used: roll.used, carriedExpiresAt: roll.carriedExpiresAt },
       lifetime: {

@@ -104,7 +104,7 @@ async function setLeadStatus(lead, status, by) {
 const GATE = { low: 50, high: 50 };
 const GATE_BUCKETS = ["Food", "Fitness", "Beauty", "Lifestyle", "Going Out"];
 const BLENDED_MONTHLY = 326.50;
-const PLANS = [199, 349, 699];
+const PLANS = [199, 349, 599];
 
 // Hampton Roads drive-order for route clusters (west/south first
 // is wrong for HR: clusters sort so a day never crisscrosses the
@@ -785,7 +785,7 @@ function addDaysStr(base, n) {
 // ---------------- comp engine ----------------
 // Records: bdevact:{businessKey} — one per activated business:
 // { id, repId, marketId, leadId, businessName, direct: bool,
-//   plan: 199|349|699|null, activatedAt, windowStart (yyyy-mm),
+//   plan: 199|349|599|null, activatedAt, windowStart (yyyy-mm),
 //   months: [{ month: "yyyy-mm", collected: number, refunded: bool }],
 //   championName: string|null }
 // Money accrues ONLY from collected amounts on Jeff-confirmed
@@ -924,7 +924,7 @@ const KIT = {
     { title: "How the founding list works", text: "We don't open a city until the creator side is full — about fifty to sixty local creators, across food, beauty, fitness, going out, all of it, so any shop here has somebody worth picking. While that list fills, shops claim founding spots. First pick of creators, founding pricing locked. We open when the roster's full — I won't give you a date I can't keep, but founding shops hear first." },
   ],
   priceAnswers: [
-    { title: "Price (only when they ask)", text: "Founding plans are 199, 349, or 699 a month, with a 3-month minimum, and there's a $100 credit on the first month. Which one fits depends on how much you'd use it — you'd pick when we open. Nothing to pay today." },
+    { title: "Price (only when they ask)", text: "Founding plans are 199, 349, or 599 a month, month to month, and there's a $100 credit on the first month. Which one fits depends on how much you'd use it — you'd pick when we open. Nothing to pay today." },
     { title: "“When do I pay?”", text: "Not today, and not until we open here. Claiming a spot today is just your name on the founding list. When we're close to opening, our team reaches out, you pick your plan then, and the $100 first-month credit is on it." },
   ],
   objections: [
@@ -972,8 +972,8 @@ const KIT = {
     { q: "Who's behind Magpie?", a: "Magpie is built by Jeff Rimmer, a founder who's spent two decades in local media and startups. Tony is local — he's the neighbor who'll hand you this card, and the person who looks after Hampton Roads founding shops day to day." },
   ],
   foundingTerms: [
-    "Founding plans: $199 / $349 / $699 a month",
-    "3-month minimum",
+    "Founding plans: $199 / $349 / $599 a month",
+    "Month to month",
     "$100 off the first month",
     "Creators keep 97% of their own listed rate — the 3% is card processing",
     "A comped visit is 1 post + 1 story",
@@ -3448,7 +3448,7 @@ async function handleBizdevApi({ user, seg, method, event, query }) {
     if (method === "POST") {
       const businessName = String(b.businessName || "").trim();
       if (!businessName) return err(400, "The order needs the business name.");
-      const plan = [199, 349, 699].includes(Number(b.plan)) ? Number(b.plan) : null;
+      const plan = [199, 349, 599].includes(Number(b.plan)) ? Number(b.plan) : null;
       const rec = {
         id: uuid(), ownerId: seat.userId, leadId: b.leadId ? String(b.leadId) : null,
         businessName: businessName.slice(0, 120), plan,
@@ -3763,7 +3763,7 @@ async function publicClaim(event) {
     repId: seat ? seat.userId : holdRepId,
     marketId: lead ? lead.marketId : (seat ? seat.marketId : null),
     matchedVia: matchedVia || (holdRepId ? "verbal-yes hold (log match)" : null),
-    planInterest: [199, 349, 699].includes(Number(b.plan)) ? Number(b.plan) : null,
+    planInterest: [199, 349, 599].includes(Number(b.plan)) ? Number(b.plan) : null,
     src: srcTag || null,
     status: "waiting HQ confirm", createdAt: nowIso(),
   };
@@ -4163,7 +4163,7 @@ async function handleAdminBizdevApi({ user, seg, method, event }) {
     if (action === "activate") {
       const state = await marketState(lead.marketId);
       if (state !== "Open") return err(409, "This market isn't open for payments — activation stays dormant until Jeff opens it.");
-      const plan = [199, 349, 699].includes(Number(b.plan)) ? Number(b.plan) : null;
+      const plan = [199, 349, 599].includes(Number(b.plan)) ? Number(b.plan) : null;
       const act = {
         // Shared books (2026-11-12): on a shared lead the
         // record's assignedRepId is just whichever copy won

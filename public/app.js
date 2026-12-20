@@ -7294,7 +7294,7 @@ function renderHelpTab() {
     ${qa("Can I reuse a creator's post?", "A comped visit is native share only: reshare it with credit, nothing more. Paid bookings include one standard license: 90 days from the post date to repost and run ads, never longer. A comped post can be licensed at the creator's listed fee for 90 days from the day the creator approves; the creator approves each use and keeps 97%. Every license shows its end date in Posts & licenses.")}
     ${qa("How fast do I have to answer applicants?", "Every applicant gets an answer within 2 business days. That is the deal. Anyone you do not pick is released with a note, never silence.")}
     ${qa("What if a creator does not show up?", esc(VISIT_GUARANTEE_LINE))}
-    ${qa("What does Magpie cost?", "Signing up is free and no plan is picked at signup. Your first campaign is free when your market opens, and you pick a founding plan only after that. Founding plans: Self-Service is $199 a month for 5 creators, Growth is $349 for 10, Managed is $699 for 20. Founding businesses get $100 off the first month and keep the founding rate while the plan stays active. The minimum is 3 months, there is no per-location charge, and unused visits roll into the next month, then expire.")}
+    ${qa("What does Magpie cost?", "Signing up is free and no plan is picked at signup. Your first campaign is free when your market opens, and you pick a founding plan only after that. Founding plans: Self-Service is $199 a month for 5 creators, Growth is $349 for 10, Scale is $599 for 20. Founding businesses get $100 off the first month and keep the founding rate while the plan stays active. Plans are month to month, there is no per-location charge, and unused bookings roll into the next month, then expire.")}
     ${isUkUser() ? qa("I'm in the UK. How is my data handled?", ukPrivacyText()) : ""}
   ` : `
     ${qa("What do I owe after a visit?", "One post + one story that shares the post, honest and disclosed. If your booking sets its own posting terms, those terms are the ones that count. Always disclose the comp, that is the law and the deal.")}
@@ -15865,8 +15865,8 @@ async function registerBusiness(e) {
 // business sees a plan price, the standard rate is the hero
 // figure and the founding first-month price rides directly
 // under it as a bold mint badge, never the other way around.
-// The small print under the card carries the 3-month minimum
-// and the founding-rate-held line only: the first-month price
+// The small print under the card carries the month-to-month
+// line and the founding-rate-held line only: the first-month price
 // is stated once, in the badge.
 function foundingBadgeHtml(p) {
   return `<span class="founding-badge">Founding offer: $100 credit, and your first month is $${fmtPrice(p.firstMonthPriceMonthly)}</span>`;
@@ -16316,7 +16316,7 @@ function foundingPlansHtml(u) {
   return `<section class="wcard">
     <p class="ui-kicker">Founding pricing</p>
     <h3>Locked founding rates</h3>
-    <p class="wc-sub">Nothing is due now. Businesses activate at market launch, founding rates are held while a plan stays active, and unused visits roll into the next month, then expire. 3 month minimum. No per-location charge.</p>
+    <p class="wc-sub">Nothing is due now. Businesses activate at market launch, founding rates are held while a plan stays active, and unused visits roll into the next month, then expire. Month to month. No per-location charge.</p>
     <p style="margin:10px 0 0"><strong>The founding business class is limited in every market. Founding businesses get first access when their market activates.</strong></p>
     <div class="rp-plans">${plans.map((p) => `<div class="rp-plan${p.id === chosen ? " on" : ""}">
       <div class="rp-plan-name">${esc(p.name)}${p.id === chosen ? ` <span class="badge ok">Your pick</span>` : ""}</div>
@@ -29048,7 +29048,7 @@ function btTermsText434() {
     `Paid: you pay the creator's rate. The booking is in writing, on a date, and it includes one 90-day license to reuse the post in your ads and on your pages.`,
     ``,
     `WHAT YOU PAY`,
-    `Founding plans run $199, $349, or $699 a month for 5, 10, or 20 bookings, with $100 off each of the first 3 months and a 3-month minimum. Unused bookings roll forward one month.`,
+    `Founding plans run $199, $349, or $599 a month for 5, 10, or 20 bookings, with $100 off each of the first 3 months. Month to month. Unused bookings roll forward one month.`,
     `Creators keep 97 percent of every rate they set. There is no charge to the creator, ever.`,
     `Your first campaign is free when your market opens.`,
     ``,
@@ -36704,7 +36704,7 @@ function renderPlanTab() {
       <div class="price">$${fmtPrice(p.priceMonthly)}<span class="small muted">/mo</span></div>
       <div class="founding-badge-row">${foundingBadgeHtml(p)}</div>
       <strong>${esc(p.name)}</strong>
-      <p class="small muted">${p.minMonths}-month minimum. Founding rate, locked while your plan stays active.</p>
+      <p class="small muted">Month to month. Founding rate, locked while your plan stays active.</p>
       <ul>${p.features.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
       ${u.business.plan === p.id ? `<p class="saved mt">Your current plan</p>` : ""}
     </div>`).join("");
@@ -45119,7 +45119,7 @@ function ccMoneyHtml(d) {
   // recorded subscription revenue per currency — pounds and
   // dollars on separate lines, never a blended total.
   const books = d.planBooks || {};
-  const bookLine = (cur) => (books[cur] || []).map((p) => `${esc(p.name)} ${ccMoneyFmtC(p.priceMonthly, cur)}/mo (credit ${ccMoneyFmtC(p.foundingCredit, cur)}, first month ${ccMoneyFmtC(p.firstMonthPriceMonthly, cur)}, ${p.visitsPerMonth} visits, ${p.minMonths}-month minimum)`).join(" · ");
+  const bookLine = (cur) => (books[cur] || []).map((p) => `${esc(p.name)} ${ccMoneyFmtC(p.priceMonthly, cur)}/mo (credit ${ccMoneyFmtC(p.foundingCredit, cur)}, first month ${ccMoneyFmtC(p.firstMonthPriceMonthly, cur)}, ${p.visitsPerMonth} visits, month to month)`).join(" · ");
   const subsCur = d.recordedSubsByCurrency || {};
   const subsCurLine = Object.keys(subsCur).length > 1 || subsCur.GBP
     ? `<p class="small" style="margin:8px 0 0">Recorded subscriptions by currency: ${Object.entries(subsCur).map(([c, v]) => `${ccMoneyFmtC(v, c)} ${c}`).join(" · ")}. Currencies are never added together.</p>` : "";
@@ -45762,7 +45762,7 @@ function previewPlansHtml() {
       <div class="price">$${fmtPrice(p.priceMonthly)}<span class="small muted">/mo</span></div>
       <div class="founding-badge-row">${foundingBadgeHtml(p)}</div>
       <strong>${esc(p.name)}</strong>
-      <p class="small muted">${p.minMonths}-month minimum. Founding rate, locked while your plan stays active.</p>
+      <p class="small muted">Month to month. Founding rate, locked while your plan stays active.</p>
       <ul>${p.features.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
     </div>`).join("");
   return `
@@ -46599,7 +46599,7 @@ function previewWalletHtml(d) {
       <div class="price">$${fmtPrice(p.priceMonthly)}<span class="small muted">/mo</span></div>
       <div class="founding-badge-row">${foundingBadgeHtml(p)}</div>
       <strong>${esc(p.name)}</strong>
-      <p class="small muted">${p.minMonths}-month minimum. Founding rate, locked while your plan stays active.</p>
+      <p class="small muted">Month to month. Founding rate, locked while your plan stays active.</p>
       <ul>${p.features.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
       ${plan.id === p.id ? `<p class="saved mt">Current plan in this preview</p>` : ""}
     </div>`).join("");
@@ -46614,7 +46614,7 @@ function previewWalletHtml(d) {
   <section class="panel">
     <h3 style="margin-top:0">Plan</h3>
     <div class="stat-band">
-      <div class="stat-cell"><div class="stat-num">$${fmtPrice(plan.priceMonthly)}<span class="small muted">/mo</span></div><div class="stat-lbl">${esc(plan.name)} plan &middot; ${plan.visitsPerMonth} visits/mo &middot; ${plan.minMonths}-month minimum</div></div>
+      <div class="stat-cell"><div class="stat-num">$${fmtPrice(plan.priceMonthly)}<span class="small muted">/mo</span></div><div class="stat-lbl">${esc(plan.name)} plan &middot; ${plan.visitsPerMonth} visits/mo &middot; month to month</div></div>
       <div class="stat-cell"><div class="stat-num">$${fmtPrice(plan.foundingCredit || 0)}</div><div class="stat-lbl">Founding credit toward the first month (first month $${fmtPrice(plan.firstMonthPriceMonthly || plan.priceMonthly)}/mo)</div></div>
       <div class="stat-cell"><div class="stat-num">${s.visitsUsed}<span class="small muted"> of ${s.visitsAllowance}</span></div><div class="stat-lbl">Visits booked this cycle &middot; ${s.visitsRemaining} left</div></div>
     </div>
@@ -48825,7 +48825,7 @@ function bdOrderFormHtml() {
   return `<div class="panel">
     <h3 style="margin-top:0">Record an order</h3>
     <div class="field"><label>Business name</label><input id="bd-ord-biz" placeholder="The shop's name"></div>
-    <div class="field"><label>Plan</label><select id="bd-ord-plan"><option value="">Not sure yet</option><option value="199">Founding — $199/mo</option><option value="349">Founding — $349/mo</option><option value="699">Founding — $699/mo</option></select></div>
+    <div class="field"><label>Plan</label><select id="bd-ord-plan"><option value="">Not sure yet</option><option value="199">Founding — $199/mo</option><option value="349">Founding — $349/mo</option><option value="599">Founding — $599/mo</option></select></div>
     <div class="field"><label>Date</label><input id="bd-ord-date" type="date" value="${today}"></div>
     <div class="field"><label>Notes</label><input id="bd-ord-notes" placeholder="Anything worth remembering"></div>
     <button type="button" class="btn" onclick="return bdOrderSubmit()">Save the order</button>
@@ -49195,7 +49195,7 @@ function bdShowScreens() {
         <p class="muted small">Or scan the code on the card ${esc(d.repFirstName || "your rep")} leaves you and do it on your own phone. No payment today.</p>
         <p id="bsc-msg" class="small"></p>
       </form>` },
-    { title: "Founding plans.", pricing: true, body: `<div class="bd-plans"><div class="bd-plan"><strong>$199</strong><span>a month</span></div><div class="bd-plan"><strong>$349</strong><span>a month</span></div><div class="bd-plan"><strong>$699</strong><span>a month</span></div></div><p>3-month minimum · $100 off your first month.</p><p class="muted">You'd pick your plan when we open — nothing to pay today.</p>` },
+    { title: "Founding plans.", pricing: true, body: `<div class="bd-plans"><div class="bd-plan"><strong>$199</strong><span>a month</span></div><div class="bd-plan"><strong>$349</strong><span>a month</span></div><div class="bd-plan"><strong>$599</strong><span>a month</span></div></div><p>Month to month · $100 off your first month.</p><p class="muted">You'd pick your plan when we open — nothing to pay today.</p>` },
   ];
 }
 function bdShowRender() {

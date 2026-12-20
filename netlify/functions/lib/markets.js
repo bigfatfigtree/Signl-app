@@ -260,7 +260,7 @@
 // eight price in INR from the India founding book Jeff
 // locked the same night (INR_PLANS below: ₹4,999 /
 // ₹9,999 / ₹19,999 a month for 5 / 10 / 20 visits,
-// ₹2,000 founding credit, 3-month minimum, unused
+// ₹2,000 founding credit, month to month, unused
 // visits roll one month; the $50 paid floor lands at
 // ₹4,500, the clean local point at USD/INR ~92.4).
 // "India", "in" and "bharat" join COUNTRY_ALIASES in
@@ -1306,7 +1306,7 @@ const MARKETS = [
     // eight: country India, currency INR, symbol ₹,
     // paidFloor ₹4,500, pricing from Jeff's INR_PLANS
     // founding book (₹4,999 / ₹9,999 / ₹19,999, ₹2,000
-    // founding credit, 3-month minimum, creators keep 97%).
+    // founding credit, month to month, creators keep 97%).
     // Shared-name discipline run programmatically against
     // every other market's name and city list: ZERO overlap.
     // All ten start NOT live like every unlaunched market.
@@ -2539,8 +2539,8 @@ function canonicalFromList(value, list) {
 // 2026-10-26). Prices below are FOUNDING rates: a founding business
 // keeps its rate while the plan stays active; later cohorts step
 // up. Every plan carries the $100 founding credit on the first
-// month (first month $99 / $249 / $599). All 3-month minimum, then
-// month to month. No per-location charge. Unused visits roll into
+// month (first month $99 / $249 / $499). Month to month,
+// cancel anytime. No per-location charge. Unused visits roll into
 // the next month and expire at the end of that month (one month of
 // carry max; see planAllowanceFor in router.js). Content rights
 // follow the VISIT and the LICENSE, never the plan (rights model
@@ -2551,8 +2551,8 @@ function canonicalFromList(value, list) {
 // listed licensing fee, with the creator's approval. Paid bookings
 // and licensing are available on every plan; Growth is the tier
 // built for paid work and reuse (license library, priority
-// access). Managed is hand-held, with more visits and the
-// quarterly hero feature.
+// access). Scale is the volume tier, with more bookings and
+// the quarterly hero feature.
 const PLANS = [
   {
     id: "self-service",
@@ -2560,13 +2560,14 @@ const PLANS = [
     priceMonthly: 199,
     foundingCredit: 100,
     firstMonthPriceMonthly: 99,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 5,
     features: [
       "Browse the roster, send comp offers",
-      "Up to 5 visits / month",
-      "Unused visits roll over one month",
+      "Up to 5 bookings / month",
+      "Unused bookings roll over one month",
       "Post tracking + results",
+      "Track the ROI on every booking, on a live receipt.",
       "Share comp posts inside Instagram, creator tagged",
     ],
   },
@@ -2576,13 +2577,14 @@ const PLANS = [
     priceMonthly: 349,
     foundingCredit: 100,
     firstMonthPriceMonthly: 249,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 10,
     features: [
       "Browse the roster, send comp offers",
-      "Up to 10 visits / month",
-      "Unused visits roll over one month",
+      "Up to 10 bookings / month",
+      "Unused bookings roll over one month",
       "Post tracking + results",
+      "Track the ROI on every booking, on a live receipt.",
       "Paid bookings at creators' listed rates",
       "Paid bookings include the 90-day license: repost the post, run it as an ad",
       "Every license tracked in one library, with its end date",
@@ -2591,28 +2593,29 @@ const PLANS = [
   },
   {
     id: "managed",
-    name: "Managed",
-    priceMonthly: 699,
+    name: "Scale",
+    priceMonthly: 599,
     foundingCredit: 100,
-    firstMonthPriceMonthly: 599,
-    minMonths: 3,
+    firstMonthPriceMonthly: 499,
+    minMonths: 0,
     visitsPerMonth: 20,
     features: [
-      "A coordinator runs everything",
-      "Up to 20 visits / month",
-      "Unused visits roll over one month",
-      "Calendar + scheduling handled",
-      "Monthly paid budget, spent for you",
-      "Quarterly hero creator feature",
-      "Paid bookings + licenses handled · monthly report",
+      "Everything in Growth, at full scale",
+      "Up to 20 bookings / month",
+      "Unused bookings roll over one month",
+      "Campaign calendar for slow days and launches",
+      "Monthly paid budget, set by you",
+      "One featured creator feature per quarter",
+      "Monthly results report in plain English",
+      "Track the ROI on every booking, on a live receipt.",
     ],
   },
 ];
 
 // Build -103 (Tier 3 item 16): the London GBP founding price
 // book — Jeff-approved 2026-11-02: £149/£269/£549 plus VAT, a
-// £75 founding credit (first months £74/£194/£474), 3-month
-// minimum, founding rate held while the plan stays active,
+// £75 founding credit (first months £74/£194/£474), month to
+// month, founding rate held while the plan stays active,
 // unused visits roll one month. London is sold ONLY through
 // Magpie's UK launch partner (the partner remits VAT on the
 // full price; these figures are ex-VAT). PLANS above stay the
@@ -2629,7 +2632,7 @@ const GBP_PLANS = [
     priceMonthly: 149,
     foundingCredit: 75,
     firstMonthPriceMonthly: 74,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 5,
     vatNote: "Plus VAT. Sold through Magpie's UK launch partner.",
     features: [
@@ -2645,7 +2648,7 @@ const GBP_PLANS = [
     priceMonthly: 269,
     foundingCredit: 75,
     firstMonthPriceMonthly: 194,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 10,
     vatNote: "Plus VAT. Sold through Magpie's UK launch partner.",
     features: [
@@ -2658,11 +2661,11 @@ const GBP_PLANS = [
   },
   {
     id: "managed",
-    name: "Managed",
+    name: "Scale",
     priceMonthly: 549,
     foundingCredit: 75,
     firstMonthPriceMonthly: 474,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 20,
     vatNote: "Plus VAT. Sold through Magpie's UK launch partner.",
     features: [
@@ -2701,7 +2704,7 @@ const NZD_PLANS = [
     priceMonthly: 349,
     foundingCredit: 175,
     firstMonthPriceMonthly: 174,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 5,
     vatNote: "Plus GST where it applies.",
     features: [
@@ -2717,7 +2720,7 @@ const NZD_PLANS = [
     priceMonthly: 619,
     foundingCredit: 175,
     firstMonthPriceMonthly: 444,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 10,
     vatNote: "Plus GST where it applies.",
     features: [
@@ -2730,11 +2733,11 @@ const NZD_PLANS = [
   },
   {
     id: "managed",
-    name: "Managed",
+    name: "Scale",
     priceMonthly: 1239,
     foundingCredit: 175,
     firstMonthPriceMonthly: 1064,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 20,
     vatNote: "Plus GST where it applies.",
     features: [
@@ -2752,7 +2755,7 @@ const AUD_PLANS = [
     priceMonthly: 299,
     foundingCredit: 150,
     firstMonthPriceMonthly: 149,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 5,
     vatNote: "Plus GST where it applies.",
     features: [
@@ -2768,7 +2771,7 @@ const AUD_PLANS = [
     priceMonthly: 529,
     foundingCredit: 150,
     firstMonthPriceMonthly: 379,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 10,
     vatNote: "Plus GST where it applies.",
     features: [
@@ -2781,11 +2784,11 @@ const AUD_PLANS = [
   },
   {
     id: "managed",
-    name: "Managed",
+    name: "Scale",
     priceMonthly: 1059,
     foundingCredit: 150,
     firstMonthPriceMonthly: 909,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 20,
     vatNote: "Plus GST where it applies.",
     features: [
@@ -2803,7 +2806,7 @@ const CAD_PLANS = [
     priceMonthly: 279,
     foundingCredit: 140,
     firstMonthPriceMonthly: 139,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 5,
     vatNote: "Plus applicable taxes.",
     features: [
@@ -2819,7 +2822,7 @@ const CAD_PLANS = [
     priceMonthly: 489,
     foundingCredit: 140,
     firstMonthPriceMonthly: 349,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 10,
     vatNote: "Plus applicable taxes.",
     features: [
@@ -2832,11 +2835,11 @@ const CAD_PLANS = [
   },
   {
     id: "managed",
-    name: "Managed",
+    name: "Scale",
     priceMonthly: 979,
     foundingCredit: 140,
     firstMonthPriceMonthly: 839,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 20,
     vatNote: "Plus applicable taxes.",
     features: [
@@ -2883,7 +2886,7 @@ const EUR_PLANS = [
     priceMonthly: 179,
     foundingCredit: 85,
     firstMonthPriceMonthly: 94,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 5,
     vatNote: "Plus VAT where it applies.",
     features: [
@@ -2899,7 +2902,7 @@ const EUR_PLANS = [
     priceMonthly: 309,
     foundingCredit: 85,
     firstMonthPriceMonthly: 224,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 10,
     vatNote: "Plus VAT where it applies.",
     features: [
@@ -2912,11 +2915,11 @@ const EUR_PLANS = [
   },
   {
     id: "managed",
-    name: "Managed",
+    name: "Scale",
     priceMonthly: 619,
     foundingCredit: 85,
     firstMonthPriceMonthly: 534,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 20,
     vatNote: "Plus VAT where it applies.",
     features: [
@@ -2934,7 +2937,7 @@ const DKK_PLANS = [
     priceMonthly: 1299,
     foundingCredit: 650,
     firstMonthPriceMonthly: 649,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 5,
     vatNote: "Plus VAT (moms) where it applies.",
     features: [
@@ -2950,7 +2953,7 @@ const DKK_PLANS = [
     priceMonthly: 2299,
     foundingCredit: 650,
     firstMonthPriceMonthly: 1649,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 10,
     vatNote: "Plus VAT (moms) where it applies.",
     features: [
@@ -2963,11 +2966,11 @@ const DKK_PLANS = [
   },
   {
     id: "managed",
-    name: "Managed",
+    name: "Scale",
     priceMonthly: 4599,
     foundingCredit: 650,
     firstMonthPriceMonthly: 3949,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 20,
     vatNote: "Plus VAT (moms) where it applies.",
     features: [
@@ -2985,7 +2988,7 @@ const MXN_PLANS = [
     priceMonthly: 3699,
     foundingCredit: 1750,
     firstMonthPriceMonthly: 1949,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 5,
     vatNote: "Plus IVA where it applies.",
     features: [
@@ -3001,7 +3004,7 @@ const MXN_PLANS = [
     priceMonthly: 6449,
     foundingCredit: 1750,
     firstMonthPriceMonthly: 4699,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 10,
     vatNote: "Plus IVA where it applies.",
     features: [
@@ -3014,11 +3017,11 @@ const MXN_PLANS = [
   },
   {
     id: "managed",
-    name: "Managed",
+    name: "Scale",
     priceMonthly: 12999,
     foundingCredit: 1750,
     firstMonthPriceMonthly: 11249,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 20,
     vatNote: "Plus IVA where it applies.",
     features: [
@@ -3077,7 +3080,7 @@ const HUF_PLANS = [
     priceMonthly: 67900,
     foundingCredit: 34000,
     firstMonthPriceMonthly: 33900,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 5,
     vatNote: "Plus VAT where it applies.",
     features: [
@@ -3093,7 +3096,7 @@ const HUF_PLANS = [
     priceMonthly: 118900,
     foundingCredit: 34000,
     firstMonthPriceMonthly: 84900,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 10,
     vatNote: "Plus VAT where it applies.",
     features: [
@@ -3106,11 +3109,11 @@ const HUF_PLANS = [
   },
   {
     id: "managed",
-    name: "Managed",
+    name: "Scale",
     priceMonthly: 237900,
     foundingCredit: 34000,
     firstMonthPriceMonthly: 203900,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 20,
     vatNote: "Plus VAT where it applies.",
     features: [
@@ -3128,7 +3131,7 @@ const KRW_PLANS = [
     priceMonthly: 259000,
     foundingCredit: 130000,
     firstMonthPriceMonthly: 129000,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 5,
     vatNote: "Plus VAT where it applies.",
     features: [
@@ -3144,7 +3147,7 @@ const KRW_PLANS = [
     priceMonthly: 459000,
     foundingCredit: 130000,
     firstMonthPriceMonthly: 329000,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 10,
     vatNote: "Plus VAT where it applies.",
     features: [
@@ -3157,11 +3160,11 @@ const KRW_PLANS = [
   },
   {
     id: "managed",
-    name: "Managed",
+    name: "Scale",
     priceMonthly: 919000,
     foundingCredit: 130000,
     firstMonthPriceMonthly: 789000,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 20,
     vatNote: "Plus VAT where it applies.",
     features: [
@@ -3179,7 +3182,7 @@ const JPY_PLANS = [
     priceMonthly: 31900,
     foundingCredit: 16000,
     firstMonthPriceMonthly: 15900,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 5,
     vatNote: "Plus consumption tax where it applies.",
     features: [
@@ -3195,7 +3198,7 @@ const JPY_PLANS = [
     priceMonthly: 55900,
     foundingCredit: 16000,
     firstMonthPriceMonthly: 39900,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 10,
     vatNote: "Plus consumption tax where it applies.",
     features: [
@@ -3208,11 +3211,11 @@ const JPY_PLANS = [
   },
   {
     id: "managed",
-    name: "Managed",
+    name: "Scale",
     priceMonthly: 111900,
     foundingCredit: 16000,
     firstMonthPriceMonthly: 95900,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 20,
     vatNote: "Plus consumption tax where it applies.",
     features: [
@@ -3230,7 +3233,7 @@ const AED_PLANS = [
     priceMonthly: 729,
     foundingCredit: 350,
     firstMonthPriceMonthly: 379,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 5,
     vatNote: "Plus VAT where it applies.",
     features: [
@@ -3246,7 +3249,7 @@ const AED_PLANS = [
     priceMonthly: 1279,
     foundingCredit: 350,
     firstMonthPriceMonthly: 929,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 10,
     vatNote: "Plus VAT where it applies.",
     features: [
@@ -3259,11 +3262,11 @@ const AED_PLANS = [
   },
   {
     id: "managed",
-    name: "Managed",
+    name: "Scale",
     priceMonthly: 2549,
     foundingCredit: 350,
     firstMonthPriceMonthly: 2199,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 20,
     vatNote: "Plus VAT where it applies.",
     features: [
@@ -3281,7 +3284,7 @@ const ZAR_PLANS = [
     priceMonthly: 3449,
     foundingCredit: 1700,
     firstMonthPriceMonthly: 1749,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 5,
     vatNote: "Plus VAT where it applies.",
     features: [
@@ -3297,7 +3300,7 @@ const ZAR_PLANS = [
     priceMonthly: 6099,
     foundingCredit: 1700,
     firstMonthPriceMonthly: 4399,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 10,
     vatNote: "Plus VAT where it applies.",
     features: [
@@ -3310,11 +3313,11 @@ const ZAR_PLANS = [
   },
   {
     id: "managed",
-    name: "Managed",
+    name: "Scale",
     priceMonthly: 12199,
     foundingCredit: 1700,
     firstMonthPriceMonthly: 10499,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 20,
     vatNote: "Plus VAT where it applies.",
     features: [
@@ -3345,7 +3348,7 @@ const BRL_PLANS = [
     priceMonthly: 1149,
     foundingCredit: 575,
     firstMonthPriceMonthly: 574,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 5,
     vatNote: "Plus applicable taxes.",
     features: [
@@ -3361,7 +3364,7 @@ const BRL_PLANS = [
     priceMonthly: 2009,
     foundingCredit: 575,
     firstMonthPriceMonthly: 1434,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 10,
     vatNote: "Plus applicable taxes.",
     features: [
@@ -3374,11 +3377,11 @@ const BRL_PLANS = [
   },
   {
     id: "managed",
-    name: "Managed",
+    name: "Scale",
     priceMonthly: 4019,
     foundingCredit: 575,
     firstMonthPriceMonthly: 3444,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 20,
     vatNote: "Plus applicable taxes.",
     features: [
@@ -3410,7 +3413,7 @@ const COP_PLANS = [
     priceMonthly: 694000,
     foundingCredit: 348000,
     firstMonthPriceMonthly: 346000,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 5,
     vatNote: "Plus applicable taxes.",
     features: [
@@ -3426,7 +3429,7 @@ const COP_PLANS = [
     priceMonthly: 1217000,
     foundingCredit: 348000,
     firstMonthPriceMonthly: 869000,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 10,
     vatNote: "Plus applicable taxes.",
     features: [
@@ -3439,11 +3442,11 @@ const COP_PLANS = [
   },
   {
     id: "managed",
-    name: "Managed",
+    name: "Scale",
     priceMonthly: 2438000,
     foundingCredit: 348000,
     firstMonthPriceMonthly: 2090000,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 20,
     vatNote: "Plus applicable taxes.",
     features: [
@@ -3458,7 +3461,7 @@ const COP_PLANS = [
 // price book. Unlike the converted books above, these tiers
 // are NOT an FX conversion of the USD canon: Jeff set them
 // himself as clean local numbers — S$250 / S$450 / S$900 a
-// month for 5 / 10 / 20 creator visits, 3-month minimum,
+// month for 5 / 10 / 20 creator visits, month to month,
 // unused visits roll one month. The founding credit mirrors
 // the USD book's $100 shape in SGD: S$100 off, so first
 // months are price minus credit: S$150 / S$350 / S$800. The
@@ -3476,7 +3479,7 @@ const SGD_PLANS = [
     priceMonthly: 250,
     foundingCredit: 100,
     firstMonthPriceMonthly: 150,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 5,
     vatNote: "Plus GST where it applies.",
     features: [
@@ -3492,7 +3495,7 @@ const SGD_PLANS = [
     priceMonthly: 450,
     foundingCredit: 100,
     firstMonthPriceMonthly: 350,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 10,
     vatNote: "Plus GST where it applies.",
     features: [
@@ -3505,11 +3508,11 @@ const SGD_PLANS = [
   },
   {
     id: "managed",
-    name: "Managed",
+    name: "Scale",
     priceMonthly: 900,
     foundingCredit: 100,
     firstMonthPriceMonthly: 800,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 20,
     vatNote: "Plus GST where it applies.",
     features: [
@@ -3528,7 +3531,7 @@ const SGD_PLANS = [
 // credit (₹2,000 off the first months, encoded the USD
 // book's way: foundingCredit 2000, first months are
 // price minus credit: ₹2,999 / ₹7,999 / ₹17,999),
-// 3-month minimum, unused visits roll one month.
+// Month to month, unused visits roll one month.
 // Creators keep 97% and set their own rates, unchanged.
 // The $50 paid floor lands at ₹4,500 (USD/INR ~92.4,
 // the clean local point; the floor lives on the market
@@ -3546,7 +3549,7 @@ const INR_PLANS = [
     priceMonthly: 4999,
     foundingCredit: 2000,
     firstMonthPriceMonthly: 2999,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 5,
     vatNote: "Plus GST where it applies.",
     features: [
@@ -3562,7 +3565,7 @@ const INR_PLANS = [
     priceMonthly: 9999,
     foundingCredit: 2000,
     firstMonthPriceMonthly: 7999,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 10,
     vatNote: "Plus GST where it applies.",
     features: [
@@ -3575,11 +3578,11 @@ const INR_PLANS = [
   },
   {
     id: "managed",
-    name: "Managed",
+    name: "Scale",
     priceMonthly: 19999,
     foundingCredit: 2000,
     firstMonthPriceMonthly: 17999,
-    minMonths: 3,
+    minMonths: 0,
     visitsPerMonth: 20,
     vatNote: "Plus GST where it applies.",
     features: [

@@ -1063,7 +1063,7 @@ function answerAdmin(f, q, t) {
       if (!gbpDeals.length) return "No London (GBP) deal is on file yet, so there is no London split to report. A split is set per deal when one is signed; nothing is assumed by default. London founding prices live in the GBP book: £149 / £269 / £549 a month plus VAT, with a £75 founding credit.";
       return gbpDeals.map((x) => `${x.label} (${x.partnerName || "partner"}, ${x.status}): ${x.partnerPct === null ? "no split entered yet — nothing accrues until one is" : `partner split ${x.partnerPct}% as entered`}.`).join(" ") + " Pounds and dollars are always reported on separate lines, never added together.";
     }
-    return "London prices live in the GBP book: Self-Service £149, Growth £269, Managed £549 a month, all plus VAT, with a £75 founding credit (first months £74 / £194 / £474) and a 3-month minimum. London is sold through the UK launch partner, so those amounts are recorded, never charged through Magpie checkout.";
+    return "London prices live in the GBP book: Self-Service £149, Growth £269, Scale £549 a month, all plus VAT, with a £75 founding credit (first months £74 / £194 / £474), month to month. London is sold through the UK launch partner, so those amounts are recorded, never charged through Magpie checkout.";
   }
 
   // Team seats (Build -107): any org's seats and who minted
@@ -1184,7 +1184,7 @@ function answerAdmin(f, q, t) {
 
   // Businesses
   if (hasWord(t, "business", "businesses")) {
-    const planName = hasPhrase(t, "self-service", "self service") ? "Self-Service" : hasWord(t, "growth") ? "Growth" : hasWord(t, "managed") ? "Managed" : null;
+    const planName = hasPhrase(t, "self-service", "self service") ? "Self-Service" : hasWord(t, "growth") ? "Growth" : hasWord(t, "scale") ? "Scale" : hasWord(t, "managed") ? "Scale" : null;
     if (planName) { const r = b.byPlan.find((p) => p.plan === planName); return `${fmt(r ? r.count : 0)} approved ${plural(r ? r.count : 0, "business", "businesses")} on the ${planName} plan, out of ${fmt(b.approved)} approved businesses.`; }
     if (hasWord(t, "founding")) return `${fmt(b.founding)} approved ${plural(b.founding, "business", "businesses")} on the founding list, waiting for activation. ${fmt(b.active)} ${plural(b.active, "business", "businesses")} ${b.active === 1 ? "is" : "are"} active.`;
     if (hasWord(t, "active")) return `${fmt(b.active)} ${plural(b.active, "business", "businesses")} active right now, and ${fmt(b.founding)} approved and waiting on the founding list.`;
@@ -1369,7 +1369,7 @@ function answerBusiness(f, q, t) {
   // only. On the founding list the honest answer is nothing.
   if (hasPhrase(t, "what do i owe", "do i owe", "owe anything", "am i being charged", "what will i be charged", "what do i have to pay", "do i have to pay", "my bill", "what is my bill")) {
     if (f.founding) return `Right now you owe nothing: while your business is on the founding list, no card is charged at all.${f.planName ? ` Your plan is ${f.planName} at ${money(f.planPrice)} a month with ${money(f.foundingCredit)} off the first month, and billing only starts when your market activates.` : ""}`;
-    return `Your plan is ${f.planName || "on file"} at ${money(f.planPrice)} a month, billed monthly while it stays active, with a 3 month minimum.${f.visitsRemaining != null ? ` This month you have used ${fmt(f.visitsUsed)} of ${fmt(f.visitsAllowance)} visits.` : ""} Paid bookings are on top, at each creator's listed rate.`;
+    return `Your plan is ${f.planName || "on file"} at ${money(f.planPrice)} a month, billed monthly while it stays active, month to month.${f.visitsRemaining != null ? ` This month you have used ${fmt(f.visitsUsed)} of ${fmt(f.visitsAllowance)} visits.` : ""} Paid bookings are on top, at each creator's listed rate.`;
   }
   // Page views (Build -131): not tracked, for anyone; point at
   // what IS tracked instead.
@@ -1383,7 +1383,7 @@ function answerBusiness(f, q, t) {
   // My plan
   if (hasPhrase(t, "my plan", "what plan", "plan am i on", "plan do i have")) {
     if (!f.planName) return "I do not see a plan on your account yet. Your plan shows under Plan and billing; it was picked at sign-up.";
-    return `You are on ${f.planName}: ${money(f.planPrice)} a month for ${fmt(f.visitsPerMonth)} creator visits a month. Founding rate, held while the plan stays active, with ${money(f.foundingCredit)} off the first month and a 3 month minimum.${f.founding ? " No card is charged while you are on the founding list." : ""}`;
+    return `You are on ${f.planName}: ${money(f.planPrice)} a month for ${fmt(f.visitsPerMonth)} creator visits a month. Founding rate, held while the plan stays active, with ${money(f.foundingCredit)} off the first month, month to month.${f.founding ? " No card is charged while you are on the founding list." : ""}`;
   }
   // Founding credit
   if (hasWord(t, "credit") || hasPhrase(t, "$100", "100 off")) {
