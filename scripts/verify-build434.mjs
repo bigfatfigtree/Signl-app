@@ -178,7 +178,7 @@ const indexHtml = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const appJs = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
 const themeV3 = fs.readFileSync(path.join(root, "public/theme-v3.css"), "utf8");
 const routerJs = fs.readFileSync(path.join(root, "netlify/functions/lib/router.js"), "utf8");
-check("BUILD_ID is 2026.12.20-463", buildJs.includes('exports.BUILD_ID = "2026.12.20-463"'));
+check("BUILD_ID is 2026.12.20-465", buildJs.includes('exports.BUILD_ID = "2026.12.20-465"'));
 check("index.html pins carry -434 (6 stamps)", (indexHtml.match(/2026\.12\.16-434/g) || []).length === 6, String((indexHtml.match(/2026\.12\.16-434/g) || []).length));
 check("no -433 stamp survives in build.js / index.html", !buildJs.includes("2026.12.16-433") && !indexHtml.includes("2026.12.16-433"));
 check("geo row wired in the client (data-ah434 + totals gate)", appJs.includes('data-ah434="totalCities"') && appJs.includes("typeof totals.totalCities === \"number\""));

@@ -1292,6 +1292,126 @@ const MARKETS = [
     cities: ["Ahmedabad", "Gandhinagar", "Sanand", "Kalol", "Bavla"],
   },
   {
+    // Build -465 (Jeff, 2026-12-20, same order as the four
+    // Canadian markets above): the ten remaining India
+    // metros join the roster LAST in this bundle, on Jeff's
+    // resequence ("I thought we were looking elsewhere first
+    // before adding more there"). They carry the 128-record
+    // round-3 bench harvested 2026-12-19 (Jaipur 12, Lucknow
+    // 18, Surat 12, Indore 20, Kochi 14, Chandigarh 17,
+    // Nagpur 8, Coimbatore 5, Bhubaneswar 7, Guwahati 15) —
+    // bench-only until now because the markets were not
+    // listed. Each is ONE market with its genuine metro
+    // list, in the exact Build -460 shape of the first
+    // eight: country India, currency INR, symbol ₹,
+    // paidFloor ₹4,500, pricing from Jeff's INR_PLANS
+    // founding book (₹4,999 / ₹9,999 / ₹19,999, ₹2,000
+    // founding credit, 3-month minimum, creators keep 97%).
+    // Shared-name discipline run programmatically against
+    // every other market's name and city list: ZERO overlap.
+    // All ten start NOT live like every unlaunched market.
+    // Listing does NOT lift Jeff's 2026-12-20 India send
+    // hold: no India sends until India claims land.
+    id: "jaipur",
+    name: "Jaipur",
+    label: "Jaipur, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Jaipur", "Sanganer", "Amer", "Bagru", "Chomu", "Shahpura", "Bassi", "Kukas", "Kanota", "Achrol"],
+  },
+  {
+    id: "lucknow",
+    name: "Lucknow",
+    label: "Lucknow, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Lucknow", "Barabanki", "Sitapur", "Unnao", "Mohanlalganj", "Malihabad", "Kakori", "Bakshi Ka Talab", "Chinhat", "Jankipuram"],
+  },
+  {
+    id: "surat",
+    name: "Surat",
+    label: "Surat, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Surat", "Adajan", "Vesu", "Katargam", "Udhna", "Bardoli", "Navsari", "Kamrej", "Olpad", "Hazira"],
+  },
+  {
+    id: "indore",
+    name: "Indore",
+    label: "Indore, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Indore", "Dewas", "Pithampur", "Mhow", "Rau", "Sanwer", "Depalpur", "Manglia", "Simrol"],
+  },
+  {
+    id: "kochi",
+    name: "Kochi",
+    label: "Kochi, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Kochi", "Ernakulam", "Aluva", "Kalamassery", "Thrikkakara", "Kakkanad", "Edappally", "Fort Kochi", "Mattancherry", "Tripunithura", "Angamaly", "Perumbavoor", "North Paravur"],
+  },
+  {
+    id: "chandigarh",
+    name: "Chandigarh",
+    label: "Chandigarh, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Chandigarh", "Mohali", "Panchkula", "Zirakpur", "Kharar", "New Chandigarh", "Kurali", "Pinjore", "Kalka", "Derabassi"],
+  },
+  {
+    id: "nagpur",
+    name: "Nagpur",
+    label: "Nagpur, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Nagpur", "Kamptee", "Hingna", "Umred", "Katol", "Ramtek", "Koradi", "Wadi", "Butibori"],
+  },
+  {
+    id: "coimbatore",
+    name: "Coimbatore",
+    label: "Coimbatore, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Coimbatore", "Peelamedu", "Saravanampatti", "Ganapathy", "Kuniyamuthur", "Perur", "Pollachi", "Mettupalayam", "Sulur", "Annur", "Karumathampatti"],
+  },
+  {
+    id: "bhubaneswar",
+    name: "Bhubaneswar",
+    label: "Bhubaneswar, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Bhubaneswar", "Cuttack", "Khordha", "Jatani", "Pipili", "Chandaka", "Patia", "Khandagiri"],
+  },
+  {
+    id: "guwahati",
+    name: "Guwahati",
+    label: "Guwahati, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Guwahati", "Dispur", "North Guwahati", "Amingaon", "Mirza", "Palasbari", "Jorabat", "Sonapur", "Chandrapur", "Boko"],
+  },
+  {
     id: "paris",
     name: "Paris",
     label: "Paris, France",
@@ -3919,6 +4039,17 @@ const MARKET_COORDS = {
   "Kolkata": [22.57, 88.36],
   "Pune": [18.52, 73.86],
   "Ahmedabad": [23.02, 72.57],
+  // Build -465: coords for the ten India metros.
+  "Jaipur": [26.91, 75.79],
+  "Lucknow": [26.85, 80.95],
+  "Surat": [21.17, 72.83],
+  "Indore": [22.72, 75.86],
+  "Kochi": [9.93, 76.27],
+  "Chandigarh": [30.73, 76.78],
+  "Nagpur": [21.15, 79.09],
+  "Coimbatore": [11.02, 76.96],
+  "Bhubaneswar": [20.3, 85.82],
+  "Guwahati": [26.14, 91.74],
   "Paris": [48.86, 2.35],
   "Barcelona": [41.39, 2.17],
   "Lisbon": [38.72, -9.14],
