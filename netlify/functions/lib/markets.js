@@ -248,6 +248,25 @@
 // resolves uniquely to Sarasota (Tylerkarol1, typed
 // Sarasota, filed under Tampa by refile_loader425,
 // is the known case).
+// Build -460 (Jeff, 2026-12-19: "Okay go. Build and
+// send"): India joins the roster — eight founding
+// markets (Delhi, Mumbai, Bengaluru, Hyderabad, Chennai,
+// Kolkata, Pune, Ahmedabad), harvested the same night
+// (184 verified creators benched across the eight).
+// India joins the country set, so the roster is 96
+// markets across 23 countries. All eight are LISTED
+// only, NOT live, like every unlaunched market — the
+// live flags stand empty; founding sign-ups only. All
+// eight price in INR from the India founding book Jeff
+// locked the same night (INR_PLANS below: ₹4,999 /
+// ₹9,999 / ₹19,999 a month for 5 / 10 / 20 visits,
+// ₹2,000 founding credit, 3-month minimum, unused
+// visits roll one month; the $50 paid floor lands at
+// ₹4,500, the clean local point at USD/INR ~92.4).
+// "India", "in" and "bharat" join COUNTRY_ALIASES in
+// the Build -268/-346 pattern. The shared-name
+// discipline was run programmatically against every
+// other market's name and city list: ZERO overlap.
 
 const MARKETS = [
   {
@@ -1163,6 +1182,116 @@ const MARKETS = [
     cities: ["Manila", "Quezon City", "Caloocan", "Las Piñas", "Makati", "Mandaluyong", "Marikina", "Muntinlupa", "Navotas", "Parañaque", "Pasay", "Pasig", "San Juan", "Taguig", "Valenzuela", "Malabon", "Pateros"],
   },
   {
+    // Build -460 (Jeff, 2026-12-19): the eight India
+    // founding markets join the roster, placed right
+    // after Manila among the Asia-Pacific markets. Each
+    // is ONE market containing its metro and commuter
+    // towns, the London pattern. All eight carry the INR
+    // override: INR currency, ₹ symbol, ₹4,500 paid
+    // floor (the $50 canon at the clean local point,
+    // USD/INR ~92.4), INR_PLANS founding book (see
+    // below). Money stays Recorded-class only — no
+    // Stripe prices exist for the INR book and none may
+    // be created from it; India billing runs on local
+    // rails when a market goes live. All eight start
+    // NOT live (the live-flag default lives in
+    // router.js): they file and count, they do not
+    // launch themselves. Delhi's list is the National
+    // Capital Region exactly as the 2026-12-19 harvest
+    // bench defined it (Delhi + Noida, Greater Noida,
+    // Gurugram/Gurgaon, Ghaziabad, Faridabad,
+    // Bahadurgarh); Mumbai's is the Mumbai Metropolitan
+    // Region the same way (Mumbai + Thane, Navi Mumbai,
+    // Kalyan and the MMR towns). NAMING: the market
+    // names are "Delhi", "Mumbai", "Bengaluru",
+    // "Hyderabad", "Chennai", "Kolkata", "Pune",
+    // "Ahmedabad" (the claim-link market strings and
+    // picker values); "Bangalore" sits in Bengaluru's
+    // city list as the same city's other name, the
+    // Newcastle upon Tyne pattern. Every name in all
+    // eight lists was checked programmatically against
+    // every other market's name and city list with ZERO
+    // overlap.
+    id: "delhi",
+    name: "Delhi",
+    label: "Delhi, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Delhi", "New Delhi", "Noida", "Greater Noida", "Gurugram", "Gurgaon", "Ghaziabad", "Faridabad", "Bahadurgarh"],
+  },
+  {
+    id: "mumbai",
+    name: "Mumbai",
+    label: "Mumbai, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Mumbai", "Thane", "Navi Mumbai", "Kalyan", "Dombivli", "Mira-Bhayandar", "Vasai", "Virar", "Ulhasnagar", "Bhiwandi", "Panvel"],
+  },
+  {
+    id: "bengaluru",
+    name: "Bengaluru",
+    label: "Bengaluru, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Bengaluru", "Bangalore", "Whitefield", "Electronic City", "Yelahanka", "Devanahalli", "Hosur", "Sarjapur"],
+  },
+  {
+    id: "hyderabad",
+    name: "Hyderabad",
+    label: "Hyderabad, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Hyderabad", "Secunderabad", "Medchal", "Kompally", "Shamshabad", "Uppal"],
+  },
+  {
+    id: "chennai",
+    name: "Chennai",
+    label: "Chennai, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Chennai", "Tambaram", "Avadi", "Ambattur", "Kanchipuram", "Sriperumbudur", "Chengalpattu", "Thiruvallur"],
+  },
+  {
+    id: "kolkata",
+    name: "Kolkata",
+    label: "Kolkata, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Kolkata", "Howrah", "Bidhannagar", "New Town", "Dum Dum", "Barasat", "Barrackpore", "Serampore"],
+  },
+  {
+    id: "pune",
+    name: "Pune",
+    label: "Pune, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Pune", "Pimpri-Chinchwad", "Hinjewadi", "Wakad", "Baner", "Kharadi", "Hadapsar", "Aundh"],
+  },
+  {
+    id: "ahmedabad",
+    name: "Ahmedabad",
+    label: "Ahmedabad, India",
+    country: "India",
+    currency: "INR",
+    currencySymbol: "₹",
+    paidFloor: 4500,
+    cities: ["Ahmedabad", "Gandhinagar", "Sanand", "Kalol", "Bavla"],
+  },
+  {
     id: "paris",
     name: "Paris",
     label: "Paris, France",
@@ -1985,6 +2114,9 @@ function normalizeMarketName(name) {
 // (Build -346, Jeff, 2026-12-12): São Paulo BRL R$290;
 // Bogotá COP $174,000; Gqeberha ZAR R850 (the existing
 // ZAR book).
+// (Build -460, Jeff, 2026-12-19): the eight India
+// markets INR ₹4,500, from the INR founding book Jeff
+// set himself the same night.
 const DEFAULT_CURRENCY = { code: "USD", symbol: "$", paidFloor: 50 };
 function currencyForMarket(name) {
   if (!name) return { ...DEFAULT_CURRENCY };
@@ -3201,7 +3333,77 @@ const SGD_PLANS = [
     ],
   },
 ];
-const PLAN_BOOK = { USD: PLANS, GBP: GBP_PLANS, NZD: NZD_PLANS, CAD: CAD_PLANS, EUR: EUR_PLANS, DKK: DKK_PLANS, MXN: MXN_PLANS, AUD: AUD_PLANS, HUF: HUF_PLANS, KRW: KRW_PLANS, JPY: JPY_PLANS, AED: AED_PLANS, ZAR: ZAR_PLANS, BRL: BRL_PLANS, COP: COP_PLANS, SGD: SGD_PLANS };
+// Build -460 (Jeff, 2026-12-19): the India INR founding
+// price book. Like the Singapore book, these tiers are
+// NOT an FX conversion of the USD canon: Jeff set them
+// himself for India — ₹4,999 / ₹9,999 / ₹19,999 a month
+// for 5 / 10 / 20 creator visits, a ₹2,000 founding
+// credit (₹2,000 off the first months, encoded the USD
+// book's way: foundingCredit 2000, first months are
+// price minus credit: ₹2,999 / ₹7,999 / ₹17,999),
+// 3-month minimum, unused visits roll one month.
+// Creators keep 97% and set their own rates, unchanged.
+// The $50 paid floor lands at ₹4,500 (USD/INR ~92.4,
+// the clean local point; the floor lives on the market
+// records above). Jeff's rationale, recorded the same
+// night: win on volume. Same contract as every local
+// book: plan ids are shared across books, prices are
+// ledger and Admin data, and NO Stripe prices exist
+// for this book or may be created from it — India money
+// enters as Recorded-class only until a local rail
+// (UPI) exists.
+const INR_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 4999,
+    foundingCredit: 2000,
+    firstMonthPriceMonthly: 2999,
+    minMonths: 3,
+    visitsPerMonth: 5,
+    vatNote: "Plus GST where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 9999,
+    foundingCredit: 2000,
+    firstMonthPriceMonthly: 7999,
+    minMonths: 3,
+    visitsPerMonth: 10,
+    vatNote: "Plus GST where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Managed",
+    priceMonthly: 19999,
+    foundingCredit: 2000,
+    firstMonthPriceMonthly: 17999,
+    minMonths: 3,
+    visitsPerMonth: 20,
+    vatNote: "Plus GST where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+const PLAN_BOOK = { USD: PLANS, GBP: GBP_PLANS, NZD: NZD_PLANS, CAD: CAD_PLANS, EUR: EUR_PLANS, DKK: DKK_PLANS, MXN: MXN_PLANS, AUD: AUD_PLANS, HUF: HUF_PLANS, KRW: KRW_PLANS, JPY: JPY_PLANS, AED: AED_PLANS, ZAR: ZAR_PLANS, BRL: BRL_PLANS, COP: COP_PLANS, SGD: SGD_PLANS, INR: INR_PLANS };
 // London district race (Build -106, Tier 3 item 15b): the five
 // Tier 1 districts from the London launch strategy, each mapped
 // to its component areas exactly as they exist in the London
@@ -3432,6 +3634,15 @@ const COUNTRY_ALIASES = {
   // "San Juan" tie toward Manila.
   philippines: "Philippines",
   ph: "Philippines",
+  // Build -460: India joins the roster with the eight
+  // India founding markets, so a typed "Noida, India" /
+  // "Thane, IN" parses its country hint (and a
+  // contradicting country vetoes the filing, the
+  // standing resolver shape). "Bharat" is the
+  // local-language name, the Build -346 pattern.
+  india: "India",
+  in: "India",
+  bharat: "India",
 };
 
 function normalizeCityKey(s) {
@@ -3631,6 +3842,16 @@ const MARKET_COORDS = {
   // Build -425: Manila's point (the Build -364
   // invariant: every market carries one).
   "Manila": [14.5995, 120.9842],
+  // Build -460: the eight India markets' points (the
+  // Build -364 invariant: every market carries one).
+  "Delhi": [28.61, 77.21],
+  "Mumbai": [19.08, 72.88],
+  "Bengaluru": [12.97, 77.59],
+  "Hyderabad": [17.39, 78.49],
+  "Chennai": [13.08, 80.27],
+  "Kolkata": [22.57, 88.36],
+  "Pune": [18.52, 73.86],
+  "Ahmedabad": [23.02, 72.57],
   "Paris": [48.86, 2.35],
   "Barcelona": [41.39, 2.17],
   "Lisbon": [38.72, -9.14],
@@ -3662,4 +3883,4 @@ const MARKET_COORDS = {
   "Christchurch": [-43.53, 172.64],
 };
 
-module.exports = { MARKETS, MARKET_COORDS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, TOPIC_CATEGORIES, TOPIC_FOLD, TOPIC_NEARBY, foldTopic, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, SGD_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };
+module.exports = { MARKETS, MARKET_COORDS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, TOPIC_CATEGORIES, TOPIC_FOLD, TOPIC_NEARBY, foldTopic, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, SGD_PLANS, INR_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };
