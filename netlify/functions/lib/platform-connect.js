@@ -794,8 +794,25 @@ function connectOpenFor459(publicFlag, seamsActive, user, viewAs) {
   const email = user && user.email ? String(user.email).toLowerCase() : "";
   return email === CONNECT_TEST_EMAIL_459;
 }
+// Build -466 (Jeff, 2026-12-20): ONE extra account gets the
+// live Instagram button, Instagram only — Jeff's second creator
+// account (jeff@tropicaloasis.com). Meta's support case
+// 1569451729579582 (rep Lina) asked for a screen recording of a
+// REAL failed authorization from an account with no role on the
+// Meta app: Jeff's main account is the app Administrator and
+// @magpielocal is an Instagram Tester, so neither can fail on
+// camera. This account signs in with an Instagram that holds no
+// app role, so its attempt produces the genuine error ordinary
+// creators hit. The exemption keys on the Magpie account email
+// only; TikTok, YouTube and Facebook stay on the -459 gate for
+// this account, and every other creator is unchanged. REMOVE
+// this constant when the Meta case closes (or when Instagram
+// flips public on Jeff's word, whichever comes first).
+const INSTAGRAM_CONNECT_EXTRA_EMAIL_466 = "jeff@tropicaloasis.com";
 function instagramConnectOpenFor(user, viewAs) {
-  return connectOpenFor459(INSTAGRAM_CONNECT_PUBLIC, !!(process.env.INSTAGRAM_AUTH_URL || process.env.INSTAGRAM_GRAPH_BASE), user, viewAs);
+  if (connectOpenFor459(INSTAGRAM_CONNECT_PUBLIC, !!(process.env.INSTAGRAM_AUTH_URL || process.env.INSTAGRAM_GRAPH_BASE), user, viewAs)) return true;
+  const email = user && user.email ? String(user.email).toLowerCase() : "";
+  return email === INSTAGRAM_CONNECT_EXTRA_EMAIL_466;
 }
 function tiktokConnectOpenFor(user, viewAs) {
   return connectOpenFor459(TIKTOK_CONNECT_PUBLIC, !!process.env.TIKTOK_AUTH_URL, user, viewAs);
@@ -1312,6 +1329,7 @@ module.exports = {
   FACEBOOK_CONNECT_PUBLIC,
   facebookConnectOpenFor,
   INSTAGRAM_CONNECT_PUBLIC,
+  INSTAGRAM_CONNECT_EXTRA_EMAIL_466,
   TIKTOK_CONNECT_PUBLIC,
   YOUTUBE_CONNECT_PUBLIC,
   instagramConnectOpenFor,

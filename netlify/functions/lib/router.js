@@ -14494,6 +14494,71 @@ async function runIrelandCorrection456() {
   irelandCorrectionDone = true;
 }
 
+// ---------- Build -466: one-time Instagram-test identity fix ----------
+// Jeff's order (2026-12-20): the jeff@tropicaloasis.com creator
+// profile is a fabricated test signup whose Instagram handle
+// (@popoopao) is invented — no such Instagram account exists.
+// For the Meta support case 1569451729579582 recording, Jeff
+// will attempt the Instagram connect on THIS profile signed in
+// as his real, role-free Instagram @bigfatfigtree, so the
+// profile's Instagram identity is corrected to match: handle,
+// display name (the signup used the fake handle as the name),
+// and the two Instagram URL fields. Guarded hard: only this
+// exact user id + email, only while the handle is still the
+// fabricated one (a later edit by Jeff is never overwritten),
+// and never if another creator already carries the target
+// handle. Flag-gated one-time pass in the Ireland pattern;
+// the outcome lands in the diag record either way.
+const IGTEST466_KEY = "config:igtest466";
+const IGTEST466_DIAG_KEY = "config:diagigtest466";
+const IGTEST466_USER_ID = "f9be1360-72a0-4fc3-8fc6-e20d345a9b00";
+const IGTEST466_EMAIL = "jeff@tropicaloasis.com";
+const IGTEST466_OLD_HANDLE = "popoopao";
+const IGTEST466_NEW_HANDLE = "bigfatfigtree";
+let igtest466Done = false;
+let igtest466InFlight = false;
+async function maybeIgTest466() {
+  if (igtest466Done || igtest466InFlight) return;
+  igtest466InFlight = true;
+  try {
+    const flag = await store.get(IGTEST466_KEY);
+    if (flag && flag.done) { igtest466Done = true; return; }
+    if (flag && flag.started && Date.now() - Date.parse(flag.startedAt || 0) < 10 * 60 * 1000) return;
+    await store.set(IGTEST466_KEY, { started: true, startedAt: nowIso() });
+    await runIgTest466();
+  } finally {
+    igtest466InFlight = false;
+  }
+}
+async function runIgTest466() {
+  const diag = { ranAt: nowIso(), build: 466, changed: false, skipped: null, fields: [] };
+  const rec = await store.get(`user:${IGTEST466_USER_ID}`);
+  if (!rec || String(rec.email || "").toLowerCase() !== IGTEST466_EMAIL || !rec.creator) {
+    diag.skipped = "target record missing or email mismatch";
+  } else if (String(rec.creator.handle || "").toLowerCase() !== IGTEST466_OLD_HANDLE) {
+    diag.skipped = `handle is "${rec.creator.handle || ""}", not the fabricated one; left untouched`;
+  } else {
+    const rows = await allUsers();
+    const conflict = rows.find((u) => u && u.id !== IGTEST466_USER_ID && u.creator && String(u.creator.handle || "").toLowerCase() === IGTEST466_NEW_HANDLE);
+    if (conflict) {
+      diag.skipped = `another creator already carries @${IGTEST466_NEW_HANDLE} (${conflict.id}); left untouched`;
+    } else {
+      rec.creator.handle = IGTEST466_NEW_HANDLE;
+      diag.fields.push("creator.handle");
+      if (String(rec.name || "").toLowerCase() === IGTEST466_OLD_HANDLE) { rec.name = IGTEST466_NEW_HANDLE; diag.fields.push("name"); }
+      const igUrl = `https://instagram.com/${IGTEST466_NEW_HANDLE}`;
+      if (String(rec.creator.instagramUrl || "").toLowerCase().includes(IGTEST466_OLD_HANDLE)) { rec.creator.instagramUrl = igUrl; diag.fields.push("creator.instagramUrl"); }
+      if (String(rec.creator.primaryProfileUrl || "").toLowerCase().includes(IGTEST466_OLD_HANDLE)) { rec.creator.primaryProfileUrl = igUrl; diag.fields.push("creator.primaryProfileUrl"); }
+      rec.updatedAt = nowIso();
+      await store.set(`user:${IGTEST466_USER_ID}`, rec);
+      diag.changed = true;
+    }
+  }
+  await store.set(IGTEST466_DIAG_KEY, diag);
+  await store.set(IGTEST466_KEY, { done: true, at: nowIso(), changed: diag.changed, skipped: diag.skipped });
+  igtest466Done = true;
+}
+
 // ---------- admin broadcasts (Build -152, reworked -153) ----------
 // The Admin Messages room: an admin writes ONE message — a
 // title plus a body — and it lands in every recipient's own
@@ -39057,6 +39122,12 @@ async function route(event) {
     // read. (The -455 fold's own preamble call is REMOVED:
     // that pass is neutralized and can never fire again.)
     (async () => { try { await maybeIrelandCorrection456(); } catch (e) { /* correction is best-effort off the request path */ } })(),
+    // Build -466: one-time Instagram-test identity fix —
+    // Jeff's fabricated @popoopao handle on the
+    // jeff@tropicaloasis.com profile becomes @bigfatfigtree
+    // (Meta case recording). Flag-gated; after its first pass
+    // this is one point read.
+    (async () => { try { await maybeIgTest466(); } catch (e) { /* identity fix is best-effort off the request path */ } })(),
     // One-time profileComplete backfill, claimed-flag guarded.
     (async () => { try { await maybeRunProfileBackfill(); } catch (e) { /* backfill is best-effort on the request path */ } })(),
     // One-time Build -61 public-page backfill, claimed-flag guarded.
