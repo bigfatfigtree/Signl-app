@@ -43135,6 +43135,19 @@ async function route(event) {
         c.audienceMarkets = cleanMarkets;
         c.audienceMarketsAsOf = ts.slice(0, 10);
       }
+      // Build -461 (Jeff, 2026-12-20): "Only book me in my
+      // home city" — the audience-cities step's settle switch.
+      // Optional, never a requirement: setting it completes the
+      // Getting Started step with zero penalty (no ranking or
+      // listing effect anywhere; home listing never reads it).
+      // First set stamps the date; unsetting clears it, so the
+      // step honestly reopens if the creator changes her mind.
+      if (b.audienceHomeOnly !== undefined) {
+        const want = b.audienceHomeOnly === true;
+        changes.audienceHomeOnly = [!!c.audienceHomeOnlyAt, want];
+        if (want) { if (!c.audienceHomeOnlyAt) c.audienceHomeOnlyAt = ts.slice(0, 10); }
+        else if (c.audienceHomeOnlyAt) c.audienceHomeOnlyAt = null;
+      }
       if (b.localAudiencePct !== undefined) {
         const pct = b.localAudiencePct === null || b.localAudiencePct === "" ? null : Math.max(0, Math.min(100, Number(b.localAudiencePct)));
         changes.localAudiencePct = [c.localAudiencePct, pct];
@@ -49977,12 +49990,30 @@ async function route(event) {
   // partner carry their own short lists. It complements the
   // onboarding popup, banner and card; this list is the
   // persistent home.
+  // Build -461 (Jeff, 2026-12-20): the audience-cities step
+  // settles two honest ways — the creator named at least one
+  // other city where her audience lives, or she chose "Only
+  // book me in my home city" (audienceHomeOnlyAt on the
+  // creator record). Doing neither leaves her home-city only
+  // and fully bookable at home; the step simply stays on her
+  // list as an open opportunity. It gates nothing.
+  function audienceCitiesDone461(user) {
+    const c = (user && user.creator) || {};
+    if (c.audienceHomeOnlyAt) return true;
+    return normalizeAudienceMarkets(c.audienceMarkets, user && user.market).length > 0;
+  }
   async function gettingStarted383(user) {
     if (!user || isAccountDeleted(user)) return null;
     let steps = null;
     if (user.role === "creator") {
       const dests = { photo: "cr-ob-photo", handles: "cr-ob-handles", languages: "cr-ob-languages", topics: "cr-ob-topics", rates: "cr-ob-rates", about: "cr-ob-about", neighborhood: "cr-ob-neighborhood", avgviews: "cr-ob-avgviews" };
       steps = mgrReadiness379(user).map((r) => ({ key: r.id, label: r.label, done: !!r.done, dest: dests[r.id] || "cr-ob-photo" }));
+      // Build -461 (Jeff, 2026-12-20): the audience-cities
+      // step rides the same list for every creator, new and
+      // existing. It is an unlock, never a requirement: done
+      // when she adds another city OR settles on home-city
+      // only, and it blocks nothing either way.
+      steps.push({ key: "audiencecities", label: "Get booked in more cities", done: audienceCitiesDone461(user), dest: "cr-ob-audience-cities" });
       // Build -453: a PENDING creator's steps cannot be worked
       // yet — every dest lands on the Profile tab, which the
       // pending wall replaces, so each tap dead-ended while the

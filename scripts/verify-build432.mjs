@@ -102,7 +102,7 @@ check("manager A: 3 steps, profile done, 2 remaining", gsA1.status === 200 && gs
 check("manager A: first read baselines the done-set and writes NO notes", Array.isArray((db()["user:mgr-a432"] || {}).gettingStartedDone) && stepNotes("mgr-a432").length === 0 && completeNotes("mgr-a432").length === 0, JSON.stringify((db()["user:mgr-a432"] || {}).gettingStartedDone));
 const crA = await loginAs("cra@b432.dev");
 const gsC1 = await crA.req("GET", "/api/me/getting-started");
-check("creator: 8 steps", gsC1.status === 200 && gsC1.data.gettingStarted && gsC1.data.gettingStarted.total === 8, JSON.stringify(gsC1.data).slice(0, 200));
+check("creator: 9 steps (Build -461 added the audience-cities step)", gsC1.status === 200 && gsC1.data.gettingStarted && gsC1.data.gettingStarted.total === 9, JSON.stringify(gsC1.data).slice(0, 200));
 const ptA = await loginAs("pta@b432.dev");
 const gsP1 = await ptA.req("GET", "/api/me/getting-started");
 check("partner: 2 steps", gsP1.status === 200 && gsP1.data.gettingStarted && gsP1.data.gettingStarted.total === 2, JSON.stringify(gsP1.data).slice(0, 200));

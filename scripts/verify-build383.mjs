@@ -162,7 +162,7 @@ const iso = (ms) => new Date(ms).toISOString();
   // the 8 steps open, per the -379 item rules).
   mkUser("newcreator383", { role: "creator", status: "pending", creator: { handle: "", audienceStack: { tiktok: 5000 } } });
   // A finished creator: every one of the 8 steps done.
-  mkUser("donecreator383", { role: "creator", status: "approved", creator: { handle: "donecreator383", hasPhoto: true, audienceStack: { instagram: 5000 }, languages: ["English"], categories: ["Food & Drink"], paidRate: 150, bio: "A bio that is comfortably over forty characters for the readiness check.", neighborhood: "East Nashville", avgViews: 1200, localAudiencePct: 40 } });
+  mkUser("donecreator383", { role: "creator", status: "approved", creator: { handle: "donecreator383", hasPhoto: true, audienceStack: { instagram: 5000 }, languages: ["English"], categories: ["Food & Drink"], paidRate: 150, bio: "A bio that is comfortably over forty characters for the readiness check.", neighborhood: "East Nashville", avgViews: 1200, localAudiencePct: 40, audienceMarkets: [{ market: "Austin", pct: 12 }] } });
   // A business with photo, details and one offer out.
   mkUser("biz383", { role: "business", status: "approved", business: { businessName: "Casa 383", category: "Mexican", about: "Tacos and more.", photoCount: 1 } });
   seed["offer:off383"] = { id: "off383", businessId: "biz383", creatorId: null, title: "Taco Tuesday", status: "open", market: "Nashville" };
@@ -208,8 +208,8 @@ try {
   check("pending creator can sign in", newLogin.status === 200 && !!newLogin.cookie, `${newLogin.status}`);
   const newFull = await call("GET", "/api/notifications?full=1", { cookie: newLogin.cookie });
   const gsNew = newFull.data && newFull.data.gettingStarted;
-  check("pending creator gets the getting-started list", !!gsNew && gsNew.role === "creator" && gsNew.total === 8, JSON.stringify(gsNew && { total: gsNew.total, remaining: gsNew.remaining }));
-  check("all 8 steps present, in order, none done; a PENDING creator's steps are locked with no dest (Build -453 supersedes the -383 dest expectation: pending taps dead-ended on the status page; approved accounts keep their dests)", !!gsNew && gsNew.remaining === 8 && JSON.stringify(gsNew.steps.map((s) => s.key)) === JSON.stringify(["photo", "handles", "languages", "topics", "rates", "about", "neighborhood", "avgviews"]) && gsNew.steps.every((s) => s.done === false && s.dest === null && s.locked === true) && gsNew.accountPending === true, JSON.stringify(gsNew && gsNew.steps));
+  check("pending creator gets the getting-started list", !!gsNew && gsNew.role === "creator" && gsNew.total === 9, JSON.stringify(gsNew && { total: gsNew.total, remaining: gsNew.remaining }));
+  check("all 9 steps present, in order, none done (the 9th is Build -461's audience-cities step); a PENDING creator's steps are locked with no dest (Build -453 supersedes the -383 dest expectation: pending taps dead-ended on the status page; approved accounts keep their dests)", !!gsNew && gsNew.remaining === 9 && JSON.stringify(gsNew.steps.map((s) => s.key)) === JSON.stringify(["photo", "handles", "languages", "topics", "rates", "about", "neighborhood", "avgviews", "audiencecities"]) && gsNew.steps.every((s) => s.done === false && s.dest === null && s.locked === true) && gsNew.accountPending === true, JSON.stringify(gsNew && gsNew.steps));
   const plain = await call("GET", "/api/notifications", { cookie: newLogin.cookie });
   check("badge read keeps the old shape (no gettingStarted)", plain.status === 200 && plain.data && !("gettingStarted" in plain.data) && !!plain.data.badges);
 
