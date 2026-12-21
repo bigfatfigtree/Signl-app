@@ -267,6 +267,31 @@
 // the Build -268/-346 pattern. The shared-name
 // discipline was run programmatically against every
 // other market's name and city list: ZERO overlap.
+// Build -468 (Jeff, 2026-12-21): the Christmas-map
+// listing build — 26 markets join the roster (Bangkok,
+// Kuala Lumpur, Jakarta, Bali, Ho Chi Minh City, Hanoi,
+// Phnom Penh, Yangon, Vientiane, Bandar Seri Begawan,
+// Tel Aviv, Cairo, Istanbul, Doha, Riyadh, Jeddah,
+// Amman, Kuwait City, Beirut, Muscat, Manama, Karachi,
+// Lahore, Dhaka, Colombo, Kathmandu) so the Dec 24/25
+// send map (non-Christmas-celebrating countries only)
+// has real markets to send to. Jeff's condition: Stripe
+// or a currency solution must work in each market —
+// verified against Stripe's supported-currencies
+// documentation for a US account (2026-12-21): every new
+// market prices in its local currency from a new
+// founding book EXCEPT Kuwait City, because Stripe
+// restricts KWD presentment to UAE-based accounts;
+// Kuwait City rides the USD book (the Manila shape).
+// The new books are crew conversions of the USD canon
+// at spot, rounded to clean local points (the Build
+// -118 way), each paidFloor crew-derived the same way.
+// 22 countries join the country set, so the roster is
+// 136 markets across 45 countries. All 26 start NOT
+// live: NO market is live and the live flags stand
+// empty. The shared-name discipline was run
+// programmatically against every other market's name
+// and city list before shipping.
 
 const MARKETS = [
   {
@@ -2216,6 +2241,306 @@ const MARKETS = [
     paidFloor: 90,
     cities: ["Christchurch", "Christchurch Central", "Riccarton", "Upper Riccarton", "Ilam", "Burnside", "Fendalton", "Merivale", "Mairehau", "Shirley", "Edgeware", "Papanui", "Bishopdale", "Belfast", "Redwood", "Harewood", "Avonhead", "Russley", "Yaldhurst", "Sockburn", "Hornby", "Wigram", "Halswell", "Hoon Hay", "Spreydon", "Addington", "St Martins", "Opawa", "Woolston", "Ferrymead", "Heathcote Valley", "Cashmere", "Mount Pleasant", "Redcliffs", "Sumner", "Lyttelton", "Governors Bay", "Diamond Harbour", "New Brighton", "South New Brighton", "Aranui", "Waimairi Beach", "Parklands", "Burwood", "Spencerville", "Templeton", "Prebbleton", "Lincoln", "Rolleston", "West Melton", "Darfield", "Kirwee", "Tai Tapu", "Leeston", "Burnham", "Rangiora", "Kaiapoi", "Woodend", "Pegasus", "Tuahiwi", "Ohoka", "Fernside", "Oxford", "Amberley", "Little River", "Akaroa"],
   },
+  {
+    // Build -468 (Jeff, 2026-12-21): the Christmas-map
+    // listing build. Jeff ordered the missing markets in
+    // the countries the Dec 24/25 send map names (Hindu,
+    // Jewish, Buddhist and Muslim-majority countries, plus
+    // the Middle East and Southeast Asia he added), on his
+    // payment condition: Stripe or a currency solution must
+    // work in each market. Twenty-six markets join the
+    // roster in this build — Southeast Asia first here,
+    // then the Middle East, then South Asia — each ONE
+    // market with its genuine metro list, MARKET_COORDS
+    // point, COUNTRY_ALIASES entries and a local-currency
+    // founding book wherever Stripe supports the currency
+    // for a US account (docs.stripe.com/currencies,
+    // verified 2026-12-21). The new books are crew
+    // conversions of the USD canon ($199/$349/$599, $100
+    // founding credit, $50 paid floor) at spot, rounded to
+    // clean local points the Build -118 way — NOT Jeff-set
+    // local price points like India's book. Money stays
+    // Recorded-class only: no Stripe prices exist for these
+    // books and none may be created from them. All 26 start
+    // NOT live like every unlaunched market — founding
+    // sign-ups only; marketsLive stays 0. The roster is
+    // 136 markets across 45 countries.
+    id: "bangkok",
+    name: "Bangkok",
+    label: "Bangkok, Thailand",
+    country: "Thailand",
+    currency: "THB",
+    currencySymbol: "฿",
+    paidFloor: 1550,
+    cities: ["Bangkok", "Nonthaburi", "Pak Kret", "Samut Prakan", "Pathum Thani", "Rangsit", "Nakhon Pathom", "Samut Sakhon", "Bang Bua Thong", "Bang Yai", "Bang Na", "Lat Krabang", "Prawet", "Thonburi", "Bang Khae", "Nong Khaem", "Min Buri", "Bueng Kum", "Khan Na Yao", "Lam Luk Ka", "Saphan Sung"],
+  },
+  {
+    id: "kuala-lumpur",
+    name: "Kuala Lumpur",
+    label: "Kuala Lumpur, Malaysia",
+    country: "Malaysia",
+    currency: "MYR",
+    currencySymbol: "RM",
+    paidFloor: 200,
+    cities: ["Kuala Lumpur", "Petaling Jaya", "Shah Alam", "Subang Jaya", "Klang", "Ampang", "Cheras", "Kajang", "Selayang", "Rawang", "Puchong", "Putrajaya", "Cyberjaya", "Sepang", "Banting", "Semenyih", "Bangi", "Damansara", "Kelana Jaya", "Setapak", "Gombak", "Batu Caves", "Kepong", "Sungai Buloh", "Seri Kembangan", "Balakong", "USJ"],
+  },
+  {
+    id: "jakarta",
+    name: "Jakarta",
+    label: "Jakarta, Indonesia",
+    country: "Indonesia",
+    currency: "IDR",
+    currencySymbol: "Rp",
+    paidFloor: 800000,
+    cities: ["Jakarta", "Bogor", "Depok", "Tangerang", "Tangerang Selatan", "South Tangerang", "Bekasi", "Cikarang", "Cibinong", "Serpong", "Ciputat", "Pamulang", "Tambun", "Karawaci", "Cibubur", "Cimanggis", "Bojong Gede", "Parung", "Legok", "Curug", "Ciledug", "Pondok Gede", "Jatiasih"],
+  },
+  {
+    id: "bali",
+    name: "Bali",
+    label: "Bali, Indonesia",
+    country: "Indonesia",
+    currency: "IDR",
+    currencySymbol: "Rp",
+    paidFloor: 800000,
+    cities: ["Bali", "Denpasar", "Ubud", "Kuta", "Legian", "Seminyak", "Kerobokan", "Canggu", "Pererenan", "Berawa", "Sanur", "Jimbaran", "Tuban", "Kedonganan", "Nusa Dua", "Benoa", "Ungasan", "Pecatu", "Uluwatu", "Gianyar", "Sukawati", "Batubulan", "Tabanan", "Mengwi", "Dalung", "Renon", "Mas", "Peliatan", "Pengosekan", "Nyuh Kuning", "Sayan", "Tegallalang"],
+  },
+  {
+    id: "ho-chi-minh-city",
+    name: "Ho Chi Minh City",
+    label: "Ho Chi Minh City, Vietnam",
+    country: "Vietnam",
+    currency: "VND",
+    currencySymbol: "₫",
+    paidFloor: 1250000,
+    cities: ["Ho Chi Minh City", "Saigon", "Thu Duc", "Thu Dau Mot", "Di An", "Thuan An", "Bien Hoa", "Long An", "Tan An", "Ben Luc", "Duc Hoa", "Can Giuoc", "Nhon Trach", "Long Thanh", "Trang Bom", "Hoc Mon", "Cu Chi", "Binh Chanh", "Nha Be", "Go Vap", "Tan Binh", "Phu Nhuan", "Binh Thanh", "Tan Phu", "Binh Tan"],
+  },
+  {
+    id: "hanoi",
+    name: "Hanoi",
+    label: "Hanoi, Vietnam",
+    country: "Vietnam",
+    currency: "VND",
+    currencySymbol: "₫",
+    paidFloor: 1250000,
+    cities: ["Hanoi", "Ha Dong", "Son Tay", "Bac Ninh", "Tu Son", "Hung Yen", "Vinh Yen", "Phuc Yen", "Hai Duong", "Phu Ly", "Dong Anh", "Gia Lam", "Long Bien", "Thanh Tri", "Hoai Duc", "Dan Phuong", "Quoc Oai", "Thach That", "Chuong My", "Thanh Oai", "Thuong Tin", "Phu Xuyen", "Ung Hoa", "Me Linh", "Soc Son", "Tu Liem", "Cau Giay", "Thanh Xuan", "Hoang Mai", "Hai Ba Trung", "Dong Da", "Ba Dinh", "Tay Ho", "Hoan Kiem"],
+  },
+  {
+    id: "phnom-penh",
+    name: "Phnom Penh",
+    label: "Phnom Penh, Cambodia",
+    country: "Cambodia",
+    currency: "KHR",
+    currencySymbol: "៛",
+    paidFloor: 200000,
+    cities: ["Phnom Penh", "Ta Khmau", "Koh Pich", "Chroy Changvar", "Sen Sok", "Porsenchey", "Prek Pnov", "Dangkao", "Kamboul", "Russey Keo", "Tuol Kouk", "Chamkar Mon", "Boeung Keng Kang", "Daun Penh", "Mean Chey", "Chbar Ampov", "Kien Svay", "Areyksat", "Koh Dach", "Prek Leap", "Bak Khaeng", "Stung Meanchey", "Tuol Tom Poung", "Russian Market", "Tonle Bassac", "Phnom Penh Thmei", "Boeung Kak", "Wat Phnom", "Nirouth", "Veal Sbov", "Prek Eng", "Lvea Aem", "Sarika Keo", "Chraing Chamres"],
+  },
+  {
+    id: "yangon",
+    name: "Yangon",
+    label: "Yangon, Myanmar",
+    country: "Myanmar",
+    currency: "MMK",
+    currencySymbol: "K",
+    paidFloor: 100000,
+    cities: ["Yangon", "Dala", "Thanlyin", "Insein", "Mingaladon", "Mayangone", "Kamayut", "Bahan", "Sanchaung", "Ahlone", "Kyimyindaing", "Lanmadaw", "Latha", "Pabedan", "Kyauktada", "Botahtaung", "Pazundaung", "Mingala Taungnyunt", "Tamwe", "Thingangyun", "South Okkalapa", "North Okkalapa", "Thaketa", "Dawbon", "Dagon", "South Dagon", "North Dagon", "East Dagon", "Dagon Seikkan", "Hlaing", "Hlaingthaya", "Shwepyitha", "Yankin", "Seikkan", "Kambe"],
+  },
+  {
+    id: "vientiane",
+    name: "Vientiane",
+    label: "Vientiane, Laos",
+    country: "Laos",
+    currency: "LAK",
+    currencySymbol: "₭",
+    paidFloor: 1000000,
+    cities: ["Vientiane", "Chanthabuly", "Sikhottabong", "Xaysettha", "Sisattanak", "Naxaithong", "Xaythany", "Hadxayfong", "Sangthong", "Pak Ngeum", "Thadeua", "Dongdok", "Sikhai", "That Luang", "Phonphanao", "Saphanthong", "Thongkang", "Nongbone", "Dongnasok", "Nongtha", "Phonthan", "Khamsavath", "Dongpalan", "Phonsavanh", "Tha Ngon", "Sithan Neua"],
+  },
+  {
+    id: "bandar-seri-begawan",
+    name: "Bandar Seri Begawan",
+    label: "Bandar Seri Begawan, Brunei",
+    country: "Brunei",
+    currency: "BND",
+    currencySymbol: "B$",
+    paidFloor: 65,
+    cities: ["Bandar Seri Begawan", "Gadong", "Kiulap", "Kiarong", "Tungku", "Rimba", "Lambak", "Lambak Kanan", "Manggis", "Madang", "Berakas", "Sungai Akar", "Mentiri", "Pulaie", "Salambigar", "Bunut", "Jerudong", "Sengkurong", "Kilanas", "Bengkurong", "Sinarubai", "Mulaut", "Katok", "Mata-Mata", "Anggerek Desa", "Kumbang Pasang", "Burong Pingai Berakas", "Pangkalan Batu", "Limau Manis", "Masin", "Tanjong Nangka"],
+  },
+  {
+    // Build -468 (Jeff, 2026-12-21): the Middle East group
+    // of the Christmas-map listing build (see the Bangkok
+    // note for the full build record). Kuwait City is the
+    // one exception to local currency: Stripe restricts
+    // KWD presentment to UAE-based accounts, so a US Stripe
+    // account cannot charge in dinars — Kuwait City carries
+    // NO currency/currencySymbol/paidFloor fields and rides
+    // the standard USD founding book and $50 floor, the
+    // Manila shape, until a dinar rail exists.
+    id: "tel-aviv",
+    name: "Tel Aviv",
+    label: "Tel Aviv, Israel",
+    country: "Israel",
+    currency: "ILS",
+    currencySymbol: "₪",
+    paidFloor: 150,
+    cities: ["Tel Aviv", "Tel Aviv-Yafo", "Jaffa", "Ramat Gan", "Givatayim", "Bnei Brak", "Holon", "Bat Yam", "Rishon LeZion", "Petah Tikva", "Herzliya", "Ra'anana", "Kfar Saba", "Ramat Hasharon", "Hod Hasharon", "Netanya", "Rehovot", "Ness Ziona", "Yavne", "Ashdod", "Ashkelon", "Lod", "Ramla", "Modiin", "Rosh HaAyin", "Yehud", "Kiryat Ono", "Or Yehuda", "Azor", "Givat Shmuel", "Savion", "Kfar Shmaryahu", "Even Yehuda", "Kadima-Tzoran", "Kfar Yona", "Ganei Tikva", "Shoham", "Elad", "Be'er Ya'akov", "Gan Yavne", "Gedera", "Mazkeret Batya", "Kiryat Ekron"],
+  },
+  {
+    id: "cairo",
+    name: "Cairo",
+    label: "Cairo, Egypt",
+    country: "Egypt",
+    currency: "EGP",
+    currencySymbol: "E£",
+    paidFloor: 2400,
+    cities: ["Cairo", "Giza", "Shubra El Kheima", "Helwan", "Maadi", "Heliopolis", "Nasr City", "New Cairo", "Mokattam", "Zamalek", "Dokki", "Mohandessin", "Agouza", "Imbaba", "Ain Shams", "Zeitoun", "6th of October City", "Sheikh Zayed City", "Obour City", "El Shorouk", "Badr City", "New Administrative Capital", "Qalyub", "El Khanka", "Madinaty", "Rehab City", "Fifth Settlement", "Katameya", "El Tagamoa"],
+  },
+  {
+    id: "istanbul",
+    name: "Istanbul",
+    label: "Istanbul, Turkey",
+    country: "Turkey",
+    currency: "TRY",
+    currencySymbol: "₺",
+    paidFloor: 2100,
+    cities: ["Istanbul", "İstanbul", "Beyoğlu", "Beyoglu", "Beşiktaş", "Besiktas", "Şişli", "Sisli", "Kadıköy", "Kadikoy", "Üsküdar", "Uskudar", "Fatih", "Bakırköy", "Bakirkoy", "Ataşehir", "Atasehir", "Maltepe", "Kartal", "Pendik", "Tuzla", "Gebze", "Çayırova", "Cayirova", "Darıca", "Darica", "Beylikdüzü", "Beylikduzu", "Esenyurt", "Avcılar", "Avcilar", "Küçükçekmece", "Kucukcekmece", "Büyükçekmece", "Buyukcekmece", "Başakşehir", "Basaksehir", "Arnavutköy", "Arnavutkoy", "Beykoz", "Çekmeköy", "Cekmekoy", "Sancaktepe", "Sultanbeyli", "Ümraniye", "Umraniye", "Sarıyer", "Sariyer", "Eyüpsultan", "Kağıthane", "Kagithane", "Zeytinburnu", "Bayrampaşa", "Bayrampasa", "Esenler", "Güngören", "Gungoren", "Bağcılar", "Bagcilar", "Bahçelievler", "Bahcelievler", "Sultangazi", "Gaziosmanpaşa", "Gaziosmanpasa", "Adalar"],
+  },
+  {
+    id: "doha",
+    name: "Doha",
+    label: "Doha, Qatar",
+    country: "Qatar",
+    currency: "QAR",
+    currencySymbol: "QAR",
+    paidFloor: 180,
+    cities: ["Doha", "Al Rayyan", "Al Wakrah", "Al Wukair", "Lusail", "West Bay", "The Pearl", "Al Sadd", "Al Waab", "Al Gharrafa", "Al Duhail", "Al Markhiya", "Ain Khaled", "Abu Hamour", "Al Thumama", "Umm Salal", "Al Daayen"],
+  },
+  {
+    id: "riyadh",
+    name: "Riyadh",
+    label: "Riyadh, Saudi Arabia",
+    country: "Saudi Arabia",
+    currency: "SAR",
+    currencySymbol: "SAR",
+    paidFloor: 190,
+    cities: ["Riyadh", "Diriyah", "Al Olaya", "Al Malaz", "Al Nakheel", "Al Aqiq", "Hittin", "Al Yasmin", "Al Narjis", "Al Malqa", "Qurtubah", "Al Wadi", "Al Sahafa", "Al Naseem", "Al Shifa", "Al Suwaidi", "Laban", "Irqah", "Al Uraija", "Al Dar Al Baida", "Al Janadriyah", "Al Ammariyah"],
+  },
+  {
+    id: "jeddah",
+    name: "Jeddah",
+    label: "Jeddah, Saudi Arabia",
+    country: "Saudi Arabia",
+    currency: "SAR",
+    currencySymbol: "SAR",
+    paidFloor: 190,
+    cities: ["Jeddah", "Obhur Al Janoubia", "Obhur Al Shamaliya", "Al Hamra", "Al Rawdah", "Al Salamah", "Al Khalidiyah", "Al Zahra", "Al Nahdah", "Al Safa", "Al Marwah", "Al Samer", "Al Wurud", "Al Bawadi", "Al Faisaliyah", "Al Aziziyah", "Al Jamiah", "Al Sharafiyah", "Al Baghdadiyah", "Al Balad", "Thuwal", "Dhahban", "Al Murjan", "Al Basateen", "Al Mohammadiyah", "Al Shatee", "Al Andalus", "Al Ruwais", "Al Hindawiyah", "Al Amariyah"],
+  },
+  {
+    id: "amman",
+    name: "Amman",
+    label: "Amman, Jordan",
+    country: "Jordan",
+    currency: "JOD",
+    currencySymbol: "JOD",
+    paidFloor: 35,
+    cities: ["Amman", "Abdali", "Jabal Amman", "Jabal Al Weibdeh", "Abdoun", "Deir Ghbar", "Sweifieh", "Khalda", "Dabouq", "Jubeiha", "Sweileh", "Wadi Al Seir", "Bayader", "Marj Al Hamam", "Naour", "Zarqa", "Russeifa", "Salt", "Fuheis", "Mahis", "Ain Al Basha", "Sahab", "Muqabalain", "Khilda", "Tlaa Al Ali", "Shmeisani", "Jabal Al Hussein", "Marka", "Quweismeh", "Khirbet Al Souk", "Al Yadudah"],
+  },
+  {
+    id: "kuwait-city",
+    name: "Kuwait City",
+    label: "Kuwait City, Kuwait",
+    country: "Kuwait",
+    cities: ["Kuwait City", "Salmiya", "Hawalli", "Mahboula", "Fintas", "Mangaf", "Fahaheel", "Ahmadi", "Jabriya", "Surra", "Qortuba", "Yarmouk", "Shuwaikh", "Dasman", "Sharq", "Bneid Al Gar", "Salwa", "Rumaithiya", "Bayan", "Mishref", "Sabah Al Salem", "Jahra", "Sulaibikhat", "Abdullah Al Salem", "Kaifan", "Faiha", "Shamiya", "Adailiya", "Khaldiya", "Mansouriya", "Nuzha", "Qadsiya", "Dasma"],
+  },
+  {
+    id: "beirut",
+    name: "Beirut",
+    label: "Beirut, Lebanon",
+    country: "Lebanon",
+    currency: "LBP",
+    currencySymbol: "LBP",
+    paidFloor: 4500000,
+    cities: ["Beirut", "Achrafieh", "Gemmayzeh", "Mar Mikhael", "Hamra", "Verdun", "Raouche", "Ain El Mreisseh", "Badaro", "Furn El Chebbak", "Sin El Fil", "Dekwaneh", "Jdeideh", "Baouchrieh", "Antelias", "Jal El Dib", "Dbayeh", "Zalka", "Hazmieh", "Baabda", "Hadath", "Choueifat", "Beit Mery", "Broummana", "Baabdat", "Mansourieh", "Fanar", "Ain Saadeh", "Jounieh", "Kaslik", "Sarba", "Zouk Mosbeh", "Zouk Mikael", "Adonis", "Haret Sakher"],
+  },
+  {
+    id: "muscat",
+    name: "Muscat",
+    label: "Muscat, Oman",
+    country: "Oman",
+    currency: "OMR",
+    currencySymbol: "OMR",
+    paidFloor: 20,
+    cities: ["Muscat", "Muttrah", "Ruwi", "Al Khuwair", "Al Ghubrah", "Bausher", "Al Azaiba", "Al Hail", "Al Mouj", "Al Ansab", "Ghala", "Rusayl", "Seeb", "Al Maabela", "Al Khoud", "Madinat Sultan Qaboos", "Qurum", "Shati Al Qurum", "Darsait", "Wadi Kabir", "Al Amerat", "Muscat Hills", "Al Bustan", "Sidab", "Haramil", "Yiti", "Qantab", "Al Jissah"],
+  },
+  {
+    id: "manama",
+    name: "Manama",
+    label: "Manama, Bahrain",
+    country: "Bahrain",
+    currency: "BHD",
+    currencySymbol: "BHD",
+    paidFloor: 20,
+    cities: ["Manama", "Muharraq", "Riffa", "Hamad Town", "Isa Town", "Sitra", "Budaiya", "Juffair", "Adliya", "Zinj", "Seef", "Sanabis", "Daih", "Jidhafs", "A'ali", "Aali", "Salmabad", "Tubli", "Jid Ali", "Sanad", "Al Eker", "Maameer", "Saar", "Jannusan", "Barbar", "Diraz", "Bani Jamra", "Al Jasra", "Hamala", "Demistan", "Karzakan", "Malikiyah", "Sadah", "Zallaq", "Askar", "Jaww", "Amwaj Islands", "Diyar Al Muharraq", "Hidd", "Galali", "Arad", "Busaiteen", "Samaheej", "Al Dair"],
+  },
+  {
+    // Build -468 (Jeff, 2026-12-21): the South Asia group
+    // of the Christmas-map listing build (see the Bangkok
+    // note for the full build record). India was already on
+    // the roster (Builds -460/-465); these five are its
+    // neighbours, each with its own local-currency book.
+    // One deliberate shared name: "Clifton" (Karachi) is
+    // also a Nottingham city — a bare typed "Clifton" ties
+    // by design and the country hint breaks it, the
+    // Columbus "London" pattern (proven in-process:
+    // "Clifton, Pakistan" -> Karachi, "Clifton, United
+    // Kingdom" -> Nottingham).
+    id: "karachi",
+    name: "Karachi",
+    label: "Karachi, Pakistan",
+    country: "Pakistan",
+    currency: "PKR",
+    currencySymbol: "Rs",
+    paidFloor: 14000,
+    cities: ["Karachi", "Clifton", "DHA Karachi", "PECHS", "Gulshan-e-Iqbal", "Gulistan-e-Johar", "North Nazimabad", "Nazimabad", "Federal B Area", "Korangi", "Landhi", "Malir", "Gadap", "Bin Qasim", "Saddar", "Garden", "Lyari", "Kemari", "Orangi", "SITE", "Baldia", "New Karachi", "Surjani", "Scheme 33", "Bahria Town Karachi", "Gulshan-e-Maymar", "North Karachi", "Liaquatabad", "Shah Faisal", "Model Colony", "Malir Cantonment", "Korangi Creek"],
+  },
+  {
+    id: "lahore",
+    name: "Lahore",
+    label: "Lahore, Pakistan",
+    country: "Pakistan",
+    currency: "PKR",
+    currencySymbol: "Rs",
+    paidFloor: 14000,
+    cities: ["Lahore", "DHA Lahore", "Gulberg", "Model Town", "Johar Town", "Valencia Town", "Bahria Town Lahore", "Lake City", "DHA Rahbar", "Wapda Town", "Faisal Town", "Iqbal Town", "Allama Iqbal Town", "Samanabad", "Shadbagh", "Lahore Cantonment", "Walton", "Kot Lakhpat", "Township", "Green Town", "Sabzazar", "Mustafa Town", "EME Society", "Thokar Niaz Beg", "Raiwind", "Bedian", "Barki", "Manawan", "Shahdara", "Ichhra", "Mozang", "Anarkali"],
+  },
+  {
+    id: "dhaka",
+    name: "Dhaka",
+    label: "Dhaka, Bangladesh",
+    country: "Bangladesh",
+    currency: "BDT",
+    currencySymbol: "৳",
+    paidFloor: 6000,
+    cities: ["Dhaka", "Gulshan", "Banani", "Baridhara", "Dhanmondi", "Uttara", "Mirpur", "Mohammadpur", "Badda", "Bashundhara", "Khilgaon", "Rampura", "Aftabnagar", "Banasree", "Motijheel", "Paltan", "Kakrail", "Moghbazar", "Eskaton", "Farmgate", "Tejgaon", "Karwan Bazar", "Agargaon", "Shyamoli", "Adabor", "Lalmatia", "Kalabagan", "Azimpur", "Lalbagh", "Old Dhaka", "Wari", "Jatrabari", "Demra", "Keraniganj", "Savar", "Gazipur", "Tongi", "Narayanganj", "Fatullah", "Siddhirganj", "Rupganj", "Sonargaon", "Purbachal", "Ashulia"],
+  },
+  {
+    id: "colombo",
+    name: "Colombo",
+    label: "Colombo, Sri Lanka",
+    country: "Sri Lanka",
+    currency: "LKR",
+    currencySymbol: "Rs",
+    paidFloor: 15000,
+    cities: ["Colombo", "Dehiwala", "Mount Lavinia", "Ratmalana", "Moratuwa", "Sri Jayawardenepura Kotte", "Kotte", "Battaramulla", "Maharagama", "Kottawa", "Pannipitiya", "Boralesgamuwa", "Piliyandala", "Kesbewa", "Homagama", "Kaduwela", "Malabe", "Athurugiriya", "Talawatugoda", "Rajagiriya", "Nawala", "Nugegoda", "Kohuwala", "Wellawatte", "Bambalapitiya", "Kollupitiya", "Fort", "Pettah", "Slave Island", "Cinnamon Gardens", "Havelock Town", "Kirulapone", "Pamankada", "Kalubowila", "Nedimala", "Attidiya", "Kawdana", "Wattala", "Kelaniya", "Peliyagoda", "Mabole", "Hendala"],
+  },
+  {
+    id: "kathmandu",
+    name: "Kathmandu",
+    label: "Kathmandu, Nepal",
+    country: "Nepal",
+    currency: "NPR",
+    currencySymbol: "Rs",
+    paidFloor: 6500,
+    cities: ["Kathmandu", "Lalitpur", "Patan", "Bhaktapur", "Kirtipur", "Madhyapur Thimi", "Thimi", "Budhanilkantha", "Tokha", "Tarakeshwar", "Nagarjun", "Chandragiri", "Dakshinkali", "Kageshwari Manohara", "Gokarneshwar", "Shankharapur", "Suryabinayak", "Changunarayan", "Mahalaxmi", "Godawari", "Bungamati", "Khokana", "Chobhar", "Thankot", "Balaju", "Boudha", "Jorpati", "Kapan", "Dhapasi", "Maharajgunj", "Thamel", "Durbarmarg", "New Baneshwor", "Baneshwor", "Koteshwor", "Tinkune", "Gaushala", "Chabahil", "Kalanki", "Kalimati", "Teku", "Tripureshwor", "Ratnapark", "Putalisadak", "Dillibazar", "Gyaneshwor", "Naxal", "Lazimpat", "Baluwatar", "Sukedhara", "Gongabu", "Samakhusi", "Basundhara", "Dhumbarahi", "Hattigauda", "Satungal", "Naikap", "Balambu", "Matatirtha"],
+  },
 ];
 
 const MARKET_NAME_ALIASES = {
@@ -3593,7 +3918,1183 @@ const INR_PLANS = [
     ],
   },
 ];
-const PLAN_BOOK = { USD: PLANS, GBP: GBP_PLANS, NZD: NZD_PLANS, CAD: CAD_PLANS, EUR: EUR_PLANS, DKK: DKK_PLANS, MXN: MXN_PLANS, AUD: AUD_PLANS, HUF: HUF_PLANS, KRW: KRW_PLANS, JPY: JPY_PLANS, AED: AED_PLANS, ZAR: ZAR_PLANS, BRL: BRL_PLANS, COP: COP_PLANS, SGD: SGD_PLANS, INR: INR_PLANS };
+// Build -468 (Jeff, 2026-12-21): the THB founding book for the
+// Christmas-map markets pricing in THB. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/THB ~31.3: tiers 6,229 / 10,924 / 18,749 at rate; $100 credit -> ฿3,130 at rate, lands on ฿3,100; $50 floor -> ฿1,565 at rate, lands on ฿1,550.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const THB_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 6219,
+    foundingCredit: 3100,
+    firstMonthPriceMonthly: 3119,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 10919,
+    foundingCredit: 3100,
+    firstMonthPriceMonthly: 7819,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 18749,
+    foundingCredit: 3100,
+    firstMonthPriceMonthly: 15649,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the MYR founding book for the
+// Christmas-map markets pricing in MYR. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/MYR ~4.1: tiers 816 / 1,431 / 2,456 at rate; credit RM410 at rate -> RM400; floor RM205 at rate -> RM200.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const MYR_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 809,
+    foundingCredit: 400,
+    firstMonthPriceMonthly: 409,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 1429,
+    foundingCredit: 400,
+    firstMonthPriceMonthly: 1029,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 2449,
+    foundingCredit: 400,
+    firstMonthPriceMonthly: 2049,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the IDR founding book for the
+// Christmas-map markets pricing in IDR. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/IDR ~16,700: tiers Rp3,323,300 / Rp5,828,300 / Rp10,003,300 at rate; credit Rp1,670,000 at rate -> Rp1,500,000; floor Rp835,000 at rate -> Rp800,000.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const IDR_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 3299000,
+    foundingCredit: 1500000,
+    firstMonthPriceMonthly: 1799000,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 5799000,
+    foundingCredit: 1500000,
+    firstMonthPriceMonthly: 4299000,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 9999000,
+    foundingCredit: 1500000,
+    firstMonthPriceMonthly: 8499000,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the VND founding book for the
+// Christmas-map markets pricing in VND. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/VND ~25,000 (the site's own conversion rate): tiers ₫4,975,000 / ₫8,725,000 / ₫14,975,000 at rate; credit and floor land exact at rate (₫2,500,000 / ₫1,250,000). VND is a zero-decimal currency in Stripe.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const VND_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 4950000,
+    foundingCredit: 2500000,
+    firstMonthPriceMonthly: 2450000,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 8690000,
+    foundingCredit: 2500000,
+    firstMonthPriceMonthly: 6190000,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 14900000,
+    foundingCredit: 2500000,
+    firstMonthPriceMonthly: 12400000,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the ILS founding book for the
+// Christmas-map markets pricing in ILS. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/ILS ~3.1 (the site's own conversion rate): tiers ₪617 / ₪1,082 / ₪1,857 at rate; credit ₪310 at rate -> ₪300; floor ₪155 at rate -> ₪150.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const ILS_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 619,
+    foundingCredit: 300,
+    firstMonthPriceMonthly: 319,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 1079,
+    foundingCredit: 300,
+    firstMonthPriceMonthly: 779,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 1849,
+    foundingCredit: 300,
+    firstMonthPriceMonthly: 1549,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the EGP founding book for the
+// Christmas-map markets pricing in EGP. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/EGP ~47.5: tiers E£9,453 / E£16,578 / E£28,453 at rate; credit E£4,750 at rate -> E£4,500; floor E£2,375 at rate -> E£2,400.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const EGP_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 9449,
+    foundingCredit: 4500,
+    firstMonthPriceMonthly: 4949,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 16549,
+    foundingCredit: 4500,
+    firstMonthPriceMonthly: 12049,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 28449,
+    foundingCredit: 4500,
+    firstMonthPriceMonthly: 23949,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the TRY founding book for the
+// Christmas-map markets pricing in TRY. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/TRY ~42.5: tiers ₺8,458 / ₺14,833 / ₺25,458 at rate; credit ₺4,250 at rate -> ₺4,000; floor ₺2,125 at rate -> ₺2,100.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const TRY_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 8449,
+    foundingCredit: 4000,
+    firstMonthPriceMonthly: 4449,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 14799,
+    foundingCredit: 4000,
+    firstMonthPriceMonthly: 10799,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 25449,
+    foundingCredit: 4000,
+    firstMonthPriceMonthly: 21449,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the QAR founding book for the
+// Christmas-map markets pricing in QAR. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/QAR ~3.64 (pegged): tiers 724 / 1,270 / 2,180 at rate; credit 364 at rate -> 350 (the AED book's point); floor 182 at rate -> 180 (the AED floor).
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const QAR_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 719,
+    foundingCredit: 350,
+    firstMonthPriceMonthly: 369,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 1269,
+    foundingCredit: 350,
+    firstMonthPriceMonthly: 919,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 2179,
+    foundingCredit: 350,
+    firstMonthPriceMonthly: 1829,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the SAR founding book for the
+// Christmas-map markets pricing in SAR. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/SAR ~3.75 (pegged): tiers 746 / 1,309 / 2,246 at rate; credit 375 at rate -> 350; floor 188 at rate -> 190.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const SAR_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 739,
+    foundingCredit: 350,
+    firstMonthPriceMonthly: 389,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 1299,
+    foundingCredit: 350,
+    firstMonthPriceMonthly: 949,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 2239,
+    foundingCredit: 350,
+    firstMonthPriceMonthly: 1889,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the JOD founding book for the
+// Christmas-map markets pricing in JOD. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/JOD ~0.709 (pegged): tiers 141 / 247 / 425 at rate; credit 71 at rate -> 70; floor 35 at rate -> 35.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const JOD_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 139,
+    foundingCredit: 70,
+    firstMonthPriceMonthly: 69,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 239,
+    foundingCredit: 70,
+    firstMonthPriceMonthly: 169,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 419,
+    foundingCredit: 70,
+    firstMonthPriceMonthly: 349,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the OMR founding book for the
+// Christmas-map markets pricing in OMR. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/OMR ~0.385 (pegged): tiers 77 / 134 / 231 at rate; credit 39 at rate -> 40; floor 19 at rate -> 20.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const OMR_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 79,
+    foundingCredit: 40,
+    firstMonthPriceMonthly: 39,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 139,
+    foundingCredit: 40,
+    firstMonthPriceMonthly: 99,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 229,
+    foundingCredit: 40,
+    firstMonthPriceMonthly: 189,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the BHD founding book for the
+// Christmas-map markets pricing in BHD. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/BHD ~0.376 (pegged): tiers 75 / 131 / 225 at rate; credit 38 at rate -> 40; floor 19 at rate -> 20.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const BHD_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 79,
+    foundingCredit: 40,
+    firstMonthPriceMonthly: 39,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 129,
+    foundingCredit: 40,
+    firstMonthPriceMonthly: 89,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 229,
+    foundingCredit: 40,
+    firstMonthPriceMonthly: 189,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the LBP founding book for the
+// Christmas-map markets pricing in LBP. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/LBP ~89,500 (the official rate): tiers LBP 17,810,500 / 31,235,500 / 53,610,500 at rate; credit LBP 8,950,000 at rate -> 9,000,000; floor LBP 4,475,000 at rate -> 4,500,000.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const LBP_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 17500000,
+    foundingCredit: 9000000,
+    firstMonthPriceMonthly: 8500000,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 31000000,
+    foundingCredit: 9000000,
+    firstMonthPriceMonthly: 22000000,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 53500000,
+    foundingCredit: 9000000,
+    firstMonthPriceMonthly: 44500000,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the PKR founding book for the
+// Christmas-map markets pricing in PKR. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/PKR ~278: tiers Rs 55,322 / Rs 97,022 / Rs 166,522 at rate; credit Rs 27,800 at rate -> Rs 25,000; floor Rs 13,900 at rate -> Rs 14,000.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const PKR_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 54999,
+    foundingCredit: 25000,
+    firstMonthPriceMonthly: 29999,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 96999,
+    foundingCredit: 25000,
+    firstMonthPriceMonthly: 71999,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 166499,
+    foundingCredit: 25000,
+    firstMonthPriceMonthly: 141499,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the BDT founding book for the
+// Christmas-map markets pricing in BDT. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/BDT ~122: tiers ৳24,278 / ৳42,578 / ৳73,078 at rate; credit ৳12,200 at rate -> ৳12,000; floor ৳6,100 at rate -> ৳6,000.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const BDT_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 23999,
+    foundingCredit: 12000,
+    firstMonthPriceMonthly: 11999,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 42499,
+    foundingCredit: 12000,
+    firstMonthPriceMonthly: 30499,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 72999,
+    foundingCredit: 12000,
+    firstMonthPriceMonthly: 60999,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the LKR founding book for the
+// Christmas-map markets pricing in LKR. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/LKR ~300: tiers Rs 59,700 / Rs 104,700 / Rs 179,700 at rate; credit and floor land near-exact at rate (Rs 30,000 / Rs 15,000).
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const LKR_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 59900,
+    foundingCredit: 30000,
+    firstMonthPriceMonthly: 29900,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 104900,
+    foundingCredit: 30000,
+    firstMonthPriceMonthly: 74900,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 179900,
+    foundingCredit: 30000,
+    firstMonthPriceMonthly: 149900,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the NPR founding book for the
+// Christmas-map markets pricing in NPR. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/NPR ~133 (the site's own conversion rate): tiers Rs 26,467 / Rs 46,417 / Rs 79,667 at rate; credit Rs 13,300 at rate -> Rs 13,000; floor Rs 6,650 at rate -> Rs 6,500.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const NPR_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 26499,
+    foundingCredit: 13000,
+    firstMonthPriceMonthly: 13499,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 46499,
+    foundingCredit: 13000,
+    firstMonthPriceMonthly: 33499,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 79499,
+    foundingCredit: 13000,
+    firstMonthPriceMonthly: 66499,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the KHR founding book for the
+// Christmas-map markets pricing in KHR. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/KHR ~4,000: tiers ៛796,000 / ៛1,396,000 / ៛2,396,000 at rate; credit and floor land exact at rate (៛400,000 / ៛200,000).
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const KHR_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 795000,
+    foundingCredit: 400000,
+    firstMonthPriceMonthly: 395000,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 1395000,
+    foundingCredit: 400000,
+    firstMonthPriceMonthly: 995000,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 2395000,
+    foundingCredit: 400000,
+    firstMonthPriceMonthly: 1995000,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the MMK founding book for the
+// Christmas-map markets pricing in MMK. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/MMK ~2,100 (the official rate): tiers K 417,900 / K 732,900 / K 1,257,900 at rate; credit K 210,000 at rate -> K 200,000; floor K 105,000 at rate -> K 100,000.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const MMK_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 415000,
+    foundingCredit: 200000,
+    firstMonthPriceMonthly: 215000,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 730000,
+    foundingCredit: 200000,
+    firstMonthPriceMonthly: 530000,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 1250000,
+    foundingCredit: 200000,
+    firstMonthPriceMonthly: 1050000,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the LAK founding book for the
+// Christmas-map markets pricing in LAK. Crew conversion of the
+// USD canon at spot, the Build -118 way: USD/LAK ~21,500: tiers ₭4,278,500 / ₭7,503,500 / ₭12,878,500 at rate; credit ₭2,150,000 at rate -> ₭2,000,000; floor ₭1,075,000 at rate -> ₭1,000,000.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const LAK_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 4250000,
+    foundingCredit: 2000000,
+    firstMonthPriceMonthly: 2250000,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 7490000,
+    foundingCredit: 2000000,
+    firstMonthPriceMonthly: 5490000,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 12850000,
+    foundingCredit: 2000000,
+    firstMonthPriceMonthly: 10850000,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -468 (Jeff, 2026-12-21): the BND founding book for the
+// Christmas-map markets pricing in BND. Crew conversion of the
+// USD canon at spot, the Build -118 way: the Brunei dollar is pegged 1:1 to the Singapore dollar, so this book mirrors Jeff's SGD book exactly (250 / 450 / 900, credit 100, first months 150 / 350 / 800); the B$65 paid floor mirrors the S$65 floor.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const BND_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 250,
+    foundingCredit: 100,
+    firstMonthPriceMonthly: 150,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 450,
+    foundingCredit: 100,
+    firstMonthPriceMonthly: 350,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 900,
+    foundingCredit: 100,
+    firstMonthPriceMonthly: 800,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+const PLAN_BOOK = { USD: PLANS, GBP: GBP_PLANS, NZD: NZD_PLANS, CAD: CAD_PLANS, EUR: EUR_PLANS, DKK: DKK_PLANS, MXN: MXN_PLANS, AUD: AUD_PLANS, HUF: HUF_PLANS, KRW: KRW_PLANS, JPY: JPY_PLANS, AED: AED_PLANS, ZAR: ZAR_PLANS, BRL: BRL_PLANS, COP: COP_PLANS, SGD: SGD_PLANS, INR: INR_PLANS , THB: THB_PLANS, MYR: MYR_PLANS, IDR: IDR_PLANS, VND: VND_PLANS, ILS: ILS_PLANS, EGP: EGP_PLANS, TRY: TRY_PLANS, QAR: QAR_PLANS, SAR: SAR_PLANS, JOD: JOD_PLANS, OMR: OMR_PLANS, BHD: BHD_PLANS, LBP: LBP_PLANS, PKR: PKR_PLANS, BDT: BDT_PLANS, LKR: LKR_PLANS, NPR: NPR_PLANS, KHR: KHR_PLANS, MMK: MMK_PLANS, LAK: LAK_PLANS, BND: BND_PLANS };
 // London district race (Build -106, Tier 3 item 15b): the five
 // Tier 1 districts from the London launch strategy, each mapped
 // to its component areas exactly as they exist in the London
@@ -3833,6 +5334,60 @@ const COUNTRY_ALIASES = {
   india: "India",
   in: "India",
   bharat: "India",
+  // Build -468: the 22 new market countries, so a typed
+  // "Bangkok, Thailand" / "Karachi, PK" parses its country
+  // hint (and a contradicting country vetoes the filing,
+  // the standing resolver shape).
+  thailand: "Thailand",
+  th: "Thailand",
+  malaysia: "Malaysia",
+  my: "Malaysia",
+  indonesia: "Indonesia",
+  id: "Indonesia",
+  vietnam: "Vietnam",
+  "viet nam": "Vietnam",
+  vn: "Vietnam",
+  israel: "Israel",
+  il: "Israel",
+  egypt: "Egypt",
+  eg: "Egypt",
+  turkey: "Turkey",
+  "t\u00fcrkiye": "Turkey",
+  turkiye: "Turkey",
+  tr: "Turkey",
+  qatar: "Qatar",
+  qa: "Qatar",
+  "saudi arabia": "Saudi Arabia",
+  sa: "Saudi Arabia",
+  ksa: "Saudi Arabia",
+  jordan: "Jordan",
+  jo: "Jordan",
+  kuwait: "Kuwait",
+  kw: "Kuwait",
+  lebanon: "Lebanon",
+  lb: "Lebanon",
+  oman: "Oman",
+  om: "Oman",
+  bahrain: "Bahrain",
+  bh: "Bahrain",
+  pakistan: "Pakistan",
+  pk: "Pakistan",
+  bangladesh: "Bangladesh",
+  bd: "Bangladesh",
+  "sri lanka": "Sri Lanka",
+  lk: "Sri Lanka",
+  nepal: "Nepal",
+  np: "Nepal",
+  cambodia: "Cambodia",
+  kh: "Cambodia",
+  myanmar: "Myanmar",
+  burma: "Myanmar",
+  mm: "Myanmar",
+  laos: "Laos",
+  "lao pdr": "Laos",
+  la: "Laos",
+  brunei: "Brunei",
+  bn: "Brunei",
 };
 
 function normalizeCityKey(s) {
@@ -4087,6 +5642,33 @@ const MARKET_COORDS = {
   "Auckland": [-36.85, 174.76],
   "Wellington": [-41.29, 174.78],
   "Christchurch": [-43.53, 172.64],
+  // Build -468: coords for the 26 Christmas-map markets.
+  "Bangkok": [13.7563, 100.5018],
+  "Kuala Lumpur": [3.139, 101.6869],
+  "Jakarta": [-6.2088, 106.8456],
+  "Bali": [-8.6705, 115.2126],
+  "Ho Chi Minh City": [10.8231, 106.6297],
+  "Hanoi": [21.0278, 105.8342],
+  "Phnom Penh": [11.5449, 104.8922],
+  "Yangon": [16.8409, 96.1735],
+  "Vientiane": [17.9757, 102.6331],
+  "Bandar Seri Begawan": [4.9031, 114.9398],
+  "Tel Aviv": [32.0853, 34.7818],
+  "Cairo": [30.0444, 31.2357],
+  "Istanbul": [41.0082, 28.9784],
+  "Doha": [25.2854, 51.531],
+  "Riyadh": [24.7136, 46.6753],
+  "Jeddah": [21.4858, 39.1925],
+  "Amman": [31.9454, 35.9284],
+  "Kuwait City": [29.3759, 47.9774],
+  "Beirut": [33.8938, 35.5016],
+  "Muscat": [23.588, 58.3829],
+  "Manama": [26.2285, 50.586],
+  "Karachi": [24.8607, 67.0011],
+  "Lahore": [31.5204, 74.3587],
+  "Dhaka": [23.8103, 90.4125],
+  "Colombo": [6.9271, 79.8612],
+  "Kathmandu": [27.7103, 85.3222],
 };
 
-module.exports = { MARKETS, MARKET_COORDS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, TOPIC_CATEGORIES, TOPIC_FOLD, TOPIC_NEARBY, foldTopic, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, SGD_PLANS, INR_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };
+module.exports = { MARKETS, MARKET_COORDS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, TOPIC_CATEGORIES, TOPIC_FOLD, TOPIC_NEARBY, foldTopic, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, SGD_PLANS, INR_PLANS, THB_PLANS, MYR_PLANS, IDR_PLANS, VND_PLANS, ILS_PLANS, EGP_PLANS, TRY_PLANS, QAR_PLANS, SAR_PLANS, JOD_PLANS, OMR_PLANS, BHD_PLANS, LBP_PLANS, PKR_PLANS, BDT_PLANS, LKR_PLANS, NPR_PLANS, KHR_PLANS, MMK_PLANS, LAK_PLANS, BND_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };
