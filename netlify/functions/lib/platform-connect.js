@@ -792,7 +792,14 @@ function facebookConnectOpenFor(user, viewAs) {
 // stay in place untouched; TikTok, YouTube and Facebook stay
 // on the -459 gate exactly as they are.
 const INSTAGRAM_CONNECT_PUBLIC = true;
-const TIKTOK_CONNECT_PUBLIC = false;
+// Build -475 (Jeff, 2026-12-22): THE FLIP for TikTok.
+// Jeff connected his own TikTok account end to end through
+// the production app on 2026-12-16, proving the lane works
+// for ordinary accounts, and on 2026-12-22 Jeff ordered
+// TikTok connect open to everyone, same as Instagram in
+// Build -474. YouTube and Facebook stay on the -459 gate
+// exactly as they are.
+const TIKTOK_CONNECT_PUBLIC = true;
 const YOUTUBE_CONNECT_PUBLIC = false;
 const CONNECT_TEST_EMAIL_459 = "wjrimmer@gmail.com";
 function connectOpenFor459(publicFlag, seamsActive, user, viewAs) {
