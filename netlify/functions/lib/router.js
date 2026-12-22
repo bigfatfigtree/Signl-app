@@ -34208,6 +34208,10 @@ function publicPartner(p) {
     name: p.name || "",
     type: p.type === "profile" ? "profile" : "media",
     contactName: p.contactName || "",
+    // Build -480 (ruling 10): the setup fields the partner completes
+    // themselves inside the console, after Admin creates the account.
+    website: p.website || "",
+    about: p.about || "",
     // Headquarters city (Build -300): the partner's own HQ,
     // shown on their shell where a location line belongs —
     // never one of their markets.
@@ -51490,6 +51494,25 @@ async function route(event) {
   // A partner reads only their own summary, computed from records
   // stamped with their own code. There is no partner-id parameter
   // anywhere on these routes: the session decides whose data it is.
+  if (seg[0] === "partner" && seg[1] === "profile" && seg.length === 2 && method === "PATCH") {
+    if (!user || user.role !== "partner" || !user.partner) return err(403, "Partners only");
+    if (user.partner.teamOf) return err(403, "Your organization's owner completes the setup. Ask them, or message Support from Help.");
+    const b = parseBody(event);
+    const clean = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : null;
+    const contactName = clean(b.contactName, 80);
+    const hqCity = clean(b.hqCity, 60);
+    const website = clean(b.website, 200);
+    const about = clean(b.about, 400);
+    if (website && !/^https?:\/\//i.test(website)) return err(400, "Your website needs to start with https://");
+    if (contactName !== null) { user.partner.contactName = contactName; if (contactName) user.name = contactName; }
+    if (hqCity !== null) user.partner.hqCity = hqCity;
+    if (website !== null) user.partner.website = website;
+    if (about !== null) user.partner.about = about;
+    user.updatedAt = nowIso();
+    await store.set(`user:${user.id}`, user);
+    await logEvent({ type: "partner_profile_completed", actorId: user.id, actorRole: "partner", subjectId: user.id, market: null, data: {} });
+    return json(200, { partner: publicPartner(user.partner) });
+  }
   if (seg[0] === "partner" && seg[1] === "summary" && seg.length === 2 && method === "GET") {
     if (!user || user.role !== "partner" || !user.partner) return err(403, "Partners only");
     return json(200, await partnerSummary(user));

@@ -3623,7 +3623,7 @@ function tabItemsFor() {
   // and lives in Settings (see gsSettingsRow432). Roles with no
   // checklist (admin, recruiter, biz dev) never carry state for
   // it, so nothing is inserted for them.
-  if (gsNavShow432() && !(state.user && state.user.role === "business")) {
+  if (gsNavShow432() && !(state.user && ["business", "partner", "manager", "pilot_partner"].includes(state.user.role))) {
     const anchor = items.findIndex((i) => i.tab === "Home" || i.tab === "Dashboard" || i.tab === "Overview");
     const gsItem432 = { icon: "check", label: "Getting started", tab: "GettingStarted", on: state.tab === "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 };
     if (anchor >= 0) items.splice(anchor + 1, 0, gsItem432); else items.unshift(gsItem432);
@@ -3795,6 +3795,7 @@ function moreRowsFor() {
   if (u.role === "partner" && state.pilotScopeId) {
     return [
       { icon: "help", label: "Help", sub: "How the pilot works, in plain words.", tab: "Help" },
+      { icon: "bubble", label: "Support", sub: "Message the Magpie team. We reply by email.", tab: "Support" },
     ];
   }
   if (u.role === "business") {
@@ -3860,10 +3861,11 @@ function moreRowsFor() {
       { icon: "person", label: "Creators", sub: "The creators your links brought in.", tab: "Creators" },
       { icon: "deck", label: "Businesses", sub: "Businesses your links brought in.", tab: "Businesses" },
       { icon: "play", label: "Sales Kit", sub: "Pick a business, see its local creators, build the proposal.", tab: "SalesKit" },
-      ...(u.partner && u.partner.demo ? [{ icon: "users", label: "Sales", sub: "Your sellers, market by market, and what their books earn.", tab: "Sales" }] : []),
+      { icon: "users", label: "Sales", sub: "Your sellers, market by market, and what their books earn.", tab: "Sales" },
+      { icon: "deck", label: "Sales Kit", sub: "Pick a business, see its local creators, build the proposal.", tab: "SalesKit" },
       { icon: "bubble", label: "Messages", sub: "Messages from the Magpie team.", tab: "Messages", badge: b.messages || 0 },
       { icon: "bars", label: "Performance", sub: "Visits, posts, and what they earned.", tab: "Performance" },
-      { icon: "play", label: "Links & assets", sub: "Your tracked links, QR codes, and the one-pager.", tab: "Links" },
+      { icon: "play", label: "Links", sub: "Your tracked links, QR codes, and the one-pager.", tab: "Links" },
       { icon: "notice", label: "Marketing", sub: "One-sheeter, deck, social posts and your QR code.", tab: "Marketing" },
       { icon: "sliders", label: "Account", sub: "Your partner profile and agreement.", tab: "Account" },
       { icon: "help", label: "Help", sub: "How Magpie works, in plain words.", tab: "Help" },
@@ -3873,24 +3875,28 @@ function moreRowsFor() {
   if (u.role === "recruiter") {
     return [
       { icon: "help", label: "Help", sub: "Your launch guide and scripts, in plain words.", tab: "Help" },
+      { icon: "bubble", label: "Support", sub: "Message the Magpie team. We reply by email.", tab: "Support" },
     ];
   }
   if (u.role === "pilot_partner") {
     return [
       ...(u.teamAdmin ? [{ icon: "users", label: "Team", sub: "Your pilot team's seats: invite, resend, revoke.", tab: "Team" }] : []),
       { icon: "help", label: "Help", sub: "How the pilot works, in plain words.", tab: "Help" },
+      { icon: "bubble", label: "Support", sub: "Message the Magpie team. We reply by email.", tab: "Support" },
     ];
   }
   if (u.role === "manager") {
     return [
       { icon: "home", label: "Home", sub: "What needs you, what is booked, what you earned.", tab: "Home" },
-      ...(gsNavShow432() ? [{ icon: "check", label: "Getting started", sub: "Your checklist, until every step is done.", tab: "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 }] : []),
       { icon: "users", label: "Roster", sub: "Every creator you manage, in one place.", tab: "Roster" },
       { icon: "deck", label: "Offers", sub: "Offers for your creators, across the roster.", tab: "Offers" },
       { icon: "search", label: "Discover", sub: "Open offers from local businesses, matched to your roster.", tab: "Discover" },
       { icon: "banknote", label: "Money", sub: "Your commission, per creator.", tab: "Money" },
       { icon: "notice", label: "Add creators", sub: "Send us more of your roster for founding review.", tab: "Invites" },
+      { icon: "bell", label: "Notifications", sub: "Invites, picks and roster news.", tab: "Notifications", badge: b.total || 0 },
+      { icon: "profile", label: "Your account", sub: "Your sign-in, email and password.", tab: "Account" },
       { icon: "help", label: "Help", sub: "How the manager portal works, in plain words.", tab: "Help" },
+      { icon: "bubble", label: "Support", sub: "Message the Magpie team. We reply by email.", tab: "Support" },
     ];
   }
   return [];
@@ -3951,6 +3957,10 @@ const PRIMARY_TABS_125 = {
 function primaryTabs125() {
   const u = state.user;
   if (!u) return [];
+  // Build -480: inside the Biz Dev shell the bar is the BD set —
+  // Home / Leads / Orders / Money / Menu — the same names the rail
+  // and the BD Menu page use.
+  if (bdShellActive()) return ["BD Home", "BD Leads", "BD Orders", "BD Money", "__menu137"];
   // Build -189 (PL-08): a national account's phone bar carries
   // its own daily stops, the national set, not the market set.
   if (u.role === "business" && u.business && u.business.scope === "national") return ["Home", "NatCampaigns", "NatReports", "Notifications", "NatDiscover"];
@@ -3963,7 +3973,7 @@ function primaryTabs125() {
 }
 // The bar's one-word display labels (design): the internal
 // tab ids stay stable; only what the person reads changes.
-const NAV_LABEL_125 = { Dashboard: "Home", "My Visits": "Bookings", "Visits & Posts": "Visits", Earnings: "Wallet", Plan: "Wallet", Discover: "Find", "My Offers": "Campaigns", Performance: "Performance", Businesses: "Businesses", "Find Offers": "Find", Offers: "My offers", Invites: "Add", Roster: "Roster", Numbers: "Numbers", Analytics: "Stats", Support: "Support" };
+const NAV_LABEL_125 = { Dashboard: "Home", Overview: "Home", "My Visits": "Bookings", "Visits & Posts": "Visits", Earnings: "Wallet", Plan: "Wallet", Discover: "Find", "My Offers": "Campaigns", Performance: "Performance", Businesses: "Businesses", "Find Offers": "Find", Offers: "My offers", Invites: "Add", Roster: "Roster", Numbers: "Numbers", Analytics: "Stats", Support: "Support" };
 // Where the identity row (photo + name) lands per role: the
 // person's own home base — the creator's real profile, the
 // business's page, the partner's account. (Build -125: it
@@ -4007,7 +4017,7 @@ function everythingGroups125() {
         R("users", "Outreach", "Campaigns and sends", "Outreach"),
         R("building", "Partners", "Media partners and their deals", "Partners"),
         R("building", "National", "National brand accounts, verification and campaigns", "National"),
-        R("building", "Biz Dev", "Reps, lead books and founding claims", "Biz Dev", { badge: wc.bizdevWaiting || 0 }),
+        R("building", "Biz Dev HQ", "Reps, lead books and founding claims", "Biz Dev", { badge: wc.bizdevWaiting || 0 }),
         R("users", "Campaign", "The current campaign", "Campaign"),
         R("chat", "Messages", "Send a message to everyone, a market, a tier, or one person", "Messages"),
       ] },
@@ -4113,16 +4123,13 @@ function everythingGroups125() {
     return [
       { title: "Overview", rows: [
         R("home", "Home", "Your highlights and next steps", "Home"),
-        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("bars", "Performance", "Visits, posts, and what they earned", "Performance"),
         R("bubble", "Messages", "Messages from the Magpie team", "Messages", { badge: b.messages || 0 }),
         R("bell", "Notifications", "Signups in your markets", "Notifications", { badge: b.total || 0 }),
       ] },
       { title: "Money", rows: [
         R("banknote", "Wallet", "Money and packs: fund terms and the payout schedule live inside", "Earnings"),
-        { icon: "banknote", label: "Fund terms", sub: "Activation & monthly", act: "return ptEarnGo125('fund')" },
-        { icon: "receipt", label: "Payout schedule", sub: "What has been paid, and what is owed", act: "return ptEarnGo125('returns')" },
-        ...(u.partner && u.partner.demo ? [R("users", "Sales team", "Your sellers, market by market", "Sales")] : []),
+        R("users", "Sales", "Your sellers, market by market", "Sales"),
       ] },
       { title: "Markets & creators", rows: [
         R("pin", "Market roster", "Each market's funnel, end to end", "Markets"),
@@ -4130,9 +4137,10 @@ function everythingGroups125() {
         R("deck", "Businesses", "Businesses your links brought in", "Businesses"),
       ] },
       { title: "Tools", rows: [
-        R("play", "Outreach", "Links & invites", "Links"),
+        R("play", "Links", "Your tracked links, QR codes, and the one-pager", "Links"),
+        R("deck", "Sales Kit", "Pick a business, see its local creators, build the proposal", "SalesKit"),
         R("notice", "Marketing", "One-sheeter, deck, social posts and your QR code", "Marketing"),
-        ...(u.partner && u.partner.teamAdmin ? [R("users", "Recruiters", "Who's bringing creators", "Team")] : []),
+        ...(u.partner && u.partner.teamAdmin ? [R("users", "Team", "Your people's seats: invite, resend, revoke", "Team")] : []),
       ] },
       { title: "Account", rows: [
         R("sliders", "Account", "Your partner profile and agreement", "Account"),
@@ -4145,9 +4153,9 @@ function everythingGroups125() {
   if (u.role === "pilot_partner" || (u.role === "partner" && state.pilotScopeId)) {
     return [
       { title: "Your pilot", rows: [
-        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         ...(u.teamAdmin || (u.partner && u.partner.teamAdmin) ? [R("users", "Team", "Your pilot team's seats", "Team")] : []),
         R("help", "Help", "How the pilot works, in plain words", "Help"),
+        R("bubble", "Support", "Message the Magpie team", "Support"),
         R("profile", "Your account", "Your sign-in, email and password", "Account"),
         ...(u.role === "partner" ? [{ icon: "home", label: "Partner view", sub: "Back to your partner console", tab: "__partner_scope_exit" }] : []),
       ] },
@@ -4157,6 +4165,7 @@ function everythingGroups125() {
     return [
       { title: "Your console", rows: [
         R("help", "Help", "Your launch guide and scripts, in plain words", "Help"),
+        R("bubble", "Support", "Message the Magpie team", "Support"),
         R("profile", "Your account", "Your sign-in, email and password", "Account"),
       ] },
     ];
@@ -4164,9 +4173,10 @@ function everythingGroups125() {
   if (u.role === "manager") {
     return [
       { title: "Your roster", rows: [
-        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("users", "Roster", "Every creator you manage, in one place", "Roster"),
         R("deck", "Offers", "Offers for your creators. You decide", "Offers"),
+        R("search", "Discover", "Open offers from local businesses, matched to your roster", "Discover"),
+        R("banknote", "Money", "Your commission, per creator", "Money"),
         R("bell", "Notifications", "Invites, picks and roster news", "Notifications", { badge: b.total || 0 }),
         R("notice", "Add creators", "Send us more of your roster for founding review", "Invites"),
       ] },
@@ -4354,16 +4364,13 @@ function hamburgerGroups137() {
     return [
       { title: "Overview", rows: [
         R("home", "Home", "Your highlights and next steps", "Home"),
-        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("bars", "Performance", "Visits, posts, and what they earned", "Performance"),
         R("bubble", "Messages", "Messages from the Magpie team", "Messages", { badge: b.messages || 0 }),
         R("bell", "Notifications", "Signups in your markets", "Notifications", { badge: b.total || 0 }),
       ] },
       { title: "Money", rows: [
         R("banknote", "Wallet", "Money and packs: fund terms and the payout schedule live inside", "Earnings"),
-        { icon: "banknote", label: "Fund terms", sub: "Activation and monthly terms", tab: "Earnings", act: "return ptEarnGo125('fund')", tag: "In Wallet" },
-        { icon: "receipt", label: "Payout schedule", sub: "What has been paid, and what is owed", tab: "Earnings", act: "return ptEarnGo125('returns')", tag: "In Wallet" },
-        ...(u.partner && u.partner.demo ? [R("users", "Sales team", "Your sellers, market by market", "Sales")] : []),
+        R("users", "Sales", "Your sellers, market by market", "Sales"),
       ] },
       { title: "Markets & creators", rows: [
         R("pin", "Markets", "Each market's funnel, end to end", "Markets"),
@@ -4409,10 +4416,10 @@ function hamburgerGroups137() {
   if (u.role === "manager") {
     return [
       { title: "Your roster", rows: [
-        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("users", "Roster", "Every creator you manage, in one place", "Roster"),
         R("deck", "Offers", "Offers for your creators. You decide", "Offers"),
         R("search", "Discover", "Open offers from local businesses, matched to your roster", "Discover"),
+        R("banknote", "Money", "Your commission, per creator", "Money"),
         R("notice", "Add creators", "Send us more of your roster for founding review", "Invites"),
       ] },
       { title: "Account", rows: [
@@ -4434,6 +4441,7 @@ function hamburgerGroups137() {
         R("bubble", "Outreach", "Your outreach workbench", "Outreach"),
         R("bars", "Results", "What your outreach did", "Results"),
         R("help", "Help", "Your launch guide and scripts, in plain words", "Help"),
+        R("bubble", "Support", "Message the Magpie team", "Support"),
         R("profile", "Your account", "Your sign-in, email and password", "Account"),
         { icon: "signout", label: "Sign out", sub: "Ends this session on this device", act: "signOut()" },
       ] },
@@ -4458,7 +4466,7 @@ function hamburgerGroups137() {
       { title: "Partners & programs", rows: [
         R("building", "Partners", "Media partners and their deals", "Partners"),
         R("building", "National", "National brand accounts, verification and campaigns", "National"),
-        R("building", "Biz Dev", "Reps, lead books and founding claims", "Biz Dev", { badge: wc.bizdevWaiting || 0 }),
+        R("building", "Biz Dev HQ", "Reps, lead books and founding claims", "Biz Dev", { badge: wc.bizdevWaiting || 0 }),
         ...(u.bizdevSeat && u.bizdevSeat.active ? [Object.assign(R("building", "Biz Dev home", "Your seller dashboard", "BD Home"), { act: "return bdGoShell()", tag: "Seat holders" })] : []),
         R("users", "Campaign", "The current campaign", "Campaign"),
       ] },
@@ -5347,10 +5355,10 @@ function tabBarHtml() {
     // Build -188 (PL-05): with the seat gone, the bar collapses
     // to the one honest destination — the panel itself.
     const items155 = state.bdNoSeat ? [["BD Home", "home", "Home"]] : [
-      ["BD Home", "home", "Home"], ["BD Leads", "users", "My Leads"], ["BD Contacts", "book", "Contacts"], ["BD Orders", "receipt", "Orders"], ["BD Kit", "deck", "Seller Kit"], ["BD Money", "stats", "My Money"], ["BD Menu", "menu", "Menu"],
+      ["BD Home", "home", "Home"], ["BD Leads", "users", "Leads"], ["BD Contacts", "book", "Contacts"], ["BD Orders", "receipt", "Orders"], ["BD Kit", "deck", "Kit"], ["BD Money", "stats", "Money"], ["BD Menu", "menu", "Menu"],
     ];
     const btns = items155.map(([tab, icon, label], ix) => `
-    <button type="button" class="tab-item tab-bar137 ${t === tab ? "on" : ""}${tab === "BD Orders" || tab === "BD Kit" ? " bd-rail-extra" : ""}" style="--bar-ord:${ix};order:${ix}" onclick="${tab === "BD Menu" ? "return bdMenuTap168()" : `return go('dashboard','${tab}')`}" aria-label="${label}">
+    <button type="button" class="tab-item tab-bar137 ${t === tab ? "on" : ""}${tab === "BD Contacts" || tab === "BD Kit" ? " bd-rail-extra" : ""}" style="--bar-ord:${ix};order:${ix}" onclick="${tab === "BD Menu" ? "return bdMenuTap168()" : `return go('dashboard','${tab}')`}" aria-label="${label}">
       <span class="tab-ic">${bnIcon(icon)}</span>
       <span class="tab-label"><span class="lbl-full">${label}</span><span class="lbl-short">${label}</span></span>
     </button>`).join("");
@@ -5826,7 +5834,7 @@ function railItems() {
     // Build -155: the Biz Dev room — reps, lead books, founding
     // claims, escalations and the commission liability, all in
     // one place (the HQ side of the seller dashboard).
-    add("a", "building", "Biz Dev", "return go('dashboard','Biz Dev')", t === "Biz Dev", (state.waitCounts || {}).bizdevWaiting || 0);
+    add("a", "building", "Biz Dev HQ", "return go('dashboard','Biz Dev')", t === "Biz Dev", (state.waitCounts || {}).bizdevWaiting || 0);
     // Build -178: the National room — national business accounts,
     // brand verification, campaign moderation.
     add("a", "building", "National", "return go('dashboard','National')", t === "National");
@@ -25215,16 +25223,15 @@ function renderBusinessDash() {
   if (tab === "Campaign Setup") loadCampaignSetup();
   if (tab === "My Offers") loadMyOffers();
   if (tab === "Visits & Posts") {
+    // Segment gates match the old tabs exactly: Visits carries the
+    // pre-launch founding state, Posts/Counter/Results gate on founding
+    // only (an active business in a not-yet-live market still gets its
+    // real Counter, as the old Counter tab gave it).
     const vseg = state.vpSeg || "visits";
-    if (founding || businessPreLaunch(u)) {
-      if (vseg === "posts") renderFoundingContentTab();
-      else if (vseg === "results") renderFoundingResultsTab();
-      else renderFoundingVisitsTab();
-    }
-    else if (vseg === "posts") renderContentTab();
-    else if (vseg === "counter") renderCounter();
-    else if (vseg === "results") renderAnalyticsTab();
-    else loadMyVisits("business");
+    if (vseg === "posts") founding ? renderFoundingContentTab() : renderContentTab();
+    else if (vseg === "counter") founding ? renderFoundingVisitsTab() : renderCounter();
+    else if (vseg === "results") founding ? renderFoundingResultsTab() : renderAnalyticsTab();
+    else (founding || businessPreLaunch(u)) ? renderFoundingVisitsTab() : loadMyVisits("business");
   }
   if (tab === "Plan") renderPlanTab();
   if (tab === "Messages") (founding || businessPreLaunch(u)) ? renderFoundingMessagesTab() : loadThreads();
@@ -25330,7 +25337,7 @@ function renderPartnerTab(tab) {
   const el = document.getElementById("tab-body");
   if (!el || !state.partnerData) return;
   const d = state.partnerData;
-  if (tab === "Home") { el.innerHTML = partnerHomeHtml(d); wireSigQueue(el, [], state.sigQueueLinks || []); sb332RenderSeller(); }
+  if (tab === "Home") { el.innerHTML = partnerHomeHtml(d) + (gsNavShow432() ? gsPageHtml432() : ""); if (gsNavShow432()) loadGettingStarted432(); wireSigQueue(el, [], state.sigQueueLinks || []); sb332RenderSeller(); }
   if (tab === "Markets") el.innerHTML = partnerMarketsHtml(d);
   if (tab === "Creators") el.innerHTML = partnerCreatorsHtml(d);
   if (tab === "Businesses") el.innerHTML = partnerBusinessesHtml(d);
@@ -26640,6 +26647,20 @@ function partnerAccountHtml(d) {
     ${p.hqCity ? `<div class="pt301-fact"><span>Headquarters</span><strong>${esc(p.hqCity)}</strong></div>` : ""}
     <div class="pt301-fact"><span>Status</span><strong>${p.status === "active" ? "Active" : "Paused"}</strong></div>
     <div class="pt301-fact"><span>Markets</span><strong>${esc((p.markets || []).join(", "))}</strong></div>
+    ${p.website ? `<div class="pt301-fact"><span>Website</span><strong>${esc(p.website)}</strong></div>` : ""}
+    ${p.about ? `<div class="pt301-fact"><span>About</span><strong>${esc(p.about)}</strong></div>` : ""}
+  </section>
+  <section class="ga292-card">
+    <div class="ga292-card-head"><h3>Complete your setup</h3></div>
+    <p class="ga292-note">Your account was created by the Magpie team when your deal closed. These details are yours to finish — they are how creators and businesses in your markets see who you are.</p>
+    <div class="form-2col">
+      <div class="field"><label>Your name (the contact)</label><input id="pt480-contact" type="text" maxlength="80" value="${esc(p.contactName || u.name || "")}"></div>
+      <div class="field"><label>Headquarters city</label><input id="pt480-hq" type="text" maxlength="60" value="${esc(p.hqCity || "")}"></div>
+      <div class="field"><label>Website</label><input id="pt480-web" type="url" maxlength="200" placeholder="https://yourorganization.com" value="${esc(p.website || "")}"></div>
+    </div>
+    <div class="field"><label>About your organization</label><textarea id="pt480-about" rows="3" maxlength="400" placeholder="What your organization is, in a sentence or two">${esc(p.about || "")}</textarea></div>
+    <button type="button" class="btn" onclick="return partnerSetupSave480()">Save setup</button> <span id="pt480-ok" class="saved"></span>
+    <p class="ga292-note" style="margin-top:10px">Your markets and your deal terms are set with your agreement — those change with the Magpie team, not here. Your team's seats live under Team.</p>
   </section>
   <section class="ga292-card s475">
     <div class="ga292-card-head"><h3>Your markets</h3></div>
@@ -26661,6 +26682,19 @@ function partnerAccountHtml(d) {
     <a class="btn" href="mailto:hello@magpielocal.com">Email the Magpie team</a>`}
   </section>
   ${accountHtml(u)}`;
+}
+
+async function partnerSetupSave480() {
+  const v = (id) => (document.getElementById(id) || {}).value || "";
+  try {
+    await api("PATCH", "/partner/profile", { contactName: v("pt480-contact").trim(), hqCity: v("pt480-hq").trim(), website: v("pt480-web").trim(), about: v("pt480-about").trim() });
+    state.partnerData = null;
+    const ok = document.getElementById("pt480-ok");
+    if (ok) ok.textContent = "Saved.";
+    await loadPartnerSummary(true);
+    renderPartnerTab("Account");
+  } catch (e) { showToast(e.message); }
+  return false;
 }
 
 // Sig for partners (Jeff, 2026-10-28): a read-only brief built
@@ -47615,7 +47649,7 @@ window.magpieNativeRoute = function (path) {
 // draft, sends it from her own app, and marks it sent. That is
 // the honest mechanic, and the guide in Help says so.
 
-const RECRUITER_TABS = ["Queue", "Outreach", "Results", "Help"];
+const RECRUITER_TABS = ["Queue", "Outreach", "Results", "Help", "Support"];
 const RC_STATUS_LABEL = { to_contact: "To contact", sent: "Sent", replied: "Replied", claimed: "Claimed", approved: "Approved", not_interested: "Not interested", do_not_contact: "Do not contact" };
 const RC_STATUS_BADGE = { to_contact: "info", sent: "warn", replied: "info", claimed: "ok", approved: "ok", not_interested: "bad", do_not_contact: "bad" };
 let rcState = { entity: null, market: null, queue: null, filter: "all", focusId: null, channel: "instagram", drafts: null, adminMode: false };
@@ -47646,6 +47680,7 @@ function renderRecruiterTab(tab) {
   if (!el) return;
   if (tab === "Account") { el.innerHTML = accountViewHtml126("Recruiter"); return; }
   if (tab === "Help") { el.innerHTML = recruiterHelpHtml(); return; }
+  if (tab === "Support") { renderSupportTab(); return; }
   if (tab === "Results") { loadRecruiterResults(el); return; }
   if (tab === "Outreach") { loadRecruiterOutreach(el); return; }
   loadRecruiterQueue(el);
@@ -47904,29 +47939,17 @@ function recruiterHelpHtml() {
   const e = rcState.entity || {};
   const market = e.marketName || "your market";
   const isDubai = e.marketId === "dubai";
-  return `<h2>How this works</h2>
-  <div class="panel">
-    <h3 style="margin-top:0">Your day, in order</h3>
-    <ol style="padding-left:18px;margin:8px 0">
-      <li>Open <strong>Queue</strong>. The top shows how many people are left to contact.</li>
-      <li>Pick a card and tap <strong>Work this one</strong>, or go straight to <strong>Outreach</strong>. Read the message already written for that person. Edit any word.</li>
-      <li>Tap <strong>Copy message</strong>, then <strong>Open profile</strong>. Paste and send from your own Instagram, TikTok, or email, like any normal message.</li>
-      <li>Come back and tap <strong>Mark sent</strong>. Every time, right after you send. It keeps your list true, and it is how Jeff sees your progress.</li>
-      <li>When someone replies, tap <strong>Mark replied</strong> on their card.</li>
-      <li>Follow-ups: if a person has not replied after 4 days, one short follow-up appears on their Outreach card. Send it the same way. One follow-up per person, ever.</li>
-      <li><strong>Results</strong> shows every creator who signed up through you.</li>
-    </ol>
-    <h3>The facts, for when they ask</h3>
-    <ul style="padding-left:18px;margin:8px 0">
-      <li>Creators get booked two ways: comped experiences (a meal, a treatment, a class, a stay), or paid bookings at the rate they set, and they keep 97% of paid bookings.</li>
-      <li>Creators are ranked by how local their audience is to ${esc(market)}, not by follower count.</li>
-      <li>${esc(market)} opens after the founding roster is set. Claiming a page now holds their spot and their local ranking.</li>
-      <li>Joining is free for creators, and always is. Magpie starts at 500 total followers across their platforms.</li>
-      ${isDubai ? `<li>Dubai note: creators here need the UAE Advertiser Permit before their first paid or gifted post. They do not need it to sign up, and Magpie walks founding creators through it.</li>` : ""}
-    </ul>
-    <h3>The one rule</h3>
-    <p>Only message people from your console list, and always mark what happened: sent, replied, not interested. If someone asks not to be contacted, tap <strong>Do not contact</strong> and they are never messaged again.</p>
-    <p class="muted">Stuck? Ask Jeff.</p>
+  const qa = (q, a) => `<details class="help-qa"><summary>${esc(q)}</summary><p class="small">${a}</p></details>`;
+  return `
+  ${wsHead("Help", { sub: "How this works, in plain words.", subKey: "rc-help" })}
+  <div class="wcard">
+    ${qa("Your day, in order", `Open <strong>Queue</strong> — the top shows how many people are left to contact. Pick a card and tap <strong>Work this one</strong>, or go straight to <strong>Outreach</strong>. Read the message already written for that person; edit any word. Tap <strong>Copy message</strong>, then <strong>Open profile</strong>, and send it from your own Instagram, TikTok, or email, like any normal message. Come back and tap <strong>Mark sent</strong> — every time, right after you send. When someone replies, tap <strong>Mark replied</strong> on their card. If a person has not replied after 4 days, one short follow-up appears on their Outreach card; one follow-up per person, ever. <strong>Results</strong> shows every creator who signed up through you.`)}
+    ${qa("What do creators get?", `Booked two ways: comped experiences (a meal, a treatment, a class, a stay), or paid bookings at the rate they set — and they keep 97% of paid bookings. Creators are ranked by how local their audience is to ${esc(market)}, not by follower count. Joining is free for creators, and always is. Magpie starts at 500 total followers across their platforms.`)}
+    ${qa("When does the market open?", `${esc(market)} opens after the founding roster is set. Claiming a page now holds their spot and their local ranking.`)}
+    ${isDubai ? qa("Anything special about Dubai?", "Creators here need the UAE Advertiser Permit before their first paid or gifted post. They do not need it to sign up, and Magpie walks founding creators through it.") : ""}
+    ${qa("The one rule", "Only message people from your console list, and always mark what happened: sent, replied, not interested. If someone asks not to be contacted, tap <strong>Do not contact</strong> and they are never messaged again.")}
+    <p class="small muted" style="margin-top:14px">Stuck? Message the Magpie team and a person answers.</p>
+    <button type="button" class="btn" onclick="return go('dashboard','Support')">Open Support</button>
   </div>`;
 }
 
@@ -47939,7 +47962,7 @@ function recruiterHelpHtml() {
 // one long page, and the portal is read-only: every number comes
 // from the pilot's ledger and the businesses' real records.
 
-const PILOT_TABS = ["Overview", "GettingStarted", "Businesses", "Results", "Report", "Team", "Help", "Notifications"];
+const PILOT_TABS = ["Overview", "GettingStarted", "Businesses", "Results", "Report", "Team", "Help", "Support", "Notifications"];
 
 // Pilot API calls carry the open scope (Build -106): a legacy
 // pilot_partner login needs no parameter (the server reads the
@@ -47985,6 +48008,7 @@ function renderPilotTab(tab) {
   if (tab === "Account") { el.innerHTML = coBrandHeadHtml(pBrand) + accountViewHtml126("Impact Portal"); return; }
   if (tab === "Team") { el.innerHTML = coBrandHeadHtml(pBrand) + teamTabHtml(); loadTeamTab(); return; }
   if (tab === "Help") { el.innerHTML = coBrandHeadHtml(pBrand) + pilotHelpHtml(); return; }
+  if (tab === "Support") { renderSupportTab(); return; }
   if (tab === "Businesses") { loadPilotBusinesses(el); return; }
   if (tab === "Results") { loadPilotResults(el); return; }
   if (tab === "Report") { loadPilotReport(el); return; }
@@ -48004,6 +48028,7 @@ function pilotBizSetSeg(v) { state.pilotBizSeg = v; loadPilotBusinesses(); retur
 function pilotHeadHtml(pilot) {
   return `${coBrandHeadHtml(pilot.brand)}<h2 style="margin-bottom:2px">${esc(pilot.name)}</h2>
   <p class="muted" style="margin-top:0">${esc(pilot.partnerName)} &middot; ${esc(pilot.marketName)} &middot; Impact Portal</p>
+  <p style="margin:0 0 10px"><span class="badge info">Pilot stage</span> <span class="small muted">This pilot runs inside the one partner console. Its record stays here; your partner destinations are one menu away.</span></p>
   ${pilot.status === "closed" ? `<div class="panel"><p style="margin:0"><strong>This pilot has wrapped up.</strong> The numbers below are the final record of where the fund went.</p></div>` : ""}`;
 }
 
@@ -48049,7 +48074,9 @@ async function loadPilotOverview(el) {
       <h3 style="margin-top:0">The return so far</h3>
       <p style="font-size:17px;margin:0">${pilotMoney(f.spentCents)} spent &middot; ${c.visitsDone} visit${c.visitsDone === 1 ? "" : "s"} done &middot; ${c.postsLive} post${c.postsLive === 1 ? "" : "s"} live &middot; ${c.countedCustomers} customer${c.countedCustomers === 1 ? "" : "s"} counted at the register${c.recordedCustomers ? ` &middot; ${c.recordedCustomers} more recorded by the businesses themselves` : ""}.</p>
       ${c.businesses === 0 ? `<p class="muted" style="margin-bottom:0">No businesses have been chosen yet. They will appear here as the pilot is set up.</p>` : ""}
-    </div>`;
+    </div>
+    <div id="gs-pilot-slot"></div>`;
+    if (gsNavShow432()) { const slot = document.getElementById("gs-pilot-slot"); if (slot) { slot.innerHTML = gsPageHtml432(); loadGettingStarted432(); } }
   } catch (err) {
     el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
   }
@@ -48141,26 +48168,18 @@ async function loadPilotReport(el) {
 
 function pilotHelpHtml() {
   const p = (pilotState.me && pilotState.me.pilot) || {};
+  const qa = (q, a) => `<details class="help-qa"><summary>${esc(q)}</summary><p class="small">${a}</p></details>`;
   return `
-  <h2>How this pilot works</h2>
-  <div class="panel">
-    <h3 style="margin-top:0">What this is</h3>
-    <p>${esc(p.partnerName || "Your organization")} put up a fund that pays for a first creator visit at businesses in ${esc(p.marketName || "your city")}. A local creator visits the business, tries the real thing, and posts about it honestly. The business gives the meal, the treatment, or the experience; the fund pays the creator's listed rate for the visit. You are looking at the Impact Portal: where the fund went, and what came back.</p>
-  </div>
-  <div class="panel">
-    <h3 style="margin-top:0">How the businesses were chosen</h3>
-    <p>You and Magpie picked them together from your members and the businesses you wanted to help. Magpie works the list: each business is invited, its visit is booked with a creator whose audience is mostly local, and its step moves as the visit happens, from chosen, to invited, to booked, to visited, to posted. A business that then joins Magpie on its own plan shows as "Joined Magpie".</p>
-  </div>
-  <div class="panel">
-    <h3 style="margin-top:0">The words we use</h3>
-    <p><strong>Counted</strong> customers used the creator's code at the till, so the visit is on the business's own register records. <strong>Recorded</strong> customers are a number the business reported itself. They are two different kinds of proof, so we show them separately and never add them together.</p>
-    <p><strong>Reach</strong> is a post's view count, reported by the creator. If it has not been reported yet, the Results page says "Reach not tracked yet" rather than guessing.</p>
-    <p><strong>Spent</strong> is money the fund has actually paid out, visit by visit. <strong>Left to spend</strong> is what remains of the fund.</p>
-  </div>
-  <div class="panel">
-    <h3 style="margin-top:0">What you can do here</h3>
-    <p>This portal is read-only: it is the record, not a control panel. The Report page is made to print or save, so you can take it to your board or your members. If anything looks wrong, or you want to add businesses or extend the fund, talk to Jeff directly.</p>
-    <p style="margin-bottom:0">Jeff Rimmer, Founder, Magpie &middot; <a href="mailto:jeff@magpielocal.com">jeff@magpielocal.com</a></p>
+  ${wsHead("Help", { sub: "How the pilot works, in plain words.", subKey: "pilot-help" })}
+  <div class="wcard">
+    ${qa("What is this pilot?", `${esc(p.partnerName || "Your organization")} put up a fund that pays for a first creator visit at businesses in ${esc(p.marketName || "your city")}. A local creator visits the business, tries the real thing, and posts about it honestly. The business gives the meal, the treatment, or the experience; the fund pays the creator's listed rate for the visit. This portal is where the fund went, and what came back.`)}
+    ${qa("How were the businesses chosen?", "You and Magpie picked them together, from your members and the businesses you wanted to help. Magpie works the list: each business is invited, its visit is booked with a creator whose audience is mostly local, and its step moves as the visit happens — chosen, invited, booked, visited, posted. A business that then joins Magpie on its own plan shows as Joined Magpie.")}
+    ${qa("What do Counted and Recorded mean?", "<strong>Counted</strong> customers used the creator's code at the till, so the visit is on the business's own register records. <strong>Recorded</strong> customers are a number the business reported itself. They are two different kinds of proof, so we show them separately and never add them together.")}
+    ${qa("What is Reach?", "A post's view count, reported by the creator. If it has not been reported yet, the Results page says Reach not tracked yet rather than guessing.")}
+    ${qa("What do Spent and Left to spend mean?", "<strong>Spent</strong> is money the fund has actually paid out, visit by visit. <strong>Left to spend</strong> is what remains of the fund.")}
+    ${qa("What can I do here?", "This portal is read-only: it is the record, not a control panel. The Report page is made to print or save, so you can take it to your board or your members.")}
+    <p class="small muted" style="margin-top:14px">Anything look wrong, or want to add businesses or extend the fund? Message the Magpie team and a person answers.</p>
+    <button type="button" class="btn" onclick="return go('dashboard','Support')">Open Support</button>
   </div>`;
 }
 
@@ -48514,7 +48533,7 @@ async function saveAdvertiserPermit(userId, status) {
 // screen. Show Mode is a locked, client-facing deck: the rep
 // cannot edit a word of it.
 
-const BD_TABS = ["BD Home", "BD Leads", "BD Contacts", "BD Orders", "BD Kit", "BD Money", "BD Menu"];
+const BD_TABS = ["BD Home", "BD Leads", "BD Contacts", "BD Orders", "BD Kit", "BD Money", "BD Menu", "Support"];
 const BD_STATUSES = ["Not contacted", "Contacted", "Meeting set", "Follow up", "Declined", "Closed"];
 // Build -157: true only while Jeff is looking at a rep's Show
 // Mode through the admin preview — every mutating Show path
@@ -48660,6 +48679,7 @@ function renderBizdevDash() {
   // one plain panel; Account stays reachable.
   if (state.bdNoSeat && tab !== "Account") { el().innerHTML = bdNoSeatPanelHtml(); return; }
   if (tab === "Account") { el().innerHTML = accountViewHtml126("Biz Dev"); return; }
+  if (tab === "Support") { renderSupportTab(); return; }
   if (tab === "BD Leads") return bdLoadLeads(el());
   if (tab === "BD Contacts") return bdLoadContacts(el());
   if (tab === "BD Orders") return bdLoadOrders(el());
@@ -49769,12 +49789,13 @@ function bdRenderMenu(el) {
   <div class="panel">
     <h3 style="margin-top:0">Your sections</h3>
     <p class="muted small" style="margin:0 0 8px">Everything in your seller book, one tap each.</p>
-    <button type="button" class="btn ghost" onclick="return go('dashboard','BD Home')">Today</button>
-    <button type="button" class="btn ghost" onclick="return go('dashboard','BD Leads')">My Leads</button>
+    <button type="button" class="btn ghost" onclick="return go('dashboard','BD Home')">Home</button>
+    <button type="button" class="btn ghost" onclick="return go('dashboard','BD Leads')">Leads</button>
     <button type="button" class="btn ghost" onclick="return go('dashboard','BD Contacts')">Contacts</button>
     <button type="button" class="btn ghost" onclick="return go('dashboard','BD Orders')">Orders</button>
-    <button type="button" class="btn ghost" onclick="return go('dashboard','BD Kit')">Seller Kit</button>
-    <button type="button" class="btn ghost" onclick="return go('dashboard','BD Money')">My Money</button>
+    <button type="button" class="btn ghost" onclick="return go('dashboard','BD Kit')">Kit</button>
+    <button type="button" class="btn ghost" onclick="return go('dashboard','BD Money')">Money</button>
+    <button type="button" class="btn ghost" onclick="return go('dashboard','Support')">Support</button>
   </div>
   <div class="panel">
     <h3 style="margin-top:0">Show Mode PIN</h3>
@@ -51510,11 +51531,14 @@ async function adminNatResults(id) {
 // creator view) — no separate logins, and the creator's own
 // account is never touched.
 // =====================================================================
-const MANAGER_TABS = ["Home", "GettingStarted", "Roster", "Offers", "Discover", "Money", "Menu", "Invites", "Account", "Help", "Support", "SeatNew", "Search", "Notifications", "RosterTools"];
+// Build -480: no "Menu" tab (the shell's own menu carries the destinations),
+// and SeatNew + Search are sections of the one Add creators page (Invites).
+const MANAGER_TABS = ["Home", "GettingStarted", "Roster", "Offers", "Discover", "Money", "Invites", "Account", "Help", "Support", "Notifications", "RosterTools"];
 
 function renderManagerDash() {
   const u = state.user;
   let tab = state.tab || "Home";
+  if (tab === "SeatNew" || tab === "Search") tab = "Invites";
   if (!MANAGER_TABS.includes(tab)) tab = "Home";
   state.tab = tab;
   app.innerHTML = `<div class="wrap">${tab === "Home" ? foundingLaunchBannerHtml(u) : ""}<div id="tab-body">${skelHtml("Loading your roster...", 2)}</div></div>`;
@@ -51616,7 +51640,7 @@ function renderManagerTab(tab) {
   const el = document.getElementById("tab-body");
   if (!el || !state.mgrData) return;
   const d = state.mgrData;
-  if (tab === "Home") { el.innerHTML = skelHtml("Loading your command view...", 2); mgrLoadHome311().then((h) => { const e2 = document.getElementById("tab-body"); if (e2 && state.tab === "Home") { e2.innerHTML = mgrHomeHtml311(d, h); mountRtEntry434(); } }).catch((e) => { const e2 = document.getElementById("tab-body"); if (e2) e2.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }); }
+  if (tab === "Home") { el.innerHTML = skelHtml("Loading your command view...", 2); mgrLoadHome311().then((h) => { const e2 = document.getElementById("tab-body"); if (e2 && state.tab === "Home") { e2.innerHTML = mgrHomeHtml311(d, h) + (gsNavShow432() ? gsPageHtml432() : ""); if (gsNavShow432()) loadGettingStarted432(); mountRtEntry434(); } }).catch((e) => { const e2 = document.getElementById("tab-body"); if (e2) e2.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }); }
   if (tab === "RosterTools") { el.innerHTML = rtPageHtml434(); loadRosterTools434(); }
   if (tab === "Roster") {
     if (state.mgrCreatorId) { el.innerHTML = mgrCreatorLoading309(); loadManagerCreator311(state.mgrCreatorId); }
@@ -51625,12 +51649,9 @@ function renderManagerTab(tab) {
   if (tab === "Offers") el.innerHTML = mgrOffersHtml309(d);
   if (tab === "Discover") { el.innerHTML = skelHtml("Loading open offers...", 2); mgrLoadDiscover433().then((dd) => { const e2 = document.getElementById("tab-body"); if (e2 && state.tab === "Discover") e2.innerHTML = mgrDiscoverHtml433(dd); }).catch((e) => { const e2 = document.getElementById("tab-body"); if (e2) e2.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }); }
   if (tab === "Money") { el.innerHTML = skelHtml("Loading your money...", 2); mgrLoadHome311().then((h) => { const e2 = document.getElementById("tab-body"); if (e2 && state.tab === "Money") e2.innerHTML = mgrMoneyHtml311(h); }).catch((e) => { const e2 = document.getElementById("tab-body"); if (e2) e2.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }); }
-  if (tab === "Menu") el.innerHTML = mgrMenuHtml311(d);
   if (tab === "Notifications") { el.innerHTML = notifPageHtml383(); loadNotificationsPage(); }
   if (tab === "GettingStarted") { el.innerHTML = gsPageHtml432(); loadGettingStarted432(); }
-  if (tab === "SeatNew") el.innerHTML = mgrSeatNewHtml311();
-  if (tab === "Search") el.innerHTML = mgrSearchHtml311();
-  if (tab === "Invites") el.innerHTML = mgrInvitesHtml309(d);
+  if (tab === "Invites") el.innerHTML = mgrInvitesHtml309(d) + mgrSeatNewHtml311() + mgrSearchHtml311();
   if (tab === "Account") el.innerHTML = mgrAccountHtml309(d);
   if (tab === "Help") el.innerHTML = mgrHelpHtml309();
   if (tab === "Support") renderSupportTab();
@@ -52197,6 +52218,7 @@ function mgrAccountHtml309(d) {
     </div>
     <p style="margin:12px 0 0"><button type="button" class="btn small-btn" onclick="return go('dashboard','Invites')">Add creators</button> <button type="button" class="btn small-btn ghost" onclick="return go('dashboard','Roster')">See roster</button></p>
   </div>
+  ${accountHtml(u)}
   <button class="btn ghost" onclick="signOut()">Sign out</button>`;
 }
 
