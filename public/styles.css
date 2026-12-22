@@ -95,7 +95,7 @@ main { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 28px 18
 .btn {
   display: inline-block; border: 0; cursor: pointer; text-decoration: none;
   font-family: Instrument Sans, sans-serif; font-weight: 700; font-size: 1rem;
-  padding: 13px 26px; border-radius: 999px; color: #0B0D0C;
+  padding: 13px 26px; border-radius: 12px; color: #0B0D0C;
   background: var(--grad); background-size: 160% 100%;
 }
 .btn:hover { filter: brightness(1.1); }
@@ -142,7 +142,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--blue); bord
 .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 22px; }
 .tabs button {
   background: var(--panel); color: var(--text); border: 1px solid var(--line);
-  padding: 9px 18px; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 600;
+  padding: 9px 18px; border-radius: 12px; cursor: pointer; font: inherit; font-weight: 600;
 }
 .tabs button.active { background: var(--grad); color: #0B0D0C; border-color: transparent; }
 
@@ -266,7 +266,7 @@ th { color: var(--muted); font-weight: 600; }
 .card.paused .btn { pointer-events: none; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 2px; }
 .chip {
-  padding: 6px 14px; border: 1px solid var(--teal); border-radius: 999px;
+  padding: 6px 14px; border: 1px solid var(--teal); border-radius: 12px;
   background: transparent; color: var(--teal); font-size: 0.85rem; font-weight: 600; cursor: pointer;
 }
 .chip:hover { background: rgba(169, 232, 201, 0.35); }
@@ -286,7 +286,7 @@ th { color: var(--muted); font-weight: 600; }
 .work-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .work-card {
   display: inline-flex; gap: 8px; align-items: center; padding: 8px 14px;
-  border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2);
+  border: 1px solid var(--line); border-radius: 16px; background: var(--panel-2);
   color: var(--text); text-decoration: none; font-size: 0.88rem; font-weight: 600;
 }
 .work-card:hover { border-color: var(--teal); }

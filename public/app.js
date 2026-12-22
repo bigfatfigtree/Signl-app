@@ -1428,7 +1428,6 @@ async function renderPublicProfile() {
     openTo226Html(p),
     k359CompRowsHtml(p.compCategories),
     (p.listedMarkets || []).filter((m) => m.market !== view.market).length ? `<p class="k356-meta-line">Also listed in ${(p.listedMarkets || []).filter((m) => m.market !== view.market).map((m) => { const cnt = followersForPct(m.pct, total); return `${esc(m.market)} &middot; ${m.pct}%${cnt ? ` &middot; ${cnt} followers` : " of followers"}`; }).join(" &middot; ")}</p>` : "",
-    p.streets && p.streets.length ? `<p class="k356-meta-line">My streets: ${p.streets.map(esc).join(", ")}</p>` : "",
     p.isRealtor && p.farmAreas && p.farmAreas.length ? `<p class="k356-meta-line">Neighborhoods: ${p.farmAreas.map(esc).join(", ")}</p>` : "",
     p.isRealtor && p.brokerage ? `<p class="k356-meta-line">Brokered by ${esc(p.brokerage)}</p>` : "",
     p.spanishContent ? `<p class="k356-meta-line">Creates content in Spanish.</p>` : "",
@@ -1603,7 +1602,6 @@ async function renderPublicProof() {
       <div class="proof-brand">Magpie</div>
     </div>
     ${p.isRealtor && p.farmAreas && p.farmAreas.length ? `<p class="proof-hoods">Neighborhoods: ${p.farmAreas.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</p>` : ""}
-    ${p.streets && p.streets.length ? `<p class="proof-hoods">My streets: ${p.streets.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</p>` : ""}
     <div class="stat-band proof-stats">${statCells.join("")}</div>
     ${tr.businessesWorkedWith && tr.businessesWorkedWith.length ? `<p class="proof-biz">Businesses posted for: ${tr.businessesWorkedWith.map(esc).join(", ")}</p>` : ""}
     ${p.isRealtor && p.brokerage ? `<p class="proof-brokerage">Brokered by ${esc(p.brokerage)}</p>` : ""}
@@ -7294,7 +7292,7 @@ function renderHelpTab() {
     ${qa("Can I reuse a creator's post?", "A comped visit is native share only: reshare it with credit, nothing more. Paid bookings include one standard license: 90 days from the post date to repost and run ads, never longer. A comped post can be licensed at the creator's listed fee for 90 days from the day the creator approves; the creator approves each use and keeps 97%. Every license shows its end date in Posts & licenses.")}
     ${qa("How fast do I have to answer applicants?", "Every applicant gets an answer within 2 business days. That is the deal. Anyone you do not pick is released with a note, never silence.")}
     ${qa("What if a creator does not show up?", esc(VISIT_GUARANTEE_LINE))}
-    ${qa("What does Magpie cost?", "Signing up is free and no plan is picked at signup. Your first campaign is free when your market opens, and you pick a founding plan only after that. Founding plans: Self-Service is $199 a month for 5 creators, Growth is $349 for 10, Scale is $599 for 20. Founding businesses get $100 off the first month and keep the founding rate while the plan stays active. Plans are month to month, there is no per-location charge, and unused bookings roll into the next month, then expire.")}
+    ${qa("What does Magpie cost?", "Signing up is free and no plan is picked at signup. Your first campaign is free when your market opens, and you pick a founding plan only after that. Founding plans: Self-Service is $199 a month for 5 creators, Growth is $349 for 10, Scale is $599 for 20. Founding businesses get $100 off each of the first 3 months and keep the founding rate while the plan stays active. Plans are month to month, there is no per-location charge, and unused bookings roll into the next month, then expire.")}
     ${isUkUser() ? qa("I'm in the UK. How is my data handled?", ukPrivacyText()) : ""}
   ` : `
     ${qa("What do I owe after a visit?", "One post + one story that shares the post, honest and disclosed. If your booking sets its own posting terms, those terms are the ones that count. Always disclose the comp, that is the law and the deal.")}
@@ -10773,7 +10771,7 @@ async function loadSaved226() {
 function openSaved226() {
   const el = document.getElementById("tab-body") || document.getElementById("app");
   if (!el) return false;
-  el.innerHTML = `<div class="wrap"><p><button type="button" class="btn small-btn ghost" onclick="return go('dashboard','Home')">&larr; ${J226("Back", "Volver")}</button></p>
+  el.innerHTML = `<div class="wrap"><p><button type="button" class="btn small-btn ghost" onclick="return go('dashboard','${state.user && state.user.role === "business" ? "Home" : "Dashboard"}')">&larr; ${J226("Back", "Volver")}</button></p>
     <h2 style="margin:6px 0 4px">${J226("Saved", "Guardados")}</h2>
     <p class="small muted" style="margin:0 0 14px">${J226("Your saved creators, businesses and offers.", "Tus creadoras, negocios y ofertas guardados.")}</p>
     <div id="u226-saved-body">${savedEmpty226Html()}</div></div>`;
@@ -15900,7 +15898,7 @@ async function registerBusiness(e) {
 // line and the founding-rate-held line only: the first-month price
 // is stated once, in the badge.
 function foundingBadgeHtml(p) {
-  return `<span class="founding-badge">Founding offer: $100 credit, and your first month is $${fmtPrice(p.firstMonthPriceMonthly)}</span>`;
+  return `<span class="founding-badge">Founding offer: $100 off each of your first 3 months (month one is $${fmtPrice(p.firstMonthPriceMonthly)})</span>`;
 }
 
 function selectPlan(id) {
@@ -21081,7 +21079,6 @@ async function loadCreatorHome() {
       const hoodItem = pcItem("neighborhood");
       if (hoodItem && !hoodItem.done) pushIdea("cr_neighborhood", `Set your neighborhood. Businesses search by neighborhood.${ptsBit(hoodItem)}`, "Set neighborhood", () => go("dashboard", "Profile"), "Neighborhood not set");
       if (!c.portfolioSample) pushIdea("cr_sample", "Link one post you already made about a place you love. It sits on your profile and book-me page labeled as your portfolio sample, so businesses can see your work before your first Magpie visit.", "Add my sample post", () => go("dashboard", "Profile"), "Add a portfolio sample post");
-      if (!Array.isArray(c.streets) || !c.streets.length) pushIdea("cr_streets", "Name your three streets: the streets and neighborhoods where you actually hang out. Businesses nearby see them on your profile and your book-me page.", "Add my streets", () => go("dashboard", "Profile"), "Add your three streets");
       if (c.spanishContent === true && (c.spanishAudiencePct === null || c.spanishAudiencePct === undefined)) pushIdea("cr_spanish_pct", "You create content in Spanish. Add your Spanish-speaking share so businesses see the number, not a checkbox.", "Add percentage", () => go("dashboard", "Profile"), "Add your Spanish-speaking share");
       if (c.musician === undefined) pushIdea("cr_musician", "Make music? Turn on the musician switch and businesses looking to book music can find you.", "Open panel", () => go("dashboard", "Profile"), "Make music? Open the panel");
       const uniStatus = c.universityStatus || u.universityStatus || "";
@@ -21788,7 +21785,7 @@ function myRatingHtml(card) {
 function fillMyShowcase(card) {
   const sc = document.getElementById("my-showcase");
   if (sc && card) {
-    sc.innerHTML = `${myRatingHtml(card)}<div class="showcase-block"><h4>How businesses see your profile</h4><p class="small muted">Your best work, Magpie track record, and business reviews, exactly as they appear to businesses in search. On your public profile the rating shows once 3 or more businesses have rated you. The track record and reviews come only from real completed visits on Magpie.</p>${creatorShowcaseHtml(card)}</div>`;
+    sc.innerHTML = `${myRatingHtml(card)}`;
   }
 }
 
@@ -33236,7 +33233,7 @@ function renderFindOffers() {
   const ea = state.findOffersEarly;
   const sortSel = (cls) => `<label class="fo-selfilter">Sort <select class="ctl189" onchange="state.foSort=this.value; renderFindOffers()"><option value="open372"${sort === "open372" ? " selected" : ""}>Open first, nearest first</option><option value="new"${sort === "new" ? " selected" : ""}>Newest first</option>${hasDistance ? `<option value="close"${sort === "close" ? " selected" : ""}>Closest first</option>` : ""}<option value="value"${sort === "value" ? " selected" : ""}>Highest value</option></select></label>`;
   el.innerHTML = `
-  <div class="takeover-bar"><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Home')">← Back to dashboard</button><span class="tb-links"><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Visits')">My visits</button><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Offers')">My offers</button>${savedFeedButton226Html()}</span></div>
+  <div class="takeover-bar"><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Dashboard')">← Back to dashboard</button><span class="tb-links"><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','My Visits')">My visits</button><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Offers')">My offers</button>${savedFeedButton226Html()}</span></div>
   <div class="shop-layout">
     <aside class="shop-rail${state.foRailOpen ? " open" : ""}" id="fo-rail">
       <div class="rail-head"><strong>Filters</strong><span><button type="button" class="btn small-btn ghost" onclick="return foClearAll()">Clear all</button> <button type="button" class="rail-x" aria-label="Close filters" onclick="state.foRailOpen=false; renderFindOffers()">×</button></span></div>
@@ -45766,7 +45763,7 @@ function ccOwedHtml(d) {
       <h3 style="margin:0 0 2px">Promises, not cash</h3>
       <p class="muted small" style="margin:0 0 8px">Service Magpie owes, in the open. None of this is money out the door; it is visits, credits and menu value already promised.</p>
       <div class="cc-att-row"><span><strong>Visit credits:</strong> ${plural(roll.visits || 0, "unused visit", "unused visits")} sitting on business plans, about ${ccMoneyFmt(roll.planValue || 0)} at plan value.${roll.carriedVisits ? ` ${plural(roll.carriedVisits, "visit", "visits")} rolled in from last month${roll.carriedExpiresAt ? ` and lapse ${esc(fmtDay(roll.carriedExpiresAt))}` : ""} if unused.` : ""}</span></div>
-      <div class="cc-att-row"><span><strong>Founding credits:</strong> ${ccMoneyFmt(credits.total || 0)} still owed to ${plural(credits.count || 0, "business", "businesses")} — $100 off a first month each, until each one is used.</span></div>
+      <div class="cc-att-row"><span><strong>Founding credits:</strong> ${ccMoneyFmt(credits.total || 0)} still owed to ${plural(credits.count || 0, "business", "businesses")} — $100 off each of the first 3 months, until each one is used.</span></div>
       <div class="cc-att-row"><span><strong>Comp visits booked, not yet redeemed:</strong> ${plural(promised.count || 0, "visit", "visits")} carrying ${ccMoneyFmt(promised.menuValue || 0)} of menu value promised. Menu value promised — never a cost, never owed in cash.</span></div>
     </div>`;
   const waiting = allZero ? `<div class="panel cc-waiting"><strong>Nothing is owed yet.</strong> No creator money is held, no partner share has accrued, and no business is behind. The first held booking, accrual or past-due plan lands here the moment it exists — with its reason named.</div>` : "";
@@ -47125,7 +47122,7 @@ function previewDashboardHtml(d) {
     if (!state.user && (openParam238 === "messages" || openParam238 === "profile" || openParam238 === "status")) {
       stashPendingOpen238(openParam238);
       state.view = "signin";
-      if (openParam238 === "profile") state.googleNotice = "You are approved. Sign in and we will take you straight to your profile so you can finish it.";
+      if (openParam238 === "profile") state.googleNotice = "Sign in and we will take you straight to your profile so you can finish it.";
       else if (openParam238 === "status") state.googleNotice = "Sign in and we will take you straight to your founding status page.";
       else state.googleNotice = "Sign in to read your message from the Magpie team.";
       introMarkSeen();
