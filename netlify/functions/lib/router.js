@@ -5304,6 +5304,10 @@ function bookingKind464(input) {
 }
 // The confirmation statement the composer prints for a kind,
 // word for word (the creator's NAME, never a pronoun).
+// Build -479: an OPEN posts-only campaign has no single creator to name,
+// so its acknowledgement is this fixed sentence, word for word with the
+// main campaign composer.
+const POSTS_ONLY_OPEN_STATEMENT_479 = "I understand this is a posts-only campaign: creators post about my business and do not come in person.";
 function kindStatement464(kind, creatorName) {
   const name = String(creatorName || "The creator");
   return kind === "posts_only"
@@ -52749,6 +52753,24 @@ async function route(event) {
       } else {
         paidBrief = String(b.paidBrief || "").trim().slice(0, PAID_BRIEF_MAX) || null;
       }
+      // Build -479 (ruling 9): the main composer carries the same
+      // two-mode pick as the -464 book sheet. posts_only is refused
+      // without the acknowledgement tick — for a direct invite the
+      // statement names the creator and is validated by kindAck464;
+      // for an open campaign it must be the fixed open-lane sentence.
+      const bkKind479 = bookingKind464(b);
+      let bkAck479 = null;
+      if (bkKind479 === "posts_only") {
+        if (targetCreator) {
+          bkAck479 = kindAck464(b, "posts_only", targetCreator.name);
+          if (!bkAck479) return err(400, "Tick the box that says you understand this booking is posts only: the creator posts about your business and does not come in person.");
+        } else {
+          if (!b.kindAck || b.kindAck.confirmed !== true || b.kindAck.statement !== POSTS_ONLY_OPEN_STATEMENT_479) return err(400, "Tick the box that says you understand this campaign is posts only: creators post about your business and do not come in person.");
+          bkAck479 = { statement: POSTS_ONLY_OPEN_STATEMENT_479, confirmed: true };
+        }
+      } else if (bkKind479 === "in_person" && targetCreator) {
+        bkAck479 = kindAck464(b, "in_person", targetCreator.name);
+      }
       const marketLive = await isMarketLive(user.market);
       // Build -68: a founding business's offers are drafts by
       // law, whatever the request says — activation, not the
@@ -52815,7 +52837,13 @@ async function route(event) {
         // their plain-words line, so the creator reads the exact
         // terms on the offer before accepting.
         ...(offerPostingTerms ? { postingTerms: offerPostingTerms, postingTermsLine: postingTermsLine(offerPostingTerms) } : {}),
+        // Build -479: the two-mode pick, frozen on the offer exactly as
+        // on a deal; createBookingForOffer's materialization already
+        // propagates bookingKind + kindAck from offer to deal.
+        ...(bkKind479 ? { bookingKind: bkKind479, kindAck: bkAck479 } : {}),
       };
+      // Posts-only offers carry no visit fields — not hidden, absent.
+      if (bkKind479 === "posts_only") { offer.visitWindow = ""; offer.timingWindow = null; offer.visitDate = null; }
       // Sig Operator (Jeff, 2026-10-28): EVERY created offer stores
       // a normalized brief (the request's brief when one is sent,
       // derived from the offer's own fields when absent) and the

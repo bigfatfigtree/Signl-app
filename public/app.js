@@ -3623,7 +3623,7 @@ function tabItemsFor() {
   // and lives in Settings (see gsSettingsRow432). Roles with no
   // checklist (admin, recruiter, biz dev) never carry state for
   // it, so nothing is inserted for them.
-  if (gsNavShow432()) {
+  if (gsNavShow432() && !(state.user && state.user.role === "business")) {
     const anchor = items.findIndex((i) => i.tab === "Home" || i.tab === "Dashboard" || i.tab === "Overview");
     const gsItem432 = { icon: "check", label: "Getting started", tab: "GettingStarted", on: state.tab === "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 };
     if (anchor >= 0) items.splice(anchor + 1, 0, gsItem432); else items.unshift(gsItem432);
@@ -3684,18 +3684,14 @@ function tabItemsForRaw432() {
         { icon: "help", label: "Help", tab: "Help", on: t === "Help" },
       ];
     }
-    // Build -290: the Counter item exists in the item list only while
-    // a visit is upcoming, so the bar (and rail) can carry it; the
-    // Visits item otherwise covers it, as before.
-    const counterItem290 = ((state.waitCounts || {}).bizVisits || 0) > 0
-      ? [{ icon: "keypad", label: "Counter", tab: "Counter", on: t === "Counter", badge: (state.waitCounts || {}).bizVisits || 0 }]
-      : [];
+    // Build -479: the rail lists the six destinations in order, then
+    // Messages and the Account segments. The Counter never rides the
+    // rail or the bar; it is a segment inside Visits & Posts.
     return [
       ...bizHead189,
-      { icon: "deck", label: "Find creators", tab: "Discover", on: t === "Discover" || t === "Favorites" },
+      { icon: "deck", label: "Find creators", tab: "Discover", on: t === "Discover" },
       { icon: "bell", label: "Notifications", tab: "Notifications", on: t === "Notifications", badge: b.total || 0 },
-      ...counterItem290,
-      ...extraIn137(rows, ["Block", "Campaign Setup", "My Offers", "Visits & Posts", "Profile", "Plan", "Analytics", "Regulars", "Content", "Favorites", "Messages", "Settings", "Help", "Support", "BusinessTools"], ["Home", "Discover"]),
+      ...extraIn137(rows, ["Campaign Setup", "My Offers", "Visits & Posts", "Plan", "Messages", "Profile", "Settings", "Help"], ["Home", "Discover"]),
     ];
   }
   if (u.role === "creator") {
@@ -3802,32 +3798,33 @@ function moreRowsFor() {
     ];
   }
   if (u.role === "business") {
+    // Build -479: six destinations, one name each, everywhere. National
+    // accounts keep their own destination set (Campaigns / Find creators /
+    // Reports / Brand profile) — they have no visits and no plan.
+    if (u.business && u.business.scope === "national") {
+      return [
+        { icon: "deck", label: "Campaigns", sub: "Your campaigns and the hands they raised.", tab: "NatCampaigns", badge: wc.bizApps || 0 },
+        { icon: "notice", label: "New campaign", sub: "Build a new campaign.", tab: "NatNew" },
+        { icon: "users", label: "Find creators", sub: "Every approved creator, by market.", tab: "NatDiscover" },
+        { icon: "bars", label: "Reports", sub: "What your campaigns did.", tab: "NatReports" },
+        { icon: "building", label: "Brand profile", sub: "Your logo, website and story.", tab: "NatBrand" },
+        { icon: "bubble", label: "Messages", sub: "Talk to a creator about a campaign.", tab: "Messages", badge: b.messages || 0 },
+        { icon: "sliders", label: "Settings", sub: "Account and notifications.", tab: "Settings" },
+        { icon: "help", label: "Help & support", sub: "How Magpie works, and a door to the team.", tab: "Help" },
+      ];
+    }
     return [
-      ...(gsNavShow432() ? [{ icon: "check", label: "Getting started", sub: "Your checklist, until every step is done.", tab: "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 }] : []),
-      { icon: "eye", label: "Business Tools", sub: "How customers find you, what creators charge, and your first campaign, ready.", tab: "BusinessTools" },
-      { icon: "pin", label: "Book the Block", sub: "The creators closest to your door, booked together.", tab: "Block" },
-      { icon: "notice", label: "Start a campaign", sub: "Build a new campaign, step by step.", tab: "Campaign Setup" },
-      { icon: "bars", label: "Your campaigns", sub: "Current and past campaigns, who applied, and what they did.", tab: "My Offers", badge: wc.bizApps != null ? wc.bizApps : (b.offers || 0) },
-      { icon: "calendar", label: "Visits", sub: "Visits and posts. The counter is inside.", tab: "Visits & Posts", badge: wc.bizVisits != null ? wc.bizVisits : (b.visits || 0) },
-      // Build -178 fix pass: a national account has no visits, so
-      // it has no Regulars — the row never appears in its menus
-      // (market businesses keep it).
-      ...(u.business && u.business.scope === "national" ? [] : [{ icon: "users", label: "My Regulars", sub: "Creators who visited you. Book them again.", tab: "Regulars" }]),
-      { icon: "heart", label: "Saved creators", sub: "Your shortlist.", tab: "Favorites" },
-      { icon: "bars", label: "Stats", sub: "What your campaigns did.", tab: "Analytics" },
-      { icon: "play", label: "Posts & licenses", sub: "Every post about you, and the ones you can reuse.", tab: "Content" },
-      // Build -178: a national account has no plan — the row
+      { icon: "bars", label: "Campaigns", sub: "Live campaigns, drafts, deals and applicants.", tab: "My Offers", badge: wc.bizApps != null ? wc.bizApps : (b.offers || 0) },
+      { icon: "notice", label: "Start a campaign", sub: "Build a new campaign in one form.", tab: "Campaign Setup" },
+      { icon: "search", label: "Find creators", sub: "Local creators, ranked by how local their audience is.", tab: "Discover" },
+      { icon: "calendar", label: "Visits & Posts", sub: "Visits, posts, the counter and your results.", tab: "Visits & Posts", badge: wc.bizVisits != null ? wc.bizVisits : (b.visits || 0) },
+      // Build -178: a seat member has no plan of their own — the row
       // never appears in its menus.
-      ...(u.business && (u.business.scope === "national" || u.business.seatOf) ? [] : [{ icon: "receipt", label: "Plan & billing", sub: "Your plan, your visits, your billing.", tab: "Plan" }]),
-      // Build -435 amendment (Jeff, 2026-12-17): custom price
-      // terms get their own nav home, not a corner of the
-      // Wallet. The row exists only while terms are in place;
-      // it feeds the desktop rail and the phone menu alike.
-      { icon: "person", label: "Your business page", sub: "How creators see your business.", tab: "Profile" },
+      ...(u.business && u.business.seatOf ? [] : [{ icon: "receipt", label: "Wallet", sub: "Your plan, your bookings, your billing.", tab: "Plan" }]),
       { icon: "bubble", label: "Messages", sub: "Talk to a creator about a visit or an offer.", tab: "Messages", badge: b.messages || 0 },
+      { icon: "person", label: "Account", sub: "Your business page, settings, help and support.", tab: "Profile" },
       { icon: "sliders", label: "Settings", sub: "Account, staff PIN, notifications.", tab: "Settings" },
-      { icon: "help", label: "Help", sub: "How Magpie works, in plain words.", tab: "Help" },
-      { icon: "bubble", label: "Support", sub: "Message the Magpie team. We reply by email.", tab: "Support" },
+      { icon: "help", label: "Help & support", sub: "How Magpie works, and a door to the team.", tab: "Help" },
     ];
   }
   if (u.role === "creator") {
@@ -3931,26 +3928,14 @@ function moreRowsFor() {
 // designed). Tab ids, code symbols and destinations are
 // unchanged; the Sig tab already presented as Sig.
 const PRIMARY_TABS_125 = {
-  // Build -230 (Jeff's locked bar): Home / Find / Sig / Stats /
-  // Menu on both sides. Stats is the Numbers tab for creators and
-  // the Analytics tab for businesses (NAV_LABEL_125 names both
-  // "Stats"); Menu is the hamburger slot the partner bar already
-  // uses. The old fifth stops (Wallet, Offers, Start) stay one tap
-  // away in the Menu panel and on the desktop rail.
-  business: ["Home", "Discover", "Visits & Posts", "Notifications", "__menu137"],
-  // Build -290 (role-dashboard cleanup, Jeff's locked pattern): the
-  // creator bar carries the daily jobs — Home / Find / Sig /
-  // My offers / Menu. Stats (Numbers) is a monthly archive and
-  // leaves the bar; it stays one tap away in the Menu and on the
-  // desktop rail. The partner bar carries Home / Wallet / Sig /
-  // Links / Menu: Businesses and Performance leave the bar
-  // (Performance's money tiles merged into Wallet, Build -290).
-  // Build -383 (Jeff, 2026-12-13): the bell takes the FOURTH slot
-  // on every bar: My offers yields for creators, Stats for
-  // businesses, Money for managers, Links for partners. Home,
-  // Find and Sig never move; Menu stays last with the full
-  // destination set, and every yielded destination stays in the
-  // Menu and on the desktop rail.
+  // The phone bar per role, as shipped (Build -479): five fixed stops,
+  // the last one the Menu slot ("__menu137") except where a role's bar
+  // ends in a real destination. Nothing swaps in or out with state.
+  // Business (the six destinations, bar-sized): Home / Campaigns /
+  // Find / Visits & Posts / Menu — Wallet and Account ride the rail,
+  // the Menu, and the top bar. Creator: Home / Find / My Visits /
+  // bell / Menu. Partner: Home / Wallet / Businesses / bell / Menu.
+  business: ["Home", "My Offers", "Discover", "Visits & Posts", "__menu137"],
   creator: ["Dashboard", "Find Offers", "My Visits", "Notifications", "__menu137"],
   partner: ["Home", "Earnings", "Businesses", "Notifications", "__menu137"],
   pilot: ["Overview", "Businesses", "Results", "Report", "Notifications"],
@@ -3970,19 +3955,15 @@ function primaryTabs125() {
   // its own daily stops, the national set, not the market set.
   if (u.role === "business" && u.business && u.business.scope === "national") return ["Home", "NatCampaigns", "NatReports", "Notifications", "NatDiscover"];
   if (u.role === "pilot_partner" || (u.role === "partner" && state.pilotScopeId)) return PRIMARY_TABS_125.pilot;
-  // Build -290: while a business has a visit upcoming (today, needs a
-  // time, or waiting on its post — the bizVisits count the Sig queue
-  // already computes), the Counter is a bar stop: redeeming a code at
-  // the till is the most time-pressured job in the business's day and
-  // must be one tap from everywhere. Stats yields its slot meanwhile.
-  if (u.role === "business" && !(u.business && u.business.scope === "national") && ((state.waitCounts || {}).bizVisits || 0) > 0) {
-    return ["Home", "Discover", "Visits & Posts", "Counter", "__menu137"];
-  }
+  // Build -479: the business bar is FIXED — Home / Campaigns / Find /
+  // Visits & Posts / Menu, always. The Counter no longer swaps in when a
+  // visit is upcoming; it is a segment inside Visits & Posts, one tap
+  // from the bar stop that carries it.
   return PRIMARY_TABS_125[u.role] || [];
 }
 // The bar's one-word display labels (design): the internal
 // tab ids stay stable; only what the person reads changes.
-const NAV_LABEL_125 = { Dashboard: "Home", "My Visits": "Bookings", "Visits & Posts": "Bookings", Earnings: "Wallet", Plan: "Wallet", Discover: "Find", "My Offers": "Campaigns", Performance: "Performance", Businesses: "Businesses", "Find Offers": "Find", Offers: "My offers", Invites: "Add", Roster: "Roster", Numbers: "Numbers", Analytics: "Stats", Support: "Support" };
+const NAV_LABEL_125 = { Dashboard: "Home", "My Visits": "Bookings", "Visits & Posts": "Visits", Earnings: "Wallet", Plan: "Wallet", Discover: "Find", "My Offers": "Campaigns", Performance: "Performance", Businesses: "Businesses", "Find Offers": "Find", Offers: "My offers", Invites: "Add", Roster: "Roster", Numbers: "Numbers", Analytics: "Stats", Support: "Support" };
 // Where the identity row (photo + name) lands per role: the
 // person's own home base — the creator's real profile, the
 // business's page, the partner's account. (Build -125: it
@@ -4076,6 +4057,7 @@ function everythingGroups125() {
       { title: "You", rows: [
         R("person", "My profile", "Photo · bio · rate · links", "Profile"),
         R("link", "My Social Accounts", "Connect your platforms. Your audience numbers live here", "SocialAccounts"),
+        ...(u.creator && u.creator.managerId ? [R("users", "My manager", "Your manager, the standing visit rules, and what she has done on your account", "Manager")] : []),
         ...(founding ? [R("status", "Founding status", "Where your enrollment stands", "Status")] : []),
         R("sliders", "Settings", "Account & notifications", "Settings"),
       ] },
@@ -4087,28 +4069,42 @@ function everythingGroups125() {
       ] },
     ];
   }
-  if (u.role === "business") {
+  if (u.role === "business" && u.business && u.business.scope === "national") {
     return [
-      { title: "Your place", rows: [
-        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
-        R("person", "Business profile", "What creators see", "Profile"),
-        R("sliders", "Team & register PIN", "Staff access", "Settings"),
-        R("pin", "Hours & locations", "On your business profile", "Profile"),
-      ] },
-      { title: "Grow", rows: [
-        R("notice", "Start a campaign", "Build a new campaign", "Campaign Setup"),
-        R("eye", "Business Tools", "How customers find you, and your first campaign, ready", "BusinessTools"),
-        R("heart", "Saved creators", "Your shortlist", "Favorites", { badge: wc.bizSaved || 0 }),
-        ...(u.business && u.business.scope === "national" ? [] : [R("users", "My Regulars", "Creators who visited you", "Regulars")]),
-        R("play", "License library", "Posts you can reuse", "Content"),
-        R("bars", "Results", "What your campaigns did", "Analytics"),
+      { title: "Campaigns", rows: [
+        R("deck", "Campaigns", "Your campaigns and the hands they raised", "NatCampaigns", { badge: wc.bizApps || 0 }),
+        R("notice", "New campaign", "Build a new campaign", "NatNew"),
+        R("users", "Find creators", "Every approved creator, by market", "NatDiscover"),
+        R("bars", "Reports", "What your campaigns did", "NatReports"),
       ] },
       { title: "Account", rows: [
-        ...(u.business && (u.business.scope === "national" || u.business.seatOf) ? [] : [R("receipt", "Plan & billing", "In Wallet", "Plan")]),
-        R("bubble", "Messages", "Talk to a creator about a visit or an offer", "Messages", { badge: b.messages || 0 }),
+        R("building", "Brand profile", "Your logo, website and story", "NatBrand"),
+        R("bubble", "Messages", "Talk to a creator about a campaign", "Messages", { badge: b.messages || 0 }),
+        R("sliders", "Settings", "Account and notifications", "Settings"),
+        R("help", "Help & support", "How Magpie works, and a door to the team", "Help"),
+        review410Row(),
+      ] },
+    ];
+  }
+  if (u.role === "business") {
+    return [
+      { title: "Campaigns", rows: [
+        R("bars", "Campaigns", "Live campaigns, drafts, deals and applicants", "My Offers", { badge: wc.bizApps != null ? wc.bizApps : (b.offers || 0) }),
+        R("notice", "Start a campaign", "Build a new campaign in one form", "Campaign Setup"),
+      ] },
+      { title: "Find creators", rows: [
+        R("search", "Find creators", "All creators, nearest, saved and your regulars", "Discover"),
+      ] },
+      { title: "Visits & Posts", rows: [
+        R("calendar", "Visits & Posts", "Visits, posts, the counter and your results", "Visits & Posts", { badge: wc.bizVisits != null ? wc.bizVisits : (b.visits || 0) }),
+      ] },
+      { title: "Account", rows: [
+        ...(u.business && u.business.seatOf ? [] : [R("receipt", "Wallet", "Your plan, your bookings, your billing", "Plan")]),
+        R("person", "Business page", "What creators see", "Profile"),
         R("sliders", "Settings", "Account, staff PIN, notifications", "Settings"),
-        R("help", "Help", "How Magpie works, in plain words", "Help"),
-        R("bubble", "Support", "Message the Magpie team", "Support"),
+        R("bubble", "Messages", "Talk to a creator about a visit or an offer", "Messages", { badge: b.messages || 0 }),
+        R("help", "Help & support", "How Magpie works, and a door to the team", "Help"),
+        R("eye", "Guides", "Business Tools: how customers find you, and your first campaign, ready", "BusinessTools"),
         review410Row(),
       ] },
     ];
@@ -4297,7 +4293,6 @@ function hamburgerGroups137() {
     return [
       { title: "Start", rows: [
         R("home", "Home", "Your highlights and next steps", "Home"),
-        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("bell", "Notifications", "Campaign news", "Notifications", { badge: b.total || 0 }),
       ] },
       { title: "Campaigns", rows: [
@@ -4317,34 +4312,33 @@ function hamburgerGroups137() {
     ];
   }
   if (u.role === "business") {
+    // Build -479: the hamburger carries the same six destinations as
+    // every other surface — nothing here names a room that no longer
+    // exists (Block, Regulars, Content, Counter, Analytics are segments
+    // inside Find creators and Visits & Posts now).
     return [
-      { title: "Sell", rows: [
+      { title: "Campaigns", rows: [
         R("home", "Home", "Your highlights and next steps", "Home"),
-        ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("bell", "Notifications", "Applications, visits and messages", "Notifications", { badge: b.total || 0 }),
-        R("deck", "Find creators", "Shop local creators near you", "Discover"),
-        R("eye", "Business Tools", "How customers find you, and your first campaign, ready", "BusinessTools"),
-        R("pin", "Book the Block", "The creators closest to your door, booked together", "Block", { status: "Near your door" }),
-        R("bars", "Your campaigns", "Current and past campaigns, who applied, and what they did", "My Offers", { badge: wc.bizApps != null ? wc.bizApps : (b.offers || 0) }),
-        Object.assign(R("requests", "Applicants", "Creators who applied to your campaigns", "Requests"), { act: "return goApplicants()", tag: "In Your campaigns" }),
-        R("heart", "Saved creators", "Your shortlist", "Favorites", { badge: wc.bizSaved || 0 }),
-        Object.assign(R("heart", "Saved", "Saved businesses and offers too", "Favorites"), { act: "return openSaved226()" }),
+        R("bars", "Campaigns", "Live campaigns, drafts, deals and applicants", "My Offers", { badge: wc.bizApps != null ? wc.bizApps : (b.offers || 0) }),
+        R("notice", "Start a campaign", "Build a new campaign in one form", "Campaign Setup"),
+        Object.assign(R("requests", "Applicants", "Creators who applied to your campaigns", "Requests"), { act: "return goApplicants()", tag: "In Campaigns" }),
       ] },
-      { title: "Run", rows: [
-        R("calendar", "Visits & Posts", "Visits and posts. The counter is inside.", "Visits & Posts", { badge: wc.bizVisits != null ? wc.bizVisits : (b.visits || 0) }),
-        R("receipt", "Counter", "The register where codes are redeemed", "Counter", { status: "Redeem" }),
-        R("users", "My Regulars", "Creators who visited you. Book them again.", "Regulars"),
-        R("play", "Posts & licenses", "Every post about you, and the ones you can reuse", "Content"),
+      { title: "Find creators", rows: [
+        R("search", "Find creators", "All creators, nearest, saved and your regulars", "Discover"),
+        Object.assign(R("heart", "Saved", "Saved creators, businesses and offers", "Discover"), { act: "return openSaved226()" }),
+      ] },
+      { title: "Visits & Posts", rows: [
+        R("calendar", "Visits & Posts", "Visits, posts, the counter and your results", "Visits & Posts", { badge: wc.bizVisits != null ? wc.bizVisits : (b.visits || 0) }),
         R("bubble", "Messages", "Talk to a creator about a visit or an offer", "Messages", { badge: b.messages || 0 }),
       ] },
       { title: "Account", rows: [
-        R("person", "Business profile", "What creators see", "Profile"),
-        ...(u.business && u.business.seatOf ? [] : [R("receipt", "Wallet", "Your plan, your visits, your billing", "Plan")]),
-        R("bars", "Stats", "What your campaigns did", "Analytics"),
+        ...(u.business && u.business.seatOf ? [] : [R("receipt", "Wallet", "Your plan, your bookings, your billing", "Plan")]),
+        R("person", "Business page", "What creators see", "Profile"),
         ...(u.bizdevSeat && u.bizdevSeat.active ? [Object.assign(R("building", "Biz Dev home", "Your seller dashboard", "BD Home"), { act: "return bdGoShell()", tag: "Seat holders" })] : []),
         R("sliders", "Settings", "Account, staff PIN, notifications", "Settings"),
-        R("help", "Help", "How Magpie works, in plain words", "Help"),
-        R("bubble", "Support", "Message the Magpie team", "Support"),
+        R("help", "Help & support", "How Magpie works, and a door to the team", "Help"),
+        R("eye", "Guides", "Business Tools: how customers find you, and your first campaign, ready", "BusinessTools"),
         review410Row(),
         { icon: "signout", label: "Sign out", sub: "Ends this session on this device", act: "signOut()" },
       ] },
@@ -6705,7 +6699,6 @@ function renderSettingsTab() {
   const rl = u.business.reviewLinks || {};
   el.innerHTML = `
   ${wsHead("Settings", { sub: "Account, staff PIN, and the settings behind your offers.", subKey: "settings" })}
-  ${gsSettingsPanel432()}
   <div class="panel mt tint" id="staff-settings">
     <h3>Staff redemption</h3>
     <p class="muted">Loading...</p>
@@ -7313,7 +7306,17 @@ function renderHelpTab() {
   </div>
   <p class="small" style="margin-top:14px"><a href="https://magpielocal.com/creator-terms.html" target="_blank" rel="noopener">Creator terms in plain words</a> &middot; <a href="https://magpielocal.com/for-service-providers.html" target="_blank" rel="noopener">Magpie for service providers</a></p>`}
   <p class="small muted" style="margin-top:14px">Still stuck? Email <a href="mailto:hello@magpielocal.com">hello@magpielocal.com</a> and a person answers.</p>
-  </div>`;
+  </div>
+  ${biz ? `<div class="wcard" style="margin-top:14px">
+    <h3 style="margin-top:0">Talk to the team</h3>
+    <p class="small muted">Support is one door: send a message and a person answers by email.</p>
+    <button type="button" class="btn" onclick="return go('dashboard','Support')">Open Support</button>
+  </div>
+  <div class="wcard" style="margin-top:14px">
+    <h3 style="margin-top:0">Guides</h3>
+    <p class="small muted">Business Tools: how customers find you, what creators charge, and your first campaign, ready.</p>
+    <button type="button" class="btn ghost" onclick="return go('dashboard','BusinessTools')">Open the guides</button>
+  </div>` : ""}`;
 }
 
 // Build -248: the desktop Momentum rail — the creator's own
@@ -7400,9 +7403,67 @@ function blockPickedTotals213() {
 function blockBookBarHtml213() {
   const t = blockPickedTotals213();
   const meta = state.blockMeta213 || {};
+  if (state.blockViaComposer479) {
+    return `<div class="btb-bb-t">${t.n ? `<strong>${t.n} creator${t.n === 1 ? "" : "s"} picked</strong> &middot; ${fmtNum(t.neighbors)} ${t.extrapolated ? "total potential local followers" : "local followers"} between them` : "Tap the check next to up to 5 creators above, then set up the visit in the campaign composer."}</div>
+  <button type="button" class="btn ws-primary" ${t.n ? "" : "disabled"} onclick="return blockBookViaComposer479()">Continue to the campaign</button>`;
+  }
   const label = meta.founding || !meta.marketLive ? "Save for opening day" : "Book my Block";
   return `<div class="btb-bb-t">${t.n ? `<strong>${t.n} creator${t.n === 1 ? "" : "s"} picked</strong> &middot; ${fmtNum(t.neighbors)} ${t.extrapolated ? "total potential local followers" : "local followers"} between them` : "Tap the check next to up to 5 creators above, then book them together here."}</div>
   <button type="button" class="btn ws-primary" ${t.n ? "" : "disabled"} onclick="return blockBookSubmit213()">${label}</button>`;
+}
+// Build -479: the Block's own booking form is gone. Picked creators ride
+// into the ONE campaign composer — one pick becomes a direct invite, two
+// or more become a Lineup — so terms are set in exactly one place.
+function blockBookViaComposer479() {
+  const picked = (state.blockRoster213 || []).filter((m) => state.blockPicks213.has(m.userId));
+  if (!picked.length) return false;
+  if (picked.length === 1) {
+    state.offerTarget = picked[0].userId;
+    state.lineupTargets = null;
+  } else {
+    state.offerTarget = null;
+    state.lineupTargets = picked.map((m) => ({ userId: m.userId, name: m.name, handle: m.handle }));
+  }
+  state.blockPicks213.clear();
+  return go("dashboard", "Campaign Setup");
+}
+// Build -479: the Block roster as the Nearest segment of Find creators —
+// the same roster and proof board, with the composer as the only booking
+// path (no second booking form).
+async function renderBlockNearest479() {
+  const el = document.getElementById("tab-body");
+  if (!el) return;
+  state.blockViaComposer479 = true;
+  el.innerHTML = `${wsHead("Find creators", { sub: "The creators whose followers live closest to your door.", subKey: "biz-discover" })}${discSegBarHtml479()}${skelHtml("Loading the creators nearest you...", 2)}`;
+  try {
+    const [bd, pr] = await Promise.all([
+      api("GET", "/block").catch(() => null),
+      api("GET", "/block/proof").catch(() => null),
+    ]);
+    if (!document.getElementById("tab-body")) return;
+    if (!bd) { el.innerHTML = `${wsHead("Find creators")}${discSegBarHtml479()}<div class="error-box">The nearest list could not load. Try again in a moment.</div>`; return; }
+    state.blockRoster213 = bd.roster || [];
+    state.blockMeta213 = { market: bd.market, marketLive: bd.marketLive, founding: bd.founding };
+    const roster = state.blockRoster213;
+    const proof = pr && pr.hasBookings ? `
+  <div class="btb-proof">
+    <div class="btb-pcard"><div class="btb-pnum">${fmtNum(pr.totals.checkedIn)}</div><div class="btb-plab">Checked in<br>creators who showed up</div></div>
+    <div class="btb-pcard"><div class="btb-pnum">${fmtNum(pr.totals.postsLive)}</div><div class="btb-plab">Posts live<br>about your business</div></div>
+    <div class="btb-pcard"><div class="btb-pnum">${fmtNum(pr.totals.redeemed)}</div><div class="btb-plab">Redeemed<br>local followers who came in</div></div>
+  </div>` : "";
+    const forming = roster.length < 2 ? `<div class="empty-card"><div class="ec-t">Your nearest list is still forming in ${esc(bd.market)}</div><div class="ec-s">${roster.length === 1 ? "One creator is listed so far, below. " : ""}Creators are added the moment they finish their profiles, and this list fills in on its own. Whoever is here is real and bookable today.</div></div>` : "";
+    el.innerHTML = `
+  ${wsHead("Find creators", { sub: "The creators whose followers live closest to your door, nearest first.", subKey: "biz-discover" })}
+  ${discSegBarHtml479()}
+  ${proof}
+  <p class="small muted" style="margin:12px 2px 6px">Nearest first. The number that ranks them is followers in ${esc(bd.market)}, from each creator's own audience. Pick up to 5 and set up the visit in the campaign composer.${bd.founding || !bd.marketLive ? " Your business is on the founding list, so the campaign saves as a draft and goes out on opening day." : ""}</p>
+  ${forming}
+  ${roster.length ? `<div class="wcard" style="padding-top:4px;padding-bottom:4px">${uxCap203(roster.map(btbRowHtml213), 8)}</div>
+  <div class="btb-bookbar" id="btb-bookbar" style="margin-top:14px">${blockBookBarHtml213()}</div>` : ""}`;
+    renderBottomNav();
+  } catch (e) {
+    el.innerHTML = `${wsHead("Find creators")}${discSegBarHtml479()}<div class="error-box">${esc(e.message)}</div>`;
+  }
 }
 function blockPickLineHtml213() {
   const t = blockPickedTotals213();
@@ -7583,7 +7644,7 @@ async function loadBlockHome213(role) {
   <div class="wcard" style="border-left:4px solid #006afc">
     <h3 style="margin:0 0 4px">Book the Block</h3>
     <p class="small" style="margin:0;line-height:1.5">${(bd.roster || []).length} creators listed in ${esc(bd.market)}, nearest your door first.${pr && pr.hasBookings ? ` So far: ${fmtNum(pr.totals.checkedIn)} checked in, ${fmtNum(pr.totals.postsLive)} posts live, ${fmtNum(pr.totals.redeemed)} redeemed.` : ""}</p>
-    <div class="mt"><button type="button" class="btn small-btn ws-primary" onclick="return go('dashboard','Block')">Open my Block</button></div>
+    <div class="mt"><button type="button" class="btn small-btn ws-primary" onclick="state.discSeg='nearest'; return go('dashboard','Discover')">Open my Block</button></div>
   </div>
   ${picks.map((p) => pitchCardHtml213(p, "business")).join("")}`;
       } else {
@@ -25100,35 +25161,71 @@ function renderFoundingMessagesTab() {
   </section>`;
 }
 
-const BUSINESS_TABS = ["Home", "GettingStarted", "Requests", "Discover", "Block", "Favorites", "Campaign Setup", "My Offers", "Counter", "Visits & Posts", "Regulars", "Content", "Analytics", "Plan", "Messages", "Profile", "Settings", "Help", "Support", "Notifications", "BusinessTools"];
+// Build -479 (dashboard audit cleanup, Jeff's rulings): a business has SIX
+// destinations — Home / Campaigns / Find creators / Visits & Posts / Wallet /
+// Account. Everything else is a section inside one of them: Favorites and
+// Regulars are segments of Find creators, the Block roster is its Nearest
+// segment, Posts/Counter/Results are segments of Visits & Posts, Applicants is
+// a segment of Campaigns, and Profile/Settings/Help/Support are the Account
+// destination's segments. BusinessTools survives only as the Guides page,
+// reached from Help. Old tab names redirect in renderBusinessDash.
+const BUSINESS_TABS = ["Home", "Discover", "Campaign Setup", "My Offers", "Visits & Posts", "Plan", "Messages", "Profile", "Settings", "Help", "Support", "Notifications", "BusinessTools"];
 
 function renderBusinessDash() {
   const u = state.user;
   let tab = state.tab || "Home";
+  // Build -479: old tab names land in their new homes FIRST (a segment of
+  // one of the six destinations), before the valid-tab check.
+  if (tab === "Requests") { state.offersSeg = "applicants"; tab = "My Offers"; }
+  if (tab === "GettingStarted") tab = "Home";
+  if (tab === "Favorites") { state.discSeg = "saved"; tab = "Discover"; }
+  if (tab === "Regulars") { state.discSeg = "regulars"; tab = "Discover"; }
+  if (tab === "Block") { state.discSeg = "nearest"; tab = "Discover"; }
+  if (tab === "Content") { state.vpSeg = "posts"; tab = "Visits & Posts"; }
+  if (tab === "Counter") { state.vpSeg = "counter"; tab = "Visits & Posts"; }
+  if (tab === "Analytics") { state.vpSeg = "results"; tab = "Visits & Posts"; }
   if (!BUSINESS_TABS.includes(tab)) tab = "Home";
   // A "Send offer" from Discover lands on the composer, which
   // lives in Start a campaign since Build -97.
   if (state.offerTarget) tab = "Campaign Setup";
-  // V3: Requests is the Applicants segment of Offers (§5.2).
-  if (tab === "Requests") { state.offersSeg = "applicants"; tab = "My Offers"; }
   state.tab = tab;
-  app.innerHTML = `<div class="wrap">${tab === "Home" ? foundingLaunchBannerHtml(u) : ""}<div id="tab-body"></div></div>`;
+  app.innerHTML = `<div class="wrap">${tab === "Home" ? foundingLaunchBannerHtml(u) : ""}${tab === "Visits & Posts" ? vpSegBarHtml479() : ""}${["Profile", "Settings", "Help", "Support"].includes(tab) ? bizAcctSegHtml479(tab) : ""}<div id="tab-body"></div></div>`;
   // Build -68: founding intercepts. Home, Visits, Results,
   // Posts & licenses and Messages carry founding states; every
   // other tab runs its real renderer (Discover, Campaigns,
   // Plan & billing, Your business page, Settings, Help, Sig).
   const founding = isFoundingBusiness(u);
-  if (tab === "Home") { founding ? loadFoundingBusinessHome() : loadBusinessHome(); loadBlockHome213("business"); }
-  if (tab === "Discover") loadDiscover();
-  if (tab === "Block") renderBlockTab213();
-  if (tab === "Favorites") loadFavorites();
+  if (tab === "Home") {
+    const homeP = founding ? loadFoundingBusinessHome() : loadBusinessHome();
+    loadBlockHome213("business");
+    // Build -479: the checklist lives below Home now (its tab is gone);
+    // it mounts once the home's own content has landed.
+    if (gsNavShow432() && homeP && homeP.then) homeP.then(() => {
+      const el = document.getElementById("tab-body");
+      if (el && state.tab === "Home" && !document.getElementById("gs-list432")) { el.insertAdjacentHTML("beforeend", gsPageHtml432()); loadGettingStarted432(); }
+    }).catch(() => {});
+  }
+  if (tab === "Discover") {
+    const dseg = state.discSeg || "all";
+    if (dseg === "saved") loadFavorites();
+    else if (dseg === "regulars") renderRegularsTab();
+    else if (dseg === "nearest") renderBlockNearest479();
+    else loadDiscover();
+  }
   if (tab === "Campaign Setup") loadCampaignSetup();
   if (tab === "My Offers") loadMyOffers();
-  if (tab === "Counter") founding ? renderFoundingVisitsTab() : renderCounter();
-  if (tab === "Visits & Posts") (founding || businessPreLaunch(u)) ? renderFoundingVisitsTab() : loadMyVisits("business");
-  if (tab === "Regulars") renderRegularsTab();
-  if (tab === "Content") founding ? renderFoundingContentTab() : renderContentTab();
-  if (tab === "Analytics") founding ? renderFoundingResultsTab() : renderAnalyticsTab();
+  if (tab === "Visits & Posts") {
+    const vseg = state.vpSeg || "visits";
+    if (founding || businessPreLaunch(u)) {
+      if (vseg === "posts") renderFoundingContentTab();
+      else if (vseg === "results") renderFoundingResultsTab();
+      else renderFoundingVisitsTab();
+    }
+    else if (vseg === "posts") renderContentTab();
+    else if (vseg === "counter") renderCounter();
+    else if (vseg === "results") renderAnalyticsTab();
+    else loadMyVisits("business");
+  }
   if (tab === "Plan") renderPlanTab();
   if (tab === "Messages") (founding || businessPreLaunch(u)) ? renderFoundingMessagesTab() : loadThreads();
   if (tab === "Profile") renderBizProfileTab();
@@ -25136,8 +25233,32 @@ function renderBusinessDash() {
   if (tab === "Help") renderHelpTab();
   if (tab === "Support") renderSupportTab();
   if (tab === "Notifications") mountNotifications383();
-  if (tab === "GettingStarted") mountGettingStarted432();
   if (tab === "BusinessTools") { const el = document.getElementById("tab-body"); if (el) { el.innerHTML = btPageHtml434(); loadBusinessTools434(); } }
+}
+
+// ---------- Build -479 segment bars ----------
+// Find creators is one destination with four segments; Visits & Posts is
+// one destination with four segments; Account is one destination whose
+// segments are the business page, Settings, and Help & support.
+function discSegBarHtml479() {
+  const seg = state.discSeg || "all";
+  const t = (id, label) => ({ label, on: seg === id, onclick: `return discSegGo479('${id}')` });
+  return wsTabs([t("all", "All creators"), t("nearest", "Nearest"), t("saved", "Saved"), t("regulars", "Regulars")]);
+}
+function discSegGo479(seg) { state.discSeg = seg; return go("dashboard", "Discover"); }
+function vpSegBarHtml479() {
+  const seg = state.vpSeg || "visits";
+  const t = (id, label) => ({ label, on: seg === id, onclick: `return vpSegGo479('${id}')` });
+  return wsTabs([t("visits", "Visits"), t("posts", "Posts"), t("counter", "Counter"), t("results", "Results")]);
+}
+function vpSegGo479(seg) { state.vpSeg = seg; return go("dashboard", "Visits & Posts"); }
+function bizAcctSegHtml479(tab) {
+  const on = tab === "Profile" ? "profile" : tab === "Settings" ? "settings" : "help";
+  return wsTabs([
+    { label: "Business page", on: on === "profile", onclick: "return go('dashboard','Profile')" },
+    { label: "Settings", on: on === "settings", onclick: "return go('dashboard','Settings')" },
+    { label: "Help & support", on: on === "help", onclick: "return go('dashboard','Help')" },
+  ]);
 }
 
 // ---------- partner dashboard (Jeff, 2026-10-28) ----------
@@ -30964,18 +31085,14 @@ function regularRowHtml(r) {
 async function renderRegularsTab() {
   const el = document.getElementById("tab-body");
   if (!el) return;
-  el.innerHTML = `${wsHead("My Regulars", { sub: "Creators who have visited you and posted. Book them again in one tap.", subKey: "biz-regulars" })}${skelHtml("Loading your Regulars...", 2)}`;
+  el.innerHTML = `${wsHead("Find creators", { sub: "Creators who have visited you and posted. Book them again in one tap.", subKey: "biz-regulars" })}${discSegBarHtml479()}${skelHtml("Loading your Regulars...", 2)}`;
   try {
     const d = await api("GET", "/me/regulars");
     const rows = d.regulars || [];
     if (!document.getElementById("tab-body")) return;
     el.innerHTML = `
-    ${wsHead("My Regulars", { sub: "Creators who have visited you and posted. Book them again in one tap.", subKey: "biz-regulars" })}
-    ${wsTabs([
-      { label: "Browse", on: false, onclick: "return go('dashboard','Discover')" },
-      { label: "My Regulars", on: true, onclick: "return go('dashboard','Regulars')" },
-      { label: "Saved", on: false, onclick: "return go('dashboard','Favorites')" },
-    ])}
+    ${wsHead("Find creators", { sub: "Creators who have visited you and posted. Book them again in one tap.", subKey: "biz-regulars" })}
+    ${discSegBarHtml479()}
     ${rows.length
       ? `<div class="wcard" style="padding-top:8px;padding-bottom:8px">${uxCap203(rows.map(regularRowHtml), 8)}</div>
          <p class="small muted" style="margin-top:10px">Book again copies the last visit's deal into a new draft in Campaigns. Nothing sends until you publish the draft. Your notes are yours alone: creators never see them, and no other business can.</p>`
@@ -32009,11 +32126,7 @@ async function loadFavorites() {
   const el = document.getElementById("tab-body");
   try {
     const data = await api("GET", "/favorites");
-    const favHead = `${wsHead("Find creators", { sub: "Your saved creators. One tap invites them again, prefilled from your last visit together.", subKey: "biz-discover" })}${wsTabs([
-      { label: "Browse", on: false, onclick: "return go('dashboard','Discover')" },
-      { label: "My Regulars", on: false, onclick: "return go('dashboard','Regulars')" },
-      { label: "Saved", on: true, onclick: "return go('dashboard','Favorites')" },
-    ])}`;
+    const favHead = `${wsHead("Find creators", { sub: "Your saved creators. One tap invites them again, prefilled from your last visit together.", subKey: "biz-discover" })}${discSegBarHtml479()}`;
     if (!data.favorites.length) {
       el.innerHTML = `${favHead}<div class="empty-card"><div class="ec-t">No favorites yet</div><div class="ec-s">Tap the bookmark on any creator while browsing Find creators and they are saved here: your standing roster for repeat visits.</div></div><p class="center"><button class="btn ws-primary" onclick="return go('dashboard','Discover')">Browse creators</button></p><div id="u226-saved-extra"></div><div id="biz-wishlist"></div>`;
       loadWishlistSection();
@@ -33424,8 +33537,9 @@ async function loadDiscover() {
   // not like scrolling); the grid stays one tap away behind
   // "See everyone". The mode is only defaulted, never forced.
   el.innerHTML = `
-    <div class="takeover-bar"><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Home')">← Back to dashboard</button><span class="tb-links"><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Favorites')">Your shortlist</button><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Regulars')">My Regulars</button>${savedFeedButton226Html()}</span></div>
+    <div class="takeover-bar"><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Home')">← Back to dashboard</button><span class="tb-links">${savedFeedButton226Html()}</span></div>
     ${wsHead("Find creators", { sub: "Shop local creators near you, ranked by how local their audience is, not by follower count.", subKey: "biz-discover" })}
+    ${discSegBarHtml479()}
     <div id="best-matches-330" style="margin-top:12px"></div>
     <div class="shop-layout">
     <aside class="shop-rail" id="disc-rail">
@@ -34791,6 +34905,15 @@ function applyTemplate(id) {
 // The composer keeps its state in state.offerDraft: every input
 // writes through on input/change, the render initializes FROM the
 // draft, and loadMyOffers re-renders therefore never eat typed text.
+// Build -479: switching how the creator takes part re-renders the
+// composer from the synced draft, exactly like a lane switch.
+function offerBkindChanged479(kind) {
+  offerDraftSync();
+  state.offerDraft.bookingKind = kind;
+  if (kind !== "posts_only") state.offerDraft.kindAck = false;
+  loadCampaignSetup();
+  return false;
+}
 function offerDraftSync() {
   if (!document.getElementById("o2-title")) return;
   const d = state.offerDraft;
@@ -34806,6 +34929,10 @@ function offerDraftSync() {
   set("briefTiming", "o2-btiming"); set("briefCta", "o2-bcta");
   const kind = (document.querySelector("input[name='o2-kind']:checked") || {}).value;
   if (kind) d.kind = kind;
+  const bkind479 = (document.querySelector("input[name='o2-bkind']:checked") || {}).value;
+  if (bkind479) d.bookingKind = bkind479;
+  const kack479 = document.getElementById("o2-kindack");
+  if (kack479) d.kindAck = !!kack479.checked;
   const covers = (document.querySelector("input[name='o2-covers']:checked") || {}).value;
   if (covers) d.covers = covers;
   // Build -84: coupon fields + the deliverables editor ride the
@@ -35369,12 +35496,16 @@ function campaignStepsInit() {
 function campaignRevealField(elId) {
   const comp = document.getElementById("offer-composer");
   const el = document.getElementById(elId);
-  if (!comp || !el || !campaignShowStep) return;
-  const groups = [...comp.querySelectorAll(".fgroup")];
-  const g = el.closest ? el.closest(".fgroup") : null;
-  const i = g ? groups.indexOf(g) : -1;
-  if (i < 0) return;
-  campaignShowStep(i);
+  if (!comp || !el) return;
+  // Build -479: no step groups are hidden anymore, so revealing is a
+  // plain scroll to the field. campaignShowStep survives only for any
+  // older caller that still expects the step reveal.
+  if (campaignShowStep) {
+    const groups = [...comp.querySelectorAll(".fgroup")];
+    const g = el.closest ? el.closest(".fgroup") : null;
+    const i = g ? groups.indexOf(g) : -1;
+    if (i >= 0) campaignShowStep(i);
+  }
   el.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
@@ -35481,6 +35612,13 @@ async function loadCampaignSetup() {
       <input type="hidden" id="o2-template" value="${dv(dft.template)}">
       <div class="fgroup tint">
       <p class="fg-kicker">The offer</p>
+      <div class="field"><label>How does the creator take part? <span class="req-tag">Required</span></label>
+        <div class="radio-stack">
+        <label class="radio-chip"><input type="radio" name="o2-bkind" value="in_person" ${dft.bookingKind === "posts_only" ? "" : "checked"} onchange="offerBkindChanged479('in_person')"><span>In person: the creator comes to your business</span></label>
+        <label class="radio-chip"><input type="radio" name="o2-bkind" value="posts_only" ${dft.bookingKind === "posts_only" ? "checked" : ""} onchange="offerBkindChanged479('posts_only')"><span>By audience: posts only, the creator does not come in</span></label>
+        </div>
+        ${dft.bookingKind === "posts_only" ? `<label class="bk464-check" style="margin-top:10px;display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="o2-kindack" ${dft.kindAck ? "checked" : ""} onchange="state.offerDraft.kindAck=this.checked"><span><b>${esc(target ? `I understand ${target.name} is creating a post only and will not come to my business in person.` : "I understand this is a posts-only campaign: creators post about my business and do not come in person.")}</b></span></label>` : ""}
+      </div>
       ${campPickerHtml(mode, g)}
       <div class="field"><label>Offer title <span class="req-tag">Required</span> ${infoBtn("title")}</label><input id="o2-title" value="${dv(dft.title)}" placeholder="Dinner for two on us" oninput="offerDraftSync()" onblur="offerValidateField('title')"><p class="small muted camp-help" style="margin:4px 0 0">This is the name creators see first. Name the experience, not the deal.</p><p class="field-err" id="err-o2-title"></p></div>
       <div class="field"><label>What is your first month built around? <span class="opt-tag">Optional</span></label>
@@ -35576,7 +35714,7 @@ async function loadCampaignSetup() {
       </div>
       <div class="form-2col">
         <div class="field"><label>Redemption window (days, starts when applications close) <span class="opt-tag">Optional</span> ${infoBtn("windowdays")}</label>${dragBarHtml("o2-windowdays", 1, 30, `placeholder="7" value="${dv(dft.windowdays)}" oninput="offerCoachUpdate()"`)}</div>
-        <div class="field"><label>Window note for creators <span class="opt-tag">Optional</span> ${infoBtn("windownote")}</label><input id="o2-window" value="${dv(dft.window)}" placeholder="Evenings are best" oninput="offerDraftSync()"><p class="small muted camp-help" style="margin:4px 0 0">When creators can come. Your standing hours fill this in until you change it for this campaign.</p></div>
+        ${dft.bookingKind === "posts_only" ? `<p class="small muted">Posts only: there is no visit window. Creators post from where they are.</p>` : `<div class="field"><label>Window note for creators <span class="opt-tag">Optional</span> ${infoBtn("windownote")}</label><input id="o2-window" value="${dv(dft.window)}" placeholder="Evenings are best" oninput="offerDraftSync()"><p class="small muted camp-help" style="margin:4px 0 0">When creators can come. Your standing hours fill this in until you change it for this campaign.</p></div>`}
       </div>
       <p class="small muted">You get ${g.selectionSlaHours} hours to pick after applications close. Everyone else is released with a notification.</p>
       </div>` : `
@@ -35586,7 +35724,7 @@ async function loadCampaignSetup() {
         <div class="field"><label>Spots <span class="req-tag">Required</span> ${infoBtn("spots")}</label>${dragBarHtml("o2-spots", 1, 30, `placeholder="1" value="${dv(dft.spots)}" oninput="offerDraftSync()" onblur="offerValidateField('spots')"`)}<p class="field-err" id="err-o2-spots"></p><p class="small muted camp-help" style="margin:4px 0 0">How many creators you will pick. Each pick uses one visit from your plan.</p></div>
       </div>
       ${windowModeFieldHtml("o2", dft.windowmode)}
-      <div class="field"><label>Window note for the creator <span class="opt-tag">Optional</span> ${infoBtn("windownote")}</label><input id="o2-window" value="${dv(dft.window)}" placeholder="Evenings are best" oninput="offerDraftSync()"><p class="small muted camp-help" style="margin:4px 0 0">When creators can come. Your standing hours fill this in until you change it for this campaign.</p></div>
+      ${dft.bookingKind === "posts_only" ? `<p class="small muted">Posts only: there is no visit window. The creator posts from where they are.</p>` : `<div class="field"><label>Window note for the creator <span class="opt-tag">Optional</span> ${infoBtn("windownote")}</label><input id="o2-window" value="${dv(dft.window)}" placeholder="Evenings are best" oninput="offerDraftSync()"><p class="small muted camp-help" style="margin:4px 0 0">When creators can come. Your standing hours fill this in until you change it for this campaign.</p></div>`}
       </div>`}
       <div id="o2-dignity"></div>
       <div id="o2-strength" class="showcase-block"></div>
@@ -35617,7 +35755,9 @@ async function loadCampaignSetup() {
   </div>
   <div id="applicant-stack"></div>`;
   offerCoachUpdate();
-  campaignStepsInit();
+  // Build -479: the composer is ONE form. The step wizard no longer
+  // initializes — every field group is on the page, and validation
+  // scrolls to the field that needs attention (campaignRevealField).
 }
 
 // ---------- Build -97: Your campaigns (its own view) ----------
@@ -35666,21 +35806,10 @@ async function loadMyOffers() {
   }
 }
 
-// Offers list state (Overhaul V2): Current / Archived underline
-// tabs over the fetched list. Current = draft, open or filled;
-// Archived = closed, expired or declined.
-let bizOfferTab = "current";
-function offerSetTab(t) { bizOfferTab = t; renderOfferTabs(); renderOfferList(); return false; }
+// Build -479: the old Current/Archived underline tabs are gone. Campaigns
+// has ONE segment row (Live / Drafts / Deals / Applicants / Done, in
+// renderOffersSegTabs) and offerIsArchived is its Done test.
 function offerIsArchived(o) { return ["closed", "expired", "declined"].includes(o.status); }
-function renderOfferTabs() {
-  const host = document.getElementById("offer-tabs");
-  if (!host) return;
-  const all = state.myOffers || [];
-  host.innerHTML = wsTabs([
-    { label: "Current", count: all.filter((o) => !offerIsArchived(o)).length, on: bizOfferTab === "current", onclick: "return offerSetTab('current')" },
-    { label: "Archived", count: all.filter(offerIsArchived).length, on: bizOfferTab === "archived", onclick: "return offerSetTab('archived')" },
-  ]);
-}
 function renderOfferList() {
   const list = document.getElementById("offer-list");
   if (!list) return;
@@ -35849,6 +35978,16 @@ async function createOfferV2(e, draft) {
     if (revealId) campaignRevealField(revealId);
     return false;
   }
+  // Build -479 (ruling 9): the two-mode pick rides every offer. A
+  // posts-only campaign cannot send until the business ticks the
+  // acknowledgement, worded exactly as the -464 book sheet words it.
+  const bk479 = d.bookingKind === "posts_only" ? "posts_only" : "in_person";
+  if (bk479 === "posts_only" && !d.kindAck) {
+    const fe = document.getElementById("form-error");
+    if (fe) fe.innerHTML = `<div class="error-box">Tick the box that says you understand this campaign is posts only: creators post about your business and do not come in person.</div>`;
+    campaignRevealField("o2-kindack");
+    return false;
+  }
   // Clean-start fields left empty take the defaults their
   // placeholders show (spots 1, apply days 3, window days 7).
   const payload = {
@@ -35864,6 +36003,12 @@ async function createOfferV2(e, draft) {
     creatorId: mode === "direct" ? (target || null) : null,
   };
   payload.requiresSpanish = !!d.spanish;
+  payload.bookingKind = bk479;
+  if (bk479 === "posts_only") {
+    const tName479 = target ? ((state.discover || []).find((c) => c.userId === target) || {}).name : null;
+    payload.kindAck = { confirmed: true, statement: tName479 ? `I understand ${tName479} is creating a post only and will not come to my business in person.` : "I understand this is a posts-only campaign: creators post about my business and do not come in person." };
+    payload.visitWindow = "";
+  }
   // Build -148: an offer composed from a Sig campaign prompt
   // carries the prompt's sourceBrief (with promptId) so the
   // outcome chain prompt -> offer -> bookings joins end-to-end.
@@ -50399,7 +50544,12 @@ async function renderBrandProfilePage() {
 }
 
 // ---------- business: the national dashboard ----------
-const NAT_TABS = ["Home", "NatCampaigns", "NatNew", "NatDiscover", "NatReports", "NatBrand"];
+// Build -479: the national set is honest — the Nat* rooms plus the shared
+// tabs every business shell carries (Settings / Help / Support / Messages /
+// Notifications) plus the shared names the rail and menus use (My Offers,
+// Campaign Setup, Discover, Analytics, Profile), which dispatch to the
+// national rooms directly below. No translation map, no silent reroutes.
+const NAT_TABS = ["Home", "NatCampaigns", "NatNew", "NatDiscover", "NatReports", "NatBrand", "My Offers", "Campaign Setup", "Discover", "Analytics", "Profile", "Settings", "Help", "Support", "Messages", "Notifications"];
 function natTabsHtml(active) {
   // Build -189 (PL-08): retired. National accounts navigate by
   // the shared shell (rail, bar, menu) carrying the national
@@ -50410,33 +50560,26 @@ function natTabsHtml(active) {
 function renderNationalBusinessDash() {
   const u = state.user;
   let tab = state.tab || "Home";
-  // The shared business rail points at the market tab names; map
-  // them onto the national surfaces so every destination lands
-  // somewhere true for a national account. No plan surface exists
-  // here at all: a national account has no plan to show.
-  // "Regulars" is not a national destination (removed from the
-  // national nav in the -178 fix pass: a national account has no
-  // visits, so no Regulars). A stale link here lands on Find
-  // creators, where the account's shortlist — its saved creators —
-  // actually lives, never on a silent Home.
-  const map = { "Campaign Setup": "NatNew", "My Offers": "NatCampaigns", "Discover": "NatDiscover", "Favorites": "NatDiscover", "Analytics": "NatReports", "Profile": "NatBrand", "Plan": "NatBrand", "Counter": "Home", "Visits & Posts": "NatCampaigns", "Regulars": "NatDiscover", "Content": "NatCampaigns" };
-  if (map[tab]) tab = map[tab];
-  if (![...NAT_TABS, "Settings", "Help", "Support", "Messages", "Notifications"].includes(tab)) tab = "Home";
+  // Build -479: no remap. The shared names ARE national destinations and
+  // dispatch to the national rooms in the chain below; anything that is
+  // not a national destination lands on Home, out loud in the tab state.
+  // No plan surface exists here at all: a national account has no plan.
+  if (!NAT_TABS.includes(tab)) tab = "Home";
   state.tab = tab;
-  app.innerHTML = `<div class="wrap">${tab === "Home" ? foundingLaunchBannerHtml(u) : ""}<div id="tab-body"></div></div>`;
+  app.innerHTML = `<div class="wrap">${tab === "Home" ? foundingLaunchBannerHtml(u) : ""}${["Settings", "Help", "Support"].includes(tab) ? bizAcctSegHtml479(tab === "Settings" ? "Settings" : "Help") : ""}<div id="tab-body"></div></div>`;
   if (tab === "Settings") return renderSettingsTab();
   if (tab === "Help") return renderHelpTab();
   if (tab === "Support") return renderSupportTab();
   if (tab === "Messages") return isFoundingBusiness(u) ? renderNatFoundingMessages187() : loadThreads();
   const el = document.getElementById("tab-body");
   const head = `${natHeadHtml(u)}`;
-  if (tab === "Home") { el.innerHTML = head + `<div id="nat-home">${skelHtml("Loading your campaigns...", 2)}</div>`; loadNatHome(); }
-  if (tab === "NatCampaigns") { el.innerHTML = head + `<div id="nat-campaigns">${skelHtml("Loading your campaigns...", 2)}</div>`; loadNatCampaigns(); }
-  if (tab === "NatNew") { el.innerHTML = head + natComposerHtml(null); natPreviewRefresh187(); }
-  if (tab === "NatDiscover") { el.innerHTML = head + `<div id="nat-discover">${skelHtml("Loading creators...", 2)}</div>`; loadNatDiscover(); }
-  if (tab === "NatReports") { el.innerHTML = head + `<div id="nat-reports">${skelHtml("Loading your reports...", 1)}</div>`; loadNatReports(); }
+  if (tab === "Home") { el.innerHTML = head + `<p style="margin:0 0 12px"><button type="button" class="btn ws-primary" onclick="return go('dashboard','NatNew')">New campaign</button></p><div id="nat-home">${skelHtml("Loading your campaigns...", 2)}</div>`; loadNatHome(); }
+  if (tab === "NatCampaigns" || tab === "My Offers") { el.innerHTML = head + `<p style="margin:0 0 12px"><button type="button" class="btn ws-primary" onclick="return go('dashboard','NatNew')">New campaign</button></p><div id="nat-campaigns">${skelHtml("Loading your campaigns...", 2)}</div>`; loadNatCampaigns(); }
+  if (tab === "NatNew" || tab === "Campaign Setup") { el.innerHTML = head + natComposerHtml(null); natPreviewRefresh187(); }
+  if (tab === "NatDiscover" || tab === "Discover") { el.innerHTML = head + `<div id="nat-discover">${skelHtml("Loading creators...", 2)}</div>`; loadNatDiscover(); }
+  if (tab === "NatReports" || tab === "Analytics") { el.innerHTML = head + `<div id="nat-reports">${skelHtml("Loading your reports...", 1)}</div>`; loadNatReports(); }
   if (tab === "Notifications") { el.innerHTML = head + notifPageHtml383(); loadNotificationsPage(); }
-  if (tab === "NatBrand") {
+  if (tab === "NatBrand" || tab === "Profile") {
     if (u.business && u.business.seatOf) {
       // Build -353: an admin seat also gets the team panel
       // (member seats only; the server enforces the limits).
