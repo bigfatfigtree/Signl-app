@@ -318,6 +318,43 @@ function computeAudienceVerification(user, igShares, opts) {
   };
 }
 
+// Build -472 (Jeff, 2026-12-22): when a provider geography fetch
+// returns real city data, the MEASURED shares replace the
+// creator's typed shares in the stored, displayed audience
+// fields — the same treatment the synced follower count already
+// gets (synced is authoritative over typed). Pure: given the
+// user record and the measured per-market shares (the
+// summarizeAudienceCities output), returns the field updates to
+// write, or null when nothing would change. Only markets the
+// creator is already listed in are touched: the home market
+// (localAudiencePct) and their declared audience markets. A
+// market the provider did not locate keeps its typed share —
+// absence in the located data is not a zero. No new market is
+// ever added: which markets a creator lists in stays their
+// choice (Build -463); this only makes the numbers real.
+function measuredShareUpdates(user, perMarket) {
+  if (!user || !user.creator || !perMarket || typeof perMarket !== "object") return null;
+  const updates = {};
+  const measured = (m) => {
+    const v = perMarket[m];
+    return typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v * 10) / 10 : null;
+  };
+  const home = canonicalMarketName(user.market);
+  if (home) {
+    const igHome = measured(home);
+    if (igHome !== null && igHome !== Number(user.creator.localAudiencePct)) updates.localAudiencePct = igHome;
+  }
+  const declared = storedAudienceMarkets(user);
+  let marketsChanged = false;
+  const nextMarkets = declared.map((e) => {
+    const ig = measured(e.market);
+    if (ig !== null && ig !== e.pct) { marketsChanged = true; return { ...e, pct: ig }; }
+    return e;
+  });
+  if (marketsChanged) updates.audienceMarkets = nextMarkets;
+  return Object.keys(updates).length ? updates : null;
+}
+
 // ---------- Platforms, links + per-platform local % (Build -140) ----------
 // Jeff's platform model (2026-11-06, Items E/F as amended):
 // a creator can add every platform they are on — handle, link
@@ -511,6 +548,7 @@ module.exports = {
   verifiedInMarket,
   verificationSourceLabel,
   computeAudienceVerification,
+  measuredShareUpdates,
   AUDIENCE_PLATFORM_KEYS,
   COUNT_PLATFORM_KEYS,
   PLATFORM_LABELS,

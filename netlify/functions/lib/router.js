@@ -3963,7 +3963,7 @@ const maggieAi = require("./maggie-ai");
 const { buildProfilePageHtml, buildClaimPageHtml, buildRosterPageHtml, buildRosterNotFoundHtml } = require("./profile-meta");
 const { videoEmbedFor } = require("./video-embed");
 const intentLib = require("./intent");
-const { normalizeAudienceMarkets, audienceShareInMarket, isListedInMarket, listedMarketsFor, declaredOffMarketsFor, gateMarketsFor, audienceBreakdownFor, MULTI_MARKET_MIN_PCT, verifiedInMarket, computeAudienceVerification, verificationSourceLabel, canonicalMarketName, COUNT_PLATFORM_KEYS, PLATFORM_LABELS, MATCHED_LOCAL_PLATFORMS, normalizePlatformLocalPct, normalizePlatformLinks, localRateModel, geoBreakdownState } = require("./audience-markets");
+const { normalizeAudienceMarkets, storedAudienceMarkets, audienceShareInMarket, isListedInMarket, listedMarketsFor, declaredOffMarketsFor, gateMarketsFor, audienceBreakdownFor, MULTI_MARKET_MIN_PCT, verifiedInMarket, computeAudienceVerification, measuredShareUpdates, verificationSourceLabel, canonicalMarketName, COUNT_PLATFORM_KEYS, PLATFORM_LABELS, MATCHED_LOCAL_PLATFORMS, normalizePlatformLocalPct, normalizePlatformLinks, localRateModel, geoBreakdownState } = require("./audience-markets");
 const igPrefill = require("./ig-prefill");
 const countLookup = require("./count-lookup");
 const recruiters = require("./recruiters");
@@ -9575,6 +9575,43 @@ async function applyAudienceVerification(userId, record) {
 }
 
 
+// Build -472 (Jeff, 2026-12-22): the measured-shares write of an
+// Instagram sync. When the geography fetch returned real city
+// data, the measured per-market shares REPLACE the creator's
+// typed shares in the displayed audience fields: the home market
+// into localAudiencePct (source flips to "Instagram" and the
+// Instagram channel's own local rate follows it), declared
+// audience markets into their stored pcts. The count lane's rule
+// applied to shares: synced is authoritative over typed. Runs
+// AFTER the demographics step and re-reads the record before
+// writing, so it can never clobber that step's write (LOADER
+// RULE). A creator's later manual profile edit flips the source
+// back to Self-reported (the save paths already do this); the
+// next geography sync re-applies the measured values.
+async function applySyncedAudienceShares(userId, perMarket) {
+  const fresh = await store.get(`user:${userId}`);
+  if (!fresh || !fresh.creator) return null;
+  const updates = measuredShareUpdates(fresh, perMarket);
+  if (!updates) return null;
+  const c = fresh.creator;
+  const before = {
+    localAudiencePct: c.localAudiencePct === undefined ? null : c.localAudiencePct,
+    localAudienceSource: c.localAudienceSource || null,
+    audienceMarkets: storedAudienceMarkets(fresh),
+  };
+  if (updates.localAudiencePct !== undefined) {
+    c.localAudiencePct = updates.localAudiencePct;
+    c.localAudienceSource = "Instagram";
+    c.localAudienceAsOf = nowIso().slice(0, 10);
+    c.platformLocalPct = { ...normalizePlatformLocalPct(c.platformLocalPct), instagram: updates.localAudiencePct };
+  }
+  if (updates.audienceMarkets) c.audienceMarkets = updates.audienceMarkets;
+  fresh.updatedAt = nowIso();
+  await store.set(`user:${userId}`, fresh);
+  await logCapture({ type: "audience_shares_synced", actorId: fresh.id, actorRole: fresh.role || "creator", subjectId: fresh.id, market: fresh.market, data: { source: "sync:instagram", from: before, to: { localAudiencePct: c.localAudiencePct === undefined ? null : c.localAudiencePct, localAudienceSource: c.localAudienceSource || null, audienceMarkets: storedAudienceMarkets(fresh) } } });
+  return fresh;
+}
+
 // Build -431: the demographics step of an Instagram sync. Runs
 // AFTER applyAudienceVerification in the geo no_data and geo ok
 // branches only (never under 100 followers, never on a geo
@@ -9651,6 +9688,7 @@ async function syncInstagramForConnection(conn) {
   const rec = computeAudienceVerification(userRec, summary.perMarket, { state: "ok", followerCount: followers });
   const savedUser = await applyAudienceVerification(conn.userId, rec);
   const demographics = await syncInstagramDemographics431(conn.userId, fresh, savedUser);
+  await applySyncedAudienceShares(conn.userId, summary.perMarket);
   return { ok: true, status: rec.status === "verified" ? "verified" : "checked", verification: rec, demographics };
 }
 
