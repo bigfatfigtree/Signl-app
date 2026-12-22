@@ -292,6 +292,21 @@
 // empty. The shared-name discipline was run
 // programmatically against every other market's name
 // and city list before shipping.
+// Build -471 (Jeff, 2026-12-22): the Italy + Greece
+// listing build — nine markets join the roster (Rome,
+// Milan, Florence, Naples, Bologna, Turin, Venice,
+// Athens, Thessaloniki), LISTED only, active as an
+// option in the platform; NO market is live. Italy and
+// Greece join the country set, so the roster is 147
+// markets. Every new market prices in EUR from the
+// existing EUR founding book (EUR_PLANS, Builds
+// -127/-128) with the €45 paid floor, the Dublin/Paris
+// shape — no new book. "Italy", "italia" and "it" and
+// "Greece", "hellas", "ellada" and "gr" join
+// COUNTRY_ALIASES in the Build -268/-346 pattern. The
+// shared-name discipline was run programmatically
+// against every other market's name and city list
+// before shipping.
 
 const MARKETS = [
   {
@@ -2579,6 +2594,122 @@ const MARKETS = [
     currencySymbol: "Rs",
     paidFloor: 6500,
     cities: ["Kathmandu", "Lalitpur", "Patan", "Bhaktapur", "Kirtipur", "Madhyapur Thimi", "Thimi", "Budhanilkantha", "Tokha", "Tarakeshwar", "Nagarjun", "Chandragiri", "Dakshinkali", "Kageshwari Manohara", "Gokarneshwar", "Shankharapur", "Suryabinayak", "Changunarayan", "Mahalaxmi", "Godawari", "Bungamati", "Khokana", "Chobhar", "Thankot", "Balaju", "Boudha", "Jorpati", "Kapan", "Dhapasi", "Maharajgunj", "Thamel", "Durbarmarg", "New Baneshwor", "Baneshwor", "Koteshwor", "Tinkune", "Gaushala", "Chabahil", "Kalanki", "Kalimati", "Teku", "Tripureshwor", "Ratnapark", "Putalisadak", "Dillibazar", "Gyaneshwor", "Naxal", "Lazimpat", "Baluwatar", "Sukedhara", "Gongabu", "Samakhusi", "Basundhara", "Dhumbarahi", "Hattigauda", "Satungal", "Naikap", "Balambu", "Matatirtha"],
+  },
+  {
+    // Build -471 (Jeff, 2026-12-22): the Italy + Greece
+    // listing build. Jeff opened Italy and Greece for
+    // creators and partners and ordered the cities sent to
+    // wherever we have creators, made active as an option
+    // in the platform — LISTED only, like Pensacola and
+    // Tri-Cities before them; NO market goes live. Nine
+    // markets join in this group (seven Italy, two Greece),
+    // each ONE market with its genuine metro list, a
+    // MARKET_COORDS point and COUNTRY_ALIASES entries for
+    // the two new countries. Each carries the EUR override
+    // in the Dublin/Paris shape (Builds -127/-128): EUR
+    // currency, €45 paid floor, pricing from the existing
+    // EUR_PLANS founding book — no new book is created.
+    // Money stays Recorded-class only: no Stripe prices
+    // exist for the EUR book. All nine start NOT live like
+    // every unlaunched market — founding sign-ups only;
+    // marketsLive stays 0. The roster is 147 markets. The
+    // shared-name discipline was run programmatically
+    // against every other market's name and city list
+    // before shipping: three deliberate ties, each
+    // resolving ambiguous rather than mis-filing, with the
+    // country/state hint breaking the tie (the Columbus
+    // "London" pattern) — "Venice" (also a Sarasota city),
+    // "Florence" (also a Cincinnati city) and "Delta"
+    // (also a Vancouver city, in Thessaloniki's list).
+
+    id: "rome",
+    name: "Rome",
+    label: "Rome, Italy",
+    country: "Italy",
+    currency: "EUR",
+    currencySymbol: "€",
+    paidFloor: 45,
+    cities: ["Rome", "Ostia", "Fiumicino", "Guidonia Montecelio", "Aprilia", "Pomezia", "Tivoli", "Anzio", "Nettuno", "Marino", "Ciampino", "Albano Laziale", "Velletri", "Civitavecchia", "Fregene", "Ladispoli", "Cerveteri", "Frascati", "Grottaferrata", "Ariccia", "Genzano di Roma", "Monterotondo", "Mentana", "Fonte Nuova", "Ardea", "Santa Marinella"],
+  },
+  {
+    id: "milan",
+    name: "Milan",
+    label: "Milan, Italy",
+    country: "Italy",
+    currency: "EUR",
+    currencySymbol: "€",
+    paidFloor: 45,
+    cities: ["Milan", "Monza", "Sesto San Giovanni", "Cinisello Balsamo", "Rho", "Paderno Dugnano", "Cologno Monzese", "Bollate", "Rozzano", "San Giuliano Milanese", "Segrate", "Pioltello", "Corsico", "Buccinasco", "Trezzano sul Naviglio", "Settimo Milanese", "Legnano", "Cernusco sul Naviglio", "Desio", "Seregno", "Lissone", "Bresso", "Cusano Milanino", "Arese", "Garbagnate Milanese", "Novate Milanese", "Opera", "San Donato Milanese", "Melegnano", "Abbiategrasso", "Magenta"],
+  },
+  {
+    id: "florence",
+    name: "Florence",
+    label: "Florence, Italy",
+    country: "Italy",
+    currency: "EUR",
+    currencySymbol: "€",
+    paidFloor: 45,
+    cities: ["Florence", "Prato", "Scandicci", "Sesto Fiorentino", "Campi Bisenzio", "Empoli", "Bagno a Ripoli", "Fiesole", "Pontassieve", "Calenzano", "Signa", "Lastra a Signa", "Figline e Incisa Valdarno", "Reggello", "Greve in Chianti", "Barberino Tavarnelle", "San Casciano in Val di Pesa", "Impruneta", "Rignano sull'Arno"],
+  },
+  {
+    id: "naples",
+    name: "Naples",
+    label: "Naples, Italy",
+    country: "Italy",
+    currency: "EUR",
+    currencySymbol: "€",
+    paidFloor: 45,
+    cities: ["Naples", "Giugliano in Campania", "Torre del Greco", "Pozzuoli", "Casoria", "Castellammare di Stabia", "Afragola", "Marano di Napoli", "Acerra", "Portici", "Ercolano", "Caserta", "Aversa", "Pompei", "Torre Annunziata", "San Giorgio a Cremano", "Melito di Napoli", "Mugnano di Napoli", "Villaricca", "Arzano", "Cardito", "Frattamaggiore", "Qualiano", "Bacoli", "Quarto", "Sant'Antimo"],
+  },
+  {
+    id: "bologna",
+    name: "Bologna",
+    label: "Bologna, Italy",
+    country: "Italy",
+    currency: "EUR",
+    currencySymbol: "€",
+    paidFloor: 45,
+    cities: ["Bologna", "Casalecchio di Reno", "San Lazzaro di Savena", "Imola", "Castenaso", "Granarolo dell'Emilia", "Pianoro", "Zola Predosa", "Budrio", "Medicina", "Castel San Pietro Terme", "Ozzano dell'Emilia", "Anzola dell'Emilia", "Calderara di Reno", "Crevalcore", "San Giovanni in Persiceto", "Molinella", "Minerbio", "Baricella", "Malalbergo", "Castel Maggiore", "Bentivoglio"],
+  },
+  {
+    id: "turin",
+    name: "Turin",
+    label: "Turin, Italy",
+    country: "Italy",
+    currency: "EUR",
+    currencySymbol: "€",
+    paidFloor: 45,
+    cities: ["Turin", "Moncalieri", "Nichelino", "Rivoli", "Collegno", "Settimo Torinese", "Grugliasco", "Chieri", "Pinerolo", "Carmagnola", "Venaria Reale", "Alpignano", "Beinasco", "Orbassano", "Trofarello", "La Loggia", "Vinovo", "Candiolo", "None", "Pianezza", "Druento", "San Mauro Torinese", "Borgaro Torinese", "Caselle Torinese", "Leini", "Volpiano"],
+  },
+  {
+    id: "venice",
+    name: "Venice",
+    label: "Venice, Italy",
+    country: "Italy",
+    currency: "EUR",
+    currencySymbol: "€",
+    paidFloor: 45,
+    cities: ["Venice", "Mestre", "Marghera", "Chioggia", "Jesolo", "San Donà di Piave", "Mira", "Spinea", "Mirano", "Martellago", "Scorzè", "Dolo", "Camponogara", "Cavallino-Treporti", "Eraclea", "Musile di Piave", "Quarto d'Altino", "Marcon", "Santa Maria di Sala", "Noale", "Salzano", "Fiesso d'Artico", "Vigonovo"],
+  },
+  {
+    id: "athens",
+    name: "Athens",
+    label: "Athens, Greece",
+    country: "Greece",
+    currency: "EUR",
+    currencySymbol: "€",
+    paidFloor: 45,
+    cities: ["Athens", "Piraeus", "Peristeri", "Kallithea", "Acharnes", "Nikaia", "Glyfada", "Ilion", "Keratsini", "Chalandri", "Marousi", "Nea Ionia", "Palaio Faliro", "Korydallos", "Agia Paraskevi", "Vyronas", "Galatsi", "Aigaleo", "Nea Smyrni", "Kifisia", "Cholargos", "Papagou", "Vrilissia", "Gerakas", "Pallini", "Rafina", "Artemida", "Markopoulo", "Koropi", "Spata", "Elliniko", "Argyroupoli", "Alimos", "Zografou", "Kaisariani", "Dafni", "Ymittos"],
+  },
+  {
+    id: "thessaloniki",
+    name: "Thessaloniki",
+    label: "Thessaloniki, Greece",
+    country: "Greece",
+    currency: "EUR",
+    currencySymbol: "€",
+    paidFloor: 45,
+    cities: ["Thessaloniki", "Kalamaria", "Neapoli-Sykies", "Stavroupoli", "Pavlos Melas", "Ampelokipoi-Menemeni", "Kordelio-Evosmos", "Pylaia-Chortiatis", "Thermi", "Oraiokastro", "Delta", "Chalkidona", "Lagkadas", "Peraia", "Epanomi", "Michaniona", "Sindos", "Diavata", "Kalochori", "Efkarpia", "Pefka", "Asvestochori", "Panorama", "Pylaia", "Triandria", "Toumba"],
   },
 ];
 
@@ -5320,6 +5451,17 @@ const COUNTRY_ALIASES = {
   "méxico": "Mexico",
   spain: "Spain",
   portugal: "Portugal",
+  // Build -471: Italy and Greece join the country set, so
+  // a typed "Rome, Italy" / "Athens, GR" parses its country
+  // hint (and a contradicting country vetoes the filing,
+  // the standing resolver shape).
+  italy: "Italy",
+  italia: "Italy",
+  it: "Italy",
+  greece: "Greece",
+  hellas: "Greece",
+  ellada: "Greece",
+  gr: "Greece",
   "united arab emirates": "United Arab Emirates",
   uae: "United Arab Emirates",
   "puerto rico": "Puerto Rico",
@@ -5712,6 +5854,16 @@ const MARKET_COORDS = {
   "Dhaka": [23.8103, 90.4125],
   "Colombo": [6.9271, 79.8612],
   "Kathmandu": [27.7103, 85.3222],
+  // Build -471: coords for the nine Italy + Greece markets.
+  "Rome": [41.9028, 12.4964],
+  "Milan": [45.4642, 9.19],
+  "Florence": [43.7696, 11.2558],
+  "Naples": [40.8518, 14.2681],
+  "Bologna": [44.4949, 11.3426],
+  "Turin": [45.0703, 7.6869],
+  "Venice": [45.4408, 12.3155],
+  "Athens": [37.9838, 23.7275],
+  "Thessaloniki": [40.6401, 22.9444],
 };
 
 module.exports = { MARKETS, MARKET_COORDS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, TOPIC_CATEGORIES, TOPIC_FOLD, TOPIC_NEARBY, foldTopic, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, SGD_PLANS, INR_PLANS, THB_PLANS, MYR_PLANS, IDR_PLANS, VND_PLANS, ILS_PLANS, EGP_PLANS, TRY_PLANS, QAR_PLANS, SAR_PLANS, JOD_PLANS, OMR_PLANS, BHD_PLANS, LBP_PLANS, PKR_PLANS, BDT_PLANS, LKR_PLANS, NPR_PLANS, KHR_PLANS, MMK_PLANS, LAK_PLANS, BND_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };
