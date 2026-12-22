@@ -783,7 +783,15 @@ function facebookConnectOpenFor(user, viewAs) {
 // THE FLIP, per platform: set its *_CONNECT_PUBLIC flag to
 // true once that lane is proven, and every creator gets the
 // live button; nothing else changes.
-const INSTAGRAM_CONNECT_PUBLIC = false;
+// Build -474 (Jeff, 2026-12-22): THE FLIP for Instagram.
+// Jeff's own role-free test account (@bigfatfigtree, no role
+// on the Meta app) connected end to end on 2026-12-22, proving
+// the lane works for ordinary accounts, and Jeff ordered
+// Instagram connect open to everyone. The -466 and -473
+// per-account exemptions below are moot for Instagram now and
+// stay in place untouched; TikTok, YouTube and Facebook stay
+// on the -459 gate exactly as they are.
+const INSTAGRAM_CONNECT_PUBLIC = true;
 const TIKTOK_CONNECT_PUBLIC = false;
 const YOUTUBE_CONNECT_PUBLIC = false;
 const CONNECT_TEST_EMAIL_459 = "wjrimmer@gmail.com";
