@@ -718,6 +718,26 @@ const MARKETS = [
     cities: ["Pensacola", "Pensacola Beach", "Perdido Key", "Gulf Breeze", "Tiger Point", "Navarre", "Navarre Beach", "Milton", "Pace", "Bagdad", "Jay", "Cantonment", "Gonzalez", "Ferry Pass", "Ensley", "Bellview", "Warrington", "West Pensacola", "Myrtle Grove", "Woodlawn Beach"],
   },
   {
+    // Build -470 (Jeff, ordered 2026-12-22): Tri-Cities joins
+    // the roster as a LISTED market, placed immediately after
+    // Pensacola with the US Southeast markets, in the same US
+    // shape: no currency/currencySymbol/paidFloor fields (the
+    // standard USD book and $50 floor apply). The city list is
+    // the genuine Tri-Cities metro across Northeast Tennessee
+    // and Southwest Virginia. Shared names ("Bristol" with the
+    // UK market, "Hampton" with Hampton Roads, "Watauga",
+    // "Damascus", "Colonial Heights") resolve ambiguous rather
+    // than mis-filing, with the state hint breaking the tie at
+    // intake. Tri-Cities starts NOT live like every unlaunched
+    // market; the roster is 138 markets and no market is
+    // flagged live.
+    id: "tri-cities",
+    name: "Tri-Cities",
+    label: "Tri-Cities, Tennessee-Virginia",
+    country: "United States",
+    cities: ["Kingsport", "Johnson City", "Bristol", "Jonesborough", "Elizabethton", "Greeneville", "Erwin", "Gray", "Blountville", "Piney Flats", "Abingdon", "Gate City", "Damascus", "Rogersville", "Church Hill", "Mount Carmel", "Watauga", "Hampton", "Unicoi", "Colonial Heights"],
+  },
+  {
     id: "houston",
     name: "Houston",
     label: "Houston, Texas",
@@ -5259,6 +5279,7 @@ const MARKET_STATES = {
   // "Atlantic Beach" to Myrtle Beach.
   jacksonville: ["FL"],
   pensacola: ["FL"],
+  "tri-cities": ["TN", "VA"],
   "myrtle-beach": ["SC", "NC"],
   houston: ["TX"],
   "san-antonio": ["TX"],
@@ -5578,6 +5599,7 @@ const MARKET_COORDS = {
   "Miami": [25.76, -80.19],
   "Jacksonville": [30.33, -81.66],
   "Pensacola": [30.42, -87.22],
+  "Tri-Cities": [36.52, -82.35],
   "Houston": [29.76, -95.37],
   "San Antonio": [29.42, -98.49],
   "Las Vegas": [36.17, -115.14],
