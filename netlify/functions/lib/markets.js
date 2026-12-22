@@ -699,6 +699,25 @@ const MARKETS = [
     cities: ["Jacksonville", "Jacksonville Beach", "Neptune Beach", "Atlantic Beach", "Orange Park", "Fleming Island", "Middleburg", "Fruit Cove", "Ponte Vedra Beach", "Nocatee", "St. Augustine", "St. Augustine Beach", "Fernandina Beach", "Yulee", "Callahan", "Green Cove Springs", "Macclenny", "Baldwin", "Hilliard"],
   },
   {
+    // Build -469 (Jeff, approved 2026-12-21): Pensacola joins
+    // the roster as a LISTED market, placed immediately after
+    // Jacksonville with the Florida markets, in the same US
+    // shape: no currency/currencySymbol/paidFloor fields (the
+    // standard USD book and $50 floor apply). The city list
+    // is the genuine metro: Escambia plus Santa Rosa county
+    // places people type. "Milton" is a deliberate shared
+    // name (also in Toronto's list): each such name resolves
+    // ambiguous rather than mis-filing, with the state/country
+    // hint breaking the tie at intake. Pensacola starts NOT
+    // live like every unlaunched market; the roster is 137
+    // markets and no market is flagged live.
+    id: "pensacola",
+    name: "Pensacola",
+    label: "Pensacola, Florida",
+    country: "United States",
+    cities: ["Pensacola", "Pensacola Beach", "Perdido Key", "Gulf Breeze", "Tiger Point", "Navarre", "Navarre Beach", "Milton", "Pace", "Bagdad", "Jay", "Cantonment", "Gonzalez", "Ferry Pass", "Ensley", "Bellview", "Warrington", "West Pensacola", "Myrtle Grove", "Woodlawn Beach"],
+  },
+  {
     id: "houston",
     name: "Houston",
     label: "Houston, Texas",
@@ -5239,6 +5258,7 @@ const MARKET_STATES = {
   // so it carries ["SC", "NC"] and an SC hint files
   // "Atlantic Beach" to Myrtle Beach.
   jacksonville: ["FL"],
+  pensacola: ["FL"],
   "myrtle-beach": ["SC", "NC"],
   houston: ["TX"],
   "san-antonio": ["TX"],
@@ -5557,6 +5577,7 @@ const MARKET_COORDS = {
   "Orlando": [28.54, -81.38],
   "Miami": [25.76, -80.19],
   "Jacksonville": [30.33, -81.66],
+  "Pensacola": [30.42, -87.22],
   "Houston": [29.76, -95.37],
   "San Antonio": [29.42, -98.49],
   "Las Vegas": [36.17, -115.14],
