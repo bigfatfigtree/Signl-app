@@ -3839,13 +3839,14 @@ function moreRowsFor() {
       // before this build the tab existed as a view but never as
       // a rail row, and the bar silently showed four stops.
       { icon: "deck", label: "Find offers", sub: "Open visits near you, with the value up front.", tab: "Find Offers" },
-      { icon: "calendar", label: "Visits", sub: "Your visits and post deadlines.", tab: "My Visits", badge: wc.crVisits != null ? wc.crVisits : (b.visits || 0) },
+      { icon: "calendar", label: "My Visits", sub: "Your visits and post deadlines.", tab: "My Visits", badge: wc.crVisits != null ? wc.crVisits : (b.visits || 0) },
       { icon: "banknote", label: "Wallet", sub: "Cash, comps and history, kept separate.", tab: "Earnings", badge: wc.crLicense || 0 },
       { icon: "person", label: "My profile", sub: "What businesses see, your rate, your links.", tab: "Profile" },
-      { icon: "bars", label: "Stats", sub: "What your posts and visits did.", tab: "Numbers" },
+      { icon: "link", label: "My Social Accounts", sub: "Connect your platforms. Your audience numbers live here.", tab: "SocialAccounts" },
+      { icon: "bars", label: "Numbers", sub: "What your posts and visits did.", tab: "Numbers" },
       { icon: "bolt", label: "Momentum", sub: "You reply fast and show up. Businesses see it before followers.", tab: "Momentum" },
-      { icon: "users", label: "Bench", sub: "The other creators in your market, and who you can bring as a +1 on a visit.", tab: "Bench" },
-      { icon: "users", label: "My manager", sub: "Your manager, the standing visit rules, and what she has done on your account.", tab: "Manager" },
+      ...(u.founding && u.founding.marketLive ? [{ icon: "users", label: "Bench", sub: "The other creators in your market, and who you can bring as a +1 on a visit.", tab: "Bench" }] : []),
+      ...(u.creator && u.creator.managerId ? [{ icon: "users", label: "My manager", sub: "Your manager, the standing visit rules, and what she has done on your account.", tab: "Manager" }] : []),
       { icon: "bubble", label: "Messages", sub: "Talk to a business about a visit or an offer.", tab: "Messages", badge: b.messages || 0 },
       { icon: "sliders", label: "Settings", sub: "Account and notifications.", tab: "Settings" },
       { icon: "help", label: "Help", sub: "How Magpie works, in plain words.", tab: "Help" },
@@ -3981,7 +3982,7 @@ function primaryTabs125() {
 }
 // The bar's one-word display labels (design): the internal
 // tab ids stay stable; only what the person reads changes.
-const NAV_LABEL_125 = { Dashboard: "Home", "My Visits": "Bookings", "Visits & Posts": "Bookings", Earnings: "Wallet", Plan: "Wallet", Discover: "Find", "My Offers": "Campaigns", Performance: "Performance", Businesses: "Businesses", "Find Offers": "Find", Offers: "My offers", Invites: "Add", Roster: "Roster", Numbers: "Stats", Analytics: "Stats", Support: "Support" };
+const NAV_LABEL_125 = { Dashboard: "Home", "My Visits": "Bookings", "Visits & Posts": "Bookings", Earnings: "Wallet", Plan: "Wallet", Discover: "Find", "My Offers": "Campaigns", Performance: "Performance", Businesses: "Businesses", "Find Offers": "Find", Offers: "My offers", Invites: "Add", Roster: "Roster", Numbers: "Numbers", Analytics: "Stats", Support: "Support" };
 // Where the identity row (photo + name) lands per role: the
 // person's own home base — the creator's real profile, the
 // business's page, the partner's account. (Build -125: it
@@ -4068,12 +4069,13 @@ function everythingGroups125() {
       { title: "Grow", rows: [
         ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
         R("eye", "Creator Tools", "See how brands find you", "CreatorTools"),
-        R("bars", "Your numbers", "What your posts did", "Numbers"),
+        R("bars", "Numbers", "What your posts did", "Numbers"),
         R("bolt", "Momentum", "", "Momentum", { status: lvl }),
-        R("users", "Bench", "The other creators in your market, and who you can bring as a +1", "Bench"),
+        ...(!founding ? [R("users", "Bench", "The other creators in your market, and who you can bring as a +1", "Bench")] : []),
       ] },
       { title: "You", rows: [
         R("person", "My profile", "Photo · bio · rate · links", "Profile"),
+        R("link", "My Social Accounts", "Connect your platforms. Your audience numbers live here", "SocialAccounts"),
         ...(founding ? [R("status", "Founding status", "Where your enrollment stands", "Status")] : []),
         R("sliders", "Settings", "Account & notifications", "Settings"),
       ] },
@@ -6685,7 +6687,6 @@ function renderSettingsTab() {
   if (u.role !== "business") {
     el.innerHTML = `
   ${wsHead("Settings", { sub: "Account and notifications.", subKey: "settings" })}
-  ${gsSettingsPanel432()}
   ${notificationPrefsHtml(u)}
   ${emailPrefsPanelHtml(u)}
   ${pushPrefsPanelHtml(u)}
@@ -6693,7 +6694,8 @@ function renderSettingsTab() {
     <h3>Payout details</h3>
     <p class="small muted">Paid bookings record your rate in the app: booked at your rate, you keep 97%. Payment lands within 48 hours after you complete the booking, once your payout details are set up.</p>
   </div>
-  ${accountHtml(u)}`;
+  ${accountHtml(u)}
+  ${u.role === "creator" && !(u.creator && u.creator.managerId) ? `<div class="panel mt"><h3>Have a manager?</h3><p class="small muted">If a manager or agency runs your bookings, link them here. The Manager tab appears once you are linked.</p><button class="btn ghost" onclick="return go('dashboard','Manager')">Link a manager</button></div>` : ""}`;
     loadAlertPrefs();
     loadStandingTerms();
     loadEmailPrefs();
@@ -7850,10 +7852,8 @@ async function renderCreatorNumbers() {
     <div class="kpi-grid c3">
       ${kpiCard("Posts delivered", fmtNum(tr.postsDelivered || delivered.length), { sub: "Posts live from your visits" })}
       ${kpiCard("On time", tr.onTimePct === null || tr.onTimePct === undefined ? "New" : tr.onTimePct + "%", { sub: "Against each booking's own deadline" })}
-      ${kpiCard("Momentum", fmtNum(m.points || 0), { sub: POINTS_WHY_SHORT })}
     </div>
     ${intentCard}
-    ${trendHtml}
     ${seriesRows ? `<div class="wcard"><h3>Post performance, day 7 / 14 / 30</h3><table class="series-table"><tr><th>Post</th><th>Day 7</th><th>Day 14</th><th>Day 30</th><th>Latest views</th></tr>${seriesRows}</table><p class="ana-note">Views at each mark after the post, from the numbers on record. A dash means that mark has not been reported yet.</p></div>` : `<div class="wcard"><h3>Post performance</h3><p class="wc-sub" style="margin:4px 0 0">Your posts appear here once their first numbers are in, tracked at day 7, 14 and 30. We do not chart zeroes.</p></div>`}
     <div class="wcard"><h3>Reviews</h3>
       ${card.ratingCount >= 1 && card.ratingAvg !== null && card.ratingAvg !== undefined ? `<p style="margin:4px 0 10px">${starsHtml(card.ratingAvg)} <strong>${esc(String(card.ratingAvg))}</strong> from ${card.ratingCount} business${card.ratingCount === 1 ? "" : "es"}.</p>${reviewRows}` : `<p class="wc-sub" style="margin:4px 0 0">No reviews yet. Reviews come from completed visits.</p>`}
@@ -8750,7 +8750,7 @@ function offerDetail226Html(o) {
         ${applyByTxt ? `<div class="s475-fact"><span class="k">${J226("Apply by", "Postula antes del")}</span><span class="v">${esc(applyByTxt)}</span></div>` : ""}
       </div>
       <p class="s475-help" style="margin-top:14px">${t.licenseState === "included" ? J226("Standard license included: the business can repost your post and use it in ads, per the deal terms.", "Licencia estándar incluida: el negocio puede republicar tu publicación y usarla en anuncios, según los términos del acuerdo.") : J226("No license included with this booking.", "Este acuerdo no incluye licencia.")}</p>
-      ${o.myApplication ? `<div class="s475-applied show"><strong>${J226("Applied.", "Postulación enviada.")}</strong> ${J226("The business picks from the applicants. We will tell you the moment they decide.", "El negocio elige entre los postulantes. Te avisaremos en cuanto decida.")}<div style="margin-top:10px"><button type="button" class="btn small-btn ghost" onclick="state.crOffersSeg='applied'; return go('dashboard','Offers')">${J226("See it in My offers", "Verla en Mis ofertas")}</button></div></div>`
+      ${o.myApplication ? `<div class="s475-applied show"><strong>${J226("Applied.", "Postulación enviada.")}</strong> ${J226("The business picks from the applicants. We will tell you the moment they decide.", "El negocio elige entre los postulantes. Te avisaremos en cuanto decida.")}<div style="margin-top:10px"><button type="button" class="btn small-btn ghost" onclick="state.crOffersSeg='applied'; return go('dashboard','Offers')">${J226("See it in My offers", "Verla en Mis ofertas")}</button> <button type="button" class="btn small-btn ghost" data-ctx="${esc(o.title)}" onclick="return openThreadCtx('${esc(o.businessId)}', this.dataset.ctx)">${J226("Message the business", "Escribir al negocio")}</button></div></div>`
       : `<button type="button" class="btn primary" id="apply475-open" style="width:100%;margin-top:18px" onclick="return apply475Open('${o.id}')">${J226("Apply", "Postularme")}</button>
       <div id="apply475-step" style="display:none;margin-top:18px">
         ${visitRulesGateHtml("offer-" + o.id)}
@@ -8786,10 +8786,6 @@ async function apply475Confirm(offerId) {
     if (step) step.outerHTML = `<div class="s475-applied show"><strong>${J226("Applied.", "Postulación enviada.")}</strong> ${J226("The business picks from the applicants. We will tell you the moment they decide.", "El negocio elige entre los postulantes. Te avisaremos en cuanto decida.")}</div>`;
   } catch (err) { if (errEl) errEl.textContent = err.message; }
   return false;
-}
-async function claimOffer226(offerId) {
-  try { await applyToOffer(offerId); } catch (e) { alert(e.message); return false; }
-  return go("dashboard", "My Visits");
 }
 /* Visit-complete doorway (reference 07). */
 function visitDone226Html(b) {
@@ -17337,38 +17333,49 @@ function creatorCard(c, viewer, opts) {
 
 // ---------- creator ----------
 
-const LIVE_CREATOR_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "SocialAccounts", "Offers", "Find Offers", "My Visits", "Messages", "Earnings", "Momentum", "Numbers", "Settings", "Help", "Support", "Bench", "Manager", "Notifications"];
+// Build -478 (audit C-1, Jeff's ruling 2026-12-22): ONE creator
+// shell, ONE tab set. Founding vs live is a data state inside the
+// shell (the Dashboard body and the launch banner), never a second
+// shell — no launch-day Home swap, no nav reshuffle. "Status" is in
+// the set for pre-launch only; the day the market goes live it
+// retires in place to Dashboard (see renderCreatorDash).
+const CREATOR_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "SocialAccounts", "Status", "Offers", "Find Offers", "My Visits", "Messages", "Earnings", "Momentum", "Numbers", "Settings", "Help", "Support", "Bench", "Manager", "Notifications"];
+const LIVE_CREATOR_TABS = CREATOR_TABS;
+const FOUNDING_TABS = CREATOR_TABS;
 // V4.1: founding creators get the SAME tab set as live ones.
 // The old founding whitelist hid Offers / My Visits / Earnings
 // until the market launched — paired with the old 2-item tab
 // bar, a founding creator (Jeff's own account) had no way to
 // even see the explore door. The screens themselves carry the
 // honest pre-launch states (completion gate, empty decks).
-const FOUNDING_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "SocialAccounts", "Status", "Momentum", "Numbers", "Messages", "Settings", "Help", "Support", "Offers", "Find Offers", "My Visits", "Earnings", "Bench", "Manager", "Notifications"];
+
 
 function renderCreatorDash() {
   const u = state.user;
   const marketLive = !!(u.founding && u.founding.marketLive);
-  if (!marketLive) { stopHomeCountdown(); return renderFoundingHome(); }
   let tab = state.tab || "Dashboard";
-  if (!LIVE_CREATOR_TABS.includes(tab)) tab = "Dashboard";
+  if (!CREATOR_TABS.includes(tab)) tab = "Dashboard";
+  // Status is a pre-launch room; it retires in place at launch.
+  if (tab === "Status" && marketLive) tab = "Dashboard";
   state.tab = tab;
   if (tab !== "Dashboard") stopHomeCountdown();
   let body = "";
-  if (tab === "Dashboard") body = `<div id="creator-home" class="vx-stagger">${skelHtml("Loading your dashboard...", 2)}</div>`;
-  if (tab === "Find Offers") body = wsHead("Find offers", { sub: "Open visits from businesses in your markets, stated like prices. Grab the ones that fit.", subKey: "cr-findoffers" }) + `<div id="cr-findoffers">${skelHtml("Loading open offers...", 2)}</div>`;
+  if (tab === "Dashboard") body = marketLive ? `<div id="creator-home" class="vx-stagger">${skelHtml("Loading your dashboard...", 2)}</div>` : `<div id="founding-dash" class="vx-stagger">${skelHtml("Loading your dashboard...", 2)}</div>`;
+  if (tab === "Find Offers") body = wsHead("Find offers", { sub: marketLive ? "Open visits from businesses in your markets, stated like prices. Grab the ones that fit." : "Offers land here the day your market opens. When it opens, this is where businesses post visits and you grab the ones that fit.", subKey: "cr-findoffers" }) + `<div id="cr-findoffers">${skelHtml("Loading open offers...", 2)}</div>`;
   if (tab === "Bench") body = `<div id="bench-body">${skelHtml("Loading the bench...", 1)}</div>`;
   if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
   if (tab === "Notifications") body = notifPageHtml383();
   if (tab === "GettingStarted") body = gsPageHtml432();
-  if (tab === "GettingStarted") body = gsPageHtml432();
   if (tab === "CreatorTools") body = ctPageHtml434();
+  if (tab === "Status") body = wsHead("Status", { sub: "Where your founding enrollment stands." }) + `<div id="founding-body">${skelHtml("Loading your founding profile...", 1)}</div><div id="founding-buzz"></div><div id="founding-depth"></div>`;
   if (tab === "Profile") body = creatorProfileHtml(u); // Build -475: the Profile tab IS the one profile page; the Share Kit editor lives on its own Kit surface, accounts on My Social Accounts.
   if (tab === "SocialAccounts") body = socialAccounts475Html(u);
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
+    ${tab === "Dashboard" && !marketLive ? foundingLaunchBannerHtml(u) : ""}
     <div id="tab-body">${body}</div></div>`;
-  if (tab === "Dashboard") { loadCreatorHome(); loadBlockHome213("creator"); }
+  if (tab === "Dashboard") { if (marketLive) { loadCreatorHome(); } else { loadFoundingDashboard(); } loadBlockHome213("creator"); }
+  if (tab === "Status") loadFoundingStatus();
   if (tab === "Profile") { setTimeout(loadMyScore, 10); setTimeout(loadRateRange, 10); setTimeout(() => { setupUniversityAutocomplete("p-university", "p-university-results"); dragInit(); }, 10); }
   if (tab === "SocialAccounts") { setTimeout(loadConnectedAccounts, 10); setTimeout(saWire475, 10); }
   if (tab === "Offers") loadCreatorOffers();
@@ -17543,49 +17550,6 @@ function ms453OverlayClose() {
   return false;
 }
 
-function renderFoundingHome() {
-  const u = state.user;
-  let tab = state.tab || "Dashboard";
-  if (!FOUNDING_TABS.includes(tab)) tab = "Dashboard";
-  state.tab = tab;
-  const placeBadge = u.market === unlistedLabel() ? esc(u.city || u.market) : esc(marketDisplayName(u.market));
-  let body = "";
-  if (tab === "Dashboard") body = `<div id="founding-dash" class="vx-stagger">${skelHtml("Loading your dashboard...", 2)}</div>`;
-  if (tab === "Find Offers") body = wsHead("Find offers", { sub: "Offers land here the day your market opens. When it opens, this is where businesses post visits and you grab the ones that fit.", subKey: "cr-findoffers" }) + `<div id="cr-findoffers">${skelHtml("Loading open offers...", 2)}</div>`;
-  if (tab === "Bench") body = `<div id="bench-body">${skelHtml("Loading the bench...", 1)}</div>`;
-  if (tab === "Manager") body = `<div id="crm-mymanager">${skelHtml("Loading your manager...", 1)}</div>`;
-  if (tab === "Notifications") body = notifPageHtml383();
-  if (tab === "GettingStarted") body = gsPageHtml432();
-  if (tab === "CreatorTools") body = ctPageHtml434();
-  if (tab === "Status") body = `<h3 style="margin-top:0">Your founding status</h3><div id="founding-body">${skelHtml("Loading your founding profile...", 1)}</div><div id="founding-buzz"></div><div id="founding-depth"></div>`;
-  if (tab === "Profile") body = creatorProfileHtml(u); // Build -475: one profile page (see the live shell note).
-  if (tab === "SocialAccounts") body = socialAccounts475Html(u);
-  if (tab === "Status") body = wsHead("Status", { sub: "Where your founding enrollment stands." }) + body;
-  app.innerHTML = `<div class="wrap">
-    ${standingBannerHtml(u)}
-    ${tab === "Dashboard" ? foundingLaunchBannerHtml(u) : ""}
-    <div id="tab-body">${body}</div></div>`;
-  if (tab === "Dashboard") { loadFoundingDashboard(); loadBlockHome213("creator"); }
-  if (tab === "Status") loadFoundingStatus();
-  if (tab === "Profile") { setTimeout(loadMyScore, 10); setTimeout(loadRateRange, 10); setTimeout(() => { setupUniversityAutocomplete("p-university", "p-university-results"); dragInit(); }, 10); }
-  if (tab === "SocialAccounts") { setTimeout(loadConnectedAccounts, 10); setTimeout(saWire475, 10); }
-  if (tab === "Find Offers") loadFindOffers();
-  if (tab === "Momentum") renderMomentumTab();
-  if (tab === "Numbers") renderCreatorNumbers();
-  if (tab === "Messages") loadThreads();
-  if (tab === "Settings") renderSettingsTab();
-  if (tab === "Help") renderHelpTab();
-  if (tab === "Support") renderSupportTab();
-  if (tab === "Offers") loadCreatorOffers();
-  if (tab === "My Visits") loadMyVisits("creator");
-  if (tab === "Earnings") renderEarningsTab();
-  if (tab === "Bench") loadBench();
-  if (tab === "Manager") loadMyManager311();
-  if (tab === "Notifications") loadNotificationsPage();
-  if (tab === "GettingStarted") loadGettingStarted432();
-  if (tab === "CreatorTools") loadCreatorTools434();
-}
-
 // The founding Dashboard tab: greeting, a compact founding status
 // card (the full detail is one tap away under Status), the metric
 // band and paid lane panel, Momentum, and the roster block.
@@ -17695,6 +17659,7 @@ async function loadFoundingDashboard() {
       { label: "Wallet", sub: walletCopy202(fMoney).sub, value: walletCopy202(fMoney).value, tab: "Earnings" },
     ])}
     ${nextSteps137Html(queueItems.slice(0, 3), [])}
+    <p class="small" style="margin:10px 2px 0">Your Bench opens at launch.</p>
     <p class="small" style="margin:10px 2px 0">${listedMarketsLineHtml(card)}</p>`;
     wireSigQueue(el, queueItems.slice(0, 3), []);
     mountCtEntry434();
@@ -19587,33 +19552,10 @@ function visitRulesMarkAttested(payload) {
   }
 }
 
-async function homeAcceptOffer(e, offerId) {
-  e.preventDefault();
-  const form = e.target;
-  const rules = visitRulesPayload(form);
-  if (rules === null) { alert(visitRulesConfirmMessage()); return false; }
-  if (!submitBusy(form, true)) return false;
-  try {
-    const data = await api("POST", `/offers/${offerId}/accept`, { ...rules });
-    visitRulesMarkAttested(rules);
-    refreshBadges();
-    showBookingCard(data.booking, "You are booked");
-    loadCreatorHome();
-  } catch (err) { submitBusy(form, false); alert(err.message); }
-  return false;
-}
 
 // The dashboard's open-offer action: applying is the open lane's
 // one tap (the Offers board's Apply, same endpoint). The home
 // re-renders after, and the card then reads Applied.
-async function homeApplyOffer(offerId) {
-  try {
-    await api("POST", `/offers/${offerId}/apply`, poSelectedFor(offerId));
-    delete plusOneSel["offer-" + offerId];
-    refreshBadges();
-    loadCreatorHome();
-  } catch (err) { alert(err.message); }
-}
 
 // Opportunities picked for you: the same open offers the Offers
 // tab lists, ordered the honest way: sent directly to you first,
@@ -19661,10 +19603,7 @@ function homeOpportunitiesHtml(offers, u, bookings, applications) {
         ? (appliedOfferIds.has(o.id)
           ? `<span class="badge info">Applied</span> <span class="small muted">Waiting on the business</span>`
           : `<button class="btn small-btn book" onclick="return openOffer226('${o.id}')">Apply</button>`)
-        : `<form onsubmit="return homeAcceptOffer(event, '${o.id}')">
-            ${visitRulesGateHtml()}
-            <button class="btn small-btn book" type="submit">Accept</button>
-          </form>`;
+        : `<button class="btn small-btn book" onclick="return go('dashboard','Offers')">See the deal</button>`;
     return `
     <div class="card home-opp mb">
       <div class="flex-between"><strong>${esc(o.title)}</strong><span class="badge tier">${esc(o.businessName)}</span></div>
@@ -20102,8 +20041,7 @@ function ytConnect() {
 function rerenderProfileTab() {
   const u = state.user;
   if (!u) return;
-  if (u.founding && u.founding.marketLive) renderCreatorDash();
-  else if (u.role === "creator") renderFoundingHome();
+  if (u.role === "creator") renderCreatorDash();
 }
 
 async function ytSyncNow() {
@@ -22912,7 +22850,7 @@ function offerFeedCardHtml(o, opts) {
               : (preview
                 ? `<button class="btn book" onclick="pvApplyToOffer('${o.id}')">Apply</button>`
                 : `<button class="btn book" onclick="return openOffer226('${o.id}')">Apply</button>`)}
-            ${preview ? "" : `<button class="btn small-btn ghost" data-ctx="${esc(o.title)}" onclick="return openThreadCtx('${o.businessId}', this.dataset.ctx)">Message</button>`}
+            ${preview || !o.myApplication ? "" : `<button class="btn small-btn ghost" data-ctx="${esc(o.title)}" onclick="return openThreadCtx('${o.businessId}', this.dataset.ctx)">Message</button>`}
           </div>
         </div>
         ${!preview && !o.myApplication ? poToggleHtml("offer-" + o.id, o.kind) : ""}
@@ -23297,17 +23235,6 @@ function pvOffersEndHtml(passed, total) {
   return `<div class="stk-end"><h3>That's every preview offer</h3><p class="small muted">You looked through ${seen} simulated offer${seen === 1 ? "" : "s"}. Nothing was applied for real: preview applications are never written.</p><div class="stk-end-actions">${n ? `<button type="button" class="btn ghost" onclick="openLaterPile('pvoffers')">Review Later (${n})</button>` : ""}<button type="button" class="btn" onclick="loadPvOffers()">Reload preview offers</button></div></div>`;
 }
 
-async function applyToOffer(offerId) {
-  try {
-    await api("POST", `/offers/${offerId}/apply`, poSelectedFor(offerId));
-    delete plusOneSel["offer-" + offerId];
-    pileUnlater("offers", offerId);
-    delete stackState.offers;
-    refreshBadges();
-    loadOpenBoard();
-    loadMyApplications();
-  } catch (err) { boardError("open-board", err.message); }
-}
 
 async function loadMyApplications() {
   const el = document.getElementById("my-apps");
@@ -27260,27 +27187,6 @@ function ctRender434() {
   else if (view === "rates") html = ctRatesHtml434();
   else if (view === "play") html = ctPlayHtml434(state.ctPlay434 || 0);
   else if (view === "brand") html = ctBrandHtml434();
-  else if (view === "res-agreement") html = ctrAgreementHtml434();
-  else if (view === "res-scam") html = ctrScamHtml434();
-  else if (view === "res-ftc") html = ctrFtcHtml434();
-  else if (view === "res-ratecard") html = ctrRatecardHtml434();
-  else if (view === "res-tax") html = ctrTaxHtml434();
-  else if (view === "res-invoice") html = ctrInvoiceHtml434();
-  else if (view === "resources") html = ctrIndexHtml434();
-  else if (view === "res2-music") html = ctr2MusicHtml434();
-  else if (view === "res2-takedown") html = ctr2TakedownHtml434();
-  else if (view === "res2-records") html = ctr2RecordsHtml434();
-  else if (view === "res2-taxpack") html = ctr2TaxpackHtml434();
-  else if (view === "res2-release") html = ctr2ReleaseHtml434();
-  else if (view === "res2-recovery") html = ctr2RecoveryHtml434();
-  else if (view === "res2-strikes") html = ctr2StrikesHtml434();
-  else if (view === "res2-payments") html = ctr2PaymentsHtml434();
-  else if (view === "res2-w8") html = ctr2W8Html434();
-  else if (view === "res2-pension") html = ctr2PensionHtml434();
-  else if (view === "res2-insurance") html = ctr2InsuranceHtml434();
-  else if (view === "res2-posting") html = ctr2PostingHtml434();
-  else if (view === "res2-captions") html = ctr2CaptionsHtml434();
-  else if (view === "res2-retention") html = ctr2RetentionHtml434();
   else if (view === "sharecard") html = scHtml437();
   else html = ctHomeHtml434();
   el.innerHTML = html;
@@ -28809,7 +28715,7 @@ const CTR_GROUPS434 = [
   ]]
 ];
 function ctResourcesDoor434() {
-  return `<h2 class="ct434-sec">Resources</h2><div class="ct434-card" style="margin-top:11px"><button type="button" class="ct434-play" onclick="return ctGoView434('resources')"><span class="ct434-playtx"><strong>The paperwork, handled</strong><span>Grouped by job: getting booked, staying safe, posting well, money, taxes. One tap from here.</span></span><span class="ct434-arr">&rsaquo;</span></button></div>`;
+  return `<h2 class="ct434-sec">Guides</h2><div class="ct434-card" style="margin-top:11px"><a class="ct434-play" href="https://magpielocal.com/learn" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="ct434-playtx"><strong>The paperwork, handled</strong><span>Rate cards, agreements, taxes, staying safe. The full guide library lives on Learn, free to read.</span></span><span class="ct434-arr">&rsaquo;</span></a></div>`;
 }
 function ctrIndexHtml434() {
   return `${ctBack434("Resources")}<div class="ct434-phead"><h1 class="ct434-title">Resources</h1><p class="ct434-sub">Grouped by the job, everyday things first. Every resource is one tap from here.</p></div>` + resIndex434("ctGoView434", CTR_GROUPS434);
@@ -28954,7 +28860,6 @@ function btRender434() {
   else if (view === "terms") html = btTermsHtml434();
   else if (view === "after") html = btAfterHtml434();
   else if (view === "reviews") html = btReviewsHtml434();
-  else if (view === "resources") html = bt2IndexHtml434();
   else if (view === "res2-gbp") html = bt2GbpHtml434();
   else if (view === "res2-reviewask") html = bt2ReviewAskHtml434();
   else if (view === "res2-reviewtargets") html = bt2ReviewTargetsHtml434();
@@ -28966,6 +28871,7 @@ function btRender434() {
   else if (view === "res2-sponsor") html = bt2SponsorHtml434();
   else if (view === "res2-landscape2") html = bt2Landscape2Html434();
   else if (view === "res2-winners") html = bt2WinnersHtml434();
+  else if (view === "resources") html = bt2IndexHtml434();
   else html = btHomeHtml434();
   el.innerHTML = html;
 }
@@ -29374,11 +29280,11 @@ function rtRender434() {
   else if (view === "pitch") html = rtPitchHtml434();
   else if (view === "agreement") html = rtAgreementHtml434();
   else if (view === "chase") html = rtChaseHtml434();
-  else if (view === "resources") html = rt2IndexHtml434();
   else if (view === "res2-onboarding") html = rt2OnboardingHtml434();
   else if (view === "res2-invoicing") html = rt2InvoicingHtml434();
   else if (view === "res2-weekly") html = rt2WeeklyHtml434();
   else if (view === "res2-terms") html = rt2TermsHtml434();
+  else if (view === "resources") html = rt2IndexHtml434();
   else html = rtHomeHtml434();
   el.innerHTML = html;
 }
@@ -33299,21 +33205,6 @@ function renderFindOffers() {
   }
   // Build -178: repaint the national lane section from state.
   renderNationalLane();
-}
-async function findOffersGrab(id) { await applyToOffer(id); loadFindOffers(); }
-function findOffersLater(id) { pileLater("offers", id); renderFindOffers(); return false; }
-function findOffersUnlater(id) { pileUnlater("offers", id); renderFindOffers(); return false; }
-function findOffersHide(id) { pileHide("offers", id); renderFindOffers(); return false; }
-// ---------- Setup live previews (Build -134) ----------
-// The creator preview card is built from the live form fields,
-// falling back to the saved record for anything not on screen,
-// and rendered with the Shelf tile + hero block themselves.
-function previewTierFor(total) {
-  const t = Number(total) || 0;
-  if (t >= 15000) return "Headliners";
-  if (t >= 2000) return "Locals";
-  if (t >= 500) return "Neighbors";
-  return "";
 }
 function creatorPreviewCard() {
   const u = state.user || {};
