@@ -809,10 +809,24 @@ function connectOpenFor459(publicFlag, seamsActive, user, viewAs) {
 // this constant when the Meta case closes (or when Instagram
 // flips public on Jeff's word, whichever comes first).
 const INSTAGRAM_CONNECT_EXTRA_EMAIL_466 = "jeff@tropicaloasis.com";
+// Build -473 (Jeff, 2026-12-22): ONE more account gets the live
+// Instagram button, Instagram only — creator Jay Diamandis
+// (jay.diamandis@icloud.com, @jay.diamandis, Dallas, approved).
+// Jay hit the genuine Instagram authorization error ordinary
+// creators hit; Jake Morrison (Technical Support) told him on
+// 2026-12-19 we were fixing it and to hold off retrying. Jeff's
+// own role-free test connect succeeded end to end on 2026-12-22,
+// proving the lane now works, so Jeff ordered Jay ungated so he
+// can retry. Same shape as -466: the exemption keys on the
+// Magpie account email only; TikTok, YouTube and Facebook stay
+// on the -459 gate for this account, and every other creator is
+// unchanged. REMOVE with the -466 constant when Instagram flips
+// public on Jeff's word.
+const INSTAGRAM_CONNECT_EXTRA_EMAIL_473 = "jay.diamandis@icloud.com";
 function instagramConnectOpenFor(user, viewAs) {
   if (connectOpenFor459(INSTAGRAM_CONNECT_PUBLIC, !!(process.env.INSTAGRAM_AUTH_URL || process.env.INSTAGRAM_GRAPH_BASE), user, viewAs)) return true;
   const email = user && user.email ? String(user.email).toLowerCase() : "";
-  return email === INSTAGRAM_CONNECT_EXTRA_EMAIL_466;
+  return email === INSTAGRAM_CONNECT_EXTRA_EMAIL_466 || email === INSTAGRAM_CONNECT_EXTRA_EMAIL_473;
 }
 function tiktokConnectOpenFor(user, viewAs) {
   return connectOpenFor459(TIKTOK_CONNECT_PUBLIC, !!process.env.TIKTOK_AUTH_URL, user, viewAs);
@@ -1330,6 +1344,7 @@ module.exports = {
   facebookConnectOpenFor,
   INSTAGRAM_CONNECT_PUBLIC,
   INSTAGRAM_CONNECT_EXTRA_EMAIL_466,
+  INSTAGRAM_CONNECT_EXTRA_EMAIL_473,
   TIKTOK_CONNECT_PUBLIC,
   YOUTUBE_CONNECT_PUBLIC,
   instagramConnectOpenFor,
