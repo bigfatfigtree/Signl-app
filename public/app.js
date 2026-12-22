@@ -8734,24 +8734,60 @@ function offerDetail226Html(o) {
     : J226(
       `${t.deliverablesText}. This booking has no posting deadline. ${platLine} Tag ${bizHandle226(o)} in both. Keep the post up for at least ${t.keepUpDays} days.`,
       `${deliverablesEs250(t.deliverablesText)}. Esta reserva no tiene fecha límite de publicación. ${platLine} Etiqueta a ${bizHandle226(o)} en ambas. Mantén la publicación activa por lo menos ${t.keepUpDays} días.`);
-  return `<div class="j226-hero">
-      <p class="j226-hero-k">${o.businessId ? `<a href="#" onclick="return openBusiness226('${esc(o.businessId)}')">${esc(biz)}</a>` : esc(biz)}</p>
-      <h2 class="j226-hero-h">${esc(o.title || "Visit")}</h2>
-      <p class="j226-hero-sub">${esc(o.experience || o.includes || o.category || "")}</p>
-    </div>
-    <section class="j226-card">
-      <p class="j226-kicker">${J226("The offer", "La oferta")}</p>
-      <p style="margin:4px 0 0">${esc(what)}</p>
-      <div class="j226-rows">
-        <div class="j226-row"><span class="j226-rk">${J226("Where", "Dónde")}</span><span class="j226-rv">${esc(where)}${o.distanceBand ? " · " + esc(o.distanceBand) + J226(" away", " de distancia") : ""}${where ? ` <a href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(where + " " + biz)}" target="_blank" rel="noopener">${J226("Get directions", "Cómo llegar")}</a>` : ""}</span></div>
-        <div class="j226-row"><span class="j226-rk">${J226("When", "Cuándo")}</span><span class="j226-rv">${esc(when)}</span></div>
-        <div class="j226-row"><span class="j226-rk">${J226("What to post", "Qué publicar")}</span><span class="j226-rv">${esc(postLine)}</span></div>
-        <div class="j226-row"><span class="j226-rk">${J226("Using the post", "Uso de la publicación")}</span><span class="j226-rv">${t.licenseState === "included" ? J226("The standard license is included with this booking: repost and ad use, from the terms on the deal.", "La licencia estándar está incluida con esta reserva: republicación y uso en anuncios, según los términos del trato.") : J226("Share only, with you tagged. Downloading or ad use takes your license, at your listed fee", "Solo compartir, con tu etiqueta. Descargar o usar en anuncios requiere tu licencia, a tu tarifa publicada") + (t.licensePrice != null ? J226(" of ", " de ") + money226(t.licensePrice) : "") + J226(", and only with your yes.", ", y solo con tu sí.")}</span></div>
+  const spotsTxt = o.spots ? (Math.max(0, Number(o.spots) - (Number(o.filledCount) || 0)) > 0 ? `${Math.max(0, Number(o.spots) - (Number(o.filledCount) || 0))} of ${o.spots} left` : "Filled") : "";
+  const applyByTxt = o.applyByAt ? dateFull226(o.applyByAt) : (o.expiresAt ? dateFull226(o.expiresAt) : "");
+  return `<div class="s475">
+    <button type="button" class="linkbtn" onclick="return go('dashboard','Find Offers')">&larr; ${J226("All campaigns", "Todas las campañas")}</button>
+    <p style="font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--s475-cyan);margin:14px 0 2px">${o.businessId ? `<a href="#" onclick="return openBusiness226('${esc(o.businessId)}')" style="color:inherit">${esc(biz)}</a>` : esc(biz)}</p>
+    <h1 style="font-size:27px;margin:0;letter-spacing:-.02em">${esc(o.title || "Visit")}</h1>
+    <p style="color:var(--s475-ink2);font-size:15.5px;margin:6px 0 18px">${esc(o.experience || o.includes || o.category || "")}</p>
+    <section class="s475-card">
+      <p style="font-size:13px;color:var(--s475-muted);font-weight:700;margin:0">${J226("You get", "Recibes")}</p>
+      <p style="font-size:20px;font-weight:700;margin:4px 0 0;line-height:1.35">${esc(what)}</p>
+      <div class="s475-facts">
+        <div class="s475-fact"><span class="k">${J226("Where", "Dónde")}</span><span class="v">${esc(where)}${o.distanceBand ? " &middot; " + esc(o.distanceBand) + J226(" away", " de distancia") : ""}${where ? ` <a href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(where)}" target="_blank" rel="noopener">Map</a>` : ""}</span></div>
+        <div class="s475-fact"><span class="k">${J226("Visit", "Visita")}</span><span class="v">${esc(when)}</span></div>
+        <div class="s475-fact"><span class="k">${J226("Post", "Publica")}</span><span class="v">${esc(postLine)}</span></div>
+        ${spotsTxt ? `<div class="s475-fact"><span class="k">${J226("Spots", "Lugares")}</span><span class="v">${esc(spotsTxt)}</span></div>` : ""}
+        ${applyByTxt ? `<div class="s475-fact"><span class="k">${J226("Apply by", "Postula antes del")}</span><span class="v">${esc(applyByTxt)}</span></div>` : ""}
       </div>
-      ${o.myApplication ? `<p style="margin:14px 0 0"><span class="badge ok">${J226("Applied", "Enviada")}</span> <span class="small muted">${J226("Your application is in. The business picks from the stack.", "Tu postulación ya está. El negocio elige entre las postulaciones.")}</span></p>`
-        : `<div class="j226-cta"><button class="btn" type="button" onclick="return claimOffer226('${o.id}')">${J226("Claim this visit", "Reclamar esta visita")}</button></div>
-      <p class="small muted" style="margin:10px 0 0">${J226("Claiming holds this visit for you. No one else can take it.", "Reclamar aparta esta visita para ti. Nadie más puede tomarla.")}</p>`}
-    </section>`;
+      <p class="s475-help" style="margin-top:14px">${t.licenseState === "included" ? J226("Standard license included: the business can repost your post and use it in ads, per the deal terms.", "Licencia estándar incluida: el negocio puede republicar tu publicación y usarla en anuncios, según los términos del acuerdo.") : J226("No license included with this booking.", "Este acuerdo no incluye licencia.")}</p>
+      ${o.myApplication ? `<div class="s475-applied show"><strong>${J226("Applied.", "Postulación enviada.")}</strong> ${J226("The business picks from the applicants. We will tell you the moment they decide.", "El negocio elige entre los postulantes. Te avisaremos en cuanto decida.")}<div style="margin-top:10px"><button type="button" class="btn small-btn ghost" onclick="state.crOffersSeg='applied'; return go('dashboard','Offers')">${J226("See it in My offers", "Verla en Mis ofertas")}</button></div></div>`
+      : `<button type="button" class="btn primary" id="apply475-open" style="width:100%;margin-top:18px" onclick="return apply475Open('${o.id}')">${J226("Apply", "Postularme")}</button>
+      <div id="apply475-step" style="display:none;margin-top:18px">
+        ${visitRulesGateHtml("offer-" + o.id)}
+        ${poToggleHtml("offer-" + o.id, o.kind)}
+        <button type="button" class="btn primary" style="width:100%" onclick="return apply475Confirm('${o.id}')">${J226("Confirm application", "Confirmar postulación")}</button>
+        <p class="s475-help" style="text-align:center;margin-top:10px">${J226("Applying holds your spot while the business decides. You can withdraw any time.", "Postularte reserva tu lugar mientras el negocio decide. Puedes retirarte cuando quieras.")}</p>
+        <p class="small" id="apply475-err" style="color:var(--s475-red);font-weight:600"></p>
+      </div>`}
+    </section>
+  </div>`;
+}
+function apply475Open(offerId) {
+  const step = document.getElementById("apply475-step");
+  const btn = document.getElementById("apply475-open");
+  if (step) step.style.display = "";
+  if (btn) btn.style.display = "none";
+  return false;
+}
+async function apply475Confirm(offerId) {
+  const step = document.getElementById("apply475-step");
+  const rules = visitRulesPayload(step);
+  const errEl = document.getElementById("apply475-err");
+  if (rules === null) { if (errEl) errEl.textContent = visitRulesConfirmMessage(); return false; }
+  try {
+    await api("POST", `/offers/${offerId}/apply`, { ...poSelectedFor(offerId), ...rules });
+    visitRulesMarkAttested(rules);
+    delete plusOneSel["offer-" + offerId];
+    pileUnlater("offers", offerId);
+    delete stackState.offers;
+    refreshBadges();
+    loadOpenBoard();
+    loadMyApplications();
+    if (step) step.outerHTML = `<div class="s475-applied show"><strong>${J226("Applied.", "Postulación enviada.")}</strong> ${J226("The business picks from the applicants. We will tell you the moment they decide.", "El negocio elige entre los postulantes. Te avisaremos en cuanto decida.")}</div>`;
+  } catch (err) { if (errEl) errEl.textContent = err.message; }
+  return false;
 }
 async function claimOffer226(offerId) {
   try { await applyToOffer(offerId); } catch (e) { alert(e.message); return false; }
@@ -10614,7 +10650,7 @@ function feedOfferCard226Html(o, opts) {
         ${visit372}
         ${post372}
         <div class="fc372-hl"><span class="fc372-tick">&#10003;</span><span><b>${J226("When:", "Cuándo:")}</b> ${esc(offerWhen372(o))}${o.distanceBand ? ` · ${esc(o.distanceBand)} ${J226("away", "de distancia")}` : ""}</span></div>
-        ${preview ? "" : o.myApplication ? `<div class="u226-acts"><span class="badge ok">${J226("Applied", "Aplicado")}</span><button type="button" class="btn ghost u226-secondary" onclick="state.crOffersSeg='applied'; return go('dashboard','Offers')">See it in My offers</button><button type="button" class="btn ghost u226-secondary" onclick="return openOffer226('${o.id}')">${J226("See full offer", "Ver oferta completa")}</button></div>` : `<button type="button" class="btn u226-primary fc372-apply" onclick="findOffersGrab('${o.id}')">${J226("Apply for this opportunity", "Postularme a esta oportunidad")}</button><div class="u226-quiet"><button type="button" class="u226-textbtn" onclick="return openOffer226('${o.id}')">${J226("See full offer", "Ver oferta completa")}</button>${parked ? `<button type="button" class="u226-textbtn" onclick="findOffersUnlater('${o.id}')">${J226("Move back", "Volver a mover")}</button>` : `<button type="button" class="u226-textbtn" onclick="findOffersLater('${o.id}')">${J226("Save for later", "Guardar para después")}</button><button type="button" class="u226-textbtn" onclick="findOffersHide('${o.id}')">${J226("Not for me", "No es para mí")}</button>`}</div>`}
+        ${preview ? "" : o.myApplication ? `<div class="u226-acts"><span class="badge ok">${J226("Applied", "Aplicado")}</span><button type="button" class="btn ghost u226-secondary" onclick="state.crOffersSeg='applied'; return go('dashboard','Offers')">See it in My offers</button><button type="button" class="btn ghost u226-secondary" onclick="return openOffer226('${o.id}')">${J226("See full offer", "Ver oferta completa")}</button></div>` : `<button type="button" class="btn u226-primary fc372-apply" onclick="return openOffer226('${o.id}')">${J226("Apply for this opportunity", "Postularme a esta oportunidad")}</button><div class="u226-quiet">${parked ? `<button type="button" class="u226-textbtn" onclick="findOffersUnlater('${o.id}')">${J226("Move back", "Volver a mover")}</button>` : `<button type="button" class="u226-textbtn" onclick="findOffersLater('${o.id}')">${J226("Save for later", "Guardar para después")}</button><button type="button" class="u226-textbtn" onclick="findOffersHide('${o.id}')">${J226("Not for me", "No es para mí")}</button>`}</div>`}
       </div>
       ${trackCells ? `<div class="mirror-track">${trackCells}</div>` : ""}
     </div>
@@ -15556,15 +15592,10 @@ function renderForBusinesses() {
   // business signs up with no plan, gets one free campaign, and
   // meets the founding plan picker only after that campaign.
   app.innerHTML = `
-  <section class="panel form-panel jb352 jb358" style="max-width:680px;margin:10px auto">
+  <section class="panel form-panel jb352 jb358 s475" style="max-width:680px;margin:10px auto">
     <div class="jb-head">
-    <h2 id="jb-headline">For Businesses: create your account</h2>
-    <p class="jb-sub"><strong id="jb-active-line">Free to join. No card taken. Your account is active as soon as you sign up.</strong></p>
-    <div class="jb-highlights">
-      <div class="jb-hl"><span class="jb-hl-num">Free</span><span class="jb-hl-txt" id="jb-hl-1"><strong>Your first campaign is free.</strong> You still pay or comp your creator as normal, we just take nothing.</span></div>
-      <div class="jb-hl"><span class="jb-hl-num">$0</span><span class="jb-hl-txt">Charged today. No card taken, no checkout.</span></div>
-      <div class="jb-hl"><span class="jb-hl-num">2 min</span><span class="jb-hl-txt" id="jb-hl-3">One short form, and no plan to pick today. You choose a founding plan only after your free campaign, and founding pricing locks while you stay subscribed.</span></div>
-    </div>
+    <h2 id="jb-headline">Join Magpie</h2>
+    <p class="jb-sub"><strong id="jb-active-line">Free to join. First campaign free. No card taken.</strong></p>
     </div>
     <div class="form-body">
     <div id="jb-prefill"></div>
@@ -17308,14 +17339,14 @@ function creatorCard(c, viewer, opts) {
 
 // ---------- creator ----------
 
-const LIVE_CREATOR_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "Offers", "Find Offers", "My Visits", "Messages", "Earnings", "Momentum", "Numbers", "Settings", "Help", "Support", "Bench", "Manager", "Notifications"];
+const LIVE_CREATOR_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "SocialAccounts", "Offers", "Find Offers", "My Visits", "Messages", "Earnings", "Momentum", "Numbers", "Settings", "Help", "Support", "Bench", "Manager", "Notifications"];
 // V4.1: founding creators get the SAME tab set as live ones.
 // The old founding whitelist hid Offers / My Visits / Earnings
 // until the market launched — paired with the old 2-item tab
 // bar, a founding creator (Jeff's own account) had no way to
 // even see the explore door. The screens themselves carry the
 // honest pre-launch states (completion gate, empty decks).
-const FOUNDING_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "Status", "Momentum", "Numbers", "Messages", "Settings", "Help", "Support", "Offers", "Find Offers", "My Visits", "Earnings", "Bench", "Manager", "Notifications"];
+const FOUNDING_TABS = ["Dashboard", "GettingStarted", "CreatorTools", "Profile", "SocialAccounts", "Status", "Momentum", "Numbers", "Messages", "Settings", "Help", "Support", "Offers", "Find Offers", "My Visits", "Earnings", "Bench", "Manager", "Notifications"];
 
 function renderCreatorDash() {
   const u = state.user;
@@ -17334,12 +17365,14 @@ function renderCreatorDash() {
   if (tab === "GettingStarted") body = gsPageHtml432();
   if (tab === "GettingStarted") body = gsPageHtml432();
   if (tab === "CreatorTools") body = ctPageHtml434();
-  if (tab === "Profile") body = wsHead("My profile", { chip: (u.creator && u.creator.publicPage === true) ? livePill("Live") : `<span class="live-pill off">Public page off</span>`, sub: "Your public creator profile. This is what businesses see when they find you.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + connectedAccountsHtml(u) + creatorProfileHtml(u) + audienceDataSection431() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
+  if (tab === "Profile") body = creatorProfileHtml(u); // Build -475: the Profile tab IS the one profile page; the Share Kit editor lives on its own Kit surface, accounts on My Social Accounts.
+  if (tab === "SocialAccounts") body = socialAccounts475Html(u);
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
     <div id="tab-body">${body}</div></div>`;
   if (tab === "Dashboard") { loadCreatorHome(); loadBlockHome213("creator"); }
-  if (tab === "Profile") { setTimeout(loadMyScore, 10); setTimeout(loadRateRange, 10); setTimeout(loadConnectedAccounts, 10); setTimeout(() => { setupUniversityAutocomplete("p-university", "p-university-results"); dragInit(); creatorPreviewRefresh(); }, 10); setTimeout(profileSegApply290, 10); }
+  if (tab === "Profile") { setTimeout(loadMyScore, 10); setTimeout(loadRateRange, 10); setTimeout(() => { setupUniversityAutocomplete("p-university", "p-university-results"); dragInit(); }, 10); }
+  if (tab === "SocialAccounts") { setTimeout(loadConnectedAccounts, 10); setTimeout(saWire475, 10); }
   if (tab === "Offers") loadCreatorOffers();
   if (tab === "Find Offers") loadFindOffers();
   if (tab === "My Visits") loadMyVisits("creator");
@@ -17527,7 +17560,8 @@ function renderFoundingHome() {
   if (tab === "GettingStarted") body = gsPageHtml432();
   if (tab === "CreatorTools") body = ctPageHtml434();
   if (tab === "Status") body = `<h3 style="margin-top:0">Your founding status</h3><div id="founding-body">${skelHtml("Loading your founding profile...", 1)}</div><div id="founding-buzz"></div><div id="founding-depth"></div>`;
-  if (tab === "Profile") body = wsHead("My profile", { sub: "Your public creator profile. Complete profiles get booked first.", subKey: "cr-profile" }) + profileSegStrip119() + kit356EditorHtml(u) + connectedAccountsHtml(u) + creatorProfileHtml(u) + audienceDataSection431() + showcaseEditor226Html(u) + communityCard231Html(u) + pushReminder226Html("creator", "profile");
+  if (tab === "Profile") body = creatorProfileHtml(u); // Build -475: one profile page (see the live shell note).
+  if (tab === "SocialAccounts") body = socialAccounts475Html(u);
   if (tab === "Status") body = wsHead("Status", { sub: "Where your founding enrollment stands." }) + body;
   app.innerHTML = `<div class="wrap">
     ${standingBannerHtml(u)}
@@ -17535,7 +17569,8 @@ function renderFoundingHome() {
     <div id="tab-body">${body}</div></div>`;
   if (tab === "Dashboard") { loadFoundingDashboard(); loadBlockHome213("creator"); }
   if (tab === "Status") loadFoundingStatus();
-  if (tab === "Profile") { setTimeout(loadMyScore, 10); setTimeout(loadRateRange, 10); setTimeout(loadConnectedAccounts, 10); setTimeout(() => { setupUniversityAutocomplete("p-university", "p-university-results"); dragInit(); creatorPreviewRefresh(); }, 10); setTimeout(profileSegApply290, 10); }
+  if (tab === "Profile") { setTimeout(loadMyScore, 10); setTimeout(loadRateRange, 10); setTimeout(() => { setupUniversityAutocomplete("p-university", "p-university-results"); dragInit(); }, 10); }
+  if (tab === "SocialAccounts") { setTimeout(loadConnectedAccounts, 10); setTimeout(saWire475, 10); }
   if (tab === "Find Offers") loadFindOffers();
   if (tab === "Momentum") renderMomentumTab();
   if (tab === "Numbers") renderCreatorNumbers();
@@ -19627,7 +19662,7 @@ function homeOpportunitiesHtml(offers, u, bookings, applications) {
       : o.lane === "open"
         ? (appliedOfferIds.has(o.id)
           ? `<span class="badge info">Applied</span> <span class="small muted">Waiting on the business</span>`
-          : `<button class="btn small-btn book" onclick="homeApplyOffer('${o.id}')">Apply</button>`)
+          : `<button class="btn small-btn book" onclick="return openOffer226('${o.id}')">Apply</button>`)
         : `<form onsubmit="return homeAcceptOffer(event, '${o.id}')">
             ${visitRulesGateHtml()}
             <button class="btn small-btn book" type="submit">Accept</button>
@@ -19858,7 +19893,7 @@ function musicPanelHtml(c) {
   const create = !!(c && c.musicCreate);
   return `<div class="spanish-panel" id="music-panel">
     <h4 class="spanish-panel-h">Are you a musician?</h4>
-    <p class="small spanish-panel-sub">Some businesses want a live set or music made for them. This only marks you as open to it; any booking still runs as a normal visit, at your normal rate.</p>
+    <p class="small spanish-panel-sub">Some businesses book live sets or music made for them. Bookings still run as normal visits, at your normal rate.</p>
     <div class="lrow lane-row"><input type="checkbox" class="sw lane-sw" id="lane-musician" ${on ? "checked" : ""} onchange="laneToggleMusician(this)"><div><label class="lname" for="lane-musician">I am a musician</label> <span class="lline" id="lane-musician-line">— ${esc(laneMusicLine(c || {}))}</span></div></div>
     <div id="music-open-rows" style="display:${on ? "" : "none"}">
       <div class="lrow lane-row"><input type="checkbox" class="sw lane-sw" id="lane-music-perform" ${perform ? "checked" : ""} onchange="laneToggleMusicPerform(this)"><div><label class="lname" for="lane-music-perform">Open to performing live for businesses</label></div></div>
@@ -21578,195 +21613,161 @@ function creatorProfileHtml(u) {
     return `<div class="pf-plat" data-platform="${id}"><div class="pf-plat-main"><label for="${inputId}">${label}</label><div class="pf-plat-note" id="pf-note-${id}">${note}</div></div><div class="pf-plat-input"><input type="number" id="${inputId}" min="0" value="${stackVal(id)}" oninput="syncStackTotal()"${sync && sync.verified === true ? " disabled" : ""}></div></div>`;
   };
   return `
-  <div class="panel pf-profile" oninput="creatorPreviewRefresh()" onchange="creatorPreviewRefresh()">
-    <div class="pf-card pf-head">
-    <div class="flex-between">
+  <div class="s475" id="s475-profile">
+    ${s475ProfileNav("profile")}
+    <div class="s475-head">
+      <div class="s475-avatar">${esc((u.name || "M").trim().charAt(0).toUpperCase() || "M")}</div>
       <div>
-        <h3 style="margin:0">${esc(u.name)}${handleLabel(c.handle) ? ` <span class="muted">${esc(handleLabel(c.handle))}</span>` : ""}</h3>
-        <p class="muted small">${esc(marketPlaceLine(u.market, u.city || ""))}${c.neighborhood ? ` &middot; ${esc(c.neighborhood)}` : ""}</p>
+        <h1>${esc(u.name || "")}</h1>
+        <div class="s475-handle">${esc(handleLabel(c.handle) || "")}${c.handle ? " &middot; " : ""}${esc(marketPlaceLine(u.market, u.city || ""))}</div>
+        ${u.status === "approved" && c.publicPage === true ? `<span class="s475-livechip">Public page live</span>` : ""}
       </div>
-      <div id="my-score"><span class="badge info">Loading score...</span></div>
+      <div id="my-score" style="margin-left:auto;text-align:right"><span class="badge info">Loading score...</span></div>
     </div>
-    <p class="small muted">How your scores work ${infoBtn290("impactscore", "How your scores work")}</p>
-    <div class="field" style="margin:12px 0 0">
-      <label class="tgl-row"><input type="checkbox" class="sw" id="profile-peek-sw" onchange="return profilePeekToggle(this)"><span><strong>See how businesses view you</strong> — your card in Find creators and your full page, exactly as a business sees them, drawn from the values on this page. There is nothing separate to fill in.</span></label>
-    </div>
-    </div>
+    <div class="s475-err" id="s475-err"></div>
+    ${(() => {
+      const total = totalAudienceOf(c);
+      const steps = [
+        ["s475-basics", "The basics", "Name, handle, home city", !!(u.name && c.handle && (u.city || u.market))],
+        ["s475-socials", "My Social Accounts", "Add your accounts and your local reach", total > 0],
+        ["s475-create", "What I create & what I'm open to", "Pick at least one category", (c.categories || []).length > 0],
+        ["s475-market", "Your market", "Where you take in-person offers, plus your audience cities", !!(u.market && c.localAudiencePct !== null && c.localAudiencePct !== undefined)],
+        ["s475-about", "About you", "Student, musician, languages — optional", !!((c.identityFlags || []).length || (c.languages || []).length || c.university)],
+        ["s475-showcase", "Showcase your top posts", "Up to 3 posts businesses can watch", (c.bestWork || []).some((x) => x) || (showcasePicks226(u) || []).length > 0],
+      ];
+      const done = steps.filter((s) => s[3]).length;
+      return `<section class="s475-card">
+        <div class="s475-gs-head"><div><p class="s475-kicker">Getting started</p><h2 class="s475-h">Finish your profile, step by step</h2></div><div class="s475-gs-count">${done} of ${steps.length} done</div></div>
+        <div class="s475-gs-bar"><i style="width:${Math.round(done / steps.length * 100)}%"></i></div>
+        ${steps.map((s) => `<button type="button" class="s475-gs-row ${s[3] ? "done" : ""}" onclick="return profGo475('${s[0]}')"><span class="s475-gs-ic">${s[3] ? "&#10003;" : ""}</span><span><span class="t">${s[1]}</span><br><span class="d">${s[2]}</span></span><span class="s475-gs-chev">&#8250;</span></button>`).join("")}
+      </section>`;
+    })()}
+    <div class="field" style="margin:0 0 12px"><label class="tgl-row"><input type="checkbox" class="sw" id="profile-peek-sw" onchange="return profilePeekToggle(this)"><span><strong>See how businesses view you</strong></span></label></div>
     <div id="profile-peek" style="display:none"></div>
     <div id="profile-edit-wrap">
-    <div class="field pf-card" id="pf-market-card">
-      <label>${T("Your market", "Tu mercado")}</label>
-      ${marketFlash ? `<div class="notice blue" style="margin:0 0 8px">${esc(marketFlash)}</div>` : ""}
-      <p class="small muted" style="margin:0 0 8px">${T("Your home market: the place most of your audience lives. Wrong one? Pick the right market and your home city in it, then save. Your audience numbers move with you, and you never need a new approval.", "Tu mercado principal: donde vive la mayoría de tu audiencia. ¿No es el correcto? Elige el mercado correcto y tu ciudad en él, y guarda. Tus números de audiencia se mueven contigo, y nunca necesitas una nueva aprobación.")}</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <select id="p-market" onchange="return syncProfileMarketCities()">${marketOptions(u.market === unlistedLabel() ? "" : u.market)}</select>
-        <select id="p-market-city">${cityOptions(u.market === unlistedLabel() ? "Virginia Beach" : u.market, u.city || "")}</select>
-        <button type="button" class="btn small-btn" onclick="return saveProfileMarket()">${T("Save market", "Guardar mercado")}</button>
-      </div>
-      <p class="small" id="p-market-note" style="margin:6px 0 0"></p>
-      <p class="small muted" style="margin:6px 0 0">${T("If your city is not in a Magpie market yet, email hello@magpielocal.com and we will set you up.", "Si tu ciudad aún no está en un mercado de Magpie, escribe a hello@magpielocal.com y te ayudamos.")}</p>
-    </div>
-    ${u.status === "approved" && c.handle ? `
-    <div class="field pf-card"><label>Your public profile</label>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <input type="text" readonly value="${esc(publicProfileUrl(u))}" onclick="this.select()" style="flex:1;min-width:220px">
-        <button type="button" class="btn small-btn" onclick="return copyPublicProfile()">Copy link</button>
-        <a class="btn small-btn ghost" href="${esc(publicProfileUrl(u))}" target="_blank" rel="noopener">View</a>
-        <a class="btn small-btn ghost" href="${esc(publicProfileUrl(u))}/proof" target="_blank" rel="noopener">Listing proof sheet</a>
-        <span id="pp-copied" class="saved"></span>
-      </div>
-      <p class="small muted">Share this link anywhere, including your Instagram bio. ${infoBtn290("publicpage", "About your public profile")}</p>
-    </div>` : ""}
     <div id="form-error"></div>
-    ${ytNoticeHtml()}
-    ${igNoticeHtml()}
-    ${fbNoticeHtml()}
-    ${ttNoticeHtml()}
-    ${u.profileCompletion && !u.profileCompletion.complete ? `<div class="notice blue">${T("Your profile is not finished yet. Still needed to go live:", "Tu perfil aún no está terminado. Todavía falta para estar activo:")} ${u.profileCompletion.items.filter((i) => i.required && !i.done).map((i) => esc(i.label)).join(", ")}. ${T("Fill in the fields below and save. Businesses cannot see you, and you cannot take offers, until your profile is finished.", "Llena los campos de abajo y guarda. Los negocios no pueden verte, y no puedes aceptar ofertas, hasta que tu perfil esté terminado.")}</div>` : ""}
+    ${marketFlash ? `<div class="notice blue" style="margin:0 0 12px">${esc(marketFlash)}</div>` : ""}
+    ${ytNoticeHtml()}${igNoticeHtml()}${fbNoticeHtml()}${ttNoticeHtml()}
+    ${u.profileCompletion && !u.profileCompletion.complete ? `<div class="notice blue" style="margin:0 0 12px">${T("Still needed to go live:", "Todavía falta para estar activo:")} ${u.profileCompletion.items.filter((i) => i.required && !i.done).map((i) => esc(i.label)).join(", ")}.</div>` : ""}
     <form onsubmit="return doUpdateCreator(event)">
-      <div class="fgroup tint" id="profile-basics">
-      <h3 class="four-basics-heading" id="pf-basics" style="margin:0 0 4px">${T("Finish these four to get booked", "Completa estos cuatro datos para que te contraten")}</h3>
-      <p class="small" style="margin:0 0 12px">${T("Home city, audience size, at least one category, and your local %. Everything below is optional and can be added any time.", "Tu ciudad, el tamaño de tu audiencia, al menos una categoría y tu % local. Todo lo que sigue es opcional y puedes agregarlo cuando quieras.")}</p>
-      ${u.market === unlistedLabel()
-        ? `<div class="form-2col"><div class="field"><label>${T("Your city (not an open market yet)", "Tu ciudad (aún no es un mercado abierto)")} <span class="req-badge">${T("Required", "Obligatorio")}</span></label><input id="p-city-text" value="${esc(u.city || "")}"></div>
-           <div class="field"><label>${T("Your country", "Tu país")}</label><input id="p-country-text" value="${esc(u.country || "")}"></div>
-           <div class="field"><label>${T("Your state or province (optional)", "Tu estado o provincia (opcional)")}</label><input id="p-state-text" value="${esc(u.state || "")}"></div></div>`
-        : `<div class="field"><label>${T("Home city", "Ciudad")} (${esc(marketDisplayName(u.market))}) <span class="req-badge">${T("Required", "Obligatorio")}</span></label><select id="p-city">${cityOptions(u.market, u.city || "")}</select></div>`}
-      <div class="field"><label>${T("Your audience size", "El tamaño de tu audiencia")} <span class="req-badge">${T("Required", "Obligatorio")}</span></label>
-        <p class="small muted">Connect a platform and its count is verified: it updates on its own, and businesses see a Synced mark next to it. Counts you type yourself are labeled Self-reported.</p>
-        <div class="pf-plat-list" id="p-stack-grid">
-          ${stackRows.map(stackRowHtml).join("")}
-          ${extraStackRowsHtml(c)}
+      ${u.market === unlistedLabel() ? "" : `<input type="hidden" id="p-city" value="${esc(u.city || "")}">`}
+      <input type="hidden" id="p-localpct" value="${c.localAudiencePct === null || c.localAudiencePct === undefined ? "" : c.localAudiencePct}">
+      ${[0, 1, 2].map((i) => `<input type="hidden" id="p-work-${i}" value="${esc((c.bestWork || [])[i] || "")}">`).join("")}
+      <section class="s475-card" id="s475-basics">
+        <p class="s475-kicker">Step 1</p>
+        <h2 class="s475-h">The basics</h2>
+        <p class="s475-sub">What shows on your card.</p>
+        <div class="s475-cols2">
+          <div class="s475-field" id="f475-name"><label class="s475-flabel" for="p-name">Your name <span class="s475-req">*</span></label><input type="text" id="p-name" value="${esc(u.name || "")}"></div>
+          <div class="s475-field"><label class="s475-flabel" for="p-handle">Your main handle</label><input type="text" id="p-handle" value="${esc(c.handle || "")}"></div>
         </div>
-        <div class="pf-addrow"><select id="p-add-platform">${addPlatformOptions(c)}</select><button type="button" class="btn small-btn ghost" onclick="return pfAddPlatform()">Add platform</button></div>
-        <div id="p-accounts" style="margin-top:10px">${profileAccountRowsHtml(c)}</div>
-        <div class="pf-addrow"><select id="p-add-account-platform">${accountPlatformOptions(c)}</select><button type="button" class="btn small-btn ghost" onclick="return pfAddAccount()">Add another account</button></div>
-        <p class="small muted">A second account on a platform above, or a platform we do not list: add it here with its name, its handle and its followers. Every account counts toward your total.</p>
-        <p class="small muted pf-total-line">Total audience: <strong class="pf-bignum" id="p-stack-total">${fmtNum(totalAudienceOf(c))}</strong> across every platform you add (Pinterest, Twitch, your own website, any of them). Businesses see the total and the breakdown. <strong>Magpie starts at 500 total followers across your platforms</strong>; until your total reaches 500, businesses cannot see you yet.</p>
-      </div>
-      <div class="field"><label>${T("What do you post about?", "¿De qué publicas?")} <span class="req-badge">${T("Required", "Obligatorio")}</span></label><div class="catpick">${cats}</div><p class="small muted" style="margin:6px 0 0">${T("Tick the topics that honestly fit what you post, so the right businesses find you.", "Marca los temas que de verdad encajen con lo que publicas, para que te encuentren los negocios adecuados.")}</p><div class="field" id="p-cat-other-wrap" style="display:${(c.categories || []).includes("Other") ? "" : "none"};margin-top:8px"><label>${T("Other, in your words", "Otro, en tus palabras")}</label><input id="p-cat-other" maxlength="80" value="${esc(c.categoryOther || "")}" placeholder="${T("For example: Anime and gaming videos", "Por ejemplo: Videos de anime y videojuegos")}"></div></div><div class="field"><label>${T("Languages you speak and can post in (optional)", "Idiomas que hablas y en los que puedes publicar (opcional)")}</label><p class="small muted" style="margin:4px 0 8px">${T("Shown on your profile, spelled out in full, so businesses know the languages you can post in.", "Se muestra en tu perfil, completo, para que los negocios sepan en qué idiomas puedes publicar.")}</p>${langPick362Html("p", c.languages || [])}</div>
-      <div class="field"><label>${T("Your local reach (local audience share, %)", "Tu alcance local (parte local de tu audiencia, %)")} <span class="req-badge">${T("Required", "Obligatorio")}</span></label><input type="number" id="p-localpct" min="0" max="100" value="${c.localAudiencePct === null || c.localAudiencePct === undefined ? "" : c.localAudiencePct}"><p class="small muted">${LOCAL_PCT_HELP} Once you add a local % for a platform in Your audience below, this number is worked out from those automatically.</p></div>
-      <div class="sec-save189"><button class="btn ghost small-btn" type="submit">Save changes</button></div>
-      </div>
-      <div class="fgroup tint" id="pf-about">
-      <p class="fg-kicker">${T("About you", "Sobre ti")} <span class="opt-badge">${T("Optional", "Opcional")}</span></p>
-      <div class="field"><label>${T("Your name", "Tu nombre")}</label><input id="p-name" value="${esc(u.name || "")}"><p class="small muted">${T("Shown to businesses next to your handle. A quick claim starts with your handle here; put your real name in.", "Se muestra a los negocios junto a tu usuario. Un reclamo rápido empieza con tu usuario aquí; pon tu nombre real.")}</p></div>
-      <div class="field"><label>${T("Your pronouns (optional)", "Tus pronombres (opcional)")}</label><input id="p-pronouns" value="${esc(c.pronouns || "")}" placeholder="${T("For example: she/her", "Por ejemplo: ella")}" maxlength="40"><p class="small muted">${T("Shown next to your first name on your public profile, only if you set it. Your first name is what the public page shows; never your surname.", "Se muestra junto a tu primer nombre en tu perfil público, solo si lo pones. Tu perfil público muestra tu primer nombre; nunca tu apellido.")}</p></div>
-      <div class="field" id="pf-photos"><label>${T("Your photos", "Tus fotos")}</label>
-        <div id="p-gallery">${galleryHtml(u)}</div>
-        <p class="small muted">${T("Up to 6 photos. The first is your cover: the one on your cards. Changes save as you make them. PNG, JPEG, or WebP, under 2.5 MB each.", "Hasta 6 fotos. La primera es tu portada: la de tus tarjetas. Los cambios se guardan al hacerlos. PNG, JPEG o WebP, menos de 2.5 MB cada una.")}</p>
-        <p class="small lane-err" id="gallery-err" style="display:none"></p>
-      </div>
-      <div class="form-2col">
-        <div class="field"><label>${T("Where is your main audience?", "¿Dónde está tu audiencia principal?")}</label>${platformChipsHtml("p-platform", c.primaryPlatform || "instagram", "syncPPlatform")}<p class="small muted" id="p-proof-note" style="display:${(c.primaryPlatform || "instagram") !== "instagram" ? "" : "none"}">${PROOF_DISCLOSURE}</p><p class="small" id="p-pro-hint" style="display:${(c.categories || []).some((x) => PRO_CATS.includes(x)) || c.profession === "Real estate agent" ? "" : "none"}">${T("A lot of pros here run on LinkedIn.", "Muchos profesionales aquí usan LinkedIn.")}</p></div>
-        <div class="field"><label>${T("Your main handle", "Tu usuario principal")}</label><input id="p-handle" value="${esc(c.handle || "")}"><p class="small muted">${T("Your handle on your main platform. Your public profile and claim links point there.", "Tu usuario en tu plataforma principal. Tu perfil público y tus enlaces de reclamo apuntan ahí.")}</p></div>
-      </div>
-      <div class="field"><label>${T("Your neighborhood or area", "Tu vecindario o zona")}</label><input id="p-neighborhood" value="${esc(c.neighborhood || "")}" placeholder="${T("Optional, for example: Oceanfront, Ghent, Town Center", "Opcional, por ejemplo: Oceanfront, Ghent, Town Center")}" maxlength="80"><p class="small muted">${T("Businesses search by neighborhood. Keep it to the area you actually post from.", "Los negocios buscan por vecindario. Déjalo en la zona desde donde publicas de verdad.")}</p></div>
-      <div class="field"><label>${T("Your three streets", "Tus tres calles")}</label>
-        ${[0, 1, 2].map((i) => `<input id="p-street-${i}" value="${esc((c.streets || [])[i] || "")}" placeholder="${T("For example: Granby Street", "Por ejemplo: Granby Street")}" maxlength="60" style="margin-bottom:8px">`).join("")}
-        <p class="small muted">${T("Up to 3 streets or neighborhoods where you hang out, not where you live. They show on your profile and your book-me page, labeled My streets.", "Hasta 3 calles o vecindarios donde pasas el tiempo, no donde vives. Aparecen en tu perfil y tu página de reservas, como: Mis calles.")}</p>
-      </div>
-      <div class="field"><label class="tgl-row"><input type="checkbox" class="sw" id="p-realtor" ${isRealtorProfile(c) ? "checked" : ""} onchange="syncRealtorFields()"><span><strong>I am a licensed real estate agent</strong>: turning this on adds your brokerage and neighborhoods to your profile and shows businesses your Realtor badge.</span></label></div>
-      <div id="p-realtor-block" style="display:${isRealtorProfile(c) ? "" : "none"}">
-        <div class="field"><label>Your neighborhoods (up to 3)</label>
-          ${[0, 1, 2].map((i) => `<input id="p-hood-${i}" value="${esc((c.farmAreas || [])[i] || "")}" placeholder="For example: Ghent" maxlength="60" style="margin-bottom:8px">`).join("")}
-          <p class="small muted">The neighborhoods you work and sell in. They show on your public profile as your neighborhoods, proof that you post where you sell.</p>
+        <div class="s475-cols2">
+          <div class="s475-field"><label class="s475-flabel" for="p-neighborhood">Your neighborhood or area</label><input type="text" id="p-neighborhood" value="${esc(c.neighborhood || "")}" placeholder="For example: Oceanfront, Ghent, Town Center" maxlength="80"></div>
+          <div class="s475-field"><label class="s475-flabel" for="p-pronouns">Your pronouns (optional)</label><input type="text" id="p-pronouns" value="${esc(c.pronouns || "")}" maxlength="40" placeholder="For example: she/her"></div>
         </div>
-        <div class="field"><label>Brokerage or firm (optional)</label><input id="p-brokerage" value="${esc(c.brokerage || "")}" placeholder="Your brokerage, as licensed" maxlength="120"><p class="small muted">Shown on your public profile and proof sheet as "Brokered by", so your pages carry your firm the way your broker requires.</p></div>
-      </div>
-      <div class="field"><label>${T("Your university (if you are a student now)", "Tu universidad (si eres estudiante ahora)")}</label><input id="p-university" value="${esc(c.university || u.university || "")}" placeholder="${T("Start typing your school", "Empieza a escribir tu universidad")}" maxlength="120"><div class="uni-results" id="p-university-results"></div><p class="small muted">${T("Adding your school groups same-school referrals into your campus crew.", "Agregar tu universidad agrupa a tus referidos de la misma escuela en tu grupo de campus.")}${(c.university || u.university) && (c.universityStatus || u.universityStatus) === "current_student" ? ` Current badge: <strong>Campus: ${esc(c.university || u.university)}</strong>.` : ""}</p></div>
-      <div class="field"><label>${T("Student status (optional)", "Estado de estudiante (opcional)")}</label>${universityStatusChipsHtml("p-university-status", c.universityStatus || u.universityStatus || "")}<p class="small muted">${T("The campus badge is for current students only, so it shows while your status is Current student.", "La insignia de campus es solo para estudiantes actuales, así que se muestra mientras tu estado sea Estudiante actual.")}</p></div>
-      <div class="sec-save189"><button class="btn ghost small-btn" type="submit">Save changes</button></div>
-      </div>
-      <div class="fgroup" id="pf-links">
-      <p class="fg-kicker">${T("Your links", "Tus enlaces")} <span class="opt-badge">${T("Optional", "Opcional")}</span></p>
-      <div class="form-2col">
-        <div class="field"><label>${T("TikTok handle", "Usuario de TikTok")}</label><input id="p-tiktok" value="${esc(c.tiktokHandle || "")}" placeholder="${T("Optional", "Opcional")}"></div>
-        <div class="field"><label>${T("YouTube channel", "Canal de YouTube")}</label><input id="p-youtube" value="${esc(c.youtubeChannel || "")}" placeholder="${T("Optional", "Opcional")}"></div>
-      </div>
-      <div class="form-2col">
-        <div class="field"><label>${T("Facebook profile or Page", "Perfil o Página de Facebook")}</label><input id="p-facebook" value="${esc(c.facebookUrl || "")}" placeholder="${T("Optional", "Opcional")}"></div>
-        <div class="field"><label>${T("X (Twitter) handle or URL", "Usuario o URL de X (Twitter)")}</label><input id="p-x" value="${esc(c.xHandle || "")}" placeholder="${T("Optional", "Opcional")}"></div>
-      </div>
-      <div class="field"><label>${T("LinkedIn profile URL", "URL de tu perfil de LinkedIn")}</label><input id="p-linkedin" value="${esc(c.linkedinUrl || "")}" placeholder="${T("Optional", "Opcional")}"></div>
-      <div id="p-extra-links">${extraLinkRowsHtml(c)}</div>
-      <div class="sec-save189"><button class="btn ghost small-btn" type="submit">Save changes</button></div>
-      </div>
-      <div class="fgroup tint" id="pf-audience">
-      <p class="fg-kicker">${T("Your audience", "Tu audiencia")} <span class="opt-badge">${T("Optional", "Opcional")}</span></p>
-      <div class="field"><label>${T("Your tier band", "Tu nivel")}</label><p style="margin:6px 0"><strong id="p-tier-band">${esc(c.tierBand || "")}</strong></p><p class="small muted">${T("Set automatically from your total audience across platforms. It updates itself when your counts below change; nobody picks their own band.", "Se fija solo, según tu audiencia total en todas las plataformas. Se actualiza cuando cambian tus conteos de abajo; nadie elige su propio nivel.")}</p></div>
-      <div class="field"><label>${T("Max visits per week", "Visitas máximas por semana")}</label>${dragBarHtml("p-maxvisits", 1, 7, `value="${c.maxVisitsPerWeek || 3}"`)}<p class="small muted">Your pace, your call: 1 to 7 comped visits a week. At your max, offers still arrive but accepting waits until next week, and businesses see you as booked up this week.</p></div>
-      <div class="field"><label>${T("Typical post views", "Vistas típicas por publicación")}</label><input type="number" id="p-avgviews" min="0" value="${c.avgViews || 0}"></div>
-      <div class="field"><label>${T("Top audience cities", "Ciudades principales de tu audiencia")}</label><input id="p-topcities" value="${esc((c.topAudienceCities || []).join(", "))}" placeholder="${T("Up to 5, comma separated", "Hasta 5, separadas por comas")}"><p class="small muted">${T("Free text, shown on your profile in words. The market list right below is a different thing: it is the one that actually lists you in other markets.", "Texto libre, se muestra en tu perfil en palabras. La lista de mercados justo debajo es otra cosa: es la que realmente te incluye en otros mercados.")}</p></div>
-      <div class="field" id="pf-audience-cities461">
-        <!-- Build -463 (Jeff, 2026-12-20): Direction B3. The
-             summary strip states the model in counts; the
-             card's top half is home as a fixed base (IN
-             PERSON, always on, no toggle, nothing tappable);
-             the bottom half is owned by the one add button,
-             with POSTS ONLY / not in person in the zone
-             header, on the button, and on every city card.
-             All -461 fields, rows and save wiring unchanged:
-             #p-am-rows, #p-am-add, #p-am-homeonly. -->
-        <div class="ac463-seclabel">${T("Where you can be booked", "Dónde pueden reservarte")}</div>
-        <p class="ac463-secsub">${T("Your home city is already set. Add other cities and their businesses can book your posts.", "Tu ciudad ya está fija. Agrega otras ciudades y sus negocios podrán reservar tus publicaciones.")}</p>
-        ${(() => { const entries = (c.audienceMarkets || []).filter((e) => e && e.market); const on = entries.filter((e) => e.active !== false); const names = on.map((e) => e.market); const namesLine = !names.length ? T("None yet — add your first below", "Ninguna aún: agrega la primera abajo") : names.length === 1 ? `${esc(names[0])} ${T("is on", "está activa")}` : names.length === 2 ? `${esc(names[0])} ${T("and", "y")} ${esc(names[1])} ${T("are on", "están activas")}` : `${esc(names[0])}, ${esc(names[1])} +${names.length - 2} ${T("more are on", "más están activas")}`; return `<div class="ac463-summary"><div class="ac463-sum"><div class="n">1</div><div class="cap"><b>${T("city books you in person", "ciudad te reserva en persona")}</b>${esc(u.market || T("Your home city", "Tu ciudad"))} — ${T("where you live", "donde vives")}</div></div><div class="ac463-sum posts"><div class="n">${on.length}</div><div class="cap"><b>${on.length === 1 ? T("city can book your posts today", "ciudad puede reservar tus publicaciones hoy") : T("cities can book your posts today", "ciudades pueden reservar tus publicaciones hoy")}</b>${namesLine}</div></div></div>`; })()}
-        <div class="ac463-card">
-          <div class="ac463-homeband">
-            <span class="ac463-pin">${bnIcon("pin")}</span>
-            <div class="ac463-hb-main">
-              <div class="ac463-hb-eyebrow">${T("Home base", "Tu base")} <span class="ac463-badge-person">${T("In person", "En persona")}</span></div>
-              <div class="ac463-hb-city">${esc(u.market || T("Your home city", "Tu ciudad"))}</div>
-              <div class="ac463-hb-line">${T("Businesses here book you to show up in person.", "Los negocios aquí te reservan para que te presentes en persona.")}</div>
-              <div class="ac463-hb-set"><span class="ac463-setchip">✓ ${T("You live here", "Aquí vives")}</span><span class="ac463-hb-sett">${T("Set from your profile · always on", "Fijo desde tu perfil · siempre activo")}</span></div>
-            </div>
-            ${(() => { const total = Number(c.totalAudience); const pct = c.localAudiencePct; if (isFinite(total) && total > 0 && typeof pct === "number") return `<div class="ac463-hb-num"><div class="n">${Math.round(total * pct / 100).toLocaleString()}</div><div class="l">${T("followers here", "seguidores aquí")} · ${pct}% ${T("of your audience", "de tu audiencia")}</div></div>`; if (typeof pct === "number") return `<div class="ac463-hb-num"><div class="n">${pct}%</div><div class="l">${T("of your audience is here", "de tu audiencia está aquí")}</div></div>`; return ""; })()}
-          </div>
-          <div class="ac463-audhalf">
-            <div class="ac463-audhead"><span class="t">${T("Other cities", "Otras ciudades")}</span><span class="ac463-badge-posts lg">${T("Posts only", "Solo publicaciones")}</span><span class="not">— ${T("not in person", "no en persona")}</span></div>
-            ${(() => { const av = c.audienceVerification || null; const per = (av && av.perMarket) || {}; const have = new Set((c.audienceMarkets || []).map((e) => e && e.market)); const sug = Object.entries(per).filter(([m, p]) => m !== u.market && !have.has(m) && typeof p === "number" && p > 0).sort((a, b) => b[1] - a[1]); if (!sug.length) return ""; return `<div class="ac463-suggest"><p class="small" style="margin:4px 0">${T("From your connected", "De tu cuenta conectada de")} ${av.source === "facebook" ? "Facebook" : "Instagram"}: <strong>${sug.map(([m, p]) => `${esc(m)} ${p}%`).join(" &middot; ")}</strong> <button type="button" class="btn small-btn ghost" onclick="return amAddSuggested461()">${T("Add these cities", "Agregar estas ciudades")}</button></p><p class="small muted" style="margin:2px 0">${T("They land in the list below for you to check first. Nothing is added until you save.", "Aparecen en la lista de abajo para que las revises primero. Nada se agrega hasta que guardes.")}</p></div>`; })()}
-            <div class="ac463-added" id="p-am-added463" role="status"></div>
-            <button type="button" class="ac463-addbtn" id="p-am-add" onclick="return amAddRow()"${(c.audienceMarkets || []).filter((e) => e && (e.market || e.pct !== undefined && e.pct !== null)).length >= 5 ? ' style="display:none"' : ""}><span class="plus">+</span><span><span class="t">${T("Add other cities", "Agrega otras ciudades")}</span><span class="s">${T("Get booked in cities where you don't live. Posts only — you never show up in person.", "Recibe reservas en ciudades donde no vives. Solo publicaciones: nunca te presentas en persona.")}</span></span></button>
-            <button type="button" class="ac463-findlink" onclick="return showAudCitiesHelp461()"><span>${T("Not sure which cities are yours?", "¿No sabes qué ciudades son las tuyas?")} <b>${T("How to find your cities", "Cómo encontrar tus ciudades")}</b></span><span class="i">i</span></button>
-            <div class="ac463-gridlabel">${T("Your added cities", "Tus ciudades agregadas")}</div>
-            <div id="p-am-rows" class="ac463-rows">${(() => { const rows = (c.audienceMarkets || []).filter((e) => e && (e.market || e.pct !== undefined && e.pct !== null)); return (rows.length ? rows : [{}]).slice(0, 5).map((e) => amRowHtml(e.market || "", e.pct === undefined || e.pct === null ? "" : String(e.pct), e.market ? e.active !== false : false)).join(""); })()}</div>
-            <div class="ac463-settle"><label class="tgl-row"><input type="checkbox" class="sw" id="p-am-homeonly" ${c.audienceHomeOnlyAt ? "checked" : ""}><span><strong>${T("Only book me in my home city", "Solo resérvame en mi ciudad")}</strong> — ${T("turn off every added city. You stay fully bookable at home, in person, and you can change this any time.", "apaga todas las ciudades agregadas. Sigues totalmente reservable en tu ciudad, en persona, y puedes cambiarlo cuando quieras.")}</span></label></div>
-            <p class="ac463-fineprint">${T("Self-reported until a platform connect verifies them.", "Autodeclarado hasta que una conexión de plataforma lo verifique.")}</p>
-          </div>
+        <div class="s475-field"><label class="s475-flabel">Your photos</label><div id="p-gallery">${galleryHtml(u)}</div><p class="s475-help">Up to 6. The first is your cover. Changes save as you make them.</p><p class="small lane-err" id="gallery-err" style="display:none"></p></div>
+        <div class="s475-field"><label class="s475-flabel" for="p-bio">Bio</label><textarea id="p-bio" rows="2">${esc(c.bio || "")}</textarea></div>
+        <div class="s475-field"><label class="s475-flabel" for="p-pitch">Your pitch line</label><input type="text" id="p-pitch" value="${esc(c.pitchLine || "")}" maxlength="200" placeholder="One line that introduces you, at the top of your profile"><p class="s475-help"><button type="button" class="linkbtn" onclick="return pitchDraftFill()">Draft it for me</button> <span id="p-pitch-note" class="small muted"></span></p></div>
+        ${u.status === "approved" && c.handle ? `<div class="s475-field"><label class="s475-flabel">Your public profile</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="text" readonly value="${esc(publicProfileUrl(u))}" onclick="this.select()" style="flex:1;min-width:220px"><button type="button" class="btn small-btn" onclick="return copyPublicProfile()">Copy link</button><a class="btn small-btn ghost" href="${esc(publicProfileUrl(u))}" target="_blank" rel="noopener">View</a><span id="pp-copied" class="saved"></span></div></div>` : ""}
+      </section>
+      <section class="s475-card" id="s475-socials">
+        <p class="s475-kicker">Step 2</p>
+        <h2 class="s475-h">My Social Accounts</h2>
+        <p class="s475-sub">Where yours stand:</p>
+        ${clientAccountsList(c).length ? clientAccountsList(c).map((a) => { const sync = (c.platformSync || {})[a.platform]; const main = (c.primaryPlatform || "instagram") === a.platform; return `<div class="s475-acct"><div><div class="plat">${esc(PLATFORM_LABELS_ALL[a.platform] || a.label || a.platform)}</div><div class="meta">${esc(handleLabel(a.handle) || "")}${main ? " &middot; Main" : ""}</div></div><div class="right"><div class="count">${fmtNum(a.count)}</div>${sync && sync.verified === true ? `<span class="s475-syncbadge">Connected &middot; Synced</span>` : `<span class="s475-selfbadge">Self-reported</span>`}</div></div>`; }).join("") : `<p class="s475-help">No accounts yet. Add them on My Social Accounts.</p>`}
+        <div class="s475-totalband"><span class="n">${fmtNum(totalAudienceOf(c))}</span><span class="l">total audience, all accounts</span></div>
+        <p class="s475-help" style="margin-top:12px">${c.localAudiencePct !== null && c.localAudiencePct !== undefined ? `<strong>Local reach in ${esc(marketDisplayName(u.market) || u.market || "your market")}: ${c.localAudiencePct}%</strong> &asymp; ${fmtNum(Math.round(totalAudienceOf(c) * Number(c.localAudiencePct || 0) / 100))} followers` : `<strong>No local reach set yet</strong> — it is the number businesses rank you by.`}</p>
+        <div class="s475-field" style="margin-top:14px"><label class="s475-flabel">Main platform</label>${platformChipsHtml("p-platform", c.primaryPlatform || "instagram", "syncPPlatform")}<p class="small muted" id="p-proof-note" style="display:${(c.primaryPlatform || "instagram") !== "instagram" ? "" : "none"}">${PROOF_DISCLOSURE}</p></div>
+        <div class="s475-cols2">
+          <div class="s475-field"><label class="s475-flabel" for="p-tiktok">TikTok handle</label><input type="text" id="p-tiktok" value="${esc(c.tiktokHandle || "")}" placeholder="Optional"></div>
+          <div class="s475-field"><label class="s475-flabel" for="p-youtube">YouTube channel</label><input type="text" id="p-youtube" value="${esc(c.youtubeChannel || "")}" placeholder="Optional"></div>
+          <div class="s475-field"><label class="s475-flabel" for="p-facebook">Facebook profile or Page</label><input type="text" id="p-facebook" value="${esc(c.facebookUrl || "")}" placeholder="Optional"></div>
+          <div class="s475-field"><label class="s475-flabel" for="p-x">X (Twitter) handle or URL</label><input type="text" id="p-x" value="${esc(c.xHandle || "")}" placeholder="Optional"></div>
         </div>
-      </div>
-      <div class="field"><label>${T("Your local % by platform", "Tu % local por plataforma")}</label>
-        <p class="small muted">${SETUP_BASIS_LINE} Filling this in stops you being under-counted. Finish the whole breakdown and you earn +10 Momentum.</p>
-        <div id="p-lp-rows">${lpRowsHtml(c)}</div>
-      </div>
-      <div class="sec-save189"><button class="btn ghost small-btn" type="submit">Save changes</button></div>
-      </div>
-      <div class="fgroup" id="pf-create">
-      <p class="fg-kicker">${T("What you create", "Lo que creas")} <span class="opt-badge">${T("Optional", "Opcional")}</span></p>
-      <div class="field"><label>${T("Comps you would accept", "Cortesías que aceptarías")}</label><div class="checkrow">${comps}</div></div>
-      <div class="field" id="p-paid-wrap" style="display:${c.tierBand === "Headliners" ? "" : "none"}">
-        <label class="tgl-row"><input type="checkbox" class="sw" id="p-paid" ${c.openToPaidCampaigns ? "checked" : ""}><span><strong>Paid cash campaigns</strong> (Headliners tier): businesses can hire me for paid campaigns when a business runs one, separate from comps.</span></label>
-      </div>
-      <div class="showcase-block">
-        <h4>How businesses can book you</h4>
-        <p class="small muted">These save the moment you flip them — the same switches as your dashboard.</p>
+        <div class="s475-field"><label class="s475-flabel" for="p-linkedin">LinkedIn profile URL</label><input type="text" id="p-linkedin" value="${esc(c.linkedinUrl || "")}" placeholder="Optional"></div>
+        <div id="p-extra-links">${extraLinkRowsHtml(c)}</div>
+        <button type="button" class="btn primary" style="margin-top:14px" onclick="return go('dashboard','SocialAccounts')">Open My Social Accounts</button>
+      </section>
+      <section class="s475-card" id="s475-create">
+        <p class="s475-kicker">Step 3</p>
+        <h2 class="s475-h">What I create &amp; what I'm open to</h2>
+        <p class="s475-sub">Tap what fits.</p>
+        <div class="s475-field" id="f475-cats"><label class="s475-flabel">What you create <span class="s475-req">*</span></label><div class="catpick">${cats}</div><div class="s475-field" id="p-cat-other-wrap" style="display:${(c.categories || []).includes("Other") ? "" : "none"};margin-top:8px"><label class="s475-flabel">Other, in your words</label><input type="text" id="p-cat-other" maxlength="80" value="${esc(c.categoryOther || "")}"></div></div>
+        <div class="s475-field"><label class="s475-flabel">Comps you'd accept</label><div class="checkrow">${comps}</div></div>
+        <div class="s475-field" id="p-paid-wrap" style="display:${c.tierBand === "Headliners" ? "" : "none"}"><label class="tgl-row"><input type="checkbox" class="sw" id="p-paid" ${c.openToPaidCampaigns ? "checked" : ""}><span><strong>Paid cash campaigns</strong> (Headliners tier)</span></label></div>
+        <div class="s475-field"><label class="s475-flabel">Max visits per week</label>${dragBarHtml("p-maxvisits", 1, 7, `value="${c.maxVisitsPerWeek || 3}"`)}</div>
+        <h3 style="font-size:16px;margin:18px 0 4px">How businesses can book you</h3>
+        <p class="s475-sub">These save the moment you flip them.</p>
         ${spanishPanelHtml(c)}
         ${musicPanelHtml(c)}
         ${laneControlsHtml(c)}
         ${proximityPanelHtml(c)}
         ${bookMePanelHtml(c)}
-      </div>
-      <div class="field"><label>Best work (up to 3 links)</label>
-        ${[0, 1, 2].map((i) => `<input id="p-work-${i}" type="url" placeholder="https://www.instagram.com/reel/... or a TikTok or YouTube link" value="${esc((c.bestWork || [])[i] || "")}" style="margin-bottom:8px">`).join("")}
-        <p class="small muted">Your strongest posts, shown on your public profile and to businesses in search results as Watch cards. Instagram, TikTok, or YouTube links only. Clear a box to remove that link.</p>
-      </div>
-      <div class="field" id="pf-bio"><label>${T("Bio", "Biografía")}</label><textarea id="p-bio" rows="2">${esc(c.bio || "")}</textarea></div>
-      <div class="field"><label>${T("Your pitch line", "Tu línea de presentación")}</label><input id="p-pitch" value="${esc(c.pitchLine || "")}" maxlength="200" placeholder="${T("One line that introduces you, at the top of your profile", "Una línea que te presenta, arriba de tu perfil")}"><p class="small muted">${T("We can draft it from your real profile: your categories, your local percentage, your streets. Accept it, edit it, or write your own.", "Podemos redactarla desde tu perfil real: tus categorías, tu porcentaje local, tus calles. Acéptala, edítala o escribe la tuya.")}</p><button type="button" class="btn small-btn ghost" onclick="return pitchDraftFill()">${T("Draft it", "Redactarla")}</button> <span id="p-pitch-note" class="small muted"></span></div>
-      <div class="sec-save189"><button class="btn ghost small-btn" type="submit">Save changes</button></div>
-      </div>
-      <div class="save-bar"><div id="save-warn"></div><button class="btn" type="submit">${T("Save profile", "Guardar perfil")}</button> <span id="save-ok" class="saved"></span><span id="profile-complete-share"></span></div>
+      </section>
+      <section class="s475-card" id="s475-market">
+        <p class="s475-kicker">Step 4</p>
+        <h2 class="s475-h">Your market</h2>
+        <p class="s475-sub">Where you live and take in-person offers.</p>
+        ${u.market === unlistedLabel() ? `<div class="s475-cols2">
+          <div class="s475-field"><label class="s475-flabel" for="p-city-text">Your city <span class="s475-req">*</span></label><input type="text" id="p-city-text" value="${esc(u.city || "")}"></div>
+          <div class="s475-field"><label class="s475-flabel" for="p-country-text">Your country</label><input type="text" id="p-country-text" value="${esc(u.country || "")}"></div>
+          <div class="s475-field"><label class="s475-flabel" for="p-state-text">Your state or province (optional)</label><input type="text" id="p-state-text" value="${esc(u.state || "")}"></div>
+        </div>` : `<div class="s475-cols2">
+          <div class="s475-field"><label class="s475-flabel" for="p-market">Home market <span class="s475-req">*</span></label><select id="p-market" onchange="return syncProfileMarketCities()">${marketOptions(u.market === unlistedLabel() ? "" : u.market)}</select></div>
+          <div class="s475-field"><label class="s475-flabel" for="p-market-city">Home city</label><select id="p-market-city">${cityOptions(u.market === unlistedLabel() ? "Virginia Beach" : u.market, u.city || "")}</select></div>
+        </div>
+        <p style="margin:10px 0 0"><button type="button" class="btn small-btn" onclick="return saveProfileMarket()">${T("Save market", "Guardar mercado")}</button> <span class="small" id="p-market-note"></span></p>`}
+        <div class="s475-field" style="margin-top:16px">
+          <div class="s475-labelrow"><label class="s475-flabel">Your audience share in ${esc(marketDisplayName(u.market) || u.market || "your home market")} (home)</label><button type="button" class="s475-infobtn" onclick="return s475InfoToggle(this,'s475-homepct-info')" aria-expanded="false"><span class="ic">i</span> How do I get this number?</button></div>
+          <p class="s475-help" style="margin:0 0 6px;font-size:13.5px;color:var(--s475-ink2)">${c.localAudiencePct !== null && c.localAudiencePct !== undefined ? `<strong>${c.localAudiencePct}% &asymp; ${fmtNum(Math.round(totalAudienceOf(c) * Number(c.localAudiencePct || 0) / 100))} of your ${fmtNum(totalAudienceOf(c))} followers</strong> &middot; set on My Social Accounts.` : `Not set yet — set it on My Social Accounts.`}</p>
+          <div class="s475-infopanel" id="s475-homepct-info"><strong>How do I get this number?</strong><br>${esc(LOCAL_PCT_HELP)} An estimate is fine — it is labeled self-reported, and connecting your accounts makes it measured.</div>
+        </div>
+        <div style="border-top:1px solid var(--s475-hair);margin-top:18px;padding-top:16px">
+          <h3 style="font-size:16.5px;margin:0 0 4px">Markets where your audience lives <span style="color:var(--s475-cyan)">(posts only)</span></h3>
+          <p class="s475-sub" style="margin-bottom:12px">Businesses here book you for <strong>posts only</strong> — you never show up in person.</p>
+          ${(() => { const av = c.audienceVerification || null; const per = (av && av.perMarket) || {}; const have = new Set((c.audienceMarkets || []).map((e) => e && e.market)); const sug = Object.entries(per).filter(([m, p]) => m !== u.market && !have.has(m) && typeof p === "number" && p > 0).sort((a, b) => b[1] - a[1]); if (!sug.length) return ""; return `<p class="small" style="margin:4px 0">From your connected ${av.source === "facebook" ? "Facebook" : "Instagram"}: <strong>${sug.map(([m, p]) => `${esc(m)} ${p}%`).join(" &middot; ")}</strong> <button type="button" class="btn small-btn ghost" onclick="return amAddSuggested461()">Add these cities</button></p>`; })()}
+          <div class="ac463-added" id="p-am-added463" role="status"></div>
+          <button type="button" class="ac463-addbtn" id="p-am-add" onclick="return amAddRow()"${(c.audienceMarkets || []).filter((e) => e && (e.market || e.pct !== undefined && e.pct !== null)).length >= 5 ? ' style="display:none"' : ""}><span class="plus">+</span><span><span class="t">${T("Add other cities", "Agrega otras ciudades")}</span><span class="s">${T("Posts only — you never show up in person.", "Solo publicaciones: nunca te presentas en persona.")}</span></span></button>
+          <div id="p-am-rows" class="ac463-rows">${(() => { const rows = (c.audienceMarkets || []).filter((e) => e && (e.market || e.pct !== undefined && e.pct !== null)); return (rows.length ? rows : [{}]).slice(0, 5).map((e) => amRowHtml(e.market || "", e.pct === undefined || e.pct === null ? "" : String(e.pct), e.market ? e.active !== false : false)).join(""); })()}</div>
+          <div style="margin-top:10px"><label class="tgl-row"><input type="checkbox" class="sw" id="p-am-homeonly" ${c.audienceHomeOnlyAt ? "checked" : ""}><span><strong>Only book me in my home city</strong> — turn off every added city.</span></label></div>
+          <p class="s475-help" id="s475-am-total"></p>
+        </div>
+        <div class="s475-cols2" style="margin-top:14px">
+          <div class="s475-field"><label class="s475-flabel" for="p-avgviews">Typical post views</label><input type="number" id="p-avgviews" min="0" value="${c.avgViews || 0}"></div>
+          <div class="s475-field"><label class="s475-flabel" for="p-topcities">Top audience cities</label><input type="text" id="p-topcities" value="${esc((c.topAudienceCities || []).join(", "))}" placeholder="Up to 5, comma separated"></div>
+        </div>
+        <div class="s475-field"><label class="s475-flabel">Your tier band</label><p style="margin:6px 0"><strong id="p-tier-band">${esc(c.tierBand || "")}</strong></p><p class="s475-help">Set automatically from your total audience.</p></div>
+      </section>
+      <section class="s475-card" id="s475-about">
+        <p class="s475-kicker">Step 5 &middot; Optional</p>
+        <h2 class="s475-h">About you</h2>
+        <p class="s475-sub">All optional. Helps businesses find you.</p>
+        <div class="s475-field"><label class="s475-flabel">That's me</label>
+          <div class="s475-tiles">
+            ${[["student", "College student"], ["musician", "Musician"], ["spanish", "I create in Spanish"], ["photographer", "Photographer / videographer"], ["parent", "Parent"], ["military", "Military or veteran"], ["bizowner", "Small business owner"], ["pet", "Pet owner"]].map(([k, label]) => { const on = k === "student" ? ((c.universityStatus || u.universityStatus) === "current_student" || (c.identityFlags || []).includes(k)) : k === "musician" ? (!!c.musician || (c.identityFlags || []).includes(k)) : k === "spanish" ? (!!c.spanishContent || (c.identityFlags || []).includes(k)) : (c.identityFlags || []).includes(k); return `<label class="s475-tile"><input type="checkbox" class="s475-idtile" value="${k}" ${on ? "checked" : ""} onchange="return s475IdTile(this)"> ${label}</label>`; }).join("")}
+          </div>
+        </div>
+        <div class="s475-field" id="s475-uni-wrap" style="display:${(c.universityStatus || u.universityStatus) === "current_student" || (c.identityFlags || []).includes("student") ? "" : "none"}">
+          <label class="s475-flabel" for="p-university">Your university</label><input type="text" id="p-university" value="${esc(c.university || u.university || "")}" placeholder="Start typing your school" maxlength="120"><div class="uni-results" id="p-university-results"></div>
+          <div style="margin-top:8px">${universityStatusChipsHtml("p-university-status", c.universityStatus || u.universityStatus || "")}</div>
+          <p class="s475-help">Students get a campus badge businesses can filter by.</p>
+        </div>
+        <div class="s475-field"><label class="s475-flabel">Languages you create in</label>${langPick362Html("p", c.languages || [])}</div>
+      </section>
+      <section class="s475-card" id="s475-showcase">
+        <p class="s475-kicker">Step 6</p>
+        <h2 class="s475-h">Showcase your top posts</h2>
+        <p class="s475-sub">Up to 3 posts businesses can watch. They save with the profile.</p>
+        ${[0, 1, 2].map((i) => { const picks = showcasePicks226(u); return `<div class="s475-field"><input type="url" id="j226-show-${i}" placeholder="Paste an Instagram, TikTok or YouTube link" value="${esc(picks[i] ? picks[i].url : "")}"></div>`; }).join("")}
+      </section>
+      <div class="s475-savebar"><span class="msg" id="save-ok-msg">One page, one save. Everything above saves together.</span><span id="save-warn"></span><button class="btn primary" type="submit">Save profile</button><span id="save-ok" class="saved"></span><span id="profile-complete-share"></span></div>
     </form>
-    <div id="my-showcase"></div>
+    <section class="s475-card" id="s475-record">
+      <p class="s475-kicker">Your record</p>
+      <h2 class="s475-h">How businesses see you</h2>
+      <p class="s475-sub">From real visits on Magpie only.</p>
+      <div id="my-showcase"><p class="s475-help">Loading your record...</p></div>
+    </section>
     </div>
   </div>`;
 }
@@ -21791,6 +21792,172 @@ function fillMyShowcase(card) {
   }
 }
 
+
+// ---------- Build -475: simplicity redesign helpers ----------
+// One profile, one social accounts page (Jeff, 2026-12-22).
+function s475ProfileNav(active) {
+  return `<nav class="s475-pnav">
+    <button type="button" class="${active === "profile" ? "on" : ""}" onclick="return go('dashboard','Profile')">My Profile</button>
+    <button type="button" class="${active === "social" ? "on" : ""}" onclick="return go('dashboard','SocialAccounts')">My Social Accounts</button>
+  </nav>`;
+}
+function profGo475(id) {
+  const t = document.getElementById(id);
+  if (!t) return false;
+  t.scrollIntoView({ behavior: "smooth", block: "start" });
+  t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash");
+  setTimeout(() => t.classList.remove("flash"), 1600);
+  return false;
+}
+function s475InfoToggle(btn, panelId) {
+  const panel = document.getElementById(panelId);
+  if (!panel) return false;
+  const open = panel.classList.toggle("open");
+  if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+  return false;
+}
+function s475IdTile(input) {
+  const k = input.value;
+  if (k === "student") {
+    const wrap = document.getElementById("s475-uni-wrap");
+    if (wrap) wrap.style.display = input.checked ? "" : "none";
+    const st = document.getElementById("p-university-status");
+    if (st) {
+      st.value = input.checked ? "current_student" : (st.value === "current_student" ? "" : st.value);
+      const row = st.closest(".chiprow");
+      if (row) row.querySelectorAll(".rchip").forEach((b) => b.classList.toggle("on", (b.getAttribute("data-val") || "") === st.value));
+    }
+  }
+  if (k === "musician") {
+    const lane = document.getElementById("lane-musician");
+    if (lane && lane.checked !== input.checked) { lane.checked = input.checked; laneToggleMusician(lane); }
+  }
+  if (k === "spanish") {
+    const lane = document.getElementById("lane-spanish");
+    if (lane && lane.checked !== input.checked) { lane.checked = input.checked; laneToggleSpanish(lane); }
+  }
+  return true;
+}
+function s475StackRow(id, label, inputId, c) {
+  const sync = (c.platformSync || {})[id] || null;
+  const firstAccts = clientAccountsList(c);
+  const a = firstAccts.find((x) => x.platform === id);
+  let note = `<p class="small muted pf-note-line">Self-reported.</p>`;
+  if (sync && sync.verified === true) {
+    note = `<p class="small pf-note-line"><span class="badge">Synced</span> <span class="muted">${esc(sync.accountLabel || label)} &middot; updated ${esc(fmtDate(sync.lastSyncAt))}</span></p>`
+      + (id === "youtube" ? `<p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return ytSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ytDisconnect()">Disconnect</button> <span class="saved" id="yt-note"></span></p>` : "")
+      + (id === "instagram" ? `<p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return igSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return igDisconnect()">Disconnect</button> <span class="saved" id="ig-note"></span></p><p class="small muted pf-note-line">${igVerificationLine(c)}</p>` : "");
+  } else if (sync) {
+    note = `<p class="small pf-note-line"><span class="badge info">Connected</span> <span class="muted">${esc(sync.accountLabel || label)}</span></p>`;
+  }
+  return `<div class="pf-plat" data-platform="${id}"><div class="pf-plat-main"><label for="${inputId}">${label}</label><div class="pf-plat-note" id="pf-note-${id}">${note}</div></div><div class="pf-plat-input"><input type="number" id="${inputId}" min="0" value="${a ? a.count : 0}" oninput="syncStackTotal()"${sync && sync.verified === true ? " disabled" : ""}></div></div>`;
+}
+function socialAccounts475Html(u) {
+  const c = u.creator || {};
+  const total = totalAudienceOf(c);
+  const stackRows = [
+    ["instagram", "Instagram followers", "p-followers"],
+    ["tiktok", "TikTok followers", "p-stack-tiktok"],
+    ["facebook", "Facebook followers", "p-stack-facebook"],
+    ["x", "X followers", "p-stack-x"],
+    ["linkedin", "LinkedIn connections", "p-stack-linkedin"],
+    ["youtube", "YouTube subscribers", "p-stack-youtube"],
+    ["snapchat", "Snapchat followers", "p-stack-snapchat"],
+  ];
+  const homePct = c.localAudiencePct === null || c.localAudiencePct === undefined ? null : Number(c.localAudiencePct);
+  const audRows = (c.audienceMarkets || []).filter((e) => e && e.market);
+  const placed = (homePct || 0) + audRows.reduce((s, e) => s + (Number(e.pct) || 0), 0);
+  return `<div class="s475" id="s475-social">
+    <button type="button" class="linkbtn" onclick="return go('dashboard','Profile')">&larr; Back to My Profile</button>
+    ${s475ProfileNav("social")}
+    <h1 style="font-size:26px;margin:6px 0 6px;letter-spacing:-.02em">My Social Accounts</h1>
+    <p style="color:var(--s475-ink2);font-size:15px;margin:0 0 18px">Connect accounts and Magpie keeps your <strong>real numbers</strong> current.</p>
+    <div class="s475-err" id="sa-err"></div>
+    ${connectedAccountsHtml(u)}
+    ${audienceDataSection431()}
+    <form onsubmit="return saSave475(event)">
+      <section class="s475-card">
+        <p class="s475-kicker">Your accounts</p>
+        <h2 class="s475-h">Every account you post from</h2>
+        <p class="s475-sub">Counts you type are labeled Self-reported. Connected counts verify themselves.</p>
+        <div class="pf-plat-list" id="p-stack-grid">
+          ${stackRows.map(([id, label, inputId]) => s475StackRow(id, label, inputId, c)).join("")}
+          ${extraStackRowsHtml(c)}
+        </div>
+        <div class="pf-addrow"><select id="p-add-platform">${addPlatformOptions(c)}</select><button type="button" class="btn small-btn ghost" onclick="return pfAddPlatform()">Add platform</button></div>
+        <div id="p-accounts" style="margin-top:10px">${profileAccountRowsHtml(c)}</div>
+        <div class="pf-addrow"><select id="p-add-account-platform">${accountPlatformOptions(c)}</select><button type="button" class="btn small-btn ghost" onclick="return pfAddAccount()">Add another account</button></div>
+        <div class="s475-totalband"><span class="n" id="p-stack-total">${fmtNum(total)}</span><span class="l">total audience, all accounts</span></div>
+        <p class="s475-help">Magpie starts at 500 total followers across your platforms.</p>
+      </section>
+      <section class="s475-card">
+        <p class="s475-kicker">Audience</p>
+        <h2 class="s475-h">Your audience numbers</h2>
+        <p class="s475-sub">The numbers businesses rank you by.</p>
+        <div class="s475-field" id="f475-localpct">
+          <div class="s475-labelrow"><label class="s475-flabel" for="sa-localpct">Your local reach — what share of your audience lives in ${esc(marketDisplayName(u.market) || u.market || "your home market")}? <span class="s475-req">*</span></label><button type="button" class="s475-infobtn" onclick="return s475InfoToggle(this,'sa-localpct-info')" aria-expanded="false"><span class="ic">i</span> How do I get this number?</button></div>
+          <p class="s475-help" style="margin:0 0 10px;font-size:13.5px;color:var(--s475-ink2)" id="sa-localpct-line">${homePct !== null ? `<strong>${homePct}% &asymp; ${fmtNum(Math.round(total * homePct / 100))} of your ${fmtNum(total)} followers</strong> live in ${esc(marketDisplayName(u.market) || u.market || "your home market")}.` : `Not set yet.`}</p>
+          <div class="s475-pctwrap"><div class="numbox"><input type="number" id="sa-localpct" min="0" max="100" value="${homePct === null ? "" : homePct}"><span>%</span></div><input type="range" id="sa-localrange" min="0" max="100" value="${homePct === null ? 0 : homePct}" aria-label="Local reach slider"></div>
+          <p style="margin:8px 0 0">${(c.localAudienceSource === "instagram" || c.localAudienceSource === "facebook") ? `<span class="s475-syncbadge">Measured from ${c.localAudienceSource === "facebook" ? "Facebook" : "Instagram"}</span>` : `<span class="s475-selfbadge">Self-reported</span>`}</p>
+          <div class="s475-infopanel" id="sa-localpct-info"><strong>How do I get this number?</strong><br>${esc(LOCAL_PCT_HELP)} An estimate is fine — it is labeled self-reported, nobody is punished for guessing, and you can change it any time. Connecting your accounts makes it precise: Magpie replaces your estimate with the platform's measured city data.</div>
+        </div>
+        <div class="s475-field"><label class="s475-flabel">Your local % by platform</label><div id="p-lp-rows">${lpRowsHtml(c)}</div></div>
+        <div style="border-top:1px solid var(--s475-hair);margin-top:18px;padding-top:16px">
+          <h3 style="font-size:16.5px;margin:0 0 10px">Your markets</h3>
+          <div class="s475-mktline"><div><div class="who">${esc(marketDisplayName(u.market) || u.market || "Home market")}</div><div class="det">Your home market &middot; in person + posts${homePct !== null ? ` &middot; ${homePct}% of your audience` : ""}</div></div><div class="right"><div class="n">${homePct !== null ? "&asymp; " + fmtNum(Math.round(total * homePct / 100)) : "—"}</div><div class="det">followers</div></div></div>
+          ${audRows.map((e) => `<div class="s475-mktline"><div><div class="who">${esc(e.market)}</div><div class="det">${e.pct !== undefined && e.pct !== null ? e.pct + "% of your audience &middot; " : ""}${e.active === false ? "Off" : "Set by you"}</div></div><span class="s475-mode">POSTS ONLY</span><div class="right"><div class="n">&asymp; ${fmtNum(Math.round(total * (Number(e.pct) || 0) / 100))}</div><div class="det">followers</div></div></div>`).join("")}
+          <button type="button" class="btn ghost small" onclick="return go('dashboard','Profile')">Edit these in Your market</button>
+          <p class="s475-help">Placed so far: <strong>${placed}%</strong> of your audience. The rest is spread everywhere else.</p>
+        </div>
+      </section>
+      <div class="s475-savebar"><span class="msg" id="sa-ok-msg">Your accounts and numbers save together.</span><button class="btn primary" type="submit">Save accounts</button><span id="sa-ok" class="saved"></span></div>
+    </form>
+  </div>`;
+}
+function saWire475() {
+  const pct = document.getElementById("sa-localpct"), rng = document.getElementById("sa-localrange");
+  if (pct && rng) {
+    pct.addEventListener("input", () => { rng.value = pct.value || 0; });
+    rng.addEventListener("input", () => { pct.value = rng.value; });
+  }
+}
+async function saSave475(e) {
+  e.preventDefault();
+  const form = e.target;
+  if (!submitBusy(form, true)) return false;
+  const pctEl = document.getElementById("sa-localpct");
+  const pctRaw = pctEl ? pctEl.value : "";
+  const errBox = document.getElementById("sa-err");
+  if (pctRaw === "" || Number.isNaN(Number(pctRaw)) || Number(pctRaw) < 0 || Number(pctRaw) > 100) {
+    if (errBox) { errBox.innerHTML = "Almost — one thing needs fixing before this saves: your local reach %. It is marked in red right where it lives."; errBox.classList.add("show"); errBox.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    const f = document.getElementById("f475-localpct"); if (f) f.classList.add("invalid");
+    submitBusy(form, false);
+    return false;
+  }
+  try {
+    const accounts = collectProfileAccounts();
+    const stack = {};
+    for (const a of accounts) stack[a.platform] = (stack[a.platform] || 0) + a.count;
+    const data = await api("PATCH", "/me/profile", {
+      audienceAccounts: accounts,
+      audienceStack: stack,
+      localAudiencePct: Number(pctRaw),
+      ...(document.getElementById("p-lp-rows") ? {
+        platformLocalPct: (() => { const out = {}; document.querySelectorAll("input[id^='p-lp-']").forEach((el) => { if (el.value !== "") out[el.id.slice("p-lp-".length)] = Number(el.value); }); return out; })(),
+      } : {}),
+    });
+    state.user = data.user;
+    submitBusy(form, false);
+    const ok = document.getElementById("sa-ok"); if (ok) ok.textContent = "Saved.";
+    const msg = document.getElementById("sa-ok-msg"); if (msg) { msg.textContent = "Saved. Businesses now see exactly this."; msg.style.color = "#0B7A55"; }
+    if (data.geoAward) showToast(`+${data.geoAward.points} Momentum — audience breakdown complete.`);
+    for (const a of (data.localRateAwards || [])) showToast(`+${a.points} Momentum — local % added for ${a.label}.`);
+  } catch (err) {
+    submitBusy(form, false);
+    if (errBox) { errBox.innerHTML = esc(err.message); errBox.classList.add("show"); errBox.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  }
+  return false;
+}
 async function loadMyScore() {
   try {
     // The founding endpoint returns the creator's own card with the
@@ -21900,7 +22067,11 @@ async function doUpdateCreator(e) {
   const cats = Array.from(document.querySelectorAll("input[name=p-cat]:checked")).map((x) => x.value);
   const comps = Array.from(document.querySelectorAll("input[name=p-comp]:checked")).map((x) => x.value);
   const paidBox = document.getElementById("p-paid");
-  if (suggestedTierId(profileStackTotal()) === "Headliners" && paidBox && paidBox.checked && !comps.includes(PAID_COMP)) comps.push(PAID_COMP);
+  // Build -475: the audience stack editor lives on My Social
+  // Accounts; when it is not on this page, the record's own total
+  // is the truth for tier and un-completion checks.
+  const stackTotal475 = document.getElementById("p-stack-grid") ? profileStackTotal() : totalAudienceOf(state.user.creator || {});
+  if (suggestedTierId(stackTotal475) === "Headliners" && paidBox && paidBox.checked && !comps.includes(PAID_COMP)) comps.push(PAID_COMP);
   const pctRaw = document.getElementById("p-localpct").value;
   const wasProfileComplete = !!((state.user.profileCompletion && state.user.profileCompletion.complete) || (state.user.creator && state.user.creator.profileComplete === true));
   try {
@@ -21910,7 +22081,26 @@ async function doUpdateCreator(e) {
     // Un-completion guard (audit F9): name the consequence BEFORE
     // the save lands and take an explicit confirm. After the
     // confirm, the save proceeds unchanged.
-    const warnings = uncompleteWarnings(wasProfileComplete, { localPctBlank: pctRaw === "", categoryCount: cats.length, stackTotal: profileStackTotal() });
+    // Build -475: required fields flag at the field and stop the
+    // save (the approved one-page design), and audience shares
+    // past 100% (home + posts-only markets) block the save.
+    const problems475 = [];
+    const nameEl475 = document.getElementById("p-name");
+    if (!nameEl475 || !nameEl475.value.trim()) { problems475.push("your name"); const f = document.getElementById("f475-name"); if (f) f.classList.add("invalid"); }
+    if (!cats.length) { problems475.push("at least one category in What I create"); const f = document.getElementById("f475-cats"); if (f) f.classList.add("invalid"); }
+    let shares475 = pctRaw === "" ? 0 : Number(pctRaw) || 0;
+    document.querySelectorAll("#p-am-rows .p-am-row").forEach((row) => {
+      const mEl = row.querySelector(".p-am-market"); const pEl = row.querySelector(".p-am-pct"); const aEl = row.querySelector(".p-am-active");
+      if (mEl && pEl && mEl.value && pEl.value !== "" && (!aEl || aEl.checked)) shares475 += Number(pEl.value) || 0;
+    });
+    if (shares475 > 100) problems475.push("audience shares past 100% in Your market");
+    if (problems475.length) {
+      const sum = document.getElementById("s475-err");
+      if (sum) { sum.innerHTML = "Almost — " + problems475.length + (problems475.length === 1 ? " thing needs" : " things need") + " fixing before this saves: " + problems475.join("; ") + ". Each one is marked in red right where it lives."; sum.classList.add("show"); sum.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      submitBusy(form, false);
+      return false;
+    }
+    const warnings = uncompleteWarnings(wasProfileComplete, { localPctBlank: pctRaw === "", categoryCount: cats.length, stackTotal: stackTotal475 });
     if (warnings.length) {
       const proceed = await confirmSaveWarning("save-warn", "Before you save:", warnings, "Save anyway");
       if (!proceed) { submitBusy(form, false); return false; }
@@ -21924,10 +22114,10 @@ async function doUpdateCreator(e) {
       primaryPlatform: document.getElementById("p-platform").value,
       city: cityEl ? cityEl.value : cityTextEl ? cityTextEl.value : undefined,
       neighborhood: document.getElementById("p-neighborhood").value,
-      streets: [0, 1, 2].map((i) => { const el = document.getElementById("p-street-" + i); return el ? el.value : ""; }),
+      ...(document.getElementById("p-street-0") ? { streets: [0, 1, 2].map((i) => { const el = document.getElementById("p-street-" + i); return el ? el.value : ""; }) } : {}),
       pitchLine: (document.getElementById("p-pitch") || {}).value || "",
       profession: realtorSwitchProfession(),
-      farmAreas: [0, 1, 2].map((i) => { const el = document.getElementById("p-hood-" + i); return el ? el.value : ""; }),
+      ...(document.getElementById("p-hood-0") ? { farmAreas: [0, 1, 2].map((i) => { const el = document.getElementById("p-hood-" + i); return el ? el.value : ""; }) } : {}),
       brokerage: document.getElementById("p-brokerage") ? document.getElementById("p-brokerage").value : undefined,
       university: document.getElementById("p-university").value,
       universityStatus: document.getElementById("p-university-status").value,
@@ -21942,17 +22132,22 @@ async function doUpdateCreator(e) {
       // compOpen/paidRate are deliberately NOT sent here: the lane
       // control (laneControlsHtml) owns them and saves each flip on
       // its own, so this form save can never clobber lane state.
-      followerCount: parseHumanCount(document.getElementById("p-followers").value) || 0,
+      // Build -475: the Instagram count field lives on My Social
+      // Accounts now; only send followerCount when that editor is
+      // on the page, so a profile save can never zero the count.
+      ...(document.getElementById("p-followers") ? { followerCount: parseHumanCount(document.getElementById("p-followers").value) || 0 } : {}),
       // Build -269: the save carries the full account detail
       // (collectProfileAccounts reads the grid's first accounts
       // plus every extra-account row); the totals map derives
       // from the same list so the two can never disagree.
-      audienceAccounts: collectProfileAccounts(),
-      audienceStack: (() => {
-        const s = {};
-        for (const a of collectProfileAccounts()) s[a.platform] = (s[a.platform] || 0) + a.count;
-        return s;
-      })(),
+      ...(document.getElementById("p-stack-grid") ? {
+        audienceAccounts: collectProfileAccounts(),
+        audienceStack: (() => {
+          const s = {};
+          for (const a of collectProfileAccounts()) s[a.platform] = (s[a.platform] || 0) + a.count;
+          return s;
+        })(),
+      } : {}),
       // Build -140: the added platforms' handles + links, and
       // the per-platform local %. Only sent when the rows
       // rendered, so a save from any other surface can never
@@ -21991,6 +22186,7 @@ async function doUpdateCreator(e) {
       } : {}),
       ...(document.getElementById("p-am-homeonly") ? { audienceHomeOnly: !!document.getElementById("p-am-homeonly").checked } : {}),
       topAudienceCities: document.getElementById("p-topcities").value.split(",").map((x) => x.trim()).filter(Boolean),
+      identityFlags: Array.from(document.querySelectorAll(".s475-idtile:checked")).map((x) => x.value),
       categories: cats,
       ...(document.getElementById("p-langpick") ? { languages: langPick362Values("p") } : {}),
       categoryOther: (document.getElementById("p-cat-other") || {}).value || "",
@@ -21999,6 +22195,12 @@ async function doUpdateCreator(e) {
       bio: document.getElementById("p-bio").value,
     });
     state.user = data.user;
+    // Build -475: the Showcase posts ride this same save (their
+    // own endpoint, folded in so the page keeps one Save).
+    if (document.getElementById("j226-show-0")) {
+      const links475 = [0, 1, 2].map((i) => { const el = document.getElementById("j226-show-" + i); return el ? el.value.trim() : ""; }).filter(Boolean).slice(0, 3);
+      try { await api("PUT", "/me/showcase", { urls: links475 }); } catch (e) { /* the profile save already landed; showcase retries on the next save */ }
+    }
     submitBusy(form, false);
     document.getElementById("save-ok").textContent = "Saved.";
     // Build -140: the geography awards, shown as they land.
@@ -22712,7 +22914,7 @@ function offerFeedCardHtml(o, opts) {
                 : `<span><span class="badge info">Applied</span> <a href="#" onclick="document.getElementById('my-apps').scrollIntoView({behavior:'smooth'}); return false;">My Applications</a></span>`)
               : (preview
                 ? `<button class="btn book" onclick="pvApplyToOffer('${o.id}')">Apply</button>`
-                : `<button class="btn book" onclick="applyToOffer('${o.id}')">Apply</button>`)}
+                : `<button class="btn book" onclick="return openOffer226('${o.id}')">Apply</button>`)}
             ${preview ? "" : `<button class="btn small-btn ghost" data-ctx="${esc(o.title)}" onclick="return openThreadCtx('${o.businessId}', this.dataset.ctx)">Message</button>`}
           </div>
         </div>
@@ -26393,7 +26595,20 @@ function partnerAccountHtml(d) {
     ${p.hqCity ? `<div class="pt301-fact"><span>Headquarters</span><strong>${esc(p.hqCity)}</strong></div>` : ""}
     <div class="pt301-fact"><span>Status</span><strong>${p.status === "active" ? "Active" : "Paused"}</strong></div>
     <div class="pt301-fact"><span>Markets</span><strong>${esc((p.markets || []).join(", "))}</strong></div>
-    <p class="ga292-note" style="margin-top:10px">Your partnership covers Canada-wide: every market in the country runs through it, exclusively.</p>
+  </section>
+  <section class="ga292-card s475">
+    <div class="ga292-card-head"><h3>Your markets</h3></div>
+    ${(p.markets || []).length ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${(p.markets || []).map((m) => `<span class="badge info" style="font-size:13px;padding:5px 10px">${esc(m)}</span>`).join("")}</div>` : `<p class="ga292-note">No markets on file yet — the Magpie team adds them with your agreement.</p>`}
+    <p class="ga292-note" style="margin-top:10px">Yours exclusively in each market once your agreement is signed.</p>
+  </section>
+  <section class="ga292-card s475">
+    <div class="ga292-card-head"><h3>Your deal</h3></div>
+    <div class="s475-dealrow"><span class="k">You keep</span><span class="v">65% of all revenue in your markets</span></div>
+    <div class="s475-dealrow"><span class="k">Magpie keeps</span><span class="v">35%</span></div>
+    <div class="s475-dealrow"><span class="k">You pay</span><span class="v">$0 — no fee, ever</span></div>
+    <div class="s475-dealrow"><span class="k">Counts from</span><span class="v">Every signup in your markets, including ones that come direct</span></div>
+    <div class="s475-dealrow"><span class="k">Your team</span><span class="v">Seats and invites live under Team</span></div>
+    <p style="margin:12px 0 0"><button type="button" class="btn small-btn ghost" onclick="return go('dashboard','Team')">Open Team</button></p>
   </section>
   <section class="ga292-card">
     <div class="ga292-card-head"><h3>Agreement</h3><span class="badge ${p.agreementStatus === "signed" ? "ok" : "info"}">${p.agreementStatus === "signed" ? "Signed" : "Not signed yet"}</span></div>
@@ -31747,7 +31962,7 @@ async function renderBizProfileTab() {
       el.innerHTML = head + bizMemberCardHtml(u) + (u.seatRole === "admin" ? `<div id="biz-seats">${skelHtml("Loading your team...", 1)}</div>` : "");
       if (u.seatRole === "admin") loadBizSeats();
     } else {
-      el.innerHTML = head + `
+      el.innerHTML = head + `<div class="s475">
       ${igAssistCardHtml("bp", "business")}
       <div class="wcard" id="bp-basics">
         <h3>The basics</h3>
@@ -31763,7 +31978,7 @@ async function renderBizProfileTab() {
           <div class="field"><label>Business ZIP</label><input id="bp-zip" inputmode="numeric" maxlength="5" value="${esc(b.zip || "")}" placeholder="For example: 23452"><p class="small muted">Groups creators by distance bands from your door. Bands only, never an exact distance.</p></div>
         </div>
         <div class="field"><label>About your business</label><textarea id="bp-about" rows="3" placeholder="What you serve, what the visit feels like">${esc(b.about || "")}</textarea></div>
-        <button class="btn ws-primary" onclick="saveBusinessProfile('basics')">Save basics</button> <span id="bp-ok" class="saved"></span>
+        <span id="bp-ok" class="saved"></span>
       </div>
       <div class="wcard" id="bp-availability" style="margin-top:14px">
         <h3>When creators can come</h3>
@@ -31774,7 +31989,7 @@ async function renderBizProfileTab() {
           <div class="field"><label>Open hours</label><input id="bp-av-hours" value="${esc(av.hours || "")}" placeholder="For example: 12 to 4"></div>
           <div class="field"><label>Appointments</label><input id="bp-av-appointments" value="${esc(av.appointments || "")}" placeholder="For example: Tue to Thu by appointment"></div>
         </div>`; })()}
-        <button class="btn ws-primary" onclick="saveBusinessProfile('availability')">Save hours</button> <span id="bp-ok-avail" class="saved"></span>
+        <span id="bp-ok-avail" class="saved"></span>
       </div>
       <div class="wcard" id="bp-pos" style="margin-top:14px">
         <h3>Your till</h3>
@@ -31784,7 +31999,7 @@ async function renderBizProfileTab() {
           ${["square", "clover", "toast", "lightspeed", "other", "none"].map((p) => `<option value="${p}"${b.posProvider === p ? " selected" : ""}>${p === "other" ? "Another system" : p === "none" ? "No register system" : p[0].toUpperCase() + p.slice(1)}</option>`).join("")}
         </select></div>
         <div class="field"><label>If another system, which one?</label><input id="bp-pos-other" value="${esc(b.posOther || "")}" placeholder="For example: Shopify POS"></div>
-        <button class="btn ws-primary" onclick="saveBusinessProfile('pos')">Save till</button> <span id="bp-ok-pos" class="saved"></span>
+        <span id="bp-ok-pos" class="saved"></span>
       </div>
       <div class="wcard" id="bp-optional" style="margin-top:14px">
         <h3>Optional</h3>
@@ -31806,7 +32021,9 @@ async function renderBizProfileTab() {
           <div class="field"><label>Hashtags (space separated, up to 6)</label><input id="bp-pk-tags" value="${esc((pk.hashtags || []).join(" "))}" placeholder="yourtown eatslocal"></div>
         </div>
         <div class="field"><label>Talking points</label><textarea id="bp-pk-points" rows="3" maxlength="600" placeholder="Family owned since 1998. The patio seats 40 and dogs are welcome.">${esc(pk.talkingPoints || "")}</textarea></div>`; })()}
-        <button class="btn ws-primary" onclick="saveBusinessProfile('optional')">Save optional</button> <span id="bp-ok-opt" class="saved"></span>
+        <span id="bp-ok-opt" class="saved"></span>
+      </div>
+      <div class="s475-savebar" style="position:sticky;bottom:0;background:#fff;border:1px solid #DCE3EC;border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;margin-top:14px"><span style="font-size:13.5px;color:#6B7686;font-weight:600">One page, one save. Everything above saves together.</span><button class="btn ws-primary" style="margin-left:auto" onclick="saveBusinessProfile475()">Save page</button><span id="bp-ok-all" class="saved"></span></div>
       </div>
       <div id="biz-seats">${skelHtml("Loading your team...", 1)}</div>`;
       bindBizProfileWysiwyg();
@@ -35353,13 +35570,13 @@ async function loadCampaignSetup() {
     return `<label class="tier-toggle"><input type="checkbox" class="sw" name="o2-tier" value="${esc(t)}" ${(dft.tiers || []).includes(t) ? "checked" : ""} onchange="offerCoachUpdate()"><span class="tt-body"><span class="tt-name">${esc(t)}</span><span class="tt-line">floor $${fmtPrice(gd.floor)} &middot; typ. $${fmtPrice(gd.typicalLow)}&ndash;$${fmtPrice(gd.typicalHigh)}</span></span></label>`;
   }).join("")}</div>`;
   el.innerHTML = `
-  ${wsHead("Create an offer", { sub: "Build a new offer here. Checking on one you already made lives in Your campaigns.", subKey: "biz-setup" })}
-  ${pushReminder226Html("business", "offer")}
-  <div class="camp-wrap"><div class="camp-layout"><div class="camp-main">
+  <div class="s475"><h1 style="font-size:26px;margin:6px 0 4px;letter-spacing:-.02em">New campaign</h1>
+  <p style="color:var(--s475-ink2);font-size:15px;margin:0 0 16px">One form. Checking on a campaign you already made lives in Your campaigns.</p></div>
+  <div class="camp-wrap s475"><div class="camp-layout"><div class="camp-main">
   <div id="offers-live-only">
-  ${foundingBiz ? `<p class="small" style="margin:14px 0 0"><strong>Building ahead:</strong> build a campaign now and it saves as a draft. Drafts go out the day ${esc(foundingBizPlace(state.user))} opens. Nothing is sent to a creator before then.</p>${sigDraftCardHtml(state.user)}` : ""}
+  ${foundingBiz ? `<p class="small" style="margin:14px 0 0"><strong>Building ahead:</strong> build a campaign now and it saves as a draft. Drafts go out the day ${esc(foundingBizPlace(state.user))} opens. Nothing is sent to a creator before then.</p>${typeof sigDraftCardHtml === "function" ? sigDraftCardHtml(state.user) : ""}` : ""}
   <div class="panel camp-form189 k370-form" id="offer-composer" style="margin-top:18px">
-    <h3 style="margin-top:0">Create an offer</h3>
+    <h3 style="margin-top:0">The campaign</h3>
     <div id="form-error"></div>
     <div class="field"><label>Who sees this offer ${infoBtn("lane")}</label>
     <div class="bookseg" role="tablist">
@@ -35430,14 +35647,17 @@ async function loadCampaignSetup() {
           <div class="field"><label>Coupon expires <span class="opt-tag">Optional</span></label><input type="date" id="o2-cexpires" value="${dv(dft.cexpires)}" onchange="offerDraftSync()"><p class="small muted">No date? The coupon expires 30 days after the deal is set. Accepting a coupon deal means the coupon is the payment for the post. No cash changes hands.</p></div>
         </div>
       </div>
+      <details class="s475-more"><summary>More options — what's included, the experience, follower special</summary>
       <div class="field"><label>What is included <span class="opt-tag">Optional</span> ${infoBtn("includes")}</label><textarea id="o2-includes" rows="2" placeholder="Mats, towels and the smoothie after are on us" oninput="offerCoachUpdate()">${esc(dft.includes || "")}</textarea><p class="small muted camp-help" style="margin:4px 0 0">Spell out what's included — specific offers get grabbed first. Creators see this line word for word.</p></div>
       <div class="field"><label>The experience <span class="opt-tag">Optional</span> ${infoBtn("experience")}</label><textarea id="o2-experience" rows="2" placeholder="Chef's counter seats, open kitchen" oninput="offerCoachUpdate()">${esc(dft.experience || "")}</textarea></div>
       <div class="field"><label>Follower special <span class="opt-tag">Optional</span></label><input id="o2-special" maxlength="140" value="${dv(dft.special)}" placeholder="For example: Show this post, get a free queso" oninput="offerDraftSync()"><p class="small muted camp-help" style="margin:4px 0 0">A little extra for the creator's followers, in your words. It rides the visit's code — no second code — and every follower who uses it counts as a customer that creator brought you.</p></div>
       <div class="field spanish-panel"><div class="lrow"><input type="checkbox" class="sw" id="o2-spanish" ${dft.spanish ? "checked" : ""} onchange="offerDraftSync()"><div><label for="o2-spanish"><strong>Content in Spanish</strong></label> <span class="opt-tag">Optional</span><p class="small muted" style="margin:2px 0 0">Reach Spanish-speaking customers with content made in Spanish. The offer is marked; it never blocks anyone from applying.</p></div></div></div>
+      </details>
       </div>
       <div class="fgroup">
       <p class="fg-kicker">The brief</p>
       <p class="small muted" style="margin:0 0 10px">The creator's instructions, in one block, written by hand. Key points, never a script: creators post honestly, in their own words.</p>
+      <details class="s475-more"><summary>Brief details — goal, hook, must-mentions, timing (all optional)</summary>
       <div class="field"><label>What is this offer for?</label>
         <div class="radio-stack">
         ${BRIEF_GOALS.map((g) => `<label class="radio-chip"><input type="radio" name="o2-bgoal" value="${g.id}" ${dft.briefGoal === g.id ? "checked" : ""} onchange="offerDraftSync()"><span>${esc(g.label)}</span></label>`).join("")}
@@ -35453,6 +35673,7 @@ async function loadCampaignSetup() {
         <div class="field"><label>Timing <span class="opt-tag">Optional</span></label><input id="o2-btiming" maxlength="140" value="${dv(dft.briefTiming)}" placeholder="Post by Sunday night" oninput="offerDraftSync()"></div>
         <div class="field"><label>Call to action <span class="opt-tag">Optional</span></label><input id="o2-bcta" maxlength="120" value="${dv(dft.briefCta)}" placeholder="Tell followers to book through the link" oninput="offerDraftSync()"></div>
       </div>
+      </details>
       ${deliverablesEditorHtml(dft, dft.kind || "comp")}
       ${postingTermsEditorHtml(dft, dft.kind || "comp")}
       <div class="field"><label class="tgl-row"><input type="checkbox" class="sw" id="o2-packet" ${dft.packetManual ? (dft.packetAttach ? "checked" : "") : (dft.kind === "paid" ? "checked" : "")} onchange="offerDraftSync(); state.offerDraft.packetManual = true;"><span><strong>Attach my asset packet</strong>: your logo link, key links, talking points, handle and hashtags ride with the offer, and the creator sees them in their visit view. On by default for paid offers. Build or edit the packet on your business Profile.</span></label></div>
@@ -35484,7 +35705,7 @@ async function loadCampaignSetup() {
       <p class="small muted">Describe the experience, never the opinion.</p>
       <p class="small muted k370-guarantee">${VISIT_GUARANTEE_LINE}</p>
       <p class="small muted k370-started">${BOOKING_STARTED_LINE}</p>
-      <div class="cta-row k370-ctarow" style="justify-content:flex-start">
+      <div class="cta-row k370-ctarow s475-publish" style="justify-content:flex-start">
         ${foundingBiz
           ? `<button class="btn" type="button" onclick="return createOfferV2(event, true)">${state.lineupTargets && state.lineupTargets.length ? `Save all ${state.lineupTargets.length === 5 ? "five" : state.lineupTargets.length} for opening day` : mode === "direct" ? "Save invite for opening day" : "Save for opening day"}</button>`
           : `<button class="btn" type="submit">${state.lineupTargets && state.lineupTargets.length ? `Send all ${state.lineupTargets.length === 5 ? "five" : state.lineupTargets.length} invites` : mode === "direct" ? "Send invite" : "Create this offer"}</button>
@@ -36933,6 +37154,45 @@ async function saveBusinessProfile(scope) {
     state.user = data.user;
     render();
     setTimeout(() => { const ok = document.getElementById(scope === "optional" ? "bp-ok-opt" : "bp-ok"); if (ok) ok.textContent = "Saved."; }, 30);
+  } catch (err) { alert(err.message); }
+}
+
+
+// Build -475: the business profile saves ONCE. The four scoped
+// saves above stay for any other caller, but the profile page's
+// single Save button sends one combined PATCH (same shapes as
+// the scoped saves) so a re-render can never eat a later edit.
+async function saveBusinessProfile475() {
+  const val = (id) => { const el = document.getElementById(id); return el ? el.value : ""; };
+  const chk = (id) => { const el = document.getElementById(id); return !!(el && el.checked); };
+  const days = AVAIL_DAYS_CLIENT.filter((d) => chk("bp-av-day-" + d));
+  const hours = val("bp-av-hours").trim();
+  const appointments = val("bp-av-appointments").trim();
+  const cats = multiChipValues("bp-category");
+  const patch = {
+    businessName: val("bp-name"),
+    categories: cats,
+    category: cats[0] || undefined,
+    categoryOther: val("bp-category-other"),
+    city: val("bp-city"),
+    neighborhood: val("bp-neighborhood"),
+    zip: val("bp-zip"),
+    about: val("bp-about"),
+    standingAvailability: (!days.length && !hours && !appointments) ? null : { days, hours, appointments },
+    posProvider: val("bp-pos-provider") || "",
+    posOther: val("bp-pos-other"),
+    musicOpen: chk("bp-music-open"),
+    musicLive: chk("bp-music-live"),
+    musicCreated: chk("bp-music-created"),
+    studentOpen: chk("bp-student-open"),
+    preferredLanguage: val("bp-lang") || "en",
+    assetPacket: packetFromForm(),
+  };
+  try {
+    const data = await api("PATCH", "/me/profile", patch);
+    state.user = data.user;
+    render();
+    setTimeout(() => { const ok = document.getElementById("bp-ok-all"); if (ok) ok.textContent = "Saved."; }, 60);
   } catch (err) { alert(err.message); }
 }
 
@@ -51896,6 +52156,15 @@ function mgrAccountHtml309(d) {
       ${mgrInfoBtn310("mgrc-acct-help", "About this sign-in")}
     </div>
     <div class="mgrc-detail" id="mgrc-acct-help"><div class="mgrc-dnote">Your creators keep their own logins and their own accounts. This sign-in only runs their Magpie offers and bookings, the way you and they agreed.</div></div>
+  </div>
+  <div class="mgrc-card s475">
+    <p class="s475-kicker">Your roster</p>
+    <div class="s475-stats">
+      <div class="s475-stat"><div class="n">${(d.roster || []).filter((c) => c.status === "approved").length}</div><div class="l">Creators live</div></div>
+      <div class="s475-stat"><div class="n">${(d.roster || []).length}</div><div class="l">On your roster</div></div>
+      <div class="s475-stat"><div class="n">${(d.roster || []).filter((c) => c.status !== "approved").length}</div><div class="l">Still finishing</div></div>
+    </div>
+    <p style="margin:12px 0 0"><button type="button" class="btn small-btn" onclick="return go('dashboard','Invites')">Add creators</button> <button type="button" class="btn small-btn ghost" onclick="return go('dashboard','Roster')">See roster</button></p>
   </div>
   <button class="btn ghost" onclick="signOut()">Sign out</button>`;
 }

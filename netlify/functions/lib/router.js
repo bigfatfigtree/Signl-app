@@ -43083,6 +43083,17 @@ async function route(event) {
         changes.languages = [Array.isArray(user.creator.languages) ? user.creator.languages : [], langRes.languages];
         c.languages = langRes.languages;
       }
+      // Build -475: the profile's "That's me" identity tiles.
+      // A closed set of self-described flags (student and musician
+      // also have their own dedicated fields elsewhere; these are
+      // the profile-level tiles). Unknown values are dropped, the
+      // list is deduped and capped; never a completeness field.
+      if (b.identityFlags !== undefined) {
+        const ID_FLAGS_475 = ["student", "musician", "spanish", "photographer", "parent", "military", "bizowner", "pet"];
+        const flags = Array.isArray(b.identityFlags) ? [...new Set(b.identityFlags.map((x) => String(x || "").trim()).filter((x) => ID_FLAGS_475.includes(x)))].slice(0, 8) : [];
+        changes.identityFlags = [Array.isArray(c.identityFlags) ? c.identityFlags : [], flags];
+        c.identityFlags = flags;
+      }
       // Language preference (S1): the profile can also set or
       // clear the stored preference (a claim finished on a
       // second device, a support correction). "es" stores it on
