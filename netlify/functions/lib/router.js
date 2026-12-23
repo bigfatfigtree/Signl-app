@@ -2013,6 +2013,13 @@ async function loadAdminHomeSummary() {
 // The full compute. Runs only in the background refresh.
 async function refreshAdminHomeSummary212() {
   const all = await allUsers();
+  // Build -487: refresh the public totals snapshot from the
+  // user list this run already loaded — no extra scan — so
+  // GET /api/public/totals never has to recompute on the
+  // request path (see publicTotals486). Written first, while
+  // `all` is freshest; a failed write only means the previous
+  // snapshot keeps serving until the next run.
+  await storePublicTotals487(all);
   // Shared slices (identical for every admin reader): the
   // market rows Home's Sig items read, projected from the
   // canonical adminMarketRows() output — the full computation,
@@ -8227,19 +8234,45 @@ function audienceTotalOf(creator) {
 // see a figure older than the contract already allowed. A
 // malformed record counts as absent (the -422 shape discipline)
 // and a failed snapshot write never fails the read.
+//
+// Build -487 (stale-while-revalidate): -486 still made the
+// first visitor after each 120s idle window pay the full scan
+// (measured live 2026-12-23: 6.13s, then ~1.1s). Now an
+// existing snapshot is served immediately at ANY age; a stale
+// one (> TTL) only nudges the existing admin-home background
+// refresh (maybeRefreshAdminHome212 — throttled, never awaited,
+// the same nudge /admin/markets uses; there is no waitUntil in
+// this runtime's pattern), and that refresh now rewrites this
+// snapshot from the user list it already loads on its */5
+// schedule. So the request path never scans while a snapshot
+// exists, and the schedule — not the nudge — is the freshness
+// guarantee: figures are normally at most ~5 minutes old
+// (inside the 300s HTTP cache the endpoint already advertises),
+// with `asOf` always stating the snapshot's true compute time.
+// Only a truly absent/malformed snapshot computes inline, once,
+// exactly as -486 did.
 const PUBLIC_TOTALS_KEY486 = "config:publicTotals";
 const PUBLIC_TOTALS_TTL_MS486 = 120 * 1000;
+// The one snapshot writer: same computation, same record shape,
+// whether the caller is the background refresh (which passes
+// the user list it already loaded) or the absent-snapshot
+// fallback below. Never throws — a failed write only means the
+// previous snapshot (or the next read) carries on.
+async function storePublicTotals487(users) {
+  const t = localFollowersByPlatform(users);
+  const snap = { creators: t.creators, totalFollowers: t.totalFollowers, localFollowers: t.localFollowers, computedAt: new Date().toISOString() };
+  try { await store.set(PUBLIC_TOTALS_KEY486, snap); } catch (e) { /* the snapshot is an optimization, never a dependency */ }
+  return snap;
+}
 async function publicTotals486() {
   let rec = null;
   try { rec = await store.get(PUBLIC_TOTALS_KEY486); } catch (e) { rec = null; }
   const ok = !!rec && Number.isFinite(rec.creators) && Number.isFinite(rec.totalFollowers) && Number.isFinite(rec.localFollowers) && Number.isFinite(Date.parse(rec.computedAt || ""));
-  if (ok && Date.now() - Date.parse(rec.computedAt) < PUBLIC_TOTALS_TTL_MS486) {
+  if (ok) {
+    if (Date.now() - Date.parse(rec.computedAt) >= PUBLIC_TOTALS_TTL_MS486) maybeRefreshAdminHome212();
     return { creators: rec.creators, totalFollowers: rec.totalFollowers, localFollowers: rec.localFollowers, computedAt: rec.computedAt };
   }
-  const t = localFollowersByPlatform(await allUsers());
-  const snap = { creators: t.creators, totalFollowers: t.totalFollowers, localFollowers: t.localFollowers, computedAt: new Date().toISOString() };
-  try { await store.set(PUBLIC_TOTALS_KEY486, snap); } catch (e) { /* the snapshot is an optimization, never a dependency */ }
-  return snap;
+  return storePublicTotals487(await allUsers());
 }
 
 function localFollowersByPlatform(users) {
