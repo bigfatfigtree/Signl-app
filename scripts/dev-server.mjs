@@ -80,6 +80,29 @@ const server = http.createServer(async (req, res) => {
     }
     return;
   }
+  // Mirror the production netlify.toml /connect/* rewrite
+  // (Build -485): the browser connect handoff pages are served
+  // by the api function; pass the pathname through untouched
+  // like /c/ above.
+  if (url.pathname.startsWith("/connect/")) {
+    const event = {
+      httpMethod: "GET",
+      path: url.pathname,
+      headers: req.headers,
+      queryStringParameters: Object.fromEntries(url.searchParams.entries()),
+      body: null,
+      isBase64Encoded: false,
+    };
+    try {
+      const out = await handler(event);
+      res.writeHead(out.statusCode, out.headers || {});
+      res.end(out.body || "");
+    } catch (e) {
+      res.writeHead(500, { "Content-Type": "text/plain" });
+      res.end(String(e));
+    }
+    return;
+  }
   // Mirror the production netlify.toml /proposal/* rewrite
   // (Build -331): sales kit proposal pages are served by the
   // api function; pass the pathname through untouched like

@@ -20179,10 +20179,73 @@ async function ytDisconnect() {
 // existed. One shared string so every connect surface says
 // it the same way.
 const IG_ACCOUNT_TYPE_NOTE = "Instagram connects Creator and Business accounts only. If yours is a personal account, Instagram will not connect it. Switching is free and your choice, in the Instagram app under Settings and privacy, then Account type and tools.";
+// Build -485: shell detection, the app's own signals (the
+// same pair getAppBlockHtml260 reads): Capacitor injects
+// window.Capacitor into every page the shell loads, and
+// native-bridge.js wraps it as window.MagpieNative.isNative.
+// A plain browser has neither.
+function inNativeShell485() {
+  try {
+    const Cap = window.Capacitor;
+    if (Cap && typeof Cap.isNativePlatform === "function" && Cap.isNativePlatform()) return true;
+  } catch (e) { /* not a shell */ }
+  try { return !!(window.MagpieNative && window.MagpieNative.isNative); } catch (e) { return false; }
+}
+
 function igConnect() {
+  // Build -485 (Jeff's order 2026-12-22): inside the native
+  // shell the webview must never navigate at Instagram: the
+  // shell hands an outside navigation to the Instagram app,
+  // which cannot render the authorize page (Jay Diamandis's
+  // dead end). The shell flow asks the server for a one-time
+  // handoff link and navigates at THAT: its legacy host is
+  // outside the shell's allowed hosts too, so the shell hands
+  // it to the system browser, where the connect runs as an
+  // ordinary web flow and the connection saves server-side.
+  // The plain web flow below is untouched.
+  if (inNativeShell485()) return igConnectViaBrowser485();
   window.location.href = "/api/me/platforms/instagram/start";
   return false;
 }
+
+async function igConnectViaBrowser485() {
+  const note = document.getElementById("ig-note");
+  try {
+    const data = await api("POST", "/me/platforms/instagram/browser-link");
+    if (!data || !data.url) throw new Error("no handoff link");
+    // A real anchor click: the shell treats a tapped link to an
+    // outside host as a system-browser open (its documented
+    // navigation behavior), which is the whole point here.
+    const a = document.createElement("a");
+    a.href = data.url;
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    if (note) note.textContent = "Opening your browser to finish connecting Instagram. Come back to the app when it says you are connected.";
+  } catch (err) {
+    if (note) note.textContent = uiErr(err);
+  }
+  return false;
+}
+
+// Build -485: when a creator comes back to the app after
+// finishing (or attempting) the browser connect, refresh the
+// connected-accounts rows from the server so Instagram shows
+// its true state without a manual reload. Throttled, and only
+// when the panel is on screen.
+let lastCaRefresh485 = 0;
+function refreshConnectedAccounts485() {
+  const now = Date.now();
+  if (now - lastCaRefresh485 < 5000) return;
+  if (!document.getElementById("ca-rows")) return;
+  if (!state.user || state.user.role !== "creator") return;
+  lastCaRefresh485 = now;
+  loadConnectedAccounts();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshConnectedAccounts485(); });
+window.addEventListener("focus", refreshConnectedAccounts485);
 
 async function igSyncNow() {
   const note = document.getElementById("ig-note");

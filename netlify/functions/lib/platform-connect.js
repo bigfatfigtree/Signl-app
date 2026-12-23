@@ -158,13 +158,19 @@ async function listAllConnections() {
 
 // ---------- OAuth state (single-use, short-lived) ----------
 
-async function createOAuthState(userId, platform) {
+// Build -485: `extra` lets a start route stamp facts about the
+// flow onto the state record (today: viaBrowser, set when the
+// Instagram flow was routed out to the system browser by the
+// native-shell handoff below; the callback reads it back to pick
+// its landing page). Optional and additive: every existing
+// caller passes nothing and gets the record shape it always got.
+async function createOAuthState(userId, platform, extra) {
   const token = crypto.randomBytes(24).toString("hex");
-  await store.set(`oauthstate:${token}`, {
+  await store.set(`oauthstate:${token}`, Object.assign({
     userId,
     platform,
     createdAt: Date.now(),
-  });
+  }, extra || {}));
   return token;
 }
 
@@ -175,6 +181,74 @@ async function consumeOAuthState(token) {
   await store.del(`oauthstate:${token}`);
   if (Date.now() - (rec.createdAt || 0) > OAUTH_STATE_TTL_MS) return null;
   return rec;
+}
+
+// ---------- Connect handoff (Build -485, Jeff's order 2026-12-22) ----------
+//
+// Why this exists, proven link by link on 2026-12-22 (Jay
+// Diamandis, Dallas, approved creator): tapping Connect
+// Instagram inside the iOS app navigated the Capacitor webview
+// to www.instagram.com/oauth/authorize; Capacitor's navigation
+// guard hands any main-frame navigation to a host outside its
+// allowNavigation list to the OS (WebViewDelegationHandler:
+// shouldAllowNavigation fails -> UIApplication.open), and iOS
+// handed that URL to the Instagram app, which cannot render the
+// authorize path and answered with its "The profile you're
+// looking for doesn't exist" screen. No consent screen ever
+// appeared, no callback ever reached this server, and Jay's
+// account (a verified Creator account; Instagram's own API
+// returns account_type "creator") was never the problem. The
+// same flow completes end to end in a real browser (14
+// production connections, most recently 2026-12-22).
+//
+// The interim fix uses the same guard on purpose: inside the
+// native shell the client asks this server for a handoff link
+// (POST /me/platforms/instagram/browser-link) and navigates the
+// webview at it. The link's host is app.joinsignl.com, a legacy
+// host that (a) is not in the shell's allowNavigation, so the
+// shell hands the navigation to the OS exactly like it did for
+// Instagram, and (b) is claimed by no app (the app's only
+// associated domain is app.magpielocal.com), so the OS opens it
+// in the system browser. Netlify's forced 301 on that host lands
+// the browser on app.magpielocal.com/connect/instagram with the
+// token's path and query preserved (verified live 2026-12-22),
+// where the continue route consumes the token, binds a session
+// for the same account, and starts the ordinary Instagram flow
+// in the browser, where the authorize page renders as a web
+// page. The token is single-use, user-bound, and lives ten
+// minutes; it is minted only by an authenticated request from
+// the account it binds. Android's Capacitor bridge applies the
+// same allowNavigation rule (an outside main-frame load leaves
+// via an ACTION_VIEW intent), so the same link covers the
+// Android shell.
+
+const CONNECT_HANDOFF_TTL_MS = 1000 * 60 * 10; // 10 minutes
+
+async function createConnectHandoff(userId, platform) {
+  const token = crypto.randomBytes(32).toString("hex");
+  await store.set(`connecthandoff:${token}`, {
+    userId,
+    platform,
+    createdAt: Date.now(),
+  });
+  return token;
+}
+
+async function consumeConnectHandoff(token) {
+  if (!token || typeof token !== "string") return null;
+  const rec = await store.get(`connecthandoff:${token}`);
+  if (!rec) return null;
+  await store.del(`connecthandoff:${token}`);
+  if (Date.now() - (rec.createdAt || 0) > CONNECT_HANDOFF_TTL_MS) return null;
+  return rec;
+}
+
+function connectHandoffBase() {
+  return (process.env.CONNECT_HANDOFF_BASE || "https://app.joinsignl.com").replace(/\/+$/, "");
+}
+
+function buildInstagramBrowserHandoffUrl(token) {
+  return `${connectHandoffBase()}/connect/instagram?t=${encodeURIComponent(token)}`;
 }
 
 // ---------- YouTube OAuth + Data API ----------
@@ -1336,6 +1410,9 @@ module.exports = {
   buildYouTubeAuthUrl,
   createOAuthState,
   consumeOAuthState,
+  createConnectHandoff,
+  consumeConnectHandoff,
+  buildInstagramBrowserHandoffUrl,
   exchangeYouTubeCode,
   fetchYouTubeChannel,
   fetchYouTubeSubscriberCount,

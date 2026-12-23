@@ -811,4 +811,57 @@ a.btn{display:inline-block;background:#0B0D0C;color:#A9E8C9;font-weight:800;bord
 </html>`;
 }
 
-module.exports = { buildProfilePageHtml, profilePageMeta, buildClaimPageHtml, claimPageMeta, profileBodyHtml, profileGalleryHtml, profileWorkItems, fmtFollowers, profileHeaderSocialsHtml, profileHeaderStatsHtml, profileViewOf, followersForPct, profileDisplayName, buildRosterPageHtml, buildRosterNotFoundHtml };
+// Build -485: the three landing pages of the browser connect
+// handoff. A creator who connected from inside the app is
+// standing in their system browser when the flow ends; these
+// pages close the loop in plain words and send them back to
+// the app. kind is "done", "error", or "expired".
+function buildConnectResultHtml(kind) {
+  const copy = {
+    done: {
+      title: "You are connected",
+      head: "You're connected.",
+      body: "Instagram is now linked to your Magpie account. Head back to the Magpie app and you will see Instagram connected there. You can close this tab.",
+    },
+    error: {
+      title: "That did not go through",
+      head: "That did not go through.",
+      body: "The connection did not finish. Head back to the Magpie app and tap Connect Instagram to try again. If it keeps happening, reply to any email from us and we will walk it through with you personally.",
+    },
+    expired: {
+      title: "This link has expired",
+      head: "This link has expired.",
+      body: "Connect links last ten minutes, for your security. Head back to the Magpie app and tap Connect Instagram to get a fresh one.",
+    },
+  }[kind] || {
+    title: "That did not go through",
+    head: "That did not go through.",
+    body: "The connection did not finish. Head back to the Magpie app and tap Connect Instagram to try again.",
+  };
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${copy.title} · Magpie</title>
+<meta name="robots" content="noindex">
+<style>
+body{margin:0;font-family:Manrope,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#FAFCFA;color:#0B0D0C}
+.wrap{max-width:640px;margin:0 auto;padding:64px 20px}
+.logo{font-weight:800;font-size:24px;letter-spacing:.06em}
+.logo span{color:#006AFC}
+h1{font-size:34px;line-height:1.1;margin:26px 0 10px}
+p{font-size:17px;line-height:1.55;color:#5F7265}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="logo">Magpie<span>.</span></div>
+<h1>${copy.head}</h1>
+<p>${copy.body}</p>
+</div>
+</body>
+</html>`;
+}
+
+module.exports = { buildProfilePageHtml, profilePageMeta, buildClaimPageHtml, claimPageMeta, profileBodyHtml, profileGalleryHtml, profileWorkItems, fmtFollowers, profileHeaderSocialsHtml, profileHeaderStatsHtml, profileViewOf, followersForPct, profileDisplayName, buildRosterPageHtml, buildRosterNotFoundHtml, buildConnectResultHtml };

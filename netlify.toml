@@ -95,6 +95,15 @@
   status = 200
   force = true
 
+# Browser connect handoff pages (Build -485): /connect/* is
+# served by the api function (the handoff continue route and
+# the done/error landings), like /c/* above. Before the SPA
+# fallback so it is not swallowed by it.
+[[redirects]]
+  from = "/connect/*"
+  to = "/.netlify/functions/api/connect/:splat"
+  status = 200
+
 # SPA fallback: every other route serves the app shell.
 [[redirects]]
   from = "/*"

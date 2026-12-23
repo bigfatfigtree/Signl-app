@@ -3960,7 +3960,7 @@ const { askSigAI } = require("./sigai");
 const sigdata = require("./sigdata");
 const { sigConverse } = require("./sigconvo");
 const maggieAi = require("./maggie-ai");
-const { buildProfilePageHtml, buildClaimPageHtml, buildRosterPageHtml, buildRosterNotFoundHtml } = require("./profile-meta");
+const { buildProfilePageHtml, buildClaimPageHtml, buildRosterPageHtml, buildRosterNotFoundHtml, buildConnectResultHtml } = require("./profile-meta");
 const { videoEmbedFor } = require("./video-embed");
 const intentLib = require("./intent");
 const { normalizeAudienceMarkets, storedAudienceMarkets, audienceShareInMarket, isListedInMarket, listedMarketsFor, declaredOffMarketsFor, gateMarketsFor, audienceBreakdownFor, MULTI_MARKET_MIN_PCT, verifiedInMarket, computeAudienceVerification, measuredShareUpdates, verificationSourceLabel, canonicalMarketName, COUNT_PLATFORM_KEYS, PLATFORM_LABELS, MATCHED_LOCAL_PLATFORMS, normalizePlatformLocalPct, normalizePlatformLinks, localRateModel, geoBreakdownState } = require("./audience-markets");
@@ -39920,6 +39920,40 @@ async function route(event) {
   if (method === "GET" && seg[0] === "founding-claim" && apiIdx === -1) {
     return bizdev.claimPageHtml(query);
   }
+  // Browser connect handoff (Build -485): the pages the
+  // native-shell Instagram flow runs on once the shell has
+  // handed the creator to their system browser (see
+  // lib/platform-connect.js, the Build -485 note). netlify.toml
+  // rewrites /connect/* here like /c/*. The continue route
+  // consumes the single-use handoff token, binds a session for
+  // the token's account in this browser (so the ordinary start
+  // and callback routes work unchanged from here), and starts
+  // the flow marked ?via=browser. Nothing here is cached: a
+  // handoff link is a credential for ten minutes.
+  if (method === "GET" && seg[0] === "connect" && seg[1] === "instagram" && seg.length === 2) {
+    const noStorePage = (kind) => ({ statusCode: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }, body: buildConnectResultHtml(kind) });
+    const rec = query.t ? await platformConnect.consumeConnectHandoff(query.t) : null;
+    if (!rec || rec.platform !== "instagram") return noStorePage("expired");
+    const target485 = await store.get(`user:${rec.userId}`);
+    if (!target485 || target485.role !== "creator" || !target485.creator || isAccountDeleted(target485)) return noStorePage("expired");
+    const sessionToken485 = await auth.createSession(rec.userId);
+    const secure485 = (event.headers["x-forwarded-proto"] || "").includes("https");
+    return {
+      statusCode: 302,
+      headers: {
+        Location: "/api/me/platforms/instagram/start?via=browser",
+        "Set-Cookie": auth.sessionCookie(sessionToken485, secure485),
+        "Cache-Control": "no-store",
+      },
+      body: "",
+    };
+  }
+  if (method === "GET" && seg[0] === "connect" && seg[1] === "done" && seg.length === 2) {
+    return { statusCode: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }, body: buildConnectResultHtml("done") };
+  }
+  if (method === "GET" && seg[0] === "connect" && seg[1] === "error" && seg.length === 2) {
+    return { statusCode: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }, body: buildConnectResultHtml("error") };
+  }
   if (method === "GET" && (seg[0] === "cpage" || (seg[0] === "c" && apiIdx === -1))) {
     const shell = await loadAppShell(event);
     if (seg.length !== 2) return htmlPage(shell);
@@ -42313,6 +42347,28 @@ async function route(event) {
   // the Profile row keeps its "being switched on" wording; with
   // META_APP_ID / META_APP_SECRET in env the lane is live.
 
+  // Build -485: the native-shell handoff link. Inside the iOS /
+  // Android app, tapping Connect Instagram must not navigate
+  // the webview at Instagram (the shell hands that navigation
+  // to the Instagram app, which cannot render the authorize
+  // page; see lib/platform-connect.js, the Build -485 note).
+  // The client instead POSTs here and navigates at the returned
+  // link, whose legacy host makes the shell hand the navigation
+  // to the system browser, where the flow works. Same gates as
+  // the start route below: a creator the lane is not open for
+  // gets no token.
+  if (method === "POST" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "instagram" && seg[3] === "browser-link" && seg.length === 4) {
+    if (user.role !== "creator" || !user.creator) return err(403, "Creators only");
+    if (!platformConnect.instagramConfigured()) {
+      return err(503, "Instagram connect is not switched on yet.");
+    }
+    if (!platformConnect.instagramConnectOpenFor(user, (ctx.session && ctx.session.viewAs) || null)) {
+      return err(403, "Instagram connect is not open yet.");
+    }
+    const handoff = await platformConnect.createConnectHandoff(user.id, "instagram");
+    return json(200, { url: platformConnect.buildInstagramBrowserHandoffUrl(handoff) });
+  }
+
   if (method === "GET" && seg[0] === "me" && seg[1] === "platforms" && seg[2] === "instagram" && seg[3] === "start" && seg.length === 4) {
     if (user.role !== "creator" || !user.creator) return err(403, "Creators only");
     const base = platformConnect.appBaseUrl();
@@ -42326,7 +42382,11 @@ async function route(event) {
     if (!platformConnect.instagramConnectOpenFor(user, (ctx.session && ctx.session.viewAs) || null)) {
       return { statusCode: 302, headers: { Location: `${base}/?ig=comingsoon` }, body: "" };
     }
-    const state = await platformConnect.createOAuthState(user.id, "instagram");
+    // Build -485: ?via=browser marks a start that arrived via
+    // the handoff continue route; the mark rides the OAuth
+    // state record so the callback can land the browser flow on
+    // its "head back to the app" pages instead of the app shell.
+    const state = await platformConnect.createOAuthState(user.id, "instagram", query.via === "browser" ? { viaBrowser: true } : null);
     return { statusCode: 302, headers: { Location: platformConnect.buildInstagramAuthUrl(state) }, body: "" };
   }
 
@@ -42336,21 +42396,30 @@ async function route(event) {
       return { statusCode: 302, headers: { Location: `${base}/?ig=error` }, body: "" };
     }
     const stateRec = query.state ? await platformConnect.consumeOAuthState(query.state) : null;
+    // Build -485: a flow that arrived via the browser handoff
+    // (viaBrowser on the state record) is standing in the
+    // system browser, not the app, so its landings are the
+    // /connect pages ("You're connected, head back to the
+    // app") instead of the app shell. Every other flow keeps
+    // the exact landings it has always had.
+    const igLand485 = (word) => (stateRec && stateRec.viaBrowser)
+      ? `${base}/connect/${word === "connected" ? "done" : "error"}?platform=instagram`
+      : `${base}/?ig=${word}`;
     if (!query.code || !stateRec || stateRec.userId !== user.id || stateRec.platform !== "instagram") {
-      return { statusCode: 302, headers: { Location: `${base}/?ig=error` }, body: "" };
+      return { statusCode: 302, headers: { Location: igLand485("error") }, body: "" };
     }
     try {
       const short = await platformConnect.exchangeInstagramCode(query.code);
       const long = await platformConnect.exchangeInstagramLongLived(short.access_token);
       const profile = await platformConnect.fetchInstagramProfile(long.access_token);
-      if (!profile) return { statusCode: 302, headers: { Location: `${base}/?ig=error` }, body: "" };
+      if (!profile) return { statusCode: 302, headers: { Location: igLand485("error") }, body: "" };
       const conn = await platformConnect.saveInstagramConnection(user.id, long, profile);
       const synced = await syncInstagramForConnection(conn);
       await logEvent({ type: "platform_connected", actorId: user.id, actorRole: "creator", subjectId: user.id, market: user.market || null, data: { platform: "instagram", accountLabel: profile.username ? `@${profile.username}` : null, syncStatus: synced.status } });
-      return { statusCode: 302, headers: { Location: `${base}/?ig=connected` }, body: "" };
+      return { statusCode: 302, headers: { Location: igLand485("connected") }, body: "" };
     } catch (e) {
       console.error("Magpie Instagram connect error:", e);
-      return { statusCode: 302, headers: { Location: `${base}/?ig=error` }, body: "" };
+      return { statusCode: 302, headers: { Location: igLand485("error") }, body: "" };
     }
   }
 
