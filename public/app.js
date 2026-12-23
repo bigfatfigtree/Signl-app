@@ -101,6 +101,19 @@ function realtorSwitchProfession() {
   return sw.checked ? REALTOR_PROFESSION : "";
 }
 
+// Build -483 (audit walk A2): a raw JavaScript error must never
+// reach a screen. Server errors arrive as plain-language strings
+// (the api() wrapper builds them from the response body) and pass
+// through untouched; anything that smells like a runtime error
+// (TypeError text, "Cannot read properties…", stack fragments)
+// becomes one plain sentence. Every catch that renders an error
+// message routes through here.
+function uiErr(e, fb) {
+  const m = e && typeof e.message === "string" ? e.message : "";
+  if (!m) return fb || "Something went wrong on our side. Please try again.";
+  if (/cannot read propert|is not a function|is not defined|is not iterable|typeerror|referenceerror|syntaxerror|rangeerror|unexpected token|unexpected end|reading '|of undefined|of null|failed to fetch|networkerror|load failed/i.test(m)) return fb || "Something went wrong on our side. Please try again.";
+  return m;
+}
 function esc(s) {
   return String(s === null || s === undefined ? "" : s)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -2946,7 +2959,7 @@ function dealRowsHtml(o) {
     main.push(["You get", esc(o.couponSummary || couponSummaryClient(o.coupon, o.businessName))]);
     if (o.coupon && o.coupon.expiresAt) main.push(["Coupon expires", esc(fmtDay(o.coupon.expiresAt))]);
   } else {
-    main.push(["You get", `${esc(o.whatComped)} &middot; $${fmtMoney(o.dollarCap)} cap &middot; ${Number(o.covers) === 2 ? "covers 2" : "covers you"}`]);
+    main.push(["You get", `${esc(o.whatComped)}${o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap)) ? ` &middot; $${fmtMoney(o.dollarCap)} cap` : ""} &middot; ${Number(o.covers) === 2 ? "covers 2" : "covers you"}`]);
   }
   if (o.includes) main.push(["Included", esc(o.includes)]);
   if (o.experience) main.push(["Experience", esc(o.experience)]);
@@ -2978,7 +2991,7 @@ function dealPlainWordsHtml(o) {
         ? `<p class="small"><strong>You get paid:</strong> $${fmtPrice(o.cashRate)} for this paid booking. You keep $${o.paidMath ? fmtMoney(o.paidMath.creatorNet) : ""} (97% of the rate); Magpie holds the payment. Payment lands within 48 hours after you complete the booking, once your payout details are set up.</p>`
         : o.kind === "coupon"
           ? `<p class="small"><strong>You'd get:</strong> ${esc(o.couponSummary || couponSummaryClient(o.coupon, o.businessName))}${o.coupon && o.coupon.expiresAt ? `, expires ${esc(fmtDay(o.coupon.expiresAt))}` : ""}. The coupon is your payment for this post. No cash changes hands.</p>`
-          : `<p class="small"><strong>You get:</strong> ${esc(o.whatComped)} (comp cap $${fmtMoney(o.dollarCap)}) &middot; ${coversLine(o)}</p>`}
+          : `<p class="small"><strong>You get:</strong> ${esc(o.whatComped)}${o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap)) ? ` (comp cap $${fmtMoney(o.dollarCap)})` : ""} &middot; ${coversLine(o)}</p>`}
       ${o.kind === "paid" && o.paidBrief ? `<p class="small"><strong>Key points from the business:</strong> ${esc(o.paidBrief)}</p>` : ""}
       ${o.includes ? `<p class="small"><strong>Included:</strong> ${esc(o.includes)}</p>` : ""}
       ${o.experience ? `<p class="small"><strong>The experience:</strong> ${esc(o.experience)}</p>` : ""}
@@ -3290,7 +3303,7 @@ async function adminViewBusiness(id) {
   try {
     await api("POST", `/admin/businesses/${id}/view`, {});
     location.reload();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
 }
 
 // Build -281: preview-as for a REAL creator, the creator twin
@@ -3306,7 +3319,7 @@ async function adminViewCreatorAs(id) {
   try {
     await api("POST", `/admin/creators/${id}/view-as`, {});
     location.reload();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
 }
 
 // Build -212: Admin Home's numbers are PRECOMPUTED server-side
@@ -3442,7 +3455,7 @@ async function adminSendSigninLink(id) {
     alert(d.emailSent
       ? `Sign-in link sent to ${d.email}. It is the same link Forgot password sends: one tap in that inbox sets a new password.`
       : `A sign-in link was created for ${d.email}, but email could not be sent from here. Use Forgot password on the sign-in page with that address instead.`);
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
 }
 
 function renderBottomNav() {
@@ -3628,17 +3641,11 @@ function tabItemsFor() {
     const gsItem432 = { icon: "check", label: "Getting started", tab: "GettingStarted", on: state.tab === "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 };
     if (anchor >= 0) items.splice(anchor + 1, 0, gsItem432); else items.unshift(gsItem432);
   }
-  // Build -434: Creator Tools sits directly after the
-  // Home/Dashboard anchor for creators only (after the Getting
-  // started item when that one is riding in the same slot).
-  if (state.user && state.user.role === "creator") {
-    const ctAnchor434 = items.findIndex((i) => i.tab === "Home" || i.tab === "Dashboard" || i.tab === "Overview");
-    const ctItem434 = { icon: "eye", label: "Creator Tools", tab: "CreatorTools", on: state.tab === "CreatorTools" };
-    if (ctAnchor434 >= 0) {
-      const afterGs434 = items[ctAnchor434 + 1] && items[ctAnchor434 + 1].tab === "GettingStarted" ? 1 : 0;
-      items.splice(ctAnchor434 + 1 + afterGs434, 0, ctItem434);
-    } else items.unshift(ctItem434);
-  }
+  // Build -483 (audit walk A10): Creator Tools is no longer a
+  // rail destination. Ruling 8 moved the guide library out to
+  // magpielocal.com/learn (the Guides row on the tools page
+  // stays, and the Share Card still opens from the menu) — the
+  // -434 rail insertion that kept it beside Home is retired.
   return items;
 }
 function tabItemsForRaw432() {
@@ -3816,7 +3823,6 @@ function moreRowsFor() {
     }
     return [
       { icon: "bars", label: "Campaigns", sub: "Live campaigns, drafts, deals and applicants.", tab: "My Offers", badge: wc.bizApps != null ? wc.bizApps : (b.offers || 0) },
-      { icon: "notice", label: "Start a campaign", sub: "Build a new campaign in one form.", tab: "Campaign Setup" },
       { icon: "search", label: "Find creators", sub: "Local creators, ranked by how local their audience is.", tab: "Discover" },
       { icon: "calendar", label: "Visits & Posts", sub: "Visits, posts, the counter and your results.", tab: "Visits & Posts", badge: wc.bizVisits != null ? wc.bizVisits : (b.visits || 0) },
       // Build -178: a seat member has no plan of their own — the row
@@ -3831,7 +3837,6 @@ function moreRowsFor() {
   if (u.role === "creator") {
     const rows = [
       ...(gsNavShow432() ? [{ icon: "check", label: "Getting started", sub: "Your checklist, until every step is done.", tab: "GettingStarted", badge: (state.gs432 && state.gs432.remaining) || 0 }] : []),
-      { icon: "eye", label: "Creator Tools", sub: "Your visibility check, profile checkup and short plays. Free.", tab: "CreatorTools" },
       // Build -230: Find Offers is a bottom-bar stop (Home / Find /
       // Sig / Stats / Menu), so it must be a real row here;
       // before this build the tab existed as a view but never as
@@ -3963,7 +3968,11 @@ function primaryTabs125() {
   if (bdShellActive()) return ["BD Home", "BD Leads", "BD Orders", "BD Money", "__menu137"];
   // Build -189 (PL-08): a national account's phone bar carries
   // its own daily stops, the national set, not the market set.
-  if (u.role === "business" && u.business && u.business.scope === "national") return ["Home", "NatCampaigns", "NatReports", "Notifications", "NatDiscover"];
+  // Build -483 (audit walk A9): the national bar carries the
+  // standard stop count — four stops plus Menu, like the local
+  // business bar. Notifications rides the top bell and the menu;
+  // it is not a bar stop.
+  if (u.role === "business" && u.business && u.business.scope === "national") return ["Home", "NatCampaigns", "NatDiscover", "NatReports"];
   if (u.role === "pilot_partner" || (u.role === "partner" && state.pilotScopeId)) return PRIMARY_TABS_125.pilot;
   // Build -479: the business bar is FIXED — Home / Campaigns / Find /
   // Visits & Posts / Menu, always. The Counter no longer swaps in when a
@@ -4059,7 +4068,6 @@ function everythingGroups125() {
     return [
       { title: "Grow", rows: [
         ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
-        R("eye", "Creator Tools", "See how brands find you", "CreatorTools"),
         R("bars", "Numbers", "What your posts did", "Numbers"),
         R("bolt", "Momentum", "", "Momentum", { status: lvl }),
         ...(!founding ? [R("users", "Bench", "The other creators in your market, and who you can bring as a +1", "Bench")] : []),
@@ -4100,7 +4108,6 @@ function everythingGroups125() {
     return [
       { title: "Campaigns", rows: [
         R("bars", "Campaigns", "Live campaigns, drafts, deals and applicants", "My Offers", { badge: wc.bizApps != null ? wc.bizApps : (b.offers || 0) }),
-        R("notice", "Start a campaign", "Build a new campaign in one form", "Campaign Setup"),
       ] },
       { title: "Find creators", rows: [
         R("search", "Find creators", "All creators, nearest, saved and your regulars", "Discover"),
@@ -4266,7 +4273,6 @@ function hamburgerGroups137() {
       { title: "Your work", rows: [
         R("home", "Home", "Your highlights and next steps", "Dashboard"),
         ...(gsNavShow432() ? [R("check", "Getting started", "Your checklist, until every step is done", "GettingStarted", { badge: (state.gs432 && state.gs432.remaining) || 0 })] : []),
-        R("eye", "Creator Tools", "See how brands find you", "CreatorTools"),
         Object.assign(R("deck", "Share Card", "Your numbers on one good-looking card", "CreatorTools"), { act: "return scOpenShareCard440()" }),
         R("deck", "My offers", "Invites and deals you are working on", "Offers", { badge: wc.crInvites != null ? wc.crInvites : (b.offers || 0) }),
         R("calendar", "Visits", "Your visits and post deadlines", "My Visits", { badge: wc.crVisits || 0 }),
@@ -4281,7 +4287,6 @@ function hamburgerGroups137() {
       { title: "Standing", rows: [
         R("bars", "Stats", "What your posts and visits did", "Numbers"),
         R("bolt", "Momentum", "", "Momentum", { status: lvl }),
-        R("users", "Bench", "The other creators in your market, and who you can bring as a +1", "Bench", { status: "Creators you can bring as a +1" }),
       ] },
       { title: "Account", rows: [
         ...(founding ? [R("status", "Founding status", "Where your enrollment stands", "Status", { tag: "Founding only" })] : []),
@@ -4331,7 +4336,6 @@ function hamburgerGroups137() {
         R("home", "Home", "Your highlights and next steps", "Home"),
         R("bell", "Notifications", "Applications, visits and messages", "Notifications", { badge: b.total || 0 }),
         R("bars", "Campaigns", "Live campaigns, drafts, deals and applicants", "My Offers", { badge: wc.bizApps != null ? wc.bizApps : (b.offers || 0) }),
-        R("notice", "Start a campaign", "Build a new campaign in one form", "Campaign Setup"),
         Object.assign(R("requests", "Applicants", "Creators who applied to your campaigns", "Requests"), { act: "return goApplicants()", tag: "In Campaigns" }),
       ] },
       { title: "Find creators", rows: [
@@ -6322,7 +6326,7 @@ async function loadBizWalletBookings125() {
     // whatever went wrong (the fetch or one odd record in the
     // render), the tab says so in plain words and offers the
     // retry that reloads just this segment.
-    host.innerHTML = `<div class="empty-card"><div class="ec-t">Your bookings could not load just now</div><div class="ec-s">Nothing is lost — your bookings are still on your account. ${esc((err && err.message) || "")}</div><button type="button" class="btn small-btn" style="margin-top:10px" onclick="loadBizWalletBookings125()">Retry</button></div>`;
+    host.innerHTML = `<div class="empty-card"><div class="ec-t">Your bookings could not load just now</div><div class="ec-s">Nothing is lost — your bookings are still on your account. ${esc(uiErr(err))}</div><button type="button" class="btn small-btn" style="margin-top:10px" onclick="loadBizWalletBookings125()">Retry</button></div>`;
   }
 }
 // Build -136: the strip is a complete jump-nav — every real
@@ -6675,7 +6679,7 @@ async function sendNudge(bookingId, btn) {
     if (btn) btn.textContent = "Nudge sent";
   } catch (err) {
     if (btn) { btn.disabled = false; btn.textContent = "Send a nudge"; }
-    alert(err.message);
+    alert(uiErr(err));
   }
   return false;
 }
@@ -6690,12 +6694,14 @@ function renderSettingsTab() {
     el.innerHTML = `
   ${wsHead("Settings", { sub: "Account and notifications.", subKey: "settings" })}
   ${notificationPrefsHtml(u)}
-  ${emailPrefsPanelHtml(u)}
-  ${pushPrefsPanelHtml(u)}
+  <details class="fold483"><summary>Email preferences</summary>${emailPrefsPanelHtml(u)}</details>
+  <details class="fold483"><summary>Push notifications</summary>${pushPrefsPanelHtml(u)}</details>
+  <details class="fold483"><summary>How payouts work</summary>
   <div class="panel mt">
     <h3>Payout details</h3>
     <p class="small muted">Paid bookings record your rate in the app: booked at your rate, you keep 97%. Payment lands within 48 hours after you complete the booking, once your payout details are set up.</p>
   </div>
+  </details>
   ${accountHtml(u)}
   ${u.role === "creator" && !(u.creator && u.creator.managerId) ? `<div class="panel mt"><h3>Have a manager?</h3><p class="small muted">If a manager or agency runs your bookings, link them here. The Manager tab appears once you are linked.</p><button class="btn ghost" onclick="return go('dashboard','Manager')">Link a manager</button></div>` : ""}`;
     loadAlertPrefs();
@@ -6705,12 +6711,17 @@ function renderSettingsTab() {
     return;
   }
   const rl = u.business.reviewLinks || {};
+  // Build -483 (audit walk A9): a national brand has no counter,
+  // no staff PIN and no register card — its Settings page is the
+  // account page (brand, notifications, account), never the
+  // local-business staff page.
+  const natScope483 = u.business && u.business.scope === "national";
   el.innerHTML = `
-  ${wsHead("Settings", { sub: "Account, staff PIN, and the settings behind your offers.", subKey: "settings" })}
-  <div class="panel mt tint" id="staff-settings">
+  ${wsHead("Settings", { sub: natScope483 ? "Account and notifications." : "Account, staff PIN, and the settings behind your offers.", subKey: "settings" })}
+  ${natScope483 ? "" : `<div class="panel mt tint" id="staff-settings">
     <h3>Staff redemption</h3>
     <p class="muted">Loading...</p>
-  </div>
+  </div>`}
   <div class="panel mt">
     <h3>Your public review pages ${infoBtn290("reviewpages", "About your review pages")}</h3>
     <p class="small muted">Optional. Creators see these in their visit flow after a visit.</p>
@@ -6809,7 +6820,7 @@ async function enableWebPush266() {
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array266(key) });
     await api("POST", "/me/push/subscriptions", { subscription: sub.toJSON() });
     if (out) out.textContent = "On. Push alerts will reach this device.";
-  } catch (err) { if (out) out.textContent = err.message || "Push could not be turned on here."; }
+  } catch (err) { if (out) out.textContent = uiErr(err) || "Push could not be turned on here."; }
   return false;
 }
 
@@ -6865,7 +6876,7 @@ async function loadAlertPrefs() {
     </div>
     <p class="small muted">Alerts only fire for offers in the markets you are listed in. Distance follows your listed markets.</p>
     <button class="btn" onclick="saveAlertPrefs()">Save match alerts</button> <span id="ap-ok" class="saved"></span>`;
-  } catch (e) { box.innerHTML = `<p class="small">${esc(e.message)}</p>`; }
+  } catch (e) { box.innerHTML = `<p class="small">${esc(uiErr(e))}</p>`; }
 }
 
 async function saveAlertPrefs() {
@@ -6878,7 +6889,7 @@ async function saveAlertPrefs() {
       paidFloor: num("ap-paidfloor"),
     });
     if (ok) ok.textContent = "Saved. Matching offers will find you.";
-  } catch (e) { if (ok) ok.textContent = e.message; }
+  } catch (e) { if (ok) ok.textContent = uiErr(e); }
 }
 
 async function loadStandingTerms() {
@@ -6901,7 +6912,7 @@ async function loadStandingTerms() {
     ${[["weekday", "Lower rate for weekday visits"], ["two_posts", "Lower rate for 2+ posts"], ["coupon_mix", "Open to coupon + cash mixes"]].map(([t, label]) => { const cur = (n.sweeteners || []).find((s) => s.type === t); return `<div class="form-2col" style="align-items:end"><label class="tgl-row" style="overflow:hidden;margin:8px 0"><input type="checkbox" class="sw st-sw" value="${t}" ${cur ? "checked" : ""}><span>${label}</span></label><div class="field"><label>Percent less (optional)</label><input type="number" class="st-sw-pct" data-type="${t}" min="1" max="50" step="1" value="${cur && cur.pct != null ? esc(String(cur.pct)) : ""}" placeholder="—"></div></div>`; }).join("")}
     <div class="field"><label>Coupon + cash mixes: auto-accept when the cash part is at least ($) — only you see this</label><input type="number" id="st-topup" min="0" step="1" value="${n.autoAcceptTopUpMin != null ? esc(String(n.autoAcceptTopUpMin)) : ""}" placeholder="Off"></div>
     <button class="btn" onclick="saveStandingTerms()">Save standing terms</button> <span id="st-ok" class="saved"></span>`;
-  } catch (e) { box.innerHTML = `<p class="small">${esc(e.message)}</p>`; }
+  } catch (e) { box.innerHTML = `<p class="small">${esc(uiErr(e))}</p>`; }
 }
 
 async function saveStandingTerms() {
@@ -6917,7 +6928,7 @@ async function saveStandingTerms() {
       sweeteners: [...document.querySelectorAll(".st-sw:checked")].map((x) => { const pctEl = document.querySelector(`.st-sw-pct[data-type="${x.value}"]`); const pv = pctEl && pctEl.value !== "" ? Number(pctEl.value) : null; return { type: x.value, pct: pv }; }),
     });
     if (ok) ok.textContent = "Saved. These answer for you from now on.";
-  } catch (e) { if (ok) ok.textContent = e.message; }
+  } catch (e) { if (ok) ok.textContent = uiErr(e); }
 }
 
 async function saveNotificationPrefs() {
@@ -6939,7 +6950,7 @@ async function saveNotificationPrefs() {
     if (state.user) { state.user.notifyPrefs = data.notifyPrefs; if (typeof data.phone === "string") state.user.phone = data.phone; }
     if (ok) ok.textContent = "Saved.";
   } catch (err) {
-    if (ok) ok.textContent = err.message;
+    if (ok) ok.textContent = uiErr(err);
   }
 }
 
@@ -7017,7 +7028,7 @@ async function saveEmailPrefs() {
     const ok2 = document.getElementById("ep-ok");
     if (ok2) ok2.textContent = "Saved. Magpie email follows these choices from now on.";
   } catch (err) {
-    if (ok) ok.textContent = err.message;
+    if (ok) ok.textContent = uiErr(err);
   }
 }
 
@@ -7173,7 +7184,7 @@ async function savePushPrefs() {
     const ok2 = document.getElementById("pp-ok");
     if (ok2) ok2.textContent = "Saved. Magpie notifications follow these choices from now on.";
   } catch (err) {
-    if (ok) ok.textContent = err.message;
+    if (ok) ok.textContent = uiErr(err);
   }
 }
 
@@ -7289,7 +7300,7 @@ function renderHelpTab() {
   ${wsHead("Help", { sub: "How Magpie works, in plain words.", subKey: "help" })}
   <div class="wcard">
   ${biz ? `
-    ${isFoundingBusiness(u) ? qa("How founding works", `Your market has not opened yet, and your founding spot is held. Right now you can browse the roster in ${esc(foundingBizPlace(u))}, get your business page ready, and save campaigns as drafts. Nothing is sent to a creator before opening day. When your market opens, we email you that day: your account turns on, your drafts can go out, your first campaign is free, and your founding rate and $100 first-month credit apply when you pick a plan after that free campaign. Nothing is due until then.`) : ""}
+    ${isFoundingBusiness(u) ? qa("How founding works", `Your market has not opened yet, and your founding spot is held. Right now you can browse the roster in ${esc(foundingBizPlace(u))}, get your business page ready, and save campaigns as drafts. Nothing is sent to a creator before opening day. When your market opens, we email you that day: your account turns on, your drafts can go out, your first campaign is free, and your founding rate and $100 off each of the first 3 months apply when you pick a plan after that free campaign. Nothing is due until then.`) : ""}
     ${qa("How does a visit work?", "You post an offer or invite a creator. When you select an applicant, or a creator accepts your invite, the visit is booked with a code. Your staff redeem the code at the register with the staff PIN. For a comped visit, the creator posts 1 post or reel + 1 story that shares the post, honest and disclosed; a paid booking follows the posting terms written on it.")}
     ${qa("What do I owe the creator?", "Exactly what the offer says: the comped meal or service, up to the dollar cap. Paid bookings pay the creator's listed rate instead.")}
     ${qa("Can I reuse a creator's post?", "A comped visit is native share only: reshare it with credit, nothing more. Paid bookings include one standard license: 90 days from the post date to repost and run ads, never longer. A comped post can be licensed at the creator's listed fee for 90 days from the day the creator approves; the creator approves each use and keeps 97%. Every license shows its end date in Posts & licenses.")}
@@ -7309,8 +7320,9 @@ function renderHelpTab() {
   `}
   ${biz ? "" : `
   <div style="margin-top:16px" id="help-payout-section">
-    <h4 style="margin:0 0 8px">Payout setup, in plain words</h4>
+    <details class="fold483"><summary>Payout setup, in plain words</summary>
     ${payoutExplainerHtml()}
+    </details>
   </div>
   <p class="small" style="margin-top:14px"><a href="https://magpielocal.com/creator-terms.html" target="_blank" rel="noopener">Creator terms in plain words</a> &middot; <a href="https://magpielocal.com/for-service-providers.html" target="_blank" rel="noopener">Magpie for service providers</a></p>`}
   <p class="small muted" style="margin-top:14px">Still stuck? Email <a href="mailto:hello@magpielocal.com">hello@magpielocal.com</a> and a person answers.</p>
@@ -7470,7 +7482,7 @@ async function renderBlockNearest479() {
   <div class="btb-bookbar" id="btb-bookbar" style="margin-top:14px">${blockBookBarHtml213()}</div>` : ""}`;
     renderBottomNav();
   } catch (e) {
-    el.innerHTML = `${wsHead("Find creators")}${discSegBarHtml479()}<div class="error-box">${esc(e.message)}</div>`;
+    el.innerHTML = `${wsHead("Find creators")}${discSegBarHtml479()}<div class="error-box">${esc(uiErr(e))}</div>`;
   }
 }
 function blockPickLineHtml213() {
@@ -7527,7 +7539,7 @@ async function blockBookSubmit213() {
     const line = document.getElementById("btb-pickline");
     if (line) line.innerHTML = blockPickLineHtml213();
   } catch (e) {
-    if (out) out.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+    if (out) out.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`;
   }
   return false;
 }
@@ -7614,7 +7626,7 @@ async function renderBlockTab213() {
   ${history}`;
     renderBottomNav();
   } catch (e) {
-    el.innerHTML = `${wsHead("Book the Block")}<div class="error-box">${esc(e.message)}</div>`;
+    el.innerHTML = `${wsHead("Book the Block")}<div class="error-box">${esc(uiErr(e))}</div>`;
   }
 }
 // The home panels: business gets its Block teaser + Sig's
@@ -7820,7 +7832,7 @@ async function renderEarningsTab() {
     renderBottomNav();
     if (state.user && state.user.role === "creator") loadAffiliateCreator383();
   } catch (err) {
-    el.innerHTML = `${wsHead("Wallet")}<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `${wsHead("Wallet")}<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -7830,7 +7842,7 @@ async function respondLicenseEarn(id, decision) {
   const rec = (state.licenseRequests || []).find((l) => l.id === id);
   if (decision === "approve" && rec && !confirm(`Approve this license? ${rec.businessName || "The business"} can repost this post and run it as an ad for 90 days. You keep $${fmtMoney(rec.creatorNet)} (97% of your fee). The 90 days start today, the day you approve, and end ${fmtDayFull(new Date(Date.now() + 90 * 86400000).toISOString())}. Never longer.`)) return false;
   try { await api("POST", `/license-requests/${id}/respond`, { decision }); renderEarningsTab(); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -7929,7 +7941,7 @@ async function renderCreatorNumbers() {
     </div>`;
     loadCreatorStats();
   } catch (err) {
-    el.innerHTML = `${wsHead("Your numbers")}<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `${wsHead("Your numbers")}<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -8754,7 +8766,7 @@ async function submitReview226(bookingId, side) {
       else if (state.user && state.user.role === "business") loadMyVisits("business");
       else loadMyVisits("creator");
     }, 700);
-  } catch (err) { if (msg) msg.textContent = err.message; }
+  } catch (err) { if (msg) msg.textContent = uiErr(err); }
   return false;
 }
 /* Offer detail (reference 11): gradient hero, then the rows. */
@@ -8853,7 +8865,7 @@ async function apply475Confirm(offerId) {
     loadOpenBoard();
     loadMyApplications();
     if (step) step.outerHTML = `<div class="s475-applied show"><strong>${J226("Applied.", "Postulación enviada.")}</strong> ${J226("The business picks from the applicants. We will tell you the moment they decide.", "El negocio elige entre los postulantes. Te avisaremos en cuanto decida.")}</div>`;
-  } catch (err) { if (errEl) errEl.textContent = err.message; }
+  } catch (err) { if (errEl) errEl.textContent = uiErr(err); }
   return false;
 }
 /* Visit-complete doorway (reference 07). */
@@ -8991,7 +9003,7 @@ async function submitPost226(e, bookingId) {
     state.postFlash = true;
     if (d && d.codeWarning) state.postCodeWarning = d.codeWarning;
     return openTracked226(bookingId);
-  } catch (err) { if (msg) msg.textContent = err.message; else alert(err.message); }
+  } catch (err) { if (msg) msg.textContent = uiErr(err); else alert(uiErr(err)); }
   return false;
 }
 /* Build -250: the completion's rate entry. The review used to
@@ -9575,7 +9587,7 @@ async function bizCompleteAsk226(bookingId) {
       if (msg) msg.textContent = "Asked. She says yes or no, and the download button appears here if she agrees.";
     }
     else { await api("POST", "/posts/" + b.post.id + "/license-request", {}); if (msg) msg.textContent = "Asked."; }
-  } catch (err) { if (msg) msg.textContent = err.message; }
+  } catch (err) { if (msg) msg.textContent = uiErr(err); }
   return false;
 }
 /* ${J226("Post report", "Reporte de la publicación")} (reference 20): counted, spend, big ROI hero,
@@ -9901,7 +9913,7 @@ async function renderJourney226() {
       body.innerHTML = postReport226Html(b, events);
     } else body.innerHTML = `<div class="error-box">That page is not on record anymore.</div>`;
   } catch (err) {
-    if (document.getElementById("j226-body")) body.innerHTML = `<div class="error-box">${esc(err.message)}</div><p><button class="btn ghost" type="button" onclick="return go('dashboard','${backTab}')">Back</button></p>`;
+    if (document.getElementById("j226-body")) body.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div><p><button class="btn ghost" type="button" onclick="return go('dashboard','${backTab}')">Back</button></p>`;
   }
 }
 /* Item 13: cancel and move-a-visit layer. Calm sheets, plain
@@ -9977,7 +9989,7 @@ async function confirmCancel226(bookingId, role) {
     if (state.j226booking && state.j226booking.id === bookingId) { state.j226booking.status = "cancelled"; state.j226booking.cancelledBy = role; state.j226booking.cancelledAt = new Date().toISOString(); }
     if (state.view && state.view.indexOf("j226-") === 0) renderJourney226();
     else loadMyVisits(role);
-  } catch (err) { if (msg) msg.textContent = err.message; }
+  } catch (err) { if (msg) msg.textContent = uiErr(err); }
   return false;
 }
 function openMove226(bookingId, role) {
@@ -10001,7 +10013,7 @@ async function withdrawMove226(bookingId) {
     if (state.j226booking && state.j226booking.id === bookingId) state.j226booking.rescheduleProposal = null;
     if (msg) msg.textContent = J226("Proposal withdrawn. The visit keeps its original time.", "Propuesta retirada. La visita mantiene su horario original.");
     setTimeout(() => { try { render(); } catch (e) {} }, 900);
-  } catch (err) { if (msg) msg.textContent = err.message; }
+  } catch (err) { if (msg) msg.textContent = uiErr(err); }
   return false;
 }
 async function sendMove226(bookingId, role) {
@@ -10015,7 +10027,7 @@ async function sendMove226(bookingId, role) {
     if (state.j226booking && state.j226booking.id === bookingId) state.j226booking.rescheduleProposal = { by: role, byRole: role, newVisitAt: new Date(when).toISOString(), proposedTime: new Date(when).toISOString(), status: "pending" };
     if (state.view && state.view.indexOf("j226-") === 0) renderJourney226();
     else loadMyVisits(role);
-  } catch (err) { if (msg) msg.textContent = err.message; }
+  } catch (err) { if (msg) msg.textContent = uiErr(err); }
   return false;
 }
 async function respondMove226(bookingId, accept) {
@@ -10028,7 +10040,7 @@ async function respondMove226(bookingId, accept) {
     }
     if (state.view && state.view.indexOf("j226-") === 0) renderJourney226();
     else loadMyVisits(state.user && state.user.role === "business" ? "business" : "creator");
-  } catch (err) { if (msg) msg.textContent = err.message; else alert(err.message); }
+  } catch (err) { if (msg) msg.textContent = uiErr(err); else alert(uiErr(err)); }
   return false;
 }
 /* Updates feed (item 13): known visit events get plain copy and
@@ -11279,7 +11291,13 @@ function unlistedLabel() {
 // value submitted and stored never changes.
 function marketDisplayName(name) {
   const m = state.boot && state.boot.markets ? state.boot.markets.find((x) => x.name === name) : null;
-  return (m && m.label) || name;
+  // Build -483 (audit walk A2): a record with no market field
+  // (partner, manager and pilot records carry none) used to make
+  // this return undefined, and the first caller to string-test
+  // the result — the Admin Applications city cell — died on
+  // label.indexOf and took the whole queue with it. A missing
+  // market is an empty label, never an exception.
+  return (m && m.label) || name || "";
 }
 
 // Market naming rule (Build -47, audit C15): identity and meta
@@ -11338,7 +11356,7 @@ async function pickCandidateMarket(e, market) {
     const data = await api("POST", "/me/market", { market });
     state.user = data.user;
     render();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -12430,7 +12448,7 @@ async function stSendOffers() {
   for (const c of picked) {
     const paid = camp.mc.offersMix.includes("Paid post") && c.profile && c.profile.paidRate;
     const body = paid ? { title: camp.title, kind: "paid", cashRate: c.profile.paidRate, whatComped: camp.mc.offersMix.join(", "), spots: 1, creatorId: c.userId, musicCampaign: camp.mc, freeFirstCampaign: first } : { title: camp.title, kind: "comp", dollarCap: camp.cap, whatComped: camp.mc.offersMix.join(", ") || "Just tickets to your show for them to post about.", spots: 1, creatorId: c.userId, musicCampaign: camp.mc, freeFirstCampaign: first };
-    try { await api("POST", "/offers", body); sent++; first = false; } catch (e) { if (note) note.innerHTML = `<p class="st-note">${esc(e.message || "One offer did not send.")}</p>`; }
+    try { await api("POST", "/offers", body); sent++; first = false; } catch (e) { if (note) note.innerHTML = `<p class="st-note">${esc(uiErr(e, "One offer did not send."))}</p>`; }
   }
   if (note) note.innerHTML = `<p class="st-note">${sent} offer${sent === 1 ? "" : "s"} sent. See them under Campaigns.</p>`;
   return false;
@@ -12877,7 +12895,7 @@ async function doSignin(e) {
     magpieNativeInitPush218();
   } catch (err) {
     submitBusy(form, false);
-    document.getElementById("form-error").innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    document.getElementById("form-error").innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
   return false;
 }
@@ -12897,7 +12915,7 @@ async function doSigninLink(e) {
       : "If an account exists for that email, a sign-in link is on its way. It works once and expires in 30 minutes.";
   } catch (err) {
     submitBusy(form, false);
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
   return false;
 }
@@ -12958,7 +12976,7 @@ async function doForgot(e) {
     </section>`;
   } catch (err) {
     submitBusy(form, false);
-    document.getElementById("form-error").innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    document.getElementById("form-error").innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
   return false;
 }
@@ -13061,7 +13079,7 @@ async function googleUnlink() {
     setTimeout(() => showToast("Google unlinked"), 300);
   } catch (err) {
     const note = document.getElementById("google-note");
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
   return false;
 }
@@ -13150,7 +13168,7 @@ async function adminDeleteAccountGo(userId, key) {
     if (note) note.textContent = "Deleted.";
     if (typeof loadApplications === "function") loadApplications();
     else location.reload();
-  } catch (e) { if (note) note.textContent = e.message; }
+  } catch (e) { if (note) note.textContent = uiErr(e); }
 }
 
 async function doDeleteAccount() {
@@ -13161,7 +13179,7 @@ async function doDeleteAccount() {
     state.user = null;
     document.body.innerHTML = `<div style="max-width:520px;margin:12vh auto;padding:24px;text-align:center"><h2>Your account is deleted</h2><p>Your Magpie account is off the platform, and every device is signed out. A confirmation email is on its way to the address that was on file. If this was a mistake, contact Magpie and an admin can restore your account.</p></div>`;
     return false;
-  } catch (e) { if (note) note.textContent = e.message; return false; }
+  } catch (e) { if (note) note.textContent = uiErr(e); return false; }
 }
 
 // Self-service email change (Build -347): the signed-in user
@@ -13206,7 +13224,7 @@ async function doRequestEmailChange(e) {
     setTimeout(() => showToast("Check the new inbox to confirm"), 300);
   } catch (err) {
     submitBusy(form, false);
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
   return false;
 }
@@ -13219,7 +13237,7 @@ async function doCancelEmailChange() {
     render();
     setTimeout(() => showToast("Email change cancelled"), 300);
   } catch (err) {
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
   return false;
 }
@@ -13241,7 +13259,7 @@ async function doChangePassword(e) {
     if (ok) ok.textContent = "Password changed.";
   } catch (err) {
     submitBusy(form, false);
-    if (errEl) errEl.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    if (errEl) errEl.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
   return false;
 }
@@ -13681,7 +13699,7 @@ async function sigBSetupCommit() {
     sigSetupAskPlaySignal();
   } catch (err) {
     f.step = "summary";
-    sigOpAsk(`${err.message}\n${ST("Nothing was saved. Review the setup and try again, or stop here.", "No se guardó nada. Revisa la configuración e inténtalo de nuevo, o para aquí.")}`, [
+    sigOpAsk(`${uiErr(err)}\n${ST("Nothing was saved. Review the setup and try again, or stop here.", "No se guardó nada. Revisa la configuración e inténtalo de nuevo, o para aquí.")}`, [
       { label: ST("Review the setup", "Revisar la configuración"), primary: true, run: () => sigOpPick(ST("Review the setup", "Revisar la configuración"), async () => sigBSetupSummary()) },
     ]);
   }
@@ -13706,7 +13724,7 @@ async function sigCSetupCommit() {
     sigOpPaint();
   } catch (err) {
     f.step = "review";
-    sigOpAsk(`${err.message}\n${ST("Nothing was saved. Check the details and try again, or stop here.", "No se guardó nada. Revisa los datos e inténtalo de nuevo, o para aquí.")}`, [
+    sigOpAsk(`${uiErr(err)}\n${ST("Nothing was saved. Check the details and try again, or stop here.", "No se guardó nada. Revisa los datos e inténtalo de nuevo, o para aquí.")}`, [
       { label: ST("Try again", "Intentar de nuevo"), primary: true, run: () => sigOpPick(ST("Try again", "Intentar de nuevo"), async () => sigCSetupCommit()) },
     ]);
   }
@@ -15049,7 +15067,7 @@ async function neighborStackAdd() {
     render();
     neighborAnimateCount(document.getElementById("nb-big"), oldCount, state.neighbor ? state.neighbor.neighborCount : oldCount);
     showToast(T("Counted. Your local followers just moved.", "Contado. Tus seguidores locales acaban de moverse."));
-  } catch (e) { if (msg) msg.textContent = e.message; }
+  } catch (e) { if (msg) msg.textContent = uiErr(e); }
   return false;
 }
 function neighborCardSave() {
@@ -15269,7 +15287,7 @@ async function doMgrApply380(event) {
     render();
   } catch (e) {
     const err = document.getElementById("form-error");
-    if (err) err.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+    if (err) err.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`;
   }
   return false;
 }
@@ -16912,7 +16930,7 @@ function bookPaidVisit(creatorId) {
       state.tab = "Visits & Posts";
       render();
       showBookingCard(data.booking, "Paid visit booked", data.booking.paidLane ? data.booking.paidLane.paymentNote : "");
-    } catch (err) { alert(err.message); }
+    } catch (err) { alert(uiErr(err)); }
   };
 }
 
@@ -16956,7 +16974,7 @@ async function previewPaidBooking(creatorId) {
     ${bk.paymentNote ? `<p class="small muted">${esc(bk.paymentNote)}</p>` : ""}
     ${bk.note ? `<p class="small muted">${esc(bk.note)}</p>` : ""}`;
     document.body.appendChild(el);
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // Business rates the creator after a completed visit (the post
@@ -16970,7 +16988,7 @@ async function submitCreatorReview(e, bookingId) {
   try {
     await api("POST", `/bookings/${bookingId}/review`, { stars: Number(stars), comment });
     loadMyVisits("business");
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -17012,7 +17030,7 @@ async function saveCloseoutCompCost(bookingId) {
   const body = zeroEl && zeroEl.checked ? { confirmedZero: true } : { amount: amtEl && amtEl.value !== "" ? Number(amtEl.value) : null };
   if ((!zeroEl || !zeroEl.checked) && (body.amount === null || !Number.isFinite(body.amount))) { if (note) note.textContent = "Enter the cost, or check the box if it genuinely cost you nothing."; return; }
   try { await api("POST", `/bookings/${bookingId}/comp-cost`, body); loadMyVisits("business"); }
-  catch (e) { if (note) note.textContent = e.message; }
+  catch (e) { if (note) note.textContent = uiErr(e); }
 }
 async function loadBookingEvents(bookingId) {
   const host = document.getElementById(`evlist-${bookingId}`);
@@ -17025,7 +17043,7 @@ async function loadBookingEvents(bookingId) {
     host.innerHTML = evs.map((e) => `<div class="lrow" style="margin-top:6px"><div style="flex:1"><span>${e.kind === "return" ? "Came back" : e.kind === "audience" ? "Audience code" : "First visit"} · $${fmtMoney(e.amount)}${e.voided ? ` · <strong>voided</strong>` : ""}</span><div class="small muted">${fmtDate(e.at)}${e.channel ? ` · ${e.channel === "in_store" ? "in store" : e.channel}` : ""}${(e.corrections || []).length ? ` · corrected ${e.corrections.length} time${e.corrections.length === 1 ? "" : "s"}, trail on the event` : ""}</div></div>
       ${e.correctable ? `<span><input type="number" id="ev-amt-${e.id}" min="0" step="0.01" style="width:90px" value="${e.voided ? "" : e.amount}"> <button class="btn small-btn ghost" type="button" onclick="correctEventUi('${e.id}','${bookingId}',false)">Fix</button>${e.voided ? "" : ` <button class="btn small-btn ghost" type="button" onclick="correctEventUi('${e.id}','${bookingId}',true)">Void</button>`}</span>` : `<span class="small muted">Books closed for its month</span>`}
     </div>`).join("") + `<p class="small muted" style="margin-top:6px">A mistyped total is fixable while its month's books stay open. Corrections ride the event, and your receipt recomputes from the trail.</p>`;
-  } catch (err) { host.innerHTML = `<p class="small muted">${esc(err.message)}</p>`; }
+  } catch (err) { host.innerHTML = `<p class="small muted">${esc(uiErr(err))}</p>`; }
 }
 async function correctEventUi(eventId, bookingId, voidIt) {
   try {
@@ -17033,7 +17051,7 @@ async function correctEventUi(eventId, bookingId, voidIt) {
     await api("POST", `/me/redeem-events/${eventId}/correct`, body);
     const host = document.getElementById(`evlist-${bookingId}`);
     if (host) { delete host.dataset.loaded; loadBookingEvents(bookingId); }
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // Creator reviews the business after a completed visit: +10
@@ -17045,7 +17063,7 @@ async function submitBusinessReview(e, bookingId) {
   try {
     await api("POST", `/bookings/${bookingId}/review-business`, { stars: Number(stars), text });
     loadMyVisits("creator");
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -17360,7 +17378,7 @@ async function previewAdUse(userId) {
     const data = await api("POST", "/admin/preview/ad-use", { creatorId: userId, planId: state.preview ? state.preview.planId : "growth", visitKind: "paid" });
     if (note) note.textContent = (data.adUse && data.adUse.note) || "Simulated.";
   } catch (err) {
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
 }
 
@@ -17604,9 +17622,9 @@ function ms453MaybeOverlay() {
   const el = document.createElement("div");
   el.className = "ms453-scrim";
   el.id = "ms453-overlay";
-  el.innerHTML = `<div class="ms453-modal" role="dialog" aria-modal="true" aria-label="${esc(place)} is not live yet">
+  el.innerHTML = `<div class="ms453-modal" role="dialog" aria-modal="true" aria-label="${esc(place)} opens soon">
     <div class="ms453-kick">Founding ${roleWord}</div>
-    <h2>${esc(place)} is not live yet</h2>
+    <h2>${esc(place)} opens soon</h2>
     <p>Magpie is launching city by city, and you are in early. Your spot as a founding ${roleWord} in ${esc(place)} is saved. We will tell you the moment ${esc(place)} opens. Stay tuned for updates.</p>
     <a class="ms453-human" href="mailto:${ms453Mail(u)}">Questions? Talk to a human</a>
     <button type="button" class="ms453-cta" onclick="return ms453OverlayClose()">Got it</button>
@@ -17736,7 +17754,7 @@ async function loadFoundingDashboard() {
     ob342MaybeWelcome(u.onboarding);
     renderBottomNav();
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -17837,7 +17855,7 @@ async function fbzSaveSetup() {
     state.user = data.user;
     if (note) note.textContent = "Saved.";
   } catch (err) {
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
   return false;
 }
@@ -17858,7 +17876,7 @@ async function receiptSaveBaseline() {
     state.user = data.user;
     if (note) note.textContent = "Saved. Visit days now line up against your usual " + day + ".";
     loadReceipt();
-  } catch (e) { if (note) note.textContent = e.message; }
+  } catch (e) { if (note) note.textContent = uiErr(e); }
 }
 async function receiptSaveGoogle() {
   const val = (id) => { const el = document.getElementById(id); return el && el.value !== "" ? Number(el.value) : undefined; };
@@ -17871,7 +17889,7 @@ async function receiptSaveGoogle() {
     state.user = data.user;
     if (note) note.textContent = "Saved under this month, labeled as Google's numbers.";
     loadReceipt();
-  } catch (e) { if (note) note.textContent = e.message; }
+  } catch (e) { if (note) note.textContent = uiErr(e); }
 }
 async function receiptSaveOptIn() {
   const el = document.getElementById("rc-optin");
@@ -17971,7 +17989,7 @@ async function squareSaveLocations() {
     await api("POST", "/me/square/locations", { locationIds: ids });
     if (note) note.textContent = "Saved. Counting reads the locations you picked, from here on.";
     loadReceipt();
-  } catch (e) { if (note) note.textContent = e.message; }
+  } catch (e) { if (note) note.textContent = uiErr(e); }
 }
 async function squareSyncNow() {
   const note = document.getElementById("rc-sq-note");
@@ -17980,14 +17998,14 @@ async function squareSyncNow() {
     const data = await api("POST", "/me/square/sync", {});
     if (note) note.textContent = data.ok ? "Read. Anything new is counted." : "Your register paused: reconnect above and the count carries on at the till meanwhile.";
     loadReceipt();
-  } catch (e) { if (note) note.textContent = e.message; }
+  } catch (e) { if (note) note.textContent = uiErr(e); }
 }
 async function squareDisconnect() {
   const note = document.getElementById("rc-sq-note");
   try {
     await api("POST", "/me/square/disconnect", {});
     loadReceipt();
-  } catch (e) { if (note) note.textContent = e.message; }
+  } catch (e) { if (note) note.textContent = uiErr(e); }
 }
 async function receiptSaveControls() {
   const note = document.getElementById("rc-ctl-note");
@@ -18012,7 +18030,7 @@ async function receiptSaveControls() {
     state.user = data.user;
     if (note) note.textContent = "Saved. These run under every visit from here.";
     loadReceipt();
-  } catch (e) { if (note) note.textContent = e.message; }
+  } catch (e) { if (note) note.textContent = uiErr(e); }
 }
 function receiptBookTop() {
   const top = state._receiptTop;
@@ -18040,7 +18058,7 @@ async function saveVisitCompCost(bookingId) {
     await api("POST", `/bookings/${bookingId}/comp-cost`, body);
     if (note) note.textContent = "Saved. Your score updates with it.";
     loadReceipt();
-  } catch (e) { if (note) note.textContent = e.message; }
+  } catch (e) { if (note) note.textContent = uiErr(e); }
 }
 function v2CostCaptureHtml(v) {
   const dflt = compCostDefaultClient(v.category);
@@ -18517,7 +18535,7 @@ function dealCardHtml(b, role) {
   } else if (b.kind === "coupon") {
     money = `The coupon: ${esc(couponSummaryClient(b.coupon, b.businessName))}${b.coupon && b.coupon.expiresAt ? `, expires ${esc(fmtDay(b.coupon.expiresAt))}` : ""}. That coupon is the payment for this post. No cash changes hands on a coupon deal.`;
   } else {
-    money = `The comp: ${esc(b.whatComped || "the experience")}, worth ${currencySymbolForMarket(b.market)}${fmtMoney(b.dollarCap)}. No cash changes hands on a comped visit.`;
+    money = `The comp: ${esc(b.whatComped || "the experience")}${Number.isFinite(Number(b.dollarCap)) && b.dollarCap !== null && b.dollarCap !== undefined ? `, worth ${currencySymbolForMarket(b.market)}${fmtMoney(b.dollarCap)}` : ""}. No cash changes hands on a comped visit.`;
   }
   const dc = b.dealCard || {};
   const mine = role === "business" ? dc.businessAt : dc.creatorAt;
@@ -18525,8 +18543,11 @@ function dealCardHtml(b, role) {
   const dv84 = deliverablesOfClient(b);
   // Build -250: the same plain-words facts, carried by rows
   // instead of a prose stack: one labeled line each.
-  return `<div class="wcard k370-deal" style="margin:12px 0 0">
-    <p class="k370-deal-h" style="margin:0"><strong>The deal, in plain words</strong></p>
+  // Build -483 (audit walk A8): the deal facts sit behind one
+  // "Deal details" tap on the visit card — the card leads with
+  // the visit itself, not the full terms wall.
+  return `<details class="wcard k370-deal deal-details483" style="margin:12px 0 0">
+    <summary class="k370-deal-h" style="margin:0;cursor:pointer"><strong>Deal details</strong></summary>
     <div style="margin-top:4px">
       ${b.bookingKind === "posts_only" ? `<div class="lrow k370-lrow"><span>Kind</span><strong>Posts only — no visit. The creator posts from home.</strong></div>` : b.bookingKind === "in_person" ? `<div class="lrow k370-lrow"><span>Kind</span><strong>In person — the creator comes to the business.</strong></div>` : ""}
       <div class="lrow k370-lrow"><span>Posts</span><strong>${typeof dv84.stories === "number" ? `${dv84.posts} post${dv84.posts === 1 ? "" : "s"}${dv84.stories > 0 ? ` + ${dv84.stories} stor${dv84.stories === 1 ? "y" : "ies"}` : ""}${dv84.photos > 0 ? ` + ${dv84.photos} photo${dv84.photos === 1 ? "" : "s"}` : ""}` : `${dv84.posts} post${dv84.posts === 1 ? "" : "s"}${dv84.story ? " + 1 story" : ""}`}${b.postDeadline ? `, by ${postDueText(b.postDeadline)}` : (dv84.windowHours ? `, within ${windowPhraseClient(dv84.windowHours)} of the visit` : "")}</strong></div>
@@ -18536,13 +18557,13 @@ function dealCardHtml(b, role) {
       <div class="lrow k370-lrow"><span>Counted</span><strong>${counted.charAt(0).toUpperCase() + counted.slice(1)}.</strong></div>
     </div>
     <p style="margin:8px 0 0">${mine ? `<span class="badge ok">You confirmed: looks right</span>` : `<button class="btn small-btn" type="button" onclick="dealConfirm('${b.id}')">Looks right</button>`} ${theirs ? `<span class="badge ok">${role === "business" ? "Creator" : "Business"} confirmed</span>` : `<span class="small muted">Waiting on the ${role === "business" ? "creator" : "business"}.</span>`}</p>
-  </div>`;
+  </details>`;
 }
 async function dealConfirm(bookingId) {
   try {
     await api("POST", `/bookings/${bookingId}/deal-confirm`, {});
     loadMyVisits(state.user && state.user.role === "business" ? "business" : "creator");
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 // Disclosure Done For You: the line itself, one tap to copy,
 // and a confirmation the business can see on the booking.
@@ -18566,7 +18587,7 @@ async function disclosureConfirm(bookingId) {
   try {
     await api("POST", `/bookings/${bookingId}/disclosure`, {});
     loadMyVisits("creator");
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 // Phase B (Build -111): the creator-side fix for the London #ad
 // blocker, riding the Build -89 endpoint (POST /posts/:id/ad-label).
@@ -18581,8 +18602,8 @@ async function confirmAdLabel(postId, bookingId) {
     await api("POST", `/posts/${postId}/ad-label`, { caption: ta ? ta.value : "" });
     loadMyVisits("creator");
   } catch (err) {
-    if (note) note.textContent = err.message;
-    else alert(err.message);
+    if (note) note.textContent = uiErr(err);
+    else alert(uiErr(err));
   }
   return false;
 }
@@ -18602,13 +18623,13 @@ async function swapLoad(bookingId) {
     host.innerHTML = list.length
       ? list.map((sg) => `<div class="lrow" style="margin-top:8px"><div style="flex:1"><span class="lname">${esc(handleLabel(sg.handle) || "A creator")}</span><div class="small muted">${typeof sg.localAudiencePct === "number" ? `${sg.localAudiencePct}% local audience` : "Local audience not reported"} · ${(sg.categories || []).slice(0, 2).join(", ")}</div></div><button class="btn small-btn" type="button" onclick="swapSend('${bookingId}', '${sg.creatorId}', this)">Send the swap</button></div>`).join("")
       : `<p class="small muted">No matching creator is available this week. The roster keeps growing; your founding team can also rebook from Discover.</p>`;
-  } catch (err) { host.innerHTML = `<p class="small">${esc(err.message)}</p>`; }
+  } catch (err) { host.innerHTML = `<p class="small">${esc(uiErr(err))}</p>`; }
 }
 async function swapSend(bookingId, creatorId, btn) {
   try {
     await api("POST", `/bookings/${bookingId}/swap`, { creatorId });
     if (btn) { btn.textContent = "Swap sent"; btn.disabled = true; }
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 // Rate Range: the going range near the creator, from real paid
 // bookings where enough exist, else labeled guidance from
@@ -18691,7 +18712,7 @@ async function audCreateStandalone() {
     await api("POST", "/me/audience-offers", { title: title.trim(), perk: perk.trim() });
     if (note) note.textContent = "Live. Creators in your market can take it now.";
     loadAudienceBlock();
-  } catch (err) { if (note) note.textContent = err.message; }
+  } catch (err) { if (note) note.textContent = uiErr(err); }
 }
 // Build -132 code centre actions (owner controls + creator
 // share assets + the coupon spend record on the visit card).
@@ -18708,7 +18729,7 @@ async function loadCodeAssets(bookingId) {
       ${d.qrSvg ? `<div style="margin-top:8px;max-width:180px">${d.qrSvg}</div><p class="small muted">The code as a QR — for a story or a printed card.</p>` : ""}
       <p class="small muted" style="margin:4px 0 0">Cards: use the post line on a 1080×1080 post or a 1080×1920 story — the code and the perk line are the whole card.</p>
     </div>`;
-  } catch (e) { host.innerHTML = `<p class="small">${esc(e.message)}</p>`; }
+  } catch (e) { host.innerHTML = `<p class="small">${esc(uiErr(e))}</p>`; }
 }
 async function saveCodeSettings(bookingId) {
   const note = document.getElementById("cs-note-" + bookingId);
@@ -18718,29 +18739,29 @@ async function saveCodeSettings(bookingId) {
     await api("POST", `/bookings/${bookingId}/code-settings`, { capCount: numOrNull("cs-capcount-" + bookingId), capSpend: numOrNull("cs-capspend-" + bookingId), expiresAt: exp ? new Date(exp + "T23:59:59").toISOString() : null });
     if (note) note.textContent = "Saved.";
     loadMyVisits("business");
-  } catch (e) { if (note) note.textContent = e.message; }
+  } catch (e) { if (note) note.textContent = uiErr(e); }
 }
 async function revokeCode(bookingId) {
   const note = document.getElementById("cs-note-" + bookingId);
   if (!confirm("Revoke this code? It stops counting and discounting straight away. You can replace it with a fresh code any time.")) return;
   try { await api("POST", `/bookings/${bookingId}/code-revoke`, {}); loadMyVisits("business"); }
-  catch (e) { if (note) note.textContent = e.message; }
+  catch (e) { if (note) note.textContent = uiErr(e); }
 }
 async function regenCode(bookingId) {
   const note = document.getElementById("cs-note-" + bookingId);
   try { await api("POST", `/bookings/${bookingId}/code-regenerate`, {}); if (note) note.textContent = "New code issued."; loadMyVisits("business"); }
-  catch (e) { if (note) note.textContent = e.message; }
+  catch (e) { if (note) note.textContent = uiErr(e); }
 }
 async function attachAudienceOffer(bookingId) {
   const note = document.getElementById("ao-note-" + bookingId);
   const perk = (document.getElementById("ao-perk-" + bookingId) || {}).value || "";
   try { await api("POST", `/bookings/${bookingId}/audience-offer`, { perk: perk.trim() }); loadMyVisits("business"); }
-  catch (e) { if (note) note.textContent = e.message; }
+  catch (e) { if (note) note.textContent = uiErr(e); }
 }
 async function removeAudienceOffer(bookingId) {
   const note = document.getElementById("ao-note-" + bookingId);
   try { await api("DELETE", `/bookings/${bookingId}/audience-offer`); loadMyVisits("business"); }
-  catch (e) { if (note) note.textContent = e.message; }
+  catch (e) { if (note) note.textContent = uiErr(e); }
 }
 async function recordCouponSpendUi(bookingId, code) {
   const note = document.getElementById("csp-note-" + bookingId);
@@ -18749,11 +18770,11 @@ async function recordCouponSpendUi(bookingId, code) {
     const d = await api("POST", `/bookings/${bookingId}/coupon-spend`, { code, amount });
     if (note) note.textContent = `Recorded. $${fmtMoney(d.couponSpend.remaining)} remains on the coupon.`;
     loadMyVisits(state.user && state.user.role === "creator" ? "creator" : "business");
-  } catch (e) { if (note) note.textContent = e.message; }
+  } catch (e) { if (note) note.textContent = uiErr(e); }
 }
 async function confirmRedemptionEvent(bookingId, eventId) {
   try { await api("POST", `/bookings/${bookingId}/events/${eventId}/confirm`, {}); loadVisitEvents(bookingId); loadMyVisits("business"); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
 }
 async function loadVisitEvents(bookingId) {
   const host = document.getElementById("visit-events-" + bookingId);
@@ -18762,7 +18783,7 @@ async function loadVisitEvents(bookingId) {
     const d = await api("GET", `/bookings/${bookingId}/events`);
     const evs = d.events || [];
     host.innerHTML = evs.length ? evs.map((e) => `<div class="lrow"><span>$${fmtMoney(e.amount || 0)} — ${esc(e.kind || "event")}${e.source ? ` · from ${esc(e.source)}` : e.via ? ` · ${esc(e.via)}` : ""}${e.voided ? " · voided" : ""}${e.burst ? ` · <span class="badge warn">burst pattern — check it</span>` : ""}${e.discountApplied === false ? " · counted, no discount (window ended)" : ""}</span><span>${e.pendingConfirm ? `<button class="btn small-btn" type="button" onclick="confirmRedemptionEvent('${bookingId}', '${e.id}')">Confirm $${fmtMoney(e.amount || 0)}</button> <span class="small muted">above the usual ticket — not counted yet</span>` : `<span class="small muted">${esc(fmtDate(e.at))}</span>`}</span></div>`).join("") : `<p class="small muted">No register events on this visit yet. Events logged at the counter are the record.</p>`;
-  } catch (e) { host.innerHTML = `<p class="small">${esc(e.message)}</p>`; }
+  } catch (e) { host.innerHTML = `<p class="small">${esc(uiErr(e))}</p>`; }
 }
 
 async function audCreateForBooking(bookingId) {
@@ -18772,13 +18793,13 @@ async function audCreateForBooking(bookingId) {
   try {
     const data = await api("POST", "/me/audience-offers", { title: title.trim(), perk: perk.trim(), bookingId });
     if (note) note.innerHTML = data.code ? `Live. The creator's unique code is <strong>${esc(data.code.code)}</strong>; it rides their visit card and their Offers, ready to post.` : "Live.";
-  } catch (err) { if (note) note.textContent = err.message; }
+  } catch (err) { if (note) note.textContent = uiErr(err); }
 }
 async function audTake(offerId) {
   try {
     await api("POST", `/me/audience-offers/${offerId}/take`, {});
     loadAudienceBlock();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 async function audRedeem(prefix, bookingId) {
   const code = ((document.getElementById(prefix + "code-" + bookingId) || document.getElementById(prefix + "code") || {}).value || "").trim();
@@ -18791,7 +18812,7 @@ async function audRedeem(prefix, bookingId) {
   try {
     const data = await api("POST", "/me/audience-codes/redeem", { code, amount, channel: chanEl ? chanEl.value : "in_store" });
     if (note) note.textContent = `Counted: $${fmtMoney(data.redemptionEvent.amount)} on the ${data.redemptionEvent.channel === "in_store" ? "in store" : data.redemptionEvent.channel} channel. It feeds your receipt as a counted event.`;
-  } catch (err) { if (note) note.textContent = err.message; }
+  } catch (err) { if (note) note.textContent = uiErr(err); }
 }
 function audCopyLine(codeId) {
   const cd = (state._audCodes || []).find((c) => c.id === codeId);
@@ -18895,7 +18916,7 @@ async function loadBench() {
     state.bench = data;
     benchRender();
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 // The Bench carries its own visibility switch (Build -43, Jeff:
@@ -18992,7 +19013,7 @@ async function poSearch(ctx) {
     plusOneFound[ctx] = data.creator;
     const c = data.creator;
     res.innerHTML = `<div class="lrow" style="margin-top:8px"><div style="flex:1"><span class="lname">${esc(c.name)}</span>${handleLabel(c.handle) ? ` <span class="muted">${esc(handleLabel(c.handle))}</span>` : ""}<div class="small muted">${c.localAudiencePct}% local${c.categories && c.categories.length ? ` &middot; ${esc(c.categories.slice(0, 2).join(", "))}` : ""}</div></div><button type="button" class="btn small-btn" onclick="poPick('${ctx}','${c.userId}')">Bring them</button></div>`;
-  } catch (e) { res.innerHTML = `<p class="small muted">${esc(e.message)}</p>`; }
+  } catch (e) { res.innerHTML = `<p class="small muted">${esc(uiErr(e))}</p>`; }
 }
 async function poPick(ctx, creatorId) {
   if (ctx.indexOf("offer-") === 0) {
@@ -19007,7 +19028,7 @@ async function poPick(ctx, creatorId) {
   try {
     if (ctx.indexOf("app-") === 0) { await api("POST", `/applications/${ctx.slice(4)}/plus-one`, { plusOneCreatorId: creatorId }); loadMyApplications(); }
     else if (ctx.indexOf("booking-") === 0) { await api("POST", `/bookings/${ctx.slice(8)}/plus-one`, { plusOneCreatorId: creatorId }); loadMyVisits("creator"); }
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
 }
 function poClear(ctx) { delete plusOneSel[ctx]; poRenderPicker(ctx); }
 function poSelectedFor(offerId) {
@@ -19015,26 +19036,26 @@ function poSelectedFor(offerId) {
   return sel && sel.creatorId ? { plusOneCreatorId: sel.creatorId } : {};
 }
 async function poRemoveApp(appId) {
-  try { await api("POST", `/applications/${appId}/plus-one-remove`, {}); loadMyApplications(); } catch (e) { alert(e.message); }
+  try { await api("POST", `/applications/${appId}/plus-one-remove`, {}); loadMyApplications(); } catch (e) { alert(uiErr(e)); }
 }
 async function poRemoveBooking(bookingId) {
   if (!confirm("Remove the +1 from this visit? Their spot closes; your visit is unchanged.")) return;
-  try { await api("POST", `/bookings/${bookingId}/plus-one/remove`, {}); loadMyVisits("creator"); } catch (e) { alert(e.message); }
+  try { await api("POST", `/bookings/${bookingId}/plus-one/remove`, {}); loadMyVisits("creator"); } catch (e) { alert(uiErr(e)); }
 }
 async function poLeaveBooking(bookingId) {
   if (!confirm("Leave the +1 spot on this visit? The booked visit itself is unchanged.")) return;
-  try { await api("POST", `/bookings/${bookingId}/plus-one/remove`, {}); loadMyVisits("creator"); } catch (e) { alert(e.message); }
+  try { await api("POST", `/bookings/${bookingId}/plus-one/remove`, {}); loadMyVisits("creator"); } catch (e) { alert(uiErr(e)); }
 }
 async function poDeclineBooking(bookingId) {
   if (!confirm("Decline the +1 on this visit? The visit itself stands, for the booked creator on their own.")) return;
-  try { await api("POST", `/bookings/${bookingId}/plus-one/decline`, {}); loadMyVisits("business"); } catch (e) { alert(e.message); }
+  try { await api("POST", `/bookings/${bookingId}/plus-one/decline`, {}); loadMyVisits("business"); } catch (e) { alert(uiErr(e)); }
 }
 async function declinePairApplicant(offerId, applicationId) {
   if (!confirm("Decline the +1 only? The creator's application stays in your stack, on its own.")) return;
   try {
     await api("POST", `/offers/${offerId}/decline-pair`, { applicationId });
     viewApplicants(offerId);
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 // The collab block on a visit card (both roles): the +1's own
 // framing, the pair framing, or the Bring a +1 control.
@@ -19358,7 +19379,7 @@ async function loadFoundingStatus() {
       loadProofCard();
     }
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -19550,7 +19571,7 @@ function homeActiveVisitHtml(b) {
       ${lane ? `<span class="badge tier">Paid visit</span>` : b.kind === "coupon" ? `<span class="badge info">Coupon visit</span>` : `<span class="badge info">Comp visit</span>`}
     </div>
     <h3 class="home-h">${esc(b.title)} at ${esc(b.businessName)}</h3>
-    <p class="small muted" style="margin:0">${b.kind === "coupon" ? `Coupon: ${esc(couponSummaryClient(b.coupon, b.businessName))}` : `Comp: ${esc(b.whatComped)} (cap $${fmtMoney(b.dollarCap)})`}${lane ? ` &middot; Your rate $${fmtPrice(lane.rate)}: you receive $${fmtMoney(lane.creatorNet)}` : ""}</p>
+    <p class="small muted" style="margin:0">${b.kind === "coupon" ? `Coupon: ${esc(couponSummaryClient(b.coupon, b.businessName))}` : `Comp: ${esc(b.whatComped)}${(b.dollarCap !== null && b.dollarCap !== undefined && Number.isFinite(Number(b.dollarCap))) ? ` (cap $${fmtMoney(b.dollarCap)})` : ""}`}${lane ? ` &middot; Your rate $${fmtPrice(lane.rate)}: you receive $${fmtMoney(lane.creatorNet)}` : ""}</p>
     ${homeTrackerHtml(b)}
     ${clockBlock}
     ${codeBlock}
@@ -19581,7 +19602,7 @@ function geoFixForCheckin333() {
 
 async function homeCheckIn(bookingId) {
   try { const geo = await geoFixForCheckin333(); await api("POST", `/bookings/${bookingId}/checkin`, geo ? { geo } : {}); loadCreatorHome(); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
 }
 
 // ---------- visit rules: one attestation at first acceptance ----------
@@ -19683,7 +19704,7 @@ function homeOpportunitiesHtml(offers, u, bookings, applications) {
       ${briefBlockHtml(o)}
       <p class="small muted">${o.windowMode === "thisweek" ? "Visit this week — ends Sunday" : "Within 7 days of accepting"} &middot; ${left} of ${o.spots} spot${o.spots === 1 ? "" : "s"} left.${o.visitWindow ? ` Note from the business: ${esc(o.visitWindow)}` : ""}</p>
       <div class="slot-foot">
-        <div><div class="slot-price">${o.kind === "coupon" ? esc(couponFaceLabelClient(o.coupon)) : `$${fmtPrice(o.kind === "paid" ? o.cashRate : o.dollarCap)}`}</div><div class="slot-note">${o.kind === "paid" ? "Rate" : o.kind === "coupon" ? "Coupon value" : "Comp value"}</div></div>
+        <div><div class="slot-price">${o.kind === "coupon" ? esc(couponFaceLabelClient(o.coupon)) : o.kind === "comp" && !(o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap))) ? "On us" : `$${fmtPrice(o.kind === "paid" ? o.cashRate : o.dollarCap)}`}</div><div class="slot-note">${o.kind === "paid" ? "Rate" : o.kind === "coupon" ? "Coupon value" : "Comp value"}</div></div>
         <div class="slot-actions">
           ${actions}
         </div>
@@ -20126,7 +20147,7 @@ async function ytSyncNow() {
     }
     rerenderProfileTab();
   } catch (err) {
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
   return false;
 }
@@ -20139,7 +20160,7 @@ async function ytDisconnect() {
     rerenderProfileTab();
   } catch (err) {
     const note = document.getElementById("yt-note");
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
   return false;
 }
@@ -20175,7 +20196,7 @@ async function igSyncNow() {
     else if (data.status === "verified") state.igNotice = "verified";
     rerenderProfileTab();
   } catch (err) {
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
   return false;
 }
@@ -20188,7 +20209,7 @@ async function igDisconnect() {
     rerenderProfileTab();
   } catch (err) {
     const note = document.getElementById("ig-note");
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
   return false;
 }
@@ -20211,7 +20232,7 @@ async function ttSyncNow() {
     if (data.ok === false) state.ttNotice = "syncerror";
     rerenderProfileTab();
   } catch (err) {
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
   return false;
 }
@@ -20224,7 +20245,7 @@ async function ttDisconnect() {
     rerenderProfileTab();
   } catch (err) {
     const note = document.getElementById("tt-note");
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
   return false;
 }
@@ -21213,7 +21234,7 @@ async function loadCreatorHome() {
     ob342MaybeWelcome(u.onboarding);
     renderBottomNav();
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 // "All" chip atop the profile form's checkbox rows (Jeff,
@@ -21690,6 +21711,7 @@ function creatorProfileHtml(u) {
         <div class="s475-totalband"><span class="n">${fmtNum(totalAudienceOf(c))}</span><span class="l">total audience, all accounts</span></div>
         <p class="s475-help" style="margin-top:12px">${c.localAudiencePct !== null && c.localAudiencePct !== undefined ? `<strong>Local reach in ${esc(marketDisplayName(u.market) || u.market || "your market")}: ${c.localAudiencePct}%</strong> &asymp; ${fmtNum(Math.round(totalAudienceOf(c) * Number(c.localAudiencePct || 0) / 100))} followers` : `<strong>No local reach set yet</strong> — it is the number businesses rank you by.`}</p>
         <div class="s475-field" style="margin-top:14px"><label class="s475-flabel">Main platform</label>${platformChipsHtml("p-platform", c.primaryPlatform || "instagram", "syncPPlatform")}<p class="small muted" id="p-proof-note" style="display:${(c.primaryPlatform || "instagram") !== "instagram" ? "" : "none"}">${PROOF_DISCLOSURE}</p></div>
+        <details class="s475-more"><summary>More handles &amp; links</summary>
         <div class="s475-cols2">
           <div class="s475-field"><label class="s475-flabel" for="p-tiktok">TikTok handle</label><input type="text" id="p-tiktok" value="${esc(c.tiktokHandle || "")}" placeholder="Optional"></div>
           <div class="s475-field"><label class="s475-flabel" for="p-youtube">YouTube channel</label><input type="text" id="p-youtube" value="${esc(c.youtubeChannel || "")}" placeholder="Optional"></div>
@@ -21698,6 +21720,7 @@ function creatorProfileHtml(u) {
         </div>
         <div class="s475-field"><label class="s475-flabel" for="p-linkedin">LinkedIn profile URL</label><input type="text" id="p-linkedin" value="${esc(c.linkedinUrl || "")}" placeholder="Optional"></div>
         <div id="p-extra-links">${extraLinkRowsHtml(c)}</div>
+        </details>
         <button type="button" class="btn primary" style="margin-top:14px" onclick="return go('dashboard','SocialAccounts')">Open My Social Accounts</button>
       </section>
       <section class="s475-card" id="s475-create">
@@ -21708,13 +21731,14 @@ function creatorProfileHtml(u) {
         <div class="s475-field"><label class="s475-flabel">Comps you'd accept</label><div class="checkrow">${comps}</div></div>
         <div class="s475-field" id="p-paid-wrap" style="display:${c.tierBand === "Headliners" ? "" : "none"}"><label class="tgl-row"><input type="checkbox" class="sw" id="p-paid" ${c.openToPaidCampaigns ? "checked" : ""}><span><strong>Paid cash campaigns</strong> (Headliners tier)</span></label></div>
         <div class="s475-field"><label class="s475-flabel">Max visits per week</label>${dragBarHtml("p-maxvisits", 1, 7, `value="${c.maxVisitsPerWeek || 3}"`)}</div>
-        <h3 style="font-size:16px;margin:18px 0 4px">How businesses can book you</h3>
+        <details class="s475-more"><summary>How businesses can book you</summary>
         <p class="s475-sub">These save the moment you flip them.</p>
         ${spanishPanelHtml(c)}
         ${musicPanelHtml(c)}
         ${laneControlsHtml(c)}
         ${proximityPanelHtml(c)}
         ${bookMePanelHtml(c)}
+        </details>
       </section>
       <section class="s475-card" id="s475-market">
         <p class="s475-kicker">Step 4</p>
@@ -21734,8 +21758,8 @@ function creatorProfileHtml(u) {
           <p class="s475-help" style="margin:0 0 6px;font-size:13.5px;color:var(--s475-ink2)">${c.localAudiencePct !== null && c.localAudiencePct !== undefined ? `<strong>${c.localAudiencePct}% &asymp; ${fmtNum(Math.round(totalAudienceOf(c) * Number(c.localAudiencePct || 0) / 100))} of your ${fmtNum(totalAudienceOf(c))} followers</strong> &middot; set on My Social Accounts.` : `Not set yet — set it on My Social Accounts.`}</p>
           <div class="s475-infopanel" id="s475-homepct-info"><strong>How do I get this number?</strong><br>${esc(LOCAL_PCT_HELP)} An estimate is fine — it is labeled self-reported, and connecting your accounts makes it measured.</div>
         </div>
-        <div style="border-top:1px solid var(--s475-hair);margin-top:18px;padding-top:16px">
-          <h3 style="font-size:16.5px;margin:0 0 4px">Markets where your audience lives <span style="color:var(--s475-cyan)">(posts only)</span></h3>
+        <details class="s475-more" style="border-top:1px solid var(--s475-hair);margin-top:18px;padding-top:6px"><summary>Markets where your audience lives (posts only)</summary>
+          <div style="padding-top:10px">
           <p class="s475-sub" style="margin-bottom:12px">Businesses here book you for <strong>posts only</strong> — you never show up in person.</p>
           ${(() => { const av = c.audienceVerification || null; const per = (av && av.perMarket) || {}; const have = new Set((c.audienceMarkets || []).map((e) => e && e.market)); const sug = Object.entries(per).filter(([m, p]) => m !== u.market && !have.has(m) && typeof p === "number" && p > 0).sort((a, b) => b[1] - a[1]); if (!sug.length) return ""; return `<p class="small" style="margin:4px 0">From your connected ${av.source === "facebook" ? "Facebook" : "Instagram"}: <strong>${sug.map(([m, p]) => `${esc(m)} ${p}%`).join(" &middot; ")}</strong> <button type="button" class="btn small-btn ghost" onclick="return amAddSuggested461()">Add these cities</button></p>`; })()}
           <div class="ac463-added" id="p-am-added463" role="status"></div>
@@ -21743,7 +21767,8 @@ function creatorProfileHtml(u) {
           <div id="p-am-rows" class="ac463-rows">${(() => { const rows = (c.audienceMarkets || []).filter((e) => e && (e.market || e.pct !== undefined && e.pct !== null)); return (rows.length ? rows : [{}]).slice(0, 5).map((e) => amRowHtml(e.market || "", e.pct === undefined || e.pct === null ? "" : String(e.pct), e.market ? e.active !== false : false)).join(""); })()}</div>
           <div style="margin-top:10px"><label class="tgl-row"><input type="checkbox" class="sw" id="p-am-homeonly" ${c.audienceHomeOnlyAt ? "checked" : ""}><span><strong>Only book me in my home city</strong> — turn off every added city.</span></label></div>
           <p class="s475-help" id="s475-am-total"></p>
-        </div>
+          </div>
+        </details>
         <div class="s475-cols2" style="margin-top:14px">
           <div class="s475-field"><label class="s475-flabel" for="p-avgviews">Typical post views</label><input type="number" id="p-avgviews" min="0" value="${c.avgViews || 0}"></div>
           <div class="s475-field"><label class="s475-flabel" for="p-topcities">Top audience cities</label><input type="text" id="p-topcities" value="${esc((c.topAudienceCities || []).join(", "))}" placeholder="Up to 5, comma separated"></div>
@@ -21754,6 +21779,7 @@ function creatorProfileHtml(u) {
         <p class="s475-kicker">Step 5 &middot; Optional</p>
         <h2 class="s475-h">About you</h2>
         <p class="s475-sub">All optional. Helps businesses find you.</p>
+        <details class="s475-more"><summary>Add details</summary>
         <div class="s475-field"><label class="s475-flabel">That's me</label>
           <div class="s475-tiles">
             ${[["student", "College student"], ["musician", "Musician"], ["spanish", "I create in Spanish"], ["photographer", "Photographer / videographer"], ["parent", "Parent"], ["military", "Military or veteran"], ["bizowner", "Small business owner"], ["pet", "Pet owner"]].map(([k, label]) => { const on = k === "student" ? ((c.universityStatus || u.universityStatus) === "current_student" || (c.identityFlags || []).includes(k)) : k === "musician" ? (!!c.musician || (c.identityFlags || []).includes(k)) : k === "spanish" ? (!!c.spanishContent || (c.identityFlags || []).includes(k)) : (c.identityFlags || []).includes(k); return `<label class="s475-tile"><input type="checkbox" class="s475-idtile" value="${k}" ${on ? "checked" : ""} onchange="return s475IdTile(this)"> ${label}</label>`; }).join("")}
@@ -21765,12 +21791,15 @@ function creatorProfileHtml(u) {
           <p class="s475-help">Students get a campus badge businesses can filter by.</p>
         </div>
         <div class="s475-field"><label class="s475-flabel">Languages you create in</label>${langPick362Html("p", c.languages || [])}</div>
+        </details>
       </section>
       <section class="s475-card" id="s475-showcase">
         <p class="s475-kicker">Step 6</p>
         <h2 class="s475-h">Showcase your top posts</h2>
         <p class="s475-sub">Up to 3 posts businesses can watch. They save with the profile.</p>
+        <details class="s475-more"><summary>Add your top posts</summary>
         ${[0, 1, 2].map((i) => { const picks = showcasePicks226(u); return `<div class="s475-field"><input type="url" id="j226-show-${i}" placeholder="Paste an Instagram, TikTok or YouTube link" value="${esc(picks[i] ? picks[i].url : "")}"></div>`; }).join("")}
+        </details>
       </section>
       <div class="s475-savebar"><span class="msg" id="save-ok-msg">One page, one save. Everything above saves together.</span><span id="save-warn"></span><button class="btn primary" type="submit">Save profile</button><span id="save-ok" class="saved"></span><span id="profile-complete-share"></span></div>
     </form>
@@ -21886,7 +21915,7 @@ function socialAccounts475Html(u) {
     <p style="color:var(--s475-ink2);font-size:15px;margin:0 0 18px">Connect accounts and Magpie keeps your <strong>real numbers</strong> current.</p>
     <div class="s475-err" id="sa-err"></div>
     ${connectedAccountsHtml(u)}
-    ${audienceDataSection431()}
+    <details class="fold483"><summary>How Magpie reads your audience</summary>${audienceDataSection431()}</details>
     <form onsubmit="return saSave475(event)">
       <section class="s475-card">
         <p class="s475-kicker">Your accounts</p>
@@ -21913,6 +21942,7 @@ function socialAccounts475Html(u) {
           <p style="margin:8px 0 0">${(c.localAudienceSource === "instagram" || c.localAudienceSource === "facebook") ? `<span class="s475-syncbadge">Measured from ${c.localAudienceSource === "facebook" ? "Facebook" : "Instagram"}</span>` : `<span class="s475-selfbadge">Self-reported</span>`}</p>
           <div class="s475-infopanel" id="sa-localpct-info"><strong>How do I get this number?</strong><br>${esc(LOCAL_PCT_HELP)} An estimate is fine — it is labeled self-reported, nobody is punished for guessing, and you can change it any time. Connecting your accounts makes it precise: Magpie replaces your estimate with the platform's measured city data.</div>
         </div>
+        <details class="s475-more"><summary>Your local % by platform &amp; your markets</summary>
         <div class="s475-field"><label class="s475-flabel">Your local % by platform</label><div id="p-lp-rows">${lpRowsHtml(c)}</div></div>
         <div style="border-top:1px solid var(--s475-hair);margin-top:18px;padding-top:16px">
           <h3 style="font-size:16.5px;margin:0 0 10px">Your markets</h3>
@@ -21921,6 +21951,7 @@ function socialAccounts475Html(u) {
           <button type="button" class="btn ghost small" onclick="return go('dashboard','Profile')">Edit these in Your market</button>
           <p class="s475-help">Placed so far: <strong>${placed}%</strong> of your audience. The rest is spread everywhere else.</p>
         </div>
+        </details>
       </section>
       <div class="s475-savebar"><span class="msg" id="sa-ok-msg">Your accounts and numbers save together.</span><button class="btn primary" type="submit">Save accounts</button><span id="sa-ok" class="saved"></span></div>
     </form>
@@ -21966,7 +21997,7 @@ async function saSave475(e) {
     for (const a of (data.localRateAwards || [])) showToast(`+${a.points} Momentum — local % added for ${a.label}.`);
   } catch (err) {
     submitBusy(form, false);
-    if (errBox) { errBox.innerHTML = esc(err.message); errBox.classList.add("show"); errBox.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    if (errBox) { errBox.innerHTML = esc(uiErr(err)); errBox.classList.add("show"); errBox.scrollIntoView({ behavior: "smooth", block: "center" }); }
   }
   return false;
 }
@@ -22240,7 +22271,7 @@ async function doUpdateCreator(e) {
     submitBusy(form, false);
     const errEl = document.getElementById("form-error");
     if (errEl) {
-      errEl.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+      errEl.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
       // The error renders at the top of a ~40-field form while the
       // user is looking at the Save button at the bottom: bring it
       // to them and focus it, so a failed save never looks like
@@ -22282,7 +22313,7 @@ async function saveProfileMarket() {
     // to the dashboard so the markets row turns green.
     gs448MaybeReturn();
   } catch (e) {
-    if (note) note.innerHTML = `<span style="color:#B3261E">${esc(e.message)}</span>`;
+    if (note) note.innerHTML = `<span style="color:#B3261E">${esc(uiErr(e))}</span>`;
   }
   return false;
 }
@@ -22400,7 +22431,7 @@ async function loadCreatorOffers() {
 function dealAmountLine(terms, role) {
   if (!terms) return "";
   if (terms.kind === "paid") return role === "creator" ? `$${fmtPrice(terms.cashRate)} — you keep $${fmtMoney(Math.round(terms.cashRate * 0.97 * 100) / 100)}` : `$${fmtPrice(terms.cashRate)} — the creator keeps 97%`;
-  if (terms.kind === "comp") return `Comp worth $${fmtPrice(terms.dollarCap)}${terms.whatComped ? ` — ${esc(terms.whatComped)}` : ""}`;
+  if (terms.kind === "comp") return (terms.dollarCap !== null && terms.dollarCap !== undefined && Number.isFinite(Number(terms.dollarCap))) ? `Comp worth $${fmtPrice(terms.dollarCap)}${terms.whatComped ? ` — ${esc(terms.whatComped)}` : ""}` : `Comp${terms.whatComped ? ` — ${esc(terms.whatComped)}` : ""}`;
   if (terms.kind === "coupon") return `A coupon worth $${fmtPrice(couponFaceOfTerms(terms))} in spendable value`;
   if (terms.kind === "mix") return `A coupon worth $${fmtPrice(couponFaceOfTerms(terms))} plus $${fmtPrice(terms.cashTopUp || 0)} cash on top`;
   return "";
@@ -22547,12 +22578,12 @@ async function dealRespond(dealId, action) {
     const d = await api("POST", `/deals/${dealId}/respond`, body);
     if (note) note.textContent = action === "accept" ? "Booked. The visit is in your visits." : action === "counter" ? "Counter sent." : "Declined.";
     refreshDeals();
-  } catch (e) { if (note) note.textContent = e.message; else alert(e.message); }
+  } catch (e) { if (note) note.textContent = uiErr(e); else alert(uiErr(e)); }
 }
 async function dealWithdraw(dealId) {
   const note = document.getElementById(`deal-note-${dealId}`);
   try { await api("POST", `/deals/${dealId}/withdraw`, {}); refreshDeals(); }
-  catch (e) { if (note) note.textContent = e.message; }
+  catch (e) { if (note) note.textContent = uiErr(e); }
 }
 async function dealRebook(dealId) {
   const note = document.getElementById(`deal-note-${dealId}`);
@@ -22560,7 +22591,7 @@ async function dealRebook(dealId) {
     await api("POST", "/deals", { rebookOfDealId: dealId });
     if (note) note.textContent = "Sent again at the same terms.";
     refreshDeals();
-  } catch (e) { if (note) note.textContent = e.message; }
+  } catch (e) { if (note) note.textContent = uiErr(e); }
 }
 function dealToggleCounter(dealId) {
   const box = document.getElementById(`deal-counter-${dealId}`);
@@ -22580,7 +22611,7 @@ async function loadDealsInto(hostId, role) {
     host.innerHTML = `<details class="deal-details" style="margin:0 0 10px"><summary class="small muted">What is a deal?</summary><p class="small muted" style="margin:6px 0 0">A deal is a one-to-one offer between one business and one creator: the price, the post and the dates agreed between them, separate from campaigns and open offers.</p></details>` + (deals.length
       ? deals.map((x) => dealProposalCardHtml(x, role)).join("")
       : `<div class="empty-card"><div class="ec-t">No deals yet</div><div class="ec-s">${role === "creator" ? "When a business sends you structured terms instead of a plain invite, the deal lands here: accept it, counter it once, or decline with a reason. No messages, no haggling." : "Send a deal from a creator's profile with Make an offer: structured terms they can accept, counter once, or decline. Accepted deals book the visit at exactly those terms."}</div></div>`);
-  } catch (e) { host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+  } catch (e) { host.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
 }
 
 // Make an offer: the one-screen deal sheet on a creator's
@@ -22668,7 +22699,7 @@ async function sendDeal(creatorId) {
     // segment the sender lands on next.
     state.offersSeg = "deals";
     if (note) note.textContent = d.deal && d.deal.status === "accepted" ? "Their standing terms accepted it on the spot — the visit is booked." : d.deal && d.deal.status === "declined" ? "Their standing terms closed this one automatically: the numbers did not fit their floor." : "Deal sent. It sits in your Deals until they answer or it expires.";
-  } catch (e) { if (note) note.textContent = e.message; }
+  } catch (e) { if (note) note.textContent = uiErr(e); }
 }
 
 // The creator's Lineup card (Build -154): when a direct invite
@@ -22735,7 +22766,7 @@ async function loadDirectOffers() {
           </div>
         </div>
         ${o.lineup ? lineupCreatorBlockHtml(o) : ""}
-        <div class="slot-value k370-value"><span class="sv-num">${o.kind === "coupon" ? esc(couponFaceLabelClient(o.coupon)) : `$${fmtPrice(o.kind === "paid" ? o.cashRate : o.dollarCap)}`}</span><span class="sv-lbl">${o.kind === "paid" ? "Your rate · you keep 97%" : o.kind === "coupon" ? "Coupon value" : "Comp value"}</span></div>
+        <div class="slot-value k370-value"><span class="sv-num">${o.kind === "coupon" ? esc(couponFaceLabelClient(o.coupon)) : o.kind === "comp" && !(o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap))) ? "On us" : `$${fmtPrice(o.kind === "paid" ? o.cashRate : o.dollarCap)}`}</span><span class="sv-lbl">${o.kind === "paid" ? "Your rate · you keep 97%" : o.kind === "coupon" ? "Coupon value" : "Comp value"}</span></div>
         <div class="slot-deal">
         ${dealRowsHtml(o)}
         ${o.kind === "paid" && o.paidBrief ? `<p class="small"><strong>Key points:</strong> ${esc(o.paidBrief)}</p>` : ""}
@@ -22763,7 +22794,7 @@ async function loadDirectOffers() {
         </div>
       </div>`; }).join("") + `</div>`;
   } catch (err) {
-    direct.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    direct.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 // ---------- open offers board + my applications (offer flow v2) ----------
@@ -22880,7 +22911,7 @@ async function loadOpenBoard() {
     <div id="open-list"></div>`;
     renderOpenBoard();
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -22903,7 +22934,7 @@ function offerFeedCardHtml(o, opts) {
             <div class="slot-meta"><span>Redeem ${fmtDay(o.windowStartAt)} to ${fmtDay(o.windowEndAt)}</span><span>${spotsLeft} spot${spotsLeft === 1 ? "" : "s"} left</span>${o.businessNeighborhood ? `<span>${esc(o.businessNeighborhood)}</span>` : ""}</div>
           </div>
         </div>
-        <div class="slot-value"><span class="sv-num">${o.kind === "coupon" ? esc(couponFaceLabelClient(o.coupon)) : `$${fmtPrice(o.kind === "paid" ? o.cashRate : o.dollarCap)}`}</span><span class="sv-lbl">${o.kind === "paid" ? "Your rate · you keep 97%" : o.kind === "coupon" ? "Coupon value" : "Comp value"}</span></div>
+        <div class="slot-value"><span class="sv-num">${o.kind === "coupon" ? esc(couponFaceLabelClient(o.coupon)) : o.kind === "comp" && !(o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap))) ? "On us" : `$${fmtPrice(o.kind === "paid" ? o.cashRate : o.dollarCap)}`}</span><span class="sv-lbl">${o.kind === "paid" ? "Your rate · you keep 97%" : o.kind === "coupon" ? "Coupon value" : "Comp value"}</span></div>
         <div class="slot-deal">
         ${dealRowsHtml(o)}
         ${o.kind === "paid" && o.paidBrief ? `<p class="small"><strong>Key points:</strong> ${esc(o.paidBrief)}</p>` : ""}
@@ -23233,7 +23264,7 @@ async function loadPvOffers() {
     renderPvBoardShell();
   } catch (err) {
     const el = document.getElementById("pv-open-board");
-    if (el) el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    if (el) el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 function renderPvBoardShell() {
@@ -23336,7 +23367,7 @@ async function loadMyApplications() {
           <div class="slot-body">
             <div class="slot-badges"><span class="badge tier">${esc(a.offer.businessName)}</span>${badge(a)}</div>
             <div class="slot-name">${esc(a.offer.title)}</div>
-            <div class="slot-meta"><span>${esc(a.offer.businessName)}</span><span>${a.offer.kind === "paid" ? `Cash $${fmtPrice(a.offer.cashRate)}` : a.offer.kind === "coupon" ? `Coupon: ${esc(a.offer.whatComped)}` : `Comp: ${esc(a.offer.whatComped)} (value $${fmtMoney(a.offer.dollarCap)})`}</span><span>applied ${fmtDate(a.appliedAt)}</span>${a.offer.windowStartAt ? `<span>redeem ${fmtDate(a.offer.windowStartAt)} to ${fmtDate(a.offer.windowEndAt)}</span>` : ""}</div>
+            <div class="slot-meta"><span>${esc(a.offer.businessName)}</span><span>${a.offer.kind === "paid" ? `Cash $${fmtPrice(a.offer.cashRate)}` : a.offer.kind === "coupon" ? `Coupon: ${esc(a.offer.whatComped)}` : `Comp: ${esc(a.offer.whatComped)}${(a.offer.dollarCap !== null && a.offer.dollarCap !== undefined && Number.isFinite(Number(a.offer.dollarCap))) ? ` (value $${fmtMoney(a.offer.dollarCap)})` : ""}`}</span><span>applied ${fmtDate(a.appliedAt)}</span>${a.offer.windowStartAt ? `<span>redeem ${fmtDate(a.offer.windowStartAt)} to ${fmtDate(a.offer.windowEndAt)}</span>` : ""}</div>
           </div>
         </div>
         ${(a.status === "released" || a.status === "expired") && a.releaseReason ? `<p class="small">${esc(RELEASE_TEXT[a.releaseReason] || "This application ended.")}</p>` : ""}
@@ -23346,7 +23377,7 @@ async function loadMyApplications() {
           ? `<div class="showcase-block"><h4>Bringing a +1: ${esc(a.plusOne.name)} <span class="muted">@${esc(a.plusOne.handle)}</span></h4><p class="small" style="margin:0">${a.plusOne.localAudiencePct}% local. If the business picks you, both of you are booked on the visit and you each post your own post and story.${a.offer.kind === "paid" ? " On a paid application your +1 is a guest (comped presence) unless the business books them at their own rate too." : ""} The business can also take your application on its own, without the +1.</p><p style="margin:10px 0 0"><button type="button" class="btn small-btn ghost" onclick="poRemoveApp('${a.id}')">Remove +1</button></p></div>`
           : poToggleHtml("app-" + a.id, a.offer.kind)) : ""}
         <div class="slot-foot">
-          <div><div class="slot-price">$${fmtPrice(a.offer.kind === "paid" ? a.offer.cashRate : a.offer.dollarCap)}</div><div class="slot-note">${a.offer.kind === "paid" ? "Rate" : "Comp value"}</div></div>
+          <div><div class="slot-price">${a.offer.kind === "comp" && !(a.offer.dollarCap !== null && a.offer.dollarCap !== undefined && Number.isFinite(Number(a.offer.dollarCap))) ? "On us" : `$${fmtPrice(a.offer.kind === "paid" ? a.offer.cashRate : a.offer.dollarCap)}`}</div><div class="slot-note">${a.offer.kind === "paid" ? "Rate" : "Comp value"}</div></div>
           <div class="slot-actions">
             ${a.status === "backfill_offered" ? `<button class="btn book" onclick="acceptBackfill('${a.id}')">Take the spot</button><button class="btn small-btn ghost" onclick="declineBackfill('${a.id}')">Pass</button>` : ""}
             ${a.status === "selected" ? `<button class="btn small-btn ghost" onclick="giveBackSpot('${a.id}')">Give the spot back</button>` : ""}
@@ -23355,7 +23386,7 @@ async function loadMyApplications() {
         </div>
       </div>`), 8);
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -23373,7 +23404,7 @@ async function acceptBackfill(applicationId) {
     state.tab = "My Visits";
     render();
     showBookingCard(data.booking, "Spot taken");
-  } catch (err) { alert(err.message); loadMyApplications(); }
+  } catch (err) { alert(uiErr(err)); loadMyApplications(); }
 }
 
 async function declineBackfill(applicationId) {
@@ -23381,7 +23412,7 @@ async function declineBackfill(applicationId) {
     await api("POST", `/applications/${applicationId}/decline-backfill`, {});
     loadMyApplications();
     loadOpenBoard();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 async function giveBackSpot(applicationId) {
@@ -23389,7 +23420,7 @@ async function giveBackSpot(applicationId) {
   try {
     await api("POST", `/applications/${applicationId}/decline`, {});
     loadMyApplications();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 async function withdrawApplication(applicationId) {
@@ -23397,7 +23428,7 @@ async function withdrawApplication(applicationId) {
     await api("POST", `/applications/${applicationId}/withdraw`, {});
     loadMyApplications();
     loadOpenBoard();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 async function acceptOffer(e, offerId) {
@@ -23415,7 +23446,7 @@ async function acceptOffer(e, offerId) {
     showBookingCard(data.booking, "You are booked");
   } catch (err) {
     submitBusy(form, false);
-    alert(err.message);
+    alert(uiErr(err));
   }
   return false;
 }
@@ -23425,7 +23456,7 @@ async function declineOffer(offerId) {
   try {
     await api("POST", `/offers/${offerId}/decline`, {});
     loadCreatorOffers();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 function visitsSetSeg(seg) {
@@ -23569,7 +23600,7 @@ async function loadMyVisits(role) {
     // bare error box (the guard above covers the known case; this
     // covers a stale user payload missing its founding block).
     if (role === "business" && businessPreLaunch(state.user)) return renderFoundingVisitsTab();
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 function postStateBadge(stateName, b) {
@@ -23612,7 +23643,7 @@ async function submitHonorReport(e, bookingId) {
   try {
     await api("POST", `/bookings/${bookingId}/honor-report`, { reason });
     loadMyVisits("creator");
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -23621,7 +23652,7 @@ function visitCard(b, role) {
   let html = `
   <div class="card visit-card mb k370-visit" id="visit-${b.id}">
     <div class="flex-between"><strong>${esc(b.title)}</strong>${complianceBadge(b)}</div>
-    <p class="small muted">${role === "creator" ? esc(b.businessName) : "@" + esc(b.creatorHandle) + " (" + esc(b.creatorName) + ")"} &middot; ${esc(marketDisplayName(b.market))} &middot; ${b.kind === "coupon" ? `Coupon: ${esc(couponSummaryClient(b.coupon, b.businessName))}` : `Comp: ${esc(b.whatComped)} (cap ${currencySymbolForMarket(b.market)}${fmtMoney(b.dollarCap)})`}${b.kind === "paid" || b.paidLane || b.kind === "coupon" ? "" : ` &middot; ${coversLine(b)}`} &middot; Visit: ${esc(b.visitDate || b.visitWindow || "Flexible")}</p>`;
+    <p class="small muted">${role === "creator" ? esc(b.businessName) : "@" + esc(b.creatorHandle) + " (" + esc(b.creatorName) + ")"} &middot; ${esc(marketDisplayName(b.market))} &middot; ${b.kind === "coupon" ? `Coupon: ${esc(couponSummaryClient(b.coupon, b.businessName))}` : `Comp: ${esc(b.whatComped || "the experience")}${Number.isFinite(Number(b.dollarCap)) && b.dollarCap !== null && b.dollarCap !== undefined ? ` (cap ${currencySymbolForMarket(b.market)}${fmtMoney(b.dollarCap)})` : ""}`}${b.kind === "paid" || b.paidLane || b.kind === "coupon" ? "" : ` &middot; ${coversLine(b)}`} &middot; Visit: ${esc(b.visitDate || b.visitWindow || "Flexible")}</p>`;
   if (role === "creator" && b.redeemedAt && !post && b.postDeadline) {
     // Visual pass: the post countdown leads the card instead of
     // sitting under the honor form below the fold. Same ticking
@@ -24090,25 +24121,25 @@ async function disputeSubmit230(id) {
     if (out) out.textContent = T("Sent. Your case is open, and the Magpie team will write back in the app.", "Enviado. Tu caso está abierto, y el equipo de Magpie responderá en la app.");
     const ta = document.getElementById(`dispute-note-${id}`); if (ta) ta.value = "";
     loadDisputeStatus266(id);
-  } catch (err) { if (out) out.textContent = err.message; }
+  } catch (err) { if (out) out.textContent = uiErr(err); }
   return false;
 }
 
 async function checkIn(bookingId) {
   try { const geo = await geoFixForCheckin333(); await api("POST", `/bookings/${bookingId}/checkin`, geo ? { geo } : {}); loadMyVisits("creator"); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
 }
 
 async function confirmVisit(bookingId) {
   if (!confirm("Confirm this visit happened? This starts the creator's post clock, on the deadline in the booking's terms when it has one.")) return;
   try { await api("POST", `/bookings/${bookingId}/confirm`, {}); loadMyVisits("business"); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
 }
 
 async function requestReplacement(bookingId) {
   if (!confirm("Request a replacement visit? The week has passed with no post, so the Visit Guarantee applies.")) return;
   try { await api("POST", `/bookings/${bookingId}/replacement`, {}); loadMyVisits("business"); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
 }
 
 async function submitPost(e, bookingId) {
@@ -24123,7 +24154,7 @@ async function submitPost(e, bookingId) {
     state.postFlash = true;
     if (d && d.codeWarning) state.postCodeWarning = d.codeWarning;
     loadMyVisits("creator");
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 async function confirmStoryUi(bookingId) {
@@ -24132,12 +24163,12 @@ async function confirmStoryUi(bookingId) {
   try {
     await api("POST", `/bookings/${bookingId}/story`, { attested: true, url: url.trim() || undefined });
     loadMyVisits("creator");
-  } catch (e) { if (note) note.textContent = e.message; }
+  } catch (e) { if (note) note.textContent = uiErr(e); }
 }
 
 async function verifyPost(postId) {
   try { await api("POST", `/posts/${postId}/verify`, {}); loadMyVisits("business"); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
 }
 
 // Update-numbers ask (spec section 3): a post 7+ days old whose
@@ -24186,7 +24217,7 @@ async function submitPostPerformanceUpdate(e, bookingId, ctx) {
     const val = (k) => { const el = document.getElementById(`perfu-${k}-${bookingId}`); return !el || el.value === "" ? null : parseInt(el.value, 10); };
     await api("POST", `/bookings/${bookingId}/performance`, { views: val("views"), likes: val("likes"), comments: val("comments"), shares: val("shares"), saves: val("saves") });
     if (ctx === "home") loadCreatorHome(); else loadMyVisits("creator");
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -24251,7 +24282,7 @@ async function uploadInsightsShot326(ev, postId) {
     await api("POST", `/posts/${postId}/insights`, { dataUrl });
     loadMyVisits("creator");
   } catch (err) {
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
 }
 
@@ -24260,7 +24291,7 @@ async function confirmInsightsShot326(postId, shotId) {
     const val = (k) => { const el = document.getElementById(`shot-${k}-${postId}`); return !el || el.value === "" ? null : parseInt(el.value, 10); };
     await api("POST", `/posts/${postId}/insights/confirm`, { shotId, views: val("views"), likes: val("likes"), comments: val("comments"), shares: val("shares"), saves: val("saves") });
     loadMyVisits("creator");
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // Build -327 audience screenshot lane (creator side): the
@@ -24566,7 +24597,7 @@ async function uploadAudienceShot327(ev) {
     if (data.user) state.user = data.user;
     rerenderProfileTab();
   } catch (err) {
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
 }
 
@@ -24587,7 +24618,7 @@ async function confirmAudienceShot327(shotId) {
     const data = await api("POST", "/me/audience-screenshot/confirm", body);
     if (data.user) state.user = data.user;
     rerenderProfileTab();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // Build -350 audience demographics lane (creator side): the
@@ -24679,7 +24710,7 @@ async function uploadAudienceDemographics350(ev) {
     if (data.user) state.user = data.user;
     rerenderProfileTab();
   } catch (err) {
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
 }
 
@@ -24706,7 +24737,7 @@ async function confirmAudienceDemographics350(shotId) {
     const data = await api("POST", "/me/audience-demographics/confirm", { shotId, ageBands, gender, peakWindows });
     if (data.user) state.user = data.user;
     rerenderProfileTab();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // The counter-side code-use logger on the booking card: one tap
@@ -24716,7 +24747,7 @@ async function logCodeUse(bookingId) {
   try {
     await api("POST", `/bookings/${bookingId}/code-uses`, { count: 1 });
     loadMyVisits("business");
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // ---------- The Receipt counter tools (Build -34) ----------
@@ -24733,7 +24764,7 @@ async function logCodeUseAmount(bookingId) {
       counterNote(bookingId, `Counted: $${fmtMoney(amount)} at the register. It is on your receipt as a counted event.`);
     }
     if (amtEl) amtEl.value = "";
-  } catch (err) { counterNote(bookingId, esc(err.message)); }
+  } catch (err) { counterNote(bookingId, esc(uiErr(err))); }
 }
 async function redeemPassUi(bookingId) {
   const codeEl = document.getElementById("pass-code-" + bookingId);
@@ -24747,13 +24778,13 @@ async function redeemPassUi(bookingId) {
     counterNote(bookingId, `Come-back counted: $${fmtMoney(amount)} on the return visit. It lands on your receipt under came-backs, credited to the creator who brought them in.`);
     if (codeEl) codeEl.value = "";
     if (amtEl) amtEl.value = "";
-  } catch (err) { counterNote(bookingId, esc(err.message)); }
+  } catch (err) { counterNote(bookingId, esc(uiErr(err))); }
 }
 async function countMention(bookingId) {
   try {
     const data = await api("POST", "/me/mentions", { bookingId });
     counterNote(bookingId, `Counted as a "told us" mention. That makes ${data.bookingMentions} for this visit. Mentions stay on their own line, never in register money.`);
-  } catch (err) { counterNote(bookingId, esc(err.message)); }
+  } catch (err) { counterNote(bookingId, esc(uiErr(err))); }
 }
 async function saveNightCount(bookingId) {
   const el = document.getElementById("night-count-" + bookingId);
@@ -24762,7 +24793,7 @@ async function saveNightCount(bookingId) {
   try {
     await api("POST", `/bookings/${bookingId}/night-count`, { count });
     counterNote(bookingId, `Saved: ${count} tonight. Your receipt lines visit nights up against your usual night.`);
-  } catch (err) { counterNote(bookingId, esc(err.message)); }
+  } catch (err) { counterNote(bookingId, esc(uiErr(err))); }
 }
 
 // While the owner types the tally count, the total follows count x
@@ -24792,7 +24823,7 @@ async function submitPostPerformance(e, bookingId) {
       saves: !savesEl || savesEl.value === "" ? null : parseInt(savesEl.value, 10),
     });
     loadMyVisits("creator");
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -24810,7 +24841,7 @@ async function submitCodeRedemptions(e, bookingId) {
       ...(discEl && discEl.value !== "" ? { discountPct: parseFloat(discEl.value) } : {}),
     });
     loadMyVisits("business");
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -24830,7 +24861,7 @@ async function declareAdUse(postId, basis) {
     : "Use this post in an ad? This paid visit includes the standard license: repost and ad use for 90 days from the post date. The creator is notified and earns +25 Momentum.";
   if (!confirm(msg)) return;
   try { await api("POST", `/posts/${postId}/ad-use`, {}); loadMyVisits("business"); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
 }
 
 async function requestLicense(postId, fee) {
@@ -24838,7 +24869,7 @@ async function requestLicense(postId, fee) {
   const net = Math.round(fee * 0.97 * 100) / 100;
   if (!confirm(`License this post for ads? The creator's fee is $${fmtPrice(fee)}: you pay $${fmtMoney(total)} (fee + 3%), the creator keeps $${fmtMoney(net)} (97%), held until they decide. If they approve, you can repost the post and run it as an ad for 90 days from their yes. Nothing is licensed unless they approve. The end date shows on the post from the day they approve.`)) return;
   try { await api("POST", `/posts/${postId}/license-request`, {}); if (state.tab === "Content") renderContentTab(); else loadMyVisits("business"); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
 }
 
 // Build -335: a license ask on a post whose creator listed no
@@ -24848,7 +24879,7 @@ async function requestLicense(postId, fee) {
 async function requestLicenseNoFee335(postId) {
   if (!confirm("License this post? This creator has not listed a licensing fee, so your request goes without a price. If they want to license it, they name their fee and you accept or pass. An agreed license covers reposting the post and running it as an ad for 90 days from the day it is granted, never longer. Nothing is licensed unless the creator says yes.")) return false;
   try { await api("POST", `/posts/${postId}/license-request`, {}); if (state.tab === "Content") renderContentTab(); else loadMyVisits("business"); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -24860,15 +24891,15 @@ async function respondLicense(id, decision) {
     const fee = Number(feeEl && feeEl.value);
     if (!(fee >= 1)) { alert("Name the fee you would license at — $1 or more."); return; }
     try { await api("POST", `/license-requests/${id}/respond`, { decision: "counter", fee }); if (state.tab === "Earnings") renderEarningsTab(); else loadMyVisits("creator"); }
-    catch (err) { alert(err.message); }
+    catch (err) { alert(uiErr(err)); }
     return;
   }
   try { await api("POST", `/license-requests/${id}/respond`, { decision }); if (state.tab === "Earnings") renderEarningsTab(); else loadMyVisits("creator"); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
 }
 async function licenseCounterDecision(id, decision) {
   try { await api("POST", `/license-requests/${id}/counter-decision`, { decision }); loadMyVisits("business"); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
 }
 
 // ---------- business ----------
@@ -25320,7 +25351,7 @@ function renderPartnerDash() {
   app.innerHTML = `<div class="wrap"><div id="tab-body">${skelHtml("Loading your dashboard...", 2)}</div></div>`;
   loadPartnerSummary().then(() => renderPartnerTab(tab)).catch((e) => {
     const el = document.getElementById("tab-body");
-    if (el) el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+    if (el) el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`;
   });
 }
 
@@ -25467,7 +25498,7 @@ async function sk331Match(pfx) {
     </div>`;
   } catch (e) {
     if (msg) msg.textContent = "";
-    host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+    host.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`;
   }
 }
 async function sk331Proposal(pfx) {
@@ -25485,7 +25516,7 @@ async function sk331Proposal(pfx) {
       <p class="small muted" style="margin:8px 0 0">Share or print it from the proposal page. The numbers on it are frozen as shown, so what they open later matches what you showed them.</p></div>`;
   } catch (e) {
     if (msg) msg.textContent = "";
-    host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+    host.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`;
   }
 }
 
@@ -25513,7 +25544,11 @@ function teamSeatsHtml(d) {
     ${s.status !== "revoked" ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${s.status === "invited" ? `<button class="btn ghost small-btn" onclick="teamSeatAction('${s.seatId}','resend')">Resend the invite</button>` : ""}<button class="btn ghost small-btn" onclick="teamSeatAction('${s.seatId}','revoke')">Revoke this seat</button></div>` : ""}
   </div>`;
   const kindOptions = [];
-  if (!d.isFunder) kindOptions.push(`<option value="team">Partner team seat (sees the org's numbers, never the deal terms)</option>`);
+  // Build -483 (audit walk A12): the seat label was clipped
+  // mid-word in the phone select; the detail already lives in
+  // the note under the form ("Seats never carry your deal
+  // terms..."), so the option stays short.
+  if (!d.isFunder) kindOptions.push(`<option value="team">Partner team seat</option>`);
   for (const p of d.pilots || []) kindOptions.push(`<option value="pilot:${esc(p.id)}">Pilot seat: ${esc(p.name)}</option>`);
   if (!d.isFunder) for (const m of d.markets || []) kindOptions.push(`<option value="recruiter:${esc(m)}">Recruiter in ${esc(m)}</option>`);
   return `
@@ -25537,7 +25572,7 @@ async function loadTeamTab() {
     const d = await api("GET", "/partner/team");
     host.innerHTML = teamSeatsHtml(d);
   } catch (e) {
-    host.innerHTML = `<div class="panel"><p style="margin:0">${esc(e.message)}</p></div>`;
+    host.innerHTML = `<div class="panel"><p style="margin:0">${esc(uiErr(e))}</p></div>`;
   }
 }
 async function teamInviteSubmit() {
@@ -25552,7 +25587,7 @@ async function teamInviteSubmit() {
     if (ok) ok.textContent = r.emailSent === false ? "Seat created, but the invite email did not go out. Resend it from the list above." : "Invite sent. They set their own password from the email.";
     loadTeamTab();
   } catch (e) {
-    if (ok) ok.textContent = e.message;
+    if (ok) ok.textContent = uiErr(e);
   }
 }
 async function teamSeatAction(seatId, action) {
@@ -25561,7 +25596,7 @@ async function teamSeatAction(seatId, action) {
     await api("POST", `/partner/team/${action}`, { seatId });
     loadTeamTab();
   } catch (e) {
-    window.alert(e.message);
+    window.alert(uiErr(e));
   }
 }
 
@@ -26125,12 +26160,19 @@ function partnerHomeHtml(d) {
   // city, their market count, and their share — the three
   // facts that frame the whole console, in one quiet line
   // under the hello. Each part appears only when it is real.
-  // Build -301: the line frames the whole country now (no
-  // market count, no split): headquarters city, then the
-  // Canada-wide framing of the partnership.
+  // Build -483 (audit walk A1): the -301 line pushed a hardcoded
+  // "Canada-wide" for EVERY partner, so a Nashville or Dublin
+  // partner signed in to another company's deal. The line now
+  // comes from this partner's own record only: their
+  // headquarters city, then their own markets (named when there
+  // is one, counted when there are several). No territory data
+  // on the record means the market name only — never a default
+  // country.
   const greetParts300 = [];
   if (p.hqCity) greetParts300.push(p.hqCity);
-  greetParts300.push("Canada-wide");
+  const greetMarkets483 = ((d.territory || []).length ? (d.territory || []).map((t) => t.market) : (p.markets || [])).filter(Boolean);
+  if (greetMarkets483.length === 1 && greetMarkets483[0] !== p.hqCity) greetParts300.push(greetMarkets483[0]);
+  else if (greetMarkets483.length > 1) greetParts300.push(`${greetMarkets483.length} markets`);
   return `
   ${wsHead("Home", { chip: partnerSampleChip(d), sub: "Start here.", subKey: "pt-home" })}
   <div class="home-greet"><div class="hg-hi">Hi, ${esc(p.name || "")}</div>${greetParts300.length ? `<div class="hg-line">${esc(greetParts300.join(" · "))}</div>` : ""}</div>
@@ -26268,25 +26310,37 @@ function partnerMarketsHtml(d) {
       </div>
     </article>`;
   }).join("");
-  const more = PT301_CANADA_CITIES.map(([name, slug301, line]) => `
+  // Build -483 (audit walk A1): this page was hardcoded to one
+  // Canadian partner's deal — its cities, its exclusivity copy,
+  // even its company name in the note — so every other partner
+  // signed in to that company's framing. Everything here now
+  // renders from THIS partner's own record: their markets, the
+  // rest of their territory, their deal. A partner whose record
+  // carries no extra territory simply gets no second section.
+  const p483 = d.partner || {};
+  const ownMarkets483 = (p483.markets || []).filter(Boolean);
+  const terrMarkets483 = (d.territory || []).map((t) => t.market).filter(Boolean);
+  const extraMarkets483 = terrMarkets483.filter((m) => !ownMarkets483.includes(m));
+  const more = extraMarkets483.map((name) => `
     <article class="ga292-mkt-card">
-      <div class="ga292-mkt-hero"><img src="/assets/markets292/${esc(slug301)}.jpg" alt="${esc(name)}" onerror="this.remove()"><span class="ga292-mkt-hero-name">${esc(name)}</span></div>
+      <div class="ga292-mkt-hero"><img src="/assets/markets292/${esc(pt292MarketSlug(name))}.jpg" alt="${esc(name)}" onerror="this.remove()"><span class="ga292-mkt-hero-name">${esc(name)}</span></div>
       <div class="ga292-mkt-body">
-        <p class="pt301-mkt-line">${esc(line)}</p>
+        <p class="pt301-mkt-line">${esc(PT301_CITY_LINES[name] || "")}</p>
         <p style="margin:10px 0 0"><span class="badge info">Launching soon</span> <span class="ga292-note">Founding market</span></p>
       </div>
     </article>`).join("");
+  const dealList483 = ownMarkets483.length ? ownMarkets483.join(", ") : (terrMarkets483.join(", ") || "your markets");
   return `
-  ${wsHead("Markets", { sub: "Every city in the play, coast to coast.", subKey: "pt-markets" })}
+  ${wsHead("Markets", { sub: "The markets in your deal.", subKey: "pt-markets" })}
   <section class="pt301-excl">
     <p class="pt301-excl-kicker">Exclusively yours</p>
-    <h2>Canada is yours.</h2>
-    <p>Magpie's only partner in Canada, exclusively, coast to coast. There is no other Canadian partner, in any market, and there will not be one: every city in this country runs through this partnership.</p>
+    <h2>${ownMarkets483.length === 1 ? `${esc(ownMarkets483[0])} is yours.` : "Your markets are yours."}</h2>
+    <p>You are Magpie's exclusive partner for ${esc(dealList483)}. No other partner holds your markets, and every city in your deal runs through this partnership.</p>
   </section>
   <div class="ga292-mkt-grid">${cards}</div>
-  <h3 class="ga292-h4" style="margin-top:22px">The rest of Canada, in the same deal</h3>
-  <p class="ga292-note" style="max-width:640px">These cities launch through Nimble and digital, under the same exclusivity. The money pages count the markets that are live today; each new city joins the totals when it opens.</p>
-  <div class="ga292-mkt-grid">${more}</div>
+  ${extraMarkets483.length ? `<h3 class="ga292-h4" style="margin-top:22px">Also in your deal</h3>
+  <p class="ga292-note" style="max-width:640px">These cities are in your deal under the same exclusivity. The money pages count the markets that are live today; each new city joins the totals when it opens.</p>
+  <div class="ga292-mkt-grid">${more}</div>` : ""}
   <div id="pt-radar"></div>
   <div id="pt-race"></div>`;
 }
@@ -26701,7 +26755,7 @@ async function partnerSetupSave480() {
     if (ok) ok.textContent = "Saved.";
     await loadPartnerSummary(true);
     renderPartnerTab("Account");
-  } catch (e) { showToast(e.message); }
+  } catch (e) { showToast(uiErr(e)); }
   return false;
 }
 
@@ -27061,7 +27115,7 @@ async function loadGettingStarted432() {
     if (elS) elS.innerHTML = gsStepsHtml432(state.gs432);
   } catch (e) {
     const el = document.getElementById("gs-list432");
-    if (el) el.innerHTML = `<div class="error-box">${esc(e.message || "Your checklist did not load.")}</div>`;
+    if (el) el.innerHTML = `<div class="error-box">${esc(uiErr(e, "Your checklist did not load."))}</div>`;
   }
 }
 function mountGettingStarted432() {
@@ -27337,7 +27391,7 @@ async function loadCreatorTools434() {
     if (ctP434().building) { state.ctPollTries434 = 0; ctStartPoll434(); }
   } catch (e) {
     const el = document.getElementById("ct-body");
-    if (el) el.innerHTML = `<div class="error-box">${esc((e && e.message) || "Creator Tools did not load.")}</div>`;
+    if (el) el.innerHTML = `<div class="error-box">${esc(uiErr(e, "Creator Tools did not load."))}</div>`;
   }
 }
 function ctRender434() {
@@ -28989,7 +29043,7 @@ async function loadBusinessTools434() {
     if (btP434().building) btStartPoll434();
   } catch (e) {
     const el = document.getElementById("bt-body");
-    if (el) el.innerHTML = `<div class="error-box">${esc((e && e.message) || "Business Tools did not load.")}</div>`;
+    if (el) el.innerHTML = `<div class="error-box">${esc(uiErr(e, "Business Tools did not load."))}</div>`;
   }
 }
 function btStartPoll434() {
@@ -29425,7 +29479,7 @@ async function loadRosterTools434() {
     rtRender434();
   } catch (e) {
     const el = document.getElementById("rt-body");
-    if (el) el.innerHTML = `<div class="error-box">${esc((e && e.message) || "Roster Tools did not load.")}</div>`;
+    if (el) el.innerHTML = `<div class="error-box">${esc(uiErr(e, "Roster Tools did not load."))}</div>`;
   }
 }
 function rtPageHtml434() {
@@ -29994,7 +30048,7 @@ async function loadNotificationsPage() {
     if (data.unreadCount) state.notesReadPending = true;
   } catch (e) {
     const el2 = document.getElementById("ntf-list383");
-    if (el2) el2.innerHTML = `<div class="error-box">${esc(e.message || "Notifications did not load.")}</div>`;
+    if (el2) el2.innerHTML = `<div class="error-box">${esc(uiErr(e, "Notifications did not load."))}</div>`;
   }
 }
 function mountNotifications383() {
@@ -30047,7 +30101,7 @@ async function loadNtfPanel383() {
     if (data.unreadCount) ntfPanelSeen383 = true;
   } catch (e) {
     const el2 = document.getElementById("ntf-panel-list383");
-    if (el2) el2.innerHTML = `<div class="error-box">${esc(e.message || "Notifications did not load.")}</div>`;
+    if (el2) el2.innerHTML = `<div class="error-box">${esc(uiErr(e, "Notifications did not load."))}</div>`;
   }
 }
 function closeNtfPanel383() {
@@ -30274,6 +30328,11 @@ function visitSegOf(b, role) {
   if (b.post) return "done";
   if (b.honorReportedAt || b.replacementRequestedAt) return "done";
   if (b.redeemedAt) return role === "business" ? "waiting" : "needs";
+  // Build -483 (audit walk A8): a completed visit with no post on
+  // file is still owed its post — it belongs with the post-owed
+  // segment, never in Upcoming. Records shaped completed-but-
+  // unredeemed fell through to "upcoming" and inflated the count.
+  if (b.status === "completed") return role === "business" ? "waiting" : "needs";
   if (b.status === "cancelled" || b.status === "expired") return "done";
   if (role === "business" && !b.visitDate && !b.redeemBy) return "needs";
   return "upcoming";
@@ -30424,13 +30483,20 @@ async function sb332RenderSeller() {
     ${bundles.length ? `<h4 style="margin:16px 0 6px">Your bundles</h4>${bundles.map((bd) => `<div class="sb332-bundle-row"><strong>${esc(bd.title || "Street bundle")}</strong> <span class="small muted">${esc(bd.status)} · ${esc(fmtDay(bd.visitDate))} · ${esc(bd.creatorName || "")}</span><div class="small" style="margin:4px 0">Rate $${fmtMoney(bd.rate)} · Businesses pay $${fmtMoney(bd.businessTotal)} · Creator keeps $${fmtMoney(bd.creatorNet)}</div>${(bd.stops || []).map((s) => `<div class="small">${esc(String(s.stop))}. ${esc(s.businessName)} · share $${fmtMoney(s.share)}${bd.status === "draft" ? ` <input type="number" min="0" step="0.01" class="input sb332-edit-share" data-bundle="${esc(bd.id)}" data-biz="${esc(s.businessId)}" value="${esc(String(s.share))}" style="max-width:110px">` : ""}</div>`).join("")}${bd.status === "draft" ? `<div style="margin-top:8px"><button type="button" class="btn small-btn ghost" onclick="return sb332SaveShares('${esc(bd.id)}')">Save shares</button> <button type="button" class="btn small-btn" onclick="return sb332Activate('${esc(bd.id)}')">Activate bundle</button></div>` : ""}</div>`).join("")}` : ""}`;
     sb332Preview();
   } catch (e) {
-    host.innerHTML = `<p class="ui-kicker" style="margin:0">Street bundle · Seller</p><p class="small muted">Street bundles open for sellers. ${esc(e.message || "")}</p>`;
+    // Build -483 (audit walk A2): a failed read shows one plain
+    // sentence, never the raw error.
+    host.innerHTML = `<p class="ui-kicker" style="margin:0">Street bundle · Seller</p><p class="small muted">Street bundles open for sellers. They are not available right now — please try again in a moment.</p>`;
   }
 }
 function sb332Selected() {
   const sel = document.getElementById("sb332-creator");
-  const rate = sel ? Number(sel.selectedOptions[0].dataset.rate || 0) : 0;
-  const market = sel ? sel.selectedOptions[0].dataset.market || "" : "";
+  // Build -483 (audit walk A2): with no creators on the list the
+  // select has no options, and selectedOptions[0] is undefined —
+  // reading .dataset off it threw the raw TypeError the card
+  // used to print. No selection is a normal state, not an error.
+  const opt = sel && sel.selectedOptions && sel.selectedOptions[0] ? sel.selectedOptions[0] : null;
+  const rate = opt ? Number(opt.dataset.rate || 0) : 0;
+  const market = opt ? opt.dataset.market || "" : "";
   const ids = [...document.querySelectorAll(".sb332-biz-check:checked")].map((x) => x.value);
   const shares = {};
   let custom = false;
@@ -30461,7 +30527,7 @@ async function sb332Create() {
     await api("POST", "/bundles", { creatorId: s.creatorId, businessIds: s.ids, visitDate: date, shares: s.shares || undefined });
     if (msg) msg.textContent = "Draft created. Adjust shares below if you need to, then activate.";
     await sb332RenderSeller();
-  } catch (e) { if (msg) msg.textContent = e.message || "Could not create the bundle."; }
+  } catch (e) { if (msg) msg.textContent = uiErr(e) || "Could not create the bundle."; }
   return false;
 }
 async function sb332SaveShares(bundleId) {
@@ -30826,7 +30892,7 @@ async function loadBusinessHome() {
     ob342MaybeWelcome(d.onboarding);
     renderBottomNav();
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 // ---------- Performance clarity (Jeff, 2026-10-28) ----------
@@ -30949,7 +31015,7 @@ async function renderRequestsTab(embed) {
     }
     renderReqMain();
   } catch (err) {
-    el.innerHTML = `${reqEmbed ? "" : wsHead("Applicants")}<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `${reqEmbed ? "" : wsHead("Applicants")}<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 function reqFiltered(bucket) {
@@ -31052,7 +31118,7 @@ async function reqSelectOne(offerId, appId) {
   // Offers on success, which would fight this screen's refresh.
   try {
     await api("POST", `/offers/${offerId}/select`, { applicationId: appId });
-  } catch (err) { alert(err.message); return false; }
+  } catch (err) { alert(uiErr(err)); return false; }
   reqState.loaded = false; reqState.sel = {};
   renderRequestsTab(reqEmbed);
   return false;
@@ -31061,7 +31127,7 @@ async function reqReleaseOne(offerId, appId) {
   if (!window.confirm("Release this applicant? They are told right away, with the reason in plain words.")) return false;
   try {
     await api("POST", `/offers/${offerId}/release`, { applicationId: appId });
-  } catch (err) { alert(err.message); return false; }
+  } catch (err) { alert(uiErr(err)); return false; }
   reqState.loaded = false; reqState.kebab = null;
   renderRequestsTab(reqEmbed);
   return false;
@@ -31073,7 +31139,7 @@ async function reqBulk(which) {
   if (!window.confirm(`${which === "select" ? "Select" : "Release"} ${chosen.length} application${chosen.length === 1 ? "" : "s"}? ${which === "select" ? "Each one books its visit." : "Each creator is told, kindly and with a reason."}`)) return false;
   for (const r of chosen) {
     try { await api("POST", `/offers/${r.offer.id}/${which === "select" ? "select" : "release"}`, { applicationId: r.app.id }); }
-    catch (e) { alert(e.message); break; }
+    catch (e) { alert(uiErr(e)); break; }
   }
   reqState.loaded = false; reqState.sel = {};
   renderRequestsTab(reqEmbed);
@@ -31140,7 +31206,7 @@ async function renderRegularsTab() {
          <p class="small muted" style="margin-top:10px">Book again copies the last visit's deal into a new draft in Campaigns. Nothing sends until you publish the draft. Your notes are yours alone: creators never see them, and no other business can.</p>`
       : `<div class="empty-card"><div class="ec-t">No Regulars yet</div><div class="ec-s">When a creator finishes a visit with you and their post goes live, they show up here with the deal that ran, what the visit did, and a Book again button. Your first Regular is one completed visit away.</div></div>`}`;
   } catch (err) {
-    el.innerHTML = `${wsHead("My Regulars")}<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `${wsHead("My Regulars")}<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 async function regularSaveNote(creatorId, btn) {
@@ -31150,7 +31216,7 @@ async function regularSaveNote(creatorId, btn) {
   try {
     await api("PUT", `/me/regulars/${creatorId}/note`, { note: ta.value });
     if (ok) ok.textContent = "Saved. Only you can see this note.";
-  } catch (e) { if (ok) ok.textContent = e.message; }
+  } catch (e) { if (ok) ok.textContent = uiErr(e); }
   return false;
 }
 // Build -154: Have them back — the same Book again draft clone,
@@ -31180,7 +31246,7 @@ async function regularBookAgain(creatorId, btn) {
     alert(`Draft created: "${d.offer.title}" is saved in Your campaigns as a draft with the same terms as the last visit. Nothing was sent. Open the draft to check it and publish when you are ready.`);
     return go("dashboard", "My Offers");
   } catch (e) {
-    alert(e.message);
+    alert(uiErr(e));
     if (btn) { btn.disabled = false; btn.textContent = "Book again"; }
   }
   return false;
@@ -31200,7 +31266,7 @@ async function askRenewLicense(postId, fee, endsOn) {
     await api("POST", `/posts/${postId}/license-request`, {});
     alert("Renewal request sent. It is waiting on the creator's yes or no, and the licence only continues if they approve.");
     if (state.tab === "Content") renderContentTab();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 async function loadLicenceExpiryCard() {
@@ -31278,7 +31344,7 @@ async function renderContentTab() {
     ${libRowsHtml(h, contentTab, licMap)}`;
     loadLicenceExpiryCard();
   } catch (err) {
-    el.innerHTML = `${wsHead("Posts & licenses")}<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `${wsHead("Posts & licenses")}<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 // ---------- Analytics: charts, funnel, leaderboard (Grin mirror) ----------
@@ -31733,7 +31799,7 @@ async function renderAnalyticsTab() {
     loadBizStats();
     loadIntentFunnel();
   } catch (err) {
-    el.innerHTML = `${wsHead("Results")}<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `${wsHead("Results")}<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -32094,7 +32160,7 @@ async function renderBizProfileTab() {
       try { const ch226 = channels226Html(h || b, { business: true }); if (ch226) el.insertAdjacentHTML("beforeend", ch226); } catch (e) {}
     }
   } catch (err) {
-    el.innerHTML = `${wsHead("Your business page")}<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `${wsHead("Your business page")}<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -32131,7 +32197,7 @@ async function fixOffer(offerId, fix) {
       alert("Redemption window widened by 3 days.");
     }
     if (state.tab === "Home") loadBusinessHome(); else loadMyOffers();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // One-tap rebook: the server prefills a direct offer from the
@@ -32145,7 +32211,7 @@ async function rebookCreator(creatorId) {
     state.tab = "My Offers";
     render();
     setTimeout(() => alert("Invite sent. It is prefilled from your last visit together and lives under Your campaigns."), 50);
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // Favorites view: the saved roster, favorites first-class. The
@@ -32180,7 +32246,7 @@ async function loadFavorites() {
     loadWishlistSection();
     loadSavedExtra226();
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -32412,14 +32478,14 @@ async function wishlistImport() {
     renderWishlistSection(d.wishlist || []);
     const n2 = document.getElementById("wl-note");
     if (n2) n2.textContent = "Saved. Matching runs right away, and we email you when someone joins or finishes.";
-  } catch (e) { if (note) note.textContent = e.message; }
+  } catch (e) { if (note) note.textContent = uiErr(e); }
   return false;
 }
 async function wishlistRemove(handle) {
   try {
     const d = await api("DELETE", "/me/wishlist/" + encodeURIComponent(handle));
     renderWishlistSection(d.wishlist || []);
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 function wishlistInvite(creatorId) {
@@ -32430,7 +32496,7 @@ async function wishlistSave(creatorId, btn) {
   try {
     const d = await api("POST", "/favorites", { creatorId });
     if (btn) btn.textContent = d.isFavorite ? "Saved" : "Save";
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 
@@ -32621,7 +32687,7 @@ async function setupSetPos(provider) {
     const data = await api("PATCH", "/me/profile", { posProvider: provider });
     state.user = data.user;
     render();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function setupSetPosOther() {
@@ -32630,7 +32696,7 @@ async function setupSetPosOther() {
     const data = await api("PATCH", "/me/profile", { posProvider: "other", posOther: name });
     state.user = data.user;
     render();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 // The register's management (locations, read the register
@@ -32687,7 +32753,7 @@ async function setupPrintCard() {
     w.focus();
     setTimeout(() => { try { w.print(); } catch (e) { /* the card is on screen either way */ } }, 450);
     setTimeout(() => { try { render(); } catch (e) { /* stay put if render is unavailable */ } }, 700);
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function setupTestRedeem(btn) {
@@ -32696,7 +32762,7 @@ async function setupTestRedeem(btn) {
     await api("POST", "/me/proof-kit/test-redeem", {});
     render();
   } catch (e) {
-    alert(e.message);
+    alert(uiErr(e));
     if (btn) { btn.disabled = false; btn.textContent = "Run the test"; }
   }
   return false;
@@ -32828,7 +32894,7 @@ async function shelfToggleFav(userId) {
     const d = await api("POST", "/favorites", { creatorId: userId });
     if (d && typeof d.isFavorite === "boolean") c.isFavorite = d.isFavorite;
     showToast(c.isFavorite ? "Saved to your shortlist" : "Removed from your shortlist");
-  } catch (e) { c.isFavorite = was; alert(e.message); }
+  } catch (e) { c.isFavorite = was; alert(uiErr(e)); }
   renderDiscoverResults();
 }
 // The Shelf's client-side filters (booking kind + rate range)
@@ -33202,7 +33268,7 @@ async function loadFindOffers() {
     // the market offer list above.
     loadNationalLane();
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 // Build -136 (Scopes #7/#8): Find offers wears the same shop
@@ -33300,7 +33366,7 @@ function renderFindOffers() {
       <div class="rail-head"><strong>Filters</strong><span><button type="button" class="btn small-btn ghost" onclick="return foClearAll()">Clear all</button> <button type="button" class="rail-x" aria-label="Close filters" onclick="state.foRailOpen=false; renderFindOffers()">×</button></span></div>
       <div class="df-group rail-search248">
         <div class="df-label">Search</div>
-        <span class="sr-q"><input type="search" id="fo-q-rail" placeholder="Search a business, an offer, a category" value="${esc(state.foQ || "")}" oninput="foQInputRail248(this)"></span>
+        <span class="sr-q"><input type="search" id="fo-q-rail" placeholder="Search businesses or offers" value="${esc(state.foQ || "")}" oninput="foQInputRail248(this)"></span>
       </div>
       <div class="df-group">
         <div class="df-label">Sort</div>
@@ -33339,7 +33405,7 @@ function renderFindOffers() {
     </aside>
     <div class="shop-main">
     <div class="shop-searchrow">
-      <span class="sr-q"><input type="search" id="fo-q" placeholder="Search a business, an offer, a category" value="${esc(state.foQ || "")}" oninput="foQInput(this)"></span>
+      <span class="sr-q"><input type="search" id="fo-q" placeholder="Search businesses or offers" value="${esc(state.foQ || "")}" oninput="foQInput(this)"></span>
       <button type="button" class="btn small-btn sr-filters" id="fo-rail-btn" onclick="state.foRailOpen=!state.foRailOpen; renderFindOffers()">Filters${foActiveCount() ? ` (${foActiveCount()})` : ""}</button>
     </div>
     <p class="fo-count"><strong>${list.length}</strong> open visit${list.length === 1 ? "" : "s"} near you${applied.length ? ` &middot; <strong>${applied.length}</strong> you applied to, below` : ""}</p>
@@ -33545,7 +33611,7 @@ function bizOfferPhotoUpload(input) {
       offerPreviewRefresh();
     } catch (e) {
       const note = document.getElementById("biz-photo-note");
-      if (note) note.textContent = e.message;
+      if (note) note.textContent = uiErr(e);
     }
   };
   reader.readAsDataURL(f);
@@ -33732,7 +33798,7 @@ async function runDiscoverAudience464(el) {
     }
     el.innerHTML = `<div class="creator-grid vx-stagger">${pool.map((c) => audienceCard464Html(c)).join("")}</div>`;
   } catch (e) {
-    el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`;
   }
 }
 function audienceCard464Html(c) {
@@ -34210,7 +34276,7 @@ async function loadDiscCampaigns() {
     const data = await api("GET", "/offers");
     const offers = (data.offers || []).filter((o) => !offerIsArchived(o));
     const cur = state.discoverCampaignId || "";
-    sel.innerHTML = `<option value="">No campaign picked</option>` + offers.map((o) => `<option value="${o.id}"${cur === o.id ? " selected" : ""}>${esc(o.title)} (${o.kind === "paid" ? "paid $" + fmtPrice(o.cashRate) : o.kind === "coupon" ? "coupon" : "comp up to $" + fmtMoney(o.dollarCap)})</option>`).join("");
+    sel.innerHTML = `<option value="">No campaign picked</option>` + offers.map((o) => `<option value="${o.id}"${cur === o.id ? " selected" : ""}>${esc(o.title)} (${o.kind === "paid" ? "paid $" + fmtPrice(o.cashRate) : o.kind === "coupon" ? "coupon" : ((o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap))) ? "comp up to $" + fmtMoney(o.dollarCap) : "comp")})</option>`).join("");
   } catch (e) { /* the picker only adds match scoring; Discover works without it */ }
 }
 
@@ -34357,7 +34423,7 @@ async function runDiscover() {
     if (tg) tg.innerHTML = discoverModeToggleHtml();
     renderDiscoverResults();
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -34384,7 +34450,7 @@ async function deckToggleFav(c) {
     showToast(c.isFavorite ? "Saved to your favorites" : "Removed from favorites");
   } catch (e) {
     c.isFavorite = was;
-    alert(e.message);
+    alert(uiErr(e));
   }
   const wrap = document.querySelector('[data-stack="discover"]');
   if (wrap) renderStack(wrap);
@@ -34585,7 +34651,7 @@ async function toggleFav(creatorId) {
     if (state.tab === "Favorites") loadFavorites();
     else if (state.tab === "Discover" || !state.tab) runDiscover();
     else render();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 function goApplicants(offerId) {
@@ -35844,7 +35910,7 @@ async function loadMyOffers() {
     renderOfferList();
   } catch (err) {
     const list = document.getElementById("offer-list");
-    if (list) list.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    if (list) list.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -35884,7 +35950,7 @@ function offerCardHtml(o) {
     ? `Cash $${fmtPrice(o.cashRate)} for the package (you pay $${fmtMoney(Number(o.cashRate) * 1.03)}, creator keeps $${fmtMoney(Number(o.cashRate) * 0.97)})`
     : o.kind === "coupon"
       ? `Coupon: ${esc(o.couponSummary || couponSummaryClient(o.coupon, o.businessName))}${o.coupon && o.coupon.expiresAt ? ` &middot; expires ${esc(fmtDay(o.coupon.expiresAt))}` : ""}. The coupon is the payment; no cash changes hands.`
-      : `Cap $${fmtMoney(o.dollarCap)}`;
+      : (o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap)) ? `Cap $${fmtMoney(o.dollarCap)}` : "Comp visit");
   const when = o.lane === "open" && o.windowStartAt
     ? `Redeem ${fmtDay(o.windowStartAt)} to ${fmtDay(o.windowEndAt)} &middot; Pick by ${fmtDay(o.selectionDeadline)}`
     : esc(o.visitWindow || "Flexible window");
@@ -35902,7 +35968,7 @@ function offerCardHtml(o) {
     </div>
     <div class="set-chips">
       <span class="set-chip">${o.lane === "direct" ? (o.creatorHandle ? "Direct to @" + esc(o.creatorHandle) : "Direct") : "Open offer"}</span>
-      <span class="set-chip">${o.kind === "paid" ? `Cash $${fmtPrice(o.cashRate)}` : o.kind === "coupon" ? `Coupon ${esc(couponFaceLabelClient(o.coupon))}` : `Comp up to $${fmtMoney(o.dollarCap)}`}</span>
+      <span class="set-chip">${o.kind === "paid" ? `Cash $${fmtPrice(o.cashRate)}` : o.kind === "coupon" ? `Coupon ${esc(couponFaceLabelClient(o.coupon))}` : (o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap)) ? `Comp up to $${fmtMoney(o.dollarCap)}` : "Comp")}</span>
       <span class="set-chip">${deliverable}</span>
       ${o.requiresSpanish ? `<span class="set-chip">Spanish content</span>` : ""}
       <span class="set-chip">${o.filledCount || 0}/${o.spots} spots filled</span>
@@ -35917,7 +35983,7 @@ function offerCardHtml(o) {
     ${o.strength ? `<p class="small muted">Offer checklist ${o.strength.score} of ${o.strength.total}${firstMissing ? `: still missing: <strong>${esc(firstMissing.action || firstMissing.label)}</strong>` : ": complete"}</p>` : ""}
     </div>
     <div class="ws-offer-foot">
-      <div><div class="ws-price">${o.kind === "coupon" ? esc(couponFaceLabelClient(o.coupon)) : `$${fmtPrice(o.kind === "paid" ? o.cashRate : o.dollarCap)}`}</div><div class="slot-note">${o.kind === "paid" ? "Rate" : o.kind === "coupon" ? "Coupon value" : "Comp cap"}</div></div>
+      <div><div class="ws-price">${o.kind === "coupon" ? esc(couponFaceLabelClient(o.coupon)) : o.kind === "comp" && !(o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap))) ? "On us" : `$${fmtPrice(o.kind === "paid" ? o.cashRate : o.dollarCap)}`}</div><div class="slot-note">${o.kind === "paid" ? "Rate" : o.kind === "coupon" ? "Coupon value" : o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap)) ? "Comp cap" : "Comp visit"}</div></div>
       <div class="slot-actions">
         ${o.lane === "open" && (o.status === "open" || o.status === "filled") ? `<button class="btn small-btn ws-primary" onclick="return goApplicants('${o.id}')">Applicants (${o.applicationCount || 0})</button>` : ""}
         ${!offerIsArchived(o) ? `<button class="btn small-btn ws-outline" onclick="return toggleOfferMatches('${o.id}')">Best matches</button>` : ""}
@@ -35948,7 +36014,7 @@ async function toggleOfferMatches(offerId) {
       host.dataset.loaded = "1";
       host.innerHTML = offerMatchesHtml(data);
     } catch (e) {
-      host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+      host.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`;
     }
   }
   return false;
@@ -35968,7 +36034,7 @@ async function publishOffer(offerId) {
   try {
     await api("POST", `/offers/${offerId}/publish`, {});
     loadMyOffers();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 async function closeOffer(offerId) {
@@ -35978,7 +36044,7 @@ async function closeOffer(offerId) {
     await api("POST", `/offers/${offerId}/close`, {});
     refreshBadges();
     loadMyOffers();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 async function createOfferV2(e, draft) {
@@ -36122,7 +36188,7 @@ async function createOfferV2(e, draft) {
       state.lineupTargets = null;
       if (!sent.length) {
         const fe = document.getElementById("form-error");
-        if (fe) fe.innerHTML = `<div class="error-box">None of the invites went out. ${esc(failed[0] ? failed[0].message : "")}</div>`;
+        if (fe) fe.innerHTML = `<div class="error-box">None of the invites went out. ${esc(failed[0] ? uiErr(failed[0]) : "")}</div>`;
         window.scrollTo(0, 0);
         return false;
       }
@@ -36165,7 +36231,7 @@ async function createOfferV2(e, draft) {
     if (fe) {
       fe.innerHTML = err.data && err.data.existingOfferId
         ? `<div class="error-box">This offer is already open. <button type="button" class="btn small-btn" onclick="jumpToOffer('${err.data.existingOfferId}')">Jump to that offer</button></div>`
-        : `<div class="error-box">${esc(err.message)}</div>`;
+        : `<div class="error-box">${esc(uiErr(err))}</div>`;
     }
     // Build -354: the free-campaign gate answers with the plan
     // picker, not just an error line.
@@ -36198,7 +36264,7 @@ async function viewApplicants(offerId) {
     </div>`;
     el.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -36233,7 +36299,7 @@ async function selectApplicant(offerId, applicationId) {
     await api("POST", `/offers/${offerId}/select`, { applicationId });
     state.applicantOffer = offerId;
     loadMyOffers();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 async function releaseApplicant(offerId, applicationId) {
@@ -36241,7 +36307,7 @@ async function releaseApplicant(offerId, applicationId) {
   try {
     await api("POST", `/offers/${offerId}/release`, { applicationId });
     viewApplicants(offerId);
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // ---------- counter ----------
@@ -36313,7 +36379,7 @@ async function counterSearch() {
     host.innerHTML = visits.length
       ? visits.map((v) => `<div class="lrow" style="align-items:center"><span><strong>${esc(v.creatorName)}</strong> <span class="muted">@${esc(v.creatorHandle || "")}</span><br><span class="small muted">${esc(v.title)}</span></span><button class="btn small-btn" onclick="counterLookup(null, '${esc(v.code)}')">Open visit</button></div>`).join("")
       : `<p class="small muted">No open visit matches that name. Check the spelling, or ask the creator for their code.</p>`;
-  } catch (e) { host.innerHTML = `<p class="small">${esc(e.message)}</p>`; }
+  } catch (e) { host.innerHTML = `<p class="small">${esc(uiErr(e))}</p>`; }
 }
 
 // The owner Counter's own camera scan (Build -132): the button
@@ -36386,12 +36452,12 @@ async function counterLookup(e, preset) {
       <div class="card">
         <div class="flex-between"><strong>${esc(b.creatorName)}</strong><span class="badge tier">@${esc(b.creatorHandle)}</span></div>
         <p>${esc(b.title)}: ${esc(b.whatComped)}</p>
-        <p class="small muted">Comp cap $${fmtMoney(b.dollarCap)}${b.kind === "paid" || b.paidLane ? "" : ` &middot; ${coversLine(b)}`} &middot; Visit date: ${esc(b.visitDate || b.visitWindow || "Flexible")} &middot; Code ${esc(b.code)}</p>
+        <p class="small muted">${(b.dollarCap !== null && b.dollarCap !== undefined && Number.isFinite(Number(b.dollarCap))) ? `Comp cap $${fmtMoney(b.dollarCap)}` : "Comp visit"}${b.kind === "paid" || b.paidLane ? "" : ` &middot; ${coversLine(b)}`} &middot; Visit date: ${esc(b.visitDate || b.visitWindow || "Flexible")} &middot; Code ${esc(b.code)}</p>
         <p class="small">Check the person in front of you matches the creator, then redeem. The code burns at redemption, and a post deadline in the booking's terms starts then.</p>
         <button class="btn" style="width:100%" onclick="counterRedeem('${esc(code)}')">Redeem visit</button>
       </div>`;
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}<br><span class="small">What to do: check the code on the creator's phone and try again, or find the visit by their name above.</span></div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}<br><span class="small">What to do: check the code on the creator's phone and try again, or find the visit by their name above.</span></div>`;
   }
   return false;
 }
@@ -36410,12 +36476,12 @@ async function counterRedeem(code) {
     overlay.innerHTML = `
       ${successCheckHtml()}
       <h2 style="margin:14px 0 6px;font-size:2rem">Redeemed.</h2>
-      <p style="max-width:420px">${esc(b.creatorName)} is checked in. Their post is due by <strong>${fmtDate(b.postDeadline)}</strong>. Ring the comp in your own system, up to the $${fmtMoney(b.dollarCap)} cap.</p>
+      <p style="max-width:420px">${esc(b.creatorName)} is checked in. Their post is due by <strong>${fmtDate(b.postDeadline)}</strong>. Ring the comp in your own system${(b.dollarCap !== null && b.dollarCap !== undefined && Number.isFinite(Number(b.dollarCap))) ? `, up to the $${fmtMoney(b.dollarCap)} cap` : ""}.</p>
       <button class="btn" style="margin-top:16px;min-width:200px" onclick="document.getElementById('counter-success-overlay').remove()">Done</button>`;
     document.body.appendChild(overlay);
     el.innerHTML = `<div class="success-hero">${successCheckHtml()}<h3>Redeemed.</h3><p>${esc(b.creatorName)}'s post is due by <strong>${fmtDate(b.postDeadline)}</strong>. Track the post under Visits &amp; Posts.</p></div>`;
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}<br><span class="small">What to do: if the window has passed, the visit cannot be redeemed — the creator books a fresh one. Otherwise check the code and try again.</span></div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}<br><span class="small">What to do: if the window has passed, the visit cannot be redeemed — the creator books a fresh one. Otherwise check the code and try again.</span></div>`;
   }
 }
 
@@ -36435,7 +36501,7 @@ async function walkinRedeemCall334(body, noteId, countId) {
     if (note) note.textContent = data.deduped ? "Already counted just now: same customer, counts once." : `Counted. ${data.walkins} walk-in${(data.walkins || 0) === 1 ? "" : "s"} for this visit.`;
     return data;
   } catch (err) {
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
     return null;
   }
 }
@@ -36572,13 +36638,13 @@ async function affiliateCreateOffer383(e) {
   try {
     await api("POST", "/affiliate/offers", { perkId: document.getElementById("aff-perk-383").value, commissionPct: Number(document.getElementById("aff-comm-383").value) });
     loadAffiliateBiz383();
-  } catch (err) { if (note) note.textContent = err.message; }
+  } catch (err) { if (note) note.textContent = uiErr(err); }
   return false;
 }
 
 async function affiliateToggleOffer383(offerId, status) {
   try { await api("PATCH", "/affiliate/offers/" + offerId, { status }); loadAffiliateBiz383(); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -36620,7 +36686,7 @@ function affiliateCreatorHtml383(d) {
 
 async function affiliateAccept383(offerId) {
   try { await api("POST", "/affiliate/offers/" + offerId + "/accept", {}); loadAffiliateCreator383(); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -36633,7 +36699,7 @@ function affiliateCounterRedeem383(e) {
   if (!(ticketTotal > 0)) { if (note) note.textContent = "Type the ticket total from the register."; return false; }
   api("POST", "/affiliate/redeem", { code, ticketTotal })
     .then((d) => { if (note) note.textContent = d.message || "Counted."; if (!d.deduped) { document.getElementById("affiliate-code-counter").value = ""; document.getElementById("affiliate-ticket-counter").value = ""; } })
-    .catch((err) => { if (note) note.textContent = err.message; });
+    .catch((err) => { if (note) note.textContent = uiErr(err); });
   return false;
 }
 
@@ -36645,7 +36711,7 @@ async function staffAffiliateRedeem383(e) {
     el.innerHTML = `<div class="notice blue"><strong>${data.deduped ? "Already counted." : "Counted."}</strong> ${esc(data.message || "")}</div>`;
     if (!data.deduped) { document.getElementById("staff-affiliate-code").value = ""; document.getElementById("staff-affiliate-ticket").value = ""; }
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
   return false;
 }
@@ -36745,7 +36811,7 @@ async function staffEnter(e) {
     render();
   } catch (err) {
     submitBusy(form, false);
-    if (errEl) errEl.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    if (errEl) errEl.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
   return false;
 }
@@ -36822,7 +36888,7 @@ async function staffSearch() {
       ? visits.map((v) => `<div class="lrow" style="align-items:center"><span><strong>${esc(v.creatorName)}</strong> <span class="muted">@${esc(v.creatorHandle || "")}</span><br><span class="small muted">${esc(v.title)}</span></span><button class="btn small-btn" onclick="staffConfirmVisit('${v.bookingId}')">Confirm visit</button></div>`).join("")
       : `<p class="small muted">No open visit matches that name at this business. Check the spelling, or ask the creator for their code.</p>`;
   } catch (err) {
-    host.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    host.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 async function staffConfirmVisit(bookingId) {
@@ -36841,7 +36907,7 @@ async function staffConfirmVisit(bookingId) {
     const host = document.getElementById("staff-search-results");
     if (host) host.innerHTML = "";
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -36853,7 +36919,7 @@ async function staffCouponSpend(e) {
     const v = data.couponSpend || {};
     el.innerHTML = `<div class="notice blue"><strong>Recorded.</strong> $${fmtMoney(v.spent || 0)} of $${fmtMoney(v.face || 0)} spent on this coupon${v.remaining > 0 ? ` — $${fmtMoney(v.remaining)} remains` : " — the coupon is fully spent"}.</div>`;
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
   return false;
 }
@@ -36867,7 +36933,7 @@ async function staffLogCodeUse(e) {
     el.innerHTML = `<div class="notice blue"><strong>${esc(data.creatorName || "Creator")}:</strong> ${data.codeUseCount} code use${data.codeUseCount === 1 ? "" : "s"} logged.</div>`;
     input.value = "";
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
   return false;
 }
@@ -36891,12 +36957,12 @@ async function staffLookup(e, preset) {
       <div class="card">
         <div class="flex-between"><strong>${esc(b.creatorName)}</strong><span class="badge tier">@${esc(b.creatorHandle)}</span></div>
         <p>${esc(b.title)}: ${esc(b.whatComped)}</p>
-        <p class="small muted">Comp cap $${fmtMoney(b.dollarCap)}${b.covers ? ` &middot; ${coversLine(b)}` : ""} &middot; Visit: ${esc(b.visitDate || b.visitWindow || "Flexible")}${b.redeemBy ? ` &middot; Redeem by ${fmtDate(b.redeemBy)}` : ""}</p>
+        <p class="small muted">${(b.dollarCap !== null && b.dollarCap !== undefined && Number.isFinite(Number(b.dollarCap))) ? `Comp cap $${fmtMoney(b.dollarCap)}` : "Comp visit"}${b.covers ? ` &middot; ${coversLine(b)}` : ""} &middot; Visit: ${esc(b.visitDate || b.visitWindow || "Flexible")}${b.redeemBy ? ` &middot; Redeem by ${fmtDate(b.redeemBy)}` : ""}</p>
         <p class="small">Check the person in front of you matches the creator, then redeem. The code burns at redemption, and a post deadline in the booking's terms starts then.</p>
         <button class="btn" style="width:100%" onclick="staffRedeem('${esc(code)}')">REDEEM</button>
       </div>`;
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
   return false;
 }
@@ -36914,7 +36980,7 @@ async function staffRedeem(code) {
         <div class="mt"><button class="btn" style="width:100%" onclick="staffDone()">Done</button></div>
       </div>`;
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -37011,7 +37077,7 @@ function renderPlanTab() {
   ${wseg === "bookings" ? `<div id="biz-wallet-bookings">${skelHtml("Loading your bookings...", 1)}</div>` : wseg === "receipts" ? `<p class="small muted" style="margin:10px 2px 0">Your monthly receipt: what was counted at the register, what posts recorded, and the visits you used — three kinds of numbers, never added together, ready to forward to your bookkeeper.</p><div id="biz-receipt-export"></div>` : `
   <div class="panel mt tint">
     <h3>Your plan</h3>
-    ${ctView189 ? `<p>Current plan: <strong>${esc(planObj189 ? planObj189.name : "Self-Service")}</strong>.</p>${ctView189.lines.map((l) => `<p style="margin:6px 0"><strong>${esc(l)}</strong></p>`).join("")}` : `<p>Current plan: <strong>${esc(u.business.planName || (planObj189 ? planObj189.name : "No plan picked yet"))}</strong>${u.business.planSelectedAt ? `, selected ${fmtDate(u.business.planSelectedAt)}` : ""}.</p>`}
+    ${ctView189 ? `<p>Current plan: <strong>${esc(planObj189 ? planObj189.name : "Self-Service")}</strong>.</p>${ctView189.lines.map((l) => `<p style="margin:6px 0"><strong>${esc(l)}</strong></p>`).join("")}` : `<p>Current plan: <strong>${esc(planObj189 ? planObj189.name : (u.business.planName || "No plan picked yet"))}</strong>${u.business.planSelectedAt ? `, selected ${fmtDate(u.business.planSelectedAt)}` : ""}.</p>`}
     <p class="muted">${esc(u.business.billingStatus)}</p>
     <p class="small"><strong>${VISIT_GUARANTEE_LINE}</strong></p>
     ${ctView189 ? "" : paymentsLive()
@@ -37054,7 +37120,7 @@ async function applyDiscountCode() {
     const note2 = document.getElementById("redeem-code-note");
     if (note2) note2.textContent = "Code applied. Your billing now reads: " + ((res.lines || []).join(" "));
   } catch (err) {
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
 }
 
@@ -37089,7 +37155,7 @@ async function loadStaffSettings() {
     <p class="small muted">${d.activeStaffSessions} staff session${d.activeStaffSessions === 1 ? "" : "s"} active right now. If a team member leaves, sign out every staff device and change the PIN: every phone at the register will ask for the PIN again.</p>
     <button class="btn danger" onclick="staffSignOutAll()">Sign out devices</button> <span id="staff-out-ok" class="saved"></span>`;
   } catch (err) {
-    el.innerHTML = `<h3>Staff redemption</h3><div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<h3>Staff redemption</h3><div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -37101,7 +37167,7 @@ async function saveStaffPin() {
     await api("POST", "/me/staff/pin", { pin });
     document.getElementById("staff-pin-ok").textContent = "Saved. The new PIN works now; the old one is done.";
     loadStaffSettings();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 async function staffSignOutAll() {
@@ -37110,7 +37176,7 @@ async function staffSignOutAll() {
     const d = await api("POST", "/me/staff/signout-all", {});
     document.getElementById("staff-out-ok").textContent = `Done. ${d.killed} staff session${d.killed === 1 ? "" : "s"} signed out.`;
     loadStaffSettings();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // The printable register card: a clean standalone page with the
@@ -37134,7 +37200,7 @@ async function printStaffCard() {
     w.document.close();
     w.focus();
     setTimeout(() => { try { w.print(); } catch (e) { /* the card is on screen either way */ } }, 450);
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 function syncBizMusicRows() {
@@ -37187,7 +37253,7 @@ async function saveBusinessProfile(scope) {
       state.user = data.user;
       render();
       setTimeout(() => { const ok = document.getElementById("bp-ok-pos"); if (ok) ok.textContent = "Saved."; }, 30);
-    } catch (err) { alert(err.message); }
+    } catch (err) { alert(uiErr(err)); }
     return;
   }
   if (scope === "availability") {
@@ -37202,7 +37268,7 @@ async function saveBusinessProfile(scope) {
       state.user = data.user;
       render();
       setTimeout(() => { const ok = document.getElementById("bp-ok-avail"); if (ok) ok.textContent = "Saved."; }, 30);
-    } catch (err) { alert(err.message); }
+    } catch (err) { alert(uiErr(err)); }
     return;
   }
   const patch = scope === "optional"
@@ -37229,7 +37295,7 @@ async function saveBusinessProfile(scope) {
     state.user = data.user;
     render();
     setTimeout(() => { const ok = document.getElementById(scope === "optional" ? "bp-ok-opt" : "bp-ok"); if (ok) ok.textContent = "Saved."; }, 30);
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 
@@ -37268,7 +37334,7 @@ async function saveBusinessProfile475() {
     state.user = data.user;
     render();
     setTimeout(() => { const ok = document.getElementById("bp-ok-all"); if (ok) ok.textContent = "Saved."; }, 60);
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 async function saveMyAverageTicket() {
@@ -37278,7 +37344,7 @@ async function saveMyAverageTicket() {
     state.user = data.user;
     document.getElementById("ticket-ok").textContent = "Saved.";
     renderPlanTab();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 async function saveMyAdRate() {
@@ -37288,7 +37354,7 @@ async function saveMyAdRate() {
     state.user = data.user;
     document.getElementById("adrate-ok").textContent = "Saved.";
     renderPlanTab();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 async function saveMyDiscount() {
@@ -37300,7 +37366,7 @@ async function saveMyDiscount() {
     });
     state.user = data.user;
     document.getElementById("disc-ok").textContent = "Saved.";
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 async function saveMyReviewLinks() {
@@ -37315,7 +37381,7 @@ async function saveMyReviewLinks() {
     });
     state.user = data.user;
     document.getElementById("rl-ok").textContent = "Saved.";
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 async function saveMyReferralProgram() {
@@ -37327,7 +37393,7 @@ async function saveMyReferralProgram() {
     });
     state.user = data.user;
     document.getElementById("rp-ok").textContent = "Saved.";
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 async function saveTalentBudget() {
@@ -37335,7 +37401,7 @@ async function saveTalentBudget() {
     const data = await api("PATCH", "/me/profile", { monthlyTalentBudget: Number(document.getElementById("me-talent-budget").value) });
     state.user = data.user;
     document.getElementById("tb-ok").textContent = "Saved.";
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // Plan save (Build -46): the button now goes through the real
@@ -37354,7 +37420,7 @@ async function savePlan() {
     if (co && co.url) { location.href = co.url; return; }
     alert("Checkout did not return a payment link. Nothing was charged; try again in a moment.");
   } catch (err) {
-    if (err.status !== 503) { alert(err.message); return; }
+    if (err.status !== 503) { alert(uiErr(err)); return; }
     try {
       const data = await api("POST", "/me/plan", { planId });
       state.user = data.user;
@@ -37482,7 +37548,7 @@ async function msgNewFolder() {
     state.msgFolders = [...(state.msgFolders || []), d.folder];
     msgFolder = d.folder.id;
     renderThreadList();
-  } catch (e) { showToast(e.message); }
+  } catch (e) { showToast(uiErr(e)); }
   return false;
 }
 async function msgRenameFolder() {
@@ -37494,7 +37560,7 @@ async function msgRenameFolder() {
     const d = await api("PATCH", "/messages/folders/" + encodeURIComponent(f.id), { name: name.trim() });
     f.name = d.folder.name;
     renderThreadList();
-  } catch (e) { showToast(e.message); }
+  } catch (e) { showToast(uiErr(e)); }
   return false;
 }
 async function msgDeleteFolder() {
@@ -37507,7 +37573,7 @@ async function msgDeleteFolder() {
     for (const t of state.threads || []) if (t.folderId === f.id) t.folderId = null;
     msgFolder = "all";
     renderThreadList();
-  } catch (e) { showToast(e.message); }
+  } catch (e) { showToast(uiErr(e)); }
   return false;
 }
 // Per-conversation actions (Jeff, 2026-11-07): the ⋯ menu on a
@@ -37554,7 +37620,7 @@ async function msgMarkThread(otherId, mode) {
     if (t) t.unread = mode === "unread";
     renderThreadList();
     refreshBadges();
-  } catch (e) { showToast(e.message); }
+  } catch (e) { showToast(uiErr(e)); }
   return false;
 }
 async function msgDeleteThread(otherId) {
@@ -37566,7 +37632,7 @@ async function msgDeleteThread(otherId) {
     closeMsgSheet();
     if (document.getElementById("thread-list-wrap")) loadThreads(); else renderThreadList();
     refreshBadges();
-  } catch (e) { showToast(e.message); }
+  } catch (e) { showToast(uiErr(e)); }
   return false;
 }
 async function msgMoveThread(otherId, folderId) {
@@ -37575,7 +37641,7 @@ async function msgMoveThread(otherId, folderId) {
     const t = (state.threads || []).find((x) => x.otherId === otherId);
     if (t) t.folderId = folderId || null;
     renderThreadList();
-  } catch (e) { showToast(e.message); }
+  } catch (e) { showToast(uiErr(e)); }
   return false;
 }
 async function msgNewFolderThenMove(otherId) {
@@ -37586,7 +37652,7 @@ async function msgNewFolderThenMove(otherId) {
     state.msgFolders = [...(state.msgFolders || []), d.folder];
     closeMsgSheet();
     return msgMoveThread(otherId, d.folder.id);
-  } catch (e) { showToast(e.message); }
+  } catch (e) { showToast(uiErr(e)); }
   return false;
 }
 // Back to the inbox (Jeff, 2026-11-07): on mobile an open
@@ -37624,7 +37690,7 @@ async function loadThreads() {
     </div>
     <div class="msg-folders" id="msg-folders">${msgFoldersHtml()}</div>
     <div class="msg-panes${state.activeThread ? " has-active" : ""}"><div class="msg-list-col" id="thread-list-wrap">${data.threads.length || state.activeThread ? threadItemsHtml() : `<div class="empty-card"><div class="ec-t">No messages yet</div><div class="ec-s">${state.user.role === "business" ? "Conversations attach to a visit or an offer. Invite a creator from Find creators, or answer an applicant, and the conversation lives here." : state.user.role === "partner" ? "No conversations yet. When a business or creator in your markets messages you, or the Magpie team writes, it lands here." : "Conversations attach to a visit or an offer. Apply to an offer, or accept an invite, and the conversation lives here."}</div></div>`}</div>
-    <div id="thread-view" class="msg-view">${state.activeThread ? `<p class="muted msg-pane-note">Loading conversation...</p>` : `<div class="msg-empty"><p class="muted">Pick a conversation.</p></div>`}</div></div>
+    <div id="thread-view" class="msg-view">${state.activeThread ? `<p class="muted msg-pane-note">Loading conversation...</p>` : `<div class="msg-empty"></div>`}</div></div>
     </div>`;
     if (state.activeThread) loadConversation(state.activeThread);
   } catch (err) {
@@ -37632,7 +37698,7 @@ async function loadThreads() {
     // explained founding Messages state, not a heading over the
     // raw market-gate error.
     if (state.user && state.user.role === "business" && businessPreLaunch(state.user)) return renderFoundingMessagesTab();
-    el.innerHTML = `${wsHead("Conversations")}<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `${wsHead("Conversations")}<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -37667,7 +37733,7 @@ async function loadConversation(otherId) {
     if (t0.unread) { t0.unread = false; renderThreadList(); }
     api("POST", "/messages/read", { otherId }).then(() => refreshBadges()).catch(() => {});
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -37677,7 +37743,7 @@ async function sendMessage(e, otherId) {
     await api("POST", "/messages", { toUserId: otherId, body: document.getElementById("msg-body").value });
     refreshBadges();
     loadConversation(otherId);
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -37815,7 +37881,7 @@ async function renderAdminMessages() {
     if (!adminMsg.segmentMarket && adminMsg.markets.length) adminMsg.segmentMarket = adminMsg.markets[0];
     host.innerHTML = adminMsgPanelHtml();
   } catch (err) {
-    host.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    host.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   } finally {
     adminMsgRendering = false;
     if (adminMsgRenderAgain) { adminMsgRenderAgain = false; renderAdminMessages(); }
@@ -37834,7 +37900,7 @@ async function renderAdminFinishEngine() {
     adminFinish.data = data.finishEngine;
     host.innerHTML = adminFinishPanelHtml();
   } catch (err) {
-    host.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    host.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 function adminFinishStateText(row) {
@@ -37889,7 +37955,7 @@ async function adminFinishToggle(btn) {
     await api("POST", "/admin/finish-engine", { enabled: !d.enabled });
     await renderAdminFinishEngine();
   } catch (err) {
-    alert(err.message);
+    alert(uiErr(err));
     if (btn) btn.disabled = false;
   }
   return false;
@@ -37907,7 +37973,7 @@ async function adminFinishSaveTemplates(btn) {
     if (result) result.textContent = "Saved.";
     await renderAdminFinishEngine();
   } catch (err) {
-    if (result) result.textContent = err.message;
+    if (result) result.textContent = uiErr(err);
     if (btn) btn.disabled = false;
   }
   return false;
@@ -37918,7 +37984,7 @@ async function adminFinishStartConcierge(creatorId, btn) {
     await api("POST", "/admin/finish-engine", { action: "start_concierge", creatorId });
     await renderAdminFinishEngine();
   } catch (err) {
-    alert(err.message);
+    alert(uiErr(err));
     if (btn) btn.disabled = false;
   }
   return false;
@@ -37999,7 +38065,7 @@ async function adminMsgSendCompose(btn) {
     const r2 = document.getElementById("admin-msg-result");
     if (r2) r2.textContent = `Sent to ${data.sent} creator${data.sent === 1 ? "" : "s"} in ${market}. Email notifications: ${data.emailSent} sent, ${data.emailFailed} failed, ${data.emailSuppressed} already opted out. Recorded under "Sent to many" above.`;
   } catch (err) {
-    if (result) result.textContent = err.message;
+    if (result) result.textContent = uiErr(err);
     if (btn) { btn.disabled = false; btn.textContent = "Send to segment"; }
   } finally {
     adminMsgSegmentInFlight239 = false;
@@ -38037,7 +38103,7 @@ async function adminMsgSendReply(e) {
   } catch (err) {
     if (btn) { btn.disabled = false; btn.textContent = "Send reply"; }
     if (ta) ta.disabled = false;
-    alert(err.message);
+    alert(uiErr(err));
   } finally {
     adminMsgReplyInFlight239 = false;
   }
@@ -38067,7 +38133,7 @@ async function renderAdminCampaigns163() {
     adminCamp163.campaigns = data.campaigns || [];
     adminCamp163.loaded = true;
   } catch (err) {
-    host.innerHTML = `<div class="panel"><h3 style="margin-top:0">Sent to many</h3><div class="error-box">${esc(err.message)}</div></div>`;
+    host.innerHTML = `<div class="panel"><h3 style="margin-top:0">Sent to many</h3><div class="error-box">${esc(uiErr(err))}</div></div>`;
     return;
   }
   host.innerHTML = adminCampPanelHtml163();
@@ -38261,7 +38327,7 @@ async function loadAdminMessages152() {
       bc153RenderRoom();
     } catch (err) {
       const room = document.getElementById("bc153-room");
-      if (room) room.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+      if (room) room.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
     }
   } else {
     host.innerHTML = `<div id="admin-msg-panel"><p class="muted">Loading conversations...</p></div>`;
@@ -38449,7 +38515,7 @@ async function bc153CreateFolder() {
     await bc153LoadAll();
     bc153RenderFolders();
     bc153RenderMain();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 async function bc153RenameFolder(id) {
@@ -38461,7 +38527,7 @@ async function bc153RenameFolder(id) {
     await bc153LoadAll();
     bc153RenderFolders();
     bc153RenderMain();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 async function bc153DeleteFolder(id) {
@@ -38473,7 +38539,7 @@ async function bc153DeleteFolder(id) {
     adminBc153.folderId = null;
     await bc153LoadAll();
     bc153RenderRoom();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 async function bc153FileBroadcast(id, folderId) {
@@ -38486,7 +38552,7 @@ async function bc153FileBroadcast(id, folderId) {
       if (b && adminBc153.detail) adminBc153.detail.broadcast.folderId = b.folderId;
     }
     bc153RenderMain();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 async function bc153FileThread(broadcastId, userId, folderId) {
@@ -38500,7 +38566,7 @@ async function bc153FileThread(broadcastId, userId, folderId) {
       else delete adminBc153.detail.threadFolders[userId];
     }
     bc153RenderMain();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -38560,7 +38626,7 @@ async function bc153OpenComposerWithPerson(userId) {
     adminBc153.picks = [p];
     bc153RenderSelection();
     bc153RefreshPreview();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 function bc153ApplySpecToComposer(spec) {
@@ -38596,7 +38662,7 @@ async function bc153OpenDraft(id) {
     adminBc153.view = "compose";
     bc153RenderFolders();
     bc153RenderMain();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 async function bc153DeleteDraft(id) {
@@ -38606,7 +38672,7 @@ async function bc153DeleteDraft(id) {
     await bc153LoadAll();
     bc153RenderFolders();
     bc153RenderMain();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 async function bc153SaveDraft() {
@@ -38624,7 +38690,7 @@ async function bc153SaveDraft() {
     bc153RenderFolders();
     const note = document.getElementById("bc153-draftnote");
     if (note) note.textContent = adminBc153.draftNote;
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -38745,7 +38811,7 @@ async function bc153RunSearch() {
   } catch (err) {
     adminBc153.results = [];
     adminBc153.resultsTotal = 0;
-    host.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    host.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
     return;
   }
   bc153RenderResults();
@@ -38822,7 +38888,7 @@ async function bc153RefreshPreview() {
       if (adminBc153.confirming) bc153RenderConfirm();
     } catch (err) {
       adminBc153.preview = null;
-      host.innerHTML = `<span style="color:var(--err, #b3261e)">${esc(err.message)}</span>`;
+      host.innerHTML = `<span style="color:var(--err, #b3261e)">${esc(uiErr(err))}</span>`;
     }
   }, 300);
 }
@@ -38900,7 +38966,7 @@ async function bc152OpenBroadcast(id, focusUserId) {
     adminBc153.detail = await api("GET", "/admin/broadcasts/" + encodeURIComponent(id));
     bc153RenderMain();
   } catch (err) {
-    if (host) host.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    if (host) host.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
   return false;
 }
@@ -38959,7 +39025,7 @@ async function bc152SendThreadReply(e, broadcastId, userId) {
     await bc152OpenBroadcast(broadcastId, userId);
     await bc153LoadAll();
     bc153RenderFolders();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -39389,7 +39455,7 @@ async function adminPvTrackToggle394(category, on, el) {
     showToast(`${category === "business" ? "Business" : "Music"} page tracking ${on ? "on" : "off"}`);
   } catch (e) {
     if (el) el.checked = !on;
-    alert(e.message);
+    alert(uiErr(e));
   }
   return false;
 }
@@ -39672,7 +39738,7 @@ async function submitOutcome330(bookingId, worthIt) {
   try {
     await api("POST", `/bookings/${bookingId}/outcome`, body);
     if (note) note.textContent = "Saved. Thank you, that is the outcome on this campaign's record now.";
-  } catch (e) { if (note) note.textContent = e.message || "Could not save just now."; }
+  } catch (e) { if (note) note.textContent = uiErr(e) || "Could not save just now."; }
   return false;
 }
 function outcomeCard330Html(b) {
@@ -39949,7 +40015,7 @@ async function adminDemoShowcaseLoad() {
     const r = d.result || {};
     alert(`Demo creators: ${r.created || 0} created, ${r.existing || 0} already loaded${(r.skipped || []).length ? `, skipped (handle taken by a real account): ${r.skipped.join(", ")}` : ""}. Visible to: ${(r.allowlisted || []).join(", ") || "no allowlisted business found"} and tester businesses.`);
     loadDemoShowcasePanel();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
 }
 
 // Test offers (2026-11-06): the companion panel to the demo
@@ -39984,7 +40050,7 @@ async function adminTestOffersLoad() {
     const r = d.result || {};
     alert(`Test offers: ${r.created || 0} created, ${r.existing || 0} already loaded. From ${r.businessName || "Salt Line Test Kitchen"} in ${r.market || "its market"}${(r.directFor || []).length ? `; direct copies addressed to ${r.directFor.join(", ")}` : ""}. Sign in as a tester creator to see them in Find offers.`);
     loadTestOffersPanel();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
 }
 
 async function adminDemoShowcaseRemove(count) {
@@ -39993,7 +40059,7 @@ async function adminDemoShowcaseRemove(count) {
     const d = await api("POST", "/admin/demo-showcase/remove", {});
     alert(`Removed ${(d.result || {}).removed || 0} demo creators. ${(d.result || {}).remaining || 0} remain.`);
     loadDemoShowcasePanel();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
 }
 
 // Sig in Admin (Jeff, 2026-10-28): Jeff's attention list, in
@@ -40075,7 +40141,7 @@ function adminSummaryHtml121(c) {
 // every permission again at the data layer, so a control a role
 // cannot use is simply not rendered for them.
 const a138 = { autoEntry: null, tplRef: null, teamMember: null, learnDraft: null, mkCampaign: null };
-function a138Err(el, e) { if (el) el.innerHTML = `<div class="error-box">${esc(e.message || String(e))}</div>`; }
+function a138Err(el, e) { if (el) el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
 function a138When(iso) { if (!iso) return "never"; try { return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) { return String(iso); } }
 
 // ---- Automations & connections ----
@@ -40139,19 +40205,19 @@ async function a138EmailResend(kind, userId) {
     if (r.queued !== undefined) showToast(r.note || (r.queued ? "Queued." : "Already delivered."));
     else showToast(r.emailSent ? `Resent: the ${kind} email went out.` : `Resend attempted, but the email did not go out (${r.emailReason || "unknown"}).`);
     loadAdminAutomations138();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function a138ConnNote(id) {
   const text = prompt("Dated note for this connection (leave empty to clear):", "");
   if (text === null) return false;
   try { await api("POST", `/admin/connections/${id}/note`, { text }); showToast("Note saved"); loadAdminAutomations138(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function a138AutoToggle(id, on) {
   try { await api("POST", `/admin/automations/${id}/toggle`, { on }); showToast(on ? "Automation on" : "Automation off"); loadAdminAutomations138(); }
-  catch (e) { alert(e.message); loadAdminAutomations138(); }
+  catch (e) { alert(uiErr(e)); loadAdminAutomations138(); }
   return false;
 }
 // Build -308: section master switch. Sets every switchable entry in
@@ -40203,7 +40269,7 @@ async function a138AutoOpen(id) {
 }
 async function a138AutoTest(id) {
   try { const r = await api("POST", `/admin/automations/${id}/test`, {}); showToast(r.sent ? `Test sent to ${r.to}` : `Test not sent: ${r.reason || "unknown"}`); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 
@@ -40233,7 +40299,7 @@ async function a138TplCreate() {
   const kind = document.getElementById("a138-tpl-kind").value;
   const name = document.getElementById("a138-tpl-name").value;
   try { const r = await api("POST", "/admin/templates", { kind, name, text: kind === "marketing" ? "Hi {firstName},\n\n\n\n{unsubscribeLine}" : "" }); a138.tplRef = r.template.refId; showToast("Template created"); loadAdminTemplates138(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function a138TplOpen(refId) {
@@ -40278,17 +40344,17 @@ async function a138TplSave(refId, editLevel) {
     await api("POST", `/admin/templates/${refId}/versions`, { subject: subject ? subject.value : null, text: text ? text.value : "", note: note ? note.value : null });
     showToast("Saved — that's the wording that sends now");
     a138TplOpen(refId);
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function a138TplRollback(refId, v) {
   try { await api("POST", `/admin/templates/${refId}/rollback`, { v }); showToast(`Rolled back to v${v}`); a138TplOpen(refId); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function a138TplTest(refId) {
   try { const r = await api("POST", `/admin/templates/${refId}/test`, {}); showToast(r.sent ? `Test sent to ${r.to}` : `Test not sent: ${r.reason || "unknown"}`); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 
@@ -40370,7 +40436,7 @@ async function a138MkCreate() {
   const subject = document.getElementById("a138-mk-subject").value;
   const text = document.getElementById("a138-mk-text").value;
   try { await api("POST", "/admin/marketing/campaigns", { segment: spec, subject, text, channel }); showToast("Draft saved"); loadAdminMarketing138(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function a138MkEdit(id) {
@@ -40399,32 +40465,32 @@ async function a138MkUpdate(id) {
     const subjEl = document.getElementById("a138-mk-e-subject");
     await api("POST", `/admin/marketing/campaigns/${id}/update`, { subject: subjEl ? subjEl.value : undefined, text: document.getElementById("a138-mk-e-text").value });
     showToast("Saved"); a138.mkCampaign = null; loadAdminMarketing138();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function a138MkAct(id, action) {
   try { const r = await api("POST", `/admin/marketing/campaigns/${id}/${action}`, {}); if ((action === "send" || action === "resume") && r.campaign.status === "sending") { const p = r.campaign.sendProgress || {}; showToast(`Sending in batches: ${p.sent || 0} sent so far — the rest follows on its own, or press Resume send.`); } else if (action === "send" || action === "resume") showToast(r.campaign.channel === "platform" ? `Sent: ${r.campaign.results ? r.campaign.results.sent : 0} in-app messages` : `Sent: ${r.campaign.results ? r.campaign.results.sent : 0} emails`); else showToast("Done"); a138.mkCampaign = null; loadAdminMarketing138(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function a138MkChanges(id) {
   const note = prompt("What needs to change?", "");
   if (note === null) return false;
   try { await api("POST", `/admin/marketing/campaigns/${id}/changes`, { note }); showToast("Sent back with your note"); loadAdminMarketing138(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function a138MkSchedule(id) {
   const when = document.getElementById(`a138-mk-when-${id}`);
   if (!when || !when.value) { alert("Pick a date and time first."); return false; }
   try { await api("POST", `/admin/marketing/campaigns/${id}/schedule`, { runAt: new Date(when.value).toISOString() }); showToast("Scheduled"); loadAdminMarketing138(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function a138MkSuppress() {
   const email = document.getElementById("a138-mk-sup-email").value;
   try { await api("POST", "/admin/marketing/suppression", { email }); showToast("Added to the suppression list"); loadAdminMarketing138(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 
@@ -40478,19 +40544,19 @@ async function a138SoDraft() {
   try {
     await api("POST", "/admin/social/drafts", { platform: document.getElementById("a138-so-platform").value, text: document.getElementById("a138-so-text").value, linkNote: document.getElementById("a138-so-link").value });
     showToast("Draft saved — it needs an approver before it queues"); loadAdminSocial138();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function a138SoApprove(id) {
   try { await api("POST", `/admin/social/drafts/${id}/approve`, {}); showToast("Approved — it's in the post queue"); loadAdminSocial138(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function a138SoManualPost() {
   try {
     await api("POST", "/admin/social/posts", { platform: document.getElementById("a138-so-m-platform").value, url: document.getElementById("a138-so-m-url").value, text: document.getElementById("a138-so-m-text").value });
     showToast("Post added"); loadAdminSocial138();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function a138SoMetric() {
@@ -40498,7 +40564,7 @@ async function a138SoMetric() {
   try {
     await api("POST", "/admin/social/metrics", { platform: document.getElementById("a138-so-c-platform").value, date: document.getElementById("a138-so-c-date").value, followers: f === "" ? null : Number(f) });
     showToast("Count saved"); loadAdminSocial138();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 
@@ -40558,7 +40624,7 @@ async function a138TeamInvite() {
   if (template) body.template = template;
   else { const c = a138ReadChecks138(document.getElementById("a138-tm-custom")); body.flags = c.flags; body.statScopes = c.scopes; }
   try { const r = await api("POST", "/admin/team/invite", body); showToast(r.emailSent ? "Invite sent" : "Teammate created — the invite email did not send; use Resend invite"); loadAdminTeam138(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function a138TeamPerms(id) {
@@ -40579,7 +40645,7 @@ async function a138TeamPermsSave(id) {
   const c = a138ReadChecks138(box);
   const markets = [...box.querySelectorAll("[data-pm-market]:checked")].map((i) => i.getAttribute("data-pm-market"));
   try { await api("POST", `/admin/team/${id}/permissions`, { flags: c.flags, statScopes: c.scopes, markets }); showToast("Permissions saved — they apply on their next page load"); loadAdminTeam138(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function a138TeamActivity(id) {
@@ -40596,7 +40662,7 @@ async function a138TeamActivity(id) {
 async function a138TeamAct(id, action) {
   if (action === "revoke" && !confirm("Revoke this person's admin access right now? Their sessions end immediately.")) return false;
   try { await api("POST", `/admin/team/${id}/${action}`, {}); showToast(action === "revoke" ? "Access revoked" : "Invite resent"); loadAdminTeam138(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 function a138TeamTplLoad() {
@@ -40615,7 +40681,7 @@ async function a138TeamTplSave(id) {
   for (const t of d.templates || []) templates[t.id] = { label: t.label, blurb: t.blurb, flags: t.flags, statScopes: t.statScopes };
   templates[id] = { ...templates[id], flags: c.flags, statScopes: c.scopes };
   try { await api("PUT", "/admin/team/templates", { templates }); showToast("Template saved — future invites only"); loadAdminTeam138(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 
@@ -40747,7 +40813,7 @@ async function a138LearnSave(id) {
     authorLine: document.getElementById("a138-ln-author").value,
   };
   try { const r = await api("POST", "/admin/learn/drafts", body); a138.learnDraft = r.draft.id; showToast("Draft saved"); loadAdminLearn138(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function a138LearnPreview(id) {
@@ -40756,7 +40822,7 @@ async function a138LearnPreview(id) {
   try {
     const r = await api("POST", `/admin/learn/drafts/${id}/preview`, {});
     box.innerHTML = `<iframe class="a138-frame" title="Article preview" srcdoc="${esc(r.html)}"></iframe>`;
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function a138LearnPublish(id) {
@@ -40764,7 +40830,7 @@ async function a138LearnPublish(id) {
     const r = await api("POST", "/admin/learn/publish", { draftId: id });
     showToast(`Publishing queued for ${r.job.slug} — the publisher runs it through the magazine pipeline`);
     loadAdminLearn138();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 
@@ -40823,7 +40889,7 @@ async function a138WebLoad() {
     </div>
     <p class="small muted" style="margin-top:8px">From Google Analytics · ${esc(d.from)} to ${esc(d.to)}${d.cached ? " · cached copy" : ""}.</p>`;
   } catch (e) {
-    if (e && /Website numbers are part of Stats/.test(e.message || "")) box.innerHTML = `<p class="small" style="margin-top:10px">${esc(e.message)}</p>`;
+    if (e && /Website numbers are part of Stats/.test(e.message || "")) box.innerHTML = `<p class="small" style="margin-top:10px">${esc(uiErr(e))}</p>`;
     else box.innerHTML = `<p class="small" style="margin-top:10px">Could not check just now.</p>`;
   }
 }
@@ -40980,7 +41046,7 @@ async function loadAdminPartners() {
     for (const p of (data.partners || [])) { loadPartnerDeals(p.id); loadAdminPartnerTeam(p.id); }
     loadAdminPilots();
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -40999,7 +41065,7 @@ async function createAdminPartner() {
     });
     loadAdminPartners();
   } catch (e) {
-    if (errEl) errEl.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+    if (errEl) errEl.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`;
   }
 }
 
@@ -41025,7 +41091,7 @@ async function saveAdminPartner(id) {
     if (ok) ok.textContent = "Saved";
   } catch (e) {
     const ok = document.getElementById(`pt-ok-${id}`);
-    if (ok) ok.textContent = e.message;
+    if (ok) ok.textContent = uiErr(e);
   }
 }
 
@@ -41047,7 +41113,7 @@ async function adminSetPartnerPassword(id) {
     if (input) input.value = "";
     if (ok) ok.textContent = `Password set for ${d.email}. No email was sent.`;
   } catch (e) {
-    if (ok) ok.textContent = e.message;
+    if (ok) ok.textContent = uiErr(e);
   }
 }
 
@@ -41059,7 +41125,7 @@ async function seedDemoPartnerCanada() {
     loadAdminPartners();
   } catch (e) {
     const ok = document.getElementById("pt-demo-ca-ok");
-    if (ok) ok.textContent = e.message;
+    if (ok) ok.textContent = uiErr(e);
   }
 }
 
@@ -41071,7 +41137,7 @@ async function seedDemoPartnerPattison() {
     loadAdminPartners();
   } catch (e) {
     const ok = document.getElementById("pt-demo-pattison-ok");
-    if (ok) ok.textContent = e.message;
+    if (ok) ok.textContent = uiErr(e);
   }
 }
 
@@ -41083,7 +41149,7 @@ async function seedDemoPartner() {
     loadAdminPartners();
   } catch (e) {
     const ok = document.getElementById("pt-demo-ok");
-    if (ok) ok.textContent = e.message;
+    if (ok) ok.textContent = uiErr(e);
   }
 }
 
@@ -41123,7 +41189,7 @@ async function loadAdminPartnerTeam(partnerId) {
     host.innerHTML = seats.map((s) => `
     <p class="small" style="margin:0 0 4px">${esc(s.name || s.email)} · ${esc(s.email)} · ${esc(s.kind)} · ${esc(s.scope || "")} · ${esc(s.status)} · ${s.mintedBy === "partner" ? "invited by the partner" : "invited by Magpie"} ${s.status !== "revoked" ? `<button class="btn small-btn ghost" onclick="adminTeamRevoke('${s.seatId}')">Revoke</button>` : ""}</p>`).join("");
   } catch (e) {
-    host.innerHTML = `<p class="small muted" style="margin:0">Seats could not load: ${esc(e.message)}</p>`;
+    host.innerHTML = `<p class="small muted" style="margin:0">Seats could not load: ${esc(uiErr(e))}</p>`;
   }
 }
 async function adminTeamRevoke(seatId) {
@@ -41132,7 +41198,7 @@ async function adminTeamRevoke(seatId) {
     await api("POST", "/admin/partners/team-revoke", { seatId });
     loadAdminPartners();
   } catch (e) {
-    window.alert(e.message);
+    window.alert(uiErr(e));
   }
 }
 
@@ -41144,7 +41210,7 @@ async function loadPartnerDeals(partnerId) {
     adminDealsCache[partnerId] = data.deals || [];
     renderPartnerDeals(partnerId);
   } catch (e) {
-    host.innerHTML = `<p class="small muted">Deals could not load: ${esc(e.message)}</p>`;
+    host.innerHTML = `<p class="small muted">Deals could not load: ${esc(uiErr(e))}</p>`;
   }
 }
 
@@ -41298,7 +41364,7 @@ async function dfSave(partnerId, key) {
       if (fresh) fresh.innerHTML = `<p class="small saved">${note}</p>`;
     }
   } catch (e) {
-    if (errEl) errEl.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+    if (errEl) errEl.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`;
   }
   return false;
 }
@@ -41378,7 +41444,7 @@ async function loadCampaign() {
       <p class="small muted">The founding business wave sends through the same sweep, under the same shared daily ceiling: ${ceiling} sends per day (ET) across all campaigns. Nothing sends until the campaign is armed.</p>
       ${businessSections.join("")}`;
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -41446,7 +41512,7 @@ async function setCampaignSender(sectionKey) {
     if (fresh) fresh.textContent = "Sender mailbox updated.";
   } catch (err) {
     const note = document.getElementById("campaign-note" + meta.suffix);
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
 }
 
@@ -41457,7 +41523,7 @@ async function toggleCampaignArm(arm, campaignId) {
   } catch (err) {
     for (const meta of CAMPAIGN_SECTIONS) {
       const note = document.getElementById("campaign-note" + meta.suffix);
-      if (note && (!campaignId || meta.campaignId === campaignId)) note.textContent = err.message;
+      if (note && (!campaignId || meta.campaignId === campaignId)) note.textContent = uiErr(err);
     }
   }
 }
@@ -41529,7 +41595,7 @@ async function importCampaignRecipients(sectionKey) {
     const fresh = document.getElementById("campaign-import-note" + meta.suffix);
     if (fresh) fresh.textContent = summary;
   } catch (err) {
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
 }
 
@@ -41589,7 +41655,7 @@ async function loadCompliance() {
       ${bizRows ? `<h3 class="mt">Businesses with honor reports</h3><p class="small muted">Creator reports that a business did not honor a comp. Admin only; there is no public surface for this.</p>${bizRows}` : ""}`;
     loadAdminCases230();
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -41613,7 +41679,7 @@ async function resolveCase230(id) {
   const note = (document.getElementById(`case-note-${id}`) || {}).value || "";
   const outcome = (document.getElementById(`case-outcome-${id}`) || {}).value || "note_only";
   if (!note.trim()) { alert("Add an outcome note, so both sides know what was decided."); return; }
-  try { await api("POST", `/admin/cases/${id}/resolve`, { note, outcome }); loadCompliance(); } catch (err) { alert(err.message); }
+  try { await api("POST", `/admin/cases/${id}/resolve`, { note, outcome }); loadCompliance(); } catch (err) { alert(uiErr(err)); }
 }
 
 // Manager batch submissions (Build -309 fix pass, B2): the admin
@@ -41649,10 +41715,10 @@ async function loadAdminMgrInvites309() {
   } catch (e) { host.innerHTML = ""; }
 }
 async function mgrInviteReview309(id) {
-  try { await api("POST", `/admin/manager-invites/${id}/review`, {}); loadAdminMgrInvites309(); } catch (err) { alert(err.message); }
+  try { await api("POST", `/admin/manager-invites/${id}/review`, {}); loadAdminMgrInvites309(); } catch (err) { alert(uiErr(err)); }
 }
 async function mgrInviteLink309(id, handle) {
-  try { await api("POST", `/admin/manager-invites/${id}/link`, { handle }); loadAdminMgrInvites309(); } catch (err) { alert(err.message); }
+  try { await api("POST", `/admin/manager-invites/${id}/link`, { handle }); loadAdminMgrInvites309(); } catch (err) { alert(uiErr(err)); }
 }
 
 async function runSweepNow() {
@@ -41663,7 +41729,7 @@ async function runSweepNow() {
     if (note) note.textContent = `Sweep ran: ${(s.reminder1 || 0) + (s.reminder2 || 0) + (s.reminder3 || 0)} reminder(s), ${s.paused || 0} pause(s), ${s.banned || 0} ban(s), ${s.expired || 0} window expiration(s), ${s.performance || 0} performance request(s)${s.strikes ? `, ${s.strikes} no-show strike(s)` : ""}${s.strikePaused ? `, ${s.strikePaused} strike pause(s)` : ""}${s.silentStrikes ? `, ${s.silentStrikes} silent no-show strike(s)` : ""}${s.silentRemoved ? `, ${s.silentRemoved} silent-strike removal(s)` : ""}${s.inactivated ? `, ${s.inactivated} consumed-comp inactivation(s)` : ""}.`;
     loadCompliance();
   } catch (err) {
-    if (note) note.textContent = err.message;
+    if (note) note.textContent = uiErr(err);
   }
 }
 
@@ -41672,7 +41738,7 @@ async function reinstateCreator(userId) {
   try {
     await api("POST", "/admin/compliance/reinstate", { userId });
     loadCompliance();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 async function loadMarkets() {
@@ -41681,7 +41747,7 @@ async function loadMarkets() {
     state.adminMarkets = await api("GET", "/admin/markets");
     renderAdminMarkets();
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -41760,6 +41826,8 @@ function adminMarketCardHtml(m) {
     </div>
     <div class="ah288-race-track mkt288-track"><div class="ah288-race-fill" style="width:${pct288}%"></div></div>
     <p class="mkt288-barlbl">${(m.creatorsApproved || 0) >= 50 ? `<b>${fmtNum(m.creatorsApproved || 0)} approved</b> <span class="ah288-past">Past the line</span>` : `<b>${fmtNum(m.creatorsApproved || 0)} of 50 approved</b> <span>${Math.max(0, 50 - (m.creatorsApproved || 0))} to go</span>`}</p>
+    <button type="button" class="btn ghost small-btn mkt483-toggle" style="margin-top:10px" onclick="return mktToggle483(this)">Details</button>
+    <div class="mkt483-more" hidden>
     <div class="mkt288-nums mkt289-nums">
       ${mkt289Cell(fmtNum(m.combinedFollowers || 0), "Combined followers", `Followers added up across ${fmtNum(m.creatorsListed || 0)} listed ${(m.creatorsListed || 0) === 1 ? "creator" : "creators"}, as the creators reported them. Listed means approved creators in this market, whether they call it home or are listed here from another home market.${m.creatorsListedFromElsewhere ? ` ${fmtNum(m.creatorsListedFromElsewhere)} approved ${(m.creatorsListedFromElsewhere || 0) === 1 ? "creator listed here calls" : "creators listed here call"} another market home; they show on this market's public roster and count toward their home market's launch number.` : ""}`)}
       ${mkt289Cell(fmtNum(m.localFollowers || 0), "Local followers", `The part of that audience that lives in ${m.label}, worked out from the local share each creator reports for this market.`)}
@@ -41772,7 +41840,22 @@ function adminMarketCardHtml(m) {
     </div>
     <div class="mkt289-defpanel" hidden></div>
     ${m.derived ? `<div class="mkt-actions"><div class="muted small">Signup city: not a market yet, so there is nothing to activate and no money moves here. Its creators count toward launch exactly like a listed city's. Opening this city means adding it as a market first; activation happens there.</div></div>` : `<div class="mkt-actions"><button class="btn small-btn ${m.live ? "danger" : ""}" onclick="toggleMarket('${esc(m.name)}', ${m.live ? "false" : "true"})">${m.live ? "Deactivate" : "Activate market"}</button><div class="muted small" style="margin-top:4px">${m.live ? "Back to founding only: no new offers or bookings there." : "Opens publishing and bookings here. Founding businesses still activate separately."}</div>${m.businessesFounding ? `<button class="btn small-btn ghost" style="margin-top:6px" onclick="activateMarketBusinesses('${esc(m.name)}')">Activate founding businesses (${m.businessesFounding})</button>` : ""}<button class="btn small-btn ghost" style="margin-top:6px" onclick="toggleBench('${esc(m.name)}', ${m.benchOpen ? "false" : "true"})">${m.benchOpen ? "Close bench" : "Open bench"}</button><div class="muted small" style="margin-top:4px">Bench: creators seeing each other in this market. ${m.live ? "Open while the market is live." : m.benchOpen ? "Open by override, ahead of launch." : "Opens at launch unless you open it here."}</div><div style="margin-top:10px"><label class="small" style="display:block;font-weight:500">Launch date</label><div style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="date" id="mkt-launch-${esc(m.name.replace(/[^A-Za-z0-9]+/g, "-"))}" value="${m.launchDate || ""}" style="flex:1"><button class="btn small-btn ghost" onclick="saveMarketLaunchDate('${esc(m.name)}')">Save date</button></div><div class="muted small" style="margin-top:4px">${m.launchDate ? "Custom price terms that start at launch anchor to this date. Moving it moves every launch-anchored account in this market with it." : "No launch date set. Custom price terms that start at launch have no market date to anchor to yet."}</div></div></div>`}
+    </div>
   </div>`;
+}
+
+// Build -483 (audit walk A6): Admin Markets rendered all 147
+// cards fully expanded — a 15,600-word phone scroll. The card
+// face now carries the photo, the status and the three scan
+// numbers; the stat grid and the actions sit behind Details.
+function mktToggle483(btn) {
+  const card = btn.closest(".mkt-card");
+  const more = card ? card.querySelector(".mkt483-more") : null;
+  if (!more) return false;
+  const open = more.hidden;
+  more.hidden = !open;
+  btn.textContent = open ? "Hide details" : "Details";
+  return false;
 }
 
 function renderAdminMarkets() {
@@ -41847,7 +41930,7 @@ async function toggleBench(market, open) {
   try {
     await api("POST", "/admin/markets/bench-toggle", { market, open });
     loadMarkets();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 async function toggleMarket(market, live) {
@@ -41855,7 +41938,7 @@ async function toggleMarket(market, live) {
   try {
     await api("POST", "/admin/markets/toggle", { market, live });
     loadMarkets();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // Build -435 amendment: the market launch date is the anchor
@@ -41871,7 +41954,7 @@ async function saveMarketLaunchDate(market) {
     showToast(launchDate ? `Launch date saved for ${market}. ${moved} account${moved === 1 ? "" : "s"} with launch-anchored terms moved with it.` : `Launch date cleared for ${market}.`);
     if (state.tab === "Discounts") loadAdminDiscounts435();
     else loadMarkets();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 
@@ -41888,7 +41971,7 @@ async function loadAdminActivation387() {
     if (!state.act387People) await act387LoadPeople();
     renderAdminActivation387();
   } catch (err) {
-    if (el) el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    if (el) el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 async function act387LoadPeople() {
@@ -42048,34 +42131,34 @@ async function act387ToggleMaster(on) {
   const msg = on ? "Turn national campaigns on. Every approved creator with a finished profile becomes activated for national brands and music, in every market." : "Turn national campaigns off. National campaigns close and creators go back to seeing local work in live markets only.";
   if (!confirm(msg)) return false;
   try { await api("POST", "/admin/activation/master", { on }); state.act387People = null; loadAdminActivation387(); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
   return false;
 }
 async function act387ToggleMarket(market, live) {
   const msg = live ? `Turn ${market} live. Creators in ${market} who are approved but have not finished their profiles get an in-app message telling them what to finish. Businesses in ${market} can then be activated, which stays a separate action on the Markets room. National campaigns stop being held for this market.` : `Turn ${market} off. It goes back to founding only, with no new offers or bookings there.`;
   if (!confirm(msg)) return false;
   try { await api("POST", "/admin/markets/toggle", { market, live }); loadAdminActivation387(); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
   return false;
 }
 function act387Search() {
   const q = (document.getElementById("act387-q") || {}).value || "";
   const market = (document.getElementById("act387-market") || {}).value || "";
   state.act387Filter = { q: q.trim(), market, page: 1 };
-  act387LoadPeople().then(() => renderAdminActivation387()).catch((e) => alert(e.message));
+  act387LoadPeople().then(() => renderAdminActivation387()).catch((e) => alert(uiErr(e)));
   return false;
 }
-async function act387More() { state.act387Filter = { ...(state.act387Filter || { q: "", market: "" }), page: ((state.act387Filter || {}).page || 1) + 1 }; try { await act387LoadPeople(); renderAdminActivation387(); } catch (e) { alert(e.message); } return false; }
-async function act387Prev() { state.act387Filter = { ...(state.act387Filter || { q: "", market: "" }), page: Math.max(1, ((state.act387Filter || {}).page || 1) - 1) }; try { await act387LoadPeople(); renderAdminActivation387(); } catch (e) { alert(e.message); } return false; }
+async function act387More() { state.act387Filter = { ...(state.act387Filter || { q: "", market: "" }), page: ((state.act387Filter || {}).page || 1) + 1 }; try { await act387LoadPeople(); renderAdminActivation387(); } catch (e) { alert(uiErr(e)); } return false; }
+async function act387Prev() { state.act387Filter = { ...(state.act387Filter || { q: "", market: "" }), page: Math.max(1, ((state.act387Filter || {}).page || 1) - 1) }; try { await act387LoadPeople(); renderAdminActivation387(); } catch (e) { alert(uiErr(e)); } return false; }
 async function act387Override(id, override) {
   try { await api("POST", "/admin/activation/override", { creatorId: id, override }); state.act387State = await api("GET", "/admin/activation/state"); await act387LoadPeople(); renderAdminActivation387(); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
   return false;
 }
 async function act387Bulk(market) {
   if (!confirm(`Activate everyone eligible in ${market}. Approved creators with no setting yet get switched on for national campaigns. Anyone you held back stays held back.`)) return false;
   try { const d = await api("POST", "/admin/activation/bulk", { market }); alert(`Done. ${d.changed} creator${d.changed === 1 ? "" : "s"} activated, ${d.alreadyOn} already on, ${d.heldOff} held back and untouched, ${d.skipped} skipped.`); state.act387State = await api("GET", "/admin/activation/state"); await act387LoadPeople(); renderAdminActivation387(); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -42085,7 +42168,7 @@ async function activateMarketBusinesses(market) {
     const data = await api("POST", "/admin/businesses/activate-market", { market });
     alert(`Activated ${data.activatedCount} founding business${data.activatedCount === 1 ? "" : "es"} in ${market}.`);
     loadMarkets();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // ---------- Admin: review deck + Find a user (Build -116) ----------
@@ -42425,7 +42508,7 @@ async function saveCardAttribution(prefix, userId) {
     await api("POST", `/admin/users/${userId}/attribute-partner`, { partnerId: partnerId || null, reason });
     showToast("Saved.");
     if (prefix === "srch") adminUserSearch(true); else loadApplications();
-  } catch (e) { note.textContent = e.message; }
+  } catch (e) { note.textContent = uiErr(e); }
 }
 
 // ---- The deck ----
@@ -42560,7 +42643,7 @@ async function adminCardApprove(userId) {
     const r = await api("POST", "/admin/review", { userId, decision: "approve" });
     showToast(r.approvalEmail && r.approvalEmail.note ? `Approved. ${r.approvalEmail.note}` : "Approved.");
     loadApplications();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
 }
 
 function adminCardToggleReject(userId) {
@@ -42581,7 +42664,7 @@ async function adminCardConfirmReject(userId) {
     const r = await api("POST", "/admin/review", { userId, decision: "reject", ...(reason ? { reason } : {}) });
     showToast(r.emailOutcome ? (r.emailOutcome.sent ? "Rejected. The rejection email was sent." : `Rejected. The rejection email did NOT go out (${r.emailOutcome.reason || "unknown"}).`) : "Rejected.");
     loadApplications();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
 }
 
 function renderAdminUserResults() {
@@ -42687,7 +42770,7 @@ async function reviewMgrApp380(id, decision) {
       showToast(r.emailSent === false ? "Manager application rejected, but the rejection email did not go out." : "Manager application rejected. They have been emailed.");
     }
     loadApplications();
-  } catch (e) { showToast(e.message); }
+  } catch (e) { showToast(uiErr(e)); }
   return false;
 }
 async function loadApplications() {
@@ -42877,7 +42960,7 @@ async function loadApplications() {
     renderAdminUserResults();
     if (adminUserSearchState.users) adminUserSearch(true);
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -42896,7 +42979,12 @@ function adminAppSearchText187(u) {
 function adminAppTable187(list, lastTh) {
   const row = state.adminAppRow187;
   if (!row) return "";
-  return `<div data-uxmore><div class="table-wrap panel apps-wrap289"><table class="apps-table"><colgroup><col style="width:16%"><col style="width:14%"><col style="width:12%"><col style="width:28%"><col style="width:10%"><col style="width:20%"></colgroup><tr><th>Applicant</th><th>Type</th><th>Market</th><th>Details</th><th>Applied</th><th>${lastTh}</th></tr>${list.map((u, i203) => uxMark203(row(u), i203 >= 12)).join("")}</table></div>${list.length > 12 ? uxMoreBtn(list.length) : ""}</div>`;
+  // Build -483 (audit walk A2): one record with a missing field
+  // degrades to a plain row — it never takes the whole queue
+  // down with it (the -482 crash: a market-less record killed
+  // every row behind a raw error box).
+  const safeRow483 = (u) => { try { return row(u); } catch (e) { return `<tr><td><strong class="t289-name">${esc((u && u.name) || "Applicant")}</strong><br><span class="muted small">${esc((u && u.email) || "")}</span></td><td>${esc((u && u.role) || "")}</td><td></td><td class="small">This record is missing some details. Open the account from Find a user to see it in full.</td><td data-label="Applied" class="t289-date">${fmtDate(u && u.createdAt)}</td><td><span class="badge info">${esc((u && u.status) || "")}</span></td></tr>`; } };
+  return `<div data-uxmore><div class="table-wrap panel apps-wrap289"><table class="apps-table"><colgroup><col style="width:16%"><col style="width:14%"><col style="width:12%"><col style="width:28%"><col style="width:10%"><col style="width:20%"></colgroup><tr><th>Applicant</th><th>Type</th><th>Market</th><th>Details</th><th>Applied</th><th>${lastTh}</th></tr>${list.map((u, i203) => uxMark203(safeRow483(u), i203 >= 12)).join("")}</table></div>${list.length > 12 ? uxMoreBtn(list.length) : ""}</div>`;
 }
 // Build -243: the decided block, shared by the full list
 // renderer below and the new List/Table section bodies, so a
@@ -42960,7 +43048,7 @@ function adminAppNameCell243(u) {
 // share line two. At -288 "Virginia Beach (Hampton Roads)"
 // wrapped to 3 lines mid-cell (reviewer-measured).
 function adminAppCityCell243(u, extraSuffix) {
-  const label = marketDisplayName(u.market);
+  const label = marketDisplayName(u && u.market) || "";
   const cut = label.indexOf(" (");
   const main = cut > 0 ? label.slice(0, cut) : label;
   const region = cut > 0 && label.endsWith(")") ? label.slice(cut + 2, -1) : "";
@@ -43259,7 +43347,7 @@ async function loadAdminRequests() {
     renderAdminFinishEngine();
     if (devPanels189) { loadDemoShowcasePanel(); loadTestOffersPanel(); }
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -43281,7 +43369,7 @@ async function adminViewCreator(userId) {
     el.innerHTML = statusLine + creatorProfileDetailHtml(c, false, { admin: true });
     window.scrollTo(0, 0);
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div><p><button class="btn small-btn ghost" onclick="adminBackToRequests()">Back to Applications</button></p>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div><p><button class="btn small-btn ghost" onclick="adminBackToRequests()">Back to Applications</button></p>`;
   }
 }
 
@@ -43371,7 +43459,7 @@ async function adminViewAccount(userId) {
       </div>`;
     window.scrollTo(0, 0);
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div><p><button class="btn small-btn ghost" onclick="adminBackToRequests()">Back to Applications</button></p>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div><p><button class="btn small-btn ghost" onclick="adminBackToRequests()">Back to Applications</button></p>`;
   }
 }
 
@@ -43387,7 +43475,7 @@ async function loadLeaderboard() {
         ${rows.map((r, i) => `<tr><td data-label="Rank">${i + 1}</td><td><strong>${esc(r.name)}</strong></td><td>${r.primaryProfileUrl ? `<a href="${esc(r.primaryProfileUrl)}" target="_blank" rel="noopener">@${esc(r.handle)}</a>` : `@${esc(r.handle)}`}</td><td>${esc(r.market)}</td><td data-label="Sign-ups via link">${r.signups}</td><td data-label="Approved">${r.approved}</td><td data-label="Momentum points"><strong>${r.points}</strong></td></tr>`).join("")}
       </table></div>` : `<p class="muted">No creator has a credited sign-up yet. Leaderboard rows appear as soon as someone joins through an invite link.</p>`}`;
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
   // Staff recruiters (Build -70): the staff console rollup rides
   // under the creator-recruiter leaderboard, separate from it.
@@ -43415,7 +43503,7 @@ async function reviewApp(userId, decision) {
   } catch (err) {
     reviewBusy138.delete(userId);
     if (btn) { btn.disabled = false; btn.textContent = decision === "approve" ? "Approve" : "Reject"; }
-    alert(err.message);
+    alert(uiErr(err));
   }
 }
 
@@ -43453,7 +43541,7 @@ async function saveAttribution(userId) {
     await api("POST", "/admin/users/attribute-partner", { userId, partnerId: sel && sel.value ? sel.value : null, reason });
     showToast("Saved.");
     loadApplications();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -43462,7 +43550,7 @@ async function fileUnderMarket(userId, market) {
     await api("POST", "/admin/users/file-market", { userId, market });
     showToast("Saved.");
     loadApplications();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // ---------- Admin: Market refile sweep (BUILD -52) ----------
@@ -43495,7 +43583,7 @@ async function runRefileSweep(btn) {
     const data = await api("POST", "/admin/users/refile-sweep", {});
     adminRefileLast = data.sweep || null;
     loadApplications();
-  } catch (err) { alert(err.message); if (btn) btn.disabled = false; }
+  } catch (err) { alert(uiErr(err)); if (btn) btn.disabled = false; }
   return false;
 }
 
@@ -43541,7 +43629,7 @@ async function confirmRejectApp(userId) {
     const r = await api("POST", "/admin/review", { userId, decision: "reject", ...(reason ? { reason } : {}) });
     if (r.emailOutcome) showToast(r.emailOutcome.sent ? "Rejected. The rejection email was sent." : `Rejected. The rejection email did NOT go out (${r.emailOutcome.reason || "unknown"}).`);
     loadApplications();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // Business activation: approval alone leaves a business on the
@@ -43553,7 +43641,7 @@ async function activateBusiness(userId) {
   try {
     await api("POST", "/admin/businesses/activate", { userId });
     loadApplications();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // Tester designation (Jeff, 2026-10-19): an approved creator moved
@@ -43583,7 +43671,7 @@ async function saveReviewLinks(userId) {
     });
     showToast("Saved.");
     loadApplications();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // Admin-side editor for a business's audience-code discount
@@ -43605,7 +43693,7 @@ async function saveDiscountSetting(userId) {
     });
     showToast("Saved.");
     loadApplications();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // ---------- Custom price terms editor (Build -435) ----------
@@ -43698,7 +43786,7 @@ async function saveCustomTerms(userId) {
     // row and the Discounts room; refresh whichever is showing.
     if (state.tab === "Discounts") loadAdminDiscounts435();
     else loadApplications();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 async function clearCustomTerms(userId) {
   try {
@@ -43706,7 +43794,7 @@ async function clearCustomTerms(userId) {
     showToast("Terms cleared.");
     if (state.tab === "Discounts") loadAdminDiscounts435();
     else loadApplications();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // ---------- Admin: Discounts (Build -435 follow-up) ----------
@@ -43725,7 +43813,7 @@ async function loadAdminDiscounts435() {
     adminDiscounts435.data = await api("GET", "/admin/discounts");
     renderAdminDiscounts435();
   } catch (err) {
-    if (el) el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    if (el) el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 function disc435Name(u) { return (u.business && u.business.businessName) || u.name || u.email || "Business"; }
@@ -43884,7 +43972,7 @@ async function disc435SaveCode() {
     });
     showToast("Code saved.");
     loadAdminDiscounts435();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 async function disc435ToggleCode(code) {
   const c = ((adminDiscounts435.data && adminDiscounts435.data.codes) || []).find((x) => x.code === code);
@@ -43897,7 +43985,7 @@ async function disc435ToggleCode(code) {
     });
     showToast(c.active ? `Code ${code} is off.` : `Code ${code} is on.`);
     loadAdminDiscounts435();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 function disc435LaunchDatesHtml() {
   const data = adminDiscounts435.data || { launchDates: {}, businesses: [], marketNames: [] };
@@ -43929,7 +44017,7 @@ async function disc435AddLaunchDate() {
     const moved = res && typeof res.updatedBusinesses === "number" ? res.updatedBusinesses : 0;
     showToast(d ? `Launch date saved for ${m}. ${moved} account${moved === 1 ? "" : "s"} with launch-anchored terms moved with it.` : `Launch date cleared for ${m}.`);
     loadAdminDiscounts435();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 function renderAdminDiscounts435() {
   const el = document.getElementById("tab-body");
@@ -43972,7 +44060,7 @@ async function setTester(userId, tester, role) {
   try {
     await api("POST", "/admin/tester", { userId, tester });
     loadApplications();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 // Event Log search (Build -47, audit A3): the type filter was
@@ -44069,7 +44157,7 @@ async function loadEvents() {
       </table><span id="ev-morebtn"></span></div>`;
     adminEventsRenderRows();
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -44208,7 +44296,7 @@ async function loadAdminCreators130() {
       <div class="row" style="gap:8px;align-items:center"><input id="line-pick" type="text" placeholder="Creator handle" style="max-width:240px"><button type="button" class="btn small-btn" onclick="adminLineLookup()">Look up</button></div>
       <div id="line-out" style="margin-top:8px"></div></div>`;
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -44240,7 +44328,7 @@ async function loadAdminDeleted219c() {
         </tr>`).join("")}
       </table></div>` : `<p class="small muted" style="margin-top:10px">No deleted accounts. When an account is deleted, it waits here until an admin restores it.</p>`}`;
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 async function adminRestoreAccount219c(id) {
@@ -44248,7 +44336,7 @@ async function adminRestoreAccount219c(id) {
   try {
     await api("POST", `/admin/users/${id}/restore-account`, {});
     loadAdminDeleted219c();
-  } catch (e) { if (note) note.textContent = e.message; }
+  } catch (e) { if (note) note.textContent = uiErr(e); }
   return false;
 }
 
@@ -44656,7 +44744,7 @@ async function loadAdminOverview244() {
     host.innerHTML = adminOverviewHtml244(d);
     astOverviewPaintCheck462(host);
   } catch (err) {
-    host.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    host.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 // Build -462: paint-time proof for the Overview bands. The
@@ -44819,7 +44907,7 @@ async function loadAdminCreatorMap364() {
     cmData364 = d;
     await cmPaint364();
   } catch (err) {
-    host.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    host.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -45013,7 +45101,7 @@ async function loadStats() {
     // fills itself the same way when it is the open view.
     if (astView === "map") { try { loadAdminCreatorMap364(); } catch (e) {} }
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -45051,7 +45139,7 @@ async function astLoadSuggestions() {
       <div class="kv sug-row" style="align-items:flex-start;gap:10px"><span>${esc(s.text)}<br><span class="small muted">${esc(astReceiptLine(s.receipt))}</span></span><span class="sug-acts">${s.action ? `<button type="button" class="btn small" onclick="return astOpenSuggestionIdx(${i})">${esc(s.action.label)}</button>` : ""}<button type="button" class="btn small ghost" onclick="return astDismissSuggestionIdx(${i})">Dismiss</button></span></div>`).join("")}
       <p class="small muted" style="margin:8px 0 0">Open one to act on it; nothing happens from this card alone. A dismissed suggestion stays away until its numbers change or two weeks pass.${asOf ? ` As of ${esc(asOf.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }))}.` : ""}</p></div>`;
   } catch (e) {
-    host.innerHTML = `<div class="panel" style="margin:0 0 14px"><h3 style="margin:0 0 4px">Suggestions</h3><p class="small muted" style="margin:0 0 8px">${esc(e.message || "Suggestions did not load.")}</p><button type="button" class="btn small" onclick="astLoadSuggestions(); return false">Try again</button></div>`;
+    host.innerHTML = `<div class="panel" style="margin:0 0 14px"><h3 style="margin:0 0 4px">Suggestions</h3><p class="small muted" style="margin:0 0 8px">${esc(uiErr(e, "Suggestions did not load."))}</p><button type="button" class="btn small" onclick="astLoadSuggestions(); return false">Try again</button></div>`;
   }
 }
 function astReceiptLine(r) {
@@ -45137,7 +45225,7 @@ async function astLoadDataSection(section) {
   let d;
   try { d = await api("GET", `/admin/stats/data?section=${section}&days=30`); }
   catch (e) {
-    host.innerHTML = `<div class="error-box"><strong>${esc(astDataSectionLabel(section))} did not load.</strong><br>${esc(e.message)}<br><button class="btn small-btn" style="margin-top:8px" onclick="return astRetryDataSection('${section}')">Try again</button><p class="small muted" style="margin:8px 0 0">The rest of Data is unaffected — the other tabs above still open.</p></div>`;
+    host.innerHTML = `<div class="error-box"><strong>${esc(astDataSectionLabel(section))} did not load.</strong><br>${esc(uiErr(e))}<br><button class="btn small-btn" style="margin-top:8px" onclick="return astRetryDataSection('${section}')">Try again</button><p class="small muted" style="margin:8px 0 0">The rest of Data is unaffected — the other tabs above still open.</p></div>`;
     return;
   }
   const render = AST_DATA_RENDER[section];
@@ -45329,7 +45417,7 @@ async function ccShowTab() {
     const d = await api("GET", "/admin/command/money?" + ccQuery());
     host.innerHTML = ccMoneyHtml(d);
   } catch (err) {
-    host.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    host.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -45594,7 +45682,7 @@ async function ccAccrueSnapshot() {
     const r = await api("POST", "/admin/command/partners/accrue", {});
     const a = r.accruals || {};
     alert(`Accrual snapshot: ${a.written || 0} new, ${a.refreshed || 0} refreshed, ${a.skippedClosed || 0} closed months left untouched.`);
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 
@@ -45750,7 +45838,7 @@ async function ccRecordPayout(partnerId, dealId) {
     });
     await ccShowTab();
   } catch (e) {
-    if (errEl) errEl.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+    if (errEl) errEl.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`;
   }
   return false;
 }
@@ -45910,7 +45998,7 @@ async function ccDoClose(kind) {
     alert(kind === "soft"
       ? `${r.period} is soft-closed: a preliminary snapshot is frozen. It can be refreshed until the hard close.`
       : `${r.period} is closed. Its numbers stand from here on; anything that changes later lands as an adjustment in the month it happens.`);
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   await loadStats();
   return false;
 }
@@ -45918,7 +46006,7 @@ async function ccSaveCloseNote() {
   const ta = document.getElementById("cc-close-note");
   if (!ta || !ccCloseSel) return false;
   try { await api("POST", "/admin/command/close/note", { period: ccCloseSel, note: ta.value }); alert("Quoted-figures note saved."); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 function ccExport(ledger) {
@@ -46006,7 +46094,7 @@ async function adminLineLookup() {
     const gens = (d.generations || []).map((g) => `<div class="kv"><span>Line ${g.generation} (${g.pointsEach} points each)</span><b>${g.members.length ? g.members.map((m) => "@" + esc(m.handle)).join(", ") : "nobody yet"}</b></div>`).join("");
     out.innerHTML = `<div class="kv"><span>@${esc(d.creator.handle)}</span><b>${d.total} points · Level ${d.level.level} ${esc(d.level.name)}</b></div>${gens}<div class="kv"><span>Invite points</span><b>${d.linePoints}</b></div>`;
   } catch (err) {
-    out.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    out.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -46265,7 +46353,7 @@ async function runPreviewDiscover() {
     }
     renderPreviewResults();
   } catch (err) {
-    if (el) el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    if (el) el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -46360,7 +46448,7 @@ async function previewViewCreator(userId) {
     state.preview.step = "profile";
     renderPreview();
     window.scrollTo(0, 0);
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
 }
 
 function previewBackToResults() {
@@ -46440,7 +46528,7 @@ async function previewSendOffer(e) {
     renderPreview();
   } catch (err) {
     const el = document.getElementById("pv-form-error");
-    if (el) el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    if (el) el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
   return false;
 }
@@ -46469,7 +46557,7 @@ async function loadPreviewDashboard() {
     renderPreview();
   } catch (err) {
     const main = document.getElementById("preview-main");
-    if (main) main.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    if (main) main.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -46614,7 +46702,7 @@ function pvStaffPanelHtml(d) {
         <div class="card" style="margin-top:10px">
           <div class="flex-between"><strong>${esc(booked.creatorName)}</strong><span class="badge tier">@${esc(booked.creatorHandle)}</span></div>
           <p class="small">${esc(booked.title)}: ${esc(booked.whatComped)}</p>
-          <p class="small muted">Comp cap $${fmtMoney(booked.dollarCap)} &middot; ${coversLine(booked)} &middot; Window: ${esc(booked.visitWindow || "Flexible")} &middot; Code ${esc(booked.code)}</p>
+          <p class="small muted">${(booked.dollarCap !== null && booked.dollarCap !== undefined && Number.isFinite(Number(booked.dollarCap))) ? `Comp cap $${fmtMoney(booked.dollarCap)}` : "Comp visit"} &middot; ${coversLine(booked)} &middot; Window: ${esc(booked.visitWindow || "Flexible")} &middot; Code ${esc(booked.code)}</p>
           <p class="small">Check the person in front of you matches the creator, then redeem. The code burns at redemption, and a post deadline in the booking's terms starts then.</p>
           <button class="btn" style="width:100%" onclick="return pvStaffEnter()">Try it in the demo above</button>
           <p class="small muted" style="margin-bottom:0">The live Redeem button is disabled on this read-only card; the demo at the top of this panel runs the real flow in simulation.</p>
@@ -47593,7 +47681,7 @@ function previewDashboardHtml(d) {
       setTimeout(() => renderCounter(code.toUpperCase()), 60);
     }
   } catch (e) {
-    app.innerHTML = `<div style="max-width:560px;margin:40px auto"><div class="error-box">Magpie could not load. ${esc(e.message)}</div><p class="mt"><button class="btn" onclick="location.reload()">Reload</button></p></div>`;
+    app.innerHTML = `<div style="max-width:560px;margin:40px auto"><div class="error-box">Magpie could not load. ${esc(uiErr(e))}</div><p class="mt"><button class="btn" onclick="location.reload()">Reload</button></p></div>`;
   }
 })();
 
@@ -47679,7 +47767,7 @@ function renderRecruiterDash() {
   app.innerHTML = `<div class="wrap"><div id="tab-body"><p class="muted">Loading your console...</p></div></div>`;
   rcLoadEntity().then(() => renderRecruiterTab(tab)).catch((e) => {
     const el = document.getElementById("tab-body");
-    if (el) el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+    if (el) el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`;
   });
 }
 
@@ -47708,7 +47796,7 @@ async function loadRecruiterQueue(el) {
     rcState.queue = data;
     el.innerHTML = recruiterQueueHtml(data);
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -47783,7 +47871,7 @@ async function rcAddProspect() {
     await api("POST", "/recruiter/prospects", body);
     if (msg) msg.textContent = "Added.";
     loadRecruiterQueue();
-  } catch (err) { if (msg) msg.textContent = err.message; }
+  } catch (err) { if (msg) msg.textContent = uiErr(err); }
   return false;
 }
 
@@ -47795,7 +47883,7 @@ async function rcImportProspects() {
     const r = data.result || {};
     if (msg) msg.textContent = `Added ${r.added || 0}. Skipped ${r.skippedDuplicate || 0} duplicates${r.blockedDoNotContact ? `, ${r.blockedDoNotContact} do-not-contact` : ""}${r.alreadyOnSignl ? `, ${r.alreadyOnSignl} already on Magpie` : ""}.`;
     loadRecruiterQueue();
-  } catch (err) { if (msg) msg.textContent = err.message; }
+  } catch (err) { if (msg) msg.textContent = uiErr(err); }
   return false;
 }
 
@@ -47805,7 +47893,7 @@ async function rcAction(id, action, channel) {
     if (state.tab === "Outreach" && !rcState.adminMode) loadRecruiterOutreach(document.getElementById("tab-body"));
     else if (rcState.adminMode) loadAdminOutreachQueue();
     else loadRecruiterQueue();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -47838,7 +47926,7 @@ async function loadRecruiterOutreach(el) {
     rcState.drafts = data.drafts;
     el.innerHTML = rcOutreachHtml(p, list);
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -47903,7 +47991,7 @@ async function rcSaveDraft() {
     const data = await api("POST", `/recruiter/prospects/${p.id}/drafts`, { drafts: { ig: drafts.ig, tiktok: drafts.tiktok, emailSubject: drafts.emailSubject, emailBody: drafts.emailBody, followup: drafts.followup } });
     rcState.drafts = data.drafts;
     const m = document.getElementById("rc-send-msg"); if (m) m.textContent = "Edits saved.";
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -47914,7 +48002,7 @@ async function rcRegenerateDraft() {
     const data = await api("POST", `/recruiter/prospects/${id}/drafts/regenerate`, {});
     rcState.drafts = data.drafts;
     loadRecruiterOutreach(document.getElementById("tab-body"));
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -47937,7 +48025,7 @@ async function loadRecruiterResults(el) {
       ${data.credited.map((c) => `<tr><td>${esc(c.name || "")}</td><td>${esc(handleLabel(c.handle))}</td><td>${c.via === "link" ? "Your link" : "Your list"}</td><td>${esc(c.status || "")}</td><td>${c.at ? new Date(c.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : ""}</td></tr>`).join("")}
     </table></div>` : `<div class="panel"><p class="muted">No sign-ups yet. They appear here the day a creator claims through your message.</p></div>`}`;
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -48002,7 +48090,7 @@ function renderPilotDash() {
   app.innerHTML = `<div class="wrap"><div id="tab-body"><p class="muted">Loading your portal...</p></div></div>`;
   pilotLoadMe().then(() => renderPilotTab(tab)).catch((e) => {
     const el = document.getElementById("tab-body");
-    if (el) el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+    if (el) el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`;
   });
 }
 
@@ -48028,10 +48116,7 @@ function renderPilotTab(tab) {
 // Pilot area strip (Build -119, design): the portal's four
 // screens read as one area system. The fund lives on Overview,
 // so the strip is Overview / Businesses / Results / Report.
-function pilotStrip119(tab) {
-  const item = (id, label, t) => ({ label, on: tab === id, onclick: `return go('dashboard','${t}')` });
-  return wsTabs([item("Overview", "Overview", "Overview"), item("Businesses", "Businesses", "Businesses"), item("Results", "Results", "Results"), item("Report", "Report", "Report")]);
-}
+// Build -483 (audit walk A10): the in-page pilot strip is gone — it duplicated the pilot phone bar and rail. Navigation rides the bar and the menu only.
 function pilotBizSetSeg(v) { state.pilotBizSeg = v; loadPilotBusinesses(); return false; }
 function pilotHeadHtml(pilot) {
   return `${coBrandHeadHtml(pilot.brand)}<h2 style="margin-bottom:2px">${esc(pilot.name)}</h2>
@@ -48052,7 +48137,6 @@ async function loadPilotOverview(el) {
     const stat = (label, val) => `<div class="panel" style="flex:1;min-width:130px;text-align:center"><div style="font-size:26px;font-weight:700">${val}</div><div class="muted small">${esc(label)}</div></div>`;
     el.innerHTML = `
     ${pilotHeadHtml(p)}
-    ${pilotStrip119("Overview")}
     <div class="panel">
       <h3 style="margin-top:0">The fund</h3>
       <div style="display:flex;gap:14px;flex-wrap:wrap;text-align:center">
@@ -48086,7 +48170,7 @@ async function loadPilotOverview(el) {
     <div id="gs-pilot-slot"></div>`;
     if (gsNavShow432()) { const slot = document.getElementById("gs-pilot-slot"); if (slot) { slot.innerHTML = gsPageHtml432(); loadGettingStarted432(); } }
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -48100,7 +48184,6 @@ async function loadPilotBusinesses(el) {
     const rows = bizSeg === "visits" ? allRows.filter((r) => (r.visitsDone || 0) > 0) : allRows;
     el.innerHTML = `
     ${pilotHeadHtml(data.pilot)}
-    ${pilotStrip119("Businesses")}
     <h3>The chosen businesses</h3>
     <p class="muted small">Every business in this pilot, where it stands, and what its first visit cost the fund.</p>
     ${wsTabs([
@@ -48114,7 +48197,7 @@ async function loadPilotBusinesses(el) {
       ${r.linked ? "" : `<p class="small muted" style="margin:6px 0 0">This business has not joined Magpie yet, so its visit is arranged with them directly. Its numbers appear here once it is on Magpie and the visit is booked.</p>`}
     </div>`).join("") : `<div class="panel"><p class="muted" style="margin:0">${bizSeg === "visits" && allRows.length ? "No visits yet. Visits appear here as the chosen businesses host their first creators." : "No businesses have been chosen yet. They will appear here as the pilot is set up."}</p></div>`}`;
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -48126,7 +48209,6 @@ async function loadPilotResults(el) {
     const rows = data.businesses || [];
     el.innerHTML = `
     ${pilotHeadHtml(data.pilot)}
-    ${pilotStrip119("Results")}
     <h3>What the visits did</h3>
     <p class="muted small">Business by business: the visits, the posts, and the customers. Reach is the post's own view count, reported by the creator; when a creator has not reported it yet, we say so instead of guessing.</p>
     ${rows.length ? rows.map((r) => `
@@ -48136,7 +48218,7 @@ async function loadPilotResults(el) {
       ${r.posts.length ? r.posts.map((post) => `<p class="small" style="margin:2px 0">${post.url ? `<a href="${esc(post.url)}" target="_blank" rel="noopener">See the post</a>` : "Post"}${post.creatorName ? ` by ${esc(post.creatorName)}` : ""}${post.creatorHandle ? ` (@${esc(post.creatorHandle)})` : ""} &middot; ${post.views !== null && post.views !== undefined ? `${Number(post.views).toLocaleString("en-US")} views` : "Reach not tracked yet"}${post.likes ? ` &middot; ${Number(post.likes).toLocaleString("en-US")} likes` : ""}</p>`).join("") : `<p class="small muted" style="margin:0">No post yet.</p>`}
     </div>`).join("") : `<div class="panel"><p class="muted" style="margin:0">Nothing to show yet. Results appear here after the first visits happen.</p></div>`}`;
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -48165,12 +48247,12 @@ async function loadPilotReport(el) {
       ${rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.stepLabel)}</td><td>${pilotMoney(r.spendCents)}</td><td>${r.visitsDone}</td><td>${r.postsLive}</td><td>${r.countedCustomers}</td><td>${r.recordedCustomers}</td></tr>`).join("")}
       </tbody></table></div>` : `<p class="muted">No businesses have been chosen yet.</p>`}
       <p class="small muted">How to read the customer counts: "counted" customers used the creator's code at the till, so they are on the business's own register records. "Recorded" customers are the business's own reported count. The two are shown separately and never added together. Every figure here comes from Magpie's records of this pilot.</p>
-      <p class="small muted">Questions: Jeff Rimmer, Founder, Magpie &middot; jeff@magpielocal.com</p>
+      <p class="small muted">Questions: the Magpie Team &middot; hello@magpielocal.com</p>
     </div>
     ${p.status === "closed" ? `<div class="panel"><p style="margin:0"><strong>Your end-of-pilot pack is ready.</strong> One file with the fund, every business's outcome, and the customer counts (counted and recorded kept separate). It is the final record of this pilot.</p></div>` : ""}
     <p class="pilot-no-print"><button class="btn" onclick="window.print()">Print this report</button> <a class="btn ghost" href="${pilotApiUrl("/api/pilot/pack")}">Download the ${p.status === "closed" ? "end-of-pilot" : "pilot"} pack</a></p>`;
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -48231,7 +48313,7 @@ async function loadAdminPilots() {
     </div>`;
     if (apState.detailId) apLoadDetail(apState.detailId);
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -48252,7 +48334,7 @@ async function apCreate() {
     apState.detailId = data.pilot.id;
     loadAdminPilots();
   } catch (err) {
-    if (errEl) errEl.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    if (errEl) errEl.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
   return false;
 }
@@ -48303,7 +48385,7 @@ async function apLoadDetail(id) {
     </div>
     <button class="btn small-btn" onclick="apAddSpend('${p.id}')">Add manual spend</button> <span id="ap-spend-ok-${p.id}" class="saved"></span>`;
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -48313,7 +48395,7 @@ async function apToggleTeamAdmin(id, on) {
     await api("PATCH", `/admin/pilots/${id}`, { teamAdminPartner: !!on });
     if (okEl) okEl.textContent = "Saved.";
     loadAdminPilots();
-  } catch (err) { if (okEl) okEl.textContent = err.message; }
+  } catch (err) { if (okEl) okEl.textContent = uiErr(err); }
   return false;
 }
 
@@ -48322,7 +48404,7 @@ async function apResendInvite(id) {
   try {
     const data = await api("POST", `/admin/pilots/${id}/resend-invite`, {});
     if (okEl) okEl.textContent = data.emailSent ? "Invite re-sent." : "Email did not send.";
-  } catch (err) { if (okEl) okEl.textContent = err.message; }
+  } catch (err) { if (okEl) okEl.textContent = uiErr(err); }
   return false;
 }
 
@@ -48335,7 +48417,7 @@ async function apSavePilot(id) {
     });
     if (okEl) okEl.textContent = "Saved.";
     loadAdminPilots();
-  } catch (err) { if (okEl) okEl.textContent = err.message; }
+  } catch (err) { if (okEl) okEl.textContent = uiErr(err); }
   return false;
 }
 
@@ -48343,7 +48425,7 @@ async function apSetStep(pilotId, bizId) {
   try {
     await api("POST", `/admin/pilots/${pilotId}/businesses/${bizId}/status`, { status: document.getElementById(`ap-step-${bizId}`).value });
     apLoadDetail(pilotId);
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -48352,7 +48434,7 @@ async function apRemoveBiz(pilotId, bizId) {
     await api("POST", `/admin/pilots/${pilotId}/businesses/${bizId}/remove`, {});
     apLoadDetail(pilotId);
     loadAdminPilots();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -48364,7 +48446,7 @@ async function apAddBiz(pilotId) {
     await api("POST", `/admin/pilots/${pilotId}/businesses`, candidate ? { businessId: candidate } : { name });
     if (okEl) okEl.textContent = "Added.";
     apLoadDetail(pilotId);
-  } catch (err) { if (okEl) okEl.textContent = err.message; }
+  } catch (err) { if (okEl) okEl.textContent = uiErr(err); }
   return false;
 }
 
@@ -48379,7 +48461,7 @@ async function apAddSpend(pilotId) {
     if (okEl) okEl.textContent = "Added.";
     apLoadDetail(pilotId);
     loadAdminPilots();
-  } catch (err) { if (okEl) okEl.textContent = err.message; }
+  } catch (err) { if (okEl) okEl.textContent = uiErr(err); }
   return false;
 }
 
@@ -48388,7 +48470,7 @@ async function apRemoveSpend(pilotId, spendId) {
     await api("POST", `/admin/pilots/${pilotId}/spend/${spendId}/remove`, {});
     apLoadDetail(pilotId);
     loadAdminPilots();
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -48408,7 +48490,7 @@ function srInvitePanelHtml(optionsHtml) {
   return `<div class="panel">
       <h4 style="margin-top:0">Invite a staff recruiter</h4>
       <div class="form-2col">
-        <div class="field"><label>Name</label><input id="sr-name" placeholder="Bella Hausen"></div>
+        <div class="field"><label>Name</label><input id="sr-name" placeholder="Full name"></div>
         <div class="field"><label>Email</label><input id="sr-email" placeholder="name@example.com"></div>
         <div class="field"><label>Market</label><select id="sr-market">${optionsHtml}</select></div>
       </div>
@@ -48433,7 +48515,7 @@ async function loadStaffRecruiters() {
   el.innerHTML = `
     <h3 style="margin:18px 0 6px">Staff recruiters</h3>
     <p class="muted small">A staff recruiter gets a login scoped to one market, a queue, and ready-to-send drafts. They send from their own accounts and mark each send; these numbers are that log, plus the sign-ups credited to them. A sign-up counts once: their link wins, a list match is flagged, never double-counted.</p>
-    ${srInvitePanelHtml(srMarketOptionsHtml(bootNames.length ? bootNames : SR_FALLBACK_MARKET_NAMES, "Dubai"))}
+    ${srInvitePanelHtml(srMarketOptionsHtml(bootNames.length ? bootNames : SR_FALLBACK_MARKET_NAMES, ""))}
     <p class="muted" id="sr-loading">Loading recruiter numbers...</p>`;
   try {
     const data = await api("GET", "/admin/recruiters");
@@ -48459,7 +48541,7 @@ async function loadStaffRecruiters() {
     // The form stays up even when the rollup read fails: inviting
     // never depended on it.
     const loading = document.getElementById("sr-loading");
-    if (loading) loading.outerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    if (loading) loading.outerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -48474,13 +48556,13 @@ async function srInvite() {
     const data = await api("POST", "/admin/recruiters/invite", body);
     if (msg) msg.textContent = data.emailSent ? `Invite sent to ${body.email}.` : `Seat created for ${body.email}; the email could not be sent from here, use Resend invite.`;
     loadStaffRecruiters();
-  } catch (err) { if (msg) msg.textContent = err.message; }
+  } catch (err) { if (msg) msg.textContent = uiErr(err); }
   return false;
 }
 
 async function srResend(id) {
   try { await api("POST", `/admin/recruiters/${id}/resend-invite`, {}); alert("Invite email re-sent."); }
-  catch (err) { alert(err.message); }
+  catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -48500,7 +48582,7 @@ async function loadAdminOutreach() {
     <div id="admin-outreach-body">${skelHtml("Loading outreach...", 2)}</div>`;
     loadAdminOutreachQueue();
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -48515,7 +48597,7 @@ async function loadAdminOutreachQueue(view) {
     rcState.queue = data;
     el.innerHTML = recruiterQueueHtml(data);
   } catch (err) {
-    el.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+    el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
 }
 
@@ -48527,7 +48609,7 @@ async function saveAdvertiserPermit(userId, status) {
     // Build -115 (no-dead-ends rule): this save changed nothing
     // visible at all before; confirm it.
     showToast("Saved.");
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(uiErr(err)); }
   return false;
 }
 
@@ -48739,7 +48821,7 @@ async function bdWorkClaim() {
     showToast("Claimed — Tony and Jeff both see you're working this one.");
     const el = document.getElementById("tab-body");
     if (el) bdRenderLead(el);
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function bdWorkRelease() {
@@ -48750,7 +48832,7 @@ async function bdWorkRelease() {
     showToast("Released — this one is open for either of you.");
     const el = document.getElementById("tab-body");
     if (el) bdRenderLead(el);
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 function bdQueueBadge(label) {
@@ -48784,7 +48866,7 @@ async function bdShowTrips() {
       ${t.first ? `<p style="margin:0 0 8px">First stop: <strong>${esc(t.first.shortName || t.first.name)}</strong></p>` : ""}
       <div style="display:flex;gap:8px;flex-wrap:wrap">${(t.leads || []).map((l) => `<button type="button" class="btn ghost small-btn" onclick="return bdOpenLead('${l.id}')">${esc(l.shortName || l.name)}</button>`).join("")}</div>
     </div>`).join("");
-  } catch (e) { slot.innerHTML = `<p class="muted small">${esc(e.message)}</p>`; }
+  } catch (e) { slot.innerHTML = `<p class="muted small">${esc(uiErr(e))}</p>`; }
   return false;
 }
 async function bdSetStatus(status) {
@@ -48802,7 +48884,7 @@ async function bdSetStatus(status) {
     showToast("Saved — where things stand is updated.");
     const el = document.getElementById("tab-body");
     if (el) bdRenderLead(el);
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 function bdCopyText(text, doneMsg) {
@@ -48863,7 +48945,7 @@ async function bdLoadHome(el) {
   if (!el) return;
   let d = null, offline = false;
   try { d = await api("GET", bdPath("/bdev/home")); bd.home = d; bdSyncSeat161(d.rep); bdCacheSet("home", d); }
-  catch (e) { if (bdSeatGone(e, el)) return; d = bdCacheGet("home"); offline = true; if (!d) { el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; return; } }
+  catch (e) { if (bdSeatGone(e, el)) return; d = bdCacheGet("home"); offline = true; if (!d) { el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; return; } }
   const p = d.progress;
   const pct = Math.min(100, Math.round((p.creators / p.gateLow) * 100));
   const buckets = Object.entries(p.byBucket).map(([name, b]) => `<div class="bd-bucket"><span>${esc(name)}</span><strong>${b.count}</strong><span class="muted small">${esc(b.word)}</span></div>`).join("");
@@ -48945,7 +49027,7 @@ async function bdLoadLeads(el) {
   const catQ = bd.category ? `&category=${encodeURIComponent(bd.category)}` : "";
   const statusQ = bd.status ? `&status=${encodeURIComponent(bd.status)}` : "";
   try { d = await api("GET", bdPath(`/bdev/leads?filter=${encodeURIComponent(bd.filter === "near" ? "all" : bd.filter)}&q=${encodeURIComponent(bd.q)}${cityQ}${nbQ}${catQ}${statusQ}`)); bdCacheSet("leads", d); bdSyncSeat161(d.seat); }
-  catch (e) { if (bdSeatGone(e, el)) return; d = bdCacheGet("leads"); if (!d) { el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; return; } }
+  catch (e) { if (bdSeatGone(e, el)) return; d = bdCacheGet("leads"); if (!d) { el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; return; } }
   if (d.facets) bd.facets = d.facets;
   const facets = d.facets || bd.facets || { cities: [], neighborhoods: [] };
   const nbOptions = (facets.neighborhoods || []).filter((n) => !bd.city || n.city === bd.city);
@@ -48955,7 +49037,7 @@ async function bdLoadLeads(el) {
   ${bdCitySwitcherHtml()}
   <p class="muted small" style="margin:4px 0 10px">Your ${esc(bdMktName() || "Hampton Roads")} book. Work it top to bottom — the next thing to do is always at the top.</p>
   <div class="bd-searchrow">
-    <input id="bd-q" type="search" placeholder="Find a business in my book" value="${esc(bd.q)}" oninput="bdSearchInput(this.value)">
+    <input id="bd-q" type="search" placeholder="Find a business" value="${esc(bd.q)}" oninput="bdSearchInput(this.value)">
     <button type="button" class="btn" onclick="return bdToggleAdd()">Add a Lead</button>
   </div>
   <div class="bd-searchrow">
@@ -49026,7 +49108,7 @@ async function bdAddSubmit() {
     bd.addOpen = false;
     showToast("Added. It's in your book — Jeff checks it before it counts.");
     bdLoadLeads();
-  } catch (e) { msg.textContent = e.message; }
+  } catch (e) { msg.textContent = uiErr(e); }
   return false;
 }
 
@@ -49074,7 +49156,7 @@ async function bdLoadContacts(el) {
     if (bd.contactCity) qs.set("city", bd.contactCity);
     const d = await api("GET", bdPath(`/bdev/contacts?${qs.toString()}`));
     bd.contacts = d.contacts || []; bd.contactCities = d.cities || []; bd.contactSummary = d.summary || null;
-  } catch (e) { if (bdSeatGone(e, el)) return; el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; return; }
+  } catch (e) { if (bdSeatGone(e, el)) return; el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; return; }
   bdRenderContacts(el);
 }
 function bdRenderContacts(el) {
@@ -49110,7 +49192,7 @@ async function bdContactSubmit(id) {
     bd.contactAddOpen = false; bd.contactEditId = null;
     showToast(id ? "Contact saved." : "Added to your rolodex.");
     bdLoadContacts();
-  } catch (e) { if (msg) msg.textContent = e.message; }
+  } catch (e) { if (msg) msg.textContent = uiErr(e); }
   return false;
 }
 
@@ -49129,7 +49211,7 @@ async function bdLoadOrders(el) {
   el = el || document.getElementById("tab-body");
   if (!el) return;
   try { const d = await api("GET", bdPath("/bdev/orders")); bd.orders = d.orders || []; }
-  catch (e) { if (bdSeatGone(e, el)) return; el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; return; }
+  catch (e) { if (bdSeatGone(e, el)) return; el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; return; }
   bdRenderOrders(el);
 }
 function bdRenderOrders(el) {
@@ -49164,7 +49246,7 @@ async function bdOrderSubmit() {
     bd.orderAddOpen = false;
     showToast("Order recorded.");
     bdLoadOrders();
-  } catch (e) { if (msg) msg.textContent = e.message; }
+  } catch (e) { if (msg) msg.textContent = uiErr(e); }
   return false;
 }
 
@@ -49179,7 +49261,7 @@ async function bdOpenLead(id) {
     const d = await api("GET", bdPath(`/bdev/leads/${id}`));
     bd.lead = d.lead; bd.logs = d.logs || [];
     bdRenderLead(el);
-  } catch (e) { el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+  } catch (e) { el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
   return false;
 }
 
@@ -49280,7 +49362,7 @@ async function bdSendClaim(id) {
     const d = await api("POST", bdPath(`/bdev/leads/${id}/send-claim`), {});
     const slot = document.getElementById("bd-lead-slot");
     if (slot) slot.innerHTML = `<div class="bd-pending" style="margin-top:10px">${esc(d.message)}<br><strong>${esc(d.claimUrl)}</strong></div>`;
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 function bdEscalateOpen() {
@@ -49301,7 +49383,7 @@ async function bdEscalateSend() {
     await api("POST", bdPath(`/bdev/leads/${bd.leadId}/escalate`), { reason: document.getElementById("bd-esc-reason").value, note: document.getElementById("bd-esc-note").value });
     showToast("Sent to Jeff. Use the holding line out loud — he'll take it from there.");
     bdOpenLead(bd.leadId);
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 
@@ -49449,7 +49531,7 @@ async function bdEnsurePin() {
   const pin = window.prompt("Set your 4-number Show Mode PIN first — it's the only way out of Show Mode, so a client holding your phone can't wander into your book.");
   if (!pin) return false;
   try { await api("POST", "/bdev/pin", { pin }); if (bd.home) bd.home.rep.pinSet = true; return true; }
-  catch (e) { alert(e.message); return false; }
+  catch (e) { alert(uiErr(e)); return false; }
 }
 async function bdShowEnter(leadId) {
   if (!await bdEnsurePin()) return false;
@@ -49457,7 +49539,7 @@ async function bdShowEnter(leadId) {
     const d = await api("GET", bdPath(`/bdev/leads/${leadId}/show`));
     bd.show = { data: d, screen: 1, maxSeen: 1, startedAt: Date.now(), pricing: false };
     bdShowRender();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function bdPriceEnter(leadId) {
@@ -49467,7 +49549,7 @@ async function bdPriceEnter(leadId) {
     const d = await api("GET", bdPath(`/bdev/leads/${leadId}/show`));
     bd.show = { data: d, screen: 7, maxSeen: 7, startedAt: Date.now(), pricing: true };
     bdShowRender();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 function bdShowScreens() {
@@ -49516,7 +49598,7 @@ function bdShowScreens() {
         <p class="muted small">Or scan the code on the card ${esc(d.repFirstName || "your rep")} leaves you and do it on your own phone. No payment today.</p>
         <p id="bsc-msg" class="small"></p>
       </form>` },
-    { title: "Founding plans.", pricing: true, body: `<div class="bd-plans"><div class="bd-plan"><strong>$199</strong><span>a month</span></div><div class="bd-plan"><strong>$349</strong><span>a month</span></div><div class="bd-plan"><strong>$599</strong><span>a month</span></div></div><p>Month to month · $100 off your first month.</p><p class="muted">You'd pick your plan when we open — nothing to pay today.</p>` },
+    { title: "Founding plans.", pricing: true, body: `<div class="bd-plans"><div class="bd-plan"><strong>$199</strong><span>a month</span></div><div class="bd-plan"><strong>$349</strong><span>a month</span></div><div class="bd-plan"><strong>$599</strong><span>a month</span></div></div><p>Month to month · $100 off each of your first 3 months.</p><p class="muted">You'd pick your plan when we open — nothing to pay today.</p>` },
   ];
 }
 function bdShowRender() {
@@ -49576,7 +49658,7 @@ async function bdShowClaim(ev) {
     const d = await api("POST", "/bdev/claim", body);
     msg.textContent = d.message || "You're on the list.";
     msg.style.color = "#1F6B3B";
-  } catch (e) { msg.textContent = e.message; }
+  } catch (e) { msg.textContent = uiErr(e); }
   return false;
 }
 function bdShowPinPad() {
@@ -49625,7 +49707,7 @@ async function bdPinVerify() {
     }
   } catch (e) {
     const msg = document.getElementById("bd-pin-msg");
-    if (msg) msg.textContent = e.message;
+    if (msg) msg.textContent = uiErr(e);
   }
 }
 
@@ -49636,10 +49718,15 @@ async function bdLoadKit(el) {
   if (!el) return;
   let d = null;
   try { d = await api("GET", bdPath("/bdev/kit")); bd.kit = d.kit; bdSyncSeat161(d.seat); bdCacheSet("kit", d); }
-  catch (e) { if (bdSeatGone(e, el)) return; d = bdCacheGet("kit"); if (!d) { el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; return; } }
+  catch (e) { if (bdSeatGone(e, el)) return; d = bdCacheGet("kit"); if (!d) { el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; return; } }
   const k = d.kit;
   bd.practiceItems = d.practice || k.practice || bd.practiceItems || [];
   const card = (title, text) => `<div class="card bd-kit-card"><strong>${esc(title)}</strong><p>${esc(text)}</p></div>`;
+  // Build -483 (audit walk A5): the Kit page carried ~2,530 words
+  // all open. The openers — the words a rep needs at the door —
+  // stay open; every other section now sits behind its own tap,
+  // one row each, and the search above still finds everything.
+  const sec483 = (title, inner) => `<details class="bd-kit-sec"><summary>${title}</summary><div class="bd-kit-sec-body">${inner}</div></details>`;
   el.innerHTML = `
   <h2>Seller Kit</h2>
   ${bdCitySwitcherHtml()}
@@ -49648,21 +49735,15 @@ async function bdLoadKit(el) {
   <div id="bd-kit-results"></div>
   <h3 class="bd-h">Openers</h3>
   ${k.openers.map((o) => card(o.title, o.text)).join("")}
-  ${k.twoMinute ? `<div class="card bd-kit-card"><strong>${esc(k.twoMinute.title)}</strong>${(k.twoMinute.paras || []).map((p) => `<p>${esc(p)}</p>`).join("")}</div>` : ""}
-  <h3 class="bd-h">The founding list</h3>
-  ${card(k.openers[1].title, k.openers[1].text)}
-  <h3 class="bd-h">Price answers <span class="muted small">(only when they ask)</span></h3>
-  ${k.priceAnswers.map((o) => card(o.title, o.text)).join("")}
-  <div class="card bd-kit-card"><strong>Founding terms — exactly what you may quote</strong><ul class="bd-terms">${k.foundingTerms.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
-  <p style="margin:10px 0 0"><a class="btn ghost small-btn" href="${esc(k.deck.url)}" target="_blank" rel="noopener">Open the seller deck (${esc(k.deck.version)})</a></p></div>
-  ${(k.printKit && k.printKit.length) ? `<h3 class="bd-h">Your print kit</h3>${k.printKit.map((p) => `<div class="card bd-kit-card"><strong>${esc(p.label)}</strong><p>${esc(p.note || "")}</p><p style="margin:10px 0 0"><a class="btn ghost small-btn" href="${esc(p.url)}" download>Download the PDF</a></p></div>`).join("")}` : ""}
+  ${k.twoMinute ? sec483(esc(k.twoMinute.title), (k.twoMinute.paras || []).map((p) => `<p>${esc(p)}</p>`).join("")) : ""}
+  ${sec483("Price answers (only when they ask)", k.priceAnswers.map((o) => card(o.title, o.text)).join(""))}
+  ${sec483("Founding terms — exactly what you may quote", `<ul class="bd-terms">${k.foundingTerms.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><p style="margin:10px 0 0"><a class="btn ghost small-btn" href="${esc(k.deck.url)}" target="_blank" rel="noopener">Open the seller deck (${esc(k.deck.version)})</a></p>`)}
+  ${(k.printKit && k.printKit.length) ? sec483("Your print kit", k.printKit.map((p) => `<div class="card bd-kit-card"><strong>${esc(p.label)}</strong><p>${esc(p.note || "")}</p><p style="margin:10px 0 0"><a class="btn ghost small-btn" href="${esc(p.url)}" download>Download the PDF</a></p></div>`).join("")) : ""}
   <div id="bd-saleskit"></div>
-  <h3 class="bd-h">Objections</h3>
-  ${k.objections.map((o) => card(o.q, o.a)).join("")}
+  ${sec483("Objections", k.objections.map((o) => card(o.q, o.a)).join(""))}
   <div id="bd-practice"></div>
-  <h3 class="bd-h">Closing</h3>
-  ${k.closing.map((o) => card(o.title, o.text)).join("")}
-  ${(k.faq && k.faq.length) ? `<h3 class="bd-h">Questions businesses ask</h3>${k.faq.map((f) => card(f.q, f.a)).join("")}` : ""}
+  ${sec483("Closing", k.closing.map((o) => card(o.title, o.text)).join(""))}
+  ${(k.faq && k.faq.length) ? sec483("Questions businesses ask", k.faq.map((f) => card(f.q, f.a)).join("")) : ""}
   <div class="card bd-kit-danger">
     <strong>Rules — never say these</strong>
     <ul class="bd-terms">${k.doNotSay.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
@@ -49730,7 +49811,7 @@ async function bdLoadMoney(el) {
   if (!el) return;
   let d = null;
   try { d = await api("GET", bdPath("/bdev/money")); bd.money = d; bdSyncSeat161(d.seat); }
-  catch (e) { if (bdSeatGone(e, el)) return; el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; return; }
+  catch (e) { if (bdSeatGone(e, el)) return; el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; return; }
   const m = d.money;
   const v = m.vesting;
   const money = (n) => `$${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
@@ -49823,7 +49904,7 @@ async function bdSetPin() {
   const pin = document.getElementById("bd-pin-new").value;
   const msg = document.getElementById("bd-pin-set-msg");
   try { await api("POST", "/bdev/pin", { pin }); msg.textContent = "PIN saved."; if (bd.home) bd.home.rep.pinSet = true; }
-  catch (e) { msg.textContent = e.message; }
+  catch (e) { msg.textContent = uiErr(e); }
   return false;
 }
 
@@ -49850,7 +49931,7 @@ async function loadAdminBizdev155() {
     abd.contacts = contactsRes.contacts || [];
     abd.orders = ordersRes.orders || [];
     abdRender(el);
-  } catch (e) { el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+  } catch (e) { el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
 }
 function abdCountsChips(counts) {
   return BD_STATUSES.map((s) => `<span class="badge ${s === "Closed" ? "ok" : ""}" style="margin:0 4px 4px 0">${esc(s)}: ${Number((counts || {})[s] || 0)}</span>`).join("");
@@ -49944,7 +50025,7 @@ async function abdSetStatus(leadId) {
   const sel = document.getElementById(`abd-status-${leadId}`);
   if (!sel) return false;
   try { await api("POST", `/admin/bdev/leads/${leadId}/status`, { status: sel.value }); showToast("Status saved."); abdRefresh(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 function abdFilteredLeads() {
@@ -50033,7 +50114,7 @@ async function abdPreviewOpen(repId) {
     const d = await api("GET", `/admin/bdev/preview?repId=${encodeURIComponent(repId)}`);
     abd.preview = d; abd.previewTab = "Home"; abd.previewLead = null;
     abdPreviewRender();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 function abdPreviewClose() {
@@ -50188,7 +50269,7 @@ async function abdPvOpenLead(leadId) {
     abdPvRenderBody();
     const frame = document.querySelector(".abd-pv-frame");
     if (frame) frame.scrollIntoView({ behavior: "smooth", block: "start" });
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 function abdPvShow() {
@@ -50322,7 +50403,7 @@ async function abdSetState(marketId) {
     if (!window.confirm(`Open ${name}? This flips the market to Open — businesses there can be activated. This is the tap that makes it live.`)) { abdRefresh(); return false; }
   }
   try { await api("POST", "/admin/bdev/markets/state", { marketId, state: next }); showToast("Market state saved."); abdRefresh(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function abdAssignSeat() {
@@ -50331,7 +50412,7 @@ async function abdAssignSeat() {
     await api("POST", "/admin/bdev/reps/assign", { email: document.getElementById("abd-seat-email").value, repCode: document.getElementById("abd-seat-code").value, marketId: "hampton-roads", marketName: "Hampton Roads" });
     msg.textContent = "Seat assigned.";
     abdRefresh();
-  } catch (e) { msg.textContent = e.message; }
+  } catch (e) { msg.textContent = uiErr(e); }
   return false;
 }
 async function abdLeadAction(id, action) {
@@ -50340,37 +50421,37 @@ async function abdLeadAction(id, action) {
     await api("POST", `/admin/bdev/leads/${id}/${action}`, body);
     showToast("Done.");
     abdRefresh();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function abdFlag(id, flag, val) {
   try { await api("POST", `/admin/bdev/leads/${id}/flags`, { [flag]: val }); abdRefresh(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function abdReassign(id) {
   try { await api("POST", `/admin/bdev/leads/${id}/reassign`, { repId: document.getElementById(`abd-reassign-${id}`).value }); showToast("Reassigned."); abdRefresh(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function abdEscClose(id) {
   try { await api("POST", `/admin/bdev/escalations/${id}/close`, {}); abdRefresh(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function abdMatchClaim(id) {
   try { await api("POST", `/admin/bdev/claims/${id}/match`, { leadId: document.getElementById(`abd-match-${id}`).value }); showToast("Matched."); abdRefresh(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function abdDncAdd() {
   try { await api("POST", "/admin/bdev/dnc", { label: document.getElementById("abd-dnc-label").value }); abdRefresh(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function abdDncRemove(key) {
   try { await api("POST", "/admin/bdev/dnc", { removeKey: key }); abdRefresh(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 
@@ -50446,18 +50527,18 @@ function nationalCampaignCardHtml(c) {
 
 async function natRaise(id) {
   try { await api("POST", `/national/campaigns/${id}/raise`, {}); await loadNationalLane(); if (state.view === "national-campaign") renderNationalCampaignPage(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function natWithdraw(id) {
   try { await api("POST", `/national/campaigns/${id}/withdraw`, {}); await loadNationalLane(); if (state.view === "national-campaign") renderNationalCampaignPage(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 // Build -351: accept or pass on a direct invitation.
 async function natRespondInvite(id, accept) {
   try { await api("POST", `/national/campaigns/${id}/respond`, { accept: !!accept }); if (state.view === "national-campaign") renderNationalCampaignPage(); else await loadNationalLane(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 
@@ -50468,7 +50549,7 @@ async function renderNationalCampaignPage() {
   app.innerHTML = `<div class="wrap" style="max-width:720px"><p class="muted">Loading...</p></div>`;
   let d;
   try { d = await api("GET", `/national/campaigns/${id}`); }
-  catch (e) { app.innerHTML = `<div class="wrap" style="max-width:720px"><div class="error-box">${esc(e.message)}</div><p><button type="button" class="btn ghost" onclick="return go('dashboard','Find Offers')">Back to Find offers</button></p></div>`; return; }
+  catch (e) { app.innerHTML = `<div class="wrap" style="max-width:720px"><div class="error-box">${esc(uiErr(e))}</div><p><button type="button" class="btn ghost" onclick="return go('dashboard','Find Offers')">Back to Find offers</button></p></div>`; return; }
   const c = d.campaign;
   const brand = d.brand;
   const hand = c.myHand || { status: "none", line: "" };
@@ -50532,7 +50613,7 @@ async function natSaveFulfillment(ev, id) {
   const posts = document.getElementById("nf-posts");
   if (posts) body.postLinks = (posts.value || "").split(",");
   try { await api("POST", `/national/campaigns/${id}/fulfillment`, body); renderNationalCampaignPage(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 
@@ -50543,7 +50624,7 @@ async function renderBrandProfilePage() {
   app.innerHTML = `<div class="wrap" style="max-width:760px"><p class="muted">Loading...</p></div>`;
   let d;
   try { d = await api("GET", `/national/brands/${id}`); }
-  catch (e) { app.innerHTML = `<div class="wrap" style="max-width:760px"><div class="error-box">${esc(e.message)}</div></div>`; return; }
+  catch (e) { app.innerHTML = `<div class="wrap" style="max-width:760px"><div class="error-box">${esc(uiErr(e))}</div></div>`; return; }
   const b = d.brand;
   // Build -356: the brand profile wears the press-kit design.
   // Every field the old page carried keeps a home; a business
@@ -50702,7 +50783,7 @@ async function loadNatHome() {
             ${d.counts.draft ? `<p class="small muted" style="margin:2px 0 0">${natNoun(d.counts.draft, "draft")} waiting in Campaigns.</p>` : ""}`}
       </div>
       ${(d.campaigns || []).map((c) => natCampaignRowHtml(c)).join("")}`;
-  } catch (e) { host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+  } catch (e) { host.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
 }
 async function loadNatCampaigns() {
   const host = document.getElementById("nat-campaigns");
@@ -50710,22 +50791,22 @@ async function loadNatCampaigns() {
   try {
     const d = await api("GET", "/national/campaigns");
     host.innerHTML = (d.campaigns || []).map((c) => natCampaignRowHtml(c)).join("") || `<p class="muted">No campaigns yet.</p>`;
-  } catch (e) { host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+  } catch (e) { host.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
 }
 async function natPublish(id) {
   try { await api("POST", `/national/campaigns/${id}/publish`, {}); renderNationalBusinessDash(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function natCloseCampaign(id) {
   try { await api("POST", `/national/campaigns/${id}/close`, {}); renderNationalBusinessDash(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function natCompletePicks(id) {
   if (!confirm("Finish picks for this campaign? Everyone who raised a hand and was not picked gets the close-out message.")) return false;
   try { await api("POST", `/national/campaigns/${id}/complete-picks`, {}); renderNationalBusinessDash(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function natEditCampaign(id) {
@@ -50734,7 +50815,7 @@ async function natEditCampaign(id) {
     const el = document.getElementById("tab-body");
     el.innerHTML = `${natHeadHtml(state.user)}` + natComposerHtml(d.campaign);
     natPreviewRefresh187();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 // The composer: one screen, plain-words guidance beside the
@@ -50749,6 +50830,13 @@ function natComposerHtml(c) {
     <label class="nfld178"><span>Headline, in plain words</span><input id="nc-title" value="${esc((c && c.title) || "")}" placeholder="For example: Try our best seller, free" oninput="natPreviewRefresh187()"><span class="small muted">The first line creators read. Name the thing, not the category.</span></label>
     <label class="nfld178"><span>What the creator gets</span><input id="nc-get" value="${esc((c && c.whatYouGet) || "")}" placeholder="For example: 2 products of your choice, free" oninput="natPreviewRefresh187()"><span class="small muted">State it as a thing a person receives, with the count.</span></label>
     <label class="nfld178"><span>What you ask for, in one line</span><input id="nc-ask" value="${esc((c && c.whatWeAsk) || "")}" placeholder="Post 1 video and 1 story about your honest experience, and tag the brand" oninput="natPreviewRefresh187()"><span class="small muted">One line: the posts you want and the tag.</span></label>
+    <div class="nfld178"><span>How does the creator take part?</span>
+      <div class="radio-stack" style="margin-top:6px">
+        <label class="radio-chip"><input type="radio" name="nc-bkind" value="in_person" ${!c || c.bookingKind !== "posts_only" ? "checked" : ""} onchange="natBkindChanged483()"><span>In person: the creator comes to the business</span></label>
+        <label class="radio-chip"><input type="radio" name="nc-bkind" value="posts_only" ${c && c.bookingKind === "posts_only" ? "checked" : ""} onchange="natBkindChanged483()"><span>By audience: posts only, the creator does not come in</span></label>
+      </div>
+      <label class="bk464-check" id="nc-kindack-row" style="margin-top:10px;display:${c && c.bookingKind === "posts_only" ? "flex" : "none"};gap:10px;align-items:flex-start"><input type="checkbox" id="nc-kindack" ${c && c.kindAck ? "checked" : ""}><span><b>I understand this is a posts-only campaign: creators post about my business and do not come in person.</b></span></label>
+    </div>
     <label class="nfld178"><span>How many creators you will pick</span><input id="nc-picks" type="number" min="1" step="1" value="${c ? c.picksCount : ""}" oninput="natPreviewRefresh187()"><span class="small muted">Creators raise a hand to say they are interested. This is how many of them you will pick and send the product to.</span></label>
     <label class="nfld178"><span>Creators raise a hand by</span><input id="nc-deadline" type="datetime-local" value="${esc(deadline)}" oninput="natPreviewRefresh187()" onchange="natPreviewRefresh187()"></label>
     <label class="nfld178"><span>The details (what you make, when gifts ship, when posts are due after delivery)</span><textarea id="nc-details" rows="4" oninput="natPreviewRefresh187()">${esc((c && c.details) || "")}</textarea></label>
@@ -50781,6 +50869,7 @@ function natPreviewCampaign187() {
     logoUrl: bz.logoUrl || null, title: g("nc-title") || "Your headline shows here",
     whatYouGet: g("nc-get") || "What the creator gets shows here", whatWeAsk: g("nc-ask") || "What you ask shows here",
     picksCount: parseInt(g("nc-picks"), 10) || 0, raiseByAt: dl || null,
+    bookingKind: (document.querySelector("input[name='nc-bkind']:checked") || {}).value || "in_person",
     raiseExplainer: "Raise your hand = tap to say you are interested. It is not an application and it does not promise you the spot.",
     pickedLine: "", myHand: { status: "none", line: "" }, status: "draft",
   };
@@ -50798,8 +50887,23 @@ function natPreviewToggle187(btn) {
   else { host.style.display = ""; natPreviewRefresh187(); btn.textContent = "Hide the preview"; }
   return false;
 }
+// Build -483 (audit walk A9): the national composer carries the
+// SAME two-mode pick as the main composer (Build -479, ruling 9):
+// In person / By audience radio cards, and the posts-only
+// acknowledgement checkbox that appears on selection. The server
+// (lib/national.js natKind483) validates the pair exactly the way
+// the main composer's does.
+function natBkindChanged483() {
+  const v = (document.querySelector("input[name='nc-bkind']:checked") || {}).value;
+  const row = document.getElementById("nc-kindack-row");
+  if (row) row.style.display = v === "posts_only" ? "flex" : "none";
+  natPreviewRefresh187();
+  return false;
+}
 function natComposerBody() {
   const dl = document.getElementById("nc-deadline").value;
+  const bk483 = (document.querySelector("input[name='nc-bkind']:checked") || {}).value || "in_person";
+  const ackEl483 = document.getElementById("nc-kindack");
   return {
     title: document.getElementById("nc-title").value,
     whatYouGet: document.getElementById("nc-get").value,
@@ -50808,6 +50912,8 @@ function natComposerBody() {
     raiseByAt: dl ? new Date(dl).toISOString() : null,
     details: document.getElementById("nc-details").value,
     categories: [...document.querySelectorAll(".nc-cat:checked")].map((x) => x.value),
+    bookingKind: bk483,
+    kindAck: bk483 === "posts_only" ? { confirmed: !!(ackEl483 && ackEl483.checked), statement: "I understand this is a posts-only campaign: creators post about my business and do not come in person." } : null,
     brief: natBriefBody351(),
   };
 }
@@ -50866,12 +50972,12 @@ async function natSaveCampaign(ev, id) {
     if (id) await api("PATCH", `/national/campaigns/${id}`, natComposerBody());
     else await api("POST", "/national/campaigns", natComposerBody());
     go("dashboard", "NatCampaigns");
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function natSaveAndPublish(ev, id) {
   try { await api("PATCH", `/national/campaigns/${id}`, natComposerBody()); await api("POST", `/national/campaigns/${id}/publish`, {}); go("dashboard", "NatCampaigns"); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 // Raisers + picks + fulfillment, inside the campaigns list.
@@ -50886,7 +50992,7 @@ async function natOpenRaisers(id) {
       <strong>Who raised a hand (${rows.length})</strong>
       ${rows.length ? rows.map((r) => natRaiserRowHtml(id, r)).join("") : `<p class="small muted">Nobody yet. Hands land here the moment a creator raises one.</p>`}
     </div>`;
-  } catch (e) { host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+  } catch (e) { host.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
   return false;
 }
 function natRaiserRowHtml(campaignId, r) {
@@ -50950,7 +51056,7 @@ async function natOpenMatches(id) {
       </div>`; }).join("") : `<p class="small muted">No creators match this brief yet. Loosen the brief, or check Discover for the full roster.</p>`}
       ${rows.length ? `<p style="margin-top:10px"><button type="button" class="btn" onclick="return natBookSet('${id}')">Book the ticked creators</button> <span class="small muted">One action: one campaign, one set, one report. Each creator accepts or passes on their own page.</span></p>` : ""}
     </div>`;
-  } catch (e) { host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+  } catch (e) { host.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
   return false;
 }
 async function natBookSet(id) {
@@ -50961,12 +51067,12 @@ async function natBookSet(id) {
     const skipped = (d.results || []).filter((r) => r.result !== "invited");
     alert(d.invited ? `${d.invited} invitation${d.invited === 1 ? "" : "s"} sent. Creators accept or pass on their own page, and your picks fill as they accept.${skipped.length ? ` ${skipped.length} could not be booked (already in the campaign, not eligible, or past your pick count).` : ""}` : "Nobody new was booked: everyone ticked is already in this campaign, not eligible, or past your pick count.");
     natOpenMatches(id);
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function natPick(campaignId, creatorId) {
   try { await api("POST", `/national/campaigns/${campaignId}/pick`, { creatorId }); natOpenRaisers(campaignId); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 // Build -351: the brand saves its own attributed sales for one
@@ -50984,7 +51090,7 @@ async function natSaveSalesBiz(campaignId, creatorId) {
   try {
     await api("PATCH", `/national/campaigns/${campaignId}/fulfillment/${creatorId}`, body);
     natOpenRaisers(campaignId);
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function natSaveFulfillmentBiz(campaignId, creatorId) {
@@ -50994,12 +51100,12 @@ async function natSaveFulfillmentBiz(campaignId, creatorId) {
       trackingNumber: document.getElementById(`nf-track-${creatorId}`).value,
     });
     natOpenRaisers(campaignId);
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function natShortlistToggle(creatorId, on, btn) {
   try { await api("POST", "/national/shortlist", { creatorId, on }); if (btn) btn.textContent = on ? "Shortlisted ✓" : "Shortlist"; }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 // Discovery across all markets.
@@ -51024,7 +51130,7 @@ async function loadNatDiscover() {
       </div>
       <p class="small muted">${d.total} creators</p>
       <div class="mirror-grid">${(d.creators || []).map((c) => natDiscoverCardHtml(c)).join("") || `<p class="muted">No creators match. Loosen the filters.</p>`}</div>`;
-  } catch (e) { host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+  } catch (e) { host.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
 }
 function natDiscoverCardHtml(c) {
   const markets = (c.markets || []).map((m) => `${esc(m.market)}: ${m.localCount != null ? Number(m.localCount).toLocaleString("en-US") : "—"}${m.localPct != null ? ` (${m.localPct}%)` : ""}`).join(" · ");
@@ -51053,7 +51159,7 @@ async function loadNatReports() {
       <div class="panel" style="margin-top:10px"><strong>${esc(d.listedMarketLabel)}</strong>
         ${(d.byListedMarket || []).map((r) => `<div class="ui-row"><span class="k">${esc(r.market)}</span><span class="v">${natNoun(r.hands, "hand")} · ${natNoun(r.picks, "pick")}</span></div>`).join("") || `<p class="small muted">No hands yet.</p>`}
       </div>`;
-  } catch (e) { host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+  } catch (e) { host.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
 }
 // ---------- Focus-market picker (Build -179) ----------
 // Reusable grouped market multi-select built on the app's
@@ -51188,7 +51294,7 @@ async function natSaveBrand(ev) {
     });
     state.user = d.user || state.user;
     renderNationalBusinessDash();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 
@@ -51233,36 +51339,36 @@ async function loadNatSeats() {
         <button type="submit" class="btn">Send the invitation</button>
       </form>
     </section>`;
-  } catch (e) { host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+  } catch (e) { host.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
 }
 async function natInviteSeat(ev) {
   ev.preventDefault();
   const email = document.getElementById("nat-seat-email").value;
   const roleEl = document.getElementById("nat-seat-role");
   try { await api("POST", "/national/seats", { email, role: roleEl ? roleEl.value : "member" }); loadNatSeats(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function natSeatRole(email, role) {
   try { await api("POST", "/national/seats/role", { email, role }); loadNatSeats(); }
-  catch (e) { alert(e.message); loadNatSeats(); }
+  catch (e) { alert(uiErr(e)); loadNatSeats(); }
   return false;
 }
 async function natRemoveSeat(email) {
   if (!confirm(`Remove ${email} from your team? They lose access to this dashboard right away.`)) return false;
   try { await api("DELETE", "/national/seats", { email }); loadNatSeats(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function natAcceptSeat(businessId) {
   try { await api("POST", "/national/seats/accept", { businessId }); location.reload(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function natLeaveSeat() {
   if (!confirm("Leave this team? You will lose access to their dashboard right away.")) return false;
   try { await api("POST", "/national/seats/leave", {}); location.reload(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 
@@ -51306,36 +51412,36 @@ async function loadBizSeats() {
         <button type="submit" class="btn">Send the invitation</button>
       </form>
     </section>`;
-  } catch (e) { host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+  } catch (e) { host.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
 }
 async function bizInviteSeat(ev) {
   ev.preventDefault();
   const email = document.getElementById("biz-seat-email").value;
   const roleEl = document.getElementById("biz-seat-role");
   try { await api("POST", "/business/seats", { email, role: roleEl ? roleEl.value : "member" }); loadBizSeats(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function bizRemoveSeat(email) {
   if (!confirm(`Remove ${email} from your team? They lose access to this dashboard right away.`)) return false;
   try { await api("DELETE", "/business/seats", { email }); loadBizSeats(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function bizSeatRole(email, role) {
   try { await api("POST", "/business/seats/role", { email, role }); loadBizSeats(); }
-  catch (e) { alert(e.message); loadBizSeats(); }
+  catch (e) { alert(uiErr(e)); loadBizSeats(); }
   return false;
 }
 async function bizAcceptSeat(businessId) {
   try { await api("POST", "/business/seats/accept", { businessId }); location.reload(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function bizLeaveSeat() {
   if (!confirm("Leave this team? You will lose access to their dashboard right away.")) return false;
   try { await api("POST", "/business/seats/leave", {}); location.reload(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 
@@ -51397,19 +51503,19 @@ function adminNatQueueHtml191(queue) {
 }
 async function adminNatGateToggle191(on) {
   try { await api("POST", "/admin/national/publish-gate", { hold: !!on }); loadAdminNational178(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function adminNatRelease191(id) {
   try { await api("POST", `/admin/national/campaigns/${id}/release`, {}); loadAdminNational178(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function adminNatSendBack191(id) {
   const reason = prompt("What should the brand know or fix? This note shows on the brand's campaign list.");
   if (reason === null) return false;
   try { await api("POST", `/admin/national/campaigns/${id}/send-back`, { reason }); loadAdminNational178(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function loadAdminNational178() {
@@ -51463,7 +51569,7 @@ async function loadAdminNational178() {
       <span style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;margin-left:8px"><input id="anr-creator-${c.id}" placeholder="Creator id" style="max-width:150px"><input id="anr-orders-${c.id}" type="number" min="0" placeholder="Orders" style="max-width:90px"><input id="anr-rev-${c.id}" type="number" min="0" step="0.01" placeholder="Revenue" style="max-width:100px"><button type="button" class="btn small-btn ghost" onclick="return adminNatResults('${c.id}')">Enter store-reported results</button></span>
     </div>`).join("") || `<p class="muted">No national campaigns yet.</p>`}`;
     natMkSync("admin");
-  } catch (e) { el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+  } catch (e) { el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
 }
 async function adminNatCreate(ev) {
   ev.preventDefault();
@@ -51480,7 +51586,7 @@ async function adminNatCreate(ev) {
     });
     if (d.sameWebsiteWarning && d.sameWebsiteWarning.length) alert("Heads up: another national account already uses this website: " + d.sameWebsiteWarning.map((x) => x.brandName).join(", ") + ". The account was still created.");
     loadAdminNational178();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function adminNatVerify(id) {
@@ -51490,13 +51596,13 @@ async function adminNatVerify(id) {
     storeExists: document.getElementById(`anv-store-${id}`).checked,
   };
   try { await api("POST", `/admin/national/accounts/${id}/verify`, { checklist }); loadAdminNational178(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function adminNatUnverify(id) {
   if (!confirm("Remove this brand's verification? Live campaigns stay live but flagged here; new publishes stop until it is verified again.")) return false;
   try { await api("POST", `/admin/national/accounts/${id}/verify`, { verified: false }); loadAdminNational178(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function adminNatConvert(ev) {
@@ -51506,13 +51612,13 @@ async function adminNatConvert(ev) {
   try {
     await api("POST", `/admin/national/accounts/${id}/convert`, { website: document.getElementById("an-convert-web").value || undefined });
     loadAdminNational178();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function adminNatCloseCampaign(id) {
   const note = prompt("Why is this campaign closing? The note goes to the business.") || "";
   try { await api("POST", `/admin/national/campaigns/${id}/close`, { note }); loadAdminNational178(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(uiErr(e)); }
   return false;
 }
 async function adminNatResults(id) {
@@ -51526,7 +51632,7 @@ async function adminNatResults(id) {
       resultNote: "Entered from the brand's store report.",
     });
     alert("Results saved. They show on the business's reports as reported by the brand's store.");
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(uiErr(e)); }
   return false;
 }
 
@@ -51558,7 +51664,7 @@ function renderManagerDash() {
   if (tab === "Home" || tab === "Money") mgrLoadHome311().catch(() => { /* the tab render surfaces the error */ });
   loadManagerSummary().then(() => renderManagerTab(tab)).catch((e) => {
     const el = document.getElementById("tab-body");
-    if (el) el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+    if (el) el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`;
   });
 }
 
@@ -51648,15 +51754,15 @@ function renderManagerTab(tab) {
   const el = document.getElementById("tab-body");
   if (!el || !state.mgrData) return;
   const d = state.mgrData;
-  if (tab === "Home") { el.innerHTML = skelHtml("Loading your command view...", 2); mgrLoadHome311().then((h) => { const e2 = document.getElementById("tab-body"); if (e2 && state.tab === "Home") { e2.innerHTML = mgrHomeHtml311(d, h) + (gsNavShow432() ? gsPageHtml432() : ""); if (gsNavShow432()) loadGettingStarted432(); mountRtEntry434(); } }).catch((e) => { const e2 = document.getElementById("tab-body"); if (e2) e2.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }); }
+  if (tab === "Home") { el.innerHTML = skelHtml("Loading your command view...", 2); mgrLoadHome311().then((h) => { const e2 = document.getElementById("tab-body"); if (e2 && state.tab === "Home") { e2.innerHTML = mgrHomeHtml311(d, h) + (gsNavShow432() ? gsPageHtml432() : ""); if (gsNavShow432()) loadGettingStarted432(); mountRtEntry434(); } }).catch((e) => { const e2 = document.getElementById("tab-body"); if (e2) e2.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }); }
   if (tab === "RosterTools") { el.innerHTML = rtPageHtml434(); loadRosterTools434(); }
   if (tab === "Roster") {
     if (state.mgrCreatorId) { el.innerHTML = mgrCreatorLoading309(); loadManagerCreator311(state.mgrCreatorId); }
     else el.innerHTML = mgrRosterHtml309(d);
   }
   if (tab === "Offers") el.innerHTML = mgrOffersHtml309(d);
-  if (tab === "Discover") { el.innerHTML = skelHtml("Loading open offers...", 2); mgrLoadDiscover433().then((dd) => { const e2 = document.getElementById("tab-body"); if (e2 && state.tab === "Discover") e2.innerHTML = mgrDiscoverHtml433(dd); }).catch((e) => { const e2 = document.getElementById("tab-body"); if (e2) e2.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }); }
-  if (tab === "Money") { el.innerHTML = skelHtml("Loading your money...", 2); mgrLoadHome311().then((h) => { const e2 = document.getElementById("tab-body"); if (e2 && state.tab === "Money") e2.innerHTML = mgrMoneyHtml311(h); }).catch((e) => { const e2 = document.getElementById("tab-body"); if (e2) e2.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }); }
+  if (tab === "Discover") { el.innerHTML = skelHtml("Loading open offers...", 2); mgrLoadDiscover433().then((dd) => { const e2 = document.getElementById("tab-body"); if (e2 && state.tab === "Discover") e2.innerHTML = mgrDiscoverHtml433(dd); }).catch((e) => { const e2 = document.getElementById("tab-body"); if (e2) e2.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }); }
+  if (tab === "Money") { el.innerHTML = skelHtml("Loading your money...", 2); mgrLoadHome311().then((h) => { const e2 = document.getElementById("tab-body"); if (e2 && state.tab === "Money") e2.innerHTML = mgrMoneyHtml311(h); }).catch((e) => { const e2 = document.getElementById("tab-body"); if (e2) e2.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }); }
   if (tab === "Notifications") { el.innerHTML = notifPageHtml383(); loadNotificationsPage(); }
   if (tab === "GettingStarted") { el.innerHTML = gsPageHtml432(); loadGettingStarted432(); }
   if (tab === "Invites") el.innerHTML = mgrInvitesHtml309(d) + mgrSeatNewHtml311() + mgrSearchHtml311();
@@ -51762,7 +51868,7 @@ async function loadManagerCreator309(id) {
     }
   } catch (e) {
     const el = document.getElementById("tab-body");
-    if (el) el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+    if (el) el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`;
   }
 }
 
@@ -52245,7 +52351,7 @@ async function mgrProfileSave481() {
     const ok = document.getElementById("mg481-ok");
     if (ok) ok.textContent = "Saved.";
     renderManagerTab("Account");
-  } catch (e) { showToast(e.message); }
+  } catch (e) { showToast(uiErr(e)); }
   return false;
 }
 
@@ -52358,7 +52464,7 @@ function mgrHomeHtml311(d, h) {
 }
 async function mgrNudge311(creatorId, context) {
   try { await api("POST", `/manager/creator/${creatorId}/nudge`, { context: context || "" }); showToast("Nudge sent."); }
-  catch (e) { showToast(e.message); }
+  catch (e) { showToast(uiErr(e)); }
   return false;
 }
 async function mgrNudgeAllMonitor311() {
@@ -52423,7 +52529,7 @@ async function mgrSeatCreate311() {
     showToast("Seat created. Open it to build the profile.");
     if (out.creator && out.creator.id) return mgrOpenCreator309(out.creator.id);
     renderManagerTab("Roster");
-  } catch (e) { showToast(e.message); }
+  } catch (e) { showToast(uiErr(e)); }
   return false;
 }
 function mgrSearchHtml311() {
@@ -52443,12 +52549,12 @@ async function mgrSearchRun311() {
     host.innerHTML = (out.results || []).map((r) => `
       <div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(r.name || "")}</span><span class="mgrc-quiet">@${esc(r.handle || "")} · ${esc(r.market || "")}</span></span>
       ${r.linkedManagerId ? `<span class="mgrc-chip mgrc-chip-gray"><span class="mgrc-dot"></span>Linked</span>` : r.pendingForYou ? `<span class="mgrc-chip mgrc-chip-amber"><span class="mgrc-dot"></span>Waiting on their tap</span>` : `<button class="btn small-btn" onclick="return mgrLinkRequest311('${r.id}')">Request link</button>`}</div></div>`).join("") || `<div class="mgrc-quiet">Nobody matches that yet.</div>`;
-  } catch (e) { if (host) host.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+  } catch (e) { if (host) host.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
   return false;
 }
 async function mgrLinkRequest311(creatorId) {
   try { await api("POST", "/manager/link-request", { creatorId }); showToast("Request sent. It completes only when they tap yes."); mgrSearchRun311(); }
-  catch (e) { showToast(e.message); }
+  catch (e) { showToast(uiErr(e)); }
   return false;
 }
 function mgrHandoff311(creatorId) {
@@ -52478,12 +52584,12 @@ async function mgrHandoffSend380(creatorId, withEmail) {
     showToast(out.emailed ? "Claim link emailed to them, and shown here too." : "Claim link ready: " + link);
     const el = document.getElementById("mgrc-claim-link");
     if (el) { el.textContent = link; el.style.display = "block"; }
-  } catch (e) { showToast(e.message); }
+  } catch (e) { showToast(uiErr(e)); }
   return false;
 }
 async function mgrAskFullRun311(creatorId) {
   try { await api("POST", `/manager/creator/${creatorId}/ask-fullrun`, {}); showToast("Asked. Full run starts only if they tap yes."); }
-  catch (e) { showToast(e.message); }
+  catch (e) { showToast(uiErr(e)); }
   return false;
 }
 
@@ -52499,7 +52605,7 @@ async function loadManagerCreator311(id) {
     }
   } catch (e) {
     const el = document.getElementById("tab-body");
-    if (el) el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+    if (el) el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`;
   }
 }
 function mgrSetView311(v) { state.mgrView = v; if (state.mgrCreatorId) { const el = document.getElementById("tab-body"); if (el && state.mgrCreator) el.innerHTML = mgrCreatorHtml311(state.mgrCreator, state.mgrFull || {}); } return false; }
@@ -52696,13 +52802,13 @@ async function mgrProfileSave311(creatorId) {
     await api("POST", `/manager/creator/${creatorId}/profile`, body);
     showToast("Saved. The creator has been told, and it is in their activity feed.");
     state.mgrData = null; await loadManagerSummary(true); loadManagerCreator311(creatorId);
-  } catch (e) { showToast(e.message); }
+  } catch (e) { showToast(uiErr(e)); }
   return false;
 }
 async function mgrNotesSave311(creatorId) {
   const v = (id) => { const el = document.getElementById(id); return el ? el.value : ""; };
   try { await api("POST", `/manager/creator/${creatorId}/notes`, { notes: v("pf-notes"), tags: v("pf-tags").split(",").map((s) => s.trim()).filter(Boolean) }); showToast("Notes saved. Only you can see them."); }
-  catch (e) { showToast(e.message); }
+  catch (e) { showToast(uiErr(e)); }
   return false;
 }
 function mgrCViewOffers311(data, full, mode) {
@@ -52719,7 +52825,7 @@ function mgrCViewOffers311(data, full, mode) {
 }
 async function mgrApply311(creatorId, offerId) {
   try { await api("POST", `/manager/creator/${creatorId}/apply`, { offerId }); showToast("Applied. It is in their activity feed."); loadManagerCreator311(creatorId); }
-  catch (e) { showToast(e.message); }
+  catch (e) { showToast(uiErr(e)); }
   return false;
 }
 function mgrCViewVisits311(data, full, mode) {
@@ -52740,7 +52846,7 @@ function mgrCViewVisits311(data, full, mode) {
 async function mgrPostLink311(creatorId, bookingId) {
   const el = document.getElementById("postlink-" + bookingId);
   try { await api("POST", `/manager/creator/${creatorId}/post-link`, { bookingId, url: el ? el.value : "" }); showToast("Post link saved."); loadManagerCreator311(creatorId); }
-  catch (e) { showToast(e.message); }
+  catch (e) { showToast(uiErr(e)); }
   return false;
 }
 function mgrCViewMenu311(data, full, mode) {
@@ -52779,7 +52885,7 @@ function mgrCViewMenu311(data, full, mode) {
 async function mgrMsgReply311(creatorId, otherId) {
   const el = document.getElementById("msg-" + otherId);
   try { await api("POST", `/manager/creator/${creatorId}/message-reply`, { toUserId: otherId, body: el ? el.value : "" }); showToast("Reply sent."); loadManagerCreator311(creatorId); }
-  catch (e) { showToast(e.message); }
+  catch (e) { showToast(uiErr(e)); }
   return false;
 }
 async function mgrOpenBusiness311(bizId) {
@@ -52789,7 +52895,7 @@ async function mgrOpenBusiness311(bizId) {
     const out = await api("GET", `/manager/business/${bizId}`);
     const el = document.getElementById("tab-body");
     if (el) el.innerHTML = mgrBusinessHtml311(out);
-  } catch (e) { showToast(e.message); }
+  } catch (e) { showToast(uiErr(e)); }
   return false;
 }
 function mgrBizBack311() {
@@ -52843,7 +52949,7 @@ async function loadMyManager311() {
   try {
     const out = await api("GET", "/creator/manager");
     el.innerHTML = myManagerHtml311(out);
-  } catch (e) { el.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+  } catch (e) { el.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
 }
 function myManagerHtml311(d) {
   const m = d.manager;
@@ -52871,17 +52977,17 @@ function myManagerHtml311(d) {
 }
 async function crmVisitRules311() {
   try { await api("POST", "/creator/visit-rules", { agreedVisitRules: true }); showToast("Visit rules confirmed, once and standing. Any offer your manager approved now books."); loadMyManager311(); }
-  catch (e) { showToast(e.message); }
+  catch (e) { showToast(uiErr(e)); }
   return false;
 }
 async function crmLinkAnswer311(ans) {
   try { await api("POST", `/creator/manager-link/${ans}`, {}); showToast(ans === "confirm" ? "Linked. Your manager sees your highlights in Monitor." : "Declined. Nothing changed."); loadMyManager311(); }
-  catch (e) { showToast(e.message); }
+  catch (e) { showToast(uiErr(e)); }
   return false;
 }
 async function crmModeAnswer311(ans) {
   try { await api("POST", `/creator/manager-mode/${ans}`, {}); showToast("Done. That was your call, and it is logged."); loadMyManager311(); }
-  catch (e) { showToast(e.message); }
+  catch (e) { showToast(uiErr(e)); }
   return false;
 }
 
@@ -52915,7 +53021,7 @@ async function crmClaimSubmit311(token) {
     const out = await api("POST", `/manager/seat-claim/${token}`, { email: v("claim-email"), password: v("claim-pw"), agreedFtcDisclosure: on("claim-ftc"), agreedVisitRules: on("claim-rules"), mode: v("claim-mode") });
     try { await api("POST", "/auth/login", { email: out.email, password: v("claim-pw") }); } catch (e) {}
     location.href = location.pathname;
-  } catch (e) { showToast(e.message); }
+  } catch (e) { showToast(uiErr(e)); }
   return false;
 }
 setTimeout(crmClaimBoot311, 900);

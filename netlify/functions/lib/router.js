@@ -18932,8 +18932,13 @@ function postState(booking, post) {
   // Build -416: a post on a no-deadline booking carries
   // onTime === null and reads as a neutral "posted", never late.
   if (post) return post.onTime === null || post.onTime === undefined ? "posted" : post.onTime ? "submitted_on_time" : "submitted_late";
-  if (booking.status === "completed") return "submitted_on_time";
-  if (booking.redeemedAt) {
+  // Build -483 (audit walk A8): "completed" is the VISIT's state,
+  // not the post's. A completed visit with no post on file is
+  // still awaiting its post — it must never badge as submitted.
+  // The old shortcut read every completed booking as
+  // "submitted_on_time", so an upcoming visit with no post
+  // carried a "Post submitted on time" badge.
+  if (booking.redeemedAt || booking.status === "completed") {
     // No postDeadline means no clock: the visit is simply
     // awaiting its post, never overdue.
     if (!booking.postDeadline) return "awaiting_post";
@@ -22046,14 +22051,14 @@ async function runOfferSweep() {
       await store.set(`offer:${offer.id}`, offer);
       summary.nudges += 1;
       await logEvent({ type: "offer_nudge_sent", actorId: null, actorRole: "system", subjectId: offer.id, market: offer.market, data: { businessId: offer.businessId, hoursOpen: OFFER_NUDGE_HOURS } });
-      await notifyUser(offer.businessId, "offer_nudge", `"${offer.title}" has no applications after 48 hours. Two one-tap fixes usually move it: raise the comp, or widen the redemption window. Both are on the offer card under My Offers.`, { offerId: offer.id });
+      await notifyUser(offer.businessId, "offer_nudge", `"${offer.title}" has no applications after 48 hours. Two one-tap fixes usually move it: raise the comp, or widen the redemption window. Both are on the offer card under Campaigns.`, { offerId: offer.id });
       const biz = await store.get(`user:${offer.businessId}`);
       if (biz && biz.email) {
         try {
           await deliverEmail("offer_nudge", biz, `No applications yet on "${offer.title}"`, [
             `Hi ${greetingName(biz)},`,
             ``,
-            `Your Magpie offer "${offer.title}" has been open for 48 hours with no applications yet. That is fixable, and the two changes that move offers most are one tap each on the offer card under My Offers in the app:`,
+            `Your Magpie offer "${offer.title}" has been open for 48 hours with no applications yet. That is fixable, and the two changes that move offers most are one tap each on the offer card under Campaigns in the app:`,
             ``,
             `1. Raise the comp value. Offers priced at or above the typical range for the tier fill first.`,
             `2. Widen the redemption window. Longer windows give creators room to fit the visit in.`,
@@ -22070,7 +22075,7 @@ async function runOfferSweep() {
             headline: `No applications yet, ${greetingName(biz)}.`,
             paras: [
               `Your Magpie offer ${strong273(`"${offer.title}"`)} has been open for 48 hours with no applications yet.`,
-              "That is fixable, and the two changes that move offers most are one tap each on the offer card under My Offers.",
+              "That is fixable, and the two changes that move offers most are one tap each on the offer card under Campaigns.",
             ],
             cta: { label: "Open my offer card", href: "https://app.magpielocal.com/?open=offers" },
             ctaSub: "Your offer stays live while you decide.",
@@ -23422,7 +23427,7 @@ function businessWaveEmail(recipient) {
     "",
     businessSignupLink(recipient),
     "",
-    `Claiming it costs nothing and commits you to nothing. It puts ${business} in early, ahead of the public launch, and you'll get updates from me as we get close to opening day. If you decide to activate when the market opens, founding pricing is locked at $199, $349 or $599 a month depending on the creator visits you want, with $100 off your first month on any plan. If you never activate, that's fine too.`,
+    `Claiming it costs nothing and commits you to nothing. It puts ${business} in early, ahead of the public launch, and you'll get updates from me as we get close to opening day. If you decide to activate when the market opens, founding pricing is locked at $199, $349 or $599 a month depending on the creator visits you want, with $100 off each of the first 3 months on any plan. If you never activate, that's fine too.`,
     "",
     "Jeff",
     "Founder, Magpie",
@@ -23438,7 +23443,7 @@ function businessWaveEmail(recipient) {
     cta: { label: "Claim my founding spot", href: businessSignupLink(recipient) },
     perks: [
       { b: "Costs nothing, commits you to nothing.", t: "Claiming puts you in early, ahead of the public launch, with updates from me as opening day gets close." },
-      { b: "Founding pricing, locked.", t: "$199, $349, or $599 a month depending on the creator visits you want, with $100 off your first month on any plan, if you activate when the market opens." },
+      { b: "Founding pricing, locked.", t: "$199, $349, or $599 a month depending on the creator visits you want, with $100 off each of the first 3 months on any plan, if you activate when the market opens." },
       { b: "Never activate? Fine too.", t: "The spot is yours either way." },
     ],
     signoff: "jeff",
@@ -25852,10 +25857,10 @@ async function businessHome(user) {
     const mine = apps.filter((a) => a.offerId === o.id);
     const waiting = mine.filter((a) => a.status === "applied" || a.status === "backfill_offered");
     if ((o.status === "open" || o.status === "filled") && waiting.length) {
-      attention.push({ kind: "applications", offerId: o.id, label: `${waiting.length} creator${waiting.length === 1 ? "" : "s"} waiting on "${o.title}"`, detail: `Selection deadline: ${previewFmtDate(o.selectionDeadline)}. Pick from the stack under My Offers before it passes and applications release automatically.` });
+      attention.push({ kind: "applications", offerId: o.id, label: `${waiting.length} creator${waiting.length === 1 ? "" : "s"} waiting on "${o.title}"`, detail: `Selection deadline: ${previewFmtDate(o.selectionDeadline)}. Pick from the stack under Campaigns before it passes and applications release automatically.` });
     }
     if (o.nudgeSentAt && o.status === "open" && mine.length === 0) {
-      attention.push({ kind: "offer_nudge", offerId: o.id, label: `"${o.title}" has no applications yet`, detail: "Two one-tap fixes usually move it: raise the comp, or widen the window. Both are on the offer card under My Offers.", fixes: ["raise_comp", "widen_window"] });
+      attention.push({ kind: "offer_nudge", offerId: o.id, label: `"${o.title}" has no applications yet`, detail: "Two one-tap fixes usually move it: raise the comp, or widen the window. Both are on the offer card under Campaigns.", fixes: ["raise_comp", "widen_window"] });
     }
     if (o.status === "draft") {
       attention.push({ kind: "draft", offerId: o.id, label: `"${o.title}" is a draft`, detail: "Drafts are saved and ready. Offers publish when your market opens." });
@@ -41807,7 +41812,7 @@ async function route(event) {
       const live = facts && typeof facts.marketLive === "boolean" ? facts.marketLive : await isMarketLive(user.market);
       const reminder = user.role === "creator"
         ? "Before you do: Magpie is free for creators, always. Keeping your account keeps your founding creator status, your Momentum, your referral link, and your place in line for offers when your market opens."
-        : "Before you do: keeping your account keeps your founding rate locked for as long as your plan stays active. Deleting gives that up, and any banked founding credit (like the $100 first-month credit) is lost with it.";
+        : "Before you do: keeping your account keeps your founding rate locked for as long as your plan stays active. Deleting gives that up, and any banked founding credit (the $100 off each of the first 3 months) is lost with it.";
       const warning = live ? "" : " And one thing worth knowing plainly: your market has not launched yet, it is launching soon, and deleting now means losing your early, founding status in it. Signing back up later starts you over as new.";
       const route = " If you still want to go ahead: Settings, then Account, then \"Delete my account\" at the bottom. The screen explains exactly what goes and what happens to anything still in flight, and asks you to type DELETE to confirm, so it cannot happen by accident. I cannot delete it from here; that last step is yours, on that screen.";
       await logAsk("data", { link: true });
@@ -50329,7 +50334,27 @@ async function route(event) {
         { key: "invite", label: "Invite your first creator", done: invites.length > 0 || roster.length > 0, dest: "tab:Invites" },
         { key: "roster", label: "Get a creator live on your roster", done: roster.some((x) => x.status === "approved"), dest: "tab:Roster" },
       ];
-    } else if (user.role === "partner" || user.role === "pilot_partner") {
+    } else if (user.role === "pilot_partner") {
+      // Build -483 (audit walk A10): a pilot seat is a stage inside
+      // the partner console, not a partner — its checklist is the
+      // pilot's own work (choose businesses, put the fund to work,
+      // read the report), never the partner brand/link steps.
+      const pilot = user.pilotId ? await store.get(`pilot:${user.pilotId}`).catch(() => null) : null;
+      if (pilot) {
+        const chosen = await store.list(`pilotbiz:${pilot.id}:`).catch(() => []);
+        const spends = await store.list(`pilotspend:${pilot.id}:`).catch(() => []);
+        steps = [
+          { key: "choose", label: "Choose the businesses for your pilot", done: chosen.length > 0, dest: "tab:Businesses" },
+          { key: "spend", label: "Put the fund to work on first visits", done: spends.length > 0, dest: "tab:Overview" },
+          { key: "report", label: "Read your pilot report", done: spends.length > 0, dest: "tab:Report" },
+        ];
+      } else {
+        steps = [
+          { key: "choose", label: "Choose the businesses for your pilot", done: false, dest: "tab:Businesses" },
+          { key: "report", label: "Read your pilot report", done: false, dest: "tab:Report" },
+        ];
+      }
+    } else if (user.role === "partner") {
       const p = user.partner || {};
       const src = p.code ? partnerSrcFor(p.code) : null;
       const attributed = (await allUsers()).filter((x) => (x.role === "creator" || x.role === "business") && x.id !== user.id && !isAccountDeleted(x) && (x.partnerId === user.id || (!!src && x.signupSource === src)));
@@ -53631,7 +53656,7 @@ async function route(event) {
       };
       await store.set(`application:${app.id}`, app);
       await logEvent({ type: "application_submitted", actorId: user.id, actorRole: "creator", subjectId: app.id, market: offer.market, data: { offerId: offer.id, businessId: offer.businessId, tierBand: tier, localAudiencePct: app.snapshot.localAudiencePct, totalAudience: app.snapshot.totalAudience } });
-      await notifyUser(offer.businessId, "application_received", `${user.name} (@${app.snapshot.handle}) applied to "${offer.title}"${plusOne ? ` and is bringing a +1, ${plusOne.name} (@${plusOne.handle})` : ""}. The stack is under My Offers.`, { offerId: offer.id, applicationId: app.id });
+      await notifyUser(offer.businessId, "application_received", `${user.name} (@${app.snapshot.handle}) applied to "${offer.title}"${plusOne ? ` and is bringing a +1, ${plusOne.name} (@${plusOne.handle})` : ""}. The stack is under Campaigns.`, { offerId: offer.id, applicationId: app.id });
       await notifyCreatorManager383(user, "roster_offer_review", `${user.name || "Your creator"} applied to "${offer.title}" at ${offer.businessName}. It is in your Offers inbox.`, { creatorId: user.id, offerId: offer.id, applicationId: app.id });
       return json(201, { application: app });
     }

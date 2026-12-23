@@ -636,6 +636,25 @@ function buildNationalBusinessUser(input, deps) {
   };
 }
 
+// Build -483 (audit walk A9): the national composer carries the
+// SAME two-mode pick as the main composer (Build -479, ruling 9):
+// "in_person" or "posts_only", and a posts-only campaign is
+// refused without the acknowledgement tick carrying the fixed
+// open-lane sentence — word for word the statement the main
+// composer validates (router.js POSTS_ONLY_OPEN_STATEMENT_479;
+// the literal is duplicated here because it is a wire contract,
+// and the two must never drift).
+const NAT_POSTS_ONLY_STATEMENT483 = "I understand this is a posts-only campaign: creators post about my business and do not come in person.";
+function natKind483(body) {
+  const k = body && body.bookingKind;
+  if (k === undefined || k === null || k === "") return { bookingKind: null, kindAck: null };
+  if (k !== "in_person" && k !== "posts_only") return { error: "Pick how this campaign runs: in person, or by audience (posts only)." };
+  if (k === "in_person") return { bookingKind: "in_person", kindAck: null };
+  const ack = body.kindAck;
+  if (!ack || ack.confirmed !== true || ack.statement !== NAT_POSTS_ONLY_STATEMENT483) return { error: "Tick the box that says you understand this campaign is posts only: creators post about your business and do not come in person." };
+  return { bookingKind: "posts_only", kindAck: { statement: NAT_POSTS_ONLY_STATEMENT483, confirmed: true } };
+}
+
 function newCampaignRecord(bizUser, body, deps) {
   const ts = deps.nowIso();
   return {
@@ -1301,7 +1320,11 @@ async function handleNationalApi(ctx) {
       return json(200, { campaigns: campaigns.map((c) => businessCampaignView(c, hands.filter((h) => h.campaignId === c.id))) });
     }
     if (method === "POST") {
+      const kind483 = natKind483(b);
+      if (kind483.error) return err(400, kind483.error);
       const campaign = newCampaignRecord(accountUser, b, deps);
+      campaign.bookingKind = kind483.bookingKind;
+      campaign.kindAck = kind483.kindAck;
       await store.set(`ncampaign:${campaign.id}`, campaign);
       await logEvent({ type: "national_campaign_created", actorId: user.id, actorRole: "business", subjectId: campaign.id, market: null, data: { title: campaign.title } });
       return json(201, { campaign: businessCampaignView(campaign, []) });
@@ -1328,6 +1351,12 @@ async function handleNationalApi(ctx) {
       if (b.categories !== undefined) campaign.categories = cleanCategories(b.categories);
       if (b.focusMarkets !== undefined) campaign.focusMarkets = cleanFocusMarkets(b.focusMarkets);
       if (b.brief !== undefined) campaign.brief = cleanBrief351(b.brief);
+      if (b.bookingKind !== undefined) {
+        const kind483 = natKind483(b);
+        if (kind483.error) return err(400, kind483.error);
+        campaign.bookingKind = kind483.bookingKind;
+        campaign.kindAck = kind483.kindAck;
+      }
       campaign.updatedAt = nowIso();
       await store.set(`ncampaign:${campaign.id}`, campaign);
       return json(200, { campaign: businessCampaignView(campaignOnRead(campaign), await listHandsForCampaign(campaign.id)) });

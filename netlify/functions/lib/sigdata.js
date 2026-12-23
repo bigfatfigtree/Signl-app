@@ -814,7 +814,7 @@ function factsLines(role, f) {
       return lines;
     }
     lines.push(`Their business is ${f.businessName} in ${f.market || "an unfiled market"}. The market is ${f.marketLive ? "OPEN (live)" : "NOT open yet, so the business is on the founding list and nothing is charged"}.`);
-    if (f.planName) lines.push(`Their plan is ${f.planName} at ${money(f.planPrice)} a month with ${f.visitsPerMonth} creator visits a month and a ${money(f.foundingCredit)} founding credit off the first month. This month they have used ${fmt(f.visitsUsed)} of ${fmt(f.visitsAllowance)} visits (${fmt(f.visitsRemaining)} left${f.visitsCarried ? `, including ${fmt(f.visitsCarried)} rolled over from last month` : ""}).`);
+    if (f.planName) lines.push(`Their plan is ${f.planName} at ${money(f.planPrice)} a month with ${f.visitsPerMonth} creator visits a month and the founding credit: ${money(f.foundingCredit)} off each of the first 3 months. This month they have used ${fmt(f.visitsUsed)} of ${fmt(f.visitsAllowance)} visits (${fmt(f.visitsRemaining)} left${f.visitsCarried ? `, including ${fmt(f.visitsCarried)} rolled over from last month` : ""}).`);
     lines.push(`Their numbers right now: ${fmt(f.offersLive)} offers live, ${fmt(f.draftOffers)} drafts, ${fmt(f.applicantsWaiting)} applicants waiting on their answer, ${fmt(f.visitsBooked)} visits booked, ${fmt(f.postsLive)} posts live. Counted register dollars so far: ${money(f.countedDollars)} (counted means rung up through visit codes). Modeled estimate on top of that: ${money(f.modeledDollars)}, and that figure is an estimate, never a counted sale. Creators with finished profiles in their market: ${fmt(f.rosterInMarket)}.`);
     if (f.intentTotal > 0) lines.push(`Post intent on their live posts: ${fmt(f.intentShares)} shares and ${fmt(f.intentSaves)} saves recorded by the creators, ${fmt(f.intentTotal)} in total across ${fmt(f.intentReportedPosts)} reported ${plural(f.intentReportedPosts, "post")}. Saves and shares mean people planning to come. These are recorded figures, not counted sales. Their Return score across those posts is ${f.returnScore != null ? fmt(f.returnScore) + " out of 100" : "not scored yet (not enough data)"}.`);
     if (f.customersByCreator && f.customersByCreator.length) lines.push(`Counted customers by creator at their business (real register counts only — first visits plus came-backs, from the same counted records Results reads): ${f.customersByCreator.slice(0, 5).map((r) => `${r.name}${r.handle ? " (@" + r.handle + ")" : ""} brought in ${fmt(r.customers)} counted ${plural(r.customers, "customer")}`).join("; ")}. The full per-creator figures sit in Results, beside posts delivered.`);
@@ -1368,7 +1368,7 @@ function answerBusiness(f, q, t) {
   // What do I owe (Build -131): the asker's own billing state
   // only. On the founding list the honest answer is nothing.
   if (hasPhrase(t, "what do i owe", "do i owe", "owe anything", "am i being charged", "what will i be charged", "what do i have to pay", "do i have to pay", "my bill", "what is my bill")) {
-    if (f.founding) return `Right now you owe nothing: while your business is on the founding list, no card is charged at all.${f.planName ? ` Your plan is ${f.planName} at ${money(f.planPrice)} a month with ${money(f.foundingCredit)} off the first month, and billing only starts when your market activates.` : ""}`;
+    if (f.founding) return `Right now you owe nothing: while your business is on the founding list, no card is charged at all.${f.planName ? ` Your plan is ${f.planName} at ${money(f.planPrice)} a month with ${money(f.foundingCredit)} off each of the first 3 months, and billing only starts when your market activates.` : ""}`;
     return `Your plan is ${f.planName || "on file"} at ${money(f.planPrice)} a month, billed monthly while it stays active, month to month.${f.visitsRemaining != null ? ` This month you have used ${fmt(f.visitsUsed)} of ${fmt(f.visitsAllowance)} visits.` : ""} Paid bookings are on top, at each creator's listed rate.`;
   }
   // Page views (Build -131): not tracked, for anyone; point at
@@ -1383,11 +1383,11 @@ function answerBusiness(f, q, t) {
   // My plan
   if (hasPhrase(t, "my plan", "what plan", "plan am i on", "plan do i have")) {
     if (!f.planName) return "I do not see a plan on your account yet. Your plan shows under Plan and billing; it was picked at sign-up.";
-    return `You are on ${f.planName}: ${money(f.planPrice)} a month for ${fmt(f.visitsPerMonth)} creator visits a month. Founding rate, held while the plan stays active, with ${money(f.foundingCredit)} off the first month, month to month.${f.founding ? " No card is charged while you are on the founding list." : ""}`;
+    return `You are on ${f.planName}: ${money(f.planPrice)} a month for ${fmt(f.visitsPerMonth)} creator visits a month. Founding rate, held while the plan stays active, with ${money(f.foundingCredit)} off each of the first 3 months, month to month.${f.founding ? " No card is charged while you are on the founding list." : ""}`;
   }
   // Founding credit
   if (hasWord(t, "credit") || hasPhrase(t, "$100", "100 off")) {
-    return `Your founding credit is ${money(f.foundingCredit)} off your first month, so month one is ${money(Math.max(0, (f.planPrice || 0) - f.foundingCredit))} instead of ${money(f.planPrice)}. ${f.founding ? "It lands when billing starts at activation; nothing is charged while you are on the founding list." : "It was applied to your first charged month."}`;
+    return `Your founding credit is ${money(f.foundingCredit)} off each of your first 3 months, so each of those months is ${money(Math.max(0, (f.planPrice || 0) - f.foundingCredit))} instead of ${money(f.planPrice)}. ${f.founding ? "It lands when billing starts at activation; nothing is charged while you are on the founding list." : "It was applied to your first charged month."}`;
   }
   // Applicants
   if (hasWord(t, "applicant", "applicants", "applications") && hasPhrase(t, "my", "me", "waiting", "how many", "answer", "applied")) {

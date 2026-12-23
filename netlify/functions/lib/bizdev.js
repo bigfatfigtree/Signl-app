@@ -924,8 +924,8 @@ const KIT = {
     { title: "How the founding list works", text: "We don't open a city until the creator side is full — about fifty to sixty local creators, across food, beauty, fitness, going out, all of it, so any shop here has somebody worth picking. While that list fills, shops claim founding spots. First pick of creators, founding pricing locked. We open when the roster's full — I won't give you a date I can't keep, but founding shops hear first." },
   ],
   priceAnswers: [
-    { title: "Price (only when they ask)", text: "Founding plans are 199, 349, or 599 a month, month to month, and there's a $100 credit on the first month. Which one fits depends on how much you'd use it — you'd pick when we open. Nothing to pay today." },
-    { title: "“When do I pay?”", text: "Not today, and not until we open here. Claiming a spot today is just your name on the founding list. When we're close to opening, our team reaches out, you pick your plan then, and the $100 first-month credit is on it." },
+    { title: "Price (only when they ask)", text: "Founding plans are 199, 349, or 599 a month, month to month, and there's $100 off each of the first 3 months. Which one fits depends on how much you'd use it — you'd pick when we open. Nothing to pay today." },
+    { title: "“When do I pay?”", text: "Not today, and not until we open here. Claiming a spot today is just your name on the founding list. When we're close to opening, our team reaches out, you pick your plan then, and the $100 off each of the first 3 months is on it." },
   ],
   objections: [
     { key: "Price", q: "“Too expensive.”", a: "Fair — and you don't have to decide that today. The founding spot costs nothing to hold; the plan choice only matters when we open. What I can promise is you pick every creator and you see a count at the register for every visit — you're never paying for a guess." },
@@ -974,7 +974,7 @@ const KIT = {
   foundingTerms: [
     "Founding plans: $199 / $349 / $599 a month",
     "Month to month",
-    "$100 off the first month",
+    "$100 off each of the first 3 months",
     "Creators keep 97% of their own listed rate — the 3% is card processing",
     "A comped visit is 1 post + 1 story",
     "The gate, in words: about fifty to sixty local creators, balanced across categories",
@@ -1050,7 +1050,46 @@ function jeffKit161(marketName) {
   jeffKitCache161.set(M, k);
   return k;
 }
-function kitFor(seat) {
+// Build -483 (audit walk A5): the base KIT is written in Tony's
+// first person because Tony was the only field rep. Any other
+// rep reads their OWN name in the opener and every other
+// first-person line — never Tony's. The swap is name-only (the
+// approved words otherwise stand), the third-person "Who's
+// behind Magpie?" answer is rewritten pronoun-safe, and the
+// print kit is dropped: the printed cards carry Tony's name
+// and code, and another rep gets no print section rather than
+// somebody else's cards (the rule Jeff's kits already follow).
+const repKitNamedCache483 = new Map();
+function repNamedKit483(baseKit, seat, repName) {
+  const full = String(repName || "").trim();
+  const first = full.split(/\s+/)[0] || "";
+  if (!first || first === "Tony") return baseKit;
+  const key = `${(seat && seat.repCode) || ""}|${full}|${(seat && seat.marketName) || ""}`;
+  if (repKitNamedCache483.has(key)) return repKitNamedCache483.get(key);
+  const swap = (s) => {
+    if (typeof s !== "string") return s;
+    let out = s.split("Tony Johnson").join(full);
+    out = out.split("and he'll show you").join("and they'll show you");
+    out = out.replace(/\bTony\b/g, first);
+    return out;
+  };
+  const walk = (v) => {
+    if (typeof v === "string") return swap(v);
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === "object") { const o = {}; for (const k2 of Object.keys(v)) o[k2] = walk(v[k2]); return o; }
+    return v;
+  };
+  const out = walk(JSON.parse(JSON.stringify(baseKit)));
+  out.faq = (out.faq || []).map((f) => {
+    if (/behind Magpie/.test(f.q)) return { q: f.q, a: `Magpie is built by Jeff Rimmer, a founder who's spent two decades in local media and startups. ${first} is local — the neighbor who'll hand you this card, and the person who looks after ${(seat && seat.marketName) || "local"} founding shops day to day.` };
+    return f;
+  });
+  out.printKit = [];
+  repKitNamedCache483.set(key, out);
+  return out;
+}
+
+function kitFor(seat, repName) {
   if (seat && seat.hqSeat) return jeffKit161(seat.marketName);
   // Build -188 (PL-06): a rep's kit follows the seat's SELECTED
   // market, the way Jeff's always did. Tony's KIT above is his
@@ -1061,8 +1100,12 @@ function kitFor(seat) {
   // code, Hampton Roads words baked into the PDFs), so a
   // non-home market shows no print section rather than another
   // market's cards — the same rule Jeff's kits follow.
-  if (seat && seat.marketName && seat.marketName !== "Hampton Roads") return repKit188(seat.marketName);
-  return KIT;
+  const base483 = seat && seat.marketName && seat.marketName !== "Hampton Roads" ? repKit188(seat.marketName) : KIT;
+  // Build -483 (audit walk A5): a rep who is not Tony reads the
+  // kit in their own name. Tony's own seat (HR-TONY) keeps the
+  // pinned original above, word for word.
+  if (seat && seat.repCode !== "HR-TONY" && repName) return repNamedKit483(base483, seat, repName);
+  return base483;
 }
 const repKitCache188 = new Map();
 function repKit188(marketName) {
@@ -3664,7 +3707,7 @@ async function handleBizdevApi({ user, seg, method, event, query }) {
 
   // GET /bdev/kit — Build -157 adds the practice set (its answers
   // are the live kit's own words, joined at module load).
-  if (method === "GET" && seg[1] === "kit" && seg.length === 2) { const k161 = kitFor(effSeat); return json(200, { kit: k161, practice: practiceFor157(k161), seat: seatSummary(effSeat) }); }
+  if (method === "GET" && seg[1] === "kit" && seg.length === 2) { const k161 = kitFor(effSeat, user && user.name); return json(200, { kit: k161, practice: practiceFor157(k161), seat: seatSummary(effSeat) }); }
 
   // POST /bdev/maggie/coach — kit answers only, word for word.
   // Money/terms questions NEVER get a kit-text match: they route

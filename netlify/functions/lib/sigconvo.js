@@ -148,7 +148,7 @@ function yesAnswer(role, facts, history) {
     return { text: `You are ${fmtN(bc.gap)} points from the blue check.${step} The fast lane is inviting: +3 when a creator joins with your link, +10 when they are approved, and your invite link is on your Home page.` };
   }
   if (/pull them up/i.test(pt) && role === "business" && facts.applicantsWaiting > 0) {
-    return { text: `You have ${fmtN(facts.applicantsWaiting)} ${plural(facts.applicantsWaiting, "applicant")} waiting on your answer. They sit under My Offers, in Applicants, and every applicant gets an answer within 2 business days.` };
+    return { text: `You have ${fmtN(facts.applicantsWaiting)} ${plural(facts.applicantsWaiting, "applicant")} waiting on your answer. They sit under Campaigns, in Applicants, and every applicant gets an answer within 2 business days.` };
   }
   if (/breakdown by market/i.test(pt) && role === "partner" && facts.totals && facts.totals.creatorsAttributed > 0) {
     return { text: `${fmtN(facts.totals.creatorsAttributed)} ${plural(facts.totals.creatorsAttributed, "creator")} came in through your links so far. The Markets tab holds the split by market, and Links holds the claim links doing it.` };
