@@ -52209,6 +52209,12 @@ function mgrAccountHtml309(d) {
     </div>
     <div class="mgrc-detail" id="mgrc-acct-help"><div class="mgrc-dnote">Your creators keep their own logins and their own accounts. This sign-in only runs their Magpie offers and bookings, the way you and they agreed.</div></div>
   </div>
+  <div class="mgrc-card">
+    <p class="s475-kicker">Your profile</p>
+    <div class="field"><label>Your name</label><input id="mg481-name" type="text" maxlength="80" value="${esc(name)}"></div>
+    <div class="field"><label>Agency name</label><input id="mg481-agency" type="text" maxlength="80" value="${esc(m.agencyName || "")}"></div>
+    <p style="margin:12px 0 0"><button type="button" class="btn" onclick="return mgrProfileSave481()">Save profile</button> <span id="mg481-ok" class="saved"></span></p>
+  </div>
   <div class="mgrc-card s475">
     <p class="s475-kicker">Your roster</p>
     <div class="s475-stats">
@@ -52220,6 +52226,19 @@ function mgrAccountHtml309(d) {
   </div>
   ${accountHtml(u)}
   <button class="btn ghost" onclick="signOut()">Sign out</button>`;
+}
+
+async function mgrProfileSave481() {
+  const v = (id) => (document.getElementById(id) || {}).value || "";
+  try {
+    await api("PATCH", "/manager/profile", { name: v("mg481-name").trim(), agencyName: v("mg481-agency").trim() });
+    state.mgrHome = null;
+    await loadManagerSummary(true);
+    const ok = document.getElementById("mg481-ok");
+    if (ok) ok.textContent = "Saved.";
+    renderManagerTab("Account");
+  } catch (e) { showToast(e.message); }
+  return false;
 }
 
 function mgrHelpHtml309() {

@@ -51490,6 +51490,26 @@ async function route(event) {
       deps: { allUsers, leads: null },
     });
   }
+  // ---------- manager self-service profile (Build -481) ----------
+  // A manager edits only their own profile: the name and agency
+  // name their Account page shows. The session decides whose
+  // record it is — there is no manager-id parameter anywhere on
+  // this route, and roster records are never touched here.
+  // Mirrors PATCH /partner/profile (Build -480).
+  if (seg[0] === "manager" && seg[1] === "profile" && seg.length === 2 && method === "PATCH") {
+    if (!user || user.role !== "manager" || !user.manager) return err(403, "Managers only");
+    const b = parseBody(event);
+    const clean = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : null;
+    const name = clean(b.name, 80);
+    const agencyName = clean(b.agencyName, 80);
+    if (name !== null && !name) return err(400, "Your name can't be empty.");
+    if (name !== null) { user.name = name; user.manager.contactName = name; }
+    if (agencyName !== null) user.manager.agencyName = agencyName;
+    user.updatedAt = nowIso();
+    await store.set(`user:${user.id}`, user);
+    await logEvent({ type: "manager_profile_updated", actorId: user.id, actorRole: "manager", subjectId: user.id, market: null, data: {} });
+    return json(200, { manager: { name: user.name || "", agencyName: user.manager.agencyName || "", email: user.email || "", demo: !!user.manager.demo } });
+  }
   // ---------- partner self-service (Jeff, 2026-10-28) ----------
   // A partner reads only their own summary, computed from records
   // stamped with their own code. There is no partner-id parameter
