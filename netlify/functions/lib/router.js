@@ -1370,6 +1370,13 @@ async function removeFromSuggestionBoard211(id) {
 // honest preparing state — never zeroed numbers dressed as
 // truth.
 const ADMIN_HOME_SUMMARY_KEY = "config:adminHomeSummary";
+// Build -486: the full adminMarketRows + cityDemand138 payload
+// behind GET /admin/markets, stored by the same background
+// refresh that builds the Home summary (the refresh already
+// computes both from the lists it loads). The GET serves this
+// record and never computes; with no record stored yet it falls
+// back to the exact pre--486 live compute below.
+const ADMIN_MARKET_ROWS_KEY486 = "config:adminMarketRows";
 const ADMIN_HOME_STALE_MS = 10 * 60 * 1000;
 
 // ---------- Build -288: ONE pending-review count + the signups series ----------
@@ -2011,6 +2018,11 @@ async function refreshAdminHomeSummary212() {
   // canonical adminMarketRows() output — the full computation,
   // so the numbers can never drift from the Markets tab.
   const marketRows = await adminMarketRows();
+  // Build -486: store the FULL rows (plus the demand census) as
+  // the Markets tab's snapshot before the projection below trims
+  // them for Home. One extra write inside this off-path compute;
+  // a failed write only means the tab keeps its live compute.
+  try { await store.set(ADMIN_MARKET_ROWS_KEY486, { markets: marketRows, demand: await cityDemand138(), computedAt: nowIso() }); } catch (e) { /* the tab falls back to its live compute */ }
   const markets = marketRows.map((m) => ({ name: m.name, label: m.label, businessesFounding: m.businessesFounding, combinedFollowers: m.combinedFollowers, creatorsListed: m.creatorsListed, creatorsApproved: m.creatorsApproved, creatorsPending: m.creatorsPending }));
   // Partner rows: Home reads only presence, the demo flag and
   // paused status (adminSigItems / adminSummaryCounts121).
@@ -8196,6 +8208,40 @@ function audienceTotalOf(creator) {
 // 6,256,636 strict per-platform over the previous public-roster
 // population (6,269,530 with the discovered-accounts layer,
 // which refreshes separately and is NOT part of this live figure).
+// ---------- Public totals snapshot (Build -486) ----------
+// WHY: GET /api/public/totals ran localFollowersByPlatform over
+// allUsers() on EVERY request. allUsers is a full user: prefix
+// scan (list + fetch of every record) behind an in-process memo
+// that is effectively always cold on Netlify's ephemeral
+// instances — the Build -212 diagnosis — so the homepage band's
+// 126-byte answer measured 5.6-8.0s live on 2026-12-23 while
+// Jeff's dashboards paid the same cold scans. THE FIX follows
+// the -211/-212/-304 discipline: the identical computation now
+// also writes ONE snapshot record (config:publicTotals) and the
+// GET serves that record while it is younger than the TTL,
+// recomputing (and re-storing) only when it is stale or absent.
+// The numbers are the old path's numbers — the snapshot is
+// written by the very call that used to be the response — and
+// the TTL (120s) is tighter than the 300s HTTP cache the
+// endpoint already advertises to clients, so no reader can ever
+// see a figure older than the contract already allowed. A
+// malformed record counts as absent (the -422 shape discipline)
+// and a failed snapshot write never fails the read.
+const PUBLIC_TOTALS_KEY486 = "config:publicTotals";
+const PUBLIC_TOTALS_TTL_MS486 = 120 * 1000;
+async function publicTotals486() {
+  let rec = null;
+  try { rec = await store.get(PUBLIC_TOTALS_KEY486); } catch (e) { rec = null; }
+  const ok = !!rec && Number.isFinite(rec.creators) && Number.isFinite(rec.totalFollowers) && Number.isFinite(rec.localFollowers) && Number.isFinite(Date.parse(rec.computedAt || ""));
+  if (ok && Date.now() - Date.parse(rec.computedAt) < PUBLIC_TOTALS_TTL_MS486) {
+    return { creators: rec.creators, totalFollowers: rec.totalFollowers, localFollowers: rec.localFollowers, computedAt: rec.computedAt };
+  }
+  const t = localFollowersByPlatform(await allUsers());
+  const snap = { creators: t.creators, totalFollowers: t.totalFollowers, localFollowers: t.localFollowers, computedAt: new Date().toISOString() };
+  try { await store.set(PUBLIC_TOTALS_KEY486, snap); } catch (e) { /* the snapshot is an optimization, never a dependency */ }
+  return snap;
+}
+
 function localFollowersByPlatform(users) {
   let creators = 0;
   let totalFollowers = 0;
@@ -40186,13 +40232,16 @@ async function route(event) {
     const cors = Object.assign(foundingApplicationCors(event), { "Access-Control-Allow-Methods": "GET, OPTIONS" });
     if (method === "OPTIONS") return { statusCode: 204, headers: cors, body: "" };
     if (method !== "GET") return json(405, { error: "Method not allowed" }, cors);
-    const t = localFollowersByPlatform(await allUsers());
+    // Build -486: served from the stored snapshot (see
+    // publicTotals486); asOf is the snapshot's compute time, so
+    // the stamp always tells the truth about the numbers' age.
+    const t = await publicTotals486();
     return json(200, {
       creators: t.creators,
       totalFollowers: t.totalFollowers,
       localFollowers: t.localFollowers,
       method: "per-platform",
-      asOf: new Date().toISOString(),
+      asOf: t.computedAt,
     }, Object.assign({}, cors, { "Cache-Control": "public, max-age=300" }));
   }
 
@@ -47587,6 +47636,34 @@ async function route(event) {
       return json(200, lbMemo);
     }
     if (method === "GET" && seg[1] === "markets") {
+      // Build -486: serve the stored snapshot the background
+      // refresh maintains (refreshAdminHomeSummary212 computes
+      // adminMarketRows + cityDemand138 off the read path every
+      // few minutes). The three config-derived fields are NOT
+      // served from the snapshot: live, benchOpen and launchDate
+      // come from the config records, so they are overlaid from
+      // fresh point reads on every serve — a market Jeff just
+      // launched reads live in the same second, exactly as the
+      // live compute would show it, while the counts ride the
+      // refresh cadence Admin Home already presents with an
+      // as-of stamp. Derived (unlisted-place) rows carry no
+      // activation state and pass through untouched. A stale
+      // snapshot nudges the refresh, same as Home. With no
+      // snapshot stored yet, the exact pre--486 live compute
+      // below answers.
+      const snap486 = await store.get(ADMIN_MARKET_ROWS_KEY486).catch(() => null);
+      if (snap486 && Array.isArray(snap486.markets)) {
+        if (Date.now() - Date.parse(snap486.computedAt || "") > ADMIN_HOME_STALE_MS) maybeRefreshAdminHome212();
+        const flags486 = await getMarketFlags();
+        const launchDates486 = await getMarketLaunchDates();
+        const benchFlags486 = await getBenchFlags();
+        const markets486 = snap486.markets.map((r) => {
+          if (!r || r.derived) return r;
+          return { ...r, live: TEST_MODE ? true : !!flags486[r.name], launchDate: launchDates486[normalizeMarketName(r.name)] || null, benchOpen: !!flags486[r.name] || !!benchFlags486[r.name] };
+        });
+        const demand486 = perms138.scopeMarkets(user) === null ? (Array.isArray(snap486.demand) ? snap486.demand : []) : [];
+        return json(200, { markets: markets486, testMode: TEST_MODE, demand: demand486 });
+      }
       // Aggregate memo (2026-11-06): the markets read is the
       // heaviest admin read (every market row aggregates the
       // whole store). The Admin home AND the Markets tab both
@@ -52272,8 +52349,15 @@ async function route(event) {
       const mine = (await allPitches213())
         .filter((p) => (user.role === "creator" ? p.creatorId === user.id : p.businessId === user.id) && p.status !== "dismissed")
         .sort((a, b2) => (a.createdAt < b2.createdAt ? 1 : -1));
-      const users = await allUsers();
-      const byId = new Map(users.map((u) => [u.id, u]));
+      // Build -486: the name join below reads only the sliced
+      // pitches' counterparties — bounded point reads instead of
+      // the full user list this handler loaded on every Home
+      // open. The soft-delete filter allUsers applied is kept
+      // explicitly, so a deleted counterparty still resolves to
+      // no name, exactly as before.
+      const topIds486 = [...new Set(mine.slice(0, 20).map((p) => (user.role === "creator" ? p.businessId : p.creatorId)).filter(Boolean))];
+      const topRows486 = topIds486.length ? await store.getMany(topIds486.map((id) => `user:${id}`)) : [];
+      const byId = new Map(topRows486.map((r) => r.value).filter((u) => u && u.id && !isAccountDeleted(u)).map((u) => [u.id, u]));
       const weekAgo = Date.now() - PITCH_WEEK_MS213;
       const view = mine.slice(0, 20).map((p) => {
         const other = byId.get(user.role === "creator" ? p.businessId : p.creatorId);
@@ -52309,10 +52393,20 @@ async function route(event) {
     // this creator's own bookings and license requests only — three
     // batched reads, no admin prep, no writes on the read path.
     const c = user.creator || {};
-    const allU = await allUsers();
-    const testerBizIds = new Set(allU.filter((x) => x && x.role === "business" && isTester(x)).map((x) => x.id));
-    const myBookings = (await allBookings()).filter((x) => x && x.creatorId === user.id && !testerBizIds.has(x.businessId));
-    const myLicenses = (await allLicenses()).filter((x) => x && x.creatorId === user.id && !testerBizIds.has(x.businessId));
+    // Build -486: the tester-business filter only ever applies
+    // to the businesses attached to THIS creator's own bookings
+    // and licenses, so resolve exactly those records with point
+    // reads instead of loading every user on every Money open.
+    // The set covers every businessId the filter can be asked
+    // about below, and the soft-delete exclusion allUsers
+    // applied is kept — the math below is unchanged.
+    const rawBookings486 = (await allBookings()).filter((x) => x && x.creatorId === user.id);
+    const rawLicenses486 = (await allLicenses()).filter((x) => x && x.creatorId === user.id);
+    const bizIds486 = [...new Set([...rawBookings486, ...rawLicenses486].map((x) => x.businessId).filter(Boolean))];
+    const bizRows486 = bizIds486.length ? await store.getMany(bizIds486.map((id) => `user:${id}`)) : [];
+    const testerBizIds = new Set(bizRows486.map((r) => r.value).filter((x) => x && x.role === "business" && isTester(x) && !isAccountDeleted(x)).map((x) => x.id));
+    const myBookings = rawBookings486.filter((x) => !testerBizIds.has(x.businessId));
+    const myLicenses = rawLicenses486.filter((x) => !testerBizIds.has(x.businessId));
     let heldTotal = 0, releasedTotal = 0, paidOutTotal = 0, heldRows = 0, releasedRows = 0;
     for (const x of myBookings) {
       if (!isPaidVisit(x) || !x.paidLane) continue;
