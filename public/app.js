@@ -20150,6 +20150,14 @@ async function ytDisconnect() {
 // reads coming_soon and the start route bounces for ordinary
 // creators), so this button only ever renders on Jeff's test
 // path, where the start is meant to work.
+// Build -482 (Jeff's order 2026-12-22): the account-type
+// disclaimer that sits at every Instagram connect button.
+// Instagram only connects Creator and Business accounts; a
+// personal account hits Instagram's generic "profile doesn't
+// exist" error, which cost a support thread before this line
+// existed. One shared string so every connect surface says
+// it the same way.
+const IG_ACCOUNT_TYPE_NOTE = "Instagram connects Creator and Business accounts only. If yours is a personal account, Instagram will not connect it. Switching is free and your choice, in the Instagram app under Settings and privacy, then Account type and tools.";
 function igConnect() {
   window.location.href = "/api/me/platforms/instagram/start";
   return false;
@@ -20320,7 +20328,7 @@ function pfPlatNoteHtml(p, c) {
   }
   if (p.state === "available") {
     if (p.platform === "youtube") return { html: `<p class="small muted pf-note-line">Self-reported. <button type="button" class="btn small-btn" onclick="return ytConnect()">Connect YouTube</button> and this count verifies itself and stays up to date on its own.</p>`, lock: false };
-    if (p.platform === "instagram") return { html: `<p class="small muted pf-note-line">Self-reported. <button type="button" class="btn small-btn" onclick="return igConnect()">Connect Instagram</button> and this count syncs itself, and your local audience shares get checked against Instagram's own city data: markets that match earn the Verified mark.</p>`, lock: false };
+    if (p.platform === "instagram") return { html: `<p class="small muted pf-note-line">Self-reported. <button type="button" class="btn small-btn" onclick="return igConnect()">Connect Instagram</button> and this count syncs itself, and your local audience shares get checked against Instagram's own city data: markets that match earn the Verified mark.</p><p class="small muted pf-note-line">${IG_ACCOUNT_TYPE_NOTE}</p>`, lock: false };
     if (p.platform === "tiktok") return { html: `<p class="small muted pf-note-line">Self-reported. <button type="button" class="btn small-btn" onclick="return ttConnect()">Connect TikTok</button> and your follower count verifies itself and stays up to date on its own.</p>`, lock: false };
     if (p.platform === "facebook") return { html: `<p class="small muted pf-note-line">Self-reported. <button type="button" class="btn small-btn" onclick="return fbConnect()">Connect Facebook</button> and this count syncs itself, and your local audience shares get checked against Facebook's own city data: markets that match earn the Verified mark.</p>`, lock: false };
   }
@@ -20383,7 +20391,7 @@ function caRowHtml(p) {
         : p.platform === "facebook"
           ? "Connect it, pick the Page you run, and your follower count syncs itself, and your local audience shares get checked against Facebook's own city data: markets that match earn the Verified mark."
           : "Connect it and your follower count syncs itself, and your local audience shares get checked against Instagram's own city data: markets that match earn the Verified mark.";
-    body = `<p class="small muted" style="margin:0 0 6px">Not connected. ${does}</p>${go}`;
+    body = `<p class="small muted" style="margin:0 0 6px">Not connected. ${does}</p>${go}${p.platform === "instagram" ? `<p class="small muted" style="margin-top:6px">${IG_ACCOUNT_TYPE_NOTE}</p>` : ""}`;
   } else if (p.state === "coming_soon") {
     // Build -431 (addition 3) gated Facebook this way; Build
     // -459 extends the same gate to every connect platform.
@@ -24451,7 +24459,7 @@ function aud431RowHtml(p) {
       : p.platform === "facebook"
         ? "Connect it, pick the Page you run, and your follower count syncs itself, and your local audience shares get checked against Facebook's own city data: markets that match earn the Verified mark."
         : "Connect it and your follower count verifies itself and stays up to date on its own. TikTok does not share audience cities through this connection, so your local shares stay self-reported.";
-    body = `<p class="small muted" style="margin:0 0 6px">${does}</p>${go}`;
+    body = `<p class="small muted" style="margin:0 0 6px">${does}</p>${go}${p.platform === "instagram" ? `<p class="small muted" style="margin-top:6px">${IG_ACCOUNT_TYPE_NOTE}</p>` : ""}`;
   } else if (p.state === "coming_soon") {
     // Build -431 (addition 3): same gate as the Connected
     // accounts hub: visible, honestly labeled, nothing
