@@ -8820,7 +8820,7 @@ function offerDetail226Html(o) {
       `${deliverablesEs250(t.deliverablesText)}. Esta reserva no tiene fecha límite de publicación. ${platLine} Etiqueta a ${bizHandle226(o)} en ambas. Mantén la publicación activa por lo menos ${t.keepUpDays} días.`);
   const spotsTxt = o.spots ? (Math.max(0, Number(o.spots) - (Number(o.filledCount) || 0)) > 0 ? `${Math.max(0, Number(o.spots) - (Number(o.filledCount) || 0))} of ${o.spots} left` : "Filled") : "";
   const applyByTxt = o.applyByAt ? dateFull226(o.applyByAt) : (o.expiresAt ? dateFull226(o.expiresAt) : "");
-  return `<div class="s475">
+  return `<div class="s475 offer-detail492">
     <button type="button" class="linkbtn" onclick="return go('dashboard','Find Offers')">&larr; ${J226("All campaigns", "Todas las campañas")}</button>
     <p style="font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--s475-cyan);margin:14px 0 2px">${o.businessId ? `<a href="#" onclick="return openBusiness226('${esc(o.businessId)}')" style="color:inherit">${esc(biz)}</a>` : esc(biz)}</p>
     <h1 style="font-size:27px;margin:0;letter-spacing:-.02em">${esc(o.title || "Visit")}</h1>
@@ -14124,9 +14124,21 @@ function claimGeoLocate488() {
     }, fail, { timeout: 10000, maximumAge: 600000 });
   } catch (e) { fail(); }
 }
-function claimMarketRowHtml(m, hideCountry) {
+function claimMarketRowHtml(m, hideCountry, memberCity) {
+  // Build -492: a search hit on a member city names the city and
+  // the market it belongs to (Long Beach -> the Los Angeles
+  // market); the button still files the MARKET, exactly as before.
+  if (memberCity) {
+    return `<button type="button" class="c85-mresult" data-market="${esc(m.name)}"><strong>${esc(memberCity)}</strong><span class="small muted"> · ${T("Part of the", "Parte del mercado de")} ${esc(m.label || m.name)}${T(" market", "")}</span></button>`;
+  }
   return `<button type="button" class="c85-mresult" data-market="${esc(m.name)}"><strong>${esc(m.label || m.name)}</strong>${!hideCountry && m.country && !(m.label || "").includes(m.country) ? `<span class="small muted"> · ${esc(m.country)}</span>` : ""}</button>`;
 }
+// Build -492: the browse rests as ONE "All markets" row with a
+// plus sign (Jeff, 2026-12-24). Tapping it opens the countries;
+// the United States opens by state, then its markets; every other
+// country opens straight to its markets. All collapsed at rest.
+let claimBrowseAllOpen492 = false;
+let claimBrowseStates492 = new Set();
 function claimBrowseHtml() {
   const markets = (state.boot && state.boot.markets) || [];
   const byName = new Map(markets.map((m) => [m.name, m]));
@@ -14142,26 +14154,32 @@ function claimBrowseHtml() {
     if (!countries.includes(c)) countries.push(c);
   }
   const likely = claimLikelyCountry();
-  if (claimBrowseOpen488 === null) claimBrowseOpen488 = new Set(likely ? [likely] : []);
+  if (claimBrowseOpen488 === null) claimBrowseOpen488 = new Set();
   const ordered = likely && countries.includes(likely) ? [likely, ...countries.filter((c) => c !== likely)] : countries;
-  html += `<div class="c85-mbrowse-label">${T("All markets", "Todos los mercados")}</div>`;
+  const byLabel = (a, b) => String(a.label || a.name).localeCompare(String(b.label || b.name));
+  let tree = "";
   for (const country of ordered) {
     const inCountry = markets.filter((m) => (m.country || "United States") === country);
     const open = claimBrowseOpen488.has(country);
-    const regions = new Map();
-    let flat = [];
-    for (const m of inCountry) {
-      const r = claimMarketRegion(m);
-      if (r) { if (!regions.has(r)) regions.set(r, []); regions.get(r).push(m); } else flat.push(m);
-    }
     let body = "";
-    const byLabel = (a, b) => String(a.label || a.name).localeCompare(String(b.label || b.name));
-    for (const r of [...regions.keys()].sort()) {
-      body += `<div class="c85-mregion">${esc(r)}</div>` + regions.get(r).slice().sort(byLabel).map((m) => claimMarketRowHtml(m, true)).join("");
+    if (country === "United States") {
+      const regions = new Map();
+      const flat = [];
+      for (const m of inCountry) {
+        const r = claimMarketRegion(m);
+        if (r) { if (!regions.has(r)) regions.set(r, []); regions.get(r).push(m); } else flat.push(m);
+      }
+      for (const r of [...regions.keys()].sort()) {
+        const sOpen = claimBrowseStates492.has(r);
+        body += `<div class="c85-mgroup c85-mstate"><button type="button" class="c85-mgroup-head" data-browse-state="${esc(r)}" aria-expanded="${sOpen ? "true" : "false"}"><span class="c85-mgroup-name">${esc(r)}</span><span class="c85-mgroup-side"><span class="small muted">${regions.get(r).length}</span><span class="c85-mchev">${sOpen ? "▾" : "▸"}</span></span></button><div class="c85-mgroup-body"${sOpen ? "" : " style=\"display:none\""}>${regions.get(r).slice().sort(byLabel).map((m) => claimMarketRowHtml(m, true)).join("")}</div></div>`;
+      }
+      body += flat.slice().sort(byLabel).map((m) => claimMarketRowHtml(m, true)).join("");
+    } else {
+      body = inCountry.slice().sort(byLabel).map((m) => claimMarketRowHtml(m, true)).join("");
     }
-    body += flat.slice().sort(byLabel).map((m) => claimMarketRowHtml(m, true)).join("");
-    html += `<div class="c85-mgroup"><button type="button" class="c85-mgroup-head" data-browse-country="${esc(country)}" aria-expanded="${open ? "true" : "false"}"><span class="c85-mgroup-name">${esc(country)}</span><span class="c85-mgroup-side"><span class="small muted">${inCountry.length}</span><span class="c85-mchev">${open ? "▾" : "▸"}</span></span></button><div class="c85-mgroup-body"${open ? "" : " style=\"display:none\""}>${body}</div></div>`;
+    tree += `<div class="c85-mgroup"><button type="button" class="c85-mgroup-head" data-browse-country="${esc(country)}" aria-expanded="${open ? "true" : "false"}"><span class="c85-mgroup-name">${esc(country)}</span><span class="c85-mgroup-side"><span class="small muted">${inCountry.length}</span><span class="c85-mchev">${open ? "▾" : "▸"}</span></span></button><div class="c85-mgroup-body"${open ? "" : " style=\"display:none\""}>${body}</div></div>`;
   }
+  html += `<button type="button" class="c85-mallrow" data-browse-all aria-expanded="${claimBrowseAllOpen492 ? "true" : "false"}"><span class="c85-mgroup-name">${T("All markets", "Todos los mercados")}</span><span class="c85-mall-plus">${claimBrowseAllOpen492 ? "&minus;" : "+"}</span></button><div class="c85-mall-body"${claimBrowseAllOpen492 ? "" : " style=\"display:none\""}>${tree}</div>`;
   return html;
 }
 function claimMarketMatches(q) {
@@ -14190,14 +14208,39 @@ function claimMarketSearch(unpick) {
   if (String(input.value || "").trim()) {
     // Typing: the flat filtered list, exactly as built.
     box.classList.remove("c85-mresults-browse");
-    box.innerHTML = claimMarketMatches(input.value).map(claimMarketRowHtml).join("") + addRow;
+    const q492 = String(input.value || "").trim().toLowerCase();
+    box.innerHTML = claimMarketMatches(input.value).map((m) => {
+      const nameHit = (m.name || "").toLowerCase().includes(q492) || (m.label || "").toLowerCase().includes(q492);
+      const city492 = !nameHit && q492 ? (m.cities || []).find((c) => String(c).toLowerCase().includes(q492)) : null;
+      return claimMarketRowHtml(m, false, city492 || null);
+    }).join("") + addRow;
   } else {
     // Nothing typed: the browse list (popular + grouped).
     box.classList.add("c85-mresults-browse");
     box.innerHTML = claimBrowseHtml() + addRow;
     const geoRow = box.querySelector(".c85-mgeo[data-geo]");
     if (geoRow) geoRow.addEventListener("click", claimGeoLocate488);
-    box.querySelectorAll(".c85-mgroup-head").forEach((el) => el.addEventListener("click", () => {
+    const allRow492 = box.querySelector("[data-browse-all]");
+    if (allRow492) allRow492.addEventListener("click", () => {
+      const body = box.querySelector(".c85-mall-body");
+      const plus = allRow492.querySelector(".c85-mall-plus");
+      const willOpen = !body || body.style.display === "none";
+      claimBrowseAllOpen492 = willOpen;
+      if (body) body.style.display = willOpen ? "" : "none";
+      if (plus) plus.innerHTML = willOpen ? "&minus;" : "+";
+      allRow492.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+    box.querySelectorAll("[data-browse-state]").forEach((el) => el.addEventListener("click", () => {
+      const r = el.getAttribute("data-browse-state");
+      const body = el.parentElement && el.parentElement.querySelector(".c85-mgroup-body");
+      const chev = el.querySelector(".c85-mchev");
+      const willOpen = !body || body.style.display === "none";
+      if (willOpen) claimBrowseStates492.add(r); else claimBrowseStates492.delete(r);
+      if (body) body.style.display = willOpen ? "" : "none";
+      if (chev) chev.textContent = willOpen ? "▾" : "▸";
+      el.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    }));
+    box.querySelectorAll(".c85-mgroup-head[data-browse-country]").forEach((el) => el.addEventListener("click", () => {
       const country = el.getAttribute("data-browse-country");
       const body = el.parentElement && el.parentElement.querySelector(".c85-mgroup-body");
       const chev = el.querySelector(".c85-mchev");
@@ -14651,7 +14694,7 @@ function renderClaimFacts() {
       <div id="c85-facts-warn"></div>
       <div class="c85-fact">
         <p class="fg-kicker">${T("Your city", "Tu ciudad")}</p>
-        <div class="field"><label>${T("Your market", "Tu mercado")}</label><input id="c85-market-search" placeholder="${T("Type your city or market", "Escribe tu ciudad o mercado")}" value="${esc(pfMarket && pfMarket !== unlistedLabel() ? marketDisplayName(pfMarket) : "")}" oninput="claimMarketSearch(true)" onfocus="claimMarketSearch(false)" autocomplete="off"><input type="hidden" id="c85-market" value="${esc(pfMarket)}"><div id="c85-market-results" class="c85-mresults" style="display:none"></div><p class="small muted" style="margin:6px 0 0">${esc(marketHelp)}</p><p id="c85-dubai-note" class="small" style="display:none">Dubai note: the UAE requires an Advertiser Permit before your first paid or gifted post. You do not need it to claim your page, and Magpie walks founding creators through it.</p><p id="c85-london-note" class="small" style="display:none">London note: UK rules count a gifted or paid post as an ad, so every post carries a clear ad label. You do not need anything to claim your page, and the label is built into every Magpie post.</p></div>
+        <div class="field"><label>${T("Your market", "Tu mercado")}</label><input id="c85-market-search" placeholder="${T("Search your city", "Busca tu ciudad")}" value="${esc(pfMarket && pfMarket !== unlistedLabel() ? marketDisplayName(pfMarket) : "")}" oninput="claimMarketSearch(true)" onfocus="claimMarketSearch(false)" autocomplete="off"><input type="hidden" id="c85-market" value="${esc(pfMarket)}"><div id="c85-market-results" class="c85-mresults" style="display:none"></div><p class="small muted" style="margin:6px 0 0">${esc(marketHelp)}</p><p id="c85-dubai-note" class="small" style="display:none">Dubai note: the UAE requires an Advertiser Permit before your first paid or gifted post. You do not need it to claim your page, and Magpie walks founding creators through it.</p><p id="c85-london-note" class="small" style="display:none">London note: UK rules count a gifted or paid post as an ad, so every post carries a clear ad label. You do not need anything to claim your page, and the label is built into every Magpie post.</p></div>
         <div class="field" id="c85-city-wrap" style="margin-bottom:0"><label>${T("Your home city", "Tu ciudad")}</label><select id="c85-city" onchange="claimLocalLabelSync()">${pfMarket && pfMarket !== unlistedLabel() ? cityOptions(pfMarket) : ""}</select></div>
         <div class="field" id="c85-area-wrap" style="display:none;margin-bottom:0"><label>${T("Your area in London", "Tu zona en Londres")}</label><input id="c85-area-search" placeholder="${T("Search areas, for example: Brixton", "Busca zonas, por ejemplo: Brixton")}" oninput="filterAreaOptions('c85-area-search','c85-area')" style="margin-bottom:6px"><select id="c85-area" onchange="claimLocalLabelSync()">${areaOptions("London")}</select><p class="small muted">${T("London is one market. Your home city stays London, and your area is saved on your record.", "Londres es un solo mercado. Tu ciudad queda como Londres y tu zona se guarda en tu registro.")}</p></div>
         <div id="c85-custom-wrap" style="display:none">
@@ -14684,7 +14727,7 @@ function renderClaimFacts() {
         <p class="small muted" id="c85-lookup-note" style="display:${d.lookupNote ? "" : "none"};margin:0 0 4px">${esc(d.lookupNote || "")}</p>
         ${stackRows}
         <p class="small" id="c85-count-warn" style="display:none;color:#B3261E;margin:8px 0 0"></p>
-        <p class="c85-counted" id="c85-counted">${T("Counted so far:", "Contados hasta ahora:")} ${claimFmtCount(total)}</p>
+        <p class="c85-counted" id="c85-counted"><span class="c85-count-num">${claimFmtCount(total)}</span> <span class="c85-count-lab">${T("counted so far", "contados hasta ahora")} &middot; ${T("500 minimum", "mínimo de 500")}</span> <span class="c85-min-met" id="c85-min-met" style="display:${total >= 500 ? "" : "none"}">&check; ${T("500 minimum met", "mínimo de 500 alcanzado")}</span></p>
         <p class="small" id="c85-min-line" style="display:${total > 0 && total < 500 ? "" : "none"};margin:6px 0 0"><strong>${T("Magpie starts at 500 total followers across your platforms.", "Magpie empieza con 500 seguidores en total, sumando todas tus plataformas.")}</strong> ${T("Add every platform you post on. The counts add up.", "Agrega cada plataforma donde publicas. Los conteos se suman.")}</p>
       </div>
       <button class="btn" type="button" style="width:100%" onclick="return claimFactsGo()">${T("Continue", "Continuar")}</button>
@@ -14836,7 +14879,7 @@ function claimStackSync() {
   d.stack = claimReadStack();
   const total = claimStackTotal(d);
   const counted = document.getElementById("c85-counted");
-  if (counted) counted.textContent = `${T("Counted so far:", "Contados hasta ahora:")} ${claimFmtCount(total)}`;
+  if (counted) counted.innerHTML = `<span class="c85-count-num">${claimFmtCount(total)}</span> <span class="c85-count-lab">${T("counted so far", "contados hasta ahora")} &middot; ${T("500 minimum", "mínimo de 500")}</span> <span class="c85-min-met" id="c85-min-met" style="display:${total >= 500 ? "" : "none"}">&check; ${T("500 minimum met", "mínimo de 500 alcanzado")}</span>`;
   const minLine = document.getElementById("c85-min-line");
   if (minLine) minLine.style.display = total > 0 && total < 500 ? "" : "none";
   return false;
@@ -35286,7 +35329,7 @@ function campStartRowsHtml(mode, g) {
   const d = state.offerDraft || {};
   const rec = SIG_PLAY_BY_CATEGORY[(state.user && state.user.business && state.user.business.category) || ""] || "weekend_fill";
   const plays = SIG_PLAYS.map((p) => `<button type="button" class="rail-row camp-pick${d.play === p.id ? " on" : ""}" onclick="applyPlayToDraft('${p.id}')"><span class="rr-tx">${esc(p.name)}${p.id === rec ? ` <span class="rr-tag">fits you</span>` : ""}</span></button>`).join("");
-  const noPlay = d.play ? `<button type="button" class="rail-row camp-pick" onclick="applyPlayToDraft(null)"><span class="rr-tx">No play — start blank</span></button>` : "";
+  const noPlay = d.play ? `<button type="button" class="rail-row camp-pick" onclick="applyPlayToDraft(null)"><span class="rr-tx">Start blank</span></button>` : "";
   const seenTpl189 = new Set(SIG_PLAYS.map((p) => p.name.trim().toLowerCase()));
   const tpls = mode === "open" ? (g.templates || []).filter((t) => { const k = String(t.label || "").trim().toLowerCase(); if (!k || seenTpl189.has(k)) return false; seenTpl189.add(k); return true; }).map((t) => `<button type="button" class="rail-row camp-pick" onclick="applyTemplate('${esc(t.id)}')"><span class="rr-tx">${esc(t.label)}</span></button>`).join("") : "";
   return plays + noPlay + tpls;
@@ -35298,13 +35341,13 @@ function campStartRowsHtml(mode, g) {
 function campPickerHtml(mode, g) {
   const kindRow190 = (kind, name, desc) => `<button type="button" class="rail-row camp-pick" onclick="return startOfferTemplate('${kind}')"><span class="rr-tx">${name} <span class="muted">— ${desc}</span></span></button>`;
   return `<div class="field" id="camp-picker190">
-      <label>Start from a play or template <span class="opt-tag">Optional</span></label>
+      <label>Start with a ready-made campaign <span class="opt-tag">Optional</span></label>
       ${campStartRowsHtml(mode, g)}
       ${kindRow190("comp", "Comped visit", "your product is the payment")}
       ${kindRow190("paid", "Paid booking", "cash at the creator's listed rate")}
       ${kindRow190("coupon", "Coupon post", "a coupon is the payment")}
       ${kindRow190("open", "Open call", "post it and let creators apply")}
-      <p class="small muted" style="margin:4px 0 0">A play presets the goal, the brief and the timing. A template presets the offer itself. A kind sets how the creator is paid, which the form below also asks. All optional, all editable.</p>
+      <p class="small muted" style="margin:4px 0 0">A ready-made campaign presets the goal, the brief and the timing. A template presets the offer itself. A kind sets how the creator is paid, which the form below also asks. All optional, all editable.</p>
     </div>`;
 }
 function campRailHtml(mode, g, myPlan, planObj) {
@@ -35482,7 +35525,7 @@ function applyPlayToDraft(playId) {
 function composerPlaysHtml() {
   const d = state.offerDraft || {};
   const rec = SIG_PLAY_BY_CATEGORY[(state.user && state.user.business && state.user.business.category) || ""] || "weekend_fill";
-  return `<div class="showcase-block"><h4>Start from a play</h4><p class="small muted" style="margin:0 0 8px">A play presets the goal, the brief and the timing pattern. ${esc(sigPlay(rec).mix)}</p><div class="chiprow">${SIG_PLAYS.map((p) => `<button type="button" class="rchip${d.play === p.id ? " on" : ""}" onclick="applyPlayToDraft('${p.id}')">${esc(p.name)}${p.id === rec ? " · fits you" : ""}</button>`).join("")}${d.play ? `<button type="button" class="rchip" onclick="applyPlayToDraft(null)">No play</button>` : ""}</div>${d.play ? `<p class="small" style="margin:8px 0 0"><strong>Play: ${esc(sigPlay(d.play).name)}.</strong> <span class="muted">${esc(sigPlay(d.play).mix)}</span></p>` : ""}</div>`;
+  return `<div class="showcase-block"><h4>Start with a ready-made campaign</h4><p class="small muted" style="margin:0 0 8px">A ready-made campaign presets the goal, the brief and the timing pattern. ${esc(sigPlay(rec).mix)}</p><div class="chiprow">${SIG_PLAYS.map((p) => `<button type="button" class="rchip${d.play === p.id ? " on" : ""}" onclick="applyPlayToDraft('${p.id}')">${esc(p.name)}${p.id === rec ? " · fits you" : ""}</button>`).join("")}${d.play ? `<button type="button" class="rchip" onclick="applyPlayToDraft(null)">Start blank</button>` : ""}</div>${d.play ? `<p class="small" style="margin:8px 0 0"><strong>${esc(sigPlay(d.play).name)}.</strong> <span class="muted">${esc(sigPlay(d.play).mix)}</span></p>` : ""}</div>`;
 }
 
 // Brief Builder (Jeff, 2026-10-28): the structured brief every
@@ -35712,19 +35755,25 @@ function deliverablesEditorHtml(d, kind) {
   const std = deliverableStandardClient(kind);
   const cur = draftDeliverables(d, kind);
   const rec = (id, on) => `<span class="badge info" id="${id}"${on ? "" : ` style="display:none"`}>Recommended</span>`;
-  return `<div class="field"><label>What the creator owes</label>
+  const dwinVal = cur.windowHours === null ? "none" : String(cur.windowHours);
+  const dwinChips = [["none", "No deadline"], ["24", "24 hours"], ["48", "48 hours"], ["72", "3 days"], ["168", "1 week"]]
+    .map(([v, l]) => `<button type="button" class="d492-chip${dwinVal === v ? " on" : ""}" data-dwin="${v}" onclick="return offerDeadlineChip492('${v}')">${l}</button>`).join("");
+  return `<div class="field"><label>What they post</label>
     <p class="small muted" style="margin:0 0 8px">These start at Magpie's standard for this kind of deal. The posting deadline starts at No deadline: pick a window only when this booking needs one. Change anything and the creator sees exactly what you set before they accept.</p>
     <div class="form-2col">
-      <div class="field"><label>Posts ${rec("o2-drec-posts", cur.posts === std.posts)}</label><input type="number" id="o2-dposts" min="1" max="5" step="1" value="${cur.posts}" oninput="offerDeliverablesTouch()"></div>
+      <div class="field"><label>Posts ${rec("o2-drec-posts", cur.posts === std.posts)}</label>
+        <div class="d492-stepper"><button type="button" class="d492-stepbtn" onclick="return offerPostsStep492(-1)" aria-label="Fewer posts">&minus;</button><input type="number" id="o2-dposts" min="1" max="5" step="1" value="${cur.posts}" oninput="offerDeliverablesTouch()"><button type="button" class="d492-stepbtn" onclick="return offerPostsStep492(1)" aria-label="More posts">+</button></div>
+        <p class="small muted" style="margin:4px 0 0">post or reel &middot; 1&ndash;5</p></div>
       <div class="field"><label>Post deadline ${rec("o2-drec-window", false)}</label>
-        <select id="o2-dwindow" onchange="offerDeliverablesTouch()">
+        <div class="d492-chips" id="o2-dchips">${dwinChips}</div>
+        <select id="o2-dwindow" class="d492-hidsel" onchange="offerDeliverablesTouch()" aria-hidden="true" tabindex="-1">
           <option value="none" ${cur.windowHours === null ? "selected" : ""}>No deadline</option>
           ${[24, 48, 72, 168].map((h) => `<option value="${h}" ${cur.windowHours === h ? "selected" : ""}>${h === 24 ? "24 hours" : h === 48 ? "48 hours" : h === 72 ? "3 days" : "1 week"}</option>`).join("")}
         </select></div>
     </div>
-    <label class="ckrow"><input type="checkbox" class="ckbox" id="o2-dstory" ${cur.story ? "checked" : ""} onchange="offerDeliverablesTouch()"><span>Include 1 story that shares the post ${rec("o2-drec-story", cur.story === std.story)}</span></label>
+    <label class="tgl-row"><input type="checkbox" class="sw" id="o2-dstory" ${cur.story ? "checked" : ""} onchange="offerDeliverablesTouch()"><span>Include 1 story that shares the post ${rec("o2-drec-story", cur.story === std.story)}</span></label>
     ${kind === "paid" ? `<p class="small muted" style="margin:8px 0 0">A paid booking also includes the standard license: repost and ad use for 90 days from the post date. That part is set by Magpie and cannot be changed.</p>` : ""}
-    <p style="margin:8px 0 0"><button type="button" class="linklike" onclick="return offerDeliverablesReset()">Back to the recommended standard</button></p>
+    <p style="margin:8px 0 0"><button type="button" class="linklike" onclick="return offerDeliverablesReset()">Back to the standard</button></p>
   </div>`;
 }
 function offerDeliverablesBadges() {
@@ -35751,6 +35800,50 @@ function offerDeliverablesReset() {
   state.offerDraft.dwindow = std.windowHours === null ? "none" : String(std.windowHours);
   state.offerDraft.deliverablesTouched = false;
   loadCampaignSetup();
+  return false;
+}
+// Build -492: the deliverables editor's stepper + deadline chips.
+// Both drive the SAME controls the form has always read (the
+// #o2-dposts input and the #o2-dwindow select, which stays in the
+// DOM under the chips), so the draft sync and the payload are
+// untouched — only the face changed.
+function offerPostsStep492(delta) {
+  const el = document.getElementById("o2-dposts");
+  if (el) el.value = String(Math.min(5, Math.max(1, (parseInt(el.value, 10) || 1) + delta)));
+  offerDeliverablesTouch();
+  return false;
+}
+function offerDeadlineChip492(v) {
+  const sel = document.getElementById("o2-dwindow");
+  if (sel) sel.value = v;
+  document.querySelectorAll("#o2-dchips .d492-chip").forEach((c) => c.classList.toggle("on", c.getAttribute("data-dwin") === v));
+  offerDeliverablesTouch();
+  return false;
+}
+// Build -492: the composer's Dates choice. "Anytime" is the resting
+// state (Jeff, 2026-12-24); the timing fields (applications open,
+// redemption window, window note / window mode) sit under "Choose
+// specific days". The choice only shows and hides — every field
+// keeps its value either way and offerDraftSync reads them all
+// regardless of visibility, so nothing submitted changes.
+let campTimingMode492 = "anytime";
+function campTimingHead492() {
+  const spec = campTimingMode492 === "specific";
+  return `<div class="field"><label>Dates</label>
+    <div class="d492-opts">
+      <button type="button" class="d492-optrow${spec ? "" : " on"}" id="o2-time-anytime" onclick="return campTimingSet492('anytime')"><span class="d492-dot"></span><span><strong>Anytime</strong> <span class="muted">&mdash; creators come when it suits them</span></span></button>
+      <button type="button" class="d492-optrow${spec ? " on" : ""}" id="o2-time-specific" onclick="return campTimingSet492('specific')"><span class="d492-dot"></span><span><strong>Choose specific days</strong></span></button>
+    </div>
+  </div>`;
+}
+function campTimingSet492(mode) {
+  campTimingMode492 = mode === "specific" ? "specific" : "anytime";
+  const wrap = document.getElementById("o2-timing-fields");
+  if (wrap) wrap.style.display = campTimingMode492 === "specific" ? "" : "none";
+  const a = document.getElementById("o2-time-anytime");
+  const s = document.getElementById("o2-time-specific");
+  if (a) a.classList.toggle("on", campTimingMode492 === "anytime");
+  if (s) s.classList.toggle("on", campTimingMode492 === "specific");
   return false;
 }
 // The composer's draft posting terms: the control's current
@@ -36175,13 +36268,14 @@ async function loadCampaignSetup() {
       <div class="fgroup tint">
       <p class="fg-kicker">Who + when</p>
       <div class="field"><label>Who can apply <span class="opt-tag">Optional</span> ${infoBtn("tiers")}</label>${tierBoxes}</div>
+      <div class="field"><label>Spots (creators you will pick) <span class="req-tag">Required</span> ${infoBtn("spots")}</label>${dragBarHtml("o2-spots", 1, 30, `placeholder="1" value="${dv(dft.spots)}" oninput="offerDraftSync()" onblur="offerValidateField('spots')"`)}<p class="field-err" id="err-o2-spots"></p><p class="small muted camp-help" style="margin:4px 0 0">How many creators you will pick. Each pick uses one visit from your plan.</p></div>
+      ${campTimingHead492()}
+      <div id="o2-timing-fields"${campTimingMode492 === "specific" ? "" : " style=\"display:none\""}>
       <div class="form-2col">
-        <div class="field"><label>Spots (creators you will pick) <span class="req-tag">Required</span> ${infoBtn("spots")}</label>${dragBarHtml("o2-spots", 1, 30, `placeholder="1" value="${dv(dft.spots)}" oninput="offerDraftSync()" onblur="offerValidateField('spots')"`)}<p class="field-err" id="err-o2-spots"></p><p class="small muted camp-help" style="margin:4px 0 0">How many creators you will pick. Each pick uses one visit from your plan.</p></div>
         <div class="field"><label>Applications open for (days) <span class="opt-tag">Optional</span> ${infoBtn("applydays")}</label>${dragBarHtml("o2-applydays", 1, 14, `placeholder="3" value="${dv(dft.applydays)}" oninput="offerDraftSync()"`)}</div>
-      </div>
-      <div class="form-2col">
         <div class="field"><label>Redemption window (days, starts when applications close) <span class="opt-tag">Optional</span> ${infoBtn("windowdays")}</label>${dragBarHtml("o2-windowdays", 1, 30, `placeholder="7" value="${dv(dft.windowdays)}" oninput="offerCoachUpdate()"`)}</div>
-        ${dft.bookingKind === "posts_only" ? `<p class="small muted">Posts only: there is no visit window. Creators post from where they are.</p>` : `<div class="field"><label>Window note for creators <span class="opt-tag">Optional</span> ${infoBtn("windownote")}</label><input id="o2-window" value="${dv(dft.window)}" placeholder="Evenings are best" oninput="offerDraftSync()"><p class="small muted camp-help" style="margin:4px 0 0">When creators can come. Your standing hours fill this in until you change it for this campaign.</p></div>`}
+      </div>
+      ${dft.bookingKind === "posts_only" ? `<p class="small muted">Posts only: there is no visit window. Creators post from where they are.</p>` : `<div class="field"><label>Window note for creators <span class="opt-tag">Optional</span> ${infoBtn("windownote")}</label><input id="o2-window" value="${dv(dft.window)}" placeholder="Evenings are best" oninput="offerDraftSync()"><p class="small muted camp-help" style="margin:4px 0 0">When creators can come. Your standing hours fill this in until you change it for this campaign.</p></div>`}
       </div>
       <p class="small muted">You get ${g.selectionSlaHours} hours to pick after applications close. Everyone else is released with a notification.</p>
       </div>` : `
@@ -36190,8 +36284,11 @@ async function loadCampaignSetup() {
       <div class="form-2col">
         <div class="field"><label>Spots <span class="req-tag">Required</span> ${infoBtn("spots")}</label>${dragBarHtml("o2-spots", 1, 30, `placeholder="1" value="${dv(dft.spots)}" oninput="offerDraftSync()" onblur="offerValidateField('spots')"`)}<p class="field-err" id="err-o2-spots"></p><p class="small muted camp-help" style="margin:4px 0 0">How many creators you will pick. Each pick uses one visit from your plan.</p></div>
       </div>
+      ${campTimingHead492()}
+      <div id="o2-timing-fields"${campTimingMode492 === "specific" ? "" : " style=\"display:none\""}>
       ${windowModeFieldHtml("o2", dft.windowmode)}
       ${dft.bookingKind === "posts_only" ? `<p class="small muted">Posts only: there is no visit window. The creator posts from where they are.</p>` : `<div class="field"><label>Window note for the creator <span class="opt-tag">Optional</span> ${infoBtn("windownote")}</label><input id="o2-window" value="${dv(dft.window)}" placeholder="Evenings are best" oninput="offerDraftSync()"><p class="small muted camp-help" style="margin:4px 0 0">When creators can come. Your standing hours fill this in until you change it for this campaign.</p></div>`}
+      </div>
       </div>`}
       <div id="o2-dignity"></div>
       <div id="o2-strength" class="showcase-block"></div>
