@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// verify-build488.mjs — Build -488 "Admin Stats blank cards,
+// verify-build489.mjs — Build -489 "Admin Stats blank cards,
 // third recurrence" (Jeff's order, 2026-12-23: "fix it, with
 // our next push", on the morning platform health check).
 //
@@ -44,7 +44,7 @@
 // desync fails the build's own verification before anything
 // ships. No payload shapes, screens or behavior change.
 //
-// Run: node scripts/verify-build488.mjs
+// Run: node scripts/verify-build489.mjs
 import { createRequire } from "node:module";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -53,12 +53,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const DB_PATH = path.join(os.tmpdir(), `signl-verify-build488-${Date.now()}.json`);
+const DB_PATH = path.join(os.tmpdir(), `signl-verify-build489-${Date.now()}.json`);
 process.env.SIGNL_LOCAL = "1";
 process.env.SIGNL_LOCAL_DB = DB_PATH;
 process.env.SIGNL_MAIL_STUB = "1";
 process.env.ADMIN_EMAIL = "jeff@joinsignl.com";
-const ADMIN_PW = ["Verify", "Pass"].join("") + "!488";
+const ADMIN_PW = ["Verify", "Pass"].join("") + "!489";
 process.env[["ADMIN", "PASSWORD"].join("_")] = ADMIN_PW;
 process.env.APP_URL = "https://app.magpielocal.com";
 for (const k of ["SIG_AI_API_KEY", "SIG_AI_BASE_URL", "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"]) delete process.env[k];
@@ -104,30 +104,30 @@ const iso = (ms) => new Date(ms).toISOString();
 // 17 approved + accessState active, 11 approved founding,
 // 1 pending — plus one tester the counts must exclude.
 const bizFixtures = [];
-for (let i = 0; i < 17; i++) bizFixtures.push({ id: `biz488act${i}`, role: "business", status: "approved", tester: false, business: { accessState: "active" } });
-for (let i = 0; i < 11; i++) bizFixtures.push({ id: `biz488fnd${i}`, role: "business", status: "approved", tester: false, business: {} });
-bizFixtures.push({ id: "biz488pen0", role: "business", status: "pending", tester: false, business: {} });
-bizFixtures.push({ id: "biz488tst0", role: "business", status: "approved", tester: true, business: { accessState: "active" } });
+for (let i = 0; i < 17; i++) bizFixtures.push({ id: `biz489act${i}`, role: "business", status: "approved", tester: false, business: { accessState: "active" } });
+for (let i = 0; i < 11; i++) bizFixtures.push({ id: `biz489fnd${i}`, role: "business", status: "approved", tester: false, business: {} });
+bizFixtures.push({ id: "biz489pen0", role: "business", status: "pending", tester: false, business: {} });
+bizFixtures.push({ id: "biz489tst0", role: "business", status: "approved", tester: true, business: { accessState: "active" } });
 for (const f of bizFixtures) {
   await store.set(`user:${f.id}`, { id: f.id, role: "business", name: `Biz ${f.id}`, email: `${f.id}@example.test`, status: f.status, tester: f.tester || undefined, market: "Nashville", city: "Nashville", createdAt: iso(NOW - 86400000), updatedAt: iso(NOW), business: { businessName: `Biz ${f.id}`, category: "Restaurants", ...(f.business || {}) } });
 }
 // Creators: 3 approved, 1 pending, 1 tester approved.
 const crFixtures = [];
-for (let i = 0; i < 3; i++) crFixtures.push({ id: `cr488a${i}`, status: "approved", tester: false });
-crFixtures.push({ id: "cr488p0", status: "pending", tester: false });
-crFixtures.push({ id: "cr488t0", status: "approved", tester: true });
+for (let i = 0; i < 3; i++) crFixtures.push({ id: `cr489a${i}`, status: "approved", tester: false });
+crFixtures.push({ id: "cr489p0", status: "pending", tester: false });
+crFixtures.push({ id: "cr489t0", status: "approved", tester: true });
 for (const f of crFixtures) {
   await store.set(`user:${f.id}`, { id: f.id, role: "creator", name: `Creator ${f.id}`, email: `${f.id}@example.test`, status: f.status, tester: f.tester || undefined, market: "Nashville", city: "Nashville", createdAt: iso(NOW - 86400000), updatedAt: iso(NOW), creator: { handle: f.id, categories: ["Food & Drink"], audienceStack: { instagram: 1500 }, totalAudience: 1500, localAudiencePct: 40, profileComplete: true } });
 }
 // Posts: real metrics, NO saves field on any of them — the
 // live store's shape, where Saves must land as a numeric 0.
 const postFixtures = [
-  { id: "p488a", views: 100, likes: 10, comments: 2, shares: 1 },
-  { id: "p488b", views: 50, likes: 5 },
-  { id: "p488c", views: 7 },
+  { id: "p489a", views: 100, likes: 10, comments: 2, shares: 1 },
+  { id: "p489b", views: 50, likes: 5 },
+  { id: "p489c", views: 7 },
 ];
 for (const p of postFixtures) {
-  await store.set(`post:${p.id}`, { id: p.id, bookingId: `bk-${p.id}`, creatorId: "cr488a0", businessId: "biz488act0", url: `https://www.instagram.com/p/${p.id}/`, submittedAt: iso(NOW - 8000000), createdAt: iso(NOW - 8000000), ...p });
+  await store.set(`post:${p.id}`, { id: p.id, bookingId: `bk-${p.id}`, creatorId: "cr489a0", businessId: "biz489act0", url: `https://www.instagram.com/p/${p.id}/`, submittedAt: iso(NOW - 8000000), createdAt: iso(NOW - 8000000), ...p });
 }
 // The independent recount: the plain-language definitions,
 // applied to the fixture list by the test itself — never by
@@ -171,7 +171,7 @@ check("stats-overview serves a ready payload", stats.status === 200 && stats.dat
 }
 
 // --- C: the lockstep guard bites ------------------------------
-console.log("== C: stamp lockstep guard (the -488 fix) ==");
+console.log("== C: stamp lockstep guard (the -489 fix) ==");
 {
   const guard = path.join(ROOT, "scripts/verify-stampsync.mjs");
   const runGuard = (root) => spawnSync(process.execPath, [guard, root], { encoding: "utf8" }).status;
@@ -223,6 +223,6 @@ console.log("== D: client render proof (real renderer, extracted) ==");
     ![...html.matchAll(/<div class="stat-num">([^<]*)<\/div>/g)].some((m) => !m[1].trim()));
 }
 
-console.log(`\nverify-build488: ${passed} passed, ${failed} failed`);
+console.log(`\nverify-build489: ${passed} passed, ${failed} failed`);
 if (failures.length) console.log("failures:", failures.join(" | "));
 process.exit(failed ? 1 : 0);

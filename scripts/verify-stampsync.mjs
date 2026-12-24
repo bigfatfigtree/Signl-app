@@ -25,7 +25,7 @@
 // verification before anything ships.
 //
 // Run: node scripts/verify-stampsync.mjs [root]
-//   root defaults to this repo; verify-build488 passes a
+//   root defaults to this repo; verify-build489 passes a
 //   doctored fixture root to prove the check bites.
 import fs from "node:fs";
 import path from "node:path";
