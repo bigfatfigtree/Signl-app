@@ -27358,6 +27358,9 @@ async function handleRegister(event, linkCtx) {
       categoryOther: cleanCreatorCategoryOther366(b.categoryOther, quickFacts.categories),
       compCategories: [],
       openToPaidCampaigns: false,
+      // Build -488 (Jeff, 2026-12-23): the signup remote-offers
+      // switch. Default off; true only when she flipped it on.
+      openToRemoteOffers: b.openToRemoteOffers === true,
       compOpen: true,
       paidRate: null,
       licensingFee: null,
@@ -27493,6 +27496,9 @@ async function handleRegister(event, linkCtx) {
         return list;
       })(),
       openToPaidCampaigns: tier === "Headliners" && Array.isArray(b.compCategories) && b.compCategories.includes(PAID_COMP),
+      // Build -488 (Jeff, 2026-12-23): the signup remote-offers
+      // switch. Default off; true only when she flipped it on.
+      openToRemoteOffers: b.openToRemoteOffers === true,
       // Paid lane (Jeff, 2026-10-19): every creator starts open to
       // comp visits (the default driver) with NO paid rate listed.
       // Both are hers to change in profile settings: compOpen false
@@ -43384,6 +43390,8 @@ async function route(event) {
         c.linkedinUrl = socials.linkedinUrl;
       }
       if (b.topAudienceCities !== undefined) c.topAudienceCities = cleanStringList(b.topAudienceCities, null, 5);
+      // Build -488: the My Profile remote-offers switch.
+      if (b.openToRemoteOffers !== undefined) c.openToRemoteOffers = b.openToRemoteOffers === true;
       if (b.city !== undefined) {
         const newCity = String(b.city).trim().slice(0, 60);
         if (user.market === UNLISTED) {
@@ -52493,6 +52501,47 @@ async function route(event) {
   // city, home market, source label).
   if (method === "GET" && seg[0] === "discover" && seg[1] === "audience") {
     if (!user || user.role !== "business") return err(403, "Businesses only");
+    // Build -488 (Jeff, 2026-12-23): scope. The default market
+    // scope is the original -464 pool below, untouched. Country
+    // and anywhere scopes are the REMOTE pool: posts-only
+    // creators who turned on openToRemoteOffers (signup Screen
+    // 3 / My Profile), based in that country or anywhere at
+    // all. The business's own-market creators stay out — they
+    // are the in-person pool, and the pools never mix.
+    const scope488 = query.scope === "country" || query.scope === "anywhere" ? query.scope : "market";
+    if (scope488 !== "market") {
+      const country488 = scope488 === "country" ? String(query.country || "").trim() : null;
+      if (scope488 === "country" && !country488) return json(200, { creators: [], market: null, scope: scope488 });
+      const users488 = await allUsers();
+      let pool488 = users488.filter((u) => isRosterCreator(u) && profileCompleteOf(u) && standingState(u) !== "banned" && u.creator && u.creator.openToRemoteOffers === true);
+      const selfFam488 = await selfFamilyIds(user, users488, ctx.user);
+      if (selfFam488.size) pool488 = pool488.filter((u) => !selfFam488.has(u.id));
+      const ownMarket488 = canonicalMarketName(user.market);
+      pool488 = pool488.filter((u) => {
+        const home = canonicalMarketName(u.market);
+        if (!home || home === ownMarket488) return false;
+        if (scope488 === "country") {
+          const m = MARKETS.find((x) => x.name === home);
+          return !!m && (m.country || "United States") === country488;
+        }
+        return true;
+      });
+      const revealed488 = businessRevealedCreatorIds(await allBookings(), user.id);
+      const cards488 = [];
+      for (const u of pool488) {
+        const home488 = canonicalMarketName(u.market) || u.market || null;
+        const card = await publicCreator(u, user, null, home488, { revealedIds: revealed488 });
+        card.audienceSharePct = null;
+        card.followersInMarket = null;
+        card.homeMarket = home488;
+        card.audienceSource = null;
+        card.remoteOffers = true;
+        card.bookingKind = "posts_only";
+        cards488.push(card);
+      }
+      cards488.sort((a, b) => (b.totalAudience || 0) - (a.totalAudience || 0));
+      return json(200, { creators: cards488, market: scope488 === "country" ? country488 : "Anywhere", scope: scope488 });
+    }
     const marketRaw464 = query.market || user.market || "";
     const marketName464 = ((marketForCityQuery(marketRaw464) || {}).name) || canonicalMarketName(marketRaw464) || null;
     if (!marketName464) return json(200, { creators: [], market: null });

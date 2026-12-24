@@ -5007,6 +5007,9 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
 .fm464-seg.on { border-color: #0a4a63; background: #eef6f4; box-shadow: inset 0 0 0 1px #0a4a63; }
 .fm464-explain { font-size: 13.5px; color: #47657a; line-height: 1.5; margin: 0 0 6px; }
 .fm464-explain strong { color: #0b2a3f; }
+.fm464-scope { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px; }
+.fm464-scope label { font-size: 13.5px; font-weight: 700; color: #0b2a3f; }
+.fm464-scope select { flex: 1; min-width: 0; }
 .kb464 { font-size: 10px; font-weight: 800; letter-spacing: 1.1px; padding: 3px 8px; border-radius: 5px; white-space: nowrap; text-transform: uppercase; }
 .kb464-posts { background: #e9f7f0; color: #0d5c3e; border: 1.5px solid #0d7a6a; }
 .kb464-inperson { background: #0a4a63; color: #fff; border: 1.5px solid #0a4a63; }

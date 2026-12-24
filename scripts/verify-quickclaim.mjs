@@ -377,7 +377,7 @@ try {
   // the count lookup wiring, and the hero-card params.
   check("Build -215: client sends the facts on the register call", appJs.includes("audienceStack: Object.keys(d.stack || {}).length ? d.stack : undefined") && appJs.includes("localAudiencePct: d.localTouched") && appJs.includes("categories: d.cats && d.cats.length ? d.cats.slice() : undefined"));
   check("Build -215: no 50% local default anywhere in the claim draft", !appJs.includes("localPct: 50") && appJs.includes("localTouched: pf.localpct !== undefined"));
-  check("Build -215: local % explainer line ships in plain words", appJs.includes("This is the share of your followers who live in your city."));
+  check("Build -215: local % explainer line ships in plain words", appJs.includes("This is the share of your followers who live in your market."));
   check("Build -215: unlisted option reads Add your city", appJs.includes(">Add your city</option>") && !appJs.includes(">My city is not listed yet</option>"));
   check("Build -215: count lookup wired into the claim facts step (note re-pinned by Build -249: the can't-look-up confession is now a neutral fill-in instruction)", appJs.includes('"/count-lookup"') && appJs.includes("We found this on your public profile:") && appJs.includes("Enter your ${label} count from your profile. You can fix it any time.") && !appJs.includes("counts automatically — enter yours from your profile."));
   check("Build -215: hero-card params parsed (followers, localpct, city)", appJs.includes('params.get("followers")') && appJs.includes('params.get("localpct")') && appJs.includes('params.get("city")'));

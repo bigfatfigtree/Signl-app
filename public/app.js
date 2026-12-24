@@ -12681,7 +12681,7 @@ function renderSignin() {
               <a class="signin-join-btn" href="#" onclick="return go('join-creator')">Join as a creator</a>
               <a class="signin-join-btn" href="#" onclick="return go('for-businesses')">Join as a business</a>
               <a class="signin-join-btn" href="#" onclick="return go('join-manager')">Manager or agency? Start here</a>
-              <a class="signin-join-btn" href="#" onclick="return go('join')">All four ways in: pick your door</a>
+              <a class="signin-join-btn" href="#" onclick="return go('music-split')">Musician, label or music manager? Start here</a>
             </div>
           </section>
           <div class="entry-bottom">
@@ -13865,6 +13865,14 @@ function claimDraftInit() {
     // Screen 3. Saves OFF unless the creator flips its switch
     // on under the travel copy; empty means skipped.
     extra: { market: "", pct: "", active: false },
+    // Build -488 (Jeff, 2026-12-23): Screen 3 no longer asks
+    // for secondary cities. It carries ONE switch — open to
+    // national and international (remote, posts-only) offers.
+    // Default ON (Jeff's ruling, 2026-12-23 20:09 ET: "Leave
+    // it on and they can select off"); saved on the creator
+    // record as openToRemoteOffers and changeable later in
+    // My Profile.
+    remoteOffers: true,
   };
   return state.claimDraft;
 }
@@ -13938,26 +13946,276 @@ function claimApplyResolution() {
   }
 }
 
-function filterClaimMarketOptions() {
+// Build -488 (Jeff, 2026-12-23, from his own phone walk): the
+// market picker is TYPE-TO-FIND. The old search box filtered a
+// native <select>, and on a phone that select still opened the
+// full 147-market list to scroll through — "insanely long and
+// complicated." Now the field is the picker: typing filters a
+// short result list (matching the market name, its label, and
+// the cities and areas inside it, so typing a city or a
+// neighbourhood like Shoreditch finds its metro), and tapping a
+// result is the pick. The picked market rides a hidden input
+// under the same c85-market id the rest of the flow reads.
+//
+// Browse mode (Jeff, 2026-12-23, follow-up): typing is not the
+// only way in. Tapping the field with nothing typed shows a
+// BROWSE list instead of a flat 147-market scroll: a short
+// "Popular markets" section on top, then every market grouped
+// by country and, inside the big countries, by state/region,
+// each country a collapsible section. Only the creator's
+// likely country (from the device locale) starts open; the
+// rest start collapsed. Typing switches back to the flat
+// filtered list exactly as before.
+//
+// Detection (Jeff, 2026-12-23, later the same night: "Let's
+// do detection"): the browse list opens with a "Use my
+// location" row. Tapping it asks the phone for coordinates
+// (the browser permission prompt is the phone's own, fired
+// by the tap — nothing runs on page load) and picks the
+// nearest market by metro-center distance, exactly as if she
+// had tapped that market herself. Denied, timed out or
+// unsupported, the row goes quiet and nothing else changes.
+const CLAIM_POPULAR_MARKETS_488 = ["New York City", "Los Angeles", "Chicago", "London", "Nashville", "Miami", "Austin", "Toronto"];
+const CLAIM_LOCALE_COUNTRY_488 = { US: "United States", PR: "Puerto Rico", GB: "United Kingdom", IE: "Ireland", NL: "Netherlands", DK: "Denmark", MX: "Mexico", AE: "United Arab Emirates", SG: "Singapore", PH: "Philippines", IN: "India", FR: "France", ES: "Spain", PT: "Portugal", HU: "Hungary", KR: "South Korea", JP: "Japan", CA: "Canada", ZA: "South Africa", BR: "Brazil", CO: "Colombia", AU: "Australia", NZ: "New Zealand", TH: "Thailand", MY: "Malaysia", ID: "Indonesia", VN: "Vietnam", KH: "Cambodia", MM: "Myanmar", LA: "Laos", BN: "Brunei", IL: "Israel", EG: "Egypt", TR: "Turkey", QA: "Qatar", SA: "Saudi Arabia", JO: "Jordan", KW: "Kuwait", LB: "Lebanon", OM: "Oman", BH: "Bahrain", PK: "Pakistan", BD: "Bangladesh", LK: "Sri Lanka", NP: "Nepal", IT: "Italy", GR: "Greece" };
+// Region (state / province / constituent country) per market
+// for the countries with enough markets to need a second
+// level. US states mostly parse out of the label ("Raleigh,
+// North Carolina"); the maps cover the ones that do not parse
+// and the countries whose labels carry no region at all.
+const CLAIM_REGION_BY_ID_488 = {
+  "hampton-roads": "Virginia", "washington-dc": "District of Columbia", "tri-cities": "Tennessee",
+  edinburgh: "Scotland", belfast: "Northern Ireland",
+  edmonton: "Alberta", calgary: "Alberta", winnipeg: "Manitoba", vancouver: "British Columbia", victoria: "British Columbia", toronto: "Ontario", ottawa: "Ontario", montreal: "Quebec", halifax: "Nova Scotia", saskatoon: "Saskatchewan",
+  delhi: "Delhi", mumbai: "Maharashtra", pune: "Maharashtra", nagpur: "Maharashtra", bengaluru: "Karnataka", hyderabad: "Telangana", chennai: "Tamil Nadu", coimbatore: "Tamil Nadu", kolkata: "West Bengal", ahmedabad: "Gujarat", surat: "Gujarat", jaipur: "Rajasthan", lucknow: "Uttar Pradesh", indore: "Madhya Pradesh", kochi: "Kerala", chandigarh: "Chandigarh", bhubaneswar: "Odisha", guwahati: "Assam",
+  "cape-town": "Western Cape", stellenbosch: "Western Cape", johannesburg: "Gauteng", pretoria: "Gauteng", durban: "KwaZulu-Natal", gqeberha: "Eastern Cape",
+};
+const CLAIM_US_STATES_488 = new Set(["Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"]);
+// Build -488 (Jeff, 2026-12-23): metro-center coordinates for
+// the picker's "Use my location" row. The market data carries
+// no lat/lng, so the nearest-market lookup runs against this
+// static table of metro centers, keyed by market id. Nearest
+// center wins; detection only ever makes the same pick a
+// manual tap would have made.
+const CLAIM_MARKET_COORDS_488 = {
+  // United States + Puerto Rico
+  "hampton-roads": [36.85, -75.98], "richmond": [37.54, -77.44], "washington-dc": [38.91, -77.04],
+  "raleigh": [35.78, -78.64], "charlotte": [35.23, -80.84], "fayetteville": [35.05, -78.88],
+  "baltimore": [39.29, -76.61], "atlanta": [33.75, -84.39], "nashville": [36.16, -86.78], "austin": [30.27, -97.74],
+  "dallas": [32.83, -97.05], "chicago": [41.88, -87.63], "milwaukee": [43.04, -87.91],
+  "los-angeles": [34.05, -118.24], "new-york-city": [40.71, -74.01], "boston": [42.36, -71.06],
+  "charlottesville": [38.03, -78.49], "san-diego": [32.72, -117.16], "san-francisco": [37.77, -122.42],
+  "seattle": [47.61, -122.33], "tampa": [27.95, -82.46], "sarasota": [27.34, -82.53], "phoenix": [33.45, -112.07],
+  "denver": [39.74, -104.99], "salt-lake-city": [40.76, -111.89], "minneapolis": [44.98, -93.27],
+  "philadelphia": [39.95, -75.17], "pittsburgh": [40.44, -79.99], "cincinnati": [39.10, -84.51],
+  "columbus": [39.96, -83.00], "new-orleans": [29.95, -90.07], "orlando": [28.54, -81.38], "miami": [25.79, -80.22],
+  "jacksonville": [30.33, -81.66], "pensacola": [30.42, -87.22], "tri-cities": [36.52, -82.35],
+  "houston": [29.76, -95.37], "san-antonio": [29.42, -98.49], "las-vegas": [36.17, -115.14],
+  "detroit": [42.33, -83.05], "myrtle-beach": [33.69, -78.88], "honolulu": [21.31, -157.86],
+  "san-juan": [18.47, -66.11],
+  // United Kingdom + Ireland
+  "london": [51.51, -0.13], "manchester": [53.48, -2.24], "edinburgh": [55.95, -3.19], "belfast": [54.60, -5.93],
+  "birmingham-uk": [52.48, -1.90], "leeds": [53.80, -1.55], "liverpool": [53.41, -2.99], "bristol": [51.45, -2.59],
+  "sheffield": [53.38, -1.47], "newcastle": [54.98, -1.61], "brighton": [50.82, -0.14], "nottingham": [52.95, -1.15],
+  "oxford": [51.75, -1.26], "dublin": [53.35, -6.26],
+  // Europe
+  "amsterdam": [52.37, 4.90], "copenhagen": [55.68, 12.57], "paris": [48.86, 2.35], "cote-dazur": [43.70, 7.27],
+  "barcelona": [41.39, 2.17], "lisbon": [38.72, -9.14], "budapest": [47.50, 19.05], "rome": [41.90, 12.50],
+  "milan": [45.46, 9.19], "florence": [43.77, 11.25], "naples": [40.85, 14.27], "bologna": [44.49, 11.34],
+  "turin": [45.07, 7.69], "venice": [45.44, 12.32], "athens": [37.98, 23.73], "thessaloniki": [40.64, 22.94],
+  "istanbul": [41.01, 28.98],
+  // Canada
+  "edmonton": [53.55, -113.49], "winnipeg": [49.90, -97.14], "vancouver": [49.28, -123.12],
+  "calgary": [51.05, -114.07], "toronto": [43.65, -79.38], "montreal": [45.50, -73.57], "ottawa": [45.42, -75.70],
+  "halifax": [44.65, -63.57], "saskatoon": [52.13, -106.67], "victoria": [48.43, -123.37],
+  // Latin America
+  "mexico-city": [19.43, -99.13], "sao-paulo": [-23.55, -46.63], "bogota": [4.71, -74.07], "medellin": [6.24, -75.58],
+  // Middle East + Africa
+  "dubai": [25.20, 55.27], "tel-aviv": [32.09, 34.78], "cairo": [30.04, 31.24], "doha": [25.29, 51.53],
+  "riyadh": [24.71, 46.68], "jeddah": [21.49, 39.19], "amman": [31.95, 35.93], "kuwait-city": [29.38, 47.99],
+  "beirut": [33.89, 35.50], "muscat": [23.59, 58.41], "manama": [26.23, 50.59], "cape-town": [-33.92, 18.42],
+  "johannesburg": [-26.20, 28.05], "durban": [-29.85, 31.02], "pretoria": [-25.75, 28.19],
+  "stellenbosch": [-33.93, 18.86], "gqeberha": [-33.96, 25.60],
+  // Asia
+  "singapore": [1.35, 103.82], "manila": [14.60, 120.98], "delhi": [28.61, 77.21], "mumbai": [19.08, 72.88],
+  "bengaluru": [12.97, 77.59], "hyderabad": [17.39, 78.49], "chennai": [13.08, 80.27], "kolkata": [22.57, 88.36],
+  "pune": [18.52, 73.86], "ahmedabad": [23.03, 72.59], "jaipur": [26.91, 75.79], "lucknow": [26.85, 80.95],
+  "surat": [21.17, 72.83], "indore": [22.72, 75.86], "kochi": [9.93, 76.27], "chandigarh": [30.73, 76.78],
+  "nagpur": [21.15, 79.09], "coimbatore": [11.02, 76.96], "bhubaneswar": [20.30, 85.82], "guwahati": [26.14, 91.74],
+  "seoul": [37.57, 126.98], "tokyo": [35.68, 139.69], "bangkok": [13.76, 100.50], "kuala-lumpur": [3.14, 101.69],
+  "jakarta": [-6.21, 106.85], "bali": [-8.67, 115.21], "ho-chi-minh-city": [10.82, 106.63], "hanoi": [21.03, 105.85],
+  "phnom-penh": [11.55, 104.93], "yangon": [16.84, 96.17], "vientiane": [17.97, 102.60],
+  "bandar-seri-begawan": [4.90, 114.94], "karachi": [24.86, 67.00], "lahore": [31.55, 74.36], "dhaka": [23.81, 90.41],
+  "colombo": [6.93, 79.86], "kathmandu": [27.71, 85.32],
+  // Oceania
+  "sydney": [-33.87, 151.21], "melbourne": [-37.81, 144.96], "auckland": [-36.85, 174.76],
+  "wellington": [-41.29, 174.78], "christchurch": [-43.53, 172.64],
+};
+function claimMarketRegion(m) {
+  if (!m) return "";
+  if (CLAIM_REGION_BY_ID_488[m.id]) return CLAIM_REGION_BY_ID_488[m.id];
+  const country = m.country || "United States";
+  if (country === "United Kingdom") return "England";
+  if (country === "United States") {
+    const hit = /, ([A-Za-z .]+?)( \(|,|$)/.exec(m.label || "");
+    if (hit && CLAIM_US_STATES_488.has(hit[1])) return hit[1];
+  }
+  return "";
+}
+function claimLikelyCountry() {
+  const markets = (state.boot && state.boot.markets) || [];
+  const langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""]).filter(Boolean);
+  for (const lang of langs) {
+    const parts = String(lang).split(/[-_]/);
+    const name = CLAIM_LOCALE_COUNTRY_488[(parts[parts.length - 1] || "").toUpperCase()];
+    if (name && markets.some((m) => (m.country || "United States") === name)) return name;
+  }
+  return "";
+}
+// Which country sections are open in browse mode. Null until
+// the first browse render, which opens only the likely
+// country; header taps then update the set in place.
+let claimBrowseOpen488 = null;
+// "Use my location" row state (Build -488, Jeff, 2026-12-23:
+// "Let's do detection"). Nothing runs until the row is tapped
+// — the tap is what triggers the phone's own permission
+// prompt. "" idle, "busy" while the phone answers, "failed"
+// after a denial, a timeout or no geolocation at all: the row
+// then sits quiet as "Location unavailable" and typing and
+// browsing carry on untouched. It never blocks the signup.
+let claimGeoState488 = "";
+function claimGeoRowHtml488() {
+  if (claimGeoState488 === "failed") return `<button type="button" class="c85-mgeo" disabled><span class="muted">${T("Location unavailable", "Ubicación no disponible")}</span></button>`;
+  if (claimGeoState488 === "busy") return `<button type="button" class="c85-mgeo" disabled>${T("Finding your market…", "Buscando tu mercado…")}</button>`;
+  return `<button type="button" class="c85-mgeo" data-geo="1"><strong>${T("◎ Use my location", "◎ Usar mi ubicación")}</strong></button>`;
+}
+function claimGeoRerow488() {
+  const row = document.querySelector("#c85-market-results .c85-mgeo");
+  if (row) row.outerHTML = claimGeoRowHtml488();
+}
+function claimNearestMarket488(lat, lng) {
+  const markets = (state.boot && state.boot.markets) || [];
+  let best = null, bestD = Infinity;
+  for (const m of markets) {
+    const c = CLAIM_MARKET_COORDS_488[m.id];
+    if (!c) continue;
+    const dLat = (c[0] - lat) * Math.PI / 180, dLng = (c[1] - lng) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat * Math.PI / 180) * Math.cos(c[0] * Math.PI / 180) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    const d = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    if (d < bestD) { bestD = d; best = m; }
+  }
+  return best;
+}
+function claimGeoLocate488() {
+  if (claimGeoState488 === "busy") return;
+  const fail = () => { claimGeoState488 = "failed"; claimGeoRerow488(); };
+  if (!navigator.geolocation || !navigator.geolocation.getCurrentPosition) { fail(); return; }
+  claimGeoState488 = "busy";
+  claimGeoRerow488();
+  try {
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const m = claimNearestMarket488(pos.coords.latitude, pos.coords.longitude);
+      claimGeoState488 = "";
+      if (m) claimMarketPick(m.name); else fail();
+    }, fail, { timeout: 10000, maximumAge: 600000 });
+  } catch (e) { fail(); }
+}
+function claimMarketRowHtml(m, hideCountry) {
+  return `<button type="button" class="c85-mresult" data-market="${esc(m.name)}"><strong>${esc(m.label || m.name)}</strong>${!hideCountry && m.country && !(m.label || "").includes(m.country) ? `<span class="small muted"> · ${esc(m.country)}</span>` : ""}</button>`;
+}
+function claimBrowseHtml() {
+  const markets = (state.boot && state.boot.markets) || [];
+  const byName = new Map(markets.map((m) => [m.name, m]));
+  const popular = CLAIM_POPULAR_MARKETS_488.map((n) => byName.get(n)).filter(Boolean).slice(0, 8);
+  let html = claimGeoRowHtml488();
+  if (popular.length) {
+    html += `<div class="c85-mbrowse-label">${T("Popular markets", "Mercados populares")}</div>` + popular.map((m) => claimMarketRowHtml(m, true)).join("");
+  }
+  // Countries in roster order, the likely country first.
+  const countries = [];
+  for (const m of markets) {
+    const c = m.country || "United States";
+    if (!countries.includes(c)) countries.push(c);
+  }
+  const likely = claimLikelyCountry();
+  if (claimBrowseOpen488 === null) claimBrowseOpen488 = new Set(likely ? [likely] : []);
+  const ordered = likely && countries.includes(likely) ? [likely, ...countries.filter((c) => c !== likely)] : countries;
+  html += `<div class="c85-mbrowse-label">${T("All markets", "Todos los mercados")}</div>`;
+  for (const country of ordered) {
+    const inCountry = markets.filter((m) => (m.country || "United States") === country);
+    const open = claimBrowseOpen488.has(country);
+    const regions = new Map();
+    let flat = [];
+    for (const m of inCountry) {
+      const r = claimMarketRegion(m);
+      if (r) { if (!regions.has(r)) regions.set(r, []); regions.get(r).push(m); } else flat.push(m);
+    }
+    let body = "";
+    const byLabel = (a, b) => String(a.label || a.name).localeCompare(String(b.label || b.name));
+    for (const r of [...regions.keys()].sort()) {
+      body += `<div class="c85-mregion">${esc(r)}</div>` + regions.get(r).slice().sort(byLabel).map((m) => claimMarketRowHtml(m, true)).join("");
+    }
+    body += flat.slice().sort(byLabel).map((m) => claimMarketRowHtml(m, true)).join("");
+    html += `<div class="c85-mgroup"><button type="button" class="c85-mgroup-head" data-browse-country="${esc(country)}" aria-expanded="${open ? "true" : "false"}"><span class="c85-mgroup-name">${esc(country)}</span><span class="c85-mgroup-side"><span class="small muted">${inCountry.length}</span><span class="c85-mchev">${open ? "▾" : "▸"}</span></span></button><div class="c85-mgroup-body"${open ? "" : " style=\"display:none\""}>${body}</div></div>`;
+  }
+  return html;
+}
+function claimMarketMatches(q) {
+  const markets = (state.boot && state.boot.markets) || [];
+  const query = String(q || "").trim().toLowerCase();
+  if (!query) return markets.slice(0, 8);
+  const out = [];
+  for (const m of markets) {
+    if ((m.name || "").toLowerCase().includes(query) || (m.label || "").toLowerCase().includes(query)) { out.push(m); continue; }
+    if ((m.cities || []).some((c) => String(c).toLowerCase().includes(query))) out.push(m);
+  }
+  return out.slice(0, 8);
+}
+function claimMarketSearch(unpick) {
   const input = document.getElementById("c85-market-search");
-  const sel = document.getElementById("c85-market");
-  if (!input || !sel) return;
-  const q = input.value.trim().toLowerCase();
-  let firstMatch = null;
-  for (const opt of sel.querySelectorAll("option")) {
-    if (opt.value === unlistedLabel()) continue;
-    const hit = !q || opt.textContent.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q);
-    opt.hidden = !hit;
-    if (hit && !firstMatch) firstMatch = opt;
-  }
-  for (const grp of sel.querySelectorAll("optgroup")) {
-    grp.hidden = ![...grp.querySelectorAll("option")].some((o) => !o.hidden);
-  }
-  const current = sel.selectedOptions && sel.selectedOptions[0];
-  if (q && firstMatch && current && current.hidden) {
-    sel.value = firstMatch.value;
+  const box = document.getElementById("c85-market-results");
+  const hidden = document.getElementById("c85-market");
+  if (!input || !box) return;
+  // Typing again unpicks the current market: the record only
+  // ever carries a market she actually tapped in the results.
+  if (unpick && hidden && hidden.value) {
+    hidden.value = "";
     syncClaimMarketChoice();
   }
+  const addRow = `<button type="button" class="c85-mresult" data-market="${esc(unlistedLabel())}"><strong>${T("Add your city", "Agrega tu ciudad")}</strong> <span class="small muted">${T("— not listed yet? Sign up anyway.", "— ¿aún no está en la lista? Regístrate igual.")}</span></button>`;
+  if (String(input.value || "").trim()) {
+    // Typing: the flat filtered list, exactly as built.
+    box.classList.remove("c85-mresults-browse");
+    box.innerHTML = claimMarketMatches(input.value).map(claimMarketRowHtml).join("") + addRow;
+  } else {
+    // Nothing typed: the browse list (popular + grouped).
+    box.classList.add("c85-mresults-browse");
+    box.innerHTML = claimBrowseHtml() + addRow;
+    const geoRow = box.querySelector(".c85-mgeo[data-geo]");
+    if (geoRow) geoRow.addEventListener("click", claimGeoLocate488);
+    box.querySelectorAll(".c85-mgroup-head").forEach((el) => el.addEventListener("click", () => {
+      const country = el.getAttribute("data-browse-country");
+      const body = el.parentElement && el.parentElement.querySelector(".c85-mgroup-body");
+      const chev = el.querySelector(".c85-mchev");
+      const willOpen = !body || body.style.display === "none";
+      if (claimBrowseOpen488 === null) claimBrowseOpen488 = new Set();
+      if (willOpen) claimBrowseOpen488.add(country); else claimBrowseOpen488.delete(country);
+      if (body) body.style.display = willOpen ? "" : "none";
+      if (chev) chev.textContent = willOpen ? "▾" : "▸";
+      el.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    }));
+  }
+  box.querySelectorAll(".c85-mresult").forEach((el) => el.addEventListener("click", () => claimMarketPick(el.getAttribute("data-market"))));
+  box.style.display = "";
+}
+function claimMarketPick(value) {
+  const hidden = document.getElementById("c85-market");
+  const input = document.getElementById("c85-market-search");
+  const box = document.getElementById("c85-market-results");
+  if (hidden) hidden.value = value || "";
+  if (input) input.value = !value || value === unlistedLabel() ? "" : marketDisplayName(value);
+  if (box) box.style.display = "none";
+  syncClaimMarketChoice();
+  return false;
 }
 
 function syncClaimMarketChoice() {
@@ -13999,23 +14257,27 @@ function syncClaimMarketChoice() {
   claimLocalLabelSync();
 }
 
-// The local-% question names the place the creator just picked:
-// their city when the market is listed, the market otherwise.
+// The local-% question names the METRO — the market itself.
+// Build -488 (Jeff, 2026-12-23): it used to name the picked
+// city or, for London, the picked AREA, so a creator in
+// Shoreditch was asked what share of her audience is "in
+// Shoreditch" — misleading, because the share is measured
+// against the whole metro. The question now always names the
+// market (London, Hampton Roads, ...), never a city or area
+// inside it. The unlisted path names her own typed city: that
+// city IS her place, not a neighbourhood of a listed metro.
 function claimLocalLabelSync() {
   const label = document.getElementById("c85-local-q");
   if (!label) return;
   const m = document.getElementById("c85-market");
-  const citySel = document.getElementById("c85-city");
-  let place = m ? m.value : "";
-  if (m && m.value !== unlistedLabel() && citySel && citySel.value) place = citySel.value;
-  if (m && m.value === "London") {
-    const areaSel = document.getElementById("c85-area");
-    if (areaSel && areaSel.value) place = areaSel.value;
-  }
-  if (m && m.value === unlistedLabel()) {
+  let place = "";
+  if (m && m.value && m.value !== unlistedLabel()) {
+    place = marketTalkNameClient(m.value);
+  } else if (m && m.value === unlistedLabel()) {
     const typed = document.getElementById("c85-city-text");
-    place = (typed && typed.value.trim()) || place;
+    place = (typed && typed.value.trim()) || "";
   }
+  if (!place) place = T("your market", "tu mercado");
   label.textContent = T(`About how much of your audience is in ${place}? (your best estimate works)`, `¿Como qué parte de tu audiencia está en ${place}? (tu mejor estimado está bien)`);
 }
 
@@ -14168,7 +14430,7 @@ function renderQuickClaim() {
   const step = state.claimStep === 0 ? 0 : (state.claimStep || 1);
   if (step === 0) return renderClaimHook();
   if (step === 2) return renderClaimFacts();
-  if (step === 3) return renderClaimMarkets();
+  if (step === 3) return renderClaimRemote();
   if (step === 4) return renderClaimAccount();
   if (step === 5) return renderClaimDone();
   return renderClaimWelcome();
@@ -14371,7 +14633,6 @@ function renderClaimFacts() {
     : pfMarket
       ? T("Your invite picked this market. If your audience is really somewhere else, pick the market where most of your followers live. You can change it later, any time, in your profile.", "Tu invitación eligió este mercado. Si tu audiencia está en otro lugar, elige el mercado donde vive la mayoría de tus seguidores. Puedes cambiarlo después, cuando quieras, en tu perfil.")
       : T("Pick the market where most of your followers live. City not listed? Choose \"Add your city\" and sign up anyway — your sign-up counts toward opening Magpie there.", "Elige el mercado donde vive la mayoría de tus seguidores. ¿Tu ciudad no está en la lista? Elige «Mi ciudad aún no está en la lista» y regístrate igual: tu registro cuenta para abrir Magpie ahí.");
-  const marketOpts = (pfMarket ? "" : `<option value="" disabled selected>${T("Pick your market", "Elige tu mercado")}</option>`) + marketOptions(pfMarket, true);
   const allCats = state.boot.creatorCategories || [];
   const cats = allCats.map((c) => `<label class="catpick-row"><input type="checkbox" data-cat="${esc(c)}" ${d.cats.includes(c) ? "checked" : ""} onchange="return claimToggleCat(this)"><span>${esc(c)}</span></label>`).join("");
   const stackRows = CLAIM_STACK_PLATFORMS.map((p) => `
@@ -14385,7 +14646,7 @@ function renderClaimFacts() {
       <div id="c85-facts-warn"></div>
       <div class="c85-fact">
         <p class="fg-kicker">${T("Your city", "Tu ciudad")}</p>
-        <div class="field"><label>${T("Your market", "Tu mercado")}</label><input id="c85-market-search" placeholder="${T("Search markets, for example: Dubai", "Busca mercados, por ejemplo: Dubái")}" oninput="filterClaimMarketOptions()" style="margin-bottom:6px"><select id="c85-market" onchange="syncClaimMarketChoice()">${marketOpts}</select><p class="small muted" style="margin:6px 0 0">${esc(marketHelp)}</p><p id="c85-dubai-note" class="small" style="display:none">Dubai note: the UAE requires an Advertiser Permit before your first paid or gifted post. You do not need it to claim your page, and Magpie walks founding creators through it.</p><p id="c85-london-note" class="small" style="display:none">London note: UK rules count a gifted or paid post as an ad, so every post carries a clear ad label. You do not need anything to claim your page, and the label is built into every Magpie post.</p></div>
+        <div class="field"><label>${T("Your market", "Tu mercado")}</label><input id="c85-market-search" placeholder="${T("Type your city or market", "Escribe tu ciudad o mercado")}" value="${esc(pfMarket && pfMarket !== unlistedLabel() ? marketDisplayName(pfMarket) : "")}" oninput="claimMarketSearch(true)" onfocus="claimMarketSearch(false)" autocomplete="off"><input type="hidden" id="c85-market" value="${esc(pfMarket)}"><div id="c85-market-results" class="c85-mresults" style="display:none"></div><p class="small muted" style="margin:6px 0 0">${esc(marketHelp)}</p><p id="c85-dubai-note" class="small" style="display:none">Dubai note: the UAE requires an Advertiser Permit before your first paid or gifted post. You do not need it to claim your page, and Magpie walks founding creators through it.</p><p id="c85-london-note" class="small" style="display:none">London note: UK rules count a gifted or paid post as an ad, so every post carries a clear ad label. You do not need anything to claim your page, and the label is built into every Magpie post.</p></div>
         <div class="field" id="c85-city-wrap" style="margin-bottom:0"><label>${T("Your home city", "Tu ciudad")}</label><select id="c85-city" onchange="claimLocalLabelSync()">${pfMarket && pfMarket !== unlistedLabel() ? cityOptions(pfMarket) : ""}</select></div>
         <div class="field" id="c85-area-wrap" style="display:none;margin-bottom:0"><label>${T("Your area in London", "Tu zona en Londres")}</label><input id="c85-area-search" placeholder="${T("Search areas, for example: Brixton", "Busca zonas, por ejemplo: Brixton")}" oninput="filterAreaOptions('c85-area-search','c85-area')" style="margin-bottom:6px"><select id="c85-area" onchange="claimLocalLabelSync()">${areaOptions("London")}</select><p class="small muted">${T("London is one market. Your home city stays London, and your area is saved on your record.", "Londres es un solo mercado. Tu ciudad queda como Londres y tu zona se guarda en tu registro.")}</p></div>
         <div id="c85-custom-wrap" style="display:none">
@@ -14408,7 +14669,7 @@ function renderClaimFacts() {
         <p class="fg-kicker">${T("Your audience here", "Tu audiencia aquí")}</p>
         <label class="c85-localq" id="c85-local-q"></label>
         <div class="c85-localrow"><input type="number" id="c85-localpct" min="0" max="100" inputmode="numeric" placeholder="${T("For example 60", "Por ejemplo 60")}" value="${d.localPct === null || d.localPct === undefined ? "" : esc(String(d.localPct))}" oninput="claimLocalSync()"><span class="c85-pct">%</span></div>
-        <p class="small muted" style="margin:6px 0 0">${T("This is the share of your followers who live in your city.", "Es la parte de tus seguidores que vive en tu ciudad.")}</p>
+        <p class="small muted" style="margin:6px 0 0">${T("This is the share of your followers who live in your market.", "Es la parte de tus seguidores que vive en tu mercado.")}</p>
         <p class="small muted" style="margin:6px 0 0">${T("A rough number is fine. It's labeled self-reported everywhere.", "Un número aproximado está bien. Se marca como autodeclarado en todas partes.")}</p>
         <p class="small" id="c85-local-warn" style="display:none;color:#B3261E;margin:8px 0 0">${T("Add your best guess — you can change it later in your profile.", "Agrega tu mejor estimado: puedes cambiarlo luego en tu perfil.")}</p>
       </div>
@@ -14647,7 +14908,7 @@ function claimFactsGo() {
   if (!d.localTouched || d.localPct === null || d.localPct === undefined) {
     const lw = document.getElementById("c85-local-warn");
     if (lw) lw.style.display = "";
-    warn(T("Add about how much of your audience lives in your city — it's the share of your followers who live there. A rough number is fine.", "Agrega como qué parte de tu audiencia vive en tu ciudad: es la parte de tus seguidores que vive ahí. Un número aproximado está bien."));
+    warn(T("Add about how much of your audience lives in your market — it's the share of your followers who live there. A rough number is fine.", "Agrega como qué parte de tu audiencia vive en tu mercado: es la parte de tus seguidores que vive ahí. Un número aproximado está bien."));
     if (localInput) localInput.focus();
     return false;
   }
@@ -14657,69 +14918,42 @@ function claimFactsGo() {
   return false;
 }
 
-// ---------- Screen 3: another market? (Build -160, Option B) ----------
-// Optional, always. A real audience in a second Magpie market
-// is worth declaring — but declaring lists nobody by itself.
-// The market saves OFF; its switch sits on this screen under
-// the same travel copy the Profile rows carry, and only a
-// creator who flips it on is listed there. Skipping costs one
-// tap and changes nothing.
-function renderClaimMarkets() {
+// ---------- Screen 3: remote offers (Build -488) ----------
+// Jeff, 2026-12-23: the secondary-cities questions (the old
+// Build -160 second-market declaration) come OUT of signup.
+// In their place, ONE selection after the main city + metro %:
+// open to national and international offers — posts only, no
+// travel, nothing in person, declinable. Default off. The flag
+// saves on the creator record as openToRemoteOffers (in the
+// register payload itself, so it lands on the first write) and
+// the same switch lives in My Profile. Connected-account
+// audience cities still list a creator in other markets on
+// their own; this switch is only about remote brand offers,
+// and the business-side By audience country/anywhere scopes
+// (Build -488) read it.
+function renderClaimRemote() {
   const d = claimDraftInit();
-  const ex = d.extra || { market: "", pct: "", active: false };
   app.innerHTML = `
   <section class="c85-wrap">
     <div class="c85-card">
       ${claimDots(3)}
-      <h2 class="c85-h2">${T("Also have a real audience", "¿También tienes audiencia real")} <span class="c85-accent2">${T("somewhere else?", "en otro lugar?")}</span></h2>
-      <p class="muted" style="margin:0 0 14px">${T("Optional — most people skip this. If a real share of your followers lives in another Magpie market, name it here. Naming it does not list you there: the switch below stays off until you turn it on, here or later in your Profile.", "Opcional: casi todos saltan esto. Si una parte real de tus seguidores vive en otro mercado de Magpie, nómbralo aquí. Nombrarlo no te incluye allí: el interruptor de abajo queda apagado hasta que lo actives, aquí o luego en tu Perfil.")}</p>
-      <div class="field"><label>${T("The other market", "El otro mercado")}</label><input id="c85-xsearch" placeholder="${T("Search markets, for example: Dubai", "Busca mercados, por ejemplo: Dubái")}" oninput="filterClaimExtraOptions()" style="margin-bottom:6px"><select id="c85-xmarket" onchange="claimExtraSync()">${audienceMarketOptions(ex.market || "", d.market)}</select></div>
-      <div class="field"><label>${T("About what % of your followers live there?", "¿Como qué % de tus seguidores vive allí?")}</label><input type="number" id="c85-xpct" min="0" max="100" inputmode="numeric" placeholder="%" value="${ex.pct === "" || ex.pct === undefined || ex.pct === null ? "" : esc(String(ex.pct))}"></div>
-      <label class="tgl-row" style="margin:2px 0 6px"><input type="checkbox" class="sw" id="c85-xactive" ${ex.active ? "checked" : ""}><span><strong>${T("List me in this market", "Aparecer en este mercado")}</strong></span></label>
-      <p class="small muted" id="c85-xtravel" style="margin:0 0 14px">${amTravelCopy(ex.market || "")}</p>
-      <button class="btn" type="button" style="width:100%" onclick="return claimMarketsGo()">${T("Continue", "Continuar")}</button>
-      <p class="small" style="margin:12px 0 0;text-align:center"><a href="#" onclick="return claimMarketsSkip()">${T("Skip — just my home market", "Saltar: solo mi mercado principal")}</a></p>
-      <p class="small" style="margin:8px 0 0;text-align:center"><a href="#" onclick="return claimBack(2)">${T("Back", "Atrás")}</a></p>
+      <h2 class="c85-h2">${T("Beyond", "Más allá de")} <span class="c85-accent2">${T("your city.", "tu ciudad.")}</span></h2>
+      <div class="c85-fact">
+        <label class="tgl-row" style="margin:2px 0 6px"><input type="checkbox" class="sw" id="c85-remote" ${d.remoteOffers ? "checked" : ""}><span><strong>${T("Open to national and international offers", "Abierto a ofertas nacionales e internacionales")}</strong></span></label>
+        <p class="small muted" style="margin:0">${T("Brands outside your area can book you for posts. No travel, nothing in person. You can decline any offer.", "Las marcas fuera de tu zona pueden reservarte para publicaciones. Sin viajes, nada en persona. Puedes rechazar cualquier oferta.")}</p>
+      </div>
+      <button class="btn" type="button" style="width:100%" onclick="return claimRemoteGo()">${T("Continue", "Continuar")}</button>
+      <p class="small" style="margin:12px 0 0;text-align:center"><a href="#" onclick="return claimBack(2)">${T("Back", "Atrás")}</a></p>
     </div>
   </section>`;
 }
-function filterClaimExtraOptions() {
-  const input = document.getElementById("c85-xsearch");
-  const sel = document.getElementById("c85-xmarket");
-  if (!input || !sel) return;
-  const q = input.value.trim().toLowerCase();
-  for (const opt of sel.querySelectorAll("option")) {
-    if (!opt.value) continue;
-    opt.hidden = !!q && !opt.textContent.toLowerCase().includes(q) && !opt.value.toLowerCase().includes(q);
-  }
-  for (const grp of sel.querySelectorAll("optgroup")) {
-    grp.hidden = ![...grp.querySelectorAll("option")].some((o) => !o.hidden);
-  }
-}
-function claimExtraSync() {
-  const sel = document.getElementById("c85-xmarket");
-  const note = document.getElementById("c85-xtravel");
-  if (note) note.textContent = amTravelCopy(sel ? sel.value : "");
-}
-function claimExtraHarvest() {
+function claimRemoteHarvest() {
   const d = claimDraftInit();
-  const sel = document.getElementById("c85-xmarket");
-  const pctEl = document.getElementById("c85-xpct");
-  const sw = document.getElementById("c85-xactive");
-  if (!sel) return;
-  const pct = pctEl && pctEl.value !== "" ? Math.max(0, Math.min(100, parseInt(pctEl.value, 10) || 0)) : "";
-  d.extra = { market: sel.value || "", pct, active: !!(sw && sw.checked) };
+  const sw = document.getElementById("c85-remote");
+  if (sw) d.remoteOffers = !!sw.checked;
 }
-function claimMarketsGo() {
-  claimExtraHarvest();
-  state.claimStep = 4;
-  render();
-  window.scrollTo(0, 0);
-  return false;
-}
-function claimMarketsSkip() {
-  const d = claimDraftInit();
-  d.extra = { market: "", pct: "", active: false };
+function claimRemoteGo() {
+  claimRemoteHarvest();
   state.claimStep = 4;
   render();
   window.scrollTo(0, 0);
@@ -14737,9 +14971,9 @@ function claimBack(step) {
     const localInput = document.getElementById("c85-localpct");
     if (localInput && localInput.value !== "") { d.localPct = Math.max(0, Math.min(100, parseInt(localInput.value, 10) || 0)); d.localTouched = true; }
   }
-  // Build -160: stepping back from the markets screen keeps
-  // the declaration and its switch exactly as left.
-  if ((state.claimStep || 1) === 3) claimExtraHarvest();
+  // Build -488: stepping back from the remote-offers screen
+  // keeps the switch exactly as left.
+  if ((state.claimStep || 1) === 3) claimRemoteHarvest();
   state.claimStep = step;
   render();
   window.scrollTo(0, 0);
@@ -14825,6 +15059,10 @@ async function doQuickClaim(e) {
       audienceStack: Object.keys(d.stack || {}).length ? d.stack : undefined,
       followerCount: (d.stack && d.stack[d.platform || "instagram"]) || undefined,
       localAudiencePct: d.localTouched && d.localPct !== null && d.localPct !== undefined ? d.localPct : undefined,
+      // Build -488: the Screen 3 remote-offers switch rides the
+      // register call too, so the flag is on the record from
+      // the first write (default off).
+      openToRemoteOffers: d.remoteOffers === true,
       categories: d.cats && d.cats.length ? d.cats.slice() : undefined,
       categoryOther: (document.getElementById("c85-cat-other") || {}).value || undefined,
       agreedTerms: true, agreedPostCompliance: true, agreedFtcDisclosure: true,
@@ -14841,37 +15079,6 @@ async function doQuickClaim(e) {
     });
     clearStoredGoogleLink();
     state.user = data.user;
-    // Build -215: the facts already landed on the register
-    // call above. This PATCH is a harmless sync through the
-    // same profile write the Finish Engine uses (it also
-    // carries the display name and the second-market
-    // declaration, which register does not take). Its failure
-    // can no longer strand the record: the register write is
-    // the record.
-    const patch = {};
-    if (d.displayName) patch.name = d.displayName;
-    if (!isUnlisted && d.city) patch.city = d.city;
-    if (d.area) patch.area = d.area;
-    if (d.cats.length) patch.categories = d.cats.slice();
-    if (d.localTouched && d.localPct !== null && d.localPct !== undefined) patch.localAudiencePct = d.localPct;
-    if (Object.keys(d.stack).length) patch.audienceStack = d.stack;
-    // Build -160: the Screen 3 declaration rides the same
-    // write, with its switch exactly as the creator left it
-    // (off unless they flipped it on under the travel copy).
-    // The server's audience_markets_updated event records the
-    // travel acknowledgement when it arrives switched on.
-    if (d.extra && d.extra.market && Number(d.extra.pct) > 0) patch.audienceMarkets = [{ market: d.extra.market, pct: Math.max(0, Math.min(100, Number(d.extra.pct))), active: d.extra.active === true }];
-    try {
-      const saved = await api("PATCH", "/me/profile", patch);
-      if (saved && saved.user) state.user = saved.user;
-    } catch (err2) { /* the checklist carries anything missing */ }
-    // Build -156: the facts are in — lock her founding rank and
-    // log the hook conversion (server-side, exactly once), then
-    // carry the live Neighbor view onto the done screen.
-    try {
-      const nb = await api("POST", "/neighbor/claim-complete", { variant: (state.claimHook && state.claimHook.variant) || "generic" });
-      if (nb && nb.neighbor) state.neighbor = nb.neighbor;
-    } catch (err3) { /* the done screen still renders; the lock retries on her next claim-complete */ }
     // Build -215: the Done screen trusts the server's record
     // over the client draft when the register returned one —
     // the draft is what she typed, the record is what saved.
@@ -14886,6 +15093,17 @@ async function doQuickClaim(e) {
     state.claimStep = 5;
     render();
     window.scrollTo(0, 0);
+    // Build -488 (Jeff, 2026-12-23): the done screen renders
+    // HERE, the moment the register call returns. It used to
+    // wait on two more sequential calls first — the profile
+    // PATCH sync and the neighbor claim-complete — each a full
+    // server round trip whose cost grows with the market's
+    // roster size (claim-complete recomputes the market's
+    // checked set). Jeff's phone sat on "Working..." through
+    // all three. Both calls are syncs, not gates: they now run
+    // in the background (claimPostRegisterSync488), and the
+    // neighbor panel fills in when its call lands.
+    claimPostRegisterSync488(d, isUnlisted);
   } catch (err) {
     submitBusy(form, false);
     errBox(err.message);
@@ -14900,6 +15118,37 @@ async function doQuickClaim(e) {
     }
   }
   return false;
+}
+
+// Build -488: the two post-register syncs, run AFTER the done
+// screen renders so neither can hold the submit hostage. The
+// PATCH is the Build -215 harmless sync (display name and the
+// same facts register already wrote; the Finish Engine's
+// checklist carries anything it misses). Claim-complete locks
+// the founding rank and logs the hook conversion server-side,
+// exactly once; when it lands while she is still on the done
+// screen, the Neighbor panel re-renders with it. Both were
+// already failure-tolerated inline; moving them behind the
+// render changes only WHEN they run, never what they do.
+async function claimPostRegisterSync488(d, isUnlisted) {
+  const patch = {};
+  if (d.displayName) patch.name = d.displayName;
+  if (!isUnlisted && d.city) patch.city = d.city;
+  if (d.area) patch.area = d.area;
+  if (d.cats.length) patch.categories = d.cats.slice();
+  if (d.localTouched && d.localPct !== null && d.localPct !== undefined) patch.localAudiencePct = d.localPct;
+  if (Object.keys(d.stack).length) patch.audienceStack = d.stack;
+  try {
+    const saved = await api("PATCH", "/me/profile", patch);
+    if (saved && saved.user) state.user = saved.user;
+  } catch (err2) { /* the checklist carries anything missing */ }
+  try {
+    const nb = await api("POST", "/neighbor/claim-complete", { variant: (state.claimHook && state.claimHook.variant) || "generic" });
+    if (nb && nb.neighbor) {
+      state.neighbor = nb.neighbor;
+      if (state.view === "join-creator" && state.claimStep === 5) render();
+    }
+  } catch (err3) { /* the done screen already rendered; the lock retries on her next claim-complete */ }
 }
 
 // ---------- Done: you're in ----------
@@ -21832,6 +22081,10 @@ function creatorProfileHtml(u) {
           <p class="s475-help" id="s475-am-total"></p>
           </div>
         </details>
+        <div class="s475-field" style="margin-top:16px">
+          <label class="tgl-row"><input type="checkbox" class="sw" id="p-remote-offers" ${c.openToRemoteOffers ? "checked" : ""}><span><strong>${T("Open to national and international offers", "Abierto a ofertas nacionales e internacionales")}</strong></span></label>
+          <p class="s475-help" style="margin:4px 0 0">${T("Brands outside your area can book you for posts. No travel, nothing in person. You can decline any offer.", "Las marcas fuera de tu zona pueden reservarte para publicaciones. Sin viajes, nada en persona. Puedes rechazar cualquier oferta.")}</p>
+        </div>
         <div class="s475-cols2" style="margin-top:14px">
           <div class="s475-field"><label class="s475-flabel" for="p-avgviews">Typical post views</label><input type="number" id="p-avgviews" min="0" value="${c.avgViews || 0}"></div>
           <div class="s475-field"><label class="s475-flabel" for="p-topcities">Top audience cities</label><input type="text" id="p-topcities" value="${esc((c.topAudienceCities || []).join(", "))}" placeholder="Up to 5, comma separated"></div>
@@ -22291,6 +22544,9 @@ async function doUpdateCreator(e) {
         }).filter(Boolean),
       } : {}),
       ...(document.getElementById("p-am-homeonly") ? { audienceHomeOnly: !!document.getElementById("p-am-homeonly").checked } : {}),
+      // Build -488: the remote-offers switch (same setting as
+      // signup Screen 3).
+      ...(document.getElementById("p-remote-offers") ? { openToRemoteOffers: !!document.getElementById("p-remote-offers").checked } : {}),
       topAudienceCities: document.getElementById("p-topcities").value.split(",").map((x) => x.trim()).filter(Boolean),
       identityFlags: Array.from(document.querySelectorAll(".s475-idtile:checked")).map((x) => x.value),
       categories: cats,
@@ -33816,13 +34072,34 @@ async function loadDiscover() {
 // pronouns anywhere in this flow: copy says "the creator" or
 // uses the creator's name (Jeff, 2026-12-20).
 function findMode464() { return state.findMode464 === "audience" ? "audience" : "inperson"; }
+// Build -488 (Jeff, 2026-12-23): By audience gains ONE scope
+// selector — this market (the original pool), a whole country,
+// or anywhere. Country and anywhere return only creators who
+// turned on "Open to national and international offers"
+// (openToRemoteOffers, signup Screen 3 / My Profile); the
+// server enforces the flag, the selector only names the scope.
+// In person mode never shows it and is unchanged.
+function findScope488() { return typeof state.findScope488 === "string" && state.findScope488 ? state.findScope488 : "market"; }
+function setFindScope488(v) {
+  state.findScope488 = v || "market";
+  runDiscover();
+  return false;
+}
+function findScope488Html() {
+  const cur = findScope488();
+  const countries = [...new Set(((state.boot && state.boot.markets) || []).map((m) => m.country || "United States"))].sort();
+  const opts = [`<option value="market"${cur === "market" ? " selected" : ""}>This market</option>`]
+    .concat(countries.map((c) => `<option value="country:${esc(c)}"${cur === "country:" + c ? " selected" : ""}>${esc(c)} (whole country)</option>`))
+    .concat([`<option value="anywhere"${cur === "anywhere" ? " selected" : ""}>Anywhere</option>`]);
+  return `<div class="fm464-scope"><label for="f-scope488">Scope</label><select id="f-scope488" class="ctl189" onchange="return setFindScope488(this.value)">${opts.join("")}</select></div>`;
+}
 function findModeSwitch464Html() {
   const mode = findMode464();
   const seg = (v, t, s) => `<button type="button" class="fm464-seg${mode === v ? " on" : ""}" onclick="return setFindMode464('${v}')"><span class="fm464-t">${t}</span><span class="fm464-s">${s}</span></button>`;
   return `<div class="fm464-switch" role="group" aria-label="How do you want to book?">${seg("inperson", "In person", "Lives in your city · can come to you")}${seg("audience", "By audience", "Followers in your city · can live anywhere")}</div>
   <p class="fm464-explain">${mode === "inperson"
     ? `<strong>In person</strong> is on. These creators live in your city and book <strong>visits</strong> — they come to your business. Switch to <strong>By audience</strong> to book <strong>posts only</strong> from creators whose followers are here.`
-    : `<strong>By audience</strong> is on. These creators have followers in your city but live somewhere else. They post about your business online — every booking here is <strong>posts only</strong>, no visit.`}</p>`;
+    : `<strong>By audience</strong> is on. These creators have followers in your city but live somewhere else. They post about your business online — every booking here is <strong>posts only</strong>, no visit.`}</p>${mode === "audience" ? findScope488Html() : ""}`;
 }
 function paintFindMode464() { const h = document.getElementById("find-mode464"); if (h) h.innerHTML = findModeSwitch464Html(); }
 function setFindMode464(mode) {
@@ -33841,10 +34118,22 @@ async function runDiscoverAudience464(el) {
   if (!el) return;
   const marketSel = document.getElementById("f-market");
   const market = (marketSel && marketSel.value) || (state.user && state.user.market) || "";
+  // Build -488: the scope selector picks the query. Market
+  // scope is the original -464 pool; country/anywhere hit the
+  // same endpoint with the scope params and come back filtered
+  // to remote-offers creators only.
+  const scope488 = findScope488();
+  const remote488 = scope488 === "anywhere" || scope488.indexOf("country:") === 0;
+  const url488 = scope488 === "anywhere"
+    ? "/discover/audience?scope=anywhere"
+    : remote488
+      ? "/discover/audience?scope=country&country=" + encodeURIComponent(scope488.slice("country:".length))
+      : "/discover/audience?market=" + encodeURIComponent(market);
   el.innerHTML = skelHtml("Loading creators...", 2);
   try {
-    const data = await api("GET", "/discover/audience?market=" + encodeURIComponent(market));
+    const data = await api("GET", url488);
     state.audienceMarket464 = data.market || market;
+    state.audienceRemote488 = !!remote488;
     let pool = data.creators || [];
     const cats = state.discoverCats || [];
     if (cats.length) pool = pool.filter((c) => ((c.profile || {}).categories || []).some((x) => cats.includes(x)));
@@ -33856,7 +34145,9 @@ async function runDiscoverAudience464(el) {
     const mh = document.getElementById("match-hint"); if (mh) mh.textContent = "";
     const tg = document.getElementById("discover-toggle"); if (tg) tg.innerHTML = "";
     if (!pool.length) {
-      el.innerHTML = `<div class="empty-state"><span class="es-badge"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg></span><h3>No creators with followers here yet</h3><p>Nobody outside ${esc(state.audienceMarket464 || "your city")} has listed it in their audience cities yet. As creators add their cities, they show up here automatically.</p></div>`;
+      el.innerHTML = state.audienceRemote488
+        ? `<div class="empty-state"><span class="es-badge"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg></span><h3>No remote creators yet</h3><p>Creators who turn on "Open to national and international offers" show up here. None are on for ${esc(state.audienceMarket464 || "this scope")} yet.</p></div>`
+        : `<div class="empty-state"><span class="es-badge"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg></span><h3>No creators with followers here yet</h3><p>Nobody outside ${esc(state.audienceMarket464 || "your city")} has listed it in their audience cities yet. As creators add their cities, they show up here automatically.</p></div>`;
       return;
     }
     el.innerHTML = `<div class="creator-grid vx-stagger">${pool.map((c) => audienceCard464Html(c)).join("")}</div>`;
@@ -33883,7 +34174,7 @@ function audienceCard464Html(c) {
     <div class="u226-body fc372-body">
       ${inCity !== null ? `<div class="fc372-loc"><span class="fc372-locn">${fmtFull(inCity)}</span></div><div class="fc372-loclab">followers in ${esc(city)}</div>` : ""}
       ${share !== null ? `<div class="aud464-share">${share}% of the creator's audience is in ${esc(city)}</div>` : ""}
-      <div class="aud464-src">${esc(audienceSourceLine464(c.audienceSource))}</div>
+      ${c.remoteOffers ? `<div class="aud464-src">Open to national and international offers</div>` : `<div class="aud464-src">${esc(audienceSourceLine464(c.audienceSource))}</div>`}
       ${total > 0 ? `<div class="fc372-tot"><b>${fmtFull(total)}</b> total followers</div>` : ""}
       <div class="aud464-based"><span>Based in ${esc(c.homeMarket || c.market || "")}</span><span class="kb464 kb464-posts">POSTS ONLY</span></div>
       <div class="aud464-foot">${p.paidRate ? `<span class="aud464-rate">${sym}${fmtPrice(p.paidRate)} / post</span>` : `<span></span>`}<span class="aud464-nov">Posts only · no visit</span></div>

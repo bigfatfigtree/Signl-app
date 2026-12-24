@@ -3462,6 +3462,32 @@ body.profile-view main { margin-left: auto; margin-right: auto; }
 .c85-stackrow label { font-size: 15px; color: var(--ink2); font-weight: 600; }
 .c85-stackrow input { width: 132px; text-align: right; }
 .c85-counted { font-size: 17px; font-weight: 800; color: var(--ink); margin: 14px 0 0; }
+/* Build -488: the type-to-find market results under the claim
+   facts market field — a short tapped list, never a dropdown. */
+.c85-mresults { margin-top: 6px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); }
+.c85-mresult { display: block; width: 100%; text-align: left; padding: 12px 14px; background: none; border: none; border-bottom: 1px solid var(--line2); font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; }
+.c85-mresult:last-child { border-bottom: none; }
+.c85-mresult:active { background: var(--mint-pale); }
+/* Build -488 browse mode: with nothing typed, the results box
+   carries the Popular section plus collapsible country groups
+   (region subheads inside). overflow relaxes so the country
+   headers can stick while the page scrolls the group; the
+   first/last children take the box's corner radius instead. */
+.c85-mresults-browse { overflow: visible; }
+.c85-mresults-browse > :first-child { border-radius: 13px 13px 0 0; }
+.c85-mresults-browse > :last-child { border-radius: 0 0 13px 13px; }
+.c85-mbrowse-label { padding: 10px 14px 8px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--ink3); background: var(--bg2); border-bottom: 1px solid var(--line2); }
+/* Build -488 detection: the "Use my location" row at the top
+   of the browse list. Same row shape as a market result; the
+   disabled states (finding…, unavailable) sit quiet. */
+.c85-mgeo { display: block; width: 100%; text-align: left; padding: 12px 14px; background: none; border: none; border-bottom: 1px solid var(--line2); font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; }
+.c85-mgeo:active { background: var(--mint-pale); }
+.c85-mgeo[disabled] { cursor: default; }
+.c85-mgeo[disabled]:active { background: none; }
+.c85-mgroup-head { position: sticky; top: 65px; z-index: 2; display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; text-align: left; padding: 13px 14px; background: var(--card); border: none; border-bottom: 1px solid var(--line); font: inherit; font-size: 15px; font-weight: 800; color: var(--ink); cursor: pointer; }
+.c85-mgroup-side { display: inline-flex; align-items: center; gap: 8px; }
+.c85-mchev { color: var(--ink3); font-size: 13px; }
+.c85-mregion { padding: 10px 14px 6px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink3); }
 .c85-done-badge { width: 62px; height: 62px; border-radius: 50%; background: var(--mint-pale); color: var(--blue); font-size: 30px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 14px; }
 @media (max-width: 560px) {
   .c85-photo-inner { min-height: 272px; padding: 20px 18px 18px; }
