@@ -957,14 +957,32 @@ const MARKETS = [
     // city list as the Michigan suburb, and it stays there
     // untouched — the tie is by design, broken by the
     // country/state hint in resolveTypedCity.
+    // Build -491 (Jeff, ordered 2026-12-24): the market is
+    // RENAMED "West Midlands" — Jeff's call to run the bigger
+    // metro area instead of Birmingham alone. The id stays
+    // "birmingham-uk" (ids never move); the name (claim-link
+    // market string and picker value) becomes "West Midlands"
+    // and the label "West Midlands, United Kingdom". The old
+    // name folds in MARKET_NAME_ALIASES ("Birmingham" ->
+    // "West Midlands"), the Hampton Roads / Port Elizabeth
+    // pattern, so stored records carrying market "Birmingham"
+    // and every claim link already sent keep landing on this
+    // market untouched. "Birmingham" stays FIRST in the city
+    // list — it is still the anchor city and a typed
+    // "Birmingham" with a UK hint files here exactly as
+    // before. Shrewsbury and Telford (Shropshire) join the
+    // city list: two Shrewsbury sign-ups sat "Not listed yet"
+    // because Shrewsbury was in no market's footprint; a
+    // typed "Shrewsbury" now files here. The roster count is
+    // unchanged (150) and the market stays NOT live.
     id: "birmingham-uk",
-    name: "Birmingham",
-    label: "Birmingham, United Kingdom",
+    name: "West Midlands",
+    label: "West Midlands, United Kingdom",
     country: "United Kingdom",
     currency: "GBP",
     currencySymbol: "£",
     paidFloor: 40,
-    cities: ["Birmingham", "Solihull", "Wolverhampton", "Dudley", "Walsall", "West Bromwich", "Sutton Coldfield", "Smethwick", "Oldbury", "Halesowen", "Stourbridge", "Tipton", "Wednesbury", "Bilston", "Willenhall", "Brierley Hill", "Bromsgrove", "Redditch", "Tamworth", "Lichfield", "Cannock", "Kidderminster", "Coventry", "Nuneaton", "Warwick", "Leamington Spa"],
+    cities: ["Birmingham", "Solihull", "Wolverhampton", "Dudley", "Walsall", "West Bromwich", "Sutton Coldfield", "Smethwick", "Oldbury", "Halesowen", "Stourbridge", "Tipton", "Wednesbury", "Bilston", "Willenhall", "Brierley Hill", "Bromsgrove", "Redditch", "Tamworth", "Lichfield", "Cannock", "Kidderminster", "Coventry", "Nuneaton", "Warwick", "Leamington Spa", "Telford", "Shrewsbury"],
   },
   {
     // Build -418 (Jeff, 2026-12-15): Leeds joins the roster
@@ -2776,6 +2794,13 @@ const MARKETS = [
 
 const MARKET_NAME_ALIASES = {
   "Hampton Roads": "Virginia Beach",
+  // Build -491 (Jeff, 2026-12-24): the Birmingham UK market
+  // is renamed "West Midlands" (see the roster entry). The
+  // old name folds to the new one — the Port Elizabeth ->
+  // Gqeberha pattern — so stored records carrying market
+  // "Birmingham" and claim links already sent with
+  // market=Birmingham keep landing on the renamed market.
+  "Birmingham": "West Midlands",
   // Build -346 (Jeff, 2026-12-12): the split-string folds,
   // fixed at the root. The Dec claim-link incident proved
   // the prose strings outreach actually uses ("Dallas-Fort
@@ -5818,7 +5843,10 @@ const MARKET_COORDS = {
   "Manchester": [53.48, -2.24],
   "Edinburgh": [55.95, -3.19],
   "Belfast": [54.6, -5.93],
-  "Birmingham": [52.48, -1.9],
+  // Build -491: keyed by the canonical name, so the point
+  // follows the rename — "West Midlands" keeps Birmingham's
+  // city-centre point (52.48, -1.9), the market's anchor city.
+  "West Midlands": [52.48, -1.9],
   // Build -421 backfill: the eight Build -418 England
   // markets shipped without their points; the Build -364
   // invariant is that every market carries one.

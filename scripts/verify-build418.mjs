@@ -53,7 +53,10 @@ const uk = MARKETS.filter((m) => m.country === "United Kingdom");
 check("13 United Kingdom markets", uk.length === 13, uk.map((m) => m.name).join(","));
 check("no duplicate market ids", new Set(MARKETS.map((m) => m.id)).size === MARKETS.length);
 check("no duplicate market names", new Set(MARKETS.map((m) => m.name)).size === MARKETS.length);
-for (const prior of ["London", "Manchester", "Edinburgh", "Belfast", "Birmingham", "Singapore", "Virginia Beach"]) {
+// Build -491: "Birmingham" was renamed "West Midlands" (the
+// market id "birmingham-uk" is unchanged); the presence pin
+// follows the rename, the way verify-markets pins did in -490.
+for (const prior of ["London", "Manchester", "Edinburgh", "Belfast", "West Midlands", "Singapore", "Virginia Beach"]) {
   check("pre-existing market still present: " + prior, MARKETS.some((m) => m.name === prior));
 }
 for (const [id, name, cityCount] of NEW) {
@@ -105,7 +108,9 @@ uniq("Doncaster, Australia", "Melbourne");
 amb("London", ["London", "Columbus"]);
 uniq("Belfast, United Kingdom", "Belfast");
 uniq("Belfast, New Zealand", "Christchurch");
-uniq("Birmingham, United Kingdom", "Birmingham");
+// Build -491: same market (id birmingham-uk), renamed — a typed
+// "Birmingham, United Kingdom" now files under "West Midlands".
+uniq("Birmingham, United Kingdom", "West Midlands");
 uniq("Kennington", "London");
 uniq("Portsmouth", "Virginia Beach");
 

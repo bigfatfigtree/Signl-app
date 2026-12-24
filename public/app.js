@@ -460,6 +460,11 @@ const CLAIM_MARKET_ALIASES_173 = {
   // not direct-match the name or the stable id, so the claim
   // parser needs the alias to land a "Jax" claim string).
   jax: "jacksonville",
+  // Build -491: the Birmingham UK market is renamed "West
+  // Midlands" server-side (MARKET_NAME_ALIASES folds the old
+  // name there too). A claim link already sent with
+  // market=Birmingham must land on the same market id here.
+  birmingham: "birmingham-uk",
 };
 function claimMarketKey173(raw) {
   return String(raw || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
@@ -48834,7 +48839,7 @@ async function apRemoveSpend(pilotId, spendId) {
 // -72): state.boot.markets is the app's own market list; this
 // static copy (names exactly as lib/markets.js) only matters if
 // the form is opened before the bootstrap lands.
-const SR_FALLBACK_MARKET_NAMES = ["Virginia Beach", "Richmond", "Washington DC", "Raleigh", "Charlotte", "Myrtle Beach", "Baltimore", "Atlanta", "Nashville", "Austin", "Dallas-Fort Worth", "Chicago", "Los Angeles", "San Diego", "San Francisco", "Seattle", "Tampa", "Phoenix", "Denver", "Minneapolis", "Philadelphia", "Pittsburgh", "Cincinnati", "Columbus", "New Orleans", "Orlando", "Miami", "Houston", "San Antonio", "Las Vegas", "Detroit", "San Juan", "London", "Manchester", "Edinburgh", "Belfast", "Birmingham", "Dubai", "Paris", "Côte d'Azur", "Barcelona", "Lisbon", "Budapest", "Seoul", "Tokyo", "Sydney", "Melbourne", "Vancouver", "Calgary", "Edmonton", "Winnipeg", "Toronto", "Montreal"];
+const SR_FALLBACK_MARKET_NAMES = ["Virginia Beach", "Richmond", "Washington DC", "Raleigh", "Charlotte", "Myrtle Beach", "Baltimore", "Atlanta", "Nashville", "Austin", "Dallas-Fort Worth", "Chicago", "Los Angeles", "San Diego", "San Francisco", "Seattle", "Tampa", "Phoenix", "Denver", "Minneapolis", "Philadelphia", "Pittsburgh", "Cincinnati", "Columbus", "New Orleans", "Orlando", "Miami", "Houston", "San Antonio", "Las Vegas", "Detroit", "San Juan", "London", "Manchester", "Edinburgh", "Belfast", "West Midlands", "Dubai", "Paris", "Côte d'Azur", "Barcelona", "Lisbon", "Budapest", "Seoul", "Tokyo", "Sydney", "Melbourne", "Vancouver", "Calgary", "Edmonton", "Winnipeg", "Toronto", "Montreal"];
 
 function srMarketOptionsHtml(names, selectedName) {
   return (names || []).map((name) => `<option value="${esc(name)}" ${name === selectedName ? "selected" : ""}>${esc(name)}</option>`).join("");
