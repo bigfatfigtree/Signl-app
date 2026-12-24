@@ -366,6 +366,32 @@ const MARKETS = [
     cities: ["Fayetteville", "Fort Bragg", "Fort Liberty", "Spring Lake", "Hope Mills", "Raeford", "Eastover", "Stedman", "Wade", "Godwin", "Linden", "Falcon", "Parkton"],
   },
   {
+    // Build -490 (Jeff, ordered 2026-12-24): Wilmington, North
+    // Carolina joins the roster as a LISTED market, placed
+    // immediately after Fayetteville with the North Carolina
+    // markets, in the same US shape: no currency/
+    // currencySymbol/paidFloor fields (the standard USD book
+    // and $50 floor apply). (A Wilmington market existed in the
+    // founding roster and was removed in the 2026-10-23 reset;
+    // this restores it for North Carolina.) The city list is
+    // the genuine metro: New Hanover, Brunswick and Pender
+    // county places people type. "Wilmington" itself stays in
+    // Philadelphia's list (Wilmington, Delaware): a bare
+    // "Wilmington" now resolves ambiguous between the two and
+    // the state hint breaks the tie at intake (DE files
+    // Philadelphia, NC files Wilmington) instead of silently
+    // auto-filing every Wilmington to Philadelphia. "Hampstead"
+    // (also in London's list), "Southport" (also in
+    // Liverpool's) and "Myrtle Grove" (also in Pensacola's)
+    // are deliberate shared names under the same rule.
+    // Wilmington starts NOT live like every unlaunched market.
+    id: "wilmington",
+    name: "Wilmington",
+    label: "Wilmington, North Carolina",
+    country: "United States",
+    cities: ["Wilmington", "Carolina Beach", "Wrightsville Beach", "Kure Beach", "Hampstead", "Leland", "Southport", "Oak Island", "Burgaw", "Castle Hayne", "Murraysville", "Myrtle Grove", "Ogden", "Porters Neck", "Belville", "Navassa", "Winnabow", "Rocky Point", "Surf City", "Topsail Beach", "North Topsail Beach", "Holly Ridge", "Shallotte", "Bolivia", "Wallace"],
+  },
+  {
     id: "baltimore",
     name: "Baltimore",
     label: "Baltimore, Maryland",
@@ -538,6 +564,26 @@ const MARKETS = [
     cities: ["San Francisco", "Oakland", "Berkeley", "Daly City", "San Mateo", "Fremont", "Hayward", "Richmond", "San Rafael", "Walnut Creek", "Concord"],
   },
   {
+    // Build -490 (Jeff, ordered 2026-12-24): Sacramento joins
+    // the roster as a LISTED market, placed immediately after
+    // San Francisco with the California markets, in the same US
+    // shape: no currency/currencySymbol/paidFloor fields (the
+    // standard USD book and $50 floor apply). The city list is
+    // the genuine metro: Sacramento, Placer, El Dorado and Yolo
+    // county places people type. "Roseville", "Lincoln" and
+    // "Auburn" are deliberate shared names (Roseville also sits
+    // in Minneapolis's and Detroit's lists, Lincoln in
+    // Christchurch's, Auburn in Seattle's and Sydney's): each
+    // resolves ambiguous rather than mis-filing, with the
+    // state/country hint breaking the tie at intake.
+    // Sacramento starts NOT live like every unlaunched market.
+    id: "sacramento",
+    name: "Sacramento",
+    label: "Sacramento, California",
+    country: "United States",
+    cities: ["Sacramento", "West Sacramento", "Elk Grove", "Roseville", "Rocklin", "Lincoln", "Folsom", "Rancho Cordova", "Citrus Heights", "Davis", "Woodland", "Carmichael", "Fair Oaks", "Orangevale", "Antelope", "Rio Linda", "El Dorado Hills", "Cameron Park", "Placerville", "Galt", "Dixon", "Winters", "Auburn"],
+  },
+  {
     id: "seattle",
     name: "Seattle",
     label: "Seattle, Washington",
@@ -592,6 +638,21 @@ const MARKETS = [
     label: "Phoenix, Arizona",
     country: "United States",
     cities: ["Phoenix", "Scottsdale", "Mesa", "Chandler", "Gilbert", "Glendale", "Tempe", "Peoria", "Surprise", "Goodyear", "Avondale", "Buckeye", "Queen Creek", "Apache Junction", "Fountain Hills", "Paradise Valley", "Cave Creek", "Sun City", "El Mirage", "Tolleson", "Maricopa"],
+  },
+  {
+    // Build -490 (Jeff, ordered 2026-12-24): Tucson joins the
+    // roster as a LISTED market, placed immediately after
+    // Phoenix with the Arizona markets, in the same US shape:
+    // no currency/currencySymbol/paidFloor fields (the standard
+    // USD book and $50 floor apply). The city list is the
+    // genuine Pima County metro people type. No name on the
+    // list sits in another market's list. Tucson starts NOT
+    // live like every unlaunched market.
+    id: "tucson",
+    name: "Tucson",
+    label: "Tucson, Arizona",
+    country: "United States",
+    cities: ["Tucson", "South Tucson", "Oro Valley", "Marana", "Sahuarita", "Green Valley", "Vail", "Catalina Foothills", "Casas Adobes", "Tanque Verde", "Flowing Wells", "Drexel Heights", "Picture Rocks", "Three Points", "Corona de Tucson"],
   },
   {
     id: "denver",
@@ -5366,6 +5427,7 @@ const MARKET_STATES = {
   raleigh: ["NC"],
   charlotte: ["NC", "SC"],
   fayetteville: ["NC"],
+  wilmington: ["NC"],
   baltimore: ["MD"],
   atlanta: ["GA"],
   nashville: ["TN"],
@@ -5379,6 +5441,7 @@ const MARKET_STATES = {
   charlottesville: ["VA"],
   "san-diego": ["CA"],
   "san-francisco": ["CA"],
+  sacramento: ["CA"],
   seattle: ["WA"],
   tampa: ["FL"],
   // Build -430: Sarasota carries ["FL"] so the FL state
@@ -5386,6 +5449,7 @@ const MARKET_STATES = {
   // Sarasota; Denver's ["CO"] steers it the other way.
   sarasota: ["FL"],
   phoenix: ["AZ"],
+  tucson: ["AZ"],
   denver: ["CO"],
   // Build -421: Salt Lake City carries ["UT"] so the UT
   // state hint steers its metro towns (and the typed
@@ -5710,6 +5774,7 @@ const MARKET_COORDS = {
   "Raleigh": [35.78, -78.64],
   "Charlotte": [35.23, -80.84],
   "Fayetteville": [35.05, -78.88],
+  "Wilmington": [34.21, -77.87],
   "Baltimore": [39.29, -76.61],
   "Atlanta": [33.75, -84.39],
   "Nashville": [36.16, -86.78],
@@ -5723,12 +5788,14 @@ const MARKET_COORDS = {
   "Charlottesville": [38.03, -78.49],
   "San Diego": [32.72, -117.16],
   "San Francisco": [37.77, -122.42],
+  "Sacramento": [38.58, -121.49],
   "Seattle": [47.61, -122.33],
   "Tampa": [27.95, -82.46],
   // Build -430: Sarasota's point (the Build -364
   // invariant: every market carries one).
   "Sarasota": [27.3364, -82.5307],
   "Phoenix": [33.45, -112.07],
+  "Tucson": [32.22, -110.97],
   "Denver": [39.74, -104.99],
   "Salt Lake City": [40.76, -111.89],
   "Minneapolis": [44.98, -93.27],

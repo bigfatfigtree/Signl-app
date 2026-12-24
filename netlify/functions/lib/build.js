@@ -23,4 +23,4 @@
 // this heal is the mechanism meant to close it.) The two
 // stamps move in lockstep from here; a build that bumps one
 // without the other re-breaks the heal.
-exports.BUILD_ID = "2026.12.23-489";
+exports.BUILD_ID = "2026.12.24-490";
