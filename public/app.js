@@ -40400,7 +40400,7 @@ function renderAdmin() {
   if (tab === "Social") loadAdminSocial138();
   if (tab === "Automations") loadAdminAutomations138();
   if (tab === "Templates") loadAdminTemplates138();
-  if (tab === "Team") loadAdminTeam138();
+  if (tab === "Team") loadAdminTeamRoom494();
   if (tab === "Deleted") loadAdminDeleted219c();
   // Build -152 room.
   if (tab === "Messages") loadAdminMessages152();
@@ -41023,6 +41023,176 @@ async function a138SoMetric() {
   } catch (e) { alert(uiErr(e)); }
   return false;
 }
+
+// ---------- Build -494: the Team room — Magpie's named team ----------
+// Jeff ordered 2026-12-26: the Admin Team tab is where the team
+// lives — a Directory (face, name, seat, what they do) and a
+// Command dashboard modeled on a COO-engine board (header stats,
+// the agent grid, the approval queue, the activity log). The
+// pre--494 Team room (people & permissions, loadAdminTeam138)
+// stays as this room's third view, its code untouched.
+// DATA HONESTY (hard rule): every number here is read from the
+// SAME sources Admin Home reads — the precomputed home summary
+// (loadAdminHomeSummary212 + homeSummaryAdapters212 +
+// adminSummaryCounts121, so these counts can never diverge from
+// Home's) and the /admin/events feed. Any slot with no real
+// source is labeled "not wired yet" in plain words. Nothing here
+// invents a number, a status, or an activity entry.
+const TEAM494 = [
+  { slug: "jeff-rimmer", name: "Jeff Rimmer", seat: "Founder & CEO", line: "The founder. Money, pricing, sends, partners, launches and deletions are his calls alone." },
+  { slug: "brenda", name: "Brenda", seat: "Chief of Staff", line: "Filters everything. Only founder decisions reach Jeff. Owns the daily brief." },
+  { slug: "maggie-hart", name: "Maggie Hart", seat: "Supply", line: "Creator growth, outreach and harvests — the road to 1,000 creators." },
+  { slug: "lacey-roberts", name: "Lacey Roberts", seat: "Creator inbox", line: "Replies and relationships on the creator side." },
+  { slug: "jake-morrison", name: "Jake Morrison", seat: "Support", line: "Tech and platform help for creators and businesses, from hello@." },
+  { slug: "marcus-webb", name: "Marcus Webb", seat: "Demand", line: "Business growth, applications, founding businesses, campaigns forming." },
+  { slug: "grant-hollis", name: "Grant Hollis", seat: "Partners", line: "Media partner pipeline, follow-up drafts, and a due-diligence screen before anything sends." },
+  { slug: "devon-park", name: "Devon Park", seat: "Product", line: "Builds, platform health, connects and deploy gates. Superset gate on every push." },
+  { slug: "maya-chen", name: "Maya Chen", seat: "Design and UX", line: "Design system, every screen, the catalog, UX walks and visual QA before anything ships." },
+  { slug: "tessa-grant", name: "Tessa Grant", seat: "Marketing", line: "Social, Learn, SEO and the catalog program. Community and events fold in here." },
+  { slug: "owen-blake", name: "Owen Blake", seat: "Money", line: "Costs, credits, Stripe and the burn watch. Legal and entity paperwork fold in here." },
+  { slug: "iris-kwan", name: "Iris Kwan", seat: "Data", line: "One number everywhere. Counts integrity and conversion by market." },
+  { slug: "felix-moore", name: "Felix Moore", seat: "Ops", line: "The chaser. Every open item, deadline and follow-up across all agents." },
+  { slug: "nina-alvarez", name: "Nina Alvarez", seat: "Creative", line: "Magpie's creative lead. The film team, social video, hero films, product demos and creative direction across the brand." },
+];
+let team494View = "directory";
+let team494Summary = undefined; // undefined = not fetched yet this visit; null = fetch failed
+let team494Events = undefined; // undefined = not fetched; null = fetch failed
+let team494EventsDegraded = false;
+
+async function team494Ctx() {
+  if (team494Summary === undefined) team494Summary = await loadAdminHomeSummary212();
+  const s = team494Summary;
+  if (!s) return null;
+  const ad = homeSummaryAdapters212(s);
+  return { summary: s, adapters: ad, counts: adminSummaryCounts121(ad.apps, ad.marketsData, ad.partnersData), partnersKnown: !!ad.partnersData, asOf: s.asOf || null };
+}
+
+function team494StatusFor(p, ctx) {
+  const nw = { html: `<span class="t494-notwired">Live status not wired yet</span>`, live: false };
+  if (p.slug === "jeff-rimmer") return { html: "Every founder decision lands here.", live: true };
+  if (!ctx || !ctx.counts) return nw;
+  const c = ctx.counts;
+  const pl = (n, one, many) => `${fmtNum(n)} ${n === 1 ? one : many}`;
+  switch (p.slug) {
+    case "maggie-hart": return { html: `${pl(c.waitingCreators, "creator application", "creator applications")} waiting`, live: true };
+    case "marcus-webb": return { html: `${pl(c.waitingBusinesses, "business application", "business applications")} waiting`, live: true };
+    case "grant-hollis": return ctx.partnersKnown ? { html: c.partnersPaused ? `${pl(c.partnersPaused, "partner", "partners")} paused` : "All partners active", live: true } : nw;
+    case "iris-kwan": return ctx.asOf ? { html: `Platform totals as of ${esc(new Date(ctx.asOf).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }))}`, live: true } : nw;
+    default: return nw;
+  }
+}
+
+function team494PersonCard(p, ctx, compact) {
+  const st = team494StatusFor(p, ctx);
+  return `<div class="t494-card"><div class="t494-person">
+      <img class="t494-face${compact ? " sm" : ""}" src="/assets/team/${p.slug}.jpg" alt="${esc(p.name)}" loading="lazy">
+      <div><div class="t494-name">${esc(p.name)}</div><div class="t494-seat">${esc(p.seat)}</div></div>
+    </div>
+    ${compact ? "" : `<p class="t494-line">${esc(p.line)}</p>`}
+    <div class="t494-status"><span class="t494-dot${st.live ? "" : " idle"}"></span><span>${st.html}</span></div></div>`;
+}
+
+function team494DirectoryHtml(ctx) {
+  return `<div class="t494-grid">${TEAM494.map((p) => team494PersonCard(p, ctx, false)).join("")}</div>${ctx ? asOfLine212(ctx.asOf) : ""}`;
+}
+
+async function team494CommandHtml(ctx) {
+  if (team494Events === undefined) {
+    try { const d = await api("GET", "/admin/events?limit=300"); team494Events = (d && d.events) || []; team494EventsDegraded = !!(d && d.degraded); }
+    catch (e) { team494Events = null; }
+  }
+  const stat = (num, lbl, sub, grad) => `<div class="t494-stat"><div class="t494-num${grad ? " grad" : ""}">${num}</div><div class="t494-lbl">${lbl}</div>${sub ? `<div class="t494-sub">${sub}</div>` : ""}</div>`;
+  const notWiredStat = (lbl) => stat("—", lbl, "Not wired yet");
+  let stats = "";
+  if (ctx) {
+    const c = ctx.counts;
+    const now = new Date();
+    const isToday = (ts) => { const dt = new Date(ts || ""); return !isNaN(dt) && dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth() && dt.getDate() === now.getDate(); };
+    const eventsToday = Array.isArray(team494Events) ? team494Events.filter((e) => isToday(e.ts)).length : null;
+    stats = `<div class="t494-stats">
+      ${stat(fmtNum(c.claimsToday), "Claims today", "Creator pages claimed so far today", true)}
+      ${stat(fmtNum(c.waitingCreators), "Creator applications waiting", "Decisions ready for Jeff")}
+      ${stat(fmtNum(c.waitingBusinesses), "Business applications waiting", "Decisions ready for Jeff")}
+      ${stat(fmtNum(c.bizWaiting), "Businesses waiting on activation", "Across all markets")}
+      ${ctx.partnersKnown ? stat(fmtNum(c.partnersPaused), "Partners paused", "Partner rows on the platform") : notWiredStat("Partners paused")}
+      ${eventsToday !== null ? stat(fmtNum(eventsToday), "Platform events today", "From the event log — the newest 300 events") : stat("—", "Platform events today", "The event log could not be loaded just now")}
+      ${notWiredStat("Off-plan flags")}
+      ${stat("—", "Drafts awaiting Jeff", "Not wired yet — agent drafts live outside the app today")}
+    </div>`;
+  } else {
+    stats = `<div class="error-box">The platform numbers could not be loaded just now. The directory still works; try Command again in a moment.</div>`;
+  }
+  // The approval queue: the summary's own pending rows, oldest
+  // waiting first — the same rows Home's counts are computed
+  // from, never a second definition.
+  let queue = "";
+  if (ctx) {
+    const pending = (ctx.adapters.apps.pending || []).slice().sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
+    const row = (u) => {
+      // The summary's queue rows are the server's mini shape
+      // (role, market, createdAt — no names, by design), so the
+      // row is labeled by kind and market; names live in Review.
+      const nm = u.role === "business" ? "Business application" : u.role === "creator" ? "Creator application" : "Application";
+      const mk = u.market || u.homeMarket || u.city || "";
+      return `<div class="t494-qrow"><div class="t494-qmain"><div class="t494-qname">${esc(nm)}</div><div class="t494-qmeta">${mk ? `${esc(mk)} · ` : ""}waiting since ${esc(a138When(u.createdAt))}</div></div><span class="t494-role">${esc(u.role || "")}</span></div>`;
+    };
+    queue = `<div class="t494-panel"><h3>Approval queue</h3><p class="t494-psub">Applications waiting on Jeff, oldest first. Reviewing happens in the Review room.</p>
+      ${pending.length ? pending.slice(0, 8).map(row).join("") : (ctx.counts.waitingCreators > 0 || ctx.counts.waitingBusinesses > 0 ? `<p class="small muted">The live counts above are ahead of the rows in this payload — open Review for the full queue.</p>` : `<p class="small muted">Nothing is waiting on Jeff right now.</p>`)}
+      <button type="button" class="btn small-btn" onclick="return go('dashboard','Applications')">Review now</button></div>`;
+  }
+  let activity = "";
+  if (Array.isArray(team494Events)) {
+    const evRow = (e) => `<div class="t494-evrow"><span class="t494-evwhen">${esc(fmtDate(e.ts))}</span><span class="t494-evtype">${esc(eventTypeLabel206(e.type))}</span><span>${esc(e.actorRole || "")}${e.market ? ` · ${esc(e.market)}` : ""}</span></div>`;
+    activity = `<div class="t494-panel"><h3>Activity</h3><p class="t494-psub">The newest platform events, straight from the event log.${team494EventsDegraded ? " The log reported a degraded read; some events may be missing." : ""}</p>
+      ${team494Events.length ? team494Events.slice(0, 10).map(evRow).join("") : `<p class="small muted">No events loaded.</p>`}
+      <button type="button" class="btn small-btn ghost" onclick="return go('dashboard','Event Log')">Open the Event Log</button></div>`;
+  } else if (team494Events === null) {
+    activity = `<div class="t494-panel"><h3>Activity</h3><p class="small muted">The event log could not be loaded just now. Nothing here was changed.</p></div>`;
+  }
+  const grid = `<div class="t494-grid">${TEAM494.map((p) => team494PersonCard(p, ctx, true)).join("")}</div>`;
+  return `${stats}${queue}<h3 style="margin:2px 0 10px">The team</h3>${grid}${activity}${ctx ? asOfLine212(ctx.asOf) : ""}${ctx && ctx.summary.preparing ? `<p class="small muted" style="margin:2px 2px 0">The full numbers are still preparing and fill in on their own.</p>` : ""}`;
+}
+
+async function loadAdminTeamRoom494() {
+  const el = document.getElementById("tab-body");
+  if (!el) return;
+  team494Summary = undefined; team494Events = undefined; team494EventsDegraded = false;
+  el.innerHTML = `<h3 style="margin-top:0">Team</h3>
+    <p class="muted" style="margin:0 0 6px">The people who run Magpie — Jeff and the named team under Brenda. Everything routes through Brenda; only founder decisions reach Jeff.</p>
+    <div class="t494-seg">
+      <button type="button" data-t494="directory" onclick="return team494Go('directory')">Directory</button>
+      <button type="button" data-t494="command" onclick="return team494Go('command')">Command</button>
+      <button type="button" data-t494="perms" onclick="return team494Go('perms')">People &amp; permissions</button>
+    </div>
+    <div id="team494-body">${skelHtml("Loading the team...", 2)}</div>`;
+  team494PaintSeg();
+  const ctx = await team494Ctx();
+  const body = document.getElementById("team494-body");
+  if (!body) return; // navigated away while loading
+  body.innerHTML = team494View === "command" ? await team494CommandHtml(ctx) : team494DirectoryHtml(ctx);
+}
+
+function team494PaintSeg() {
+  document.querySelectorAll("[data-t494]").forEach((b) => b.classList.toggle("on", b.getAttribute("data-t494") === team494View));
+}
+
+function team494Go(view) {
+  if (view === "perms") { team494OpenPerms(); return false; }
+  team494View = view;
+  loadAdminTeamRoom494();
+  return false;
+}
+
+// People & permissions keeps its pre--494 room whole: the loader
+// takes over the tab body exactly as it always has. A back bar
+// is prepended so the way home is one tap; the left rail's Team
+// item also lands back here.
+async function team494OpenPerms() {
+  await loadAdminTeam138();
+  const el = document.getElementById("tab-body");
+  if (el) el.insertAdjacentHTML("afterbegin", `<div class="t494-seg"><button type="button" onclick="return team494Back494()">&#8592; Back to the team</button></div>`);
+}
+function team494Back494() { team494View = "directory"; loadAdminTeamRoom494(); return false; }
 
 // ---- Team & permissions ----
 async function loadAdminTeam138() {

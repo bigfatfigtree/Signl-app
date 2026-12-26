@@ -1,0 +1,48 @@
+/* Build -494: the Admin Team room — the Magpie AI team directory
+   and command dashboard. Cards + big number / tiny label, Magpie
+   colors and gradient kept, modeled on the -288 Admin Home board.
+   Loaded last, after clean492.css. */
+
+.t494-seg { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 14px; }
+.t494-seg button { border: 1px solid #d7dee6; background: #fff; color: #33475b; border-radius: 999px; padding: 7px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.t494-seg button.on { background: linear-gradient(92deg, #2563eb 0%, #0ea5a4 55%, #16a34a 100%); border-color: transparent; color: #fff; }
+
+.t494-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0 0 14px; }
+@media (min-width: 640px) { .t494-grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1080px) { .t494-grid { grid-template-columns: 1fr 1fr 1fr; } }
+
+.t494-card { background: #fff; border: 1px solid #e6eaee; border-radius: 20px; padding: 14px; box-shadow: 0 2px 10px rgba(16,24,40,.05); position: relative; overflow: hidden; }
+.t494-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(92deg, #2563eb 0%, #0ea5a4 55%, #16a34a 100%); }
+.t494-person { display: flex; gap: 12px; align-items: center; }
+.t494-face { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; object-position: top; flex: none; border: 2px solid #e6eaee; background: #eef1f4; }
+.t494-face.sm { width: 44px; height: 44px; }
+.t494-name { font-size: 16.5px; font-weight: 700; color: #10253c; line-height: 1.2; }
+.t494-seat { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #0ea5a4; margin-top: 2px; }
+.t494-line { font-size: 13.5px; color: #43566b; margin: 10px 0 0; line-height: 1.45; }
+.t494-status { display: flex; gap: 7px; align-items: center; margin-top: 10px; font-size: 12.5px; color: #5b6b7d; }
+.t494-dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; flex: none; }
+.t494-dot.idle { background: #c3ccd5; }
+
+.t494-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 14px; }
+@media (min-width: 1080px) { .t494-stats { grid-template-columns: repeat(4, 1fr); } }
+.t494-stat { background: #fff; border: 1px solid #e6eaee; border-radius: 20px; padding: 14px; box-shadow: 0 2px 10px rgba(16,24,40,.05); position: relative; overflow: hidden; }
+.t494-stat::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(92deg, #2563eb 0%, #0ea5a4 55%, #16a34a 100%); }
+.t494-num { font-size: 34px; font-weight: 800; line-height: 1.05; color: #10253c; }
+.t494-num.grad { background: linear-gradient(92deg, #2563eb 0%, #0ea5a4 55%, #16a34a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.t494-lbl { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5b6b7d; margin-top: 4px; }
+.t494-sub { font-size: 12.5px; color: #5b6b7d; margin-top: 5px; line-height: 1.4; }
+
+.t494-panel { background: #fff; border: 1px solid #e6eaee; border-radius: 20px; padding: 14px; box-shadow: 0 2px 10px rgba(16,24,40,.05); margin: 0 0 14px; }
+.t494-panel h3 { margin: 0 0 4px; font-size: 16.5px; color: #10253c; }
+.t494-panel .t494-psub { font-size: 12.5px; color: #5b6b7d; margin: 0 0 10px; }
+.t494-qrow { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid #eef1f4; }
+.t494-qrow:first-of-type { border-top: 0; }
+.t494-qmain { flex: 1; min-width: 0; }
+.t494-qname { font-weight: 700; color: #10253c; font-size: 14.5px; }
+.t494-qmeta { font-size: 12.5px; color: #5b6b7d; }
+.t494-role { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #2563eb; background: #eef4ff; border-radius: 999px; padding: 3px 9px; }
+.t494-evrow { display: flex; gap: 9px; padding: 7px 0; border-top: 1px solid #eef1f4; font-size: 13px; color: #43566b; align-items: baseline; }
+.t494-evrow:first-of-type { border-top: 0; }
+.t494-evwhen { flex: none; color: #5b6b7d; font-size: 12px; white-space: nowrap; }
+.t494-evtype { flex: none; font-weight: 700; color: #10253c; }
+.t494-notwired { color: #8a97a5; font-style: italic; }
