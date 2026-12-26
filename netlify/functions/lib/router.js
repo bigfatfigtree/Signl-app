@@ -16968,6 +16968,20 @@ function formatCompBlock427(creatorRec, offerLike, platformId) {
   return null;
 }
 
+// Build -495: how a creator's paid rate shows (Jeff ordered
+// 2026-12-26). creator.rateDisplay is "show" (the default and
+// today's behavior: the listed rate prints), "quote" (no number
+// prints anywhere a price appears; surfaces read "Contact for
+// quote" instead) or "flexible" (the rate prints with a
+// Flexible marker). The stored paidRate itself never changes:
+// booking math, the market floor and the price bands keep
+// reading the number exactly as before; only display reads this.
+const RATE_DISPLAY_VALUES_495 = ["show", "quote", "flexible"];
+function rateDisplayOf(c) {
+  const v = c && typeof c === "object" ? c.rateDisplay : null;
+  return RATE_DISPLAY_VALUES_495.includes(v) ? v : "show";
+}
+
 // The creator's rate card as listed offerings (2026-11-01): the
 // lanes a business can book, in the order the profile presents
 // them, built only from numbers the creator actually listed. A
@@ -16980,7 +16994,15 @@ function rateCardFor(c) {
   if (c.compOpen !== false) out.push({ kind: "comp", label: "Comped visit", price: null, detail: "A meal, service, or experience, for one post plus one story" });
   if (c.couponOpen !== false) out.push({ kind: "coupon", label: "Coupon / store credit", price: null, detail: "A coupon or store credit with real spendable value, for one post plus one story" });
   if (c.affiliateOpen === true) out.push({ kind: "affiliate", label: "Affiliate deal", price: null, detail: "Free product plus a share of the sales my own code and link bring in" });
-  if (typeof c.paidRate === "number" && c.paidRate > 0) out.push({ kind: "paid", label: "Paid booking", price: c.paidRate, detail: "Booked at my listed rate: I keep 97%, payment held, then paid within 48 hours after you complete the booking, one 90-day license included" });
+  // Build -495: the paid row honors rateDisplay. Quote prints no
+  // price and carries the quote marker; flexible keeps the price
+  // and carries the flexible marker. Renderers (app.js rate rows,
+  // profile-meta.js) read the marker, never the raw field.
+  if (typeof c.paidRate === "number" && c.paidRate > 0) {
+    const rd495 = rateDisplayOf(c);
+    if (rd495 === "quote") out.push({ kind: "paid", label: "Paid booking", price: null, rateDisplay: "quote", detail: "Contact for quote: ask for my rate for your booking. I keep 97%, payment held, then paid within 48 hours after you complete the booking, one 90-day license included" });
+    else out.push({ kind: "paid", label: "Paid booking", price: c.paidRate, rateDisplay: rd495, detail: rd495 === "flexible" ? "Booked at my listed rate, and my rate is flexible: I keep 97%, payment held, then paid within 48 hours after you complete the booking, one 90-day license included" : "Booked at my listed rate: I keep 97%, payment held, then paid within 48 hours after you complete the booking, one 90-day license included" });
+  }
   if (typeof c.licensingFee === "number" && c.licensingFee > 0) out.push({ kind: "license", label: "License a post for ads", price: c.licensingFee, detail: "90 days of repost and ad use, I approve each use, I keep 97%" });
   // Build -427: one row per set rate-card cell, after the base
   // rows. The global comp row above stays tied to compOpen
@@ -16997,7 +17019,11 @@ function rateCardFor(c) {
       const plat = platformLabel226(p);
       const effRate = typeof cell.rate === "number" && cell.rate > 0 ? cell.rate : (typeof c.paidRate === "number" && c.paidRate > 0 ? c.paidRate : null);
       const terms = cell.comp === "paid-only" ? `${plat} ${FORMAT_NOUN_427[f]}: paid bookings only` : cell.comp === "comp-only" ? `${plat} ${FORMAT_NOUN_427[f]}: comped bookings only` : `${plat} ${FORMAT_NOUN_427[f]}: this format has its own rate`;
-      if (effRate) out.push({ kind: "paid", label: `Paid booking · ${plat} ${FORMAT_TITLE_427[f]}`, price: effRate, detail: terms });
+      // Build -495: quote mode prints no price on the per-format
+      // paid rows either; the row stays (the format is bookable),
+      // it just carries the quote marker instead of the number.
+      if (effRate && rateDisplayOf(c) === "quote") out.push({ kind: "paid", label: `Paid booking · ${plat} ${FORMAT_TITLE_427[f]}`, price: null, rateDisplay: "quote", detail: terms });
+      else if (effRate) out.push({ kind: "paid", label: `Paid booking · ${plat} ${FORMAT_TITLE_427[f]}`, price: effRate, detail: terms });
       else if (cell.comp === "comp-only") out.push({ kind: "comp", label: `Comped visit · ${plat} ${FORMAT_TITLE_427[f]}`, price: null, detail: terms });
       // A paid-only cell with no rate anywhere lists no row:
       // there is no paid offering to quote (the rateCardFor
@@ -17350,6 +17376,7 @@ async function rankApplications(apps) {
         homeMarket: normalizeMarketName(c.market),
         totalAudience: audienceTotalOf(c.creator),
         paidRate: typeof c.creator.paidRate === "number" && c.creator.paidRate > 0 ? c.creator.paidRate : null,
+        rateDisplay: rateDisplayOf(c.creator),
         licensingFee: typeof c.creator.licensingFee === "number" && c.creator.licensingFee > 0 ? c.creator.licensingFee : null,
         ratingAvg: rating.ratingAvg,
         ratingCount: rating.ratingCount,
@@ -18472,6 +18499,7 @@ function claimPagePayload(u) {
     couponOpen: c.couponOpen !== false,
     affiliateOpen: c.affiliateOpen === true,
     paidRate: typeof c.paidRate === "number" && c.paidRate > 0 ? c.paidRate : null,
+    rateDisplay: rateDisplayOf(c),
     licensingFee: typeof c.licensingFee === "number" && c.licensingFee > 0 ? c.licensingFee : null,
     status: u.status,
     viewerTier: 0,
@@ -18578,6 +18606,7 @@ function rosterMembers(users, marketName, categoryName, momentum) {
         followers: creatorTotalAudience(u.creator),
         categories: u.creator.categories || [],
         paidRate: typeof u.creator.paidRate === "number" && u.creator.paidRate > 0 ? u.creator.paidRate : null,
+        rateDisplay: rateDisplayOf(u.creator),
         verified,
         verificationSource: verificationSourceLabel(u),
       },
@@ -18731,6 +18760,7 @@ async function publicProfilePayload(u) {
     couponOpen: c.couponOpen !== false,
     affiliateOpen: c.affiliateOpen === true,
     paidRate: typeof c.paidRate === "number" && c.paidRate > 0 ? c.paidRate : null,
+    rateDisplay: rateDisplayOf(c),
     // Build -427: the public rate card (set cells only) and the
     // lowest bookable rate, so business surfaces can show
     // per-format rates and a "from" price. Empty card = {} and
@@ -18952,6 +18982,7 @@ async function bookMePayload(u, viewer) {
   // the public page can quote the offerings but only a signed-in
   // business gets a Book action.
   payload.paidRate = full.paidRate;
+  payload.rateDisplay = full.rateDisplay;
   payload.licensingFee = full.licensingFee;
   // Build -245: the blue check is a public badge, so it rides at
   // every tier like the rate above, not with the owner-only stats.
@@ -32430,6 +32461,7 @@ function lineupMemberView(card, userRec) {
     neighborExtrapolated: nb.extrapolated,
     localPct: c.localAudiencePct === undefined ? null : c.localAudiencePct,
     paidRate: typeof c.paidRate === "number" && c.paidRate > 0 ? c.paidRate : null,
+    rateDisplay: rateDisplayOf(c),
     compOpen: c.compOpen !== false,
     affiliateOpen: c.affiliateOpen === true,
   };
@@ -32444,7 +32476,10 @@ function lineupTotals(members) {
     combinedNeighbors += m.neighborCount || 0;
     if (m.neighborExtrapolated) anyExtrapolated = true;
     if (m.compOpen) compCount += 1;
-    if (m.paidRate) { paidCount += 1; paidTotal += m.paidRate; }
+    // Build -495: the totals sentence speaks of LISTED rates, so
+    // a contact-for-quote member (rate kept for booking math
+    // only) stays out of the count and the sum.
+    if (m.paidRate && m.rateDisplay !== "quote") { paidCount += 1; paidTotal += m.paidRate; }
   }
   return { combinedNeighbors, anyExtrapolated, compCount, paidCount, paidTotal };
 }
@@ -32575,6 +32610,7 @@ function blockMemberView213(bizUser, creatorUser, revealedIds) {
     categories: myCats,
     goodFit: !!(fitCats.length && myCats.some((x) => fitCats.includes(x))),
     paidRate: typeof c.paidRate === "number" && c.paidRate > 0 ? c.paidRate : null,
+    rateDisplay: rateDisplayOf(c),
     compOpen: c.compOpen !== false,
     affiliateOpen: c.affiliateOpen === true,
   };
@@ -40079,6 +40115,9 @@ async function route(event) {
       categories: p.categories,
       listedMarkets: p.listedMarkets,
       paidRate: p.paidRate,
+      // Build -495: the meta builder needs the display mode so
+      // quote mode emits no price in the structured data either.
+      rateDisplay: p.rateDisplay,
       // Build -68: a ?market= on the shared link names the
       // market the profile is being viewed in; the served body
       // keys its headline local number to it (profile-meta.js).
@@ -43305,6 +43344,16 @@ async function route(event) {
           changes.paidRate = [c.paidRate == null ? null : c.paidRate, rate];
           c.paidRate = rate;
         }
+      }
+      // Build -495: how the rate shows (show / quote / flexible).
+      // Display only: the stored paidRate is untouched, so no
+      // booking flow, floor check or price band changes with it.
+      if (b.rateDisplay !== undefined) {
+        if (!RATE_DISPLAY_VALUES_495.includes(b.rateDisplay)) {
+          return err(400, "How your rate shows must be one of: show my rate, contact for quote, or mark it flexible.");
+        }
+        changes.rateDisplay = [rateDisplayOf(c), b.rateDisplay];
+        c.rateDisplay = b.rateDisplay;
       }
       // Build -427: the per-format rate card. Same write
       // discipline as paidRate: an omitted field keeps the

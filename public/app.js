@@ -1370,10 +1370,13 @@ async function renderPublicProfile() {
   // the booking target stay behind sign-in. Rows come from the
   // server's rateCard list, so the page, the share meta, and
   // the structured data can never quote different numbers.
+  // Build -495: a paid row in quote mode prints "Contact for
+  // quote" instead of a number; flexible keeps the price with a
+  // Flexible marker. The marker rides the row from rateCardFor.
   const rateRows = (p.rateCard || []).map((r) => `
       <div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #DFE7DF">
         <span><strong>${esc(r.label)}</strong><br><span class="small muted">${esc(r.detail || "")}</span></span>
-        <span style="white-space:nowrap"><strong>${r.price ? "$" + fmtPrice(r.price) : "Open"}</strong></span>
+        <span style="white-space:nowrap"><strong>${r.rateDisplay === "quote" ? "Contact for quote" : r.price ? "$" + fmtPrice(r.price) + (r.rateDisplay === "flexible" ? " · Flexible" : "") : "Open"}</strong></span>
       </div>`).join("");
   const rateBlock = `
     <h3 class="bookme-h">Rate card</h3>
@@ -1532,9 +1535,9 @@ function renderClaimedProfile(p) {
       </div>
       <p style="margin:12px 0 0"><strong>This booking page is live.</strong> It went live the moment ${esc(handleLabel(p.handle) || "they")} claimed their founding spot. Their full profile lands here once it is finished and approved.</p>
       <div class="tint-block" style="margin-top:14px">
-        <p class="small" style="margin-top:0">${p.compOpen === false ? `<span class="badge warn">Paid visits only</span>` : `<span class="badge info">Open to comp visits</span>`}${p.paidRate ? ` <span class="badge tier">Paid bookings: ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}</span>` : ""}</p>
+        <p class="small" style="margin-top:0">${p.compOpen === false ? `<span class="badge warn">Paid visits only</span>` : `<span class="badge info">Open to comp visits</span>`}${p.paidRate ? (p.rateDisplay === "quote" ? ` <span class="badge tier">Paid bookings: Contact for quote</span>` : ` <span class="badge tier">Paid bookings: ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? " · Flexible" : ""}</span>`) : ""}</p>
         <p class="small muted" style="margin:6px 0 0">${p.compOpen === false ? "Paid bookings only." : "Comped visits: a meal, a service, or an experience, for an honest post."}</p>
-        ${p.paidRate ? `<p class="small muted">Paid bookings at ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)} &middot; creator keeps 97% &middot; payment held by Magpie, paid within 48 hours after you complete the booking.</p>` : ""}
+        ${p.paidRate ? (p.rateDisplay === "quote" ? `<p class="small muted">Paid bookings by quote &middot; creator keeps 97% &middot; payment held by Magpie, paid within 48 hours after you complete the booking.</p>` : `<p class="small muted">Paid bookings at ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? " (rate flexible)" : ""} &middot; creator keeps 97% &middot; payment held by Magpie, paid within 48 hours after you complete the booking.</p>`) : ""}
         ${p.licensingFee ? `<p class="small muted">Run my post as an ad for 90 days: ${currencySymbolForMarket(p.market)}${fmtPrice(p.licensingFee)} &middot; I approve each use &middot; I keep 97%.</p>` : ""}
       </div>
       <p class="small muted">Booking opens when ${placeLabel} launches on Magpie. Founding creators get the first look at offers.</p>
@@ -7416,7 +7419,7 @@ function btbRowHtml213(m) {
     <button type="button" class="btb-pick${on ? " on" : ""}" data-btb-pick="${esc(m.userId)}" onclick="return blockTogglePick213('${esc(m.userId)}')" aria-label="Pick ${esc(m.handle ? "@" + m.handle : m.name)}">&#10003;</button>
     <div class="btb-main">
       <div class="btb-name">${m.photoUrl ? `<img src="${esc(m.photoUrl)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:-7px;margin-right:7px">` : ""}${esc(m.name || "")}${m.handle ? ` <span class="muted" style="font-weight:400">@${esc(m.handle)}</span>` : ""}</div>
-      <div class="btb-meta"><strong>${fmtNum(m.localFollowers)} of their followers are in ${esc(state.blockMeta213 ? state.blockMeta213.market : "your market")}</strong> (${m.localPct === null ? "local share not reported" : m.localPct + "% local"}) &middot; ${fmtNum(m.totalAudience)} total audience${m.goodFit ? ` &middot; <span style="color:#046c5d;font-weight:600">Good fit for your business</span>` : ""}${m.paidRate ? ` &middot; Paid rate $${fmtPrice(m.paidRate)}` : ""}${m.compOpen ? "" : " &middot; Paid bookings only"}</div>
+      <div class="btb-meta"><strong>${fmtNum(m.localFollowers)} of their followers are in ${esc(state.blockMeta213 ? state.blockMeta213.market : "your market")}</strong> (${m.localPct === null ? "local share not reported" : m.localPct + "% local"}) &middot; ${fmtNum(m.totalAudience)} total audience${m.goodFit ? ` &middot; <span style="color:#046c5d;font-weight:600">Good fit for your business</span>` : ""}${m.paidRate ? (m.rateDisplay === "quote" ? ` &middot; Paid rate: contact for quote` : ` &middot; Paid rate $${fmtPrice(m.paidRate)}${m.rateDisplay === "flexible" ? " &middot; flexible" : ""}`) : ""}${m.compOpen ? "" : " &middot; Paid bookings only"}</div>
     </div>
     ${btbBandChip213(m.band)}
   </div>`;
@@ -10348,7 +10351,10 @@ function openTo226Html(profile) {
   const p = (profile && (profile.profile || profile)) || {};
   const sym = typeof currencySymbolForMarket === "function" ? currencySymbolForMarket(p.market) : "$";
   const item = (on, label, sub) => `<span class="j226-openitem${on ? " on" : ""}"><span class="j226-opencheck">${on ? "&#10003;" : ""}</span><span class="j226-openmain"><span class="j226-openlabel">${label}</span>${sub ? `<span class="j226-opensub">${sub}</span>` : ""}</span></span>`;
-  return `<div class="j226-openstrip" data-j226="open-to"><span class="j226-openk">${J226("Open to", "Abierta a")}</span>${item(p.compOpen !== false, J226("Comped visits", "Visitas en cortesía"), "")}${item(p.couponOpen !== false, J226("Coupons", "Cupones"), "")}${item(!!p.paidRate, J226("Paid posts", "Publicaciones pagadas"), p.paidRate ? sym + fmtPrice(p.paidRate) : J226("No listed rate", "Sin tarifa publicada"))}${item(p.affiliateOpen === true, J226("Affiliate deals", "Acuerdos de afiliado"), "")}</div>`;
+  // Build -495: the Paid posts sub honors rateDisplay: quote
+  // prints Contact for quote, flexible appends the marker.
+  const paidSub495 = !p.paidRate ? J226("No listed rate", "Sin tarifa publicada") : p.rateDisplay === "quote" ? J226("Contact for quote", "Contactar para cotizar") : sym + fmtPrice(p.paidRate) + (p.rateDisplay === "flexible" ? " · " + J226("Flexible", "Flexible") : "");
+  return `<div class="j226-openstrip" data-j226="open-to"><span class="j226-openk">${J226("Open to", "Abierta a")}</span>${item(p.compOpen !== false, J226("Comped visits", "Visitas en cortesía"), "")}${item(p.couponOpen !== false, J226("Coupons", "Cupones"), "")}${item(!!p.paidRate, J226("Paid posts", "Publicaciones pagadas"), paidSub495)}${item(p.affiliateOpen === true, J226("Affiliate deals", "Acuerdos de afiliado"), "")}</div>`;
 }
 
 
@@ -10682,7 +10688,7 @@ function feedCreatorCard226Html(c, opts) {
       ${total > 0 ? `<div class="fc372-tot"><b>${fmtFull(total)}</b> ${J226("total followers", "seguidores en total")}</div>` : ""}
       ${typeof k362LangsHtml === "function" ? k362LangsHtml(p.languages) : ""}
       ${cats ? `<div class="fc372-ints">${esc(cats)}</div>` : ""}
-      ${p.paidRate ? `<div class="fc372-rate"><span class="fc372-ratel">${J226("Paid booking", "Reserva pagada")}</span><span class="fc372-ratev">${p.rateFrom && p.rateFrom < p.paidRate ? `${J226("from", "desde")} ${sym}${fmtPrice(p.rateFrom)}` : `${sym}${fmtPrice(p.paidRate)}`}</span></div>` : `<div class="fc372-rate"><span class="fc372-ratel">${p.compOpen !== false ? J226("Comped visits open", "Visitas en cortesía abiertas") : J226("Paid bookings only", "Solo reservas pagadas")}</span></div>`}
+      ${p.paidRate ? `<div class="fc372-rate"><span class="fc372-ratel">${J226("Paid booking", "Reserva pagada")}</span><span class="fc372-ratev">${p.rateDisplay === "quote" ? J226("Contact for quote", "Contactar para cotizar") : `${p.rateFrom && p.rateFrom < p.paidRate ? `${J226("from", "desde")} ${sym}${fmtPrice(p.rateFrom)}` : `${sym}${fmtPrice(p.paidRate)}`}${p.rateDisplay === "flexible" ? ` · ${J226("Flexible", "Flexible")}` : ""}`}</span></div>` : `<div class="fc372-rate"><span class="fc372-ratel">${p.compOpen !== false ? J226("Comped visits open", "Visitas en cortesía abiertas") : J226("Paid bookings only", "Solo reservas pagadas")}</span></div>`}
       ${compChip372Html(c)}
       ${c.music ? `<div class="fc372-ints" data-st-music="1">${esc((c.music.genres || []).join(" · "))}${c.music.fitLine ? `<div class="st-fitmuted" style="font-weight:800;margin-top:3px">${esc(c.music.fitLine)} ${typeof stSoonHtml === "function" ? stSoonHtml("fit") : ""}</div>` : ""}</div>` : ""}
       ${opts.preview ? "" : opts.book464 ? `<div class="u226-acts"><button type="button" class="btn u226-primary" onclick="return bookFromDiscover464('${c.userId}')">${opts.book464 === "posts_only" ? "Book posts" : "Book a visit"}</button><button type="button" class="btn ghost u226-secondary" onclick="return openProfile464('${c.userId}','${opts.book464}')">${J226("See profile", "Ver perfil")}</button></div>` : `<div class="u226-acts"><button type="button" class="btn u226-primary" onclick="startOffer('${c.userId}')">${J226("Book", "Reservar")} ${esc(first)}</button><button type="button" class="btn ghost u226-secondary" onclick="openCreatorProfile('${c.userId}')">${J226("See profile", "Ver perfil")}</button></div>`}
@@ -13458,7 +13464,7 @@ function sigCreatorCardHtml(c, ti, ci) {
     </div>
     <div class="sig-ccard-local">${pct === null ? `<span class="sig-ccard-nopct">${ST("Local audience not reported yet", "Audiencia local aún no reportada")}</span>` : people ? `${fmtFull(people.count)} <span>${ST(people.words, people.extrapolated ? "personas potenciales aquí" : "personas aquí")}</span>` : `${pct}% <span>${ST("local audience", "audiencia local")}</span>`}</div>
     ${people ? `<div class="sig-ccard-sub">${ST(`${people.pct}% of their followers live in ${marketDisplayName(cardLocalMarket(c) || c.market || "")}`, `el ${people.pct}% de sus seguidoras vive en ${marketDisplayName(cardLocalMarket(c) || c.market || "")}`)}</div>` : ""}
-    <div class="sig-ccard-meta">${fmtNum(c.totalAudience || 0)} ${ST("total followers", "seguidores en total")}${cats ? ` · ${esc(cats)}` : ""} · ${p.paidRate ? `$${fmtPrice(p.paidRate)} ${ST("paid rate", "tarifa pagada")}` : ST("comp visits", "visitas de cortesía")}</div>
+    <div class="sig-ccard-meta">${fmtNum(c.totalAudience || 0)} ${ST("total followers", "seguidores en total")}${cats ? ` · ${esc(cats)}` : ""} · ${p.paidRate ? (p.rateDisplay === "quote" ? ST("paid bookings, contact for quote", "reservas pagadas, contactar para cotizar") : `$${fmtPrice(p.paidRate)} ${ST("paid rate", "tarifa pagada")}${p.rateDisplay === "flexible" ? ` · ${ST("flexible", "flexible")}` : ""}`) : ST("comp visits", "visitas de cortesía")}</div>
     ${photos.length > 1 ? `<div class="sig-ccard-thumbs">${photos.slice(1, 3).map((src) => `<img src="${esc(src)}" alt="">`).join("")}</div>` : ""}
     ${match ? `<div class="sig-ccard-match"><span class="sig-ccard-match-score">Match ${match.score}</span>${match.reasons && match.reasons.length ? `<span class="sig-ccard-match-why">${esc(match.reasons.slice(0, 2).join(" · "))}</span>` : ""}</div>` : ""}
     ${why ? `<div class="sig-ccard-why">${esc(why)}</div>` : ""}
@@ -17119,7 +17125,9 @@ function ladderHtml(u) {
 function paidLaneBadgesHtml(p) {
   if (!p) return "";
   let out = "";
-  if (p.paidRate) out += ` <span class="badge tier">Paid bookings: ${p.rateFrom && p.rateFrom < p.paidRate ? `from ${currencySymbolForMarket(p.market)}${fmtPrice(p.rateFrom)}` : `${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}`}</span>`;
+  if (p.paidRate) out += p.rateDisplay === "quote"
+    ? ` <span class="badge tier">Paid bookings: Contact for quote</span>`
+    : ` <span class="badge tier">Paid bookings: ${p.rateFrom && p.rateFrom < p.paidRate ? `from ${currencySymbolForMarket(p.market)}${fmtPrice(p.rateFrom)}` : `${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}`}${p.rateDisplay === "flexible" ? " · Flexible" : ""}</span>`;
   if (p.licensingFee) out += ` <span class="badge tier">Licenses posts: ${currencySymbolForMarket(p.market)}${fmtPrice(p.licensingFee)}</span>`;
   out += p.compOpen === false
     ? ` <span class="badge warn">Paid visits only</span>`
@@ -17644,7 +17652,7 @@ function creatorProfileDetailHtml(c, preview, opts) {
     ${c.handlesRevealed === false ? `<div class="k356-section"><p class="k356-meta-line" style="margin:0">Social handles unlock when a booking with ${esc(firstName)} is accepted. Their posts and numbers are all here. Everything happens inside Magpie until then.</p></div>` : ""}
     ${k356Section(kNext, "Reviews from businesses", k378ReviewsInner378(c.reviews, c.reviewSummary, "business"), { cls: "k378-sec-reviews" })}
     ${adminView ? `<div class="cta-row" style="justify-content:flex-start"><button class="btn ghost" onclick="adminBackToRequests()">Back to Applications</button></div>` : preview ? `<div class="cta-row" style="justify-content:flex-start">
-      <button class="btn" onclick="previewStartOffer('${c.userId}')">Send offer</button>${p.paidRate ? ` <button class="btn ghost" onclick="previewPaidBooking('${c.userId}')">Preview paid booking (${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)})</button>` : ""}
+      <button class="btn" onclick="previewStartOffer('${c.userId}')">Send offer</button>${p.paidRate ? (p.rateDisplay === "quote" ? ` <button class="btn ghost" onclick="previewPaidBooking('${c.userId}')">Preview paid booking (Contact for quote)</button>` : ` <button class="btn ghost" onclick="previewPaidBooking('${c.userId}')">Preview paid booking (${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? " · Flexible" : ""})</button>`) : ""}
       <button class="btn small-btn ghost" onclick="profileLater('${c.userId}', true)">Later</button>
       <button class="btn small-btn ghost" onclick="profileNotFit('${c.userId}', true)">Not a fit</button>
     </div>
@@ -17657,7 +17665,7 @@ function creatorProfileDetailHtml(c, preview, opts) {
     <div id="deal-sheet-host"></div>
     <div class="pdp-bar-spacer" aria-hidden="true"></div>
     <div class="pdp-actionbar"><button type="button" class="btn" onclick="return bookNow464('${c.userId}')">Book ${esc(firstName)}</button><button type="button" class="btn ghost" id="pdp-save-bar" onclick="return pdpSaveToggle('${c.userId}')">${c.isFavorite ? "Saved" : "Save"}</button></div>`}
-    ${p.paidRate ? `<p class="small muted">Paid bookings: ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)} &middot; you pay rate + 3% &middot; they keep 97% &middot; held by Magpie, paid within 48 hours after the creator completes the booking.</p>` : ""}
+    ${p.paidRate ? (p.rateDisplay === "quote" ? `<p class="small muted">Paid bookings: contact for quote &middot; they keep 97% of the agreed amount &middot; held by Magpie, paid within 48 hours after the creator completes the booking.</p>` : `<p class="small muted">Paid bookings: ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? " (rate flexible)" : ""} &middot; you pay rate + 3% &middot; they keep 97% &middot; held by Magpie, paid within 48 hours after the creator completes the booking.</p>`) : ""}
     ${preview ? `<p class="small muted">Preview: an offer sent from here is a simulation. It never reaches ${esc(c.name)} and nothing is saved.</p>` : ""}
     ${preview && c.trackRecord && c.trackRecord.postsDelivered > 0 ? `
     <div class="showcase-block"><h4>Ad use (preview)</h4>
@@ -20323,6 +20331,24 @@ function laneFeaturedSave() {
   return false;
 }
 
+// Build -495: how a creator's paid rate shows — "show" (the
+// default), "quote" (Contact for quote, no number anywhere) or
+// "flexible" (the rate with a Flexible marker). Client mirror
+// of the server's rateDisplayOf; anything unrecognized reads
+// as "show", which is today's behavior exactly.
+function rateDisplayOf495(x) {
+  const v = x && typeof x === "object" ? x.rateDisplay : null;
+  return v === "quote" || v === "flexible" ? v : "show";
+}
+function laneRateDisplaySave495(input) {
+  laneSave({ rateDisplay: input.value });
+  return true;
+}
+function laneRateDisplayInfo495() {
+  const el = document.getElementById("lane-ratedisplay-note");
+  if (el) el.style.display = el.style.display === "none" ? "block" : "none";
+  return false;
+}
 function laneControlsHtml(c) {
   const compOn = !c || c.compOpen !== false;
   const rate = laneRateOf(c || {});
@@ -20346,6 +20372,14 @@ function laneControlsHtml(c) {
       <div class="lane-rate-flex"><input type="number" id="lane-rate" min="${ownPaidFloor()}" step="1" inputmode="numeric" placeholder="150" value="${rateShown}" onchange="laneRateAuto()"><button type="button" class="btn small-btn" onclick="return laneRateSave()">Save rate</button></div>
       <p class="small muted" id="lane-rate-note">${rate ? `Businesses pay your listed rate of ${ownCurrencySymbol()}${fmtMoney(rate)}. You keep ${ownCurrencySymbol()}${fmtMoney(Math.round(rate * 0.97 * 100) / 100)} (97%). A paid booking includes the standard license: 90 days of repost and ad use.` : "A starting point, filled in because your rate was blank. You keep 97%. A paid booking includes the standard license: 90 days of repost and ad use."}</p>
       <details class="deal-details"><summary class="small muted">How the rate and license work</summary><p class="small muted" style="margin:6px 0 0">${rate ? `Magpie holds the payment, and payment lands within 48 hours after you complete the booking. The standard license lets the business repost your post and run it as an ad for 90 days from the post date, never longer, and never edited.` : "Change the rate to whatever you charge, then save. You keep 97%, and Magpie holds the payment, and payment lands within 48 hours after you complete the booking. Paid bookings turn on when a rate is saved. The standard license lets the business repost your post and run it as an ad for 90 days from the post date, never longer, and never edited."}</p></details>
+      <div class="lane-ratedisplay" style="margin-top:12px">
+        <span class="small" style="font-weight:600">How your rate shows</span>
+        <button type="button" class="lane-info-i" aria-label="What these choices do" onclick="return laneRateDisplayInfo495()" style="background:none;border:1px solid currentColor;border-radius:50%;width:18px;height:18px;line-height:1;font-size:11px;cursor:pointer;vertical-align:1px;margin-left:4px;padding:0">i</button>
+        <p class="small muted" id="lane-ratedisplay-note" style="display:none;margin:6px 0 0">Without a rate listed, most businesses won't find you when they search by a specific price point.</p>
+        <label class="lrow" style="margin-top:6px"><input type="radio" style="width:auto;flex:0 0 auto;margin-top:2px" name="lane-ratedisplay" value="show" ${rateDisplayOf495(c) === "show" ? "checked" : ""} onchange="laneRateDisplaySave495(this)"><span class="small">Show my rate</span></label>
+        <label class="lrow"><input type="radio" style="width:auto;flex:0 0 auto;margin-top:2px" name="lane-ratedisplay" value="quote" ${rateDisplayOf495(c) === "quote" ? "checked" : ""} onchange="laneRateDisplaySave495(this)"><span class="small">Contact for quote (no rate shown)</span></label>
+        <label class="lrow"><input type="radio" style="width:auto;flex:0 0 auto;margin-top:2px" name="lane-ratedisplay" value="flexible" ${rateDisplayOf495(c) === "flexible" ? "checked" : ""} onchange="laneRateDisplaySave495(this)"><span class="small">Show my rate, marked flexible</span></label>
+      </div>
       <p class="small" id="lane-range-line"></p>
     </div>
     ${rateCard427Html(c)}
@@ -21788,9 +21822,14 @@ function kit356RateRowsClient(c) {
   if (c.compOpen !== false) out.push({ label: "Comped visit", detail: "A meal, service, or experience, for one post plus one story", price: null });
   if (c.couponOpen !== false) out.push({ label: "Coupon / store credit", detail: "A coupon or store credit with real spendable value, for one post plus one story", price: null });
   if (c.affiliateOpen === true) out.push({ label: "Affiliate deal", detail: "Free product plus a share of the sales my own code and link bring in", price: null });
-  if (typeof c.paidRate === "number" && c.paidRate > 0) out.push({ label: "Paid booking", detail: "Booked at my listed rate: I keep 97%, payment held, then paid within 48 hours after you complete the booking, one 90-day license included", price: c.paidRate });
+  // Build -495: mirror of rateCardFor's rateDisplay handling —
+  // quote prints no price, flexible carries the marker.
+  if (typeof c.paidRate === "number" && c.paidRate > 0) {
+    if (c.rateDisplay === "quote") out.push({ label: "Paid booking", detail: "Contact for quote: ask for my rate for your booking. I keep 97%, payment held, then paid within 48 hours after you complete the booking, one 90-day license included", price: null, amtText: "Contact for quote" });
+    else out.push({ label: "Paid booking", detail: c.rateDisplay === "flexible" ? "Booked at my listed rate, and my rate is flexible: I keep 97%, payment held, then paid within 48 hours after you complete the booking, one 90-day license included" : "Booked at my listed rate: I keep 97%, payment held, then paid within 48 hours after you complete the booking, one 90-day license included", price: c.paidRate, amtText: c.rateDisplay === "flexible" ? sym + fmtPrice(c.paidRate) + " · Flexible" : null });
+  }
   if (typeof c.licensingFee === "number" && c.licensingFee > 0) out.push({ label: "License a post for ads", detail: "90 days of repost and ad use, I approve each use, I keep 97%", price: c.licensingFee });
-  return out.map((r) => `<div class="k356-rrow"><span><span class="lbl">${esc(r.label)}</span><span class="det">${esc(r.detail)}</span></span><span class="amt">${r.price ? sym + fmtPrice(r.price) : "Open"}</span></div>`).join("");
+  return out.map((r) => `<div class="k356-rrow"><span><span class="lbl">${esc(r.label)}</span><span class="det">${esc(r.detail)}</span></span><span class="amt">${r.amtText || (r.price ? sym + fmtPrice(r.price) : "Open")}</span></div>`).join("");
 }
 function kit356OwnPreviewHtml(u) {
   const c = u.creator || {};
@@ -22991,10 +23030,10 @@ function openDealSheet(creatorId) {
   const p = c.profile || {};
   host.innerHTML = `<div class="panel mt" id="deal-sheet">
     <h3 style="margin-top:0">Make an offer${c.name ? ` to ${esc(c.name)}` : ""}</h3>
-    <p class="small muted">Structured terms, not a negotiation thread. ${c.name || "The creator"} can accept, counter once, or decline with a reason. Accepting books the visit at exactly these terms.${p.paidRate ? ` Their listed rate is $${fmtPrice(p.paidRate)}.` : ""}</p>
+    <p class="small muted">Structured terms, not a negotiation thread. ${c.name || "The creator"} can accept, counter once, or decline with a reason. Accepting books the visit at exactly these terms.${p.paidRate ? (p.rateDisplay === "quote" ? " They take paid bookings by quote, so propose your amount." : ` Their listed rate is $${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? ", and they marked it flexible" : ""}.`) : ""}</p>
     <div class="field"><label>What kind of deal?</label><select id="ds-kind" onchange="dealSheetKind()"><option value="paid">Paid — cash at a rate</option><option value="comp">Comp — the experience, on us</option><option value="coupon">Coupon — spendable value at our place</option><option value="mix">Coupon + cash on top</option></select></div>
     <div class="field"><label>Title</label><input id="ds-title" placeholder="For example: Dinner for two, on us"></div>
-    <div id="ds-paid"><div class="field"><label>Rate ($)</label><input type="number" id="ds-rate" min="0" step="1" value="${p.paidRate || ""}"></div></div>
+    <div id="ds-paid"><div class="field"><label>Rate ($)</label><input type="number" id="ds-rate" min="0" step="1" value="${p.rateDisplay === "quote" ? "" : (p.paidRate || "")}"></div></div>
     <div id="ds-comp" style="display:none"><div class="form-2col"><div class="field"><label>Comp value ($)</label><input type="number" id="ds-cap" min="0" step="1"></div><div class="field"><label>What is comped</label><input id="ds-what" placeholder="Dinner for two, drinks included"></div></div></div>
     <div id="ds-coupon" style="display:none">
       <div class="form-2col">
@@ -25835,7 +25874,7 @@ function sk331CardHtml(c) {
     <strong>${esc(c.name)}</strong>
     <p class="small muted" style="margin:2px 0 8px">${esc(c.tierBand || "")}${(c.categories || []).length ? ` · ${esc(c.categories.join(" · "))}` : ""}</p>
     <div style="font-size:30px;font-weight:800;line-height:1">${fmtNum(c.localFollowers || 0)}</div>
-    <p class="small muted" style="margin:4px 0 0">local followers${c.localPct != null ? ` · ${fmtNum(c.localPct)}% of their audience is local` : ""}${c.paidRate ? ` · paid visits from $${fmtNum(c.paidRate)}` : ""}</p>
+    <p class="small muted" style="margin:4px 0 0">local followers${c.localPct != null ? ` · ${fmtNum(c.localPct)}% of their audience is local` : ""}${c.paidRate ? (c.rateDisplay === "quote" ? ` · paid visits: contact for quote` : ` · paid visits from $${fmtNum(c.paidRate)}${c.rateDisplay === "flexible" ? " · flexible" : ""}`) : ""}</p>
   </div>`;
 }
 async function sk331Match(pfx) {
@@ -33207,7 +33246,10 @@ function peopleHereBits(c) {
 function shelfPriceLine(c) {
   const p = (c && c.profile) || {};
   const sym = currencySymbolForMarket(c && c.market);
-  if (p.paidRate) return { main: `${sym}${fmtPrice(p.paidRate)}`, sub: "paid booking, per post" };
+  // Build -495: quote mode prints Contact for quote, flexible
+  // appends the marker to the price.
+  if (p.paidRate && p.rateDisplay === "quote") return { main: "Contact for quote", sub: "paid booking, rate on request" };
+  if (p.paidRate) return { main: `${sym}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? " · Flexible" : ""}`, sub: "paid booking, per post" };
   if (p.compOpen !== false) return { main: "Comped visit", sub: "no cash: the experience is the payment" };
   return { main: "Paid bookings only", sub: "" };
 }
@@ -33275,6 +33317,12 @@ function shelfClientFilter(list) {
     const p = c.profile || {};
     if (mode === "comp" && p.compOpen === false) return false;
     if (mode === "paid" && !(Number(p.paidRate) > 0)) return false;
+    // Build -495: a price-point band is a search by a specific
+    // price, and a quote-mode creator listed no price to match:
+    // they drop out of the bands only, never out of unfiltered
+    // browse or paid-mode browsing. Flexible creators keep
+    // matching at their stated rate.
+    if (rate !== "any" && p.rateDisplay === "quote") return false;
     if (rate === "u100" && !(Number(p.paidRate) > 0 && Number(p.paidRate) < 100)) return false;
     if (rate === "m100" && !(Number(p.paidRate) >= 100 && Number(p.paidRate) <= 200)) return false;
     if (rate === "o200" && !(Number(p.paidRate) > 200)) return false;
@@ -33562,12 +33610,12 @@ function buyBoxHtml(c) {
   const first = (c.name || "this creator").trim().split(" ")[0] || "this creator";
   return `<div class="pdp-buy" id="pdp-buy">
     <div class="pdp-buy-h"><span>Book ${esc(first)}</span>${acceptanceHtml(c)}</div>
-    ${p.paidRate ? `<label class="pdp-lane"><input type="radio" name="pdp-lane" value="paid" checked><span><strong>Paid booking — ${sym}${fmtPrice(p.paidRate)}</strong><small>You pay the rate + 3% (card and transfer fees). They keep 97%. Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</small></span></label>` : ""}
+    ${p.paidRate ? (p.rateDisplay === "quote" ? `<label class="pdp-lane"><input type="radio" name="pdp-lane" value="paid" checked><span><strong>Paid booking — Contact for quote</strong><small>This creator quotes per booking: propose your amount under Propose your own terms. You pay the agreed amount + 3% (card and transfer fees). They keep 97%. Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</small></span></label>` : `<label class="pdp-lane"><input type="radio" name="pdp-lane" value="paid" checked><span><strong>Paid booking — ${sym}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? " · Flexible rate" : ""}</strong><small>You pay the rate + 3% (card and transfer fees). They keep 97%. Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</small></span></label>`) : ""}
     ${p.compOpen !== false ? `<label class="pdp-lane"><input type="radio" name="pdp-lane" value="comp"${p.paidRate ? "" : " checked"}><span><strong>Comped visit — ${sym}0</strong><small>The experience is the payment: 1 post + 1 story on their own page only.</small></span></label>` : ""}
     <div class="pdp-days"><span class="pdp-days-l">When should the visit happen?</span>${timingPickerHtml("pdp", "week")}</div>
     <details class="pdp-propose" id="pdp-propose">
       <summary>Propose your own terms</summary>
-      <div class="field"><label>Your amount (${sym})</label><input type="number" id="pdp-amount" min="0" step="1" placeholder="${p.paidRate ? fmtPrice(p.paidRate) : "Your amount"}"></div>
+      <div class="field"><label>Your amount (${sym})</label><input type="number" id="pdp-amount" min="0" step="1" placeholder="${p.paidRate && p.rateDisplay !== "quote" ? fmtPrice(p.paidRate) : "Your amount"}"></div>
       <div class="field"><label>Note (optional)</label><input id="pdp-pnote" maxlength="280" placeholder="Anything they should know"></div>
       <p class="small muted" style="margin:6px 0 0">Your terms open the deal instead of the listed ones. The creator can accept, counter once, or decline. Nothing is charged until you both agree, and their rate floor still applies.</p>
     </details>
@@ -34612,7 +34660,7 @@ function lineupMemberCard374Html(c, market) {
       <div class="fc372-loc"><span class="fc372-locn">${fmtNum(c.neighborCount)}</span>${c.localPct != null ? `<span class="fc372-locp">${esc(String(c.localPct))}% local</span>` : ""}</div>
       <div class="fc372-loclab">${c.neighborExtrapolated ? "Potential local followers" : "Local followers"}${market ? ` in ${esc(market)}` : ""}</div>
       ${c.why ? `<div class="fc372-ints lineup-why374">${esc(c.why)}</div>` : ""}
-      ${c.paidRate ? `<div class="fc372-rate"><span class="fc372-ratel">Paid booking</span><span class="fc372-ratev">${sym}${fmtPrice(c.paidRate)}</span></div>` : ""}
+      ${c.paidRate ? `<div class="fc372-rate"><span class="fc372-ratel">Paid booking</span><span class="fc372-ratev">${rateDisplayOf495(c) === "quote" ? "Contact for quote" : `${sym}${fmtPrice(c.paidRate)}${rateDisplayOf495(c) === "flexible" ? " · Flexible" : ""}`}</span></div>` : ""}
       ${c.compOpen !== false ? `<div class="fc372-comp"><div class="fc372-compl"><span class="fc372-ck">&#10003;</span>Open to comps</div></div>` : ""}
       <div class="u226-acts"><button type="button" class="btn u226-primary" onclick="startOffer('${c.userId}')">Book ${esc(first)}</button><button type="button" class="btn ghost u226-secondary" onclick="return openCreatorProfile('${c.userId}')">View</button></div>
     </div>
@@ -35239,7 +35287,7 @@ function openBookingFlow(creatorId) {
     </div>
     <div class="panel" style="margin-top:14px">
       <h3 style="margin-top:0">Step 1 — comped or paid?</h3>
-      ${p.paidRate ? `<label class="pdp-lane"><input type="radio" name="bk-lane" value="paid"${lane0 === "paid" ? " checked" : ""}><span><strong>Paid booking — ${sym}${fmtPrice(p.paidRate)}</strong><small>You pay the rate + 3% (card and transfer fees). They keep 97%. Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</small></span></label>` : ""}
+      ${p.paidRate ? (p.rateDisplay === "quote" ? `<label class="pdp-lane"><input type="radio" name="bk-lane" value="paid"${lane0 === "paid" ? " checked" : ""}><span><strong>Paid booking — Contact for quote</strong><small>This creator quotes per booking: the deal sheet opens with your amount, not a listed rate. You pay the agreed amount + 3% (card and transfer fees). They keep 97%. Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</small></span></label>` : `<label class="pdp-lane"><input type="radio" name="bk-lane" value="paid"${lane0 === "paid" ? " checked" : ""}><span><strong>Paid booking — ${sym}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? " · Flexible rate" : ""}</strong><small>You pay the rate + 3% (card and transfer fees). They keep 97%. Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</small></span></label>`) : ""}
       ${p.compOpen !== false ? `<label class="pdp-lane"><input type="radio" name="bk-lane" value="comp"${lane0 === "comp" ? " checked" : ""}><span><strong>Comped visit — ${sym}0</strong><small>The experience is the payment: 1 post + 1 story on their own page only.</small></span></label>` : ""}
       <div class="pdp-days"><span class="pdp-days-l">When should the visit happen?</span>${timingPickerHtml("bk", preset && preset.timingWindow ? preset.timingWindow : "week", preset && preset.visitDate ? preset.visitDate : "")}</div>
       <p style="margin:12px 0 0"><button type="button" class="btn" onclick="return bookingContinue()">Continue</button></p>

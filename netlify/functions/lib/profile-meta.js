@@ -86,7 +86,9 @@ function profileJsonLd(profile, meta, canonical, image) {
   if (categories.length) person.knowsAbout = categories;
   const listed = (Array.isArray(profile.listedMarkets) ? profile.listedMarkets : [])
     .filter((e) => e && typeof e.market === "string" && e.market);
-  if (typeof profile.paidRate === "number" && profile.paidRate > 0) {
+  // Build -495: quote mode lists no price anywhere, structured
+  // data included; the Offer is simply not emitted.
+  if (typeof profile.paidRate === "number" && profile.paidRate > 0 && profile.rateDisplay !== "quote") {
     const service = {
       "@type": "Service",
       name: "Paid creator booking: one post plus one story",
@@ -478,10 +480,13 @@ function profileBodyHtml(p, place) {
   ].join("");
   const about = aboutInner ? `<div class="k356-section k356-about k357-sec-about"><p class="k356-kicker"><span class="no">${kNext()}</span> &nbsp;About ${escHtml(firstName)}</p><div class="k359-aboutcard">${aboutInner}</div></div>` : "";
   const catsSec360 = p.categories && p.categories.length ? section(`What ${firstName} posts about`, cats360(p.categories, p.categoryOther), "k357-sec-cats") : "";
+  // Build -495: a paid row in quote mode prints "Contact for
+  // quote" instead of a number; flexible keeps the price with a
+  // Flexible marker. The marker rides the row from rateCardFor.
   const rateRows = (Array.isArray(p.rateCard) ? p.rateCard : []).map((r) => `
         <div class="k356-rrow">
           <span><span class="lbl">${escHtml(r.label)}</span><span class="det">${escHtml(r.detail || "")}</span></span>
-          <span class="amt">${r.price ? "$" + Number(r.price).toLocaleString("en-US") : "Open"}</span>
+          <span class="amt">${r.rateDisplay === "quote" ? "Contact for quote" : r.price ? "$" + Number(r.price).toLocaleString("en-US") + (r.rateDisplay === "flexible" ? " · Flexible" : "") : "Open"}</span>
         </div>`).join("");
   const rates = section(`${firstName}'s rates`, `<div class="k356-card">${rateRows || `<p class="small muted" style="margin:0">This creator takes bookings through Magpie; rates are set on their dashboard.</p>`}
         <div class="k356-trust"><p>Bookings through Magpie carry the Visit Guarantee and payment protection: payment is held by Magpie, and payment lands within 48 hours after you complete the booking. Deals arranged outside Magpie carry neither.</p><p>Bookings that start on Magpie stay on Magpie.</p><p><strong>Businesses:</strong> <a class="tlink" href="/">sign in</a> to book on Magpie.</p></div></div>${visitIncludes}`, "k357-sec-rates");
@@ -688,7 +693,7 @@ function rosterCardHtml(card, origin) {
       <span class="card-handle">@${escHtml(card.handle || "")}</span>
       ${pct !== null ? `<span class="card-local"><strong>${pct}% local</strong> in ${escHtml(card.marketName || "")}${card.verified ? ` <span class="verified">Verified from ${escHtml(card.verificationSource || "Instagram")}</span>` : ""}</span>` : ""}
       <span class="card-meta">${card.followers ? `${escHtml(fmtFollowers(card.followers))} followers` : ""}${card.categories && card.categories.length ? `${card.followers ? " · " : ""}${escHtml(card.categories.slice(0, 3).join(" · "))}` : ""}</span>
-      ${typeof card.paidRate === "number" && card.paidRate > 0 ? `<span class="card-rate">Paid bookings from $${escHtml(String(card.paidRate))}</span>` : ""}
+      ${typeof card.paidRate === "number" && card.paidRate > 0 ? (card.rateDisplay === "quote" ? `<span class="card-rate">Paid bookings: contact for quote</span>` : `<span class="card-rate">Paid bookings from $${escHtml(String(card.paidRate))}${card.rateDisplay === "flexible" ? " · Flexible" : ""}</span>`) : ""}
     </span>
   </a>`;
 }
