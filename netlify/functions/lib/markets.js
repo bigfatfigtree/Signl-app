@@ -1307,6 +1307,37 @@ const MARKETS = [
     cities: ["Singapore"],
   },
   {
+    // Build -497 (Jeff, 2026-12-28): Malta joins the
+    // roster as a founding market under Jeff's
+    // create-the-city rule — a ready creator (Baghada
+    // Mohammed, @baghada_) is based in Malta, so the
+    // market is created and he is set to it. Placed
+    // right after Singapore among the international
+    // markets. Malta is a NEW country in the roster:
+    // one country market carrying its principal towns.
+    // Malta carries the EUR override in the Dublin
+    // shape (Build -127 pattern): EUR currency, €
+    // symbol, €45 paid floor, and the existing
+    // EUR_PLANS founding book (PLAN_BOOK below), so
+    // Malta prices from the EUR book. Money stays
+    // Recorded-class only — no Stripe prices exist
+    // for the EUR book and none may be created from
+    // it. Every city name was checked programmatically
+    // against every other market's name and city list
+    // with ZERO overlap. Like every unlaunched market
+    // Malta starts NOT live (the live-flag default
+    // lives in router.js): it files and counts, it
+    // does not launch itself.
+    id: "malta",
+    name: "Malta",
+    label: "Malta",
+    country: "Malta",
+    currency: "EUR",
+    currencySymbol: "€",
+    paidFloor: 45,
+    cities: ["Valletta", "Sliema", "St Julian's", "Birkirkara", "Mosta", "Qormi", "Żabbar", "Żejtun", "San Ġwann", "Attard"],
+  },
+  {
     // Build -425 (Jeff, 2026-12-16): Manila joins the
     // roster as a founding market under Jeff's ruling
     // that a city a creator fills in gets its metro
@@ -5660,6 +5691,12 @@ const COUNTRY_ALIASES = {
   la: "Laos",
   brunei: "Brunei",
   bn: "Brunei",
+  // Build -497: Malta joins the roster, so a typed
+  // "Valletta, Malta" / "Sliema, MT" parses its country
+  // hint (and a contradicting country vetoes the filing,
+  // the standing resolver shape).
+  malta: "Malta",
+  mt: "Malta",
 };
 
 function normalizeCityKey(s) {
@@ -5864,6 +5901,9 @@ const MARKET_COORDS = {
   "Mexico City": [19.43, -99.13],
   "Dubai": [25.2, 55.27],
   "Singapore": [1.35, 103.82],
+  // Build -497: Malta's point (the Build -364
+  // invariant: every market carries one).
+  "Malta": [35.9, 14.41],
   // Build -425: Manila's point (the Build -364
   // invariant: every market carries one).
   "Manila": [14.5995, 120.9842],

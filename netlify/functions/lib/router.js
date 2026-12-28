@@ -41062,6 +41062,70 @@ async function route(event) {
     });
   }
 
+  // Admin market correction (Build -497): the sanctioned way
+  // to move ONE existing record to a different market when the
+  // person themselves states their market was filed wrong —
+  // the case the file-market endpoint deliberately refuses
+  // (it files only UNLISTED records) and the refile loaders
+  // deliberately refuse (they move records only where the
+  // typed city resolves). First use: Baghada Mohammed
+  // (@baghada_) signed up under Casablanca and told us
+  // 2026-12-28 he is based in Malta; Build -497 adds the
+  // Malta market and this endpoint sets his record to it.
+  // Same auth and placement discipline as the audience
+  // correction above: the sweep token (so a one-time
+  // correction can run from a script right after a deploy)
+  // or an admin session. Body: { userId | email | handle,
+  // market, dryRun }. The target market must be a roster
+  // market (marketByName); the write touches ONLY market
+  // (+ the filing stamps and updatedAt) — city, status and
+  // every other field stay exactly as they stand — is
+  // audit-logged, and the response reads the record back
+  // from the store so the caller sees what actually landed.
+  // {dryRun:true} reports before/after and writes nothing.
+  // Never deletes a record.
+  if (method === "POST" && seg[0] === "admin" && seg[1] === "repairs" && seg[2] === "market") {
+    const token = process.env.SIGNL_SWEEP_TOKEN;
+    const tokenOk = !!token && (event.headers["x-signl-sweep-token"] || event.headers["X-Signl-Sweep-Token"]) === token;
+    if (!tokenOk && (!user || user.role !== "admin")) return err(403, "Admin only");
+    const b = parseBody(event);
+    let target = null;
+    if (b && b.userId) target = await store.get(`user:${b.userId}`);
+    if (!target && b && b.email) {
+      const idx = await store.get(`email:${String(b.email).toLowerCase()}`);
+      if (idx) target = await store.get(`user:${idx.userId}`);
+    }
+    if (!target && b && b.handle) {
+      const want = normalizeHandle(b.handle);
+      const matches = (await allUsers()).filter((u) => u && u.creator && normalizeHandle(u.creator.handle || "") === want);
+      if (matches.length > 1) return err(409, `Handle ${want} matches ${matches.length} records; correct by userId instead`);
+      target = matches[0] || null;
+    }
+    if (!target) return err(404, "Record not found");
+    if (target.role === "admin") return err(400, "Target is an admin record");
+    const wanted = marketByName(String((b && b.market) || ""));
+    if (!wanted) return err(400, "Choose one of the Magpie markets");
+    const before = { market: target.market || null };
+    const after = { market: wanted.name };
+    const dryRun = !!(b && b.dryRun === true);
+    if (!dryRun && target.market !== wanted.name) {
+      const fromMarket = target.market || null;
+      target.market = wanted.name;
+      target.marketResolvedFrom = "admin_repair497";
+      target.marketFiledAt = nowIso();
+      delete target.marketCandidates;
+      target.updatedAt = nowIso();
+      await store.set(`user:${target.id}`, target);
+      await logEvent({ type: "admin_market_correction", actorId: user ? user.id : null, actorRole: "admin", subjectId: target.id, market: target.market, data: { handle: (target.creator && target.creator.handle) || null, from: fromMarket, to: target.market, via: tokenOk && !user ? "sweep_token" : "admin_session", build: 497 } });
+    }
+    const saved = dryRun ? target : await store.get(`user:${target.id}`);
+    return json(200, {
+      ok: true, dryRun, userId: target.id, handle: (saved && saved.creator && saved.creator.handle) || null,
+      before, after,
+      readBack: { market: (saved && saved.market) || null, city: (saved && saved.city) || null, status: (saved && saved.status) || null },
+    });
+  }
+
   // Category fold migration (Build -366): the one-time fold-in
   // pass for the unified topic list, on the sanctioned repair
   // route (same auth discipline as the repairs above: the

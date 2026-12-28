@@ -13987,7 +13987,7 @@ function claimApplyResolution() {
 // had tapped that market herself. Denied, timed out or
 // unsupported, the row goes quiet and nothing else changes.
 const CLAIM_POPULAR_MARKETS_488 = ["New York City", "Los Angeles", "Chicago", "London", "Nashville", "Miami", "Austin", "Toronto"];
-const CLAIM_LOCALE_COUNTRY_488 = { US: "United States", PR: "Puerto Rico", GB: "United Kingdom", IE: "Ireland", NL: "Netherlands", DK: "Denmark", MX: "Mexico", AE: "United Arab Emirates", SG: "Singapore", PH: "Philippines", IN: "India", FR: "France", ES: "Spain", PT: "Portugal", HU: "Hungary", KR: "South Korea", JP: "Japan", CA: "Canada", ZA: "South Africa", BR: "Brazil", CO: "Colombia", AU: "Australia", NZ: "New Zealand", TH: "Thailand", MY: "Malaysia", ID: "Indonesia", VN: "Vietnam", KH: "Cambodia", MM: "Myanmar", LA: "Laos", BN: "Brunei", IL: "Israel", EG: "Egypt", TR: "Turkey", QA: "Qatar", SA: "Saudi Arabia", JO: "Jordan", KW: "Kuwait", LB: "Lebanon", OM: "Oman", BH: "Bahrain", PK: "Pakistan", BD: "Bangladesh", LK: "Sri Lanka", NP: "Nepal", IT: "Italy", GR: "Greece" };
+const CLAIM_LOCALE_COUNTRY_488 = { US: "United States", PR: "Puerto Rico", GB: "United Kingdom", IE: "Ireland", NL: "Netherlands", DK: "Denmark", MX: "Mexico", AE: "United Arab Emirates", SG: "Singapore", PH: "Philippines", IN: "India", FR: "France", ES: "Spain", PT: "Portugal", HU: "Hungary", KR: "South Korea", JP: "Japan", CA: "Canada", ZA: "South Africa", BR: "Brazil", CO: "Colombia", AU: "Australia", NZ: "New Zealand", TH: "Thailand", MY: "Malaysia", ID: "Indonesia", VN: "Vietnam", KH: "Cambodia", MM: "Myanmar", LA: "Laos", BN: "Brunei", IL: "Israel", EG: "Egypt", TR: "Turkey", QA: "Qatar", SA: "Saudi Arabia", JO: "Jordan", KW: "Kuwait", LB: "Lebanon", OM: "Oman", BH: "Bahrain", PK: "Pakistan", BD: "Bangladesh", LK: "Sri Lanka", NP: "Nepal", IT: "Italy", GR: "Greece", MT: "Malta" };
 // Region (state / province / constituent country) per market
 // for the countries with enough markets to need a second
 // level. US states mostly parse out of the label ("Raleigh,
@@ -14033,7 +14033,7 @@ const CLAIM_MARKET_COORDS_488 = {
   "barcelona": [41.39, 2.17], "lisbon": [38.72, -9.14], "budapest": [47.50, 19.05], "rome": [41.90, 12.50],
   "milan": [45.46, 9.19], "florence": [43.77, 11.25], "naples": [40.85, 14.27], "bologna": [44.49, 11.34],
   "turin": [45.07, 7.69], "venice": [45.44, 12.32], "athens": [37.98, 23.73], "thessaloniki": [40.64, 22.94],
-  "istanbul": [41.01, 28.98],
+  "istanbul": [41.01, 28.98], "malta": [35.90, 14.41],
   // Canada
   "edmonton": [53.55, -113.49], "winnipeg": [49.90, -97.14], "vancouver": [49.28, -123.12],
   "calgary": [51.05, -114.07], "toronto": [43.65, -79.38], "montreal": [45.50, -73.57], "ottawa": [45.42, -75.70],
