@@ -1338,6 +1338,38 @@ const MARKETS = [
     cities: ["Valletta", "Sliema", "St Julian's", "Birkirkara", "Mosta", "Qormi", "Żabbar", "Żejtun", "San Ġwann", "Attard"],
   },
   {
+    // Build -498 (Jeff, 2026-12-28): Mauritania joins
+    // the roster as a founding market under Jeff's
+    // create-the-city rule — a ready creator (Ahmed
+    // Chadhily, @ahmedchadhily) is based in Nouakchott,
+    // so the market is created and his claim link files
+    // him under it. Placed right after Malta among the
+    // international markets. Mauritania is a NEW
+    // country in the roster: one country market
+    // carrying its principal cities. Mauritania
+    // carries the MRU override in the Doha shape
+    // (Build -468 pattern): MRU currency and symbol,
+    // 1,950 paid floor, and the new MRU_PLANS founding
+    // book (PLAN_BOOK below), so Mauritania prices
+    // from the MRU book. Money stays Recorded-class
+    // only — no Stripe prices exist for the MRU book
+    // and none may be created from it. Every city name
+    // was checked programmatically against every other
+    // market's name and city list with ZERO overlap.
+    // Like every unlaunched market Mauritania starts
+    // NOT live (the live-flag default lives in
+    // router.js): it files and counts, it does not
+    // launch itself.
+    id: "mauritania",
+    name: "Mauritania",
+    label: "Mauritania",
+    country: "Mauritania",
+    currency: "MRU",
+    currencySymbol: "MRU",
+    paidFloor: 1950,
+    cities: ["Nouakchott", "Nouadhibou", "Rosso", "Kaédi", "Kaedi", "Kiffa", "Néma", "Nema", "Atar", "Zouérat", "Zouerat"],
+  },
+  {
     // Build -425 (Jeff, 2026-12-16): Manila joins the
     // roster as a founding market under Jeff's ruling
     // that a city a creator fills in gets its metro
@@ -4653,6 +4685,64 @@ const QAR_PLANS = [
     ],
   },
 ];
+// Build -498 (Jeff, 2026-12-28): the MRU founding book for
+// Mauritania. Crew conversion of the USD canon at spot, the
+// Build -118 way: USD/MRU ~39.7: tiers 7,900 / 13,854 / 23,780
+// at rate; credit 3,970 at rate -> 3,900; floor 1,985 at rate
+// -> 1,950.
+// Money stays Recorded-class only — no Stripe prices exist for
+// this book and none may be created from it.
+const MRU_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 7899,
+    foundingCredit: 3900,
+    firstMonthPriceMonthly: 3999,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 13849,
+    foundingCredit: 3900,
+    firstMonthPriceMonthly: 9949,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 23779,
+    foundingCredit: 3900,
+    firstMonthPriceMonthly: 19879,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
 // Build -468 (Jeff, 2026-12-21): the SAR founding book for the
 // Christmas-map markets pricing in SAR. Crew conversion of the
 // USD canon at spot, the Build -118 way: USD/SAR ~3.75 (pegged): tiers 746 / 1,309 / 2,246 at rate; credit 375 at rate -> 350; floor 188 at rate -> 190.
@@ -5381,7 +5471,7 @@ const BND_PLANS = [
     ],
   },
 ];
-const PLAN_BOOK = { USD: PLANS, GBP: GBP_PLANS, NZD: NZD_PLANS, CAD: CAD_PLANS, EUR: EUR_PLANS, DKK: DKK_PLANS, MXN: MXN_PLANS, AUD: AUD_PLANS, HUF: HUF_PLANS, KRW: KRW_PLANS, JPY: JPY_PLANS, AED: AED_PLANS, ZAR: ZAR_PLANS, BRL: BRL_PLANS, COP: COP_PLANS, SGD: SGD_PLANS, INR: INR_PLANS , THB: THB_PLANS, MYR: MYR_PLANS, IDR: IDR_PLANS, VND: VND_PLANS, ILS: ILS_PLANS, EGP: EGP_PLANS, TRY: TRY_PLANS, QAR: QAR_PLANS, SAR: SAR_PLANS, JOD: JOD_PLANS, OMR: OMR_PLANS, BHD: BHD_PLANS, LBP: LBP_PLANS, PKR: PKR_PLANS, BDT: BDT_PLANS, LKR: LKR_PLANS, NPR: NPR_PLANS, KHR: KHR_PLANS, MMK: MMK_PLANS, LAK: LAK_PLANS, BND: BND_PLANS };
+const PLAN_BOOK = { USD: PLANS, GBP: GBP_PLANS, NZD: NZD_PLANS, CAD: CAD_PLANS, EUR: EUR_PLANS, DKK: DKK_PLANS, MXN: MXN_PLANS, AUD: AUD_PLANS, HUF: HUF_PLANS, KRW: KRW_PLANS, JPY: JPY_PLANS, AED: AED_PLANS, ZAR: ZAR_PLANS, BRL: BRL_PLANS, COP: COP_PLANS, SGD: SGD_PLANS, INR: INR_PLANS , THB: THB_PLANS, MYR: MYR_PLANS, IDR: IDR_PLANS, VND: VND_PLANS, ILS: ILS_PLANS, EGP: EGP_PLANS, TRY: TRY_PLANS, QAR: QAR_PLANS, MRU: MRU_PLANS, SAR: SAR_PLANS, JOD: JOD_PLANS, OMR: OMR_PLANS, BHD: BHD_PLANS, LBP: LBP_PLANS, PKR: PKR_PLANS, BDT: BDT_PLANS, LKR: LKR_PLANS, NPR: NPR_PLANS, KHR: KHR_PLANS, MMK: MMK_PLANS, LAK: LAK_PLANS, BND: BND_PLANS };
 // London district race (Build -106, Tier 3 item 15b): the five
 // Tier 1 districts from the London launch strategy, each mapped
 // to its component areas exactly as they exist in the London
@@ -5697,6 +5787,11 @@ const COUNTRY_ALIASES = {
   // the standing resolver shape).
   malta: "Malta",
   mt: "Malta",
+  // Build -498: Mauritania joins the roster, so a typed
+  // "Nouakchott, Mauritania" / "Nouakchott, MR" parses
+  // its country hint.
+  mauritania: "Mauritania",
+  mr: "Mauritania",
 };
 
 function normalizeCityKey(s) {
@@ -5904,6 +5999,9 @@ const MARKET_COORDS = {
   // Build -497: Malta's point (the Build -364
   // invariant: every market carries one).
   "Malta": [35.9, 14.41],
+  // Build -498: Mauritania's point, at Nouakchott (the
+  // Build -364 invariant: every market carries one).
+  "Mauritania": [18.09, -15.95],
   // Build -425: Manila's point (the Build -364
   // invariant: every market carries one).
   "Manila": [14.5995, 120.9842],
@@ -6001,4 +6099,4 @@ const MARKET_COORDS = {
   "Thessaloniki": [40.6401, 22.9444],
 };
 
-module.exports = { MARKETS, MARKET_COORDS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, TOPIC_CATEGORIES, TOPIC_FOLD, TOPIC_NEARBY, foldTopic, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, SGD_PLANS, INR_PLANS, THB_PLANS, MYR_PLANS, IDR_PLANS, VND_PLANS, ILS_PLANS, EGP_PLANS, TRY_PLANS, QAR_PLANS, SAR_PLANS, JOD_PLANS, OMR_PLANS, BHD_PLANS, LBP_PLANS, PKR_PLANS, BDT_PLANS, LKR_PLANS, NPR_PLANS, KHR_PLANS, MMK_PLANS, LAK_PLANS, BND_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };
+module.exports = { MARKETS, MARKET_COORDS, MARKET_NAME_ALIASES, normalizeMarketName, currencyForMarket, paidFloorForMarket, DEFAULT_CURRENCY, MARKET_STATES, parseTypedCity, resolveTypedCity, TIERS, CREATOR_CATEGORIES, CREATOR_LANGUAGES, COMP_CATEGORIES, BUSINESS_CATEGORIES, TOPIC_CATEGORIES, TOPIC_FOLD, TOPIC_NEARBY, foldTopic, PLANS, GBP_PLANS, NZD_PLANS, CAD_PLANS, AUD_PLANS, BRL_PLANS, COP_PLANS, SGD_PLANS, INR_PLANS, THB_PLANS, MYR_PLANS, IDR_PLANS, VND_PLANS, ILS_PLANS, EGP_PLANS, TRY_PLANS, QAR_PLANS, MRU_PLANS, SAR_PLANS, JOD_PLANS, OMR_PLANS, BHD_PLANS, LBP_PLANS, PKR_PLANS, BDT_PLANS, LKR_PLANS, NPR_PLANS, KHR_PLANS, MMK_PLANS, LAK_PLANS, BND_PLANS, PLAN_BOOK, planBookFor, planInBook, LONDON_RACE_DISTRICTS, LONDON_RACE_TARGETS, LONDON_RACE_WEEKS, londonDistrictForArea, PROFESSIONS, LEGACY_PROFESSIONS, REALTOR_PROFESSION, canonicalFromList, tierForFollowers, normalizeTierBand, MIN_TOTAL_AUDIENCE };
