@@ -193,9 +193,27 @@ function entityView(e) {
 
 // ---------------- prospects ----------------
 
+// Build -496: the same version-keyed memo contract the router's
+// listMemoized210 gives allUsers (Build -210), plus the wider
+// store fetch. This was a bare store.list on every call: the
+// queue read walks every prospect record (~1,400 seeded plus
+// imports) one Blobs get at a time at the default width, and on
+// 2026-12-28 the Admin Outreach queue started outrunning the
+// client's 12s GET deadline and rendered the "could not reach"
+// error screen. Any prospect: write in this process invalidates
+// the memo; the 30s TTL is the cross-container backstop — the
+// exact contract allUsers already runs under.
+let prospectsMemo496 = null;
 async function allProspects() {
-  const rows = await store.list("prospect:");
-  return rows.map((r) => r.value).filter(Boolean);
+  if (!store.versionFor) {
+    const rows = await store.list("prospect:", { concurrency: 40 });
+    return rows.map((r) => r.value).filter(Boolean);
+  }
+  const hit = prospectsMemo496;
+  if (hit && hit.v === store.versionFor(["prospect"]) && Date.now() - hit.at < 30000) return hit.rows.slice();
+  const rows = (await store.list("prospect:", { concurrency: 40 })).map((r) => r.value).filter(Boolean);
+  prospectsMemo496 = { v: store.versionFor(["prospect"]), at: Date.now(), rows };
+  return rows.slice();
 }
 
 function prospectHandles(p) {

@@ -45695,6 +45695,15 @@ async function loadStats() {
     // Command tab render, so a slow tab left its loading line
     // on screen indefinitely.
     astLoadSuggestions();
+    // Build -496: the Overview paints HERE, from its own single
+    // stored-summary fetch, instead of only at the end of this
+    // load behind the applications read, the command feeds and
+    // the books tab render. On a slow read that chain left the
+    // Overview host empty long enough for the daily health walk
+    // to report it blank (2026-12-26 through 12-28) while the
+    // other views, which fill themselves on open, recovered.
+    // The end-of-load call below stays as the backstop repaint.
+    if (astView === "overview") { try { loadAdminOverview244(); } catch (e) { /* the end-of-load call retries */ } }
     const [apps, money, race, sq, stats53] = await Promise.all([
       api("GET", "/admin/applications"),
       api("GET", "/admin/command/money?period=all").catch(() => null),

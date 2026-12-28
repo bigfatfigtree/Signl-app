@@ -25,7 +25,11 @@
 // endpoint and the read-path nudges keep both summaries fresh
 // together. Each compute is guarded on its own: one failing
 // never blocks the other, and the answer reports both.
-const { runAdminHomeRefresh212, runAdminStatsSummary244, runApprovalFanout246, runSignupFanout249 } = require("./lib/router");
+//
+// Build -496: the same run also builds the Admin Site Traffic
+// summary (runAdminSiteTrafficSummary324, stored at
+// config:adminSiteTrafficSummary), same discipline.
+const { runAdminHomeRefresh212, runAdminStatsSummary244, runAdminSiteTrafficSummary324, runApprovalFanout246, runSignupFanout249 } = require("./lib/router");
 
 exports.handler = async (event) => {
   const token = process.env.SIGNL_SWEEP_TOKEN || "";
@@ -52,6 +56,20 @@ exports.handler = async (event) => {
   } catch (e) {
     if (!firstError) firstError = e;
     console.error("Magpie admin stats overview refresh failed:", e);
+  }
+  // Build -496: the Site Traffic summary rides the same run
+  // (stored at config:adminSiteTrafficSummary), so the */5
+  // schedule keeps it fresh and GET /admin/site-traffic serves
+  // one record instead of scanning every sitevisit:/siteconv:
+  // record on the request path. Its own try/catch, like the
+  // runs above: a traffic failure never fails the refresh.
+  let trafficOut = null;
+  try {
+    trafficOut = await runAdminSiteTrafficSummary324({ force });
+    console.log("Magpie admin site traffic refresh:", JSON.stringify(trafficOut));
+  } catch (e) {
+    if (!firstError) firstError = e;
+    console.error("Magpie admin site traffic refresh failed:", e);
   }
   // Build -246: the approval fan-out drain rides this same
   // background run (the */5 schedule plus the review routes'
@@ -80,8 +98,8 @@ exports.handler = async (event) => {
     if (!firstError) firstError = e;
     console.error("Magpie signup fan-out drain failed:", e);
   }
-  if (firstError && !out && !statsOut && !fanoutOut && !signupFanoutOut) {
+  if (firstError && !out && !statsOut && !trafficOut && !fanoutOut && !signupFanoutOut) {
     return { statusCode: 500, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ok: false, error: String((firstError && firstError.message) || firstError) }) };
   }
-  return { statusCode: 200, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ok: true, refresh: out, statsRefresh: statsOut, approvalFanout: fanoutOut, signupFanout: signupFanoutOut }) };
+  return { statusCode: 200, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ok: true, refresh: out, statsRefresh: statsOut, trafficRefresh: trafficOut, approvalFanout: fanoutOut, signupFanout: signupFanoutOut }) };
 };

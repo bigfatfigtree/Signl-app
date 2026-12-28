@@ -173,7 +173,14 @@ function getBlobs() {
 // contract as before (sorted by key, vanished keys skipped), just
 // parallel.
 const VALUE_FETCH_CONCURRENCY = 12;
-async function fetchValues(keys) {
+// Build -496: a caller may opt into a wider fetch for its own
+// list only (opts.concurrency, capped at 64). The default is
+// unchanged for every existing caller. The two admin reads that
+// broke on 2026-12-28 (site-traffic's sitevisit:/siteconv: scan
+// and the recruiter queue's prospect: scan) fetch thousands of
+// small records; at 12-wide they outgrew the client's 12s GET
+// deadline as the record counts grew, so those reads pass 40.
+async function fetchValues(keys, concurrency) {
   const store = getBlobs();
   const rows = new Array(keys.length).fill(null);
   let next = 0;
@@ -185,7 +192,8 @@ async function fetchValues(keys) {
       if (value !== null && value !== undefined) rows[i] = { key: keys[i], value };
     }
   }
-  const workers = Math.min(VALUE_FETCH_CONCURRENCY, keys.length);
+  const limit = Math.max(1, Math.min(Number(concurrency) || VALUE_FETCH_CONCURRENCY, 64));
+  const workers = Math.min(limit, keys.length);
   await Promise.all(Array.from({ length: workers }, () => worker()));
   return rows.filter(Boolean);
 }
@@ -216,14 +224,14 @@ const blobsAdapter = {
     keys.sort();
     return keys;
   },
-  async getMany(keys) {
-    const rows = await fetchValues([...keys].sort());
+  async getMany(keys, opts) {
+    const rows = await fetchValues([...keys].sort(), opts && opts.concurrency);
     rows.sort((a, b) => (a.key < b.key ? -1 : 1));
     return rows;
   },
-  async list(prefix) {
+  async list(prefix, opts) {
     const keys = await blobsAdapter.listKeys(prefix);
-    return await blobsAdapter.getMany(keys);
+    return await blobsAdapter.getMany(keys, opts);
   },
 };
 
@@ -335,9 +343,9 @@ module.exports = {
   get: (key) => backend.get(key),
   set: guardedSet284,
   del: (key) => backend.del(key),
-  list: (prefix) => backend.list(prefix),
+  list: (prefix, opts) => backend.list(prefix, opts),
   listKeys: (prefix) => backend.listKeys(prefix),
-  getMany: (keys) => backend.getMany(keys),
+  getMany: (keys, opts) => backend.getMany(keys, opts),
 };
 module.exports.isLocal = LOCAL;
 module.exports.version = () => storeVersion;
