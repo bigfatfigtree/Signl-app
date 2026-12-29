@@ -25466,6 +25466,7 @@ async function loadFoundingBusinessHome() {
   el.innerHTML = `
   ${wsHead("Home", { sub: "Start here.", subKey: "biz-home" })}
   <div class="home-greet"><div class="hg-hi">Hi, ${esc(bz137.businessName || u.name || "")}</div><div class="hg-line serif-line">Your founding spot is held. ${esc(foundingBizPlace(u))} opens soon, and we email you the day it does.</div></div>
+  ${matchDoors500Html()}
   <div id="fbz-onboarding"></div>
   <div id="bt-entry-slot" class="ct434"></div>
   ${planChoiceCard255()}
@@ -25622,7 +25623,7 @@ function renderFoundingMessagesTab() {
 // a segment of Campaigns, and Profile/Settings/Help/Support are the Account
 // destination's segments. BusinessTools survives only as the Guides page,
 // reached from Help. Old tab names redirect in renderBusinessDash.
-const BUSINESS_TABS = ["Home", "Discover", "Campaign Setup", "My Offers", "Visits & Posts", "Plan", "Messages", "Profile", "Settings", "Help", "Support", "Notifications", "BusinessTools"];
+const BUSINESS_TABS = ["Home", "Discover", "Match", "Campaign Setup", "My Offers", "Visits & Posts", "Plan", "Messages", "Profile", "Settings", "Help", "Support", "Notifications", "BusinessTools"];
 
 function renderBusinessDash() {
   const u = state.user;
@@ -25665,6 +25666,10 @@ function renderBusinessDash() {
     else if (dseg === "nearest") renderBlockNearest479();
     else loadDiscover();
   }
+  // Build -500: Find my match is a flow off Home, not a rail
+  // destination — the rail items are unchanged; the flow renders
+  // here the way the booking flow renders inside Discover.
+  if (tab === "Match") loadMatch500();
   if (tab === "Campaign Setup") loadCampaignSetup();
   if (tab === "My Offers") loadMyOffers();
   if (tab === "Visits & Posts") {
@@ -31272,6 +31277,7 @@ async function loadBusinessHome() {
     <div data-dash>
     ${wsHead("Home", { sub: "Start here.", subKey: "biz-home" })}
     <div class="home-greet"><div class="hg-hi">Hi, ${esc(bz.businessName || u.name || "")}</div><div class="hg-line serif-line">${esc(greetLine)}</div></div>
+    ${matchDoors500Html()}
     ${seatInvitesHtml}
     ${bizReviewNudge378Html(bookings)}
     ${ob342HomeHtml(d.onboarding)}
@@ -34060,7 +34066,7 @@ async function loadDiscover() {
   // not like scrolling); the grid stays one tap away behind
   // "See everyone". The mode is only defaulted, never forced.
   el.innerHTML = `
-    <div class="takeover-bar"><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Home')">← Back to dashboard</button><span class="tb-links">${savedFeedButton226Html()}</span></div>
+    <div class="takeover-bar"><button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Home')">← Back to dashboard</button><span class="tb-links"><button type="button" class="btn ghost small-btn" onclick="return goMatch500()">Find my match</button>${savedFeedButton226Html()}</span></div>
     ${wsHead("Find creators", { sub: "Shop local creators near you, ranked by how local their audience is, not by follower count.", subKey: "biz-discover" })}
     ${discSegBarHtml479()}
     <div id="best-matches-330" style="margin-top:12px"></div>
@@ -40269,6 +40275,166 @@ async function loadBestMatches330() {
     if (!ms.length) { host.innerHTML = `<div class="panel"><strong>Best matches</strong><p class="small muted">No matches to rank yet. As creators and offers land in your market, your best fits show up here with the reasons.</p></div>`; return; }
     host.innerHTML = `<div class="panel"><strong>Best matches for you</strong><p class="small muted">Ranked by fit for you, with the reasons in plain words.</p>${ms.map((m) => `<div style="margin-top:10px"><strong>${esc(m.name || m.businessName || m.title || "Match")}</strong>${m.localPct !== null && m.localPct !== undefined ? ` <span class="muted">· ${fmtNum(m.localPct)}% local</span>` : ""}${m.quality ? ` <span class="muted">· Quality ${fmtNum(m.quality.score)}</span>` : ""}${m.trend ? `<div class="small muted">${esc(m.trend.line)}</div>` : ""}<div class="small muted">${(m.reasons || []).map(esc).join(" · ")}</div></div>`).join("")}</div>`;
   } catch (e) { host.innerHTML = ""; }
+}
+
+// ---------- Build -500: Find my match (Jeff, 2026-12-29) ----------
+// The second door on the signed-in business Home, beside Browse
+// creators. The business answers three quick things (what kind of
+// business, prefilled from its profile; what it wants; what it can
+// spend; when, Anytime by default) and gets a short ranked list:
+// local reach first (local followers, then local %), then total
+// followers and category fit — the same numbers the Discover
+// cards print, ranked with the same helpers those cards use.
+// Results render as the exact Discover cards (feedCreatorCard226Html),
+// so the rate prints per the creator's own rate-display setting and
+// Book runs the existing booking flow (startOffer) untouched. No
+// new booking path, nothing changes on the creator side.
+function matchDoors500Html() {
+  const u = state.user || {};
+  const place = marketTalkNameClient(u.market || "") || "your market";
+  return `<div class="match-doors500">
+    <button type="button" class="match-door500" onclick="return go('dashboard','Discover')">
+      <span class="match-door500-t">Browse creators</span>
+      <span class="match-door500-s">See everyone in ${esc(place)}, ranked by how local their audience is.</span>
+    </button>
+    <button type="button" class="match-door500 match-door500-primary" onclick="return goMatch500()">
+      <span class="match-door500-t">Find my match</span>
+      <span class="match-door500-s">Answer three quick things. We do the searching and rank your best fits.</span>
+    </button>
+  </div>`;
+}
+function goMatch500() { return go("dashboard", "Match"); }
+function match500Set(key, value) {
+  if (!state.match500) return false;
+  state.match500[key] = value;
+  const y = window.scrollY;
+  loadMatch500();
+  window.scrollTo(0, y);
+  return false;
+}
+function match500SetCat(i) {
+  const cats = (state.boot && state.boot.businessCategories) || [];
+  return match500Set("category", cats[i] || "");
+}
+function loadMatch500() {
+  const el = document.getElementById("tab-body");
+  if (!el) return;
+  const u = state.user || {};
+  if (!state.match500) {
+    state.match500 = { category: (u.business && u.business.category) || "", goal: "door", budget: "any", when: "anytime" };
+  }
+  const m = state.match500;
+  const sym = ownCurrencySymbol();
+  const cats = (state.boot && state.boot.businessCategories) || [];
+  const chip = (on, label, onclick) => `<button type="button" class="match500-chip${on ? " on" : ""}" onclick="return ${onclick}">${esc(label)}</button>`;
+  const goals = [["door", "More people through the door"], ["orders", "More orders and sales"], ["name", "Get our name out around here"], ["new", "Promote something new"]];
+  const budgets = [["any", "Not sure yet"], ["comp", "A comped visit is enough"], ["u100", `Under ${sym}100`], ["m100", `${sym}100 to ${sym}250`], ["o250", `Over ${sym}250`]];
+  const whens = [["anytime", "Anytime"], ["week", "This week"], ["month", "This month"]];
+  el.innerHTML = `
+    <button type="button" class="btn ghost small-btn" onclick="return go('dashboard','Home')">← Back to Home</button>
+    ${wsHead("Find my match", { sub: `Three quick things, then your best matches in ${marketDisplayName(u.market) || "your market"}.` })}
+    <div class="panel match500-panel">
+      <div class="match500-q">What kind of business are you?</div>
+      <div class="match500-chips">${cats.map((c, i) => chip(m.category === c, c, `match500SetCat(${i})`)).join("")}</div>
+      <div class="match500-q">What do you want from this?</div>
+      <div class="match500-chips">${goals.map(([v, l]) => chip(m.goal === v, l, `match500Set('goal','${v}')`)).join("")}</div>
+      <div class="match500-q">What can you spend on each creator?</div>
+      <div class="match500-chips">${budgets.map(([v, l]) => chip(m.budget === v, l, `match500Set('budget','${v}')`)).join("")}</div>
+      <div class="match500-q">When do you want it?</div>
+      <div class="match500-chips">${whens.map(([v, l]) => chip(m.when === v, l, `match500Set('when','${v}')`)).join("")}</div>
+      <p class="match500-go"><button type="button" class="btn" onclick="return runMatch500()">See my matches</button></p>
+      <p class="small muted" style="margin:10px 0 0">Rather look yourself? <a class="tlink" href="#" onclick="return go('dashboard','Discover')">Browse everyone instead</a>.</p>
+    </div>
+    <div id="match500-results" class="match500-results"></div>`;
+}
+// The ranking. Local reach first, in the order Jeff set: local
+// followers, then local %, then total followers, then category
+// fit. The goal only moves a tie-break (getting the name out
+// leans on total audience sooner; orders and something new lean
+// on category fit sooner). The budget never removes anyone: a
+// creator clearly over the picked band (a listed rate above it;
+// a quote is never over, its rate is unknown) or closed to comps
+// when a comped visit was picked sorts below everyone who fits.
+function rankMatch500(pool, m) {
+  const bandMax = { u100: 100, m100: 250 }[m.budget] || null;
+  const scored = (pool || []).map((c) => {
+    const p = c.profile || {};
+    const local = cardLocalCount(c) || 0;
+    const pct = cardLocalPct(c);
+    const total = totalAudienceOf226(c);
+    const fit = m.category && (p.categories || []).includes(m.category) ? 1 : 0;
+    let over = 0;
+    if (m.budget === "comp") over = p.compOpen === false ? 1 : 0;
+    else if (bandMax != null) over = (p.paidRate != null && p.rateDisplay !== "quote" && Number(p.paidRate) > bandMax) ? 1 : 0;
+    return { c, local, pct: pct == null ? -1 : pct, total, fit, over };
+  });
+  scored.sort((a, b) =>
+    (a.over - b.over)
+    || (b.local - a.local)
+    || (b.pct - a.pct)
+    || (m.goal === "name" ? (b.total - a.total) : 0)
+    || ((m.goal === "orders" || m.goal === "new") ? (b.fit - a.fit) : 0)
+    || (b.total - a.total)
+    || (b.fit - a.fit));
+  return scored.slice(0, 5).map((s) => s.c);
+}
+function mergeMatchDiscover500(pool) {
+  const seen = new Set((state.discover || []).map((x) => x.userId));
+  state.discover = (state.discover || []).concat((pool || []).filter((c) => c && c.userId && !seen.has(c.userId)));
+}
+async function runMatch500() {
+  const host = document.getElementById("match500-results");
+  if (!host) return false;
+  const u = state.user || {};
+  const m = state.match500 || { category: "", goal: "door", budget: "any", when: "anytime" };
+  const market = u.market || "";
+  const mktLabel = marketDisplayName(market) || market || "your market";
+  host.innerHTML = skelHtml("Finding your matches...", 2);
+  try {
+    // The In person pool, the same one Find creators searches:
+    // approved creators who live in this business's market.
+    const data = await api("GET", "/discover?market=" + encodeURIComponent(market) + "&homeOnly=1");
+    const pool = (data && data.creators) || [];
+    // A match list is not a scored brief: go() already cleared
+    // any Discover brief on the way in, and the pool seats in
+    // state.discover so the cards' Book and profile buttons run
+    // the exact Discover paths.
+    mergeMatchDiscover500(pool);
+    const ranked = rankMatch500(pool, m);
+    if (ranked.length) {
+      host.innerHTML = `
+        <h3 style="margin:18px 0 4px">Your matches in ${esc(mktLabel)}</h3>
+        <p class="small muted" style="margin:0 0 12px">Ranked by local reach first: how many of their followers live here, then how local their audience is. Every card books the same way as Find creators.</p>
+        <div class="creator-grid vx-stagger">${ranked.map((c) => feedCreatorCard226Html(c)).join("")}</div>
+        ${pool.length > ranked.length ? `<p class="small muted" style="margin-top:12px">Your top ${ranked.length} of ${pool.length} creators here. <a class="tlink" href="#" onclick="return go('dashboard','Discover')">Browse everyone</a></p>` : ""}
+        ${ranked.length < 5 ? `<div class="match500-note">More creators are joining ${esc(mktLabel)} every week. This is everyone who fits right now, and new matches show up here as they join.</div>` : ""}`;
+    } else {
+      // No creator lives in this market yet. The closest honest
+      // match is the By audience pool (their followers live here;
+      // posts only), the same pool Find creators' By audience
+      // mode reads. Its cards book through that mode, so the
+      // mode is set before they paint.
+      const ad = await api("GET", "/discover/audience?market=" + encodeURIComponent(market)).catch(() => null);
+      const apool = (ad && ad.creators) || [];
+      if (apool.length) {
+        state.audienceMarket464 = (ad && ad.market) || market;
+        state.discoverAudience464 = apool;
+        state.findMode464 = "audience";
+        host.innerHTML = `
+          <h3 style="margin:18px 0 4px">Your matches for ${esc(mktLabel)}</h3>
+          <p class="small muted" style="margin:0 0 12px">No creators live here yet, so these are the closest match: creators whose followers live here. They post about your business from where they live. Posts only, no visit.</p>
+          <div class="creator-grid vx-stagger">${apool.slice(0, 5).map((c) => audienceCard464Html(c)).join("")}</div>
+          <div class="match500-note">More creators are joining ${esc(mktLabel)} every week. When creators who live here join, they show up in your matches automatically.</div>`;
+      } else {
+        host.innerHTML = `
+          <div class="empty-state"><span class="es-badge"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg></span><h3>Your matches are on their way</h3><p>Creators are joining ${esc(mktLabel)} now, and new founding creators are approved every week. The moment creators who fit your business are in, they show up here. In the meantime, Find creators covers every market.</p><p><button type="button" class="btn" onclick="return go('dashboard','Discover')">Browse Find creators</button></p></div>`;
+      }
+    }
+    host.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {
+    host.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`;
+  }
+  return false;
 }
 
 async function loadAdminSiteTraffic324() {

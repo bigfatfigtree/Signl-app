@@ -1,0 +1,89 @@
+/* Build -500 (Jeff, 2026-12-29): Find my match. The two doors on
+   the signed-in business Home, and the match flow's tap chips.
+   Same system as the rest of the app: white cards, hairline
+   borders, Ink text, one Signal accent. No shadows. */
+
+/* ---------- the two doors on business Home ---------- */
+.match-doors500 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+.match-door500 {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 16px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.match-door500:hover { background: var(--hover); }
+.match-door500-t {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.match-door500-s {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.match-door500-primary {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.match-door500-primary:hover { background: var(--accent-soft); }
+.match-door500-primary .match-door500-t { color: var(--accent); }
+@media (max-width: 560px) {
+  .match-doors500 { grid-template-columns: 1fr; }
+}
+
+/* ---------- the match flow ---------- */
+.match500-panel { padding: 18px; margin-top: 14px; }
+.match500-q {
+  font-weight: 700;
+  color: var(--ink);
+  margin: 18px 0 8px;
+}
+.match500-q:first-child { margin-top: 0; }
+.match500-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.match500-chip {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.match500-chip:hover { background: var(--hover); }
+.match500-chip.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.match500-go { margin: 20px 0 0; }
+.match500-results { margin-top: 18px; }
+.match500-note {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--card);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--ink);
+}
