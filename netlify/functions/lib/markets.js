@@ -2334,6 +2334,27 @@ const MARKETS = [
     paidFloor: 75,
     cities: ["Melbourne", "Fitzroy", "Richmond", "Brunswick", "Northcote", "Coburg", "Preston", "Footscray", "Sunshine", "Essendon", "Moonee Ponds", "Prahran", "South Yarra", "St Kilda", "Brighton", "Box Hill", "Ringwood", "Dandenong", "Frankston", "Springvale", "Clayton", "Oakleigh", "Glen Waverley", "Doncaster", "Heidelberg", "Epping", "Werribee", "Hoppers Crossing", "Broadmeadows", "Cranbourne", "Pakenham", "Mordialloc"],
   },
+  // Build -502 (Jeff, 2026-12-29): Perth joins the
+  // roster under the create-the-city rule — a ready
+  // creator (@uv_down_under) is based in Perth and
+  // waiting, so the market is created (listed,
+  // inviting, NOT live) and his record is set to it
+  // after this deploy. Perth is a NEW Australian
+  // market in the exact Sydney/Melbourne shape
+  // (AUD/$/A$75 floor, the existing AUD_PLANS book
+  // via PLAN_BOOK), carrying its genuine Western
+  // Australia metro. Like every unlaunched market
+  // Perth starts NOT live.
+  {
+    id: "perth",
+    name: "Perth",
+    label: "Perth, Australia",
+    country: "Australia",
+    currency: "AUD",
+    currencySymbol: "$",
+    paidFloor: 75,
+    cities: ["Perth", "Fremantle", "Joondalup", "Mandurah", "Midland", "Wanneroo", "Canning Vale", "Victoria Park", "Subiaco", "Scarborough", "Gosnells", "Cannington", "Ellenbrook", "Butler", "Baldivis", "Kwinana", "Stirling", "Osborne Park", "Cottesloe"],
+  },
   {
     id: "vancouver",
     name: "Vancouver",
@@ -6120,6 +6141,7 @@ const MARKET_COORDS = {
   "Gqeberha": [-33.96, 25.6],
   "Sydney": [-33.87, 151.21],
   "Melbourne": [-37.81, 144.96],
+  "Perth": [-31.95, 115.86],
   "Vancouver": [49.28, -123.12],
   "Calgary": [51.05, -114.07],
   "Toronto": [43.65, -79.38],

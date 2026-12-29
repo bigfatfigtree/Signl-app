@@ -81,7 +81,7 @@ const AGREE = { agreedHonestPosts: true, agreedFtcDisclosure: true, agreedPostCo
 
 // ---------- unit level: the roster and the alias ----------
 const names = MARKETS.map((m) => m.name);
-check("roster has exactly 150 markets (37 of the reset + Miami restored in Build -59 + the 3 NZ markets of Build -117 + Dublin, Amsterdam, Copenhagen and Mexico City in Build -127 + New York City and Boston added since + Charlottesville restored in Build -207 + Sydney, Melbourne and Vancouver added in Build -251 + Calgary added in Build -252 + San Francisco added in Build -253 + Edinburgh, Belfast and Birmingham UK added in Build -259 + Fayetteville and Milwaukee added in Build -265 + Budapest, Seoul and Tokyo added in Build -268 + Edmonton and Winnipeg added in Build -270 + Côte d'Azur added in Build -271 + Myrtle Beach added in Build -282 + Cape Town, Johannesburg, Durban, Pretoria and Stellenbosch added in Build -318 + Honolulu added in Build -345; São Paulo, Bogotá and Gqeberha added in Build -346; Medellín added in Build -376; Jacksonville added in Build -388; Singapore added in Build -400; Leeds, Liverpool, Bristol, Sheffield, Newcastle, Brighton, Nottingham and Oxford added in Build -418; Salt Lake City added in Build -421; Manila added in Build -425; Sarasota added in Build -430; Delhi, Mumbai, Bengaluru, Hyderabad, Chennai, Kolkata, Pune and Ahmedabad added in Build -460; Ottawa, Halifax, Saskatoon and Victoria added in Build -465; Jaipur, Lucknow, Surat, Indore, Kochi, Chandigarh, Nagpur, Coimbatore, Bhubaneswar and Guwahati added in Build -465; Bangkok, Kuala Lumpur, Jakarta, Bali, Ho Chi Minh City, Hanoi, Phnom Penh, Yangon, Vientiane, Bandar Seri Begawan, Tel Aviv, Cairo, Istanbul, Doha, Riyadh, Jeddah, Amman, Kuwait City, Beirut, Muscat, Manama, Karachi, Lahore, Dhaka, Colombo and Kathmandu added in Build -468; Pensacola added in Build -469; Tri-Cities added in Build -470; Rome, Milan, Florence, Naples, Bologna, Turin, Venice, Athens and Thessaloniki added in Build -471; Sacramento, Tucson and Wilmington (restored) added in Build -490; Birmingham UK renamed West Midlands in Build -491 (count unchanged))", names.length === 150, String(names.length));
+check("roster has exactly 155 markets (37 of the reset + Miami restored in Build -59 + the 3 NZ markets of Build -117 + Dublin, Amsterdam, Copenhagen and Mexico City in Build -127 + New York City and Boston added since + Charlottesville restored in Build -207 + Sydney, Melbourne and Vancouver added in Build -251 + Calgary added in Build -252 + San Francisco added in Build -253 + Edinburgh, Belfast and Birmingham UK added in Build -259 + Fayetteville and Milwaukee added in Build -265 + Budapest, Seoul and Tokyo added in Build -268 + Edmonton and Winnipeg added in Build -270 + Côte d'Azur added in Build -271 + Myrtle Beach added in Build -282 + Cape Town, Johannesburg, Durban, Pretoria and Stellenbosch added in Build -318 + Honolulu added in Build -345; São Paulo, Bogotá and Gqeberha added in Build -346; Medellín added in Build -376; Jacksonville added in Build -388; Singapore added in Build -400; Leeds, Liverpool, Bristol, Sheffield, Newcastle, Brighton, Nottingham and Oxford added in Build -418; Salt Lake City added in Build -421; Manila added in Build -425; Sarasota added in Build -430; Delhi, Mumbai, Bengaluru, Hyderabad, Chennai, Kolkata, Pune and Ahmedabad added in Build -460; Ottawa, Halifax, Saskatoon and Victoria added in Build -465; Jaipur, Lucknow, Surat, Indore, Kochi, Chandigarh, Nagpur, Coimbatore, Bhubaneswar and Guwahati added in Build -465; Bangkok, Kuala Lumpur, Jakarta, Bali, Ho Chi Minh City, Hanoi, Phnom Penh, Yangon, Vientiane, Bandar Seri Begawan, Tel Aviv, Cairo, Istanbul, Doha, Riyadh, Jeddah, Amman, Kuwait City, Beirut, Muscat, Manama, Karachi, Lahore, Dhaka, Colombo and Kathmandu added in Build -468; Pensacola added in Build -469; Tri-Cities added in Build -470; Rome, Milan, Florence, Naples, Bologna, Turin, Venice, Athens and Thessaloniki added in Build -471; Sacramento, Tucson and Wilmington (restored) added in Build -490; Birmingham UK renamed West Midlands in Build -491 (count unchanged); Malta added in Build -497; Mauritania added in Build -498; Croatia and Slovenia added in Build -499; Perth restored in Build -502)", names.length === 155, String(names.length));
 check("Virginia Beach is a market; Hampton Roads is not a market name", names.includes("Virginia Beach") && !names.includes("Hampton Roads"));
 const vb = MARKETS.find((m) => m.name === "Virginia Beach");
 check("Virginia Beach keeps the stable id hampton-roads", !!vb && vb.id === "hampton-roads");
@@ -96,10 +96,14 @@ check("all 16 markets added 2026-10-23 are present", ADDED.every((n) => names.in
 // restored alongside two new NZ markets. Charlottesville left
 // it in Build -207 (2026-11-18): Jeff restored it as a full
 // market after a creator signed up there and filed as not
-// listed. The other 15 removals of the 2026-10-23 reset still
+// listed. Perth left it in Build -502 (2026-12-29): Jeff
+// restored it as a full market under the create-the-city
+// rule after a creator signed up there and filed as not
+// listed. The other removals of the 2026-10-23 reset still
 // stand.
-const REMOVED = ["Roanoke", "Greensboro", "Abu Dhabi", "Astana", "Bishkek", "Perth", "Hong Kong", "Beijing", "Shanghai"];
-check("all 9 still-removed markets are gone (Miami restored in Build -59, Auckland in Build -117, Charlottesville in Build -207, Sydney and Melbourne restored in Build -251, Singapore restored in Build -400, Riyadh and Doha restored in Build -468, Wilmington restored in Build -490)", REMOVED.every((n) => !names.includes(n)));
+const REMOVED = ["Roanoke", "Greensboro", "Abu Dhabi", "Astana", "Bishkek", "Hong Kong", "Beijing", "Shanghai"];
+check("all 8 still-removed markets are gone (Miami restored in Build -59, Auckland in Build -117, Charlottesville in Build -207, Sydney and Melbourne restored in Build -251, Singapore restored in Build -400, Riyadh and Doha restored in Build -468, Wilmington restored in Build -490, Perth restored in Build -502)", REMOVED.every((n) => !names.includes(n)));
+check("Perth is back on the roster (restored in Build -502)", names.includes("Perth"));
 check("Wilmington is back on the roster (restored in Build -490)", names.includes("Wilmington"));
 check("Charlottesville is back on the roster (restored in Build -207)", names.includes("Charlottesville"));
 check("Miami is back on the roster (restored in Build -59)", names.includes("Miami"));
@@ -176,10 +180,16 @@ try {
     canonical.r.status === 201 && !!canonical.r.data.user && canonical.r.data.user.market === "Virginia Beach");
 
   // The removed-market refusal fixture used Miami until Build
-  // -59 restored it, then Sydney until Build -251 restored it;
-  // Perth is still removed and carries the pin.
-  const removed = await quickClaim("removed@fixtures.dev", "removed757", "Perth");
+  // -59 restored it, then Sydney until Build -251 restored it,
+  // then Perth until Build -502 restored it; Roanoke is still
+  // removed and carries the pin.
+  const removed = await quickClaim("removed@fixtures.dev", "removed757", "Roanoke");
   check("claim with a removed market is refused (400)", removed.r.status === 400, String(removed.r.status));
+
+  const perth = await quickClaim("perth@fixtures.dev", "pertheats", "Perth");
+  check("claim with the restored Perth market stores it with its country",
+    perth.r.status === 201 && !!perth.r.data.user && perth.r.data.user.market === "Perth" && perth.r.data.user.country === "Australia",
+    JSON.stringify(perth.r.data.user && [perth.r.data.user.market, perth.r.data.user.country]));
 
   const added = await quickClaim("toronto@fixtures.dev", "torontoeats", "Toronto");
   check("claim with a newly added market stores it with its country",

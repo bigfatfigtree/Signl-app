@@ -14058,7 +14058,7 @@ const CLAIM_MARKET_COORDS_488 = {
   "bandar-seri-begawan": [4.90, 114.94], "karachi": [24.86, 67.00], "lahore": [31.55, 74.36], "dhaka": [23.81, 90.41],
   "colombo": [6.93, 79.86], "kathmandu": [27.71, 85.32],
   // Oceania
-  "sydney": [-33.87, 151.21], "melbourne": [-37.81, 144.96], "auckland": [-36.85, 174.76],
+  "sydney": [-33.87, 151.21], "melbourne": [-37.81, 144.96], "perth": [-31.95, 115.86], "auckland": [-36.85, 174.76],
   "wellington": [-41.29, 174.78], "christchurch": [-43.53, 172.64],
 };
 function claimMarketRegion(m) {
