@@ -1370,6 +1370,65 @@ const MARKETS = [
     cities: ["Nouakchott", "Nouadhibou", "Rosso", "Kaédi", "Kaedi", "Kiffa", "Néma", "Nema", "Atar", "Zouérat", "Zouerat"],
   },
   {
+    // Build -499 (Jeff, 2026-12-28): Croatia joins the
+    // roster as a founding market — Jeff opened the
+    // doors to Slovenia and Croatia (listed, inviting,
+    // NOT live). Placed right after Mauritania among
+    // the international markets. Croatia is a NEW
+    // country in the roster: one country market
+    // carrying its principal cities. Croatia carries
+    // the EUR override in the Dublin shape (Build
+    // -127 pattern): EUR currency, € symbol, €45 paid
+    // floor, and the existing EUR_PLANS founding book
+    // (PLAN_BOOK below), so Croatia prices from the
+    // EUR book. Money stays Recorded-class only — no
+    // Stripe prices exist for the EUR book and none
+    // may be created from it. Every city name was
+    // checked programmatically against every other
+    // market's name and city list with ZERO overlap.
+    // Like every unlaunched market Croatia starts NOT
+    // live (the live-flag default lives in router.js):
+    // it files and counts, it does not launch itself.
+    id: "croatia",
+    name: "Croatia",
+    label: "Croatia",
+    country: "Croatia",
+    currency: "EUR",
+    currencySymbol: "€",
+    paidFloor: 45,
+    cities: ["Zagreb", "Split", "Dubrovnik", "Rijeka", "Zadar", "Osijek", "Pula", "Varaždin", "Varazdin"],
+  },
+  {
+    // Build -499 (Jeff, 2026-12-28): Slovenia joins
+    // the roster as a founding market, the second half
+    // of Jeff's Slovenia + Croatia opening (listed,
+    // inviting, NOT live). Placed right after Croatia
+    // among the international markets. Slovenia is a
+    // NEW country in the roster: one country market
+    // carrying its principal cities. Slovenia carries
+    // the EUR override in the Dublin shape (Build -127
+    // pattern): EUR currency, € symbol, €45 paid
+    // floor, and the existing EUR_PLANS founding book
+    // (PLAN_BOOK below), so Slovenia prices from the
+    // EUR book. Money stays Recorded-class only — no
+    // Stripe prices exist for the EUR book and none
+    // may be created from it. Every city name was
+    // checked programmatically against every other
+    // market's name and city list with ZERO overlap.
+    // Like every unlaunched market Slovenia starts
+    // NOT live (the live-flag default lives in
+    // router.js): it files and counts, it does not
+    // launch itself.
+    id: "slovenia",
+    name: "Slovenia",
+    label: "Slovenia",
+    country: "Slovenia",
+    currency: "EUR",
+    currencySymbol: "€",
+    paidFloor: 45,
+    cities: ["Ljubljana", "Maribor", "Kranj", "Celje", "Koper", "Novo Mesto", "Velenje", "Bled"],
+  },
+  {
     // Build -425 (Jeff, 2026-12-16): Manila joins the
     // roster as a founding market under Jeff's ruling
     // that a city a creator fills in gets its metro
@@ -5792,6 +5851,14 @@ const COUNTRY_ALIASES = {
   // its country hint.
   mauritania: "Mauritania",
   mr: "Mauritania",
+  // Build -499: Croatia and Slovenia join the roster,
+  // so typed "Zagreb, Croatia" / "Zagreb, HR" and
+  // "Ljubljana, Slovenia" / "Ljubljana, SI" parse
+  // their country hints.
+  croatia: "Croatia",
+  hr: "Croatia",
+  slovenia: "Slovenia",
+  si: "Slovenia",
 };
 
 function normalizeCityKey(s) {
@@ -6002,6 +6069,11 @@ const MARKET_COORDS = {
   // Build -498: Mauritania's point, at Nouakchott (the
   // Build -364 invariant: every market carries one).
   "Mauritania": [18.09, -15.95],
+  // Build -499: Croatia's and Slovenia's points, at
+  // Zagreb and Ljubljana (the Build -364 invariant:
+  // every market carries one).
+  "Croatia": [45.81, 15.98],
+  "Slovenia": [46.05, 14.51],
   // Build -425: Manila's point (the Build -364
   // invariant: every market carries one).
   "Manila": [14.5995, 120.9842],
