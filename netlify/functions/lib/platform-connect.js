@@ -874,7 +874,20 @@ const INSTAGRAM_CONNECT_PUBLIC = true;
 // Build -474. YouTube and Facebook stay on the -459 gate
 // exactly as they are.
 const TIKTOK_CONNECT_PUBLIC = true;
-const YOUTUBE_CONNECT_PUBLIC = false;
+// Build -501 (Jeff, 2026-12-29): THE FLIP for YouTube.
+// Google approved Magpie's OAuth verification on 2026-12-29:
+// brand verification approved and data access verified for
+// the youtube.readonly scope, consent screen In production,
+// YouTube Data API v3 enabled (project magpie-517921). The
+// lane itself was already built end to end in this module
+// (Google OAuth + channels?mine subscriber sync), and the
+// Google credentials are in env (GOOGLE_CLIENT_ID /
+// GOOGLE_CLIENT_SECRET, the pair youtubeConfigured() falls
+// back to), so Jeff ordered YouTube connect open to
+// everyone, same as Instagram in Build -474 and TikTok in
+// Build -475. Facebook stays on the -459 gate exactly as
+// it is.
+const YOUTUBE_CONNECT_PUBLIC = true;
 const CONNECT_TEST_EMAIL_459 = "wjrimmer@gmail.com";
 function connectOpenFor459(publicFlag, seamsActive, user, viewAs) {
   if (publicFlag) return true;
