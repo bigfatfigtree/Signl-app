@@ -1,0 +1,48 @@
+<pre id="meas">{
+ "card": {
+  "x": 440,
+  "y": 18,
+  "w": 560,
+  "h": 669
+ },
+ "photo": {
+  "x": 440,
+  "y": 18,
+  "w": 560,
+  "h": 260
+ },
+ "straddle": {
+  "x": 454,
+  "y": 254,
+  "w": 532,
+  "h": 68
+ },
+ "body": {
+  "x": 440,
+  "y": 322,
+  "w": 560,
+  "h": 365
+ },
+ "locn": {
+  "x": 454,
+  "y": 334,
+  "w": 61,
+  "h": 26
+ },
+ "loclab": {
+  "x": 454,
+  "y": 363,
+  "w": 532,
+  "h": 15
+ },
+ "nameText": "Alexandra Whitfield-Johnson",
+ "nameColor": "rgb(11, 43, 79)",
+ "cardBg": "none|rgb(255, 255, 255)",
+ "imgLoaded": true,
+ "hOverflow": false,
+ "behindBottomVsActionsTop": {
+  "behindBottom": 508,
+  "actionsTop": 705,
+  "overlap": false
+ }
+}</pre>

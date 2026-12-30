@@ -5087,3 +5087,47 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
   .bk464-who { flex-wrap: wrap; }
   .bk464-who-r { margin-left: 0; }
 }
+
+/* Build -503 (2026-12-30, weekly UX check): Discover CARDS deck fix.
+   discoverStackCard renders THREE blocks — photo, the name/location
+   straddle, and the stats body — but .dcard.j226-hero-card forced a
+   two-column flex row (body order 1 flex:1, photo order 2 at 42%),
+   leaving the straddle as an unassigned third flex item (order 0).
+   The stats body was squeezed into the leftover sliver between the
+   straddle and the photo (the big local-followers number wrapped
+   onto a ~100px column, name/stats unreadable, photo overlapping),
+   and the stk-at-first gradient painted the whole card teal behind
+   white panels. The working List/feed card (feedCreatorCard226Html)
+   is the same fragments stacked vertically: photo on top, straddle
+   overlapping its bottom edge, body below. The deck card now uses
+   that proven vertical layout, scoped to the deck stacks only —
+   List, Shelf, mirror cards and every other j226/u226 surface are
+   untouched. */
+[data-stack="discover"] .stk-card .dcard.j226-hero-card.u226-card,
+[data-stack="pvdiscover"] .stk-card .dcard.j226-hero-card.u226-card {
+  display: block; background: #fff; color: var(--ink);
+}
+[data-stack="discover"].stk-at-first .stk-card .dcard.j226-hero-card.u226-card,
+[data-stack="pvdiscover"].stk-at-first .stk-card .dcard.j226-hero-card.u226-card {
+  background: #fff; color: var(--ink);
+}
+[data-stack="discover"] .stk-card .j226-hero-card .dcard-photo.u226-photo,
+[data-stack="pvdiscover"] .stk-card .j226-hero-card .dcard-photo.u226-photo {
+  order: 0; flex: none; width: auto; min-height: 0; aspect-ratio: auto;
+}
+[data-stack="discover"] .stk-card .j226-hero-card .dcard-photo .dcard-mono,
+[data-stack="pvdiscover"] .stk-card .j226-hero-card .dcard-photo .dcard-mono { height: 260px; }
+[data-stack="discover"] .stk-card .j226-hero-card .u226-straddle.j226-heroid,
+[data-stack="pvdiscover"] .stk-card .j226-hero-card .u226-straddle.j226-heroid {
+  position: relative; margin: -24px 14px 0; padding: 10px 14px;
+  background: #fff; border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(16, 42, 80, .12);
+}
+[data-stack="discover"].stk-at-first .stk-card .j226-hero-card .u226-straddle .dcard-name.u226-name,
+[data-stack="pvdiscover"].stk-at-first .stk-card .j226-hero-card .u226-straddle .dcard-name.u226-name { color: #0B2B4F; }
+[data-stack="discover"] .stk-card .j226-hero-card .u226-straddle .u226-meta,
+[data-stack="pvdiscover"] .stk-card .j226-hero-card .u226-straddle .u226-meta { color: #44536A; }
+[data-stack="discover"] .stk-card .j226-hero-card .dcard-body.u226-body,
+[data-stack="pvdiscover"] .stk-card .j226-hero-card .dcard-body.u226-body {
+  order: 0; flex: none; display: block; min-width: 0;
+}
