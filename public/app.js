@@ -14015,6 +14015,7 @@ const CLAIM_MARKET_COORDS_488 = {
   "dallas": [32.83, -97.05], "chicago": [41.88, -87.63], "milwaukee": [43.04, -87.91],
   "los-angeles": [34.05, -118.24], "new-york-city": [40.71, -74.01], "boston": [42.36, -71.06],
   "charlottesville": [38.03, -78.49], "san-diego": [32.72, -117.16], "san-francisco": [37.77, -122.42],
+  "santa-barbara": [34.42, -119.70],
   "seattle": [47.61, -122.33], "tampa": [27.95, -82.46], "sarasota": [27.34, -82.53], "phoenix": [33.45, -112.07],
   "denver": [39.74, -104.99], "salt-lake-city": [40.76, -111.89], "minneapolis": [44.98, -93.27],
   "philadelphia": [39.95, -75.17], "pittsburgh": [40.44, -79.99], "cincinnati": [39.10, -84.51],

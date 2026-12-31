@@ -584,6 +584,27 @@ const MARKETS = [
     cities: ["Sacramento", "West Sacramento", "Elk Grove", "Roseville", "Rocklin", "Lincoln", "Folsom", "Rancho Cordova", "Citrus Heights", "Davis", "Woodland", "Carmichael", "Fair Oaks", "Orangevale", "Antelope", "Rio Linda", "El Dorado Hills", "Cameron Park", "Placerville", "Galt", "Dixon", "Winters", "Auburn"],
   },
   {
+    // Build -504 (Jeff, 2026-12-31): Santa Barbara joins
+    // the roster under the create-the-city rule — a ready
+    // creator is based in Santa Barbara and waiting, so
+    // the market is created (listed, inviting, NOT live)
+    // and her record is set to it after this deploy.
+    // Santa Barbara sits with the California markets in
+    // the standard US shape: no currency/currencySymbol/
+    // paidFloor fields (the standard USD book and $50
+    // floor apply). The city list is the genuine Santa
+    // Barbara metro plus the Santa Maria valley and the
+    // closest Ventura County neighbors — checked
+    // programmatically against every other market's city
+    // list, ZERO overlap. Santa Barbara starts NOT live
+    // like every unlaunched market.
+    id: "santa-barbara",
+    name: "Santa Barbara",
+    label: "Santa Barbara, California",
+    country: "United States",
+    cities: ["Santa Barbara", "Goleta", "Carpinteria", "Montecito", "Isla Vista", "Summerland", "Santa Maria", "Lompoc", "Buellton", "Solvang", "Santa Ynez", "Ventura", "Oxnard", "Camarillo"],
+  },
+  {
     id: "seattle",
     name: "Seattle",
     label: "Seattle, Washington",
@@ -5668,6 +5689,7 @@ const MARKET_STATES = {
   "san-diego": ["CA"],
   "san-francisco": ["CA"],
   sacramento: ["CA"],
+  "santa-barbara": ["CA"],
   seattle: ["WA"],
   tampa: ["FL"],
   // Build -430: Sarasota carries ["FL"] so the FL state
@@ -6034,6 +6056,7 @@ const MARKET_COORDS = {
   "San Diego": [32.72, -117.16],
   "San Francisco": [37.77, -122.42],
   "Sacramento": [38.58, -121.49],
+  "Santa Barbara": [34.42, -119.70],
   "Seattle": [47.61, -122.33],
   "Tampa": [27.95, -82.46],
   // Build -430: Sarasota's point (the Build -364
