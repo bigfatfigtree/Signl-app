@@ -20,8 +20,6 @@
 .t494-seat { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #0ea5a4; margin-top: 2px; }
 .t494-line { font-size: 13.5px; color: #43566b; margin: 10px 0 0; line-height: 1.45; }
 .t494-status { display: flex; gap: 7px; align-items: center; margin-top: 10px; font-size: 12.5px; color: #5b6b7d; }
-.t494-dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; flex: none; }
-.t494-dot.idle { background: #c3ccd5; }
 
 .t494-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 14px; }
 @media (min-width: 1080px) { .t494-stats { grid-template-columns: repeat(4, 1fr); } }

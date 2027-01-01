@@ -5,8 +5,8 @@
    deep Ink text, ONE Signal accent, and the blue-to-green logo
    gradient reserved for the logo and the single primary button
    on each screen. Cards split by hairlines — no shadows. Type is
-   Instrument Sans; Instrument Serif italic carries exactly one
-   human line per screen (the greeting).
+   Instrument Sans throughout (Build -505 removed the Instrument
+   Serif greeting line).
 
    Loaded AFTER theme-v2.css: every rule here re-declares its
    counterpart, so no Slotted-era value survives the cascade on
@@ -74,7 +74,6 @@ h1, h2, h3, .display { font-family: 'Instrument Sans', system-ui, sans-serif; }
 a { color: var(--ink); }
 .tlink { color: var(--mint-deep); }
 .grad-text { color: var(--mint-deep); }
-.serif-line { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; }
 
 /* ---------- buttons: ink pill default, ONE gradient primary ---------- */
 .btn {
@@ -120,6 +119,9 @@ a { color: var(--ink); }
 .live-pill i { background: #00B67A; }
 .live-pill.off { background: var(--paper2); color: var(--ink2); }
 .live-pill.off i { background: var(--ink3, #999); }
+.status-text { font-weight: 700; font-size: .85rem; color: var(--ink2); }
+.status-text.live { color: #0E7A4A; }
+.ws-title .status-text { margin-left: 10px; }
 .beta-pill { background: var(--accent-soft); color: #0B5CAB; }
 .delta-pill { background: var(--paper2); border: 1px solid var(--line); color: var(--ink2); }
 
@@ -197,19 +199,18 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink3); outline: 
 @media (max-width: 640px) { .shapes-row { grid-template-columns: 1fr; gap: 8px; } .shape-cell { padding: 12px; gap: 10px; } .shape-cell .sc-num { font-size: 1.3rem; } }
 
 /* Sig card becomes a plain white card in the new system */
-.sig-card { background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: none; }
-body.v3-on .sig-card { background: #fff; border: 1px solid var(--line); border-radius: 20px; }
-body.v3-on :is([data-dash], #creator-home, #founding-dash) .sig-card { background: #fff; margin-left: 0; margin-right: 0; padding-left: 22px; padding-right: 22px; }
-.sig-card .sig-item { background: transparent; border: 0; border-top: 1px solid var(--line2); border-radius: 0; margin-top: 0; }
-.sig-pill { border: 1px solid var(--line); box-shadow: none; font-family: 'Instrument Sans', system-ui, sans-serif; }
-.sig-pill:hover { box-shadow: none; border-color: var(--ink3); }
+
+
+
+
+
 .check-card { padding: 18px; }
 .check-row.done .check-ic { background: #E7F7EE; border-color: #CDEBD8; }
 body.v3-on #founding-dash .kpi-card { background: #fff; border-color: var(--line); }
 body.v3-on #founding-dash .kpi-card .kpi-num { color: var(--ink); }
 .snap-strip { background: #fff; border: 1px solid var(--line); box-shadow: none; border-radius: 18px; }
 .snap-num { font-weight: 700; letter-spacing: -.03em; }
-.ask-sig { background: #fff; border: 1px solid var(--line); box-shadow: none; border-radius: 18px; }
+
 .more-row { background: #fff; border: 1px solid var(--line); box-shadow: none; }
 .more-row:hover { border-color: var(--ink3); }
 .lib-row { border-top: 1px solid var(--line2); }
@@ -292,26 +293,19 @@ body.v3-on #founding-dash .kpi-card .kpi-num { color: var(--ink); }
 }
 
 /* Sig floats above the mobile bar (design); desktop keeps it too */
-#agent-fab {
-  width: auto; height: 46px; border-radius: 12px; border: 0;
-  background: var(--ink); color: #fff; padding: 0 16px 0 8px; gap: 8px;
-  font: 700 .88rem 'Instrument Sans', system-ui, sans-serif;
-  box-shadow: 0 10px 26px rgba(23,21,18,.25);
-}
-#agent-fab img { width: 32px; height: 32px; border-radius: 50%; display: block; }
+
+
 /* Build -188 (PL-03): the collapsed avatar chip + bottom
    clearance for page content where the pill floats. */
-#agent-fab.fab-mini { width: 46px; padding: 0; justify-content: center; }
+
 /* Build -188 fix pass (PL-03 residual): the bottom clearance
    applies at every width, phones included, so at the end of a
    page the chip rests over this padding, never over content. */
 body.fab-on188 #app { padding-bottom: 92px; }
-#agent-fab .fab-dot { width: 8px; height: 8px; border-radius: 50%; background: #00B67A; flex: none; }
-#agent-fab .fab-badge { background: var(--accent); border-color: var(--ink); }
-body.v3-on #agent-fab.show, body.v3-slim #agent-fab.show { display: flex !important; }
-@media (max-width: 767.98px) {
-  #agent-fab { bottom: calc(84px + env(safe-area-inset-bottom)); right: 12px; }
-}
+
+
+
+
 
 /* ---------- admin rail: labeled rail on desktop, bottom bar on phones ---------- */
 .rail-item { font-family: 'Instrument Sans', system-ui, sans-serif; color: var(--ink2); }
@@ -448,9 +442,6 @@ body.v3-on :is([data-dash], #creator-home, #founding-dash) .hg-hi { font-size: 1
 body.v3-on :is([data-dash], #creator-home, #founding-dash) .hg-line { color: var(--ink2); font-size: 1rem; margin-top: 4px; max-width: none; }
 
 /* Sig's home field is a plain white card at content width */
-body.v3-on :is([data-dash], #creator-home, #founding-dash) .sig-card {
-  background: #fff; margin-left: 0; margin-right: 0; padding-left: 22px; padding-right: 22px;
-}
 body.v3-on :is([data-dash], #creator-home, #founding-dash) .check-card {
   background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 18px; margin-bottom: 0;
 }
@@ -514,7 +505,7 @@ body.v3-on .tabs, body.v3-slim .tabs, body.admin-on .tabs { margin: 10px 0; }
 .home-greet { margin: 2px 0 10px; }
 .shapes-row { margin: 10px 0; gap: 10px; }
 body.v3-on :is([data-dash], #creator-home, #founding-dash) .feed-row { padding-top: 10px; padding-bottom: 10px; }
-.sig-card { margin-bottom: 12px; }
+
 .check-row { padding: 8px 0; }
 /* the three shapes stay in ONE row on phones — stacked, they
    pushed the activity feed a full screen down */
@@ -550,7 +541,7 @@ body.v3-on :is([data-dash], #creator-home, #founding-dash) .feed-row { padding-t
 .sum-lbl121 { font-size: .8rem; font-weight: 600; white-space: nowrap; }
 .admin-home121 { display: flex; flex-direction: column; }
 .admin-home-main, .admin-home-side { min-width: 0; }
-.admin-home-side .admin-sig-panel { margin-top: 0; }
+
 @media (min-width: 1080px) {
   .admin-home121 { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-areas: "main side"; gap: 18px; align-items: start; }
   .admin-home-main { grid-area: main; }
@@ -562,8 +553,8 @@ body.v3-on :is([data-dash], #creator-home, #founding-dash) .feed-row { padding-t
      screen holds the summary strip + the top actions */
   .admin-home-side .preview-cta .muted { display: none; }
   .admin-home-side .preview-cta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .admin-sig-item { padding-top: 7px; margin-top: 7px; }
-  .admin-sig-head .sig-hero-media { width: 56px; height: 56px; }
+  
+  
 }
 
 /* ---- 3b. Found while widening (pre-existing -119 defect):
@@ -767,20 +758,20 @@ main .panel, main .card { min-width: 0; }
 }
 /* Part 7: the working Sig chat box — orb, a real type-in
    field, and the answer thread when a conversation starts. */
-.sigbox130 { margin: 12px 0; }
-.sigbox-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.sigbox-orb { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; background: #0B0D0C; }
-.sigbox-htext { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
-.sigbox-htext strong { font-size: .95rem; }
-.sigbox-htext span { color: var(--ink2); font-size: .82rem; }
-.sigbox-form { display: flex; gap: 8px; }
-.sigbox-form input { flex: 1; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; font: inherit; background: #fff; color: var(--ink); }
-.sigbox-form input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-.sigbox-go { border-radius: 12px; min-height: 44px; padding: 0 18px; }
-.sigbox-thread { max-height: 320px; overflow-y: auto; margin: 4px 0 10px; display: flex; flex-direction: column; gap: 8px; }
-.sigbox-thread[hidden] { display: none; }
+
+
+
+
+
+
+
+
+
+
+
+
 .sigtop130 { padding: 14px 16px 6px; margin: 0 0 14px; }
-.sigtop130 .sigbox130 { margin: 0; }
+
 .sigtop-nudges { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 8px; }
 .sigtop-nudges:empty { display: none; }
 .sigtop-nlabel { font-size: .68rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink3); }
@@ -1241,11 +1232,11 @@ img.media-contain { object-fit: contain !important; }
 /* --- Sig hero (Home) --- */
 .sighero137 { background: #fff; border: 2px solid var(--ink); border-radius: 26px; padding: 22px 24px 18px; margin: 0 0 14px; box-shadow: 0 10px 30px rgba(23,21,18,.08); }
 .sighero137-head { display: flex; align-items: center; gap: 12px; }
-.sighero137-head .sigbox-orb { width: 56px; height: 56px; }
+
 .sighero137-head strong { font-size: 1.25rem; }
-.sighero137 .sigbox130 { margin: 14px 0 4px; }
-.sighero137 .sigbox-head, .sigsheet137 .sigbox-head { display: none; }
-.sig-brief137 { margin-top: 14px; font-size: 1rem; line-height: 1.5; background: var(--paper2); border: 1px solid var(--line2); border-radius: 14px; padding: 12px 14px; }
+
+
+
 .sighero137 .sigtop-nudges { margin-bottom: 2px; }
 
 /* --- Quick highlights + Next steps cards --- */
@@ -1288,12 +1279,12 @@ img.media-contain { object-fit: contain !important; }
 .sigsheet137-overlay { position: fixed; inset: 0; z-index: 131; background: rgba(23,21,18,.38); }
 .sigsheet137 { background: var(--card, #fff); overflow-y: auto; padding: 20px; }
 .sigsheet137-head { display: flex; align-items: center; gap: 11px; }
-.sigsheet137-head .sigbox-orb { width: 44px; height: 44px; }
+
 .sigsheet137-htext { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
 .sigsheet137-htext strong { font-size: 1.05rem; }
 .sigsheet137-htext span { color: var(--ink2); font-size: .82rem; }
 .sigsheet137-head .linklike { margin-left: auto; font-size: 1rem; }
-.sigsheet137 .sigbox130 { margin: 12px 0 4px; }
+
 .sigsheet137-steps { margin-top: 12px; border-top: 1px solid var(--line2); padding-top: 6px; }
 .sigsheet137-slabel { font-size: .68rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink3); margin: 6px 0 2px; }
 @media (max-width: 767.98px) {
@@ -1311,7 +1302,7 @@ img.media-contain { object-fit: contain !important; }
   /* (The .show variant is spelled out too: its rule carries an
      extra class, so it outranks the plainer selector — Build
      -137 QA caught the pill floating over mobile homes.) */
-  body.v3-on #agent-fab, body.v3-on #agent-fab.show, body.admin-on #agent-fab, body.admin-on #agent-fab.show { display: none !important; }
+  
 }
 @media (min-width: 768px) {
   .tab-menu137 { display: none !important; }
@@ -1355,8 +1346,8 @@ img.media-contain { object-fit: contain !important; }
 .a138-pv-k:first-child { margin-top: 0; }
 .a138-pv-sub { font-weight: 700; margin-top: 4px; overflow-wrap: anywhere; }
 .a138-pv-body { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .9rem; margin: 4px 0 0; max-height: 320px; overflow-y: auto; }
-.a138-notebox { background: #fff8e6; border: 1px solid #ead9a0; border-radius: 10px; padding: 8px 10px; font-size: .85rem; margin: 8px 0; overflow-wrap: anywhere; }
-.a138-critfail { border-left: 4px solid #e5484d; margin: 12px 0; }
+.a138-notebox { background: #EAF3FF; border: 1px solid #C9DFF5; border-radius: 10px; padding: 8px 10px; font-size: .85rem; margin: 8px 0; overflow-wrap: anywhere; }
+.a138-critfail { margin: 12px 0; }
 .a138-lockline { background: #eef4ff; border: 1px solid #c9dcff; border-radius: 10px; padding: 8px 10px; font-size: .88rem; margin: 8px 0; overflow-wrap: anywhere; }
 .a138-chip { display: inline-block; font-family: ui-monospace, Menlo, monospace; font-size: .8rem; background: var(--line2); border-radius: 6px; padding: 1px 6px; margin: 0 2px; }
 .a138-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-width: 0; }
@@ -1531,7 +1522,7 @@ table { max-width: 100%; }
    lockup is gone too, with the v3 shell's own top-bar rules
    (outside this block) taking over again untouched. */
 .mbrand{display:none}
-@media (max-width:767.98px){
+@media (max-width:767.98px) {
   .mbrand{display:flex;flex:none;align-items:center}
   .mbrand .brand-lockup{gap:2px}
   .mbrand .brand-lockup img{height:16px;width:auto;display:block}
@@ -1567,7 +1558,7 @@ table { max-width: 100%; }
    other children stay hidden at this width. The v3-slim shell
    keeps its bar at this width, so there the lockup simply joins
    it, right-aligned the same way. */
-@media (min-width:1024px){
+@media (min-width:1024px) {
   .mbrand .brand-lockup{gap:3px}
   .mbrand .brand-lockup img{height:24px;width:auto;display:block}
   .tr-brand{display:flex;flex:none;align-items:center;margin-left:auto}
@@ -1590,7 +1581,7 @@ table { max-width: 100%; }
 /* Build -170: Orders + Seller Kit ride the desktop rail; the
    phone bar keeps its five slots (the -168 drawer and the Menu
    page carry those two sections on phones). */
-@media (max-width:1023px){ body.bd-shell .tab-item.bd-rail-extra{display:none} }
+@media (max-width:1023px) { body.bd-shell .tab-item.bd-rail-extra{display:none} }
 
 
 /* ================= Maggie (2026-11-07): Sig becomes Maggie.
@@ -1599,41 +1590,39 @@ table { max-width: 100%; }
    behind SIG_MARK_BIRD=false; these rules size her slots and
    run her motion. Transform-only, and reduced motion stills
    her completely. ================= */
-.maggie-mark { display:block; overflow:visible; }
-.maggie-mark .mg-bob { animation: mgBob 3.8s ease-in-out infinite; }
-.maggie-mark .mg-head-rot { transform-box: view-box; transform-origin: 84px 47px; animation: mgTilt 9s ease-in-out infinite; transition: transform .35s ease; }
-.maggie-mark .mg-tail-rot { transform-box: view-box; transform-origin: 54px 90px; animation: mgFlick 7s ease-in-out infinite; }
-.maggie-mark .mg-wing-rot { transform-box: view-box; transform-origin: 42px 76px; }
-.maggie-mark[data-state="listen"] .mg-head-rot { animation: none; transform: rotate(-9deg); }
-.maggie-mark[data-state="think"] .mg-wing-rot { animation: mgFlutter .34s ease-in-out infinite alternate; }
-.maggie-mark[data-state="think"] .mg-head-rot { animation: none; transform: rotate(-4deg); }
-.maggie-mark[data-state="greet"] .mg-wing-rot { animation: mgFlap .95s ease-out 1; }
-.maggie-mark[data-state="greet"] .mg-bob { animation: mgHop .95s ease-out 1; }
-.maggie-mark[data-state="rest"] .mg-bob, .maggie-mark[data-state="rest"] .mg-head-rot, .maggie-mark[data-state="rest"] .mg-tail-rot { animation: none; }
+
+
+
+
+
+
+
+
+
+
+
 @keyframes mgBob { 0%,100%{ transform: translateY(0);} 50%{ transform: translateY(-1.1px);} }
 @keyframes mgTilt { 0%,52%{ transform: rotate(0deg);} 60%,72%{ transform: rotate(3.2deg);} 80%{ transform: rotate(-1.6deg);} 88%,100%{ transform: rotate(0deg);} }
 @keyframes mgFlick { 0%,68%{ transform: rotate(0deg);} 73%{ transform: rotate(2.3deg);} 77%{ transform: rotate(-0.9deg);} 82%,100%{ transform: rotate(0deg);} }
 @keyframes mgFlutter { from{ transform: rotate(-13deg);} to{ transform: rotate(5deg);} }
 @keyframes mgFlap { 0%{ transform: rotate(0deg);} 30%{ transform: rotate(-27deg);} 55%{ transform: rotate(7deg);} 78%{ transform: rotate(-13deg);} 100%{ transform: rotate(0deg);} }
 @keyframes mgHop { 0%{ transform: translateY(0);} 35%{ transform: translateY(-3.2px);} 70%{ transform: translateY(0.6px);} 100%{ transform: translateY(0);} }
-@media (prefers-reduced-motion: reduce) {
-  .maggie-mark .mg-bob, .maggie-mark .mg-head-rot, .maggie-mark .mg-tail-rot, .maggie-mark .mg-wing-rot { animation: none !important; transition: none !important; transform: none !important; }
-}
+
 
 /* Slot sizing: the svg is 120x134, so heights run ~1.12x width. */
-.maggie-mark { width: 44px; height: 49px; }
-svg.rail-sig-img.maggie-mark { width: 24px; height: 27px; }
-#agent-fab svg.maggie-mark { width: 32px; height: 36px; }
-.sigbox-orb.maggie-orb { background: transparent; display: inline-flex; align-items: center; justify-content: center; }
-.sigbox-orb .maggie-mark { width: 40px; height: 45px; }
-.sighero137-head .sigbox-orb .maggie-mark { width: 56px; height: 63px; }
-.sigsheet137-head .sigbox-orb .maggie-mark { width: 44px; height: 49px; }
-.sig-ava-bird { box-shadow: 0 0 0 2px var(--mint, #A9E8C9); }
-.sig-ava .maggie-mark { width: 88%; height: 88%; }
-.sig-hero-media.maggie-hero { background: none; box-shadow: none; overflow: visible; }
-.maggie-hero .maggie-mark { width: 100%; height: 100%; }
-.sig-celeb-media.maggie-celeb { background: none; box-shadow: none; overflow: visible; }
-.maggie-celeb .maggie-mark { width: 100%; height: 100%; }
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* Character Maggie (SIG_MARK_MODE = "character", Jeff,
    2026-11-07; face replaced on his order 2026-11-17, Build
@@ -1648,21 +1637,21 @@ svg.rail-sig-img.maggie-mark { width: 24px; height: 27px; }
    real artwork: the image moves, the artwork is never redrawn.
    Every keyframe carries a slight scale so a tilt or a hop
    never bares the slot's edge inside the circular clip. */
-img.maggie-char-img { object-fit: cover; }
+
 /* Build -198 (Jeff: "animate it everywhere"): the small
    slots — the bottom-bar Maggie tab disc, the rail face,
    the More-row faces — idle with the same gentle bob as
    her heads and hero. Until this build the tab disc sat
    frozen; now every small face moves. Transform only, no
    layout shift; rested by the reduced-motion block below. */
-img.maggie-char-img { animation: charBob 4.4s ease-in-out infinite; }
+
 /* Build -196: the FAB is her front door, so she idles there
    too — the same gentle bob as her heads and hero (transform
    only, no layout shift; rested by the reduced-motion block
    below). */
-#agent-fab img.maggie-char-img { width: 32px; height: 32px; border-radius: 50%; animation: charBob 4.4s ease-in-out infinite; }
-.sig-ava-char { border-radius: 50%; overflow: hidden; background: none; box-shadow: 0 0 0 2px var(--mint, #A9E8C9); }
-.sig-ava-char img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+
+
 /* Maggie Rebuild v1 (Jeff, 2026-11-07): she moves in the
    conversation itself. Only the LIVE turn's avatar animates —
    the newest Maggie turn in a thread (and the pending one
@@ -1671,15 +1660,12 @@ img.maggie-char-img { animation: charBob 4.4s ease-in-out infinite; }
    working), talk runs the quicker charTalk loop (she is
    speaking, Build -198), idle bobs gently.
    The artwork is Jeff's tile, moved by transform only. */
-.sig-thread .sig-turn.sig:last-child .sig-ava-char img,
-.sigbox-thread .sig-turn.sig:last-child .sig-ava-char img { animation: charBob 4.4s ease-in-out infinite; }
-.sig-thread .sig-turn.sig:last-child .sig-ava-char.sig-mood-think img,
-.sigbox-thread .sig-turn.sig:last-child .sig-ava-char.sig-mood-think img { animation: charSway 3.2s ease-in-out infinite; }
-.sig-thread .sig-turn.sig:last-child .sig-ava-char.sig-mood-talk img,
-.sigbox-thread .sig-turn.sig:last-child .sig-ava-char.sig-mood-talk img { animation: charTalk .9s ease-in-out infinite; }
-.sigbox-orb.maggie-char-head { overflow: hidden; }
-.maggie-char-head img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; animation: charBob 4.4s ease-in-out infinite; }
-.maggie-char-head.is-still img { animation: none; }
+
+
+
+
+
+
 /* Build -198: the chat box's talking state. sigBoxSend puts
    .is-talking on the box while her answer is being composed
    and takes it off the moment the reply lands, so the head
@@ -1688,35 +1674,33 @@ img.maggie-char-img { animation: charBob 4.4s ease-in-out infinite; }
    The listen head-swap replaces the head's img while the
    user composes; the loop keys off the same head either
    way. */
-.sigbox130.is-talking .maggie-char-head img { animation: charTalk .9s ease-in-out infinite; }
+
 /* The hero's motion vocabulary, keyed by sigHeroSet's
    data-mode: idle bobs gently, think sways, greet hops in,
    celebrate wiggles, talk runs the charTalk loop for as
    long as the talk state lasts (Build -198; it chirped
    three times and settled before), listen holds a
    head-cock tilt while the user composes. */
-.maggie-char-hero .maggie-char-poster { transform-origin: 50% 62%; animation: charBob 3.8s ease-in-out infinite; }
-.maggie-char-hero[data-mode="think"] .maggie-char-poster { animation: charSway 3.2s ease-in-out infinite; }
-.maggie-char-hero[data-mode="greet"] .maggie-char-poster { animation: charHop .95s ease-out 1, charBob 3.8s ease-in-out .95s infinite; }
-.maggie-char-hero[data-mode="celebrate"] .maggie-char-poster { animation: charWiggle .6s ease-in-out 3, charBob 3.8s ease-in-out 1.8s infinite; }
-.maggie-char-hero[data-mode="talk"] .maggie-char-poster { animation: charTalk .9s ease-in-out infinite; }
-.maggie-char-hero[data-mode="listen"] .maggie-char-poster { animation: charListen 4.5s ease-in-out infinite; }
-.sig-celeb-media.maggie-char-celeb.is-celebrating img { animation: charWiggle .6s ease-in-out 3; }
-@keyframes charBob { 0%, 100% { transform: scale(1.07) translateY(0) rotate(0deg); } 50% { transform: scale(1.07) translateY(-2.4%) rotate(.6deg); } }
-@keyframes charSway { 0%, 100% { transform: scale(1.07) rotate(-1.8deg); } 50% { transform: scale(1.07) rotate(1.8deg); } }
-@keyframes charHop { 0% { transform: scale(1.07) translateY(0); } 35% { transform: scale(1.07) translateY(-8%); } 68% { transform: scale(1.07) translateY(0); } 84% { transform: scale(1.07) translateY(-3%); } 100% { transform: scale(1.07) translateY(0); } }
-@keyframes charWiggle { 0%, 100% { transform: scale(1.07) rotate(0deg) translateY(0); } 25% { transform: scale(1.07) rotate(-3.2deg) translateY(-3%); } 55% { transform: scale(1.07) rotate(2.6deg) translateY(0); } 78% { transform: scale(1.07) rotate(-1.8deg) translateY(-2%); } }
-@keyframes charChirp { 0%, 100% { transform: scale(1.07) translateY(0) rotate(0deg); } 30% { transform: scale(1.07) translateY(-4.5%) rotate(-1.2deg); } 62% { transform: scale(1.07) translateY(0) rotate(0deg); } }
+
+
+
+
+
+
+
+
+
+
+
+
 /* Build -198: the talking loop — quicker than the idle bob,
    a small bounce with the tilt alternating sides, like a
    head bobbing along as she speaks. Transform only, with
    the same scale guard as every other loop so the round
    clips never bare an edge. */
-@keyframes charTalk { 0%, 100% { transform: scale(1.07) translateY(0) rotate(-1.4deg); } 25% { transform: scale(1.07) translateY(-3.4%) rotate(0deg); } 50% { transform: scale(1.07) translateY(0) rotate(1.4deg); } 75% { transform: scale(1.07) translateY(-3.4%) rotate(0deg); } }
-@keyframes charListen { 0%, 100% { transform: scale(1.09) rotate(-3deg) translateY(0); } 50% { transform: scale(1.09) rotate(-2.2deg) translateY(-1.6%); } }
-@media (prefers-reduced-motion: reduce) {
-  #agent-fab img.maggie-char-img, img.maggie-char-img, .maggie-char-head img, .maggie-char-hero .maggie-char-poster, .sig-celeb-media.maggie-char-celeb img, .sig-ava-char img { animation: none !important; }
-}
+
+
+
 
 /* --- Messages: two-pane desktop rebuild (Jeff, 2026-11-07) ---
    The surface sat full-bleed: the toolbar spacer stranded the
@@ -1795,8 +1779,8 @@ img.maggie-char-img { animation: charBob 4.4s ease-in-out infinite; }
 /* Build -148: Maggie's proactive cards (campaign prompt + creator next step) */
 .prompt-card { text-align: left; }
 .prompt-head { display: flex; gap: 12px; align-items: flex-start; }
-.prompt-head .sig-turn-ava { flex: 0 0 auto; margin-top: 2px; }
-.prompt-kicker { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); }
+
+.prompt-kicker { font-size: .72rem; font-weight: 800; letter-spacing: 0; text-transform: none; color: var(--ink3); }
 .prompt-headline { font-size: 1.02rem; font-weight: 700; line-height: 1.35; margin-top: 2px; }
 .prompt-creators { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
 .prompt-crow { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
@@ -1916,7 +1900,7 @@ img.maggie-char-img { animation: charBob 4.4s ease-in-out infinite; }
 .bd-show-progress { height: 4px; background: var(--line); border-radius: 99px; margin: 14px 0 22px; }
 .bd-show-progress span { display: block; height: 100%; background: var(--ink); border-radius: 99px; }
 .bd-show-body { flex: 1; }
-.bd-show-title { font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 30px; line-height: 1.2; margin: 0 0 16px; }
+.bd-show-title { font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 30px; line-height: 1.2; margin: 0 0 16px; }
 .bd-show-text { font-size: 17px; line-height: 1.6; color: #26241F; }
 .bd-show-steps { padding-left: 20px; display: flex; flex-direction: column; gap: 12px; }
 .bd-show-card { display: flex; gap: 14px; align-items: center; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; }
@@ -1958,7 +1942,6 @@ img.maggie-char-img { animation: charBob 4.4s ease-in-out infinite; }
 /* Build -161: the waiting strip, the Manage expander, the
    Manage/Sell toggle, and a phone-shaped rollup table (stacked
    rows with word labels — never chopped columns). */
-.abd-wait { border-left: 4px solid var(--accent, #E4572E); }
 .abd-wait-clear { border-left-color: var(--line); }
 .abd-manage { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
 .abd-leadline { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
@@ -2616,7 +2599,7 @@ body.v3-slim .ham137-panel .more-row, body.v3-slim .ev125-panel .more-row, body.
 .btb-bookbar { background: #0A1F44; color: #fff; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; margin-top: 14px; }
 .btb-bookbar .btb-bb-t { flex: 1; font-size: 13.5px; line-height: 1.4; }
 .btb-bookbar button { flex: none; }
-.mp-card { border: 1px solid rgba(10,31,68,.10); border-left: 4px solid #03c9ab; border-radius: 14px; padding: 14px 16px; margin: 0 0 12px; background: var(--card, #fff); }
+.mp-card { border: 1px solid rgba(10,31,68,.10); border-radius: 14px; padding: 14px 16px; margin: 0 0 12px; background: var(--card, #fff); }
 .mp-card .mp-t { font-weight: 600; font-size: 15px; margin: 0 0 3px; }
 .mp-card .mp-s { font-size: 13.5px; color: #42536e; line-height: 1.5; margin: 0; }
 .mp-card .mp-acts { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
@@ -2641,7 +2624,7 @@ body.v3-slim .ham137-panel .more-row, body.v3-slim .ev125-panel .more-row, body.
 .j226-hero .j226-eyebrow { color: rgba(255, 255, 255, .85); }
 .j226-hero .j226-sub { color: rgba(255, 255, 255, .92); }
 .j226-hero .j226-val { color: #fff; }
-.j226-eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #0AA6C2; margin: 0 0 6px; }
+.j226-eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: #0AA6C2; margin: 0 0 6px; }
 .j226-h { font-size: 1.55rem; line-height: 1.15; margin: 0 0 8px; font-weight: 700; letter-spacing: -.01em; }
 .j226-h2 { font-size: 1.15rem; margin: 0 0 8px; font-weight: 700; }
 .j226-sub { color: #44536A; margin: 0 0 10px; line-height: 1.5; }
@@ -2805,7 +2788,7 @@ a.rc455d-who { text-decoration: none; }
 }
 
 /* Build -226 alignment: the exact class names the journey module emits. */
-.j226-kicker { font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #0AA6C2; margin: 0 0 6px; }
+.j226-kicker { font-size: .72rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: #0AA6C2; margin: 0 0 6px; }
 .j226-hero .j226-kicker { color: rgba(255, 255, 255, .85); }
 .j226-hero-h { font-size: 1.6rem; line-height: 1.15; margin: 0 0 6px; font-weight: 700; }
 .j226-hero-k { font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .9; margin: 0 0 4px; }
@@ -3447,7 +3430,7 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
 .ga292-thumb img{width:104px;height:104px;background:#fff;border-radius:8px;padding:4px}
 .ga292-thumb-qr{background:#fff;border:1px solid var(--line);color:var(--ink)}
 .ga292-asset-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-@media (max-width:700px){
+@media (max-width:700px) {
  .ga292-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
  .ga292-charts{grid-template-columns:1fr}
  .ga292-kv{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -3460,10 +3443,10 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
    minmax(0,1fr) and the number scales to its cell. Scoped to this
    band only; numbers and content unchanged. */
 .stat-band.pt292-band{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media (min-width:920px){.stat-band.pt292-band{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:920px) {.stat-band.pt292-band{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .stat-band.pt292-band .stat-cell{min-width:0}
 .stat-band.pt292-band .stat-num{white-space:nowrap;font-size:clamp(1.4rem,2vw,1.75rem)}
-@media (max-width:919px){.stat-band.pt292-band .stat-num{font-size:clamp(1.15rem,5.2vw,1.5rem)}}
+@media (max-width:919px) {.stat-band.pt292-band .stat-num{font-size:clamp(1.15rem,5.2vw,1.5rem)}}
 /* Build -292 Phase 2 (Markets): photo market cards, divided
    number sections, market profile hero. */
 .ga292-mkt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
@@ -3484,7 +3467,7 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
 .ga292-mkt-card .ga292-mkt-num-cell:nth-child(odd){border-left:none}
 .ga292-mkt-card .ga292-mkt-num{font-size:1.25rem}
 .ga292-mkt-lbl{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin-top:3px}
-@media (max-width:700px){
+@media (max-width:700px) {
  .ga292-mkt-grid{grid-template-columns:1fr}
  .ga292-mkt-nums{grid-template-columns:repeat(2,minmax(0,1fr))}
  .ga292-mkt-num-cell{border-top:1px solid var(--line2)}
@@ -3514,7 +3497,7 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
 .ga292-social-cap{padding:10px 12px 12px}
 .ga292-social-cap strong{font-size:.92rem}
 .ga292-qr-wrap{display:flex;justify-content:center;padding:10px 0 2px}
-@media (max-width:700px){
+@media (max-width:700px) {
  .ga292-sheet-points{grid-template-columns:1fr 1fr}
  .ga292-deck-grid{grid-template-columns:1fr 1fr}
  .ga292-social-grid{grid-template-columns:1fr 1fr}
@@ -3548,7 +3531,7 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
 .pt300-table tbody tr:hover td{background:#F8FAFF}
 .pt300-table .mkt{font-weight:700;white-space:nowrap}
 .pt300-table td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
-@media (max-width:700px){
+@media (max-width:700px) {
  .pt300-launch-row{flex-wrap:wrap;row-gap:4px}
  .pt300-launch-name{flex-basis:92px}
  .pt300-launch-num{flex:1 1 100%;white-space:normal;text-align:left;margin-left:104px}
@@ -3567,7 +3550,7 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
    floated to the top, their pages stranded below). Scoped to
    the partner rail only, min-width 768 only: the phone bar's
    own --bar-ord rule (max-width 767.98) is untouched. */
-@media (min-width:768px){
+@media (min-width:768px) {
  #tabbar .pt300-prail .tab-item{order:0 !important}
  #tabbar .pt300-prail .rail-group189{order:0 !important}
 }
@@ -3579,7 +3562,7 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
 .pt301-hero-num{font-size:clamp(1.35rem,5.2vw,2rem);font-weight:800;line-height:1.08;letter-spacing:-.02em;color:#0B1526;white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .pt301-hero-lbl{font-size:.8rem;font-weight:600;color:#5B6B82;margin-top:6px}
 .pt301-hero-sub{font-size:.78rem;color:#8494AB;margin-top:2px}
-@media(max-width:760px){.pt301-hero{grid-template-columns:repeat(2,1fr)}.pt301-hero-num{font-size:1.55rem}}
+@media(max-width:760px) {.pt301-hero{grid-template-columns:repeat(2,1fr)}.pt301-hero-num{font-size:1.55rem}}
 .pt301-strip{display:flex;flex-wrap:wrap;gap:8px 22px;padding:12px 16px;background:#F4F8FD;border:1px solid #E4EAF2;border-radius:14px;margin:0 0 14px;font-size:.86rem;color:#33465E}
 .pt301-strip strong{color:#0B1526}
 .pt301-seg{display:inline-flex;gap:2px;background:#EEF3F9;border-radius:12px;padding:3px}
@@ -3600,7 +3583,7 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
 .pt301-sec-nums{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0 4px}
 .pt301-sec-num{font-size:1.45rem;font-weight:800;line-height:1.1;color:#0B1526;white-space:normal}
 .pt301-sec-lbl{font-size:.76rem;font-weight:600;color:#5B6B82;margin-top:3px}
-@media(max-width:760px){.pt301-sec-nums{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px) {.pt301-sec-nums{grid-template-columns:repeat(2,1fr)}}
 .pt301-src-row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid #EEF2F7;font-size:.9rem;color:#22344D}
 .pt301-src-row:last-child{border-bottom:0}
 .pt301-src-row span{color:#5B6B82;text-align:right}
@@ -3608,7 +3591,7 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
 .pt301-step-btn{width:40px;height:40px;border-radius:50%;border:0;background:linear-gradient(135deg,#185BFF,#00B67A);color:#fff;font-size:1.3rem;line-height:1;cursor:pointer}
 .pt301-step-name{font-size:1.15rem;font-weight:800;color:#0B1526}
 .pt301-cgrid,.pt301-bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:14px}
-@media(max-width:480px){.pt301-cgrid,.pt301-bgrid{grid-template-columns:1fr 1fr;gap:10px}}
+@media(max-width:480px) {.pt301-cgrid,.pt301-bgrid{grid-template-columns:1fr 1fr;gap:10px}}
 .pt301-ccard,.pt301-bcard{background:#fff;border:1px solid #E4EAF2;border-radius:18px;padding:16px;text-align:left}
 .pt301-ccard{cursor:pointer}
 .pt301-ccard-top{display:flex;align-items:center;gap:12px;justify-content:space-between}
@@ -3627,7 +3610,7 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
 .pt301-fact span{color:#5B6B82}
 .pt301-fact strong{color:#0B1526;text-align:right}
 .pt301-excl{background:linear-gradient(120deg,#185BFF,#00B67A);border-radius:20px;padding:26px 24px;color:#fff;margin:14px 0 18px}
-.pt301-excl-kicker{font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin:0}
+.pt301-excl-kicker{font-size:.78rem;font-weight:700;letter-spacing:0;text-transform:none;opacity:.85;margin:0}
 .pt301-excl h2{font-size:2.1rem;line-height:1.05;margin:8px 0;color:#fff}
 .pt301-excl p{margin:0;max-width:620px;font-size:1rem;line-height:1.5}
 .pt301-mkt-line{font-size:.92rem;color:#41546E;margin:0;line-height:1.45}
@@ -3655,6 +3638,7 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
 .mgrc-name-lg { font-size:20px; }
 .mgrc-agency { font-weight:800; font-size:19px; color:#0B1526; overflow-wrap:anywhere; }
 .mgrc-quiet { font-size:13px; color:#5B6B82; overflow-wrap:anywhere; }
+.mgrc-note { border-top: 1px solid #E6EDF5; padding: 14px 2px 4px; margin-bottom: 12px; font-size: 13px; color: #5B6B82; overflow-wrap: anywhere; }
 .mgrc-grad { background:linear-gradient(120deg,#185BFF,#00B67A); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:transparent; }
 .mgrc-ava { width:52px; height:52px; border-radius:50%; flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; font-weight:700; color:#fff; background:linear-gradient(135deg,#2563eb,#22c55e); font-size:21px; overflow:hidden; }
 .mgrc-ava-lg { width:68px; height:68px; font-size:28px; }
@@ -3693,7 +3677,7 @@ button.ah316-leadcard:hover { border-color: #0ea5a4; }
 .mgrc-sect { margin:18px 0 8px; font-size:17px; color:#0B1526; }
 .mgrc-sectrow { display:flex; align-items:baseline; gap:8px; margin:6px 0 8px; }
 .mgrc-sectnum { font-size:26px; font-weight:800; line-height:1; }
-.mgrc-kicker { font-size:11px; font-weight:700; letter-spacing:.12em; color:#5B6B82; margin:14px 0 6px; }
+.mgrc-kicker { font-size:11px; font-weight:700; letter-spacing:0; color:#5B6B82; margin:14px 0 6px; }
 .mgrc-switchstrip { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; -webkit-overflow-scrolling:touch; }
 .mgrc-switch { flex:0 0 auto; display:flex; align-items:center; gap:8px; border:1px solid #E6EDF5; background:#fff; border-radius:12px; padding:5px 14px 5px 5px; font:inherit; font-size:13px; font-weight:600; color:#0B1526; cursor:pointer; }
 .mgrc-switch .mgrc-ava { width:30px; height:30px; font-size:13px; }
@@ -4068,7 +4052,7 @@ body.v3-on .panel.pf-profile, body.v3-slim .panel.pf-profile {
 .k370-form > h3 { font-family: Archivo, "Helvetica Neue", sans-serif; font-weight: 800; color: #0B3556; font-size: 22px; letter-spacing: .01em; }
 .k370-form .fgroup { background: #fff; border: none; border-radius: 20px; box-shadow: 0 5px 22px rgba(11,45,70,.10); padding: 20px 18px 8px; margin: 0 0 16px; }
 .k370-form .fgroup.tint { background: #fff; }
-.k370-form .fg-kicker { font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 19px; font-weight: 800; letter-spacing: .018em; text-transform: uppercase; color: #0B3556; margin: 0 0 14px; }
+.k370-form .fg-kicker { font-family: 'Instrument Sans', sans-serif; font-size: 19px; font-weight: 800; letter-spacing: 0; text-transform: none; color: #0B3556; margin: 0 0 14px; }
 .k370-form .field label { color: #0B3556; font-weight: 800; }
 .k370-form input[type="text"], .k370-form input:not([type]), .k370-form input[type="number"], .k370-form input[type="date"], .k370-form textarea, .k370-form select { background: #FDFBF6; border: 1.5px solid #E4DCC8; border-radius: 12px; }
 .k370-form .bookseg { background: #EFE9D8; border: none; border-radius: 13px; padding: 4px; gap: 4px; }
@@ -4408,7 +4392,7 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
    here targets a bare element. Buttons reuse the app .btn;
    nothing in this block is pill-shaped. */
 .ct434 .ct434-phead { padding: 6px 2px 4px; }
-.ct434 .ct434-kicker { font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: #7dd3fc; font-weight: 700; }
+.ct434 .ct434-kicker { font-size: 11.5px; letter-spacing: 0; text-transform: none; color: #7dd3fc; font-weight: 700; }
 .ct434 .ct434-phead .ct434-kicker { color: #0284c7; }
 .ct434 .ct434-title { font-size: 29px; line-height: 1.14; font-weight: 800; letter-spacing: -.01em; margin: 6px 0 6px; }
 .ct434 .ct434-sub { font-size: 14.5px; color: #475569; }
@@ -4420,7 +4404,7 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
 .ct434 .ct434-card h3 { font-size: 16.5px; margin: 0 0 6px; }
 .ct434 .ct434-card p { font-size: 14.5px; color: #334155; }
 .ct434 .ct434-card p + p { margin-top: 8px; }
-.ct434 .ct434-lede { background: linear-gradient(180deg,#f4f9ff,#ffffff); border-left: 5px solid #0284c7; }
+.ct434 .ct434-lede { background: linear-gradient(180deg,#f4f9ff,#ffffff); }
 .ct434 .ct434-inkband { background: linear-gradient(150deg,#0b1e33,#0d2f4d 55%,#0a3b34); border-radius: 20px; padding: 22px 20px; margin-top: 14px; box-shadow: 0 16px 32px rgba(11,30,51,.25); color: #fff; }
 .ct434 .ct434-inkband h3 { font-size: 18.5px; margin: 0 0 8px; color: #fff; }
 .ct434 .ct434-inkband p { font-size: 14.5px; color: #c9d9ec; }
@@ -4520,11 +4504,11 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
 .ct434 .ct434-segbtn.on { border-color: #0284c7; background: #e0f2fe; color: #075985; }
 .ct434 .ct434-tick { appearance: none; flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #cbd5e1; background: #fff; color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; margin-top: 2px; padding: 0; }
 .ct434 .ct434-tick.on { background: linear-gradient(135deg,#006afc,#03c9ab); border-color: transparent; }
-.ct434 .ct434-alertcard { border-left: 5px solid #0e7fd6; background: linear-gradient(180deg,#eef6fd,#ffffff); }
+.ct434 .ct434-alertcard { background: linear-gradient(180deg,#eef6fd,#ffffff); }
 
 /* ================= Build -437: Share Card (Creator Tools) ================= */
 .sc437-layout{display:grid;grid-template-columns:minmax(300px,460px) 1fr;gap:22px;align-items:start;}
-@media (max-width:900px){.sc437-layout{grid-template-columns:1fr;}}
+@media (max-width:900px) {.sc437-layout{grid-template-columns:1fr;}}
 /* Build -440: grid items must be allowed to shrink below their
    content's min-content size, or the template-thumbnail row
    (5 x 92px + gaps) forces the single phone column to ~550px
@@ -4601,7 +4585,7 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
 .sc437-chip{border:1px solid #cbd5e1;background:#fff;color:#64748b;font-size:13.5px;font-weight:700;padding:9px 15px;border-radius:10px;cursor:pointer;font-family:inherit;transition:all .15s;}
 .sc437-chip.sel{background:linear-gradient(92deg,#2f6bff,#00b7ff 55%,#00c2a8);color:#fff;border-color:transparent;}
 .sc437-themes{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
-@media (max-width:520px){.sc437-themes{grid-template-columns:repeat(2,1fr);}}
+@media (max-width:520px) {.sc437-themes{grid-template-columns:repeat(2,1fr);}}
 .sc437-theme{display:flex;align-items:center;gap:11px;border:2px solid #e2e8f0;background:#fff;border-radius:12px;text-align:left;color:#64748b;padding:8px 11px;cursor:pointer;font-family:inherit;transition:all .15s;}
 .sc437-theme .bar{display:block;flex:none;width:52px;height:36px;border-radius:9px;border:2px solid rgba(15,23,42,.10);transition:all .15s;}
 .sc437-theme:hover{transform:translateY(-2px);}
@@ -4612,8 +4596,8 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
 .sc437-rangelab{display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;letter-spacing:2px;color:#64748b;margin-top:16px;}
 .sc437 input[type=range]{width:100%;accent-color:#00b7ff;margin-top:6px;}
 .sc437-sharerow{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:22px;}
-@media (max-width:900px){.sc437-sharerow{grid-template-columns:repeat(4,1fr);}}
-@media (max-width:520px){.sc437-sharerow{grid-template-columns:repeat(3,1fr);}}
+@media (max-width:900px) {.sc437-sharerow{grid-template-columns:repeat(4,1fr);}}
+@media (max-width:520px) {.sc437-sharerow{grid-template-columns:repeat(3,1fr);}}
 .sc437-sharebtn{display:flex;flex-direction:column;align-items:center;gap:8px;padding:15px 6px 12px;border-radius:12px;background:#fff;border:1px solid #cbd5e1;color:#0f172a;font-size:12px;font-weight:700;letter-spacing:.3px;cursor:pointer;font-family:inherit;transition:transform .15s,border-color .15s;}
 .sc437-sharebtn:hover{transform:translateY(-2px);border-color:#00b7ff;}
 .sc437-sharebtn svg{width:23px;height:23px;}
@@ -4635,13 +4619,13 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
    cover backdrop of the same photo; geometry from sc437FitGeom). */
 .sc437-phwrap{display:block;position:relative;overflow:hidden;width:100%;}
 .sccv-hl-photo .sc437-phwrap,.sccv-nn-photo .sc437-phwrap,.sccv-wr-photocard .sc437-phwrap{position:absolute;inset:0;width:auto;}
-.sc437-phwrap .phbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(26px) brightness(.72);transform:scale(1.18);display:block;}
+.sc437-phwrap .phbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5;transform:scale(1.18);display:block;}
 .sc437-phwrap .phfg{position:absolute;display:block;}
 .sccv-bb-frame .sc437-phwrap{height:520px;} .sccv-feed .sccv-bb-frame .sc437-phwrap{height:400px;}
 .sccv-sx-photowrap .sc437-phwrap{height:768px;border-radius:460px 460px 0 0;border:4px solid #12294d;box-sizing:border-box;}
 .sccv-feed .sccv-sx-photowrap .sc437-phwrap{height:452px;}
 .sccv-sx-photowrap .phfg.sccv-sx-fg{filter:sepia(.38) contrast(1.06) saturate(.82) brightness(1.03);}
-.sccv-sx-photowrap .phbg{filter:blur(26px) brightness(.74) sepia(.38) saturate(.82);}
+.sccv-sx-photowrap .phbg{opacity:.5;}
 
 /* ---- HEADLINER ---- */
 .sccv-hl-photo{position:absolute;top:0;left:0;width:1080px;}
@@ -4691,7 +4675,7 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
   display:flex;flex-direction:column;position:relative;overflow:hidden;}
 .sccv-story .sccv-bb-inner{padding:40px 44px 36px;} .sccv-feed .sccv-bb-inner{padding:32px 40px 28px;}
 .sccv-bb-inner::before{content:'';position:absolute;top:-260px;right:-340px;width:760px;height:760px;border-radius:50%;
-  background:radial-gradient(circle, var(--glow) 0%, rgba(0,0,0,0) 65%);}
+  background:#04122e;}
 .sccv-bb-chead{display:flex;justify-content:space-between;align-items:center;position:relative;}
 .sccv-bb-clogo{width:225px;}
 .sccv-bb-cno{font-family:'Anton';font-size:34px;color:rgba(255,255,255,.85);letter-spacing:2px;}
@@ -4794,7 +4778,7 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
 .sccv-wr-btag{font-size:21px;font-weight:700;letter-spacing:4px;color:rgba(255,255,255,.65);}
 
 /* ---- SIXTIES ---- */
-.sccv-sx{background:#f3e9d2;color:#12294d;background-image:radial-gradient(rgba(18,41,77,.05) 1.5px, transparent 1.6px);background-size:9px 9px;}
+.sccv-sx{background:#FFFFFF;color:#12294d;background-image:radial-gradient(rgba(18,41,77,.05) 1.5px, transparent 1.6px);background-size:9px 9px;}
 .sccv-sx-wrap{position:absolute;inset:0;display:flex;flex-direction:column;}
 .sccv-story .sccv-sx-wrap{padding:64px 64px 56px;} .sccv-feed .sccv-sx-wrap{padding:48px 56px 44px;}
 .sccv-sx-mast{display:flex;justify-content:space-between;align-items:center;border-top:5px solid #12294d;border-bottom:2px solid #12294d;padding:16px 0 13px;}
@@ -4802,7 +4786,7 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
 .sccv-sx-mright{font-size:21px;font-weight:700;letter-spacing:4px;text-transform:uppercase;}
 .sccv-sx-kicker{margin-top:36px;font-size:24px;font-weight:700;letter-spacing:6px;text-align:center;text-transform:uppercase;}
 .sccv-feed .sccv-sx-kicker{margin-top:24px;}
-.sccv-sx-head{margin-top:14px;font-family:'Fraunces';font-weight:900;line-height:1.02;text-align:center;letter-spacing:-.5px;}
+.sccv-sx-head{margin-top:14px;font-family:'Anton';font-weight:900;line-height:1.02;text-align:center;letter-spacing:-.5px;}
 .sccv-story .sccv-sx-head{font-size:104px;} .sccv-feed .sccv-sx-head{font-size:84px;}
 .sccv-sx-head em{font-style:italic;}
 .sccv-sx-photowrap{margin-top:36px;position:relative;}
@@ -4814,22 +4798,22 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
   color:#fff;z-index:3;padding:0 26px;
   clip-path:polygon(100% 50%, 87.9% 59.8%, 97.6% 72.7%, 84.6% 76.5%, 85.4% 90.7%, 72.7% 88.1%, 66.3% 100%, 55.9% 90.2%, 44.1% 100%, 38.9% 87.3%, 25% 93.3%, 24.4% 79.4%, 10.3% 79.4%, 14.6% 66.3%, 0% 61.8%, 10.9% 52.9%, 2.4% 41.3%, 15.4% 38.2%, 14.6% 23.5%, 27.3% 27.3%, 33.7% 14.6%, 44.1% 21.6%, 55.9% 11.9%, 61.1% 23.5%, 75% 16.7%, 75.6% 30.6%, 89.7% 30.6%, 85.4% 43.7%);}
 .sccv-feed .sccv-sx-burst{width:180px;height:180px;}
-.sccv-sx-burst .bv{font-family:'Fraunces';font-weight:900;font-size:44px;line-height:1;}
+.sccv-sx-burst .bv{font-family:'Anton';font-weight:900;font-size:44px;line-height:1;}
 .sccv-feed .sccv-sx-burst .bv{font-size:37px;}
 .sccv-sx-burst .bl{font-size:17px;font-weight:800;letter-spacing:2px;margin-top:5px;line-height:1.25;}
 .sccv-sx-b1{left:-16px;top:36px;transform:rotate(-10deg);}
 .sccv-sx-b2{right:-16px;bottom:8px;transform:rotate(9deg);}
-.sccv-sx-copy{margin-top:34px;font-family:'Fraunces';font-size:29px;line-height:1.5;text-align:center;color:#22355a;}
+.sccv-sx-copy{margin-top:34px;font-family:'Instrument Sans';font-size:29px;line-height:1.5;text-align:center;color:#22355a;}
 .sccv-feed .sccv-sx-copy{font-size:25px;margin-top:26px;}
 .sccv-sx-copy b{color:#12294d;}
 .sccv-sx-facts{margin-top:30px;border-top:3px solid #12294d;border-bottom:3px solid #12294d;padding:16px 0 13px;display:flex;justify-content:space-between;}
 .sccv-sx-fact{text-align:center;flex:1;padding:0 6px;}
-.sccv-sx-fact .fv{font-family:'Fraunces';font-weight:900;font-size:40px;}
+.sccv-sx-fact .fv{font-family:'Anton';font-weight:900;font-size:40px;}
 .sccv-feed .sccv-sx-fact .fv{font-size:34px;}
 .sccv-sx-fact .fl{font-size:16px;font-weight:700;letter-spacing:2.5px;color:#5a6a8a;margin-top:3px;}
-.sccv-sx-foot{margin-top:auto;background:#12294d;color:#f3e9d2;padding:22px 30px 19px;display:flex;justify-content:space-between;align-items:center;}
+.sccv-sx-foot{margin-top:auto;background:#12294d;color:#FFFFFF;padding:22px 30px 19px;display:flex;justify-content:space-between;align-items:center;}
 .sccv-sx-flogo{width:200px;}
-.sccv-sx-ftag{font-family:'Fraunces';font-style:italic;font-size:27px;}
+.sccv-sx-ftag{font-family:'Instrument Sans';font-weight:500;font-size:27px;}
 .sccv-story .sccv-bb-frame .sc437-mono{height:520px;position:relative;}
 .sccv-feed .sccv-bb-frame .sc437-mono{height:400px;position:relative;}
 .sccv-bb-frame{position:relative;}
@@ -4882,7 +4866,7 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
 .ac463-pin { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.18); border: 1.5px solid rgba(255,255,255,.5); display: flex; align-items: center; justify-content: center; flex: 0 0 46px; color: #fff; }
 .ac463-pin svg { width: 22px; height: 22px; display: block; }
 .ac463-hb-main { flex: 1; min-width: 0; }
-.ac463-hb-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase; color: #e6f7ef; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ac463-hb-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; color: #e6f7ef; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ac463-badge-person { background: #fff; color: #0d5c46; padding: 3px 8px; border-radius: 5px; letter-spacing: 1.1px; font-size: 10.5px; }
 .ac463-hb-city { font-size: 27px; font-weight: 800; letter-spacing: -.02em; margin: 4px 0 2px; line-height: 1.1; }
 .ac463-hb-line { font-size: 13.5px; color: #eafaf3; line-height: 1.45; }
@@ -5033,7 +5017,7 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
 .bk464-who { display: flex; align-items: center; gap: 9px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(128, 160, 180, .35); font-size: 13.5px; }
 .bk464-who img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex: none; }
 .bk464-who-r { margin-left: auto; font-weight: 800; white-space: nowrap; }
-.bk464-ready { background: #fff; border: 1px solid #d8e4ea; border-left: 5px solid #0d7a6a; border-radius: 12px; padding: 13px 16px; font-size: 14px; color: #0b2a3f; margin-bottom: 18px; line-height: 1.45; }
+.bk464-ready { background: #fff; border: 1px solid #d8e4ea; border-radius: 12px; padding: 13px 16px; font-size: 14px; color: #0b2a3f; margin-bottom: 18px; line-height: 1.45; }
 .bk464-step { margin-bottom: 18px; }
 .bk464-steph { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
 .bk464-steph .bk464-n { width: 24px; height: 24px; border-radius: 50%; background: #0a4a63; color: #fff; font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex: none; }
@@ -5075,7 +5059,7 @@ body.rail-on #toprow { position: sticky; top: 0; z-index: 95; background: var(--
 .bk464-done-t { font-size: 24px; font-weight: 800; color: #0b2a3f; }
 .bk464-done-s { font-size: 14.5px; color: #47657a; line-height: 1.5; margin: 6px 0 12px; }
 .bk464-done-rows { background: #fff; border: 1px solid #d8e4ea; border-radius: 12px; padding: 8px 16px; margin: 14px 0 4px; }
-.bk464-quoteblock { background: #fff; border: 1px solid #d8e4ea; border-left: 5px solid #0a4a63; border-radius: 12px; padding: 12px 16px; margin-top: 10px; }
+.bk464-quoteblock { background: #fff; border: 1px solid #d8e4ea; border-radius: 12px; padding: 12px 16px; margin-top: 10px; }
 .bk464-qb-label { font-size: 11px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: #47657a; margin-bottom: 5px; }
 .bk464-quoteblock p { font-size: 14.5px; color: #0b2a3f; line-height: 1.5; margin: 0; font-style: italic; }
 .bk464-sayline { font-size: 13.5px; color: #0d5c3e; background: #e9f7f0; border: 1px solid #bfe3d2; border-radius: 10px; padding: 10px 12px; line-height: 1.5; margin: 8px 0 0; }
