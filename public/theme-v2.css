@@ -33,7 +33,7 @@
   --ink: #0B2B4F;
   --ink2: #3C443C;
   --ink3: #5F7265;
-  --line: #E8E6E1;
+  --line: #DFE7DF;
   --line2: #EAF2EA;
   --grad: linear-gradient(92deg, #185BFF 0%, #0AA6C2 38%, #00B67A 72%, #22C55E 100%);
   --grad-soft: #E3F5EA;
@@ -45,9 +45,9 @@
   --r-sm: 16px;
   /* legacy aliases, re-pointed at the Slotted values */
   --panel: #FFFFFF;
-  --panel-2: #F6F5F3;
+  --panel-2: #F4F7F4;
   --text: #0B2B4F;
-  --muted: #6F6A61;
+  --muted: #5F7265;
   --blue: #006AFC;
   --teal: #006AFC;
   --green: #006AFC;
@@ -136,7 +136,7 @@ main { max-width: 1080px; }
 .btn.ghost:hover { background: rgba(169,232,201,.25); box-shadow: none; }
 .btn.small-btn { min-height: 42px; padding: 0 18px; font-size: 14px; }
 .btn.danger {
-  background: var(--grad); color: #fff;
+  background: linear-gradient(100deg,#185BFF,#00B67A); color: #fff;
   border: 1px solid transparent; box-shadow: none;
 }
 .btn:disabled { opacity: .5; box-shadow: none; }
@@ -476,13 +476,13 @@ button.earn-row {
 .cc-mono span { color: var(--mint); }
 .cc-tier {
   position: absolute; top: 12px; left: 12px; z-index: 2;
-  font-size: .69rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+  font-size: .64rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
   background: rgba(255,255,255,.92); color: var(--ink);
   padding: 6px 11px; border-radius: 999px; box-shadow: var(--sh-sm);
 }
 .cc-paid {
   position: absolute; top: 12px; right: 12px; z-index: 2;
-  font-size: .69rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  font-size: .64rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
   background: var(--ink); color: #DDE7DD;
   padding: 6px 11px; border-radius: 999px; box-shadow: var(--sh-sm);
 }
@@ -561,7 +561,7 @@ button.earn-row {
 .vc-name { font-family: 'Instrument Sans', sans-serif; font-weight: 800; font-size: 1rem; line-height: 1.15; letter-spacing: -.01em; color: var(--ink); }
 .vc-sub { font-family: 'Instrument Sans', sans-serif; font-size: .78rem; color: var(--ink3); }
 .vc-chip {
-  align-self: flex-start; font-size: .69rem; font-weight: 700; letter-spacing: .16em;
+  align-self: flex-start; font-size: .64rem; font-weight: 700; letter-spacing: .16em;
   text-transform: uppercase; color: var(--ink);
   background: var(--grad-soft); border: 1px solid var(--line);
   padding: 6px 11px; border-radius: 999px;
@@ -748,7 +748,7 @@ button.earn-row {
 }
 #bottomnav.signed-in .bn-icon { display: flex; align-items: center; justify-content: center; height: 24px; position: relative; }
 #bottomnav.signed-in .bn-icon svg { width: 22px; height: 22px; display: block; }
-#bottomnav.signed-in .bn-label { font-size: 0.68rem; font-weight: 600; letter-spacing: 0; line-height: 1.15; white-space: nowrap; }
+#bottomnav.signed-in .bn-label { font-size: 0.62rem; font-weight: 600; letter-spacing: 0; line-height: 1.15; white-space: nowrap; }
 #bottomnav.signed-in .bn-item.on { color: var(--mint); }
 #bottomnav.signed-in .bn-item.on .bn-label { color: var(--mint); }
 body.bn-on main { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
@@ -874,12 +874,12 @@ main { padding-top: 26px; }
 /* ---------- 4. Motion system (transform / opacity only) ---------- */
 
 @keyframes vxOverlayIn { from { opacity: 0; } }
-.sheet-overlay { animation: vxOverlayIn .3s ease both; }
+.sheet-overlay { animation: vxOverlayIn .25s ease both; }
 @keyframes vxSheetUp {
   from { transform: translateY(48px); opacity: .4; }
   to { transform: none; opacity: 1; }
 }
-.sheet { animation: vxSheetUp .3s cubic-bezier(.22,.8,.3,1) both; }
+.sheet { animation: vxSheetUp .38s cubic-bezier(.22,.8,.3,1) both; }
 
 @keyframes vxBadgePop {
   0% { transform: scale(.4); }
@@ -990,22 +990,6 @@ main { padding-top: 26px; }
   animation: vxDraw .45s ease .5s forwards;
 }
 @keyframes vxDraw { to { stroke-dashoffset: 0; } }
-
-/* Build -506 (motion: ring to checkbox, front half): the in-flight
-   ring inside a busy primary button. Same 52 viewBox / r=24 geometry
-   as .success-check, so the spinning arc in the button reads as the
-   same ring that then draws closed and checks itself on the success
-   hero. Rotation is transform-only. */
-.btn-ring {
-  width: 18px; height: 18px; flex: none;
-  vertical-align: -3px; margin-right: 8px;
-  animation: vxSpin .9s linear infinite; transform-origin: center;
-}
-.btn-ring circle {
-  fill: none; stroke: currentColor; stroke-width: 4;
-  stroke-linecap: round; stroke-dasharray: 40 111;
-}
-@keyframes vxSpin { to { transform: rotate(360deg); } }
 .success-hero h3 {
   font-family: 'Instrument Sans', sans-serif; font-weight: 800;
   font-size: 1.35rem; margin: 0 0 6px;
@@ -1035,7 +1019,6 @@ main { padding-top: 26px; }
   .success-check circle, .success-check path, .success-check-wrap {
     animation: none;
   }
-  .btn-ring { animation: none; }
   .btn:active, .bn-item:active, .chip:active { transform: none; }
 }
 
@@ -1110,7 +1093,7 @@ label { font-weight: 700; letter-spacing: -.01em; }
   background: var(--mint);
   pointer-events: none;
 }
-#bottomnav .bn-label { font-size: 0.68rem; letter-spacing: 0; }
+#bottomnav .bn-label { font-size: 0.62rem; letter-spacing: 0; }
 #bottomnav .bn-icon, #bottomnav .bn-label { position: relative; z-index: 1; }
 body.bn-on main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 body.bn-on .footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
@@ -1661,7 +1644,7 @@ input.sw::after {
   box-shadow: 0 1px 3px rgba(0,0,0,.25);
   transition: left .15s ease, background .15s ease;
 }
-input.sw:checked { background: var(--grad); }
+input.sw:checked { background: linear-gradient(100deg,#185BFF,#00B67A); }
 input.sw:checked::after { left: 25px; background: #fff; }
 input.sw:focus-visible { outline: 2px solid var(--mint-deep); outline-offset: 2px; }
 
@@ -2123,7 +2106,7 @@ body.rail-on #toprow { display: block; margin-left: 78px; padding-top: 12px; }
 .kebab-menu { position: absolute; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 34px rgba(11,13,12,.14); padding: 6px; min-width: 216px; z-index: 40; }
 .kebab-menu button { display: flex; width: 100%; align-items: center; gap: 9px; padding: 9px 11px; border: 0; background: none; border-radius: 9px; font: 600 .9rem 'Instrument Sans', sans-serif; color: var(--ink); cursor: pointer; text-align: left; }
 .kebab-menu button:hover { background: var(--tint2); }
-.kebab-menu button.danger { background: var(--grad); color: #fff; }
+.kebab-menu button.danger { background: linear-gradient(100deg,#185BFF,#00B67A); color: #fff; }
 .kebab-menu .km-sep { border-top: 1px solid var(--line2); margin: 5px 4px; }
 .req-bulk { position: sticky; bottom: 14px; z-index: 35; display: flex; gap: 10px; align-items: center; background: var(--black); color: #fff; border-radius: 14px; padding: 12px 16px; margin: 12px 0; box-shadow: 0 12px 30px rgba(11,13,12,.25); font-size: .9rem; font-weight: 700; }
 .req-bulk .btn { margin-left: auto; }
@@ -3419,8 +3402,8 @@ body.profile-view main { margin-left: auto; margin-right: auto; }
    restyles primary buttons and links. App-wide tokens are
    untouched; a shell with no brand set renders exactly as
    before because .pt-shell is never added to it. */
-.pt-shell .btn:not(.ghost):not(.danger) { background: var(--grad); color: #fff; }
-.pt-shell .btn:not(.ghost):not(.danger):hover { background: var(--grad); filter: brightness(1.12); }
+.pt-shell .btn:not(.ghost):not(.danger) { background: linear-gradient(100deg,#185BFF,#00B67A); color: #fff; }
+.pt-shell .btn:not(.ghost):not(.danger):hover { background: linear-gradient(100deg,#185BFF,#00B67A); filter: brightness(1.12); }
 .pt-shell a { color: var(--pt-accent, #006AFC); }
 .pt-brand-head { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin: 0 0 16px; background: #fff; border: 1px solid #DFE7DF; border-radius: 16px; }
 .pt-brand-logo { max-height: 44px; max-width: 180px; width: auto; object-fit: contain; }

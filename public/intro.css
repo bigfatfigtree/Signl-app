@@ -164,7 +164,6 @@
     top: 0;
     align-self: flex-start;
     height: 100vh;
-    height: 100dvh;
     /* Dark fallback while the video/poster loads; the video covers it. */
     background: #101613;
   }
