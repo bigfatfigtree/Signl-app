@@ -13,8 +13,8 @@
   --k356-grad: linear-gradient(92deg, #0A9BDB 0%, #00C2A8 55%, #35D465 100%);
   --k356-ink: linear-gradient(165deg, #0E4066 0%, #0A2E4A 52%, #062137 100%);
   --k356-ink-mute: #A9C6DE;
-  --k356-paper: #FAF6EE;
-  --k356-line: #F0EADB;
+  --k356-paper: #F5F4F1;
+  --k356-line: #E9E7E2;
   --k356-dim: #8a8271;
   font-family: Archivo, "Instrument Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
   color: #111;
@@ -726,7 +726,7 @@ a.k357-strip-item.k361-strip-link:hover .k357-strip-pl { text-decoration: underl
    buttons. Shared by the creator profile, My Social Accounts, the
    one campaign page, the one campaign setup form, business
    signup/profile, partner profile and manager profile. */
-.s475{--s475-ink:#101826;--s475-ink2:#3D4A5C;--s475-muted:#6B7686;--s475-line:#DCE3EC;--s475-hair:#EDF1F6;--s475-blue:#006AFC;--s475-cyan:#0AA6C2;--s475-mint:#E7F8F0;--s475-red:#C22F2F;--s475-redbg:#FDECEC;--s475-grad:linear-gradient(92deg,#006AFC 0%,#0AA6C2 55%,#2FE07E 130%);color:var(--s475-ink)}
+.s475{--s475-ink:#1D1A16;--s475-ink2:#3D4A5C;--s475-muted:#7D786E;--s475-line:#E8E6E1;--s475-hair:#F0EFEA;--s475-blue:#006AFC;--s475-cyan:#0AA6C2;--s475-mint:#E7F8F0;--s475-red:#C22F2F;--s475-redbg:#FDECEC;--s475-grad:linear-gradient(92deg,#006AFC 0%,#0AA6C2 55%,#2FE07E 130%);color:var(--s475-ink)}
 .s475 .s475-card{background:#fff;border:1px solid var(--s475-line);border-radius:14px;padding:20px;margin:0 0 16px;scroll-margin-top:76px}
 .s475 .s475-card.flash{outline:3px solid var(--s475-cyan);outline-offset:2px}
 .s475 .s475-kicker{font-size:11.5px;font-weight:800;letter-spacing:0;text-transform:none;color:var(--s475-cyan);margin:0 0 6px}

@@ -295,6 +295,14 @@ function bizChipHtml(name) {
 function successCheckHtml() {
   return `<div class="success-check-wrap"><svg class="success-check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"></circle><path d="M15 27l7.5 7.5L37 19"></path></svg></div>`;
 }
+// Build -506 (motion: ring to checkbox, front half): the in-flight
+// ring shown inside a busy primary button while its request runs.
+// Same 52 viewBox / r=24 geometry as .success-check, so the sequence
+// reads as one gesture: ring spins in the button, then the success
+// hero's ring draws closed and the check draws itself.
+function btnRingHtml() {
+  return `<svg class="btn-ring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"></circle></svg>`;
+}
 
 // Submit state (UX audit fix, 2026-10-22): one shared helper so a
 // slow connection never invites a double-tap. The first call
@@ -310,7 +318,7 @@ function submitBusy(form, busy) {
     btn.dataset.busy = "1";
     btn.dataset.label = btn.textContent;
     btn.disabled = true;
-    btn.textContent = "Working...";
+    btn.innerHTML = btnRingHtml() + "Working...";
     return true;
   }
   delete btn.dataset.busy;
@@ -6147,8 +6155,10 @@ function checklistHtml(steps) {
   if (gated.length && gated.every((s) => s.done)) return "";
   const counted = steps.filter((s) => !s.info);
   const done = counted.filter((s) => s.done).length;
+  const pct = counted.length ? Math.round((done / counted.length) * 100) : 0;
   const nextIdx = steps.findIndex((s) => !s.done && !s.info);
   return `<div class="check-card"><div class="check-head"><strong>Getting set up</strong><span class="muted small">${done} of ${counted.length} done</span></div>
+  <div class="ct434-progress"><i style="width:${pct}%"></i></div>
   ${steps.map((s, i) => s.info
     ? `<div class="check-row"><span class="check-ic num dim">${i + 1}</span><div class="check-tx"><div class="muted">${esc(s.label)} <span class="badge info">${esc(s.info)}</span></div>${s.sub ? `<div class="muted small">${esc(s.sub)}</div>` : ""}</div></div>`
     : s.done
@@ -14603,7 +14613,7 @@ function renderClaimWelcome() {
     </div>
     <div class="c85-card">
       <div id="qc-ticket"></div>
-      ${(!state.claimHook || state.claimHook.variant === "generic") ? `<p style="margin:0 0 12px"><strong>${T("On Magpie, 800 followers who live here beats 90,000 followers who don't.", "En Magpie, 800 seguidores que viven aquí valen más que 90.000 que no.")}</strong> ${T("Add your platforms in the next step and we count your local followers.", "Agrega tus plataformas en el siguiente paso y contamos a tus seguidores locales.")}</p>` : ""}
+      ${(!state.claimHook || state.claimHook.variant === "generic") ? `<p style="margin:0 0 12px"><strong>${T("Local followers beat raw follower counts.", "Los seguidores locales valen más que los conteos brutos de seguidores.")}</strong> ${T("Add your platforms in the next step and we count your local followers.", "Agrega tus plataformas en el siguiente paso y contamos a tus seguidores locales.")}</p>` : ""}
       ${lanes}
       ${!resolved ? "" : shownMarket === unlistedLabel()
         ? `<p class="small muted" style="margin:0 0 12px">${T("Your city is not one of our listed markets yet. On the next screen you tell us your city, and your sign-up counts toward opening Magpie there — founding sign-ups go first.", "Tu ciudad aún no es uno de nuestros mercados en la lista. En la siguiente pantalla nos dices tu ciudad, y tu registro cuenta para abrir Magpie ahí: los registros fundadores van primero.")}</p>`
@@ -15344,14 +15354,60 @@ function neighborPanelHtml() {
 }
 function neighborAnimateCount(el, from, to) {
   if (!el) return;
-  const start = performance.now();
-  const dur = 650;
-  const step = (t) => {
-    const k = Math.min(1, (t - start) / dur);
-    el.textContent = claimFmtCount(Math.round(from + (to - from) * k));
-    if (k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
+  // Build -506 (motion: odometer): each digit rolls on its own reel
+  // from the old digit to the new one, blurring slightly while it
+  // moves and settling sharp. Reduced motion, a no-change call, or
+  // a digit-count change (where reels cannot line up) snaps straight
+  // to the final value.
+  const target = claimFmtCount(to);
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fromStr = claimFmtCount(from);
+  if (reduce || from === to || fromStr.length !== target.length) {
+    el.textContent = target;
+    return;
+  }
+  el.classList.add("odo");
+  el.innerHTML = "";
+  const cols = [];
+  for (let i = 0; i < target.length; i++) {
+    const ch = target[i];
+    const fch = fromStr[i];
+    if (ch >= "0" && ch <= "9" && fch >= "0" && fch <= "9") {
+      const mask = document.createElement("span");
+      mask.className = "odo-mask";
+      const col = document.createElement("span");
+      col.className = "odo-col";
+      for (let d = 0; d <= 9; d++) {
+        const cell = document.createElement("span");
+        cell.className = "odo-d";
+        cell.textContent = String(d);
+        col.appendChild(cell);
+      }
+      col.style.transform = `translateY(${-Number(fch)}em)`;
+      mask.appendChild(col);
+      el.appendChild(mask);
+      cols.push({ col, digit: Number(ch) });
+    } else {
+      const s = document.createElement("span");
+      s.className = "odo-static";
+      s.textContent = ch;
+      el.appendChild(s);
+    }
+  }
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      for (const c of cols) {
+        c.col.classList.add("odo-moving");
+        c.col.style.transform = `translateY(${-c.digit}em)`;
+      }
+    });
+  });
+  setTimeout(() => {
+    if (el.isConnected) {
+      el.classList.remove("odo");
+      el.textContent = target;
+    }
+  }, 720);
 }
 async function neighborStackAdd() {
   const platEl = document.getElementById("nb-plat");
@@ -34488,7 +34544,7 @@ function bookComposer464Html(s) {
     </section>
     <label class="bk464-check"><input type="checkbox" ${s.ack ? "checked" : ""} onchange="bk464Ack(this.checked)"><span>${postsOnly ? `<b>${esc(statement)}</b>` : esc(statement)}</span></label>
     ${s.err ? `<div class="error-box" style="margin-top:10px">${esc(s.err)}</div>` : ""}
-    <button type="button" class="bk464-send" ${s.ack && !s.sending ? "" : "disabled"} onclick="return sendBook464()">${s.sending ? "Sending..." : postsOnly ? "Send post booking" : "Send offer"}</button>
+    <button type="button" class="bk464-send" ${s.ack && !s.sending ? "" : "disabled"} onclick="return sendBook464()">${s.sending ? btnRingHtml() + "Sending..." : postsOnly ? "Send post booking" : "Send offer"}</button>
     <p class="bk464-planline">${sym}${fmtPrice(p.paidRate)} / ${postsOnly ? "post" : "visit"}, Covered by your plan, ${planSlotLine464()}</p>
   </div></div></div>`;
 }
@@ -36678,6 +36734,25 @@ async function createOfferV2(e, draft) {
   } else {
     payload.windowMode = d.windowmode || "7days";
   }
+  // Build -506: the in-flight ring on the submit button while the
+  // create request runs; taken off again on any path that leaves
+  // the composer on screen (success paths replace the view).
+  const o2Btn = (() => { const t = e && e.target; if (!t) return null; if (t.tagName === "BUTTON") return t; const f = t.closest ? t.closest("form") : null; return f ? f.querySelector('button[type="submit"]') : null; })();
+  const o2Busy = (on) => {
+    if (!o2Btn) return;
+    if (on) {
+      if (o2Btn.dataset.busy) return;
+      o2Btn.dataset.busy = "1";
+      o2Btn.disabled = true;
+      o2Btn.insertAdjacentHTML("afterbegin", btnRingHtml());
+    } else {
+      delete o2Btn.dataset.busy;
+      o2Btn.disabled = false;
+      const r = o2Btn.querySelector(".btn-ring");
+      if (r) r.remove();
+    }
+  };
+  o2Busy(true);
   try {
     if (state.lineupTargets && state.lineupTargets.length && mode === "direct") {
       // Build -154: Book all — this same offer, posted once per
@@ -36700,6 +36775,7 @@ async function createOfferV2(e, draft) {
       if (!sent.length) {
         const fe = document.getElementById("form-error");
         if (fe) fe.innerHTML = `<div class="error-box">None of the invites went out. ${esc(failed[0] ? uiErr(failed[0]) : "")}</div>`;
+        o2Busy(false);
         window.scrollTo(0, 0);
         return false;
       }
@@ -36735,6 +36811,7 @@ async function createOfferV2(e, draft) {
     state.campaignStep = 0;
     go("dashboard", "My Offers");
   } catch (err) {
+    o2Busy(false);
     // Server errors and the dedupe notice live in #form-error; the
     // form is never re-rendered on an error, so nothing typed is
     // lost, and the draft survives a 409 untouched.

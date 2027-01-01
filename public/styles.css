@@ -5,10 +5,10 @@
 :root {
   --bg: #FAFCFA;
   --panel: #FFFFFF;
-  --panel-2: #F4F7F4;
-  --line: #DFE7DF;
+  --panel-2: #F6F5F3;
+  --line: #E8E6E1;
   --text: #0B0D0C;
-  --muted: #5F7265;
+  --muted: #6F6A61;
   --grad: linear-gradient(92deg, #006AFC, #0AA6C2, #00B67A, #2FE07E);
   --mint: #A9E8C9;
   --mint-deep: #006AFC;
@@ -28,6 +28,7 @@ body {
   font-size: 16px;
   line-height: 1.5;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -78,7 +79,7 @@ a { color: var(--blue); }
   }
   .bn-icon { display: flex; align-items: center; justify-content: center; height: 24px; }
   .bn-icon svg { width: 22px; height: 22px; display: block; }
-  .bn-label { font-size: 0.66rem; font-weight: 600; letter-spacing: 0.02em; line-height: 1.15; white-space: nowrap; }
+  .bn-label { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.02em; line-height: 1.15; white-space: nowrap; }
   .bn-item.on { color: #A9E8C9; }
   .bn-item:active { color: #fff; }
 }
@@ -301,11 +302,11 @@ th { color: var(--muted); font-weight: 600; }
 .uni-opt:hover { border-color:#0B0D0C; }
 
 /* Street Bundle (Build -332): one card per side, blue to green accent. */
-.sb332-card { border-top: 4px solid transparent; border-image: linear-gradient(90deg, #185BFF, #00B67A) 1; margin-top: 14px; }
+.sb332-card { border-top: 4px solid transparent; border-image: var(--grad) 1; margin-top: 14px; }
 .sb332-big { font-size: 34px; font-weight: 800; line-height: 1.1; margin-top: 6px; }
 .sb332-stops { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .sb332-stop { display: flex; gap: 10px; align-items: flex-start; }
-.sb332-stop-n { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg, #185BFF, #00B67A); color: #fff; font-weight: 700; font-size: 13px; flex: 0 0 auto; }
+.sb332-stop-n { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--grad); color: #fff; font-weight: 700; font-size: 13px; flex: 0 0 auto; }
 .sb332-bizrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--hatch-widget-border, #e5e7eb); }
 .sb332-bundle-row { border: 1px solid #dfe7df; border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
 
