@@ -296,6 +296,7 @@ tbody tr:hover td { background: rgba(227,245,234,.55); }
 
 /* Platform thread (Build -40): the Magpie team conversation is
    visually distinct from offer/visit threads on both sides. */
+.thread-platform { border-left: 4px solid var(--mint-dot); }
 .msg.platform-msg { background: var(--mint-pale); border-color: var(--mint-soft); }
 .admin-msg-item { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; background: var(--card); cursor: pointer; }
 .admin-msg-item:hover { border-color: var(--ink3); }
@@ -403,7 +404,7 @@ button.earn-row {
 }
 .ui-kicker {
   font-family: 'Instrument Sans', sans-serif; font-size: .7rem; font-weight: 700;
-  letter-spacing: 0; text-transform: none; color: var(--ink3);
+  letter-spacing: .16em; text-transform: uppercase; color: var(--ink3);
 }
 .ui-title {
   font-family: 'Instrument Sans', sans-serif; font-weight: 800; font-size: 1.3rem;
@@ -452,8 +453,12 @@ button.earn-row {
 
 .eyebrow {
   display: inline-flex; align-items: center; gap: 10px;
-  font-size: .72rem; font-weight: 700; letter-spacing: 0;
-  text-transform: none; color: var(--ink2);
+  font-size: .72rem; font-weight: 700; letter-spacing: .24em;
+  text-transform: uppercase; color: var(--ink2);
+}
+.eyebrow::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--grad); flex: none;
 }
 
 /* ---------- .creator-card ---------- */
@@ -685,8 +690,11 @@ button.earn-row {
 }
 
 /* Reveal motion: matches v2 (IO-driven .in), off under reduced motion. */
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s cubic-bezier(.22,.8,.3,1); }
+.reveal.in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
   .btn { transition: none; }
   .btn:hover { transform: none; }
   .creator-card { transition: none; }
@@ -841,11 +849,23 @@ main { padding-top: 26px; }
   box-shadow: 0 24px 44px -18px rgba(11,13,12,.4);
   text-shadow: none;
 }
+.dash-hero::before {
+  content: ""; position: absolute; top: -110px; right: -70px;
+  width: 280px; height: 280px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 70%);
+  pointer-events: none;
+}
+.dash-hero::after {
+  content: ""; position: absolute; bottom: -130px; left: -80px;
+  width: 300px; height: 300px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 70%);
+  pointer-events: none;
+}
 .dash-hero > * { position: relative; z-index: 1; }
 .dash-hero h1, .dash-hero h2, .dash-hero h3 { color: #fff; }
 .dh-kicker {
   font-family: 'Instrument Sans', sans-serif; font-size: .68rem; font-weight: 700;
-  letter-spacing: 0; text-transform: none; color: rgba(255,255,255,.82);
+  letter-spacing: .18em; text-transform: uppercase; color: rgba(255,255,255,.82);
 }
 .dh-name {
   font-family: 'Instrument Sans', sans-serif; font-weight: 800;
@@ -872,6 +892,21 @@ main { padding-top: 26px; }
 .dash-hero a { color: #fff; text-decoration: underline; }
 
 /* ---------- 4. Motion system (transform / opacity only) ---------- */
+@keyframes vxRise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.vx-in { animation: vxRise .5s cubic-bezier(.22,.8,.3,1) backwards; }
+.vx-stagger > * { animation: vxRise .55s cubic-bezier(.22,.8,.3,1) backwards; }
+.vx-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.vx-stagger > *:nth-child(2) { animation-delay: 50ms; }
+.vx-stagger > *:nth-child(3) { animation-delay: 100ms; }
+.vx-stagger > *:nth-child(4) { animation-delay: 150ms; }
+.vx-stagger > *:nth-child(5) { animation-delay: 200ms; }
+.vx-stagger > *:nth-child(6) { animation-delay: 250ms; }
+.vx-stagger > *:nth-child(7) { animation-delay: 300ms; }
+.vx-stagger > *:nth-child(8) { animation-delay: 350ms; }
+.vx-stagger > *:nth-child(n+9) { animation-delay: 400ms; }
 
 @keyframes vxOverlayIn { from { opacity: 0; } }
 .sheet-overlay { animation: vxOverlayIn .25s ease both; }
@@ -923,6 +958,18 @@ main { padding-top: 26px; }
 /* Scoped strictly under .cc-photo.no-photo: the default dark
    .cc-mono treatment is unchanged everywhere else. */
 .cc-photo.no-photo { aspect-ratio: auto; height: 108px; background: var(--mint); }
+.cc-photo.no-photo::before {
+  content: ""; position: absolute; top: -60px; right: -40px;
+  width: 160px; height: 160px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.16) 0%, rgba(255,255,255,0) 70%);
+  pointer-events: none;
+}
+.cc-photo.no-photo::after {
+  content: ""; position: absolute; bottom: -70px; left: -40px;
+  width: 170px; height: 170px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.16) 0%, rgba(255,255,255,0) 70%);
+  pointer-events: none;
+}
 .cc-photo.no-photo .cc-mono { background: transparent; height: 100%; }
 .cc-photo.no-photo .cc-mono span {
   background: none; color: var(--ink); -webkit-text-fill-color: var(--ink);
@@ -1022,6 +1069,18 @@ main { padding-top: 26px; }
   .btn:active, .bn-item:active, .chip:active { transform: none; }
 }
 
+/* ---------- Visual pass addendum: view transitions ----------
+   Every render() swaps #app's children, so a top-level rise on
+   direct children gives tab/view changes a consistent enter
+   motion without touching any render code. Transform/opacity
+   only; still under reduced motion. */
+#app > * { animation: vxRise .45s cubic-bezier(.22,.8,.3,1) backwards; }
+#app > *:nth-child(2) { animation-delay: 40ms; }
+#app > *:nth-child(3) { animation-delay: 80ms; }
+#app > *:nth-child(n+4) { animation-delay: 120ms; }
+@media (prefers-reduced-motion: reduce) {
+  #app > * { animation: none; }
+}
 
 /* =====================================================================
    REDESIGN V2 — COMPOSITION (2026-10-25)
@@ -1171,7 +1230,8 @@ body.bn-on .footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 
 /* ---------- DASHBOARD HERO: flat black, live-row stats ---------- */
 .dash-hero { border-radius: 28px; padding: 28px; }
-.dh-kicker { color: var(--mint); letter-spacing: 0; }
+.dash-hero::before, .dash-hero::after { display: none; }
+.dh-kicker { color: var(--mint); letter-spacing: .16em; }
 .dh-name { font-size: clamp(1.9rem, 6vw, 2.7rem); margin-top: 8px; }
 .dh-sub { color: #C6CFC6; font-size: .98rem; line-height: 1.55; max-width: 580px; }
 .dh-row {
@@ -1222,6 +1282,7 @@ body.bn-on .footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 
 /* ---------- KICKERS / SECTION HEADS in dashboard blocks ---------- */
 .ui-kicker { color: var(--mint-deep); display: inline-flex; align-items: center; gap: 10px; }
+.ui-kicker::before { content: ""; width: 26px; height: 2px; background: var(--mint-dot); flex: none; }
 .home-h { font-size: 1.32rem; letter-spacing: -.02em; margin: 8px 0 8px; }
 .showcase-block h4 {
   font-size: .74rem; font-weight: 800; letter-spacing: .1em;
@@ -1337,6 +1398,7 @@ th, td { padding: 11px 10px; }
 @media (max-width: 720px) { .fld { padding: 36px 20px; } }
 .fld-mint { background: var(--mint); color: var(--ink); }
 .fld-mint .ui-kicker { color: var(--ink); }
+.fld-mint .ui-kicker::before { background: var(--mint-deep); }
 .fld-mint h2, .fld-mint h3 { color: var(--ink); }
 .fld-mint h2 .acc, .fld-mint h3 .acc { color: #fff; }
 .fld-mint .ui-row { border-color: rgba(11,13,12,.22); }
@@ -1487,8 +1549,8 @@ div.deal-terms p:last-child { margin-bottom: 6px; }
 }
 .fgroup.tint { background: var(--bg2); border-color: transparent; }
 .fg-kicker {
-  font-size: .72rem; font-weight: 800; letter-spacing: 0;
-  text-transform: none; color: var(--mint-deep); margin: 0 0 12px;
+  font-size: .72rem; font-weight: 800; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--mint-deep); margin: 0 0 12px;
 }
 
 /* ---------- chip radio groups (bound to a hidden input) ---------- */
@@ -1908,6 +1970,7 @@ input.sw:focus-visible { outline: 2px solid var(--mint-deep); outline-offset: 2p
 .dash-segs .vt-group { flex-wrap: wrap; }
 .seg-badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--ink); color: var(--mint); font-size: .68rem; font-weight: 800; line-height: 18px; text-align: center; vertical-align: 1px; }
 .rchip.on .seg-badge { background: var(--bg); color: var(--ink); }
+[data-seg] { animation: vxRise .3s ease both; }
 
 /* =====================================================================
    OVERHAUL V2 (2026-10-27): Grin-template recomposition. The icon
@@ -2041,26 +2104,32 @@ body.rail-on #toprow { display: block; margin-left: 78px; padding-top: 12px; }
 .delta-pill.flat { background: var(--tint2); color: var(--ink2); }
 
 /* --- Sig (agent) card + goals card --- */
-
-
-
-
-
-
-
-
-
-
-
+.sig-card { background: #EAF2FE; border-radius: 20px; padding: 20px 22px; margin: 14px 0; }
+.sig-top { display: flex; gap: 14px; align-items: center; }
+.sig-ava { width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--mint-deep); display: flex; align-items: center; justify-content: center; flex: none; box-shadow: 0 1px 3px rgba(11,13,12,.08); }
+.sig-ava svg { width: 24px; height: 24px; }
+.sig-title { font-weight: 800; font-size: 1.07rem; letter-spacing: -.01em; }
+.sig-sub { color: var(--ink2); font-size: .88rem; margin-top: 2px; }
+.sig-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 15px; }
+.sig-pill { background: #fff; border: 0; border-radius: 12px; padding: 9px 15px; font: 700 .86rem 'Instrument Sans', sans-serif; color: var(--ink); cursor: pointer; display: inline-flex; gap: 8px; align-items: center; box-shadow: 0 1px 2px rgba(11,13,12,.07); }
+.sig-pill:hover { box-shadow: 0 2px 8px rgba(11,13,12,.12); }
+.sig-pill .n { background: var(--mint-deep); color: #fff; border-radius: 999px; min-width: 19px; height: 19px; padding: 0 5px; font-size: .72rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.sig-pill.dis { cursor: default; color: var(--ink2); box-shadow: none; border: 1px dashed var(--line); }
 .goals-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; margin: 14px 0; }
 .goals-card h3 { margin: 0 0 6px; font-size: 1.05rem; font-weight: 800; }
 .goals-card p { color: var(--ink3); font-size: .9rem; margin: 0; line-height: 1.5; }
 
 /* --- Floating agent button: white circle, mint ring --- */
-
-
-
-
+#agent-fab {
+  position: fixed; right: 18px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 55;
+  width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--mint);
+  background: #fff; color: var(--ink); cursor: pointer;
+  display: none; align-items: center; justify-content: center;
+  box-shadow: 0 10px 28px rgba(11,13,12,.18);
+}
+#agent-fab.show { display: flex; }
+#agent-fab svg { width: 26px; height: 26px; }
+#agent-fab .fab-badge { position: absolute; top: -5px; right: -5px; min-width: 21px; padding: 0 5px; border-radius: 999px; background: var(--mint-deep); color: #fff; font-size: .7rem; font-weight: 800; line-height: 21px; text-align: center; border: 2px solid #fff; box-sizing: content-box; }
 
 /* --- Feed: filter chips + date-grouped list card --- */
 .feed-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 4px; }
@@ -2322,27 +2391,34 @@ body.v3-on #tabbar { display: block; position: fixed; left: 0; top: 0; right: au
 .hg-line { color: var(--ink2); margin-top: 2px; }
 
 /* Sig queue card */
-
-
-
-
-
-
-
-
-
-
-
-
+.sig-card { background: var(--mint-pale); border: 1px solid var(--mint-soft); border-radius: var(--r-lg); padding: 16px; margin: 0 0 16px; }
+.sig-top { display: flex; align-items: center; gap: 12px; }
+.sig-ava { width: 44px; height: 44px; border-radius: 14px; background: var(--ink); color: var(--mint); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.sig-ava svg { width: 26px; height: 26px; }
+.sig-ava-img { border-radius: 50%; overflow: hidden; background: none; }
+.sig-ava-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sig-title { font-weight: 800; font-size: 1.05rem; }
+.sig-sub { color: var(--ink2); font-size: 0.88rem; }
+.sig-item { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px; margin-top: 10px; }
+.sig-stxt { flex: 1; font-size: 0.95rem; }
+.sig-item .btn { flex: none; }
+.sig-seeall { margin-top: 10px; background: none; border: 0; cursor: pointer; font: inherit; font-weight: 700; color: var(--ink); padding: 6px 2px; }
 .sig-x { flex: none; background: none; border: 0; cursor: pointer; font: inherit; font-size: 18px; line-height: 1; color: var(--ink3, #7C877C); padding: 4px 6px; }
 /* Build -47 (audit C14): on phones the queue row stacked its
    button beside the sentence, squeezing the text into ~55% of
    the card and breaking sentences mid-thought. The sentence
    takes the full row; the button drops underneath it. */
-
-
-
-
+@media (max-width: 560px) {
+  .sig-item { flex-wrap: wrap; }
+  .sig-item .sig-stxt { flex: 1 1 100%; }
+  .sig-item .sig-x { position: absolute; }
+  .sig-item { position: relative; }
+  .sig-item .sig-x { top: 6px; right: 6px; }
+  .sig-item:has(.sig-x) .sig-stxt { padding-right: 26px; }
+}
+.sig-links { margin-top: 8px; display: flex; gap: 18px; flex-wrap: wrap; }
+.sig-link { background: none; border: 0; cursor: pointer; font: inherit; font-weight: 700; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; }
+.sig-empty { margin-top: 10px; }
 
 /* launch checklist */
 .check-card { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px; margin: 0 0 16px; }
@@ -2381,7 +2457,7 @@ body.v3-on #tabbar { display: block; position: fixed; left: 0; top: 0; right: au
 .results-row { margin: 4px 0 16px; }
 
 /* Ask Sig row */
-
+.ask-sig { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 16px; cursor: pointer; font: inherit; color: var(--ink); margin-top: 16px; }
 .ask-tx { flex: 1; }
 .ask-chev { color: var(--ink3); font-size: 1.3rem; }
 
@@ -2499,13 +2575,19 @@ body.v3-on :is([data-dash], #creator-home, #founding-dash) .hg-hi { font-size: 1
 body.v3-on :is([data-dash], #creator-home, #founding-dash) .hg-line { color: rgba(255,255,255,.86); font-size: 1.05rem; line-height: 1.45; margin-top: 8px; max-width: 36ch; }
 
 /* Sig's queue is a full-mint field: in mint, you're in Sig's hands. */
-
-
-
-
-
-
-
+body.v3-on .sig-card { background: var(--mint); border: 0; border-radius: 24px; }
+body.v3-on :is([data-dash], #creator-home, #founding-dash) .sig-card {
+  border-radius: 0; margin: 0 -16px 18px; padding: 20px 16px 22px;
+}
+@media (min-width: 768px) {
+  body.v3-on :is([data-dash], #creator-home, #founding-dash) .sig-card { margin-left: -24px; margin-right: -24px; padding-left: 24px; padding-right: 24px; }
+}
+body.v3-on .sig-sub { color: rgba(11,13,12,.62); }
+body.v3-on .sig-ava-img { box-shadow: 0 0 0 2px var(--ink); }
+body.v3-on .sig-item { border: 0; border-radius: 16px; padding: 14px; box-shadow: 0 1px 2px rgba(11,13,12,.08); }
+body.v3-on .sig-item .btn { background: var(--ink); color: #fff; border-color: var(--ink); }
+body.v3-on .sig-item .btn:hover { background: #232825; }
+body.v3-on .sig-empty { color: rgba(11,13,12,.75); }
 
 /* Checklist: white field, big mint numerals, one loud next step. */
 body.v3-on :is([data-dash], #creator-home, #founding-dash) .check-card { background: none; border: 0; border-radius: 0; padding: 6px 0 2px; margin-bottom: 18px; }
@@ -2529,10 +2611,10 @@ body.v3-on .snap-strip.fill .snap-fill { padding: 0 10px; }
 body.v3-on .snap-strip.fill .ask-chev { color: var(--ink3); padding-right: 8px; }
 
 /* Ask Sig: an ink row at the foot of Home. */
-
-
-
-
+body.v3-on .ask-sig { background: var(--ink); color: #fff; border: 0; border-radius: 20px; }
+body.v3-on .ask-sig .muted { color: rgba(255,255,255,.62); }
+body.v3-on .ask-sig .ask-chev { color: var(--mint); }
+body.v3-on .ask-sig .sig-ava-img { box-shadow: 0 0 0 2px var(--mint); }
 
 /* Activity: a hairline list on the white field, kicker day heads. */
 body.v3-on :is([data-dash], #creator-home, #founding-dash) .feed-list { background: none; border: 0; border-radius: 0; overflow: visible; }
@@ -2673,43 +2755,53 @@ body.v3-on .success-check circle { stroke: #006AFC; }
 body.v3-on .tab-item.on .tab-sig-img { box-shadow: 0 0 0 2px var(--ink); }
 
 /* The Home ask box: unmistakably a place to type. */
-
-
-
-
-
+.sig-askbox {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  background: #fff; border: 0; border-radius: 12px; cursor: pointer;
+  padding: 7px 8px 7px 7px; margin: 14px 0 2px; font: inherit; text-align: left;
+  box-shadow: 0 2px 10px rgba(11,13,12,.14);
+}
+.sig-askbox .sig-ava { width: 34px; height: 34px; }
+.sig-askbox-ph { flex: 1; color: var(--ink3, #7C877C); font-weight: 600; font-size: .98rem; }
+.sig-askbox-go {
+  width: 34px; height: 34px; border-radius: 50%; flex: none;
+  background: var(--ink); color: var(--mint);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.25rem; font-weight: 800; line-height: 1; padding-bottom: 2px;
+}
+.sig-askbox:active { transform: scale(.99); }
 
 /* The Sig tab: queue card keeps the mint field (global .sig-card
    rule above), the chat is a white panel under it. */
-
-
-
-
-
-
-
-
-
-
-
+.sig-chat { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 16px; margin-top: 4px; }
+.sig-chat-head { display: flex; align-items: center; gap: 12px; }
+.sig-chat-title { font-weight: 800; font-size: 1.05rem; }
+.sig-thread { margin-top: 12px; max-height: 46vh; overflow-y: auto; }
+.sig-turn { display: flex; gap: 8px; margin: 10px 0; align-items: flex-start; }
+.sig-turn.user { justify-content: flex-end; }
+.sig-turn-ava .sig-ava { width: 28px; height: 28px; }
+.sig-bub { padding: 10px 14px; border-radius: 16px; line-height: 1.45; max-width: 86%; }
+.sig-turn.sig .sig-bub { background: var(--tint, #E3F5EA); color: var(--ink); border-bottom-left-radius: 6px; }
+.sig-turn.user .sig-bub { background: var(--ink); color: #fff; border-bottom-right-radius: 6px; }
+.sig-turn-act { display: flex; margin-top: 10px; background: var(--ink); color: #fff; border-color: var(--ink); }
 /* Sig home state + result cards (Build -78): the greeting with
    live-state chips at the top of the tab, and the ranked result
    cards inside a conversation turn. Cards are white on the
    mint bubble; a bubble carrying cards runs wider. */
-
-
-
-
-
-
-
-
+.sig-home { margin: 2px 0 4px; }
+.sig-home-h { font-size: 1.28rem; font-weight: 800; letter-spacing: -.02em; }
+.sig-home-sub { color: var(--sage, #5F7265); font-weight: 600; margin-top: 1px; }
+.sig-home-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.sig-chip { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; font-size: .8rem; font-weight: 700; color: var(--ink); }
+.sig-chip.is-quiet { color: var(--sage, #5F7265); font-weight: 600; }
+.sig-chip-link { cursor: pointer; font: inherit; }
+.sig-chip-link:hover { border-color: var(--blue, #006AFC); color: var(--blue, #006AFC); }
 /* Build -81: Sig cards read as tappable; the body is the walk. */
 .sig-ccard[data-sigprofile], .sig-ccard[data-sigoffer] { cursor: pointer; }
 .sig-ccard[data-sigprofile]:hover, .sig-ccard[data-sigoffer]:hover { border-color: var(--blue, #006AFC); }
 .sig-ccard-view { color: var(--blue, #006AFC); font-weight: 800; font-size: .78rem; white-space: nowrap; }
 .sig-ccard-top .sig-ccard-view { margin-left: auto; }
-
+.sig-bub:has(.sig-cards) { max-width: 97%; }
 .sig-cards { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
 .sig-ccard { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px; color: var(--ink); text-align: left; }
 .sig-ccard-top { display: flex; gap: 10px; align-items: center; }
@@ -2734,34 +2826,41 @@ body.v3-on .tab-item.on .tab-sig-img { box-shadow: 0 0 0 2px var(--ink); }
 .sig-ccard-match-why { font-size: .82rem; color: var(--sage, #5F7265); }
 .sig-ccard-topmatch { font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--blue, #006AFC); }
 .sig-ccard-acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-
-
-
-
-
-
+.sig-ask-form { display: flex; gap: 8px; margin-top: 12px; }
+.sig-ask-form input {
+  flex: 1; min-width: 0; font: inherit; color: var(--ink);
+  border: 1px solid var(--line); border-radius: 999px; padding: 12px 16px; background: #fff;
+}
+.sig-ask-form input:focus { outline: 2px solid var(--mint-deep); outline-offset: 1px; }
+.sig-ask-form .btn { border-radius: 12px; padding-left: 22px; padding-right: 22px; }
+.sig-panel { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 2px 16px; }
+.sig-panel .sheet-row { width: 100%; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
 
 /* The Sig hero: the character owns the top of his tab — a large
    bust on the ink field, his name, and a living presence line.
    The dot is mint while he is ready or talking, coral while he
    is thinking; the line itself is swapped by sigAskSubmit. */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+.sig-hero { display: grid; grid-template-columns: 104px 1fr; gap: 18px; align-items: center; background: var(--ink); color: #fff; border-radius: 26px; padding: 20px; margin: 4px 0 16px; overflow: hidden; }
+.sig-hero-kicker { color: var(--mint); font-size: .74rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.sig-hero h2 { margin: 2px 0 6px; font-size: 2rem; line-height: 1; letter-spacing: -.03em; color: #fff; }
+.sig-presence { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .94rem; }
+.sig-presence strong { font-weight: 800; }
+.sig-presence [data-sig-presence-sub] { color: rgba(255,255,255,.68); }
+.sig-live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 4px rgba(169,232,201,.18); flex: none; }
+.sig-live-dot.thinking { background: #FF6B4A; box-shadow: 0 0 0 4px rgba(255,107,74,.18); animation: sigPresencePulse 1s ease-in-out infinite; }
+@keyframes sigPresencePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35); } }
+.sig-hero p { margin: 8px 0 0; color: rgba(255,255,255,.72); line-height: 1.45; font-size: .95rem; }
+.sig-says { flex: none; background: var(--ink); color: var(--mint); border-radius: 999px; padding: 4px 8px; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.sig-typing { display: inline-flex; gap: 4px; margin-left: 9px; vertical-align: middle; }
+.sig-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); animation: sigTyping 1s ease-in-out infinite; }
+.sig-typing i:nth-child(2) { animation-delay: .14s; }
+.sig-typing i:nth-child(3) { animation-delay: .28s; }
+@keyframes sigTyping { 0%, 100% { transform: translateY(0); opacity: .45; } 50% { transform: translateY(-3px); opacity: 1; } }
+@media (max-width: 520px) {
+  .sig-hero { grid-template-columns: 84px 1fr; gap: 14px; padding: 16px; border-radius: 22px; }
+  .sig-hero h2 { font-size: 1.65rem; }
+  .sig-hero p { font-size: .9rem; }
+}
 
 /* ============================================================
    OVERHAUL V4.2 — the admin console and the Business Preview
@@ -2863,46 +2962,48 @@ body.rail-on main, body.preview-on main { min-width: 0; }
    treatments below; no video at small sizes, ever. A clip
    that fails hides itself and leaves its still standing. */
 /* Greet: one pop on the wrapper when the card renders. */
-
-
+.sig-mood-greet { animation: sigGreetPop 1.05s cubic-bezier(.34, 1.4, .64, 1) 1; }
+@keyframes sigGreetPop { 0% { transform: scale(.86) translateY(3px); } 45% { transform: scale(1.07) translateY(-3px); } 70% { transform: scale(.98) translateY(0); } 100% { transform: scale(1) translateY(0); } }
 /* Think: a gentle sway while Sig composes or the queue loads. */
-
-
+.sig-mood-think { animation: sigThinkSway 1.6s ease-in-out infinite; }
+@keyframes sigThinkSway { 0%, 100% { transform: rotate(-2.6deg) translateY(0); } 50% { transform: rotate(2deg) translateY(-1px); } }
 /* Talk: a quick bob while an answer renders. */
-
-
+.sig-mood-talk { animation: sigTalkBob .36s ease-in-out infinite; }
+@keyframes sigTalkBob { 0%, 100% { transform: rotate(-.7deg) translateY(0); } 50% { transform: rotate(.9deg) translateY(1.4px); } }
 /* Celebrate: two restrained hops on the small still (the
    claim confirmation renders the celebrate clip instead). */
-
-
+.sig-mood-celebrate { animation: sigCeleb 1.45s cubic-bezier(.28, .84, .42, 1) 1; }
+@keyframes sigCeleb { 0% { transform: translateY(0) scale(1, 1); } 22% { transform: translateY(-7px) scale(.97, 1.04); } 40% { transform: translateY(0) scale(1.05, .93); } 58% { transform: translateY(-4px) scale(.99, 1.02); } 76% { transform: translateY(0) scale(1.02, .98); } 100% { transform: translateY(0) scale(1, 1); } }
 /* The hero media stack: poster still under, video over,
    think still for the thinking state. */
-
-
-
-
-
+.sig-hero-media { position: relative; display: block; width: 104px; height: 104px; border-radius: 50%; overflow: hidden; background: var(--ink); box-shadow: 0 0 0 2px var(--mint); }
+.sig-hero-media img, .sig-hero-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.sig-hero-media video[hidden], .sig-celeb-media video[hidden], .sig-hero-media img[hidden] { display: none; }
+.sig-hero-media .sig-hero-think { animation: sigThinkSway 1.6s ease-in-out infinite; }
+@media (max-width: 520px) { .sig-hero-media { width: 84px; height: 84px; } }
 /* The claim confirmation's celebration clip. */
-
-
+.sig-celeb-media { position: relative; display: block; width: 96px; height: 96px; border-radius: 50%; overflow: hidden; background: var(--ink); box-shadow: 0 0 0 2px var(--mint); }
+.sig-celeb-media img, .sig-celeb-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 /* Queue loading: Sig thinks over the dashboard skeleton. */
-
+.sig-load-row { display: flex; align-items: center; margin: 0 0 10px; }
 /* Sig everywhere (Jeff, 2026-10-28): the partner Overview
    presence card and Help mark, the partner Sig surface, and
    the Admin attention list all ride the same hero media stack
    and head-crop stills as the Sig tab. No new media model. */
-
-
-
-
-
-
-
-
-
-
-
-
+.pt-sig-card { display: flex; gap: 16px; align-items: center; }
+.pt-sig-card .sig-hero-media { width: 84px; height: 84px; flex: none; }
+.pt-sig-card .sig-ava { flex: none; }
+.pt-sig-copy { flex: 1; min-width: 0; }
+@media (max-width: 520px) { .pt-sig-card .sig-hero-media { width: 72px; height: 72px; } }
+.admin-sig-panel { margin-top: 16px; }
+.admin-sig-head { display: flex; gap: 14px; align-items: center; }
+.admin-sig-head > div { flex: 1; min-width: 0; }
+.admin-sig-media .sig-hero-media { width: 72px; height: 72px; }
+.admin-sig-item { display: flex; gap: 10px; align-items: center; padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--line2, #EAF2EA); }
+.admin-sig-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--mint-deep, #0C7A43); }
+@media (prefers-reduced-motion: reduce) {
+  .sig-ava, .sig-ava *, .sig-hero-media .sig-hero-think { animation: none !important; }
+}
 /* Sig in Admin (Jeff, 2026-10-28): the rail grows the Sig
    destination with the v4 head crop. BUILD -28 (Jeff,
    2026-10-29): there is NO admin bottom bar at any width.

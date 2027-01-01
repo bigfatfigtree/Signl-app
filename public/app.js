@@ -893,7 +893,7 @@ function k357StripHtml(channels) {
   // order. Sorting is over a copy; the payload never moves.
   const chans = (Array.isArray(channels) ? channels : []).filter((ch) => ch && ch.followers > 0).slice().sort((a, b) => (b.followers || 0) - (a.followers || 0)).slice(0, 3);
   if (!chans.length) return "";
-  return `<div class="k357-strip">${chans.map((ch) => { const inner = `<span class="k357-strip-pl">${esc(ch.label || ch.platform)}</span> <b>${fmtFollowers(ch.followers)}</b>`; const href = typeof k361SocialUrl === "function" ? k361SocialUrl(ch.platform, ch.handle, ch.url) : ""; return href ? `<a class="k357-strip-item k361-strip-link" href="${esc(href)}" target="_blank" rel="noopener">${inner}${K373_ARROW}</a>` : `<span class="k357-strip-item">${inner}</span>`; }).join(`<span class="k357-strip-dot">,</span>`)}</div>`;
+  return `<div class="k357-strip">${chans.map((ch) => { const inner = `<span class="k357-strip-pl">${esc(ch.label || ch.platform)}</span> <b>${fmtFollowers(ch.followers)}</b>`; const href = typeof k361SocialUrl === "function" ? k361SocialUrl(ch.platform, ch.handle, ch.url) : ""; return href ? `<a class="k357-strip-item k361-strip-link" href="${esc(href)}" target="_blank" rel="noopener">${inner}${K373_ARROW}</a>` : `<span class="k357-strip-item">${inner}</span>`; }).join(`<span class="k357-strip-dot">&middot;</span>`)}</div>`;
 }
 // Build -357: the desktop masthead panel (right cell). It carries a
 // second copy of the identity + score + book markup; CSS shows
@@ -902,7 +902,7 @@ function k357StripHtml(channels) {
 function k357PanelHtml(o) {
   if (!o) return "";
   return `<div class="k357-panel">
-    <div class="k357-panel-top"><img class="k356-logo" src="/assets/logo-white.png" alt="Magpie"><div class="k356-mk">Media kit, 2026</div></div>
+    <div class="k357-panel-top"><img class="k356-logo" src="/assets/logo-white.png" alt="Magpie"><div class="k356-mk">Media kit <i>&middot;</i> 2026</div></div>
     <div class="k357-panel-id">
       <div class="k356-city">${o.placeLine || ""}</div>
       <h1 class="k356-name">${esc(o.name || "")}</h1>
@@ -925,7 +925,7 @@ function k356CoverHtml(o) {
     ${o.photoUrl ? `<img class="k356-photo" src="${esc(o.photoUrl)}" alt="">` : `<div class="k356-nophoto"></div>`}
     <div class="k356-scrim"></div>
     <img class="k356-logo" src="/assets/logo-white.png" alt="Magpie">
-    <div class="k356-mk">Media kit, 2026</div>
+    <div class="k356-mk">Media kit <i>&middot;</i> 2026</div>
     <div class="k356-cover-id">
       <div class="k356-city">${o.placeLine || ""}</div>
       <h1 class="k356-name">${esc(o.name || "")}</h1>
@@ -952,7 +952,7 @@ function k356ScoreHtml(o) {
     <p class="k356-kicker"><span class="no">${esc(o.no || "01")}</span> &nbsp;${esc(o.title || "Local audience")}</p>
     ${localCnt !== null ? `<div class="k356-big k356-grad-text k359-count">${k356Num(localCnt)}</div>
     <div class="k356-what">local followers in ${esc(o.market || "")}</div>
-    <div class="k359-subnums"><span class="k359-pct">${pct}% local</span><span class="k359-sep">,</span><span class="k359-total">${k356Num(o.total)} total followers</span></div>` : `<div class="k356-big k356-grad-text">${pct}%</div>
+    <div class="k359-subnums"><span class="k359-pct">${pct}% local</span><span class="k359-sep">&middot;</span><span class="k359-total">${k356Num(o.total)} total followers</span></div>` : `<div class="k356-big k356-grad-text">${pct}%</div>
     <div class="k356-what">of ${esc(o.possessive || "their")} followers live in ${esc(o.market || "")}</div>`}
     ${o.sourceHtml ? `<div class="k356-src">${o.sourceHtml}</div>` : ""}
     ${o.extraHtml || ""}
@@ -1184,7 +1184,7 @@ function k356ChannelsHtml(p, total, extraRowsHtml) {
   const chans = (Array.isArray(p.channels) ? p.channels : []).filter((ch) => ch && (ch.followers > 0 || ch.handle));
   if (!chans.length && !extraRowsHtml) return "";
   const unit = (ch) => ch.platform === "youtube" ? "Subscribers" : "Followers";
-  const rows = chans.map((ch) => k361ChannelRowHtml(`<div><div class="pl">${esc(ch.label || ch.platform)}</div>${ch.handle ? `<div class="ph">${esc(String(ch.handle).startsWith("@") || ch.platform === "youtube" || ch.platform === "facebook" ? ch.handle : "@" + ch.handle)}</div>` : ""}</div><div class="pc">${ch.followers > 0 ? `<div class="n">${k356Num(ch.followers)}</div><div class="u">${unit(ch)}${ch.localPct !== null && ch.localPct !== undefined ? `, ${ch.localPct}% local` : ""}</div>` : `<div class="u">Linked</div>`}</div>`, k361SocialUrl(ch.platform, ch.handle, ch.url))).join("");
+  const rows = chans.map((ch) => k361ChannelRowHtml(`<div><div class="pl">${esc(ch.label || ch.platform)}</div>${ch.handle ? `<div class="ph">${esc(String(ch.handle).startsWith("@") || ch.platform === "youtube" || ch.platform === "facebook" ? ch.handle : "@" + ch.handle)}</div>` : ""}</div><div class="pc">${ch.followers > 0 ? `<div class="n">${k356Num(ch.followers)}</div><div class="u">${unit(ch)}${ch.localPct !== null && ch.localPct !== undefined ? ` &middot; ${ch.localPct}% local` : ""}</div>` : `<div class="u">Linked</div>`}</div>`, k361SocialUrl(ch.platform, ch.handle, ch.url))).join("");
   const totalRow = total > 0 ? `<div class="k356-prow total"><div class="pl">Combined audience</div><div class="pc"><div class="n k356-grad-text">${k356Num(total)}</div></div></div>` : "";
   const extraNote = extraRowsHtml ? k361SnapshotSrcNote(p) : "";
   return `<div class="k356-card">${rows}${totalRow}${extraRowsHtml || ""}<div class="k356-srcnote">From the creator's account data.</div>${extraNote ? `<div class="k356-srcnote">${extraNote}</div>` : ""}</div>`;
@@ -1197,7 +1197,7 @@ function k361SnapshotTiles(p) {
   if (p.avgViews) tiles.push({ n: fmtFollowers(p.avgViews), l: "Avg views / post" });
   if (p.engagementPct !== null && p.engagementPct !== undefined) tiles.push({ n: `${p.engagementPct}%`, l: "Engagement" });
   const d = p.audienceDemographics || null;
-  if (d && d.topAgeBand) tiles.push({ n: esc(d.topAgeBand.band), l: `Top age group, ${Math.round(d.topAgeBand.pct)}%` });
+  if (d && d.topAgeBand) tiles.push({ n: esc(d.topAgeBand.band), l: `Top age group &middot; ${Math.round(d.topAgeBand.pct)}%` });
   if (d && d.gender && d.gender.women !== null && d.gender.women !== undefined) tiles.push({ n: `${Math.round(d.gender.women)}%`, l: "Women" });
   if (d && d.gender && d.gender.men !== null && d.gender.men !== undefined && !(d.gender.women !== null && d.gender.women !== undefined)) tiles.push({ n: `${Math.round(d.gender.men)}%`, l: "Men" });
   const w0 = d && (d.peakWindows || [])[0];
@@ -1255,7 +1255,7 @@ function k356WorkTilesHtml(p) {
 function k356QuoteHtml(p) {
   const r = (Array.isArray(p.reviews) ? p.reviews : []).find((x) => x && x.comment);
   if (!r) return "";
-  return `<div class="k356-section"><div class="k356-quote"><div class="mark k356-grad-text">&ldquo;</div><div class="q">${esc(r.comment)}</div><div class="a">Owner, ${esc(r.businessName || "A Magpie business")}</div></div></div>`;
+  return `<div class="k356-section"><div class="k356-quote"><div class="mark k356-grad-text">&ldquo;</div><div class="q">${esc(r.comment)}</div><div class="a">Owner &middot; ${esc(r.businessName || "A Magpie business")}</div></div></div>`;
 }
 // Build -378: the two-way reviews section (press-kit pattern,
 // agreeing with the approved v3 concept). This section IS the
@@ -1302,7 +1302,7 @@ function k378ReviewsInner378(list, summary, whoKind) {
   const cards = rows.map((r) => {
     const text = r.comment || r.text || "";
     const who = whoKind === "creator"
-      ? `<b>${esc(r.creatorName || "A Magpie creator")}</b>${r.creatorHandle ? `, ${esc(String(r.creatorHandle).startsWith("@") ? r.creatorHandle : "@" + r.creatorHandle)}` : ""}`
+      ? `<b>${esc(r.creatorName || "A Magpie creator")}</b>${r.creatorHandle ? ` &middot; ${esc(String(r.creatorHandle).startsWith("@") ? r.creatorHandle : "@" + r.creatorHandle)}` : ""}`
       : `<b>${esc(r.businessName || "A Magpie business")}</b>`;
     const chips = (Array.isArray(r.chips) ? r.chips : []).filter(Boolean);
     return `<div class="k378-revcard"><div class="rh">${k378StarsHtml(r.stars)}<span class="when">${esc(k378RelDate(r.createdAt))}</span></div>${text ? `<p class="rt">&ldquo;${esc(text)}&rdquo;</p>` : ""}<div class="who">${who}</div>${chips.length ? `<div class="chips">${chips.map((c) => `<span class="k378-chip">${esc(c)}</span>`).join("")}</div>` : ""}</div>`;
@@ -1376,7 +1376,7 @@ async function renderPublicProfile() {
   const rateRows = (p.rateCard || []).map((r) => `
       <div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #DFE7DF">
         <span><strong>${esc(r.label)}</strong><br><span class="small muted">${esc(r.detail || "")}</span></span>
-        <span style="white-space:nowrap"><strong>${r.rateDisplay === "quote" ? "Contact for quote" : r.price ? "$" + fmtPrice(r.price) + (r.rateDisplay === "flexible" ? ", Flexible" : "") : "Open"}</strong></span>
+        <span style="white-space:nowrap"><strong>${r.rateDisplay === "quote" ? "Contact for quote" : r.price ? "$" + fmtPrice(r.price) + (r.rateDisplay === "flexible" ? " · Flexible" : "") : "Open"}</strong></span>
       </div>`).join("");
   const rateBlock = `
     <h3 class="bookme-h">Rate card</h3>
@@ -1395,7 +1395,7 @@ async function renderPublicProfile() {
   const bd = p.audienceBreakdown;
   const breakdownHtml = bd && bd.segments && bd.segments.length ? `
     <div style="margin:14px 0 0">
-      <p class="small muted" style="margin:6px 0 0">Where their audience lives: ${[...bd.segments].sort((a, b) => (a.market === view.market ? -1 : b.market === view.market ? 1 : b.pct - a.pct)).map((s) => { const cnt = followersForPct(s.pct, total); return `${esc(s.market)} ${s.pct}%${cnt ? `, ${cnt} followers` : ""}`; }).join(", ")}${bd.elsewherePct > 0 ? `, everywhere else ${bd.elsewherePct}%` : ""}. ${(() => { const vSegs = bd.segments.filter((s) => s.verified).map((s) => esc(s.market)); const isShot = (p.localAudienceSource || "") === "Instagram screenshot"; const shotStale = isShot && p.localAudienceAsOf && (Date.now() - Date.parse(p.localAudienceAsOf) > 45 * 86400000); const shotLine = "From the creator's Instagram audience screenshot, confirmed by the creator." + (shotStale ? " That screenshot is more than 45 days old." : ""); const vSrc = p.verificationSource || "Instagram"; return vSegs.length === 0 ? (isShot ? shotLine : "Self-reported by the creator.") : vSegs.length === bd.segments.length ? `Verified from ${vSrc}.` : isShot ? `${vSegs.join(" and ")} verified from Instagram; the rest comes from the creator's Instagram audience screenshot, confirmed by the creator.` : `${vSegs.join(" and ")} verified from ${vSrc}; the rest is self-reported by the creator.`; })()}</p>
+      <p class="small muted" style="margin:6px 0 0">Where their audience lives: ${[...bd.segments].sort((a, b) => (a.market === view.market ? -1 : b.market === view.market ? 1 : b.pct - a.pct)).map((s) => { const cnt = followersForPct(s.pct, total); return `${esc(s.market)} ${s.pct}%${cnt ? ` &middot; ${cnt} followers` : ""}`; }).join(" &middot; ")}${bd.elsewherePct > 0 ? ` &middot; everywhere else ${bd.elsewherePct}%` : ""}. ${(() => { const vSegs = bd.segments.filter((s) => s.verified).map((s) => esc(s.market)); const isShot = (p.localAudienceSource || "") === "Instagram screenshot"; const shotStale = isShot && p.localAudienceAsOf && (Date.now() - Date.parse(p.localAudienceAsOf) > 45 * 86400000); const shotLine = "From the creator's Instagram audience screenshot, confirmed by the creator." + (shotStale ? " That screenshot is more than 45 days old." : ""); const vSrc = p.verificationSource || "Instagram"; return vSegs.length === 0 ? (isShot ? shotLine : "Self-reported by the creator.") : vSegs.length === bd.segments.length ? `Verified from ${vSrc}.` : isShot ? `${vSegs.join(" and ")} verified from Instagram; the rest comes from the creator's Instagram audience screenshot, confirmed by the creator.` : `${vSegs.join(" and ")} verified from ${vSrc}; the rest is self-reported by the creator.`; })()}</p>
     </div>` : "";
   const socialsBlock = tier >= 2 ? `
     ${p.socialsHiddenByCreator ? "" : (p.socialLinks && p.socialLinks.length ? `
@@ -1424,11 +1424,11 @@ async function renderPublicProfile() {
     p.tierBand ? k362TierBadgeHtml(p.tierBand) : "",
     p.campusBadge ? `<span class="badge">${esc(p.campusBadge)}</span>` : "",
     p.isRealtor ? `<span class="badge">Realtor</span>` : "",
-    p.levelBadge ? `<span class="badge">Level ${p.levelBadge.level}, ${esc(p.levelBadge.name || "")}</span>` : "",
+    p.levelBadge ? `<span class="badge">Level ${p.levelBadge.level} &middot; ${esc(p.levelBadge.name || "")}</span>` : "",
     p.realPeopleChecked ? `<span class="badge ok">Checked by a person</span>` : "",
     matchBadge226Html(p),
   ];
-  const coverSub = `${handleLabel(p.handle) ? `<b>${esc(handleLabel(p.handle))}</b>, ` : ""}${p.pitchLine ? esc(p.pitchLine) : esc(p.primaryPlatformLabel || "Instagram")}`;
+  const coverSub = `${handleLabel(p.handle) ? `<b>${esc(handleLabel(p.handle))}</b> &middot; ` : ""}${p.pitchLine ? esc(p.pitchLine) : esc(p.primaryPlatformLabel || "Instagram")}`;
   const scoreHtml = view.pct === null || view.pct === undefined
     ? `<div class="k356-section"><p class="k356-meta-line" style="margin:0">${J226("Local audience not reported yet", "Audiencia local a\u00fan no reportada")}</p></div>`
     : k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: `${esc(firstName356)}'s local audience`, pct: view.pct, total, market: view.market, possessive: `${esc(firstName356)}'s`, sourceHtml: k356LocalSourceHtml(p, view), extraHtml: breakdownHtml + k359DemoHtml(p) });
@@ -1441,18 +1441,18 @@ async function renderPublicProfile() {
   const panelBook = p.canBook || (tier === 1 && state.user)
     ? `<button type="button" class="k356-book k357-panel-book" onclick="return bookMeBook()">Book ${esc(firstName356)}</button>`
     : `<a class="k356-book k357-panel-book" href="#" onclick="return go('signin')">Book ${esc(firstName356)}</a>`;
-  const coverHtml357 = k356CoverHtml({ photoUrl: p.photoUrl, placeLine: `${place}${p.neighborhood ? `, ${esc(p.neighborhood)}` : ""}`, name: profileDisplayName(p), sub: coverSub, badges: coverBadges, langsHtml: k362LangsHtml(p.languages), socialsHtml: profileHeaderSocialsHtml(p), panelHtml: k357PanelHtml({ placeLine: `${place}${p.neighborhood ? `, ${esc(p.neighborhood)}` : ""}`, name: profileDisplayName(p), sub: coverSub, langsHtml: k362LangsHtml(p.languages), badgesHtml: coverBadges.filter(Boolean).join(""), socialsHtml: profileHeaderSocialsHtml(p), stripHtml: k357StripHtml(p.channels), scoreHtml: (view.pct === null || view.pct === undefined) ? "" : scoreHtml, bookHtml: panelBook }) });
+  const coverHtml357 = k356CoverHtml({ photoUrl: p.photoUrl, placeLine: `${place}${p.neighborhood ? ` &middot; ${esc(p.neighborhood)}` : ""}`, name: profileDisplayName(p), sub: coverSub, badges: coverBadges, langsHtml: k362LangsHtml(p.languages), socialsHtml: profileHeaderSocialsHtml(p), panelHtml: k357PanelHtml({ placeLine: `${place}${p.neighborhood ? ` &middot; ${esc(p.neighborhood)}` : ""}`, name: profileDisplayName(p), sub: coverSub, langsHtml: k362LangsHtml(p.languages), badgesHtml: coverBadges.filter(Boolean).join(""), socialsHtml: profileHeaderSocialsHtml(p), stripHtml: k357StripHtml(p.channels), scoreHtml: (view.pct === null || view.pct === undefined) ? "" : scoreHtml, bookHtml: panelBook }) });
   const everywhereHtml = k356Section(kNext, `${esc(firstName356)} everywhere`, k356ChannelsHtml(p, total, k361SnapshotRowsHtml(p)), { cls: "k357-sec-everywhere" });
   const snapshotHtml = k356Section(kNext, "Audience snapshot", k356SnapshotHtml(p), { cls: "k357-sec-snapshot" });
   const aboutInner = [
     p.bio ? `<blockquote class="k359-bio">${esc(p.bio)}</blockquote>` : "",
     openTo226Html(p),
     k359CompRowsHtml(p.compCategories),
-    (p.listedMarkets || []).filter((m) => m.market !== view.market).length ? `<p class="k356-meta-line">Also listed in ${(p.listedMarkets || []).filter((m) => m.market !== view.market).map((m) => { const cnt = followersForPct(m.pct, total); return `${esc(m.market)}, ${m.pct}%${cnt ? `, ${cnt} followers` : " of followers"}`; }).join(", ")}</p>` : "",
+    (p.listedMarkets || []).filter((m) => m.market !== view.market).length ? `<p class="k356-meta-line">Also listed in ${(p.listedMarkets || []).filter((m) => m.market !== view.market).map((m) => { const cnt = followersForPct(m.pct, total); return `${esc(m.market)} &middot; ${m.pct}%${cnt ? ` &middot; ${cnt} followers` : " of followers"}`; }).join(" &middot; ")}</p>` : "",
     p.isRealtor && p.farmAreas && p.farmAreas.length ? `<p class="k356-meta-line">Neighborhoods: ${p.farmAreas.map(esc).join(", ")}</p>` : "",
     p.isRealtor && p.brokerage ? `<p class="k356-meta-line">Brokered by ${esc(p.brokerage)}</p>` : "",
     p.spanishContent ? `<p class="k356-meta-line">Creates content in Spanish.</p>` : "",
-    p.musician ? `<p class="k356-meta-line">Musician${p.musicPerform ? ", open to live performances" : ""}${p.musicCreate ? ", open to creating music for businesses" : ""}</p>` : "",
+    p.musician ? `<p class="k356-meta-line">Musician${p.musicPerform ? " &middot; open to live performances" : ""}${p.musicCreate ? " &middot; open to creating music for businesses" : ""}</p>` : "",
   ].join("");
   const aboutHtml = aboutInner ? `<div class="k356-section k356-about k357-sec-about"><p class="k356-kicker"><span class="no">${String(kNext()).padStart(2, "0")}</span> &nbsp;About ${esc(firstName356)}</p><div class="k359-aboutcard">${aboutInner}</div></div>` : "";
   const catsHtml360 = p.categories && p.categories.length ? k356Section(kNext, `What ${esc(firstName356)} posts about`, k360CatsHtml(p.categories, p.categoryOther), { cls: "k357-sec-cats" }) : "";
@@ -1464,10 +1464,10 @@ async function renderPublicProfile() {
   const galleryInner = k356GalleryHtml(p.photos);
   const galleryHtml = galleryInner ? k356Section(kNext, "Photos", galleryInner, { cls: "k357-sec-gallery" }) : "";
   const proofHtml = [
-    p.proof && (p.proof.visitsCompleted > 0 || regularsTotalOf(p.proof) > 0) ? `<div class="wcard k356-card" style="margin:0"><p style="margin:0"><span class="badge ok">Verified on Magpie</span></p>${p.proof.visitsCompleted > 0 ? `<p style="margin:8px 0 0"><strong>${p.proof.visitsCompleted} visit${p.proof.visitsCompleted === 1 ? "" : "s"} completed</strong>, ${p.proof.onTimePosts} on time</p>` : ""}${regularsTotalOf(p.proof) > 0 ? `<p style="margin:8px 0 0"><strong>${fmtNum(regularsTotalOf(p.proof))} Regulars brought in</strong>, real customers counted at the register through this creator's code.</p>` : ""}<p class="small muted" style="margin:6px 0 0">From this creator's Magpie visits, counted by Magpie, not claimed by the creator.</p></div>` : "",
-    p.engagement && p.engagement.postsWithMetrics >= 3 ? `<div class="wcard k356-card" style="margin:14px 0 0"><p style="margin:0"><span class="badge ok">Post engagement</span></p><p style="margin:8px 0 0"><strong>${Number(p.engagement.totals.views || 0).toLocaleString("en-US")} views, ${Number(p.engagement.totals.likes || 0).toLocaleString("en-US")} likes, ${Number(p.engagement.totals.shares || 0).toLocaleString("en-US")} shares, ${Number(p.engagement.totals.saves || 0).toLocaleString("en-US")} saves</strong></p><p class="small muted" style="margin:4px 0 0">Per post on average: ${Number(p.engagement.averages.views || 0).toLocaleString("en-US")} views, ${Number(p.engagement.averages.likes || 0).toLocaleString("en-US")} likes, ${Number(p.engagement.averages.shares || 0).toLocaleString("en-US")} shares, ${Number(p.engagement.averages.saves || 0).toLocaleString("en-US")} saves. From ${p.engagement.postsWithMetrics} Magpie posts with reported numbers. Recorded: the creator's own reported figures.</p></div>` : "",
+    p.proof && (p.proof.visitsCompleted > 0 || regularsTotalOf(p.proof) > 0) ? `<div class="wcard k356-card" style="margin:0"><p style="margin:0"><span class="badge ok">Verified on Magpie</span></p>${p.proof.visitsCompleted > 0 ? `<p style="margin:8px 0 0"><strong>${p.proof.visitsCompleted} visit${p.proof.visitsCompleted === 1 ? "" : "s"} completed</strong> &middot; ${p.proof.onTimePosts} on time</p>` : ""}${regularsTotalOf(p.proof) > 0 ? `<p style="margin:8px 0 0"><strong>${fmtNum(regularsTotalOf(p.proof))} Regulars brought in</strong> &middot; real customers counted at the register through this creator's code.</p>` : ""}<p class="small muted" style="margin:6px 0 0">From this creator's real Magpie visits, counted by Magpie, not claimed by the creator.</p></div>` : "",
+    p.engagement && p.engagement.postsWithMetrics >= 3 ? `<div class="wcard k356-card" style="margin:14px 0 0"><p style="margin:0"><span class="badge ok">Post engagement</span></p><p style="margin:8px 0 0"><strong>${Number(p.engagement.totals.views || 0).toLocaleString("en-US")} views &middot; ${Number(p.engagement.totals.likes || 0).toLocaleString("en-US")} likes &middot; ${Number(p.engagement.totals.shares || 0).toLocaleString("en-US")} shares &middot; ${Number(p.engagement.totals.saves || 0).toLocaleString("en-US")} saves</strong></p><p class="small muted" style="margin:4px 0 0">Per post on average: ${Number(p.engagement.averages.views || 0).toLocaleString("en-US")} views, ${Number(p.engagement.averages.likes || 0).toLocaleString("en-US")} likes, ${Number(p.engagement.averages.shares || 0).toLocaleString("en-US")} shares, ${Number(p.engagement.averages.saves || 0).toLocaleString("en-US")} saves. From ${p.engagement.postsWithMetrics} Magpie posts with reported numbers. Recorded: the creator's own reported figures.</p></div>` : "",
   ].join("");
-  const proofSection = proofHtml ? k356Section(kNext, "Proof from visits, counted by Magpie", proofHtml) : "";
+  const proofSection = proofHtml ? k356Section(kNext, "Proof from real visits", proofHtml) : "";
   // Build -378: the bottom reviews section replaces the single
   // pull-quote as this profile's review surface. The public
   // payload only carries reviews at 3+ (server gate), so below
@@ -1524,7 +1524,7 @@ function renderClaimedProfile(p) {
       <div class="cc-mono bookme-mono"><span>${initial}</span></div>
       <div class="bookme-cover-id">
         <div class="cc-name bookme-name">${esc(p.name)}${blueCheck226Html(p)}</div>
-        <div class="bookme-handle">${handleLabel(p.handle) ? `${esc(handleLabel(p.handle))}, ` : ""}${esc(p.primaryPlatformLabel || "Instagram")}</div>
+        <div class="bookme-handle">${handleLabel(p.handle) ? `${esc(handleLabel(p.handle))} &middot; ` : ""}${esc(p.primaryPlatformLabel || "Instagram")}</div>
       </div>
     </div>
     <section class="panel bookme-body">
@@ -1535,10 +1535,10 @@ function renderClaimedProfile(p) {
       </div>
       <p style="margin:12px 0 0"><strong>This booking page is live.</strong> It went live the moment ${esc(handleLabel(p.handle) || "they")} claimed their founding spot. Their full profile lands here once it is finished and approved.</p>
       <div class="tint-block" style="margin-top:14px">
-        <p class="small" style="margin-top:0">${p.compOpen === false ? `<span class="badge warn">Paid visits only</span>` : `<span class="badge info">Open to comp visits</span>`}${p.paidRate ? (p.rateDisplay === "quote" ? ` <span class="badge tier">Paid bookings: Contact for quote</span>` : ` <span class="badge tier">Paid bookings: ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? ", Flexible" : ""}</span>`) : ""}</p>
+        <p class="small" style="margin-top:0">${p.compOpen === false ? `<span class="badge warn">Paid visits only</span>` : `<span class="badge info">Open to comp visits</span>`}${p.paidRate ? (p.rateDisplay === "quote" ? ` <span class="badge tier">Paid bookings: Contact for quote</span>` : ` <span class="badge tier">Paid bookings: ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? " · Flexible" : ""}</span>`) : ""}</p>
         <p class="small muted" style="margin:6px 0 0">${p.compOpen === false ? "Paid bookings only." : "Comped visits: a meal, a service, or an experience, for an honest post."}</p>
-        ${p.paidRate ? (p.rateDisplay === "quote" ? `<p class="small muted">Paid bookings by quote, creator keeps 97%, payment held by Magpie, paid within 48 hours after you complete the booking.</p>` : `<p class="small muted">Paid bookings at ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? " (rate flexible)" : ""}, creator keeps 97%, payment held by Magpie, paid within 48 hours after you complete the booking.</p>`) : ""}
-        ${p.licensingFee ? `<p class="small muted">Run my post as an ad for 90 days: ${currencySymbolForMarket(p.market)}${fmtPrice(p.licensingFee)}, I approve each use, I keep 97%.</p>` : ""}
+        ${p.paidRate ? (p.rateDisplay === "quote" ? `<p class="small muted">Paid bookings by quote &middot; creator keeps 97% &middot; payment held by Magpie, paid within 48 hours after you complete the booking.</p>` : `<p class="small muted">Paid bookings at ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? " (rate flexible)" : ""} &middot; creator keeps 97% &middot; payment held by Magpie, paid within 48 hours after you complete the booking.</p>`) : ""}
+        ${p.licensingFee ? `<p class="small muted">Run my post as an ad for 90 days: ${currencySymbolForMarket(p.market)}${fmtPrice(p.licensingFee)} &middot; I approve each use &middot; I keep 97%.</p>` : ""}
       </div>
       <p class="small muted">Booking opens when ${placeLabel} launches on Magpie. Founding creators get the first look at offers.</p>
       ${p.viewerIsOwner ? `<p class="small muted">This is your page, exactly as visitors see it. The copyable link is on your status screen and your profile. Finish your profile from your dashboard and your photo, your audience, and your local reach appear here.</p>` : state.user ? "" : `<div class="cta-row" style="justify-content:flex-start"><a class="btn" href="#" onclick="return go('join-business')">Join as a founding business</a> <a class="btn ghost" href="#" onclick="return go('join-creator')">Become a Founding Creator</a></div>`}
@@ -1592,7 +1592,7 @@ async function renderPublicProof() {
     statCells.push(`<div class="stat-cell"><div class="stat-num">${p.spanishAudiencePct}%</div><div class="stat-lbl">Spanish-speaking audience (self-reported)</div></div>`);
   }
   if (typeof p.momentumPoints === "number") {
-    statCells.push(`<div class="stat-cell"><div class="stat-num">${p.momentumPoints}</div><div class="stat-lbl">Momentum points, part of the order businesses see</div></div>`);
+    statCells.push(`<div class="stat-cell"><div class="stat-num">${p.momentumPoints}</div><div class="stat-lbl">Momentum points · part of the order businesses see</div></div>`);
   }
   if (p.ratingCount >= 3 && p.ratingAvg !== null && p.ratingAvg !== undefined) {
     statCells.push(`<div class="stat-cell"><div class="stat-num">${esc(String(p.ratingAvg))} / 5</div><div class="stat-lbl">Rating from ${p.ratingCount} businesses</div></div>`);
@@ -1612,8 +1612,8 @@ async function renderPublicProof() {
       ${p.photoUrl ? `<img class="proof-photo" src="${esc(p.photoUrl)}" alt="">` : `<div class="proof-mono"><span>${initial}</span></div>`}
       <div class="proof-id">
         <div class="proof-name">${esc(p.name)}</div>
-        <div class="proof-handle">${handleLabel(p.handle) ? `${esc(handleLabel(p.handle))}, ` : ""}${esc(p.primaryPlatformLabel || "Instagram")}</div>
-        <div class="proof-place">${esc(place)}${p.city && !p.unlisted ? `, ${esc(p.city)}` : ""}${p.neighborhood ? `, ${esc(p.neighborhood)}` : ""}</div>
+        <div class="proof-handle">${handleLabel(p.handle) ? `${esc(handleLabel(p.handle))} &middot; ` : ""}${esc(p.primaryPlatformLabel || "Instagram")}</div>
+        <div class="proof-place">${esc(place)}${p.city && !p.unlisted ? ` &middot; ${esc(p.city)}` : ""}${p.neighborhood ? ` &middot; ${esc(p.neighborhood)}` : ""}</div>
         <div class="cc-chips" style="margin-top:8px">
           ${p.tierBand ? `<span class="cc-chip">${esc(p.tierBand)}</span>` : ""}
           ${p.isRealtor ? `<span class="cc-chip">Realtor</span>` : ""}
@@ -1627,7 +1627,7 @@ async function renderPublicProof() {
     ${tr.businessesWorkedWith && tr.businessesWorkedWith.length ? `<p class="proof-biz">Businesses posted for: ${tr.businessesWorkedWith.map(esc).join(", ")}</p>` : ""}
     ${p.isRealtor && p.brokerage ? `<p class="proof-brokerage">Brokered by ${esc(p.brokerage)}</p>` : ""}
     <div class="proof-foot">
-      <p>Activity verified by Magpie, Generated ${esc(generated)}</p>
+      <p>Activity verified by Magpie &middot; Generated ${esc(generated)}</p>
       <p class="muted">Every figure on this sheet comes from this creator's real Magpie record: delivered posts, tracked visits, and business ratings. Local audience share is reported by the creator and labeled with its source above. Nothing here is estimated or projected.</p>
     </div>
     <div class="cta-row no-print" style="justify-content:flex-start;margin-top:16px">
@@ -1668,7 +1668,7 @@ function shareBlockHtml(handle, place, label, subjectName) {
   if (!handle) return "";
   const payload = sharePayloadFor(place, handle, subjectName);
   const full = `${payload.text} ${payload.url}`;
-  return `<span class="share-wrap"><button type="button" class="btn small-btn ghost" data-share-handle="${esc(handle)}" data-share-place="${esc(displayMarketName(place) || "")}"${subjectName ? ` data-share-name="${esc(subjectName)}"` : ""} onclick="return shareInvite(this)">${esc(label || "Share your invite")}</button><span class="share-menu" style="display:none"> <a href="#" onclick="return copyShareLink(this)">Copy link</a>, <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(payload.url)}" target="_blank" rel="noopener">Facebook</a>, <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(payload.text)}&url=${encodeURIComponent(payload.url)}" target="_blank" rel="noopener">X</a>, <a href="https://wa.me/?text=${encodeURIComponent(full)}" target="_blank" rel="noopener">WhatsApp</a></span></span>`;
+  return `<span class="share-wrap"><button type="button" class="btn small-btn ghost" data-share-handle="${esc(handle)}" data-share-place="${esc(displayMarketName(place) || "")}"${subjectName ? ` data-share-name="${esc(subjectName)}"` : ""} onclick="return shareInvite(this)">${esc(label || "Share your invite")}</button><span class="share-menu" style="display:none"> <a href="#" onclick="return copyShareLink(this)">Copy link</a> &middot; <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(payload.url)}" target="_blank" rel="noopener">Facebook</a> &middot; <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(payload.text)}&url=${encodeURIComponent(payload.url)}" target="_blank" rel="noopener">X</a> &middot; <a href="https://wa.me/?text=${encodeURIComponent(full)}" target="_blank" rel="noopener">WhatsApp</a></span></span>`;
 }
 
 function shareInvite(btn) {
@@ -1792,9 +1792,9 @@ function growRosterHtml(u) {
       <h3 style="margin-top:0">Grow your roster</h3>
       <div class="field"><label>Your invite link</label><input type="text" readonly value="${esc(link)}" onclick="this.select()"></div>
       <p class="small">${shareHtml}</p>
-      ${m.signups > 0 ? `<p class="small"><strong>Your roster:</strong> ${m.signups} ${m.signups === 1 ? "creator" : "creators"} joined through your link, ${m.approved} approved, <strong>${m.points} Momentum points</strong></p>` : ""}
+      ${m.signups > 0 ? `<p class="small"><strong>Your roster:</strong> ${m.signups} ${m.signups === 1 ? "creator" : "creators"} joined through your link &middot; ${m.approved} approved &middot; <strong>${m.points} Momentum points</strong></p>` : ""}
       ${m.campusCrew ? `<p class="small"><strong>Your campus crew: ${m.campusCrew.count} creator${m.campusCrew.count === 1 ? "" : "s"} from ${esc(m.campusCrew.university)}</strong></p>` : ""}
-      <p class="small">Points: +3 per sign-up, +10 per approval.</p>
+      <p class="small">Points: +3 per sign-up &middot; +10 per approval.</p>
     </div>`;
   }
   return `
@@ -1803,10 +1803,10 @@ function growRosterHtml(u) {
       <p class="small">Share your invite link — creators who join through it are credited to you.</p>
       <div class="field"><label>Your invite link</label><input type="text" readonly value="${esc(link)}" onclick="this.select()"></div>
       <p class="small">${shareHtml}</p>
-      ${m.signups > 0 ? `<p class="small"><strong>Your roster:</strong> ${m.signups} ${m.signups === 1 ? "creator" : "creators"} joined through your link, ${m.approved} approved, <strong>${m.points} Momentum points</strong></p>` : ""}
+      ${m.signups > 0 ? `<p class="small"><strong>Your roster:</strong> ${m.signups} ${m.signups === 1 ? "creator" : "creators"} joined through your link &middot; ${m.approved} approved &middot; <strong>${m.points} Momentum points</strong></p>` : ""}
       ${m.campusCrew ? `<p class="small"><strong>Your campus crew: ${m.campusCrew.count} creator${m.campusCrew.count === 1 ? "" : "s"} from ${esc(m.campusCrew.university)}</strong></p>` : ""}
-      ${m.campusLead && m.campusLead.qualified ? `<p class="small"><strong>Campus Lead, ${esc(m.campusLead.university)}</strong> — ${m.campusLead.count} classmates you recruited are approved. The badge is on your profile.</p>` : m.campusLead && m.campusLead.count > 0 ? `<p class="small"><strong>Campus Lead at ${esc(m.campusLead.university)}:</strong> ${m.campusLead.count} of ${m.campusLead.threshold} classmates recruited and approved — ${m.campusLead.needed} more earns the badge.</p>` : ""}
-      <p class="small">Points: +3 per sign-up, +10 per approval. Roster builders get seen first. ${POINTS_WHY_SHORT}</p>
+      ${m.campusLead && m.campusLead.qualified ? `<p class="small"><strong>Campus Lead · ${esc(m.campusLead.university)}</strong> — ${m.campusLead.count} classmates you recruited are approved. The badge is on your profile.</p>` : m.campusLead && m.campusLead.count > 0 ? `<p class="small"><strong>Campus Lead at ${esc(m.campusLead.university)}:</strong> ${m.campusLead.count} of ${m.campusLead.threshold} classmates recruited and approved — ${m.campusLead.needed} more earns the badge.</p>` : ""}
+      <p class="small">Points: +3 per sign-up &middot; +10 per approval. Roster builders get seen first. ${POINTS_WHY_SHORT}</p>
       ${ladderHtml(u)}
       <p class="small muted">Tap the link to copy it.</p>
     </div>`;
@@ -2092,7 +2092,7 @@ function momentumHtml(u) {
     <h4 style="margin:14px 0 6px">Ways to earn</h4>
     ${checklist || `<p class="small muted">Loading...</p>`}
     ${ledger ? `<h4 style="margin:16px 0 6px">Points history</h4>${ledger}` : ""}
-    ${m.hasBookedVisit ? `<p class="small muted" style="margin-top:12px">Late post −10, No-show −25, Redeemed, never posted −50.</p>` : ""}
+    ${m.hasBookedVisit ? `<p class="small muted" style="margin-top:12px">Late post −10 &middot; No-show −25 &middot; Redeemed, never posted −50.</p>` : ""}
   </div>`;
 }
 
@@ -2742,7 +2742,7 @@ function totalAudienceOf(source) {
 function stackChipsHtml(source) {
   const list = stackList(source);
   if (!list.length) return "";
-  return `<span class="stack-chips">${list.map((p) => `<span class="stack-chip">${esc(p.label)} ${fmtNum(p.count)}${p.synced ? ", Synced" : ""}</span>`).join(" ")}</span>`;
+  return `<span class="stack-chips">${list.map((p) => `<span class="stack-chip">${esc(p.label)} ${fmtNum(p.count)}${p.synced ? " &middot; Synced" : ""}</span>`).join(" ")}</span>`;
 }
 
 function audienceLineHtml(source) {
@@ -2764,7 +2764,7 @@ function standardVisit() {
 // ownership) in fragments, the way Slotted cards carry data.
 function standardVisitRowsHtml() {
   return `<div class="deal-rows">
-    <div class="drow"><span class="dk">Post</span><span class="dv">1 post/reel + 1 story, live 30 days</span></div>
+    <div class="drow"><span class="dk">Post</span><span class="dv">1 post/reel + 1 story &middot; live 30 days</span></div>
     <div class="drow"><span class="dk">Comp rights</span><span class="dv">Native share only, creator tagged</span></div>
     <div class="drow"><span class="dk">Paid adds</span><span class="dv">Repost + ad use for 90 days</span></div>
     <div class="drow"><span class="dk">Ownership</span><span class="dv">Creators own their content. Nobody edits it.</span></div>
@@ -2899,9 +2899,9 @@ function postingTermsControlHtml(prefix, current) {
   const show = (v) => t.type === v ? "" : ` style="display:none"`;
   return `<div class="field"><label>When is the post due?</label>
     <div class="radio-stack" role="radiogroup" aria-label="Posting terms">
-      <label class="radio-chip"><input type="radio" name="${prefix}-pttype" value="standard" ${sel("standard")} onchange="postingTermsControlSync('${prefix}')"><span><strong>Standard</strong>, post within 7 days of the visit</span></label>
+      <label class="radio-chip"><input type="radio" name="${prefix}-pttype" value="standard" ${sel("standard")} onchange="postingTermsControlSync('${prefix}')"><span><strong>Standard</strong> · post within 7 days of the visit</span></label>
       <label class="radio-chip"><input type="radio" name="${prefix}-pttype" value="bydate" ${sel("bydate")} onchange="postingTermsControlSync('${prefix}')"><span><strong>Post by a specific date</strong></span></label>
-      <label class="radio-chip"><input type="radio" name="${prefix}-pttype" value="window" ${sel("window")} onchange="postingTermsControlSync('${prefix}')"><span><strong>Special terms</strong>, a date window, with a short note</span></label>
+      <label class="radio-chip"><input type="radio" name="${prefix}-pttype" value="window" ${sel("window")} onchange="postingTermsControlSync('${prefix}')"><span><strong>Special terms</strong> · a date window, with a short note</span></label>
     </div>
     <div id="${prefix}-pt-bydate" ${show("bydate")}><label>Post by</label><input type="date" id="${prefix}-pt-by" value="${esc(t.byDate || "")}"></div>
     <div id="${prefix}-pt-window" ${show("window")}>
@@ -2962,12 +2962,12 @@ function dealRowsHtml(o) {
   const dv84 = deliverablesOfClient(o);
   if (o.kind === "paid") {
     const net = o.paidMath && o.paidMath.creatorNet !== undefined && o.paidMath.creatorNet !== null && o.paidMath.creatorNet !== "" ? `$${fmtMoney(o.paidMath.creatorNet)} (97%)` : "97%";
-    main.push(["You get paid", `$${fmtPrice(o.cashRate)}, you keep ${net}`]);
+    main.push(["You get paid", `$${fmtPrice(o.cashRate)} &middot; you keep ${net}`]);
   } else if (o.kind === "coupon") {
     main.push(["You get", esc(o.couponSummary || couponSummaryClient(o.coupon, o.businessName))]);
     if (o.coupon && o.coupon.expiresAt) main.push(["Coupon expires", esc(fmtDay(o.coupon.expiresAt))]);
   } else {
-    main.push(["You get", `${esc(o.whatComped)}${o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap)) ? `, $${fmtMoney(o.dollarCap)} cap` : ""}, ${Number(o.covers) === 2 ? "covers 2" : "covers you"}`]);
+    main.push(["You get", `${esc(o.whatComped)}${o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap)) ? ` &middot; $${fmtMoney(o.dollarCap)} cap` : ""} &middot; ${Number(o.covers) === 2 ? "covers 2" : "covers you"}`]);
   }
   if (o.includes) main.push(["Included", esc(o.includes)]);
   if (o.experience) main.push(["Experience", esc(o.experience)]);
@@ -2979,12 +2979,12 @@ function dealRowsHtml(o) {
   // Phase A4 (M1): a paid deal's Post row never states a window —
   // its timing is the agreed posting terms on the row right
   // below, not the comped 48-hour standard. Comped rows unchanged.
-  terms.push(["Post", o.kind === "paid" ? `${deliverablePhraseClient(o)}, live 30 days` : `${deliverablePhraseClient(o)}${dv84.windowHours ? `, post within ${windowPhraseClient(dv84.windowHours)}` : ", no posting deadline"}, honest, disclosed, live 30 days`]);
+  terms.push(["Post", o.kind === "paid" ? `${deliverablePhraseClient(o)} &middot; live 30 days` : `${deliverablePhraseClient(o)}${dv84.windowHours ? ` &middot; post within ${windowPhraseClient(dv84.windowHours)}` : " &middot; no posting deadline"} &middot; honest, disclosed &middot; live 30 days`]);
   // Phase C: a paid deal's agreed posting terms, in the exact
   // words from the booking record, on the offer before accepting
   // and on both sides' visit views after.
   if (o.kind === "paid") terms.push(["Posting terms", esc(postingTermsLineClient(o).replace(/^Posting terms: /, ""))]);
-  terms.push(["Rights", o.kind === "paid" ? "Share + repost + ads for 90 days, no edits" : "Native share only, no edits, downloads or ads"]);
+  terms.push(["Rights", o.kind === "paid" ? "Share + repost + ads for 90 days &middot; no edits" : "Native share only &middot; no edits, downloads or ads"]);
   if (o.requiresSpanish) terms.push(["Language", "Content in Spanish"]);
   const render = (rows) => rows.map(([k, v]) => `<div class="drow"><span class="dk">${k}</span><span class="dv">${v}</span></div>`).join("");
   return `<div class="deal-rows deal-main k370-dealrows">${render(main)}</div><div class="deal-rows deal-terms k370-dealrows">${render(terms)}</div>`;
@@ -2999,7 +2999,7 @@ function dealPlainWordsHtml(o) {
         ? `<p class="small"><strong>You get paid:</strong> $${fmtPrice(o.cashRate)} for this paid booking. You keep $${o.paidMath ? fmtMoney(o.paidMath.creatorNet) : ""} (97% of the rate); Magpie holds the payment. Payment lands within 48 hours after you complete the booking, once your payout details are set up.</p>`
         : o.kind === "coupon"
           ? `<p class="small"><strong>You'd get:</strong> ${esc(o.couponSummary || couponSummaryClient(o.coupon, o.businessName))}${o.coupon && o.coupon.expiresAt ? `, expires ${esc(fmtDay(o.coupon.expiresAt))}` : ""}. The coupon is your payment for this post. No cash changes hands.</p>`
-          : `<p class="small"><strong>You get:</strong> ${esc(o.whatComped)}${o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap)) ? ` (comp cap $${fmtMoney(o.dollarCap)})` : ""}, ${coversLine(o)}</p>`}
+          : `<p class="small"><strong>You get:</strong> ${esc(o.whatComped)}${o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap)) ? ` (comp cap $${fmtMoney(o.dollarCap)})` : ""} &middot; ${coversLine(o)}</p>`}
       ${o.kind === "paid" && o.paidBrief ? `<p class="small"><strong>Key points from the business:</strong> ${esc(o.paidBrief)}</p>` : ""}
       ${o.includes ? `<p class="small"><strong>Included:</strong> ${esc(o.includes)}</p>` : ""}
       ${o.experience ? `<p class="small"><strong>The experience:</strong> ${esc(o.experience)}</p>` : ""}
@@ -3169,7 +3169,7 @@ function renderNav() {
     // (Jeff, 2026-10-27 — the logged-out header had none).
     topnav.classList.toggle("anon", !state.staff);
     topnav.innerHTML = state.staff
-      ? `<span class="muted small">${esc(state.staff.businessName)}, Staff mode</span>
+      ? `<span class="muted small">${esc(state.staff.businessName)} &middot; Staff mode</span>
          <button class="linklike" onclick="staffExit()">End staff session</button>`
       : `<span class="muted small">Staff redemption</span>
          <a href="#" onclick="return go('home')">Back to Magpie home</a>
@@ -3192,7 +3192,7 @@ function renderNav() {
     const u = state.user;
     const label = u.role === "business" && u.business ? u.business.businessName : u.name;
     topnav.innerHTML = `
-      <span class="muted small">${esc(label)}, ${esc(u.role)}</span>
+      <span class="muted small">${esc(label)} &middot; ${esc(u.role)}</span>
       <a href="#" onclick="return go('dashboard')">Dashboard</a>
       <button class="linklike" onclick="signOut()">Sign out</button>`;
   }
@@ -3283,7 +3283,7 @@ function renderViewAsBanner() {
   const va = state.user && state.user.viewAs;
   if (!va) { host.innerHTML = ""; host.style.display = "none"; return; }
   host.style.display = "";
-  host.innerHTML = `<div class="viewas-inner"><span class="viewas-tag">ADMIN VIEW</span><span>Viewing <strong>${esc(va.businessName || va.label || "this account")}</strong>&rsquo;s account, Read only, Nothing you do here changes their account</span><button class="btn small-btn" onclick="exitViewAs()">Exit view</button></div>`;
+  host.innerHTML = `<div class="viewas-inner"><span class="viewas-tag">ADMIN VIEW</span><span>Viewing <strong>${esc(va.businessName || va.label || "this account")}</strong>&rsquo;s account &middot; Read only &middot; Nothing you do here changes their account</span><button class="btn small-btn" onclick="exitViewAs()">Exit view</button></div>`;
 }
 
 async function exitViewAs() {
@@ -3670,9 +3670,9 @@ function tabItemsForRaw432() {
     // Home, front and center, for pre-launch and active
     // businesses alike — same prominence the creator rail
     // gives it.
-    // Build -137 rail order: Home, Sig, Find creators ·
-    // Start a campaign, Your campaigns, Visits, Business
-    // profile, Wallet, Stats, the rest in natural order.
+    // Build -137 rail order: Home · Sig · Find creators ·
+    // Start a campaign · Your campaigns · Visits · Business
+    // profile · Wallet · Stats · the rest in natural order.
     // Build -178: a national account has no plan, so the Plan
     // destination never appears in its rail at all.
     const isNat178 = u.business && u.business.scope === "national";
@@ -3710,9 +3710,9 @@ function tabItemsForRaw432() {
     ];
   }
   if (u.role === "creator") {
-    // Build -137 rail order: Home, Sig, Find offers, My
-    // offers, Wallet, Visits, My profile, Stats ·
-    // Momentum, Bench, Messages, Settings, Help.
+    // Build -137 rail order: Home · Sig · Find offers · My
+    // offers · Wallet · Visits · My profile · Stats ·
+    // Momentum · Bench · Messages · Settings · Help.
     return [
       { icon: "home", label: "Home", tab: "Dashboard", on: t === "Dashboard" || !t },
       { icon: "deck", label: "My offers", tab: "Offers", on: t === "Offers", badge: wc.crInvites != null ? wc.crInvites : (b.offers || 0) },
@@ -3775,7 +3775,7 @@ function tabItemsForRaw432() {
   }
   if (u.role === "manager") {
     // Build -309: the manager portal destinations.
-    // Build -311: Home, Roster, Offers, Money, Menu, Help pinned.
+    // Build -311: Home · Roster · Offers · Money · Menu, Help pinned.
     // Build -433: Discover sits directly after Offers (the work
     // a manager goes and gets, next door to the work that
     // arrived), with the launch treatment in tabBarHtml.
@@ -3931,10 +3931,10 @@ function moreRowsFor() {
 // Build -137 (Jeff, 2026-11-06, the approved dashboard
 // redesign): this list is now the MOBILE BOTTOM BAR per role —
 // the daily stops in bar order, Sig in the middle where the
-// role's bar carries it. Creator: Home, Find, Sig, Wallet ·
-// Offers. Business: Home, Find, Sig, Wallet, Start.
-// Partner stays as Jeff held it (Home, Business, Sig ·
-// Stats, Menu; "__menu137" is the bar's Menu slot, which
+// role's bar carries it. Creator: Home · Find · Sig · Wallet ·
+// Offers. Business: Home · Find · Sig · Wallet · Start.
+// Partner stays as Jeff held it (Home · Business · Sig ·
+// Stats · Menu; "__menu137" is the bar's Menu slot, which
 // opens the full hamburger). The desktop rail no longer
 // derives its order from this list: it lists the full
 // destination set in tabItemsFor() order (see tabBarHtml).
@@ -3961,8 +3961,8 @@ const PRIMARY_TABS_125 = {
   recruiter: ["Queue", "Outreach", "Results", "Help"],
   // Build -309: the manager bar — Roster / Offers / Add / Account / Menu.
   // Build -433: Discover takes the slot directly after Offers
-  // (Jeff's approved concept bar: Home, Roster, Offers ·
-  // Discover, Money, Menu). Notifications leaves the phone
+  // (Jeff's approved concept bar: Home · Roster · Offers ·
+  // Discover · Money · Menu). Notifications leaves the phone
   // bar; it stays one tap away on the top-bar bell and the
   // desktop rail, exactly as the concept render shows.
   manager: ["Home", "Roster", "Offers", "Discover", "Money", "__menu137"],
@@ -4081,7 +4081,7 @@ function everythingGroups125() {
         ...(!founding ? [R("users", "Bench", "The other creators in your market, and who you can bring as a +1", "Bench")] : []),
       ] },
       { title: "You", rows: [
-        R("person", "My profile", "Photo, bio, rate, links", "Profile"),
+        R("person", "My profile", "Photo · bio · rate · links", "Profile"),
         R("link", "My Social Accounts", "Connect your platforms. Your audience numbers live here", "SocialAccounts"),
         ...(u.creator && u.creator.managerId ? [R("users", "My manager", "Your manager, the standing visit rules, and what she has done on your account", "Manager")] : []),
         ...(founding ? [R("status", "Founding status", "Where your enrollment stands", "Status")] : []),
@@ -4667,7 +4667,7 @@ function bdIdentity193(u) {
   const initial = String(u.name || "").trim().charAt(0).toUpperCase() || "S";
   const stateLine = state.bdNoSeat
     ? "Your seat has ended"
-    : (u.role === "admin" ? `Sell mode (your HQ seat)${seat.repCode ? `, ${seat.repCode}` : ""}` : `Biz Dev${seat.repCode ? `, ${esc(seat.repCode)}` : ""}${bdMktName() ? `, ${esc(bdMktName())}` : ""}`);
+    : (u.role === "admin" ? `Sell mode (your HQ seat)${seat.repCode ? ` · ${seat.repCode}` : ""}` : `Biz Dev${seat.repCode ? ` · ${esc(seat.repCode)}` : ""}${bdMktName() ? ` · ${esc(bdMktName())}` : ""}`);
   // Build -227 (Jeff, 2026-11-21): identity only. The pill row
   // that used to sit here (Your account / Manage or My creator
   // side / Sign out) duplicated the "Your seat" rows above it
@@ -5121,7 +5121,7 @@ function openIdentityMenu126() {
   el.className = "idm126-overlay";
   el.innerHTML = `
   <div class="idm126-panel" role="dialog" aria-label="Your account menu">
-    <div class="idm126-head">${avaHtml122("idm126-ava", "idm126-ava", photo, initial)}<span class="idm126-who"><span class="idm126-name">${esc(name || "")}</span><span class="idm126-sub">${esc(u.email || "")}${u.email ? ", " : ""}${esc(roleWord)}</span></span><button type="button" class="linklike" onclick="closeIdentityMenu126()" aria-label="Close">✕</button></div>
+    <div class="idm126-head">${avaHtml122("idm126-ava", "idm126-ava", photo, initial)}<span class="idm126-who"><span class="idm126-name">${esc(name || "")}</span><span class="idm126-sub">${esc(u.email || "")}${u.email ? " · " : ""}${esc(roleWord)}</span></span><button type="button" class="linklike" onclick="closeIdentityMenu126()" aria-label="Close">✕</button></div>
     ${rows.map((r) => { const lock187 = navLock187(r.tab); return lock187
       ? `<button type="button" class="more-row idm126-row nav-locked187" aria-disabled="true" onclick="closeIdentityMenu126(); return navLockedTap187('${lock187}')"><span class="more-ic">${bnIcon(r.icon)}</span><span class="more-tx"><span class="more-label">${esc(r.label)}</span><span class="more-sub nav-lock187-note">${esc(lock187)}</span></span></button>`
       : `<button type="button" class="more-row idm126-row" onclick="closeIdentityMenu126(); ${r.act}"><span class="more-ic">${bnIcon(r.icon)}</span><span class="more-tx"><span class="more-label">${esc(r.label)}</span>${r.sub ? `<span class="more-sub">${esc(r.sub)}</span>` : ""}</span><span class="more-chev">›</span></button>`; }).join("")}
@@ -5306,7 +5306,7 @@ async function submitAddSide180(e, role) {
 function accountViewHtml126(roleLabel) {
   const u = state.user;
   return `<h2 style="margin-bottom:2px">Your account</h2>
-  <p class="muted" style="margin-top:0">${esc(u.name || "")}, ${esc(u.email || "")}${roleLabel ? `, ${esc(roleLabel)}` : ""}</p>
+  <p class="muted" style="margin-top:0">${esc(u.name || "")} · ${esc(u.email || "")}${roleLabel ? ` · ${esc(roleLabel)}` : ""}</p>
   ${accountHtml(u)}
   <div class="panel"><button class="btn danger" onclick="signOut()">Sign out</button></div>`;
 }
@@ -5359,8 +5359,8 @@ function railGroup189(tab) {
   return (M[u.role] || {})[tab] || "";
 }
 function tabBarHtml() {
-  // Build -155: the rep shell's phone bar — Home, My Leads ·
-  // Seller Kit, My Money, Menu, same .tab-item language as
+  // Build -155: the rep shell's phone bar — Home · My Leads ·
+  // Seller Kit · My Money · Menu, same .tab-item language as
   // every other role's bar.
   if (bdShellActive()) {
     const t = state.tab || "BD Home";
@@ -5586,7 +5586,7 @@ function closeMoreSheet() {
 // and More; the sheet listed every rail destination under its
 // design label, plus sign out.
 // Build -125: the sheet is retired — the phone bar is Review ·
-// Creators, Markets, Wallet and the Everything panel (top
+// Creators · Markets · Wallet and the Everything panel (top
 // row) carries every section grouped. This function stays
 // only so nothing that still names it breaks; nothing in the
 // -125 chrome calls it.
@@ -5974,12 +5974,12 @@ function renderRail() {
   // row, beside help) holds every section, grouped. The
   // desktop rail still lists all sections labeled (Jeff's
   // -121 call, unchanged).
-  // Build -130 (Part 9): the stops are Review, Creators ·
-  // Markets, Stats — Creators is its own tab now and Admin
+  // Build -130 (Part 9): the stops are Review · Creators ·
+  // Markets · Stats — Creators is its own tab now and Admin
   // has no Wallet anywhere (the money views live in Stats).
   const railLabel119 = (label) => label === "Applications" ? "Review" : label;
-  // Build -137: the phone bar is Home, Review, Sig ·
-  // Stats, Markets (Jeff's ruling). Creators leaves the
+  // Build -137: the phone bar is Home · Review · Sig ·
+  // Stats · Markets (Jeff's ruling). Creators leaves the
   // bar; it stays in the rail, the section bar and the menu.
   const ADMIN_RAIL_PRIMARY_125 = ["Home", "Applications", "Requests", "Stats", "Markets"];
   const railItems125 = items.slice();
@@ -6271,7 +6271,7 @@ function creatorShapesHtml119(o) {
   return `<div class="shapes-row">
     <div class="shape-cell"><div class="sc-tx"><span class="sc-num">${ownCurrencySymbol()}${fmtPrice(earned)}</span><span class="sc-lbl">Earned</span></div>${spark}</div>
     ${localCell}
-    <div class="shape-cell"><span class="sdot119" style="background:#00B67A;width:11px;height:11px"></span><div class="sc-tx"><span class="sc-num" style="font-size:1.15rem">${esc(standingLevelName(o.points))}</span><span class="sc-lbl">Momentum, ${fmtNum(o.points || 0)} pts</span><span class="sc-sub">${esc(MOMENTUM_GLOSS.split("—")[1].trim())}</span></div></div>
+    <div class="shape-cell"><span class="sdot119" style="background:#00B67A;width:11px;height:11px"></span><div class="sc-tx"><span class="sc-num" style="font-size:1.15rem">${esc(standingLevelName(o.points))}</span><span class="sc-lbl">Momentum · ${fmtNum(o.points || 0)} pts</span><span class="sc-sub">${esc(MOMENTUM_GLOSS.split("—")[1].trim())}</span></div></div>
   </div>`;
 }
 // Creator Profile segments (Build -119, design): Basics /
@@ -6325,10 +6325,10 @@ async function loadBizWalletBookings125() {
     const coupons = bookings.filter((b) => b.kind === "coupon");
     const stWord = (b) => b.paidLane.escrowState === "released" ? "Paid out" : b.paidLane.escrowState === "refunded" ? "Refunded" : b.post ? "Post live — held" : "Booked — held";
     host.innerHTML = `
-  ${paid.length ? `<div class="wcard" style="padding-top:8px;padding-bottom:8px">${paid.map((b) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(b.title)}</div><div class="lib-meta">${esc(b.creatorName || "")}, rate ${ownCurrencySymbol()}${fmtPrice(b.paidLane.rate)}, charged ${ownCurrencySymbol()}${fmtMoney(b.paidLane.businessTotal)}, ${esc(stWord(b))}</div></div></div>`).join("")}</div>` : `<div class="empty-card"><div class="ec-t">No paid bookings yet</div><div class="ec-s">When you book a creator paid — at their rate, charged to your card on file and held by Magpie, paid within 48 hours after the creator completes the booking — it shows up here, cost and all.</div></div>`}
+  ${paid.length ? `<div class="wcard" style="padding-top:8px;padding-bottom:8px">${paid.map((b) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(b.title)}</div><div class="lib-meta">${esc(b.creatorName || "")} · rate ${ownCurrencySymbol()}${fmtPrice(b.paidLane.rate)} · charged ${ownCurrencySymbol()}${fmtMoney(b.paidLane.businessTotal)} · ${esc(stWord(b))}</div></div></div>`).join("")}</div>` : `<div class="empty-card"><div class="ec-t">No paid bookings yet</div><div class="ec-s">When you book a creator paid — at their rate, charged to your card on file and held by Magpie, paid within 48 hours after the creator completes the booking — it shows up here, cost and all.</div></div>`}
   ${coupons.length ? `<h3 style="margin:22px 0 0">Coupon deals</h3>
   <p class="small muted" style="margin:8px 2px 0">Visits you paid with a coupon instead of cash. The value is store value at your business, and it counts as spent only when the creator spends it — the spend code on the visit card is how it gets recorded.</p>
-  <div class="wcard" style="padding-top:8px;padding-bottom:8px">${coupons.map((b) => { const cs = b.couponSpend || {}; return `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(b.title)}</div><div class="lib-meta">${esc(b.creatorName || "")}, ${esc(couponSummaryClient(b.coupon, b.businessName))}${cs.face ? `, <strong>$${fmtMoney(cs.spent || 0)} spent</strong> of $${fmtMoney(cs.face)}` : ""}${cs.status === "expired" || cs.status === "closed" ? ", closed at expiry" : ""}</div></div><span class="badge ${cs.status === "spent" ? "ok" : cs.status === "expired" || cs.status === "closed" ? "warn" : b.post ? "ok" : "info"}">${cs.status === "spent" ? "Fully spent" : cs.status === "expired" || cs.status === "closed" ? "Closed" : cs.status === "partly_spent" ? "Partly spent" : b.post ? "Post live" : "Booked"}</span></div>`; }).join("")}</div>` : ""}`;
+  <div class="wcard" style="padding-top:8px;padding-bottom:8px">${coupons.map((b) => { const cs = b.couponSpend || {}; return `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(b.title)}</div><div class="lib-meta">${esc(b.creatorName || "")} &middot; ${esc(couponSummaryClient(b.coupon, b.businessName))}${cs.face ? ` &middot; <strong>$${fmtMoney(cs.spent || 0)} spent</strong> of $${fmtMoney(cs.face)}` : ""}${cs.status === "expired" || cs.status === "closed" ? " &middot; closed at expiry" : ""}</div></div><span class="badge ${cs.status === "spent" ? "ok" : cs.status === "expired" || cs.status === "closed" ? "warn" : b.post ? "ok" : "info"}">${cs.status === "spent" ? "Fully spent" : cs.status === "expired" || cs.status === "closed" ? "Closed" : cs.status === "partly_spent" ? "Partly spent" : b.post ? "Post live" : "Booked"}</span></div>`; }).join("")}</div>` : ""}`;
   } catch (err) {
     // Build -385: never a silent blank and never a dead end —
     // whatever went wrong (the fetch or one odd record in the
@@ -6879,8 +6879,8 @@ async function loadAlertPrefs() {
       <div>${cats.map((c) => `<label class="chip-check"><input type="checkbox" class="ap-cat" value="${esc(c)}" ${(p.categories || []).includes(c) ? "checked" : ""}> ${esc(c)}</label>`).join("")}</div>
     </div>
     <div class="form-2col">
-      <div class="field"><label>Minimum comp value ($) — comped offers below this are held, we don't send them</label><input type="number" id="ap-mincomp" min="0" step="1" value="${p.minCompValue != null ? esc(String(p.minCompValue)) : ""}" placeholder="Any"></div>
-      <div class="field"><label>Minimum paid rate ($) — paid offers below this are held, we don't send them</label><input type="number" id="ap-paidfloor" min="0" step="1" value="${p.paidFloor != null ? esc(String(p.paidFloor)) : ""}" placeholder="Any"></div>
+      <div class="field"><label>Minimum comp value ($) — comped offers below this stay quiet</label><input type="number" id="ap-mincomp" min="0" step="1" value="${p.minCompValue != null ? esc(String(p.minCompValue)) : ""}" placeholder="Any"></div>
+      <div class="field"><label>Minimum paid rate ($) — paid offers below this stay quiet</label><input type="number" id="ap-paidfloor" min="0" step="1" value="${p.paidFloor != null ? esc(String(p.paidFloor)) : ""}" placeholder="Any"></div>
     </div>
     <p class="small muted">Alerts only fire for offers in the markets you are listed in. Distance follows your listed markets.</p>
     <button class="btn" onclick="saveAlertPrefs()">Save match alerts</button> <span id="ap-ok" class="saved"></span>`;
@@ -7332,7 +7332,7 @@ function renderHelpTab() {
     ${payoutExplainerHtml()}
     </details>
   </div>
-  <p class="small" style="margin-top:14px"><a href="https://magpielocal.com/creator-terms.html" target="_blank" rel="noopener">Creator terms in plain words</a>, <a href="https://magpielocal.com/for-service-providers.html" target="_blank" rel="noopener">Magpie for service providers</a></p>`}
+  <p class="small" style="margin-top:14px"><a href="https://magpielocal.com/creator-terms.html" target="_blank" rel="noopener">Creator terms in plain words</a> &middot; <a href="https://magpielocal.com/for-service-providers.html" target="_blank" rel="noopener">Magpie for service providers</a></p>`}
   <p class="small muted" style="margin-top:14px">Still stuck? Email <a href="mailto:hello@magpielocal.com">hello@magpielocal.com</a> and a person answers.</p>
   </div>
   ${biz ? `<div class="wcard" style="margin-top:14px">
@@ -7363,7 +7363,7 @@ function momRail248Html(u, m) {
     ? J226("Your blue check shows on this card.", "Tu insignia azul se ve en esta tarjeta.")
     : `${fmtNum(300 - pts)} ${J226("points to the blue check. It turns blue at 300 points.", "puntos para la insignia azul. Se vuelve azul a los 300 puntos.")}`;
   return `${card ? `<p class="ui-kicker">${J226("How businesses see you", "Cómo te ven los negocios")}</p>${card}<p class="small muted" style="margin:2px 0 16px">${caption}</p>` : ""}
-  <div class="mom248-level"><span class="mom248-levelbadge"><svg viewBox="0 0 24 24" width="20" height="20" fill="#fff" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span><div><strong>${level}</strong><br><span class="small muted">${J226("Standout at 300, Cornerstone at 750", "Standout a los 300, Cornerstone a los 750")}</span></div></div>`;
+  <div class="mom248-level"><span class="mom248-levelbadge"><svg viewBox="0 0 24 24" width="20" height="20" fill="#fff" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span><div><strong>${level}</strong><br><span class="small muted">${J226("Standout at 300 · Cornerstone at 750", "Standout a los 300 · Cornerstone a los 750")}</span></div></div>`;
 }
 
 function renderMomentumTab() {
@@ -7419,7 +7419,7 @@ function btbRowHtml213(m) {
     <button type="button" class="btb-pick${on ? " on" : ""}" data-btb-pick="${esc(m.userId)}" onclick="return blockTogglePick213('${esc(m.userId)}')" aria-label="Pick ${esc(m.handle ? "@" + m.handle : m.name)}">&#10003;</button>
     <div class="btb-main">
       <div class="btb-name">${m.photoUrl ? `<img src="${esc(m.photoUrl)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:-7px;margin-right:7px">` : ""}${esc(m.name || "")}${m.handle ? ` <span class="muted" style="font-weight:400">@${esc(m.handle)}</span>` : ""}</div>
-      <div class="btb-meta"><strong>${fmtNum(m.localFollowers)} of their followers are in ${esc(state.blockMeta213 ? state.blockMeta213.market : "your market")}</strong> (${m.localPct === null ? "local share not reported" : m.localPct + "% local"}), ${fmtNum(m.totalAudience)} total audience${m.goodFit ? `, <span style="color:#046c5d;font-weight:600">Good fit for your business</span>` : ""}${m.paidRate ? (m.rateDisplay === "quote" ? `, Paid rate: contact for quote` : `, Paid rate $${fmtPrice(m.paidRate)}${m.rateDisplay === "flexible" ? ", flexible" : ""}`) : ""}${m.compOpen ? "" : ", Paid bookings only"}</div>
+      <div class="btb-meta"><strong>${fmtNum(m.localFollowers)} of their followers are in ${esc(state.blockMeta213 ? state.blockMeta213.market : "your market")}</strong> (${m.localPct === null ? "local share not reported" : m.localPct + "% local"}) &middot; ${fmtNum(m.totalAudience)} total audience${m.goodFit ? ` &middot; <span style="color:#046c5d;font-weight:600">Good fit for your business</span>` : ""}${m.paidRate ? (m.rateDisplay === "quote" ? ` &middot; Paid rate: contact for quote` : ` &middot; Paid rate $${fmtPrice(m.paidRate)}${m.rateDisplay === "flexible" ? " &middot; flexible" : ""}`) : ""}${m.compOpen ? "" : " &middot; Paid bookings only"}</div>
     </div>
     ${btbBandChip213(m.band)}
   </div>`;
@@ -7432,11 +7432,11 @@ function blockBookBarHtml213() {
   const t = blockPickedTotals213();
   const meta = state.blockMeta213 || {};
   if (state.blockViaComposer479) {
-    return `<div class="btb-bb-t">${t.n ? `<strong>${t.n} creator${t.n === 1 ? "" : "s"} picked</strong>, ${fmtNum(t.neighbors)} ${t.extrapolated ? "total potential local followers" : "local followers"} between them` : "Tap the check next to up to 5 creators above, then set up the visit in the campaign composer."}</div>
+    return `<div class="btb-bb-t">${t.n ? `<strong>${t.n} creator${t.n === 1 ? "" : "s"} picked</strong> &middot; ${fmtNum(t.neighbors)} ${t.extrapolated ? "total potential local followers" : "local followers"} between them` : "Tap the check next to up to 5 creators above, then set up the visit in the campaign composer."}</div>
   <button type="button" class="btn ws-primary" ${t.n ? "" : "disabled"} onclick="return blockBookViaComposer479()">Continue to the campaign</button>`;
   }
   const label = meta.founding || !meta.marketLive ? "Save for opening day" : "Book my Block";
-  return `<div class="btb-bb-t">${t.n ? `<strong>${t.n} creator${t.n === 1 ? "" : "s"} picked</strong>, ${fmtNum(t.neighbors)} ${t.extrapolated ? "total potential local followers" : "local followers"} between them` : "Tap the check next to up to 5 creators above, then book them together here."}</div>
+  return `<div class="btb-bb-t">${t.n ? `<strong>${t.n} creator${t.n === 1 ? "" : "s"} picked</strong> &middot; ${fmtNum(t.neighbors)} ${t.extrapolated ? "total potential local followers" : "local followers"} between them` : "Tap the check next to up to 5 creators above, then book them together here."}</div>
   <button type="button" class="btn ws-primary" ${t.n ? "" : "disabled"} onclick="return blockBookSubmit213()">${label}</button>`;
 }
 // Build -479: the Block's own booking form is gone. Picked creators ride
@@ -7495,7 +7495,7 @@ async function renderBlockNearest479() {
 }
 function blockPickLineHtml213() {
   const t = blockPickedTotals213();
-  return t.n ? `<strong>${t.n} of 5 picked</strong>, ${fmtNum(t.neighbors)} ${t.extrapolated ? "total potential local followers" : "local followers"} between them. The booking form is right below.` : "Tap the check next to up to 5 creators to book them together.";
+  return t.n ? `<strong>${t.n} of 5 picked</strong> &middot; ${fmtNum(t.neighbors)} ${t.extrapolated ? "total potential local followers" : "local followers"} between them. The booking form is right below.` : "Tap the check next to up to 5 creators to book them together.";
 }
 function blockTogglePick213(id) {
   if (state.blockPicks213.has(id)) state.blockPicks213.delete(id);
@@ -7598,7 +7598,7 @@ async function renderBlockTab213() {
     const picks = (pd.pitches || []).slice(0, 3);
     const picksHtml = picks.length ? `<h3 style="margin:20px 0 8px">Picks for you</h3>${picks.map((p) => pitchCardHtml213(p, "business")).join("")}` : "";
     const forming = roster.length < 2 ? `<div class="empty-card"><div class="ec-t">Your Block is still forming in ${esc(bd.market)}</div><div class="ec-s">${roster.length === 1 ? "One creator is listed so far, below. " : ""}Creators are added the moment they finish their profiles, and your Block fills in on its own. Whoever is here is real and bookable today.</div></div>` : "";
-    const history = (bd.blocks || []).length ? `<h3 style="margin:22px 0 6px">Your Block bookings</h3><div class="wcard" style="padding-top:6px;padding-bottom:6px">${(bd.blocks || []).map((x) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(x.title)}</div><div class="lib-meta">${esc(fmtDay(x.createdAt))}, ${x.memberCount} creator${x.memberCount === 1 ? "" : "s"}, ${x.sent} sent, ${x.drafted} saved for opening day${x.skipped ? `, ${x.skipped} skipped` : ""}</div></div><span class="badge info">${x.kind === "paid" ? "Paid" : "Comp"}</span></div>`).join("")}</div>` : "";
+    const history = (bd.blocks || []).length ? `<h3 style="margin:22px 0 6px">Your Block bookings</h3><div class="wcard" style="padding-top:6px;padding-bottom:6px">${(bd.blocks || []).map((x) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(x.title)}</div><div class="lib-meta">${esc(fmtDay(x.createdAt))} &middot; ${x.memberCount} creator${x.memberCount === 1 ? "" : "s"} &middot; ${x.sent} sent &middot; ${x.drafted} saved for opening day${x.skipped ? ` &middot; ${x.skipped} skipped` : ""}</div></div><span class="badge info">${x.kind === "paid" ? "Paid" : "Comp"}</span></div>`).join("")}</div>` : "";
     el.innerHTML = `
   ${wsHead("Book the Block", { sub: "The creators whose followers live closest to your door, booked in one tap, with proof it worked.", subKey: "biz-block" })}
   <div class="btb-hero">
@@ -7684,7 +7684,7 @@ async function loadBlockHome213(role) {
         div.innerHTML = `
   ${weekCount ? `<div class="mp-card"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><p class="mp-t">You were pitched to ${weekCount} business${weekCount === 1 ? "" : "es"} this week</p><p class="mp-s">You are matched with businesses near the followers you already have. When they book, the invite lands in your Offers like any other.</p></div></div></div>` : ""}
   ${pitches.slice(0, 2).map((p) => pitchCardHtml213(p, "creator")).join("")}
-  ${biz.length ? `<div class="wcard"><h3 style="margin:0 0 4px">Businesses near your followers</h3><p class="small muted" style="margin:0 0 6px">On the streets where your audience lives. You are being pitched in.</p>${biz.slice(0, 5).map((x) => `<div class="btb-row"><div class="btb-main"><div class="btb-name">${esc(x.businessName)}</div><div class="btb-meta">${esc(x.category || "")}, ${esc(x.market)}, <strong>${fmtNum(x.yourLocalFollowers)} of your followers are here</strong>${x.pitch ? ", You were pitched here" : ""}</div></div>${btbBandChip213(x.band)}</div>`).join("")}</div>` : ""}`;
+  ${biz.length ? `<div class="wcard"><h3 style="margin:0 0 4px">Businesses near your followers</h3><p class="small muted" style="margin:0 0 6px">On the streets where your audience lives. You are being pitched in.</p>${biz.slice(0, 5).map((x) => `<div class="btb-row"><div class="btb-main"><div class="btb-name">${esc(x.businessName)}</div><div class="btb-meta">${esc(x.category || "")} &middot; ${esc(x.market)} &middot; <strong>${fmtNum(x.yourLocalFollowers)} of your followers are here</strong>${x.pitch ? " &middot; You were pitched here" : ""}</div></div>${btbBandChip213(x.band)}</div>`).join("")}</div>` : ""}`;
       }
     } catch (e) { div.remove(); }
   }, 300);
@@ -7756,18 +7756,18 @@ async function renderEarningsTab() {
     const couponFaceBit = (b) => {
       const cpn = b.coupon || {};
       const f = cpn.type === "percent_off" ? (cpn.cap ? Number(cpn.cap) : null) : Number(cpn.amount);
-      return f ? `, $${fmtMoney(f)} store value` : "";
+      return f ? ` &middot; $${fmtMoney(f)} store value` : "";
     };
     const stateWord = (b) => b.paidLane.escrowState === "refunded" ? "Refunded" : b.post ? (b.paidLane.escrowState === "released" ? "Complete" : "Post live") : "Booked";
     // Build -119 split this screen Earned/Pending; Build
     // -125 regroups the same rows, same actions, under the
     // Wallet's Cash sub-tab (waiting, on its way, paid out,
     // licenses) — see cashHtml below.
-    const bkRow119 = (b) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(b.title)}</div><div class="lib-meta">${esc(b.businessName || "")}, Booked at your rate of ${ownCurrencySymbol()}${fmtPrice(b.paidLane.rate)}. You keep ${ownCurrencySymbol()}${fmtMoney(b.paidLane.creatorNet)}.</div></div><span class="badge ${b.paidLane.escrowState === "released" ? "ok" : b.paidLane.escrowState === "refunded" ? "warn" : "info"}">${stateWord(b)}</span></div>`;
+    const bkRow119 = (b) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(b.title)}</div><div class="lib-meta">${esc(b.businessName || "")} · Booked at your rate of ${ownCurrencySymbol()}${fmtPrice(b.paidLane.rate)}. You keep ${ownCurrencySymbol()}${fmtMoney(b.paidLane.creatorNet)}.</div></div><span class="badge ${b.paidLane.escrowState === "released" ? "ok" : b.paidLane.escrowState === "refunded" ? "warn" : "info"}">${stateWord(b)}</span></div>`;
     const releasedBk = paidBookings.filter((b) => b.paidLane.escrowState === "released" || b.paidLane.escrowState === "refunded");
     const pendingBk = paidBookings.filter((b) => b.paidLane.escrowState !== "released" && b.paidLane.escrowState !== "refunded");
     const wseg = ["cash", "comps", "history"].includes(state.walletSeg125) ? state.walletSeg125 : "cash";
-    const licRow = (l, withActions) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(l.businessName || "A business")} wants to license your post</div><div class="lib-meta">${l.fee ? `Your fee $${fmtPrice(l.fee)}, you keep $${fmtMoney(l.creatorNet)}, ` : `No fee listed, so no price yet: name your fee on the visit card to grant it, `}90 days of repost and ad use${l.status === "pending" ? ", starts the day you approve" : l.status === "granted" && l.windowEndsAt ? `, runs through ${fmtDay(l.windowEndsAt)}` : ""}${l.postUrl ? `, <a href="${esc(l.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}${l.status !== "pending" ? `, ${l.status === "granted" ? "Approved" : l.status === "countered" ? "Your fee is with the business" : "Declined"}` : ""}</div></div>${withActions ? `<span class="req-acts">${l.fee ? `<button type="button" class="btn small-btn ws-primary" onclick="return respondLicenseEarn('${l.id}','approve')">Approve</button> ` : ""}<button type="button" class="btn small-btn ws-outline" onclick="return respondLicenseEarn('${l.id}','decline')">Decline</button></span>` : ""}</div>`;
+    const licRow = (l, withActions) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(l.businessName || "A business")} wants to license your post</div><div class="lib-meta">${l.fee ? `Your fee $${fmtPrice(l.fee)} · you keep $${fmtMoney(l.creatorNet)} · ` : `No fee listed, so no price yet: name your fee on the visit card to grant it · `}90 days of repost and ad use${l.status === "pending" ? " · starts the day you approve" : l.status === "granted" && l.windowEndsAt ? ` · runs through ${fmtDay(l.windowEndsAt)}` : ""}${l.postUrl ? ` · <a href="${esc(l.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}${l.status !== "pending" ? ` · ${l.status === "granted" ? "Approved" : l.status === "countered" ? "Your fee is with the business" : "Declined"}` : ""}</div></div>${withActions ? `<span class="req-acts">${l.fee ? `<button type="button" class="btn small-btn ws-primary" onclick="return respondLicenseEarn('${l.id}','approve')">Approve</button> ` : ""}<button type="button" class="btn small-btn ws-outline" onclick="return respondLicenseEarn('${l.id}','decline')">Decline</button></span>` : ""}</div>`;
     // Comps (Build -125): comped visits you actually made,
     // plus coupon deals at face value. A comp's worth is the
     // visit's dollar cap — value you received, not cash; the
@@ -7781,17 +7781,17 @@ async function renderEarningsTab() {
     // still-to-spend on the row, never as value received.
     const couponSpent = (b) => (b.couponSpend ? Number(b.couponSpend.spent) || 0 : 0);
     const compTotal = Math.round(((money.compValue || 0) + couponBookings.reduce((s, b) => s + couponSpent(b), 0)) * 100) / 100;
-    const couponRow = (b) => { const cs = b.couponSpend || {}; const spent = couponSpent(b); return `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(b.title)}</div><div class="lib-meta">${esc(b.businessName || "")}, ${esc(couponSummaryClient(b.coupon, b.businessName))}${b.coupon && b.coupon.expiresAt ? `, expires ${esc(fmtDay(b.coupon.expiresAt))}` : ""}${couponFaceBit(b)}, <strong>$${fmtMoney(spent)} spent</strong>${cs.remaining ? `, $${fmtMoney(cs.remaining)} still to spend` : ""}${cs.code ? `, spend code ${esc(cs.code)}` : ""}</div></div><span class="badge ${cs.status === "spent" ? "ok" : cs.status === "expired" || cs.status === "closed" ? "warn" : b.post ? "ok" : "info"}">${cs.status === "spent" ? "Fully spent" : cs.status === "expired" || cs.status === "closed" ? "Closed at expiry" : cs.status === "partly_spent" ? "Partly spent" : b.post ? "Post live" : "Booked"}</span></div>`; };
+    const couponRow = (b) => { const cs = b.couponSpend || {}; const spent = couponSpent(b); return `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(b.title)}</div><div class="lib-meta">${esc(b.businessName || "")} &middot; ${esc(couponSummaryClient(b.coupon, b.businessName))}${b.coupon && b.coupon.expiresAt ? ` &middot; expires ${esc(fmtDay(b.coupon.expiresAt))}` : ""}${couponFaceBit(b)} &middot; <strong>$${fmtMoney(spent)} spent</strong>${cs.remaining ? ` &middot; $${fmtMoney(cs.remaining)} still to spend` : ""}${cs.code ? ` &middot; spend code ${esc(cs.code)}` : ""}</div></div><span class="badge ${cs.status === "spent" ? "ok" : cs.status === "expired" || cs.status === "closed" ? "warn" : b.post ? "ok" : "info"}">${cs.status === "spent" ? "Fully spent" : cs.status === "expired" || cs.status === "closed" ? "Closed at expiry" : cs.status === "partly_spent" ? "Partly spent" : b.post ? "Post live" : "Booked"}</span></div>`; };
     // History (Build -125): one dated ledger over the same
     // records. Cash lines carry cash amounts; comp lines
     // carry value, tagged Comp — the two never add together.
     const hist = [];
-    for (const b of paidBookings) hist.push({ at: (b.post && (b.post.firstAt || b.post.submittedAt)) || b.redeemedAt || b.createdAt, title: b.title, meta: `${b.businessName || ""}, Paid booking, ${stateWord(b)}`, kind: "Cash", amt: `${ownCurrencySymbol()}${fmtMoney(b.paidLane.creatorNet)}` });
-    for (const l of lrs) hist.push({ at: l.createdAt, title: `${l.businessName || "A business"} — license`, meta: l.status === "granted" ? "License approved, 90 days" : l.status === "pending" ? "License request waiting on you" : "License declined", kind: "Cash", amt: l.status === "granted" ? `$${fmtMoney(l.creatorNet)}` : l.creatorNet ? `$${fmtMoney(l.creatorNet)} if approved` : "Fee on request" });
-    for (const b of compBookings) hist.push({ at: b.redeemedAt || (b.post && (b.post.firstAt || b.post.submittedAt)) || b.createdAt, title: b.title, meta: `${b.businessName || ""}, Comped visit${b.whatComped ? ", " + b.whatComped : ""}`, kind: "Comp", amt: b.dollarCap ? `${ownCurrencySymbol()}${fmtMoney(b.dollarCap)} value` : "Comp" });
-    for (const b of couponBookings) hist.push({ at: b.redeemedAt || b.createdAt, title: b.title, meta: `${b.businessName || ""}, Coupon deal`, kind: "Comp", amt: couponFace(b) ? (couponSpent(b) > 0 ? `$${fmtMoney(couponSpent(b))} spent of $${fmtMoney(couponFace(b))} store value` : `$${fmtMoney(couponFace(b))} store value, unspent`) : "Coupon" });
+    for (const b of paidBookings) hist.push({ at: (b.post && (b.post.firstAt || b.post.submittedAt)) || b.redeemedAt || b.createdAt, title: b.title, meta: `${b.businessName || ""} · Paid booking · ${stateWord(b)}`, kind: "Cash", amt: `${ownCurrencySymbol()}${fmtMoney(b.paidLane.creatorNet)}` });
+    for (const l of lrs) hist.push({ at: l.createdAt, title: `${l.businessName || "A business"} — license`, meta: l.status === "granted" ? "License approved · 90 days" : l.status === "pending" ? "License request waiting on you" : "License declined", kind: "Cash", amt: l.status === "granted" ? `$${fmtMoney(l.creatorNet)}` : l.creatorNet ? `$${fmtMoney(l.creatorNet)} if approved` : "Fee on request" });
+    for (const b of compBookings) hist.push({ at: b.redeemedAt || (b.post && (b.post.firstAt || b.post.submittedAt)) || b.createdAt, title: b.title, meta: `${b.businessName || ""} · Comped visit${b.whatComped ? " · " + b.whatComped : ""}`, kind: "Comp", amt: b.dollarCap ? `${ownCurrencySymbol()}${fmtMoney(b.dollarCap)} value` : "Comp" });
+    for (const b of couponBookings) hist.push({ at: b.redeemedAt || b.createdAt, title: b.title, meta: `${b.businessName || ""} · Coupon deal`, kind: "Comp", amt: couponFace(b) ? (couponSpent(b) > 0 ? `$${fmtMoney(couponSpent(b))} spent of $${fmtMoney(couponFace(b))} store value` : `$${fmtMoney(couponFace(b))} store value, unspent`) : "Coupon" });
     hist.sort((x, y) => String(y.at || "") < String(x.at || "") ? -1 : String(y.at || "") > String(x.at || "") ? 1 : 0);
-    const histRow = (h) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(h.title)}</div><div class="lib-meta">${h.at ? `${esc(fmtDayFull(h.at))}, ` : ""}${esc(h.meta)}</div></div><span class="badge ${h.kind === "Cash" ? "ok" : "info"}">${h.kind}</span><span class="lib-amt">${esc(h.amt)}</span></div>`;
+    const histRow = (h) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(h.title)}</div><div class="lib-meta">${h.at ? `${esc(fmtDayFull(h.at))} · ` : ""}${esc(h.meta)}</div></div><span class="badge ${h.kind === "Cash" ? "ok" : "info"}">${h.kind}</span><span class="lib-amt">${esc(h.amt)}</span></div>`;
     const cashHtml = `
   ${total > 0 || paidBookings.length || granted.length ? `
   <div class="kpi-grid c3">
@@ -7818,7 +7818,7 @@ async function renderEarningsTab() {
   </div>
   <p class="small muted" style="margin:14px 2px 0">Comps are worth real money at the business — they are just not cash, so they never mix into your cash totals.</p>
   ${compBookings.length ? `<h3 style="margin:18px 0 0">Comped visits</h3>
-  <div class="wcard" style="padding-top:8px;padding-bottom:8px">${uxCap203(compBookings.map((b) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(b.title)}</div><div class="lib-meta">${esc(b.businessName || "")}${b.whatComped ? `, ${esc(b.whatComped)}` : ""}${b.redeemedAt ? `, visited ${esc(fmtDay(b.redeemedAt))}` : ""}</div></div>${b.dollarCap ? `<span class="lib-amt">${ownCurrencySymbol()}${fmtMoney(b.dollarCap)} value</span>` : ""}<span class="badge ${b.post ? "ok" : "info"}">${b.post ? "Post live" : "Visited"}</span></div>`), 8)}</div>` : ""}
+  <div class="wcard" style="padding-top:8px;padding-bottom:8px">${uxCap203(compBookings.map((b) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(b.title)}</div><div class="lib-meta">${esc(b.businessName || "")}${b.whatComped ? ` · ${esc(b.whatComped)}` : ""}${b.redeemedAt ? ` · visited ${esc(fmtDay(b.redeemedAt))}` : ""}</div></div>${b.dollarCap ? `<span class="lib-amt">${ownCurrencySymbol()}${fmtMoney(b.dollarCap)} value</span>` : ""}<span class="badge ${b.post ? "ok" : "info"}">${b.post ? "Post live" : "Visited"}</span></div>`), 8)}</div>` : ""}
   ${couponBookings.length ? `<h3 style="margin:22px 0 0">Coupon deals</h3>
   <p class="small muted" style="margin:8px 2px 0">Coupons you accepted as payment for a post. The value is store value at the business, not cash, so it never counts as cash earned.</p>
   <div class="wcard" style="padding-top:8px;padding-bottom:8px">${uxCap203(couponBookings.map(couponRow), 8)}</div>` : ""}` : `
@@ -7881,12 +7881,12 @@ async function renderCreatorNumbers() {
     const stack = stackList(card);
     const delivered = bookings.filter((b) => b.post);
     const m = u.momentum || { points: 0, ledger: [] };
-    const head = wsHead("Your numbers", { sub: "Your creator program in numbers, all from your Magpie records.", subKey: "cr-numbers" });
+    const head = wsHead("Your numbers", { sub: "Your creator program in numbers, all from your real records.", subKey: "cr-numbers" });
     const reachCard = `<div class="wcard">
       <div class="kpi-label">Your local reach</div>
       <div class="kpi-num" style="font-size:3.3rem">${localReach === null ? "Not set" : fmtNum(localReach)}</div>
       <div class="kpi-sub">${pctSet ? `${p.localAudiencePct}% of your ${fmtNum(totalAud)} audience lives in ${esc(marketTalkNameClient(u.market))}. That share is what businesses see first.` : "Set your local % on your profile and this becomes the number businesses rank you by."}</div>
-      ${stack.length ? `<div class="stack-list">${stack.map((s) => `<div class="ui-row"><span class="k">${esc(s.label)}</span><span class="v">${fmtNum(s.count)}${pctSet ? `, ${fmtNum(Math.round((s.count * Number(p.localAudiencePct)) / 100))} local` : ""}</span></div>`).join("")}</div>` : ""}
+      ${stack.length ? `<div class="stack-list">${stack.map((s) => `<div class="ui-row"><span class="k">${esc(s.label)}</span><span class="v">${fmtNum(s.count)}${pctSet ? ` · ${fmtNum(Math.round((s.count * Number(p.localAudiencePct)) / 100))} local` : ""}</span></div>`).join("")}</div>` : ""}
     </div>`;
     if (!bookings.length && !delivered.length && !(m.points > 0)) {
       el.innerHTML = `${head}
@@ -7915,7 +7915,7 @@ async function renderCreatorNumbers() {
       }
       if (days.some((dd) => dd.points > 0)) trendHtml = `<div class="chart-card"><h3>Momentum trend</h3><p class="wc-sub">Your points, day by day, last 30 days. ${POINTS_WHY_SHORT}</p>${lineChartSvg(days, [{ k: "points", color: "#0B0D0C" }])}</div>`;
     }
-    const reviewRows = bookings.filter((b) => b.creatorReview).map((b) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${starsHtml(b.creatorReview.stars)} ${esc(String(b.creatorReview.stars))} — ${esc(b.title || "Visit")}</div><div class="lib-meta">${esc(b.businessName || "")}${b.creatorReview.createdAt ? `, ${fmtDay(b.creatorReview.createdAt)}` : ""}${b.creatorReview.comment ? `<br>${esc(b.creatorReview.comment)}` : ""}</div></div></div>`).join("");
+    const reviewRows = bookings.filter((b) => b.creatorReview).map((b) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${starsHtml(b.creatorReview.stars)} ${esc(String(b.creatorReview.stars))} — ${esc(b.title || "Visit")}</div><div class="lib-meta">${esc(b.businessName || "")}${b.creatorReview.createdAt ? ` · ${fmtDay(b.creatorReview.createdAt)}` : ""}${b.creatorReview.comment ? `<br>${esc(b.creatorReview.comment)}` : ""}</div></div></div>`).join("");
     // Intent card (Build -83): the creator's own exact recorded
     // numbers per post. Saves and shares mean people planning to
     // come. Only posts with reported numbers appear; a field the
@@ -7932,7 +7932,7 @@ async function renderCreatorNumbers() {
         ${kpiCard("Saves", fmtNum(iTot.saves), { sub: "Recorded" })}
       </div>
       <p style="margin:10px 0 6px"><strong>${fmtNum(intentTotal)} intent</strong> (shares + saves)${iTot.views ? `, ${Math.round((intentTotal / iTot.views) * 1000 * 10) / 10} per 1,000 views` : ""}.</p>
-      ${reportedPosts.map((b) => { const pf = b.post.performance; const inten = (pf.shares || 0) + (pf.saves || 0); return `<div class="lb-row"><div class="lb-main"><div class="lb-name">${esc(b.title || "Post")}</div><div class="lb-meta">${esc(b.businessName || "")}</div></div><span class="lb-num" style="font-size:.95rem">${pf.views != null ? fmtNum(pf.views) + " views" : "views not reported"}, ${pf.shares != null ? fmtNum(pf.shares) + " shares" : "shares not reported"}, ${pf.saves != null ? fmtNum(pf.saves) + " saves" : "saves not reported"}, ${fmtNum(inten)} intent</span></div>`; }).join("")}
+      ${reportedPosts.map((b) => { const pf = b.post.performance; const inten = (pf.shares || 0) + (pf.saves || 0); return `<div class="lb-row"><div class="lb-main"><div class="lb-name">${esc(b.title || "Post")}</div><div class="lb-meta">${esc(b.businessName || "")}</div></div><span class="lb-num" style="font-size:.95rem">${pf.views != null ? fmtNum(pf.views) + " views" : "views not reported"} · ${pf.shares != null ? fmtNum(pf.shares) + " shares" : "shares not reported"} · ${pf.saves != null ? fmtNum(pf.saves) + " saves" : "saves not reported"} · ${fmtNum(inten)} intent</span></div>`; }).join("")}
     </div>` : "";
     el.innerHTML = `${head}
     ${crRange226Html(bookings)}
@@ -8002,7 +8002,7 @@ function dismissSub(key, btn) {
   if (p) p.remove();
   return false;
 }
-function livePill(text) { return `<span class="status-text live">${esc(text || "Live")}</span>`; }
+function livePill(text) { return `<span class="live-pill"><i></i>${esc(text || "Live")}</span>`; }
 
 // Underlined tab row. items: {label, count, on, onclick}.
 function wsTabs(items) {
@@ -8140,7 +8140,7 @@ function feedListHtml(events) {
     // title AND meta exactly once, here. Callers pass RAW strings;
     // a caller that pre-escapes double-escapes (the raw "You&#39;re"
     // that printed in the creator Home feed).
-    return `${head}<div class="feed-row"><span class="feed-dot ${e.acc ? "acc" : ""}">${e.icon ? bnIcon(e.icon) : esc(e.initial || "•")}</span><div class="feed-main"><div class="feed-title">${esc(e.title || "")}</div><div class="feed-meta">${esc(e.meta || "")}${e.at ? `, ${esc(fmtTime(e.at))}` : ""}</div></div>${e.act ? `<span class="feed-act"><button type="button" class="btn small-btn ws-outline" onclick="${e.act.onclick}">${esc(e.act.label)}</button></span>` : ""}</div>`;
+    return `${head}<div class="feed-row"><span class="feed-dot ${e.acc ? "acc" : ""}">${e.icon ? bnIcon(e.icon) : esc(e.initial || "•")}</span><div class="feed-main"><div class="feed-title">${esc(e.title || "")}</div><div class="feed-meta">${esc(e.meta || "")}${e.at ? ` · ${esc(fmtTime(e.at))}` : ""}</div></div>${e.act ? `<span class="feed-act"><button type="button" class="btn small-btn ws-outline" onclick="${e.act.onclick}">${esc(e.act.label)}</button></span>` : ""}</div>`;
   }).join("");
   return `<div class="feed-list">${rows}</div>`;
 }
@@ -8339,10 +8339,10 @@ function startOfferTemplate(kind) {
 // derived server-side from the visit's own terms.
 function licPillHtml(lic) {
   if (!lic || lic.type === "native") return `<span class="lic-pill">Native share only</span>`;
-  const label = lic.type === "licensed" ? (lic.fee ? `Licensed, $${fmtPrice(lic.fee)}` : "Licensed") : "Standard license";
+  const label = lic.type === "licensed" ? (lic.fee ? `Licensed · $${fmtPrice(lic.fee)}` : "Licensed") : "Standard license";
   if (lic.daysLeft === null || lic.daysLeft === undefined) return `<span class="lic-pill live">${label}</span>`;
   if (lic.daysLeft < 0) return `<span class="lic-pill over">${label} ended</span>`;
-  return `<span class="lic-pill live">${label}, ${lic.daysLeft}d left</span>`;
+  return `<span class="lic-pill live">${label} · ${lic.daysLeft}d left</span>`;
 }
 // License window in plain words (Build -76, Jeff's license
 // clarity ruling): every license record stores its end date
@@ -8406,13 +8406,13 @@ function bizLibraryHtml(h) {
     // price, when they did not.
     const licAct = r.license && r.license.type === "native" && r.postId
       ? (r.license.fee
-        ? `<button type="button" class="btn small-btn ws-primary" onclick="return requestLicense('${r.postId}', ${r.license.fee})">License this post, $${fmtPrice(r.license.fee)}</button>`
+        ? `<button type="button" class="btn small-btn ws-primary" onclick="return requestLicense('${r.postId}', ${r.license.fee})">License this post · $${fmtPrice(r.license.fee)}</button>`
         : `<button type="button" class="btn small-btn ws-primary" onclick="return requestLicenseNoFee335('${r.postId}')">License this post</button>`)
       : "";
     const licNote = r.license && r.license.type === "native"
       ? `<div class="lib-meta">${r.license.fee ? `License it for 90 days of repost and ad use at ${esc(r.creatorName || "the creator")}'s listed fee. They say yes or no.` : `Licensing is available on request. No fee is listed, so the creator names their fee if they say yes.`}</div>`
       : "";
-    return `<div class="lib-row" data-lic-post="${esc(r.postId || "")}"><div class="lib-main"><div class="lib-title">${esc(r.title)}</div><div class="lib-meta">@${esc(r.creatorHandle)}, ${r.postedAt ? fmtDay(r.postedAt) : ""}, ${fmtNum(r.views)} views, ${r.onTime === null || r.onTime === undefined ? "delivered" : r.onTime ? "on time" : "late"}${r.kind === "coupon" ? ", Coupon post" : r.kind === "paid" ? ", Paid post" : ""}${r.redemptions ? `, ${r.redemptions.count} code uses, $${fmtMoney(r.redemptions.basketTotal)} rung up` : ""}</div>${licWindowLine(r.license)}${licNote}${licAct ? `<div style="margin-top:9px">${licAct}</div>` : ""}</div>${licPillHtml(r.license)}${r.postUrl ? `<a class="btn small-btn ghost" href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}</div>`;
+    return `<div class="lib-row" data-lic-post="${esc(r.postId || "")}"><div class="lib-main"><div class="lib-title">${esc(r.title)}</div><div class="lib-meta">@${esc(r.creatorHandle)} · ${r.postedAt ? fmtDay(r.postedAt) : ""} · ${fmtNum(r.views)} views · ${r.onTime === null || r.onTime === undefined ? "delivered" : r.onTime ? "on time" : "late"}${r.kind === "coupon" ? " · Coupon post" : r.kind === "paid" ? " · Paid post" : ""}${r.redemptions ? ` · ${r.redemptions.count} code uses · $${fmtMoney(r.redemptions.basketTotal)} rung up` : ""}</div>${licWindowLine(r.license)}${licNote}${licAct ? `<div style="margin-top:9px">${licAct}</div>` : ""}</div>${licPillHtml(r.license)}${r.postUrl ? `<a class="btn small-btn ghost" href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}</div>`;
   };
   const yours = lib.filter((r) => r.license && r.license.type !== "native");
   return `<div class="view-toggle lib-toggle"><div class="vt-group"><button type="button" class="rchip on" data-libbtn="creator" onclick="return bizLibTab('creator', this)">Creator posts</button><button type="button" class="rchip" data-libbtn="yours" onclick="return bizLibTab('yours', this)">Yours to use</button></div></div>
@@ -8430,9 +8430,9 @@ function bizActivityFeedHtml(h) {
   if (!lib.length) return `<div class="feed-empty"><strong>Nothing here yet</strong>Posts and licenses land here as visits complete.</div>`;
   const cards = [];
   for (const r of lib) {
-    cards.push(`<div class="feed-card" data-fk="posts"><div class="feed-dot">${bnIcon("visits")}</div><div class="feed-main"><div class="feed-title">Post live: ${esc(r.title)}</div><div class="feed-meta">@${esc(r.creatorHandle)}, ${r.postedAt ? fmtDay(r.postedAt) : ""}, ${fmtNum(r.views)} views, ${r.onTime === null || r.onTime === undefined ? "delivered" : r.onTime ? "on time" : "late"}</div></div>${r.postUrl ? `<span class="feed-act"><a class="btn small-btn ghost" href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a></span>` : ""}</div>`);
+    cards.push(`<div class="feed-card" data-fk="posts"><div class="feed-dot">${bnIcon("visits")}</div><div class="feed-main"><div class="feed-title">Post live: ${esc(r.title)}</div><div class="feed-meta">@${esc(r.creatorHandle)} · ${r.postedAt ? fmtDay(r.postedAt) : ""} · ${fmtNum(r.views)} views · ${r.onTime === null || r.onTime === undefined ? "delivered" : r.onTime ? "on time" : "late"}</div></div>${r.postUrl ? `<span class="feed-act"><a class="btn small-btn ghost" href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a></span>` : ""}</div>`);
     if (r.license && r.license.type !== "native") {
-      cards.push(`<div class="feed-card" data-fk="licenses"><div class="feed-dot acc">${bnIcon("offers")}</div><div class="feed-main"><div class="feed-title">${r.license.type === "licensed" ? "Licensed post" : "Standard license"}: ${esc(r.title)}</div><div class="feed-meta">${r.license.daysLeft === null || r.license.daysLeft === undefined ? "90-day license window" : r.license.daysLeft < 0 ? `The reuse window ended ${r.license.windowEndsAt ? fmtDay(r.license.windowEndsAt) : ""}` : `${r.license.daysLeft} days left to repost and run ads${r.license.windowEndsAt ? `, ends ${fmtDay(r.license.windowEndsAt)}` : ""}`}</div></div><span class="feed-act"><button type="button" class="btn small-btn ghost" onclick="return go('dashboard','Visits &amp; Posts')">Open</button></span></div>`);
+      cards.push(`<div class="feed-card" data-fk="licenses"><div class="feed-dot acc">${bnIcon("offers")}</div><div class="feed-main"><div class="feed-title">${r.license.type === "licensed" ? "Licensed post" : "Standard license"}: ${esc(r.title)}</div><div class="feed-meta">${r.license.daysLeft === null || r.license.daysLeft === undefined ? "90-day license window" : r.license.daysLeft < 0 ? `The reuse window ended ${r.license.windowEndsAt ? fmtDay(r.license.windowEndsAt) : ""}` : `${r.license.daysLeft} days left to repost and run ads${r.license.windowEndsAt ? ` · ends ${fmtDay(r.license.windowEndsAt)}` : ""}`}</div></div><span class="feed-act"><button type="button" class="btn small-btn ghost" onclick="return go('dashboard','Visits &amp; Posts')">Open</button></span></div>`);
     }
   }
   return `<div class="feed-chips"><button type="button" class="chip on" data-fcbtn onclick="return feedChip(this,'all')">All</button><button type="button" class="chip" data-fcbtn onclick="return feedChip(this,'posts')">Posts</button><button type="button" class="chip" data-fcbtn onclick="return feedChip(this,'licenses')">Licenses</button></div>${cards.join("")}`;
@@ -8832,7 +8832,7 @@ function offerDetail226Html(o) {
       <p style="font-size:13px;color:var(--s475-muted);font-weight:700;margin:0">${J226("You get", "Recibes")}</p>
       <p style="font-size:20px;font-weight:700;margin:4px 0 0;line-height:1.35">${esc(what)}</p>
       <div class="s475-facts">
-        <div class="s475-fact"><span class="k">${J226("Where", "Dónde")}</span><span class="v">${esc(where)}${o.distanceBand ? ", " + esc(o.distanceBand) + J226(" away", " de distancia") : ""}${where ? ` <a href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(where)}" target="_blank" rel="noopener">Map</a>` : ""}</span></div>
+        <div class="s475-fact"><span class="k">${J226("Where", "Dónde")}</span><span class="v">${esc(where)}${o.distanceBand ? " &middot; " + esc(o.distanceBand) + J226(" away", " de distancia") : ""}${where ? ` <a href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(where)}" target="_blank" rel="noopener">Map</a>` : ""}</span></div>
         <div class="s475-fact"><span class="k">${J226("Visit", "Visita")}</span><span class="v">${esc(when)}</span></div>
         <div class="s475-fact"><span class="k">${J226("Post", "Publica")}</span><span class="v">${esc(postLine)}</span></div>
         ${spotsTxt ? `<div class="s475-fact"><span class="k">${J226("Spots", "Lugares")}</span><span class="v">${esc(spotsTxt)}</span></div>` : ""}
@@ -8929,10 +8929,10 @@ function walkthrough226Html(b) {
   const story = typeof deliverablesOfClient === "function" ? deliverablesOfClient(b).story : true;
   return `<section class="j226-card k370-walk">
     <p class="j226-kicker">${J226("Post about your visit", "Publica sobre tu visita")}</p>
-    <h2 class="j226-h">${esc(b.businessName || "")}, ${esc(b.title || "")}</h2>
+    <h2 class="j226-h">${esc(b.businessName || "")} · ${esc(b.title || "")}</h2>
     <p class="small muted" style="margin:4px 0 0">${J226("The same three steps, every visit.", "Los mismos tres pasos, en cada visita.")}${t.postDeadlineAt ? ` ${J226("On time until", "A tiempo hasta el")} ${esc(dateFull226(t.postDeadlineAt))}.` : ""}</p>
     <div class="j226-wstep">
-      <p class="j226-wt">${J226("Step 1", "Paso 1")}, ${J226("Post it on", "Publícalo en")} ${esc(plat)}</p>
+      <p class="j226-wt">${J226("Step 1", "Paso 1")} · ${J226("Post it on", "Publícalo en")} ${esc(plat)}</p>
       <p class="small muted" style="margin:4px 0 0">${J226("Your honest take, in your words. Nobody approves it first. Three things go in:", "Tu opinión honesta, en tus palabras. Nadie la aprueba antes. Van tres cosas:")}</p>
       <div class="j226-steps">
         <div class="j226-step"><span class="j226-stepn">·</span><span>${J226("Tag", "Etiqueta a")} ${esc(bizHandle226(b))}</span></div>
@@ -8945,7 +8945,7 @@ function walkthrough226Html(b) {
     </div>
     <form onsubmit="return submitPost226(event, '${b.id}')">
     <div class="j226-wstep">
-      <p class="j226-wt">${J226("Step 2, Paste the link here", "Paso 2, Pega el enlace aquí")}</p>
+      <p class="j226-wt">${J226("Step 2 · Paste the link here", "Paso 2 · Pega el enlace aquí")}</p>
       <p class="small muted" style="margin:4px 0 0">${J226("On your post, tap the share arrow, then Copy link. Come back and paste it here.", "En tu publicación, toca la flecha de compartir y luego Copiar enlace. Vuelve y pégalo aquí.")}</p>
       <div class="field" style="margin-top:10px"><label>${J226("Link to your post", "Enlace a tu publicación")}</label><input id="j226-url-${b.id}" type="url" placeholder="https://${esc(platHost226(plat))}..." required></div>
       <div class="field"><label>${J226("Your post caption (started for you, keep the code line in)", "El texto de tu publicación (empezado por ti, deja la línea de código)")}</label><textarea id="j226-caption-${b.id}" rows="2">${esc(disc)} ${esc(codeLine)}</textarea></div>
@@ -8958,7 +8958,7 @@ function walkthrough226Html(b) {
     </div>
     </form>
     <div class="j226-wstep">
-      <p class="j226-wt">${J226("Step 3, We track it", "Paso 3, Lo seguimos")}</p>
+      <p class="j226-wt">${J226("Step 3 · We track it", "Paso 3 · Lo seguimos")}</p>
       <p class="small muted" style="margin:4px 0 0">${esc(b.businessName || "The business")} ${J226("sees your post live. When customers mention it at the counter, they count for the business, and the visit counts on your record.", "ve tu publicación en vivo. Cuando los clientes la mencionan en el mostrador, cuentan para el negocio, y la visita queda en tu registro.")}</p>
     </div>
   </section>`;
@@ -9074,7 +9074,7 @@ function tracked226Html(b) {
     <h2 class="j226-h" style="text-align:center">${J226("Your post is live.", "Tu publicación está en vivo.")}</h2>
     <p class="muted" style="text-align:center;margin:4px 0 0">${J226("We are tracking this link now. Nothing else you need to do tonight.", "Ya estamos siguiendo este enlace. No tienes que hacer nada más esta noche.")}</p>
     ${p.caption ? `<div class="j226-postbox">${esc(p.caption)}</div>` : ""}
-    <p class="small muted" style="margin:10px 0 0">${p.submittedAt || p.firstAt ? "Posted " + esc(fmtDate(p.submittedAt || p.firstAt)) + ", " : ""}${esc(t.platformName)}${p.url ? `, <a href="${esc(p.url)}" target="_blank" rel="noopener">View post</a>` : ""}</p>
+    <p class="small muted" style="margin:10px 0 0">${p.submittedAt || p.firstAt ? "Posted " + esc(fmtDate(p.submittedAt || p.firstAt)) + " · " : ""}${esc(t.platformName)}${p.url ? ` · <a href="${esc(p.url)}" target="_blank" rel="noopener">View post</a>` : ""}</p>
     <p class="small" style="margin:16px 0 6px"><strong>${J226("What happens from here", "Qué pasa desde aquí")}</strong></p>
     <div class="j226-steps">
       <div class="j226-step"><span class="j226-stepn">·</span><span><strong>${esc(b.businessName || "The business")} can see it live.</strong> They can share it from your page, with you tagged.</span></div>
@@ -9340,7 +9340,7 @@ function receiptCardHtml455(b, side) {
   if (roi && roi.counted && typeof roi.deliveredLocalReach === "number") {
     tiles.push(rcTile455(fmtExact455(roi.deliveredLocalReach), "Local people reached", `in ${esc(market)}`, "rc455d-tile-primary", { text: rcRoiInfo455(roi, biz), aria: "How this local number is counted" }));
   } else {
-    tiles.push(rcTile455(local !== null ? fmtExact455(local) : "—", biz ? "Local followers reached" : "Local followers delivered", `Booked, in ${esc(market)}`, "rc455d-tile-primary", { text: honestyInfo, aria: "How this local number is counted" }));
+    tiles.push(rcTile455(local !== null ? fmtExact455(local) : "—", biz ? "Local followers reached" : "Local followers delivered", `Booked · in ${esc(market)}`, "rc455d-tile-primary", { text: honestyInfo, aria: "How this local number is counted" }));
   }
   if (reported) {
     let ctx;
@@ -9416,7 +9416,7 @@ function receiptCardHtml455(b, side) {
       tiles.push(rcTile455(rcMultiple455(roi.multiple), "Return", rcMultipleCtx455(roi.multiple, biz), "rc455d-tile-good"));
     }
   } else if (local !== null) {
-    tiles.push(rcTile455(fmtExact455(local), "Booked with", "local followers, value counts once the post is counted"));
+    tiles.push(rcTile455(fmtExact455(local), "Booked with", "local followers · value counts once the post is counted"));
   }
   /* Counted outcomes (register + coupon): their own tile,
      dollars counted at the register, no priced twin. Absent
@@ -9427,7 +9427,7 @@ function receiptCardHtml455(b, side) {
     const ocCtx = [];
     if ((Number(oc.countedSpend) || 0) > 0) ocCtx.push(`${fmtExact455(oc.redemptions || 0)} code redemption${(oc.redemptions || 0) === 1 ? "" : "s"}`);
     if ((Number(oc.couponSpent) || 0) > 0) ocCtx.push(`coupon spend ${money226(oc.couponSpent)}`);
-    tiles.push(rcTile455(money226(ocTotal), "Counted at the register", ocCtx.join(", "), "", { text: RC_OUTCOMES_INFO455, aria: "How register outcomes are counted" }));
+    tiles.push(rcTile455(money226(ocTotal), "Counted at the register", ocCtx.join(" · "), "", { text: RC_OUTCOMES_INFO455, aria: "How register outcomes are counted" }));
   }
   /* The engagement counts as their own tiles (Jeff,
      2026-12-19 14:24): saves, shares, comments, likes —
@@ -9451,12 +9451,12 @@ function receiptCardHtml455(b, side) {
   const engCardHtml455 = engTiles455.length ? `<div class="rc455d-kpis rc455d-eng">${engTiles455.join("")}</div>` : "";
   const pts = rcViewPoints455(b, r);
   const srcLine = !reported ? "" : frozen
-    ? (d.asOf ? `Last counted ${esc(fmtDay455(d.asOf))}, post no longer public` : "Post no longer public")
+    ? (d.asOf ? `Last counted ${esc(fmtDay455(d.asOf))} · post no longer public` : "Post no longer public")
     : d.source === "platform"
       ? (biz ? "Counted from the creator's connected account" : "Counted from your connected account")
-      : (biz ? `Reported by ${esc(firstName226(r.creatorName) || r.creatorName || "the creator")}${d.channel ? `, ${esc(d.channel)}` : ""}` : "From your number reports");
+      : (biz ? `Reported by ${esc(firstName226(r.creatorName) || r.creatorName || "the creator")}${d.channel ? ` · ${esc(d.channel)}` : ""}` : "From your number reports");
   const chartHtml = pts.length ? `<div class="rc455d-chart">
-      <div class="rc455d-chart-h"><span class="rc455d-chart-l">Post views${d && d.postAgeDays ? `, day ${d.postAgeDays}` : ""}</span><span class="rc455d-chart-r">${srcLine}</span></div>
+      <div class="rc455d-chart-h"><span class="rc455d-chart-l">Post views${d && d.postAgeDays ? ` · day ${d.postAgeDays}` : ""}</span><span class="rc455d-chart-r">${srcLine}</span></div>
       ${rcChart455(pts)}
     </div>` : "";
   const rows = [];
@@ -9529,7 +9529,7 @@ function receiptCardHtml455(b, side) {
   if (reported) { const lg = biz ? d.longevity : d.longevityCreator; if (lg) aboutParas.push(esc(lg)); }
   return `<section class="j226-card rc455 rc455d">
     <div class="rc455d-head"><span class="rc455d-kick">${postsOnly455 ? (biz ? "Post receipt" : "Your post receipt") : (biz ? "Visit receipt" : "Your visit receipt")}</span>${postsOnly455 ? `<span class="badge kb464 kb464-posts">POSTS ONLY</span>` : ""}${updated}</div>
-    <div class="rc455d-ctx">${esc(ctxParts.join(", "))}</div>
+    <div class="rc455d-ctx">${esc(ctxParts.join(" · "))}</div>
     <div class="rc455d-kpis">${tiles.join("")}</div>
     ${engCardHtml455}
     ${chartHtml}
@@ -9550,13 +9550,13 @@ function bizComplete226Html(b) {
        <div class="j226-cta"><a class="btn" href="/api/bookings/${b.id}/post-file">${J226("Download the post", "Descargar la publicación")}</a></div>`
     : `<div class="j226-rows"><div class="j226-row"><span class="j226-rk">Included with this visit</span><span class="j226-rv">${J226("Share her post", "Comparte su publicación")} from her page, with her tagged. That comes with every comped visit.</span></div>
        <div class="j226-row"><span class="j226-rk">Downloading and ads need her license</span><span class="j226-rv">Downloading the file, reposting it as your own, or running it as an ad takes her license${t.licensePrice != null ? ": " + esc(money226(t.licensePrice)) + ", her listed fee" : ""}. She says yes or no, and there is no download button until she does.</span></div></div>
-       ${t.licensePrice != null ? `<div class="j226-cta"><button class="btn" type="button" onclick="return bizCompleteAsk226('${b.id}')">${J226("Ask for the license", "Pedir la licencia")}, ${esc(money226(t.licensePrice))}</button></div><p class="small" id="j226-lic-msg-${b.id}" style="margin:8px 0 0"></p>` : ""}`;
+       ${t.licensePrice != null ? `<div class="j226-cta"><button class="btn" type="button" onclick="return bizCompleteAsk226('${b.id}')">${J226("Ask for the license", "Pedir la licencia")} · ${esc(money226(t.licensePrice))}</button></div><p class="small" id="j226-lic-msg-${b.id}" style="margin:8px 0 0"></p>` : ""}`;
   return `<section class="j226-card k370-done">
-    <p class="j226-kicker">New, ${esc(b.businessName || "")}</p>
+    <p class="j226-kicker">New · ${esc(b.businessName || "")}</p>
     <h2 class="j226-h">${esc(creator)}'s post is live.</h2>
     <p class="muted" style="margin:4px 0 0">Her ${esc(b.title || "visit")} is complete. Here is the finished post.</p>
     ${p.caption ? `<div class="j226-postbox">${esc(p.caption)}</div>` : ""}
-    <p class="small muted" style="margin:10px 0 0">${esc(b.creatorName || "")}, ${esc(t.platformName)}${p.submittedAt || p.firstAt ? ", Posted " + esc(fmtDate(p.submittedAt || p.firstAt)) : ""}${p.url ? `, <a href="${esc(p.url)}" target="_blank" rel="noopener">${J226("View it live", "Verla en vivo")}</a>` : ""}</p>
+    <p class="small muted" style="margin:10px 0 0">${esc(b.creatorName || "")} · ${esc(t.platformName)}${p.submittedAt || p.firstAt ? " · Posted " + esc(fmtDate(p.submittedAt || p.firstAt)) : ""}${p.url ? ` · <a href="${esc(p.url)}" target="_blank" rel="noopener">${J226("View it live", "Verla en vivo")}</a>` : ""}</p>
     <p class="small" style="margin:16px 0 6px"><strong>${J226("Share her post", "Comparte su publicación")}</strong></p>
     <p class="small muted" style="margin:0">Sharing sends people to her post on ${esc(t.platformName)}, with her tagged.</p>
     <p class="small" style="margin:16px 0 6px"><strong>${J226("Using this post", "Uso de esta publicación")}</strong></p>
@@ -9639,7 +9639,7 @@ function postReport226Html(b, events) {
   return `<section class="j226-card k370-report">
     <p class="j226-kicker">${J226("Post report", "Reporte de la publicación")}</p>
     <h2 class="j226-h">${esc(creator)}'s ${esc(b.title || "post")}</h2>
-    <p class="small muted" style="margin:4px 0 0">${p.submittedAt || p.firstAt ? "Live since " + esc(fmtDay(p.submittedAt || p.firstAt)) + ", " : ""}${esc(t.platformName)}${p.url ? `, <a href="${esc(p.url)}" target="_blank" rel="noopener">${J226("View it live", "Verla en vivo")}</a>` : ""}</p>
+    <p class="small muted" style="margin:4px 0 0">${p.submittedAt || p.firstAt ? "Live since " + esc(fmtDay(p.submittedAt || p.firstAt)) + " · " : ""}${esc(t.platformName)}${p.url ? ` · <a href="${esc(p.url)}" target="_blank" rel="noopener">${J226("View it live", "Verla en vivo")}</a>` : ""}</p>
     <div style="margin-top:12px">${dateChips226Html("report", r.key, r)}</div>
     <div class="j226-tiles">
       <div class="j226-tile"><div class="j226-tnum">${fmtNum(counted)}</div><div class="j226-tlbl">${J226("Customers counted so far", "Clientes contados hasta ahora")}</div><div class="j226-tsub">All from this one post</div></div>
@@ -9761,9 +9761,9 @@ function bizStats226Html(d) {
     </div>
     ${overall != null ? `<p class="j226-overall">${overall.toFixed(1)} times back at the register for every dollar you put into visits</p>` : `<p class="small muted" style="margin:10px 0 0">Your overall return forms once counted register spend lands.</p>`}
     <p class="small" style="margin:16px 0 6px"><strong>${J226("By campaign", "Por campaña")}</strong> <span class="muted">Tap one to see its full report.</span></p>
-    ${(d.campaigns || []).length ? (d.campaigns || []).map((c) => `<button type="button" class="j226-rowbtn" ${c.bookingId ? `onclick="return openPostReport226('${esc(c.bookingId)}')"` : ""}><span class="j226-rowbtn-main"><span class="j226-rowbtn-t">${esc(c.title)}</span><span class="j226-rowbtn-s">${fmtNum(c.counted)} counted customers, ${money226(c.back)} back, ${fmtNum(c.engagements)} engagements</span></span><span class="j226-rowbtn-v">${money226(c.spent)} spent${c.multiple != null ? `<br><strong>${Number(c.multiple).toFixed(1)}x back</strong>` : ""}</span></button>`).join("") : `<p class="small muted">No campaigns with posts in this range yet.</p>`}
+    ${(d.campaigns || []).length ? (d.campaigns || []).map((c) => `<button type="button" class="j226-rowbtn" ${c.bookingId ? `onclick="return openPostReport226('${esc(c.bookingId)}')"` : ""}><span class="j226-rowbtn-main"><span class="j226-rowbtn-t">${esc(c.title)}</span><span class="j226-rowbtn-s">${fmtNum(c.counted)} counted customers · ${money226(c.back)} back · ${fmtNum(c.engagements)} engagements</span></span><span class="j226-rowbtn-v">${money226(c.spent)} spent${c.multiple != null ? `<br><strong>${Number(c.multiple).toFixed(1)}x back</strong>` : ""}</span></button>`).join("") : `<p class="small muted">No campaigns with posts in this range yet.</p>`}
     <p class="small" style="margin:16px 0 6px"><strong>${J226("By creator", "Por creador")}</strong> <span class="muted">Tap one to see their visits with you.</span></p>
-    ${(d.creators || []).length ? (d.creators || []).map((c) => `<button type="button" class="j226-rowbtn" onclick="return go('dashboard','Visits &amp; Posts')"><span class="j226-rowbtn-main"><span class="j226-rowbtn-t">${esc(c.name)}</span><span class="j226-rowbtn-s">${c.visits} visit${c.visits === 1 ? "" : "s"}, ${fmtNum(c.counted)} counted customers, ${fmtNum(c.engagements)} engagements</span></span></button>`).join("") : `<p class="small muted">No creator visits in this range yet.</p>`}
+    ${(d.creators || []).length ? (d.creators || []).map((c) => `<button type="button" class="j226-rowbtn" onclick="return go('dashboard','Visits &amp; Posts')"><span class="j226-rowbtn-main"><span class="j226-rowbtn-t">${esc(c.name)}</span><span class="j226-rowbtn-s">${c.visits} visit${c.visits === 1 ? "" : "s"} · ${fmtNum(c.counted)} counted customers · ${fmtNum(c.engagements)} engagements</span></span></button>`).join("") : `<p class="small muted">No creator visits in this range yet.</p>`}
     ${d.derived ? `<p class="small muted" style="margin:10px 0 0">Built from your visit records while the full stats roll-up finishes wiring up.</p>` : ""}
   </div>`;
 }
@@ -10258,7 +10258,7 @@ function channels226Html(profile, opts) {
   const rows = list.map((c) => {
     const mark = CHAN_MARK_226[c.platform] || [String(c.label || "?").slice(0, 2).toUpperCase(), "#0AA6C2"];
     const handle = c.handle ? (String(c.handle).startsWith("@") || c.platform === "website" ? String(c.handle) : "@" + c.handle) : "";
-    const meta = [c.followers != null ? fmtNum(c.followers) + " " + J226("followers", "seguidores") : "", (!opts.business && c.localPct != null ? c.localPct + "% " + J226("local", "local") : "")].filter(Boolean).join(", ");
+    const meta = [c.followers != null ? fmtNum(c.followers) + " " + J226("followers", "seguidores") : "", (!opts.business && c.localPct != null ? c.localPct + "% " + J226("local", "local") : "")].filter(Boolean).join(" · ");
     const inner = `<span class="j226-chanmark" style="background:${mark[1]}">${chanGlyph226(c.platform)}</span><span class="j226-chanmain"><span class="j226-chanplat">${esc(c.label)}</span>${handle ? `<span class="j226-chanhandle">${esc(handle)}</span>` : ""}</span>${meta ? `<span class="j226-chanmeta">${esc(meta)}</span>` : ""}`;
     return c.url ? `<a class="j226-chanrow" href="${esc(c.url)}" target="_blank" rel="noopener">${inner}${arrow373}</a>` : `<div class="j226-chanrow">${inner}</div>`;
   }).join("");
@@ -10321,7 +10321,7 @@ function communityCard231Html(u) {
   if (joined) {
     return `<section class="j226-card" data-community231="joined">
     <h3 class="j226-h2">${J226("Join the Magpie creator community", "Únete a la comunidad de creadores de Magpie")}</h3>
-    <p class="small muted" style="margin:0">${J226("You're in, +10 Momentum", "Ya estás dentro, +10 Momentum")}</p>
+    <p class="small muted" style="margin:0">${J226("You're in · +10 Momentum", "Ya estás dentro · +10 Momentum")}</p>
   </section>`;
   }
   return `<section class="j226-card" data-community231="join">
@@ -10353,7 +10353,7 @@ function openTo226Html(profile) {
   const item = (on, label, sub) => `<span class="j226-openitem${on ? " on" : ""}"><span class="j226-opencheck">${on ? "&#10003;" : ""}</span><span class="j226-openmain"><span class="j226-openlabel">${label}</span>${sub ? `<span class="j226-opensub">${sub}</span>` : ""}</span></span>`;
   // Build -495: the Paid posts sub honors rateDisplay: quote
   // prints Contact for quote, flexible appends the marker.
-  const paidSub495 = !p.paidRate ? J226("No listed rate", "Sin tarifa publicada") : p.rateDisplay === "quote" ? J226("Contact for quote", "Contactar para cotizar") : sym + fmtPrice(p.paidRate) + (p.rateDisplay === "flexible" ? ", " + J226("Flexible", "Flexible") : "");
+  const paidSub495 = !p.paidRate ? J226("No listed rate", "Sin tarifa publicada") : p.rateDisplay === "quote" ? J226("Contact for quote", "Contactar para cotizar") : sym + fmtPrice(p.paidRate) + (p.rateDisplay === "flexible" ? " · " + J226("Flexible", "Flexible") : "");
   return `<div class="j226-openstrip" data-j226="open-to"><span class="j226-openk">${J226("Open to", "Abierta a")}</span>${item(p.compOpen !== false, J226("Comped visits", "Visitas en cortesía"), "")}${item(p.couponOpen !== false, J226("Coupons", "Cupones"), "")}${item(!!p.paidRate, J226("Paid posts", "Publicaciones pagadas"), paidSub495)}${item(p.affiliateOpen === true, J226("Affiliate deals", "Acuerdos de afiliado"), "")}</div>`;
 }
 
@@ -10648,7 +10648,7 @@ function topChannel372Html(c) {
   const top = chans[0];
   const label = top.label || top.platform || "";
   if (!label) return "";
-  return `<div class="fc372-foot"><span class="fc372-top">${esc(label)}${top.followers != null ? ` <span class="fc372-topn">, ${compact226(top.followers)}</span>` : ""}</span></div>`;
+  return `<div class="fc372-foot"><span class="fc372-top">${esc(label)}${top.followers != null ? ` <span class="fc372-topn">· ${compact226(top.followers)}</span>` : ""}</span></div>`;
 }
 /* "Open to comps" always carries its check chip (Jeff's standing
    rule), with the comp named from the creator's own comp
@@ -10658,7 +10658,7 @@ function compChip372Html(c) {
   const p = (c && c.profile) || {};
   if (p.compOpen === false) return "";
   const named = (Array.isArray(p.compCategories) ? p.compCategories : []).filter((x) => x && !/paid/i.test(String(x)));
-  return `<div class="fc372-comp"><div class="fc372-compl"><span class="fc372-ck">&#10003;</span>${J226("Open to comps", "Acepta cortesías")}</div>${named.length ? `<div class="fc372-compv">${esc(named.slice(0, 3).join(", "))}</div>` : ""}</div>`;
+  return `<div class="fc372-comp"><div class="fc372-compl"><span class="fc372-ck">&#10003;</span>${J226("Open to comps", "Acepta cortesías")}</div>${named.length ? `<div class="fc372-compv">${esc(named.slice(0, 3).join(" · "))}</div>` : ""}</div>`;
 }
 function feedCreatorCard226Html(c, opts) {
   opts = opts || {};
@@ -10668,11 +10668,11 @@ function feedCreatorCard226Html(c, opts) {
   const pct = localPct226(c);
   const localCount = localFollowers226(c);
   const total = totalAudienceOf226(c);
-  const cats = (p.categories || []).slice(0, 2).join(", ");
+  const cats = (p.categories || []).slice(0, 2).join(" · ");
   const place = placeParts226(c.city, c.neighborhood);
   const placeTxt = place.length ? place.join(", ") : (c.market || "");
   const handle372 = typeof handleLabel === "function" ? handleLabel(p.handle || c.handle || "") : "";
-  const ident372 = [handle372, cats].filter(Boolean).join(", ");
+  const ident372 = [handle372, cats].filter(Boolean).join(" · ");
   const marketName372 = (c.marketContext && c.marketContext.market) || c.market || placeTxt;
   const initial = esc((c.name || "").trim().charAt(0).toUpperCase() || "S");
   return `<article class="u226-card fc372-card${opts.topMatch ? " top-match" : ""}" data-u226="creator-card">${opts.topMatch ? `<span class="top-match-tag">${J226("Top match", "Mejor coincidencia")}</span>` : ""}
@@ -10688,9 +10688,9 @@ function feedCreatorCard226Html(c, opts) {
       ${total > 0 ? `<div class="fc372-tot"><b>${fmtFull(total)}</b> ${J226("total followers", "seguidores en total")}</div>` : ""}
       ${typeof k362LangsHtml === "function" ? k362LangsHtml(p.languages) : ""}
       ${cats ? `<div class="fc372-ints">${esc(cats)}</div>` : ""}
-      ${p.paidRate ? `<div class="fc372-rate"><span class="fc372-ratel">${J226("Paid booking", "Reserva pagada")}</span><span class="fc372-ratev">${p.rateDisplay === "quote" ? J226("Contact for quote", "Contactar para cotizar") : `${p.rateFrom && p.rateFrom < p.paidRate ? `${J226("from", "desde")} ${sym}${fmtPrice(p.rateFrom)}` : `${sym}${fmtPrice(p.paidRate)}`}${p.rateDisplay === "flexible" ? `, ${J226("Flexible", "Flexible")}` : ""}`}</span></div>` : `<div class="fc372-rate"><span class="fc372-ratel">${p.compOpen !== false ? J226("Comped visits open", "Visitas en cortesía abiertas") : J226("Paid bookings only", "Solo reservas pagadas")}</span></div>`}
+      ${p.paidRate ? `<div class="fc372-rate"><span class="fc372-ratel">${J226("Paid booking", "Reserva pagada")}</span><span class="fc372-ratev">${p.rateDisplay === "quote" ? J226("Contact for quote", "Contactar para cotizar") : `${p.rateFrom && p.rateFrom < p.paidRate ? `${J226("from", "desde")} ${sym}${fmtPrice(p.rateFrom)}` : `${sym}${fmtPrice(p.paidRate)}`}${p.rateDisplay === "flexible" ? ` · ${J226("Flexible", "Flexible")}` : ""}`}</span></div>` : `<div class="fc372-rate"><span class="fc372-ratel">${p.compOpen !== false ? J226("Comped visits open", "Visitas en cortesía abiertas") : J226("Paid bookings only", "Solo reservas pagadas")}</span></div>`}
       ${compChip372Html(c)}
-      ${c.music ? `<div class="fc372-ints" data-st-music="1">${esc((c.music.genres || []).join(", "))}${c.music.fitLine ? `<div class="st-fitmuted" style="font-weight:800;margin-top:3px">${esc(c.music.fitLine)} ${typeof stSoonHtml === "function" ? stSoonHtml("fit") : ""}</div>` : ""}</div>` : ""}
+      ${c.music ? `<div class="fc372-ints" data-st-music="1">${esc((c.music.genres || []).join(" · "))}${c.music.fitLine ? `<div class="st-fitmuted" style="font-weight:800;margin-top:3px">${esc(c.music.fitLine)} ${typeof stSoonHtml === "function" ? stSoonHtml("fit") : ""}</div>` : ""}</div>` : ""}
       ${opts.preview ? "" : opts.book464 ? `<div class="u226-acts"><button type="button" class="btn u226-primary" onclick="return bookFromDiscover464('${c.userId}')">${opts.book464 === "posts_only" ? "Book posts" : "Book a visit"}</button><button type="button" class="btn ghost u226-secondary" onclick="return openProfile464('${c.userId}','${opts.book464}')">${J226("See profile", "Ver perfil")}</button></div>` : `<div class="u226-acts"><button type="button" class="btn u226-primary" onclick="startOffer('${c.userId}')">${J226("Book", "Reservar")} ${esc(first)}</button><button type="button" class="btn ghost u226-secondary" onclick="openCreatorProfile('${c.userId}')">${J226("See profile", "Ver perfil")}</button></div>`}
       ${topChannel372Html(c)}
     </div>
@@ -10727,7 +10727,7 @@ function feedOfferCard226Html(o, opts) {
       <div class="fc372-scrim"></div>
       ${rating != null ? `<span class="j226-ratebadge">&#9733; ${rating.toFixed(1)}</span>` : ""}
       ${preview ? "" : favBtn226Html("offer", o.id, o.viewerSaved != null ? o.viewerSaved : o.isFavorite)}
-      <div class="fc372-id j226-heroid"><div class="fc372-name">${!preview && o.businessId ? `<button type="button" class="u226-namelink" onclick="return openBusiness226('${esc(o.businessId)}')">${esc(o.businessName || "")}</button>` : esc(o.businessName || "")}</div><div class="fc372-handle">${esc(o.category || "")}${place ? `, ${esc(place)}` : ""}</div></div>
+      <div class="fc372-id j226-heroid"><div class="fc372-name">${!preview && o.businessId ? `<button type="button" class="u226-namelink" onclick="return openBusiness226('${esc(o.businessId)}')">${esc(o.businessName || "")}</button>` : esc(o.businessName || "")}</div><div class="fc372-handle">${esc(o.category || "")}${place ? ` · ${esc(place)}` : ""}</div></div>
     </div>
     <div class="u226-body fc372-body">
       <div class="fc372-camps" data-u226="open-campaigns">
@@ -10735,7 +10735,7 @@ function feedOfferCard226Html(o, opts) {
         ${o.title ? `<div class="fc372-ct">${esc(o.title)}</div>` : ""}
         ${visit372}
         ${post372}
-        <div class="fc372-hl"><span class="fc372-tick">&#10003;</span><span><b>${J226("When:", "Cuándo:")}</b> ${esc(offerWhen372(o))}${o.distanceBand ? `, ${esc(o.distanceBand)} ${J226("away", "de distancia")}` : ""}</span></div>
+        <div class="fc372-hl"><span class="fc372-tick">&#10003;</span><span><b>${J226("When:", "Cuándo:")}</b> ${esc(offerWhen372(o))}${o.distanceBand ? ` · ${esc(o.distanceBand)} ${J226("away", "de distancia")}` : ""}</span></div>
         ${preview ? "" : o.myApplication ? `<div class="u226-acts"><span class="badge ok">${J226("Applied", "Aplicado")}</span><button type="button" class="btn ghost u226-secondary" onclick="state.crOffersSeg='applied'; return go('dashboard','Offers')">See it in My offers</button><button type="button" class="btn ghost u226-secondary" onclick="return openOffer226('${o.id}')">${J226("See full offer", "Ver oferta completa")}</button></div>` : `<button type="button" class="btn u226-primary fc372-apply" onclick="return openOffer226('${o.id}')">${J226("Apply for this opportunity", "Postularme a esta oportunidad")}</button><div class="u226-quiet">${parked ? `<button type="button" class="u226-textbtn" onclick="findOffersUnlater('${o.id}')">${J226("Move back", "Volver a mover")}</button>` : `<button type="button" class="u226-textbtn" onclick="findOffersLater('${o.id}')">${J226("Save for later", "Guardar para después")}</button><button type="button" class="u226-textbtn" onclick="findOffersHide('${o.id}')">${J226("Not for me", "No es para mí")}</button>`}</div>`}
       </div>
       ${trackCells ? `<div class="mirror-track">${trackCells}</div>` : ""}
@@ -10756,7 +10756,7 @@ function feedBusinessCard226Html(b, opts) {
       ${matchBadge226Html(b)}
       ${opts.preview ? "" : favBtn226Html("business", id, b.viewerSaved != null ? b.viewerSaved : b.isFavorite)}
     </div>
-    <div class="u226-straddle j226-heroid"><div class="u226-name">${esc(name)}</div><div class="u226-meta">${esc(b.category || "")}${place ? `, <span class="u226-citygrad">${esc(place)}</span>` : ""}</div></div>
+    <div class="u226-straddle j226-heroid"><div class="u226-name">${esc(name)}</div><div class="u226-meta">${esc(b.category || "")}${place ? ` · <span class="u226-citygrad">${esc(place)}</span>` : ""}</div></div>
     <div class="u226-body">
       ${b.about ? `<div class="u226-sub">${esc(b.about)}</div>` : ""}
       <div class="u226-acts"><button type="button" class="btn u226-primary" onclick="return openBusinessSaved226('${esc(id)}')">${J226("See open offers", "Ver ofertas abiertas")}</button></div>
@@ -10901,7 +10901,7 @@ function heroCreator226Html(c, opts) {
   const first = firstName226(c.name || "") || "them";
   const rating = ratingOf226(c);
   const ratingCount = c.ratingCount !== undefined && c.ratingCount !== null ? c.ratingCount : (c.reviewSummary ? c.reviewSummary.count : 0);
-  const cats = (p.categories || []).join(", ");
+  const cats = (p.categories || []).join(" · ");
   const place = placeParts226(c.city, c.neighborhood).join(", ") || c.market || "";
   const initial = esc((c.name || "").trim().charAt(0).toUpperCase() || "S");
   return `<div class="u226-hero" data-u226="creator-hero">
@@ -10910,8 +10910,8 @@ function heroCreator226Html(c, opts) {
       ${opts.preview || opts.admin ? "" : favBtn226Html("creator", c.userId, c.isFavorite)}
       <div class="u226-fade">
         <div class="u226-heroname">${esc(first)}${blueCheck226Html(c)}</div>
-        <div class="u226-herometa">${cats ? `${esc(cats)} ${J226("creator", "creadora")}, ` : ""}<span class="u226-citygrad">${esc(place)}</span></div>
-        ${rating != null && ratingCount >= 3 ? `<div class="u226-herorate">&#9733; ${rating.toFixed(1)}, ${J226("from", "de")} ${ratingCount} ${J226("visits", "visitas")}</div>` : ""}
+        <div class="u226-herometa">${cats ? `${esc(cats)} ${J226("creator", "creadora")} · ` : ""}<span class="u226-citygrad">${esc(place)}</span></div>
+        ${rating != null && ratingCount >= 3 ? `<div class="u226-herorate">&#9733; ${rating.toFixed(1)} · ${J226("from", "de")} ${ratingCount} ${J226("visits", "visitas")}</div>` : ""}
         ${p.bio ? `<p class="u226-herobio">${esc(p.bio)}</p>` : ""}
         <div class="u226-herorow">${socialIcons226Html(c)}${opts.preview || opts.admin ? "" : `<button type="button" class="btn u226-primary" onclick="startOffer('${c.userId}')">${J226("Book", "Reservar")} ${esc(first)}</button>`}</div>
       </div>
@@ -10938,8 +10938,8 @@ function heroBusiness226Html(b, opts) {
       ${opts.preview ? "" : favBtn226Html("business", id, b.viewerSaved != null ? b.viewerSaved : b.isFavorite)}
       <div class="u226-fade">
         <div class="u226-heroname">${esc(name)}</div>
-        <div class="u226-herometa">${esc(b.category || "")}${place ? `, <span class="u226-citygrad">${esc(place)}</span>` : ""}</div>
-        ${rating != null ? `<div class="u226-herorate">&#9733; ${rating.toFixed(1)}, ${J226("from creators who visited", "de creadoras que visitaron")}</div>` : ""}
+        <div class="u226-herometa">${esc(b.category || "")}${place ? ` · <span class="u226-citygrad">${esc(place)}</span>` : ""}</div>
+        ${rating != null ? `<div class="u226-herorate">&#9733; ${rating.toFixed(1)} · ${J226("from creators who visited", "de creadoras que visitaron")}</div>` : ""}
         ${b.about ? `<p class="u226-herobio">${esc(b.about)}</p>` : ""}
         <div class="u226-herorow">${socialIcons226Html(b)}<button type="button" class="btn u226-primary" onclick="${opts.onProfile ? "return scrollBizOffers226()" : `return openBusinessSaved226('${esc(id)}')`}">${J226("See open offers", "Ver ofertas abiertas")}</button></div>
       </div>
@@ -10961,7 +10961,7 @@ function accounts226Html(x, opts) {
     const cells = `<span class="u226-acccell plat"><span class="u226-accicon" style="background:${chanColor226(c.platform)}">${chanGlyph226(c.platform)}</span>${esc(c.label)}</span><span class="u226-acccell handle">${esc(handle)}</span><span class="u226-acccell num">${c.followers != null ? fmtFull(c.followers) : ""}</span><span class="u226-acccell num grad">${local != null ? fmtFull(local) + " " + J226("local", "local") : ""}</span>`;
     return c.url ? `<a class="u226-accrow" href="${esc(c.url)}" target="_blank" rel="noopener">${cells}${typeof K373_ARROW !== "undefined" ? K373_ARROW : ""}</a>` : `<div class="u226-accrow">${cells}</div>`;
   }).join("");
-  const head = total > 0 ? `<p class="small muted" style="margin:0 0 8px">${fmtFull(total)} ${J226("followers in all", "seguidores en total")}${localTotal != null ? `, <span class="u226-gradtext">${fmtFull(localTotal)} ${J226("local followers", "seguidores locales")}</span>` : ""}</p>` : "";
+  const head = total > 0 ? `<p class="small muted" style="margin:0 0 8px">${fmtFull(total)} ${J226("followers in all", "seguidores en total")}${localTotal != null ? ` · <span class="u226-gradtext">${fmtFull(localTotal)} ${J226("local followers", "seguidores locales")}</span>` : ""}</p>` : "";
   const inner = `${head}<div class="u226-accounts">${rows}</div>`;
   if (opts.public) return `<div style="margin-top:18px"><h3 class="bookme-h">${esc(opts.heading || J226("Their accounts", "Sus cuentas"))}</h3>${inner}</div>`;
   if (opts.app) return `<div class="pdp-block"><h4>${esc(opts.heading || J226("Their accounts", "Sus cuentas"))}</h4>${inner}</div>`;
@@ -11265,22 +11265,22 @@ function renderHome() {
       <a class="btn ghost" href="#" onclick="return go('for-businesses')">For Businesses</a>
     </div>
     <p class="small muted mt">Working the register at a Magpie business? <a class="tlink" href="#" onclick="return goStaff()">Redeem a creator visit</a>: staff mode, your PIN and the creator's code, nothing else.</p>
-    <p class="small muted mt">Founding sign-ups open in all ${(state.boot && state.boot.markets ? state.boot.markets.length : 38)} markets, Decisions within 2 business days</p>
+    <p class="small muted mt">Founding sign-ups open in all ${(state.boot && state.boot.markets ? state.boot.markets.length : 38)} markets &middot; Decisions within 2 business days</p>
   </section>
   <section style="margin-top:44px">
     <p class="ui-kicker">How it works</p>
-    <div class="srow"><div><div class="stitle">Claim your spot</div><div class="swhis">Handle, market, email — about a minute.</div></div></div>
-    <div class="srow"><div><div class="stitle">Your market opens</div><div class="swhis">We email you when it opens. Businesses see local reach first.</div></div></div>
-    <div class="srow"><div><div class="stitle">Visit and post honestly</div><div class="swhis">Comped visit, 1 post or reel + 1 story that shares the post.</div></div></div>
+    <div class="srow"><div class="snum">01</div><div><div class="stitle">Claim your spot</div><div class="swhis">Handle, market, email — about a minute.</div></div></div>
+    <div class="srow"><div class="snum">02</div><div><div class="stitle">Your market opens</div><div class="swhis">We email you. Businesses see local reach first.</div></div></div>
+    <div class="srow"><div class="snum">03</div><div><div class="stitle">Visit. Post honestly.</div><div class="swhis">Comped visit &middot; 1 post or reel + 1 story that shares the post.</div></div></div>
   </section>
   <section style="margin-top:40px">
-    
+    <p class="ui-kicker">The two lanes</p>
     <h2 style="margin:6px 0 4px">Comped, or <span style="color:var(--mint-deep)">paid.</span></h2>
     <div class="lrow"><span class="ldot"></span><div><span class="lname">Comped visits</span> <span class="lline">— the business covers it. An honest post + 1 story that shares it.</span></div></div>
     <div class="lrow"><span class="ldot off"></span><div><span class="lname">Paid bookings</span> <span class="lline">— booked at your rate. You keep 97%.</span></div></div>
   </section>
   <section class="fld fld-mint" style="margin-top:52px">
-    
+    <p class="ui-kicker">The rules</p>
     <h2 style="margin:8px 0 18px">Honest posts, <span class="acc">always.</span></h2>
     <div class="black-card">
       <div class="rule-row">No required praise, ever.</div>
@@ -11320,7 +11320,7 @@ function marketPlaceLine(market, city) {
   const label = marketDisplayName(market);
   const leadCity = String(market || "").split(" (")[0];
   if (!city || city === leadCity) return label;
-  return `${label}, ${city}`;
+  return `${label} · ${city}`;
 }
 
 // Conversational name for the Virginia Beach market in creator
@@ -12148,7 +12148,7 @@ function renderMusicSplit() {
       : { note: "Next, one short form: your artist name, your home base, and your music links. Your first date is optional, and you can add it whenever it is set.", btn: "Continue as an artist" };
   app.innerHTML = `${stStyle()}
   <div class="st-page">
-    <p class="st-note" style="margin-top:0">Music signup, <b style="color:#14181D">Magpie Street Team</b></p>
+    <p class="st-note" style="margin-top:0">Music signup &middot; <b style="color:#14181D">Magpie Street Team</b></p>
     <div class="st-ptitle">Just you, a roster, or shows?</div>
     <div class="st-psub">One artist signs up as themselves. A label or an artist manager brings the whole roster under one account. A promoter or venue brings its rooms and dates. You can switch later.</div>
     <div style="margin-top:12px">
@@ -12177,7 +12177,7 @@ function stMarketOptions() {
 function stSignupShell(title, sub, inner) {
   return `${stStyle()}
   <div class="st-page">
-    <p class="st-note" style="margin-top:0">Music signup, <b style="color:#14181D">Magpie Street Team</b></p>
+    <p class="st-note" style="margin-top:0">Music signup &middot; <b style="color:#14181D">Magpie Street Team</b></p>
     <div class="st-ptitle">${title}</div>
     <div class="st-psub">${sub}</div>
     <div id="st-signup-error"></div>
@@ -12199,8 +12199,8 @@ function renderMusicSignup() {
     const rosterRows = [0, 1, 2].map((i) => `
       <div class="st-card" style="margin-top:9px">
         <div class="st-field" style="margin-top:0"><label for="st-roster-name-${i}">Artist name</label><input id="st-roster-name-${i}" type="text" placeholder="Artist ${i + 1}"></div>
-        <div class="st-field"><label for="st-roster-genre-${i}">Music</label><input id="st-roster-genre-${i}" type="text" placeholder="Genre, Home base"></div>
-        <p class="st-note">Music links: Spotify, Apple Music, Instagram, so a creator can hear the songs before they say yes</p>
+        <div class="st-field"><label for="st-roster-genre-${i}">Music</label><input id="st-roster-genre-${i}" type="text" placeholder="Genre &middot; Home base"></div>
+        <p class="st-note">Music links: Spotify &middot; Apple Music &middot; Instagram, so a creator can hear the songs before they say yes</p>
       </div>`).join("");
     app.innerHTML = stSignupShell("Sign up as a label",
       "One login for the whole roster. Every artist keeps their own dates, campaigns, and reports, and the results roll up at the top for the label.",
@@ -12208,7 +12208,7 @@ function renderMusicSignup() {
         <div class="st-sec">The label</div>
         <div class="st-field"><label for="st-bizname">Label name</label><input id="st-bizname" type="text" placeholder="Harborline Records"></div>
         <div class="st-field"><label for="st-name">Team contact</label><input id="st-name" type="text" placeholder="Alex Rowe"></div>
-        <div class="st-field"><label for="st-seat2">Second team seat</label><input id="st-seat2" type="text" placeholder="Sam Ortiz, Marketing"></div>
+        <div class="st-field"><label for="st-seat2">Second team seat</label><input id="st-seat2" type="text" placeholder="Sam Ortiz &middot; Marketing"></div>
         <div class="st-field"><label for="st-homebase">Where the team sits</label><input id="st-homebase" type="text" placeholder="Nashville, TN"></div>
         <p class="st-note">Artists can live anywhere. Campaigns run city by city, wherever their dates are.</p>
         ${stAccountFields("alex@harborlinerecords.com")}
@@ -12247,11 +12247,11 @@ function renderMusicSignup() {
       <div class="st-field"><label for="st-bizname">Artist name</label><input id="st-bizname" type="text" placeholder="June Harbor"></div>
       <div class="st-field"><label for="st-name">Your name</label><input id="st-name" type="text" placeholder="June Calloway"></div>
       <div class="st-field"><label for="st-homebase">Home base</label><input id="st-homebase" type="text" placeholder="Nashville, TN"></div>
-      <div class="st-field"><label for="st-genre">Your music</label><input id="st-genre" type="text" placeholder="Americana, Country"></div>
-      <div class="st-field"><label for="st-links">Your music links</label><input id="st-links" type="text" placeholder="Spotify, Apple Music, Instagram"></div>
+      <div class="st-field"><label for="st-genre">Your music</label><input id="st-genre" type="text" placeholder="Americana &middot; Country"></div>
+      <div class="st-field"><label for="st-links">Your music links</label><input id="st-links" type="text" placeholder="Spotify &middot; Apple Music &middot; Instagram"></div>
       <p class="st-note">So a creator can hear the songs before they say yes to an offer.</p>
       ${stAccountFields("june@juneharbor.com")}
-      <div class="st-sec">Your first date, Optional</div>
+      <div class="st-sec">Your first date &middot; Optional</div>
       <div id="st-datepicks">
         <button type="button" class="st-selrow on" onclick="return stDatePick(this)"><span class="st-radio"></span><div style="flex:1"><div class="h">A release</div><div class="s">&ldquo;Neon Weather,&rdquo; out Fri Feb 27. Pre-save starts the moment you add it.</div></div></button>
         <button type="button" class="st-selrow" onclick="return stDatePick(this)"><span class="st-radio"></span><div style="flex:1"><div class="h">A show</div><div class="s">A date, a venue, a city. Presale and on-sale sit on the same date.</div></div></button>
@@ -12328,11 +12328,11 @@ function stGo(view) {
   window.__stView = view; render(); window.scrollTo(0, 0); return false;
 }
 function stHead(m) {
-  return `<div class="st-idblock"><div class="st-avatar">${esc((m.displayName || "M").slice(0, 1).toUpperCase())}</div><div><div class="st-kick">Magpie Street Team</div><div class="nm">${esc(m.displayName)}</div><div class="rl">${esc(m.label)}${m.homeBase ? `, ${esc(m.homeBase)}` : ""}</div></div></div>`;
+  return `<div class="st-idblock"><div class="st-avatar">${esc((m.displayName || "M").slice(0, 1).toUpperCase())}</div><div><div class="st-kick">Magpie Street Team</div><div class="nm">${esc(m.displayName)}</div><div class="rl">${esc(m.label)}${m.homeBase ? ` &middot; ${esc(m.homeBase)}` : ""}</div></div></div>`;
 }
 function stDatesHtml(m) {
   if (!m.dates || !m.dates.length) return `<div><div class="cn" style="font-size:15px;font-weight:800">No dates yet</div><p class="st-note" style="margin-top:4px">Add a release, a show, or a merch drop and it sits here, next date first. Your first campaign is free when you run it. You still pay or comp the creator.</p></div>`;
-  return m.dates.map((d) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(d.title)}</div><div class="cs">${esc(d.kind === "release" ? "Release" : d.kind === "merch" ? "Merch drop" : "Show")}${d.venue ? `, ${esc(d.venue)}` : ""}${d.city ? `, ${esc(d.city)}` : ""}</div></div>${d.date ? `<div class="st-cd"><div class="n">${esc(d.date)}</div><div class="l">Date</div></div>` : ""}</div>`).join("");
+  return m.dates.map((d) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(d.title)}</div><div class="cs">${esc(d.kind === "release" ? "Release" : d.kind === "merch" ? "Merch drop" : "Show")}${d.venue ? ` &middot; ${esc(d.venue)}` : ""}${d.city ? ` &middot; ${esc(d.city)}` : ""}</div></div>${d.date ? `<div class="st-cd"><div class="n">${esc(d.date)}</div><div class="l">Date</div></div>` : ""}</div>`).join("");
 }
 function stTermsLine() {
   return `<p class="st-note">Same rails as every Magpie business: creators keep 97% of paid bookings, paid bookings carry one 90-day license, and offers are open. Any offer type, never a fixed set.</p>`;
@@ -12351,18 +12351,18 @@ function renderMusicDash() {
   let body = "";
   if (m.kind === "label") {
     const roster = (m.roster || []).map((a) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(a.name)}</div><div class="cs">${esc([a.genre, a.homeBase].filter(Boolean).join(" \u00b7 ") || "On your roster")}</div></div><div class="st-cd"><div class="n">&rsaquo;</div></div></div>`).join("");
-    body = `<div class="st-sec">Needs you, Across the roster</div>
+    body = `<div class="st-sec">Needs you &middot; Across the roster</div>
       <div class="st-card"><p class="st-note" style="margin-top:0">Nothing needs you right now. New dates, posts, and results across the roster land here first.</p></div>
-      <div class="st-sec">Your artists, Next dates first</div>
+      <div class="st-sec">Your artists &middot; Next dates first</div>
       <div class="st-card">${roster || `<p class="st-note" style="margin-top:0">No artists yet. Add an artist from your Menu and their dates and campaigns sit here.</p>`}</div>
-      <div class="st-sec">Coming up, Your dates</div><div class="st-card">${stDatesHtml(m)}</div>`;
+      <div class="st-sec">Coming up &middot; Your dates</div><div class="st-card">${stDatesHtml(m)}</div>`;
   } else if (m.kind === "promoter") {
     const rooms = (m.rooms || []).map((r) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(r.name)}</div><div class="cs">Capacity ${esc(String(r.capacity || ""))}</div></div></div>`).join("");
-    body = `<div class="st-sec">Your dates, Slowest selling first</div><div class="st-card">${stDatesHtml(m)}</div>
+    body = `<div class="st-sec">Your dates &middot; Slowest selling first</div><div class="st-card">${stDatesHtml(m)}</div>
       <div class="st-sec">Your rooms</div><div class="st-card">${rooms || `<p class="st-note" style="margin-top:0">No rooms yet. Add a room from your Menu.</p>`}</div>
       <p class="st-note">The rescue push is the front door for a slow date: fresh local voices and a giveaway pair first, spent only in this city. Dates here carry the artist&rsquo;s name only. The artist does not need to be on any roster.</p>`;
   } else {
-    body = `<div class="st-sec">Coming up, Your dates</div><div class="st-card">${stDatesHtml(m)}</div>
+    body = `<div class="st-sec">Coming up &middot; Your dates</div><div class="st-card">${stDatesHtml(m)}</div>
       <div class="st-sec">Your tour</div><div class="st-card"><button type="button" class="st-mrow" onclick="return stGo('route')"><div style="flex:1"><div class="h">Spring route, one tour</div><div class="s">A few dates in a row sit here as one tour: same offers, next city, worked city by city.</div></div><span class="chev">&rsaquo;</span></button><button type="button" class="st-btn" onclick="return stGo('create')">Start a campaign</button></div>
       <div class="st-sec">Needs you</div><div class="st-card"><p class="st-note" style="margin-top:0">Nothing needs you right now. Accepted offers, posts due, and slow dates land here first.</p></div>`;
   }
@@ -12464,13 +12464,13 @@ async function stSendOffers() {
   if (note) note.innerHTML = `<p class="st-note">${sent} offer${sent === 1 ? "" : "s"} sent. See them under Campaigns.</p>`;
   return false;
 }
-async function stLoadCampaigns() { const el = document.getElementById("st-campaigns"); if (!el) return; try { const d = await api("GET", "/streetteam/campaigns"); el.innerHTML = d.offers && d.offers.length ? d.offers.map((o) => `<button type="button" class="st-mrow" onclick="return stOpenReport('${o.id}')"><div style="flex:1"><div class="h">${esc(o.title)}</div><div class="s">${esc(o.status)}${o.musicCampaign ? `, ${esc(o.musicCampaign.use)}, ${esc(o.musicCampaign.artistName || "")}` : ""}</div></div><span class="chev">&rsaquo;</span></button>`).join("") : `<p class="st-note" style="margin-top:0">No campaigns yet. Start one and it sits here, with its real status word.</p>`; } catch (e) { el.innerHTML = `<p class="st-note" style="margin-top:0">Campaigns did not load.</p>`; } }
+async function stLoadCampaigns() { const el = document.getElementById("st-campaigns"); if (!el) return; try { const d = await api("GET", "/streetteam/campaigns"); el.innerHTML = d.offers && d.offers.length ? d.offers.map((o) => `<button type="button" class="st-mrow" onclick="return stOpenReport('${o.id}')"><div style="flex:1"><div class="h">${esc(o.title)}</div><div class="s">${esc(o.status)}${o.musicCampaign ? ` · ${esc(o.musicCampaign.use)} · ${esc(o.musicCampaign.artistName || "")}` : ""}</div></div><span class="chev">&rsaquo;</span></button>`).join("") : `<p class="st-note" style="margin-top:0">No campaigns yet. Start one and it sits here, with its real status word.</p>`; } catch (e) { el.innerHTML = `<p class="st-note" style="margin-top:0">Campaigns did not load.</p>`; } }
 function stOpenReport(id) { window.__stReportId = id; window.__stView = "report"; render(); return false; }
 async function stLoadReport() { const el = document.getElementById("st-report"); if (!el || !window.__stReportId) return; try { const d = await api("GET", `/streetteam/report?offerId=${encodeURIComponent(window.__stReportId)}`); const r = d.report; const rows = (r.perCreator || []).map((pc) => { const postLines = (pc.posts || []).map((po) => { let s = esc(po.url || "Post link pending"); if (po.metricSources && Object.keys(po.metricSources).length) s += ` <span>(Sources: ${Object.entries(po.metricSources).map(([k, v]) => `${esc(k)} from ${esc(String(v))}`).join(", ")})</span>`; return s; }).join(" \u00b7 ") || "No posts yet"; return `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(pc.creatorName || "Creator")}</div><div class="cs">${postLines}${typeof pc.views === "number" ? ` \u00b7 ${fmtFull(pc.views)} views` : ""}${pc.clicks ? ` \u00b7 ${fmtFull(pc.clicks)} ticket clicks` : ""}${pc.ticketsSold ? ` \u00b7 ${pc.ticketsSold} tickets sold on their own link` : ""}${typeof pc.soundUses === "number" ? ` \u00b7 ${fmtFull(pc.soundUses)} sound uses` : ""}${typeof pc.giveawayEntries === "number" ? ` \u00b7 ${fmtFull(pc.giveawayEntries)} giveaway entries` : ""}${pc.doorCheckIn ? ` \u00b7 Door check-in: ${esc(String(pc.doorCheckIn))}` : ""}</div></div></div>`; }).join(""); el.innerHTML = `<div class="cn" style="font-weight:800">${esc(r.offer.title)}</div><p class="st-note" style="margin-top:4px">${fmtFull(r.postsLive)} posts live \u00b7 ${fmtFull(r.totalViews)} views so far \u00b7 ${fmtFull(r.totalClicks)} ticket clicks</p><p class="st-note">What it cost: creator payments $${fmtFull(r.cost.creatorPayments)} + comps at face value $${fmtFull(r.cost.compsAtFaceValue)} = $${fmtFull(r.cost.total)} total for this push.</p>${rows || `<p class="st-note">No posts yet. Posts, clicks, and sales land here as they come in.</p>`}`; } catch (e) { el.innerHTML = `<p class="st-note" style="margin-top:0">That report did not load.</p>`; } }
 async function stLoadRoute() { const el = document.getElementById("st-route"); if (!el) return; try { const d = await api("GET", "/streetteam/route"); const dates = d.route || []; el.innerHTML = dates.length ? dates.map((x) => { const cd = typeof x.daysUntil === "number" ? (x.daysUntil === 0 ? "Today" : x.daysUntil > 0 ? `In ${x.daysUntil} day${x.daysUntil === 1 ? "" : "s"}` : `${Math.abs(x.daysUntil)} day${Math.abs(x.daysUntil) === 1 ? "" : "s"} ago`) : "Date"; return `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(x.city || x.title)}</div><div class="cs">${esc(x.title)}${x.venue ? ` \u00b7 ${esc(x.venue)}` : ""}${x.tracking ? ` \u00b7 ${esc(x.tracking)}` : ""} \u00b7 ${x.bookedCount ? `${x.bookedCount} creator${x.bookedCount === 1 ? "" : "s"} booked for this date` : "No creators booked for this date yet"}</div></div>${x.date ? `<div class="st-cd"><div class="n">${esc(x.date)}</div><div class="l">${cd}</div></div>` : ""}</div>`; }).join("") : `<p class="st-note" style="margin-top:0">No show dates yet. Add dates and they sit here as one route, worked city by city.</p>`; } catch (e) { el.innerHTML = `<p class="st-note" style="margin-top:0">Your route did not load.</p>`; } }
 async function stLoadSaved() { const el = document.getElementById("st-saved"); if (!el) return; try { const d = await api("GET", "/favorites"); const cards = d.creators || []; el.innerHTML = cards.length ? cards.map((c) => feedCreatorCard226Html(c)).join("") : `<p class="st-note" style="margin-top:0">No saved creators yet. Save a voice from Find and they sit here, city by city.</p>`; } catch (e) { el.innerHTML = `<p class="st-note" style="margin-top:0">Saved creators did not load.</p>`; } }
 async function stLoadProof() { const el = document.getElementById("st-proof"); if (!el) return; try { const d = await api("GET", "/streetteam/proof"); const cities = Object.keys(d.proof || {}); el.innerHTML = cities.length ? cities.map((city) => `<div class="st-sec">${esc(city)}</div>` + d.proof[city].map((po) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(po.url || "Post")}</div><div class="cs">${po.reportUrl ? `<a href="${esc(po.reportUrl)}">Report link</a>` : "No report link yet"}</div></div></div>`).join("")).join("") : `<p class="st-note" style="margin-top:0">No posts yet. Every post using your songs, by city, lands here, ready for pitching and brand talks.</p>`; } catch (e) { el.innerHTML = `<p class="st-note" style="margin-top:0">Your proof file did not load.</p>`; } }
-async function stLoadWallet(m) { const el = document.getElementById("st-wallet"); if (!el) return; try { const d = await api("GET", "/streetteam/campaigns"); const offs = d.offers || []; el.innerHTML = offs.length ? offs.map((o) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(o.title)}</div><div class="cs">${esc(o.status)}, ${o.kind === "paid" ? `$${fmtFull(o.cashRate || o.dollarCap || 0)}` : `Comp at $${fmtFull(o.dollarCap || 0)} face value`}</div></div></div>`).join("") : `<p class="st-note" style="margin-top:0">Nothing spent yet. What you have spent, what is held, and receipts land here from your bookings.</p>`; } catch (e) { el.innerHTML = `<p class="st-note" style="margin-top:0">Wallet did not load.</p>`; } }
+async function stLoadWallet(m) { const el = document.getElementById("st-wallet"); if (!el) return; try { const d = await api("GET", "/streetteam/campaigns"); const offs = d.offers || []; el.innerHTML = offs.length ? offs.map((o) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(o.title)}</div><div class="cs">${esc(o.status)} · ${o.kind === "paid" ? `$${fmtFull(o.cashRate || o.dollarCap || 0)}` : `Comp at $${fmtFull(o.dollarCap || 0)} face value`}</div></div></div>`).join("") : `<p class="st-note" style="margin-top:0">Nothing spent yet. What you have spent, what is held, and receipts land here from your bookings.</p>`; } catch (e) { el.innerHTML = `<p class="st-note" style="margin-top:0">Wallet did not load.</p>`; } }
 async function stLoadConnections(m) { try { const d = await api("GET", "/streetteam/connections"); const eb = d.connections.eventbrite; const el = document.getElementById("st-eb-card"); if (el) el.innerHTML = eb.connected ? `Connected as ${esc(eb.connectedAs || "your Eventbrite")}. <button type="button" class="st-mrow" onclick="return stEbDisconnect()"><div style="flex:1"><div class="h" style="font-size:13px">Disconnect</div></div></button>` : eb.configured ? `<button type="button" class="st-btn" onclick="return stGo('eb-flow')">Connect Eventbrite</button>` : `<p class="st-note st-fitmuted" style="margin-top:0">Eventbrite is not set up yet.</p>${stSoonHtml("eventbrite")}`; stSoonGate("st-eb-conn", !!(eb.connected || eb.configured), "st-eb-soon"); const btAvail = !!(d.connections.bandsintown && d.connections.bandsintown.available); stSoonGate("st-bt-conn", btAvail, "st-bt-soon"); const sh = document.getElementById("st-shop-card"); if (sh) sh.innerHTML = d.connections.shopify.connected ? `Connected as ${esc(d.connections.shopify.connectedAs || "your store")}` : `<span class="st-fitmuted">Not connected.</span> ${stSoonHtml("shopify")}`; stSoonGate("st-shop-conn", !!d.connections.shopify.connected, "st-shop-soon"); const sp = document.getElementById("st-spotify-note"); if (sp && d.music && d.music.spotifyUrl) sp.textContent = d.music.spotifyUrl + " \u00b7 Linked"; } catch (e) {} }
 async function stEbStart() { try { const d = await api("POST", "/streetteam/connections/eventbrite/start"); if (d.available && d.authorizeUrl) { location.href = d.authorizeUrl; } else { showToast(d.note || "Eventbrite is not set up yet."); } } catch (e) { showToast("Eventbrite did not start."); } return false; }
 async function stEbDisconnect() { try { await api("POST", "/streetteam/connections/eventbrite/disconnect"); render(); } catch (e) {} return false; }
@@ -12491,12 +12491,12 @@ function renderStScreen(m, view) {
   if (view === "reports") return P("Reports", `<div class="st-card" id="st-campaigns"><p class="st-note" style="margin-top:0">Pick a campaign to open its report. Posts, clicks, entries, and seats proven, ready to forward.</p></div>`);
   if (view === "route") return P("Tour route", `<div class="st-card"><div class="cn" style="font-weight:800">Same offers, next city</div><p class="st-note" style="margin-top:4px">The terms you set for one city carry to each next city as they are. Change them for one city only where that city needs it, and the rest of the route keeps the original terms.</p></div><div class="st-card" style="margin-top:12px" id="st-route"><p class="st-note" style="margin-top:0">Loading your route.</p></div>`);
   if (view === "dates") return P("Your dates", `<div class="st-card">${stDatesHtml(m)}</div><div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">Add a date</div><label class="st-lab">Title</label><input id="st-d-title" class="st-in"><label class="st-lab">Date</label><input id="st-d-date" class="st-in" placeholder="Fri Mar 13"><label class="st-lab">City</label><input id="st-d-city" class="st-in"><label class="st-lab">Venue</label><input id="st-d-venue" class="st-in"><button type="button" class="st-btn" onclick="return stAddDateForm()">Add the date</button></div>`);
-  if (view === "roster") return P("Your artists", `<div class="st-card">${(m.roster || []).length ? m.roster.map((a) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(a.name)}</div><div class="cs">${esc([a.genre, a.homeBase].filter(Boolean).join(", "))}${a.spotifyUrl ? `, Spotify linked` : ""}</div></div></div>`).join("") : `<p class="st-note" style="margin-top:0">No artists yet.</p>`}</div><div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">Add an artist</div><label class="st-lab">Name</label><input id="st-a-name" class="st-in"><label class="st-lab">Genre</label><input id="st-a-genre" class="st-in"><label class="st-lab">Home base</label><input id="st-a-home" class="st-in"><label class="st-lab">Music links, so a creator can hear the songs before they say yes</label><input id="st-a-links" class="st-in"><label class="st-lab">Spotify artist page</label><input id="st-a-spotify" class="st-in"><button type="button" class="st-btn" onclick="return stAddArtistForm()">Add the artist</button></div>`);
+  if (view === "roster") return P("Your artists", `<div class="st-card">${(m.roster || []).length ? m.roster.map((a) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(a.name)}</div><div class="cs">${esc([a.genre, a.homeBase].filter(Boolean).join(" · "))}${a.spotifyUrl ? ` · Spotify linked` : ""}</div></div></div>`).join("") : `<p class="st-note" style="margin-top:0">No artists yet.</p>`}</div><div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">Add an artist</div><label class="st-lab">Name</label><input id="st-a-name" class="st-in"><label class="st-lab">Genre</label><input id="st-a-genre" class="st-in"><label class="st-lab">Home base</label><input id="st-a-home" class="st-in"><label class="st-lab">Music links, so a creator can hear the songs before they say yes</label><input id="st-a-links" class="st-in"><label class="st-lab">Spotify artist page</label><input id="st-a-spotify" class="st-in"><button type="button" class="st-btn" onclick="return stAddArtistForm()">Add the artist</button></div>`);
   if (view === "rooms") return P("Your venues and rooms", `<div class="st-card">${(m.rooms || []).length ? m.rooms.map((r) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(r.name)}</div><div class="cs">Capacity ${esc(String(r.capacity || ""))}</div></div></div>`).join("") : `<p class="st-note" style="margin-top:0">No rooms yet.</p>`}</div><div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">Add a room</div><label class="st-lab">Room name</label><input id="st-r-name" class="st-in"><label class="st-lab">Capacity</label><input id="st-r-cap" class="st-in"><button type="button" class="st-btn" onclick="return stAddRoomForm()">Add the room</button></div>`);
   if (view === "connections") return P("Connections", `<p class="st-note">Connect the tools you already use. Magpie issues a per-creator version of each link or code, and reports back only what each tool actually reports.</p>
     <div class="st-card st-soon" id="st-eb-conn" style="margin-top:12px"><div class="cn" style="font-weight:800">Eventbrite ${stSoonHtml("eventbrite", "st-eb-soon")}</div><p class="st-note" style="margin-top:4px">A promo code is created in your Eventbrite for each creator, and Magpie makes a tracked link for that creator to share. Each show report names who sold, counted by code, and the date is labeled code-tracked. Magpie counts clicks on its tracked link separately.</p><div id="st-eb-card"><p class="st-note">Loading.</p></div></div>
     <div class="st-card st-soon" id="st-bt-conn" style="margin-top:12px"><div class="cn" style="font-weight:800">Bandsintown ${stSoonHtml("bandsintown", "st-bt-soon")}</div><p class="st-note" style="margin-top:4px">Your tour dates flow in, so a new date is ready to build a push around without retyping it. Magpie finds your page by lookup, so there is nothing to reconnect.</p>${m.kind === "label" ? `<button type="button" class="st-btn" disabled onclick="return stBtApprove()">Approve for the roster</button><p class="st-note">One approval for the whole roster, with no per-artist connecting. Magpie then looks each artist up.</p>` : ""}<label class="st-lab">Artist name</label><input id="st-bt-name" class="st-in" disabled><button type="button" class="st-btn" disabled onclick="return stBtLookup(false)">Look up</button><button type="button" class="st-btn" disabled onclick="return stBtLookup(true)">${m.kind === "promoter" ? "Add dates from Bandsintown" : "Import dates"}</button><p class="st-note" id="st-bt-out"></p></div>
-    <div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">Your Spotify artist page</div><p class="st-note" style="margin-top:4px">This is a link, not a connection. Paste your Spotify artist page link and Magpie fills in your name and photo from the public catalog. No Spotify login, and nothing to reconnect.</p><p class="st-note" id="st-spotify-note"></p>${m.kind === "label" ? `<label class="st-lab">Artist name, for a roster artist</label><input id="st-spotify-artist" class="st-in">` : ""}<label class="st-lab">Spotify link</label><input id="st-spotify" class="st-in" value="${esc(m.spotifyUrl || "")}"><button type="button" class="st-btn" onclick="return stSaveSpotify()">Save the link</button><p class="st-note" style="margin-top:6px">Your own numbers, if you want them shown: paste them in yourself, and they sit beside your campaigns, labeled yours and dated. Magpie does not report streams for you.</p>${(m.ownNumbers || []).map((n) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(n.label)}: ${esc(n.value)}</div><div class="cs">Added by you, ${esc(n.at)}</div></div></div>`).join("")}</div>
+    <div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">Your Spotify artist page</div><p class="st-note" style="margin-top:4px">This is a link, not a connection. Paste your Spotify artist page link and Magpie fills in your name and photo from the public catalog. No Spotify login, and nothing to reconnect.</p><p class="st-note" id="st-spotify-note"></p>${m.kind === "label" ? `<label class="st-lab">Artist name, for a roster artist</label><input id="st-spotify-artist" class="st-in">` : ""}<label class="st-lab">Spotify link</label><input id="st-spotify" class="st-in" value="${esc(m.spotifyUrl || "")}"><button type="button" class="st-btn" onclick="return stSaveSpotify()">Save the link</button><p class="st-note" style="margin-top:6px">Your own numbers, if you want them shown: paste them in yourself, and they sit beside your campaigns, labeled yours and dated. Magpie does not report streams for you.</p>${(m.ownNumbers || []).map((n) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(n.label)}: ${esc(n.value)}</div><div class="cs">Added by you · ${esc(n.at)}</div></div></div>`).join("")}</div>
     <div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">One smart link per release</div><p class="st-note" style="margin-top:4px">Paste the one smart link or pre-save link you already have for a release, from Linkfire, Feature.fm, or anywhere else. Magpie wraps it in its own tracked link for each creator and counts the clicks on that link, so you can see whose post brought the clicks. Clicks are what Magpie counts, and clicks are what the report shows. Magpie does not promise saves confirmed by your link provider.</p><label class="st-lab">Your release link</label><input id="st-smart" class="st-in" value="${esc(m.smartLinkUrl || "")}" placeholder="Paste your release link here"><button type="button" class="st-btn" onclick="return stSaveSmart()">Save the link</button></div>
     <div class="st-card st-soon" id="st-shop-conn" style="margin-top:12px"><div class="cn" style="font-weight:800">Your store, Shopify ${stSoonHtml("shopify", "st-shop-soon")}</div><p class="st-note" style="margin-top:4px">Your merch codes and orders. Each creator gets their own code, and the store reports the orders back.</p><p class="st-note" id="st-shop-card">Loading.</p></div>
     ${m.kind === "promoter" ? `<div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">DICE and Ticketmaster</div><p class="st-note" style="margin-top:4px">Add each date by its event link. The ticket itself stays in their app. Magpie tracks the clicks on each creator link and labels the date click-only.</p><label class="st-lab">Event title</label><input id="st-dl-title" class="st-in"><label class="st-lab">Date</label><input id="st-dl-date" class="st-in"><label class="st-lab">City</label><input id="st-dl-city" class="st-in"><label class="st-lab">Venue</label><input id="st-dl-venue" class="st-in"><label class="st-lab">Event link</label><input id="st-dl-url" class="st-in"><button type="button" class="st-btn" onclick="return stAddDateLink()">Add dates by link</button></div>` : ""}
@@ -12505,10 +12505,10 @@ function renderStScreen(m, view) {
   if (view === "saved") return P("Saved creators", `<div id="st-saved"><p class="st-note">Loading.</p></div>`);
   if (view === "grow") return P("Grow a city", `<div class="st-card"><p class="st-note" style="margin-top:0">A standing bench in a city before a date is booked there. Pick the city in Find and save the voices you book again.</p><button type="button" class="st-btn" onclick="return stGo('find')">Find creators in a city</button></div><div class="st-sec">Your saved bench</div><div id="st-saved"><p class="st-note">Loading.</p></div>`);
   if (view === "fanlist") return P("Fan list", `<div class="st-card st-soon"><p class="st-note" style="margin-top:0">Signups by city from giveaways, drops, and show nights land here as campaigns run. No signups captured yet. ${stSoonHtml("fanlist")}</p></div>`);
-  if (view === "moments") return P("Moments worth amplifying", `<div class="st-card">${(m.moments || []).length ? m.moments.map((mo, i) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(mo.what)}</div><div class="cs">${esc(mo.city || "")}${mo.link ? `, ${esc(mo.link)}` : ""}</div></div><button type="button" class="st-mrow" style="width:auto" onclick="return stMomentPush(${i})"><div class="h" style="font-size:13px">Start the push</div></button></div>`).join("") : `<p class="st-note" style="margin-top:0">A radio add, a press piece, a vote: push it in its city while it is fresh. Nothing saved yet.</p>`}</div><div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">Add a moment</div><label class="st-lab">What happened</label><input id="st-mo-what" class="st-in"><label class="st-lab">Link</label><input id="st-mo-link" class="st-in"><label class="st-lab">City</label><input id="st-mo-city" class="st-in"><button type="button" class="st-btn" onclick="return stAddMoment()">Save the moment</button></div>`);
+  if (view === "moments") return P("Moments worth amplifying", `<div class="st-card">${(m.moments || []).length ? m.moments.map((mo, i) => `<div class="st-tlrow"><div style="flex:1"><div class="cn">${esc(mo.what)}</div><div class="cs">${esc(mo.city || "")}${mo.link ? ` · ${esc(mo.link)}` : ""}</div></div><button type="button" class="st-mrow" style="width:auto" onclick="return stMomentPush(${i})"><div class="h" style="font-size:13px">Start the push</div></button></div>`).join("") : `<p class="st-note" style="margin-top:0">A radio add, a press piece, a vote: push it in its city while it is fresh. Nothing saved yet.</p>`}</div><div class="st-card" style="margin-top:12px"><div class="cn" style="font-weight:800">Add a moment</div><label class="st-lab">What happened</label><input id="st-mo-what" class="st-in"><label class="st-lab">Link</label><input id="st-mo-link" class="st-in"><label class="st-lab">City</label><input id="st-mo-city" class="st-in"><button type="button" class="st-btn" onclick="return stAddMoment()">Save the moment</button></div>`);
   if (view === "proof") return P("Your proof file", `<div id="st-proof"><p class="st-note">Loading.</p></div>`);
   if (view === "profile") return P("Your music and profile", `<div class="st-card"><label class="st-lab">Name</label><input id="st-p-name" class="st-in" value="${esc(m.displayName)}"><label class="st-lab">Contact name</label><input id="st-p-contact" class="st-in" value="${esc(m.contactName || "")}"><label class="st-lab">Genre</label><input id="st-p-genre" class="st-in" value="${esc(m.genre || "")}"><label class="st-lab">Home base</label><input id="st-p-home" class="st-in" value="${esc(m.homeBase || "")}"><label class="st-lab">Music links</label><input id="st-p-links" class="st-in" value="${esc(m.musicLinks || "")}"><label class="st-lab">Spotify artist page</label><input id="st-p-spotify" class="st-in" value="${esc(m.spotifyUrl || "")}"><button type="button" class="st-btn" onclick="return stSaveProfile()">Save</button></div>`);
-  if (view === "team") return P("Team", `<div class="st-card"><p class="st-note" style="margin-top:0">Who on the label can run campaigns, and for which artists.</p><label class="st-lab">Team contact</label><input id="st-t-contact" class="st-in" value="${esc(m.contactName || "")}"><label class="st-lab">Second team seat</label><input id="st-t-seat" class="st-in" value="${esc(m.secondSeat || "")}" placeholder="Sam Ortiz, Marketing"><button type="button" class="st-btn" onclick="return stSaveTeam()">Save</button></div>`);
+  if (view === "team") return P("Team", `<div class="st-card"><p class="st-note" style="margin-top:0">Who on the label can run campaigns, and for which artists.</p><label class="st-lab">Team contact</label><input id="st-t-contact" class="st-in" value="${esc(m.contactName || "")}"><label class="st-lab">Second team seat</label><input id="st-t-seat" class="st-in" value="${esc(m.secondSeat || "")}" placeholder="Sam Ortiz · Marketing"><button type="button" class="st-btn" onclick="return stSaveTeam()">Save</button></div>`);
   if (view === "settlement") return P("Settlement and closeout", `<div class="st-card" id="st-wallet"><p class="st-note" style="margin-top:0">What each date cost and what it brought in, ready for the artist agent. Loading.</p></div>`);
   if (view === "wallet") return P("Wallet and payments", `<div class="st-card" id="st-wallet"><p class="st-note" style="margin-top:0">What you have spent, what is held, and receipts. Loading.</p></div>`);
   if (view === "settings") return P("Settings", `<div class="st-card"><p class="st-note" style="margin-top:0">Account, notifications, and your team, if you add one. Turning the music setting off takes the Street Team surfaces off this account. Your campaigns and reports stay on your business account.</p><button type="button" class="st-btn" onclick="return stSaveProfile()">Save profile</button></div>`);
@@ -12590,7 +12590,7 @@ function renderMusicMenu(m) {
   <div class="st-page">
     <div class="st-ptitle">Menu</div>
     <div class="st-kick">Magpie Street Team</div>
-    <div class="st-card" style="margin-top:12px"><div class="st-idblock"><div class="st-avatar">${esc((m.displayName || "M").slice(0, 1).toUpperCase())}</div><div><div class="nm">${esc(m.displayName)}</div><div class="rl">${esc(m.label)}${m.homeBase ? `, ${esc(m.homeBase)}` : ""}</div></div></div>${switchRow}</div>
+    <div class="st-card" style="margin-top:12px"><div class="st-idblock"><div class="st-avatar">${esc((m.displayName || "M").slice(0, 1).toUpperCase())}</div><div><div class="nm">${esc(m.displayName)}</div><div class="rl">${esc(m.label)}${m.homeBase ? ` &middot; ${esc(m.homeBase)}` : ""}</div></div></div>${switchRow}</div>
     ${groups}
     <div class="st-mcard"><button type="button" class="st-mrow" onclick="return openReview410()">${stMIcon(ST_MICONS.star)}<div style="flex:1"><div class="h">Leave us a review</div><div class="s">Share your experience on Trustpilot</div></div><span class="chev">&rsaquo;</span></button></div>
     <button type="button" class="st-signout" onclick="return signOut()">Sign out</button>
@@ -13437,7 +13437,7 @@ function sigCreatorCardHtml(c, ti, ci) {
   const p = c.profile || {};
   const photos = (Array.isArray(c.photos) && c.photos.length ? c.photos : [c.photoUrl]).filter(Boolean);
   const pct = p.localAudiencePct === null || p.localAudiencePct === undefined ? null : Number(p.localAudiencePct);
-  const cats = (p.categories || []).slice(0, 2).join(", ");
+  const cats = (p.categories || []).slice(0, 2).join(" · ");
   // Match Engine v1 join (Jeff, 2026-11-07): when the card
   // carries a match for a brief, the card speaks Find
   // creators' exact language — the same "Match N" score, the
@@ -13458,15 +13458,15 @@ function sigCreatorCardHtml(c, ti, ci) {
       ${photos[0] ? `<img class="sig-ccard-photo" src="${esc(photos[0])}" alt="">` : `<span class="sig-ccard-photo sig-ccard-nophoto">${esc(String(c.name || "S").slice(0, 1))}</span>`}
       <div class="sig-ccard-id">
         <div class="sig-ccard-name">${esc(c.name || "")}${p.tierBand ? ` <span class="sig-ccard-tier">${esc(p.tierBand)}</span>` : ""}${match && c.__topMatch ? ` <span class="sig-ccard-topmatch">${ST("Top match", "Mejor coincidencia")}</span>` : ""}</div>
-        ${handleLabel(p.handle) || c.neighborhood ? `<div class="sig-ccard-handle">${esc(handleLabel(p.handle))}${c.neighborhood ? `, ${esc(c.neighborhood)}` : ""}</div>` : ""}
+        ${handleLabel(p.handle) || c.neighborhood ? `<div class="sig-ccard-handle">${esc(handleLabel(p.handle))}${c.neighborhood ? ` · ${esc(c.neighborhood)}` : ""}</div>` : ""}
       </div>
       ${c.userId ? `<span class="sig-ccard-view">${ST("View profile", "Ver perfil")}</span>` : ""}
     </div>
     <div class="sig-ccard-local">${pct === null ? `<span class="sig-ccard-nopct">${ST("Local audience not reported yet", "Audiencia local aún no reportada")}</span>` : people ? `${fmtFull(people.count)} <span>${ST(people.words, people.extrapolated ? "personas potenciales aquí" : "personas aquí")}</span>` : `${pct}% <span>${ST("local audience", "audiencia local")}</span>`}</div>
     ${people ? `<div class="sig-ccard-sub">${ST(`${people.pct}% of their followers live in ${marketDisplayName(cardLocalMarket(c) || c.market || "")}`, `el ${people.pct}% de sus seguidoras vive en ${marketDisplayName(cardLocalMarket(c) || c.market || "")}`)}</div>` : ""}
-    <div class="sig-ccard-meta">${fmtNum(c.totalAudience || 0)} ${ST("total followers", "seguidores en total")}${cats ? `, ${esc(cats)}` : ""}, ${p.paidRate ? (p.rateDisplay === "quote" ? ST("paid bookings, contact for quote", "reservas pagadas, contactar para cotizar") : `$${fmtPrice(p.paidRate)} ${ST("paid rate", "tarifa pagada")}${p.rateDisplay === "flexible" ? `, ${ST("flexible", "flexible")}` : ""}`) : ST("comp visits", "visitas de cortesía")}</div>
+    <div class="sig-ccard-meta">${fmtNum(c.totalAudience || 0)} ${ST("total followers", "seguidores en total")}${cats ? ` · ${esc(cats)}` : ""} · ${p.paidRate ? (p.rateDisplay === "quote" ? ST("paid bookings, contact for quote", "reservas pagadas, contactar para cotizar") : `$${fmtPrice(p.paidRate)} ${ST("paid rate", "tarifa pagada")}${p.rateDisplay === "flexible" ? ` · ${ST("flexible", "flexible")}` : ""}`) : ST("comp visits", "visitas de cortesía")}</div>
     ${photos.length > 1 ? `<div class="sig-ccard-thumbs">${photos.slice(1, 3).map((src) => `<img src="${esc(src)}" alt="">`).join("")}</div>` : ""}
-    ${match ? `<div class="sig-ccard-match"><span class="sig-ccard-match-score">Match ${match.score}</span>${match.reasons && match.reasons.length ? `<span class="sig-ccard-match-why">${esc(match.reasons.slice(0, 2).join(", "))}</span>` : ""}</div>` : ""}
+    ${match ? `<div class="sig-ccard-match"><span class="sig-ccard-match-score">Match ${match.score}</span>${match.reasons && match.reasons.length ? `<span class="sig-ccard-match-why">${esc(match.reasons.slice(0, 2).join(" · "))}</span>` : ""}</div>` : ""}
     ${why ? `<div class="sig-ccard-why">${esc(why)}</div>` : ""}
     <div class="sig-ccard-acts">
       <button type="button" class="btn small-btn" data-sigcard="${ti}:${ci}:invite">${match ? ST("Book", "Reservar") : ST("Invite", "Invitar")}</button>
@@ -13478,15 +13478,15 @@ function sigOfferCardHtml(p, ti, ci) {
   const o = p.o;
   const why = p.mode === "accept" ? ST("Sent directly to you", "Enviada directamente a ti") : (o.fitNote || ST("Open in your market", "Abierta en tu mercado"));
   const money = o.kind === "paid"
-    ? `$${fmtPrice(o.cashRate)} ${ST("paid, you keep 97%", "pagada, te quedas con el 97%")}`
+    ? `$${fmtPrice(o.cashRate)} ${ST("paid · you keep 97%", "pagada · te quedas con el 97%")}`
     : o.kind === "coupon"
       ? `${ST("Coupon", "Cupón")}: ${esc(o.couponSummary || couponSummaryClient(o.coupon, o.businessName))}`
       : `${ST("Comp", "Cortesía")}: ${esc(o.whatComped || ST("a visit", "una visita"))} ($${fmtMoney(o.dollarCap || 0)} ${ST("value", "valor")})`;
   return `<div class="sig-ccard sig-ocard" data-sigoffer="${esc(p.mode || "")}">
     <div class="sig-ccard-name">${esc(o.title || "")}</div>
-    <div class="sig-ccard-handle">${esc(o.businessName || "")}${o.market ? `, ${esc(o.market)}` : ""}</div>
-    <div class="sig-ccard-meta">${money}, <span class="sig-ccard-view">${ST("View offer", "Ver oferta")}</span></div>
-    ${o.businessNeighborhood || o.distanceBand ? `<div class="sig-ccard-meta">${esc([o.businessNeighborhood, o.distanceBand].filter(Boolean).join(", "))}</div>` : ""}
+    <div class="sig-ccard-handle">${esc(o.businessName || "")}${o.market ? ` · ${esc(o.market)}` : ""}</div>
+    <div class="sig-ccard-meta">${money} · <span class="sig-ccard-view">${ST("View offer", "Ver oferta")}</span></div>
+    ${o.businessNeighborhood || o.distanceBand ? `<div class="sig-ccard-meta">${esc([o.businessNeighborhood, o.distanceBand].filter(Boolean).join(" · "))}</div>` : ""}
     <div class="sig-ccard-meta">${esc(mirrorAskLine(o))}</div>
     <div class="sig-ccard-why">${esc(why)}</div>
     <div class="sig-ccard-acts">
@@ -14136,9 +14136,9 @@ function claimMarketRowHtml(m, hideCountry, memberCity) {
   // the market it belongs to (Long Beach -> the Los Angeles
   // market); the button still files the MARKET, exactly as before.
   if (memberCity) {
-    return `<button type="button" class="c85-mresult" data-market="${esc(m.name)}"><strong>${esc(memberCity)}</strong><span class="small muted">, ${T("Part of the", "Parte del mercado de")} ${esc(m.label || m.name)}${T(" market", "")}</span></button>`;
+    return `<button type="button" class="c85-mresult" data-market="${esc(m.name)}"><strong>${esc(memberCity)}</strong><span class="small muted"> · ${T("Part of the", "Parte del mercado de")} ${esc(m.label || m.name)}${T(" market", "")}</span></button>`;
   }
-  return `<button type="button" class="c85-mresult" data-market="${esc(m.name)}"><strong>${esc(m.label || m.name)}</strong>${!hideCountry && m.country && !(m.label || "").includes(m.country) ? `<span class="small muted">, ${esc(m.country)}</span>` : ""}</button>`;
+  return `<button type="button" class="c85-mresult" data-market="${esc(m.name)}"><strong>${esc(m.label || m.name)}</strong>${!hideCountry && m.country && !(m.label || "").includes(m.country) ? `<span class="small muted"> · ${esc(m.country)}</span>` : ""}</button>`;
 }
 // Build -492: the browse rests as ONE "All markets" row with a
 // plus sign (Jeff, 2026-12-24). Tapping it opens the countries;
@@ -14518,7 +14518,7 @@ function renderClaimHook() {
           ${h.photoUrl ? `<img class="c85-avatar" src="${esc(h.photoUrl)}" alt="" onerror="this.style.display='none'">` : `<span class="c85-avatar c85-avatar-init">${esc(initial)}</span>`}
           <div>
             ${h.name ? `<div class="c85-idname">${esc(h.name)}</div>` : ""}
-            <div class="c85-idline">@${esc(h.handle)}, ${esc(marketLabel)}</div>
+            <div class="c85-idline">@${esc(h.handle)} · ${esc(marketLabel)}</div>
           </div>
         </div>
       </div>
@@ -14574,7 +14574,7 @@ function renderClaimWelcome() {
       ${d.photoUrl ? `<img class="c85-avatar" src="${esc(d.photoUrl)}" alt="" onerror="this.style.display='none'">` : `<span class="c85-avatar c85-avatar-init">${esc(initial)}</span>`}
       <div>
         ${d.displayName ? `<div class="c85-idname">${esc(d.displayName)}</div>` : ""}
-        <div class="c85-idline">@${esc(d.handle)}${marketLabel ? `, ${esc(marketLabel)}` : ""}</div>
+        <div class="c85-idline">@${esc(d.handle)}${marketLabel ? ` · ${esc(marketLabel)}` : ""}</div>
       </div>
     </div>` : "";
   // Build -297 (Jeff, 2026-12-09): the platform picker and the
@@ -14597,7 +14597,7 @@ function renderClaimWelcome() {
     <div class="c85-photo" style="background-image:url('${esc(photo)}')">
       <div class="c85-photo-inner">
         ${claimDots(1)}
-        <h1 class="c85-h">${first ? `${T("Claim your Magpie page,", "Reclama tu página de Magpie,")} <span class="c85-accent">${esc(first)}</span>` : `${T("Claim your", "Reclama tu")} <span class="c85-accent">${T("Magpie page", "página de Magpie")}</span>`}</h1>
+        <h1 class="c85-h">${first ? `${T("You're invited,", "Te invitaron,")} <span class="c85-accent">${esc(first)}.</span>` : `${T("You're", "Estás")} <span class="c85-accent">${T("invited.", "invitado.")}</span>`}</h1>
         ${resolved ? identity : `<p class="c85-sub">${T("Magpie is where local businesses book local creators.", "Magpie es donde los negocios locales reservan creadores locales.")}</p>`}
       </div>
     </div>
@@ -14734,7 +14734,7 @@ function renderClaimFacts() {
         <p class="small muted" id="c85-lookup-note" style="display:${d.lookupNote ? "" : "none"};margin:0 0 4px">${esc(d.lookupNote || "")}</p>
         ${stackRows}
         <p class="small" id="c85-count-warn" style="display:none;color:#B3261E;margin:8px 0 0"></p>
-        <p class="c85-counted" id="c85-counted"><span class="c85-count-num">${claimFmtCount(total)}</span> <span class="c85-count-lab">${T("counted so far", "contados hasta ahora")}, ${T("500 minimum", "mínimo de 500")}</span> <span class="c85-min-met" id="c85-min-met" style="display:${total >= 500 ? "" : "none"}">&check; ${T("500 minimum met", "mínimo de 500 alcanzado")}</span></p>
+        <p class="c85-counted" id="c85-counted"><span class="c85-count-num">${claimFmtCount(total)}</span> <span class="c85-count-lab">${T("counted so far", "contados hasta ahora")} &middot; ${T("500 minimum", "mínimo de 500")}</span> <span class="c85-min-met" id="c85-min-met" style="display:${total >= 500 ? "" : "none"}">&check; ${T("500 minimum met", "mínimo de 500 alcanzado")}</span></p>
         <p class="small" id="c85-min-line" style="display:${total > 0 && total < 500 ? "" : "none"};margin:6px 0 0"><strong>${T("Magpie starts at 500 total followers across your platforms.", "Magpie empieza con 500 seguidores en total, sumando todas tus plataformas.")}</strong> ${T("Add every platform you post on. The counts add up.", "Agrega cada plataforma donde publicas. Los conteos se suman.")}</p>
       </div>
       <button class="btn" type="button" style="width:100%" onclick="return claimFactsGo()">${T("Continue", "Continuar")}</button>
@@ -14851,7 +14851,7 @@ async function claimCountLookup() {
       d.stackTouched = true;
       claimStackSync();
     }
-    d.lookupNote = T(`We found this on your public profile: ${label}, @${handle}, ${claimFmtCount(res.count)} followers. Check it and fix it if it's off.`, `Lo encontramos en tu perfil público: ${label}, @${handle}, ${claimFmtCount(res.count)} seguidores. Revísalo y corrígelo si no está bien.`);
+    d.lookupNote = T(`We found this on your public profile: ${label} · @${handle} · ${claimFmtCount(res.count)} followers. Check it and fix it if it's off.`, `Lo encontramos en tu perfil público: ${label} · @${handle} · ${claimFmtCount(res.count)} seguidores. Revísalo y corrígelo si no está bien.`);
   } else if (res.reason === "manual") {
     // Instagram has its own counted-prefill path (claimResolve):
     // when that already counted her, a second note would
@@ -14886,7 +14886,7 @@ function claimStackSync() {
   d.stack = claimReadStack();
   const total = claimStackTotal(d);
   const counted = document.getElementById("c85-counted");
-  if (counted) counted.innerHTML = `<span class="c85-count-num">${claimFmtCount(total)}</span> <span class="c85-count-lab">${T("counted so far", "contados hasta ahora")}, ${T("500 minimum", "mínimo de 500")}</span> <span class="c85-min-met" id="c85-min-met" style="display:${total >= 500 ? "" : "none"}">&check; ${T("500 minimum met", "mínimo de 500 alcanzado")}</span>`;
+  if (counted) counted.innerHTML = `<span class="c85-count-num">${claimFmtCount(total)}</span> <span class="c85-count-lab">${T("counted so far", "contados hasta ahora")} &middot; ${T("500 minimum", "mínimo de 500")}</span> <span class="c85-min-met" id="c85-min-met" style="display:${total >= 500 ? "" : "none"}">&check; ${T("500 minimum met", "mínimo de 500 alcanzado")}</span>`;
   const minLine = document.getElementById("c85-min-line");
   if (minLine) minLine.style.display = total > 0 && total < 500 ? "" : "none";
   return false;
@@ -15059,7 +15059,7 @@ function renderClaimAccount() {
     <div class="c85-card">
       ${claimDots(4)}
       <h2 class="c85-h2">${T("Make it", "Hazla")} <span class="c85-accent2">${T("yours.", "tuya.")}</span></h2>
-      <p class="muted" style="margin:0 0 14px">${T("Your page is", "Tu página es")} <strong>@${esc(d.handle)}</strong>, ${esc(marketDisplayName(d.market))}</p>
+      <p class="muted" style="margin:0 0 14px">${T("Your page is", "Tu página es")} <strong>@${esc(d.handle)}</strong> · ${esc(marketDisplayName(d.market))}</p>
       ${gp ? `<div class="notice blue" style="text-align:left">${T(`You're applying with Google: ${esc(gp.email)} is filled in from your Google account. Pick a password to finish, and Google stays linked, so signing in later is one tap.`, `Estás aplicando con Google: ${esc(gp.email)} viene de tu cuenta de Google. Elige una contraseña para terminar, y Google queda vinculado, así entrar luego es un toque.`)}</div>` : (googleConfigured123() ? `<a class="btn ghost" style="width:100%;margin-bottom:10px" href="#" onclick="return claimGoogleStart()"><strong style="margin-right:6px">G</strong> ${T("Continue with Google", "Continuar con Google")}</a><p class="small muted" style="text-align:center;margin:0 0 10px">${T("or finish with email", "o termina con tu correo")}</p>` : "")}
       <div id="form-error"></div>
       <form novalidate onsubmit="return doQuickClaim(event)">
@@ -15383,8 +15383,8 @@ function neighborCardSave() {
   const name = u.name || "";
   const handle = (u.creator && u.creator.handle) || "";
   const photoAbs = u.creator.hasPhoto ? `${location.origin}/api/users/${u.id}/photo` : "";
-  const rankLine = f && f.band ? `Founding creator, first ${f.band} in ${marketLabel}` : marketLabel;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080"><rect width="1080" height="1080" fill="#0B0D0C"/><rect x="60" y="60" width="960" height="960" rx="36" fill="#FFFFFF"/><circle cx="540" cy="215" r="85" fill="#E3F5EA"/><text x="540" y="245" font-family="Arial, sans-serif" font-size="72" font-weight="800" fill="#0B0D0C" text-anchor="middle">${esc((name || handle || "M").trim().charAt(0).toUpperCase())}</text>${photoAbs ? `<image href="${esc(photoAbs)}" x="455" y="130" width="170" height="170" preserveAspectRatio="xMidYMid slice"/>` : ""}<text x="540" y="380" font-family="Arial, sans-serif" font-size="52" font-weight="700" fill="#0B0D0C" text-anchor="middle">${esc(name)}</text><text x="540" y="435" font-family="Arial, sans-serif" font-size="36" fill="#5F7265" text-anchor="middle">@${esc(handle)}, ${esc(marketLabel)}</text><text x="540" y="620" font-family="Arial, sans-serif" font-size="130" font-weight="800" fill="#0B0D0C" text-anchor="middle">${claimFmtCount(nb.neighborCount)}</text><text x="540" y="680" font-family="Arial, sans-serif" font-size="40" fill="#0B0D0C" text-anchor="middle">${nb.extrapolated ? "total potential local followers" : "local followers"}</text>${nb.localWords ? `<text x="540" y="745" font-family="Arial, sans-serif" font-size="34" fill="#5F7265" text-anchor="middle">${esc(nb.localWords)}</text>` : ""}<text x="540" y="830" font-family="Arial, sans-serif" font-size="36" font-weight="700" fill="#0B0D0C" text-anchor="middle">${esc(rankLine)}</text><text x="540" y="950" font-family="Arial, sans-serif" font-size="32" fill="#5F7265" text-anchor="middle">Magpie, Local beats famous</text></svg>`;
+  const rankLine = f && f.band ? `Founding creator · first ${f.band} in ${marketLabel}` : marketLabel;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080"><rect width="1080" height="1080" fill="#0B0D0C"/><rect x="60" y="60" width="960" height="960" rx="36" fill="#FFFFFF"/><circle cx="540" cy="215" r="85" fill="#E3F5EA"/><text x="540" y="245" font-family="Arial, sans-serif" font-size="72" font-weight="800" fill="#0B0D0C" text-anchor="middle">${esc((name || handle || "M").trim().charAt(0).toUpperCase())}</text>${photoAbs ? `<image href="${esc(photoAbs)}" x="455" y="130" width="170" height="170" preserveAspectRatio="xMidYMid slice"/>` : ""}<text x="540" y="380" font-family="Arial, sans-serif" font-size="52" font-weight="700" fill="#0B0D0C" text-anchor="middle">${esc(name)}</text><text x="540" y="435" font-family="Arial, sans-serif" font-size="36" fill="#5F7265" text-anchor="middle">@${esc(handle)} · ${esc(marketLabel)}</text><text x="540" y="620" font-family="Arial, sans-serif" font-size="130" font-weight="800" fill="#0B0D0C" text-anchor="middle">${claimFmtCount(nb.neighborCount)}</text><text x="540" y="680" font-family="Arial, sans-serif" font-size="40" fill="#0B0D0C" text-anchor="middle">${nb.extrapolated ? "total potential local followers" : "local followers"}</text>${nb.localWords ? `<text x="540" y="745" font-family="Arial, sans-serif" font-size="34" fill="#5F7265" text-anchor="middle">${esc(nb.localWords)}</text>` : ""}<text x="540" y="830" font-family="Arial, sans-serif" font-size="36" font-weight="700" fill="#0B0D0C" text-anchor="middle">${esc(rankLine)}</text><text x="540" y="950" font-family="Arial, sans-serif" font-size="32" fill="#5F7265" text-anchor="middle">Magpie · Local beats famous</text></svg>`;
   const blob = new Blob([svg], { type: "image/svg+xml" });
   api("POST", "/neighbor/card-event", { action: "generated" }).catch(() => {});
   const file = new File([blob], "magpie-local-followers-card.svg", { type: "image/svg+xml" });
@@ -15675,7 +15675,7 @@ function renderJoinCreator() {
       <div class="field"><label>${T("LinkedIn profile (optional)", "Perfil de LinkedIn (opcional)")}</label><input id="jc-linkedin" placeholder="linkedin.com/in/yourname or full URL"></div>
       <div class="form-2col">
         <div class="field"><label id="jc-followers-label">${esc(primaryLabelClient(pf.platform || "instagram"))} ${T("followers", "seguidores")}</label><input type="number" id="jc-followers" min="0" placeholder="${T("For example 8400", "Por ejemplo 8400")}" oninput="syncSuggestedTier()"><p class="small muted">${T("Add the count for your main platform, or for any platform below — at least one count, on whichever platform you use. No platform is required over another.", "Agrega el conteo de tu plataforma principal, o de cualquiera de abajo: al menos un conteo, en la plataforma que uses. Ninguna plataforma es obligatoria sobre otra.")}</p></div>
-        <div class="field"><label>${T("Your tier band", "Tu nivel")}</label><p id="jc-tier-line" style="margin:6px 0">${T("Your band is set automatically from your total audience across platforms.", "Tu nivel se fija solo, según tu audiencia total en todas las plataformas.")}</p><p class="small muted">${T("Magpie starts at 500 total followers across your platforms. Neighbors 500 to 2k, Locals 2k to 15k, Headliners 15k+. Set automatically.", "Magpie empieza con 500 seguidores en total, sumando todas tus plataformas. Neighbors de 500 a 2 mil, Locals de 2 mil a 15 mil, Headliners más de 15 mil. Se fija solo.")}</p></div>
+        <div class="field"><label>${T("Your tier band", "Tu nivel")}</label><p id="jc-tier-line" style="margin:6px 0">${T("Your band is set automatically from your total audience across platforms.", "Tu nivel se fija solo, según tu audiencia total en todas las plataformas.")}</p><p class="small muted">${T("Magpie starts at 500 total followers across your platforms. Neighbors 500 to 2k · Locals 2k to 15k · Headliners 15k+. Set automatically.", "Magpie empieza con 500 seguidores en total, sumando todas tus plataformas. Neighbors de 500 a 2 mil · Locals de 2 mil a 15 mil · Headliners más de 15 mil. Se fija solo.")}</p></div>
       </div>
       <div class="field"><label>${T("Your audience on other platforms (optional)", "Tu audiencia en otras plataformas (opcional)")}</label>
         <div class="form-2col">
@@ -15992,7 +15992,7 @@ function renderForBusinesses() {
         ${stallCapture226Html("business_signup")}
       </div>
       <div class="fgroup tint jb-sec">
-        <p class="fg-kicker">Step 1, Your business</p>
+        <p class="fg-kicker">Step 1 · Your business</p>
         <div class="jb-subband">
         <div class="field"><label>Where do you operate?</label><div class="chiprow jb-cards" data-chipfor="jb-scope"><button type="button" class="rchip jb-card on" data-val="market" onclick="pickChip(this,'jb-scope','jbScopeSync181')"><strong>One market</strong><span>You serve one city area.</span></button><button type="button" class="rchip jb-card" data-val="national" onclick="pickChip(this,'jb-scope','jbScopeSync181')"><strong>National</strong><span>You operate across markets.</span></button></div><input type="hidden" id="jb-scope" value="market"></div>
         <div id="jb-national-fields" style="display:none">
@@ -16013,7 +16013,7 @@ function renderForBusinesses() {
         </div>
       </div>
       <div class="fgroup jb-sec">
-        <p class="fg-kicker">Step 2, Where and what</p>
+        <p class="fg-kicker">Step 2 · Where and what</p>
         <div class="jb-subband">
         <div class="field"><label>Categories (pick every one that fits)</label><div class="jb-cards-wrap">${multiChipSelectHtml("jb-category", state.boot.businessCategories.map((c) => ({ value: c, label: c })), [], "jbCategorySync354")}</div></div>
         <div class="field" id="jb-category-other-wrap" style="display:none"><label>Your kind of business, in your words</label><input id="jb-category-other" placeholder="For example: Food truck"></div>
@@ -16431,7 +16431,7 @@ function foundingNearYouHtml(data, bizPlace) {
   const prox = data.proximity || { hasZip: false, bands: [] };
   if (!prox.hasZip) {
     return `<section class="wcard">
-    <p class="ui-kicker">Preview, near your door</p>
+    <p class="ui-kicker">Preview &middot; near your door</p>
     <h3>Creators close to your door</h3>
     <p class="wc-sub">Add your business ZIP and this preview groups the founding roster by how close creators are to you: same neighborhood, under 2 miles, under 5 miles. Bands only. You never see a creator's exact location, and they never see yours.</p>
     <div class="field" style="max-width:260px"><label>Your business ZIP</label><input id="fbz-zip" inputmode="numeric" maxlength="5" placeholder="For example: 23452"></div>
@@ -16440,7 +16440,7 @@ function foundingNearYouHtml(data, bizPlace) {
   }
   const bands = Array.isArray(prox.bands) ? prox.bands : [];
   return `<section class="wcard">
-    <p class="ui-kicker">Preview, near your door</p>
+    <p class="ui-kicker">Preview &middot; near your door</p>
     <h3>Creators close to your door</h3>
     <p class="wc-sub">Grouped by distance from your business ZIP. Bands only: no exact distances, no pins, and a creator can opt out of near-you grouping without leaving the roster.</p>
     ${bands.length ? bands.map((b) => `<div style="margin-top:12px"><p style="margin:0"><span class="badge info">${esc(b.band)}</span></p>${b.categories && b.categories.length ? `<div class="dcard-chips" style="margin-top:8px">${b.categories.map((x) => `<span class="cc-chip">${esc(x)}</span>`).join("")}</div>` : ""}</div>`).join("") : `<p class="small muted" style="margin:10px 0 0">No finished creators fall inside the near bands yet. The full roster opens at activation, and recruiting continues across every category.</p>`}
@@ -16595,7 +16595,7 @@ function foundingFirstMonthHtml(u, data) {
   ];
   const weeks = ["Week 1", "Week 2", "Week 3", "Week 4"];
   return `<section class="wcard">
-    <p class="ui-kicker">Plan preview, ${playName ? esc(playName) : "your first month"}</p>
+    <p class="ui-kicker">Plan preview &middot; ${playName ? esc(playName) : "your first month"}</p>
     <h3>${playName ? `Your first month: ${esc(playName)}` : "Your first month, planned"}</h3>
     <p class="wc-sub">Five visits across your first month, starting with your free campaign, spread over the categories lining up in ${esc(u.market === unlistedLabel() ? (u.city || "your city") : marketTalkNameClient(u.market))}. Paid slots book at each creator's listed rate, and the creator keeps 97%.${moment ? ` The moment you picked: ${esc(moment.label.toLowerCase())}. The plan runs it as ${esc(playName)}.` : ""}</p>
     <div class="fm-grid">
@@ -16619,7 +16619,7 @@ function foundingFirstMonthHtml(u, data) {
 function foundingCategoriesHtml(data, bizPlace) {
   if (!data) {
     return `<section class="wcard">
-    <p class="ui-kicker">Preview, who you will book</p>
+    <p class="ui-kicker">Preview &middot; who you will book</p>
     <h3>The creators being lined up in ${esc(bizPlace)}</h3>
     <p class="wc-sub">We could not load your preview just now. Your founding spot is unaffected; sign back in to see it.</p>
   </section>`;
@@ -16629,7 +16629,7 @@ function foundingCategoriesHtml(data, bizPlace) {
   const recruiting = !present.length;
   const tiles = recruiting ? all : present;
   return `<section class="wcard">
-    <p class="ui-kicker">Preview, who you will book</p>
+    <p class="ui-kicker">Preview &middot; who you will book</p>
     <h3>${recruiting ? `Creators are being recruited in ${esc(bizPlace)} now` : `The creators already lining up in ${esc(bizPlace)}`}</h3>
     <p class="wc-sub">${recruiting
       ? `Founding creators across every category below are being recruited in ${esc(bizPlace)} right now, and each one is ranked by local reach, not follower count.`
@@ -16682,7 +16682,7 @@ function foundingFirstOfferHtml(u) {
   return `<section class="wcard">
     <div style="display:flex;gap:12px;align-items:center">
       <div>
-        <p class="ui-kicker" style="margin:0">Preview, drafted for you</p>
+        <p class="ui-kicker" style="margin:0">Preview &middot; drafted for you</p>
         <h3 style="margin:2px 0 0">Your first offer is already drafted</h3>
       </div>
     </div>
@@ -17070,7 +17070,7 @@ function socialLinksHtml(p) {
   if (p.facebookUrl) links.push(`<a href="${esc(p.facebookUrl)}" target="_blank" rel="noopener">Facebook</a>`);
   if (p.xUrl) links.push(`<a href="${esc(p.xUrl)}" target="_blank" rel="noopener">X</a>`);
   if (p.linkedinUrl) links.push(`<a href="${esc(p.linkedinUrl)}" target="_blank" rel="noopener">LinkedIn</a>`);
-  return links.join(", ");
+  return links.join(" &middot; ");
 }
 
 // ---------- creator showcase: photo, best work, track record, reviews ----------
@@ -17112,7 +17112,7 @@ function ladderHtml(u) {
   if (!l) return "";
   const earned = (l.badges || []).filter((b) => b.kind === "milestone" || b.kind === "campus");
   let out = `<p class="small" style="margin-top:10px"><strong>Referral badges:</strong> approved referrals earn badges and bonus Momentum points. 1 approved referral: Connector badge, +25 points. 3: Super Connector, +50. 5: Roster Builder, +75. 10: City Lead, +150.</p>`;
-  if (earned.length) out += `<p class="small">Your badges: ${earned.map((b) => esc(b.name)).join(", ")}</p>`;
+  if (earned.length) out += `<p class="small">Your badges: ${earned.map((b) => esc(b.name)).join(" &middot; ")}</p>`;
   const pending = (l.milestones || []).find((m) => m.state === "pending_unlock");
   if (pending) {
     out += `<p class="small">Your ${esc(pending.name)} badge unlocks when @${esc(pending.trippingHandle || "your referral")} delivers their first post.</p>`;
@@ -17128,7 +17128,7 @@ function paidLaneBadgesHtml(p) {
   let out = "";
   if (p.paidRate) out += p.rateDisplay === "quote"
     ? ` <span class="badge tier">Paid bookings: Contact for quote</span>`
-    : ` <span class="badge tier">Paid bookings: ${p.rateFrom && p.rateFrom < p.paidRate ? `from ${currencySymbolForMarket(p.market)}${fmtPrice(p.rateFrom)}` : `${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}`}${p.rateDisplay === "flexible" ? ", Flexible" : ""}</span>`;
+    : ` <span class="badge tier">Paid bookings: ${p.rateFrom && p.rateFrom < p.paidRate ? `from ${currencySymbolForMarket(p.market)}${fmtPrice(p.rateFrom)}` : `${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}`}${p.rateDisplay === "flexible" ? " · Flexible" : ""}</span>`;
   if (p.licensingFee) out += ` <span class="badge tier">Licenses posts: ${currencySymbolForMarket(p.market)}${fmtPrice(p.licensingFee)}</span>`;
   out += p.compOpen === false
     ? ` <span class="badge warn">Paid visits only</span>`
@@ -17142,7 +17142,7 @@ function paidLaneBadgesHtml(p) {
 // attach to external reviews, anywhere, ever.
 function reviewLinksBlockHtml(links) {
   if (!links || !links.length) return "";
-  return `<div class="showcase-block"><h4>Their review pages</h4><p class="small" style="margin:0">${links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(", ")}</p><p class="small muted" style="margin:4px 0 0">If you want to leave them a public review too, these are their pages. Entirely your call, and never part of the deal.</p></div>`;
+  return `<div class="showcase-block"><h4>Their review pages</h4><p class="small" style="margin:0">${links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(" &middot; ")}</p><p class="small muted" style="margin:4px 0 0">If you want to leave them a public review too, these are their pages. Entirely your call, and never part of the deal.</p></div>`;
 }
 
 // The business's own referral program, tied in (Jeff,
@@ -17346,7 +17346,7 @@ async function loadBookingEvents(bookingId) {
     const data = await api("GET", `/bookings/${bookingId}/events`);
     const evs = data.events || [];
     if (!evs.length) { host.innerHTML = `<p class="small muted">No counted events yet for this visit. A check total logged at the counter becomes one.</p>`; return; }
-    host.innerHTML = evs.map((e) => `<div class="lrow" style="margin-top:6px"><div style="flex:1"><span>${e.kind === "return" ? "Came back" : e.kind === "audience" ? "Audience code" : "First visit"}, $${fmtMoney(e.amount)}${e.voided ? `, <strong>voided</strong>` : ""}</span><div class="small muted">${fmtDate(e.at)}${e.channel ? `, ${e.channel === "in_store" ? "in store" : e.channel}` : ""}${(e.corrections || []).length ? `, corrected ${e.corrections.length} time${e.corrections.length === 1 ? "" : "s"}, trail on the event` : ""}</div></div>
+    host.innerHTML = evs.map((e) => `<div class="lrow" style="margin-top:6px"><div style="flex:1"><span>${e.kind === "return" ? "Came back" : e.kind === "audience" ? "Audience code" : "First visit"} · $${fmtMoney(e.amount)}${e.voided ? ` · <strong>voided</strong>` : ""}</span><div class="small muted">${fmtDate(e.at)}${e.channel ? ` · ${e.channel === "in_store" ? "in store" : e.channel}` : ""}${(e.corrections || []).length ? ` · corrected ${e.corrections.length} time${e.corrections.length === 1 ? "" : "s"}, trail on the event` : ""}</div></div>
       ${e.correctable ? `<span><input type="number" id="ev-amt-${e.id}" min="0" step="0.01" style="width:90px" value="${e.voided ? "" : e.amount}"> <button class="btn small-btn ghost" type="button" onclick="correctEventUi('${e.id}','${bookingId}',false)">Fix</button>${e.voided ? "" : ` <button class="btn small-btn ghost" type="button" onclick="correctEventUi('${e.id}','${bookingId}',true)">Void</button>`}</span>` : `<span class="small muted">Books closed for its month</span>`}
     </div>`).join("") + `<p class="small muted" style="margin-top:6px">A mistyped total is fixable while its month's books stay open. Corrections ride the event, and your receipt recomputes from the trail.</p>`;
   } catch (err) { host.innerHTML = `<p class="small muted">${esc(uiErr(err))}</p>`; }
@@ -17575,7 +17575,7 @@ function pdpStandout248Html(c) {
   const earned = pts >= 300 || c.blueCheck === true;
   return `<div class="pdp248-standcard">
     <span class="pdp248-standicon${earned ? "" : " off"}">${BLUE_CHECK_SVG_226}</span>
-    <div class="pdp248-standtx"><strong>${earned ? J226("Standout creator", "Creadora Standout") : J226("Momentum", "Momentum")}</strong><br><span class="small muted">${fmtNum(pts)} ${J226("Momentum points", "puntos de Momentum")}${earned ? "" : `, ${fmtNum(300 - pts)} ${J226("to the blue check", "para la insignia azul")}`}</span></div>
+    <div class="pdp248-standtx"><strong>${earned ? J226("Standout creator", "Creadora Standout") : J226("Momentum", "Momentum")}</strong><br><span class="small muted">${fmtNum(pts)} ${J226("Momentum points", "puntos de Momentum")}${earned ? "" : ` · ${fmtNum(300 - pts)} ${J226("to the blue check", "para la insignia azul")}`}</span></div>
     <button type="button" class="pdp248-info" onclick="return openBlueCheck226()" aria-label="${esc(J226("What the blue check means", "Qué significa la insignia azul"))}">?</button>
   </div>`;
 }
@@ -17596,7 +17596,7 @@ function creatorProfileDetailHtml(c, preview, opts) {
   const pct = (p.localAudiencePct === null || p.localAudiencePct === undefined) ? null : Number(p.localAudiencePct);
   const locParts = [];
   for (const x of [c.neighborhood, c.city]) { const s = String(x || "").trim(); if (s && !locParts.some((y) => y.toLowerCase() === s.toLowerCase())) locParts.push(s); }
-  const placeLine = locParts.length ? locParts.join(", ") : esc(marketDisplayName(c.market));
+  const placeLine = locParts.length ? locParts.join(" &middot; ") : esc(marketDisplayName(c.market));
   const coverBadges = [
     p.charter ? k362FoundingBadgeHtml() : "",
     p.tierBand ? k362TierBadgeHtml(p.tierBand) : "",
@@ -17620,13 +17620,13 @@ function creatorProfileDetailHtml(c, preview, opts) {
   // demoted snapshot's figures ride this card as extra rows.
   const snapObj361 = { avgViews: p.avgViews || null, engagementPct: p.engagementPct !== undefined ? p.engagementPct : null, audienceDemographics: c.audienceDemographics || null, spanishAudiencePct: p.spanishAudiencePct };
   const snapRows361 = k361SnapshotRowsHtml(snapObj361);
-  const everywhereInner = (chanRows.length || snapRows361) ? `<div class="k356-card">${chanRows.map((r) => k361ChannelRowHtml(`<div><div class="pl">${esc(r.label)}</div>${r.handle ? `<div class="ph">${esc(String(r.handle).startsWith("@") ? r.handle : "@" + r.handle)}</div>` : ""}</div><div class="pc"><div class="n">${k356Num(r.count)}</div><div class="u">Followers${r.synced ? ", Synced" : ""}</div></div>`, k361SocialUrl(r.platform, r.handle, r.url))).join("")}${total > 0 ? `<div class="k356-prow total"><div class="pl">Combined audience</div><div class="pc"><div class="n k356-grad-text">${k356Num(total)}</div></div></div>` : ""}${snapRows361}<div class="k356-srcnote">From the creator's account data.</div>${snapRows361 ? (() => { const n = k361SnapshotSrcNote(snapObj361); return n ? `<div class="k356-srcnote">${n}</div>` : ""; })() : ""}</div>` : "";
+  const everywhereInner = (chanRows.length || snapRows361) ? `<div class="k356-card">${chanRows.map((r) => k361ChannelRowHtml(`<div><div class="pl">${esc(r.label)}</div>${r.handle ? `<div class="ph">${esc(String(r.handle).startsWith("@") ? r.handle : "@" + r.handle)}</div>` : ""}</div><div class="pc"><div class="n">${k356Num(r.count)}</div><div class="u">Followers${r.synced ? " &middot; Synced" : ""}</div></div>`, k361SocialUrl(r.platform, r.handle, r.url))).join("")}${total > 0 ? `<div class="k356-prow total"><div class="pl">Combined audience</div><div class="pc"><div class="n k356-grad-text">${k356Num(total)}</div></div></div>` : ""}${snapRows361}<div class="k356-srcnote">From the creator's account data.</div>${snapRows361 ? (() => { const n = k361SnapshotSrcNote(snapObj361); return n ? `<div class="k356-srcnote">${n}</div>` : ""; })() : ""}</div>` : "";
   const snapshotInner = [k356SnapshotHtml({ avgViews: p.avgViews || null, engagementPct: p.engagementPct !== undefined ? p.engagementPct : null, audienceDemographics: c.audienceDemographics || null, spanishAudiencePct: p.spanishAudiencePct }), demographicsStripHtml(c.audienceDemographics, c.userId)].filter(Boolean).join("");
   const aboutInner = [
     p.bio ? `<blockquote class="k359-bio">${esc(p.bio)}</blockquote>` : "",
     openTo226Html(c),
     k359CompRowsHtml(p.compCategories ? p.compCategories.filter((x) => x !== PAID_COMP) : []),
-    p.musician && (p.musicPerform || p.musicCreate) ? `<p class="k356-meta-line">${[p.musicPerform ? "Open to live performances" : "", p.musicCreate ? "Open to creating music for businesses" : ""].filter(Boolean).join(", ")}</p>` : "",
+    p.musician && (p.musicPerform || p.musicCreate) ? `<p class="k356-meta-line">${[p.musicPerform ? "Open to live performances" : "", p.musicCreate ? "Open to creating music for businesses" : ""].filter(Boolean).join(" &middot; ")}</p>` : "",
     platformLinksHtml(c),
   ].join("");
   const workInner = [k356WorkTilesHtml({ kitWork: p.kitWork || [] }), showcase226Html(c, { app: true }), creatorShowcaseHtml(c, { noReviews: true })].filter(Boolean).join("");
@@ -17634,7 +17634,7 @@ function creatorProfileDetailHtml(c, preview, opts) {
   return `
   <div class="k356 k357 pdp356">
     <p><button class="btn small-btn ghost" onclick="${adminView ? "adminBackToRequests()" : preview ? "previewBackToResults()" : "backToDiscover()"}">&larr; Back to ${adminView ? "Applications" : "results"}</button></p>
-    ${k356CoverHtml({ photoUrl: (c.photos && c.photos[0]) || p.photoUrl || "", placeLine, name: c.name || "", sub: `${handleLabel(p.handle || c.handle) ? `<b>${esc(handleLabel(p.handle || c.handle))}</b>, ` : ""}${p.pitchLine ? esc(p.pitchLine) : esc(p.primaryPlatformLabel || "Instagram")}`, badges: coverBadges, langsHtml: k362LangsHtml(p.languages), socialsHtml: profileHeaderSocialsHtml(p) })}
+    ${k356CoverHtml({ photoUrl: (c.photos && c.photos[0]) || p.photoUrl || "", placeLine, name: c.name || "", sub: `${handleLabel(p.handle || c.handle) ? `<b>${esc(handleLabel(p.handle || c.handle))}</b> &middot; ` : ""}${p.pitchLine ? esc(p.pitchLine) : esc(p.primaryPlatformLabel || "Instagram")}`, badges: coverBadges, langsHtml: k362LangsHtml(p.languages), socialsHtml: profileHeaderSocialsHtml(p) })}
     ${pct === null
       ? `<div class="k356-section"><p class="k356-meta-line" style="margin:0">Local audience not reported yet</p></div>`
       : k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: `${esc(firstName)}'s local audience`, pct, total, market: marketDisplayName(c.market), possessive: `${esc(firstName)}'s`, sourceHtml: p.localAudienceSource === "Self-reported" || !p.localAudienceSource ? "Self-reported: the creator's own number" : esc(p.localAudienceSource), extraHtml: k359DemoHtml({ audienceDemographics: typeof demographicsProjection350 === "function" ? demographicsProjection350(c.audienceDemographics) : null }) })}
@@ -17653,7 +17653,7 @@ function creatorProfileDetailHtml(c, preview, opts) {
     ${c.handlesRevealed === false ? `<div class="k356-section"><p class="k356-meta-line" style="margin:0">Social handles unlock when a booking with ${esc(firstName)} is accepted. Their posts and numbers are all here. Everything happens inside Magpie until then.</p></div>` : ""}
     ${k356Section(kNext, "Reviews from businesses", k378ReviewsInner378(c.reviews, c.reviewSummary, "business"), { cls: "k378-sec-reviews" })}
     ${adminView ? `<div class="cta-row" style="justify-content:flex-start"><button class="btn ghost" onclick="adminBackToRequests()">Back to Applications</button></div>` : preview ? `<div class="cta-row" style="justify-content:flex-start">
-      <button class="btn" onclick="previewStartOffer('${c.userId}')">Send offer</button>${p.paidRate ? (p.rateDisplay === "quote" ? ` <button class="btn ghost" onclick="previewPaidBooking('${c.userId}')">Preview paid booking (Contact for quote)</button>` : ` <button class="btn ghost" onclick="previewPaidBooking('${c.userId}')">Preview paid booking (${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? ", Flexible" : ""})</button>`) : ""}
+      <button class="btn" onclick="previewStartOffer('${c.userId}')">Send offer</button>${p.paidRate ? (p.rateDisplay === "quote" ? ` <button class="btn ghost" onclick="previewPaidBooking('${c.userId}')">Preview paid booking (Contact for quote)</button>` : ` <button class="btn ghost" onclick="previewPaidBooking('${c.userId}')">Preview paid booking (${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? " · Flexible" : ""})</button>`) : ""}
       <button class="btn small-btn ghost" onclick="profileLater('${c.userId}', true)">Later</button>
       <button class="btn small-btn ghost" onclick="profileNotFit('${c.userId}', true)">Not a fit</button>
     </div>
@@ -17666,7 +17666,7 @@ function creatorProfileDetailHtml(c, preview, opts) {
     <div id="deal-sheet-host"></div>
     <div class="pdp-bar-spacer" aria-hidden="true"></div>
     <div class="pdp-actionbar"><button type="button" class="btn" onclick="return bookNow464('${c.userId}')">Book ${esc(firstName)}</button><button type="button" class="btn ghost" id="pdp-save-bar" onclick="return pdpSaveToggle('${c.userId}')">${c.isFavorite ? "Saved" : "Save"}</button></div>`}
-    ${p.paidRate ? (p.rateDisplay === "quote" ? `<p class="small muted">Paid bookings: contact for quote, they keep 97% of the agreed amount, held by Magpie, paid within 48 hours after the creator completes the booking.</p>` : `<p class="small muted">Paid bookings: ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? " (rate flexible)" : ""}, you pay rate + 3%, they keep 97%, held by Magpie, paid within 48 hours after the creator completes the booking.</p>`) : ""}
+    ${p.paidRate ? (p.rateDisplay === "quote" ? `<p class="small muted">Paid bookings: contact for quote &middot; they keep 97% of the agreed amount &middot; held by Magpie, paid within 48 hours after the creator completes the booking.</p>` : `<p class="small muted">Paid bookings: ${currencySymbolForMarket(p.market)}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? " (rate flexible)" : ""} &middot; you pay rate + 3% &middot; they keep 97% &middot; held by Magpie, paid within 48 hours after the creator completes the booking.</p>`) : ""}
     ${preview ? `<p class="small muted">Preview: an offer sent from here is a simulation. It never reaches ${esc(c.name)} and nothing is saved.</p>` : ""}
     ${preview && c.trackRecord && c.trackRecord.postsDelivered > 0 ? `
     <div class="showcase-block"><h4>Ad use (preview)</h4>
@@ -17864,7 +17864,7 @@ function foundingLaunchBannerHtml(u, world) {
         <button type="button" class="ms453-row" onclick="return kit450GoOwnKit()"><span>Open your Share Kit</span><span class="ms453-chev" aria-hidden="true">›</span></button>`
       : `<button type="button" class="ms453-row" onclick="return go('dashboard','Profile')"><span>Finish your profile</span><span class="ms453-chev" aria-hidden="true">›</span></button>`;
     return `<section class="flb395 ms453-banner" data-founding-banner="453">
-    <div class="flb395-kick">Founding ${roleWord}, ${esc(place)}</div>
+    <div class="flb395-kick">Founding ${roleWord} · ${esc(place)}</div>
     <h2 class="flb395-head">${esc(place)} launching soon</h2>
     <p class="flb395-body">You are a founding ${roleWord}. Here is what happens next.</p>
     <div class="ms453-rows">${rows}
@@ -18039,7 +18039,7 @@ async function loadFoundingDashboard() {
     // steps, stop (the founding roster line rides under).
     el.innerHTML = `
     ${wsHead("Home", { sub: "Start here.", subKey: "cr-home" })}
-    <div class="home-greet"><div class="hg-hi">Hi, ${esc(firstName)}</div><div class="hg-line">${esc(greet)}. ${isUnl ? `${esc(f.city)} is building right now, and you're early. We email you as it gets close.` : `${esc(marketTalkNameClient(f.market))} is a founding market. We email you the moment it opens.`}</div></div>
+    <div class="home-greet"><div class="hg-hi">Hi, ${esc(firstName)}</div><div class="hg-line serif-line">${esc(greet)}. ${isUnl ? `${esc(f.city)} is building right now, and you're early. We email you as it gets close.` : `${esc(marketTalkNameClient(f.market))} is a founding market. We email you the moment it opens.`}</div></div>
     ${ob342HomeHtml(u.onboarding)}
     ${activationCardHtml()}
     <div id="ct-entry-slot" class="ct434"></div>
@@ -18278,7 +18278,7 @@ function squareControlsHtml(r) {
   const sum = reg.lastSyncSummary || {};
   const counted = (sum.firsts || 0) + (sum.audience || 0) + (sum.returns || 0);
   return `${head}
-    <p class="small" style="margin:0 0 6px"><strong>Register connected, ${esc(reg.businessName || "Square")}, counting from ${esc(fmtDate(reg.connectedAt))}</strong>${sandboxTag}</p>
+    <p class="small" style="margin:0 0 6px"><strong>Register connected · ${esc(reg.businessName || "Square")} · counting from ${esc(fmtDate(reg.connectedAt))}</strong>${sandboxTag}</p>
     <p class="small muted" style="margin:0 0 6px">${reg.codesProvisioned || 0} of your codes sit on the register as discounts, named exactly the code, so staff pick the word the customer says.${reg.lastSyncAt ? ` Last read from your register ${esc(fmtDate(reg.lastSyncAt))}${counted ? `, ${counted} counted event${counted === 1 ? "" : "s"} on that read` : ""}.` : ""} Counting reads only the locations you pick:</p>
     ${locs}
     <div style="margin-top:8px">
@@ -18536,7 +18536,7 @@ function scoreV2Html(r) {
       </div>
     </div>
     <p class="small muted" style="margin:8px 0 0">At least <strong>$${fmtMoney(s.countedBack)}</strong> came back through your register from ${esc(s.monthLabel)}'s visits, counted dollar by dollar, from ${s.countedEvents} register events. Customers who came in without a code are not in this number, so the real figure is higher.</p>
-    ${showBlend ? `<div class="roas-split"><div class="lrow"><span><i class="roas-dot counted"></i>Counted at register (the headline)</span><strong>$${fmtMoney(s.countedBack)}</strong></div><div class="lrow"><span><i class="roas-dot halo"></i>Halo estimated — a separate estimate, not counted</span><strong>about $${fmtMoney(hl.haloDollars)}</strong></div><p class="small muted" style="margin:6px 0 0">Halo estimates about ${fmtNum(hl.haloVisits)} more visits from the posts, at your $${fmtMoney(halo && halo.avgCheck ? halo.avgCheck.amount : 0)} average check${halo && halo.avgCheck && halo.avgCheck.source === "prior" ? " (the platform starting figure, until your register sets its own)" : ""}. With that estimate folded in, the score would read ${Number(hl.score).toFixed(1)}&times; — the headline above never includes it. ${esc(halo && halo.confidence ? halo.confidence.words : "")} ${esc(halo ? halo.version : "")}, intent rate ${halo ? (halo.model.intentRate * 100).toFixed(2) : "0"}%.</p></div>` : ""}
+    ${showBlend ? `<div class="roas-split"><div class="lrow"><span><i class="roas-dot counted"></i>Counted at register (the headline)</span><strong>$${fmtMoney(s.countedBack)}</strong></div><div class="lrow"><span><i class="roas-dot halo"></i>Halo estimated — a separate estimate, not counted</span><strong>about $${fmtMoney(hl.haloDollars)}</strong></div><p class="small muted" style="margin:6px 0 0">Halo estimates about ${fmtNum(hl.haloVisits)} more visits from the posts, at your $${fmtMoney(halo && halo.avgCheck ? halo.avgCheck.amount : 0)} average check${halo && halo.avgCheck && halo.avgCheck.source === "prior" ? " (the platform starting figure, until your register sets its own)" : ""}. With that estimate folded in, the score would read ${Number(hl.score).toFixed(1)}&times; — the headline above never includes it. ${esc(halo && halo.confidence ? halo.confidence.words : "")} ${esc(halo ? halo.version : "")} · intent rate ${halo ? (halo.model.intentRate * 100).toFixed(2) : "0"}%.</p></div>` : ""}
     ${cost.planCredit > 0 ? `<p class="small" style="margin:6px 0 0">This month carries your $100 founding credit, so the score runs high. It is not the run rate.</p>` : ""}
     <div class="roas-vs">
       ${roasBarRow("Back through your register", "back", [{ amount: s.countedBack, cls: "counted" }], vsMax)}
@@ -18570,7 +18570,7 @@ function scoreV2Html(r) {
   const monthRows = (r.scoreV2.cohorts || []).map((c) => {
     if (c.month === s.month) return `<div class="roas-month-cur"><span><strong>${esc(c.monthLabel)}</strong> <span class="badge info">This month</span></span><strong>${c.state === "forming" ? "Forming" : `${Number(c.score).toFixed(1)}&times;`}</strong></div>`;
     const scoreTxt = c.state === "forming" ? "score forming" : c.state === "counting" ? `score ${Number(c.score).toFixed(1)}&times;, still counting` : `final score ${Number(c.score).toFixed(1)}&times;`;
-    return `<details class="roas-x"><summary><span style="flex:1 1 130px;min-width:0"><strong>${esc(c.monthLabel)}</strong> <span class="muted">${scoreTxt}</span></span><strong>$${fmtMoney(c.countedBack)}</strong></summary><div class="small muted" style="margin-top:4px">${c.countedEvents} register events, ${c.countedCustomers} counted customers${c.cameBackReturns ? `, ${c.cameBackReturns} came back` : ""}${c.costTotal !== null && c.costTotal !== undefined ? `, all in $${fmtMoney(c.costTotal)}` : ""}. Counted back: $${fmtMoney(c.countedBack)}.${c.haloDollars ? ` Plus about $${fmtMoney(c.haloDollars)} Halo estimated${c.headlineScore !== null && c.headlineScore !== undefined ? `, for a blended ${Number(c.headlineScore).toFixed(1)}&times;` : ""}.` : ""}</div></details>`;
+    return `<details class="roas-x"><summary><span style="flex:1 1 130px;min-width:0"><strong>${esc(c.monthLabel)}</strong> <span class="muted">${scoreTxt}</span></span><strong>$${fmtMoney(c.countedBack)}</strong></summary><div class="small muted" style="margin-top:4px">${c.countedEvents} register events · ${c.countedCustomers} counted customers${c.cameBackReturns ? ` · ${c.cameBackReturns} came back` : ""}${c.costTotal !== null && c.costTotal !== undefined ? ` · all in $${fmtMoney(c.costTotal)}` : ""}. Counted back: $${fmtMoney(c.countedBack)}.${c.haloDollars ? ` Plus about $${fmtMoney(c.haloDollars)} Halo estimated${c.headlineScore !== null && c.headlineScore !== undefined ? `, for a blended ${Number(c.headlineScore).toFixed(1)}&times;` : ""}.` : ""}</div></details>`;
   }).join("");
   const monthsBlock = monthRows ? `<div style="margin-top:14px"><h4 style="margin:0 0 4px">Your months ${roasInfoBtn("months")}</h4>${monthRows}${r.scoreV2.trailing3 ? `<p class="small" style="margin:8px 0 0">Your scored months together (${esc(r.scoreV2.trailing3.months.join(", "))}): <strong>${Number(r.scoreV2.trailing3.score).toFixed(1)}&times;</strong>, returns and costs summed, never averaged.</p>` : ""}</div>` : "";
   const visitRows = (s.visits || []).map((v) => {
@@ -18579,7 +18579,7 @@ function scoreV2Html(r) {
     const haloChip = v.halo && v.halo.estDollars > 0 ? ` <span class="chip-mini">Halo est. +$${fmtMoney(v.halo.estDollars)}</span>` : "";
     return `<details class="roas-x"${v.costState === "missing" ? " open" : ""}><summary><span style="flex:1 1 130px;min-width:0"><span class="lname">${esc(v.title || "Visit")}</span> <span class="muted">with @${esc(v.creatorHandle)}</span></span><span class="roas-sum-v"><strong>${counted}</strong>${chip ? ` ${chip}` : ""}${haloChip}</span></summary>
     <div style="margin-top:4px">
-      <div class="small muted">${v.source === "events" ? `${v.customers} counted customer${v.customers === 1 ? "" : "s"}, $${fmtMoney(v.spend + v.returnSpend)} counted${v.returns ? `, ${v.returns} came back ($${fmtMoney(v.returnSpend)})` : ""}` : v.source === "tally" ? `${v.customers} customers, $${fmtMoney(v.spend)} on your reported tally` : "Nothing counted yet"}${v.score !== null && v.score !== undefined ? `, <strong>Visit score ${Number(v.score).toFixed(1)}&times;</strong>${v.state === "counting" ? " (still counting)" : ""}` : v.state === "no_cost" ? ", it cost you nothing, so there is no multiple to print" : ""}</div>
+      <div class="small muted">${v.source === "events" ? `${v.customers} counted customer${v.customers === 1 ? "" : "s"} · $${fmtMoney(v.spend + v.returnSpend)} counted${v.returns ? ` · ${v.returns} came back ($${fmtMoney(v.returnSpend)})` : ""}` : v.source === "tally" ? `${v.customers} customers · $${fmtMoney(v.spend)} on your reported tally` : "Nothing counted yet"}${v.score !== null && v.score !== undefined ? ` · <strong>Visit score ${Number(v.score).toFixed(1)}&times;</strong>${v.state === "counting" ? " (still counting)" : ""}` : v.state === "no_cost" ? " · it cost you nothing, so there is no multiple to print" : ""}</div>
       ${v.halo && v.halo.estDollars > 0 ? `<div class="small muted">Halo estimates about ${fmtNum(v.halo.estVisits)} more visits from this post (${Math.round(v.halo.maturity * 100)}% through its 90 days), worth about $${fmtMoney(v.halo.estDollars)} at your average check. Halo only estimates past the customers your register already counted, never over them.</div>` : ""}
       <div class="small muted">${esc(v.methodLine || "")}</div>
       ${v.costState === "missing" ? v2CostCaptureHtml(v) : v.directCost !== null && v.directCost !== undefined && !v.paid ? `<div class="small muted">This visit's cost is on record at $${fmtMoney(v.directCost)}. Adjust it on the visit while this month's books stay open.</div>` : ""}
@@ -18589,7 +18589,7 @@ function scoreV2Html(r) {
   const creatorRows = (s.creators || []).length ? `<div style="margin-top:14px"><h4 style="margin:0 0 4px">Who brought them ${roasInfoBtn("creators")}</h4>${s.creators.map((w) => {
     const pct = creatorMax > 0 ? Math.max(3, Math.round(((w.spend || 0) / creatorMax) * 100)) : 0;
     return `<details class="roas-x"><summary><span style="flex:1 1 130px;min-width:0"><span class="lname">@${esc(w.creatorHandle)}</span><span class="roas-bar slim"><i style="width:${pct}%"></i></span></span><span class="roas-sum-v"><strong>$${fmtMoney(w.spend)}</strong> ${w.score !== null && w.score !== undefined ? `<span class="chip-mini">${Number(w.score).toFixed(1)}&times; before your plan</span>` : `<span class="chip-mini">Score forming</span>`}</span></summary>
-    <div class="small muted" style="margin-top:4px">${w.visits} visit${w.visits === 1 ? "" : "s"} this month, ${w.customers} customers${w.cameBacks ? `, ${w.cameBacks} came back` : ""}${w.directCost !== null && w.directCost !== undefined ? `, their visits cost you $${fmtMoney(w.directCost)}` : ""}.</div></details>`;
+    <div class="small muted" style="margin-top:4px">${w.visits} visit${w.visits === 1 ? "" : "s"} this month · ${w.customers} customers${w.cameBacks ? ` · ${w.cameBacks} came back` : ""}${w.directCost !== null && w.directCost !== undefined ? ` · their visits cost you $${fmtMoney(w.directCost)}` : ""}.</div></details>`;
   }).join("")}<p class="small muted" style="margin:6px 0 0">${esc((s.creators[0] || {}).methodLine || "")}</p></div>` : "";
   const gap = r.captureGap || {};
   // Build -48: the score returns its blocks as named parts and
@@ -18618,12 +18618,12 @@ function receiptHtml(r) {
   const ledgerHtml = hasLedger ? `
     <p style="margin:8px 0 0;font-size:1.08rem">In ${esc(r.monthLabel)}, Magpie brought you <strong>at least $${fmtMoney(r.trackedSpend)}</strong> in tracked register spend from <strong>${r.customersCounted} counted customer${r.customersCounted === 1 ? "" : "s"}</strong>.</p>
     <p class="small muted">Counted how: every dollar above is a register event ${r.register && r.register.state === "connected" ? "your team logged with its check total, or your connected register reported itself" : "your team logged with its check total"}, or your reported tally where you used it instead. It is a floor, not a projection: customers who never used a code are invisible to everyone, us included.</p>
-    <div style="margin-top:10px">${r.ledger.map((l) => `<div class="lrow" style="margin-top:8px"><div style="flex:1"><span class="lname">${esc(l.title || "Visit")}</span> <span class="muted">with @${esc(l.creatorHandle)}</span><div class="small muted">${l.customers} counted customer${l.customers === 1 ? "" : "s"}, $${fmtMoney(l.spend)} tracked${l.source === "tally" ? " (your reported tally)" : ""}${l.returns ? `, ${l.returns} came back ($${fmtMoney(l.returnSpend)})` : ""}${l.mentions ? `, ${l.mentions} told staff a post sent them` : ""}${l.nightCount !== null && l.nightCount !== undefined ? `, ${l.nightCount} tables or customers that night` : ""}</div></div></div>`).join("")}</div>
+    <div style="margin-top:10px">${r.ledger.map((l) => `<div class="lrow" style="margin-top:8px"><div style="flex:1"><span class="lname">${esc(l.title || "Visit")}</span> <span class="muted">with @${esc(l.creatorHandle)}</span><div class="small muted">${l.customers} counted customer${l.customers === 1 ? "" : "s"} · $${fmtMoney(l.spend)} tracked${l.source === "tally" ? " (your reported tally)" : ""}${l.returns ? ` · ${l.returns} came back ($${fmtMoney(l.returnSpend)})` : ""}${l.mentions ? ` · ${l.mentions} told staff a post sent them` : ""}${l.nightCount !== null && l.nightCount !== undefined ? ` · ${l.nightCount} tables or customers that night` : ""}</div></div></div>`).join("")}</div>
     <div style="margin-top:14px"><h4 style="margin:0 0 4px">Came-backs</h4>
     ${cb.returns > 0 ? `<p style="margin:0">${cb.returns} of the customers a creator brought in <strong>came back within 30 days</strong> and spent $${fmtMoney(cb.returnSpend)} more, at full price unless you chose a perk. ${cb.rate !== null && cb.rate !== undefined ? `That is a return rate of ${Math.round(cb.rate * 100)}% on ${cb.firstVisits} counted first visits.` : `The rate prints once ${cb.rateMinBase} first visits are counted, so it never rests on two friends.`}</p>` : `<p class="muted" style="margin:0">No come-backs counted yet. Every first redemption with a check total hands the customer a pass, good for 30 days here; returns land on this line as they happen. The line says came back, because that is what was counted.</p>`}
     </div>
     ${base ? `<p style="margin:12px 0 0">${base.visitAvg !== null && base.visitAvg !== undefined ? `${esc(base.dayLabel)}s with a creator visit ran about <strong>${base.visitAvg}</strong> tables or customers, against your usual ${esc(base.dayLabel)} of about <strong>${base.usual}</strong>. Your numbers, your usual, counted from the night counts you saved.` : `Your usual ${esc(base.dayLabel)} is about <strong>${base.usual}</strong> tables or customers, recorded before your first visits. Save a night count after a visit and this line starts comparing.`}</p>` : ""}
-    ${r.whoBrought && r.whoBrought.length ? `<h4 style="margin:14px 0 4px">Who brought them</h4>${r.whoBrought.map((w) => `<div class="lrow"><div style="flex:1"><span class="lname">@${esc(w.creatorHandle)}</span><div class="small muted">${w.visits} visit${w.visits === 1 ? "" : "s"} counted</div></div><span>${w.customers} customers, $${fmtMoney(w.spend)}${w.cameBacks ? `, ${w.cameBacks} came back` : ""}</span></div>`).join("")}` : ""}
+    ${r.whoBrought && r.whoBrought.length ? `<h4 style="margin:14px 0 4px">Who brought them</h4>${r.whoBrought.map((w) => `<div class="lrow"><div style="flex:1"><span class="lname">@${esc(w.creatorHandle)}</span><div class="small muted">${w.visits} visit${w.visits === 1 ? "" : "s"} counted</div></div><span>${w.customers} customers · $${fmtMoney(w.spend)}${w.cameBacks ? ` · ${w.cameBacks} came back` : ""}</span></div>`).join("")}` : ""}
     ${r.mentions && r.mentions.month > 0 ? `<p class="small muted" style="margin:12px 0 0">Plus ${r.mentions.month} more customer${r.mentions.month === 1 ? "" : "s"} told your staff a post sent them. Told-us counts ride their own line and never mix into register money.</p>` : ""}
     <div style="margin-top:14px"><h4 style="margin:0 0 4px">What it cost ${roasInfoBtn("costs")}</h4>
     <p style="margin:0">Every cost inside your score is itemized ${hasScore ? "under the Costs tab" : "in the score block above"}.</p></div>
@@ -18696,7 +18696,7 @@ function receiptExportHtml(exp) {
   const c = exp.counted || {}, r = exp.recorded || {}, it = exp.intent || {}, v = exp.visits || {};
   const opts = receiptMonthOptions(exp.month).map((o) => `<option value="${o.key}" ${o.key === exp.month ? "selected" : ""}>${esc(o.label)}</option>`).join("");
   const licRows = (exp.licences || []).length
-    ? exp.licences.map((l) => `<div class="lrow"><span>${esc(l.creatorName)} (@${esc(l.creatorHandle)}), ${esc(l.title)}</span><strong>ends ${esc(String(l.windowEndsAt).slice(0, 10))}</strong></div>`).join("")
+    ? exp.licences.map((l) => `<div class="lrow"><span>${esc(l.creatorName)} (@${esc(l.creatorHandle)}) · ${esc(l.title)}</span><strong>ends ${esc(String(l.windowEndsAt).slice(0, 10))}</strong></div>`).join("")
     : `<p class="small muted" style="margin:4px 0 0">No licences held right now.</p>`;
   return `<div style="margin-top:16px;border-top:1px solid var(--hairline,#DFE7DF);padding-top:12px" id="receipt-export-card">
     <h4 style="margin:0 0 4px">Forward this month's receipt</h4>
@@ -18705,9 +18705,9 @@ function receiptExportHtml(exp) {
       <div class="field"><label>Month</label><select id="rx-month" onchange="receiptExportSetMonth(this.value)">${opts}</select></div>
       <div class="field"><label>&nbsp;</label><p class="small muted" style="margin:0">${exp.hasActivity ? "This month has real activity on it." : "Nothing ran this month. The export says so honestly, in zeros."}</p></div>
     </div>
-    <div class="lrow"><span><strong>Counted</strong>, at the register</span><strong>${fmtNum(c.customers || 0)} customers, $${fmtMoney(c.registerDollars || 0)}${c.cameBackDollars ? ` (incl. $${fmtMoney(c.cameBackDollars)} came back)` : ""}</strong></div>
-    <div class="lrow"><span><strong>Recorded</strong>, post numbers creators reported</span><strong>${fmtNum(r.views || 0)} views, ${fmtNum(r.reportedPosts || 0)} posts</strong></div>
-    <div class="lrow"><span><strong>Intent</strong>, shares and saves recorded</span><strong>${fmtNum(it.total || 0)} (${fmtNum(it.shares || 0)} shares, ${fmtNum(it.saves || 0)} saves)</strong></div>
+    <div class="lrow"><span><strong>Counted</strong> · at the register</span><strong>${fmtNum(c.customers || 0)} customers · $${fmtMoney(c.registerDollars || 0)}${c.cameBackDollars ? ` (incl. $${fmtMoney(c.cameBackDollars)} came back)` : ""}</strong></div>
+    <div class="lrow"><span><strong>Recorded</strong> · post numbers creators reported</span><strong>${fmtNum(r.views || 0)} views · ${fmtNum(r.reportedPosts || 0)} posts</strong></div>
+    <div class="lrow"><span><strong>Intent</strong> · shares and saves recorded</span><strong>${fmtNum(it.total || 0)} (${fmtNum(it.shares || 0)} shares · ${fmtNum(it.saves || 0)} saves)</strong></div>
     <p class="small muted" style="margin:6px 0 0">Three different kinds of numbers. They are never added together.</p>
     <div class="lrow" style="margin-top:8px"><span>Visits used</span><strong>${fmtNum(v.used || 0)} of ${fmtNum(v.allowance || 0)} (${fmtNum(v.carriedIn || 0)} rolled over)</strong></div>
     <div class="lrow"><span>Founding credit</span><strong>${esc((exp.credit || {}).state === "applied" ? "Applied this month" : (exp.credit || {}).state === "used" ? "Used in your first month" : "Banked, unused")}</strong></div>
@@ -18730,13 +18730,13 @@ function receiptExportPrint() {
   const num = (n) => Number(n || 0).toLocaleString("en-US");
   const row = (k, val) => `<tr><td>${esc(k)}</td><td style="text-align:right"><strong>${esc(val)}</strong></td></tr>`;
   const licRows = (exp.licences || []).length
-    ? exp.licences.map((l) => row(`${l.creatorName} (@${l.creatorHandle}), ${l.title}`, `Ends ${String(l.windowEndsAt).slice(0, 10)}`)).join("")
+    ? exp.licences.map((l) => row(`${l.creatorName} (@${l.creatorHandle}) · ${l.title}`, `Ends ${String(l.windowEndsAt).slice(0, 10)}`)).join("")
     : row("Licences held", "None");
-  w.document.write(`<!DOCTYPE html><html><head><title>Magpie receipt, ${esc(exp.businessName)}, ${esc(exp.monthLabel)}</title>
+  w.document.write(`<!DOCTYPE html><html><head><title>Magpie receipt · ${esc(exp.businessName)} · ${esc(exp.monthLabel)}</title>
   <style>body{font-family:Georgia,serif;color:#111;max-width:680px;margin:32px auto;padding:0 20px}h1{font-size:26px;margin:0}h2{font-size:15px;margin:22px 0 6px;border-bottom:2px solid #006AFC;padding-bottom:4px}table{width:100%;border-collapse:collapse}td{padding:5px 0;border-bottom:1px solid #ddd;font-size:14px}.muted{color:#555;font-size:13px}.brand{color:#006AFC;font-weight:bold;letter-spacing:2px;font-size:12px}</style></head><body>
   <p class="brand">Magpie</p>
   <h1>${esc(exp.businessName)}</h1>
-  <p style="margin:4px 0 0;font-size:16px">Monthly receipt, ${esc(exp.monthLabel)}</p>
+  <p style="margin:4px 0 0;font-size:16px">Monthly receipt · ${esc(exp.monthLabel)}</p>
   <p class="muted">${exp.plan ? `Plan: ${esc(exp.plan.name)}, $${fmtMoney(exp.plan.priceMonthly)} a month, ${exp.plan.visitsPerMonth} creator visits a month.` : "No plan on record."} Counted, recorded, and intent are three different kinds of numbers. They are never added together.</p>
   <h2>Counted (counted at the register through visit codes)</h2>
   <table>${row("Customers counted", num(c.customers))}${row("Register dollars counted", "$" + fmtMoney(c.registerDollars || 0))}${row("Register events", num(c.registerEvents))}${row("Came back within 30 days", num(c.cameBacks))}${row("Came-back dollars (part of the counted dollars above)", "$" + fmtMoney(c.cameBackDollars || 0))}${exp.tallyFacts ? row("Reported tally (a fact, not counted above)", `${exp.tallyFacts.customers} customers, $${fmtMoney(exp.tallyFacts.spend)}`) : ""}</table>
@@ -18770,11 +18770,11 @@ async function loadPointsCard() {
   try {
     const d = await api("GET", "/me/points");
     const lvl = d.level || {};
-    const gens = (d.byGeneration || []).map((g) => `<div class="kv"><span>Line ${g.generation} (${g.pointsEach} points each)</span><b>${g.count} finished, ${g.points} points</b></div>`).join("");
+    const gens = (d.byGeneration || []).map((g) => `<div class="kv"><span>Line ${g.generation} (${g.pointsEach} points each)</span><b>${g.count} finished · ${g.points} points</b></div>`).join("");
     const ways = (d.waysToEarn || []).map((w) => `<div class="kv"><span>${esc(w.label)}</span><b>+${w.points}</b></div>`).join("");
     body.innerHTML = `
       <div class="kv"><span>Your points</span><b>${d.total}</b></div>
-      <div class="kv"><span>Level</span><b>Level ${lvl.level}, ${esc(lvl.name || "")}</b></div>
+      <div class="kv"><span>Level</span><b>Level ${lvl.level} · ${esc(lvl.name || "")}</b></div>
       ${lvl.earlyAccessHours ? `<p class="small" style="margin:8px 0 0">Your level sees new offers ${lvl.earlyAccessHours} hours early.</p>` : ""}
       ${lvl.nextAt ? `<p class="small" style="margin:4px 0 0">Next level, ${esc(lvl.nextName || "")}, at ${lvl.nextAt} points.</p>` : `<p class="small" style="margin:4px 0 0">Top level. Nice work.</p>`}
       <h4 style="margin:14px 0 6px">Your Line</h4>
@@ -18811,9 +18811,9 @@ async function loadProofCard() {
   }
   host.innerHTML = `<h3>Your Proof Card</h3>
     <p style="margin:6px 0 0"><span class="badge ok">Verified on Magpie</span></p>
-    <p style="margin:8px 0 0"><strong>${pf.visitsCompleted} visit${pf.visitsCompleted === 1 ? "" : "s"} completed</strong>, ${pf.onTimePosts} on time, <strong>${pf.customersCounted} customers counted</strong> at the register, <strong>${pf.cameBacks} came back</strong> within a month, at least <strong>$${fmtMoney(pf.trackedSpend)}</strong> tracked spend${pf.cameBackRate !== null && pf.cameBackRate !== undefined ? `, <strong>${Math.round(pf.cameBackRate * 100)}%</strong> of first customers came back within a month (${pf.cameBackClosedFirsts} first months closed${pf.cameBackStillInWindow ? `, ${pf.cameBackStillInWindow} still running` : ""})` : ""}${pf.mentions ? `, ${pf.mentions} more told staff a post sent them (a told-us line, never register money)` : ""}</p>
-    ${pf.viewsRollup && pf.viewsRollup.allTime > 0 ? `<p class="small" style="margin:8px 0 0">Your posts were seen <strong>${fmtNum(pf.viewsRollup.week)}</strong> times this week, <strong>${fmtNum(pf.viewsRollup.month)}</strong> this month, <strong>${fmtNum(pf.viewsRollup.year)}</strong> this year, across every campaign. Those are your reported numbers, shown as reach; the record above is what Magpie counted.</p>` : ""}
-    ${(pf.lines || []).length ? `<div style="margin-top:10px">${pf.lines.map((l) => `<div class="lrow"><div style="flex:1"><span class="lname">${esc(l.label)}</span><div class="small muted">${l.visits} visit${l.visits === 1 ? "" : "s"} counted there</div></div><span>${l.customers} customers${l.cameBacks ? `, ${l.cameBacks} came back` : ""}</span></div>`).join("")}</div><p class="small muted" style="margin-top:8px">A business is named only when it chose to be. Otherwise your proof shows its category and city, and its register totals never travel.</p>` : ""}
+    <p style="margin:8px 0 0"><strong>${pf.visitsCompleted} visit${pf.visitsCompleted === 1 ? "" : "s"} completed</strong>, ${pf.onTimePosts} on time · <strong>${pf.customersCounted} customers counted</strong> at the register · <strong>${pf.cameBacks} came back</strong> within a month · at least <strong>$${fmtMoney(pf.trackedSpend)}</strong> tracked spend${pf.cameBackRate !== null && pf.cameBackRate !== undefined ? ` · <strong>${Math.round(pf.cameBackRate * 100)}%</strong> of first customers came back within a month (${pf.cameBackClosedFirsts} first months closed${pf.cameBackStillInWindow ? `, ${pf.cameBackStillInWindow} still running` : ""})` : ""}${pf.mentions ? ` · ${pf.mentions} more told staff a post sent them (a told-us line, never register money)` : ""}</p>
+    ${pf.viewsRollup && pf.viewsRollup.allTime > 0 ? `<p class="small" style="margin:8px 0 0">Your posts were seen <strong>${fmtNum(pf.viewsRollup.week)}</strong> times this week · <strong>${fmtNum(pf.viewsRollup.month)}</strong> this month · <strong>${fmtNum(pf.viewsRollup.year)}</strong> this year, across every campaign. Those are your reported numbers, shown as reach; the record above is what Magpie counted.</p>` : ""}
+    ${(pf.lines || []).length ? `<div style="margin-top:10px">${pf.lines.map((l) => `<div class="lrow"><div style="flex:1"><span class="lname">${esc(l.label)}</span><div class="small muted">${l.visits} visit${l.visits === 1 ? "" : "s"} counted there</div></div><span>${l.customers} customers${l.cameBacks ? ` · ${l.cameBacks} came back` : ""}</span></div>`).join("")}</div><p class="small muted" style="margin-top:8px">A business is named only when it chose to be. Otherwise your proof shows its category and city, and its register totals never travel.</p>` : ""}
     <p class="small" style="margin-top:10px">Share it: <a href="${esc(location.origin + (pf.sharePath || ""))}" target="_blank" rel="noopener">${esc(location.origin + (pf.sharePath || ""))}</a></p>
     <p class="small muted">Book me on Magpie and this is the receipt you'll get.</p>`;
 }
@@ -18927,7 +18927,7 @@ async function swapLoad(bookingId) {
     if (!document.getElementById("swap-list-" + bookingId)) return;
     const list = data.suggestions || [];
     host.innerHTML = list.length
-      ? list.map((sg) => `<div class="lrow" style="margin-top:8px"><div style="flex:1"><span class="lname">${esc(handleLabel(sg.handle) || "A creator")}</span><div class="small muted">${typeof sg.localAudiencePct === "number" ? `${sg.localAudiencePct}% local audience` : "Local audience not reported"}, ${(sg.categories || []).slice(0, 2).join(", ")}</div></div><button class="btn small-btn" type="button" onclick="swapSend('${bookingId}', '${sg.creatorId}', this)">Send the swap</button></div>`).join("")
+      ? list.map((sg) => `<div class="lrow" style="margin-top:8px"><div style="flex:1"><span class="lname">${esc(handleLabel(sg.handle) || "A creator")}</span><div class="small muted">${typeof sg.localAudiencePct === "number" ? `${sg.localAudiencePct}% local audience` : "Local audience not reported"} · ${(sg.categories || []).slice(0, 2).join(", ")}</div></div><button class="btn small-btn" type="button" onclick="swapSend('${bookingId}', '${sg.creatorId}', this)">Send the swap</button></div>`).join("")
       : `<p class="small muted">No matching creator is available this week. The roster keeps growing; your founding team can also rebook from Discover.</p>`;
   } catch (err) { host.innerHTML = `<p class="small">${esc(uiErr(err))}</p>`; }
 }
@@ -19088,7 +19088,7 @@ async function loadVisitEvents(bookingId) {
   try {
     const d = await api("GET", `/bookings/${bookingId}/events`);
     const evs = d.events || [];
-    host.innerHTML = evs.length ? evs.map((e) => `<div class="lrow"><span>$${fmtMoney(e.amount || 0)} — ${esc(e.kind || "event")}${e.source ? `, from ${esc(e.source)}` : e.via ? `, ${esc(e.via)}` : ""}${e.voided ? ", voided" : ""}${e.burst ? `, <span class="badge warn">burst pattern — check it</span>` : ""}${e.discountApplied === false ? ", counted, no discount (window ended)" : ""}</span><span>${e.pendingConfirm ? `<button class="btn small-btn" type="button" onclick="confirmRedemptionEvent('${bookingId}', '${e.id}')">Confirm $${fmtMoney(e.amount || 0)}</button> <span class="small muted">above the usual ticket — not counted yet</span>` : `<span class="small muted">${esc(fmtDate(e.at))}</span>`}</span></div>`).join("") : `<p class="small muted">No register events on this visit yet. Events logged at the counter are the record.</p>`;
+    host.innerHTML = evs.length ? evs.map((e) => `<div class="lrow"><span>$${fmtMoney(e.amount || 0)} — ${esc(e.kind || "event")}${e.source ? ` · from ${esc(e.source)}` : e.via ? ` · ${esc(e.via)}` : ""}${e.voided ? " · voided" : ""}${e.burst ? ` · <span class="badge warn">burst pattern — check it</span>` : ""}${e.discountApplied === false ? " · counted, no discount (window ended)" : ""}</span><span>${e.pendingConfirm ? `<button class="btn small-btn" type="button" onclick="confirmRedemptionEvent('${bookingId}', '${e.id}')">Confirm $${fmtMoney(e.amount || 0)}</button> <span class="small muted">above the usual ticket — not counted yet</span>` : `<span class="small muted">${esc(fmtDate(e.at))}</span>`}</span></div>`).join("") : `<p class="small muted">No register events on this visit yet. Events logged at the counter are the record.</p>`;
   } catch (e) { host.innerHTML = `<p class="small">${esc(uiErr(e))}</p>`; }
 }
 
@@ -19130,7 +19130,7 @@ function audCopyLine(codeId) {
 function audDownloadCard(codeId) {
   const cd = (state._audCodes || []).find((c) => c.id === codeId);
   if (!cd) return false;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080"><rect width="1080" height="1080" fill="#0B0D0C"/><rect x="60" y="60" width="960" height="960" rx="36" fill="#A9E8C9"/><text x="540" y="330" font-family="Arial, sans-serif" font-size="64" font-weight="700" fill="#0B0D0C" text-anchor="middle">${esc(cd.businessName || "A local business")}</text><text x="540" y="440" font-family="Arial, sans-serif" font-size="52" fill="#0B0D0C" text-anchor="middle">${esc(cd.perk || "")}</text><text x="540" y="640" font-family="Arial, sans-serif" font-size="44" fill="#0B0D0C" text-anchor="middle">Use my code</text><text x="540" y="760" font-family="Arial, sans-serif" font-size="96" font-weight="800" fill="#0B0D0C" text-anchor="middle">${esc(cd.code)}</text><text x="540" y="880" font-family="Arial, sans-serif" font-size="36" fill="#0B0D0C" text-anchor="middle">Show it when you order, Magpie</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080"><rect width="1080" height="1080" fill="#0B0D0C"/><rect x="60" y="60" width="960" height="960" rx="36" fill="#A9E8C9"/><text x="540" y="330" font-family="Arial, sans-serif" font-size="64" font-weight="700" fill="#0B0D0C" text-anchor="middle">${esc(cd.businessName || "A local business")}</text><text x="540" y="440" font-family="Arial, sans-serif" font-size="52" fill="#0B0D0C" text-anchor="middle">${esc(cd.perk || "")}</text><text x="540" y="640" font-family="Arial, sans-serif" font-size="44" fill="#0B0D0C" text-anchor="middle">Use my code</text><text x="540" y="760" font-family="Arial, sans-serif" font-size="96" font-weight="800" fill="#0B0D0C" text-anchor="middle">${esc(cd.code)}</text><text x="540" y="880" font-family="Arial, sans-serif" font-size="36" fill="#0B0D0C" text-anchor="middle">Show it when you order · Magpie</text></svg>`;
   const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   const a = document.createElement("a");
   a.href = url;
@@ -19205,9 +19205,9 @@ function benchCardHtml(c) {
       <div style="flex:1;min-width:0">
         <div class="flex-between"><strong>${esc(c.name)}${blueCheck226Html(c, true)}</strong><span class="badge tier">${esc(c.tier || "")}</span></div>
         ${handleLabel(c.handle) ? `<div class="muted small" style="margin-top:1px">${esc(handleLabel(c.handle))}</div>` : ""}
-        <p class="small" style="margin:4px 0 0">${c.localAudiencePct}% local, ${esc(c.primaryPlatformLabel || "Instagram")}${c.charter ? `, <span class="badge ok">Charter Creator</span>` : ""}${c.levelName ? `, <span class="badge info">${esc(c.levelName)}</span>` : ""}</p>
-        ${c.categories && c.categories.length ? `<p class="small muted" style="margin:2px 0 0">${c.categories.map((x) => esc(x)).join(", ")}</p>` : ""}
-        ${c.streets && c.streets.length ? `<p class="small muted" style="margin:2px 0 0">${c.streets.map((x) => esc(x)).join(", ")}</p>` : ""}
+        <p class="small" style="margin:4px 0 0">${c.localAudiencePct}% local &middot; ${esc(c.primaryPlatformLabel || "Instagram")}${c.charter ? ` &middot; <span class="badge ok">Charter Creator</span>` : ""}${c.levelName ? ` &middot; <span class="badge info">${esc(c.levelName)}</span>` : ""}</p>
+        ${c.categories && c.categories.length ? `<p class="small muted" style="margin:2px 0 0">${c.categories.map((x) => esc(x)).join(" &middot; ")}</p>` : ""}
+        ${c.streets && c.streets.length ? `<p class="small muted" style="margin:2px 0 0">${c.streets.map((x) => esc(x)).join(" &middot; ")}</p>` : ""}
         ${c.neighborhood ? `<p class="small muted" style="margin:2px 0 0">${esc(c.neighborhood)}</p>` : ""}
       </div>
     </div>
@@ -19318,7 +19318,7 @@ async function poSearch(ctx) {
     if (!data.creator) { plusOneFound[ctx] = null; res.innerHTML = `<p class="small muted">No creator matched that name or handle. A +1 is a finished creator in your market who has not hidden from other creators.</p>`; return; }
     plusOneFound[ctx] = data.creator;
     const c = data.creator;
-    res.innerHTML = `<div class="lrow" style="margin-top:8px"><div style="flex:1"><span class="lname">${esc(c.name)}</span>${handleLabel(c.handle) ? ` <span class="muted">${esc(handleLabel(c.handle))}</span>` : ""}<div class="small muted">${c.localAudiencePct}% local${c.categories && c.categories.length ? `, ${esc(c.categories.slice(0, 2).join(", "))}` : ""}</div></div><button type="button" class="btn small-btn" onclick="poPick('${ctx}','${c.userId}')">Bring them</button></div>`;
+    res.innerHTML = `<div class="lrow" style="margin-top:8px"><div style="flex:1"><span class="lname">${esc(c.name)}</span>${handleLabel(c.handle) ? ` <span class="muted">${esc(handleLabel(c.handle))}</span>` : ""}<div class="small muted">${c.localAudiencePct}% local${c.categories && c.categories.length ? ` &middot; ${esc(c.categories.slice(0, 2).join(", "))}` : ""}</div></div><button type="button" class="btn small-btn" onclick="poPick('${ctx}','${c.userId}')">Bring them</button></div>`;
   } catch (e) { res.innerHTML = `<p class="small muted">${esc(uiErr(e))}</p>`; }
 }
 async function poPick(ctx, creatorId) {
@@ -19503,7 +19503,7 @@ function creatorCharterCardHtml(u, card, f, buzz, placeRaw) {
   return `<section class="stat-card charter-card">
     <div class="stat-top"><span class="stat-brand">Magpie</span><span class="charter-seal">CHARTER<br>CREATOR</span></div>
     ${handleLabel(p.handle) ? `<div class="charter-handle">${esc(handleLabel(p.handle))}</div>` : ""}
-    <div class="charter-class">Charter Creator, ${esc(placeRaw)}</div>
+    <div class="charter-class">Charter Creator &middot; ${esc(placeRaw)}</div>
     <div class="charter-class-sub">Founding Class of 2026</div>
     <div class="stat-big">${pct === null ? "Local % not set" : `${pct}%`}</div>
     <div class="stat-lbl">${pct === null ? "Add your local audience % in your profile and this card fills in." : "of my audience is local"}</div>
@@ -19535,7 +19535,7 @@ function creatorStatCardHtml(u, card, f, buzz, placeRaw) {
   return `<section class="stat-card">
     <div class="stat-top"><span class="stat-brand">Magpie</span><span class="badge ok">${buzz.charter ? "Charter Creator" : "Founding Creator"}</span></div>
     <div class="stat-name">${esc(u.name)}${handleLabel(p.handle) ? ` <span class="stat-handle">${esc(handleLabel(p.handle))}</span>` : ""}</div>
-    <div class="stat-place">${esc(placeRaw)}${p.tierBand ? `, ${esc(p.tierBand)} tier` : ""}, ${fmtNum(totalAudienceOf(card))} total audience</div>
+    <div class="stat-place">${esc(placeRaw)}${p.tierBand ? ` &middot; ${esc(p.tierBand)} tier` : ""} &middot; ${fmtNum(totalAudienceOf(card))} total audience</div>
     <div class="stat-big">${pct === null ? "Local % not set" : `${pct}%`}</div>
     <div class="stat-lbl">${pct === null ? "Add your local audience % in your profile and this card fills in." : "of my audience is local"}</div>
     <div class="stat-rank">${esc(rankLine)}</div>
@@ -19638,10 +19638,10 @@ async function loadFoundingStatus() {
             ? `<p>Local audience not reported yet. <a href="#" onclick="return go('dashboard','Profile')">Add your local audience %</a> in your profile: it is the number businesses look at first.</p>`
             : `<p>${p.localAudiencePct}% local audience <span class="badge info">${esc(p.localAudienceSource || "Self-reported")}</span></p>`}
           <p>${scoreBadge(card.localImpactScore)}</p>
-          ${card.scoreComponents ? `<p class="small muted">Reliability ${card.scoreComponents.reliability}, ${esc(card.scoreComponents.reliabilityBasis)}</p>` : ""}
+          ${card.scoreComponents ? `<p class="small muted">Reliability ${card.scoreComponents.reliability} &middot; ${esc(card.scoreComponents.reliabilityBasis)}</p>` : ""}
         </div>
         <div>
-          <p class="small"><strong>${fmtNum(totalAudienceOf(card))}</strong> total audience, ${esc(p.tierBand || "")} tier ${p.avgViews ? ", " + fmtNum(p.avgViews) + " typical views" : ""}</p>
+          <p class="small"><strong>${fmtNum(totalAudienceOf(card))}</strong> total audience &middot; ${esc(p.tierBand || "")} tier ${p.avgViews ? "&middot; " + fmtNum(p.avgViews) + " typical views" : ""}</p>
           ${stackList(card).length ? `<p class="small">${stackChipsHtml(card)}</p>` : ""}
           ${p.categories && p.categories.length ? `<p class="small">${p.categories.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}${campusBadgeHtml(card)}</p>` : campusBadgeHtml(card) ? `<p class="small">${campusBadgeHtml(card)}</p>` : ""}
           ${p.openToPaidCampaigns ? `<p class="small"><span class="badge tier">Open to paid campaigns</span></p>` : ""}
@@ -19877,7 +19877,7 @@ function homeActiveVisitHtml(b) {
       ${lane ? `<span class="badge tier">Paid visit</span>` : b.kind === "coupon" ? `<span class="badge info">Coupon visit</span>` : `<span class="badge info">Comp visit</span>`}
     </div>
     <h3 class="home-h">${esc(b.title)} at ${esc(b.businessName)}</h3>
-    <p class="small muted" style="margin:0">${b.kind === "coupon" ? `Coupon: ${esc(couponSummaryClient(b.coupon, b.businessName))}` : `Comp: ${esc(b.whatComped)}${(b.dollarCap !== null && b.dollarCap !== undefined && Number.isFinite(Number(b.dollarCap))) ? ` (cap $${fmtMoney(b.dollarCap)})` : ""}`}${lane ? `, Your rate $${fmtPrice(lane.rate)}: you receive $${fmtMoney(lane.creatorNet)}` : ""}</p>
+    <p class="small muted" style="margin:0">${b.kind === "coupon" ? `Coupon: ${esc(couponSummaryClient(b.coupon, b.businessName))}` : `Comp: ${esc(b.whatComped)}${(b.dollarCap !== null && b.dollarCap !== undefined && Number.isFinite(Number(b.dollarCap))) ? ` (cap $${fmtMoney(b.dollarCap)})` : ""}`}${lane ? ` &middot; Your rate $${fmtPrice(lane.rate)}: you receive $${fmtMoney(lane.creatorNet)}` : ""}</p>
     ${homeTrackerHtml(b)}
     ${clockBlock}
     ${codeBlock}
@@ -20008,7 +20008,7 @@ function homeOpportunitiesHtml(offers, u, bookings, applications) {
       ${o.kind === "paid" && o.paidBrief ? `<p class="small"><strong>Key points:</strong> ${esc(o.paidBrief)}</p>` : ""}
       ${dealPlainWordsHtml(o)}
       ${briefBlockHtml(o)}
-      <p class="small muted">${o.windowMode === "thisweek" ? "Visit this week — ends Sunday" : "Within 7 days of accepting"}, ${left} of ${o.spots} spot${o.spots === 1 ? "" : "s"} left.${o.visitWindow ? ` Note from the business: ${esc(o.visitWindow)}` : ""}</p>
+      <p class="small muted">${o.windowMode === "thisweek" ? "Visit this week — ends Sunday" : "Within 7 days of accepting"} &middot; ${left} of ${o.spots} spot${o.spots === 1 ? "" : "s"} left.${o.visitWindow ? ` Note from the business: ${esc(o.visitWindow)}` : ""}</p>
       <div class="slot-foot">
         <div><div class="slot-price">${o.kind === "coupon" ? esc(couponFaceLabelClient(o.coupon)) : o.kind === "comp" && !(o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap))) ? "On us" : `$${fmtPrice(o.kind === "paid" ? o.cashRate : o.dollarCap)}`}</div><div class="slot-note">${o.kind === "paid" ? "Rate" : o.kind === "coupon" ? "Coupon value" : "Comp value"}</div></div>
         <div class="slot-actions">
@@ -20049,8 +20049,8 @@ function homeLocalSignalHtml(card, bookings) {
     </div>
     ${comp ? `<div class="ui-row"><span class="k">Reliability</span><span class="v">${comp.reliabilityBasis === "No redeemed visits yet" ? "Starts with your first visit" : esc(String(comp.reliability))}</span></div>` : ""}
     <div class="ui-row"><span class="k">On-time delivery</span><span class="v">${tr.onTimePct === null || tr.onTimePct === undefined ? "No posts yet" : tr.onTimePct + "%"}</span></div>
-    <div class="ui-row"><span class="k">Track record</span><span class="v">${tr.visitsCompleted || 0} visits, ${tr.postsDelivered || 0} posts</span></div>
-    <div class="ui-row"><span class="k">Register actions</span><span class="v">${tallyCount ? `${tallyCount} customers, $${fmtMoney(tallyTotal)} rung up` : "None reported yet"}</span></div>
+    <div class="ui-row"><span class="k">Track record</span><span class="v">${tr.visitsCompleted || 0} visits &middot; ${tr.postsDelivered || 0} posts</span></div>
+    <div class="ui-row"><span class="k">Register actions</span><span class="v">${tallyCount ? `${tallyCount} customers &middot; $${fmtMoney(tallyTotal)} rung up` : "None reported yet"}</span></div>
     ${delivered ? `<div class="ui-row"><span class="k">On-time streak</span><span class="v">${streak} in a row</span></div>
     <p class="small muted">+25 Momentum per 5-post on-time streak.</p>` : ""}
     <div class="home-actions"><button class="btn small-btn" onclick="return go('dashboard','Profile')">View your full profile</button></div>
@@ -20142,7 +20142,7 @@ function lanePaidLine(c) {
   if (!rate) { const base = ownPaidFloor() === 50 && ownCurrencySymbol() === "$" ? "not set. Flip the switch and set a rate (min $50)." : `not set. Flip the switch and set a rate (min ${ownCurrencySymbol()}${ownPaidFloor()}).`; const d = rateStartingDefaults(c || {}); return `${base} The box below starts at a starting point for your tier: ${ownCurrencySymbol()}${fmtPrice(d.paidRate)}. Change it to whatever you charge.`; }
   const keep = Math.round(rate * 0.97 * 100) / 100;
   const total = Math.round(rate * 1.03 * 100) / 100;
-  return `your rate ${ownCurrencySymbol()}${fmtPrice(rate)}, you keep ${ownCurrencySymbol()}${fmtMoney(keep)} (97%). Business pays ${ownCurrencySymbol()}${fmtMoney(total)}.`;
+  return `your rate ${ownCurrencySymbol()}${fmtPrice(rate)} · you keep ${ownCurrencySymbol()}${fmtMoney(keep)} (97%). Business pays ${ownCurrencySymbol()}${fmtMoney(total)}.`;
 }
 function laneSpanishLine(c) {
   return c && c.spanishContent ? "on. Businesses can find you with the Spanish content filter, and offers that need Spanish content are marked." : "off. Turn this on if you create content in Spanish, even sometimes.";
@@ -20155,7 +20155,7 @@ function laneFeeLine(c) {
   const fee = laneFeeOf(c || {});
   if (!fee) return "not set. The box below starts at a starting point for your tier; change it to whatever you charge, and a business can ask to repost your post and run it as an ad for 90 days, only with your approval.";
   const keep = Math.round(fee * 0.97 * 100) / 100;
-  return `repost my post and run it as an ad for 90 days: ${ownCurrencySymbol()}${fmtPrice(fee)}, you keep ${ownCurrencySymbol()}${fmtMoney(keep)} (97%) per license.`;
+  return `repost my post and run it as an ad for 90 days: ${ownCurrencySymbol()}${fmtPrice(fee)} · you keep ${ownCurrencySymbol()}${fmtMoney(keep)} (97%) per license.`;
 }
 function laneFeeSave() {
   const inp = document.getElementById("lane-fee");
@@ -20723,7 +20723,7 @@ function pfPlatNoteHtml(p, c) {
   if (p.state === "connected") {
     if (typeof p.lastCount === "number") {
       const avatar = p.accountAvatarUrl ? `<img src="${esc(p.accountAvatarUrl)}" alt="" width="20" height="20" style="border-radius:50%;vertical-align:-5px;margin-right:5px">` : "";
-      let html = `<p class="small pf-note-line"><span class="badge">Synced</span> <span class="muted">${avatar}${acct}, updated ${esc(fmtDate(p.lastSyncAt))}</span></p>`;
+      let html = `<p class="small pf-note-line"><span class="badge">Synced</span> <span class="muted">${avatar}${acct} &middot; updated ${esc(fmtDate(p.lastSyncAt))}</span></p>`;
       if (p.platform === "youtube") html += `<p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return ytSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ytDisconnect()">Disconnect</button> <span class="saved" id="yt-note"></span></p>`;
       if (p.platform === "instagram") html += `<p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return igSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return igDisconnect()">Disconnect</button> <span class="saved" id="ig-note"></span></p><p class="small muted pf-note-line">${igVerificationLine(c || {})}</p>`;
       if (p.platform === "tiktok") html += `<p class="small muted pf-note-line">TikTok shares your follower count through this connection, not your audience cities, so your local shares stay self-reported.</p>`;
@@ -20780,7 +20780,7 @@ function caRowHtml(p) {
   const day = (iso) => (iso ? fmtDate(iso) : "");
   let body = "";
   if (p.state === "connected") {
-    const checked = p.lastSyncAt ? `, followers last checked ${esc(day(p.lastSyncAt))}` : "";
+    const checked = p.lastSyncAt ? ` · followers last checked ${esc(day(p.lastSyncAt))}` : "";
     const actions = p.platform === "youtube"
       ? `<p class="small" style="margin-top:4px"><button type="button" class="btn small-btn ghost" onclick="return ytSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ytDisconnect()">Disconnect</button></p>`
       : p.platform === "tiktok"
@@ -21087,16 +21087,16 @@ function fundsStatusHtml(lane, role) {
   const f = lane && lane.funds;
   if (!f) return "";
   if (role === "creator") {
-    if (f.state === "released") return `<br><span class="muted">Released, on its way to your bank.</span>`;
+    if (f.state === "released") return `<br><span class="muted">Released · on its way to your bank.</span>`;
     if (f.state === "refunded") return `<br><span class="muted">Refunded to the business in full.</span>`;
     if (f.state === "needs_card" || f.state === "charge_failed") return `<br><span class="muted">Magpie is sorting out the business's card with the business.</span>`;
-    if (f.blockedReason === "payouts_not_ready") return `<br><span class="muted">Held, finish payout setup under Profile to release it.</span>`;
-    return `<br><span class="muted">Held, paid within 48 hours after you complete the booking.</span>`;
+    if (f.blockedReason === "payouts_not_ready") return `<br><span class="muted">Held · finish payout setup under Profile to release it.</span>`;
+    return `<br><span class="muted">Held · paid within 48 hours after you complete the booking.</span>`;
   }
-  if (f.state === "released") return `<br><span class="muted">Paid, released to the creator.</span>`;
-  if (f.state === "refunded") return `<br><span class="muted">Paid, refunded in full.</span>`;
+  if (f.state === "released") return `<br><span class="muted">Paid · released to the creator.</span>`;
+  if (f.state === "refunded") return `<br><span class="muted">Paid · refunded in full.</span>`;
   if (f.state === "needs_card" || f.state === "charge_failed") return `<br><span class="muted">Add a card under Plan to complete this booking's payment.</span>`;
-  return `<br><span class="muted">Paid, held by Magpie, paid within 48 hours after the creator completes the booking.</span>`;
+  return `<br><span class="muted">Paid · held by Magpie, paid within 48 hours after the creator completes the booking.</span>`;
 }
 function rerenderLaneControls() {
   const host = document.getElementById("lane-controls");
@@ -21240,7 +21240,7 @@ function homePaidLaneSummaryHtml(creator) {
   <section class="panel">
     <p class="ui-kicker">Paid lane</p>
     <h3 class="home-h">Comp and paid, your choice</h3>
-    <p class="small" style="margin:0">Comp visits ${compOn ? "on" : "off"}, Paid rate ${rate ? "$" + fmtMoney(rate) : "not set"}, Book-me page ${c.publicPage ? "on" : "off"}</p>
+    <p class="small" style="margin:0">Comp visits ${compOn ? "on" : "off"} &middot; Paid rate ${rate ? "$" + fmtMoney(rate) : "not set"} &middot; Book-me page ${c.publicPage ? "on" : "off"}</p>
     <div class="home-actions"><button class="btn small-btn ghost" onclick="return go('dashboard','Profile')">Edit on Profile</button></div>
   </section>`;
 }
@@ -21566,15 +21566,15 @@ async function loadCreatorHome() {
     // Activity (§6.1): invites, applications, visits, posts,
     // licenses, Momentum gains, and reviews — from real records.
     const feed = [];
-    for (const o of invites) feed.push({ kind: "invites", icon: "deck", at: o.createdAt, title: `Invite: ${o.title || "Untitled offer"}`, meta: `${o.businessName || ""}${o.kind === "paid" ? ", Paid booking" : o.kind === "coupon" ? ", Coupon deal" : ", Comped visit"}`, btn: "View", act: () => { state.crOffersSeg = "invited"; go("dashboard", "Offers"); } });
+    for (const o of invites) feed.push({ kind: "invites", icon: "deck", at: o.createdAt, title: `Invite: ${o.title || "Untitled offer"}`, meta: `${o.businessName || ""}${o.kind === "paid" ? " · Paid booking" : o.kind === "coupon" ? " · Coupon deal" : " · Comped visit"}`, btn: "View", act: () => { state.crOffersSeg = "invited"; go("dashboard", "Offers"); } });
     for (const a of applications) { const ab = appOfferBits(a); feed.push({ kind: "applications", icon: "notice", at: a.createdAt, title: ab.title ? `Application sent: ${ab.title}` : ab.business ? `Application sent to ${ab.business}` : "Application sent", meta: a.status === "applied" ? "Waiting on the business" : a.status === "selected" ? "You're in" : "Not this time", btn: null }); }
     for (const b of bookings) {
-      if (b.post) feed.push({ kind: "posts", icon: "visits", at: b.post.firstAt || b.post.updatedAt, title: `Post live: ${b.title}`, meta: `${b.businessName || ""}, ${b.state === "posted_on_time" ? "on time" : b.state === "posted_late" ? "late" : "delivered"}`, btn: "Open", act: () => { state.visitsSeg = "done"; state.visitFocus = b.id; go("dashboard", "My Visits"); } });
-      else if (b.redeemedAt) feed.push({ kind: "visits", icon: "visits", at: b.redeemedAt, title: `Visit done: ${b.title}`, meta: `${b.businessName || ""}, post clock running`, btn: "Open", act: () => { state.visitsSeg = "needs"; state.visitFocus = b.id; go("dashboard", "My Visits"); } });
-      else feed.push({ kind: "visits", icon: "visits", at: b.createdAt, title: `Visit booked: ${b.title}`, meta: `${b.businessName || ""}, code issued`, btn: "Open", act: () => { state.visitsSeg = "upcoming"; state.visitFocus = b.id; go("dashboard", "My Visits"); } });
+      if (b.post) feed.push({ kind: "posts", icon: "visits", at: b.post.firstAt || b.post.updatedAt, title: `Post live: ${b.title}`, meta: `${b.businessName || ""} · ${b.state === "posted_on_time" ? "on time" : b.state === "posted_late" ? "late" : "delivered"}`, btn: "Open", act: () => { state.visitsSeg = "done"; state.visitFocus = b.id; go("dashboard", "My Visits"); } });
+      else if (b.redeemedAt) feed.push({ kind: "visits", icon: "visits", at: b.redeemedAt, title: `Visit done: ${b.title}`, meta: `${b.businessName || ""} · post clock running`, btn: "Open", act: () => { state.visitsSeg = "needs"; state.visitFocus = b.id; go("dashboard", "My Visits"); } });
+      else feed.push({ kind: "visits", icon: "visits", at: b.createdAt, title: `Visit booked: ${b.title}`, meta: `${b.businessName || ""} · code issued`, btn: "Open", act: () => { state.visitsSeg = "upcoming"; state.visitFocus = b.id; go("dashboard", "My Visits"); } });
       if (b.creatorReview) feed.push({ kind: "visits", icon: "star", at: b.creatorReview.createdAt || (b.post && b.post.firstAt), title: `${b.businessName} rated you ${b.creatorReview.stars} stars`, meta: b.creatorReview.comment || "", btn: null });
     }
-    for (const l of lrs) feed.push({ kind: "licenses", icon: "play", at: l.createdAt, title: l.status === "pending" ? `License request from ${l.businessName}` : `License ${l.status}: ${l.businessName}`, meta: `Your fee $${fmtPrice(l.fee)}, 90 days`, btn: l.status === "pending" ? "Review" : null, act: () => go("dashboard", "Earnings") });
+    for (const l of lrs) feed.push({ kind: "licenses", icon: "play", at: l.createdAt, title: l.status === "pending" ? `License request from ${l.businessName}` : `License ${l.status}: ${l.businessName}`, meta: `Your fee $${fmtPrice(l.fee)} · 90 days`, btn: l.status === "pending" ? "Review" : null, act: () => go("dashboard", "Earnings") });
     for (const e of (m.ledger || [])) feed.push({ kind: "momentum", icon: "bolt", at: e.at, title: `${e.points > 0 ? "+" : ""}${e.points} Momentum`, meta: e.label || "", btn: null });
     feed.sort((x, y) => (String(y.at || "") < String(x.at || "") ? -1 : 1));
     state.crFeed = feed.slice(0, 14);
@@ -21608,7 +21608,7 @@ async function loadCreatorHome() {
     ${wsHead("Home", { sub: "Start here.", subKey: "cr-home" })}
     ${ob342HomeHtml(u.onboarding)}
     ${completionPrompt221Html(u)}
-    <div class="home-greet"><div class="hg-hi">Hi, ${esc(firstName)}</div><div class="hg-line">${esc(greet)}.</div></div>
+    <div class="home-greet"><div class="hg-hi">Hi, ${esc(firstName)}</div><div class="hg-line serif-line">${esc(greet)}.</div></div>
     ${strikeStatusHtml(u)}
     ${pinnedVisit226Html(bookings)}
     ${postNudge226Html(bkData.postNudge || (bkData.postNudges || [])[0] || fData.postNudge || (fData.postNudges || [])[0] || null)}
@@ -21827,7 +21827,7 @@ function kit356RateRowsClient(c) {
   // quote prints no price, flexible carries the marker.
   if (typeof c.paidRate === "number" && c.paidRate > 0) {
     if (c.rateDisplay === "quote") out.push({ label: "Paid booking", detail: "Contact for quote: ask for my rate for your booking. I keep 97%, payment held, then paid within 48 hours after you complete the booking, one 90-day license included", price: null, amtText: "Contact for quote" });
-    else out.push({ label: "Paid booking", detail: c.rateDisplay === "flexible" ? "Booked at my listed rate, and my rate is flexible: I keep 97%, payment held, then paid within 48 hours after you complete the booking, one 90-day license included" : "Booked at my listed rate: I keep 97%, payment held, then paid within 48 hours after you complete the booking, one 90-day license included", price: c.paidRate, amtText: c.rateDisplay === "flexible" ? sym + fmtPrice(c.paidRate) + ", Flexible" : null });
+    else out.push({ label: "Paid booking", detail: c.rateDisplay === "flexible" ? "Booked at my listed rate, and my rate is flexible: I keep 97%, payment held, then paid within 48 hours after you complete the booking, one 90-day license included" : "Booked at my listed rate: I keep 97%, payment held, then paid within 48 hours after you complete the booking, one 90-day license included", price: c.paidRate, amtText: c.rateDisplay === "flexible" ? sym + fmtPrice(c.paidRate) + " · Flexible" : null });
   }
   if (typeof c.licensingFee === "number" && c.licensingFee > 0) out.push({ label: "License a post for ads", detail: "90 days of repost and ad use, I approve each use, I keep 97%", price: c.licensingFee });
   return out.map((r) => `<div class="k356-rrow"><span><span class="lbl">${esc(r.label)}</span><span class="det">${esc(r.detail)}</span></span><span class="amt">${r.amtText || (r.price ? sym + fmtPrice(r.price) : "Open")}</span></div>`).join("");
@@ -21845,7 +21845,7 @@ function kit356OwnPreviewHtml(u) {
   };
   let kNo = 0; const kNext = () => ++kNo;
   const wrap = (key, inner) => inner ? `<div class="k356-editable" data-kit356="${key}" onclick="kit356Edit('${key}')" title="Tap to edit this section">${inner}</div>` : "";
-  const cover = `<div class="k356-editable" data-kit356="cover" onclick="kit356Edit('cover')" title="Tap to edit this section">${k356CoverHtml({ photoUrl: photos[0] || "", placeLine: `${esc(marketDisplayName(u.market))}${c.neighborhood ? `, ${esc(c.neighborhood)}` : ""}`, name: u.name || "", sub: `${handleLabel(c.handle) ? `<b>${esc(handleLabel(c.handle))}</b>, ` : ""}${c.pitchLine ? esc(c.pitchLine) : esc(c.primaryPlatformLabel || "Instagram")}`, badges: [k362FoundingBadgeHtml(), c.tierBand ? k362TierBadgeHtml(c.tierBand) : ""], langsHtml: k362LangsHtml(c.languages) })}</div>`;
+  const cover = `<div class="k356-editable" data-kit356="cover" onclick="kit356Edit('cover')" title="Tap to edit this section">${k356CoverHtml({ photoUrl: photos[0] || "", placeLine: `${esc(marketDisplayName(u.market))}${c.neighborhood ? ` &middot; ${esc(c.neighborhood)}` : ""}`, name: u.name || "", sub: `${handleLabel(c.handle) ? `<b>${esc(handleLabel(c.handle))}</b> &middot; ` : ""}${c.pitchLine ? esc(c.pitchLine) : esc(c.primaryPlatformLabel || "Instagram")}`, badges: [k362FoundingBadgeHtml(), c.tierBand ? k362TierBadgeHtml(c.tierBand) : ""], langsHtml: k362LangsHtml(c.languages) })}</div>`;
   const score = c.localAudiencePct === null || c.localAudiencePct === undefined
     ? `<div class="k356-editable" data-kit356="score" onclick="kit356Edit('score')"><div class="k356-section"><p class="k356-meta-line" style="margin:0">Local audience not reported yet. Tap to add yours.</p></div></div>`
     : wrap("score", k356ScoreHtml({ no: String(kNext()).padStart(2, "0"), title: "Your local audience", pct: c.localAudiencePct, total, market: view.market, possessive: "your", sourceHtml: c.localAudienceSource === "Self-reported" || !c.localAudienceSource ? "Self-reported: your own number" : esc(c.localAudienceSource), extraHtml: k359DemoHtml(p) }));
@@ -22032,7 +22032,7 @@ function creatorProfileHtml(u) {
     const sync = (c.platformSync || {})[id] || null;
     let note = "";
     if (sync && sync.verified === true) {
-      note = `<p class="small pf-note-line"><span class="badge">Synced</span> <span class="muted">${esc(sync.accountLabel || label)}, updated ${esc(fmtDate(sync.lastSyncAt))}</span></p>`
+      note = `<p class="small pf-note-line"><span class="badge">Synced</span> <span class="muted">${esc(sync.accountLabel || label)} &middot; updated ${esc(fmtDate(sync.lastSyncAt))}</span></p>`
         + (id === "youtube" ? `<p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return ytSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ytDisconnect()">Disconnect</button> <span class="saved" id="yt-note"></span></p>` : "")
         + (id === "instagram" ? `<p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return igSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return igDisconnect()">Disconnect</button> <span class="saved" id="ig-note"></span></p><p class="small muted pf-note-line">${igVerificationLine(c)}</p>` : "");
     } else if (sync) {
@@ -22052,7 +22052,7 @@ function creatorProfileHtml(u) {
       <div class="s475-avatar">${esc((u.name || "M").trim().charAt(0).toUpperCase() || "M")}</div>
       <div>
         <h1>${esc(u.name || "")}</h1>
-        <div class="s475-handle">${esc(handleLabel(c.handle) || "")}${c.handle ? ", " : ""}${esc(marketPlaceLine(u.market, u.city || ""))}</div>
+        <div class="s475-handle">${esc(handleLabel(c.handle) || "")}${c.handle ? " &middot; " : ""}${esc(marketPlaceLine(u.market, u.city || ""))}</div>
         ${u.status === "approved" && c.publicPage === true ? `<span class="s475-livechip">Public page live</span>` : ""}
       </div>
       <div id="my-score" style="margin-left:auto;text-align:right"><span class="badge info">Loading score...</span></div>
@@ -22107,7 +22107,7 @@ function creatorProfileHtml(u) {
         <p class="s475-kicker">Step 2</p>
         <h2 class="s475-h">My Social Accounts</h2>
         <p class="s475-sub">Where yours stand:</p>
-        ${clientAccountsList(c).length ? clientAccountsList(c).map((a) => { const sync = (c.platformSync || {})[a.platform]; const main = (c.primaryPlatform || "instagram") === a.platform; return `<div class="s475-acct"><div><div class="plat">${esc(PLATFORM_LABELS_ALL[a.platform] || a.label || a.platform)}</div><div class="meta">${esc(handleLabel(a.handle) || "")}${main ? ", Main" : ""}</div></div><div class="right"><div class="count">${fmtNum(a.count)}</div>${sync && sync.verified === true ? `<span class="s475-syncbadge">Connected, Synced</span>` : `<span class="s475-selfbadge">Self-reported</span>`}</div></div>`; }).join("") : `<p class="s475-help">No accounts yet. Add them on My Social Accounts.</p>`}
+        ${clientAccountsList(c).length ? clientAccountsList(c).map((a) => { const sync = (c.platformSync || {})[a.platform]; const main = (c.primaryPlatform || "instagram") === a.platform; return `<div class="s475-acct"><div><div class="plat">${esc(PLATFORM_LABELS_ALL[a.platform] || a.label || a.platform)}</div><div class="meta">${esc(handleLabel(a.handle) || "")}${main ? " &middot; Main" : ""}</div></div><div class="right"><div class="count">${fmtNum(a.count)}</div>${sync && sync.verified === true ? `<span class="s475-syncbadge">Connected &middot; Synced</span>` : `<span class="s475-selfbadge">Self-reported</span>`}</div></div>`; }).join("") : `<p class="s475-help">No accounts yet. Add them on My Social Accounts.</p>`}
         <div class="s475-totalband"><span class="n">${fmtNum(totalAudienceOf(c))}</span><span class="l">total audience, all accounts</span></div>
         <p class="s475-help" style="margin-top:12px">${c.localAudiencePct !== null && c.localAudiencePct !== undefined ? `<strong>Local reach in ${esc(marketDisplayName(u.market) || u.market || "your market")}: ${c.localAudiencePct}%</strong> &asymp; ${fmtNum(Math.round(totalAudienceOf(c) * Number(c.localAudiencePct || 0) / 100))} followers` : `<strong>No local reach set yet</strong> — it is the number businesses rank you by.`}</p>
         <div class="s475-field" style="margin-top:14px"><label class="s475-flabel">Main platform</label>${platformChipsHtml("p-platform", c.primaryPlatform || "instagram", "syncPPlatform")}<p class="small muted" id="p-proof-note" style="display:${(c.primaryPlatform || "instagram") !== "instagram" ? "" : "none"}">${PROOF_DISCLOSURE}</p></div>
@@ -22155,13 +22155,13 @@ function creatorProfileHtml(u) {
         <p style="margin:10px 0 0"><button type="button" class="btn small-btn" onclick="return saveProfileMarket()">${T("Save market", "Guardar mercado")}</button> <span class="small" id="p-market-note"></span></p>`}
         <div class="s475-field" style="margin-top:16px">
           <div class="s475-labelrow"><label class="s475-flabel">Your audience share in ${esc(marketDisplayName(u.market) || u.market || "your home market")} (home)</label><button type="button" class="s475-infobtn" onclick="return s475InfoToggle(this,'s475-homepct-info')" aria-expanded="false"><span class="ic">i</span> How do I get this number?</button></div>
-          <p class="s475-help" style="margin:0 0 6px;font-size:13.5px;color:var(--s475-ink2)">${c.localAudiencePct !== null && c.localAudiencePct !== undefined ? `<strong>${c.localAudiencePct}% &asymp; ${fmtNum(Math.round(totalAudienceOf(c) * Number(c.localAudiencePct || 0) / 100))} of your ${fmtNum(totalAudienceOf(c))} followers</strong>, set on My Social Accounts.` : `Not set yet — set it on My Social Accounts.`}</p>
+          <p class="s475-help" style="margin:0 0 6px;font-size:13.5px;color:var(--s475-ink2)">${c.localAudiencePct !== null && c.localAudiencePct !== undefined ? `<strong>${c.localAudiencePct}% &asymp; ${fmtNum(Math.round(totalAudienceOf(c) * Number(c.localAudiencePct || 0) / 100))} of your ${fmtNum(totalAudienceOf(c))} followers</strong> &middot; set on My Social Accounts.` : `Not set yet — set it on My Social Accounts.`}</p>
           <div class="s475-infopanel" id="s475-homepct-info"><strong>How do I get this number?</strong><br>${esc(LOCAL_PCT_HELP)} An estimate is fine — it is labeled self-reported, and connecting your accounts makes it measured.</div>
         </div>
         <details class="s475-more" style="border-top:1px solid var(--s475-hair);margin-top:18px;padding-top:6px"><summary>Markets where your audience lives (posts only)</summary>
           <div style="padding-top:10px">
           <p class="s475-sub" style="margin-bottom:12px">Businesses here book you for <strong>posts only</strong> — you never show up in person.</p>
-          ${(() => { const av = c.audienceVerification || null; const per = (av && av.perMarket) || {}; const have = new Set((c.audienceMarkets || []).map((e) => e && e.market)); const sug = Object.entries(per).filter(([m, p]) => m !== u.market && !have.has(m) && typeof p === "number" && p > 0).sort((a, b) => b[1] - a[1]); if (!sug.length) return ""; return `<p class="small" style="margin:4px 0">From your connected ${av.source === "facebook" ? "Facebook" : "Instagram"}: <strong>${sug.map(([m, p]) => `${esc(m)} ${p}%`).join(", ")}</strong> <button type="button" class="btn small-btn ghost" onclick="return amAddSuggested461()">Add these cities</button></p>`; })()}
+          ${(() => { const av = c.audienceVerification || null; const per = (av && av.perMarket) || {}; const have = new Set((c.audienceMarkets || []).map((e) => e && e.market)); const sug = Object.entries(per).filter(([m, p]) => m !== u.market && !have.has(m) && typeof p === "number" && p > 0).sort((a, b) => b[1] - a[1]); if (!sug.length) return ""; return `<p class="small" style="margin:4px 0">From your connected ${av.source === "facebook" ? "Facebook" : "Instagram"}: <strong>${sug.map(([m, p]) => `${esc(m)} ${p}%`).join(" &middot; ")}</strong> <button type="button" class="btn small-btn ghost" onclick="return amAddSuggested461()">Add these cities</button></p>`; })()}
           <div class="ac463-added" id="p-am-added463" role="status"></div>
           <button type="button" class="ac463-addbtn" id="p-am-add" onclick="return amAddRow()"${(c.audienceMarkets || []).filter((e) => e && (e.market || e.pct !== undefined && e.pct !== null)).length >= 5 ? ' style="display:none"' : ""}><span class="plus">+</span><span><span class="t">${T("Add other cities", "Agrega otras ciudades")}</span><span class="s">${T("Posts only — you never show up in person.", "Solo publicaciones: nunca te presentas en persona.")}</span></span></button>
           <div id="p-am-rows" class="ac463-rows">${(() => { const rows = (c.audienceMarkets || []).filter((e) => e && (e.market || e.pct !== undefined && e.pct !== null)); return (rows.length ? rows : [{}]).slice(0, 5).map((e) => amRowHtml(e.market || "", e.pct === undefined || e.pct === null ? "" : String(e.pct), e.market ? e.active !== false : false)).join(""); })()}</div>
@@ -22180,7 +22180,7 @@ function creatorProfileHtml(u) {
         <div class="s475-field"><label class="s475-flabel">Your tier band</label><p style="margin:6px 0"><strong id="p-tier-band">${esc(c.tierBand || "")}</strong></p><p class="s475-help">Set automatically from your total audience.</p></div>
       </section>
       <section class="s475-card" id="s475-about">
-        <p class="s475-kicker">Step 5, Optional</p>
+        <p class="s475-kicker">Step 5 &middot; Optional</p>
         <h2 class="s475-h">About you</h2>
         <p class="s475-sub">All optional. Helps businesses find you.</p>
         <details class="s475-more"><summary>Add details</summary>
@@ -22210,7 +22210,7 @@ function creatorProfileHtml(u) {
     <section class="s475-card" id="s475-record">
       <p class="s475-kicker">Your record</p>
       <h2 class="s475-h">How businesses see you</h2>
-      <p class="s475-sub">From visits on Magpie only.</p>
+      <p class="s475-sub">From real visits on Magpie only.</p>
       <div id="my-showcase"><p class="s475-help">Loading your record...</p></div>
     </section>
     </div>
@@ -22289,7 +22289,7 @@ function s475StackRow(id, label, inputId, c) {
   const a = firstAccts.find((x) => x.platform === id);
   let note = `<p class="small muted pf-note-line">Self-reported.</p>`;
   if (sync && sync.verified === true) {
-    note = `<p class="small pf-note-line"><span class="badge">Synced</span> <span class="muted">${esc(sync.accountLabel || label)}, updated ${esc(fmtDate(sync.lastSyncAt))}</span></p>`
+    note = `<p class="small pf-note-line"><span class="badge">Synced</span> <span class="muted">${esc(sync.accountLabel || label)} &middot; updated ${esc(fmtDate(sync.lastSyncAt))}</span></p>`
       + (id === "youtube" ? `<p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return ytSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return ytDisconnect()">Disconnect</button> <span class="saved" id="yt-note"></span></p>` : "")
       + (id === "instagram" ? `<p class="small pf-note-line"><button type="button" class="btn small-btn ghost" onclick="return igSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return igDisconnect()">Disconnect</button> <span class="saved" id="ig-note"></span></p><p class="small muted pf-note-line">${igVerificationLine(c)}</p>` : "");
   } else if (sync) {
@@ -22350,8 +22350,8 @@ function socialAccounts475Html(u) {
         <div class="s475-field"><label class="s475-flabel">Your local % by platform</label><div id="p-lp-rows">${lpRowsHtml(c)}</div></div>
         <div style="border-top:1px solid var(--s475-hair);margin-top:18px;padding-top:16px">
           <h3 style="font-size:16.5px;margin:0 0 10px">Your markets</h3>
-          <div class="s475-mktline"><div><div class="who">${esc(marketDisplayName(u.market) || u.market || "Home market")}</div><div class="det">Your home market, in person + posts${homePct !== null ? `, ${homePct}% of your audience` : ""}</div></div><div class="right"><div class="n">${homePct !== null ? "&asymp; " + fmtNum(Math.round(total * homePct / 100)) : "—"}</div><div class="det">followers</div></div></div>
-          ${audRows.map((e) => `<div class="s475-mktline"><div><div class="who">${esc(e.market)}</div><div class="det">${e.pct !== undefined && e.pct !== null ? e.pct + "% of your audience, " : ""}${e.active === false ? "Off" : "Set by you"}</div></div><span class="s475-mode">POSTS ONLY</span><div class="right"><div class="n">&asymp; ${fmtNum(Math.round(total * (Number(e.pct) || 0) / 100))}</div><div class="det">followers</div></div></div>`).join("")}
+          <div class="s475-mktline"><div><div class="who">${esc(marketDisplayName(u.market) || u.market || "Home market")}</div><div class="det">Your home market &middot; in person + posts${homePct !== null ? ` &middot; ${homePct}% of your audience` : ""}</div></div><div class="right"><div class="n">${homePct !== null ? "&asymp; " + fmtNum(Math.round(total * homePct / 100)) : "—"}</div><div class="det">followers</div></div></div>
+          ${audRows.map((e) => `<div class="s475-mktline"><div><div class="who">${esc(e.market)}</div><div class="det">${e.pct !== undefined && e.pct !== null ? e.pct + "% of your audience &middot; " : ""}${e.active === false ? "Off" : "Set by you"}</div></div><span class="s475-mode">POSTS ONLY</span><div class="right"><div class="n">&asymp; ${fmtNum(Math.round(total * (Number(e.pct) || 0) / 100))}</div><div class="det">followers</div></div></div>`).join("")}
           <button type="button" class="btn ghost small" onclick="return go('dashboard','Profile')">Edit these in Your market</button>
           <p class="s475-help">Placed so far: <strong>${placed}%</strong> of your audience. The rest is spread everywhere else.</p>
         </div>
@@ -22412,7 +22412,7 @@ async function loadMyScore() {
     const data = await api("GET", "/me/founding");
     const mine = data.card;
     const el = document.getElementById("my-score");
-    if (el && mine) { el.innerHTML = scoreBadge(mine.localImpactScore) + (mine.scoreComponents ? `<div class="small muted mt">Local ${mine.scoreComponents.localAudiencePct}% (${esc(mine.scoreComponents.localAudienceSource)}), Reliability ${mine.scoreComponents.reliability}, ${esc(mine.scoreComponents.reliabilityBasis)}</div>` : ""); fillMyShowcase(mine); }
+    if (el && mine) { el.innerHTML = scoreBadge(mine.localImpactScore) + (mine.scoreComponents ? `<div class="small muted mt">Local ${mine.scoreComponents.localAudiencePct}% (${esc(mine.scoreComponents.localAudienceSource)}) &middot; Reliability ${mine.scoreComponents.reliability} &middot; ${esc(mine.scoreComponents.reliabilityBasis)}</div>` : ""); fillMyShowcase(mine); }
     else if (el) { el.innerHTML = `<p class="small muted">Score unavailable right now. <button type="button" class="btn small-btn ghost" onclick="loadMyScore()">Retry</button></p>`; }
   } catch (e) { const el = document.getElementById("my-score"); if (el) el.innerHTML = `<p class="small muted">Score unavailable right now. <button type="button" class="btn small-btn ghost" onclick="loadMyScore()">Retry</button></p>`; }
 }
@@ -22851,7 +22851,7 @@ function dealAmountLine(terms, role) {
 function dealHero250(t, role) {
   if (!t) return "";
   if (t.kind === "paid") return `<div class="deal-hero250"><div class="j226-val">$${fmtPrice(t.cashRate || 0)}</div><div class="deal-hero-sub small muted">${role === "creator" ? `You keep $${fmtMoney(Math.round((t.cashRate || 0) * 0.97 * 100) / 100)}` : "The creator keeps 97%"}</div></div>`;
-  if (t.kind === "comp") return `<div class="deal-hero250"><div class="j226-val">$${fmtPrice(t.dollarCap || 0)}</div><div class="deal-hero-sub small muted">Comp value${t.whatComped ? `, ${esc(t.whatComped)}` : ""}</div></div>`;
+  if (t.kind === "comp") return `<div class="deal-hero250"><div class="j226-val">$${fmtPrice(t.dollarCap || 0)}</div><div class="deal-hero-sub small muted">Comp value${t.whatComped ? ` &middot; ${esc(t.whatComped)}` : ""}</div></div>`;
   if (t.kind === "coupon") return `<div class="deal-hero250"><div class="j226-val">$${fmtPrice(couponFaceOfTerms(t))}</div><div class="deal-hero-sub small muted">Coupon in spendable value</div></div>`;
   if (t.kind === "mix") return `<div class="deal-hero250"><div class="j226-val">$${fmtPrice(couponFaceOfTerms(t))} + $${fmtPrice(t.cashTopUp || 0)}</div><div class="deal-hero-sub small muted">Coupon plus cash on top</div></div>`;
   return "";
@@ -23130,8 +23130,8 @@ function lineupShareCard(offerId) {
   const o = (state._lineupOffers || {})[offerId];
   if (!o || !o.lineup) return false;
   const lu = o.lineup;
-  const others = (lu.members || []).filter((m) => m.userId !== (state.user && state.user.id)).map((m) => m.name).join(", ");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080"><rect width="1080" height="1080" fill="#0B0D0C"/><rect x="60" y="60" width="960" height="960" rx="36" fill="#FFFFFF"/><text x="540" y="300" font-family="Arial, sans-serif" font-size="54" font-weight="700" fill="#5F7265" text-anchor="middle">I'M IN THE LINEUP</text><text x="540" y="430" font-family="Arial, sans-serif" font-size="76" font-weight="800" fill="#0B0D0C" text-anchor="middle">${esc(lu.businessName || o.businessName || "A local business")}</text><text x="540" y="540" font-family="Arial, sans-serif" font-size="40" fill="#0B0D0C" text-anchor="middle">with ${esc(others || "four other local creators")}</text><text x="540" y="680" font-family="Arial, sans-serif" font-size="48" font-weight="700" fill="#0B0D0C" text-anchor="middle">Together: about ${fmtNum(lu.combinedNeighbors)} ${lu.anyExtrapolated ? "potential local followers" : "local followers"}</text><text x="540" y="880" font-family="Arial, sans-serif" font-size="36" fill="#5F7265" text-anchor="middle">Picked for you, Magpie</text></svg>`;
+  const others = (lu.members || []).filter((m) => m.userId !== (state.user && state.user.id)).map((m) => m.name).join(" · ");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080"><rect width="1080" height="1080" fill="#0B0D0C"/><rect x="60" y="60" width="960" height="960" rx="36" fill="#FFFFFF"/><text x="540" y="300" font-family="Arial, sans-serif" font-size="54" font-weight="700" fill="#5F7265" text-anchor="middle">I'M IN THE LINEUP</text><text x="540" y="430" font-family="Arial, sans-serif" font-size="76" font-weight="800" fill="#0B0D0C" text-anchor="middle">${esc(lu.businessName || o.businessName || "A local business")}</text><text x="540" y="540" font-family="Arial, sans-serif" font-size="40" fill="#0B0D0C" text-anchor="middle">with ${esc(others || "four other local creators")}</text><text x="540" y="680" font-family="Arial, sans-serif" font-size="48" font-weight="700" fill="#0B0D0C" text-anchor="middle">Together: about ${fmtNum(lu.combinedNeighbors)} ${lu.anyExtrapolated ? "potential local followers" : "local followers"}</text><text x="540" y="880" font-family="Arial, sans-serif" font-size="36" fill="#5F7265" text-anchor="middle">Picked for you · Magpie</text></svg>`;
   const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   const a = document.createElement("a");
   a.href = url;
@@ -23173,7 +23173,7 @@ async function loadDirectOffers() {
           </div>
         </div>
         ${o.lineup ? lineupCreatorBlockHtml(o) : ""}
-        <div class="slot-value k370-value"><span class="sv-num">${o.kind === "coupon" ? esc(couponFaceLabelClient(o.coupon)) : o.kind === "comp" && !(o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap))) ? "On us" : `$${fmtPrice(o.kind === "paid" ? o.cashRate : o.dollarCap)}`}</span><span class="sv-lbl">${o.kind === "paid" ? "Your rate, you keep 97%" : o.kind === "coupon" ? "Coupon value" : "Comp value"}</span></div>
+        <div class="slot-value k370-value"><span class="sv-num">${o.kind === "coupon" ? esc(couponFaceLabelClient(o.coupon)) : o.kind === "comp" && !(o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap))) ? "On us" : `$${fmtPrice(o.kind === "paid" ? o.cashRate : o.dollarCap)}`}</span><span class="sv-lbl">${o.kind === "paid" ? "Your rate · you keep 97%" : o.kind === "coupon" ? "Coupon value" : "Comp value"}</span></div>
         <div class="slot-deal">
         ${dealRowsHtml(o)}
         ${o.kind === "paid" && o.paidBrief ? `<p class="small"><strong>Key points:</strong> ${esc(o.paidBrief)}</p>` : ""}
@@ -23184,7 +23184,7 @@ async function loadDirectOffers() {
         ${musicOpenBlockHtml(o.businessMusicOpen)}
         ${studentOpenBlockHtml(o.businessStudentOpen)}
         ${referralProgramBlockHtml(o.businessReferralProgram)}
-        <p class="small muted">${offerTimingLine137(o) || `${o.windowMode === "thisweek" ? "Redeem this week — ends Sunday" : "Redeem within 7 days of accepting"}, no appointment needed.`}${o.visitWindow && !o.timingWindow ? ` Note from the business: ${esc(o.visitWindow)}` : ""}</p>
+        <p class="small muted">${offerTimingLine137(o) || `${o.windowMode === "thisweek" ? "Redeem this week — ends Sunday" : "Redeem within 7 days of accepting"} &middot; no appointment needed.`}${o.visitWindow && !o.timingWindow ? ` Note from the business: ${esc(o.visitWindow)}` : ""}</p>
         </div>
         <div class="slot-foot">
           <div class="slot-actions">
@@ -23341,7 +23341,7 @@ function offerFeedCardHtml(o, opts) {
             <div class="slot-meta"><span>Redeem ${fmtDay(o.windowStartAt)} to ${fmtDay(o.windowEndAt)}</span><span>${spotsLeft} spot${spotsLeft === 1 ? "" : "s"} left</span>${o.businessNeighborhood ? `<span>${esc(o.businessNeighborhood)}</span>` : ""}</div>
           </div>
         </div>
-        <div class="slot-value"><span class="sv-num">${o.kind === "coupon" ? esc(couponFaceLabelClient(o.coupon)) : o.kind === "comp" && !(o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap))) ? "On us" : `$${fmtPrice(o.kind === "paid" ? o.cashRate : o.dollarCap)}`}</span><span class="sv-lbl">${o.kind === "paid" ? "Your rate, you keep 97%" : o.kind === "coupon" ? "Coupon value" : "Comp value"}</span></div>
+        <div class="slot-value"><span class="sv-num">${o.kind === "coupon" ? esc(couponFaceLabelClient(o.coupon)) : o.kind === "comp" && !(o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap))) ? "On us" : `$${fmtPrice(o.kind === "paid" ? o.cashRate : o.dollarCap)}`}</span><span class="sv-lbl">${o.kind === "paid" ? "Your rate · you keep 97%" : o.kind === "coupon" ? "Coupon value" : "Comp value"}</span></div>
         <div class="slot-deal">
         ${dealRowsHtml(o)}
         ${o.kind === "paid" && o.paidBrief ? `<p class="small"><strong>Key points:</strong> ${esc(o.paidBrief)}</p>` : ""}
@@ -23352,7 +23352,7 @@ function offerFeedCardHtml(o, opts) {
         ${musicOpenBlockHtml(o.businessMusicOpen)}
         ${studentOpenBlockHtml(o.businessStudentOpen)}
         ${referralProgramBlockHtml(o.businessReferralProgram)}
-        <p class="small muted">Apply by ${fmtDay(o.applicationsCloseAt)}, ${o.applicationCount} applied${o.visitWindow ? `<br>Note from the business: ${esc(o.visitWindow)}` : ""}</p>
+        <p class="small muted">Apply by ${fmtDay(o.applicationsCloseAt)} &middot; ${o.applicationCount} applied${o.visitWindow ? `<br>Note from the business: ${esc(o.visitWindow)}` : ""}</p>
         ${o.businessAbout ? `<p class="small muted">${esc(o.businessAbout)}</p>` : ""}
         ${o.businessAvailability ? `<p class="small muted">When you can come: ${esc(o.businessAvailability)}</p>` : ""}
         </div>
@@ -23513,11 +23513,11 @@ function syncDeckChrome(key) {
   const s = stackState[key];
   const q = deckQueue(key, s ? s.src : deckSrcOf(key));
   // Small sets show no counts at all (Build -47, audit B3): on a
-  // thin roster, "2 new, 0 in Later" and "1 of 2" print the
+  // thin roster, "2 new · 0 in Later" and "1 of 2" print the
   // market's size on the page. Below double digits the chrome is
   // just "Later"; the counts return when the set can carry them.
   const deckTotal = q.unseen.length + q.parked.length;
-  document.querySelectorAll(`[data-deckcounts="${key}"]`).forEach((el) => { el.textContent = deckTotal >= 10 ? `${q.unseen.length} new, ${q.parked.length} in Later` : ""; });
+  document.querySelectorAll(`[data-deckcounts="${key}"]`).forEach((el) => { el.textContent = deckTotal >= 10 ? `${q.unseen.length} new · ${q.parked.length} in Later` : ""; });
   document.querySelectorAll(`[data-laterchip="${key}"]`).forEach((el) => { el.textContent = deckTotal >= 10 ? `Later (${q.parked.length})` : "Later"; });
   document.querySelectorAll(`[data-deckteach="${key}"]`).forEach((el) => { el.style.display = pileOf(key).usedLater ? "none" : ""; });
 }
@@ -23764,7 +23764,7 @@ async function loadMyApplications() {
       selected: `<span class="badge ok">Booked</span>`,
       released: `<span class="badge">Released</span>`,
       expired: `<span class="badge">Released</span>`,
-      backfill_offered: `<span class="badge warn">Spot open, 24h</span>`,
+      backfill_offered: `<span class="badge warn">Spot open &middot; 24h</span>`,
       backfill_accepted: `<span class="badge ok">Booked</span>`,
       withdrawn: `<span class="badge">Withdrawn</span>`,
     }[a.status] || esc(a.status));
@@ -23984,7 +23984,7 @@ async function loadMyVisits(role) {
     const segTabs = wsTabs(segs.map(([id, label]) => ({ label, count: counts[id] || null, on: seg === id, onclick: `return visitsSetSeg('${id}')` })));
     let bodyHtml;
     if (seg === "codes" && rows.length) {
-      bodyHtml = `<div class="vx-stagger">${rows.map((b) => `<div class="wcard" style="text-align:center"><div class="kpi-label">${esc(b.businessName || "")}, ${esc(b.title || "Visit")}</div><div class="bigcode119 code-grad250" style="margin:8px 0">${esc(b.code)}</div><p class="small muted" style="margin:0">Show this code at the counter. Your visit counts the moment they enter it.</p></div>`).join("")}</div>`;
+      bodyHtml = `<div class="vx-stagger">${rows.map((b) => `<div class="wcard" style="text-align:center"><div class="kpi-label">${esc(b.businessName || "")} · ${esc(b.title || "Visit")}</div><div class="bigcode119 code-grad250" style="margin:8px 0">${esc(b.code)}</div><p class="small muted" style="margin:0">Show this code at the counter. Your visit counts the moment they enter it.</p></div>`).join("")}</div>`;
     } else if (!bookings.length) {
       bodyHtml = `<div class="empty-card"><div class="ec-t">No visits yet</div><div class="ec-s">${role === "creator" ? "When a business picks you, or you accept an invite, it lands here." : "When you select a creator or one accepts your invite, the visit lands here."}</div></div><p class="center">${role === "creator" ? `<button class="btn ws-primary" onclick="return go('dashboard','Offers')">See offers</button>` : `<button class="btn ws-primary" onclick="return go('dashboard','Campaign Setup')">Post an offer</button>`}</p>`;
     } else if (!rows.length) {
@@ -24059,7 +24059,7 @@ function visitCard(b, role) {
   let html = `
   <div class="card visit-card mb k370-visit" id="visit-${b.id}">
     <div class="flex-between"><strong>${esc(b.title)}</strong>${complianceBadge(b)}</div>
-    <p class="small muted">${role === "creator" ? esc(b.businessName) : "@" + esc(b.creatorHandle) + " (" + esc(b.creatorName) + ")"}, ${esc(marketDisplayName(b.market))}, ${b.kind === "coupon" ? `Coupon: ${esc(couponSummaryClient(b.coupon, b.businessName))}` : `Comp: ${esc(b.whatComped || "the experience")}${Number.isFinite(Number(b.dollarCap)) && b.dollarCap !== null && b.dollarCap !== undefined ? ` (cap ${currencySymbolForMarket(b.market)}${fmtMoney(b.dollarCap)})` : ""}`}${b.kind === "paid" || b.paidLane || b.kind === "coupon" ? "" : `, ${coversLine(b)}`}, Visit: ${esc(b.visitDate || b.visitWindow || "Flexible")}</p>`;
+    <p class="small muted">${role === "creator" ? esc(b.businessName) : "@" + esc(b.creatorHandle) + " (" + esc(b.creatorName) + ")"} &middot; ${esc(marketDisplayName(b.market))} &middot; ${b.kind === "coupon" ? `Coupon: ${esc(couponSummaryClient(b.coupon, b.businessName))}` : `Comp: ${esc(b.whatComped || "the experience")}${Number.isFinite(Number(b.dollarCap)) && b.dollarCap !== null && b.dollarCap !== undefined ? ` (cap ${currencySymbolForMarket(b.market)}${fmtMoney(b.dollarCap)})` : ""}`}${b.kind === "paid" || b.paidLane || b.kind === "coupon" ? "" : ` &middot; ${coversLine(b)}`} &middot; Visit: ${esc(b.visitDate || b.visitWindow || "Flexible")}</p>`;
   if (role === "creator" && b.redeemedAt && !post && b.postDeadline) {
     // Visual pass: the post countdown leads the card instead of
     // sitting under the honor form below the fold. Same ticking
@@ -24130,7 +24130,7 @@ function visitCard(b, role) {
         : `<span class="badge info">Payment held by Magpie</span>`;
     html += role === "creator"
       ? `<p class="small"><span class="badge tier">Paid visit</span> Your rate $${fmtPrice(lane.rate)}: you receive $${fmtMoney(lane.creatorNet)} (97% of your rate). ${escrowBadge}<br><span class="muted">${esc(lane.paymentNote)}${lane.escrowState === "held" && lane.proofAt ? " Your post is in; payment lands within 48 hours after you complete the booking." : ""}${lane.escrowState === "refunded" ? " This visit resolved without delivery, so the business was refunded." : ""} This booking includes the standard license: the business may repost your post and run it as an ad for 90 days from the post date, never longer, and never edited.</span>${fundsStatusHtml(lane, "creator")}</p>`
-      : `<p class="small"><span class="badge tier">Paid visit</span> Creator rate $${fmtPrice(lane.rate)}, you pay $${fmtMoney(lane.businessTotal)} (rate + 3%), the creator receives $${fmtMoney(lane.creatorNet)}. ${escrowBadge}<br><span class="muted">${esc(lane.paymentNote)} This booking includes the standard license: repost and ad use for 90 days from the post date, never longer.</span>${fundsStatusHtml(lane, "business")}</p>`;
+      : `<p class="small"><span class="badge tier">Paid visit</span> Creator rate $${fmtPrice(lane.rate)} &middot; you pay $${fmtMoney(lane.businessTotal)} (rate + 3%) &middot; the creator receives $${fmtMoney(lane.creatorNet)}. ${escrowBadge}<br><span class="muted">${esc(lane.paymentNote)} This booking includes the standard license: repost and ad use for 90 days from the post date, never longer.</span>${fundsStatusHtml(lane, "business")}</p>`;
   }
   if (role === "creator") html += referralProgramBlockHtml(b.businessReferralProgram);
   if (role === "business" && b.businessReferralProgram) {
@@ -24164,7 +24164,7 @@ function visitCard(b, role) {
       <h4>Audience code: ${esc(b.creatorCode)}</h4>
       <p class="small" style="margin:0">${audLine250}</p>
       ${ac.line ? `<p class="small muted" style="margin:6px 0 0">${esc(ac.line)}</p>` : ""}
-      <p class="small" style="margin:6px 0 0"><strong>${ac.counted || 0} customer${(ac.counted || 0) === 1 ? "" : "s"} counted</strong> through this code${ac.countedSpend ? `, $${fmtMoney(ac.countedSpend)} counted at the register` : ""}.</p>
+      <p class="small" style="margin:6px 0 0"><strong>${ac.counted || 0} customer${(ac.counted || 0) === 1 ? "" : "s"} counted</strong> through this code${ac.countedSpend ? ` &middot; $${fmtMoney(ac.countedSpend)} counted at the register` : ""}.</p>
       ${acState.revoked ? `<p class="small" style="margin:6px 0 0"><span class="badge warn">Revoked</span> This code no longer counts or discounts.</p>` : acState.closed ? `<p class="small" style="margin:6px 0 0"><span class="badge warn">Closed out</span> This code reached its set limit, so it no longer counts or discounts.</p>` : acState.discountExpired ? `<p class="small" style="margin:6px 0 0"><span class="badge info">Discount window ended</span> The code still counts every customer; it just no longer takes a percentage off.</p>` : ""}
       ${role === "creator" ? `<p style="margin:8px 0 0"><button class="btn small-btn ghost" type="button" onclick="loadCodeAssets('${b.id}')">Share assets for this code</button></p><div id="code-assets-${b.id}"></div>` : ""}
       ${role === "business" ? `<div class="form-2col" style="margin-top:8px">
@@ -24196,10 +24196,10 @@ function visitCard(b, role) {
     const cs = b.couponSpend;
     html += `<div class="showcase-block">
       <h4>Coupon spend</h4>
-      <p class="small" style="margin:0">Worth <strong>$${fmtMoney(cs.face || 0)}</strong> in spendable value, <strong>$${fmtMoney(cs.spent || 0)} spent</strong>, <strong>$${fmtMoney(cs.remaining || 0)} remains</strong>, ${cs.status === "spent" ? "fully spent" : cs.status === "expired" || cs.status === "closed" ? "closed at expiry" : cs.status === "partly_spent" ? "partly spent — the rest is still live" : "not spent yet"}${cs.expiresAt ? `, expires ${esc(fmtDate(cs.expiresAt))}` : ""}.</p>
+      <p class="small" style="margin:0">Worth <strong>$${fmtMoney(cs.face || 0)}</strong> in spendable value &middot; <strong>$${fmtMoney(cs.spent || 0)} spent</strong> &middot; <strong>$${fmtMoney(cs.remaining || 0)} remains</strong> &middot; ${cs.status === "spent" ? "fully spent" : cs.status === "expired" || cs.status === "closed" ? "closed at expiry" : cs.status === "partly_spent" ? "partly spent — the rest is still live" : "not spent yet"}${cs.expiresAt ? ` &middot; expires ${esc(fmtDate(cs.expiresAt))}` : ""}.</p>
       ${role === "creator" ? `<p class="small" style="margin:6px 0 0">At the register, show this spend code (separate from your visit code): <strong style="letter-spacing:0.06em">${esc(cs.code || "")}</strong></p>` : ""}
       ${role === "business" && cs.status !== "spent" && cs.status !== "expired" && cs.status !== "closed" ? `<div class="form-2col" style="margin-top:6px"><div class="field"><label>Record a spend against the coupon ($)</label><input type="number" id="csp-amt-${b.id}" min="0" step="0.01"></div></div><p style="margin:0"><button class="btn small-btn" type="button" onclick="recordCouponSpendUi('${b.id}', '${esc(cs.code || "")}')">Record the spend</button> <span class="small" id="csp-note-${b.id}"></span></p>` : ""}
-      ${(cs.events || []).length ? `<div style="margin-top:6px">${cs.events.map((e) => `<div class="lrow"><span>$${fmtMoney(e.amount)} spent</span><span class="small muted">${esc(fmtDate(e.at))}${e.via ? `, ${esc(e.via)}` : ""}</span></div>`).join("")}</div>` : ""}
+      ${(cs.events || []).length ? `<div style="margin-top:6px">${cs.events.map((e) => `<div class="lrow"><span>$${fmtMoney(e.amount)} spent</span><span class="small muted">${esc(fmtDate(e.at))}${e.via ? ` · ${esc(e.via)}` : ""}</span></div>`).join("")}</div>` : ""}
     </div>`;
   }
   if (role === "creator" && b.status === "expired") {
@@ -24250,7 +24250,7 @@ function visitCard(b, role) {
     html += `<p class="small">This visit's comp was redeemed and no post was ever delivered. The creator's account has been closed to future offers. ${b.replacementRequestedAt ? "" : "You can request a replacement visit below."}</p>`;
   }
   if (post) {
-    html += `<p class="small">Post: <a href="${esc(post.url)}" target="_blank" rel="noopener">${esc(post.url)}</a>, submitted ${fmtDate(post.submittedAt)}${hoursAfterText290(post, b)} ${post.verifiedAt ? ", <span class='saved'>Verified by the business</span>" : ""}</p>`;
+    html += `<p class="small">Post: <a href="${esc(post.url)}" target="_blank" rel="noopener">${esc(post.url)}</a> &middot; submitted ${fmtDate(post.submittedAt)}${hoursAfterText290(post, b)} ${post.verifiedAt ? "&middot; <span class='saved'>Verified by the business</span>" : ""}</p>`;
     html += visitCompleteLine226Html(b, role);
     if (role === "creator") html += `<p style="margin-top:8px"><button class="btn small-btn ghost" type="button" onclick="return openTracked226('${b.id}')">See it tracked</button></p>`;
     if (role === "business") html += `<p style="margin-top:8px"><button class="btn small-btn" type="button" onclick="return openBizComplete226('${b.id}')">See the finished post</button> <button class="btn small-btn ghost" type="button" onclick="return openPostReport226('${b.id}')">Post report</button></p>`;
@@ -24316,7 +24316,7 @@ function visitCard(b, role) {
       } else if (licReq && licReq.status === "countered") {
         html += `<p class="small">You countered this license at <strong>$${fmtPrice(licReq.counterFee)}</strong> (you would keep $${fmtMoney(licReq.counterCreatorNet)}). Waiting on the business — the 90 days stay locked either way.</p>`;
       } else if (licActive) {
-        html += `<p class="small"><span class="badge ok">Licensed for ads</span> Through ${fmtDate(lic.windowEndsAt)}${licReq && licReq.creatorNet ? `, you kept $${fmtMoney(licReq.creatorNet)}` : ""}.</p>`;
+        html += `<p class="small"><span class="badge ok">Licensed for ads</span> Through ${fmtDate(lic.windowEndsAt)}${licReq && licReq.creatorNet ? ` &middot; you kept $${fmtMoney(licReq.creatorNet)}` : ""}.</p>`;
       } else if (licReq && licReq.status === "declined") {
         html += `<p class="small muted">You declined a license request on this post. It stays native sharing only.</p>`;
       }
@@ -24326,17 +24326,17 @@ function visitCard(b, role) {
       const nums = [["views", post.views], ["likes", post.likes], ["comments", post.comments], ["shares", post.shares], ["saves", post.saves]]
         .filter(([, v]) => typeof v === "number")
         .map(([k, v]) => `${fmtNum(v)} ${k}`)
-        .join(", ");
+        .join(" &middot; ");
       html += role === "business"
         ? `<p class="small">Your comp produced <strong>${nums}</strong> (creator-reported).</p>`
         : `<p class="small">You reported ${nums} (+5 Momentum). Thanks: numbers like these are what bring businesses back.</p>`;
       if (typeof post.intent === "number") {
         html += role === "business"
-          ? `<p class="small"><strong>${fmtNum(post.intent)} intent</strong> (saves + shares: people planning to come)${post.returnScore ? `, <strong>Return score ${post.returnScore.score} of 100</strong>. Built from saves, shares, and counted customers.` : `, Return score: not enough data yet.`}</p>`
+          ? `<p class="small"><strong>${fmtNum(post.intent)} intent</strong> (saves + shares: people planning to come)${post.returnScore ? ` &middot; <strong>Return score ${post.returnScore.score} of 100</strong>. Built from saves, shares, and counted customers.` : ` &middot; Return score: not enough data yet.`}</p>`
           : `<p class="small">${fmtNum(post.intent)} of that engagement was saves and shares: people planning to come.</p>`;
       }
       if (role === "business" && post.performance && post.performance.updatedAt) {
-        html += `<p class="small muted">${perfSourceLabel(post.performance.source)}, updated ${fmtDay(post.performance.updatedAt)}${typeof post.performance.viewsGrowthPct === "number" ? `, views ${post.performance.viewsGrowthPct >= 0 ? "+" : ""}${post.performance.viewsGrowthPct}% since the first report` : ""}</p>`;
+        html += `<p class="small muted">${perfSourceLabel(post.performance.source)}, updated ${fmtDay(post.performance.updatedAt)}${typeof post.performance.viewsGrowthPct === "number" ? ` &middot; views ${post.performance.viewsGrowthPct >= 0 ? "+" : ""}${post.performance.viewsGrowthPct}% since the first report` : ""}</p>`;
       }
     } else if (role === "creator" && post.performanceRequestedAt) {
       html += `
@@ -24358,7 +24358,7 @@ function visitCard(b, role) {
   if (b.storyState && b.storyState.required) {
     const ss = b.storyState;
     if (ss.confirmed) {
-      html += `<p class="small"><span class="saved">Story confirmed</span> — the story that shares the post was confirmed by the creator${ss.confirmedAt ? ` on ${esc(fmtDate(ss.confirmedAt))}` : ""}${ss.url ? `, <a href="${esc(ss.url)}" target="_blank" rel="noopener">story link</a>` : ""}. Labelled creator-confirmed: Magpie cannot see stories directly yet.</p>`;
+      html += `<p class="small"><span class="saved">Story confirmed</span> — the story that shares the post was confirmed by the creator${ss.confirmedAt ? ` on ${esc(fmtDate(ss.confirmedAt))}` : ""}${ss.url ? ` &middot; <a href="${esc(ss.url)}" target="_blank" rel="noopener">story link</a>` : ""}. Labelled creator-confirmed: Magpie cannot see stories directly yet.</p>`;
     } else if (role === "creator" && b.redeemedAt) {
       html += `<div class="showcase-block"><h4>The story that shares the post</h4>
       <p class="small" style="margin:0 0 8px">The visit standard is one post and one story. Confirm the story here — it counts as creator-confirmed, on your word, until story checks can be automatic.</p>
@@ -24376,7 +24376,7 @@ function visitCard(b, role) {
   }
   if (post && b.roas && (b.redemptions || post.reportedAt)) {
     const r = b.roas;
-    const scoreLine = `<strong>Modeled estimate: ${r.score === null ? "n/a yet" : r.score.toFixed(2) + "&times;"}</strong> <span class="muted">(this visit: tallies plus modeled media value; your Magpie ROAS Score is on your Receipt)</span>, $${fmtMoney(r.registerValue)} tracked through the code + $${fmtMoney(r.mediaValue)} modeled media value, against $${fmtMoney(r.compCost)} comp at cost + $${fmtMoney(r.discountCost)} code discounts${r.allInScore !== null && r.allInScore !== undefined ? `, all-in ${r.allInScore.toFixed(2)}&times; with the plan counted` : ""}`;
+    const scoreLine = `<strong>Modeled estimate: ${r.score === null ? "n/a yet" : r.score.toFixed(2) + "&times;"}</strong> <span class="muted">(this visit: tallies plus modeled media value; your Magpie ROAS Score is on your Receipt)</span> &middot; $${fmtMoney(r.registerValue)} tracked through the code + $${fmtMoney(r.mediaValue)} modeled media value, against $${fmtMoney(r.compCost)} comp at cost + $${fmtMoney(r.discountCost)} code discounts${r.allInScore !== null && r.allInScore !== undefined ? ` &middot; all-in ${r.allInScore.toFixed(2)}&times; with the plan counted` : ""}`;
     html += role === "business"
       ? `<p class="small">${scoreLine}.</p>`
       : `<p class="small">${b.redemptions ? `Your code brought <strong>${b.redemptions.count} customer${b.redemptions.count === 1 ? "" : "s"}, $${fmtMoney(b.redemptions.basketTotal)} rung up</strong> at ${esc(b.businessName)}. ` : ""}${scoreLine}.</p>`;
@@ -24757,7 +24757,7 @@ function demographicsStripHtml(demo, key) {
   }
   if (demo.gender) {
     const g = demo.gender;
-    if (g.women !== null && g.men !== null) stats.push(`<div class="demo350-stat"><div class="demo350-num">${Math.round(g.women)}%</div><div class="demo350-lbl">women, ${Math.round(g.men)}% men</div></div>`);
+    if (g.women !== null && g.men !== null) stats.push(`<div class="demo350-stat"><div class="demo350-num">${Math.round(g.women)}%</div><div class="demo350-lbl">women &middot; ${Math.round(g.men)}% men</div></div>`);
     else if (g.women !== null) stats.push(`<div class="demo350-stat"><div class="demo350-num">${Math.round(g.women)}%</div><div class="demo350-lbl">women</div></div>`);
     else if (g.men !== null) stats.push(`<div class="demo350-stat"><div class="demo350-num">${Math.round(g.men)}%</div><div class="demo350-lbl">men</div></div>`);
   }
@@ -24839,7 +24839,7 @@ function aud431GreyDemoHtml(c) {
   return `
   <div class="panel mt dem-shot-panel aud431-greyed">
     <h3 style="margin:0 0 4px">Show businesses who your followers are</h3>
-    ${bits.length || wins.length ? `<p class="small" style="margin:4px 0">${bits.join(", ")}${wins.length ? `${bits.length ? ", " : ""}Most active: ${wins.join(", ")}` : ""}</p>` : ""}
+    ${bits.length || wins.length ? `<p class="small" style="margin:4px 0">${bits.join(" &middot; ")}${wins.length ? `${bits.length ? " &middot; " : ""}Most active: ${wins.join(" &middot; ")}` : ""}</p>` : ""}
     <p class="small muted">Already measured from your Instagram. It updates on its own when your account syncs, so no screenshot is needed.</p>
   </div>`;
 }
@@ -24864,7 +24864,7 @@ function aud431RowHtml(p) {
   else badge = `<span class="badge info">Not connected</span>`;
   let body = "";
   if (p.state === "connected") {
-    const checked = p.lastSyncAt ? `, followers last checked ${esc(fmtDate(p.lastSyncAt))}` : "";
+    const checked = p.lastSyncAt ? ` &middot; followers last checked ${esc(fmtDate(p.lastSyncAt))}` : "";
     const syncBtns = p.platform === "instagram"
       ? `<button type="button" class="btn small-btn ghost" onclick="return igSyncNow()">Sync now</button> <button type="button" class="btn small-btn ghost" onclick="return igDisconnect()">Disconnect</button>`
       : p.platform === "facebook"
@@ -24963,7 +24963,7 @@ function audienceShotPanel327() {
       <div><div class="stat-num">${c.localAudiencePct === null || c.localAudiencePct === undefined ? "–" : c.localAudiencePct + "%"}</div><div class="stat-lbl">Local audience in ${esc(u.market || "your market")}</div></div>
       <span class="badge ok">Instagram screenshot</span>
     </div>
-    ${markets.length ? `<p class="small" style="margin:4px 0">${markets.map(([m, p]) => `${esc(m)} <strong>${p}%</strong>`).join(", ")}${bd.elsewherePct > 0 ? `, everywhere else ${bd.elsewherePct}%` : ""}</p>` : ""}
+    ${markets.length ? `<p class="small" style="margin:4px 0">${markets.map(([m, p]) => `${esc(m)} <strong>${p}%</strong>`).join(" &middot; ")}${bd.elsewherePct > 0 ? ` &middot; everywhere else ${bd.elsewherePct}%` : ""}</p>` : ""}
     <p class="small muted" style="margin:4px 0">From your audience screenshot, confirmed ${esc(fmtDate(bd.confirmedAt))}.${stale ? " That screenshot is over 45 days old. Upload a fresh one to update your numbers." : ""}</p>`;
   } else if (latest && latest.status === "unreadable") {
     statusHtml = `<p class="small">We could not read the last screenshot. Try a clearer one, cropped to the Top cities list on your audience page.</p>`;
@@ -25082,7 +25082,7 @@ function audienceDemographicsPanel350() {
       <div><div class="stat-num">${Math.round(proj.topAgeBand.pct)}%</div><div class="stat-lbl">Ages ${esc(proj.topAgeBand.band)}, the biggest group</div></div>
       <span class="badge ok">Instagram screenshot</span>
     </div>` : `<p style="margin:8px 0"><span class="badge ok">Instagram screenshot</span></p>`}
-    ${bits.length > 1 || wins.length ? `<p class="small" style="margin:4px 0">${bits.slice(proj && proj.topAgeBand ? 1 : 0).join(", ")}${wins.length ? `${bits.length > 1 ? ", " : ""}Most active: ${wins.join(", ")}` : ""}</p>` : ""}
+    ${bits.length > 1 || wins.length ? `<p class="small" style="margin:4px 0">${bits.slice(proj && proj.topAgeBand ? 1 : 0).join(" &middot; ")}${wins.length ? `${bits.length > 1 ? " &middot; " : ""}Most active: ${wins.join(" &middot; ")}` : ""}</p>` : ""}
     <p class="small muted" style="margin:4px 0">From your audience screenshot, confirmed ${esc(fmtDate(rec.confirmedAt))}.${stale ? " That screenshot is over 45 days old. Upload a fresh one to update your numbers." : ""}</p>`;
   } else if (latest && latest.status === "unreadable") {
     statusHtml = `<p class="small">We could not read the last screenshot. Try a clearer one, cropped to the age range, gender, and most active times sections of your audience page.</p>`;
@@ -25359,7 +25359,7 @@ function foundingStatusCardHtml(u) {
       <div class="ui-row"><span class="k">Your rate</span><span class="v">${esc(ctv.lines[0])}</span></div>
       ${visits ? `<div class="ui-row"><span class="k">Creator visits</span><span class="v">${visits} a month once your market opens</span></div>` : ""}
       <div class="ui-row"><span class="k">Payment</span><span class="v">Nothing due now</span></div>`
-    : `<div class="ui-row"><span class="k">Plan</span><span class="v">${esc(planName)}${plan ? `, $${fmtPrice(plan.priceMonthly)}/mo` : ""}, founding rate held while your plan stays active</span></div>
+    : `<div class="ui-row"><span class="k">Plan</span><span class="v">${esc(planName)}${plan ? ` &middot; $${fmtPrice(plan.priceMonthly)}/mo` : ""} &middot; founding rate held while your plan stays active</span></div>
       <div class="ui-row"><span class="k">Founding credit</span><span class="v">$${fmtPrice(credit)} off your first month, banked and unused</span></div>
       ${visits ? `<div class="ui-row"><span class="k">Creator visits</span><span class="v">${visits} a month once your market opens</span></div>` : ""}
       <div class="ui-row"><span class="k">Payment</span><span class="v">Nothing due now</span></div>`;
@@ -25391,23 +25391,23 @@ function sampleStoryHtml(s) {
     <div class="panel" style="margin-top:12px">
       <p class="ui-kicker" style="margin:0">Sample campaign</p>
       <h4 style="margin:4px 0 2px">${esc(s.campaign.title)}</h4>
-      <p class="small muted" style="margin:0">${esc(s.campaign.kind)}, ${esc(s.campaign.line)}</p>
+      <p class="small muted" style="margin:0">${esc(s.campaign.kind)} · ${esc(s.campaign.line)}</p>
     </div>
     <div class="kpi-grid c3" style="margin-top:12px">
       ${kpiCard("Visits booked", fmtNum(t.visitsBooked || 0), { sub: "Sample" })}
       ${kpiCard("Creators who visited", fmtNum(t.visitsDone || 0), { sub: "Sample" })}
       ${kpiCard("Posts live", fmtNum(t.postsLive || 0), { sub: "Sample" })}
-      ${kpiCard("Local people reached", fmtNum(t.localReach || 0), { sub: "Sample, the local followers of the creators who posted" })}
-      ${kpiCard("Customers counted", fmtNum(t.customersCounted || 0), { sub: "Sample, counted at the counter over 14 days" })}
+      ${kpiCard("Local people reached", fmtNum(t.localReach || 0), { sub: "Sample · the local followers of the creators who posted" })}
+      ${kpiCard("Customers counted", fmtNum(t.customersCounted || 0), { sub: "Sample · counted at the counter over 14 days" })}
     </div>
     ${t.funnel ? `<div class="chart-card" style="margin-top:12px"><h3>How it funnels to return</h3><p class="wc-sub">Sample. Local reach becomes intent, intent becomes counted customers, counted customers become register revenue.</p>
-      ${(t.funnel.steps || []).map((s) => `<div class="lb-row"><div class="lb-main"><div class="lb-name">${esc(s.label)}</div><div class="lb-meta">Sample, ${s.cls === "counted" ? "Counted" : "Recorded"}</div></div><span class="lb-num">${s.key === "revenue" ? "$" + fmtMoney(s.value) : fmtNum(s.value)}</span></div>`).join("")}
+      ${(t.funnel.steps || []).map((s) => `<div class="lb-row"><div class="lb-main"><div class="lb-name">${esc(s.label)}</div><div class="lb-meta">Sample · ${s.cls === "counted" ? "Counted" : "Recorded"}</div></div><span class="lb-num">${s.key === "revenue" ? "$" + fmtMoney(s.value) : fmtNum(s.value)}</span></div>`).join("")}
       <p class="ana-note">Sample intent is ${fmtNum(t.intent || 0)} saves and shares. Sample register revenue uses the story's $54 average basket.</p></div>` : ""}
     <div class="chart-card" style="margin-top:12px"><h3>Customers counted, day by day</h3><p class="wc-sub">Sample. Each bar is a day: customers who said a creator or a post sent them, counted by your team at the counter.</p>
       ${barsChartSvg(s.series || [], "customers", "#03C9AB")}
     </div>
     <div style="margin-top:12px">
-      ${(s.creators || []).map((c) => `<div class="lb-row"><img src="${esc(c.avatarUrl)}" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none"><div class="lb-main"><div class="lb-name">${esc(c.name)}${handleLabel(c.handle) ? ` <span class="muted" style="font-weight:600">${esc(handleLabel(c.handle))}</span>` : ""}</div><div class="lb-meta">${c.posted ? "Visited and posted" : "Visited, post still coming"}, ${c.localAudiencePct}% of their audience is local</div></div><span class="lb-num">${fmtNum(c.localReach)}<span class="u">local reach</span></span></div>`).join("")}
+      ${(s.creators || []).map((c) => `<div class="lb-row"><img src="${esc(c.avatarUrl)}" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none"><div class="lb-main"><div class="lb-name">${esc(c.name)}${handleLabel(c.handle) ? ` <span class="muted" style="font-weight:600">${esc(handleLabel(c.handle))}</span>` : ""}</div><div class="lb-meta">${c.posted ? "Visited and posted" : "Visited · post still coming"} · ${c.localAudiencePct}% of their audience is local</div></div><span class="lb-num">${fmtNum(c.localReach)}<span class="u">local reach</span></span></div>`).join("")}
     </div>
   </section>`;
 }
@@ -25466,7 +25466,7 @@ async function loadFoundingBusinessHome() {
   const credit137f = plan137f && typeof plan137f.foundingCredit === "number" ? plan137f.foundingCredit : 100;
   el.innerHTML = `
   ${wsHead("Home", { sub: "Start here.", subKey: "biz-home" })}
-  <div class="home-greet"><div class="hg-hi">Hi, ${esc(bz137.businessName || u.name || "")}</div><div class="hg-line">Your founding spot is held. ${esc(foundingBizPlace(u))} opens soon, and we email you the day it does.</div></div>
+  <div class="home-greet"><div class="hg-hi">Hi, ${esc(bz137.businessName || u.name || "")}</div><div class="hg-line serif-line">Your founding spot is held. ${esc(foundingBizPlace(u))} opens soon, and we email you the day it does.</div></div>
   ${matchDoors500Html()}
   <div id="fbz-onboarding"></div>
   <div id="bt-entry-slot" class="ct434"></div>
@@ -25855,8 +25855,8 @@ async function sk331Load(pfx, base, pathFn) {
   try {
     const d = await api("GET", sk331State[pfx].pathFn(base));
     const opts = [`<option value="">Choose a business…</option>`];
-    if ((d.businesses || []).length) opts.push(`<optgroup label="Businesses on Magpie">${d.businesses.map((b) => `<option value="record:${esc(b.id)}">${esc(b.name)}${b.market ? `, ${esc(b.market)}` : ""}</option>`).join("")}</optgroup>`);
-    if ((d.leads || []).length) opts.push(`<optgroup label="Businesses in the book">${d.leads.map((b) => `<option value="lead:${esc(b.id)}">${esc(b.name)}${b.market ? `, ${esc(b.market)}` : ""}</option>`).join("")}</optgroup>`);
+    if ((d.businesses || []).length) opts.push(`<optgroup label="Businesses on Magpie">${d.businesses.map((b) => `<option value="record:${esc(b.id)}">${esc(b.name)}${b.market ? ` · ${esc(b.market)}` : ""}</option>`).join("")}</optgroup>`);
+    if ((d.leads || []).length) opts.push(`<optgroup label="Businesses in the book">${d.leads.map((b) => `<option value="lead:${esc(b.id)}">${esc(b.name)}${b.market ? ` · ${esc(b.market)}` : ""}</option>`).join("")}</optgroup>`);
     if (pick) pick.innerHTML = opts.join("");
     const mkt = document.getElementById(`${pfx}-market`);
     if (mkt) mkt.innerHTML = (d.markets || []).map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
@@ -25878,9 +25878,9 @@ function sk331Body(pfx) {
 function sk331CardHtml(c) {
   return `<div class="card" style="padding:14px 16px">
     <strong>${esc(c.name)}</strong>
-    <p class="small muted" style="margin:2px 0 8px">${esc(c.tierBand || "")}${(c.categories || []).length ? `, ${esc(c.categories.join(", "))}` : ""}</p>
+    <p class="small muted" style="margin:2px 0 8px">${esc(c.tierBand || "")}${(c.categories || []).length ? ` · ${esc(c.categories.join(" · "))}` : ""}</p>
     <div style="font-size:30px;font-weight:800;line-height:1">${fmtNum(c.localFollowers || 0)}</div>
-    <p class="small muted" style="margin:4px 0 0">local followers${c.localPct != null ? `, ${fmtNum(c.localPct)}% of their audience is local` : ""}${c.paidRate ? (c.rateDisplay === "quote" ? `, paid visits: contact for quote` : `, paid visits from $${fmtNum(c.paidRate)}${c.rateDisplay === "flexible" ? ", flexible" : ""}`) : ""}</p>
+    <p class="small muted" style="margin:4px 0 0">local followers${c.localPct != null ? ` · ${fmtNum(c.localPct)}% of their audience is local` : ""}${c.paidRate ? (c.rateDisplay === "quote" ? ` · paid visits: contact for quote` : ` · paid visits from $${fmtNum(c.paidRate)}${c.rateDisplay === "flexible" ? " · flexible" : ""}`) : ""}</p>
   </div>`;
 }
 async function sk331Match(pfx) {
@@ -25923,7 +25923,7 @@ async function sk331Proposal(pfx) {
     const d = await api("POST", st.pathFn(st.base + "/proposal"), st.body || sk331Body(pfx));
     if (msg) msg.textContent = "";
     host.innerHTML = `<div class="card" style="padding:14px 16px"><strong>Proposal ready for ${esc(d.proposal.businessName)}</strong>
-      <p class="small muted" style="margin:4px 0 10px">${fmtNum(d.proposal.creatorCount)} creators, ${fmtNum(d.proposal.combinedLocalFollowers)} local followers in ${esc(d.proposal.market)}</p>
+      <p class="small muted" style="margin:4px 0 10px">${fmtNum(d.proposal.creatorCount)} creators · ${fmtNum(d.proposal.combinedLocalFollowers)} local followers in ${esc(d.proposal.market)}</p>
       <a class="btn" href="${esc(d.path)}" target="_blank" rel="noopener">Open the proposal</a>
       <p class="small muted" style="margin:8px 0 0">Share or print it from the proposal page. The numbers on it are frozen as shown, so what they open later matches what you showed them.</p></div>`;
   } catch (e) {
@@ -25952,7 +25952,7 @@ function teamSeatsHtml(d) {
   const row = (s) => `
   <div class="card mb" style="padding:12px 14px">
     <div class="flex-between"><strong>${esc(s.name || s.email)}</strong><span class="badge ${s.status === "active" ? "ok" : s.status === "invited" ? "warn" : ""}">${s.status === "active" ? "Active" : s.status === "invited" ? "Invited" : "Revoked"}</span></div>
-    <p class="small muted" style="margin:4px 0">${esc(s.email)}, ${esc(kindLabel(s))}, ${esc(s.scope || "")}${s.invitedAt ? `, invited ${esc(fmtDay(s.invitedAt))}` : ""}</p>
+    <p class="small muted" style="margin:4px 0">${esc(s.email)} · ${esc(kindLabel(s))} · ${esc(s.scope || "")}${s.invitedAt ? ` · invited ${esc(fmtDay(s.invitedAt))}` : ""}</p>
     ${s.status !== "revoked" ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${s.status === "invited" ? `<button class="btn ghost small-btn" onclick="teamSeatAction('${s.seatId}','resend')">Resend the invite</button>` : ""}<button class="btn ghost small-btn" onclick="teamSeatAction('${s.seatId}','revoke')">Revoke this seat</button></div>` : ""}
   </div>`;
   const kindOptions = [];
@@ -26044,7 +26044,7 @@ function partnerScopesCardHtml(d) {
   return `
   <div class="card mb">
     <div class="flex-between"><strong>Your scopes</strong><span class="badge info">${scopes.length} views, one login</span></div>
-    <p class="small" style="margin:8px 0 4px"><strong>License view (this one):</strong> ${esc((d.partner.markets || []).join(", ") || "your markets")}, ${d.platformCreators} creators signed up, ${d.totals.businessesAttributed} businesses credited to you.</p>
+    <p class="small" style="margin:8px 0 4px"><strong>License view (this one):</strong> ${esc((d.partner.markets || []).join(", ") || "your markets")} · ${d.platformCreators} creators signed up · ${d.totals.businessesAttributed} businesses credited to you.</p>
     ${scopes.filter((s) => s.kind === "pilot").map((s) => `
     <p class="small" style="margin:4px 0"><strong>${esc(s.partnerName || s.name)} (Impact Portal):</strong> <span data-pt-scope-head="${esc(s.pilotId)}">loading its headline…</span></p>
     <button class="btn small-btn ghost" onclick="return enterPilotScope('${esc(s.pilotId)}')">Open ${esc(s.name || "the pilot")}</button>`).join("")}
@@ -26068,7 +26068,7 @@ async function loadPartnerScopeHeads(d) {
       const data = await api("GET", "/pilot/overview?pilot=" + encodeURIComponent(s.pilotId));
       const f = data.fund || {};
       const c = data.counts || {};
-      host.textContent = `$${fmtPrice((f.committedCents || 0) / 100)} fund, $${fmtPrice((f.spentCents || 0) / 100)} spent, ${c.businesses || 0} businesses chosen, ${c.visitsDone || 0} visits done, ${c.postsLive || 0} posts live`;
+      host.textContent = `$${fmtPrice((f.committedCents || 0) / 100)} fund · $${fmtPrice((f.spentCents || 0) / 100)} spent · ${c.businesses || 0} businesses chosen · ${c.visitsDone || 0} visits done · ${c.postsLive || 0} posts live`;
     } catch (err) {
       host.textContent = "its headline could not load; open the portal to see it";
     }
@@ -26221,7 +26221,7 @@ function pt301PeriodStrip(d) {
   const c = pt292Cohort(d);
   if (c.range.key === "all") return "";
   const sym = sym292(d);
-  return `<div class="pt301-strip"><strong>${esc(c.range.label)}:</strong> ${c.paying.length} businesses started, ${sym}${pt301M(c.revenue)} / mo of subscription revenue, ${c.creators} creators signed up</div>`;
+  return `<div class="pt301-strip"><strong>${esc(c.range.label)}:</strong> ${c.paying.length} businesses started &middot; ${sym}${pt301M(c.revenue)} / mo of subscription revenue &middot; ${c.creators} creators signed up</div>`;
 }
 // One section pattern for Sales and the market profiles
 // (Build -301): a header, a row of big highlight numbers, then
@@ -26234,7 +26234,7 @@ function pt301SectionHtml(title, nums, bodyHtml, note) {
   </section>`;
 }
 function pt301SrcRow(label, r, sym) {
-  return `<div class="pt301-src-row"><strong>${esc(label)}</strong><span>${r.signed} signed, ${r.activeSubs} paying, ${sym}${pt301M(r.monthlyRevenue)} / mo, ${r.leads} leads in progress</span></div>`;
+  return `<div class="pt301-src-row"><strong>${esc(label)}</strong><span>${r.signed} signed &middot; ${r.activeSubs} paying &middot; ${sym}${pt301M(r.monthlyRevenue)} / mo &middot; ${r.leads} leads in progress</span></div>`;
 }
 // Recent activity (Build -301): grouped by day, one marker per
 // activity kind, and a minimize control whose state persists
@@ -26276,7 +26276,7 @@ function pt301CreatorProfileHtml(d, c) {
   ${wsHead("Creator", { sub: "One creator, in full.", subKey: "pt-creators" })}
   <button type="button" class="btn ghost small-btn pt301-back" onclick="return pt301BackCreator()">Back</button>
   <section class="ga292-card" style="margin-top:12px">
-    <div class="ga292-biz-head">${pt292Avatar(c.name || c.handle, c.photoUrl, "lg")}<div><h3 style="margin:0">${esc(c.name || "")}</h3><p class="ga292-note" style="margin:2px 0 0">@${esc(c.handle || "")}, ${esc(c.market || "")}</p></div><span class="ga292-status">${c.status === "approved" ? "Approved" : "Claimed"}</span></div>
+    <div class="ga292-biz-head">${pt292Avatar(c.name || c.handle, c.photoUrl, "lg")}<div><h3 style="margin:0">${esc(c.name || "")}</h3><p class="ga292-note" style="margin:2px 0 0">@${esc(c.handle || "")} &middot; ${esc(c.market || "")}</p></div><span class="ga292-status">${c.status === "approved" ? "Approved" : "Claimed"}</span></div>
     <div class="ga292-kv">
       <div><span>Total followers</span><strong>${fmtNum(c.followers || 0)}</strong></div>
       <div><span>Local audience</span><strong>${c.localAudiencePct === null || c.localAudiencePct === undefined ? "Not reported yet" : `${c.localAudiencePct}%`}</strong></div>
@@ -26299,7 +26299,7 @@ function pt301BizCardHtml(d, b) {
     <div class="pt301-bcard-body">
       <div class="pt301-bcard-top">${pt292Avatar(b.businessName, b.logoUrl)}<span class="badge ${b.accessState === "active" ? "ok" : "info"}">${b.accessState === "active" ? "Subscribed" : "Founding list"}</span></div>
       <div class="pt301-bcard-name">${esc(b.businessName)}</div>
-      <div class="pt301-bcard-loc">${esc(b.market || "")}${b.category ? `, ${esc(b.category)}` : ""}</div>
+      <div class="pt301-bcard-loc">${esc(b.market || "")}${b.category ? ` &middot; ${esc(b.category)}` : ""}</div>
       <div class="pt301-bcard-nums"><span><strong>${esc(b.planName || "No plan")}</strong> plan</span>${b.planPriceMonthly ? `<span><strong>${sym}${pt301M(b.planPriceMonthly)}</strong> / mo</span>` : ""}<span><strong>${(b.campaigns || {}).visits || 0}</strong> visits</span></div>
     </div>
   </div>`;
@@ -26333,7 +26333,7 @@ function pt292DonutSvg(parts, centerLabel) {
 }
 function pt292Legend(parts, fmt) {
   const total = parts.reduce((s, p) => s + p.value, 0) || 1;
-  return `<div class="ga292-legend">${parts.map((p) => `<div class="ga292-leg-row"><span class="ga292-dot" style="background:${p.color}"></span><span class="ga292-leg-lbl">${esc(p.label)}</span><span class="ga292-leg-val">${esc(fmt(p.value))}, ${Math.round((p.value / total) * 100)}%</span></div>`).join("")}</div>`;
+  return `<div class="ga292-legend">${parts.map((p) => `<div class="ga292-leg-row"><span class="ga292-dot" style="background:${p.color}"></span><span class="ga292-leg-lbl">${esc(p.label)}</span><span class="ga292-leg-val">${esc(fmt(p.value))} · ${Math.round((p.value / total) * 100)}%</span></div>`).join("")}</div>`;
 }
 function pt292MarketRows(d) {
   // Build -301: revenue by market from this partner's own
@@ -26400,15 +26400,15 @@ function pt292BizDetailHtml(d, b) {
   <section class="ga292-card" style="margin-top:12px;padding:0;overflow:hidden">
     <div class="ga292-cover">${b.photoUrl ? `<img src="${esc(b.photoUrl)}" alt="" onerror="this.remove()">` : ""}<span class="ga292-cover-mono">${esc(pt292Initials(b.businessName))}</span></div>
     <div style="padding:18px 20px 20px">
-      <div class="ga292-biz-head">${pt292Avatar(b.businessName, b.logoUrl, "lg")}<div><h3 style="margin:0">${esc(b.businessName)}</h3><p class="ga292-note" style="margin:2px 0 0">${esc(bizCategoryLabel(b) || "Local business")}, ${esc(b.market)}${b.groupName ? `, Part of ${esc(b.groupName)}` : ""}</p></div><span class="ga292-status">${b.accessState === "active" ? "Subscribed" : "Founding list"}</span></div>
+      <div class="ga292-biz-head">${pt292Avatar(b.businessName, b.logoUrl, "lg")}<div><h3 style="margin:0">${esc(b.businessName)}</h3><p class="ga292-note" style="margin:2px 0 0">${esc(bizCategoryLabel(b) || "Local business")} · ${esc(b.market)}${b.groupName ? ` · Part of ${esc(b.groupName)}` : ""}</p></div><span class="ga292-status">${b.accessState === "active" ? "Subscribed" : "Founding list"}</span></div>
       <div class="ga292-kv">
         <div><span>Plan</span><strong>${esc(b.planName || "No plan yet")}</strong></div>
         <div><span>Seller</span><strong>${b.seller ? esc(b.seller) : "Came in direct, credited to you"}</strong></div>
         <div><span>Revenue / mo</span><strong>${sym}${pt301M(rev)}</strong></div>
         <div><span>Subscribed since</span><strong>${since ? esc(fmtDay(since)) : "Not subscribed yet"}</strong></div>
-        <div><span>Campaigns</span><strong>${camp.visits} visits, ${camp.posts} posts</strong></div>
+        <div><span>Campaigns</span><strong>${camp.visits} visits · ${camp.posts} posts</strong></div>
       </div>
-      ${b.planHistory && b.planHistory.length > 1 ? `<h4 class="ga292-h4">Plan history</h4><p class="ga292-note">${b.planHistory.map((h) => `${esc(h.planName)}${h.from ? ` from ${esc(fmtDay(h.from))}` : ""}`).join(", then ")}</p>` : b.startedPlanName && b.planName && b.startedPlanName !== b.planName ? `<h4 class="ga292-h4">Plan history</h4><p class="ga292-note">Started on ${esc(b.startedPlanName)}, now on ${esc(b.planName)}</p>` : ""}
+      ${b.planHistory && b.planHistory.length > 1 ? `<h4 class="ga292-h4">Plan history</h4><p class="ga292-note">${b.planHistory.map((h) => `${esc(h.planName)}${h.from ? ` from ${esc(fmtDay(h.from))}` : ""}`).join(" · then ")}</p>` : b.startedPlanName && b.planName && b.startedPlanName !== b.planName ? `<h4 class="ga292-h4">Plan history</h4><p class="ga292-note">Started on ${esc(b.startedPlanName)}, now on ${esc(b.planName)}</p>` : ""}
       <h4 class="ga292-h4">Return on the plan</h4>
       <p class="ga292-note" style="color:var(--ink)">${esc(roi)}</p>
     </div>
@@ -26517,7 +26517,7 @@ function partnerLaunch300Html(d) {
     <div class="ga292-card-head"><h3>Launch progress</h3><span class="ga292-note" style="margin:0">Markets open at ${PT300_LAUNCH_LINE} approved creators</span></div>
     ${rows.map((r) => {
       const pct = Math.min(100, Math.round((r.approved / PT300_LAUNCH_LINE) * 100));
-      return `<div class="pt300-launch-row"><span class="pt300-launch-name">${esc(r.market)}</span><span class="pt300-launch-bar"><span class="pt300-launch-fill" style="display:block;width:${pct}%"></span></span><span class="pt300-launch-num"><strong>${r.approved}</strong> of ${PT300_LAUNCH_LINE} approved${r.approved >= PT300_LAUNCH_LINE ? `, <span class="badge ok">Past the launch line</span>` : ""}</span></div>`;
+      return `<div class="pt300-launch-row"><span class="pt300-launch-name">${esc(r.market)}</span><span class="pt300-launch-bar"><span class="pt300-launch-fill" style="display:block;width:${pct}%"></span></span><span class="pt300-launch-num"><strong>${r.approved}</strong> of ${PT300_LAUNCH_LINE} approved${r.approved >= PT300_LAUNCH_LINE ? ` · <span class="badge ok">Past the launch line</span>` : ""}</span></div>`;
     }).join("")}
   </section>`;
 }
@@ -26587,7 +26587,7 @@ function partnerHomeHtml(d) {
   else if (greetMarkets483.length > 1) greetParts300.push(`${greetMarkets483.length} markets`);
   return `
   ${wsHead("Home", { chip: partnerSampleChip(d), sub: "Start here.", subKey: "pt-home" })}
-  <div class="home-greet"><div class="hg-hi">Hi, ${esc(p.name || "")}</div>${greetParts300.length ? `<div class="hg-line">${esc(greetParts300.join(", "))}</div>` : ""}</div>
+  <div class="home-greet"><div class="hg-hi">Hi, ${esc(p.name || "")}</div>${greetParts300.length ? `<div class="hg-line">${esc(greetParts300.join(" · "))}</div>` : ""}</div>
   ${isEmpty285 ? `
   ${highlights137Html([
     { label: "Creators", sub: "Signed up", value: String(d.platformCreators) },
@@ -26656,7 +26656,7 @@ function pt292MarketProfileHtml(d, market) {
   const approved = md.roster.filter((c) => c.status === "approved").length;
   const sellerCard = (r) => `
     <div class="ga292-seller ga292-tap" role="button" tabindex="0" onclick="state.ptSeller292='${esc(r.code)}'; return go('dashboard','Sales')">
-      <div class="ga292-seller-head">${pt292Avatar(r.name)}<div><strong>${esc(r.name)}</strong><p class="ga292-note" style="margin:1px 0 0">${esc(r.market)}, Active</p></div><span class="ga292-arrow">&rsaquo;</span></div>
+      <div class="ga292-seller-head">${pt292Avatar(r.name)}<div><strong>${esc(r.name)}</strong><p class="ga292-note" style="margin:1px 0 0">${esc(r.market)} &middot; Active</p></div><span class="ga292-arrow">&rsaquo;</span></div>
       <div class="ga292-seller-nums"><span><strong>${r.signed}</strong> signed</span><span><strong>${r.activeSubs}</strong> subscribed</span><span><strong>${sym}${pt301M(r.monthlyRevenue)}</strong> / mo</span><span><strong>${r.leads}</strong> leads</span></div>
     </div>`;
   return `
@@ -26775,7 +26775,7 @@ async function loadPartnerRace() {
     <div class="flex-between"><strong>London district race</strong><span class="badge info">Your market only</span></div>
     <p class="small muted" style="margin:6px 0 10px">${esc(stateLine)}</p>
     ${r.districts.map((x) => `
-    <p class="small" style="margin:0 0 6px"><strong>${esc(x.name)}:</strong> ${x.creators} of ${r.targets.creators} creators, ${x.businesses} of ${r.targets.businesses} businesses${r.state === "backstop_scored" || r.state === "running" ? `, score ${x.score}` : ""}${x.qualifies ? `, <span class="badge ok">Past both targets</span>` : ""}</p>`).join("")}
+    <p class="small" style="margin:0 0 6px"><strong>${esc(x.name)}:</strong> ${x.creators} of ${r.targets.creators} creators · ${x.businesses} of ${r.targets.businesses} businesses${r.state === "backstop_scored" || r.state === "running" ? ` · score ${x.score}` : ""}${x.qualifies ? ` · <span class="badge ok">Past both targets</span>` : ""}</p>`).join("")}
     <p class="small muted" style="margin:8px 0 0">Outside the race field: ${r.outsideField.creators} creators and ${r.outsideField.businesses} businesses elsewhere in London. They count toward London, just not toward a district.</p>
   </div>`;
 }
@@ -26827,7 +26827,7 @@ function abdRadar336Html() {
   return `<div class="panel"><strong>Rising local radar</strong>
   <p class="muted small" style="margin:4px 0 0">Creators heating up per market, from Magpie's own flow: recent signups, completed campaigns, and audience growth where snapshot history exists. Thin markets say so; the list is never padded.</p>
   ${r.markets.map((m) => (m.thin || !(m.entries || []).length)
-    ? `<div class="bd-logrow"><strong>${esc(m.market)}</strong> <span class="muted">, not enough activity yet</span></div>`
+    ? `<div class="bd-logrow"><strong>${esc(m.market)}</strong> <span class="muted">· not enough activity yet</span></div>`
     : `<div style="margin-top:10px"><strong>${esc(m.market)}</strong><div class="radar336-grid">${m.entries.map(radar336CardHtml).join("")}</div></div>`).join("")}
   </div>`;
 }
@@ -26868,7 +26868,7 @@ function pt301PerfApply() {
 function partnerPerformanceHtml(d) {
   const f = d.performance;
   const sym = sym292(d);
-  const mile = (label, m) => `<div class="ga292-mkt-num-cell"><div class="ga292-mkt-num" data-mkt-num>${m ? fmtNum(m.views) : "Still counting"}</div><div class="ga292-mkt-lbl">${label}${m ? `, ${m.posts} post${m.posts === 1 ? "" : "s"}` : ""}</div></div>`;
+  const mile = (label, m) => `<div class="ga292-mkt-num-cell"><div class="ga292-mkt-num" data-mkt-num>${m ? fmtNum(m.views) : "Still counting"}</div><div class="ga292-mkt-lbl">${label}${m ? ` · ${m.posts} post${m.posts === 1 ? "" : "s"}` : ""}</div></div>`;
   const any = f.offersTotal > 0 || f.postsLive > 0 || f.visitsBooked > 0;
   const pr = pt301PerfRange;
   let prResult = "";
@@ -26878,7 +26878,7 @@ function partnerPerformanceHtml(d) {
     const creSigned = ((d.creators && d.creators.roster) || []).filter((c) => inR(c.createdAt));
     const started = bizSigned.filter((b) => b.accessState === "active" && (b.planPriceMonthly || 0) > 0).reduce((s2, b) => s2 + (b.planPriceMonthly || 0), 0);
     const fl = (ts) => new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-    prResult = `<p class="ga292-note" style="margin-top:12px">Between ${fl(pr.from)} and ${fl(pr.to)}: <strong>${bizSigned.length} businesses</strong> signed in this range, <strong>${creSigned.length} creators</strong> signed in this range, <strong>${sym}${pt301M(started)} / mo</strong> of subscription revenue started.</p>`;
+    prResult = `<p class="ga292-note" style="margin-top:12px">Between ${fl(pr.from)} and ${fl(pr.to)}: <strong>${bizSigned.length} businesses</strong> signed in this range &middot; <strong>${creSigned.length} creators</strong> signed in this range &middot; <strong>${sym}${pt301M(started)} / mo</strong> of subscription revenue started.</p>`;
   }
   return `
   ${wsHead("Performance", { sub: "What your markets delivered: visits, posts, and the value they created.", subKey: "pt-performance" })}
@@ -26891,7 +26891,7 @@ function partnerPerformanceHtml(d) {
   <section class="ga292-card">
     <div class="ga292-card-head"><h3>Views over time</h3></div>
     <div class="ga292-mkt-nums">${mile("Views, day 7", f.milestones.d7)}${mile("Views, day 14", f.milestones.d14)}${mile("Views, day 30", f.milestones.d30)}</div>
-    <p class="ga292-note" style="margin-top:12px">Register value tracked: <strong>$${fmtPrice(f.registerValue)}</strong>${f.estimatedRegisterValue ? `, Estimated from code uses: <strong>$${fmtPrice(f.estimatedRegisterValue)}</strong>` : ""}, Visits redeemed: ${f.visitsRedeemed}${f.redemptions && f.redemptions.count ? `, Audience code uses: ${f.redemptions.count}` : ""}. Media value is modeled at Magpie's published rates on creator-reported numbers.</p>
+    <p class="ga292-note" style="margin-top:12px">Register value tracked: <strong>$${fmtPrice(f.registerValue)}</strong>${f.estimatedRegisterValue ? ` · Estimated from code uses: <strong>$${fmtPrice(f.estimatedRegisterValue)}</strong>` : ""} · Visits redeemed: ${f.visitsRedeemed}${f.redemptions && f.redemptions.count ? ` · Audience code uses: ${f.redemptions.count}` : ""}. Media value is modeled at Magpie's published rates on creator-reported numbers.</p>
   </section>` : partnerFillsIn("When visits and posts land in your markets, their results collect here.")}
   <section class="ga292-card">
     <div class="ga292-card-head"><h3>Pick your own dates</h3></div>
@@ -26942,12 +26942,12 @@ function partnerEarningsHtml(d) {
     { label: "Paid out", on: state.partnerEarnSeg === "returns", onclick: "return ptEarnSetSeg('returns')" },
   ])}
   ${state.partnerEarnSeg === "returns" ? `
-  ${(e.payouts && e.payouts.length) ? `<div class="panel mt"><h3 style="margin-top:0">Payouts</h3>${e.payouts.map((p) => `<div class="flex-between" style="margin:0 0 8px"><span class="small">${esc(p.label || p.period || "Payout")}</span><span class="small"><strong>${sym}${pt301M(p.amount || 0)}</strong>${p.status ? `, ${esc(p.status)}` : ""}</span></div>`).join("")}</div>` : `
+  ${(e.payouts && e.payouts.length) ? `<div class="panel mt"><h3 style="margin-top:0">Payouts</h3>${e.payouts.map((p) => `<div class="flex-between" style="margin:0 0 8px"><span class="small">${esc(p.label || p.period || "Payout")}</span><span class="small"><strong>${sym}${pt301M(p.amount || 0)}</strong>${p.status ? ` &middot; ${esc(p.status)}` : ""}</span></div>`).join("")}</div>` : `
   <div class="panel mt"><h3 style="margin-top:0">No payouts yet</h3>
   <p class="small muted">Nothing has been paid out yet. When a payout lands, it shows here with its date and amount.</p></div>`}` : `
   <section class="ga292-card">
     <div class="ga292-card-head"><h3>Building up, by market</h3>${infoBtn290("accruing", "About building up")}</div>
-    ${mktRows.length ? mktRows.map(([m, v]) => `<div class="pt301-src-row"><strong>${esc(m)}</strong><span>${sym}${pt301M(v.toDate)} to date, ${sym}${pt301M(v.monthly)} / mo, ${v.paying} paying</span></div>`).join("") : `<p class="ga292-note">Revenue starts the moment a business in your markets subscribes. It builds here first, then pays out under Paid out.</p>`}
+    ${mktRows.length ? mktRows.map(([m, v]) => `<div class="pt301-src-row"><strong>${esc(m)}</strong><span>${sym}${pt301M(v.toDate)} to date &middot; ${sym}${pt301M(v.monthly)} / mo &middot; ${v.paying} paying</span></div>`).join("") : `<p class="ga292-note">Revenue starts the moment a business in your markets subscribes. It builds here first, then pays out under Paid out.</p>`}
     ${d.atFill ? `<p class="ga292-note" style="margin-top:10px">At full strength, subscriptions in your markets run about ${sym}${fmtNum(d.atFill.grossYearly)} a year in gross revenue. Modeled from the average partner market, not promised.</p>` : ""}
   </section>
   ${pt292DealCard(d)}
@@ -27043,7 +27043,7 @@ function partnerSalesHtml(d) {
   ${wsHead("Seller book", { sub: "Every business this seller brought in.", subKey: "pt-sales" })}
   <button type="button" class="btn ghost small-btn" onclick="return pt292BackSeller()">Back to the sales team</button>
   <section class="ga292-card" style="margin-top:12px">
-    <div class="ga292-seller-head">${pt292Avatar(seller.name, null, "lg")}<div><h3 style="margin:0">${esc(seller.name)}</h3><p class="ga292-note" style="margin:2px 0 0">${esc(seller.market)}, Active seller</p></div></div>
+    <div class="ga292-seller-head">${pt292Avatar(seller.name, null, "lg")}<div><h3 style="margin:0">${esc(seller.name)}</h3><p class="ga292-note" style="margin:2px 0 0">${esc(seller.market)} &middot; Active seller</p></div></div>
     <div class="ga292-kv">
       <div><span>Signed</span><strong>${seller.signed}</strong></div>
       <div><span>Subscribed</span><strong>${seller.activeSubs}</strong></div>
@@ -27052,13 +27052,13 @@ function partnerSalesHtml(d) {
     </div>
   </section>
   <h3 class="ga292-h4" style="font-size:1rem">Book of business</h3>
-  ${book.length ? book.map((b) => `<div class="card mb ga292-tap" role="button" tabindex="0" onclick="state.ptBiz292='${esc(b.id || "")}'; return go('dashboard','Businesses')"><div class="flex-between"><strong>${esc(b.businessName)}</strong><span class="badge ${b.accessState === "active" ? "ok" : "info"}">${esc(b.planName || "No plan")}${b.accessState === "active" ? "" : ", Founding list"}</span></div><p class="small muted" style="margin:6px 0 0">${esc(bizCategoryLabel(b))}, ${esc(b.market)}, ${sym}${pt301M(b.planPriceMonthly || 0)} / mo</p></div>`).join("") : `<p class="ga292-note">No businesses in this book yet.</p>`}`;
+  ${book.length ? book.map((b) => `<div class="card mb ga292-tap" role="button" tabindex="0" onclick="state.ptBiz292='${esc(b.id || "")}'; return go('dashboard','Businesses')"><div class="flex-between"><strong>${esc(b.businessName)}</strong><span class="badge ${b.accessState === "active" ? "ok" : "info"}">${esc(b.planName || "No plan")}${b.accessState === "active" ? "" : " &middot; Founding list"}</span></div><p class="small muted" style="margin:6px 0 0">${esc(bizCategoryLabel(b))} &middot; ${esc(b.market)} &middot; ${sym}${pt301M(b.planPriceMonthly || 0)} / mo</p></div>`).join("") : `<p class="ga292-note">No businesses in this book yet.</p>`}`;
     }
     state.ptSeller292 = null;
   }
   const sellerCard = (r) => `
     <div class="ga292-seller ga292-tap" role="button" tabindex="0" onclick="return pt292OpenSeller('${esc(r.code)}')">
-      <div class="ga292-seller-head">${pt292Avatar(r.name)}<div><strong>${esc(r.name)}</strong><p class="ga292-note" style="margin:1px 0 0">${esc(r.market)}, Active</p></div><span class="ga292-arrow">&rsaquo;</span></div>
+      <div class="ga292-seller-head">${pt292Avatar(r.name)}<div><strong>${esc(r.name)}</strong><p class="ga292-note" style="margin:1px 0 0">${esc(r.market)} &middot; Active</p></div><span class="ga292-arrow">&rsaquo;</span></div>
       <div class="ga292-seller-nums"><span><strong>${r.signed}</strong> signed</span><span><strong>${r.activeSubs}</strong> subscribed</span><span><strong>${sym}${pt301M(r.monthlyRevenue)}</strong> / mo</span><span><strong>${r.leads}</strong> leads</span></div>
     </div>`;
   const tot = { signed: s.sellerTotal.signed + s.inbound.signed, activeSubs: s.sellerTotal.activeSubs + s.inbound.activeSubs, monthlyRevenue: s.sellerTotal.monthlyRevenue + s.inbound.monthlyRevenue, leads: s.sellerTotal.leads + s.inbound.leads };
@@ -27440,8 +27440,8 @@ function ntfStepRow383(s) {
       <span class="ntf-step-arrow383" aria-hidden="true">›</span>
     </span>
     <span class="ac463-stackbar">
-      <span class="ac463-srow base">✓ ${esc(home463)} — ${T("you live here, in person", "aquí vives, en persona")}<span class="ac463-settag">${T("Already set", "Ya está fijo")}</span></span>
-      <span class="ac463-srow add"><span class="plus">+</span> ${T("Add other cities, posts only, you never show up in person", "Agrega otras ciudades, solo publicaciones, nunca te presentas en persona")}</span>
+      <span class="ac463-srow base">✓ ${esc(home463)} — ${T("you live here · in person", "aquí vives · en persona")}<span class="ac463-settag">${T("Already set", "Ya está fijo")}</span></span>
+      <span class="ac463-srow add"><span class="plus">+</span> ${T("Add other cities · posts only · you never show up in person", "Agrega otras ciudades · solo publicaciones · nunca te presentas en persona")}</span>
     </span>
   </button>`;
   }
@@ -27744,7 +27744,7 @@ function ctEntryHtml434() {
   const open = `<div class="ct434-btnrow"><button type="button" class="btn" onclick="return go('dashboard','CreatorTools')">Open Creator Tools</button></div>`;
   if (tools.building) {
     return `<div class="ct434-inkband">
-      <div class="ct434-kicker">Creator Tools, Free</div>
+      <div class="ct434-kicker">Creator Tools &middot; Free</div>
       <h3>See how brands find you</h3>
       <p>Your new check is running. Results land here in a few minutes.</p>
       ${d ? ctEntryStats434(d) : ""}
@@ -27753,7 +27753,7 @@ function ctEntryHtml434() {
   }
   if (tools.hasAudit && d) {
     return `<div class="ct434-inkband">
-      <div class="ct434-kicker">Creator Tools, Free</div>
+      <div class="ct434-kicker">Creator Tools &middot; Free</div>
       <h3>See how brands find you</h3>
       <p>Your visibility check, your profile checkup, and short plays that help you get picked. <strong>Free, and private to you.</strong></p>
       ${ctEntryStats434(d)}
@@ -27762,14 +27762,14 @@ function ctEntryHtml434() {
   }
   if (tools.hasAudit) {
     return `<div class="ct434-inkband">
-      <div class="ct434-kicker">Creator Tools, Free</div>
+      <div class="ct434-kicker">Creator Tools &middot; Free</div>
       <h3>See how brands find you</h3>
       <p>Your visibility check, your profile checkup, and short plays that help you get picked. <strong>Free, and private to you.</strong></p>
       ${open}
     </div>`;
   }
   return `<div class="ct434-inkband">
-    <div class="ct434-kicker">Creator Tools, Free</div>
+    <div class="ct434-kicker">Creator Tools &middot; Free</div>
     <h3>See how brands find you</h3>
     <p>Run the free visibility check brands use, right here in your dashboard. See whether AI answers and Google name you, who they name instead, and the small fixes that change it. <strong>Free, and private to you.</strong></p>
     ${open}
@@ -27864,17 +27864,17 @@ function ctLocalCard434() {
   </div>`;
 }
 const CT_PLAYS434 = [
-  { title: "Put your city where search reads it", sub: "2 minute read, from your own check", mins: 2 },
-  { title: "One handle, one name, everywhere", sub: "2 minute read, one identity a brand can follow", mins: 2 },
-  { title: "A contact route a brand can find in ten seconds", sub: "2 minute read, the route brands actually use", mins: 2 },
-  { title: "Set your first rate, and what to say when a brand offers less", sub: "3 minute read, with the words to reply", mins: 3 },
-  { title: "Usage rights in plain words", sub: "3 minute read, the charge most creators give away free", mins: 3 },
-  { title: "What brands look at besides follower count", sub: "2 minute read, what actually gets you picked", mins: 2 },
+  { title: "Put your city where search reads it", sub: "2 minute read &middot; from your own check", mins: 2 },
+  { title: "One handle, one name, everywhere", sub: "2 minute read &middot; one identity a brand can follow", mins: 2 },
+  { title: "A contact route a brand can find in ten seconds", sub: "2 minute read &middot; the route brands actually use", mins: 2 },
+  { title: "Set your first rate, and what to say when a brand offers less", sub: "3 minute read &middot; with the words to reply", mins: 3 },
+  { title: "Usage rights in plain words", sub: "3 minute read &middot; the charge most creators give away free", mins: 3 },
+  { title: "What brands look at besides follower count", sub: "2 minute read &middot; what actually gets you picked", mins: 2 },
 ];
 function ctPlaysList434() {
   const hasAudit = !!ctP434().hasAudit;
   return `<h2 class="ct434-sec">Plays: short guides that help</h2>` + CT_PLAYS434.map((pl, i) => {
-    const sub = i === 0 && !hasAudit ? "2 minute read, the places search reads first" : pl.sub;
+    const sub = i === 0 && !hasAudit ? "2 minute read &middot; the places search reads first" : pl.sub;
     return `
   <div class="ct434-card" style="margin-top:11px"><button type="button" class="ct434-play" onclick="return ctGoPlay434(${i})"><span class="ct434-thumb">${i + 1}</span><span class="ct434-playtx"><strong>${esc(pl.title)}</strong><span>${sub}</span></span><span class="ct434-arr">&rsaquo;</span></button></div>`;
   }).join("");
@@ -27902,7 +27902,7 @@ function ctBrandCard434() {
   </div>`;
 }
 function ctWinnersCard434(d, linkPicked) {
-  const rows = (d.winners || []).map((w) => `<p class="ct434-winner"><strong>${esc(w.handle || "")}</strong>${w.name ? ` (${esc(w.name)})` : ""}, <span class="ct434-countxt">named in ${esc(String(w.count))} of ${esc(String(w.of))} answers</span></p>`).join("");
+  const rows = (d.winners || []).map((w) => `<p class="ct434-winner"><strong>${esc(w.handle || "")}</strong>${w.name ? ` (${esc(w.name)})` : ""} &middot; <span class="ct434-countxt">named in ${esc(String(w.count))} of ${esc(String(w.of))} answers</span></p>`).join("");
   return `<div class="ct434-card">${rows}${linkPicked ? `<button type="button" class="ct434-linkrow" onclick="return ctGoView434('check')">See the full check &rarr;</button>` : ""}</div>`;
 }
 
@@ -27986,7 +27986,7 @@ function ctCheckHtml434() {
   const first = ctFirstName434();
   const city = ctCity434();
   const niche = ctNiche434();
-  const headBits = [ctHandle434(), niche, city].filter(Boolean).map(esc).join(", ");
+  const headBits = [ctHandle434(), niche, city].filter(Boolean).map(esc).join(" &middot; ");
   const head = `${ctBack434("Visibility check")}<div class="ct434-phead">
     <h1 class="ct434-title">How brands find ${esc(first)}</h1>
     ${headBits ? `<p class="ct434-sub">${headBits}</p>` : ""}
@@ -28026,7 +28026,7 @@ function ctCheckHtml434() {
   const histSec = hist.length ? `<h2 class="ct434-sec">Your runs</h2><div class="ct434-card">${hist.map((h, i) => {
     const hasCounts = h.named != null && h.runsOk != null && h.checksPassed != null && h.checksTotal != null;
     if (!hasCounts) return `<div class="ct434-point"><strong>${esc(ctDate434(h.date))}</strong>${i === hist.length - 1 ? " Your first run. Run it again after a fix and watch these numbers move." : ""}</div>`;
-    return `<div class="ct434-point"><strong>${esc(ctDate434(h.date))}</strong>, named in ${esc(String(h.named))} of ${esc(String(h.runsOk))} AI answers, checks ${esc(String(h.checksPassed))} of ${esc(String(h.checksTotal))}.</div>`;
+    return `<div class="ct434-point"><strong>${esc(ctDate434(h.date))}</strong> &middot; named in ${esc(String(h.named))} of ${esc(String(h.runsOk))} AI answers &middot; checks ${esc(String(h.checksPassed))} of ${esc(String(h.checksTotal))}.</div>`;
   }).join("")}</div>` : "";
   const runsPer = (d.perQuestion && d.perQuestion[0] && d.perQuestion[0].runs) || 3;
   return `${head}${shortCard}
@@ -28244,7 +28244,7 @@ function ctPlayHtml434(idx) {
   const ba = pl.ba ? `<h2 class="ct434-sec">Yours, before and after</h2><div class="ct434-ba"><div class="ct434-barow"><span class="ct434-balab">${esc(pl.ba.beforeLabel)}</span>${pl.ba.before}</div><div class="ct434-barow after"><span class="ct434-balab">${esc(pl.ba.afterLabel)}</span><strong>${pl.ba.after}</strong></div></div>` : "";
   const script = pl.script ? `<div class="ct434-card"><h3>${esc(pl.script.title)}</h3><p>${pl.script.body}</p></div>` : "";
   return `${ctBack434("Plays")}<div class="ct434-phead">
-    <div class="ct434-kicker" style="color:#0284c7">Play ${idx + 1}, ${CT_PLAYS434[idx] ? CT_PLAYS434[idx].mins : 2} minute read</div>
+    <div class="ct434-kicker" style="color:#0284c7">Play ${idx + 1} &middot; ${CT_PLAYS434[idx] ? CT_PLAYS434[idx].mins : 2} minute read</div>
     <h1 class="ct434-title">${esc(pl.title)}</h1>
     <p class="ct434-sub">${pl.sub}</p>
   </div>
@@ -28811,7 +28811,7 @@ function rt2InvoicingHtml434() {
 function rt2WeeklyHtml434() {
   const t = rtP434();
   const names = (t.roster || []).map(r => r.name).filter(Boolean);
-  return `${rt2Head434("The weekly roster review", "Deals go stale. A short weekly pass over every deal on the roster is what stops that, and this is the shape of it.")}
+  return `${rt2Head434("The weekly roster review", "Deals rot quietly. A short weekly pass over every deal on the roster is what stops that, and this is the shape of it.")}
   <div class="ct434-card"><h3>Every deal sits in one of seven stages</h3>
   <p class="ct434-p">Pitched, negotiating, contracted, in production, posted, invoiced, paid. Each deal carries five things: the amount, your commission, the post date, the payment terms, and the invoice date.</p></div>
   <div class="ct434-card"><h3>The Monday routine</h3>
@@ -29174,7 +29174,7 @@ function ctrRatecardHtml434() {
   }
   const head = `${ctrResBack434()}<div class="ct434-phead"><h1 class="ct434-title">Build your rate card</h1><p class="ct434-sub">Your numbers, in one place, ready to send a brand. Published medians sit beside them, labeled, so you can see where you stand. Saving updates the rate card on your Magpie profile.</p></div>`;
   const groups = RATECARD427_PLATFORMS.map(([pid, plabel]) => `<div class="ct434-card" style="margin-top:11px"><h3>${esc(plabel)}</h3>${RATECARD427_FORMATS.map(([fid, flabel]) => `<div class="ct434-raterow"><span>${esc(flabel)}</span><span class="ct434-ratein">$<input id="ctr-rate-${pid}-${fid}" type="number" min="0" value="${esc(s.rates[`${pid}:${fid}`] || "")}" placeholder="${p.c.paidRate > 0 ? esc(String(p.c.paidRate)) : "Your rate"}"></span></div>`).join("")}</div>`).join("");
-  const bands = ctrRateBands434().map((b) => `<div class="ct434-point"><strong>${esc(b[2])}</strong>, the published median for a ${esc(b[0]).toLowerCase()}, ${esc(b[1])}. Collabstr 2026 report.</div>`).join("");
+  const bands = ctrRateBands434().map((b) => `<div class="ct434-point"><strong>${esc(b[2])}</strong> &middot; the published median for a ${esc(b[0]).toLowerCase()}, ${esc(b[1])}. Collabstr 2026 report.</div>`).join("");
   return `${head}
   <div class="ct434-card"><h3>Published, for comparison</h3>${bands}<p class="ct434-small" style="margin-top:10px">Published medians from the Collabstr 2026 report, not Magpie booking data. Half of deals land under these numbers and half over. In the same report, nearly 80 percent of engagements cost under $300.</p></div>
   ${groups}
@@ -29202,7 +29202,7 @@ function ctrRatecardSave434() {
 function ctrRatecardText434() {
   const p = ctrProfile434();
   const card = ctrReadRates434();
-  const lines = [`${p.name}${p.handle ? ` (@${p.handle})` : ""}, rates`.replace(/&middot;/g, "-"), p.city ? `${p.city}` : "", ""];
+  const lines = [`${p.name}${p.handle ? ` (@${p.handle})` : ""} &middot; rates`.replace(/&middot;/g, "-"), p.city ? `${p.city}` : "", ""];
   for (const [pid, plabel] of RATECARD427_PLATFORMS) {
     const cells = RATECARD427_FORMATS.map(([fid, flabel]) => { const cell = card[`${pid}:${fid}`]; return cell ? `${flabel} $${cell.rate}` : null; }).filter(Boolean);
     if (cells.length) lines.push(`${plabel}: ${cells.join("  |  ")}`);
@@ -29252,8 +29252,8 @@ function ctrInvoiceText434(f) {
     `To: ${f.business || "[business name]"}`,
     `Date: ${f.date || ""}   Due: ${f.due || ""}`,
     ``,
-    `${f.deliverable || "Post"}, $${postTotal}`.replace(/&middot;/g, "-"),
-    usageTotal > 0 ? `Usage license, ${f.usageMonths} month${Number(f.usageMonths) === 1 ? "" : "s"} past the first 90 days, $${usageTotal}`.replace(/&middot;/g, "-") : null,
+    `${f.deliverable || "Post"} &middot; $${postTotal}`.replace(/&middot;/g, "-"),
+    usageTotal > 0 ? `Usage license, ${f.usageMonths} month${Number(f.usageMonths) === 1 ? "" : "s"} past the first 90 days &middot; $${usageTotal}`.replace(/&middot;/g, "-") : null,
     ``,
     `Total due: $${postTotal + usageTotal}`,
     f.payTo ? `Pay to: ${f.payTo}` : null,
@@ -29581,14 +29581,14 @@ function btRatesCard434() {
   return `<div class="ct434-card"><h3>What local creators charge</h3><p>Published starting points, with the sources named. The two charges most businesses forget to budget for are in there too.</p><button type="button" class="ct434-linkrow" onclick="return btGo434('rates')">See what creators charge &rarr;</button></div>`;
 }
 const BT_PLAYS434 = [
-  { title: "Build your first offer around the name customers already find", sub: "3 minute read, starts from your own check" },
-  { title: "Comped or paid: pick on purpose", sub: "2 minute read, what each one really buys" },
-  { title: "Your first 90 days of the license", sub: "2 minute read, a paid post keeps working" },
+  { title: "Build your first offer around the name customers already find", sub: "3 minute read &middot; starts from your own check" },
+  { title: "Comped or paid: pick on purpose", sub: "2 minute read &middot; what each one really buys" },
+  { title: "Your first 90 days of the license", sub: "2 minute read &middot; a paid post keeps working" },
 ];
 function btPlaysList434() {
   const hasCheck = !!btLatest434();
   return `<h2 class="ct434-sec">Plays: short guides that help</h2>` + BT_PLAYS434.map((pl, i) => `
-  <div class="ct434-card" style="margin-top:11px"><button type="button" class="ct434-play" onclick="return btGoPlay434(${i})"><span class="ct434-thumb">${i + 1}</span><span class="ct434-playtx"><strong>${esc(pl.title)}</strong><span>${i === 0 && !hasCheck ? "3 minute read, starts from your first check" : pl.sub}</span></span><span class="ct434-arr">&rsaquo;</span></button></div>`).join("");
+  <div class="ct434-card" style="margin-top:11px"><button type="button" class="ct434-play" onclick="return btGoPlay434(${i})"><span class="ct434-thumb">${i + 1}</span><span class="ct434-playtx"><strong>${esc(pl.title)}</strong><span>${i === 0 && !hasCheck ? "3 minute read &middot; starts from your first check" : pl.sub}</span></span><span class="ct434-arr">&rsaquo;</span></button></div>`).join("");
 }
 function btResourcesList434() {
   return `<h2 class="ct434-sec">Resources</h2><div class="ct434-card" style="margin-top:11px"><button type="button" class="ct434-play" onclick="return btGo434('resources')"><span class="ct434-playtx"><strong>The paperwork, handled</strong><span>Grouped by job: getting found, reviews, campaigns, your market. One tap from here.</span></span><span class="ct434-arr">&rsaquo;</span></button></div>`;
@@ -29599,16 +29599,16 @@ function btCheckHtml434() {
   const d = btData434();
   const frag = (btLatest434() && btLatest434().fragment) || null;
   const biz = t.business || {};
-  const head = `${btBack434("Visibility check")}<div class="ct434-phead"><h1 class="ct434-title">How customers find ${esc(biz.name || "you")}</h1><p class="ct434-sub">${esc([biz.category, biz.city].filter(Boolean).join(", "))}</p>${btRunBtn434("Run it again")}</div>`;
+  const head = `${btBack434("Visibility check")}<div class="ct434-phead"><h1 class="ct434-title">How customers find ${esc(biz.name || "you")}</h1><p class="ct434-sub">${esc([biz.category, biz.city].filter(Boolean).join(" · "))}</p>${btRunBtn434("Run it again")}</div>`;
   if (!d) {
     if (frag) return `${head}<div class="ct434-card">${frag}</div><div class="ct434-card"><h3>About this run</h3><p>This run predates the in-dashboard breakdown, so your checkup and winners list fill in on your next run.</p>${btRunBtn434("Run it again")}</div>`;
     return `${head}<div class="ct434-card"><h3>No check yet</h3><p>You have not run your visibility check yet. It takes a few minutes, and the results stay saved here, private to you.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return btRun434()">Run my free check</button></div></div>`;
   }
   const perQ = (d.perQuestion || []).map((q) => `<div class="ct434-score"><div class="ct434-big">${esc(String(q.namedIn))} of ${esc(String(q.runs))}</div><div class="ct434-scorelab">&ldquo;${esc(q.prompt)}&rdquo;</div><div class="ct434-scorenote">Answers naming you, of ${esc(String(q.runs))} runs.</div></div>`).join("");
-  const winners = (d.winners && d.winners.length) ? `<h2 class="ct434-sec">Who gets named instead</h2><div class="ct434-card">${d.winners.map((w) => `<p class="ct434-winner"><strong>${esc(w.name || "")}</strong>, <span class="ct434-countxt">named in ${esc(String(w.count))} of ${esc(String(w.of))} answers</span></p>`).join("")}</div>` : "";
+  const winners = (d.winners && d.winners.length) ? `<h2 class="ct434-sec">Who gets named instead</h2><div class="ct434-card">${d.winners.map((w) => `<p class="ct434-winner"><strong>${esc(w.name || "")}</strong> &middot; <span class="ct434-countxt">named in ${esc(String(w.count))} of ${esc(String(w.of))} answers</span></p>`).join("")}</div>` : "";
   const google = `<div class="ct434-card"><h3>On Google</h3><div class="ct434-big">${esc(String(d.googleFound))} of ${esc(String(d.googleSearches))}</div><div class="ct434-biglab">Searches where you showed up</div>${d.controlNote ? `<p class="ct434-bignote">${esc(d.controlNote)}</p>` : ""}</div>`;
   const hist = (t.history || []);
-  const histSec = hist.length > 1 ? `<h2 class="ct434-sec">Your runs</h2><div class="ct434-card">${hist.map((h) => `<div class="ct434-point"><strong>${esc(ctDate434(h.createdAt))}</strong>, named in ${esc(String(h.named))} of ${esc(String(h.runsOk))} AI answers, found in ${esc(String(h.googleFound))} of ${esc(String(h.googleSearches))} Google searches.</div>`).join("")}</div>` : "";
+  const histSec = hist.length > 1 ? `<h2 class="ct434-sec">Your runs</h2><div class="ct434-card">${hist.map((h) => `<div class="ct434-point"><strong>${esc(ctDate434(h.createdAt))}</strong> &middot; named in ${esc(String(h.named))} of ${esc(String(h.runsOk))} AI answers &middot; found in ${esc(String(h.googleFound))} of ${esc(String(h.googleSearches))} Google searches.</div>`).join("")}</div>` : "";
   return `${head}<div class="ct434-card ct434-lede"><h3>The short version</h3><p>We asked the questions customers ask about ${esc(biz.category || "places like yours")} near ${esc(biz.city || "you")}, three times each, and ran the Google searches they run. You were named in ${esc(String(d.named))} of ${esc(String(d.runsOk))} AI answers, and you showed up in ${esc(String(d.googleFound))} of ${esc(String(d.googleSearches))} Google searches.</p>${(d.gap && d.gap[0]) ? `<p>${esc(d.gap[0])}</p>` : ""}</div>
   <h2 class="ct434-sec">Question by question</h2><div class="ct434-scores">${perQ}</div>${google}${winners}${histSec}
   <p class="ct434-small" style="margin:16px 4px 0">Method, printed honestly. Results are from the run dated above, from a US location, signed out. AI answers shift run to run, which is why results are reported as a count of answers, never a ranking. This check is private to you.</p>`;
@@ -29691,7 +29691,7 @@ function btRatesHtml434() {
     ["Instagram post", "$100 to $250", "The usual published range for a local business post. Stories and reels price separately on most rate cards."],
     ["YouTube video", "From about $250", "Published median $150 for creators under 10K subscribers, and $362.50 at 10K to 50K."],
     ["UGC video (they film it, you post it)", "$150 to $250", "Published median $212. You are buying the filming and the file, not their audience."],
-  ].map((r) => `<div class="ct434-check"><div class="ct434-checkbody"><strong>${esc(r[0])}, ${esc(r[1])}</strong><p>${esc(r[2])}</p></div></div>`).join("");
+  ].map((r) => `<div class="ct434-check"><div class="ct434-checkbody"><strong>${esc(r[0])} &middot; ${esc(r[1])}</strong><p>${esc(r[2])}</p></div></div>`).join("");
   return `${head}<div class="ct434-card">${rows}</div>
   <div class="ct434-card"><h3>The two charges businesses forget</h3><p><strong>Usage.</strong> A rate covers the post on the creator's own page. Reusing it in your ads or on your channels adds roughly 25 to 100 percent. On Magpie, a paid booking already includes one 90-day license, so this is priced in, in writing, before anyone visits.</p><p><strong>Exclusivity.</strong> Asking a creator to stay away from your competitors for a set time adds roughly 30 to 50 percent. If you do not need it, do not buy it.</p><p class="ct434-small" style="margin-top:10px">In the Collabstr 2026 report, nearly 80 percent of creator engagements cost under $300. A local first campaign is a few hundred dollars of decision, not a few thousand.</p></div>`;
 }
@@ -29933,7 +29933,7 @@ function rtNamedLine434(c) {
   if (!l) return "No visibility run yet";
   if (l.building) return "Check running now";
   if (!l.hasData) return "Run saved, breakdown lands on the next run";
-  return `Named in ${l.named} of ${l.runsOk} AI answers, page one of ${l.googleFound} of ${l.googleSearches} Google searches, ${ctDate434(l.runDate)}`;
+  return `Named in ${l.named} of ${l.runsOk} AI answers &middot; page one of ${l.googleFound} of ${l.googleSearches} Google searches &middot; ${ctDate434(l.runDate)}`;
 }
 function rtHomeHtml434() {
   const t = rtP434();
@@ -29963,9 +29963,9 @@ function rtRatesCard434() {
   return `<div class="ct434-card"><h3>What to charge, across the roster</h3><p>Every creator's own rates in one table, the two adders most deals forget, and a rate sheet you can copy and send.</p><button type="button" class="ct434-linkrow" onclick="return rtGo434('rates')">Open roster rates &rarr;</button></div>`;
 }
 const RT_PLAYS434 = [
-  { title: "Pitch the counted local reach, not the follower count", sub: "3 minute read, anchored to your roster's own numbers" },
-  { title: "Lead with your most findable creator", sub: "2 minute read, proof first, roster second" },
-  { title: "Usage and exclusivity, in plain words", sub: "3 minute read, the clauses that decide deals" },
+  { title: "Pitch the counted local reach, not the follower count", sub: "3 minute read &middot; anchored to your roster's own numbers" },
+  { title: "Lead with your most findable creator", sub: "2 minute read &middot; proof first, roster second" },
+  { title: "Usage and exclusivity, in plain words", sub: "3 minute read &middot; the clauses that decide deals" },
 ];
 function rtPlaysList434() {
   return `<h2 class="ct434-sec">Plays: short guides that help</h2>` + RT_PLAYS434.map((pl, i) => `
@@ -29977,7 +29977,7 @@ function rtResourcesList434() {
 // ----- View: roster visibility -----
 function rtRosterHtml434() {
   const head = `${rtBack434("Roster visibility")}<div class="ct434-phead"><h1 class="ct434-title">Roster visibility</h1><p class="ct434-sub">Every creator, their own numbers, dated. One run per creator per run of this page's button, and a creator can re-run once a day.</p></div>`;
-  const rows = rtRoster434().map((c) => `<div class="ct434-check"><div class="ct434-checkbody"><strong>${esc(c.name || "")} <span class="ct434-small">@${esc(c.handle || "")}${c.market ? `, ${esc(c.market)}` : ""}</span></strong><p>${rtNamedLine434(c)}</p>${c.latest && c.latest.hasData && c.latest.checksTotal ? `<p>Profile checks: ${esc(String(c.latest.checksPassed))} of ${esc(String(c.latest.checksTotal))} passed.</p>` : ""}<p>${c.brandPage && c.brandPage.publicOn ? `Brand page is live.` : `Brand page is not public yet.`}</p></div></div>`).join("");
+  const rows = rtRoster434().map((c) => `<div class="ct434-check"><div class="ct434-checkbody"><strong>${esc(c.name || "")} <span class="ct434-small">@${esc(c.handle || "")}${c.market ? ` &middot; ${esc(c.market)}` : ""}</span></strong><p>${rtNamedLine434(c)}</p>${c.latest && c.latest.hasData && c.latest.checksTotal ? `<p>Profile checks: ${esc(String(c.latest.checksPassed))} of ${esc(String(c.latest.checksTotal))} passed.</p>` : ""}<p>${c.brandPage && c.brandPage.publicOn ? `Brand page is live.` : `Brand page is not public yet.`}</p></div></div>`).join("");
   return `${head}<div class="ct434-card">${rows || `<p>No creators on the roster yet.</p>`}</div>
   <div class="ct434-card"><h3>Run the checks</h3><p>Starts a run for every creator who is due. Creators checked in the last day, and creators whose check is already running, are skipped and named in the result.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return rtRun434()">Run checks for the roster</button></div></div>`;
 }
@@ -29997,7 +29997,7 @@ function rtCheckupHtml434() {
     const names = (f.creatorNames || []).map((n, i) => {
       const cid = ids[i];
       return cid ? `${esc(n)} <button type="button" class="ct434-inlinelink" onclick="return mgrNudge311('${cid}','One fix from your roster checkup is waiting in your Creator Tools, with the steps.')">Nudge</button>` : esc(n);
-    }).join(", ");
+    }).join(" &middot; ");
     return `<div class="ct434-check"><span class="ct434-chip ct434-chip-fix">${esc(String(f.count))} creator${f.count === 1 ? "" : "s"}</span><div class="ct434-checkbody"><strong>${esc(f.label || "")}</strong><p>${names}</p></div></div>`;
   }).join("");
   return `${head}<div class="ct434-card">${groups}</div><div class="ct434-card"><h3>How to work a group</h3><p>Send one note to everyone in the group, with the fix and the two-minute version of how. The fix guides live in each creator's own checkup, so your note can be short: name the fix, link nothing, and let their checkup carry the steps.</p></div>`;
@@ -30011,7 +30011,7 @@ function rtRatesText434() {
     const cells = [];
     if (r.formatRates) for (const k of Object.keys(r.formatRates)) cells.push(`${k.replace(":", " ")} $${r.formatRates[k]}`);
     lines.push(`${c.name || ""} (@${c.handle || ""})${c.market ? `, ${c.market}` : ""}`);
-    lines.push(`  Post rate: ${r.paidRate > 0 ? "$" + r.paidRate : "not set"}${r.licensingFee > 0 ? `, licensing fee $${r.licensingFee}` : ""}`.replace(/&middot;/g, "-"));
+    lines.push(`  Post rate: ${r.paidRate > 0 ? "$" + r.paidRate : "not set"}${r.licensingFee > 0 ? ` &middot; licensing fee $${r.licensingFee}` : ""}`.replace(/&middot;/g, "-"));
     if (cells.length) lines.push(`  By format: ${cells.join("  |  ")}`);
   }
   lines.push(``, `Every paid booking includes the post on the creator's page and one 90-day license. Usage past 90 days adds roughly 25 to 100 percent of the base rate. Exclusivity adds roughly 30 to 50 percent. Rates are each creator's own, set on their profile.`);
@@ -30022,7 +30022,7 @@ function rtRatesHtml434() {
   const rows = rtRoster434().map((c) => {
     const r = c.rates || {};
     const cells = r.formatRates ? Object.keys(r.formatRates).length : 0;
-    return `<div class="ct434-check"><div class="ct434-checkbody"><strong>${esc(c.name || "")} <span class="ct434-small">@${esc(c.handle || "")}</span></strong><p>${r.paidRate > 0 ? `Post rate $${esc(fmtPrice(r.paidRate))}` : "No rate set yet"}${r.licensingFee > 0 ? `, licensing fee $${esc(fmtPrice(r.licensingFee))}` : ""}${cells ? `, ${cells} format rate${cells === 1 ? "" : "s"} set` : ""}</p></div></div>`;
+    return `<div class="ct434-check"><div class="ct434-checkbody"><strong>${esc(c.name || "")} <span class="ct434-small">@${esc(c.handle || "")}</span></strong><p>${r.paidRate > 0 ? `Post rate $${esc(fmtPrice(r.paidRate))}` : "No rate set yet"}${r.licensingFee > 0 ? ` &middot; licensing fee $${esc(fmtPrice(r.licensingFee))}` : ""}${cells ? ` &middot; ${cells} format rate${cells === 1 ? "" : "s"} set` : ""}</p></div></div>`;
   }).join("");
   ctrS434().docText = rtRatesText434();
   return `${head}<div class="ct434-card">${rows || `<p>No creators on the roster yet.</p>`}</div>
@@ -30077,7 +30077,7 @@ function rtPitchText434() {
   const combined = picks.reduce((n, c) => n + (c.localFollowers || 0), 0);
   const mgr = (state.mgrData && state.mgrData.manager) || {};
   const lines = [
-    `${mgr.agencyName || "Our roster"}, local creators, counted`.replace(/&middot;/g, "-"),
+    `${mgr.agencyName || "Our roster"} &middot; local creators, counted`.replace(/&middot;/g, "-"),
     ``,
     `Combined local reach: ${fmtFull(combined)} followers who are actually in the market, counted creator by creator.`,
     ``,
@@ -30095,7 +30095,7 @@ function rtPitchHtml434() {
   const chosen = rtRoster434().filter((c) => picks[c.id]);
   const combined = chosen.reduce((n, c) => n + (c.localFollowers || 0), 0);
   const head = `${rt2ResBack434()}<div class="ct434-phead"><h1 class="ct434-title">The one-page pitch</h1><p class="ct434-sub">Generated from your roster's own brand pages and counted local reach. Pick who is on it; the page builds itself. Creators whose brand page is not public yet cannot be pitched with a link, so they are not listed.</p></div>`;
-  const rows = rtRoster434().filter((c) => c.brandPage && c.brandPage.publicOn).map((c) => `<div class="ct434-checkrow"><span class="ct434-checktx"><strong>${esc(c.name || "")}</strong>, ${esc(fmtFull(c.localFollowers || 0))} local followers</span><input type="checkbox" ${picks[c.id] ? "checked" : ""} onchange="rtPitchToggle434('${c.id}')"></div>`).join("");
+  const rows = rtRoster434().filter((c) => c.brandPage && c.brandPage.publicOn).map((c) => `<div class="ct434-checkrow"><span class="ct434-checktx"><strong>${esc(c.name || "")}</strong> &middot; ${esc(fmtFull(c.localFollowers || 0))} local followers</span><input type="checkbox" ${picks[c.id] ? "checked" : ""} onchange="rtPitchToggle434('${c.id}')"></div>`).join("");
   if (!rows) return `${head}<div class="ct434-card"><h3>Nobody pitchable yet</h3><p>No creator on your roster has a public brand page yet. A brand page goes public when the creator is approved and their profile is live. The pitch builds itself the moment the first one is.</p></div>`;
   ctrS434().docText = rtPitchText434();
   return `${head}<div class="ct434-card"><h3>Who is on the page</h3>${rows}<p class="ct434-small" style="margin-top:10px">Combined local reach on this page: <strong>${esc(fmtFull(combined))}</strong> across ${chosen.length} creator${chosen.length === 1 ? "" : "s"}.</p></div>
@@ -30181,7 +30181,7 @@ function rtEntryHtml434() {
   const totals = rtP434().totals || null;
   if (!totals) return "";
   return `<div class="mgrc-card mgrc-tap312" role="button" tabindex="0" onclick="return go('dashboard','RosterTools')" style="margin-top:12px">
-    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Roster Tools</span><span class="mgrc-quiet">${totals.namedAny} of ${totals.withAudit} checked creators getting named, ${totals.fixesOutstanding} fixes open across the roster</span></span><span class="mgrc-chev312 mgrc-chev-static312">&rsaquo;</span></div>
+    <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Roster Tools</span><span class="mgrc-quiet">${totals.namedAny} of ${totals.withAudit} checked creators getting named &middot; ${totals.fixesOutstanding} fixes open across the roster</span></span><span class="mgrc-chev312 mgrc-chev-static312">&rsaquo;</span></div>
   </div>`;
 }
 async function mountRtEntry434() {
@@ -30343,10 +30343,10 @@ function sttPlaysHtml434() {
 function sttOnePagerText434(m) {
   const r = sttRelease434();
   const lines = [
-    `${r.title || "Release campaign"}, ${r.artist || m.displayName || ""}`.replace(/&middot;/g, "-"),
+    `${r.title || "Release campaign"} &middot; ${r.artist || m.displayName || ""}`.replace(/&middot;/g, "-"),
     ``,
     `THE MOMENT`,
-    `${r.kind === "show" ? "A show" : r.kind === "both" ? "A release and a show" : "A release"}${r.releaseDate ? `, release ${r.releaseDate}` : ""}${r.showDate ? `, show ${r.showDate}` : ""}`.replace(/&middot;/g, "-"),
+    `${r.kind === "show" ? "A show" : r.kind === "both" ? "A release and a show" : "A release"}${r.releaseDate ? ` &middot; release ${r.releaseDate}` : ""}${r.showDate ? ` &middot; show ${r.showDate}` : ""}`.replace(/&middot;/g, "-"),
     r.trackLink ? `Hear it: ${r.trackLink}` : null,
     ``,
     `WHAT WE ARE ASKING CREATORS TO POST`,
@@ -30375,7 +30375,7 @@ function sttOnePagerHtml434(m) {
 function sttTermsText434(m) {
   const r = sttRelease434();
   return [
-    `THE TERMS, IN PLAIN WORDS, ${r.artist || m.displayName || ""}`.replace(/&middot;/g, "-"),
+    `THE TERMS, IN PLAIN WORDS &middot; ${r.artist || m.displayName || ""}`.replace(/&middot;/g, "-"),
     ``,
     `Paid booking: you pay the creator's own rate. The creator keeps 97 percent of it. The booking includes one 90-day license: for 90 days from the post, you can reuse the post in your ads and on your pages. After 90 days, reuse stops unless you extend it with the creator.`,
     `Comped offer: the creator gets the experience itself (tickets, access, the moment) and posts about it in their own voice, on their own page. No reuse rights come with a comp.`,
@@ -30426,7 +30426,7 @@ function sttReceiptHtml434() {
   if (!s.campaigns.length) {
     return `<div class="ct434-card"><h3>No campaigns yet</h3><p>When a campaign runs, its receipt lands here: the posts, the clicks, and the sales on each creator's own link, counted by Magpie. Nothing is estimated, and nothing lands here early.</p><div class="ct434-btnrow"><button type="button" class="btn" onclick="return stGo('create')">Start a campaign</button></div></div>`;
   }
-  const rows = s.campaigns.map((o) => `<button type="button" class="ct434-play" onclick="return stOpenReport('${o.id}')"><span class="ct434-playtx"><strong>${esc(o.title || "")}</strong><span>${esc(o.status || "")}${o.use ? `, ${esc(o.use)}` : ""}${o.artistName ? `, ${esc(o.artistName)}` : ""}</span></span><span class="ct434-arr">&rsaquo;</span></button>`).join("");
+  const rows = s.campaigns.map((o) => `<button type="button" class="ct434-play" onclick="return stOpenReport('${o.id}')"><span class="ct434-playtx"><strong>${esc(o.title || "")}</strong><span>${esc(o.status || "")}${o.use ? ` &middot; ${esc(o.use)}` : ""}${o.artistName ? ` &middot; ${esc(o.artistName)}` : ""}</span></span><span class="ct434-arr">&rsaquo;</span></button>`).join("");
   return `<div class="ct434-card"><h3>Your campaigns</h3><p>Tap one for its counted report: posts live, views, clicks, and what it cost, all read from the campaign itself.</p>${rows}</div>`;
 }
 
@@ -30593,7 +30593,7 @@ function roasCellHtml(h, navButton) {
   const v2 = h.roasV2 || null;
   if (v2) {
     if (v2.state === "forming" || v2.score === null || v2.score === undefined) {
-      return `<div class="stat-cell"><div class="stat-num grad-text" style="font-size:1.1rem">Forming</div><div class="stat-lbl">Magpie ROAS Score, $${fmtMoney(v2.countedBack)} counted back through your register so far. Your score starts when there is enough counted to mean something.</div>${navButton ? `<button class="btn small-btn" style="margin-top:6px" onclick="return go('dashboard','Visits &amp; Posts')">Go to Visits &amp; Posts</button>` : ""}</div>`;
+      return `<div class="stat-cell"><div class="stat-num grad-text" style="font-size:1.1rem">Forming</div><div class="stat-lbl">Magpie ROAS Score · $${fmtMoney(v2.countedBack)} counted back through your register so far. Your score starts when there is enough counted to mean something.</div>${navButton ? `<button class="btn small-btn" style="margin-top:6px" onclick="return go('dashboard','Visits &amp; Posts')">Go to Visits &amp; Posts</button>` : ""}</div>`;
     }
     // Build -45 (Halo): Home prints the same headline the
     // Receipt prints (the blend, when Halo has anything to
@@ -30601,7 +30601,7 @@ function roasCellHtml(h, navButton) {
     // label, everywhere; the counted-only figure stays on
     // the Receipt's split, one tap away.
     const headNum = v2.headlineScore !== null && v2.headlineScore !== undefined && (v2.haloDollars || 0) > 0 ? v2.headlineScore : v2.score;
-    return `<div class="stat-cell"><div class="stat-num grad-text">${Number(headNum).toFixed(1)}&times;</div><div class="stat-lbl">Magpie ROAS Score, ${esc(v2.stateLabel || "")}<br>$${fmtMoney(v2.countedBack)} counted back through your register${(v2.haloDollars || 0) > 0 ? `, about $${fmtMoney(v2.haloDollars)} more Halo estimated` : ""}, on $${fmtMoney(v2.putIn)} all in. The full breakdown is on your Receipt.</div></div>`;
+    return `<div class="stat-cell"><div class="stat-num grad-text">${Number(headNum).toFixed(1)}&times;</div><div class="stat-lbl">Magpie ROAS Score · ${esc(v2.stateLabel || "")}<br>$${fmtMoney(v2.countedBack)} counted back through your register${(v2.haloDollars || 0) > 0 ? ` · about $${fmtMoney(v2.haloDollars)} more Halo estimated` : ""}, on $${fmtMoney(v2.putIn)} all in. The full breakdown is on your Receipt.</div></div>`;
   }
   const r = h.roas || null;
   const score = h.roasScore;
@@ -30674,11 +30674,11 @@ function bizDashPaceHtml(h, planName, billingStatus) {
 }
 function bizDashContentRowsHtml(h) {
   return (h.topContent || []).map((c) => `
-    <div class="ui-row"><span class="k"><strong>${esc(c.title)}</strong> with @${esc(c.creatorHandle)}<br><span class="small muted">${fmtNum(c.views)} views, ${fmtNum(c.likes)} likes, ${c.onTime === null || c.onTime === undefined ? "posted" : c.onTime ? "posted on time" : "posted late"}${c.roasScore !== null && c.roasScore !== undefined && c.redemptions && c.redemptions.count > 0 ? `, modeled est. ${c.roasScore.toFixed(2)}&times;` : ""}${c.performanceUpdatedAt ? `<br>${perfSourceLabel(c.performanceSource)}, updated ${fmtDay(c.performanceUpdatedAt)}` : ""}</span></span><span class="v">${c.redemptions ? `${c.redemptions.count} code uses<br>$${fmtMoney(c.redemptions.basketTotal)} rung up` : "No tally yet"}</span></div>`).join("");
+    <div class="ui-row"><span class="k"><strong>${esc(c.title)}</strong> with @${esc(c.creatorHandle)}<br><span class="small muted">${fmtNum(c.views)} views &middot; ${fmtNum(c.likes)} likes &middot; ${c.onTime === null || c.onTime === undefined ? "posted" : c.onTime ? "posted on time" : "posted late"}${c.roasScore !== null && c.roasScore !== undefined && c.redemptions && c.redemptions.count > 0 ? ` &middot; modeled est. ${c.roasScore.toFixed(2)}&times;` : ""}${c.performanceUpdatedAt ? `<br>${perfSourceLabel(c.performanceSource)}, updated ${fmtDay(c.performanceUpdatedAt)}` : ""}</span></span><span class="v">${c.redemptions ? `${c.redemptions.count} code uses<br>$${fmtMoney(c.redemptions.basketTotal)} rung up` : "No tally yet"}</span></div>`).join("");
 }
 function bizDashNextRowsHtml(h, tickWhen) {
   return (h.nextVisits || []).map((n) => `
-    <div class="ui-row"><span class="k"><strong>${esc(n.title)}</strong> with @${esc(n.creatorHandle)}<br><span class="small muted">${esc(n.stateLabel)}${n.dueInLabel ? `, ${esc(n.dueInLabel)}` : ""}</span></span><span class="v">${esc(n.whenLabel)}<br>${tickWhen ? `<span class="pv-tick" data-kind="left" data-target="${esc(n.when || "")}"></span>` : esc(fmtDate(n.when))}</span></div>`).join("");
+    <div class="ui-row"><span class="k"><strong>${esc(n.title)}</strong> with @${esc(n.creatorHandle)}<br><span class="small muted">${esc(n.stateLabel)}${n.dueInLabel ? ` &middot; ${esc(n.dueInLabel)}` : ""}</span></span><span class="v">${esc(n.whenLabel)}<br>${tickWhen ? `<span class="pv-tick" data-kind="left" data-target="${esc(n.when || "")}"></span>` : esc(fmtDate(n.when))}</span></div>`).join("");
 }
 
 // Feed taxonomy for the business home (Grin Feed pattern mapped
@@ -30708,9 +30708,9 @@ function bizFeedEvents(h, notes) {
     evs.push({ kind, at: n.createdAt, title: esc(n.text), meta: kindLabel, icon: kind === "messages" ? "chat" : kind === "applications" ? "inbox" : "visits", act: actFor(kind) });
   }
   for (const r of h.contentLibrary || []) {
-    evs.push({ kind: "posts", at: r.postedAt, title: `Post live: ${esc(r.title)}`, meta: `@${esc(r.creatorHandle)}, ${fmtNum(r.views || 0)} views, ${r.onTime === null || r.onTime === undefined ? "delivered" : r.onTime ? "on time" : "late"}`, icon: "image", acc: true, act: actFor("posts") });
+    evs.push({ kind: "posts", at: r.postedAt, title: `Post live: ${esc(r.title)}`, meta: `@${esc(r.creatorHandle)} · ${fmtNum(r.views || 0)} views · ${r.onTime === null || r.onTime === undefined ? "delivered" : r.onTime ? "on time" : "late"}`, icon: "image", acc: true, act: actFor("posts") });
     if (r.license && r.license.type !== "native") {
-      evs.push({ kind: "licenses", at: r.postedAt, title: `${r.license.type === "licensed" ? "Licensed post" : "Standard license"}: ${esc(r.title)}`, meta: r.license.daysLeft === null || r.license.daysLeft === undefined ? "90-day license window" : r.license.daysLeft < 0 ? `The reuse window ended ${r.license.windowEndsAt ? fmtDay(r.license.windowEndsAt) : ""}` : `${r.license.daysLeft} days left to repost and run ads${r.license.windowEndsAt ? `, ends ${fmtDay(r.license.windowEndsAt)}` : ""}`, icon: "shield", acc: true, act: actFor("licenses") });
+      evs.push({ kind: "licenses", at: r.postedAt, title: `${r.license.type === "licensed" ? "Licensed post" : "Standard license"}: ${esc(r.title)}`, meta: r.license.daysLeft === null || r.license.daysLeft === undefined ? "90-day license window" : r.license.daysLeft < 0 ? `The reuse window ended ${r.license.windowEndsAt ? fmtDay(r.license.windowEndsAt) : ""}` : `${r.license.daysLeft} days left to repost and run ads${r.license.windowEndsAt ? ` · ends ${fmtDay(r.license.windowEndsAt)}` : ""}`, icon: "shield", acc: true, act: actFor("licenses") });
     }
   }
   evs.sort((a, b) => (Date.parse(b.at || "") || 0) - (Date.parse(a.at || "") || 0));
@@ -30862,7 +30862,7 @@ function streetBundleItineraryHtml332(bookings) {
     <p class="ui-kicker" style="margin:0">Street bundle tour</p>
     <div class="sb332-big">$${fmtMoney(Math.round(net * 100) / 100)}</div>
     <p class="small" style="margin:2px 0 0">Your pay for the tour day (97% of $${fmtMoney(Math.round(rate * 100) / 100)}), paid when the bookings complete. ${esc(fmtDay(stops[0].visitDate || stops[0].redeemBy))}.</p>
-    <div class="sb332-stops">${stops.map((b) => `<div class="sb332-stop"><span class="sb332-stop-n">${esc(String(b.bundleStop || ""))}</span><span><strong>${esc(b.businessName || "")}</strong><br><span class="small muted">Share $${fmtMoney((b.paidLane && b.paidLane.rate) || b.bundleShare || 0)}${b.code ? `, Code ${esc(b.code)}` : ""}</span></span></div>`).join("")}</div>
+    <div class="sb332-stops">${stops.map((b) => `<div class="sb332-stop"><span class="sb332-stop-n">${esc(String(b.bundleStop || ""))}</span><span><strong>${esc(b.businessName || "")}</strong><br><span class="small muted">Share $${fmtMoney((b.paidLane && b.paidLane.rate) || b.bundleShare || 0)}${b.code ? ` · Code ${esc(b.code)}` : ""}</span></span></div>`).join("")}</div>
   </section>`;
   }).join("");
 }
@@ -30880,11 +30880,11 @@ async function sb332RenderSeller() {
     const businesses = opt.businesses || [];
     const bundles = sb332Cache.bundles;
     host.innerHTML = `
-    <p class="ui-kicker" style="margin:0">Street bundle, Seller</p>
+    <p class="ui-kicker" style="margin:0">Street bundle · Seller</p>
     <h3 style="margin:6px 0">Build a tour day</h3>
     <p class="small muted" style="margin:0 0 10px">One creator, one day, neighboring businesses. The creator's rate splits across the stops. Each business gets its own visit, post, and report.</p>
     <label class="small"><strong>Creator</strong></label>
-    <select id="sb332-creator" class="input" onchange="sb332Preview()">${creators.map((c) => `<option value="${esc(c.id)}" data-rate="${esc(String(c.paidRate))}" data-market="${esc(c.market || "")}">${esc(c.name)} (@${esc(c.handle)}), $${fmtPrice(c.paidRate)}, ${esc(c.market || "")}</option>`).join("")}</select>
+    <select id="sb332-creator" class="input" onchange="sb332Preview()">${creators.map((c) => `<option value="${esc(c.id)}" data-rate="${esc(String(c.paidRate))}" data-market="${esc(c.market || "")}">${esc(c.name)} (@${esc(c.handle)}) · $${fmtPrice(c.paidRate)} · ${esc(c.market || "")}</option>`).join("")}</select>
     <label class="small" style="display:block;margin-top:10px"><strong>Tour date</strong></label>
     <input id="sb332-date" type="date" class="input">
     <p class="small" style="margin:12px 0 4px"><strong>Stops</strong> <span class="muted">(same market as the creator; share blank = equal split)</span></p>
@@ -30892,12 +30892,12 @@ async function sb332RenderSeller() {
     <p class="small" id="sb332-preview" style="margin:10px 0"></p>
     <button type="button" class="btn" onclick="return sb332Create()">Create bundle draft</button>
     <p class="small" id="sb332-msg" style="margin:8px 0 0"></p>
-    ${bundles.length ? `<h4 style="margin:16px 0 6px">Your bundles</h4>${bundles.map((bd) => `<div class="sb332-bundle-row"><strong>${esc(bd.title || "Street bundle")}</strong> <span class="small muted">${esc(bd.status)}, ${esc(fmtDay(bd.visitDate))}, ${esc(bd.creatorName || "")}</span><div class="small" style="margin:4px 0">Rate $${fmtMoney(bd.rate)}, Businesses pay $${fmtMoney(bd.businessTotal)}, Creator keeps $${fmtMoney(bd.creatorNet)}</div>${(bd.stops || []).map((s) => `<div class="small">${esc(String(s.stop))}. ${esc(s.businessName)}, share $${fmtMoney(s.share)}${bd.status === "draft" ? ` <input type="number" min="0" step="0.01" class="input sb332-edit-share" data-bundle="${esc(bd.id)}" data-biz="${esc(s.businessId)}" value="${esc(String(s.share))}" style="max-width:110px">` : ""}</div>`).join("")}${bd.status === "draft" ? `<div style="margin-top:8px"><button type="button" class="btn small-btn ghost" onclick="return sb332SaveShares('${esc(bd.id)}')">Save shares</button> <button type="button" class="btn small-btn" onclick="return sb332Activate('${esc(bd.id)}')">Activate bundle</button></div>` : ""}</div>`).join("")}` : ""}`;
+    ${bundles.length ? `<h4 style="margin:16px 0 6px">Your bundles</h4>${bundles.map((bd) => `<div class="sb332-bundle-row"><strong>${esc(bd.title || "Street bundle")}</strong> <span class="small muted">${esc(bd.status)} · ${esc(fmtDay(bd.visitDate))} · ${esc(bd.creatorName || "")}</span><div class="small" style="margin:4px 0">Rate $${fmtMoney(bd.rate)} · Businesses pay $${fmtMoney(bd.businessTotal)} · Creator keeps $${fmtMoney(bd.creatorNet)}</div>${(bd.stops || []).map((s) => `<div class="small">${esc(String(s.stop))}. ${esc(s.businessName)} · share $${fmtMoney(s.share)}${bd.status === "draft" ? ` <input type="number" min="0" step="0.01" class="input sb332-edit-share" data-bundle="${esc(bd.id)}" data-biz="${esc(s.businessId)}" value="${esc(String(s.share))}" style="max-width:110px">` : ""}</div>`).join("")}${bd.status === "draft" ? `<div style="margin-top:8px"><button type="button" class="btn small-btn ghost" onclick="return sb332SaveShares('${esc(bd.id)}')">Save shares</button> <button type="button" class="btn small-btn" onclick="return sb332Activate('${esc(bd.id)}')">Activate bundle</button></div>` : ""}</div>`).join("")}` : ""}`;
     sb332Preview();
   } catch (e) {
     // Build -483 (audit walk A2): a failed read shows one plain
     // sentence, never the raw error.
-    host.innerHTML = `<p class="ui-kicker" style="margin:0">Street bundle, Seller</p><p class="small muted">Street bundles open for sellers. They are not available right now — please try again in a moment.</p>`;
+    host.innerHTML = `<p class="ui-kicker" style="margin:0">Street bundle · Seller</p><p class="small muted">Street bundles open for sellers. They are not available right now — please try again in a moment.</p>`;
   }
 }
 function sb332Selected() {
@@ -31054,7 +31054,7 @@ async function loadBusinessHome() {
     const licRow = lib.find((r) => r.license && r.license.type === "native" && bookings.some((b) => b.post && b.id === r.bookingId && Number(b.creatorLicensingFee) > 0));
     if (licRow) {
       const bk = bookings.find((b) => b.id === licRow.bookingId);
-      add(3, Date.parse(licRow.postedAt) || now, `You can license ${licRow.creatorName}'s post for $${fmtPrice(bk.creatorLicensingFee)}.`, "License it", () => go("dashboard", "Content"), `License ${licRow.creatorName}'s post, $${fmtPrice(bk.creatorLicensingFee)}`);
+      add(3, Date.parse(licRow.postedAt) || now, `You can license ${licRow.creatorName}'s post for $${fmtPrice(bk.creatorLicensingFee)}.`, "License it", () => go("dashboard", "Content"), `License ${licRow.creatorName}'s post · $${fmtPrice(bk.creatorLicensingFee)}`);
     }
     // Build -95 proactive prompts, from real records only: a
     // licence inside its 14-day window, and a Regular who has
@@ -31227,7 +31227,7 @@ async function loadBusinessHome() {
       // the Home snapshot under its own name and state. The
       // legacy estimate never appears here; it lives, labeled as
       // a modeled estimate, on the Performance card below.
-      ...(h.roasV2 && h.roasV2.score !== null && h.roasV2.score !== undefined ? [{ num: `${Number(h.roasV2.headlineScore !== null && h.roasV2.headlineScore !== undefined && (h.roasV2.haloDollars || 0) > 0 ? h.roasV2.headlineScore : h.roasV2.score).toFixed(1)}&times;`, label: `Magpie ROAS Score, ${h.roasV2.stateLabel || ""}${(h.roasV2.haloDollars || 0) > 0 ? `, $${fmtMoney(h.roasV2.countedBack)} counted, about $${fmtMoney(h.roasV2.haloDollars)} Halo est.` : ""}` }] : []),
+      ...(h.roasV2 && h.roasV2.score !== null && h.roasV2.score !== undefined ? [{ num: `${Number(h.roasV2.headlineScore !== null && h.roasV2.headlineScore !== undefined && (h.roasV2.haloDollars || 0) > 0 ? h.roasV2.headlineScore : h.roasV2.score).toFixed(1)}&times;`, label: `Magpie ROAS Score · ${h.roasV2.stateLabel || ""}${(h.roasV2.haloDollars || 0) > 0 ? ` · $${fmtMoney(h.roasV2.countedBack)} counted, about $${fmtMoney(h.roasV2.haloDollars)} Halo est.` : ""}` }] : []),
     ] : null;
     const caughtLinks = [
       { label: "Find creators", act: () => go("dashboard", "Discover") },
@@ -31277,7 +31277,7 @@ async function loadBusinessHome() {
     el.innerHTML = `
     <div data-dash>
     ${wsHead("Home", { sub: "Start here.", subKey: "biz-home" })}
-    <div class="home-greet"><div class="hg-hi">Hi, ${esc(bz.businessName || u.name || "")}</div><div class="hg-line">${esc(greetLine)}</div></div>
+    <div class="home-greet"><div class="hg-hi">Hi, ${esc(bz.businessName || u.name || "")}</div><div class="hg-line serif-line">${esc(greetLine)}</div></div>
     ${matchDoors500Html()}
     ${seatInvitesHtml}
     ${bizReviewNudge378Html(bookings)}
@@ -31317,7 +31317,7 @@ async function loadBusinessHome() {
 function perfSeriesText(series) {
   if (!series) return "";
   const marks = [["Day 7", series.day7], ["Day 14", series.day14], ["Day 30", series.day30]].filter(([, v]) => v !== null && v !== undefined);
-  return marks.length ? marks.map(([k, v]) => `${k} ${fmtNum(v)} views`).join(", ") : "";
+  return marks.length ? marks.map(([k, v]) => `${k} ${fmtNum(v)} views`).join(" · ") : "";
 }
 function performanceCardHtml(ro) {
   if (!ro) return "";
@@ -31329,7 +31329,7 @@ function performanceCardHtml(ro) {
     { num: `${o.visitsRedeemed || 0} of ${o.visitsBooked || 0}`, label: "Visits redeemed" },
     { num: fmtNum(o.postsLive || 0), label: "Posts live" },
   ];
-  if (o.redemptions && o.redemptions.count > 0) cells.push({ num: `${fmtNum(o.redemptions.count)}, $${fmtMoney(o.redemptions.basketTotal || 0)}`, label: "Redemptions rung up" });
+  if (o.redemptions && o.redemptions.count > 0) cells.push({ num: `${fmtNum(o.redemptions.count)} · $${fmtMoney(o.redemptions.basketTotal || 0)}`, label: "Redemptions rung up" });
   if (o.registerValue) cells.push({ num: `$${fmtMoney(o.registerValue)}`, label: "Register value" });
   else if (o.estimatedRegisterValue) cells.push({ num: `$${fmtMoney(o.estimatedRegisterValue)}`, label: "Estimated register value" });
   // Never a bare 0 (Build -47, audit B1): a zero modeled estimate
@@ -31346,7 +31346,7 @@ function performanceCardHtml(ro) {
   const series = perfSeriesText(o.series);
   const rows = (ro.offers || []).filter((r) => (r.visitsBooked || 0) > 0 || (r.postsLive || 0) > 0).slice(0, 5).map((r) => {
     const s = perfSeriesText(r.series);
-    return `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(r.title)}</div><div class="lib-meta">${r.visitsBooked || 0} booked, ${r.visitsRedeemed || 0} redeemed, ${r.postsLive || 0} posts live${r.views ? `, ${fmtNum(r.views)} views` : ""}${(r.redemptions && r.redemptions.count) ? `, ${r.redemptions.count} redemptions ($${fmtMoney(r.redemptions.basketTotal || 0)})` : ""}${s ? `<br>${esc(s)}` : ""}</div></div></div>`;
+    return `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(r.title)}</div><div class="lib-meta">${r.visitsBooked || 0} booked · ${r.visitsRedeemed || 0} redeemed · ${r.postsLive || 0} posts live${r.views ? ` · ${fmtNum(r.views)} views` : ""}${(r.redemptions && r.redemptions.count) ? ` · ${r.redemptions.count} redemptions ($${fmtMoney(r.redemptions.basketTotal || 0)})` : ""}${s ? `<br>${esc(s)}` : ""}</div></div></div>`;
   }).join("");
   const rec = ro.recommendation || {};
   const recHtml = rec.type === "repeat"
@@ -31452,7 +31452,7 @@ function reqWhyHtml(r) {
   if (tr.visitsCompleted) bits.push(`${tr.visitsCompleted} visit${tr.visitsCompleted === 1 ? "" : "s"} completed, ${tr.onTimePct === null || tr.onTimePct === undefined ? "no late posts" : tr.onTimePct + "% on time"}`);
   else bits.push("new to Magpie, no visits yet");
   if (rp.momentum) bits.push(`${rp.momentum} Momentum points`);
-  return `<div class="req-why"><strong>Matched because:</strong> ${esc(bits.join(", "))}.</div>`;
+  return `<div class="req-why"><strong>Matched because:</strong> ${esc(bits.join(" · "))}.</div>`;
 }
 function reqRowHtml(r) {
   const a = r.app;
@@ -31472,12 +31472,12 @@ function reqRowHtml(r) {
       <span class="req-ava">${esc((c.name || "").trim().charAt(0).toUpperCase() || "S")}</span>
       <div class="req-main" onclick="return reqToggleOpen('${a.id}')" style="cursor:pointer">
         <div class="req-name">${esc(c.name || "")} ${statusBadge}</div>
-        <div class="req-meta">${handleLabel(c.handle) ? `${esc(handleLabel(c.handle))}, ` : ""}for <strong>${esc(r.offer.title)}</strong></div>
+        <div class="req-meta">${handleLabel(c.handle) ? `${esc(handleLabel(c.handle))} · ` : ""}for <strong>${esc(r.offer.title)}</strong></div>
       </div>
       <span class="kebab-wrap"><button type="button" class="kebab-btn" aria-label="More actions" onclick="return reqKebab(event,'${a.id}')">&#8943;</button>${reqState.kebab === a.id ? menu : ""}</span>
     </div>
     <div class="req-body">
-      <div class="req-meta">applied ${fmtDay(a.createdAt)}${a.status === "applied" ? `, ${reqAgeLabel(a.createdAt)}` : a.decidedAt ? `, decided ${fmtDay(a.decidedAt)}` : ""}${c.localAudiencePct !== null && c.localAudiencePct !== undefined ? `, ${c.localAudiencePct}% local` : ""}${c.totalAudience ? `, ${fmtNum(c.totalAudience)} audience` : ""}${c.tierBand ? `, ${esc(c.tierBand)}` : ""}</div>
+      <div class="req-meta">applied ${fmtDay(a.createdAt)}${a.status === "applied" ? ` · ${reqAgeLabel(a.createdAt)}` : a.decidedAt ? ` · decided ${fmtDay(a.decidedAt)}` : ""}${c.localAudiencePct !== null && c.localAudiencePct !== undefined ? ` · ${c.localAudiencePct}% local` : ""}${c.totalAudience ? ` · ${fmtNum(c.totalAudience)} audience` : ""}${c.tierBand ? ` · ${esc(c.tierBand)}` : ""}</div>
       ${open ? reqWhyHtml(r) : ""}
       ${a.status === "applied" ? `<div class="req-acts">
         <button type="button" class="btn small-btn ws-primary" onclick="return reqSelectOne('${r.offer.id}','${a.id}')">Select</button>
@@ -31574,12 +31574,12 @@ let contentTab = "creator";
 function regularResultsHtml(r) {
   const res = r.results || {};
   const counted = res.counted
-    ? `<div class="lib-meta"><strong>Counted:</strong> ${fmtNum(res.counted.customers)} customers counted at your register, $${fmtMoney(res.counted.registerDollars)} rung up</div>`
+    ? `<div class="lib-meta"><strong>Counted:</strong> ${fmtNum(res.counted.customers)} customers counted at your register · $${fmtMoney(res.counted.registerDollars)} rung up</div>`
     : `<div class="lib-meta"><strong>Counted:</strong> no customers counted at the register for this visit yet</div>`;
   const rec = res.recorded || {};
   const recorded = (rec.views === null || rec.views === undefined) && (rec.likes === null || rec.likes === undefined)
     ? `<div class="lib-meta"><strong>Recorded:</strong> the creator has not reported this post's numbers yet</div>`
-    : `<div class="lib-meta"><strong>Recorded:</strong> ${rec.views === null || rec.views === undefined ? "views not reported" : fmtNum(rec.views) + " views"}, ${rec.likes === null || rec.likes === undefined ? "likes not reported" : fmtNum(rec.likes) + " likes"} (reported by the creator)</div>`;
+    : `<div class="lib-meta"><strong>Recorded:</strong> ${rec.views === null || rec.views === undefined ? "views not reported" : fmtNum(rec.views) + " views"} · ${rec.likes === null || rec.likes === undefined ? "likes not reported" : fmtNum(rec.likes) + " likes"} (reported by the creator)</div>`;
   const intent = res.intent
     ? `<div class="lib-meta"><strong>Intent:</strong> ${fmtNum(res.intent.shares || 0)} shares and ${fmtNum(res.intent.saves || 0)} saves recorded on this post (people planning to come)</div>`
     : `<div class="lib-meta"><strong>Intent:</strong> no saves or shares reported for this post yet</div>`;
@@ -31589,7 +31589,7 @@ function regularRowHtml(r) {
   return `<div class="lib-row" style="align-items:flex-start">
     <div class="lib-main">
       <div class="lib-title">${esc(r.creatorName)} <span class="muted" style="font-weight:600">@${esc(r.creatorHandle)}</span> <span class="badge ok">Regular</span></div>
-      <div class="lib-meta">${fmtNum(r.visits)} completed ${r.visits === 1 ? "visit" : "visits"}, last visit ${r.lastVisitAt ? fmtDay(r.lastVisitAt) : "on record"}${r.lastTitle ? `, "${esc(r.lastTitle)}"` : ""}</div>
+      <div class="lib-meta">${fmtNum(r.visits)} completed ${r.visits === 1 ? "visit" : "visits"} · last visit ${r.lastVisitAt ? fmtDay(r.lastVisitAt) : "on record"}${r.lastTitle ? ` · "${esc(r.lastTitle)}"` : ""}</div>
       <div class="lib-meta"><strong>Last deal:</strong> ${esc(r.deal.line)}</div>
       <div class="lib-meta">${esc(r.deal.rightsLine)}</div>
       ${regularResultsHtml(r)}
@@ -31694,7 +31694,7 @@ async function loadLicenceExpiryCard() {
       <h3 style="margin-top:0">Licences ending soon</h3>
       <p class="small muted" style="margin-top:0">When a licence ends, you can no longer repost that post or run it as an ad. Extend or license separately and the creator decides: a fresh 90 days at their listed fee, only with their approval. Nothing renews on its own.</p>
       ${rows.map((l) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${esc(l.title)}</div>
-        <div class="lib-meta">@${esc(l.creatorHandle)}, ${l.kind === "standard" ? "standard licence from a paid booking (included)" : "licensed post"}, ${l.ended ? `<strong>ended ${fmtDay(l.windowEndsAt)}</strong>` : `ends <strong>${fmtDay(l.windowEndsAt)}</strong> (${l.daysLeft} ${l.daysLeft === 1 ? "day" : "days"} left)`}${l.postUrl ? `, <a href="${esc(l.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}</div></div>
+        <div class="lib-meta">@${esc(l.creatorHandle)} · ${l.kind === "standard" ? "standard licence from a paid booking (included)" : "licensed post"} · ${l.ended ? `<strong>ended ${fmtDay(l.windowEndsAt)}</strong>` : `ends <strong>${fmtDay(l.windowEndsAt)}</strong> (${l.daysLeft} ${l.daysLeft === 1 ? "day" : "days"} left)`}${l.postUrl ? ` · <a href="${esc(l.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}</div></div>
         <button type="button" class="btn small-btn ws-primary" onclick="return askRenewLicense('${esc(l.postId)}', ${l.fee || 0}, '${esc(fmtDay(l.windowEndsAt))}')">Extend or license separately</button></div>`).join("")}
     </section>`;
   } catch (e) { /* the library below still renders; the card is an alert, never a blocker */ }
@@ -31714,13 +31714,13 @@ function libRowsHtml(h, mode, licMap) {
     const canLicense = mode === "creator" && r.license && r.license.type === "native" && lic && lic.postId;
     const canExtend = r.license && r.license.type !== "native" && lic && lic.postId && !lic.requested;
     const licBtn = !canLicense ? "" : lic.requested ? `<span class="lic-pill">License requested</span>`
-      : lic.fee > 0 ? `<button type="button" class="btn small-btn ws-primary" onclick="requestLicense('${lic.postId}', ${lic.fee})">License this post, $${fmtPrice(lic.fee)}</button>`
+      : lic.fee > 0 ? `<button type="button" class="btn small-btn ws-primary" onclick="requestLicense('${lic.postId}', ${lic.fee})">License this post · $${fmtPrice(lic.fee)}</button>`
       : `<button type="button" class="btn small-btn ws-primary" onclick="return requestLicenseNoFee335('${lic.postId}')">License this post</button>`;
     const licNote = canLicense && !lic.requested && !(lic.fee > 0)
       ? `<div class="lib-meta">Licensing is available on request. No fee is listed, so the creator names their fee if they say yes.</div>` : "";
     return `
     <div class="lib-row" data-lic-post="${esc(r.postId || (lic && lic.postId) || "")}"><div class="lib-main"><div class="lib-title">${esc(r.title)}</div>
-    <div class="lib-meta">@${esc(r.creatorHandle)}, ${r.postedAt ? fmtDay(r.postedAt) : ""}, ${fmtNum(r.views)} views, ${fmtNum(r.likes)} likes, ${fmtNum(r.localReach || 0)} local reach, ${r.onTime === null || r.onTime === undefined ? "delivered" : r.onTime ? "on time" : "late"}${r.kind === "coupon" ? ", Coupon post" : r.kind === "paid" ? ", Paid post" : ""}${r.redemptions && r.redemptions.count ? `, ${r.redemptions.count} code uses, $${fmtMoney(r.redemptions.basketTotal)} rung up` : ""}${r.postUrl ? `, <a href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}</div>${licWindowLine(r.license)}${licNote}${(licBtn || canExtend) ? `<div style="margin-top:9px">${licBtn || `<button type="button" class="btn small-btn ws-outline" onclick="return extendLicence('${lic.postId}', ${lic.fee || 0}, '${esc(r.license.windowEndsAt || "")}')">Extend or license separately</button>`}</div>` : ""}</div>${licPillHtml(r.license)}</div>`;
+    <div class="lib-meta">@${esc(r.creatorHandle)} · ${r.postedAt ? fmtDay(r.postedAt) : ""} · ${fmtNum(r.views)} views · ${fmtNum(r.likes)} likes · ${fmtNum(r.localReach || 0)} local reach · ${r.onTime === null || r.onTime === undefined ? "delivered" : r.onTime ? "on time" : "late"}${r.kind === "coupon" ? " · Coupon post" : r.kind === "paid" ? " · Paid post" : ""}${r.redemptions && r.redemptions.count ? ` · ${r.redemptions.count} code uses · $${fmtMoney(r.redemptions.basketTotal)} rung up` : ""}${r.postUrl ? ` · <a href="${esc(r.postUrl)}" target="_blank" rel="noopener">View post</a>` : ""}</div>${licWindowLine(r.license)}${licNote}${(licBtn || canExtend) ? `<div style="margin-top:9px">${licBtn || `<button type="button" class="btn small-btn ws-outline" onclick="return extendLicence('${lic.postId}', ${lic.fee || 0}, '${esc(r.license.windowEndsAt || "")}')">Extend or license separately</button>`}</div>` : ""}</div>${licPillHtml(r.license)}</div>`;
   }), 8)}</div>`;
 }
 async function renderContentTab() {
@@ -31814,11 +31814,11 @@ function bizStatsHtml(d) {
   const escw = s.escrow || {};
   const sub = rr.subscriptions || {};
   const tiles = `<div class="cc-tiles" style="margin-top:10px">
-    <div class="cc-tile cc-hero"><div class="cc-tlabel">Counted at your register <span class="cc-chip counted">Counted</span></div><div class="cc-tnum">${ccMoneyFmt(cnt.total || 0)}</div><div class="cc-tsub">${ccMoneyFmt(cnt.firsts || 0)} on first visits (${cnt.visitsCounted || 0} counted), ${ccMoneyFmt(cnt.returns || 0)} on come-backs</div></div>
+    <div class="cc-tile cc-hero"><div class="cc-tlabel">Counted at your register <span class="cc-chip counted">Counted</span></div><div class="cc-tnum">${ccMoneyFmt(cnt.total || 0)}</div><div class="cc-tsub">${ccMoneyFmt(cnt.firsts || 0)} on first visits (${cnt.visitsCounted || 0} counted) &middot; ${ccMoneyFmt(cnt.returns || 0)} on come-backs</div></div>
     <div class="cc-tile"><div class="cc-tlabel">Money out, on cards <span class="cc-chip charged">Charged</span></div><div class="cc-tnum">${ccMoneyFmt(chg.netTotal || 0)}</div><div class="cc-tsub">Real charges this period, refunds out</div></div>
     <div class="cc-tile"><div class="cc-tlabel">Money out, on the books <span class="cc-chip recorded">Recorded</span></div><div class="cc-tnum">${ccMoneyFmt((rec.totals || {}).flowed || 0)}</div><div class="cc-tsub">Plan, paid bookings and licenses on record</div></div>
-    <div class="cc-tile"><div class="cc-tlabel">Deals finished</div><div class="cc-tnum">${deals.total || 0}</div><div class="cc-tsub">${rsPl(deals.compVisits || 0, "comp visit")}, ${rsPl(deals.paidBookings || 0, "paid booking")}, ${rsPl(deals.licenses || 0, "license")}</div></div>
-    <div class="cc-tile"><div class="cc-tlabel">Comps posted</div><div class="cc-tnum">${s.compsCompleted || 0}</div><div class="cc-tsub">${s.compsCounted || 0} counted at the register, costs entered on ${cc.entered || 0} of ${cc.completed || 0}${cc.missing ? `, ${cc.missing} still missing theirs` : ""}</div></div>
+    <div class="cc-tile"><div class="cc-tlabel">Deals finished</div><div class="cc-tnum">${deals.total || 0}</div><div class="cc-tsub">${rsPl(deals.compVisits || 0, "comp visit")} &middot; ${rsPl(deals.paidBookings || 0, "paid booking")} &middot; ${rsPl(deals.licenses || 0, "license")}</div></div>
+    <div class="cc-tile"><div class="cc-tlabel">Comps posted</div><div class="cc-tnum">${s.compsCompleted || 0}</div><div class="cc-tsub">${s.compsCounted || 0} counted at the register &middot; costs entered on ${cc.entered || 0} of ${cc.completed || 0}${cc.missing ? ` &middot; ${cc.missing} still missing theirs` : ""}</div></div>
     <div class="cc-tile"><div class="cc-tlabel">Offers live now</div><div class="cc-tnum">${s.offersLive || 0}</div><div class="cc-tsub">Open right now, in every period</div></div>
   </div>`;
   const recordedPanel = `<div class="panel">
@@ -31827,8 +31827,8 @@ function bizStatsHtml(d) {
     <div class="table-wrap ct199"><table>
       <tr><th>What</th><th>Amount</th><th>Notes</th></tr>
       ${typeof sub.monthlyRate === "number" ? `<tr><td>Your plan${sub.planName ? ` — ${esc(sub.planName)}` : ""} <span class="cc-chip recorded">Recorded</span></td><td data-label="Amount">${ccMoneyFmt(sub.monthlyRate)}/mo</td><td data-label="Notes">On record; the Charged panel below shows what a card actually paid</td></tr>` : ""}
-      <tr><td>Paid bookings <span class="cc-chip recorded">Recorded</span></td><td data-label="Amount">${ccMoneyFmt((rr.paidBookings || {}).flowed || 0)}</td><td data-label="Notes">${(rr.paidBookings || {}).count || 0} released, creators kept ${ccMoneyFmt((rr.paidBookings || {}).creatorsEarned || 0)}</td></tr>
-      <tr><td>Licenses <span class="cc-chip recorded">Recorded</span></td><td data-label="Amount">${ccMoneyFmt((rr.licenses || {}).flowed || 0)}</td><td data-label="Notes">${(rr.licenses || {}).count || 0} granted, creators kept ${ccMoneyFmt((rr.licenses || {}).creatorsEarned || 0)}</td></tr>
+      <tr><td>Paid bookings <span class="cc-chip recorded">Recorded</span></td><td data-label="Amount">${ccMoneyFmt((rr.paidBookings || {}).flowed || 0)}</td><td data-label="Notes">${(rr.paidBookings || {}).count || 0} released &middot; creators kept ${ccMoneyFmt((rr.paidBookings || {}).creatorsEarned || 0)}</td></tr>
+      <tr><td>Licenses <span class="cc-chip recorded">Recorded</span></td><td data-label="Amount">${ccMoneyFmt((rr.licenses || {}).flowed || 0)}</td><td data-label="Notes">${(rr.licenses || {}).count || 0} granted &middot; creators kept ${ccMoneyFmt((rr.licenses || {}).creatorsEarned || 0)}</td></tr>
       <tr><td>Comp costs <span class="cc-chip recorded">Recorded</span></td><td data-label="Amount">${ccMoneyFmt(cc.total || 0)}</td><td data-label="Notes">Costs you entered on ${cc.entered || 0} of ${cc.completed || 0} completed comps${cc.missing ? ` — ${cc.missing} still to enter (a visit's cap is an estimate, never counted as a cost)` : ""}</td></tr>
     </table></div>
     ${(escw.paidHeld || {}).count ? `<p class="small" style="margin:6px 0 0">In escrow right now: ${ccMoneyFmt((escw.paidHeld || {}).businessTotal || 0)} across ${(escw.paidHeld || {}).count} paid booking${(escw.paidHeld || {}).count === 1 ? "" : "s"} — recorded, not yet flowed.</p>` : ""}
@@ -31923,12 +31923,12 @@ function ptStatsHtml(d) {
   // the per-market table below (its share column is per-market
   // detail the Wallet does not carry).
   const tiles = `<div class="cc-tiles" style="margin-top:10px">
-    <div class="cc-tile"><div class="cc-tlabel">Businesses signed</div><div class="cc-tnum">${s.businessesSigned || 0}</div><div class="cc-tsub">${s.businessesSignedInPeriod || 0} new this period, through your links</div></div>
-    <div class="cc-tile"><div class="cc-tlabel">Deals finished</div><div class="cc-tnum">${deals.total || 0}</div><div class="cc-tsub">${rsPl(deals.compVisits || 0, "comp visit")}, ${rsPl(deals.paidBookings || 0, "paid booking")}, ${rsPl(deals.licenses || 0, "license")}, ${s.offersLive || 0} offers live now</div></div>
+    <div class="cc-tile"><div class="cc-tlabel">Businesses signed</div><div class="cc-tnum">${s.businessesSigned || 0}</div><div class="cc-tsub">${s.businessesSignedInPeriod || 0} new this period &middot; through your links</div></div>
+    <div class="cc-tile"><div class="cc-tlabel">Deals finished</div><div class="cc-tnum">${deals.total || 0}</div><div class="cc-tsub">${rsPl(deals.compVisits || 0, "comp visit")} &middot; ${rsPl(deals.paidBookings || 0, "paid booking")} &middot; ${rsPl(deals.licenses || 0, "license")} &middot; ${s.offersLive || 0} offers live now</div></div>
   </div>`;
   let greaterOf = "";
   const dealPanel = (s.dealCards || []).length ? `<div class="panel"><h3 style="margin:0 0 8px">Your deals</h3>
-    ${(s.dealCards || []).map((dc) => `<div class="cc-att-row"><span><strong>${esc(dc.label || "Deal")}</strong>, ${dc.termsState === "entered" ? `terms entered` : "terms not entered yet — nothing accrues until they are"}${dc.guaranteeState ? `, ${esc(dc.guaranteeState)}` : ""}<br><span class="small muted">${(dc.markets || []).map((m) => `${esc(m.market)} (${esc(m.status)})`).join(", ")}</span></span></div>`).join("")}
+    ${(s.dealCards || []).map((dc) => `<div class="cc-att-row"><span><strong>${esc(dc.label || "Deal")}</strong> &middot; ${dc.termsState === "entered" ? `terms entered` : "terms not entered yet — nothing accrues until they are"}${dc.guaranteeState ? ` &middot; ${esc(dc.guaranteeState)}` : ""}<br><span class="small muted">${(dc.markets || []).map((m) => `${esc(m.market)} (${esc(m.status)})`).join(" · ")}</span></span></div>`).join("")}
   </div>` : (s.basis === "no_deal" ? `<div class="panel"><h3 style="margin:0 0 4px">No deal on file yet</h3><p class="small muted" style="margin:0">Revenue starts building the moment your deal terms are entered. Until then this page tracks your sign-ups and their activity only.</p></div>` : "");
   const marketRows = (s.markets || []).filter((m) => m.businesses || m.creators || m.gross);
   const marketPanel = marketRows.length ? `<div class="panel"><h3 style="margin:0 0 8px">By market</h3><div class="table-wrap ct199"><table>
@@ -31961,7 +31961,7 @@ function crStatsHtml(d) {
   const deals = s.deals || {};
   const pts = s.points || {};
   const lvlName = typeof pts.level === "string" ? pts.level : ((pts.level || {}).name || "");
-  const pointsStrip = `<p class="small" style="margin:10px 0 0">Momentum: <strong>${fmtNum(pts.total || 0)} points</strong>${lvlName ? `, Level: <strong>${esc(lvlName)}</strong>` : ""} (all time — points never reset by period). ${POINTS_WHY_SHORT}</p>`;
+  const pointsStrip = `<p class="small" style="margin:10px 0 0">Momentum: <strong>${fmtNum(pts.total || 0)} points</strong>${lvlName ? ` &middot; Level: <strong>${esc(lvlName)}</strong>` : ""} (all time — points never reset by period). ${POINTS_WHY_SHORT}</p>`;
   // Regulars (Build -154): the counted-customers scoreboard.
   // All time, counted-only; at zero it says plainly how the
   // count starts instead of dressing up an empty number.
@@ -31974,14 +31974,14 @@ function crStatsHtml(d) {
       <p class="small" style="margin:8px 0 0">Nothing has landed yet. When businesses book you and your posts go live, this fills in with your money — held, released and paid, each with its reason — plus your offers, deals and comps for the period you pick.</p>${pointsStrip}</div>${regularsPanel}`;
   }
   const tiles = `<div class="cc-tiles" style="margin-top:10px">
-    <div class="cc-tile cc-hero"><div class="cc-tlabel">Paid out this period</div><div class="cc-tnum">${ccMoneyFmt(money.paidOut || 0)}</div><div class="cc-tsub">Money that reached you${(money.releasedNotPaid || 0) > 0 ? `, ${ccMoneyFmt(money.releasedNotPaid)} released, on its way` : ""}</div></div>
+    <div class="cc-tile cc-hero"><div class="cc-tlabel">Paid out this period</div><div class="cc-tnum">${ccMoneyFmt(money.paidOut || 0)}</div><div class="cc-tsub">Money that reached you${(money.releasedNotPaid || 0) > 0 ? ` &middot; ${ccMoneyFmt(money.releasedNotPaid)} released, on its way` : ""}</div></div>
     <div class="cc-tile"><div class="cc-tlabel">Held for you now</div><div class="cc-tnum">${ccMoneyFmt(held.total || 0)}</div><div class="cc-tsub">${(held.items || []).length} item${(held.items || []).length === 1 ? "" : "s"} — each with its reason below</div></div>
     <div class="cc-tile"><div class="cc-tlabel">Released this period</div><div class="cc-tnum">${ccMoneyFmt(rel.total || 0)}</div><div class="cc-tsub">Out of escrow, on its way to you</div></div>
-    <div class="cc-tile"><div class="cc-tlabel">Deals finished</div><div class="cc-tnum">${deals.total || 0}</div><div class="cc-tsub">${rsPl(deals.compVisits || 0, "comp visit")}, ${rsPl(deals.paidBookings || 0, "paid booking")}, ${rsPl(deals.licenses || 0, "license")}</div></div>
-    <div class="cc-tile"><div class="cc-tlabel">Offers received</div><div class="cc-tnum">${s.offersReceived || 0}</div><div class="cc-tsub">${s.offersAccepted || 0} accepted, ${s.visitsCompleted || 0} visits completed, ${s.compsCompleted || 0} comps done</div></div>
+    <div class="cc-tile"><div class="cc-tlabel">Deals finished</div><div class="cc-tnum">${deals.total || 0}</div><div class="cc-tsub">${rsPl(deals.compVisits || 0, "comp visit")} &middot; ${rsPl(deals.paidBookings || 0, "paid booking")} &middot; ${rsPl(deals.licenses || 0, "license")}</div></div>
+    <div class="cc-tile"><div class="cc-tlabel">Offers received</div><div class="cc-tnum">${s.offersReceived || 0}</div><div class="cc-tsub">${s.offersAccepted || 0} accepted &middot; ${s.visitsCompleted || 0} visits completed &middot; ${s.compsCompleted || 0} comps done</div></div>
   </div>`;
   const heldPanel = (held.items || []).length ? `<div class="panel"><h3 style="margin:0 0 4px">Held, and why</h3><p class="muted small" style="margin:0 0 6px">Money that is yours but has not released yet — every item names its reason.</p>
-    ${(held.items || []).map((r) => `<div class="cc-att-row"><span>${ccMoneyFmt(r.amount || 0)} — ${esc(r.businessName || "A business")}, ${esc(r.blocker || "")}${r.releasesAt ? ` Releases ${esc(fmtDay(r.releasesAt))}.` : ""}</span></div>`).join("")}</div>` : "";
+    ${(held.items || []).map((r) => `<div class="cc-att-row"><span>${ccMoneyFmt(r.amount || 0)} — ${esc(r.businessName || "A business")} &middot; ${esc(r.blocker || "")}${r.releasesAt ? ` Releases ${esc(fmtDay(r.releasesAt))}.` : ""}</span></div>`).join("")}</div>` : "";
   return `<div class="panel">${head}${tiles}${pointsStrip}</div>${regularsPanel}${heldPanel}`;
 }
 
@@ -32079,13 +32079,13 @@ function bizReceipts455Html(h) {
     evs.sort((a, b) => a.t - b.t);
     let run = 0;
     cum = evs.map((e) => ({ t: e.t, v: (run += e.v) }));
-    cumLabel = "Post views, cumulative";
+    cumLabel = "Post views · cumulative";
   }
   if (!cum.length) {
     const byDate = rows.slice().filter((r) => r.completedAt && Number.isFinite(Date.parse(r.completedAt))).sort((a, b) => Date.parse(a.completedAt) - Date.parse(b.completedAt));
     let run = 0;
     cum = byDate.map((r) => ({ t: Date.parse(r.completedAt), v: (run += (typeof r.localAudience === "number" ? r.localAudience : 0)) }));
-    cumLabel = "Local followers reached, cumulative";
+    cumLabel = "Local followers reached · cumulative";
   }
   const chartHtml = cum.length ? `<div class="rc455d-chart">
       <div class="rc455d-chart-h"><span class="rc455d-chart-l">${cumLabel}</span><span class="rc455d-chart-r">${fmtExact455(cum[cum.length - 1].v)} total</span></div>
@@ -32098,7 +32098,7 @@ function bizReceipts455Html(h) {
       : rRoi && rRoi.counted && typeof rRoi.valueDelivered === "number" ? `&asymp; ${money226(rRoi.valueDelivered)}` : "—";
     const views = r.delivery && r.delivery.reported && typeof r.delivery.views === "number" ? fmtExact455(r.delivery.views) : "—";
     const bst = (Array.isArray(r.addons) ? r.addons : []).find((a) => a && a.type === "boost") || null;
-    const bstLine = bst ? `<span class="rc455d-vsub">Boost ${money226(bst.cost || 0)} spent${typeof bst.boostReach === "number" ? `, +${fmtExact455(bst.boostReach)} people reached (paid)` : ""}</span>` : "";
+    const bstLine = bst ? `<span class="rc455d-vsub">Boost ${money226(bst.cost || 0)} spent${typeof bst.boostReach === "number" ? ` · +${fmtExact455(bst.boostReach)} people reached (paid)` : ""}</span>` : "";
     /* The creator's name is its own tap target to their
        Magpie profile (Jeff, 2026-12-19 12:33), nested in the
        row button with the row's own open stopped; a receipt
@@ -32107,7 +32107,7 @@ function bizReceipts455Html(h) {
       ? `<span class="rc455d-who" role="link" onclick="event.stopPropagation(); return openReceiptCreator455('${r.creatorId}','${esc(r.market || "")}')"><b>${esc(r.creatorName || "Creator")}</b>${r.creatorHandle ? `<span class="rc455d-dim"> @${esc(r.creatorHandle)}</span>` : ""}</span>`
       : `<b>${esc(r.creatorName || "Creator")}</b>${r.creatorHandle ? `<span class="rc455d-dim"> @${esc(r.creatorHandle)}</span>` : ""}`;
     return `<button class="rc455d-vrow" type="button" onclick="return openBizComplete226('${r.bookingId}')">
-      <span class="rc455d-vmain">${whoRow455}<span class="rc455d-vsub">${esc(r.title || "Visit")}, ${r.completedAt ? esc(fmtDay455(r.completedAt)) : ""}</span>${bstLine}</span>
+      <span class="rc455d-vmain">${whoRow455}<span class="rc455d-vsub">${esc(r.title || "Visit")} · ${r.completedAt ? esc(fmtDay455(r.completedAt)) : ""}</span>${bstLine}</span>
       <span class="rc455d-vn"><b>${typeof r.localAudience === "number" ? fmtExact455(r.localAudience) : "—"}</b><i>Booked local</i></span>
       <span class="rc455d-vn"><b>${views}</b><i>Views</i></span>
       <span class="rc455d-vn"><b>${money226(r.totalPaid != null ? r.totalPaid : (r.amountPaid || 0))}</b><i>Paid</i></span>
@@ -32139,7 +32139,7 @@ async function renderAnalyticsTab() {
     const series = h.series30 || [];
     const lb = h.leaderboard || [];
     const lib = h.contentLibrary || [];
-    const head = wsHead("Results", { sub: "Your creator program in numbers, all from your Magpie records.", subKey: "biz-results" });
+    const head = wsHead("Results", { sub: "Your creator program in numbers, all from your real records.", subKey: "biz-results" });
     const f30 = h.funnel30 || {};
     const funnelSum = (f30.invited || 0) + (f30.claimed || 0) + (f30.visited || 0) + (f30.posted || 0);
     const appsWin = anaDays === 7 ? (h.applications7 || 0) : (h.applications30 || 0);
@@ -32200,7 +32200,7 @@ async function renderAnalyticsTab() {
       <p class="ana-note">Stages count real Magpie events only. There is no email-open stage: Magpie does not track opens, so the funnel starts at the invite itself.</p>` : `<p class="wc-sub" style="margin:6px 0 2px">Your funnel fills in once your campaigns are live: invited, accepted, visited, posted.</p>`}
     </div>
     <div class="wcard"><h3>Creators by local audience</h3>
-      ${lb.length ? lb.map((row, i) => `<div class="lb-row"><span class="lb-rank">${i + 1}</span><div class="lb-main"><div class="lb-name">${esc(row.creatorName)} <span class="muted" style="font-weight:600">@${esc(row.creatorHandle)}</span></div><div class="lb-meta">${row.posts} post${row.posts === 1 ? "" : "s"}${row.customers ? `, ${fmtNum(row.customers)} customer${row.customers === 1 ? "" : "s"} brought in` : ""}${row.onTimePct !== null && row.onTimePct !== undefined ? `, ${row.onTimePct}% on time` : ""}</div></div><span class="lb-num">${fmtNum(row.localReach)}<span class="u">local reach</span></span></div>`).join("") : `<p class="wc-sub" style="margin:6px 0 2px">Once posts land, your creators rank here by the local reach they delivered.</p>`}
+      ${lb.length ? lb.map((row, i) => `<div class="lb-row"><span class="lb-rank">${i + 1}</span><div class="lb-main"><div class="lb-name">${esc(row.creatorName)} <span class="muted" style="font-weight:600">@${esc(row.creatorHandle)}</span></div><div class="lb-meta">${row.posts} post${row.posts === 1 ? "" : "s"}${row.customers ? ` · ${fmtNum(row.customers)} customer${row.customers === 1 ? "" : "s"} brought in` : ""}${row.onTimePct !== null && row.onTimePct !== undefined ? ` · ${row.onTimePct}% on time` : ""}</div></div><span class="lb-num">${fmtNum(row.localReach)}<span class="u">local reach</span></span></div>`).join("") : `<p class="wc-sub" style="margin:6px 0 2px">Once posts land, your creators rank here by the local reach they delivered.</p>`}
     </div>
     ${h.costPerVisit && h.pipeline && (h.pipeline.clockRunning || 0) > 0 ? `<div class="wcard"><h3>Cost per visit</h3>
       <p style="margin:4px 0 0">Your plan works out to <strong>$${fmtMoney(h.costPerVisit)}</strong> per visit in your allowance${h.postsLive ? `, and every live post cost exactly one visit` : ""}. Register value and media value ride in the modeled estimate; your Magpie ROAS Score on Home counts register events only.</p>
@@ -32249,10 +32249,10 @@ function intentFunnelHtml(ro) {
   const rows = (ro.offers || []).filter((r) => (r.postsLive || 0) > 0);
   return `<div class="wcard"><h3>How reach funnels to return</h3>
     <p class="wc-sub" style="margin:4px 0 10px">From the posts your creators delivered: attention first, then intent, then customers Magpie counted. Recorded numbers are what creators reported; counted numbers are register events. Nothing here is modeled.</p>
-    ${steps.map((s) => `<div class="lb-row"><div class="lb-main"><div class="lb-name">${esc(s.label)}</div><div class="lb-meta">${s.cls === "counted" ? "Counted" : "Recorded"}, ${esc(stepSub(s))}</div></div>${stepVal(s)}</div>`).join("")}
-    ${convBits.length ? `<p class="ana-note">${convBits.join(", ")}.</p>` : ""}
+    ${steps.map((s) => `<div class="lb-row"><div class="lb-main"><div class="lb-name">${esc(s.label)}</div><div class="lb-meta">${s.cls === "counted" ? "Counted" : "Recorded"} · ${esc(stepSub(s))}</div></div>${stepVal(s)}</div>`).join("")}
+    ${convBits.length ? `<p class="ana-note">${convBits.join(" · ")}.</p>` : ""}
     <p style="margin:10px 0 0">${o.returnScore ? `<strong>Return score: ${o.returnScore.score} of 100</strong> across your posts. Built from saves and shares first, likes second, views as the base, and counted customers when we have them.` : `Return score: not enough data yet. It lands once a post's views are reported.`}</p>
-    ${rows.length ? `<h4 style="margin:14px 0 6px">By campaign</h4>${rows.map((r) => `<div class="lb-row"><div class="lb-main"><div class="lb-name">${esc(r.title)}</div><div class="lb-meta">${r.postsLive} post${r.postsLive === 1 ? "" : "s"}, ${fmtNum(r.intent ? r.intent.intent : 0)} intent, ${fmtNum(r.redemptions ? r.redemptions.count : 0)} customers counted</div></div><span class="lb-num" style="font-size:1rem">${r.returnScore ? `Return ${r.returnScore.score}` : "Not enough data yet"}</span></div>`).join("")}` : ""}
+    ${rows.length ? `<h4 style="margin:14px 0 6px">By campaign</h4>${rows.map((r) => `<div class="lb-row"><div class="lb-main"><div class="lb-name">${esc(r.title)}</div><div class="lb-meta">${r.postsLive} post${r.postsLive === 1 ? "" : "s"} · ${fmtNum(r.intent ? r.intent.intent : 0)} intent · ${fmtNum(r.redemptions ? r.redemptions.count : 0)} customers counted</div></div><span class="lb-num" style="font-size:1rem">${r.returnScore ? `Return ${r.returnScore.score}` : "Not enough data yet"}</span></div>`).join("")}` : ""}
   </div>`;
 }
 async function loadIntentFunnel() {
@@ -32277,7 +32277,7 @@ async function loadIntentFunnel() {
 function bizProfileBadgesHtml(bz) {
   const bits = [];
   if (bz.musicOpen) {
-    const subs = [bz.musicLive ? "For live performances" : "", bz.musicCreated ? "For created music" : ""].filter(Boolean).join(", ");
+    const subs = [bz.musicLive ? "For live performances" : "", bz.musicCreated ? "For created music" : ""].filter(Boolean).join(" · ");
     bits.push(`<div style="margin-top:10px"><span class="badge ok">Open to musicians</span>${subs ? ` <span class="small muted">${esc(subs)}</span>` : ""}</div>`);
   }
   if (bz.studentOpen) bits.push(`<div style="margin-top:10px"><span class="badge ok">Open to student creators</span></div>`);
@@ -32307,10 +32307,10 @@ function availabilitySummaryClient(av) {
     }
     open = "Open " + runs.map(([a, b]) => a === b ? AVAIL_DAYS_CLIENT[a] : (b === a + 1 ? `${AVAIL_DAYS_CLIENT[a]} and ${AVAIL_DAYS_CLIENT[b]}` : `${AVAIL_DAYS_CLIENT[a]} to ${AVAIL_DAYS_CLIENT[b]}`)).join(", ") + (hours ? `, ${hours}` : "");
   } else if (hours) open = hours;
-  return [open, appointments].filter(Boolean).join(", ") || null;
+  return [open, appointments].filter(Boolean).join(" · ") || null;
 }
 // Plain-words parser for Sig's set-in-chat flow: the Chelsea
-// shape ("Fri to Sun, 12 to 4, Tue to Thu by appointment")
+// shape ("Fri to Sun, 12 to 4 · Tue to Thu by appointment")
 // splits on the appointment clause first, so appointment days
 // never land in the open-days set.
 function parseAvailabilityText(text) {
@@ -32361,11 +32361,11 @@ function bizProfileCardHtml(bz, market, opts) {
   const photos = bizPhotosOf226({ business: bz }, opts.home);
   const coverPhoto = photos.length ? photos[0] : "";
   return `<div class="k356 prof-card biz-profile-card" style="max-width:none"${opts.rootId ? ` id="${esc(opts.rootId)}"` : ""}>
-    ${k356CoverHtml({ photoUrl: coverPhoto, placeLine: esc(marketDisplayName(market)), name: bz.businessName || "", sub: `<b>${esc(bizCategoryLabel(bz) || "Business")}</b>${bz.neighborhood ? `, ${esc(bz.neighborhood)}` : ""}`, badges: [opts.live ? `<span class="badge ok">Verified on Magpie</span>` : ""] })}
+    ${k356CoverHtml({ photoUrl: coverPhoto, placeLine: esc(marketDisplayName(market)), name: bz.businessName || "", sub: `<b>${esc(bizCategoryLabel(bz) || "Business")}</b>${bz.neighborhood ? ` &middot; ${esc(bz.neighborhood)}` : ""}`, badges: [opts.live ? `<span class="badge ok">Verified on Magpie</span>` : ""] })}
     <div class="k356-on-cream">
     <div class="k356-section">
       <div class="prof-name" style="display:none"><span class="bp-card-ava">${esc((bz.businessName || "").trim().charAt(0).toUpperCase() || "S")}</span><span class="bp-card-name">${esc(bz.businessName || "")}</span></div>
-      <p class="k356-meta-line bp-card-meta" style="margin:0 0 6px">${esc(bizCategoryLabel(bz) || "Business")}${bz.neighborhood ? `, ${esc(bz.neighborhood)}` : ""}, ${esc(marketDisplayName(market))}</p>
+      <p class="k356-meta-line bp-card-meta" style="margin:0 0 6px">${esc(bizCategoryLabel(bz) || "Business")}${bz.neighborhood ? ` &middot; ${esc(bz.neighborhood)}` : ""} &middot; ${esc(marketDisplayName(market))}</p>
       <p style="margin:0;font-size:16.5px;line-height:1.55" ><span class="bp-card-about">${bz.about ? esc(bz.about) : "No about yet. A written-up experience fills offers faster."}</span></p>
       ${availabilitySummaryClient(bz.standingAvailability) ? `<p class="k356-meta-line">Open: <span class="bp-card-avail">${esc(availabilitySummaryClient(bz.standingAvailability))}</span></p>` : `<span class="bp-card-avail"></span>`}
       <div class="prof-stats" style="margin-top:14px">${stats}</div>
@@ -32410,7 +32410,7 @@ function bizProfilePaintCard() {
   const set = (sel, txt) => { const el = card.querySelector(sel); if (el) el.textContent = txt; };
   set(".bp-card-ava", (bz.businessName || "").trim().charAt(0).toUpperCase() || "S");
   set(".bp-card-name", bz.businessName || "");
-  set(".bp-card-meta", `${bizCategoryLabel(bz) || "Business"}${bz.neighborhood ? ", " + bz.neighborhood : ""}, ${marketDisplayName(u.market)}`);
+  set(".bp-card-meta", `${bizCategoryLabel(bz) || "Business"}${bz.neighborhood ? " · " + bz.neighborhood : ""} · ${marketDisplayName(u.market)}`);
   set(".bp-card-about", bz.about ? bz.about : "No about yet. A written-up experience fills offers faster.");
   const avEl = card.querySelector(".bp-card-avail");
   const avSum = availabilitySummaryClient(bz.standingAvailability);
@@ -32483,9 +32483,9 @@ async function renderBizProfileTab() {
     const live = businessAccessState(u) === "active";
     state.bizProfileView = { home: h, reviews, planName: (d.plan && d.plan.name) || b.planName || "" };
     const head = `
-    ${wsHead("Your business page", { chip: live ? livePill("Live") : `<span class="status-text">Founding list</span>`, sub: b.seatOf ? "This business's home on Magpie. The card below is how creators see this business. The account owner manages this page." : live ? "Your business's home on Magpie. The card below is how creators see you, and it updates as you edit." : "Your business's home on Magpie. Your page is yours to get ready now: the card below is how creators will see you, and it updates as you edit.", action: `<button type="button" class="btn ws-outline" onclick="return openBizProfilePreview()">See it as creators see it</button>` })}
+    ${wsHead("Your business page", { chip: live ? livePill("Live") : `<span class="beta-pill">Founding list</span>`, sub: b.seatOf ? "This business's home on Magpie. The card below is how creators see this business. The account owner manages this page." : live ? "Your business's home on Magpie. The card below is how creators see you, and it updates as you edit." : "Your business's home on Magpie. Your page is yours to get ready now: the card below is how creators will see you, and it updates as you edit.", action: `<button type="button" class="btn ws-outline" onclick="return openBizProfilePreview()">See it as creators see it</button>` })}
     ${live ? "" : `<div class="bp-status-line"><strong>Founding list</strong><span>Your market has not opened yet, so nothing here is sent to a creator until it does.</span></div>`}
-    <div class="bp-live-caption">Live preview, tap a part of your page to edit it</div>
+    <div class="bp-live-caption">Live preview &middot; tap a part of your page to edit it</div>
     ${bizProfileCardHtml(b, u.market, { live, founding: !live, home: h, reviewsCount: reviews.length, planName: state.bizProfileView.planName, rootId: "biz-profile-live-card" })}
     ${b.seatOf ? "" : bizPhotosEditor226Html(u, h)}
     ${pushReminder226Html("business", "profile")}
@@ -32494,7 +32494,7 @@ async function renderBizProfileTab() {
       { label: "Reviews", count: reviews.length, on: bizProfTab === "reviews", onclick: "return bizProfSet('reviews')" },
     ])}`;
     if (bizProfTab === "reviews") {
-      el.innerHTML = head + (reviews.length ? `<div class="wcard">${reviews.map((r) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${starsHtml(r.stars)} ${esc(String(r.stars))} — ${esc(r.title || "Visit")}</div><div class="lib-meta">@${esc(r.handle || "")}${r.at ? `, ${fmtDay(r.at)}` : ""}${r.text ? `<br>${esc(r.text)}` : ""}</div></div></div>`).join("")}</div>` : `<div class="empty-card"><div class="ec-t">No reviews yet</div><div class="ec-s">Reviews come from completed visits.</div></div>`);
+      el.innerHTML = head + (reviews.length ? `<div class="wcard">${reviews.map((r) => `<div class="lib-row"><div class="lib-main"><div class="lib-title">${starsHtml(r.stars)} ${esc(String(r.stars))} — ${esc(r.title || "Visit")}</div><div class="lib-meta">@${esc(r.handle || "")}${r.at ? ` · ${fmtDay(r.at)}` : ""}${r.text ? `<br>${esc(r.text)}` : ""}</div></div></div>`).join("")}</div>` : `<div class="empty-card"><div class="ec-t">No reviews yet</div><div class="ec-s">Reviews come from completed visits.</div></div>`);
     } else if (b.seatOf) {
       // Build -353: a seat member or admin works this business
       // but does not own its profile. They get the team card
@@ -32946,7 +32946,7 @@ const OB342_COPY = {
     bannerLine: "We can help you get set up and find your first creators.",
     welcomeHead: "Welcome to Magpie.",
     welcomeLines: [
-      "Every creator is vetted and approved, with their local numbers, counted from their connected accounts, shown before you choose.",
+      "Every creator is vetted and approved, with their real local numbers shown before you choose.",
       "Your first campaign is free. You still pay or comp the creator, Magpie takes nothing.",
       "We can walk you through setup in a few minutes.",
     ],
@@ -33078,7 +33078,7 @@ function setupChecklistHtml(cl) {
   return `<section class="wcard" id="setup-checklist" style="margin-top:14px">
     <p class="ui-kicker" style="margin:0">Finish setting up</p>
     <h3 style="margin:2px 0 0">Get the most from Magpie</h3>
-    <p class="wc-sub" style="margin-top:8px">${cl.doneCount} of ${cl.total} done. Each thing here is read from your Magpie records, and this list goes away when all ${cl.total} are done.${cl.firstVisit ? ` Your first booking is confirmed${cl.firstVisit.creatorHandle ? ` with @${esc(cl.firstVisit.creatorHandle)}` : ""}: the register, usual day, PIN, card, and test steps are what make that visit count, and they only work if they are done before the visit.` : ""}</p>
+    <p class="wc-sub" style="margin-top:8px">${cl.doneCount} of ${cl.total} done. Each thing here is read from your real records, and this list goes away when all ${cl.total} are done.${cl.firstVisit ? ` Your first booking is confirmed${cl.firstVisit.creatorHandle ? ` with @${esc(cl.firstVisit.creatorHandle)}` : ""}: the register, usual day, PIN, card, and test steps are what make that visit count, and they only work if they are done before the visit.` : ""}</p>
     ${cl.items.map((s) => `<div style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;flex-wrap:wrap">
       <div>${s.done ? `<span class="badge ok">Done</span>` : `<span class="badge warn">To do</span>`}</div>
       <div style="flex:1 1 210px;min-width:0"><strong>${esc(s.label)}</strong><p class="small muted" style="margin:2px 0 0">${esc(s.why)}</p>${squareNote(s)}${s.id === "till" && !s.done ? `<div class="chiprow" style="margin-top:8px">${["square", "clover", "toast", "lightspeed", "other", "none"].map((p) => `<button type="button" class="rchip" onclick="return setupSetPos('${p}')">${p === "other" ? "Another system" : p === "none" ? "No register system" : p[0].toUpperCase() + p.slice(1)}</button>`).join("")}</div><div id="setup-pos-other" style="display:none;margin-top:6px"><input id="setup-pos-other-name" placeholder="Which system?" style="max-width:220px"> <button type="button" class="btn small-btn" onclick="return setupSetPosOther()">Save</button></div>` : ""}</div>
@@ -33256,7 +33256,7 @@ function shelfPriceLine(c) {
   // Build -495: quote mode prints Contact for quote, flexible
   // appends the marker to the price.
   if (p.paidRate && p.rateDisplay === "quote") return { main: "Contact for quote", sub: "paid booking, rate on request" };
-  if (p.paidRate) return { main: `${sym}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? ", Flexible" : ""}`, sub: "paid booking, per post" };
+  if (p.paidRate) return { main: `${sym}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? " · Flexible" : ""}`, sub: "paid booking, per post" };
   if (p.compOpen !== false) return { main: "Comped visit", sub: "no cash: the experience is the payment" };
   return { main: "Paid bookings only", sub: "" };
 }
@@ -33290,7 +33290,7 @@ function shelfProofLine(c) {
   if (tr.visitsCompleted) bits.push(`${tr.visitsCompleted} visit${tr.visitsCompleted === 1 ? "" : "s"} done`);
   if (tr.postsDelivered) bits.push(`${tr.postsDelivered} post${tr.postsDelivered === 1 ? "" : "s"} delivered`);
   if (tr.postsDelivered && tr.onTimePct !== null && tr.onTimePct !== undefined) bits.push(`${tr.onTimePct}% on time`);
-  return bits.length ? bits.join(", ") : "New to Magpie: no visits yet";
+  return bits.length ? bits.join(" · ") : "New to Magpie: no visits yet";
 }
 // One Shelf tile (business Find creators). In preview mode the
 // actions are inert and the proof line renders only when a real
@@ -33402,7 +33402,7 @@ function pdpLocalHeroHtml(c) {
   return `<div class="pdp-hero">
     <div class="pdp-hero-pct">${pct}%</div>
     <div class="pdp-hero-tx">of ${esc(first)}&rsquo;s followers live in ${esc(marketDisplayName(market))}.${count !== null ? `<br><strong>That&rsquo;s about <span class="pdp-hero-countnum">${fmtFull(count)}</span> ${model.extrapolated ? "potential local followers" : "local followers"}</strong> who could actually walk through your door, not strangers three states away.` : ""}</div>
-    <div><div class="pdp-hero-src">${esc(p.localAudienceSource || "Self-reported")}, ${audienceLabel202(c) || `${fmtNum(totalAudienceOf(c))} followers in total`}</div>
+    <div><div class="pdp-hero-src">${esc(p.localAudienceSource || "Self-reported")} · ${audienceLabel202(c) || `${fmtNum(totalAudienceOf(c))} followers in total`}</div>
     <p class="pdp-smallprint" style="margin-top:2px">${LOCAL_BASIS_LINE}</p></div>
   </div>`;
 }
@@ -33453,8 +33453,8 @@ function audienceSpecsHtml(c) {
     // account on its own row; custom platforms show under
     // their typed name (stackList already labels them so).
     if (Array.isArray(s.accounts) && s.accounts.length > 1) {
-      for (const a of s.accounts) rows.push(`<div class="pdp-spec"><span>${esc(s.label)}${a.handle ? `, ${esc(String(a.handle).startsWith("@") ? a.handle : "@" + a.handle)}` : ""}</span><strong>${fmtFull(a.count)}${s.synced ? ", synced" : ""}</strong></div>`);
-    } else rows.push(`<div class="pdp-spec"><span>${esc(s.label)}</span><strong>${fmtFull(s.count)}${s.synced ? ", synced" : ""}</strong></div>`);
+      for (const a of s.accounts) rows.push(`<div class="pdp-spec"><span>${esc(s.label)}${a.handle ? ` · ${esc(String(a.handle).startsWith("@") ? a.handle : "@" + a.handle)}` : ""}</span><strong>${fmtFull(a.count)}${s.synced ? " · synced" : ""}</strong></div>`);
+    } else rows.push(`<div class="pdp-spec"><span>${esc(s.label)}</span><strong>${fmtFull(s.count)}${s.synced ? " · synced" : ""}</strong></div>`);
   }
   if (p.avgViews) rows.push(`<div class="pdp-spec"><span>Typical views</span><strong>about ${fmtFull(p.avgViews)} a post</strong></div>`);
   if (p.spanishAudiencePct !== null && p.spanishAudiencePct !== undefined) rows.push(`<div class="pdp-spec"><span>Spanish-speaking audience</span><strong>${p.spanishAudiencePct}%</strong></div>`);
@@ -33474,7 +33474,7 @@ function similarCreatorsHtml(c) {
   // Build -140 (Item B): this block renders at the very bottom
   // of the profile, below the booking box, behind a divider —
   // the pdp-similar-bottom class carries that treatment.
-  return `<div class="pdp-block pdp-similar-bottom"><h4>Similar creators nearby</h4><div class="pdp-similar">${ranked.map((x) => { const pct = cardLocalPct(x); const n175 = cardLocalCount(x); return `<button type="button" class="pdp-sim" onclick="openCreatorProfile('${x.userId}')">${avatarHtml(x, "pdp-sim-img")}<span class="pdp-sim-name">${esc(x.name || "")}</span><span class="pdp-sim-meta">${pct === null ? "Local % not reported" : `${n175 !== null ? `${fmtFull(n175)} local followers, ` : ""}${pct}% local`}, ${esc(shelfPriceLine(x).main)}</span></button>`; }).join("")}</div></div>`;
+  return `<div class="pdp-block pdp-similar-bottom"><h4>Similar creators nearby</h4><div class="pdp-similar">${ranked.map((x) => { const pct = cardLocalPct(x); const n175 = cardLocalCount(x); return `<button type="button" class="pdp-sim" onclick="openCreatorProfile('${x.userId}')">${avatarHtml(x, "pdp-sim-img")}<span class="pdp-sim-name">${esc(x.name || "")}</span><span class="pdp-sim-meta">${pct === null ? "Local % not reported" : `${n175 !== null ? `${fmtFull(n175)} local followers · ` : ""}${pct}% local`} · ${esc(shelfPriceLine(x).main)}</span></button>`; }).join("")}</div></div>`;
 }
 // Build -140 (Item F): the clickable channels list, lower on
 // the profile — every platform the creator entered, as a real
@@ -33617,7 +33617,7 @@ function buyBoxHtml(c) {
   const first = (c.name || "this creator").trim().split(" ")[0] || "this creator";
   return `<div class="pdp-buy" id="pdp-buy">
     <div class="pdp-buy-h"><span>Book ${esc(first)}</span>${acceptanceHtml(c)}</div>
-    ${p.paidRate ? (p.rateDisplay === "quote" ? `<label class="pdp-lane"><input type="radio" name="pdp-lane" value="paid" checked><span><strong>Paid booking — Contact for quote</strong><small>This creator quotes per booking: propose your amount under Propose your own terms. You pay the agreed amount + 3% (card and transfer fees). They keep 97%. Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</small></span></label>` : `<label class="pdp-lane"><input type="radio" name="pdp-lane" value="paid" checked><span><strong>Paid booking — ${sym}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? ", Flexible rate" : ""}</strong><small>You pay the rate + 3% (card and transfer fees). They keep 97%. Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</small></span></label>`) : ""}
+    ${p.paidRate ? (p.rateDisplay === "quote" ? `<label class="pdp-lane"><input type="radio" name="pdp-lane" value="paid" checked><span><strong>Paid booking — Contact for quote</strong><small>This creator quotes per booking: propose your amount under Propose your own terms. You pay the agreed amount + 3% (card and transfer fees). They keep 97%. Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</small></span></label>` : `<label class="pdp-lane"><input type="radio" name="pdp-lane" value="paid" checked><span><strong>Paid booking — ${sym}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? " · Flexible rate" : ""}</strong><small>You pay the rate + 3% (card and transfer fees). They keep 97%. Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</small></span></label>`) : ""}
     ${p.compOpen !== false ? `<label class="pdp-lane"><input type="radio" name="pdp-lane" value="comp"${p.paidRate ? "" : " checked"}><span><strong>Comped visit — ${sym}0</strong><small>The experience is the payment: 1 post + 1 story on their own page only.</small></span></label>` : ""}
     <div class="pdp-days"><span class="pdp-days-l">When should the visit happen?</span>${timingPickerHtml("pdp", "week")}</div>
     <details class="pdp-propose" id="pdp-propose">
@@ -33830,7 +33830,7 @@ function renderFindOffers() {
       <span class="sr-q"><input type="search" id="fo-q" placeholder="Search businesses or offers" value="${esc(state.foQ || "")}" oninput="foQInput(this)"></span>
       <button type="button" class="btn small-btn sr-filters" id="fo-rail-btn" onclick="state.foRailOpen=!state.foRailOpen; renderFindOffers()">Filters${foActiveCount() ? ` (${foActiveCount()})` : ""}</button>
     </div>
-    <p class="fo-count"><strong>${list.length}</strong> open visit${list.length === 1 ? "" : "s"} near you${applied.length ? `, <strong>${applied.length}</strong> you applied to, below` : ""}</p>
+    <p class="fo-count"><strong>${list.length}</strong> open visit${list.length === 1 ? "" : "s"} near you${applied.length ? ` &middot; <strong>${applied.length}</strong> you applied to, below` : ""}</p>
     ${list.length ? uxGrid203(list.map((o, i) => mirrorOfferCardHtml(o, i === 0 ? { lead: true } : undefined)), 9, "mirror-grid") : applied.length ? `<div class="empty-state fo-empty372"><h3>No other open visits right now</h3><p>${(state.user && state.user.founding && !state.user.founding.marketLive) ? "Your market has not opened yet, so no business can post here yet. Offers land here the day your market opens, and we email you the moment it does." : "The visit you applied to is under You applied below. New offers land here the moment a business posts one in your markets."}</p></div>` : `<div class="empty-state fo-empty372"><h3>No open visits match</h3><p>${(state.user && state.user.founding && !state.user.founding.marketLive) ? "Your market has not opened yet, so no business can post here yet. Offers land here the day your market opens, and we email you the moment it does." : "Loosen the filters, or check back soon: new offers land here the moment a business posts one in your markets."}</p></div>`}
     ${applied.length ? `<h3 style="margin:22px 0 10px">You applied</h3>${uxGrid203(applied.map((o) => mirrorOfferCardHtml(o)), 9, "mirror-grid")}` : ""}
     ${ea && ea.opensAt ? `<p class="small" style="margin:10px 0 0">A new offer just posted in your market. Charter creators, the founding class (creators approved before their market launched), see new offers first; this one opens to everyone ${esc(fmtDay(ea.opensAt))}.</p>` : ""}
@@ -34017,7 +34017,7 @@ function bizOfferPhotoHtml() {
   const b = u.business || {};
   const logo = b.assetPacket && b.assetPacket.logoUrl;
   if (b.hasPhoto) return `<div class="notice" id="biz-photo-block" style="margin-top:14px"><strong>Your offer photo is set.</strong> It leads every offer you send. <label class="btn small-btn ghost" style="margin-left:8px">Change it<input type="file" accept="image/*" style="display:none" onchange="bizOfferPhotoUpload(this)"></label> <span id="biz-photo-note" class="saved"></span></div>`;
-  if (logo) return `<div class="notice" id="biz-photo-block" style="margin-top:14px">Your offers lead with your logo. A photo of your place works even better. <label class="btn small-btn ghost" style="margin-left:8px">Add a photo<input type="file" accept="image/*" style="display:none" onchange="bizOfferPhotoUpload(this)"></label> <span id="biz-photo-note" class="saved"></span></div>`;
+  if (logo) return `<div class="notice" id="biz-photo-block" style="margin-top:14px">Your offers lead with your logo. A real photo of your place works even better. <label class="btn small-btn ghost" style="margin-left:8px">Add a photo<input type="file" accept="image/*" style="display:none" onchange="bizOfferPhotoUpload(this)"></label> <span id="biz-photo-note" class="saved"></span></div>`;
   return `<div class="notice blue" id="biz-photo-block" style="margin-top:14px"><strong>Offers with a photo get picked first — add one.</strong> Without one, creators see a plain tile with your initial. <label class="btn small-btn" style="margin-left:8px">Add your photo<input type="file" accept="image/*" style="display:none" onchange="bizOfferPhotoUpload(this)"></label> <span id="biz-photo-note" class="saved"></span></div>`;
 }
 function bizOfferPhotoUpload(input) {
@@ -34199,7 +34199,7 @@ function findScope488Html() {
 function findModeSwitch464Html() {
   const mode = findMode464();
   const seg = (v, t, s) => `<button type="button" class="fm464-seg${mode === v ? " on" : ""}" onclick="return setFindMode464('${v}')"><span class="fm464-t">${t}</span><span class="fm464-s">${s}</span></button>`;
-  return `<div class="fm464-switch" role="group" aria-label="How do you want to book?">${seg("inperson", "In person", "Lives in your city, can come to you")}${seg("audience", "By audience", "Followers in your city, can live anywhere")}</div>
+  return `<div class="fm464-switch" role="group" aria-label="How do you want to book?">${seg("inperson", "In person", "Lives in your city · can come to you")}${seg("audience", "By audience", "Followers in your city · can live anywhere")}</div>
   <p class="fm464-explain">${mode === "inperson"
     ? `<strong>In person</strong> is on. These creators live in your city and book <strong>visits</strong> — they come to your business. Switch to <strong>By audience</strong> to book <strong>posts only</strong> from creators whose followers are here.`
     : `<strong>By audience</strong> is on. These creators have followers in your city but live somewhere else. They post about your business online — every booking here is <strong>posts only</strong>, no visit.`}</p>${mode === "audience" ? findScope488Html() : ""}`;
@@ -34260,7 +34260,7 @@ async function runDiscoverAudience464(el) {
 }
 function audienceCard464Html(c) {
   const p = c.profile || {};
-  const cats = (p.categories || []).slice(0, 2).join(", ");
+  const cats = (p.categories || []).slice(0, 2).join(" · ");
   const handle = typeof handleLabel === "function" ? handleLabel(p.handle || "") : "";
   const sym = typeof currencySymbolForMarket === "function" ? currencySymbolForMarket(c.homeMarket || c.market) : "$";
   const city = state.audienceMarket464 || (state.user && state.user.market) || "your city";
@@ -34272,7 +34272,7 @@ function audienceCard464Html(c) {
     <div class="u226-photo fc372-photo">${c.photoUrl ? `<img src="${esc(c.photoUrl)}" alt="" loading="lazy">` : `<div class="u226-mono">${initial}</div>`}
       <div class="fc372-scrim"></div>
       ${favBtn226Html("creator", c.userId, c.isFavorite)}
-      <div class="fc372-id j226-heroid"><div class="fc372-name">${esc(c.name || "")}${blueCheck226Html(c)}</div>${handle || cats ? `<div class="fc372-handle">${esc([handle, cats].filter(Boolean).join(", "))}</div>` : ""}</div>
+      <div class="fc372-id j226-heroid"><div class="fc372-name">${esc(c.name || "")}${blueCheck226Html(c)}</div>${handle || cats ? `<div class="fc372-handle">${esc([handle, cats].filter(Boolean).join(" · "))}</div>` : ""}</div>
     </div>
     <div class="u226-body fc372-body">
       ${inCity !== null ? `<div class="fc372-loc"><span class="fc372-locn">${fmtFull(inCity)}</span></div><div class="fc372-loclab">followers in ${esc(city)}</div>` : ""}
@@ -34280,7 +34280,7 @@ function audienceCard464Html(c) {
       ${c.remoteOffers ? `<div class="aud464-src">Open to national and international offers</div>` : `<div class="aud464-src">${esc(audienceSourceLine464(c.audienceSource))}</div>`}
       ${total > 0 ? `<div class="fc372-tot"><b>${fmtFull(total)}</b> total followers</div>` : ""}
       <div class="aud464-based"><span>Based in ${esc(c.homeMarket || c.market || "")}</span><span class="kb464 kb464-posts">POSTS ONLY</span></div>
-      <div class="aud464-foot">${p.paidRate ? `<span class="aud464-rate">${sym}${fmtPrice(p.paidRate)} / post</span>` : `<span></span>`}<span class="aud464-nov">Posts only, no visit</span></div>
+      <div class="aud464-foot">${p.paidRate ? `<span class="aud464-rate">${sym}${fmtPrice(p.paidRate)} / post</span>` : `<span></span>`}<span class="aud464-nov">Posts only · no visit</span></div>
       <div class="u226-acts"><button type="button" class="btn u226-primary" onclick="return bookFromDiscover464('${c.userId}')">Book posts</button><button type="button" class="btn ghost u226-secondary" onclick="return openProfile464('${c.userId}','posts_only')">See profile</button></div>
     </div>
   </article>`;
@@ -34430,8 +34430,8 @@ function bookComposer464Html(s) {
   const postsOnly = s.kind === "posts_only";
   const sym = typeof currencySymbolForMarket === "function" ? currencySymbolForMarket(c.homeMarket || c.market) : "$";
   const handle = typeof handleLabel === "function" ? handleLabel(p.handle || "") : "";
-  const cats = (p.categories || []).slice(0, 2).join(", ");
-  const whoLine = [handle, cats].filter(Boolean).join(", ");
+  const cats = (p.categories || []).slice(0, 2).join(" · ");
+  const whoLine = [handle, cats].filter(Boolean).join(" · ");
   const audCity = state.audienceMarket464 || (state.user && state.user.market) || "your city";
   const homeCity = c.homeMarket || c.market || "";
   const localInPerson = localFollowers226(c);
@@ -34441,7 +34441,7 @@ function bookComposer464Html(s) {
   const hero = postsOnly
     ? `<section class="bk464-hero posts"><div class="bk464-modeline">&#9684; POSTS ONLY — THE CREATOR DOES NOT COME IN</div><h2>${esc(name)} posts from ${esc(homeCity)}</h2><p><b>No visit.</b> The creator's ${esc(audCity)} followers see the posts about you. You ship the product to the creator.</p><div class="bk464-who">${c.photoUrl ? `<img src="${esc(c.photoUrl)}" alt="">` : ""}<span><b>${esc(name)}</b>${whoLine ? ` ${esc(whoLine)}` : ""}</span>${followersLine ? `<span class="bk464-who-r">${followersLine}</span>` : ""}</div></section>`
     : `<section class="bk464-hero inperson"><div class="bk464-modeline">&#9679; IN PERSON — THE CREATOR COMES TO YOU</div><h2>${esc(name)} visits your business</h2><p>The creator lives in ${esc(c.market || audCity)} and shows up in person, then posts about the visit.</p><div class="bk464-who">${c.photoUrl ? `<img src="${esc(c.photoUrl)}" alt="">` : ""}<span><b>${esc(name)}</b>${whoLine ? ` ${esc(whoLine)}` : ""}</span>${followersLine ? `<span class="bk464-who-r">${followersLine}</span>` : ""}</div></section>`;
-  const readyLine = `${s.posts} post${s.posts === 1 ? "" : "s"}, ${s.stories} stor${s.stories === 1 ? "y" : "ies"}, covered by your plan`;
+  const readyLine = `${s.posts} post${s.posts === 1 ? "" : "s"} · ${s.stories} stor${s.stories === 1 ? "y" : "ies"} · covered by your plan`;
   const step2 = postsOnly
     ? `<section class="bk464-step"><div class="bk464-steph"><span class="bk464-n">2</span><h3>When the creator posts</h3></div>
         <div class="bk464-card">
@@ -34464,7 +34464,7 @@ function bookComposer464Html(s) {
     : `I understand ${name} will come to my business in person for this visit.`;
   return `<div class="bk464-overlay"><div class="bk464-scroll"><div class="bk464-sheet">
     <button type="button" class="bk464-back" onclick="return closeBook464()">&larr; Back to results</button>
-    <p class="ui-kicker">Business, ${postsOnly ? "Book posts" : "Book a visit"}</p>
+    <p class="ui-kicker">Business · ${postsOnly ? "Book posts" : "Book a visit"}</p>
     <h1 class="bk464-h1">${postsOnly ? `Book ${esc(name)} for posts` : `Book ${esc(name)}.`}</h1>
     ${hero}
     <div class="bk464-ready"><b>Ready as-is:</b> ${readyLine}. Change anything below, or just send.</div>
@@ -34489,7 +34489,7 @@ function bookComposer464Html(s) {
     <label class="bk464-check"><input type="checkbox" ${s.ack ? "checked" : ""} onchange="bk464Ack(this.checked)"><span>${postsOnly ? `<b>${esc(statement)}</b>` : esc(statement)}</span></label>
     ${s.err ? `<div class="error-box" style="margin-top:10px">${esc(s.err)}</div>` : ""}
     <button type="button" class="bk464-send" ${s.ack && !s.sending ? "" : "disabled"} onclick="return sendBook464()">${s.sending ? "Sending..." : postsOnly ? "Send post booking" : "Send offer"}</button>
-    <p class="bk464-planline">${sym}${fmtPrice(p.paidRate)} / ${postsOnly ? "post" : "visit"}, Covered by your plan, ${planSlotLine464()}</p>
+    <p class="bk464-planline">${sym}${fmtPrice(p.paidRate)} / ${postsOnly ? "post" : "visit"} · Covered by your plan · ${planSlotLine464()}</p>
   </div></div></div>`;
 }
 async function sendBook464() {
@@ -34553,12 +34553,12 @@ function bookConfirm464Html(s) {
     ? `<div class="lrow"><span>Visit</span><strong>None — posts only</strong></div>
        <div class="lrow"><span>Posts between</span><strong>${fmtDateOnly464(s.winFrom)} – ${fmtDateOnly464(s.winTo)}</strong></div>
        <div class="lrow"><span>You get</span><strong>${esc(line || "")}</strong></div>
-       <div class="lrow"><span>Plan</span><strong>Covered, ${planSlotLine464().replace("Counts as", "counts as")}</strong></div>
-       ${snap && typeof snap.marketSharePct === "number" ? `<div class="lrow"><span>Audience at booking</span><strong>${snap.marketSharePct}% of the creator's audience is in ${esc(audCity)}, ${fmtFull(snap.localAudience || 0)} followers there</strong></div>` : ""}`
-    : `<div class="lrow"><span>Visit</span><strong>${fmtDateOnly464(s.visitDate)}${s.visitTime ? `, ${esc(fmtTime464(s.visitTime))}` : ""}</strong></div>
+       <div class="lrow"><span>Plan</span><strong>Covered · ${planSlotLine464().replace("Counts as", "counts as")}</strong></div>
+       ${snap && typeof snap.marketSharePct === "number" ? `<div class="lrow"><span>Audience at booking</span><strong>${snap.marketSharePct}% of the creator's audience is in ${esc(audCity)} · ${fmtFull(snap.localAudience || 0)} followers there</strong></div>` : ""}`
+    : `<div class="lrow"><span>Visit</span><strong>${fmtDateOnly464(s.visitDate)}${s.visitTime ? ` · ${esc(fmtTime464(s.visitTime))}` : ""}</strong></div>
        <div class="lrow"><span>You get</span><strong>${esc(line || "")}</strong></div>
        <div class="lrow"><span>Rate</span><strong>${sym}${fmtPrice(p.paidRate)} / visit</strong></div>
-       <div class="lrow"><span>Plan</span><strong>Covered by your plan, ${planSlotLine464().replace("Counts as", "counts as")}</strong></div>`;
+       <div class="lrow"><span>Plan</span><strong>Covered by your plan · ${planSlotLine464().replace("Counts as", "counts as")}</strong></div>`;
   return `<div class="bk464-overlay"><div class="bk464-scroll"><div class="bk464-sheet">
     <div class="bk464-done">
       <div class="bk464-done-t">${accepted ? "&#10003; Booked" : "&#10003; Offer sent"}</div>
@@ -34596,15 +34596,15 @@ function dealRows464Html(deal, role, t) {
     if (t.includes) rows.push(`<div class="lrow"><span>${biz ? "They feature" : "You feature"}</span><strong>${esc(t.includes)}</strong></div>`);
     rows.push(`<div class="lrow"><span>In person?</span><strong>No — posts only, no visit</strong></div>`);
     if (biz) {
-      rows.push(`<div class="lrow"><span>Plan</span><strong>Covered by your plan, ${planSlotLine464().replace("Counts as", "counts as")}</strong></div>`);
+      rows.push(`<div class="lrow"><span>Plan</span><strong>Covered by your plan · ${planSlotLine464().replace("Counts as", "counts as")}</strong></div>`);
     } else {
       rows.push(`<div class="lrow"><span>Money</span><strong>Covered by the business's plan. You keep 97% of your rate, paid within 48 hours after you complete the booking.</strong></div>`);
     }
     const snap = deal.audienceSnapshot;
-    if (snap && typeof snap.marketSharePct === "number") rows.push(`<div class="lrow"><span>Audience at booking</span><strong>${snap.marketSharePct}% of the creator's audience is in ${esc(snap.market || deal.market || "the city")}, ${fmtFull(snap.localAudience || 0)} followers there</strong></div>`);
+    if (snap && typeof snap.marketSharePct === "number") rows.push(`<div class="lrow"><span>Audience at booking</span><strong>${snap.marketSharePct}% of the creator's audience is in ${esc(snap.market || deal.market || "the city")} · ${fmtFull(snap.localAudience || 0)} followers there</strong></div>`);
   } else {
     rows.push(`<div class="lrow"><span>When</span><strong>${dealPostingLine(t.postingTerms)}</strong></div>`);
-    if (t.timingWindow) rows.push(`<div class="lrow"><span>Visit timing</span><strong>${esc(timingLabel137(t.timingWindow, t.visitDate))}${t.visitTime ? `, ${esc(fmtTime464(t.visitTime))}` : ""}</strong></div>`);
+    if (t.timingWindow) rows.push(`<div class="lrow"><span>Visit timing</span><strong>${esc(timingLabel137(t.timingWindow, t.visitDate))}${t.visitTime ? ` · ${esc(fmtTime464(t.visitTime))}` : ""}</strong></div>`);
     if (t.includes) rows.push(`<div class="lrow"><span>Included</span><strong>${esc(t.includes)}</strong></div>`);
     if (t.note) rows.push(`<div class="lrow"><span>Note</span><strong>${esc(t.note)}</strong></div>`);
     rows.push(`<div class="lrow"><span>Rights</span><strong>One standard licence included: 90 days of repost + ad use. Fixed — never longer.</strong></div>`);
@@ -34667,7 +34667,7 @@ function lineupMemberCard374Html(c, market) {
       <div class="fc372-loc"><span class="fc372-locn">${fmtNum(c.neighborCount)}</span>${c.localPct != null ? `<span class="fc372-locp">${esc(String(c.localPct))}% local</span>` : ""}</div>
       <div class="fc372-loclab">${c.neighborExtrapolated ? "Potential local followers" : "Local followers"}${market ? ` in ${esc(market)}` : ""}</div>
       ${c.why ? `<div class="fc372-ints lineup-why374">${esc(c.why)}</div>` : ""}
-      ${c.paidRate ? `<div class="fc372-rate"><span class="fc372-ratel">Paid booking</span><span class="fc372-ratev">${rateDisplayOf495(c) === "quote" ? "Contact for quote" : `${sym}${fmtPrice(c.paidRate)}${rateDisplayOf495(c) === "flexible" ? ", Flexible" : ""}`}</span></div>` : ""}
+      ${c.paidRate ? `<div class="fc372-rate"><span class="fc372-ratel">Paid booking</span><span class="fc372-ratev">${rateDisplayOf495(c) === "quote" ? "Contact for quote" : `${sym}${fmtPrice(c.paidRate)}${rateDisplayOf495(c) === "flexible" ? " · Flexible" : ""}`}</span></div>` : ""}
       ${c.compOpen !== false ? `<div class="fc372-comp"><div class="fc372-compl"><span class="fc372-ck">&#10003;</span>Open to comps</div></div>` : ""}
       <div class="u226-acts"><button type="button" class="btn u226-primary" onclick="startOffer('${c.userId}')">Book ${esc(first)}</button><button type="button" class="btn ghost u226-secondary" onclick="return openCreatorProfile('${c.userId}')">View</button></div>
     </div>
@@ -35029,7 +35029,7 @@ function discoverStackCard(c) {
   const total = totalAudienceOf226(c);
   const cats = (p.categories || []).slice(0, 2).join(" \u00b7 ");
   const place = placeParts226(c.city, c.neighborhood).join(", ") || c.market || "";
-  const priceLine = p.paidRate ? `${sym}${fmtPrice(p.paidRate)}, ${J226("paid visit rate", "tarifa por visita pagada")}` : (p.compOpen !== false ? J226("Comped visits open", "Visitas en cortesía abiertas") : J226("Paid bookings only", "Solo reservas pagadas"));
+  const priceLine = p.paidRate ? `${sym}${fmtPrice(p.paidRate)} · ${J226("paid visit rate", "tarifa por visita pagada")}` : (p.compOpen !== false ? J226("Comped visits open", "Visitas en cortesía abiertas") : J226("Paid bookings only", "Solo reservas pagadas"));
   const initial = esc((c.name || "").trim().charAt(0).toUpperCase() || "S");
   const ratingAvg226 = ratingOf226(c);
   const matchBadge = matchBadge226Html(c);
@@ -35288,13 +35288,13 @@ function openBookingFlow(creatorId) {
     ${wsHead(`Book ${esc(first)}`, { sub: "Just this creator — not a campaign. Three short steps and the offer is on its way." })}
     <div class="panel" style="margin-top:14px">
       <div class="shelf-tray-name" style="font-size:1.05rem">${esc(c.name || "")}${handleLabel(p.handle) ? ` <span class="muted">${esc(handleLabel(p.handle))}</span>` : ""}</div>
-      ${pct !== null ? `<div class="small" style="margin-top:2px"><strong>${pct}% local</strong>${count !== null ? `, about ${fmtFull(count)} local followers` : ""}</div>` : ""}
+      ${pct !== null ? `<div class="small" style="margin-top:2px"><strong>${pct}% local</strong>${count !== null ? ` · about ${fmtFull(count)} local followers` : ""}</div>` : ""}
       <div style="margin-top:8px">${acceptanceHtml(c)}</div>
       <div class="shelf-price" style="margin-top:6px">${esc(shelfPriceLine(c).main)}</div>
     </div>
     <div class="panel" style="margin-top:14px">
       <h3 style="margin-top:0">Step 1 — comped or paid?</h3>
-      ${p.paidRate ? (p.rateDisplay === "quote" ? `<label class="pdp-lane"><input type="radio" name="bk-lane" value="paid"${lane0 === "paid" ? " checked" : ""}><span><strong>Paid booking — Contact for quote</strong><small>This creator quotes per booking: the deal sheet opens with your amount, not a listed rate. You pay the agreed amount + 3% (card and transfer fees). They keep 97%. Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</small></span></label>` : `<label class="pdp-lane"><input type="radio" name="bk-lane" value="paid"${lane0 === "paid" ? " checked" : ""}><span><strong>Paid booking — ${sym}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? ", Flexible rate" : ""}</strong><small>You pay the rate + 3% (card and transfer fees). They keep 97%. Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</small></span></label>`) : ""}
+      ${p.paidRate ? (p.rateDisplay === "quote" ? `<label class="pdp-lane"><input type="radio" name="bk-lane" value="paid"${lane0 === "paid" ? " checked" : ""}><span><strong>Paid booking — Contact for quote</strong><small>This creator quotes per booking: the deal sheet opens with your amount, not a listed rate. You pay the agreed amount + 3% (card and transfer fees). They keep 97%. Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</small></span></label>` : `<label class="pdp-lane"><input type="radio" name="bk-lane" value="paid"${lane0 === "paid" ? " checked" : ""}><span><strong>Paid booking — ${sym}${fmtPrice(p.paidRate)}${p.rateDisplay === "flexible" ? " · Flexible rate" : ""}</strong><small>You pay the rate + 3% (card and transfer fees). They keep 97%. Magpie holds the money, and the creator is paid within 48 hours after they complete the booking.</small></span></label>`) : ""}
       ${p.compOpen !== false ? `<label class="pdp-lane"><input type="radio" name="bk-lane" value="comp"${lane0 === "comp" ? " checked" : ""}><span><strong>Comped visit — ${sym}0</strong><small>The experience is the payment: 1 post + 1 story on their own page only.</small></span></label>` : ""}
       <div class="pdp-days"><span class="pdp-days-l">When should the visit happen?</span>${timingPickerHtml("bk", preset && preset.timingWindow ? preset.timingWindow : "week", preset && preset.visitDate ? preset.visitDate : "")}</div>
       <p style="margin:12px 0 0"><button type="button" class="btn" onclick="return bookingContinue()">Continue</button></p>
@@ -35544,7 +35544,7 @@ const SIG_PLAYS = [
     cta: "Tell them seats are limited and to reserve.", mix: "Creators who post fast and often in stories fill event nights best." },
   { id: "build_regulars", name: "Build Regulars", goal: "grow_regulars", spots: 2, applyDays: 3, windowDays: 14,
     hook: "My new regular spot: {comped}", mustExtra: [], timing: "Post midweek, when regulars plan their week.",
-    cta: "Ask followers what their usual order is.", mix: "Small, local-heavy Neighbors and Locals read as regulars, not ads." },
+    cta: "Ask followers what their usual order is.", mix: "Small, local-heavy Neighbors and Locals read as real regulars, not ads." },
 ];
 const SIG_PLAY_BY_CATEGORY = { "Restaurant": "weekend_fill", "Coffee & Bakery": "weekend_fill", "Bar": "event_night",
   "Attraction": "event_night", "Retail": "grand_opening", "Salon & Barbershop": "build_regulars",
@@ -35580,7 +35580,7 @@ function applyPlayToDraft(playId) {
 function composerPlaysHtml() {
   const d = state.offerDraft || {};
   const rec = SIG_PLAY_BY_CATEGORY[(state.user && state.user.business && state.user.business.category) || ""] || "weekend_fill";
-  return `<div class="showcase-block"><h4>Start with a ready-made campaign</h4><p class="small muted" style="margin:0 0 8px">A ready-made campaign presets the goal, the brief and the timing pattern. ${esc(sigPlay(rec).mix)}</p><div class="chiprow">${SIG_PLAYS.map((p) => `<button type="button" class="rchip${d.play === p.id ? " on" : ""}" onclick="applyPlayToDraft('${p.id}')">${esc(p.name)}${p.id === rec ? ", fits you" : ""}</button>`).join("")}${d.play ? `<button type="button" class="rchip" onclick="applyPlayToDraft(null)">Start blank</button>` : ""}</div>${d.play ? `<p class="small" style="margin:8px 0 0"><strong>${esc(sigPlay(d.play).name)}.</strong> <span class="muted">${esc(sigPlay(d.play).mix)}</span></p>` : ""}</div>`;
+  return `<div class="showcase-block"><h4>Start with a ready-made campaign</h4><p class="small muted" style="margin:0 0 8px">A ready-made campaign presets the goal, the brief and the timing pattern. ${esc(sigPlay(rec).mix)}</p><div class="chiprow">${SIG_PLAYS.map((p) => `<button type="button" class="rchip${d.play === p.id ? " on" : ""}" onclick="applyPlayToDraft('${p.id}')">${esc(p.name)}${p.id === rec ? " · fits you" : ""}</button>`).join("")}${d.play ? `<button type="button" class="rchip" onclick="applyPlayToDraft(null)">Start blank</button>` : ""}</div>${d.play ? `<p class="small" style="margin:8px 0 0"><strong>${esc(sigPlay(d.play).name)}.</strong> <span class="muted">${esc(sigPlay(d.play).mix)}</span></p>` : ""}</div>`;
 }
 
 // Brief Builder (Jeff, 2026-10-28): the structured brief every
@@ -35624,8 +35624,8 @@ function briefBlockHtml(x) {
   const rows = [];
   if (b.goal) rows.push(`<div class="ui-row"><span class="k">Goal</span><span class="v">${esc(briefGoalLabel(b.goal) || b.goal)}</span></div>`);
   if (b.hook) rows.push(`<div class="ui-row"><span class="k">The hook</span><span class="v">${esc(b.hook)}</span></div>`);
-  if ((b.mustMention || []).length) rows.push(`<div class="ui-row"><span class="k">Must mention</span><span class="v">${b.mustMention.map(esc).join(", ")}</span></div>`);
-  if ((b.doNotSay || []).length) rows.push(`<div class="ui-row"><span class="k">Do not say</span><span class="v">${b.doNotSay.map(esc).join(", ")}</span></div>`);
+  if ((b.mustMention || []).length) rows.push(`<div class="ui-row"><span class="k">Must mention</span><span class="v">${b.mustMention.map(esc).join(" · ")}</span></div>`);
+  if ((b.doNotSay || []).length) rows.push(`<div class="ui-row"><span class="k">Do not say</span><span class="v">${b.doNotSay.map(esc).join(" · ")}</span></div>`);
   if (b.deliverable) rows.push(`<div class="ui-row"><span class="k">Deliverable</span><span class="v">${esc(b.deliverable)}</span></div>`);
   if (b.timing) rows.push(`<div class="ui-row"><span class="k">Timing</span><span class="v">${esc(b.timing)}</span></div>`);
   if (b.callToAction) rows.push(`<div class="ui-row"><span class="k">Call to action</span><span class="v">${esc(b.callToAction)}</span></div>`);
@@ -35643,12 +35643,12 @@ function briefBlockHtml(x) {
 function assetPacketBlockHtml(packet) {
   const p = packet;
   if (!p || (!(p.links || []).length && !p.logoUrl && !p.talkingPoints && !p.handle && !(p.hashtags || []).length)) return "";
-  const links = (p.links || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label || l.url)}</a>`).join(", ");
+  const links = (p.links || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label || l.url)}</a>`).join(" · ");
   return `<div class="showcase-block"><h4>From the business: links and assets</h4>
   ${p.logoUrl ? `<p class="small" style="margin:0 0 4px">Logo: <a href="${esc(p.logoUrl)}" target="_blank" rel="noopener">${esc(p.logoUrl)}</a></p>` : ""}
   ${links ? `<p class="small" style="margin:0 0 4px">${links}</p>` : ""}
   ${p.talkingPoints ? `<p class="small" style="margin:0 0 4px">${esc(p.talkingPoints)}</p>` : ""}
-  ${p.handle || (p.hashtags || []).length ? `<p class="small muted" style="margin:0">Tag ${p.handle ? "@" + esc(p.handle) : "the business"}${(p.hashtags || []).length ? ", " + p.hashtags.map((h) => "#" + esc(h)).join(" ") : ""}</p>` : ""}
+  ${p.handle || (p.hashtags || []).length ? `<p class="small muted" style="margin:0">Tag ${p.handle ? "@" + esc(p.handle) : "the business"}${(p.hashtags || []).length ? " · " + p.hashtags.map((h) => "#" + esc(h)).join(" ") : ""}</p>` : ""}
   </div>`;
 }
 
@@ -35741,7 +35741,7 @@ const INFO290 = {
   folders: { title: "Folders", body: "Folders are labels you make: file any conversation under a name you choose. Inbox holds the ones you have not filed." },
   payout: { title: "What payout setup asks for", body: "Stripe runs payout setup. It will ask for your legal name, your tax ID, and the bank account payouts land in. Your first payout lands within 48 hours after you complete a paid booking, once setup is done." },
   momentum: { title: "Momentum", body: "Momentum is your score for showing up and posting on time. Points are priority: they move you up the list businesses see when they choose a creator." },
-  impactscore: { title: "Your scores", body: "Your Local Impact Score is computed only from your stored profile and your visit history on Magpie. Both scores run 0 to 100. Reliability starts at a neutral 50 before you have any visits; your visits move it from there. Your local audience figure shows as Self-reported until Instagram verification is available: self-reported means it is your own number, typed by you, not yet checked against Instagram." },
+  impactscore: { title: "Your scores", body: "Your Local Impact Score is computed only from your stored profile and your real visit history on Magpie. Both scores run 0 to 100. Reliability starts at a neutral 50 before you have any visits; your real visits move it from there. Your local audience figure shows as Self-reported until Instagram verification is available: self-reported means it is your own number, typed by you, not yet checked against Instagram." },
   publicpage: { title: "Your public profile", body: "Share this link anywhere, including your Instagram bio. Your page is live only while you keep it on, in the book-me page settings below. Visitors see your name, handle, market and neighborhood, categories, and local audience share. Signed-in businesses see your listed rate and book you inside Magpie. Your email and account details are never shown, and there is no public roster: this page exists only at your link. The listing proof sheet is the one-page version of your record (visits done, on-time posts, customers counted), made to send to a business." },
   block: { title: "Book the Block", body: "The creators whose followers live closest to your door, booked together in one tap. Each creator visits on their own, exactly like any booking; the Block just picks and books them as a set." },
   lineup: { title: "Your Lineup", body: "The creators who match your business best, picked for you. A Lineup is optional: each creator visits on their own, exactly like any booking. Book one, book all, or skip it." },
@@ -35818,7 +35818,7 @@ function deliverablesEditorHtml(d, kind) {
     <div class="form-2col">
       <div class="field"><label>Posts ${rec("o2-drec-posts", cur.posts === std.posts)}</label>
         <div class="d492-stepper"><button type="button" class="d492-stepbtn" onclick="return offerPostsStep492(-1)" aria-label="Fewer posts">&minus;</button><input type="number" id="o2-dposts" min="1" max="5" step="1" value="${cur.posts}" oninput="offerDeliverablesTouch()"><button type="button" class="d492-stepbtn" onclick="return offerPostsStep492(1)" aria-label="More posts">+</button></div>
-        <p class="small muted" style="margin:4px 0 0">post or reel, 1&ndash;5</p></div>
+        <p class="small muted" style="margin:4px 0 0">post or reel &middot; 1&ndash;5</p></div>
       <div class="field"><label>Post deadline ${rec("o2-drec-window", false)}</label>
         <div class="d492-chips" id="o2-dchips">${dwinChips}</div>
         <select id="o2-dwindow" class="d492-hidsel" onchange="offerDeliverablesTouch()" aria-hidden="true" tabindex="-1">
@@ -36201,7 +36201,7 @@ async function loadCampaignSetup() {
   // onchange; only its face changed (same swap as V4's toggles).
   const tierBoxes = `<div class="tier-toggles">${["Neighbors", "Locals", "Headliners"].map((t) => {
     const gd = g.compGuidance[t] || {};
-    return `<label class="tier-toggle"><input type="checkbox" class="sw" name="o2-tier" value="${esc(t)}" ${(dft.tiers || []).includes(t) ? "checked" : ""} onchange="offerCoachUpdate()"><span class="tt-body"><span class="tt-name">${esc(t)}</span><span class="tt-line">floor $${fmtPrice(gd.floor)}, typ. $${fmtPrice(gd.typicalLow)}&ndash;$${fmtPrice(gd.typicalHigh)}</span></span></label>`;
+    return `<label class="tier-toggle"><input type="checkbox" class="sw" name="o2-tier" value="${esc(t)}" ${(dft.tiers || []).includes(t) ? "checked" : ""} onchange="offerCoachUpdate()"><span class="tt-body"><span class="tt-name">${esc(t)}</span><span class="tt-line">floor $${fmtPrice(gd.floor)} &middot; typ. $${fmtPrice(gd.typicalLow)}&ndash;$${fmtPrice(gd.typicalHigh)}</span></span></label>`;
   }).join("")}</div>`;
   el.innerHTML = `
   <div class="s475"><h1 style="font-size:26px;margin:6px 0 4px;letter-spacing:-.02em">New campaign</h1>
@@ -36460,21 +36460,21 @@ function offerCardHtml(o) {
   const terms = o.kind === "paid"
     ? `Cash $${fmtPrice(o.cashRate)} for the package (you pay $${fmtMoney(Number(o.cashRate) * 1.03)}, creator keeps $${fmtMoney(Number(o.cashRate) * 0.97)})`
     : o.kind === "coupon"
-      ? `Coupon: ${esc(o.couponSummary || couponSummaryClient(o.coupon, o.businessName))}${o.coupon && o.coupon.expiresAt ? `, expires ${esc(fmtDay(o.coupon.expiresAt))}` : ""}. The coupon is the payment; no cash changes hands.`
+      ? `Coupon: ${esc(o.couponSummary || couponSummaryClient(o.coupon, o.businessName))}${o.coupon && o.coupon.expiresAt ? ` &middot; expires ${esc(fmtDay(o.coupon.expiresAt))}` : ""}. The coupon is the payment; no cash changes hands.`
       : (o.dollarCap !== null && o.dollarCap !== undefined && Number.isFinite(Number(o.dollarCap)) ? `Cap $${fmtMoney(o.dollarCap)}` : "Comp visit");
   const when = o.lane === "open" && o.windowStartAt
-    ? `Redeem ${fmtDay(o.windowStartAt)} to ${fmtDay(o.windowEndAt)}, Pick by ${fmtDay(o.selectionDeadline)}`
+    ? `Redeem ${fmtDay(o.windowStartAt)} to ${fmtDay(o.windowEndAt)} &middot; Pick by ${fmtDay(o.selectionDeadline)}`
     : esc(o.visitWindow || "Flexible window");
   const firstMissing = o.strength && o.strength.checks ? (o.strength.checks.find((c) => !c.ok) || null) : null;
   const deliverable = o.kind === "paid" ? "Paid booking" : deliverablePhraseClient(o);
-  const pill = o.status === "open" ? livePill("Live") : o.status === "draft" ? `<span class="status-text">Draft</span>` : `<span class="status-text" style="color:var(--ink2)">${esc(o.status)}</span>`;
+  const pill = o.status === "open" ? livePill("Live") : o.status === "draft" ? `<span class="beta-pill">Draft</span>` : `<span class="beta-pill" style="background:var(--tint2);color:var(--ink2)">${esc(o.status)}</span>`;
   return `
   <div class="offer-card" id="offer-card-${o.id}">
     <div class="offer-top">
       <span class="offer-tile">${bnIcon("offers")}</span>
       <div style="flex:1;min-width:0">
         <div class="flex-between" style="gap:10px"><span class="offer-name">${esc(o.title)}</span>${pill}</div>
-        <div class="offer-meta">${esc(o.whatComped)}, ${when}</div>
+        <div class="offer-meta">${esc(o.whatComped)} · ${when}</div>
       </div>
     </div>
     <div class="set-chips">
@@ -36486,7 +36486,7 @@ function offerCardHtml(o) {
       ${o.lane === "open" ? `<span class="set-chip more">${o.applicationCount || 0} application${(o.applicationCount || 0) === 1 ? "" : "s"}</span>` : ""}
     </div>
     <div class="ws-offer-terms">
-    <p class="small muted">${terms}${o.kind === "comp" ? `, ${coversLine(o)}` : ""}</p>
+    <p class="small muted">${terms}${o.kind === "comp" ? ` &middot; ${coversLine(o)}` : ""}</p>
     ${o.kind === "paid" && o.paidBrief ? `<p class="small"><strong>Key points for the creator:</strong> ${esc(o.paidBrief)}</p>` : ""}
     ${briefBlockHtml(o)}
     ${o.assetPacketAttached ? `<p class="small muted">Your asset packet rides with this offer: the creator sees your links and talking points in their visit view.</p>` : ""}
@@ -36768,7 +36768,7 @@ async function viewApplicants(offerId) {
     el.innerHTML = `
     <div class="panel">
       <div class="flex-between"><h3 style="margin:0">Applicants: ${esc(o.title)}</h3><button class="btn small-btn ghost" onclick="document.getElementById('applicant-stack').innerHTML=''">Close</button></div>
-      <p class="small muted">${o.filledCount || 0} of ${o.spots} spots filled, selection deadline ${fmtDate(o.selectionDeadline)}. Ranked by local fit, Local Impact Score, Momentum, and reliability; founding order breaks ties. Anyone you do not pick is released with a notification when spots fill or the deadline passes.</p>
+      <p class="small muted">${o.filledCount || 0} of ${o.spots} spots filled &middot; selection deadline ${fmtDate(o.selectionDeadline)}. Ranked by local fit, Local Impact Score, Momentum, and reliability; founding order breaks ties. Anyone you do not pick is released with a notification when spots fill or the deadline passes.</p>
       ${o.earlyAccessUntil ? `<p class="small"><strong>In early access until ${esc(fmtDay(o.earlyAccessUntil))} at ${esc(fmtTime(o.earlyAccessUntil))}.</strong> Charter creators, the founding class (creators approved before their market launched), see new offers first, so this stack is still small on purpose. It opens to every creator at that time.</p>` : ""}
       ${apps.length ? uxCap203(apps.map((a) => applicantCardHtml(o, a)), 8) : `<p class="muted">No applications yet. Offers with a value in the typical range for their tier and a window of 3+ days fill first.</p>`}
       ${waiting.length ? "" : apps.length ? `<p class="small muted">Nobody is waiting on this offer right now.</p>` : ""}
@@ -36783,7 +36783,7 @@ function applicantCardHtml(offer, a) {
   const c = a.creator || {};
   const tr = c.trackRecord || {};
   const ratingBit = c.ratingCount >= 1 && c.ratingAvg !== null && c.ratingAvg !== undefined
-    ? `, ${starsHtml(c.ratingAvg)} <strong>${esc(String(c.ratingAvg))}</strong> (${c.ratingCount} rating${c.ratingCount === 1 ? "" : "s"})`
+    ? ` &middot; ${starsHtml(c.ratingAvg)} <strong>${esc(String(c.ratingAvg))}</strong> (${c.ratingCount} rating${c.ratingCount === 1 ? "" : "s"})`
     : "";
   const stateLine = {
     applied: `<span class="badge info">Waiting</span>`,
@@ -36797,8 +36797,8 @@ function applicantCardHtml(offer, a) {
   <div class="card mb">
     <div class="flex-between"><strong>${esc(c.name || a.snapshot.name)}${handleLabel(c.handle || a.snapshot.handle) ? ` <span class="muted">${esc(handleLabel(c.handle || a.snapshot.handle))}</span>` : ""}</strong>${stateLine}</div>
     ${campusBadgeHtml(c) ? `<p class="small" style="margin-top:6px">${campusBadgeHtml(c)}</p>` : ""}
-    <p class="small">${esc(c.tierBand || a.snapshot.tierBand || "")}, ${c.localAudiencePct === null || c.localAudiencePct === undefined ? "local % not reported" : c.localAudiencePct + "% local audience"}, Impact ${c.impact !== undefined && a.rankParts ? a.rankParts.impactScore : ""}, Momentum ${a.rankParts ? a.rankParts.momentum : ""} pts${ratingBit}${badgesHtml(c.badges)}, reliability ${a.rankParts ? a.rankParts.reliability : ""}</p>
-    <p class="small muted">${tr.isNew || !tr.visitsCompleted ? "New to Magpie: no visits yet." : `${tr.visitsCompleted} visits completed, ${tr.postsDelivered} posts delivered, ${tr.onTimePct === null || tr.onTimePct === undefined ? "on-time n/a" : tr.onTimePct + "% on time"}`}, ${fmtNum(c.totalAudience || a.snapshot.totalAudience)} total audience${c.paidRate ? `, paid rate ${currencySymbolForMarket(c.market)}${fmtPrice(c.paidRate)}` : ""}</p>
+    <p class="small">${esc(c.tierBand || a.snapshot.tierBand || "")} &middot; ${c.localAudiencePct === null || c.localAudiencePct === undefined ? "local % not reported" : c.localAudiencePct + "% local audience"} &middot; Impact ${c.impact !== undefined && a.rankParts ? a.rankParts.impactScore : ""} &middot; Momentum ${a.rankParts ? a.rankParts.momentum : ""} pts${ratingBit}${badgesHtml(c.badges)} &middot; reliability ${a.rankParts ? a.rankParts.reliability : ""}</p>
+    <p class="small muted">${tr.isNew || !tr.visitsCompleted ? "New to Magpie: no visits yet." : `${tr.visitsCompleted} visits completed &middot; ${tr.postsDelivered} posts delivered &middot; ${tr.onTimePct === null || tr.onTimePct === undefined ? "on-time n/a" : tr.onTimePct + "% on time"}`} &middot; ${fmtNum(c.totalAudience || a.snapshot.totalAudience)} total audience${c.paidRate ? ` &middot; paid rate ${currencySymbolForMarket(c.market)}${fmtPrice(c.paidRate)}` : ""}</p>
     ${a.plusOne ? `<div class="showcase-block"><h4>Bringing a +1: ${esc(a.plusOne.name)} <span class="muted">@${esc(a.plusOne.handle)}</span></h4><p class="small" style="margin:0">${a.plusOne.localAudiencePct}% local. Selecting books both creators on this visit; each redeems their own code and posts their own post and story.${offer.kind === "paid" ? " On a paid offer the +1 is comped presence only, unless you book them at their own rate through the normal flow." : ""}</p>
     ${(a.status === "applied" || a.status === "backfill_offered") ? `<div class="cta-row" style="justify-content:flex-start;margin-top:10px"><button class="btn small-btn" onclick="selectApplicant('${offer.id}','${a.id}')">Select the pair</button><button class="btn small-btn ghost" onclick="declinePairApplicant('${offer.id}','${a.id}')">Decline the +1 only</button><button class="btn small-btn ghost" onclick="releaseApplicant('${offer.id}','${a.id}')">Release</button></div><p class="small muted" style="margin:6px 0 0">Declining the +1 leaves ${esc(c.name || a.snapshot.name)}'s application standing on its own.</p>` : ""}</div>` : ""}
     ${!a.plusOne && (a.status === "applied" || a.status === "backfill_offered") ? `<div class="cta-row" style="justify-content:flex-start"><button class="btn small-btn" onclick="selectApplicant('${offer.id}','${a.id}')">Select this creator</button><button class="btn small-btn ghost" onclick="releaseApplicant('${offer.id}','${a.id}')">Release</button></div>` : ""}
@@ -36963,7 +36963,7 @@ async function counterLookup(e, preset) {
       <div class="card">
         <div class="flex-between"><strong>${esc(b.creatorName)}</strong><span class="badge tier">@${esc(b.creatorHandle)}</span></div>
         <p>${esc(b.title)}: ${esc(b.whatComped)}</p>
-        <p class="small muted">${(b.dollarCap !== null && b.dollarCap !== undefined && Number.isFinite(Number(b.dollarCap))) ? `Comp cap $${fmtMoney(b.dollarCap)}` : "Comp visit"}${b.kind === "paid" || b.paidLane ? "" : `, ${coversLine(b)}`}, Visit date: ${esc(b.visitDate || b.visitWindow || "Flexible")}, Code ${esc(b.code)}</p>
+        <p class="small muted">${(b.dollarCap !== null && b.dollarCap !== undefined && Number.isFinite(Number(b.dollarCap))) ? `Comp cap $${fmtMoney(b.dollarCap)}` : "Comp visit"}${b.kind === "paid" || b.paidLane ? "" : ` &middot; ${coversLine(b)}`} &middot; Visit date: ${esc(b.visitDate || b.visitWindow || "Flexible")} &middot; Code ${esc(b.code)}</p>
         <p class="small">Check the person in front of you matches the creator, then redeem. The code burns at redemption, and a post deadline in the booking's terms starts then.</p>
         <button class="btn" style="width:100%" onclick="counterRedeem('${esc(code)}')">Redeem visit</button>
       </div>`;
@@ -37114,10 +37114,10 @@ function affiliateBizHtml383(d) {
   const rows = offers.map((r) => {
     const o = r.offer || {};
     const t = r.totals || { visits: 0, sales: 0, commissionOwed: 0 };
-    const creatorRows = (r.creators || []).map((c) => `<div class="lrow" style="align-items:center"><span><strong>${esc(c.creatorName || "Creator")}</strong> <span class="muted">@${esc(c.creatorHandle || "")}</span><br><span class="small muted">Code ${esc(c.code || "")}, ${c.visits} visit${c.visits === 1 ? "" : "s"}, $${fmtMoney(c.sales || 0)} in sales</span></span><span class="badge ${c.commissionOwed > 0 ? "ok" : "info"}">$${fmtMoney(c.commissionOwed || 0)} owed</span></div>`).join("");
+    const creatorRows = (r.creators || []).map((c) => `<div class="lrow" style="align-items:center"><span><strong>${esc(c.creatorName || "Creator")}</strong> <span class="muted">@${esc(c.creatorHandle || "")}</span><br><span class="small muted">Code ${esc(c.code || "")} &middot; ${c.visits} visit${c.visits === 1 ? "" : "s"} &middot; $${fmtMoney(c.sales || 0)} in sales</span></span><span class="badge ${c.commissionOwed > 0 ? "ok" : "info"}">$${fmtMoney(c.commissionOwed || 0)} owed</span></div>`).join("");
     return `<div class="card mt">
       <div class="flex-between"><strong>Affiliate offer: ${esc(o.perkLabel || "")} for customers, ${o.commissionPct}% to the creator</strong><span class="badge ${o.status === "open" ? "ok" : "warn"}">${o.status === "open" ? "On" : "Off"}</span></div>
-      <p class="small muted">${t.visits} visit${t.visits === 1 ? "" : "s"}, $${fmtMoney(t.sales || 0)} in ticket sales, $${fmtMoney(t.commissionOwed || 0)} commission owed. You pay each creator monthly off this report. Magpie takes no cut of affiliate earnings.</p>
+      <p class="small muted">${t.visits} visit${t.visits === 1 ? "" : "s"} &middot; $${fmtMoney(t.sales || 0)} in ticket sales &middot; $${fmtMoney(t.commissionOwed || 0)} commission owed. You pay each creator monthly off this report. Magpie takes no cut of affiliate earnings.</p>
       ${creatorRows || `<p class="small muted">No creator has accepted yet. Creators see this offer in their Wallet and accept it there.</p>`}
       <p style="margin:10px 0 0"><button class="btn small-btn" onclick="return affiliateToggleOffer383('${o.id}', '${o.status === "open" ? "off" : "open"}')">${o.status === "open" ? "Turn off" : "Turn back on"}</button></p>
     </div>`;
@@ -37179,7 +37179,7 @@ function affiliateCreatorHtml383(d) {
       <p class="small muted">Your code at ${esc(o.businessName || "the business")}: customers get ${esc(o.perkLabel || "")} when they say it at the counter.</p>
       <p style="font-family:Manrope;font-weight:800;font-size:1.5rem;letter-spacing:0.04em;margin:6px 0">${esc(m.code || "")}</p>
       ${m.link ? `<p class="small">Your tracked link: <a href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.link)}</a></p>` : ""}
-      <p class="small"><strong>${m.visits} visit${m.visits === 1 ? "" : "s"}, $${fmtMoney(m.sales || 0)} in sales, $${fmtMoney(m.earned || 0)} earned</strong>, The business pays you monthly off the shared report. Magpie takes no cut of affiliate earnings.</p>
+      <p class="small"><strong>${m.visits} visit${m.visits === 1 ? "" : "s"} &middot; $${fmtMoney(m.sales || 0)} in sales &middot; $${fmtMoney(m.earned || 0)} earned</strong> &middot; The business pays you monthly off the shared report. Magpie takes no cut of affiliate earnings.</p>
     </div>`;
   }).join("");
   const open = offers.map((row) => {
@@ -37332,7 +37332,7 @@ function staffCodeScreen() {
   app.innerHTML = `
   <section class="panel" style="max-width:560px;margin:30px auto">
     <div class="flex-between"><h2 style="margin:0">Redeem a creator visit</h2><span class="badge tier">Staff mode</span></div>
-    <p class="muted">${esc(s.businessName)}, signed in for this shift. The creator shows their code or QR.</p>
+    <p class="muted">${esc(s.businessName)} &middot; signed in for this shift. The creator shows their code or QR.</p>
     ${"BarcodeDetector" in window && navigator.mediaDevices ? `<button class="btn" style="width:100%;margin-bottom:12px" onclick="staffScan()">Scan the creator's QR</button>` : ""}
     <form onsubmit="return staffLookup(event)">
       <div class="field"><label>Creator's code</label><input id="staff-code" placeholder="SGNL-XXXXXX" style="text-transform:uppercase;font-family:Manrope;font-weight:700;letter-spacing:0.06em" autocomplete="off" required></div>
@@ -37468,7 +37468,7 @@ async function staffLookup(e, preset) {
       <div class="card">
         <div class="flex-between"><strong>${esc(b.creatorName)}</strong><span class="badge tier">@${esc(b.creatorHandle)}</span></div>
         <p>${esc(b.title)}: ${esc(b.whatComped)}</p>
-        <p class="small muted">${(b.dollarCap !== null && b.dollarCap !== undefined && Number.isFinite(Number(b.dollarCap))) ? `Comp cap $${fmtMoney(b.dollarCap)}` : "Comp visit"}${b.covers ? `, ${coversLine(b)}` : ""}, Visit: ${esc(b.visitDate || b.visitWindow || "Flexible")}${b.redeemBy ? `, Redeem by ${fmtDate(b.redeemBy)}` : ""}</p>
+        <p class="small muted">${(b.dollarCap !== null && b.dollarCap !== undefined && Number.isFinite(Number(b.dollarCap))) ? `Comp cap $${fmtMoney(b.dollarCap)}` : "Comp visit"}${b.covers ? ` &middot; ${coversLine(b)}` : ""} &middot; Visit: ${esc(b.visitDate || b.visitWindow || "Flexible")}${b.redeemBy ? ` &middot; Redeem by ${fmtDate(b.redeemBy)}` : ""}</p>
         <p class="small">Check the person in front of you matches the creator, then redeem. The code burns at redemption, and a post deadline in the booking's terms starts then.</p>
         <button class="btn" style="width:100%" onclick="staffRedeem('${esc(code)}')">REDEEM</button>
       </div>`;
@@ -38040,7 +38040,7 @@ function renderThreadList(keepFocus) {
   if (fb) fb.innerHTML = msgFoldersHtml();
   if (keepFocus) { const inp = document.getElementById("msg-q"); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } }
 }
-// Folder chips row: All, Inbox (unfiled), the user's folders ·
+// Folder chips row: All · Inbox (unfiled) · the user's folders ·
 // + New folder. When a folder is the active filter, its Rename
 // and Delete controls ride along; deleting a folder unfiles its
 // conversations, it never deletes them.
@@ -38226,7 +38226,7 @@ async function loadConversation(otherId) {
       <div id="msg-list">${data.messages.map((m) => m.system ? `
         <div class="msg-system">${esc(m.body)}</div>` : `
         <div class="msg ${m.fromId === state.user.id ? "mine" : ""}${m.platform ? " platform-msg" : ""}">
-          <div class="meta">${m.fromId === state.user.id ? "You" : (m.fromId === SIGNL_TEAM_PEER ? "Magpie" : "Them")}, ${fmtDate(m.createdAt)}</div>
+          <div class="meta">${m.fromId === state.user.id ? "You" : (m.fromId === SIGNL_TEAM_PEER ? "Magpie" : "Them")} &middot; ${fmtDate(m.createdAt)}</div>
           ${m.title ? `<div class="msg-title">${esc(m.title)}</div>` : ""}
           ${esc(m.body)}
         </div>`).join("") || '<p class="muted">No messages yet. Say hello.</p>'}</div>
@@ -38314,7 +38314,7 @@ function adminMsgPanelHtml() {
   const roleWord = (r) => r === "business" ? "Business" : r === "partner" ? "Partner" : "Creator";
   const threadRowsArr203 = (adminMsg.threads || []).map((t) => `
     <div class="admin-msg-item" onclick="adminMsgOpenThread('${t.peerId || t.creatorId}')">
-      <strong>${esc(t.peerName || t.creatorName)}</strong> ${t.peerHandle ? `<span class="muted">@${esc(t.peerHandle)}</span>` : t.peerOrg ? `<span class="muted">${esc(t.peerOrg)}</span>` : ""} <span class="muted small">${esc(roleWord(t.peerRole))}${t.peerMarket || t.creatorMarket ? `, ${esc(t.peerMarket || t.creatorMarket)}` : ""}${t.lastAt ? `, ${fmtDate(t.lastAt)}` : ""}</span>${t.needsReply ? ` <span class="badge bad">Needs reply</span>` : ""}${t.unreadReplies ? ` <span class="badge info">${t.unreadReplies} unread ${t.unreadReplies === 1 ? "reply" : "replies"}</span>` : ""}
+      <strong>${esc(t.peerName || t.creatorName)}</strong> ${t.peerHandle ? `<span class="muted">@${esc(t.peerHandle)}</span>` : t.peerOrg ? `<span class="muted">${esc(t.peerOrg)}</span>` : ""} <span class="muted small">${esc(roleWord(t.peerRole))}${t.peerMarket || t.creatorMarket ? ` &middot; ${esc(t.peerMarket || t.creatorMarket)}` : ""}${t.lastAt ? ` &middot; ${fmtDate(t.lastAt)}` : ""}</span>${t.needsReply ? ` <span class="badge bad">Needs reply</span>` : ""}${t.unreadReplies ? ` <span class="badge info">${t.unreadReplies} unread ${t.unreadReplies === 1 ? "reply" : "replies"}</span>` : ""}
       ${t.lastMessage ? `<div class="small muted">${t.lastMessage.fromId === SIGNL_TEAM_PEER ? "Magpie: " : `${esc(t.peerName || t.creatorName)}: `}${esc((t.lastMessage.body || "").slice(0, 90))}</div>` : ""}
     </div>`);
   const threadRows = threadRowsArr203.length ? uxCap203(threadRowsArr203, 10) : "";
@@ -38326,7 +38326,7 @@ function adminMsgPanelHtml() {
       <h4 style="margin:0 0 6px">Thread with ${esc(c.name)} ${handleLabel(c.handle) ? `<span class="muted">${esc(handleLabel(c.handle))}</span>` : ""}${c.org ? ` <span class="muted">${esc(c.org)}</span>` : ""} <span class="muted small">${esc(roleWord(c.role))}</span></h4>
       <div id="admin-msg-list">${(adminMsg.threadMessages || []).map((m) => `
         <div class="msg ${m.fromId === SIGNL_TEAM_PEER ? "platform-msg" : ""}">
-          <div class="meta">${m.fromId === SIGNL_TEAM_PEER ? "Magpie" : esc(c.name)}, ${fmtDate(m.createdAt)}</div>
+          <div class="meta">${m.fromId === SIGNL_TEAM_PEER ? "Magpie" : esc(c.name)} &middot; ${fmtDate(m.createdAt)}</div>
           ${esc(m.body)}
         </div>`).join("") || '<p class="muted">No messages yet.</p>'}</div>
       <form onsubmit="return adminMsgSendReply(event)" class="mt">
@@ -38446,7 +38446,7 @@ function adminFinishPanelHtml() {
   <h3 style="margin-top:0">Finish Engine</h3>
   <p class="muted small">Unfinished creators get up to three messages (the blunt truth, the booking page, the founding first look), a profile can be finished with a creator inside their message thread, and finishing fires one finish-moment message. The engine is <strong>${d.enabled ? "on" : "off"}</strong>${d.epochAt ? ` since ${String(d.epochAt).slice(0, 10)}` : ""}.
   <button type="button" class="btn small-btn ${d.enabled ? "ghost" : ""}" onclick="return adminFinishToggle(this)">${d.enabled ? "Turn engine off" : "Turn engine on"}</button></p>
-  <p class="muted small">${c.audience || 0} approved and unfinished, ${c.inSequence || 0} in the sequence, ${c.conciergeActive || 0} finishing by message, ${c.conciergePaused || 0} paused, ${c.optedOut || 0} opted out, ${c.finishMoments || 0} finish moments sent, ${c.finished || 0} finished</p>
+  <p class="muted small">${c.audience || 0} approved and unfinished &middot; ${c.inSequence || 0} in the sequence &middot; ${c.conciergeActive || 0} finishing by message &middot; ${c.conciergePaused || 0} paused &middot; ${c.optedOut || 0} opted out &middot; ${c.finishMoments || 0} finish moments sent &middot; ${c.finished || 0} finished</p>
   ${(d.roster || []).length ? `<div data-uxmore><div class="table-wrap panel"><table><tr><th>Creator</th><th>Market</th><th>State</th><th>Still missing</th><th></th></tr>${rosterRows}</table></div>${(d.roster || []).length > 12 ? uxMoreBtn((d.roster || []).length) : ""}</div>${d.rosterTruncated ? `<p class="muted small">Roster trimmed to the first 100.</p>` : ""}` : `<p class="muted">No unfinished approved creators right now.</p>`}
   <details style="margin-top:12px"><summary><strong>Message copy</strong> <span class="muted small">(yours to edit; the engine never changes it)</span></summary>
     <p class="muted small">Slots filled at send: {firstName}, {market}, {city}, {handle}, {pageUrl}. The finish moment also takes {pageLine}, {turnedOnLine} and {charterLine}, which the engine composes from the creator's real state.</p>
@@ -38671,8 +38671,8 @@ function adminCampPanelHtml163() {
     const people = (c.recipients || []).map((p) => `<button type="button" class="btn small-btn ghost" style="margin:0 6px 6px 0" onclick="return adminCampOpenThread163('${p.id}')">${esc(p.name)}${handleLabel(p.handle) ? ` (${esc(handleLabel(p.handle))})` : ""}</button>`).join("");
     return `
     <div class="admin-msg-item">
-      <strong>${esc(c.title || (c.kind === "broadcast" ? "Broadcast message" : "Segment message"))}</strong> <span class="badge info">${kindLabel}</span> <span class="muted small">${fmtDate(c.createdAt)}, sent by ${esc(c.sentByName || "Magpie admin")}</span>
-      <div class="small muted">${esc(c.audienceLabel || "")}${c.audienceLabel ? ", " : ""}${fmtNum(c.recipientCount)} ${c.recipientCount === 1 ? "person" : "people"}, ${fmtNum(c.messageCount != null ? c.messageCount : c.recipientCount)} ${(c.messageCount != null ? c.messageCount : c.recipientCount) === 1 ? "message" : "messages"}</div>
+      <strong>${esc(c.title || (c.kind === "broadcast" ? "Broadcast message" : "Segment message"))}</strong> <span class="badge info">${kindLabel}</span> <span class="muted small">${fmtDate(c.createdAt)} &middot; sent by ${esc(c.sentByName || "Magpie admin")}</span>
+      <div class="small muted">${esc(c.audienceLabel || "")}${c.audienceLabel ? " &middot; " : ""}${fmtNum(c.recipientCount)} ${c.recipientCount === 1 ? "person" : "people"} &middot; ${fmtNum(c.messageCount != null ? c.messageCount : c.recipientCount)} ${(c.messageCount != null ? c.messageCount : c.recipientCount) === 1 ? "message" : "messages"}</div>
       <div class="small">${esc(String(c.body || "").slice(0, 140))}${String(c.body || "").length > 140 ? "…" : ""}</div>
       ${c.reconstructed ? `<div class="small muted">Rebuilt from the messages in the threads themselves — this send predates campaign records.</div>` : ""}
       <details style="margin-top:6px"><summary class="small">Full message and who got it (${fmtNum(c.recipientCount)})</summary>
@@ -38743,7 +38743,7 @@ function bc153Spec() {
 function bc153AnyRole() { return Object.values(adminBc153.roles).some(Boolean); }
 function bc153RoleWord(role) { return role === "creator" ? "Creator" : role === "business" ? "Business" : role === "partner" ? "Partner" : ""; }
 function bc153PersonMeta(p) {
-  return `${bc153RoleWord(p.role)}${p.market ? `, ${esc(p.market)}` : ""}${p.tier ? `, ${esc(p.tier)}` : ""}${p.tester ? `, test account` : ""}`;
+  return `${bc153RoleWord(p.role)}${p.market ? ` &middot; ${esc(p.market)}` : ""}${p.tier ? ` &middot; ${esc(p.tier)}` : ""}${p.tester ? ` &middot; test account` : ""}`;
 }
 function bc153AvatarHtml(p) {
   if (p.photoUrl) return `<img class="bc153-av" src="${esc(p.photoUrl)}" alt="" loading="lazy" onerror="this.style.display='none'">`;
@@ -38952,8 +38952,8 @@ function bc153InboxHtml() {
     <p class="muted small" style="margin-top:0">This folder counts replies to broadcasts only. Every conversation lives in the Conversations view — that's where you answer.</p>
     ${rows.length ? rows.map((c) => `
       <div class="admin-msg-item" onclick="bc152OpenBroadcast('${c.broadcastId}', '${c.userId}')">
-        <strong>${esc(c.label)}</strong> <span class="muted small">${esc(bc153RoleWord(c.role))}${c.market ? `, ${esc(c.market)}` : ""}, ${fmtDate(c.lastReplyAt)}</span>
-        <div class="small muted">Re: ${esc(c.broadcastTitle)}, ${fmtNum(c.replyCount)} ${c.replyCount === 1 ? "reply" : "replies"}</div>
+        <strong>${esc(c.label)}</strong> <span class="muted small">${esc(bc153RoleWord(c.role))}${c.market ? ` &middot; ${esc(c.market)}` : ""} &middot; ${fmtDate(c.lastReplyAt)}</span>
+        <div class="small muted">Re: ${esc(c.broadcastTitle)} &middot; ${fmtNum(c.replyCount)} ${c.replyCount === 1 ? "reply" : "replies"}</div>
         <div class="small">${esc(String(c.lastReplyBody || "").slice(0, 140))}</div>
       </div>`).join("") : `<p class="muted small">No replies to a broadcast yet. When someone answers a broadcast, it shows up here — and in the Conversations view, where you answer it.</p>`}
   </div>`;
@@ -38967,8 +38967,8 @@ function bc153SentHtml() {
     ${adminBc153.result ? `<p class="small" style="color:var(--ok, #1d7a3a)"><strong>${esc(adminBc153.result)}</strong></p>` : ""}
     ${rows.length ? rows.map((b) => `
       <div class="admin-msg-item" onclick="bc152OpenBroadcast('${b.id}')">
-        <strong>${esc(b.title)}</strong> <span class="muted small">${fmtDate(b.createdAt)}, sent by ${esc(b.senderName)}</span>
-        <div class="small muted">${esc(b.audienceLabel)}, ${fmtNum(b.recipientCount)} ${b.recipientCount === 1 ? "person" : "people"}, ${fmtNum(b.replyCount)} ${b.replyCount === 1 ? "reply" : "replies"}</div>
+        <strong>${esc(b.title)}</strong> <span class="muted small">${fmtDate(b.createdAt)} &middot; sent by ${esc(b.senderName)}</span>
+        <div class="small muted">${esc(b.audienceLabel)} &middot; ${fmtNum(b.recipientCount)} ${b.recipientCount === 1 ? "person" : "people"} &middot; ${fmtNum(b.replyCount)} ${b.replyCount === 1 ? "reply" : "replies"}</div>
         <div onclick="event.stopPropagation()">${bc153FileSelectHtml("broadcast", b.id, null, b.folderId)}</div>
       </div>`).join("") : `<p class="muted small">Nothing sent yet. The first message you send shows up here, with its replies.</p>`}
   </div>`;
@@ -39005,12 +39005,12 @@ function bc153FolderHtml() {
     <p class="small muted">Deleting the folder only unfiles what is in it — nothing is deleted.</p>
     ${sends.length ? `<h4 class="mt">Sent messages filed here</h4>` + sends.map((b) => `
       <div class="admin-msg-item" onclick="bc152OpenBroadcast('${b.id}')">
-        <strong>${esc(b.title)}</strong> <span class="muted small">${fmtDate(b.createdAt)}, ${esc(b.audienceLabel)}, ${fmtNum(b.recipientCount)} ${b.recipientCount === 1 ? "person" : "people"}, ${fmtNum(b.replyCount)} ${b.replyCount === 1 ? "reply" : "replies"}</span>
+        <strong>${esc(b.title)}</strong> <span class="muted small">${fmtDate(b.createdAt)} &middot; ${esc(b.audienceLabel)} &middot; ${fmtNum(b.recipientCount)} ${b.recipientCount === 1 ? "person" : "people"} &middot; ${fmtNum(b.replyCount)} ${b.replyCount === 1 ? "reply" : "replies"}</span>
         <div onclick="event.stopPropagation()">${bc153FileSelectHtml("broadcast", b.id, null, b.folderId)}</div>
       </div>`).join("") : ""}
     ${convos.length ? `<h4 class="mt">Conversations filed here</h4>` + convos.map((c) => `
       <div class="admin-msg-item" onclick="bc152OpenBroadcast('${c.broadcastId}', '${c.userId}')">
-        <strong>${esc(c.label)}</strong> <span class="muted small">Re: ${esc(c.broadcastTitle)}, ${fmtNum(c.replyCount)} ${c.replyCount === 1 ? "reply" : "replies"}, ${fmtDate(c.lastReplyAt)}</span>
+        <strong>${esc(c.label)}</strong> <span class="muted small">Re: ${esc(c.broadcastTitle)} &middot; ${fmtNum(c.replyCount)} ${c.replyCount === 1 ? "reply" : "replies"} &middot; ${fmtDate(c.lastReplyAt)}</span>
         <div class="small">${esc(String(c.lastReplyBody || "").slice(0, 140))}</div>
       </div>`).join("") : ""}
     ${!sends.length && !convos.length ? `<p class="muted small">Nothing filed here yet. Open a sent message or a conversation and use "File in" to put it here.</p>` : ""}
@@ -39502,20 +39502,20 @@ function bc153DetailHtml() {
   <div class="panel">
     <button type="button" class="btn small-btn ghost" onclick="return bc153OpenView('${backView}'${adminBc153.folderId ? `, '${adminBc153.folderId}'` : ""})">&larr; Back</button>
     <h4 style="margin:8px 0 2px">${esc(b.title)}</h4>
-    <p class="small muted" style="margin-top:0">${esc(b.audienceLabel)}, sent by ${esc(b.senderName)}, ${fmtDate(b.createdAt)}</p>
+    <p class="small muted" style="margin-top:0">${esc(b.audienceLabel)} &middot; sent by ${esc(b.senderName)} &middot; ${fmtDate(b.createdAt)}</p>
     <div>${bc153FileSelectHtml("broadcast", b.id, null, b.folderId)}</div>
-    <div class="msg platform-msg"><div class="meta">Magpie team, the message as sent</div><div class="msg-title">${esc(b.title)}</div><div>${esc(b.body)}</div></div>
+    <div class="msg platform-msg"><div class="meta">Magpie team &middot; the message as sent</div><div class="msg-title">${esc(b.title)}</div><div>${esc(b.body)}</div></div>
     <h4 class="mt">Conversations <span class="muted small">(${fmtNum(d.threads.length)} of ${fmtNum(b.recipientCount)} answered or listed)</span></h4>
     ${d.threads.length ? uxCap203(d.threads.map((t) => `
       <div class="bc152-thread" id="bc153-thread-${t.user.id}">
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline">
           <strong>${esc(t.user.label)}</strong>
-          <span class="muted small">${esc(bc153RoleWord(t.user.role))}${t.user.market ? `, ${esc(t.user.market)}` : ""}${t.user.tester ? ", test account" : ""}</span>
+          <span class="muted small">${esc(bc153RoleWord(t.user.role))}${t.user.market ? ` &middot; ${esc(t.user.market)}` : ""}${t.user.tester ? " &middot; test account" : ""}</span>
         </div>
         <div>${bc153FileSelectHtml("thread", b.id, t.user.id, (d.threadFolders || {})[t.user.id] || null)}</div>
         ${t.messages.map((m) => `
           <div class="msg ${m.fromId === SIGNL_TEAM_PEER ? "platform-msg" : ""}">
-            <div class="meta">${m.fromId === SIGNL_TEAM_PEER ? "Magpie team" : esc(t.user.label)}, ${fmtDate(m.createdAt)}</div>
+            <div class="meta">${m.fromId === SIGNL_TEAM_PEER ? "Magpie team" : esc(t.user.label)} &middot; ${fmtDate(m.createdAt)}</div>
             ${m.title ? `<div class="msg-title">${esc(m.title)}</div>` : ""}
             <div>${esc(m.body)}</div>
           </div>`).join("")}
@@ -39638,7 +39638,7 @@ async function loadAdminHome137() {
         if (c.leads) bits.push(`${c.leads} lead${c.leads === 1 ? "" : "s"} to approve`);
         if (c.unmatched) bits.push(`${c.unmatched} claim${c.unmatched === 1 ? "" : "s"} to match`);
         if (c.escalations) bits.push(`${c.escalations} escalation${c.escalations === 1 ? "" : "s"}`);
-        bdHost.innerHTML = `<div class="panel abd-wait" style="margin-bottom:12px"><strong>Biz Dev — ${c.total} waiting on you</strong><p class="small muted" style="margin:4px 0 8px">${esc(bits.join(", "))}</p><button type="button" class="btn small-btn" onclick="return go('dashboard','Biz Dev')">Open Biz Dev</button></div>`;
+        bdHost.innerHTML = `<div class="panel abd-wait" style="margin-bottom:12px"><strong>Biz Dev — ${c.total} waiting on you</strong><p class="small muted" style="margin:4px 0 8px">${esc(bits.join(" · "))}</p><button type="button" class="btn small-btn" onclick="return go('dashboard','Biz Dev')">Open Biz Dev</button></div>`;
       }
     }
     // Build -288: the GA board (stat cards, signups chart,
@@ -39750,8 +39750,8 @@ function adminAuditLeadsHtml316(d) {
     const statusWord = L.status === "ready" ? `<span class="ah316-status ready">Report delivered</span>` : `<span class="ah316-status">Report building</span>`;
     return `<div class="ah316-card">
       <div class="ah316-top"><strong class="ah316-name">${esc(L.name || "Creator")}</strong>${statusWord}</div>
-      <div class="ah316-line">${L.handle ? `@${esc(String(L.handle).replace(/^@+/, ""))}` : ""}${L.handle && L.city ? ", " : ""}${esc(L.city || "")}</div>
-      <div class="ah316-line muted">Audit requested ${esc(auditLeadWhen316(L.createdAt))}${days ? `, ${esc(days)}` : ""}</div>
+      <div class="ah316-line">${L.handle ? `@${esc(String(L.handle).replace(/^@+/, ""))}` : ""}${L.handle && L.city ? " · " : ""}${esc(L.city || "")}</div>
+      <div class="ah316-line muted">Audit requested ${esc(auditLeadWhen316(L.createdAt))}${days ? ` · ${esc(days)}` : ""}</div>
       <button type="button" class="btn small-btn ghost ah316-toggle" onclick="return auditLeadToggle316(this)">Details</button>
       <div class="ah316-detail" hidden>
         <div class="ah316-line">Email: ${esc(L.email || "not on file")}</div>
@@ -39933,23 +39933,23 @@ function adminPageViewsHtml319(d) {
   }
   const cards = pages.map((p) => {
     const lastLoc = pageViewLoc320(p.lastGeo);
-    const chips = (p.locations || []).map((l) => `<span style="display:inline-block;border:1px solid rgba(127,127,127,.4);border-radius:999px;padding:2px 10px;font-size:12px;margin:0 6px 6px 0">${esc(l.label)}, <strong>${fmtNum(l.count)}</strong></span>`).join("");
+    const chips = (p.locations || []).map((l) => `<span style="display:inline-block;border:1px solid rgba(127,127,127,.4);border-radius:999px;padding:2px 10px;font-size:12px;margin:0 6px 6px 0">${esc(l.label)} · <strong>${fmtNum(l.count)}</strong></span>`).join("");
     const timeline = (p.recent || []).map((v) => {
-      const bits = [pageViewWhen319(v.at), pageViewLoc320(v.geo), pageViewDevice320(v.ua)].filter(Boolean).join(", ");
+      const bits = [pageViewWhen319(v.at), pageViewLoc320(v.geo), pageViewDevice320(v.ua)].filter(Boolean).join(" · ");
       const org = v.geo && v.geo.org ? String(v.geo.org) : "";
       const phrase = pageViewDwellPhrase324(v);
       const dot = v.read
         ? `<span style="position:absolute;left:-24px;top:4px;width:11px;height:11px;border-radius:50%;background:#2f9e6e"></span>`
         : `<span style="position:absolute;left:-24px;top:4px;width:11px;height:11px;border-radius:50%;border:2px solid rgba(127,127,127,.55);box-sizing:border-box"></span>`;
-      return `<div style="position:relative;padding-bottom:14px">${dot}<div style="font-size:14px">${esc(bits)}, ${phrase.startsWith("read") ? `<strong>${esc(phrase)}</strong>` : esc(phrase)}</div>${org ? `<div class="muted" style="font-size:12px">${esc(org)}</div>` : ""}${v.referrer ? `<div class="muted" style="font-size:12px">from ${esc(v.referrer)}</div>` : ""}</div>`;
+      return `<div style="position:relative;padding-bottom:14px">${dot}<div style="font-size:14px">${esc(bits)} · ${phrase.startsWith("read") ? `<strong>${esc(phrase)}</strong>` : esc(phrase)}</div>${org ? `<div class="muted" style="font-size:12px">${esc(org)}</div>` : ""}${v.referrer ? `<div class="muted" style="font-size:12px">from ${esc(v.referrer)}</div>` : ""}</div>`;
     }).join("");
     return `<div class="ah316-card">
-      <div class="ah316-top"><strong class="ah316-name">${esc(pageViewName319(p.slug))}</strong><span class="ah316-line muted">${esc(pageViewPath319(p.slug))}</span>${pageViewCat394(p.slug) ? `<span class="ah316-line muted">, ${pageViewCat394(p.slug) === "business" ? "Business page" : "Music page"}</span>` : ""}</div>
+      <div class="ah316-top"><strong class="ah316-name">${esc(pageViewName319(p.slug))}</strong><span class="ah316-line muted">${esc(pageViewPath319(p.slug))}</span>${pageViewCat394(p.slug) ? `<span class="ah316-line muted"> · ${pageViewCat394(p.slug) === "business" ? "Business page" : "Music page"}</span>` : ""}</div>
       <div style="display:flex;align-items:flex-end;gap:16px;margin:8px 0 4px">
         <div><span style="font-size:42px;font-weight:800;line-height:1" data-pv321="big">${fmtNum(p.total || 0)}</span> <span class="muted">views</span></div>
         <div class="ah316-line" style="margin:0">Last 7 days <strong>${fmtNum(p.last7d || 0)}</strong><br>Real reads <strong>${fmtNum(p.engaged || 0)}</strong>${p.longestSec >= 15 ? `<br>Longest read <strong>${esc(pageViewDwellWords324(p.longestSec))}</strong>` : ""}</div>
       </div>
-      <div class="ah316-line" style="font-size:15px">Last opened <strong>${esc(pageViewWhen319(p.lastViewedAt))}</strong>${lastLoc ? `, ${esc(lastLoc)}` : ""}</div>
+      <div class="ah316-line" style="font-size:15px">Last opened <strong>${esc(pageViewWhen319(p.lastViewedAt))}</strong>${lastLoc ? ` · ${esc(lastLoc)}` : ""}</div>
       ${chips ? `<div data-pv321="locations" style="margin:10px 0 2px">${chips}</div>` : ""}
       <button type="button" class="btn small-btn ghost ah316-toggle" onclick="return pageViewToggle319(this)">Timeline</button>
       <div class="ah316-detail" hidden><div data-pv321="timeline" style="border-left:2px solid rgba(127,127,127,.3);margin:12px 0 2px 7px;padding-left:23px">${timeline || `<div class="ah316-line muted">No views recorded.</div>`}</div></div>
@@ -40011,7 +40011,7 @@ function adminDirOpenRow406(v) {
     ? `<span style="position:absolute;left:-24px;top:4px;width:11px;height:11px;border-radius:50%;background:#2f9e6e"></span>`
     : `<span style="position:absolute;left:-24px;top:4px;width:11px;height:11px;border-radius:50%;border:2px solid rgba(127,127,127,.55);box-sizing:border-box"></span>`;
   const phrase = adminDirDwell406(v);
-  return `<div style="position:relative;padding-bottom:14px">${dot}<div style="font-size:14px">${esc(adminDirWhenET406(v.at))}, ${phrase.startsWith("read") ? `<strong>${esc(phrase)}</strong>` : esc(phrase)}, ${v.read ? "Read" : "Not a read"}</div>${loc ? `<div class="muted" style="font-size:12px">Network location (approximate): ${esc(loc)}</div>` : ""}${org ? `<div class="muted" style="font-size:12px">Network: ${esc(org)}${device ? `, ${esc(device)}` : ""}</div>` : (device ? `<div class="muted" style="font-size:12px">${esc(device)}</div>` : "")}${v.referrer ? `<div class="muted" style="font-size:12px">from ${esc(v.referrer)}</div>` : ""}</div>`;
+  return `<div style="position:relative;padding-bottom:14px">${dot}<div style="font-size:14px">${esc(adminDirWhenET406(v.at))} · ${phrase.startsWith("read") ? `<strong>${esc(phrase)}</strong>` : esc(phrase)} · ${v.read ? "Read" : "Not a read"}</div>${loc ? `<div class="muted" style="font-size:12px">Network location (approximate): ${esc(loc)}</div>` : ""}${org ? `<div class="muted" style="font-size:12px">Network: ${esc(org)}${device ? ` · ${esc(device)}` : ""}</div>` : (device ? `<div class="muted" style="font-size:12px">${esc(device)}</div>` : "")}${v.referrer ? `<div class="muted" style="font-size:12px">from ${esc(v.referrer)}</div>` : ""}</div>`;
 }
 function adminDirDetail406(e) {
   const rows = (e.recent || []).map(adminDirOpenRow406).join("");
@@ -40112,11 +40112,11 @@ async function loadAdminCampaignReports326() {
   }
 }
 function campaignPullWords326(p) {
-  if (!p.lastPullStatus) return "Not pulled yet, numbers are creator-reported until a pull lands";
+  if (!p.lastPullStatus) return "Not pulled yet · numbers are creator-reported until a pull lands";
   if (p.lastPullStatus === "ok") return "Last pull: numbers came back from the platform";
-  if (p.lastPullStatus === "not_public") return "This platform publishes nothing to pull, numbers stay creator-reported";
+  if (p.lastPullStatus === "not_public") return "This platform publishes nothing to pull · numbers stay creator-reported";
   if (p.lastPullStatus === "not_configured") return "Pull not configured for this platform yet";
-  return "Last pull did not land, will retry on the daily clock";
+  return "Last pull did not land · will retry on the daily clock";
 }
 function adminCampaignReportsHtml326(d) {
   const posts = (d && d.posts) || [];
@@ -40152,24 +40152,24 @@ function adminCampaignReportsHtml326(d) {
     const cell = (label, k) => {
       const mm = m[k] || {};
       const v = mm.value === null || mm.value === undefined ? "–" : fmtNum(mm.value);
-      const src = mm.value === null || mm.value === undefined ? "" : (mm.source === "platform" ? ", platform" : mm.source === "screenshot" ? ", screenshot" : ", creator");
+      const src = mm.value === null || mm.value === undefined ? "" : (mm.source === "platform" ? " · platform" : mm.source === "screenshot" ? " · screenshot" : " · creator");
       return `<div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${v}</div><div class="small muted">${label}${src}</div></div>`;
     };
     const srcLine = p.latestSource === "screenshot" ? "Latest numbers: from the creator's insights screenshot"
       : p.latestSource === "platform" ? "Latest numbers: pulled from the platform"
       : p.latestSource === "creator" ? "Latest numbers: creator-reported" : "";
     const receipt = p.insightsReceipt
-      ? `<p class="small muted" style="margin:6px 0 0">Insights receipt on file (${esc(p.insightsReceipt.status || "")}), <a href="/api/admin/campaign-reports/${encodeURIComponent(p.postId)}/screenshot" target="_blank" rel="noopener">View screenshot</a></p>`
+      ? `<p class="small muted" style="margin:6px 0 0">Insights receipt on file (${esc(p.insightsReceipt.status || "")}) · <a href="/api/admin/campaign-reports/${encodeURIComponent(p.postId)}/screenshot" target="_blank" rel="noopener">View screenshot</a></p>`
       : "";
     return `<div class="panel" style="margin-top:12px">
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
-        <div><strong>${esc(p.businessName || "Business")}</strong> <span class="muted">, ${esc(p.creatorName || "Creator")}, ${esc(p.platform || "")}</span></div>
+        <div><strong>${esc(p.businessName || "Business")}</strong> <span class="muted">· ${esc(p.creatorName || "Creator")} · ${esc(p.platform || "")}</span></div>
         <a class="btn small-btn" href="${esc(p.reportPath)}" target="_blank" rel="noopener">Open report</a>
       </div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px">
         ${cell("Views", "views")}${cell("Likes", "likes")}${cell("Comments", "comments")}${cell("Shares", "shares")}${cell("Saves", "saves")}
       </div>
-      <p class="small muted" style="margin:8px 0 0">${esc(campaignPullWords326(p))}${p.growthPct ? `, views +${p.growthPct}% since the first count` : ""}${srcLine ? `, ${esc(srcLine)}` : ""}</p>
+      <p class="small muted" style="margin:8px 0 0">${esc(campaignPullWords326(p))}${p.growthPct ? ` · views +${p.growthPct}% since the first count` : ""}${srcLine ? ` · ${esc(srcLine)}` : ""}</p>
       ${receipt}
     </div>`;
   }).join("");
@@ -40214,19 +40214,19 @@ function adminOutcomesHtml330(d, idx) {
   </div>`;
   const cards = outcomes.length ? outcomes.map((o) => `
     <div class="panel" style="margin-top:12px">
-      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><strong>${esc(o.businessName || "Business")}</strong> <span class="muted">, ${esc(o.creatorName || "Creator")}, ${esc(o.market || "")}</span></div><span class="small muted">${esc(o.businessCategory || "")}</span></div>
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><strong>${esc(o.businessName || "Business")}</strong> <span class="muted">· ${esc(o.creatorName || "Creator")} · ${esc(o.market || "")}</span></div><span class="small muted">${esc(o.businessCategory || "")}</span></div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px">
         <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${o.views === null || o.views === undefined ? "–" : fmtNum(o.views)}</div><div class="small muted">Views</div></div>
         <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${o.cost === null || o.cost === undefined ? "–" : "$" + fmtMoney(o.cost)}</div><div class="small muted">Cost</div></div>
         <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${o.costPer1000Views === null || o.costPer1000Views === undefined ? "–" : "$" + fmtMoney(o.costPer1000Views)}</div><div class="small muted">Cost per 1,000 views</div></div>
         <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${fmtNum(o.redemptions || 0)}</div><div class="small muted">Redemptions</div></div>
         <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${fmtNum(o.walkins || 0)}</div><div class="small muted">Walk-ins</div></div>
-        <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${o.worthIt === "worth_it" ? "Worth it" : o.worthIt === "not_worth_it" ? "Not worth it" : "–"}</div><div class="small muted">Business said${o.outcomeKind ? ", " + esc(o.outcomeKind) + (o.outcomeCount ? ": " + fmtNum(o.outcomeCount) : "") : ""}</div></div>
+        <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${o.worthIt === "worth_it" ? "Worth it" : o.worthIt === "not_worth_it" ? "Not worth it" : "–"}</div><div class="small muted">Business said${o.outcomeKind ? " · " + esc(o.outcomeKind) + (o.outcomeCount ? ": " + fmtNum(o.outcomeCount) : "") : ""}</div></div>
       </div>
     </div>`).join("") : `<div class="panel" style="margin-top:14px"><strong>No completed campaigns yet.</strong><p class="small muted">Outcome records appear here the moment a visit completes, and fill in as businesses confirm what the visit produced.</p></div>`;
   const idxCards = cells.length ? cells.map((c) => `
     <div class="panel" style="margin-top:12px">
-      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><strong>${esc(c.market)}</strong> <span class="muted">, ${esc(c.category)}, ${esc(c.band)}</span></div><span class="small muted">${c.publicEligible ? "Clears the public volume gate" : "Internal only, under the public volume gate"}</span></div>
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><strong>${esc(c.market)}</strong> <span class="muted">· ${esc(c.category)} · ${esc(c.band)}</span></div><span class="small muted">${c.publicEligible ? "Clears the public volume gate" : "Internal only, under the public volume gate"}</span></div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px">
         <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${fmtNum(c.records)}</div><div class="small muted">Records</div></div>
         <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${c.medianListedRate === null || c.medianListedRate === undefined ? "–" : "$" + fmtMoney(c.medianListedRate)}</div><div class="small muted">Median listed rate</div></div>
@@ -40234,7 +40234,7 @@ function adminOutcomesHtml330(d, idx) {
         <div style="flex:1;min-width:64px"><div style="font-size:20px;font-weight:700">${c.medianCostPer1000Views === null || c.medianCostPer1000Views === undefined ? "–" : "$" + fmtMoney(c.medianCostPer1000Views)}</div><div class="small muted">Median cost per 1,000 views</div></div>
       </div>
     </div>`).join("") : `<div class="panel" style="margin-top:14px"><strong>No price records yet.</strong><p class="small muted">The index builds from real listed rates and completed campaigns only.</p></div>`;
-  const idxHead = `<div class="ah288-section" style="margin-top:22px"><h3 class="ah288-h">Price Index (internal)</h3><div class="ah288-ssub">Going rates by market, category and audience size, from Magpie records only. ${fmtNum(cells.length)} cells, ${fmtNum(eligible)} clear the public volume gate (${fmtNum((idx && idx.publicMinN) || 5)} records). The public page stays held until the data is thick enough to publish honestly.</div></div>`;
+  const idxHead = `<div class="ah288-section" style="margin-top:22px"><h3 class="ah288-h">Price Index (internal)</h3><div class="ah288-ssub">Going rates by market, category and audience size, from real records only. ${fmtNum(cells.length)} cells, ${fmtNum(eligible)} clear the public volume gate (${fmtNum((idx && idx.publicMinN) || 5)} records). The public page stays held until the data is thick enough to publish honestly.</div></div>`;
   return head + cards + idxHead + idxCards;
 }
 
@@ -40274,7 +40274,7 @@ async function loadBestMatches330() {
     const d = await api("GET", "/matches");
     const ms = (d && d.matches) || [];
     if (!ms.length) { host.innerHTML = `<div class="panel"><strong>Best matches</strong><p class="small muted">No matches to rank yet. As creators and offers land in your market, your best fits show up here with the reasons.</p></div>`; return; }
-    host.innerHTML = `<div class="panel"><strong>Best matches for you</strong><p class="small muted">Ranked by fit for you, with the reasons in plain words.</p>${ms.map((m) => `<div style="margin-top:10px"><strong>${esc(m.name || m.businessName || m.title || "Match")}</strong>${m.localPct !== null && m.localPct !== undefined ? ` <span class="muted">, ${fmtNum(m.localPct)}% local</span>` : ""}${m.quality ? ` <span class="muted">, Quality ${fmtNum(m.quality.score)}</span>` : ""}${m.trend ? `<div class="small muted">${esc(m.trend.line)}</div>` : ""}<div class="small muted">${(m.reasons || []).map(esc).join(", ")}</div></div>`).join("")}</div>`;
+    host.innerHTML = `<div class="panel"><strong>Best matches for you</strong><p class="small muted">Ranked by fit for you, with the reasons in plain words.</p>${ms.map((m) => `<div style="margin-top:10px"><strong>${esc(m.name || m.businessName || m.title || "Match")}</strong>${m.localPct !== null && m.localPct !== undefined ? ` <span class="muted">· ${fmtNum(m.localPct)}% local</span>` : ""}${m.quality ? ` <span class="muted">· Quality ${fmtNum(m.quality.score)}</span>` : ""}${m.trend ? `<div class="small muted">${esc(m.trend.line)}</div>` : ""}<div class="small muted">${(m.reasons || []).map(esc).join(" · ")}</div></div>`).join("")}</div>`;
   } catch (e) { host.innerHTML = ""; }
 }
 
@@ -40508,7 +40508,7 @@ function adminSiteTrafficHtml324(d) {
         <div><span style="font-size:42px;font-weight:800;line-height:1">${fmtNum(r.allTime || 0)}</span> <span class="muted">signups</span></div>
         <div class="ah316-line" style="margin:0">Last 7 days <strong>${fmtNum(r.last7 || 0)}</strong><br>Last 30 days <strong>${fmtNum(r.last30 || 0)}</strong></div>
       </div>
-      <div class="ah316-line" style="font-size:15px">Creators <strong>${fmtNum(r.creators || 0)}</strong>, Businesses <strong>${fmtNum(r.businesses || 0)}</strong></div>
+      <div class="ah316-line" style="font-size:15px">Creators <strong>${fmtNum(r.creators || 0)}</strong> · Businesses <strong>${fmtNum(r.businesses || 0)}</strong></div>
     </div>`).join("");
   const signupSection = `
   <div class="ah288-section" style="margin-top:18px">
@@ -40526,7 +40526,7 @@ function adminSiteTrafficHtml324(d) {
         <div><span style="font-size:42px;font-weight:800;line-height:1" data-st324="src-visits">${fmtNum(s.visits || 0)}</span> <span class="muted">visits</span></div>
         <div class="ah316-line" style="margin:0">Signups <strong>${fmtNum(s.signups || 0)}</strong><br>Rate <strong>${s.rate === null || s.rate === undefined ? "n/a" : s.rate + "%"}</strong></div>
       </div>
-      <div class="ah316-line" style="font-size:15px">Creators <strong>${fmtNum(s.creatorSubmitted || 0)}</strong>, Businesses <strong>${fmtNum(s.businessSubmitted || 0)}</strong></div>
+      <div class="ah316-line" style="font-size:15px">Creators <strong>${fmtNum(s.creatorSubmitted || 0)}</strong> · Businesses <strong>${fmtNum(s.businessSubmitted || 0)}</strong></div>
     </div>`).join("");
   const landLines = landing.map((l) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(127,127,127,.18)"><span style="font-size:14px">${esc(l.page)}</span><span style="font-size:14px"><strong>${fmtNum(l.visits || 0)}</strong> <span class="muted">visits</span></span></div>`).join("");
   const landCard = landing.length ? `<div class="ah316-card"><div class="ah316-top"><strong class="ah316-name">Top landing pages</strong></div>${landLines}</div>` : "";
@@ -40822,7 +40822,7 @@ async function loadAdminAutomations138() {
   el.innerHTML = `<p class="muted">Loading…</p>`;
   try {
     const [auto, conn] = await Promise.all([api("GET", "/admin/automations"), api("GET", "/admin/connections")]);
-    const srcTag = (r) => r.source === "live" ? `<span class="a138-tag live">Live check</span>` : r.source === "record" ? `<span class="a138-tag">Record</span>` : `<span class="a138-tag note">Note, ${esc(r.asOf || "")}</span>`;
+    const srcTag = (r) => r.source === "live" ? `<span class="a138-tag live">Live check</span>` : r.source === "record" ? `<span class="a138-tag">Record</span>` : `<span class="a138-tag note">Note · ${esc(r.asOf || "")}</span>`;
     const connHtml = (conn.rows || []).map((r) => `<div class="a307-conn-card">
       <div class="a138-conn-main"><strong>${esc(r.name)}</strong><span class="small muted">${esc(r.doesPlain)}</span>
       <span class="a138-conn-state">${esc(r.state)}</span>${r.note ? `<span class="small muted">Note (${esc(r.note.asOf || "")}): ${esc(r.note.text)}</span>` : ""}</div>
@@ -40854,7 +40854,7 @@ async function loadAdminAutomations138() {
       <button type="button" class="btn small-btn ghost" onclick="return a138AutoOpen('${e.id}')">Open</button></div>
     </article>`).join("")}</div></section>`).join("");
     const critAlert = auto.criticalEmailAlert || { count: 0, failures: [] };
-    const critHtml = critAlert.count ? `<div class="panel a138-critfail"><h4 style="margin:0 0 6px">Critical email failures: ${critAlert.count} unresolved</h4><p class="small muted" style="margin:0 0 4px">Account-critical emails (approvals, password resets, sign-in links, welcomes) that did not go out and have not been repaired by a later send. Resend re-issues a fresh email with a fresh link; it never replays the lost one.</p>${(critAlert.failures || []).map((f) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(f.kind)}</strong><span class="small muted">to ${esc(f.domain || "unknown domain")}, ${a138When(f.ts)}${f.reason ? `, ${esc(f.reason)}` : ""}${f.attempts ? `, ${f.attempts} attempts` : ""}</span></div><div class="a138-row-side">${f.resendable ? `<button type="button" class="btn small-btn" onclick="return a138EmailResend('${esc(f.kind)}', '${esc(f.userId)}')">Resend</button>` : `<span class="small muted">No one-tap resend for this kind</span>`}</div></div>`).join("")}</div>` : "";
+    const critHtml = critAlert.count ? `<div class="panel a138-critfail"><h4 style="margin:0 0 6px">Critical email failures: ${critAlert.count} unresolved</h4><p class="small muted" style="margin:0 0 4px">Account-critical emails (approvals, password resets, sign-in links, welcomes) that did not go out and have not been repaired by a later send. Resend re-issues a fresh email with a fresh link; it never replays the lost one.</p>${(critAlert.failures || []).map((f) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(f.kind)}</strong><span class="small muted">to ${esc(f.domain || "unknown domain")} · ${a138When(f.ts)}${f.reason ? ` · ${esc(f.reason)}` : ""}${f.attempts ? ` · ${f.attempts} attempts` : ""}</span></div><div class="a138-row-side">${f.resendable ? `<button type="button" class="btn small-btn" onclick="return a138EmailResend('${esc(f.kind)}', '${esc(f.userId)}')">Resend</button>` : `<span class="small muted">No one-tap resend for this kind</span>`}</div></div>`).join("")}</div>` : "";
     el.innerHTML = `<h3>Automations & connections</h3>
     <p class="a307-intro">Every email and text Magpie sends on its own. Account-critical mail always stays on.</p>
     <p class="a307-checked small muted">Last checked ${a138When(auto.generatedAt)}</p>
@@ -40924,7 +40924,7 @@ async function a138AutoOpen(id) {
     const pv = d.preview || {};
     box.innerHTML = `<div class="panel a138-detail">
       <div class="a138-detail-head"><h4 style="margin:0">${esc(e.name)}</h4><button type="button" class="btn small-btn ghost" onclick="a138.autoEntry=null; document.getElementById('a138-auto-detail').innerHTML=''; return false;">Close</button></div>
-      <p class="small muted" style="margin:6px 0">${esc(e.trigger)} → ${esc(e.recipient)}, ${e.lane === "rail" ? "Text + email (notification rail)" : "Email"}</p>
+      <p class="small muted" style="margin:6px 0">${esc(e.trigger)} → ${esc(e.recipient)} · ${e.lane === "rail" ? "Text + email (notification rail)" : "Email"}</p>
       ${e.state === "on" || e.state === "off" || e.state === "recipient" ? `<div class="a307-detail-tgl"><label class="tgl-row a138-tgl a307-tgl"><input type="checkbox" class="sw" ${e.state === "off" ? "" : "checked"} ${d.canManage ? "" : "disabled"} onchange="return a138AutoToggle('${e.id}', this.checked)"><span>${e.state === "off" ? "Off" : "On"}</span></label>${e.state === "recipient" ? `<span class="small muted">On — follows their own settings</span>` : ""}</div>` : `<p class="small" style="margin:6px 0"><span class="a307-always">Always on</span></p>`}
       ${d.lastSent ? `<p class="small">Last sent ${a138When(d.lastSent.at)}${d.lastSent.to ? ` to ${esc(d.lastSent.to)}` : ""}${d.lastSent.sandbox ? " (sandbox — recorded, not delivered)" : ""}</p>` : `<p class="small muted">No send recorded yet.</p>`}
       ${pv.note ? `<div class="a138-notebox">${esc(pv.note)}</div>` : `<div class="a138-preview"><div class="a138-pv-k">Subject</div><div class="a138-pv-sub">${esc(pv.subject || "")}</div><div class="a138-pv-k">Email</div><pre class="a138-pv-body">${esc(pv.text || "")}</pre>${pv.sms ? `<div class="a138-pv-k">Text</div><pre class="a138-pv-body">${esc(pv.sms)}</pre>` : ""}</div>`}
@@ -40951,13 +40951,13 @@ async function loadAdminTemplates138() {
   el.innerHTML = `<p class="muted">Loading…</p>`;
   try {
     const d = await api("GET", "/admin/templates");
-    const row = (t) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(t.name)}</strong><span class="small muted">${t.editLevel === "full" ? "Subject + body editable" : t.editLevel === "subject" ? "Subject line editable" : "View only"}${t.overridden ? `, edited (v${t.currentVersion})` : ""}</span></div><div class="a138-row-side"><button type="button" class="btn small-btn ghost" onclick="return a138TplOpen('${t.refId}')">Open</button></div></div>`;
+    const row = (t) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(t.name)}</strong><span class="small muted">${t.editLevel === "full" ? "Subject + body editable" : t.editLevel === "subject" ? "Subject line editable" : "View only"}${t.overridden ? ` · edited (v${t.currentVersion})` : ""}</span></div><div class="a138-row-side"><button type="button" class="btn small-btn ghost" onclick="return a138TplOpen('${t.refId}')">Open</button></div></div>`;
     el.innerHTML = `<h3>Templates</h3>
     <p class="muted">The wording behind Magpie's emails, texts, posts and platform messages. The moving parts — links, names, booking details — are locked pieces inside the text and can't be edited away; a save that drops one is refused, in plain words.</p>
     <div id="a138-tpl-detail"></div>
     ${(d.automation || []).map((g) => `<h3 class="a138-h">${esc(g.name)}</h3>${g.entries.map(row).join("")}`).join("")}
     <h3 class="a138-h">Your templates</h3>
-    ${(d.custom || []).length ? d.custom.map((t) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(t.name)}</strong><span class="small muted">${esc(t.kind.replace("_", " "))}, v${t.currentVersion}</span></div><div class="a138-row-side"><button type="button" class="btn small-btn ghost" onclick="return a138TplOpen('${t.refId}')">Open</button></div></div>`).join("") : `<p class="muted">None yet.</p>`}
+    ${(d.custom || []).length ? d.custom.map((t) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(t.name)}</strong><span class="small muted">${esc(t.kind.replace("_", " "))} · v${t.currentVersion}</span></div><div class="a138-row-side"><button type="button" class="btn small-btn ghost" onclick="return a138TplOpen('${t.refId}')">Open</button></div></div>`).join("") : `<p class="muted">None yet.</p>`}
     ${d.canEdit ? `<div class="panel"><h4 style="margin-top:0">New template</h4>
       <div class="a138-form"><select id="a138-tpl-kind"><option value="marketing">Marketing email</option><option value="social">Social post</option><option value="platform_message">Platform message</option></select>
       <input type="text" id="a138-tpl-name" placeholder="Name it, e.g. Nashville spring push">
@@ -41001,7 +41001,7 @@ async function a138TplOpen(refId) {
         </div>
       </div>`}
       ${pv && !pv.note ? `<div class="a138-pv-k" style="margin-top:12px">Live preview</div><div class="a138-preview"><div class="a138-pv-sub">${esc(pv.subject || "")}</div><pre class="a138-pv-body">${esc(pv.text || pv.sms || "")}</pre></div>` : pv && pv.note ? `<div class="a138-notebox">${esc(pv.note)}</div>` : ""}
-      ${rec && rec.versions && rec.versions.length ? `<h4>History</h4>${rec.versions.slice().reverse().map((v) => `<div class="a138-row"><div class="a138-row-main"><strong>v${v.v}</strong><span class="small muted">${a138When(v.editedAt)}${v.note ? `, ${esc(v.note)}` : ""}${v.v === rec.currentVersion ? ", live now" : ""}</span></div><div class="a138-row-side">${v.v !== rec.currentVersion && d.canEdit ? `<button type="button" class="btn small-btn ghost" onclick="return a138TplRollback('${refId}', ${v.v})">Roll back to this</button>` : ""}</div></div>`).join("")}${rec.archivedVersions ? `<p class="small muted">${rec.archivedVersions} older version${rec.archivedVersions === 1 ? "" : "s"} archived past the 25-version cap.</p>` : ""}` : ""}
+      ${rec && rec.versions && rec.versions.length ? `<h4>History</h4>${rec.versions.slice().reverse().map((v) => `<div class="a138-row"><div class="a138-row-main"><strong>v${v.v}</strong><span class="small muted">${a138When(v.editedAt)}${v.note ? ` · ${esc(v.note)}` : ""}${v.v === rec.currentVersion ? " · live now" : ""}</span></div><div class="a138-row-side">${v.v !== rec.currentVersion && d.canEdit ? `<button type="button" class="btn small-btn ghost" onclick="return a138TplRollback('${refId}', ${v.v})">Roll back to this</button>` : ""}</div></div>`).join("")}${rec.archivedVersions ? `<p class="small muted">${rec.archivedVersions} older version${rec.archivedVersions === 1 ? "" : "s"} archived past the 25-version cap.</p>` : ""}` : ""}
     </div>`;
     box.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) { a138Err(box, e); }
@@ -41038,11 +41038,11 @@ async function loadAdminMarketing138() {
     const d = await api("GET", "/admin/marketing");
     const statusLabel = { draft: "Draft", in_review: "Waiting for approval", changes_requested: "Changes requested", approved: "Approved", scheduled: "Scheduled", sending: "Sending", sent: "Sent" };
     const channelLabel = { email: "Email", platform: "In-app message", sms: "Text message" };
-    const campRow = (c) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(c.subject)}</strong><span class="small muted">${channelLabel[c.channel || "email"]}, ${statusLabel[c.status] || c.status}, by ${esc(c.authorName || "—")}${c.approverName ? `, approved by ${esc(c.approverName)}` : ""}${c.recipientCount != null ? `, ${c.recipientCount} recipients` : ""}${c.runAt ? `, runs ${a138When(c.runAt)}` : ""}${c.sentAt ? `, sent ${a138When(c.sentAt)}` : ""}</span>
+    const campRow = (c) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(c.subject)}</strong><span class="small muted">${channelLabel[c.channel || "email"]} · ${statusLabel[c.status] || c.status} · by ${esc(c.authorName || "—")}${c.approverName ? ` · approved by ${esc(c.approverName)}` : ""}${c.recipientCount != null ? ` · ${c.recipientCount} recipients` : ""}${c.runAt ? ` · runs ${a138When(c.runAt)}` : ""}${c.sentAt ? ` · sent ${a138When(c.sentAt)}` : ""}</span>
       ${c.changesNote ? `<span class="small muted">Changes asked: ${esc(c.changesNote)}</span>` : ""}
       ${c.channel === "sms" && c.status !== "sent" && d.sms && !d.sms.connected ? `<span class="small muted">${esc(d.sms.note)}</span>` : ""}
-      ${c.results ? `<span class="small">Result: ${c.results.sent} sent, ${c.results.failed} failed, ${c.results.excluded} dropped at send time (deleted, unsubscribed or tester)</span>` : ""}
-      ${c.status === "sending" && c.sendProgress ? `<span class="small">Sent so far: ${c.sendProgress.sent} sent, ${c.sendProgress.failed} failed, ${c.sendProgress.excluded} dropped — sends go in batches, and the rest follows on its own or with Resume.</span>` : ""}</div>
+      ${c.results ? `<span class="small">Result: ${c.results.sent} sent · ${c.results.failed} failed · ${c.results.excluded} dropped at send time (deleted, unsubscribed or tester)</span>` : ""}
+      ${c.status === "sending" && c.sendProgress ? `<span class="small">Sent so far: ${c.sendProgress.sent} sent · ${c.sendProgress.failed} failed · ${c.sendProgress.excluded} dropped — sends go in batches, and the rest follows on its own or with Resume.</span>` : ""}</div>
       <div class="a138-row-side a138-actions">
         ${(c.status === "draft" || c.status === "changes_requested") && d.canDraft ? `<button type="button" class="btn small-btn ghost" onclick="return a138MkEdit('${c.id}')">Edit</button><button type="button" class="btn small-btn" onclick="return a138MkAct('${c.id}','submit')">Send for approval</button>` : ""}
         ${c.status === "in_review" && d.canApprove ? `<button type="button" class="btn small-btn" onclick="return a138MkAct('${c.id}','approve')">Approve</button><button type="button" class="btn small-btn ghost" onclick="return a138MkChanges('${c.id}')">Request changes</button>` : ""}
@@ -41050,7 +41050,7 @@ async function loadAdminMarketing138() {
         ${c.status === "sending" && d.canApprove ? `<button type="button" class="btn small-btn" onclick="return a138MkAct('${c.id}','resume')">Resume send</button>` : ""}
       </div></div>`;
     el.innerHTML = `<h3>Marketing</h3>
-    <p class="muted">Messages to Magpie's own lists — email from ${esc(d.from)}, an in-app message in their Magpie Messages, or a text. The audience can be any market, or any city where sign-ups are gathering before launch. Nothing here sends itself: a person writes it, a second person approves it, and the send button is a human press. Today: ${d.sentToday} emails sent across Magpie's lists, ceiling ${d.dailyCeiling}. Deleted accounts are erased from Magpie entirely, so they can never be on a list; ${d.suppressionCount} address${d.suppressionCount === 1 ? "" : "es"} on the suppression list are always left out.</p>
+    <p class="muted">Messages to Magpie's own lists — email from ${esc(d.from)}, an in-app message in their Magpie Messages, or a text. The audience can be any market, or any city where sign-ups are gathering before launch. Nothing here sends itself: a person writes it, a second person approves it, and the send button is a human press. Today: ${d.sentToday} emails sent across Magpie's lists · ceiling ${d.dailyCeiling}. Deleted accounts are erased from Magpie entirely, so they can never be on a list; ${d.suppressionCount} address${d.suppressionCount === 1 ? "" : "es"} on the suppression list are always left out.</p>
     <p class="small muted">Looking for the founding outreach campaign? That's its own room: <a href="#" onclick="return go('dashboard','Campaign')">open Campaign</a>.</p>
     <div id="a138-mk-detail"></div>
     ${d.canDraft ? `<div class="panel"><h4 style="margin-top:0">Write a campaign</h4>
@@ -41119,7 +41119,7 @@ async function a138MkEdit(id) {
     const c = d.campaign;
     const chLabel = { email: "Email", platform: "In-app message", sms: "Text message" }[c.channel || "email"];
     box.innerHTML = `<div class="panel a138-detail"><div class="a138-detail-head"><h4 style="margin:0">${esc(c.subject)}</h4><button type="button" class="btn small-btn ghost" onclick="a138.mkCampaign=null; document.getElementById('a138-mk-detail').innerHTML=''; return false;">Close</button></div>
-    <p class="small muted" style="margin-top:0">${chLabel}${c.segment && c.segment.cityLabel ? `, ${esc(c.segment.cityLabel)}` : ""}</p>
+    <p class="small muted" style="margin-top:0">${chLabel}${c.segment && c.segment.cityLabel ? ` · ${esc(c.segment.cityLabel)}` : ""}</p>
     <div class="a138-form col">
       ${(c.channel || "email") === "email" ? `<label class="small muted">Subject</label><input type="text" id="a138-mk-e-subject" value="${esc(c.subject)}">` : ""}
       <label class="small muted">Message</label><textarea id="a138-mk-e-text" rows="10">${esc(c.text)}</textarea>
@@ -41176,8 +41176,8 @@ async function loadAdminSocial138() {
     const cards = (d.channels || []).map((ch) => {
       const latest = ch.series && ch.series.length ? ch.series[ch.series.length - 1] : null;
       return `<div class="a138-card"><h4>${label[ch.platform] || ch.platform}</h4>
-      <div class="a138-bignum">${latest && latest.followers != null ? fmtFull(latest.followers) : "—"}</div><div class="small muted">followers${latest ? `, as of ${esc(latest.date)} (${esc(latest.source || "manual")})` : ", no count on file yet — counts come from the daily account check, typed in below"}</div>
-      <div class="small" style="margin-top:8px">${ch.totals.posts} posts on record, ${fmtFull(ch.totals.likes)} likes, ${fmtFull(ch.totals.comments)} comments, ${fmtFull(ch.totals.shares)} shares${ch.totals.unreported ? `<br><span class="muted">${ch.totals.unreported} post${ch.totals.unreported === 1 ? "" : "s"} where the platform didn't report numbers — counted as nothing, never guessed.</span>` : ""}</div>
+      <div class="a138-bignum">${latest && latest.followers != null ? fmtFull(latest.followers) : "—"}</div><div class="small muted">followers${latest ? ` · as of ${esc(latest.date)} (${esc(latest.source || "manual")})` : " · no count on file yet — counts come from the daily account check, typed in below"}</div>
+      <div class="small" style="margin-top:8px">${ch.totals.posts} posts on record · ${fmtFull(ch.totals.likes)} likes · ${fmtFull(ch.totals.comments)} comments · ${fmtFull(ch.totals.shares)} shares${ch.totals.unreported ? `<br><span class="muted">${ch.totals.unreported} post${ch.totals.unreported === 1 ? "" : "s"} where the platform didn't report numbers — counted as nothing, never guessed.</span>` : ""}</div>
       <p class="small muted" style="margin-top:8px">${esc(ch.sourceNote)}</p></div>`;
     }).join("");
     // Build -209 (D1-R): a grouped cross-post row carries every platform it
@@ -41185,8 +41185,8 @@ async function loadAdminSocial138() {
     // all ("Instagram + Facebook"). Single-platform rows (and queued posts,
     // which carry no platforms list) keep the single label.
     const platLabel209 = (p) => [...new Set((p.platforms && p.platforms.length ? p.platforms : [p.platform]).filter(Boolean))].map((pl) => label[pl] || pl).join(" + ");
-    const postRow = (p) => `<div class="a138-row"><div class="a138-row-main"><strong>${platLabel209(p)}</strong><span class="small muted">${p.postedAt ? a138When(p.postedAt) : "Queued"}, ${esc((p.text || "").slice(0, 140))}</span>
-      <span class="small">${p.metrics && (p.metrics.likes != null || p.metrics.comments != null) ? `${p.metrics.likes ?? "—"} likes, ${p.metrics.comments ?? "—"} comments, ${p.metrics.shares ?? "—"} shares` : "The platform didn't report this"}</span></div>
+    const postRow = (p) => `<div class="a138-row"><div class="a138-row-main"><strong>${platLabel209(p)}</strong><span class="small muted">${p.postedAt ? a138When(p.postedAt) : "Queued"} · ${esc((p.text || "").slice(0, 140))}</span>
+      <span class="small">${p.metrics && (p.metrics.likes != null || p.metrics.comments != null) ? `${p.metrics.likes ?? "—"} likes · ${p.metrics.comments ?? "—"} comments · ${p.metrics.shares ?? "—"} shares` : "The platform didn't report this"}</span></div>
       <div class="a138-row-side">${p.url ? `<a class="btn small-btn ghost" href="${esc(p.url)}" target="_blank" rel="noopener">Open</a>` : `<span class="a138-tag">In the queue</span>`}</div></div>`;
     el.innerHTML = `<h3>Social</h3>
     <p class="muted">What Magpie has posted, channel by channel, and what it did. Drafts still need a second person's approval before they join the queue — and the queue still posts nothing without Jeff's say-so at post time.</p>
@@ -41208,7 +41208,7 @@ async function loadAdminSocial138() {
       <select id="a138-so-c-platform"><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="linkedin">LinkedIn</option></select>
       <input type="date" id="a138-so-c-date"><input type="number" id="a138-so-c-followers" placeholder="Followers">
       <button type="button" class="btn small-btn" onclick="return a138SoMetric()">Save count</button></div></div>` : ""}
-    ${(d.drafts || []).length ? `<h3 class="a138-h">Drafts waiting</h3>${d.drafts.map((dr) => `<div class="a138-row"><div class="a138-row-main"><strong>${label[dr.platform] || dr.platform}</strong><span class="small muted">${a138When(dr.createdAt)}, by ${esc(dr.authorName || "—")}</span><span class="small">${esc(dr.text)}</span></div><div class="a138-row-side">${d.canApprove ? `<button type="button" class="btn small-btn" onclick="return a138SoApprove('${dr.id}')">Approve into the queue</button>` : ""}</div></div>`).join("")}` : ""}`;
+    ${(d.drafts || []).length ? `<h3 class="a138-h">Drafts waiting</h3>${d.drafts.map((dr) => `<div class="a138-row"><div class="a138-row-main"><strong>${label[dr.platform] || dr.platform}</strong><span class="small muted">${a138When(dr.createdAt)} · by ${esc(dr.authorName || "—")}</span><span class="small">${esc(dr.text)}</span></div><div class="a138-row-side">${d.canApprove ? `<button type="button" class="btn small-btn" onclick="return a138SoApprove('${dr.id}')">Approve into the queue</button>` : ""}</div></div>`).join("")}` : ""}`;
   } catch (e) { a138Err(el, e); }
 }
 async function a138SoDraft() {
@@ -41304,7 +41304,7 @@ function team494PersonCard(p, ctx, compact) {
       <div><div class="t494-name">${esc(p.name)}</div><div class="t494-seat">${esc(p.seat)}</div></div>
     </div>
     ${compact ? "" : `<p class="t494-line">${esc(p.line)}</p>`}
-    <div class="t494-status"><span>${st.html}</span></div></div>`;
+    <div class="t494-status"><span class="t494-dot${st.live ? "" : " idle"}"></span><span>${st.html}</span></div></div>`;
 }
 
 function team494DirectoryHtml(ctx) {
@@ -41349,7 +41349,7 @@ async function team494CommandHtml(ctx) {
       // row is labeled by kind and market; names live in Review.
       const nm = u.role === "business" ? "Business application" : u.role === "creator" ? "Creator application" : "Application";
       const mk = u.market || u.homeMarket || u.city || "";
-      return `<div class="t494-qrow"><div class="t494-qmain"><div class="t494-qname">${esc(nm)}</div><div class="t494-qmeta">${mk ? `${esc(mk)}, ` : ""}waiting since ${esc(a138When(u.createdAt))}</div></div><span class="t494-role">${esc(u.role || "")}</span></div>`;
+      return `<div class="t494-qrow"><div class="t494-qmain"><div class="t494-qname">${esc(nm)}</div><div class="t494-qmeta">${mk ? `${esc(mk)} · ` : ""}waiting since ${esc(a138When(u.createdAt))}</div></div><span class="t494-role">${esc(u.role || "")}</span></div>`;
     };
     queue = `<div class="t494-panel"><h3>Approval queue</h3><p class="t494-psub">Applications waiting on Jeff, oldest first. Reviewing happens in the Review room.</p>
       ${pending.length ? pending.slice(0, 8).map(row).join("") : (ctx.counts.waitingCreators > 0 || ctx.counts.waitingBusinesses > 0 ? `<p class="small muted">The live counts above are ahead of the rows in this payload — open Review for the full queue.</p>` : `<p class="small muted">Nothing is waiting on Jeff right now.</p>`)}
@@ -41357,7 +41357,7 @@ async function team494CommandHtml(ctx) {
   }
   let activity = "";
   if (Array.isArray(team494Events)) {
-    const evRow = (e) => `<div class="t494-evrow"><span class="t494-evwhen">${esc(fmtDate(e.ts))}</span><span class="t494-evtype">${esc(eventTypeLabel206(e.type))}</span><span>${esc(e.actorRole || "")}${e.market ? `, ${esc(e.market)}` : ""}</span></div>`;
+    const evRow = (e) => `<div class="t494-evrow"><span class="t494-evwhen">${esc(fmtDate(e.ts))}</span><span class="t494-evtype">${esc(eventTypeLabel206(e.type))}</span><span>${esc(e.actorRole || "")}${e.market ? ` · ${esc(e.market)}` : ""}</span></div>`;
     activity = `<div class="t494-panel"><h3>Activity</h3><p class="t494-psub">The newest platform events, straight from the event log.${team494EventsDegraded ? " The log reported a degraded read; some events may be missing." : ""}</p>
       ${team494Events.length ? team494Events.slice(0, 10).map(evRow).join("") : `<p class="small muted">No events loaded.</p>`}
       <button type="button" class="btn small-btn ghost" onclick="return go('dashboard','Event Log')">Open the Event Log</button></div>`;
@@ -41417,7 +41417,7 @@ async function loadAdminTeam138() {
   try {
     const d = await api("GET", "/admin/team");
     a138.teamData = d;
-    const memberRow = (m) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(m.name || m.email)}</strong><span class="small muted">${esc(m.email)}, ${esc(m.templateLabel)}${m.super ? "" : `, ${m.markets ? `Markets: ${m.markets.map(esc).join(", ")}` : "All markets"}`}, last active ${m.lastActiveAt ? a138When(m.lastActiveAt) : "never"}${m.status === "revoked" ? ", REVOKED" : ""}</span></div>
+    const memberRow = (m) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(m.name || m.email)}</strong><span class="small muted">${esc(m.email)} · ${esc(m.templateLabel)}${m.super ? "" : ` · ${m.markets ? `Markets: ${m.markets.map(esc).join(", ")}` : "All markets"}`} · last active ${m.lastActiveAt ? a138When(m.lastActiveAt) : "never"}${m.status === "revoked" ? " · REVOKED" : ""}</span></div>
       <div class="a138-row-side a138-actions">
         ${!m.super && m.status !== "revoked" ? `<button type="button" class="btn small-btn ghost" onclick="return a138TeamPerms('${m.id}')">Permissions</button><button type="button" class="btn small-btn ghost" onclick="return a138TeamActivity('${m.id}')">Activity</button><button type="button" class="btn small-btn ghost" onclick="return a138TeamAct('${m.id}','resend')">Resend invite</button>${!m.isYou ? `<button type="button" class="btn small-btn ghost" onclick="return a138TeamAct('${m.id}','revoke')">Revoke</button>` : ""}` : ""}
         ${m.super ? `<span class="a138-tag">Super admin</span>` : ""}
@@ -41427,7 +41427,7 @@ async function loadAdminTeam138() {
     <div id="a138-team-detail"></div>
     <h3 class="a138-h">People</h3>
     ${(d.members || []).map(memberRow).join("")}
-    ${(d.invites || []).length ? `<h3 class="a138-h">Invites out (48 hours to accept)</h3>${d.invites.map((i) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(i.name || i.email)}</strong><span class="small muted">${esc(i.email)}, expires ${a138When(i.expiresAt)}</span></div></div>`).join("")}` : ""}
+    ${(d.invites || []).length ? `<h3 class="a138-h">Invites out (48 hours to accept)</h3>${d.invites.map((i) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(i.name || i.email)}</strong><span class="small muted">${esc(i.email)} · expires ${a138When(i.expiresAt)}</span></div></div>`).join("")}` : ""}
     <div class="panel"><h4 style="margin-top:0">Invite a teammate</h4><div class="a138-form col">
       <input type="text" id="a138-tm-name" placeholder="Their name">
       <input type="email" id="a138-tm-email" placeholder="Their email">
@@ -41573,10 +41573,10 @@ async function loadAdminLearn138() {
     <p class="muted">Write for the Learn magazine here; publishing runs the same daily pipeline the magazine already uses — same index builder, same one-article-one-photo rule. Nothing publishes from a draft without the publish step.</p>
     <div id="a138-ln-detail"></div>
     ${d.canEdit ? `<div class="a138-actions" style="margin-bottom:10px"><button type="button" class="btn small-btn" onclick="return a138LearnEdit(null)">New article draft</button></div>` : ""}
-    ${(d.drafts || []).length ? `<h3 class="a138-h">Drafts</h3>${d.drafts.map((dr) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(dr.headline || "(untitled)")}</strong><span class="small muted">${esc(dr.status)}, updated ${a138When(dr.updatedAt)}</span></div><div class="a138-row-side a138-actions">${d.canEdit ? `<button type="button" class="btn small-btn ghost" onclick="return a138LearnEdit('${dr.id}')">Edit</button>` : ""}${d.canPublish ? `<button type="button" class="btn small-btn" onclick="return a138LearnPublish('${dr.id}')">Publish</button>` : ""}</div></div>`).join("")}` : ""}
-    ${(d.jobs || []).length ? `<h3 class="a138-h">Publishing</h3>${d.jobs.map((j) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(j.slug)}</strong><span class="small muted">${esc(j.status)}${j.error ? `, ${esc(j.error)}` : ""}</span></div><div class="a138-row-side">${j.url ? `<a class="btn small-btn ghost" href="${esc(j.url)}" target="_blank" rel="noopener">Open</a>` : ""}</div></div>`).join("")}` : ""}
+    ${(d.drafts || []).length ? `<h3 class="a138-h">Drafts</h3>${d.drafts.map((dr) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(dr.headline || "(untitled)")}</strong><span class="small muted">${esc(dr.status)} · updated ${a138When(dr.updatedAt)}</span></div><div class="a138-row-side a138-actions">${d.canEdit ? `<button type="button" class="btn small-btn ghost" onclick="return a138LearnEdit('${dr.id}')">Edit</button>` : ""}${d.canPublish ? `<button type="button" class="btn small-btn" onclick="return a138LearnPublish('${dr.id}')">Publish</button>` : ""}</div></div>`).join("")}` : ""}
+    ${(d.jobs || []).length ? `<h3 class="a138-h">Publishing</h3>${d.jobs.map((j) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(j.slug)}</strong><span class="small muted">${esc(j.status)}${j.error ? ` · ${esc(j.error)}` : ""}</span></div><div class="a138-row-side">${j.url ? `<a class="btn small-btn ghost" href="${esc(j.url)}" target="_blank" rel="noopener">Open</a>` : ""}</div></div>`).join("")}` : ""}
     <h3 class="a138-h">The magazine (${(d.articles || []).length})</h3>
-    ${(d.articles || []).map((a) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(a.headline || a.slug)}</strong><span class="small muted">${esc(a.topic || "")}, ${esc(a.audience || "")}, ${esc(a.publishedAt || "")}, photo: ${esc(a.heroImage || "none")}</span></div><div class="a138-row-side">${a.url ? `<a class="btn small-btn ghost" href="${esc(a.url)}" target="_blank" rel="noopener">Read</a>` : ""}</div></div>`).join("")}`;
+    ${(d.articles || []).map((a) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(a.headline || a.slug)}</strong><span class="small muted">${esc(a.topic || "")} · ${esc(a.audience || "")} · ${esc(a.publishedAt || "")} · photo: ${esc(a.heroImage || "none")}</span></div><div class="a138-row-side">${a.url ? `<a class="btn small-btn ghost" href="${esc(a.url)}" target="_blank" rel="noopener">Read</a>` : ""}</div></div>`).join("")}`;
     if (a138.learnDraft) a138LearnEdit(a138.learnDraft);
   } catch (e) { a138Err(el, e); }
 }
@@ -41728,7 +41728,7 @@ async function a138WebLoad() {
     <div><h4>Top pages</h4>${(d.topPages || []).length ? `<div data-uxmore>${d.topPages.map((p, i) => `<div class="kv${i >= 8 ? " ux-extra" : ""}"${i >= 8 ? " hidden" : ""}><span>${esc(p.path)}</span><b>${fmtFull(p.views)} views</b></div>`).join("")}${d.topPages.length > 8 ? uxMoreBtn(d.topPages.length) : ""}</div>` : `<p class="small muted">No page views recorded in this window yet.</p>`}</div>
     <div><h4>Where they came from</h4>${(d.topSources || []).length ? `<div data-uxmore>${d.topSources.map((s, i) => `<div class="kv${i >= 8 ? " ux-extra" : ""}"${i >= 8 ? " hidden" : ""}><span>${esc(s.source)}</span><b>${fmtFull(s.sessions)} sessions</b></div>`).join("")}${d.topSources.length > 8 ? uxMoreBtn(d.topSources.length) : ""}</div>` : `<p class="small muted">No visits recorded in this window yet.</p>`}</div>
     </div>
-    <p class="small muted" style="margin-top:8px">From Google Analytics, ${esc(d.from)} to ${esc(d.to)}${d.cached ? ", cached copy" : ""}.</p>`;
+    <p class="small muted" style="margin-top:8px">From Google Analytics · ${esc(d.from)} to ${esc(d.to)}${d.cached ? " · cached copy" : ""}.</p>`;
   } catch (e) {
     if (e && /Website numbers are part of Stats/.test(e.message || "")) box.innerHTML = `<p class="small" style="margin-top:10px">${esc(uiErr(e))}</p>`;
     else box.innerHTML = `<p class="small" style="margin-top:10px">Could not check just now.</p>`;
@@ -41820,8 +41820,8 @@ async function loadAdminPartners() {
     const cardsArr206 = (data.partners || []).map((p) => `
     <div class="card mb">
       <div class="flex-between"><strong>${esc(p.name)}</strong><span class="badge ${p.status === "active" ? "ok" : "warn"}">${p.status === "active" ? "Active" : "Paused"}</span></div>
-      <p class="small muted" style="margin:6px 0">${p.type === "profile" ? "Local profile" : "Media group"}, ${esc(p.contactName || "")}, ${esc(p.email)}, Code: <span class="code">${esc(p.code)}</span>${p.demo ? `, <span class="badge warn">Demo</span>` : ""}</p>
-      <p class="small" style="margin:0 0 6px">Markets: ${esc((p.markets || []).join(", "))}, Share: ${p.sharePct}%, Agreement: ${esc(p.agreementStatus || "unsigned")}${p.agreementSignedAt ? ` (signed ${esc(fmtDay(p.agreementSignedAt))})` : ""}</p>
+      <p class="small muted" style="margin:6px 0">${p.type === "profile" ? "Local profile" : "Media group"} · ${esc(p.contactName || "")} · ${esc(p.email)} · Code: <span class="code">${esc(p.code)}</span>${p.demo ? ` · <span class="badge warn">Demo</span>` : ""}</p>
+      <p class="small" style="margin:0 0 6px">Markets: ${esc((p.markets || []).join(", "))} · Share: ${p.sharePct}% · Agreement: ${esc(p.agreementStatus || "unsigned")}${p.agreementSignedAt ? ` (signed ${esc(fmtDay(p.agreementSignedAt))})` : ""}</p>
       ${(p.links || []).map((l) => `<p class="small muted" style="word-break:break-all;margin:2px 0">${esc(l.market)} creators: ${esc(l.creator)}</p>`).join("")}
       <div class="form-2col" style="margin-top:10px">
         <div class="field"><label>Share %</label><input type="number" id="pt-share-${p.id}" min="1" max="100" value="${p.sharePct}"></div>
@@ -42010,11 +42010,11 @@ function dealSplitSummary(deal) {
   const t = dealTermsOf(deal);
   if (!t) return "No terms entered yet";
   const parts = [];
-  if (typeof t.partnerPct === "number") parts.push(`Partner ${t.partnerPct}%, Magpie ${100 - t.partnerPct}%`);
+  if (typeof t.partnerPct === "number") parts.push(`Partner ${t.partnerPct}% · Magpie ${100 - t.partnerPct}%`);
   if (t.guarantee) parts.push(`greater-of guarantee (${t.guarantee.beneficiary === "partner" ? "partner" : "Magpie"} side)`);
   parts.push(`${(t.markets || []).length} ${(t.markets || []).length === 1 ? "market" : "markets"}`);
   parts.push(t.attributionScope === "sourced_only" ? "their sign-ups only" : "whole market");
-  return parts.join(", ");
+  return parts.join(" · ");
 }
 
 // Team seats (Build -107): Admin's seat rollup inside the
@@ -42028,7 +42028,7 @@ async function loadAdminPartnerTeam(partnerId) {
     const seats = (d.team && d.team.seats) || [];
     if (!seats.length) { host.innerHTML = `<p class="small muted" style="margin:0">No seats on this org yet.</p>`; return; }
     host.innerHTML = seats.map((s) => `
-    <p class="small" style="margin:0 0 4px">${esc(s.name || s.email)}, ${esc(s.email)}, ${esc(s.kind)}, ${esc(s.scope || "")}, ${esc(s.status)}, ${s.mintedBy === "partner" ? "invited by the partner" : "invited by Magpie"} ${s.status !== "revoked" ? `<button class="btn small-btn ghost" onclick="adminTeamRevoke('${s.seatId}')">Revoke</button>` : ""}</p>`).join("");
+    <p class="small" style="margin:0 0 4px">${esc(s.name || s.email)} · ${esc(s.email)} · ${esc(s.kind)} · ${esc(s.scope || "")} · ${esc(s.status)} · ${s.mintedBy === "partner" ? "invited by the partner" : "invited by Magpie"} ${s.status !== "revoked" ? `<button class="btn small-btn ghost" onclick="adminTeamRevoke('${s.seatId}')">Revoke</button>` : ""}</p>`).join("");
   } catch (e) {
     host.innerHTML = `<p class="small muted" style="margin:0">Seats could not load: ${esc(uiErr(e))}</p>`;
   }
@@ -42064,8 +42064,8 @@ function renderPartnerDeals(partnerId) {
     return `
     <div class="panel" style="margin:10px 0;padding:12px">
       <div class="flex-between"><strong>${esc(d.label || "Partner deal")}</strong><span class="badge ${d.status === "live" || d.status === "signed" ? "ok" : "warn"}">${esc(d.status)}</span></div>
-      <p class="small muted" style="margin:4px 0">${esc(dealSplitSummary(d))}, Version ${d.currentVersion || (d.versions || []).length}${d.governingDocument ? `, <a href="${esc(d.governingDocument)}" target="_blank" rel="noopener">Governing document</a>` : ""}</p>
-      <p class="small muted" style="margin:4px 0">${vs.map((v) => `v${v.n}, ${esc(fmtDay(v.at))}${(v.changedFields || []).length ? `, changed: ${esc(v.changedFields.join(", "))}` : ""}`).join("<br>")}</p>
+      <p class="small muted" style="margin:4px 0">${esc(dealSplitSummary(d))} · Version ${d.currentVersion || (d.versions || []).length}${d.governingDocument ? ` · <a href="${esc(d.governingDocument)}" target="_blank" rel="noopener">Governing document</a>` : ""}</p>
+      <p class="small muted" style="margin:4px 0">${vs.map((v) => `v${v.n} · ${esc(fmtDay(v.at))}${(v.changedFields || []).length ? ` · changed: ${esc(v.changedFields.join(", "))}` : ""}`).join("<br>")}</p>
       <button class="btn small-btn ghost" onclick="dfToggle('${partnerId}','${d.id}')">Edit terms</button>
       <div id="df-wrap-${partnerId}-${d.id}" style="display:none">${dealFormHtml(partnerId, d)}</div>
     </div>`;
@@ -42194,7 +42194,7 @@ async function dfSave(partnerId, key) {
     } else {
       await api("PATCH", `/admin/deals/${key}`, { label: payload.label, status: payload.status, governingDocument: payload.governingDocument, ...(payload.overrideTerritory ? { overrideTerritory: true } : {}) });
       const r = await api("POST", `/admin/deals/${key}/versions`, { terms: payload.terms, note: payload.note, ...(payload.overrideTerritory ? { overrideTerritory: true } : {}) });
-      if (r.version) note = `Saved as version ${r.version.n}${(r.version.changedFields || []).length ? `, changed: ${esc(r.version.changedFields.join(", "))}` : ", no term changed"}.`;
+      if (r.version) note = `Saved as version ${r.version.n}${(r.version.changedFields || []).length ? ` · changed: ${esc(r.version.changedFields.join(", "))}` : " · no term changed"}.`;
     }
     const shareInput = document.getElementById(`pt-share-${partnerId}`);
     if (shareInput && typeof payload.terms.partnerPct === "number") shareInput.value = payload.terms.partnerPct;
@@ -42295,7 +42295,7 @@ function campaignSectionHtml(meta, data) {
   const sends = (data.recentSends || []).map((s) => `
     <div class="card mb">
       <div class="flex-between"><strong>${esc(s.name || s.handle || s.email)}</strong><span class="badge ok">Sent</span></div>
-      <p class="small muted">${meta.kind === "business" ? `${esc(s.market || "")}, ${esc(s.email)}` : `@${esc(s.handle || "")}, ${esc(s.market || "")}, ${esc(s.email)}`}${s.sentAt ? `, ${esc(fmtDate(s.sentAt))}` : ""}</p>
+      <p class="small muted">${meta.kind === "business" ? `${esc(s.market || "")} &middot; ${esc(s.email)}` : `@${esc(s.handle || "")} &middot; ${esc(s.market || "")} &middot; ${esc(s.email)}`}${s.sentAt ? ` &middot; ${esc(fmtDate(s.sentAt))}` : ""}</p>
     </div>`).join("");
   const importHelp = meta.kind === "business"
     ? "Paste a JSON array of recipient objects: email, businessName, greeting, category, appCategory, neighborhood and market are required. Imported businesses join this campaign's queue; nothing sends until the campaign is armed."
@@ -42309,8 +42309,8 @@ function campaignSectionHtml(meta, data) {
     <p class="small muted" style="margin-top:8px">Campaign <strong>${esc(c.id || meta.campaignId)}</strong>. ${esc(meta.blurb)}${c.lastRunAt ? ` Last sweep: ${esc(fmtDate(c.lastRunAt))}.` : ""} Send window is ${c.windowOpenNow ? "open now" : "closed right now"}.</p>
     ${c.lastError ? (c.storedFromMailbox && c.storedFromMailbox !== c.fromMailbox ? `<p class="small muted" style="margin-top:8px">Retired lane: this campaign's saved sender (${esc(CAMPAIGN_SENDER_ADDR[c.storedFromMailbox] || c.storedFromMailbox)}) is retired, so sends go from ${esc(CAMPAIGN_SENDER_ADDR[c.fromMailbox] || c.fromMailbox)} now. The last error on file belongs to the retired lane${c.lastRunAt ? ` (recorded ${esc(fmtDate(c.lastRunAt))})` : ""} and is history, not the current state: ${esc(c.lastError)}</p>` : `<div class="error-box">${esc(c.lastError)}</div>`) : ""}
     ${data.degraded ? `<div class="error-box">Campaign data could not be loaded just now, so this card is showing zeros. Refresh in a moment; nothing here was changed.</div>` : ""}
-    <p class="small camp-counts">Queued: <strong>${counts.queued || 0}</strong>, Sent: <strong>${counts.sent || 0}</strong>, Bounced: <strong>${counts.bounced || 0}</strong>, Skipped: <strong>${counts.skipped || 0}</strong>, Total: <strong>${counts.total || 0}</strong>, Sent today: <strong>${c.sentToday != null ? c.sentToday : 0} of ${c.dailyCeiling || 150} (daily ceiling)</strong></p>
-    ${c.sentTodayByLane ? `<p class="small muted">Sent today by lane: ${Object.entries(c.sentTodayByLane).map(([k, n]) => `${esc(CAMPAIGN_SENDER_ADDR[k] || k)}: <strong>${n}</strong>`).join(", ") || "none yet"}</p>` : ""}
+    <p class="small camp-counts">Queued: <strong>${counts.queued || 0}</strong> &middot; Sent: <strong>${counts.sent || 0}</strong> &middot; Bounced: <strong>${counts.bounced || 0}</strong> &middot; Skipped: <strong>${counts.skipped || 0}</strong> &middot; Total: <strong>${counts.total || 0}</strong> &middot; Sent today: <strong>${c.sentToday != null ? c.sentToday : 0} of ${c.dailyCeiling || 150} (daily ceiling)</strong></p>
+    ${c.sentTodayByLane ? `<p class="small muted">Sent today by lane: ${Object.entries(c.sentTodayByLane).map(([k, n]) => `${esc(CAMPAIGN_SENDER_ADDR[k] || k)}: <strong>${n}</strong>`).join(" &middot; ") || "none yet"}</p>` : ""}
     <div class="field" style="max-width:440px"><label>Sends from</label><select id="campaign-sender${meta.suffix}" onchange="setCampaignSender('${meta.key}')">${CAMPAIGN_SENDER_OPTIONS.map((o) => `<option value="${o.value}" ${(c.fromMailbox || "default") === o.value ? "selected" : ""}>${o.label}</option>`).join("")}</select></div>
     <p class="small muted">${campaignSenderNote(c, data.senderProfiles || {})}</p>
     <button class="btn ${c.armed ? "danger" : ""}" onclick="toggleCampaignArm(${c.armed ? "false" : "true"}, '${meta.campaignId}')">${c.armed ? "Pause campaign" : "Arm campaign"}</button>
@@ -42403,7 +42403,7 @@ function previewCampaignImport(sectionKey) {
   });
   campaignImportPreview[meta.key] = { text: box.value, valid };
   const sample = recipients.slice(0, 5).map((r) => esc(r && (r.email || "(no email)"))).join(", ");
-  host.innerHTML = `<div class="panel" style="padding:10px 12px"><strong>Preview:</strong> ${recipients.length} row${recipients.length === 1 ? "" : "s"} pasted, ${valid} valid, ${problems.length} with problems.${problems.length ? `<br>${problems.slice(0, 8).map((p) => esc(p)).join("<br>")}${problems.length > 8 ? `<br>…and ${problems.length - 8} more` : ""}` : ""}<br><span class="muted">First rows: ${sample}${recipients.length > 5 ? ", …" : ""}</span><br><span class="muted">Import below sends the valid rows through the same endpoint as always; the server still dedupes and reports its own counts back.</span></div>`;
+  host.innerHTML = `<div class="panel" style="padding:10px 12px"><strong>Preview:</strong> ${recipients.length} row${recipients.length === 1 ? "" : "s"} pasted · ${valid} valid · ${problems.length} with problems.${problems.length ? `<br>${problems.slice(0, 8).map((p) => esc(p)).join("<br>")}${problems.length > 8 ? `<br>…and ${problems.length - 8} more` : ""}` : ""}<br><span class="muted">First rows: ${sample}${recipients.length > 5 ? ", …" : ""}</span><br><span class="muted">Import below sends the valid rows through the same endpoint as always; the server still dedupes and reports its own counts back.</span></div>`;
   return false;
 }
 
@@ -42430,8 +42430,8 @@ async function importCampaignRecipients(sectionKey) {
   try {
     const payload = { campaignId: meta.campaignId, recipients };
     const data = await api("POST", "/admin/campaign/import", payload);
-    let summary = `Imported ${data.imported || 0}, Duplicates ${data.duplicates || 0}, Skipped ${data.skipped || 0}, Invalid ${(data.invalid || []).length}`;
-    if (data.crossCampaign) summary += `, ${data.crossCampaign} already in the founding campaign`;
+    let summary = `Imported ${data.imported || 0} · Duplicates ${data.duplicates || 0} · Skipped ${data.skipped || 0} · Invalid ${(data.invalid || []).length}`;
+    if (data.crossCampaign) summary += ` · ${data.crossCampaign} already in the founding campaign`;
     await loadCampaign();
     const fresh = document.getElementById("campaign-import-note" + meta.suffix);
     if (fresh) fresh.textContent = summary;
@@ -42470,26 +42470,26 @@ async function loadCompliance() {
     const rows = (data.visits || []).map((r) => `
       <div class="card mb">
         <div class="flex-between"><strong>${esc(r.title)}</strong><span class="badge ${r.status === "posted_on_time" ? "ok" : r.status === "posted_late" || r.status === "post_due" ? "warn" : r.status === "booked" ? "info" : "bad"}">${esc(badgeLabel(r))}</span></div>
-        <p class="small muted">Creator: <strong>${esc(r.creatorName)}</strong> (@${esc(r.creatorHandle)}), Business: ${esc(r.businessName)}, Market: ${esc(r.market)}</p>
-        <p class="small">Redeemed: ${r.redeemedAt ? esc(fmtDate(r.redeemedAt)) : "not yet"}, Post deadline: ${r.postDeadline ? esc(fmtDate(r.postDeadline)) : "n/a"}, Hard stop: ${r.pauseAt ? esc(fmtDate(r.pauseAt)) : "n/a"}, Ban lands: ${r.banAt ? esc(fmtDate(r.banAt)) : "n/a"}</p>
-        ${r.proofUrl ? `<p class="small">Proof: <a href="${esc(r.proofUrl)}" target="_blank" rel="noopener">${esc(r.proofUrl)}</a>${r.proofSubmittedAt ? `, submitted ${esc(fmtDate(r.proofSubmittedAt))}` : ""}</p>` : ""}
+        <p class="small muted">Creator: <strong>${esc(r.creatorName)}</strong> (@${esc(r.creatorHandle)}) &middot; Business: ${esc(r.businessName)} &middot; Market: ${esc(r.market)}</p>
+        <p class="small">Redeemed: ${r.redeemedAt ? esc(fmtDate(r.redeemedAt)) : "not yet"} &middot; Post deadline: ${r.postDeadline ? esc(fmtDate(r.postDeadline)) : "n/a"} &middot; Hard stop: ${r.pauseAt ? esc(fmtDate(r.pauseAt)) : "n/a"} &middot; Ban lands: ${r.banAt ? esc(fmtDate(r.banAt)) : "n/a"}</p>
+        ${r.proofUrl ? `<p class="small">Proof: <a href="${esc(r.proofUrl)}" target="_blank" rel="noopener">${esc(r.proofUrl)}</a>${r.proofSubmittedAt ? ` &middot; submitted ${esc(fmtDate(r.proofSubmittedAt))}` : ""}</p>` : ""}
         ${r.honorReportedAt ? `<p class="small">Honor report ${esc(fmtDate(r.honorReportedAt))}: &ldquo;${esc(r.honorReason || "")}&rdquo; This visit's compliance clock is void.</p>` : ""}
         ${r.extremelyLate ? `<p class="small"><strong>Delivered extremely late</strong> (more than two weeks after the visit, inside the month).</p>` : ""}
         ${r.silentStrike === "counted" ? `<p class="small"><strong>Silent no-show strike counted on this visit</strong> (no post, no message from the creator).</p>` : r.silentStrike === "waived_communicated" ? `<p class="small">No silent strike on this visit: the creator communicated, so the miss was not silent.</p>` : ""}
-        <p class="small">Creator standing: <strong>${esc(r.creatorStanding)}</strong>${r.creatorStandingSource ? `, source: ${esc(r.creatorStandingSource)}` : ""}${r.creatorSilentStrikes ? `, Silent no-show strikes: <strong>${r.creatorSilentStrikes} of 2</strong>` : ""}${r.creatorLateStreakPauseUntil ? `, New offers paused (late streak) until ${esc(fmtDate(r.creatorLateStreakPauseUntil))}` : ""}</p>
+        <p class="small">Creator standing: <strong>${esc(r.creatorStanding)}</strong>${r.creatorStandingSource ? ` &middot; source: ${esc(r.creatorStandingSource)}` : ""}${r.creatorSilentStrikes ? ` &middot; Silent no-show strikes: <strong>${r.creatorSilentStrikes} of 2</strong>` : ""}${r.creatorLateStreakPauseUntil ? ` &middot; New offers paused (late streak) until ${esc(fmtDate(r.creatorLateStreakPauseUntil))}` : ""}</p>
         ${r.creatorStandingReason ? `<p class="small">${esc(r.creatorStandingReason)}</p>` : ""}
         ${r.creatorStanding === "banned" ? `<button class="btn small-btn" onclick="reinstateCreator('${r.creatorId}')">Reinstate creator</button>` : ""}
         ${r.creatorStanding === "paused" ? `<button class="btn small-btn ghost" onclick="reinstateCreator('${r.creatorId}')">Unpause creator</button>` : ""}
       </div>`).join("");
     const bizRows = (data.businesses || []).map((bz) => `
       <div class="card mb">
-        <div class="flex-between"><strong>${esc(bz.businessName)}</strong><span class="badge ${bz.warning ? "bad" : "warn"}">${bz.reports} honor report${bz.reports === 1 ? "" : "s"}${bz.warning ? ", WARNING" : ""}</span></div>
-        <p class="small muted">Latest reason: &ldquo;${esc(bz.lastReason || "")}&rdquo;, ${bz.lastAt ? esc(fmtDate(bz.lastAt)) : ""}</p>
+        <div class="flex-between"><strong>${esc(bz.businessName)}</strong><span class="badge ${bz.warning ? "bad" : "warn"}">${bz.reports} honor report${bz.reports === 1 ? "" : "s"}${bz.warning ? " &middot; WARNING" : ""}</span></div>
+        <p class="small muted">Latest reason: &ldquo;${esc(bz.lastReason || "")}&rdquo; &middot; ${bz.lastAt ? esc(fmtDate(bz.lastAt)) : ""}</p>
         ${bz.warning ? `<p class="small">Two or more creators say this business did not honor a comp. Review before their next offers go out.</p>` : ""}
       </div>`).join("");
     el.innerHTML = `
       <div class="flex-between"><h3 style="margin:0">Post compliance</h3><button class="btn small-btn" onclick="runSweepNow()">Run sweep now</button></div>
-      <p class="small muted" style="margin-top:8px">The sweep runs on a schedule, per booking: for a booking with a posting deadline it sends the deadline reminder, then the two warnings before its hard stop (the deadline plus 5 days); it pauses the creator at the hard stop, and a redeemed comp still unposted 23 days after the hard stop makes the account no longer active. A booking with no deadline has no clock: no reminders, no pause, no ban. A hard stop with no post and no word from the creator counts a silent no-show strike; two strikes remove the creator. Paid visits run on their agreed posting terms instead. Counts: ${Object.entries(data.counts || {}).map(([k, v]) => `${esc(statusLabel[k] || k)} ${v}`).join(", ") || "none yet"}</p>
+      <p class="small muted" style="margin-top:8px">The sweep runs on a schedule, per booking: for a booking with a posting deadline it sends the deadline reminder, then the two warnings before its hard stop (the deadline plus 5 days); it pauses the creator at the hard stop, and a redeemed comp still unposted 23 days after the hard stop makes the account no longer active. A booking with no deadline has no clock: no reminders, no pause, no ban. A hard stop with no post and no word from the creator counts a silent no-show strike; two strikes remove the creator. Paid visits run on their agreed posting terms instead. Counts: ${Object.entries(data.counts || {}).map(([k, v]) => `${esc(statusLabel[k] || k)} ${v}`).join(" &middot; ") || "none yet"}</p>
       <div id="sweep-note" class="small saved"></div>
       ${rows || `<p class="muted">No redeemed visits yet. Compliance rows appear here the moment a comp is redeemed.</p>`}
       <div id="admin-cases-230"></div>
@@ -42508,7 +42508,7 @@ async function loadAdminCases230() {
     const rows = (data.cases || []).map((c) => `
       <div class="card mb">
         <div class="flex-between"><strong>${esc((c.context && c.context.title) || "Booking")}</strong><span class="badge ${c.status === "open" ? "warn" : "ok"}">${esc(c.status)}</span></div>
-        <p class="small muted">${esc((c.context && c.context.businessName) || "")}, ${esc((c.context && c.context.creatorName) || "")}, reported by ${esc(c.reporterRole || "")}, ${c.createdAt ? esc(fmtDate(c.createdAt)) : ""}</p>
+        <p class="small muted">${esc((c.context && c.context.businessName) || "")} &middot; ${esc((c.context && c.context.creatorName) || "")} &middot; reported by ${esc(c.reporterRole || "")} &middot; ${c.createdAt ? esc(fmtDate(c.createdAt)) : ""}</p>
         <p class="small">Reason: ${esc(c.reason || "")}</p>
         <p class="small">&ldquo;${esc(c.note || "")}&rdquo;</p>
         ${c.status === "open" ? `<div class="field"><label>Outcome note (both sides see this)</label><textarea id="case-note-${c.id}" rows="2"></textarea></div><div class="field"><label>Outcome</label><select id="case-outcome-${c.id}"><option value="note_only">Note only</option><option value="visit_replaced">Visit Guarantee: visit does not count, replaced</option><option value="creator_upheld">Creator upheld</option><option value="business_upheld">Business upheld</option></select></div><button class="btn small-btn" onclick="resolveCase230('${c.id}')">Resolve case</button>` : `<p class="small">Outcome: ${esc(c.resolutionNote || "")}${c.outcome ? ` <span class="muted">(${esc(c.outcome)})</span>` : ""}</p>`}
@@ -42542,11 +42542,11 @@ async function loadAdminMgrInvites309() {
           : e.signedUp && e.linkedManagerId ? `<span class="badge warn">On Magpie, linked to another manager</span>`
           : e.signedUp ? `<span class="badge warn">Signed up, not linked</span> <button class="btn small-btn" onclick="mgrInviteLink309('${s.id}','${esc(e.handle)}')">Link to ${esc(s.managerName || "manager")}</button>`
           : `<span class="badge">Not signed up yet</span>`;
-        return `<div class="mgrc-minirow"><span class="mgrc-who"><span class="mgrc-name" style="font-size:14px">${esc(e.name || "")} <span class="mgrc-quiet">(@${esc(e.handle || "")})</span></span><span class="mgrc-quiet">${esc(e.platform || "")}, ${esc(e.market || "")}</span></span><span class="mgrc-minirow-state">${state}</span></div>`;
+        return `<div class="mgrc-minirow"><span class="mgrc-who"><span class="mgrc-name" style="font-size:14px">${esc(e.name || "")} <span class="mgrc-quiet">(@${esc(e.handle || "")})</span></span><span class="mgrc-quiet">${esc(e.platform || "")} &middot; ${esc(e.market || "")}</span></span><span class="mgrc-minirow-state">${state}</span></div>`;
       }).join("");
       return `
       <div class="mgrc-card">
-        <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(s.agencyName || s.managerName || "Manager")} batch</span><span class="mgrc-quiet">From ${esc(s.managerName || "")} (${esc(s.managerEmail || "")}), sent ${s.createdAt ? esc(fmtDate(s.createdAt)) : ""}</span></span><span class="badge ${s.status === "reviewed" ? "ok" : s.status === "linked" ? "ok" : "warn"}">${esc(({ submitted: "Submitted", in_review: "Partly linked", reviewed: "Reviewed", linked: "All linked" })[s.status] || s.status)}</span></div>
+        <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(s.agencyName || s.managerName || "Manager")} batch</span><span class="mgrc-quiet">From ${esc(s.managerName || "")} (${esc(s.managerEmail || "")}) &middot; sent ${s.createdAt ? esc(fmtDate(s.createdAt)) : ""}</span></span><span class="badge ${s.status === "reviewed" ? "ok" : s.status === "linked" ? "ok" : "warn"}">${esc(({ submitted: "Submitted", in_review: "Partly linked", reviewed: "Reviewed", linked: "All linked" })[s.status] || s.status)}</span></div>
         <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">${(s.entries || []).length}</span> <span class="mgrc-herolab">creator${(s.entries || []).length === 1 ? "" : "s"}</span></div>
         <div style="margin-top:10px">${entries}</div>
         ${s.status !== "reviewed" ? `<div style="margin-top:8px"><button class="btn small-btn ghost" onclick="mgrInviteReview309('${s.id}')">Mark reviewed</button></div>` : `<div class="mgrc-quiet" style="margin-top:8px">Reviewed ${s.reviewedAt ? esc(fmtDate(s.reviewedAt)) : ""}</div>`}
@@ -42759,8 +42759,8 @@ function renderAdminMarkets() {
       <div class="a138-row">
         <div class="a138-row-main">
           <strong>${esc(d.place)}</strong>
-          <span class="small muted">${fmtNum(d.claims)} claimed creators, ${fmtNum(d.completed)} finished profiles (${d.completionPct}%), ${fmtNum(d.followers)} combined followers${d.avgLocalPct != null ? `, ${d.avgLocalPct}% avg local` : ""}</span>
-          <span class="small muted">${fmtNum(d.businessApplications)} business application${d.businessApplications === 1 ? "" : "s"}, ${fmtNum(d.partnerSignals)} partner signal${d.partnerSignals === 1 ? "" : "s"}${d.formRequests ? `, ${fmtNum(d.formRequests)} old form request${d.formRequests === 1 ? "" : "s"} (from the retired request-my-city form — early demand, not sign-ups${(d.formHandles || []).length ? `: ${(d.formHandles || []).map(esc).join(", ")}` : ""})` : ""}</span>
+          <span class="small muted">${fmtNum(d.claims)} claimed creators · ${fmtNum(d.completed)} finished profiles (${d.completionPct}%) · ${fmtNum(d.followers)} combined followers${d.avgLocalPct != null ? ` · ${d.avgLocalPct}% avg local` : ""}</span>
+          <span class="small muted">${fmtNum(d.businessApplications)} business application${d.businessApplications === 1 ? "" : "s"} · ${fmtNum(d.partnerSignals)} partner signal${d.partnerSignals === 1 ? "" : "s"}${d.formRequests ? ` · ${fmtNum(d.formRequests)} old form request${d.formRequests === 1 ? "" : "s"} (from the retired request-my-city form — early demand, not sign-ups${(d.formHandles || []).length ? `: ${(d.formHandles || []).map(esc).join(", ")}` : ""})` : ""}</span>
           <span class="small">${d.tripwires.creators ? "✓" : "·"} ~150 creators &nbsp; ${d.tripwires.completion ? "✓" : "·"} 40% finished &nbsp; ${d.tripwires.supply ? "✓" : "·"} business/partner signal</span>
         </div>
         <div class="a138-row-side">${d.flagged ? `<span class="a138-flag">Crossed the line — graduate?</span>` : `<span class="a138-tag">${d.flagsHit}/3 tripwires</span>`}</div>
@@ -42888,9 +42888,9 @@ function renderAdminActivation387() {
     </div>
     ${sel && selCounts ? `<div class="panel" style="text-align:left;margin:0 0 12px"><p style="margin:0 0 8px"><strong>Activate everyone eligible in ${esc(sel)}</strong></p><p class="muted" style="margin:0 0 8px">${fmtNum(selCounts.approved || 0)} approved creators in this market, ${fmtNum(selCounts.activatedNow || 0)} already activated, ${fmtNum(selCounts.overrideOff || 0)} held back. Anyone held back is never touched by this.</p><button class="btn small-btn" onclick="return act387Bulk('${esc(sel)}')">Activate everyone eligible in ${esc(sel)}</button></div>` : ""}
     <div>
-    ${(people.rows || []).map((r) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(r.name)}</strong>${r.handle ? ` <span class="muted">@${esc(r.handle)}</span>` : ""}<span class="small muted">${esc(r.market || "")}, ${r.status === "approved" ? "Approved" : "Pending"}, ${r.profileComplete ? "Profile finished" : "Profile not finished"}</span><span class="small"><strong>${esc(act387NationalLine(r))}</strong>${r.nationalState !== "activated" && r.reason ? ` <span class="muted">${esc(r.reason)}</span>` : ""}</span></div><div class="a138-row-side" style="display:flex;gap:6px;flex-wrap:wrap">${r.status === "approved" && !r.tester ? `<button class="btn small-btn" onclick="return act387Override('${esc(r.id)}','on')">Activate</button>` : `<span class="small muted">${r.status !== "approved" ? "Activate needs an approved creator" : "Tester accounts cannot be activated"}</span>`}<button class="btn small-btn ghost" onclick="return act387Override('${esc(r.id)}','off')">Hold back</button>${r.override ? `<button class="btn small-btn ghost" onclick="return act387Override('${esc(r.id)}',null)">Clear</button>` : ""}</div></div>`).join("") || `<p class="muted">No creators match that search.</p>`}
+    ${(people.rows || []).map((r) => `<div class="a138-row"><div class="a138-row-main"><strong>${esc(r.name)}</strong>${r.handle ? ` <span class="muted">@${esc(r.handle)}</span>` : ""}<span class="small muted">${esc(r.market || "")} · ${r.status === "approved" ? "Approved" : "Pending"} · ${r.profileComplete ? "Profile finished" : "Profile not finished"}</span><span class="small"><strong>${esc(act387NationalLine(r))}</strong>${r.nationalState !== "activated" && r.reason ? ` <span class="muted">${esc(r.reason)}</span>` : ""}</span></div><div class="a138-row-side" style="display:flex;gap:6px;flex-wrap:wrap">${r.status === "approved" && !r.tester ? `<button class="btn small-btn" onclick="return act387Override('${esc(r.id)}','on')">Activate</button>` : `<span class="small muted">${r.status !== "approved" ? "Activate needs an approved creator" : "Tester accounts cannot be activated"}</span>`}<button class="btn small-btn ghost" onclick="return act387Override('${esc(r.id)}','off')">Hold back</button>${r.override ? `<button class="btn small-btn ghost" onclick="return act387Override('${esc(r.id)}',null)">Clear</button>` : ""}</div></div>`).join("") || `<p class="muted">No creators match that search.</p>`}
     </div>
-    <div style="display:flex;gap:10px;align-items:center;margin:12px 0"><span class="muted small">${fmtNum(people.total || 0)} creators, page ${fmtNum(people.page || 1)} of ${fmtNum(people.pages || 1)}</span>${(people.page || 1) < (people.pages || 1) ? `<button class="btn small-btn ghost" onclick="return act387More()">More</button>` : ""}${(people.page || 1) > 1 ? `<button class="btn small-btn ghost" onclick="return act387Prev()">Back</button>` : ""}</div>`;
+    <div style="display:flex;gap:10px;align-items:center;margin:12px 0"><span class="muted small">${fmtNum(people.total || 0)} creators · page ${fmtNum(people.page || 1)} of ${fmtNum(people.pages || 1)}</span>${(people.page || 1) < (people.pages || 1) ? `<button class="btn small-btn ghost" onclick="return act387More()">More</button>` : ""}${(people.page || 1) > 1 ? `<button class="btn small-btn ghost" onclick="return act387Prev()">Back</button>` : ""}</div>`;
   act387WireCityPicker();
   act387ApplyCityPick();
 }
@@ -43249,7 +43249,7 @@ function adminUserCardFactsHtml(u) {
     const ovr = u.minimumOverride ? (typeof u.minimumOverride === "object" ? String(u.minimumOverride.reason || "").replace(/\.\s*$/, "") : "") : null;
     return `<div class="admin-card-head">${photo}
         <div class="admin-card-title"><strong>${esc(u.name)}</strong> ${handleHtml}
-          <div class="muted small">${place}${u.city ? `, ${esc(u.city)}` : ""}</div>
+          <div class="muted small">${place}${u.city ? ` &middot; ${esc(u.city)}` : ""}</div>
         </div>
         ${c.tierBand ? `<span class="badge tier">${esc(c.tierBand)}</span>` : ""}
       </div>
@@ -43262,7 +43262,7 @@ function adminUserCardFactsHtml(u) {
         <span><strong>Local audience:</strong> ${typeof c.localAudiencePct === "number" ? c.localAudiencePct + "%" : "not reported"} <span class="muted">(Self-reported)</span></span>
         <span><strong>Categories:</strong> ${(c.categories || []).map(esc).join(", ") || "none yet"}</span>
         <span><strong>Applied:</strong> ${esc(fmtDate(u.createdAt))}</span>
-        <span><strong>Source:</strong> ${esc(u.signupLaneLabel || u.signupSource || "Direct signup")}${u.referredBy ? `, Via referral: @${esc(u.referredBy)}` : ""}</span>
+        <span><strong>Source:</strong> ${esc(u.signupLaneLabel || u.signupSource || "Direct signup")}${u.referredBy ? ` &middot; Via referral: @${esc(u.referredBy)}` : ""}</span>
         <span><strong>Email:</strong> ${esc(u.email)}</span>
       </div>`;
   }
@@ -43271,20 +43271,20 @@ function adminUserCardFactsHtml(u) {
     const state = businessAccessState(u) === "active" ? "Active" : "Founding list";
     return `<div class="admin-card-head"><span class="admin-card-photo admin-card-mono">${esc((b.businessName || u.name || "").trim().charAt(0).toUpperCase() || "S")}</span>
         <div class="admin-card-title"><strong>${esc(b.businessName || u.name)}</strong>
-          <div class="muted small">${esc(marketDisplayName(u.market))}${u.city ? `, ${esc(u.city)}` : ""}</div>
+          <div class="muted small">${esc(marketDisplayName(u.market))}${u.city ? ` &middot; ${esc(u.city)}` : ""}</div>
         </div>
         ${b.category ? `<span class="badge">${esc(b.category)}</span>` : ""}
       </div>
       <div class="admin-card-facts">
-        <span><strong>Plan:</strong> ${esc(b.planName || "No plan picked")}, ${u.status === "approved" ? state : esc(u.status || "")}</span>
-        <span><strong>Contact:</strong> ${esc(u.name)}, ${esc(u.email)}</span>
+        <span><strong>Plan:</strong> ${esc(b.planName || "No plan picked")} &middot; ${u.status === "approved" ? state : esc(u.status || "")}</span>
+        <span><strong>Contact:</strong> ${esc(u.name)} &middot; ${esc(u.email)}</span>
         <span><strong>Applied:</strong> ${esc(fmtDate(u.createdAt))}</span>
-        <span><strong>Source:</strong> ${esc(u.signupLaneLabel || u.signupSource || "Direct signup")}${u.referredBy ? `, Via referral: @${esc(u.referredBy)}` : ""}</span>
+        <span><strong>Source:</strong> ${esc(u.signupLaneLabel || u.signupSource || "Direct signup")}${u.referredBy ? ` &middot; Via referral: @${esc(u.referredBy)}` : ""}</span>
       </div>`;
   }
   return `<div class="admin-card-head"><span class="admin-card-photo admin-card-mono">${esc((u.name || "").trim().charAt(0).toUpperCase() || "S")}</span>
       <div class="admin-card-title"><strong>${esc(u.name)}</strong>
-        <div class="muted small">${esc(u.role || "")}, ${esc(marketDisplayName(u.market || ""))}</div>
+        <div class="muted small">${esc(u.role || "")} &middot; ${esc(marketDisplayName(u.market || ""))}</div>
       </div>
     </div>
     <div class="admin-card-facts">
@@ -43367,7 +43367,7 @@ function adminDeckHtml(pend, role) {
   const u = pend[0];
   const under = adminUnderMinTotal(u);
   return `${adminDeckNote && adminDeckNoteRole === role ? `<p class="admin-deck-note${adminDeckNoteBad ? " bad" : ""}">${esc(adminDeckNote)}</p>` : ""}
-    <p class="muted small" style="margin:0 0 10px"><strong>${pend.length} left</strong>, ${adminDeckSession.decided} decided this session</p>
+    <p class="muted small" style="margin:0 0 10px"><strong>${pend.length} left</strong> &middot; ${adminDeckSession.decided} decided this session</p>
     ${under ? `<p style="margin:0 0 10px"><span class="badge bad">Under the 500 minimum: ${fmtNum(under)} followers</span></p>` : ""}
     <div class="panel admin-user-card admin-deck-card">
       ${adminUserCardFactsHtml(u)}
@@ -43648,9 +43648,9 @@ async function loadApplications() {
           : `@${esc(u.creator.handle)}`)
         : "";
       const detail = u.role === "creator" && u.creator
-        ? `${handleHtml} (${esc(primaryLabelClient(u.creator.primaryPlatform || "instagram"))}), ${fmtNum(adminKnownTotal(u))} followers, ${esc(u.creator.tierBand)}, Local: ${u.creator.localAudiencePct === null ? "not reported" : u.creator.localAudiencePct + "% (Self-reported)"}, ${(u.creator.categories || []).map(esc).join(", ")}, Photo: ${u.creator.hasPhoto ? "yes" : "no"}, Socials: IG${u.creator.tiktokHandle ? ", TikTok" : ""}${u.creator.youtubeChannel ? ", YouTube" : ""}${u.creator.facebookUrl ? ", Facebook" : ""}${u.creator.xUrl ? ", X" : ""}${u.creator.linkedinUrl ? ", LinkedIn" : ""}${u.creator.neighborhood ? `, Area: ${esc(u.creator.neighborhood)}` : ""}${u.creator.profession ? `, Profession: ${esc(u.creator.profession)}` : ""}${u.creator.profession === "Real estate agent" && u.creator.farmAreas && u.creator.farmAreas.length ? `, Neighborhoods: ${u.creator.farmAreas.map(esc).join(", ")}` : ""}${u.creator.profession === "Real estate agent" && u.creator.brokerage ? `, Brokered by: ${esc(u.creator.brokerage)}` : ""}${u.creator.university || u.university ? `, University: ${esc(u.creator.university || u.university)}${universityStatusSuffix(u)}${u.universityUnverified || (u.creator && u.creator.universityUnverified) ? " (unverified)" : ""}` : ""}${u.referredBy ? `, Via referral: @${esc(u.referredBy)}` : ""}${u.signupSource ? `, Source: ${esc(u.signupSource)}` : ""}${u.momentum && u.momentum.signups ? `, Momentum: ${u.momentum.points} pts (${u.momentum.signups} joined, ${u.momentum.approved} approved)` : ""}${u.rejectionReason ? `, Rejection reason: ${esc(u.rejectionReason)}` : ""}`
+        ? `${handleHtml} (${esc(primaryLabelClient(u.creator.primaryPlatform || "instagram"))}) &middot; ${fmtNum(adminKnownTotal(u))} followers &middot; ${esc(u.creator.tierBand)} &middot; Local: ${u.creator.localAudiencePct === null ? "not reported" : u.creator.localAudiencePct + "% (Self-reported)"} &middot; ${(u.creator.categories || []).map(esc).join(", ")} &middot; Photo: ${u.creator.hasPhoto ? "yes" : "no"} &middot; Socials: IG${u.creator.tiktokHandle ? ", TikTok" : ""}${u.creator.youtubeChannel ? ", YouTube" : ""}${u.creator.facebookUrl ? ", Facebook" : ""}${u.creator.xUrl ? ", X" : ""}${u.creator.linkedinUrl ? ", LinkedIn" : ""}${u.creator.neighborhood ? ` &middot; Area: ${esc(u.creator.neighborhood)}` : ""}${u.creator.profession ? ` &middot; Profession: ${esc(u.creator.profession)}` : ""}${u.creator.profession === "Real estate agent" && u.creator.farmAreas && u.creator.farmAreas.length ? ` &middot; Neighborhoods: ${u.creator.farmAreas.map(esc).join(", ")}` : ""}${u.creator.profession === "Real estate agent" && u.creator.brokerage ? ` &middot; Brokered by: ${esc(u.creator.brokerage)}` : ""}${u.creator.university || u.university ? ` &middot; University: ${esc(u.creator.university || u.university)}${universityStatusSuffix(u)}${u.universityUnverified || (u.creator && u.creator.universityUnverified) ? " (unverified)" : ""}` : ""}${u.referredBy ? ` &middot; Via referral: @${esc(u.referredBy)}` : ""}${u.signupSource ? ` &middot; Source: ${esc(u.signupSource)}` : ""}${u.momentum && u.momentum.signups ? ` &middot; Momentum: ${u.momentum.points} pts (${u.momentum.signups} joined, ${u.momentum.approved} approved)` : ""}${u.rejectionReason ? ` &middot; Rejection reason: ${esc(u.rejectionReason)}` : ""}`
         : u.role === "business" && u.business
-          ? `${esc(u.business.businessName)}, ${esc(u.business.category)}, ${esc(u.business.planName)}, Access: ${businessAccessState(u) === "active" ? "Active" : "Founding list"}${u.business.subscription ? `, Subscription: ${esc(u.business.subscription.status || "unknown")}${u.business.subscription.planName ? ` (${esc(u.business.subscription.planName)})` : ""}` : ""}${u.preferredLanguage === "es" ? `, Prefers Spanish` : ""}${u.referredBy ? `, Via referral: @${esc(u.referredBy)}` : ""}${u.signupSource ? `, Source: ${esc(u.signupSource)}` : ""}`
+          ? `${esc(u.business.businessName)} &middot; ${esc(u.business.category)} &middot; ${esc(u.business.planName)} &middot; Access: ${businessAccessState(u) === "active" ? "Active" : "Founding list"}${u.business.subscription ? ` &middot; Subscription: ${esc(u.business.subscription.status || "unknown")}${u.business.subscription.planName ? ` (${esc(u.business.subscription.planName)})` : ""}` : ""}${u.preferredLanguage === "es" ? ` &middot; Prefers Spanish` : ""}${u.referredBy ? ` &middot; Via referral: @${esc(u.referredBy)}` : ""}${u.signupSource ? ` &middot; Source: ${esc(u.signupSource)}` : ""}`
           : "";
       // Typed-city suggestion (Jeff, 2026-10-23): an unlisted
       // record whose typed city already belongs to a market shows
@@ -43687,7 +43687,7 @@ async function loadApplications() {
       : String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
     const dec = (data.decided || []).filter(adminAppInFilter);
     const filterBanner = adminAppFilter ? `
-      <div class="panel sb-filterbar"><span><strong>${adminAppFilter.kind === "market" ? esc(adminAppFilter.label || adminAppFilter.market) : esc(adminAppFilter.place)}</strong> <span class="muted small">${adminAppFilter.kind === "market" ? "applications only" : "sign-ups only — not in a market yet"}, showing ${pend.length + dec.length} of ${(data.pending || []).length + (data.decided || []).length}</span></span><button type="button" class="btn small-btn ghost" onclick="return adminAppClearFilter()">Show all applications</button></div>` : "";
+      <div class="panel sb-filterbar"><span><strong>${adminAppFilter.kind === "market" ? esc(adminAppFilter.label || adminAppFilter.market) : esc(adminAppFilter.place)}</strong> <span class="muted small">${adminAppFilter.kind === "market" ? "applications only" : "sign-ups only — not in a market yet"} &middot; showing ${pend.length + dec.length} of ${(data.pending || []).length + (data.decided || []).length}</span></span><button type="button" class="btn small-btn ghost" onclick="return adminAppClearFilter()">Show all applications</button></div>` : "";
     // Build -116: the deck works off these same arrays, and the
     // card actions look their record up here.
     state.adminAppsPend = pend;
@@ -43729,9 +43729,9 @@ async function loadApplications() {
       adminAppSection195 = cPend195 > 0 && bPend195 === 0 ? "creator" : "business";
     }
     const toggleHtml195 = `<div class="segsw apps-seg195" role="tablist" aria-label="Application sections">
-          <button type="button" id="apps-seg-btn-business" role="tab" aria-selected="${adminAppSection195 === "business" ? "true" : "false"}" class="${adminAppSection195 === "business" ? "on" : ""}" onclick="adminAppSetSection195('business')">Businesses, ${state.adminAppsByRole187.business.pend.length} pending</button>
-          <button type="button" id="apps-seg-btn-creator" role="tab" aria-selected="${adminAppSection195 === "creator" ? "true" : "false"}" class="${adminAppSection195 === "creator" ? "on" : ""}" onclick="adminAppSetSection195('creator')">Creators, ${state.adminAppsByRole187.creator.pend.length} pending</button>
-          <button type="button" id="apps-seg-btn-manager" role="tab" aria-selected="${adminAppSection195 === "manager" ? "true" : "false"}" class="${adminAppSection195 === "manager" ? "on" : ""}" onclick="adminAppSetSection195('manager')">Managers, ${((data.managerApplications || {}).pending || []).length} pending</button>
+          <button type="button" id="apps-seg-btn-business" role="tab" aria-selected="${adminAppSection195 === "business" ? "true" : "false"}" class="${adminAppSection195 === "business" ? "on" : ""}" onclick="adminAppSetSection195('business')">Businesses &middot; ${state.adminAppsByRole187.business.pend.length} pending</button>
+          <button type="button" id="apps-seg-btn-creator" role="tab" aria-selected="${adminAppSection195 === "creator" ? "true" : "false"}" class="${adminAppSection195 === "creator" ? "on" : ""}" onclick="adminAppSetSection195('creator')">Creators &middot; ${state.adminAppsByRole187.creator.pend.length} pending</button>
+          <button type="button" id="apps-seg-btn-manager" role="tab" aria-selected="${adminAppSection195 === "manager" ? "true" : "false"}" class="${adminAppSection195 === "manager" ? "on" : ""}" onclick="adminAppSetSection195('manager')">Managers &middot; ${((data.managerApplications || {}).pending || []).length} pending</button>
         </div>`;
     // Market choices for Find a user. A failed read keeps the
     // choices already loaded; the queue never depends on it.
@@ -43745,7 +43745,7 @@ async function loadApplications() {
       return `<section class="apps-section187 apps-sec288-${role}" id="apps-sec-${role}"${role === adminAppSection195 ? "" : " style=\"display:none\""}>
       <div class="apps-sec-head187">
         <h2 style="margin:0">${title}</h2>
-        <span class="muted small"><strong>${adminQueueRealCount368(data, role)} signed up</strong>, ${d.pend.length} pending, ${d.dec.length} decided</span>
+        <span class="muted small"><strong>${adminQueueRealCount368(data, role)} signed up</strong> &middot; ${d.pend.length} pending &middot; ${d.dec.length} decided</span>
       </div>
       <div class="apps-sec-tools187">
         <input id="apps-search-${role}" type="search" placeholder="Search this section: name, email${role === "business" ? ", business name" : ", @handle"}" value="${esc(adminAppSearch187[role])}" oninput="adminAppSearchApply187('${role}')">
@@ -43779,7 +43779,7 @@ async function loadApplications() {
     const managerSectionHtml380 = `<section class="apps-section187 apps-sec288-manager" id="apps-sec-manager"${adminAppSection195 === "manager" ? "" : " style=\"display:none\""}>
       <div class="apps-sec-head187">
         <h2 style="margin:0">Manager applications</h2>
-        <span class="muted small"><strong>${typeof (data.summary || {}).realManagersPending === "number" ? data.summary.realManagersPending : mgrApps380.pending.length} pending</strong>, ${mgrApps380.pending.length} pending, ${mgrApps380.decided.length} decided</span>
+        <span class="muted small"><strong>${typeof (data.summary || {}).realManagersPending === "number" ? data.summary.realManagersPending : mgrApps380.pending.length} pending</strong> &middot; ${mgrApps380.pending.length} pending &middot; ${mgrApps380.decided.length} decided</span>
       </div>
       <h3>Pending (${mgrApps380.pending.length})</h3>
       ${mgrApps380.pending.length ? mgrTable380(mgrApps380.pending, "Decision") : `<p class="muted">No pending manager applications.</p>`}
@@ -43893,7 +43893,7 @@ function adminAppCityCell243(u, extraSuffix) {
   const cut = label.indexOf(" (");
   const main = cut > 0 ? label.slice(0, cut) : label;
   const region = cut > 0 && label.endsWith(")") ? label.slice(cut + 2, -1) : "";
-  const line2 = [region, u.city && u.city !== main ? u.city : ""].filter(Boolean).join(", ") + (extraSuffix || "");
+  const line2 = [region, u.city && u.city !== main ? u.city : ""].filter(Boolean).join(" · ") + (extraSuffix || "");
   return `<span class="t289-city-main">${esc(main)}</span>${line2 ? `<span class="t289-city-sub">${esc(line2)}</span>` : ""}`;
 }
 function adminAppFollowersCell243(u) {
@@ -43928,8 +43928,8 @@ function adminAppListPending243(pend, role) {
     const under = adminUnderMinTotal(u);
     return `<div class="apps-listrow243${under !== null ? " under" : ""}">
       <input type="checkbox" ${sel.has(u.id) ? "checked" : ""} onchange="adminAppToggleSel243('${role}', '${u.id}', this.checked)" aria-label="Select ${esc(u.name)}">
-      <span class="grow">${adminAppNameCell243(u)}<br><span class="muted small">${esc(marketDisplayName(u.market))}${u.city ? `, ${esc(u.city)}` : ""}</span></span>
-      <span class="small">${u.role === "creator" ? `${fmtNum(adminKnownTotal(u))} followers, ${adminAppLocalCell243(u)} local` : esc((u.business && u.business.category) || "")}</span>
+      <span class="grow">${adminAppNameCell243(u)}<br><span class="muted small">${esc(marketDisplayName(u.market))}${u.city ? ` &middot; ${esc(u.city)}` : ""}</span></span>
+      <span class="small">${u.role === "creator" ? `${fmtNum(adminKnownTotal(u))} followers &middot; ${adminAppLocalCell243(u)} local` : esc((u.business && u.business.category) || "")}</span>
       <span class="small muted">${u.profileComplete ? "Profile complete" : "Profile not finished"}</span>
       <button class="btn small-btn danger" onclick="adminAppRejectOne243('${role}', '${u.id}')">Reject</button>
     </div>`;
@@ -44124,7 +44124,7 @@ async function adminAppRejectOne243(role, id) {
 // and Table views. Each row can be restored to Pending.
 function adminAppRejectedHtml426(role, rejected) {
   const rows = rejected.map((u) => `<div class="apps-listrow243">
-      <span class="grow">${adminAppNameCell243(u)}<br><span class="muted small">${esc(marketDisplayName(u.market))}${u.city ? `, ${esc(u.city)}` : ""}</span></span>
+      <span class="grow">${adminAppNameCell243(u)}<br><span class="muted small">${esc(marketDisplayName(u.market))}${u.city ? ` &middot; ${esc(u.city)}` : ""}</span></span>
       <span class="small muted">Rejected ${fmtDate(u.reviewedAt)}</span>
       <button class="btn small-btn" onclick="adminAppRestore426('${u.id}')">Restore</button>
     </div>`).join("");
@@ -44169,8 +44169,8 @@ async function loadAdminRequests() {
       <h3>Founding roster counts</h3>
       <p class="muted small">Creators only, counted from the records. Approved is the launch number: a market opens at 50 approved. Approved + complete shows how many of them businesses can book today.</p>
       <div class="table-wrap ct199 panel"><table><tr><th>Market</th><th>Counts</th></tr>
-      ${s.markets.map((m) => `<tr><td>${esc(m.label)}</td><td><strong>${m.pending}</strong> pending, <strong>${m.approved}</strong> approved, <strong>${m.approvedComplete}</strong> approved + complete</td></tr>`).join("")}
-      <tr><td><strong>All markets</strong></td><td><strong>${s.all.pending}</strong> pending, <strong>${s.all.approved}</strong> approved, <strong>${s.all.approvedComplete}</strong> approved + complete</td></tr>
+      ${s.markets.map((m) => `<tr><td>${esc(m.label)}</td><td><strong>${m.pending}</strong> pending &middot; <strong>${m.approved}</strong> approved &middot; <strong>${m.approvedComplete}</strong> approved + complete</td></tr>`).join("")}
+      <tr><td><strong>All markets</strong></td><td><strong>${s.all.pending}</strong> pending &middot; <strong>${s.all.approved}</strong> approved &middot; <strong>${s.all.approvedComplete}</strong> approved + complete</td></tr>
       </table></div>
       ${s.auto ? `<p class="muted small">Auto-decided under the standing rules: ${s.auto.approved} approved, ${s.auto.rejected} rejected all time; today ${s.auto.approvedToday} approved, ${s.auto.rejectedToday} rejected. Referred claims always wait for a person.</p>` : ""}` : "";
     const devPanels189 = ["localhost", "127.0.0.1"].includes(location.hostname) || window.__MAGPIE_DEV__ === true;
@@ -44276,15 +44276,15 @@ async function adminViewAccount(userId) {
     if (!u) { el.innerHTML = `<div class="error-box">Account not found</div><p><button class="btn small-btn ghost" onclick="adminBackToRequests()">Back to Applications</button></p>`; return; }
     const roleLabel = { creator: "Creator", business: "Business", partner: "Partner", recruiter: "Recruiter", pilot_partner: "Pilot partner", manager: "Manager" }[u.role] || u.role;
     const detailLine = u.role === "creator" && u.creator
-      ? `<p class="small" style="margin:6px 0 0">@${esc(u.creator.handle || "")}, ${fmtNum(adminKnownTotal(u))} followers, ${(u.creator.categories || []).map(esc).join(", ")}</p>`
+      ? `<p class="small" style="margin:6px 0 0">@${esc(u.creator.handle || "")} &middot; ${fmtNum(adminKnownTotal(u))} followers &middot; ${(u.creator.categories || []).map(esc).join(", ")}</p>`
       : u.role === "business" && u.business
-        ? `<p class="small" style="margin:6px 0 0">${esc(u.business.businessName || "")}, ${esc(u.business.category || "")}</p>`
+        ? `<p class="small" style="margin:6px 0 0">${esc(u.business.businessName || "")} &middot; ${esc(u.business.category || "")}</p>`
         : "";
     el.innerHTML = `
       <p style="margin:0 0 10px"><button class="btn small-btn ghost" onclick="adminBackToRequests()">Back to Applications</button></p>
       <div class="panel">
         <h3 style="margin:0 0 2px">${esc(u.name || "")}</h3>
-        <p class="small muted" style="margin:0">${roleLabel} account, ${esc(marketDisplayName(u.market))}${u.city ? `, ${esc(u.city)}` : ""}, Applied ${esc(fmtDate(u.createdAt))}</p>
+        <p class="small muted" style="margin:0">${roleLabel} account &middot; ${esc(marketDisplayName(u.market))}${u.city ? ` &middot; ${esc(u.city)}` : ""} &middot; Applied ${esc(fmtDate(u.createdAt))}</p>
         <p style="margin:6px 0 0"><span class="badge ${u.status === "approved" ? "ok" : u.status === "rejected" ? "bad" : "info"}">${esc(u.status)}</span></p>
         ${detailLine}
         ${u.role === "creator" && u.status === "approved" ? `<p style="margin:10px 0 0"><button type="button" class="btn small-btn" onclick="adminViewCreatorAs('${u.id}')">Preview as this creator</button> <span class="small muted">Their real dashboard, Wallet and Find offers, read-only.</span></p>` : ""}
@@ -44407,11 +44407,11 @@ function renderAdminRefilePanel() {
   const host = document.getElementById("admin-refile-panel");
   if (!host) return;
   const s = adminRefileLast;
-  const per = s ? Object.entries(s.perMarket || {}).map(([m, n]) => `${esc(m)}: ${n}`).join(", ") : "";
+  const per = s ? Object.entries(s.perMarket || {}).map(([m, n]) => `${esc(m)}: ${n}`).join(" &middot; ") : "";
   host.innerHTML = `
   <h3 class="mt">Market refile sweep</h3>
   <p class="muted small">Some sign-ups typed a city that belongs to a market but were filed as "Not listed yet" (Clarksville filed as its own market instead of Nashville). This files every one of those records, creators and businesses, under the market their city belongs to, and logs a market_filed event for each. Records whose city fits two markets or none stay put. Safe to run again: once a record is filed it no longer counts.</p>
-  ${s ? `<p class="small"><strong>Last sweep:</strong> scanned ${s.scanned || 0} not-listed records, filed ${s.filed || 0}${per ? ` (${per})` : ""}, left for a one-tap pick: ${s.skippedAmbiguous || 0}, no market fits: ${s.skippedNone || 0}.</p>` : ""}
+  ${s ? `<p class="small"><strong>Last sweep:</strong> scanned ${s.scanned || 0} not-listed records &middot; filed ${s.filed || 0}${per ? ` (${per})` : ""} &middot; left for a one-tap pick: ${s.skippedAmbiguous || 0} &middot; no market fits: ${s.skippedNone || 0}.</p>` : ""}
   <p><button type="button" class="btn small-btn" onclick="return runRefileSweep(this)">File everyone in their market</button></p>`;
 }
 async function runRefileSweep(btn) {
@@ -44690,7 +44690,7 @@ function disc435TermsListHtml() {
       : (view && view.lines ? view.lines.map((l) => `<div>${esc(l)}</div>`).join("") : "");
     return `<div class="card" style="margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
-        <div><strong>${esc(disc435Name(u))}</strong> <span class="small">${esc(u.market || "")}${disc435Status(u) ? `, ${esc(disc435Status(u))}` : ""}</span></div>
+        <div><strong>${esc(disc435Name(u))}</strong> <span class="small">${esc(u.market || "")}${disc435Status(u) ? ` &middot; ${esc(disc435Status(u))}` : ""}</span></div>
         <button class="btn small-btn" onclick="disc435OpenEditor('${u.id}')">Edit terms</button>
       </div>
       <div class="small" style="margin-top:6px">${lines}</div>
@@ -44702,7 +44702,7 @@ function disc435PickerHtml() {
   const shown = rows.slice(0, 50);
   if (!rows.length) return `<p class="small">No business matches that search.</p>`;
   return shown.map((u) => `<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid #EFEDE9">
-      <div><strong>${esc(disc435Name(u))}</strong> <span class="small">${esc(u.market || "")}${disc435Status(u) ? `, ${esc(disc435Status(u))}` : ""}${u.business && u.business.customTerms ? ", has custom terms" : ""}</span></div>
+      <div><strong>${esc(disc435Name(u))}</strong> <span class="small">${esc(u.market || "")}${disc435Status(u) ? ` &middot; ${esc(disc435Status(u))}` : ""}${u.business && u.business.customTerms ? " &middot; has custom terms" : ""}</span></div>
       <button class="btn small-btn ghost" onclick="disc435OpenEditor('${u.id}')">${u.business && u.business.customTerms ? "Edit terms" : "Set terms"}</button>
     </div>`).join("")
     + (rows.length > shown.length ? `<p class="small" style="margin-top:6px">Showing the first ${shown.length} of ${rows.length}. Search to narrow it down.</p>` : "");
@@ -44730,7 +44730,7 @@ function disc435CodesHtml() {
       <div>
         <strong style="font-family:ui-monospace,Menlo,monospace">${esc(c.code)}</strong>
         ${c.active ? `<span class="tag">Active</span>` : `<span class="tag" style="background:#F3E8E6;color:#8A3B2E">Off</span>`}
-        <div class="small">${esc(c.line)}, ${esc(c.scopeLine)}, ${esc(c.windowLine)}</div>
+        <div class="small">${esc(c.line)} &middot; ${esc(c.scopeLine)} &middot; ${esc(c.windowLine)}</div>
         <div class="small">Redeemed ${c.redemptions}${c.maxRedemptions ? ` of ${c.maxRedemptions}` : ""} time${c.redemptions === 1 ? "" : "s"}</div>
       </div>
       <div style="display:flex;gap:6px">
@@ -45036,24 +45036,24 @@ function adminSignupBoardHtml(b) {
   const t = b.totals || { users: 0, creators: 0, businesses: 0, awaitingCreators: 0, awaitingBusinesses: 0 };
   const max = Math.max(1, ...adminBoardMarkets.map((m) => m.total));
   const pct = (n) => Math.max(0, Math.min(100, (n / max) * 100)).toFixed(1);
-  const splits = (c, isCreator) => `${c.awaitingReview} awaiting review, ${c.approved} approved${isCreator ? `, ${c.profileFinished} profile finished` : ""}`;
+  const splits = (c, isCreator) => `${c.awaitingReview} awaiting review &middot; ${c.approved} approved${isCreator ? ` &middot; ${c.profileFinished} profile finished` : ""}`;
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const marketRow = (m, i) => `
     <button type="button" class="sb-row" onclick="return adminBoardGoMarket(${i})">
       <span class="sb-head"><strong>${esc(m.label || m.market)}</strong><span class="sb-total">${m.total} signed up</span></span>
       <span class="sb-bar"><i class="sb-seg sb-creators" style="width:${pct(m.creators.signedUp)}%"></i><i class="sb-seg sb-biz" style="width:${pct(m.businesses.signedUp)}%"></i></span>
-      <span class="sb-counts">${plural(m.creators.signedUp, "creator", "creators")}, ${plural(m.businesses.signedUp, "business", "businesses")}</span>
+      <span class="sb-counts">${plural(m.creators.signedUp, "creator", "creators")} &middot; ${plural(m.businesses.signedUp, "business", "businesses")}</span>
       <span class="sb-splits">Creators: ${splits(m.creators, true)}<br>Businesses: ${splits(m.businesses, false)}</span>
     </button>`;
   const unlistedRow = (r, i) => `
     <button type="button" class="sb-row" onclick="return adminBoardGoUnlisted(${i})">
       <span class="sb-head"><strong>${esc(r.place)}</strong><span class="sb-total">${r.total} signed up</span></span>
-      <span class="sb-counts">${plural(r.creators, "creator", "creators")}, ${plural(r.businesses, "business", "businesses")}${r.awaitingReview ? `, ${r.awaitingReview} awaiting review` : ""}</span>
+      <span class="sb-counts">${plural(r.creators, "creator", "creators")} &middot; ${plural(r.businesses, "business", "businesses")}${r.awaitingReview ? ` &middot; ${r.awaitingReview} awaiting review` : ""}</span>
     </button>`;
   return `
   <div class="panel sb-board">
     <h3 style="margin:0 0 4px">Sign-ups by market</h3>
-    <p class="muted small" style="margin:0 0 12px">Everyone who has signed up, and where. <span class="sb-dot sb-creators"></span> Creators, <span class="sb-dot sb-biz"></span> Businesses. Bars are sized against the biggest market. Tap a market to review its applications.</p>
+    <p class="muted small" style="margin:0 0 12px">Everyone who has signed up, and where. <span class="sb-dot sb-creators"></span> Creators &middot; <span class="sb-dot sb-biz"></span> Businesses. Bars are sized against the biggest market. Tap a market to review its applications.</p>
     <div class="stat-row">
       <div class="stat"><div class="num">${t.users}</div><div class="lbl">Signed up</div></div>
       <div class="stat"><div class="num">${t.creators}</div><div class="lbl">Creators (${t.awaitingCreators} awaiting review)</div></div>
@@ -45064,7 +45064,7 @@ function adminSignupBoardHtml(b) {
     <h4 style="margin:16px 0 2px">Not in a market yet</h4>
     <p class="muted small" style="margin:0 0 4px">Sign-ups from cities outside every market, counted by the city they typed. Tap one to see those applications.</p>
     ${adminBoardUnlistedRows.map(unlistedRow).join("")}` : ""}
-    ${(b.emptyMarkets || []).length ? `<p class="muted small" style="margin-top:12px">No sign-ups yet in: ${(b.emptyMarkets || []).map(esc).join(", ")}</p>` : ""}
+    ${(b.emptyMarkets || []).length ? `<p class="muted small" style="margin-top:12px">No sign-ups yet in: ${(b.emptyMarkets || []).map(esc).join(" &middot; ")}</p>` : ""}
   </div>`;
 }
 
@@ -45129,7 +45129,7 @@ async function loadAdminCreators130() {
     const waiting310 = rows.filter((u) => u.status === "pending").length;
     el.innerHTML = `
       ${wsHead("Creators", { sub: "Every creator on the platform, biggest audience first." })}
-      <p class="small muted" style="margin:0 0 10px">${rows.length} signed up, ${approved} approved, ${waiting310} waiting on review. Tester accounts are not listed.</p>
+      <p class="small muted" style="margin:0 0 10px">${rows.length} signed up · ${approved} approved · ${waiting310} waiting on review. Tester accounts are not listed.</p>
       <div class="field" style="max-width:420px"><label>Search this list</label><input type="search" placeholder="Name, @handle, email or market" oninput="adminCreators130Filter(this.value)"></div>
       <div id="acr-list">${adminCreators130RowsHtml(rows)}</div>
       <div class="panel" style="margin-top:14px"><h3 style="margin:0 0 8px">Your Line lookup</h3>
@@ -45187,7 +45187,7 @@ async function adminRestoreAccount219c(id) {
 // deals, -57 Owed/Close). Build -130 (Part 9, Jeff's live Admin
 // review) retired the shell: the numbers job moved to the Stats
 // charts at the top of loadStats, the ledger views (Money ·
-// Partners, Businesses, Owed, Close) kept their endpoints
+// Partners · Businesses · Owed · Close) kept their endpoints
 // and renderers as "The books" under those charts, the forming
 // placeholder views were deleted, Creators became its own tab,
 // and Admin's Wallet was removed everywhere.
@@ -45221,8 +45221,8 @@ function ccMoneyFmtC(n, currency) {
 // Batch fix (Jeff, 2026-11-06): Stats opens on a five-way
 // section switcher — Creators | Businesses | Website |
 // Partners | Revenue — one focused view at a time, never the
-// old one-long-page stack. The books tabs (Money, Partners ·
-// Businesses, Owed, Close) live inside the three money-side
+// old one-long-page stack. The books tabs (Money · Partners ·
+// Businesses · Owed · Close) live inside the three money-side
 // views; the map below keeps the two switchers in sync in both
 // directions, and the deep links that preset ccTab preset the
 // view the same way.
@@ -45252,8 +45252,8 @@ function ccSetTesters(on) { ccFilters.testers = !!on; loadStats(); return false;
 // creator's audience + local shares; the books below keep their
 // /admin/command/* feeds), so the filters slice everything on
 // the page for real. The old Command Center shell is gone: its
-// numbers job lives here, its books (Money, Partners ·
-// Businesses, Owed, Close) keep their views under "The books",
+// numbers job lives here, its books (Money · Partners ·
+// Businesses · Owed · Close) keep their views under "The books",
 // the London race and the register connections sit at the foot
 // of this page, and Creators is its own Admin tab now. Admin has
 // no Wallet: creator/business money pages are theirs alone.
@@ -45730,11 +45730,11 @@ async function cmPaint364() {
     }
     const icon = window.L.divIcon({ className: "", html: `<div class="cm364-pin" style="width:${diam}px;height:${diam}px;font-size:${Math.max(11, Math.round(diam * 0.42))}px">${label}</div>`, iconSize: [diam, diam], iconAnchor: [diam / 2, diam / 2] });
     const marker = window.L.marker([c.lat, c.lng], { icon }).addTo(map);
-    marker.bindPopup(`<div class="cm364-pop"><b>${esc(c.city)}</b> <span>${esc(c.country || "")}</span><br>${astFull(c.followers || 0)} total followers<br>${c.total} creators<br><span>${c.approved} approved, ${c.pending} pending</span></div>`);
+    marker.bindPopup(`<div class="cm364-pop"><b>${esc(c.city)}</b> <span>${esc(c.country || "")}</span><br>${astFull(c.followers || 0)} total followers<br>${c.total} creators<br><span>${c.approved} approved &middot; ${c.pending} pending</span></div>`);
     if (followersMode) {
-      if (topFollowers434.has(c.city + "|" + c.country)) marker.bindTooltip(`${esc(c.city)}, ${fmtCompact288(c.followers || 0)} followers`, { permanent: true, direction: (c.city === "Los Angeles" || c.city === "San Francisco") ? "left" : "right", offset: [diam / 2 + 2, 0], className: "cm364-city-label" });
+      if (topFollowers434.has(c.city + "|" + c.country)) marker.bindTooltip(`${esc(c.city)} &middot; ${fmtCompact288(c.followers || 0)} followers`, { permanent: true, direction: (c.city === "Los Angeles" || c.city === "San Francisco") ? "left" : "right", offset: [diam / 2 + 2, 0], className: "cm364-city-label" });
     } else if (c.total >= 8) {
-      marker.bindTooltip(`${esc(c.city)}, ${c.total}`, { permanent: true, direction: (c.city === "Los Angeles" || c.city === "San Francisco") ? "left" : "right", offset: [diam / 2 + 2, 0], className: "cm364-city-label" });
+      marker.bindTooltip(`${esc(c.city)} &middot; ${c.total}`, { permanent: true, direction: (c.city === "Los Angeles" || c.city === "San Francisco") ? "left" : "right", offset: [diam / 2 + 2, 0], className: "cm364-city-label" });
     }
   }
   if (note) note.textContent = placed.length ? "" : "No city has a map point yet, so the cities are listed below with their counts.";
@@ -45910,7 +45910,7 @@ async function loadStats() {
         <tr><th>Market</th><th>All sign-ups</th><th>Approved</th><th>Finished profiles</th><th>Spanish content</th><th>With Spanish %</th><th>Claims in window</th><th>Spanish claims</th></tr>
         ${(L.markets || []).map((r) => `<tr><td>${esc(r.market)}</td><td data-label="All sign-ups">${r.creators}</td><td data-label="Approved">${r.approved}</td><td data-label="Finished profiles">${r.complete}</td><td data-label="Spanish content">${r.spanishFlagged}</td><td data-label="With Spanish %">${r.withSpanishPct}</td><td data-label="Claims in window">${r.claimsInPeriod}</td><td data-label="Spanish claims">${r.spanishClaimsInPeriod}</td></tr>`).join("")}
       </table></div>
-      <p class="small" style="margin-top:12px"><strong>Campus Leads:</strong> ${L.campusLeads && L.campusLeads.length ? L.campusLeads.map((e) => `${esc(e.university)}: ${e.leads} (${(e.handles || []).map((h) => "@" + esc(h)).join(", ")})`).join(", ") : "none yet. A Campus Lead is a current student with 5 approved referrals from their own school."}</p>
+      <p class="small" style="margin-top:12px"><strong>Campus Leads:</strong> ${L.campusLeads && L.campusLeads.length ? L.campusLeads.map((e) => `${esc(e.university)}: ${e.leads} (${(e.handles || []).map((h) => "@" + esc(h)).join(", ")})`).join(" &middot; ") : "none yet. A Campus Lead is a current student with 5 approved referrals from their own school."}</p>
       <p class="small"><strong>Business language:</strong> ${L.businessLanguage.es} ${L.businessLanguage.es === 1 ? "business prefers" : "businesses prefer"} Spanish, ${L.businessLanguage.en} ${L.businessLanguage.en === 1 ? "prefers" : "prefer"} English.</p>
       </div></div>`;
       }
@@ -45981,7 +45981,7 @@ async function astLoadSuggestions() {
       return;
     }
     if (!astSuggestList.length) {
-      host.innerHTML = `<div class="panel" style="margin:0 0 14px"><h3 style="margin:0 0 4px">Suggestions</h3><p class="small muted" style="margin:0">Nothing needs a decision right now. Being watched: ${(d.watching || []).map((w) => esc(w)).join(", ")}.</p></div>`;
+      host.innerHTML = `<div class="panel" style="margin:0 0 14px"><h3 style="margin:0 0 4px">Suggestions</h3><p class="small muted" style="margin:0">Nothing needs a decision right now. Being watched: ${(d.watching || []).map((w) => esc(w)).join(" · ")}.</p></div>`;
       return;
     }
     const asOf = d.generatedAt ? new Date(d.generatedAt) : null;
@@ -46004,7 +46004,7 @@ function astReceiptLine(r) {
     creators: (v) => `${v} ${Number(v) === 1 ? "creator" : "creators"}`,
     businesses: (v) => `${v} ${Number(v) === 1 ? "business" : "businesses"}`,
   };
-  return Object.entries(r).map(([k, v]) => words189[k] ? words189[k](v) : `${k.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()}: ${v}`).join(", ");
+  return Object.entries(r).map(([k, v]) => words189[k] ? words189[k](v) : `${k.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()}: ${v}`).join(" · ");
 }
 async function astDismissSuggestionIdx(i) {
   const s = astSuggestList[i];
@@ -46095,7 +46095,7 @@ const AST_DATA_RENDER = {
   html += `<div class="panel" style="margin-top:14px"><h3 style="margin:0 0 8px">Capture health</h3>
   <p class="small muted" style="margin:0 0 8px">What the platform is recording, and the day each capture began. Counts are the last ${d.rangeDays} days.</p>
   <div data-uxmore>${(h.captures || []).map((c, i) => `<div class="kv${i >= 8 ? " ux-extra" : ""}"${i >= 8 ? " hidden" : ""}><span>${esc(c.label)}</span><b>${astFull(c.inRange || 0)}${c.since ? ` <span class="muted" style="font-weight:400">since ${esc(c.since)}</span>` : ` <span class="muted" style="font-weight:400">not started yet</span>`}</b></div>`).join("")}${(h.captures || []).length > 8 ? uxMoreBtn(h.captures.length) : ""}</div>
-  ${(h.topTypesToday || []).length ? `<p class="small muted" style="margin:8px 0 0">Most logged today: ${h.topTypesToday.map((x) => `${esc(x.type)} (${x.count})`).join(", ")}</p>` : ""}
+  ${(h.topTypesToday || []).length ? `<p class="small muted" style="margin:8px 0 0">Most logged today: ${h.topTypesToday.map((x) => `${esc(x.type)} (${x.count})`).join(" · ")}</p>` : ""}
   </div>`;
     return html;
   },
@@ -46126,7 +46126,7 @@ const AST_DATA_RENDER = {
   const bl = d.backlog || { unlistedByCity: [], cityRequests: [] };
   html += `<div class="panel" style="margin-top:14px"><h3 style="margin:0 0 8px">Demand from unlisted cities</h3>
   ${(bl.unlistedByCity || []).length ? `<div data-uxmore>${bl.unlistedByCity.map((r, i) => `<div class="kv kv-wrap${i >= 8 ? " ux-extra" : ""}"${i >= 8 ? " hidden" : ""}><span>${esc(r.place)}</span><b>${r.creators} creator${r.creators === 1 ? "" : "s"} (${r.approved} approved)</b></div>`).join("")}${bl.unlistedByCity.length > 8 ? uxMoreBtn(bl.unlistedByCity.length) : ""}</div>` : `<p class="small muted">No sign-ups from unlisted cities yet.</p>`}
-  ${(bl.cityRequests || []).length ? `<p class="small" style="margin:10px 0 4px"><strong>City requests on file:</strong></p><div data-uxmore>${bl.cityRequests.map((r, i) => `<div class="kv${i >= 8 ? " ux-extra" : ""}"${i >= 8 ? " hidden" : ""}><span>${esc(r.city)}${r.region ? ", " + esc(r.region) : ""}${r.handle ? ", @" + esc(r.handle) : ""}</span><b>${r.createdAt ? esc(fmtDay(r.createdAt)) : ""}</b></div>`).join("")}${bl.cityRequests.length > 8 ? uxMoreBtn(bl.cityRequests.length) : ""}</div>` : ""}
+  ${(bl.cityRequests || []).length ? `<p class="small" style="margin:10px 0 4px"><strong>City requests on file:</strong></p><div data-uxmore>${bl.cityRequests.map((r, i) => `<div class="kv${i >= 8 ? " ux-extra" : ""}"${i >= 8 ? " hidden" : ""}><span>${esc(r.city)}${r.region ? ", " + esc(r.region) : ""}${r.handle ? " · @" + esc(r.handle) : ""}</span><b>${r.createdAt ? esc(fmtDay(r.createdAt)) : ""}</b></div>`).join("")}${bl.cityRequests.length > 8 ? uxMoreBtn(bl.cityRequests.length) : ""}</div>` : ""}
   </div>`;
     return html;
   },
@@ -46139,7 +46139,7 @@ const AST_DATA_RENDER = {
   html += `<div class="panel" style="margin-top:14px"><h3 style="margin:0 0 8px">Match funnel, last ${fn.rangeDays || 30} days</h3>
   ${sinceImp || sinceSea ? `<p class="small muted" style="margin:0 0 8px">Search and brief capture began ${esc(sinceSea || sinceImp)}. The top of this funnel only counts what was actually captured; the bottom half comes from the records, which are complete.</p>` : `<p class="small muted" style="margin:0 0 8px">No searches or briefs have been captured yet, so the top of this funnel is honestly empty. It starts filling with the first briefed search a business runs.</p>`}
   <div class="fn2">${funnel2Html((fn.stages || []).map((s) => ({ label: s.label, n: s.n, cap: s.basis === "events" ? "from captured events" : "from the records" })))}</div>
-  ${(fn.zeroResultGaps || []).length ? `<p class="small" style="margin:10px 0 0"><strong>Searches that found nobody:</strong> ${fn.zeroResultGaps.map((g) => `${esc(g.market)}, ${esc(g.category)} (${g.count})`).join(", ")}</p>` : ""}
+  ${(fn.zeroResultGaps || []).length ? `<p class="small" style="margin:10px 0 0"><strong>Searches that found nobody:</strong> ${fn.zeroResultGaps.map((g) => `${esc(g.market)} · ${esc(g.category)} (${g.count})`).join(" · ")}</p>` : ""}
   </div>`;
   // Reliability distribution.
   const rel = d.reliability || { byDeliveries: {}, byOnTime: {} };
@@ -46149,7 +46149,7 @@ const AST_DATA_RENDER = {
   <tr><td>Creators</td>${Object.entries(rel.byDeliveries).map(([k, v]) => `<td data-label="${esc(k)} delivered">${v}</td>`).join("")}</tr></table></div>
   <div class="table-wrap ct199" style="margin-top:8px"><table><tr><th>On-time share</th>${Object.keys(rel.byOnTime).map((k) => `<th>${esc(k)}</th>`).join("")}</tr>
   <tr><td>Creators</td>${Object.entries(rel.byOnTime).map(([k, v]) => `<td data-label="${esc(k)} on-time">${v}</td>`).join("")}</tr></table></div>
-  <p class="small muted" style="margin:8px 0 0">${rel.paused || 0} paused by the standards ladder, ${rel.banned || 0} removed.</p>
+  <p class="small muted" style="margin:8px 0 0">${rel.paused || 0} paused by the standards ladder · ${rel.banned || 0} removed.</p>
   </div>`;
   // Prompting systems (Build -148): Sig's campaign prompts to
   // businesses and the creator coaching ladder — shown / used /
@@ -46159,8 +46159,8 @@ const AST_DATA_RENDER = {
   if (pr) {
     const pc = pr.campaign || {};
     const pco = pr.coaching || {};
-    const trigLine = Object.entries(pc.byTrigger || {}).map(([k, v]) => `${esc(k.replace(/_/g, " "))} ${astFull(v)}`).join(", ");
-    const famLine = Object.entries(pc.byFamily || {}).map(([k, v]) => `${esc(k)} ${astFull(v)}`).join(", ");
+    const trigLine = Object.entries(pc.byTrigger || {}).map(([k, v]) => `${esc(k.replace(/_/g, " "))} ${astFull(v)}`).join(" · ");
+    const famLine = Object.entries(pc.byFamily || {}).map(([k, v]) => `${esc(k)} ${astFull(v)}`).join(" · ");
     const distEntries = Object.entries(pco.distribution || {});
     const distRows = distEntries.map(([k, v], i) => `<div class="kv${i >= 8 ? " ux-extra" : ""}"${i >= 8 ? " hidden" : ""}><span>Stuck at: ${esc(k)}</span><b>${astFull(v)} creator${v === 1 ? "" : "s"}</b></div>`).join("");
     html += `<div class="panel" style="margin-top:14px"><h3 style="margin:0 0 8px">Prompts — campaigns &amp; coaching</h3>
@@ -46190,9 +46190,9 @@ const AST_DATA_RENDER = {
     const ofm = ox.forms || { imported: 0, byType: {}, cityRequests: 0, businessApplications: 0 };
     const orp = ox.replies || { total: 0, byOutcome: {} };
     const ob = ox.bounces || { total: 0, byClass: {} };
-    const laneLine = Object.entries(os.byLane || {}).map(([k, v]) => `${k === "dm" ? "DM" : "Gmail"} ${astFull(v)}`).join(", ");
-    const outcomeLine = Object.entries(orp.byOutcome || {}).map(([k, v]) => `${esc(k.replace(/_/g, " "))} ${astFull(v)}`).join(", ");
-    const bounceLine = Object.entries(ob.byClass || {}).map(([k, v]) => `${esc(k)} ${astFull(v)}`).join(", ");
+    const laneLine = Object.entries(os.byLane || {}).map(([k, v]) => `${k === "dm" ? "DM" : "Gmail"} ${astFull(v)}`).join(" · ");
+    const outcomeLine = Object.entries(orp.byOutcome || {}).map(([k, v]) => `${esc(k.replace(/_/g, " "))} ${astFull(v)}`).join(" · ");
+    const bounceLine = Object.entries(ob.byClass || {}).map(([k, v]) => `${esc(k)} ${astFull(v)}`).join(" · ");
     html += `<div class="panel" style="margin-top:14px"><h3 style="margin:0 0 8px">Outside the app — outreach, rosters, forms</h3>
   <p class="small muted" style="margin:0 0 8px">What happened outside the product, joined to it on email and handle. Outreach sends carry no open or click tracking — plain Gmail sends have none — so the lane is measured on sends, bounces, replies, and sign-ups.</p>
   <div class="stat-band" style="margin:0 0 6px">${astDataCell(astFull(os.total || 0), "Outreach sends imported")}${astDataCell(astFull(op.total || 0), "Prospects on file")}${astDataCell(astFull(op.joined || 0), "Prospects now signed up")}${astDataCell(astFull(ofm.imported || 0), "Form submissions imported")}${astDataCell(astFull(orp.total || 0), "Replies on record")}${astDataCell(astFull(ob.total || 0), "Bounces on record")}</div>
@@ -46200,7 +46200,7 @@ const AST_DATA_RENDER = {
   ${orp.total ? `<p class="small" style="margin:8px 0 0"><strong>Reply outcomes:</strong> ${outcomeLine}</p>` : ""}
   ${ob.total ? `<p class="small" style="margin:4px 0 0"><strong>Bounces:</strong> ${bounceLine} (from delivery notices — the authoritative source, not Sent copies).</p>` : ""}
   ${ofm.imported ? `<p class="small" style="margin:4px 0 0"><strong>Site forms:</strong> ${astFull(ofm.cityRequests || 0)} city request${ofm.cityRequests === 1 ? "" : "s"} and ${astFull(ofm.businessApplications || 0)} business application${ofm.businessApplications === 1 ? "" : "s"} now land in the backlog (the Supply &amp; demand tab) and the application records${ofm.since ? `, captured from ${esc(ofm.since)}` : ""}.</p>` : ""}
-  ${(op.byMarket || []).length ? `<p class="small" style="margin:10px 0 4px"><strong>Prospect universe by market</strong> (verified from rosters, contacted by outreach, signed up):</p><div data-uxmore>${op.byMarket.map((r, i) => `<div class="kv kv-wrap${i >= 8 ? " ux-extra" : ""}"${i >= 8 ? " hidden" : ""}><span>${esc(r.market)}</span><b>${astFull(r.verified || 0)} verified, ${astFull(r.contacted || 0)} contacted, ${astFull(r.joined || 0)} signed up</b></div>`).join("")}${op.byMarket.length > 8 ? uxMoreBtn(op.byMarket.length) : ""}</div>` : `<p class="small muted" style="margin:8px 0 0">No prospects imported yet.</p>`}
+  ${(op.byMarket || []).length ? `<p class="small" style="margin:10px 0 4px"><strong>Prospect universe by market</strong> (verified from rosters · contacted by outreach · signed up):</p><div data-uxmore>${op.byMarket.map((r, i) => `<div class="kv kv-wrap${i >= 8 ? " ux-extra" : ""}"${i >= 8 ? " hidden" : ""}><span>${esc(r.market)}</span><b>${astFull(r.verified || 0)} verified · ${astFull(r.contacted || 0)} contacted · ${astFull(r.joined || 0)} signed up</b></div>`).join("")}${op.byMarket.length > 8 ? uxMoreBtn(op.byMarket.length) : ""}</div>` : `<p class="small muted" style="margin:8px 0 0">No prospects imported yet.</p>`}
   </div>`;
   }
     return html || `<div class="panel" style="margin-top:14px"><p class="small muted" style="margin:0">Nothing from outside the app has been imported yet.</p></div>`;
@@ -46226,8 +46226,8 @@ const AST_DATA_RENDER = {
   ${uxNoteHtml("One row for every creator shown in a match list, with the score's ingredients and whether that creator was picked, and, where the visit settled, whether they delivered on time, late, or not at all. That is the learned ranker's food: it trains only when the offline evaluation harness (scripts/eval-ranker.mjs) says the volume is real, and its weights ship only if it beats the hand-set formula on held-out picks and Jeff approves. The JSONL format is the one the harness reads.")}
   <div style="margin-bottom:8px"></div>` : `<p class="small muted" style="margin:0 0 8px">Training-pair counts are frozen into each night's snapshot — the first count lands with tonight's snapshot.</p>`}
   <div data-uxmore>${AST_EXPORT_DATASETS.map((ds, i) => ds === "training_pairs"
-    ? `<div class="kv${i >= 8 ? " ux-extra" : ""}"${i >= 8 ? " hidden" : ""}><span>${esc(ds)}</span><span><a href="/api/admin/stats/data/export?dataset=training_pairs&format=jsonl">JSONL</a>, <a href="/api/admin/stats/data/export?dataset=training_pairs&format=json">JSON</a>, <a href="/api/admin/stats/data/export?dataset=training_pairs&format=csv">CSV</a></span></div>`
-    : `<div class="kv${i >= 8 ? " ux-extra" : ""}"${i >= 8 ? " hidden" : ""}><span>${esc(ds)}</span><span><a href="/api/admin/stats/data/export?dataset=${ds}&format=csv">CSV</a>, <a href="/api/admin/stats/data/export?dataset=${ds}&format=json">JSON</a></span></div>`).join("")}${AST_EXPORT_DATASETS.length > 8 ? uxMoreBtn(AST_EXPORT_DATASETS.length) : ""}</div>
+    ? `<div class="kv${i >= 8 ? " ux-extra" : ""}"${i >= 8 ? " hidden" : ""}><span>${esc(ds)}</span><span><a href="/api/admin/stats/data/export?dataset=training_pairs&format=jsonl">JSONL</a> · <a href="/api/admin/stats/data/export?dataset=training_pairs&format=json">JSON</a> · <a href="/api/admin/stats/data/export?dataset=training_pairs&format=csv">CSV</a></span></div>`
+    : `<div class="kv${i >= 8 ? " ux-extra" : ""}"${i >= 8 ? " hidden" : ""}><span>${esc(ds)}</span><span><a href="/api/admin/stats/data/export?dataset=${ds}&format=csv">CSV</a> · <a href="/api/admin/stats/data/export?dataset=${ds}&format=json">JSON</a></span></div>`).join("")}${AST_EXPORT_DATASETS.length > 8 ? uxMoreBtn(AST_EXPORT_DATASETS.length) : ""}</div>
   </div>`;
     return html;
   },
@@ -46286,7 +46286,7 @@ function ccLondonRaceHtml(r) {
     <div class="cc-mhead"><strong>London district race</strong><span class="cc-chip founding">Admin + London partner only, never public</span></div>
     <p class="small" style="margin:6px 0 8px">${stateLine}</p>
     ${r.districts.map((x) => `
-    <p class="small" style="margin:0 0 6px"><strong>${esc(x.name)}:</strong> ${x.creators} of ${r.targets.creators} approved founding creators, ${x.businesses} of ${r.targets.businesses} founding businesses, score ${x.score}${x.qualifies ? `, <span class="badge ok">Past both targets</span>` : ""}</p>`).join("")}
+    <p class="small" style="margin:0 0 6px"><strong>${esc(x.name)}:</strong> ${x.creators} of ${r.targets.creators} approved founding creators · ${x.businesses} of ${r.targets.businesses} founding businesses · score ${x.score}${x.qualifies ? ` · <span class="badge ok">Past both targets</span>` : ""}</p>`).join("")}
     <p class="small muted" style="margin:4px 0 0">Outside the race field: ${r.outsideField.creators} creators, ${r.outsideField.businesses} businesses (counted in London's totals, filed under no district). London totals: ${r.totals.creators} creators, ${r.totals.businesses} businesses.</p>
     ${r.state === "not_started" && !r.startsAt ? `
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
@@ -46347,7 +46347,7 @@ function ccMoneyHtml(d) {
         <tr class="cc-total-row"><td><strong>Recorded total</strong></td><td data-label="Flowed"><strong>${ccMoneyFmt((rec.totals || {}).flowed || 0)}</strong></td><td data-label="Magpie kept"><strong>${ccMoneyFmt((rec.totals || {}).signlKept || 0)}</strong></td><td data-label="Creators earned"><strong>${ccMoneyFmt((rec.totals || {}).creatorsEarned || 0)}</strong></td><td data-label="Partners earned">${partnerCell((rec.totals || {}).partnersEarned)}</td></tr>
       </table></div>
       ${splitCheck}
-      <p class="small" style="margin:6px 0 0">In escrow right now: ${ccMoneyFmt(((rec.escrow || {}).paidHeld || {}).businessTotal || 0)} across ${plural(((rec.escrow || {}).paidHeld || {}).count || 0, "paid booking", "paid bookings")}, ${ccMoneyFmt(((rec.escrow || {}).licensesPending || {}).businessTotal || 0)} across ${plural(((rec.escrow || {}).licensesPending || {}).count || 0, "license", "licenses")} waiting on creators. Recorded, not yet flowed, and never in the totals above.</p>
+      <p class="small" style="margin:6px 0 0">In escrow right now: ${ccMoneyFmt(((rec.escrow || {}).paidHeld || {}).businessTotal || 0)} across ${plural(((rec.escrow || {}).paidHeld || {}).count || 0, "paid booking", "paid bookings")} &middot; ${ccMoneyFmt(((rec.escrow || {}).licensesPending || {}).businessTotal || 0)} across ${plural(((rec.escrow || {}).licensesPending || {}).count || 0, "license", "licenses")} waiting on creators. Recorded, not yet flowed, and never in the totals above.</p>
     </div>`;
   const chargedPanel = `
     <div class="panel">
@@ -46384,7 +46384,7 @@ function ccMoneyHtml(d) {
     <div class="panel cc-modeled-panel">
       <h3 style="margin:0 0 2px">Modeled <span class="cc-chip modeled">Modeled</span></h3>
       <p class="muted small" style="margin:0 0 6px">Halo estimates: visits the posts likely caused beyond the ones the registers counted. Estimates only — quarantined here, never added to any total above.</p>
-      <p class="small" style="margin:0">${plural(mo.postsMeasured || 0, "post", "posts")} measured, about ${mo.estVisits || 0} more visits modeled beyond ${plural(mo.countedFirsts || 0, "counted first", "counted firsts")}, ${mo.estValue === null || mo.estValue === undefined ? "not priced yet (the average check is still the starting estimate)" : `about ${ccMoneyFmt(mo.estValue)} at the register average check`}, confidence: ${esc(mo.confidence || "early")}${mo.confidenceWords ? ` — ${esc(mo.confidenceWords)}` : ""}</p>
+      <p class="small" style="margin:0">${plural(mo.postsMeasured || 0, "post", "posts")} measured &middot; about ${mo.estVisits || 0} more visits modeled beyond ${plural(mo.countedFirsts || 0, "counted first", "counted firsts")} &middot; ${mo.estValue === null || mo.estValue === undefined ? "not priced yet (the average check is still the starting estimate)" : `about ${ccMoneyFmt(mo.estValue)} at the register average check`} &middot; confidence: ${esc(mo.confidence || "early")}${mo.confidenceWords ? ` — ${esc(mo.confidenceWords)}` : ""}</p>
     </div>`;
   const nothingYet = ((rec.totals || {}).flowed || 0) === 0 && (chg.netTotal || 0) === 0 && (cnt.total || 0) === 0
     ? `<div class="panel cc-waiting"><strong>No money has moved yet.</strong> Billing is recorded, not live: plans businesses pick are written on their records, and the first real card charge lands in the Charged panel the moment it happens — charge capture is already running, so nothing will be missed.</div>` : "";
@@ -46392,18 +46392,18 @@ function ccMoneyHtml(d) {
   // recorded subscription revenue per currency — pounds and
   // dollars on separate lines, never a blended total.
   const books = d.planBooks || {};
-  const bookLine = (cur) => (books[cur] || []).map((p) => `${esc(p.name)} ${ccMoneyFmtC(p.priceMonthly, cur)}/mo (credit ${ccMoneyFmtC(p.foundingCredit, cur)}, first month ${ccMoneyFmtC(p.firstMonthPriceMonthly, cur)}, ${p.visitsPerMonth} visits, month to month)`).join(", ");
+  const bookLine = (cur) => (books[cur] || []).map((p) => `${esc(p.name)} ${ccMoneyFmtC(p.priceMonthly, cur)}/mo (credit ${ccMoneyFmtC(p.foundingCredit, cur)}, first month ${ccMoneyFmtC(p.firstMonthPriceMonthly, cur)}, ${p.visitsPerMonth} visits, month to month)`).join(" · ");
   const subsCur = d.recordedSubsByCurrency || {};
   const subsCurLine = Object.keys(subsCur).length > 1 || subsCur.GBP
-    ? `<p class="small" style="margin:8px 0 0">Recorded subscriptions by currency: ${Object.entries(subsCur).map(([c, v]) => `${ccMoneyFmtC(v, c)} ${c}`).join(", ")}. Currencies are never added together.</p>` : "";
+    ? `<p class="small" style="margin:8px 0 0">Recorded subscriptions by currency: ${Object.entries(subsCur).map(([c, v]) => `${ccMoneyFmtC(v, c)} ${c}`).join(" · ")}. Currencies are never added together.</p>` : "";
   const booksPanel = books.USD || books.GBP ? `
     <div class="panel">
       <h3 style="margin:0 0 2px">Plan books</h3>
       <p class="muted small" style="margin:0 0 8px">The founding books Admin sells from. Read-only here; a business's currency is set by its market when it picks a plan.</p>
       <p class="small" style="margin:0 0 4px"><strong>US dollars:</strong> ${bookLine("USD")}</p>
-      <p class="small" style="margin:0 0 4px"><strong>Pounds (United Kingdom):</strong> ${bookLine("GBP")}, all plus VAT. The UK is sold through the UK launch partner only, so pounds are recorded, never charged here, and no Stripe prices exist for this book.</p>
-      <p class="small" style="margin:0 0 4px"><strong>New Zealand dollars:</strong> ${bookLine("NZD")}, plus GST where it applies. Recorded only; no Stripe prices exist for this book.</p>
-      <p class="small" style="margin:0"><strong>Canadian dollars:</strong> ${bookLine("CAD")}, plus applicable taxes. Recorded only; no Stripe prices exist for this book.</p>
+      <p class="small" style="margin:0 0 4px"><strong>Pounds (United Kingdom):</strong> ${bookLine("GBP")} · all plus VAT. The UK is sold through the UK launch partner only, so pounds are recorded, never charged here, and no Stripe prices exist for this book.</p>
+      <p class="small" style="margin:0 0 4px"><strong>New Zealand dollars:</strong> ${bookLine("NZD")} · plus GST where it applies. Recorded only; no Stripe prices exist for this book.</p>
+      <p class="small" style="margin:0"><strong>Canadian dollars:</strong> ${bookLine("CAD")} · plus applicable taxes. Recorded only; no Stripe prices exist for this book.</p>
       ${subsCurLine}
     </div>` : "";
   return `${tiles}${nothingYet}${recordedPanel}${chargedPanel}${countedPanel}${reconPanel}${booksPanel}${modeledPanel}`;
@@ -46427,22 +46427,22 @@ function ccBusinessesHtml(d) {
   };
   const rowHtml = (r) => {
     const planCell = r.plan
-      ? `<strong>${esc(r.plan.name || "Plan")}</strong>, ${ccMoneyFmtC(r.plan.monthly, r.plan.currency || r.currency)}/mo${r.plan.foundingRate ? `<br><span class="small">Founding rate, locked while the plan stays active</span>` : ""}${r.plan.selectedAt ? `<br><span class="small muted">Picked ${esc(fmtDay(r.plan.selectedAt))}</span>` : ""}`
+      ? `<strong>${esc(r.plan.name || "Plan")}</strong> &middot; ${ccMoneyFmtC(r.plan.monthly, r.plan.currency || r.currency)}/mo${r.plan.foundingRate ? `<br><span class="small">Founding rate, locked while the plan stays active</span>` : ""}${r.plan.selectedAt ? `<br><span class="small muted">Picked ${esc(fmtDay(r.plan.selectedAt))}</span>` : ""}`
       : `<span class="muted">No plan yet</span>`;
     const creditCell = r.credit
-      ? (r.credit.applied ? `${ccMoneyFmt(r.credit.total)} credit, ${ccMoneyFmt(r.credit.used)} used, <strong>${ccMoneyFmt(r.credit.remaining)} left</strong>` : `${ccMoneyFmt(r.credit.total)} credit, not used yet`)
+      ? (r.credit.applied ? `${ccMoneyFmt(r.credit.total)} credit &middot; ${ccMoneyFmt(r.credit.used)} used &middot; <strong>${ccMoneyFmt(r.credit.remaining)} left</strong>` : `${ccMoneyFmt(r.credit.total)} credit &middot; not used yet`)
       : `<span class="muted">—</span>`;
     const minCell = r.minimum
-      ? (r.minimum.monthsLeft > 0 ? `${r.minimum.months}-month minimum<br><span class="small muted">Ends ${esc(ccMonthYear(r.minimum.end))}, ${plural(r.minimum.monthsLeft, "month", "months")} left</span>` : `${r.minimum.months}-month minimum<br><span class="small muted">Met ${esc(ccMonthYear(r.minimum.end))}</span>`)
+      ? (r.minimum.monthsLeft > 0 ? `${r.minimum.months}-month minimum<br><span class="small muted">Ends ${esc(ccMonthYear(r.minimum.end))} &middot; ${plural(r.minimum.monthsLeft, "month", "months")} left</span>` : `${r.minimum.months}-month minimum<br><span class="small muted">Met ${esc(ccMonthYear(r.minimum.end))}</span>`)
       : `<span class="muted">—</span>`;
     const roll = r.rollover || {};
     const rollCell = r.plan
-      ? `<strong>${roll.available || 0} visits available</strong><br><span class="small muted">${roll.base || 0} this month${roll.carriedIn ? ` + ${roll.carriedIn} rolled in` : ""}${roll.carriedExpiresAt && roll.carriedIn ? `, rolled visits lapse ${esc(fmtDay(roll.carriedExpiresAt))}` : ""}</span>`
+      ? `<strong>${roll.available || 0} visits available</strong><br><span class="small muted">${roll.base || 0} this month${roll.carriedIn ? ` + ${roll.carriedIn} rolled in` : ""}${roll.carriedExpiresAt && roll.carriedIn ? ` &middot; rolled visits lapse ${esc(fmtDay(roll.carriedExpiresAt))}` : ""}</span>`
       : `<span class="muted">—</span>`;
     const lt = r.lifetime || {};
-    const lifeCell = `${plural(lt.compsCompleted || 0, "comp", "comps")}, ${plural(lt.paidReleased || 0, "paid booking", "paid bookings")}<br><span class="small muted">${ccMoneyFmt(lt.counted || 0)} counted, ${ccMoneyFmt(lt.signlRevenue || 0)} to Magpie</span>`;
+    const lifeCell = `${plural(lt.compsCompleted || 0, "comp", "comps")} &middot; ${plural(lt.paidReleased || 0, "paid booking", "paid bookings")}<br><span class="small muted">${ccMoneyFmt(lt.counted || 0)} counted &middot; ${ccMoneyFmt(lt.signlRevenue || 0)} to Magpie</span>`;
     return `<tr>
-      <td><strong>${esc(r.name || "Business")}</strong><br><span class="small muted">${esc(r.market || "")}, ${r.partner ? `with ${esc(r.partner.name)}` : "Direct"}</span></td>
+      <td><strong>${esc(r.name || "Business")}</strong><br><span class="small muted">${esc(r.market || "")} &middot; ${r.partner ? `with ${esc(r.partner.name)}` : "Direct"}</span></td>
       <td data-label="Plan">${planCell}</td>
       <td data-label="Founding credit">${creditCell}</td>
       <td data-label="Minimum">${minCell}</td>
@@ -46453,9 +46453,9 @@ function ccBusinessesHtml(d) {
   };
   if (!rows.length) return `<div class="panel cc-waiting"><strong>No businesses yet.</strong> When the first business signs up, its agreement — plan, founding terms, credit, minimum, billing state and rollover — lands here.</div>`;
   const pm = (d.posMix && d.posMix.counts) || null;
-  const posStrip = pm ? `<div class="panel" style="margin-bottom:12px"><h3 style="margin:0 0 6px">Which till they run</h3><p class="small" style="margin:0">Square ${pm.square || 0}, Clover ${pm.clover || 0}, Toast ${pm.toast || 0}, Lightspeed ${pm.lightspeed || 0}, Another system ${pm.other || 0}, No register system ${pm.none || 0}, Not declared yet ${pm.undeclared || 0}. Declared tills are the Clover trigger's evidence: the build starts at 10 to 20 real declarations.</p></div>` : "";
+  const posStrip = pm ? `<div class="panel" style="margin-bottom:12px"><h3 style="margin:0 0 6px">Which till they run</h3><p class="small" style="margin:0">Square ${pm.square || 0} &middot; Clover ${pm.clover || 0} &middot; Toast ${pm.toast || 0} &middot; Lightspeed ${pm.lightspeed || 0} &middot; Another system ${pm.other || 0} &middot; No register system ${pm.none || 0} &middot; Not declared yet ${pm.undeclared || 0}. Declared tills are the Clover trigger's evidence: the build starts at 10 to 20 real declarations.</p></div>` : "";
   return `
-    ${posStrip}<p class="muted small" style="margin:2px 0 10px">${plural(tt.count || 0, "business", "businesses")}, ${plural(tt.withPlan || 0, "agreement", "agreements")} on record, ${tt.charged || 0} charged, ${tt.recordedOnly || 0} recorded only, ${tt.pastDue || 0} past due. Rows that need a look (past due, then recorded-not-charged) sort first.</p>
+    ${posStrip}<p class="muted small" style="margin:2px 0 10px">${plural(tt.count || 0, "business", "businesses")} &middot; ${plural(tt.withPlan || 0, "agreement", "agreements")} on record &middot; ${tt.charged || 0} charged &middot; ${tt.recordedOnly || 0} recorded only &middot; ${tt.pastDue || 0} past due. Rows that need a look (past due, then recorded-not-charged) sort first.</p>
     <div class="panel"><div class="table-wrap ct199"><table>
       <tr><th>Business</th><th>Plan</th><th>Founding credit</th><th>Minimum</th><th>Billing</th><th>Rollover</th><th>Lifetime</th></tr>
       ${rows.map(rowHtml).join("")}
@@ -46487,18 +46487,18 @@ function ccPartnersHtml(d) {
         const deal0 = (r.deals || [])[0];
         const territoryLine = (r.territory || []).length ? `<br><span class="small">Territory: ${(r.territory || []).map((t) => `${esc(t.market)} (${t.attributionScope === "market_wide" ? "whole market counts" : "sourced only"}${t.exclusivity === "market_conditional" ? ", conditional exclusivity" : ""})`).join("; ")}</span>` : "";
         const dealCell = (r.termsState === "entered" && deal0
-          ? `<strong>${esc(deal0.label || "Partner deal")}</strong><br><span class="small">${typeof deal0.partnerPct === "number" ? `Partner ${deal0.partnerPct}%, Magpie ${100 - deal0.partnerPct}%` : "Split in the deal terms"}${deal0.hasGuarantee ? ", greater-of guarantee" : ""}</span><br><span class="small muted">Version ${deal0.currentVersion}, ${esc(deal0.status)}</span>`
+          ? `<strong>${esc(deal0.label || "Partner deal")}</strong><br><span class="small">${typeof deal0.partnerPct === "number" ? `Partner ${deal0.partnerPct}% · Magpie ${100 - deal0.partnerPct}%` : "Split in the deal terms"}${deal0.hasGuarantee ? " · greater-of guarantee" : ""}</span><br><span class="small muted">Version ${deal0.currentVersion} · ${esc(deal0.status)}</span>`
           : `<strong>Deal terms not entered yet</strong><br><span class="small muted">Earnings run on the standing share (${r.sharePct == null ? "—" : r.sharePct + "%"}) until the deal is entered on the Partners tab. No schedule is assumed.</span>`) + territoryLine;
         const status = r.guaranteeState
           ? `<span class="badge ${r.guaranteeState.indexOf("Guarantee") === 0 ? "warn" : "ok"}">${esc(r.guaranteeState)}</span>`
           : `<span class="badge">${esc(r.agreementStatus || "unsigned")}</span>`;
         return `<tr>
-          <td><strong>${esc(r.name)}</strong><br><span class="small muted">${esc(r.type === "profile" ? "Profile partner" : "Media partner")}, ${esc(r.code)}</span><br><span class="small muted">${r.attributedBusinesses} ${r.attributedBusinesses === 1 ? "business" : "businesses"} came through them</span></td>
+          <td><strong>${esc(r.name)}</strong><br><span class="small muted">${esc(r.type === "profile" ? "Profile partner" : "Media partner")} · ${esc(r.code)}</span><br><span class="small muted">${r.attributedBusinesses} ${r.attributedBusinesses === 1 ? "business" : "businesses"} came through them</span></td>
           <td data-label="The deal">${dealCell}</td>
           <td data-label="Markets">${esc((r.markets || []).join(", ") || "—")}</td>
           <td data-label="Status">${status}</td>
-          <td data-label="Period split">Partner ${ccMoneyFmt(r.period.partnerShare)}, Magpie ${ccMoneyFmt(r.period.signlShare)}<br><span class="small muted">of ${ccMoneyFmt(r.period.gross)} in</span>${Object.entries(r.byCurrency || {}).filter(([c]) => c !== "USD").map(([c, g]) => `<br><span class="small">In ${c === "GBP" ? "pounds" : c}: partner ${ccMoneyFmtC(g.partnerShare, c)}, Magpie ${ccMoneyFmtC(g.signlShare, c)} of ${ccMoneyFmtC(g.gross, c)} in</span>`).join("")}</td>
-          <td data-label="Earned to date"><strong>${ccMoneyFmt(r.accrued)}</strong><br><span class="small muted">${ccMoneyFmt(r.paid)} paid, ${ccMoneyFmt(r.owed)} owed</span>${Object.entries(r.byCurrency || {}).filter(([c]) => c !== "USD").map(([c, g]) => `<br><span class="small"><strong>${ccMoneyFmtC(g.accrued, c)}</strong> accrued in ${c === "GBP" ? "pounds" : c}</span>`).join("")}</td>
+          <td data-label="Period split">Partner ${ccMoneyFmt(r.period.partnerShare)} · Magpie ${ccMoneyFmt(r.period.signlShare)}<br><span class="small muted">of ${ccMoneyFmt(r.period.gross)} in</span>${Object.entries(r.byCurrency || {}).filter(([c]) => c !== "USD").map(([c, g]) => `<br><span class="small">In ${c === "GBP" ? "pounds" : c}: partner ${ccMoneyFmtC(g.partnerShare, c)} · Magpie ${ccMoneyFmtC(g.signlShare, c)} of ${ccMoneyFmtC(g.gross, c)} in</span>`).join("")}</td>
+          <td data-label="Earned to date"><strong>${ccMoneyFmt(r.accrued)}</strong><br><span class="small muted">${ccMoneyFmt(r.paid)} paid · ${ccMoneyFmt(r.owed)} owed</span>${Object.entries(r.byCurrency || {}).filter(([c]) => c !== "USD").map(([c, g]) => `<br><span class="small"><strong>${ccMoneyFmtC(g.accrued, c)}</strong> accrued in ${c === "GBP" ? "pounds" : c}</span>`).join("")}</td>
           <td><button type="button" class="btn small-btn" onclick="return ccOpenPartner('${r.id}')">Open</button></td>
         </tr>`;
       }).join("")}
@@ -46512,7 +46512,7 @@ function ccPartnersHtml(d) {
       if (!conflicts.length) return "";
       return `<div class="panel" style="margin-top:14px"><h3 style="margin:0 0 4px">Territory conflicts</h3>
       <p class="muted small" style="margin:0 0 8px">These records sit in a market a partner holds whole, but they are stamped to a different partner or to none. Their money already counts under the deal. Stamp the record to the territory partner, or mark it reviewed to keep its stamp and close the row.</p>
-      ${conflicts.map((c) => `<div class="cc-att-row"><span><strong>${esc(c.name || "Record")}</strong>, ${esc(c.market)}, ${c.currentPartnerName ? `stamped to ${esc(c.currentPartnerName)}` : "not stamped to anyone"}, territory held by ${esc(c.territoryPartnerName)} ("${esc(c.territoryDealLabel)}")</span><span><button type="button" class="btn small-btn" onclick="return ccTerritoryResolve('${c.userId}','stamp')">Stamp to ${esc(c.territoryPartnerName)}</button> <button type="button" class="btn small-btn ghost" onclick="return ccTerritoryResolve('${c.userId}','reviewed')">Mark reviewed</button></span></div>`).join("")}
+      ${conflicts.map((c) => `<div class="cc-att-row"><span><strong>${esc(c.name || "Record")}</strong> · ${esc(c.market)} · ${c.currentPartnerName ? `stamped to ${esc(c.currentPartnerName)}` : "not stamped to anyone"} · territory held by ${esc(c.territoryPartnerName)} ("${esc(c.territoryDealLabel)}")</span><span><button type="button" class="btn small-btn" onclick="return ccTerritoryResolve('${c.userId}','stamp')">Stamp to ${esc(c.territoryPartnerName)}</button> <button type="button" class="btn small-btn ghost" onclick="return ccTerritoryResolve('${c.userId}','reviewed')">Mark reviewed</button></span></div>`).join("")}
       </div>`;
     })()}`;
 }
@@ -46540,8 +46540,8 @@ function ccSplitBarHtml(partnerShare, signlShare, partnerName, currency) {
   const total = Math.max(0, partnerShare) + Math.max(0, signlShare);
   const pPct = total > 0 ? Math.round((Math.max(0, partnerShare) / total) * 100) : 0;
   return `<div class="cc-splitbar" style="display:flex;height:34px;border-radius:8px;overflow:hidden;margin:8px 0 4px">
-      <div style="background:#A9E8C9;color:#0B0D0C;width:${pPct}%;display:flex;align-items:center;padding:0 10px;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden">${esc(partnerName)}, ${ccMoneyFmtC(partnerShare, currency)}, ${pPct}%</div>
-      <div style="background:#0B0D0C;color:#fff;flex:1;display:flex;align-items:center;justify-content:flex-end;padding:0 10px;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden">Magpie, ${ccMoneyFmtC(signlShare, currency)}, ${100 - pPct}%</div>
+      <div style="background:#A9E8C9;color:#0B0D0C;width:${pPct}%;display:flex;align-items:center;padding:0 10px;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden">${esc(partnerName)} · ${ccMoneyFmtC(partnerShare, currency)} · ${pPct}%</div>
+      <div style="background:#0B0D0C;color:#fff;flex:1;display:flex;align-items:center;justify-content:flex-end;padding:0 10px;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden">Magpie · ${ccMoneyFmtC(signlShare, currency)} · ${100 - pPct}%</div>
     </div>`;
 }
 
@@ -46556,7 +46556,7 @@ function ccDealMonthsTable(deal, partnerName) {
       ${mr.months.map((row) => `<tr>
         <td><strong>${esc(row.label)}</strong>${row.monthIndex ? `<br><span class="small muted">Month ${row.monthIndex} of the deal</span>` : ""}</td>
         <td data-label="Businesses">${row.businesses}</td>
-        <td data-label="Money in">${ccMoneyFmtC_CUR(row.gross)}${row.chargedGross && row.recordedGross ? `<br><span class="small muted">${ccMoneyFmtC_CUR(row.chargedGross)} charged, ${ccMoneyFmtC_CUR(row.recordedGross)} recorded</span>` : ""}</td>
+        <td data-label="Money in">${ccMoneyFmtC_CUR(row.gross)}${row.chargedGross && row.recordedGross ? `<br><span class="small muted">${ccMoneyFmtC_CUR(row.chargedGross)} charged · ${ccMoneyFmtC_CUR(row.recordedGross)} recorded</span>` : ""}</td>
         <td data-label="% amount">${row.band ? ccMoneyFmtC_CUR(row.band.pctAmount) : "—"}</td>
         <td data-label="Guarantee">${row.band ? ccMoneyFmtC_CUR(row.band.floorMonthly) : "—"}</td>
         <td data-label="${esc(partnerName)} receives"><strong>${ccMoneyFmtC_CUR(row.partnerShare)}</strong></td>
@@ -46575,9 +46575,9 @@ function ccPartnerDealHtml(d, deal) {
   const cm = deal.currentMonth;
   const tiles = [];
   const liveMarkets = (t.markets || []).filter((m) => m.status === "live");
-  tiles.push(`<div class="cc-tile"><div class="cc-tlabel">Markets in this deal</div><div class="cc-tnum">${(t.markets || []).length}</div><div class="cc-tsub">${(t.markets || []).map((m) => esc(m.market)).join(", ") || "—"}${liveMarkets.length ? `, ${liveMarkets.length} live` : ""}</div></div>`);
+  tiles.push(`<div class="cc-tile"><div class="cc-tlabel">Markets in this deal</div><div class="cc-tnum">${(t.markets || []).length}</div><div class="cc-tsub">${(t.markets || []).map((m) => esc(m.market)).join(", ") || "—"}${liveMarkets.length ? ` · ${liveMarkets.length} live` : ""}</div></div>`);
   for (const m of (t.markets || [])) {
-    tiles.push(`<div class="cc-tile"><div class="cc-tlabel">Activation, ${esc(m.market)}</div><div class="cc-tnum">${typeof m.activationFee === "number" ? ccMoneyFmtC_CUR(m.activationFee) : "To be set"}</div><div class="cc-tsub">${typeof m.activationFee === "number" ? esc(m.activationStatus || "unbilled") : "No amount is on the deal yet — never assumed"}</div></div>`);
+    tiles.push(`<div class="cc-tile"><div class="cc-tlabel">Activation · ${esc(m.market)}</div><div class="cc-tnum">${typeof m.activationFee === "number" ? ccMoneyFmtC_CUR(m.activationFee) : "To be set"}</div><div class="cc-tsub">${typeof m.activationFee === "number" ? esc(m.activationStatus || "unbilled") : "No amount is on the deal yet — never assumed"}</div></div>`);
   }
   if (t.guarantee) {
     for (const bd of (t.guarantee.bands || [])) {
@@ -46585,7 +46585,7 @@ function ccPartnerDealHtml(d, deal) {
     }
     if (typeof t.guarantee.pilotFloor === "number") tiles.push(`<div class="cc-tile"><div class="cc-tlabel">Pilot floor</div><div class="cc-tnum">${ccMoneyFmtC_CUR(t.guarantee.pilotFloor)}</div><div class="cc-tsub">Across the whole pilot, activation included</div></div>`);
   }
-  if (cm && cm.monthIndex && t.termMonths) tiles.push(`<div class="cc-tile"><div class="cc-tlabel">Where the deal stands</div><div class="cc-tnum">Month ${cm.monthIndex} of ${t.termMonths}</div><div class="cc-tsub">${esc(cm.label)}, ${esc(cm.market)}</div></div>`);
+  if (cm && cm.monthIndex && t.termMonths) tiles.push(`<div class="cc-tile"><div class="cc-tlabel">Where the deal stands</div><div class="cc-tnum">Month ${cm.monthIndex} of ${t.termMonths}</div><div class="cc-tsub">${esc(cm.label)} · ${esc(cm.market)}</div></div>`);
   let callout = "";
   if (cm && cm.band && t.guarantee) {
     const benIsSignl = t.guarantee.beneficiary !== "partner";
@@ -46599,17 +46599,17 @@ function ccPartnerDealHtml(d, deal) {
       ${deal.crossoverBusinesses ? `<p class="small" style="margin:6px 0 0;color:#DDE7DD">The percentage takes over at about ${deal.crossoverBusinesses} businesses a month in this market.</p>` : ""}
     </div>`;
   }
-  const splitBar = cm ? `<div class="panel" style="margin-top:14px"><h3 style="margin:0 0 2px">This month's split</h3><p class="small muted" style="margin:0">${esc(cm.label)}, ${esc(cm.market)}, ${ccMoneyFmtC_CUR(cm.gross)} of subscription money in</p>${ccSplitBarHtml(cm.partnerShare, cm.signlShare, p.name, deal.currency)}</div>` : "";
+  const splitBar = cm ? `<div class="panel" style="margin-top:14px"><h3 style="margin:0 0 2px">This month's split</h3><p class="small muted" style="margin:0">${esc(cm.label)} · ${esc(cm.market)} · ${ccMoneyFmtC_CUR(cm.gross)} of subscription money in</p>${ccSplitBarHtml(cm.partnerShare, cm.signlShare, p.name, deal.currency)}</div>` : "";
   const pilot = deal.pilotFloor ? `<div class="panel" style="margin-top:14px"><h3 style="margin:0 0 4px">Pilot floor</h3>
     <p class="small" style="margin:0">The deal promises ${deal.pilotFloor.beneficiary === "partner" ? esc(p.name) : "Magpie"} at least ${ccMoneyFmtC_CUR(deal.pilotFloor.floor)} across the pilot. Counted so far: <strong>${ccMoneyFmtC_CUR(deal.pilotFloor.counted)}</strong> (${ccMoneyFmtC_CUR(deal.pilotFloor.activationCounted)} activation + ${ccMoneyFmtC_CUR(deal.pilotFloor.receiptsCounted)} of monthly takes). ${deal.pilotFloor.met ? `<strong>The floor is met.</strong>` : `${ccMoneyFmtC_CUR(deal.pilotFloor.shortfall)} to go.`}</p></div>` : "";
   const runRate = deal.runRate ? `<div class="panel" style="margin-top:14px"><div class="flex-between"><h3 style="margin:0">Run-rate at fill</h3><span class="cc-chip modeled">Modeled</span></div>
     <p class="small muted" style="margin:4px 0 8px">The standard model at this deal's split: about ${deal.runRate.businessesPerMarket} businesses a market at $${Number(deal.runRate.arpuYearly).toLocaleString()} a year, ramped 40% / 75% / 100% across the first three years. An estimate for planning, never an accrual.</p>
     <div class="table-wrap ct199"><table><tr><th>Year</th><th>Gross</th><th>${esc(p.name)} at ${typeof t.partnerPct === "number" ? t.partnerPct : 0}%</th></tr>
-    <tr><td>Year 1, 40%</td><td data-label="Gross">${ccMoneyFmt(deal.runRate.ramp.fill40.gross)}</td><td data-label="Partner">${ccMoneyFmt(deal.runRate.ramp.fill40.partner)}</td></tr>
-    <tr><td>Year 2, 75%</td><td data-label="Gross">${ccMoneyFmt(deal.runRate.ramp.fill75.gross)}</td><td data-label="Partner">${ccMoneyFmt(deal.runRate.ramp.fill75.partner)}</td></tr>
-    <tr><td>Year 3, 100%</td><td data-label="Gross">${ccMoneyFmt(deal.runRate.ramp.fill100.gross)}</td><td data-label="Partner">${ccMoneyFmt(deal.runRate.ramp.fill100.partner)}</td></tr></table></div></div>` : "";
+    <tr><td>Year 1 · 40%</td><td data-label="Gross">${ccMoneyFmt(deal.runRate.ramp.fill40.gross)}</td><td data-label="Partner">${ccMoneyFmt(deal.runRate.ramp.fill40.partner)}</td></tr>
+    <tr><td>Year 2 · 75%</td><td data-label="Gross">${ccMoneyFmt(deal.runRate.ramp.fill75.gross)}</td><td data-label="Partner">${ccMoneyFmt(deal.runRate.ramp.fill75.partner)}</td></tr>
+    <tr><td>Year 3 · 100%</td><td data-label="Gross">${ccMoneyFmt(deal.runRate.ramp.fill100.gross)}</td><td data-label="Partner">${ccMoneyFmt(deal.runRate.ramp.fill100.partner)}</td></tr></table></div></div>` : "";
   const termsRows = [
-    ["The split", typeof t.partnerPct === "number" ? `${esc(p.name)} keeps ${t.partnerPct}% of subscription revenue, Magpie keeps ${100 - t.partnerPct}%` : "Not entered"],
+    ["The split", typeof t.partnerPct === "number" ? `${esc(p.name)} keeps ${t.partnerPct}% of subscription revenue · Magpie keeps ${100 - t.partnerPct}%` : "Not entered"],
     ["Attribution", t.attributionScope === "sourced_only" ? "Only businesses this partner brought in" : "The whole market — every business with subscription revenue in it"],
     ["Term", t.termMonths ? `${t.termMonths} months${t.startAt ? ` from ${esc(fmtDay(t.startAt))}` : ""}` : "Open"],
     ["Renewal", esc(t.renewal || "—")],
@@ -46627,7 +46627,7 @@ function ccPartnerDealHtml(d, deal) {
     ${ccDealMonthsTable(deal, p.name)}
     <div class="panel" style="margin-top:14px"><h3 style="margin:0 0 8px">The deal, in plain terms</h3>
       <div class="table-wrap ct199"><table>${termsRows.map(([k, v]) => `<tr><td style="width:170px"><strong>${k}</strong></td><td>${v}</td></tr>`).join("")}</table></div>
-      ${(deal.versions || []).length ? `<p class="small muted" style="margin:8px 0 0">${[...deal.versions].reverse().map((v) => `v${v.n}, ${esc(fmtDay(v.at))}${(v.changedFields || []).length ? `, changed: ${esc(v.changedFields.join(", "))}` : ""}`).join("<br>")}</p>` : ""}
+      ${(deal.versions || []).length ? `<p class="small muted" style="margin:8px 0 0">${[...deal.versions].reverse().map((v) => `v${v.n} · ${esc(fmtDay(v.at))}${(v.changedFields || []).length ? ` · changed: ${esc(v.changedFields.join(", "))}` : ""}`).join("<br>")}</p>` : ""}
       <p style="margin:10px 0 0"><button type="button" class="btn small-btn" onclick="return go('dashboard','Partners')">Edit terms on the Partners tab</button></p>
     </div>
     ${runRate}`;
@@ -46646,7 +46646,7 @@ function ccPartnerDetailHtml(d) {
   }
   const payouts = (d.payouts || []).length ? `<div class="table-wrap ct199"><table>
       <tr><th>Paid</th><th>Amount</th><th>For</th><th>How</th></tr>
-      ${d.payouts.map((po) => `<tr><td>${po.markedPaidAt ? esc(fmtDay(po.markedPaidAt)) : ""}</td><td data-label="Amount"><strong>${ccMoneyFmtC(po.amount, po.currency)}</strong></td><td data-label="For">${po.period ? esc(po.period) : "—"}${po.note ? `<br><span class="small muted">${esc(po.note)}</span>` : ""}</td><td data-label="How">${esc(po.method || "")}${po.reference ? `, ${esc(po.reference)}` : ""}</td></tr>`).join("")}
+      ${d.payouts.map((po) => `<tr><td>${po.markedPaidAt ? esc(fmtDay(po.markedPaidAt)) : ""}</td><td data-label="Amount"><strong>${ccMoneyFmtC(po.amount, po.currency)}</strong></td><td data-label="For">${po.period ? esc(po.period) : "—"}${po.note ? `<br><span class="small muted">${esc(po.note)}</span>` : ""}</td><td data-label="How">${esc(po.method || "")}${po.reference ? ` · ${esc(po.reference)}` : ""}</td></tr>`).join("")}
     </table></div>` : `<p class="small muted">No payout has been recorded yet. Accrued is not paid until a real payment is recorded here.</p>`;
   return `${head}
     <div class="cc-tiles">
@@ -46716,10 +46716,10 @@ function ccOwedHtml(d) {
   const chip = (r) => r.state === "ready" ? `<span class="cc-chip cc-ready">Ready</span>` : r.state === "blocked" ? `<span class="cc-chip cc-blocked">Blocked</span>` : `<span class="cc-chip recorded">Waiting</span>`;
   const tiles = `
     <div class="cc-tiles">
-      <div class="cc-tile cc-hero"><div class="cc-tlabel">Owed to creators</div><div class="cc-tnum">${ccMoneyFmt(cr.heldTotal || 0)}</div><div class="cc-tsub">${plural(cr.heldCount || 0, "hold", "holds")}, ${ccMoneyFmt(cr.releasableNow || 0)} ready to release now</div></div>
-      <div class="cc-tile"><div class="cc-tlabel">Owed to partners</div><div class="cc-tnum">${ccMoneyFmt(pa.owed || 0)}</div><div class="cc-tsub">Accrued ${ccMoneyFmt(pa.accrued || 0)}, paid ${ccMoneyFmt(pa.paid || 0)} so far</div></div>
-      <div class="cc-tile"><div class="cc-tlabel">Owed by businesses</div><div class="cc-tnum">${ccMoneyFmt((pastDue.monthly || 0) + (recorded.monthly || 0))}<span class="small muted">/mo</span></div><div class="cc-tsub">On paper, per month: ${plural(pastDue.count || 0, "past-due plan", "past-due plans")}, ${plural(recorded.count || 0, "recorded plan", "recorded plans")} never charged</div></div>
-      <div class="cc-tile"><div class="cc-tlabel">Released to creators</div><div class="cc-tnum">${ccMoneyFmt(cr.releasedTotal || 0)}</div><div class="cc-tsub">${plural(cr.releasedCount || 0, "release", "releases")}, ${esc(periodName.toLowerCase())}</div></div>
+      <div class="cc-tile cc-hero"><div class="cc-tlabel">Owed to creators</div><div class="cc-tnum">${ccMoneyFmt(cr.heldTotal || 0)}</div><div class="cc-tsub">${plural(cr.heldCount || 0, "hold", "holds")} &middot; ${ccMoneyFmt(cr.releasableNow || 0)} ready to release now</div></div>
+      <div class="cc-tile"><div class="cc-tlabel">Owed to partners</div><div class="cc-tnum">${ccMoneyFmt(pa.owed || 0)}</div><div class="cc-tsub">Accrued ${ccMoneyFmt(pa.accrued || 0)} &middot; paid ${ccMoneyFmt(pa.paid || 0)} so far</div></div>
+      <div class="cc-tile"><div class="cc-tlabel">Owed by businesses</div><div class="cc-tnum">${ccMoneyFmt((pastDue.monthly || 0) + (recorded.monthly || 0))}<span class="small muted">/mo</span></div><div class="cc-tsub">On paper, per month: ${plural(pastDue.count || 0, "past-due plan", "past-due plans")} &middot; ${plural(recorded.count || 0, "recorded plan", "recorded plans")} never charged</div></div>
+      <div class="cc-tile"><div class="cc-tlabel">Released to creators</div><div class="cc-tnum">${ccMoneyFmt(cr.releasedTotal || 0)}</div><div class="cc-tsub">${plural(cr.releasedCount || 0, "release", "releases")} &middot; ${esc(periodName.toLowerCase())}</div></div>
     </div>`;
   const heldPanel = `
     <div class="panel">
@@ -46763,7 +46763,7 @@ function ccOwedHtml(d) {
     </div>`;
   const bizRows = [
     ...(pastDue.rows || []).map((r) => ({ ...r, stateWords: `<strong>Past due</strong><br><span class="small muted">The subscription charge failed</span>`, since: "" })),
-    ...(recorded.rows || []).map((r) => ({ ...r, stateWords: `<strong>Recorded, never charged</strong><br><span class="small muted">Plan on record; billing has not taken a dollar</span>`, since: r.selectedAt ? `Picked ${esc(fmtDay(r.selectedAt))}${r.ageDays ? `, ${r.ageDays} days ago` : ""}` : "" })),
+    ...(recorded.rows || []).map((r) => ({ ...r, stateWords: `<strong>Recorded, never charged</strong><br><span class="small muted">Plan on record; billing has not taken a dollar</span>`, since: r.selectedAt ? `Picked ${esc(fmtDay(r.selectedAt))}${r.ageDays ? ` · ${r.ageDays} days ago` : ""}` : "" })),
   ];
   const bizPanel = `
     <div class="panel">
@@ -46822,7 +46822,7 @@ async function ccReconGo(i) {
 function ccReconHtml(d) {
   ccReconCache = d.alerts || [];
   const s = d.summary || {};
-  const itemHtml = (it) => `<div class="cc-recon-item"><span><strong>${esc(it.label || "")}</strong>${it.detail ? ` — ${esc(it.detail)}` : ""}${it.count ? `, ${it.count} ${it.count === 1 ? "record" : "records"}` : ""}</span>${it.amount !== null && it.amount !== undefined ? `<span class="cc-recon-amt">${ccMoneyFmt(it.amount)}</span>` : ""}</div>`;
+  const itemHtml = (it) => `<div class="cc-recon-item"><span><strong>${esc(it.label || "")}</strong>${it.detail ? ` — ${esc(it.detail)}` : ""}${it.count ? ` · ${it.count} ${it.count === 1 ? "record" : "records"}` : ""}</span>${it.amount !== null && it.amount !== undefined ? `<span class="cc-recon-amt">${ccMoneyFmt(it.amount)}</span>` : ""}</div>`;
   const alerts = (d.alerts || []).map((a, i) => `
     <div class="cc-att-row"><span>${esc(a.text)}</span>${a.target ? `<button type="button" class="btn small-btn" onclick="return ccReconGo(${i})">${esc(ccReconLabel(a))}</button>` : ""}</div>
     ${(a.items || []).length ? `<div class="cc-recon-items">${(a.items || []).map(itemHtml).join("")}</div>` : ""}`).join("");
@@ -46876,7 +46876,7 @@ function ccCloseHtml(recon, d) {
   const h = sel.headline || {};
   const fd = h.finishedDeals || { compVisits: 0, paidBookings: 0, licenses: 0, total: 0 };
   const pill = (st) => st === "closed" ? `<span class="cc-chip charged">Closed</span>` : st === "soft_closed" ? `<span class="cc-chip recorded">Soft-closed</span>` : `<span class="cc-chip counted">Open</span>`;
-  const headSummary = (hh) => hh ? `${hh.usersTotal || 0} people, ${(hh.finishedDeals || {}).total || 0} finished deals, ${ccMoneyFmt(hh.recordedFlowed || 0)} recorded, ${ccMoneyFmt(hh.chargedNet || 0)} charged` : `<span class="muted">Not closed yet</span>`;
+  const headSummary = (hh) => hh ? `${hh.usersTotal || 0} people &middot; ${(hh.finishedDeals || {}).total || 0} finished deals &middot; ${ccMoneyFmt(hh.recordedFlowed || 0)} recorded &middot; ${ccMoneyFmt(hh.chargedNet || 0)} charged` : `<span class="muted">Not closed yet</span>`;
   const selRow = (d.months || []).find((m) => m.period === sel.period) || {};
   const monthsPanel = `
     <div class="panel">
@@ -46895,13 +46895,13 @@ function ccCloseHtml(recon, d) {
   const selPanel = `
     <div class="panel">
       <h3 style="margin:0 0 2px">${esc(sel.label || "")} ${pill(sel.state)}</h3>
-      <p class="muted small" style="margin:0 0 8px">${sel.headlineIsLive ? "Live figures — this month is not closed, so they move as records change." : `Frozen at close${sel.snapshot && sel.snapshot.computedAt ? `, computed ${esc(fmtDay(sel.snapshot.computedAt))}` : ""}. These numbers do not move again.`} Typed register corrections for this month stay open until ${esc(selRow.tallyWindowEnds || "")}.</p>
+      <p class="muted small" style="margin:0 0 8px">${sel.headlineIsLive ? "Live figures — this month is not closed, so they move as records change." : `Frozen at close${sel.snapshot && sel.snapshot.computedAt ? ` · computed ${esc(fmtDay(sel.snapshot.computedAt))}` : ""}. These numbers do not move again.`} Typed register corrections for this month stay open until ${esc(selRow.tallyWindowEnds || "")}.</p>
       <div class="cc-tiles">
-        <div class="cc-tile"><div class="cc-tlabel">People at month end</div><div class="cc-tnum">${h.usersTotal || 0}</div><div class="cc-tsub">${plural(h.creators || 0, "creator", "creators")}, ${plural(h.businesses || 0, "business", "businesses")}, ${plural(h.partners || 0, "partner", "partners")}</div></div>
-        <div class="cc-tile"><div class="cc-tlabel">Finished deals</div><div class="cc-tnum">${fd.total || 0}</div><div class="cc-tsub">${plural(fd.compVisits || 0, "comp visit", "comp visits")}, ${plural(fd.paidBookings || 0, "paid booking", "paid bookings")}, ${plural(fd.licenses || 0, "license", "licenses")}</div></div>
-        <div class="cc-tile"><div class="cc-tlabel">Recorded <span class="cc-chip recorded">Recorded</span></div><div class="cc-tnum">${ccMoneyFmt(h.recordedFlowed || 0)}</div><div class="cc-tsub">Magpie kept ${ccMoneyFmt(h.recordedSignlKept || 0)}, partners accrued ${ccMoneyFmt(h.partnersAccrued || 0)}</div></div>
-        <div class="cc-tile"><div class="cc-tlabel">Charged <span class="cc-chip charged">Charged</span></div><div class="cc-tnum">${ccMoneyFmt(h.chargedNet || 0)}</div><div class="cc-tsub">Net on cards, ${ccMoneyFmt(h.countedRegister || 0)} counted at registers, apart</div></div>
-        <div class="cc-tile"><div class="cc-tlabel">Owed at the close</div><div class="cc-tnum">${ccMoneyFmt(h.owedToCreators || 0)}</div><div class="cc-tsub">To creators, ${ccMoneyFmt(h.owedToPartners || 0)} to partners</div></div>
+        <div class="cc-tile"><div class="cc-tlabel">People at month end</div><div class="cc-tnum">${h.usersTotal || 0}</div><div class="cc-tsub">${plural(h.creators || 0, "creator", "creators")} &middot; ${plural(h.businesses || 0, "business", "businesses")} &middot; ${plural(h.partners || 0, "partner", "partners")}</div></div>
+        <div class="cc-tile"><div class="cc-tlabel">Finished deals</div><div class="cc-tnum">${fd.total || 0}</div><div class="cc-tsub">${plural(fd.compVisits || 0, "comp visit", "comp visits")} &middot; ${plural(fd.paidBookings || 0, "paid booking", "paid bookings")} &middot; ${plural(fd.licenses || 0, "license", "licenses")}</div></div>
+        <div class="cc-tile"><div class="cc-tlabel">Recorded <span class="cc-chip recorded">Recorded</span></div><div class="cc-tnum">${ccMoneyFmt(h.recordedFlowed || 0)}</div><div class="cc-tsub">Magpie kept ${ccMoneyFmt(h.recordedSignlKept || 0)} &middot; partners accrued ${ccMoneyFmt(h.partnersAccrued || 0)}</div></div>
+        <div class="cc-tile"><div class="cc-tlabel">Charged <span class="cc-chip charged">Charged</span></div><div class="cc-tnum">${ccMoneyFmt(h.chargedNet || 0)}</div><div class="cc-tsub">Net on cards &middot; ${ccMoneyFmt(h.countedRegister || 0)} counted at registers, apart</div></div>
+        <div class="cc-tile"><div class="cc-tlabel">Owed at the close</div><div class="cc-tnum">${ccMoneyFmt(h.owedToCreators || 0)}</div><div class="cc-tsub">To creators &middot; ${ccMoneyFmt(h.owedToPartners || 0)} to partners</div></div>
       </div>
       ${sel.state === "closed" ? `<p class="small">This month is closed. Its snapshot stands; nothing below can change it.</p>` : `
       <div class="cc-actions" style="margin:10px 0">
@@ -46942,7 +46942,7 @@ async function adminLineLookup() {
   try {
     const d = await api("GET", "/admin/line/" + encodeURIComponent(handle.replace(/^@/, "")));
     const gens = (d.generations || []).map((g) => `<div class="kv"><span>Line ${g.generation} (${g.pointsEach} points each)</span><b>${g.members.length ? g.members.map((m) => "@" + esc(m.handle)).join(", ") : "nobody yet"}</b></div>`).join("");
-    out.innerHTML = `<div class="kv"><span>@${esc(d.creator.handle)}</span><b>${d.total} points, Level ${d.level.level} ${esc(d.level.name)}</b></div>${gens}<div class="kv"><span>Invite points</span><b>${d.linePoints}</b></div>`;
+    out.innerHTML = `<div class="kv"><span>@${esc(d.creator.handle)}</span><b>${d.total} points · Level ${d.level.level} ${esc(d.level.name)}</b></div>${gens}<div class="kv"><span>Invite points</span><b>${d.linePoints}</b></div>`;
   } catch (err) {
     out.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
   }
@@ -47005,7 +47005,7 @@ function renderPreview() {
     <button class="btn small-btn" onclick="exitPreview()">Exit preview</button>
   </div>
   <div class="tabs">${navBtn("plans", "Plans")}${navBtn("discover", "Discover")}${navBtn("dashboard", "Dashboard")}${navBtn("wallet", "Wallet")}${navBtn("offers", "Creator offers")}</div>
-  <p class="muted small">${esc(stepLabel)}, Plan: ${esc(planName)}, Market: ${esc(pv.market)}</p>
+  <p class="muted small">${esc(stepLabel)} &middot; Plan: ${esc(planName)} &middot; Market: ${esc(pv.market)}</p>
   <div id="preview-main"></div>`;
   const main = document.getElementById("preview-main");
   if (pv.step === "plans") main.innerHTML = previewPlansHtml();
@@ -47141,7 +47141,7 @@ function pvDiscoverCatChip(cat, btn) {
 function previewSentHtml() {
   const pv = state.preview;
   if (!pv || !pv.sent.length) return "";
-  return `<section class="panel"><h4 style="margin-top:0">Sent in this preview session (${pv.sent.length})</h4><p class="small muted">Simulations only. Stored nowhere, seen by no creator, counted nowhere.</p>${pv.sent.map((o) => `<p class="small">&middot; <strong>${esc(o.title)}</strong> &rarr; ${o.creatorHandle ? "@" + esc(o.creatorHandle) : "open offer"}, cap $${fmtMoney(o.dollarCap)}, ${esc(o.visitWindow || "Flexible window")}</p>`).join("")}</section>`;
+  return `<section class="panel"><h4 style="margin-top:0">Sent in this preview session (${pv.sent.length})</h4><p class="small muted">Simulations only. Stored nowhere, seen by no creator, counted nowhere.</p>${pv.sent.map((o) => `<p class="small">&middot; <strong>${esc(o.title)}</strong> &rarr; ${o.creatorHandle ? "@" + esc(o.creatorHandle) : "open offer"} &middot; cap $${fmtMoney(o.dollarCap)} &middot; ${esc(o.visitWindow || "Flexible window")}</p>`).join("")}</section>`;
 }
 
 async function runPreviewDiscover() {
@@ -47463,7 +47463,7 @@ function pvBookingCard(b) {
   let html = `
   <div class="card visit-card mb">
     <div class="flex-between"><strong>${esc(b.title)}</strong>${pvStateBadge(b)}</div>
-    <p class="small muted">@${esc(b.creatorHandle)} (${esc(b.creatorName)})${b.creatorTier ? `, ${esc(b.creatorTier)}` : ""}, ${esc(marketDisplayName(b.market))}, Comp: ${esc(b.whatComped)} (cap $${fmtMoney(b.dollarCap)}${b.compCostModeled ? `, at cost $${fmtMoney(b.compCostModeled)} modeled` : ""})${b.kind === "paid" ? "" : `, ${coversLine(b)}`}, Window: ${esc(b.visitWindow || "Flexible")}</p>`;
+    <p class="small muted">@${esc(b.creatorHandle)} (${esc(b.creatorName)})${b.creatorTier ? ` &middot; ${esc(b.creatorTier)}` : ""} &middot; ${esc(marketDisplayName(b.market))} &middot; Comp: ${esc(b.whatComped)} (cap $${fmtMoney(b.dollarCap)}${b.compCostModeled ? `, at cost $${fmtMoney(b.compCostModeled)} modeled` : ""})${b.kind === "paid" ? "" : ` &middot; ${coversLine(b)}`} &middot; Window: ${esc(b.visitWindow || "Flexible")}</p>`;
   if (b.state === "booked") {
     html += `
     <div class="grid cols-2">
@@ -47487,9 +47487,9 @@ function pvBookingCard(b) {
   }
   if (b.post) {
     const p = b.post;
-    html += `<p class="small">Post: <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url)}</a>, submitted ${esc(fmtDate(p.submittedAt))}${hoursAfterText290(p, b)}, ${p.onTime === null || p.onTime === undefined ? `<span class="saved">Delivered</span>` : p.onTime ? `<span class="saved">On time</span>` : `<span style="color:var(--amber)">Delivered late</span>`}, comp disclosed</p>`;
+    html += `<p class="small">Post: <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url)}</a> &middot; submitted ${esc(fmtDate(p.submittedAt))}${hoursAfterText290(p, b)} &middot; ${p.onTime === null || p.onTime === undefined ? `<span class="saved">Delivered</span>` : p.onTime ? `<span class="saved">On time</span>` : `<span style="color:var(--amber)">Delivered late</span>`} &middot; comp disclosed</p>`;
     if (p.reportedAt) {
-      html += `<p class="small">Your comp produced <strong>${fmtNum(p.views)} views, ${fmtNum(p.likes)} likes, ${fmtNum(p.comments || 0)} comments, ${fmtNum(p.shares || 0)} shares</strong> (creator-reported ${esc(fmtDate(p.reportedAt))}).</p>`;
+      html += `<p class="small">Your comp produced <strong>${fmtNum(p.views)} views &middot; ${fmtNum(p.likes)} likes &middot; ${fmtNum(p.comments || 0)} comments &middot; ${fmtNum(p.shares || 0)} shares</strong> (creator-reported ${esc(fmtDate(p.reportedAt))}).</p>`;
     }
     if (b.creatorCode) {
       html += `<p class="small">Audience code for this creator: <strong>${esc(b.creatorCode)}</strong>${b.discountPct > 0 ? ` (${b.discountPct}% off, the discount this business turned on)` : " (counting code only: this business has not turned on a code discount)"}. It is shared in the post and rung up at your own register; the tally below is what the business reported back.</p>`;
@@ -47499,7 +47499,7 @@ function pvBookingCard(b) {
     }
     if (b.roas) {
       const r = b.roas;
-      html += `<p class="small"><strong>Modeled estimate: ${r.score === null ? "n/a" : r.score.toFixed(2) + "&times;"}</strong> <span class="muted">(this visit: tallies plus modeled media value; the business's Magpie ROAS Score is on their Receipt)</span>, $${fmtMoney(r.registerValue)} tracked at the register + $${fmtMoney(r.mediaValue)} modeled media value, against $${fmtMoney(r.compCost)} comp at cost + $${fmtMoney(r.discountCost)} code discounts${r.allInScore !== null ? `, all-in ${r.allInScore.toFixed(2)}&times; with the plan counted` : ""}.</p>`;
+      html += `<p class="small"><strong>Modeled estimate: ${r.score === null ? "n/a" : r.score.toFixed(2) + "&times;"}</strong> <span class="muted">(this visit: tallies plus modeled media value; the business's Magpie ROAS Score is on their Receipt)</span> &middot; $${fmtMoney(r.registerValue)} tracked at the register + $${fmtMoney(r.mediaValue)} modeled media value, against $${fmtMoney(r.compCost)} comp at cost + $${fmtMoney(r.discountCost)} code discounts${r.allInScore !== null ? ` &middot; all-in ${r.allInScore.toFixed(2)}&times; with the plan counted` : ""}.</p>`;
     }
     html += `
     <form onsubmit="return pvReportRedemptions(event, '${b.id}')">
@@ -47537,7 +47537,7 @@ function pvStaffPanelHtml(d) {
       <strong>Try the staff login yourself (simulation).</strong> This demo runs the full staff flow against ${esc(demo.businessName)} in preview: PIN screen, code lookup, redeem. Nothing is saved and no real record changes.
       <div class="grid cols-2" style="margin-top:10px">
         <p class="small" style="margin:0"><strong>Business (staff) code:</strong> <span class="code">${esc(demo.staffCode)}</span><br><strong>Register link:</strong> ${esc(demo.registerPath)}<br><strong>Demo staff PIN:</strong> <span class="code">${esc(demo.demoPin)}</span></p>
-        <p class="small" style="margin:0"><strong>Sample creator code to redeem:</strong> <span class="code">${esc(demo.redeemCode || "")}</span><br><span class="muted">${demo.redeemVisit ? `${esc(demo.redeemVisit.title)} with @${esc(demo.redeemVisit.creatorHandle)}, ${coversLine(demo.redeemVisit)}` : ""}</span></p>
+        <p class="small" style="margin:0"><strong>Sample creator code to redeem:</strong> <span class="code">${esc(demo.redeemCode || "")}</span><br><span class="muted">${demo.redeemVisit ? `${esc(demo.redeemVisit.title)} with @${esc(demo.redeemVisit.creatorHandle)} &middot; ${coversLine(demo.redeemVisit)}` : ""}</span></p>
       </div>
       <div class="cta-row" style="justify-content:flex-start;margin-top:10px">
         <button class="btn" onclick="return pvStaffEnter()">Open staff demo</button>
@@ -47552,7 +47552,7 @@ function pvStaffPanelHtml(d) {
         <div class="card" style="margin-top:10px">
           <div class="flex-between"><strong>${esc(booked.creatorName)}</strong><span class="badge tier">@${esc(booked.creatorHandle)}</span></div>
           <p class="small">${esc(booked.title)}: ${esc(booked.whatComped)}</p>
-          <p class="small muted">${(booked.dollarCap !== null && booked.dollarCap !== undefined && Number.isFinite(Number(booked.dollarCap))) ? `Comp cap $${fmtMoney(booked.dollarCap)}` : "Comp visit"}, ${coversLine(booked)}, Window: ${esc(booked.visitWindow || "Flexible")}, Code ${esc(booked.code)}</p>
+          <p class="small muted">${(booked.dollarCap !== null && booked.dollarCap !== undefined && Number.isFinite(Number(booked.dollarCap))) ? `Comp cap $${fmtMoney(booked.dollarCap)}` : "Comp visit"} &middot; ${coversLine(booked)} &middot; Window: ${esc(booked.visitWindow || "Flexible")} &middot; Code ${esc(booked.code)}</p>
           <p class="small">Check the person in front of you matches the creator, then redeem. The code burns at redemption, and a post deadline in the booking's terms starts then.</p>
           <button class="btn" style="width:100%" onclick="return pvStaffEnter()">Try it in the demo above</button>
           <p class="small muted" style="margin-bottom:0">The live Redeem button is disabled on this read-only card; the demo at the top of this panel runs the real flow in simulation.</p>
@@ -47643,7 +47643,7 @@ function pvStaffDemoHtml() {
     <section class="panel" style="max-width:520px;margin:10px auto">
       <h2 style="margin-top:0">Redeem a creator visit</h2>
       ${banner}
-      <p class="muted">${esc(demo.businessName)}, staff mode. Enter the creator's code, or scan their QR in the live app.</p>
+      <p class="muted">${esc(demo.businessName)} &middot; staff mode. Enter the creator's code, or scan their QR in the live app.</p>
       <form onsubmit="return pvStaffLookup(event)">
         <div class="field"><label>Creator's visit code</label><input id="pv-staff-code" style="text-transform:uppercase;font-family:Manrope;font-weight:700;letter-spacing:0.06em" autocomplete="off" placeholder="SGNL-XXXXXX" required></div>
         <div id="pv-staff-error">${s.error ? `<div class="error-box">${esc(s.error)}</div>` : ""}</div>
@@ -47678,7 +47678,7 @@ function pvStaffFoundHtml(found) {
   <div class="card" style="margin-top:12px">
     <div class="flex-between"><strong>${esc(v.creatorName)}</strong><span class="badge tier">@${esc(v.creatorHandle)}</span></div>
     <p class="small">${esc(v.title)}: ${esc(v.whatComped)}</p>
-    <p class="small muted">Comp cap $${fmtMoney(v.dollarCap)}, ${coversLine(v)}, Visit: ${esc(v.visitWindow || "Flexible")}${v.redeemBy ? `, Redeem by ${fmtDate(v.redeemBy)}` : ""}</p>
+    <p class="small muted">Comp cap $${fmtMoney(v.dollarCap)} &middot; ${coversLine(v)} &middot; Visit: ${esc(v.visitWindow || "Flexible")}${v.redeemBy ? ` &middot; Redeem by ${fmtDate(v.redeemBy)}` : ""}</p>
     <p class="small">Check the person in front of you matches the creator, then redeem. The code burns at redemption, and a post deadline in the booking's terms starts then.</p>
     <button class="btn" style="width:100%" onclick="return pvStaffRedeem()">Redeem and start the clock</button>
   </div>`;
@@ -47757,14 +47757,14 @@ function pvManagedHtml(mv) {
   const b = mv.budget;
   const rows = (b.paidBookings || []).map((pb) => `
     <div class="review-item">
-      <strong>@${esc(pb.creatorHandle)}</strong> (${esc(pb.creatorName)}), paid visit at their listed rate of $${fmtPrice(pb.rate)}<br>
-      <span class="small">Business paid $${fmtMoney(pb.businessTotal)} (rate + 3%), creator receives $${fmtMoney(pb.creatorNet)}, Magpie fee $${fmtMoney(pb.platformFee)}, split evenly, ${pb.escrowState === "released" ? `<span class="badge ok">Escrow released</span>` : `<span class="badge info">Escrow held</span>`} <span class="muted">${esc(pb.escrowNote)}</span></span>
+      <strong>@${esc(pb.creatorHandle)}</strong> (${esc(pb.creatorName)}) &middot; paid visit at their listed rate of $${fmtPrice(pb.rate)}<br>
+      <span class="small">Business paid $${fmtMoney(pb.businessTotal)} (rate + 3%) &middot; creator receives $${fmtMoney(pb.creatorNet)} &middot; Magpie fee $${fmtMoney(pb.platformFee)}, split evenly &middot; ${pb.escrowState === "released" ? `<span class="badge ok">Escrow released</span>` : `<span class="badge info">Escrow held</span>`} <span class="muted">${esc(pb.escrowNote)}</span></span>
     </div>`).join("");
   return `
   <section class="panel">
     <div class="flex-between">
-      <div><h3 style="margin:0">${esc(mv.business.name)}</h3><p class="muted small" style="margin:4px 0 0">${esc(mv.business.category)}, ${esc(marketDisplayName(mv.business.market))}, a second simulated business, shown so the Managed budget has somewhere honest to live</p></div>
-      <span class="badge info">${esc(mv.plan.name)} plan, $${fmtPrice(mv.plan.priceMonthly)}/mo, ${mv.plan.visitsPerMonth} visits/mo</span>
+      <div><h3 style="margin:0">${esc(mv.business.name)}</h3><p class="muted small" style="margin:4px 0 0">${esc(mv.business.category)} &middot; ${esc(marketDisplayName(mv.business.market))} &middot; a second simulated business, shown so the Managed budget has somewhere honest to live</p></div>
+      <span class="badge info">${esc(mv.plan.name)} plan &middot; $${fmtPrice(mv.plan.priceMonthly)}/mo &middot; ${mv.plan.visitsPerMonth} visits/mo</span>
     </div>
     <h4>Monthly creator talent budget</h4>
     <div class="stat-row">
@@ -47879,17 +47879,17 @@ function previewWalletHtml(d) {
   return `
   <section class="panel">
     <div class="flex-between">
-      <div><h3 style="margin:0"><span class="preview-tag">PREVIEW</span> Wallet</h3><p class="muted small" style="margin:4px 0 0">${esc(d.business.name)}, your plan, what paid visits cost, and your receipts — one place.</p></div>
-      <span class="badge info">${esc(plan.name)} plan, $${fmtPrice(plan.priceMonthly)}/mo</span>
+      <div><h3 style="margin:0"><span class="preview-tag">PREVIEW</span> Wallet</h3><p class="muted small" style="margin:4px 0 0">${esc(d.business.name)} &middot; your plan, what paid visits cost, and your receipts — one place.</p></div>
+      <span class="badge info">${esc(plan.name)} plan &middot; $${fmtPrice(plan.priceMonthly)}/mo</span>
     </div>
     <p class="small muted" style="margin-bottom:0">Simulated over the real founding roster. Nothing is saved and no card exists to charge.</p>
   </section>
   <section class="panel">
     <h3 style="margin-top:0">Plan</h3>
     <div class="stat-band">
-      <div class="stat-cell"><div class="stat-num">$${fmtPrice(plan.priceMonthly)}<span class="small muted">/mo</span></div><div class="stat-lbl">${esc(plan.name)} plan, ${plan.visitsPerMonth} visits/mo, month to month</div></div>
+      <div class="stat-cell"><div class="stat-num">$${fmtPrice(plan.priceMonthly)}<span class="small muted">/mo</span></div><div class="stat-lbl">${esc(plan.name)} plan &middot; ${plan.visitsPerMonth} visits/mo &middot; month to month</div></div>
       <div class="stat-cell"><div class="stat-num">$${fmtPrice(plan.foundingCredit || 0)}</div><div class="stat-lbl">Founding credit toward the first month (first month $${fmtPrice(plan.firstMonthPriceMonthly || plan.priceMonthly)}/mo)</div></div>
-      <div class="stat-cell"><div class="stat-num">${s.visitsUsed}<span class="small muted"> of ${s.visitsAllowance}</span></div><div class="stat-lbl">Visits booked this cycle, ${s.visitsRemaining} left</div></div>
+      <div class="stat-cell"><div class="stat-num">${s.visitsUsed}<span class="small muted"> of ${s.visitsAllowance}</span></div><div class="stat-lbl">Visits booked this cycle &middot; ${s.visitsRemaining} left</div></div>
     </div>
     <div class="plan-cards" style="margin-top:12px">${planCards}</div>
     <p class="small muted" style="margin-bottom:0">The Plans step at the top is where a different plan gets picked for the walkthrough.</p>
@@ -47904,7 +47904,7 @@ function previewWalletHtml(d) {
       <div class="stat-cell"><div class="stat-num">$${fmtMoney(budget.remaining)}</div><div class="stat-lbl">Budget left</div></div>
     </div>
     ${budget.paidBookings.map((b) => `
-    <div class="kv" style="align-items:flex-start;gap:6px 10px;flex-wrap:wrap"><span style="flex:1 1 170px;min-width:0;overflow-wrap:anywhere"><strong>${esc(b.creatorName)}</strong> <span class="muted">@${esc(b.creatorHandle || "")}</span><br><span class="small muted">${esc(b.escrowNote || b.paymentNote || "")}</span></span><span style="text-align:right;margin-left:auto"><strong>$${fmtMoney(b.businessTotal)}</strong><br><span class="small muted">creator keeps $${fmtMoney(b.creatorNet)}, ${esc(b.escrowState || "")}</span></span></div>`).join("")}
+    <div class="kv" style="align-items:flex-start;gap:6px 10px;flex-wrap:wrap"><span style="flex:1 1 170px;min-width:0;overflow-wrap:anywhere"><strong>${esc(b.creatorName)}</strong> <span class="muted">@${esc(b.creatorHandle || "")}</span><br><span class="small muted">${esc(b.escrowNote || b.paymentNote || "")}</span></span><span style="text-align:right;margin-left:auto"><strong>$${fmtMoney(b.businessTotal)}</strong><br><span class="small muted">creator keeps $${fmtMoney(b.creatorNet)} &middot; ${esc(b.escrowState || "")}</span></span></div>`).join("")}
     ` : `<p class="small muted">No paid bookings in this preview.</p>`}
   </section>
   <section class="panel">
@@ -47936,15 +47936,15 @@ function previewDashboardHtml(d) {
   <div data-dash>
   <section class="panel">
     <div class="flex-between">
-      <div><h3 style="margin:0">${esc(d.business.name)}</h3><p class="muted small" style="margin:4px 0 0">${esc(d.business.category)}, ${esc(marketDisplayName(d.business.market))}, ${esc(s.cycleLabel)} cycle</p></div>
-      <span class="badge info">${esc(plan.name)} plan, $${fmtPrice(plan.priceMonthly)}/mo, ${plan.visitsPerMonth} visits/mo</span>
+      <div><h3 style="margin:0">${esc(d.business.name)}</h3><p class="muted small" style="margin:4px 0 0">${esc(d.business.category)} &middot; ${esc(marketDisplayName(d.business.market))} &middot; ${esc(s.cycleLabel)} cycle</p></div>
+      <span class="badge info">${esc(plan.name)} plan &middot; $${fmtPrice(plan.priceMonthly)}/mo &middot; ${plan.visitsPerMonth} visits/mo</span>
     </div>
     <p class="small muted" style="margin-bottom:0">Simulated over the real founding roster. Nothing is saved; no creator is contacted.</p>
   </section>
   <section class="panel">
     <div class="stat-band home-metrics">
       <div class="stat-cell"><div class="stat-num"><em>${fmtNum(d.home && d.home.localReachDelivered ? d.home.localReachDelivered : 0)}</em></div><div class="stat-lbl">Local audience</div></div>
-      <div class="stat-cell"><div class="stat-num">${s.visitsUsed}<span class="small muted"> of ${s.visitsAllowance}</span></div><div class="stat-lbl">Visits booked this month, ${s.visitsRemaining} left</div></div>
+      <div class="stat-cell"><div class="stat-num">${s.visitsUsed}<span class="small muted"> of ${s.visitsAllowance}</span></div><div class="stat-lbl">Visits booked this month &middot; ${s.visitsRemaining} left</div></div>
       <div class="stat-cell"><div class="stat-num">${s.postsDelivered}</div><div class="stat-lbl">Posts live</div></div>
       <div class="stat-cell"><div class="stat-num grad-text">${s.roas && s.roas.score !== null ? s.roas.score.toFixed(2) + "&times;" : "n/a"}</div><div class="stat-lbl">Modeled estimate</div></div>
     </div>
@@ -47973,7 +47973,7 @@ function previewDashboardHtml(d) {
       <div class="stat"><div class="num">${fmtNum(s.totalViews)}</div><div class="lbl">Total content views</div></div>
       <div class="stat"><div class="num">$${fmtMoney(s.compValueGiven)}</div><div class="lbl">Comp given, at cost (modeled)</div></div>
     </div>
-    <p class="small muted">${s.postsInFlight} in flight, ${s.postsOverdue} overdue, ${s.visitsRemaining} visits left. ${esc(s.compValueBasis)}.</p>
+    <p class="small muted">${s.postsInFlight} in flight &middot; ${s.postsOverdue} overdue &middot; ${s.visitsRemaining} visits left. ${esc(s.compValueBasis)}.</p>
     ${s.roas ? `
     <div class="showcase-block"><h4>${esc(s.roas.label)}</h4>
       <div class="stat-row">
@@ -48687,14 +48687,14 @@ function rcProspectCardHtml(p) {
     p.tiktokUrl ? `<a href="${esc(p.tiktokUrl)}" target="_blank" rel="noopener">TikTok</a>` : "",
     p.creatorMarketUrl ? `<a href="${esc(p.creatorMarketUrl)}" target="_blank" rel="noopener">CreatorMarket</a>` : "",
     p.email ? `<a href="mailto:${esc(p.email)}">Email</a>` : "",
-  ].filter(Boolean).join(", ");
+  ].filter(Boolean).join(" &middot; ");
   return `<div class="panel" id="rc-card-${p.id}">
     <p style="margin:0 0 4px"><strong>${esc(p.name || p.handle || "Creator")}</strong> ${handleLabel(p.handle) ? `<span class="muted">${esc(handleLabel(p.handle))}</span>` : ""}
     <span class="badge ${RC_STATUS_BADGE[st] || "info"}">${esc(RC_STATUS_LABEL[st] || st)}</span>
     ${p.alreadyOnSignl ? `<span class="badge ok">On Magpie</span>` : ""}
     ${p.belowMinimum ? `<span class="badge warn">Under 500: check before outreach</span>` : ""}
     ${p.followupReady ? `<span class="badge warn">Follow-up ready</span>` : ""}</p>
-    <p class="small muted" style="margin:0 0 6px">${[p.category, p.city, p.followers ? `${Number(p.followers).toLocaleString("en-US")} followers` : "", p.source].filter(Boolean).map(esc).join(", ")}</p>
+    <p class="small muted" style="margin:0 0 6px">${[p.category, p.city, p.followers ? `${Number(p.followers).toLocaleString("en-US")} followers` : "", p.source].filter(Boolean).map(esc).join(" &middot; ")}</p>
     ${links ? `<p class="small" style="margin:0 0 8px">${links}</p>` : ""}
     <p style="margin:0">
       <button class="btn small-btn" onclick="rcWorkProspect('${p.id}')">Work this one</button>
@@ -48792,7 +48792,7 @@ function rcOutreachHtml(p, list) {
   <p><select id="rc-focus-sel" onchange="rcFocusChange(this.value)" style="max-width:420px">${list.map((x) => `<option value="${x.id}" ${x.id === p.id ? "selected" : ""}>${esc(x.name || x.handle || "Creator")} (@${esc(x.handle || "")}) - ${esc(RC_STATUS_LABEL[x.effectiveStatus || x.status] || "")}</option>`).join("")}</select></p>
   <div class="panel">
     <p style="margin:0 0 4px"><strong>${esc(p.name || p.handle || "Creator")}</strong> ${handleLabel(p.handle) ? `<span class="muted">${esc(handleLabel(p.handle))}</span> ` : ""}<span class="badge ${RC_STATUS_BADGE[st] || "info"}">${esc(RC_STATUS_LABEL[st] || st)}</span></p>
-    <p class="small muted" style="margin:0 0 10px">${[p.category, p.city, p.followers ? `${Number(p.followers).toLocaleString("en-US")} followers` : ""].filter(Boolean).map(esc).join(", ")}</p>
+    <p class="small muted" style="margin:0 0 10px">${[p.category, p.city, p.followers ? `${Number(p.followers).toLocaleString("en-US")} followers` : ""].filter(Boolean).map(esc).join(" &middot; ")}</p>
     <div class="tabs">${["instagram", "tiktok", "email"].map((c) => `<button class="${ch === c ? "active" : ""}" onclick="rcSetChannel('${c}')">${c === "email" ? "Email" : c === "tiktok" ? "TikTok" : "Instagram"}</button>`).join("")}</div>
     ${ch === "email" ? `<div class="field"><label>Subject</label><input id="rc-draft-subject" value="${esc(d.emailSubject || "")}"></div>` : ""}
     <div class="field"><label>Your message for ${esc(p.name || "them")} - edit anything before you send</label><textarea id="rc-draft-text" rows="12" style="width:100%">${esc(draftText || "")}</textarea></div>
@@ -48807,7 +48807,7 @@ function rcOutreachHtml(p, list) {
       ${st === "sent" ? `<button class="btn" onclick="rcAction('${p.id}','replied')">Mark replied</button>` : ""}
       <span id="rc-send-msg" class="small muted"></span>
     </p>
-    ${p.followupReady ? `<div class="notice blue"><strong>Follow-up ready.</strong> Four days with no reply, so the one gentle follow-up is unlocked. Send it the same way, then mark it.<br><textarea id="rc-followup-text" rows="5" style="width:100%;margin-top:8px">${esc(d.followup || "")}</textarea><br><button class="btn small-btn" style="margin-top:6px" onclick="rcCopyFollowup()">Copy follow-up</button> <button class="btn small-btn ghost" onclick="rcAction('${p.id}','followup-sent','${ch}')">Mark follow-up sent</button></div>` : (st === "sent" && p.followupUnlocksAt ? `<p class="small muted">Follow-up unlocks ${new Date(p.followupUnlocksAt).toLocaleDateString("en-US", { month: "long", day: "numeric" })} if there is no reply. One follow-up per person, ever.</p>` : "")}
+    ${p.followupReady ? `<div class="notice blue"><strong>Follow-up ready.</strong> Four quiet days have passed, so the one gentle follow-up is unlocked. Send it the same way, then mark it.<br><textarea id="rc-followup-text" rows="5" style="width:100%;margin-top:8px">${esc(d.followup || "")}</textarea><br><button class="btn small-btn" style="margin-top:6px" onclick="rcCopyFollowup()">Copy follow-up</button> <button class="btn small-btn ghost" onclick="rcAction('${p.id}','followup-sent','${ch}')">Mark follow-up sent</button></div>` : (st === "sent" && p.followupUnlocksAt ? `<p class="small muted">Follow-up unlocks ${new Date(p.followupUnlocksAt).toLocaleDateString("en-US", { month: "long", day: "numeric" })} if there is no reply. One follow-up per person, ever.</p>` : "")}
     <p class="small muted">You send from your own ${ch === "email" ? "mail app" : ch === "tiktok" ? "TikTok" : "Instagram"} - Magpie never sends for you. Mark it sent here right after, so your list stays true.</p>
   </div>`;
 }
@@ -48866,8 +48866,8 @@ async function loadRecruiterResults(el) {
     const r = data.rollup;
     el.innerHTML = `<h2>Your results</h2>
     <div class="panel">
-      <p style="margin:0 0 6px"><strong>${r.assigned}</strong> creators in your queue, <strong>${r.sends}</strong> messages marked sent (${r.sentByChannel.instagram} Instagram, ${r.sentByChannel.tiktok} TikTok, ${r.sentByChannel.email} email)</p>
-      <p style="margin:0 0 6px"><strong>${r.replies}</strong> replied or beyond, <strong>${r.claimsStarted}</strong> signed up through you (${r.creditsViaLink} by your link, ${r.creditsViaListMatch} matched from your list), <strong>${r.signupsApproved}</strong> approved</p>
+      <p style="margin:0 0 6px"><strong>${r.assigned}</strong> creators in your queue &middot; <strong>${r.sends}</strong> messages marked sent (${r.sentByChannel.instagram} Instagram, ${r.sentByChannel.tiktok} TikTok, ${r.sentByChannel.email} email)</p>
+      <p style="margin:0 0 6px"><strong>${r.replies}</strong> replied or beyond &middot; <strong>${r.claimsStarted}</strong> signed up through you (${r.creditsViaLink} by your link, ${r.creditsViaListMatch} matched from your list) &middot; <strong>${r.signupsApproved}</strong> approved</p>
       <p class="muted small" style="margin:0">Every sign-up counts once. Your link is the primary credit; a sign-up that matches your list counts for you too, and if the two ever disagree the link wins and the match is flagged for Jeff.</p>
     </div>
     ${data.credited && data.credited.length ? `<div class="table-wrap ct199 panel"><table>
@@ -48970,7 +48970,7 @@ function renderPilotTab(tab) {
 function pilotBizSetSeg(v) { state.pilotBizSeg = v; loadPilotBusinesses(); return false; }
 function pilotHeadHtml(pilot) {
   return `${coBrandHeadHtml(pilot.brand)}<h2 style="margin-bottom:2px">${esc(pilot.name)}</h2>
-  <p class="muted" style="margin-top:0">${esc(pilot.partnerName)}, ${esc(pilot.marketName)}, Impact Portal</p>
+  <p class="muted" style="margin-top:0">${esc(pilot.partnerName)} &middot; ${esc(pilot.marketName)} &middot; Impact Portal</p>
   <p style="margin:0 0 10px"><span class="badge info">Pilot stage</span> <span class="small muted">This pilot runs inside the one partner console. Its record stays here; your partner destinations are one menu away.</span></p>
   ${pilot.status === "closed" ? `<div class="panel"><p style="margin:0"><strong>This pilot has wrapped up.</strong> The numbers below are the final record of where the fund went.</p></div>` : ""}`;
 }
@@ -49014,7 +49014,7 @@ async function loadPilotOverview(el) {
     </div>
     <div class="panel">
       <h3 style="margin-top:0">The return so far</h3>
-      <p style="font-size:17px;margin:0">${pilotMoney(f.spentCents)} spent, ${c.visitsDone} visit${c.visitsDone === 1 ? "" : "s"} done, ${c.postsLive} post${c.postsLive === 1 ? "" : "s"} live, ${c.countedCustomers} customer${c.countedCustomers === 1 ? "" : "s"} counted at the register${c.recordedCustomers ? `, ${c.recordedCustomers} more recorded by the businesses themselves` : ""}.</p>
+      <p style="font-size:17px;margin:0">${pilotMoney(f.spentCents)} spent &middot; ${c.visitsDone} visit${c.visitsDone === 1 ? "" : "s"} done &middot; ${c.postsLive} post${c.postsLive === 1 ? "" : "s"} live &middot; ${c.countedCustomers} customer${c.countedCustomers === 1 ? "" : "s"} counted at the register${c.recordedCustomers ? ` &middot; ${c.recordedCustomers} more recorded by the businesses themselves` : ""}.</p>
       ${c.businesses === 0 ? `<p class="muted" style="margin-bottom:0">No businesses have been chosen yet. They will appear here as the pilot is set up.</p>` : ""}
     </div>
     <div id="gs-pilot-slot"></div>`;
@@ -49043,7 +49043,7 @@ async function loadPilotBusinesses(el) {
     ${rows.length ? rows.map((r) => `
     <div class="panel">
       <p style="margin:0 0 4px"><strong>${esc(r.name)}</strong> <span class="badge ${PILOT_STEP_BADGE[r.step] || "info"}">${esc(r.stepLabel)}</span>${r.linked ? "" : ` <span class="badge info">Not on Magpie yet</span>`}</p>
-      <p class="small muted" style="margin:0">${esc(r.market)}, Spent: ${pilotMoney(r.spendCents)}, Visits done: ${r.visitsDone}, Posts live: ${r.postsLive}</p>
+      <p class="small muted" style="margin:0">${esc(r.market)} &middot; Spent: ${pilotMoney(r.spendCents)} &middot; Visits done: ${r.visitsDone} &middot; Posts live: ${r.postsLive}</p>
       ${r.linked ? "" : `<p class="small muted" style="margin:6px 0 0">This business has not joined Magpie yet, so its visit is arranged with them directly. Its numbers appear here once it is on Magpie and the visit is booked.</p>`}
     </div>`).join("") : `<div class="panel"><p class="muted" style="margin:0">${bizSeg === "visits" && allRows.length ? "No visits yet. Visits appear here as the chosen businesses host their first creators." : "No businesses have been chosen yet. They will appear here as the pilot is set up."}</p></div>`}`;
   } catch (err) {
@@ -49064,8 +49064,8 @@ async function loadPilotResults(el) {
     ${rows.length ? rows.map((r) => `
     <div class="panel">
       <p style="margin:0 0 4px"><strong>${esc(r.name)}</strong> <span class="badge ${PILOT_STEP_BADGE[r.step] || "info"}">${esc(r.stepLabel)}</span></p>
-      <p class="small" style="margin:0 0 6px">Visits done: ${r.visitsDone}, Customers counted at the register: ${r.countedCustomers}, Customers recorded by the business: ${r.recordedCustomers}</p>
-      ${r.posts.length ? r.posts.map((post) => `<p class="small" style="margin:2px 0">${post.url ? `<a href="${esc(post.url)}" target="_blank" rel="noopener">See the post</a>` : "Post"}${post.creatorName ? ` by ${esc(post.creatorName)}` : ""}${post.creatorHandle ? ` (@${esc(post.creatorHandle)})` : ""}, ${post.views !== null && post.views !== undefined ? `${Number(post.views).toLocaleString("en-US")} views` : "Reach not tracked yet"}${post.likes ? `, ${Number(post.likes).toLocaleString("en-US")} likes` : ""}</p>`).join("") : `<p class="small muted" style="margin:0">No post yet.</p>`}
+      <p class="small" style="margin:0 0 6px">Visits done: ${r.visitsDone} &middot; Customers counted at the register: ${r.countedCustomers} &middot; Customers recorded by the business: ${r.recordedCustomers}</p>
+      ${r.posts.length ? r.posts.map((post) => `<p class="small" style="margin:2px 0">${post.url ? `<a href="${esc(post.url)}" target="_blank" rel="noopener">See the post</a>` : "Post"}${post.creatorName ? ` by ${esc(post.creatorName)}` : ""}${post.creatorHandle ? ` (@${esc(post.creatorHandle)})` : ""} &middot; ${post.views !== null && post.views !== undefined ? `${Number(post.views).toLocaleString("en-US")} views` : "Reach not tracked yet"}${post.likes ? ` &middot; ${Number(post.likes).toLocaleString("en-US")} likes` : ""}</p>`).join("") : `<p class="small muted" style="margin:0">No post yet.</p>`}
     </div>`).join("") : `<div class="panel"><p class="muted" style="margin:0">Nothing to show yet. Results appear here after the first visits happen.</p></div>`}`;
   } catch (err) {
     el.innerHTML = `<div class="error-box">${esc(uiErr(err))}</div>`;
@@ -49084,20 +49084,20 @@ async function loadPilotReport(el) {
     el.innerHTML = `
     <style>@media print { #rail, #tabbar, #topbar2, .pilot-no-print { display: none !important; } body { background: #fff; } }</style>
     <div class="panel pilot-report">
-      ${p.brand && (p.brand.displayName || p.brand.logoUrl) ? `${coBrandHeadHtml(p.brand)}<p class="small muted" style="margin:0 0 10px">Impact Portal</p>` : `<p class="small muted" style="margin:0">Magpie, Impact Portal</p>`}
+      ${p.brand && (p.brand.displayName || p.brand.logoUrl) ? `${coBrandHeadHtml(p.brand)}<p class="small muted" style="margin:0 0 10px">Impact Portal</p>` : `<p class="small muted" style="margin:0">Magpie &middot; Impact Portal</p>`}
       <h2 style="margin:4px 0 2px">${esc(p.name)}</h2>
-      <p style="margin:0 0 4px"><strong>${esc(p.partnerName)}</strong>, ${esc(p.marketName)}</p>
-      <p class="small muted" style="margin:0 0 14px">${fmtDay(data.period.from)} to ${fmtDay(data.period.to)}, Report made ${fmtDay(data.generatedAt)}</p>
+      <p style="margin:0 0 4px"><strong>${esc(p.partnerName)}</strong> &middot; ${esc(p.marketName)}</p>
+      <p class="small muted" style="margin:0 0 14px">${fmtDay(data.period.from)} to ${fmtDay(data.period.to)} &middot; Report made ${fmtDay(data.generatedAt)}</p>
       <h3>The fund</h3>
-      <p>Put in: <strong>${pilotMoney(f.committedCents)}</strong>, Spent: <strong>${pilotMoney(f.spentCents)}</strong>, Left: <strong>${pilotMoney(f.remainingCents)}</strong></p>
+      <p>Put in: <strong>${pilotMoney(f.committedCents)}</strong> &middot; Spent: <strong>${pilotMoney(f.spentCents)}</strong> &middot; Left: <strong>${pilotMoney(f.remainingCents)}</strong></p>
       <h3>What it returned</h3>
-      <p>${c.businesses} businesses chosen, ${c.visitsDone} visits done, ${c.postsLive} posts live, ${c.countedCustomers} customers counted at the register, ${c.recordedCustomers} customers recorded by the businesses, ${c.continued} businesses joined Magpie afterwards.</p>
+      <p>${c.businesses} businesses chosen &middot; ${c.visitsDone} visits done &middot; ${c.postsLive} posts live &middot; ${c.countedCustomers} customers counted at the register &middot; ${c.recordedCustomers} customers recorded by the businesses &middot; ${c.continued} businesses joined Magpie afterwards.</p>
       <h3>Business by business</h3>
       ${rows.length ? `<div style="overflow-x:auto"><table class="table" style="width:100%"><thead><tr><th>Business</th><th>Where it stands</th><th>Spent</th><th>Visits</th><th>Posts</th><th>Counted</th><th>Recorded</th></tr></thead><tbody>
       ${rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.stepLabel)}</td><td>${pilotMoney(r.spendCents)}</td><td>${r.visitsDone}</td><td>${r.postsLive}</td><td>${r.countedCustomers}</td><td>${r.recordedCustomers}</td></tr>`).join("")}
       </tbody></table></div>` : `<p class="muted">No businesses have been chosen yet.</p>`}
       <p class="small muted">How to read the customer counts: "counted" customers used the creator's code at the till, so they are on the business's own register records. "Recorded" customers are the business's own reported count. The two are shown separately and never added together. Every figure here comes from Magpie's records of this pilot.</p>
-      <p class="small muted">Questions: the Magpie Team, hello@magpielocal.com</p>
+      <p class="small muted">Questions: the Magpie Team &middot; hello@magpielocal.com</p>
     </div>
     ${p.status === "closed" ? `<div class="panel"><p style="margin:0"><strong>Your end-of-pilot pack is ready.</strong> One file with the fund, every business's outcome, and the customer counts (counted and recorded kept separate). It is the final record of this pilot.</p></div>` : ""}
     <p class="pilot-no-print"><button class="btn" onclick="window.print()">Print this report</button> <a class="btn ghost" href="${pilotApiUrl("/api/pilot/pack")}">Download the ${p.status === "closed" ? "end-of-pilot" : "pilot"} pack</a></p>`;
@@ -49144,7 +49144,7 @@ async function loadAdminPilots() {
     ${pilots.length ? pilots.map((p) => `
     <div class="card mb">
       <div class="flex-between"><strong>${esc(p.name)}</strong><span class="badge ${p.status === "active" ? "ok" : "warn"}">${p.status === "active" ? "Active" : "Closed"}</span></div>
-      <p class="small muted" style="margin:6px 0">${esc(p.partnerName)}, ${esc(p.marketName)}, Fund: ${pilotMoney(p.fund.committedCents)} in, ${pilotMoney(p.fund.spentCents)} spent, ${pilotMoney(p.fund.remainingCents)} left, ${p.counts.businesses} businesses, ${p.counts.visitsDone} visits done, ${p.counts.postsLive} posts live</p>
+      <p class="small muted" style="margin:6px 0">${esc(p.partnerName)} &middot; ${esc(p.marketName)} &middot; Fund: ${pilotMoney(p.fund.committedCents)} in, ${pilotMoney(p.fund.spentCents)} spent, ${pilotMoney(p.fund.remainingCents)} left &middot; ${p.counts.businesses} businesses, ${p.counts.visitsDone} visits done, ${p.counts.postsLive} posts live</p>
       <button class="btn small-btn" onclick="apToggleDetail('${p.id}')">${apState.detailId === p.id ? "Close" : "Manage pilot"}</button>
       <div id="ap-detail-${p.id}" style="margin-top:12px">${apState.detailId === p.id ? `<p class="small muted">Loading...</p>` : ""}</div>
     </div>`).join("") : `<p class="muted">No pilots yet.</p>`}
@@ -49218,7 +49218,7 @@ async function apLoadDetail(id) {
     <p class="small muted" style="margin:0 0 6px">The badge is where each business actually stands, worked out from its bookings, posts, and plan. The menu under it sets the step by hand for the ones Magpie cannot see yet (not invited, declined, done).</p>
     ${biz.length ? biz.map((r) => `
     <div style="border-top:1px solid #e5e5e5;padding:8px 0">
-      <p class="small" style="margin:0"><strong>${esc(r.name)}</strong> ${r.linked ? `<span class="badge ok">On Magpie</span>` : `<span class="badge info">Name only</span>`} <span class="badge ${PILOT_STEP_BADGE[r.step] || "info"}">${esc(r.step)}</span> <span class="muted">Spent ${pilotMoney(r.spendCents)}, visits ${r.visitsDone}, posts ${r.postsLive}</span></p>
+      <p class="small" style="margin:0"><strong>${esc(r.name)}</strong> ${r.linked ? `<span class="badge ok">On Magpie</span>` : `<span class="badge info">Name only</span>`} <span class="badge ${PILOT_STEP_BADGE[r.step] || "info"}">${esc(r.step)}</span> <span class="muted">Spent ${pilotMoney(r.spendCents)} &middot; visits ${r.visitsDone} &middot; posts ${r.postsLive}</span></p>
       <p style="margin:6px 0 0"><select id="ap-step-${r.id}">${stepOptions(r.storedStep)}</select> <button class="btn small-btn ghost" onclick="apSetStep('${p.id}','${r.id}')">Set step</button> <button class="btn small-btn ghost" onclick="apRemoveBiz('${p.id}','${r.id}')">Remove</button></p>
     </div>`).join("") : `<p class="small muted">None yet. Add the businesses this partner chose below.</p>`}
     <div class="form-2col" style="margin-top:10px">
@@ -49227,7 +49227,7 @@ async function apLoadDetail(id) {
     </div>
     <button class="btn small-btn" onclick="apAddBiz('${p.id}')">Add business</button> <span id="ap-add-ok-${p.id}" class="saved"></span>
     <h4 style="margin:16px 0 6px">Fund ledger (${pilotMoney(data.fund.spentCents)} of ${pilotMoney(data.fund.committedCents)} spent)</h4>
-    ${spends.length ? spends.map((s) => `<p class="small" style="margin:2px 0">${fmtDay(s.date)}, ${esc(bizName(s))}, ${s.kind === "booking" ? "First visit booking" : "Manual entry"}, <strong>${pilotMoney(s.amountCents)}</strong>${s.note ? `, ${esc(s.note)}` : ""} ${s.kind === "manual" ? `<button class="btn small-btn ghost" onclick="apRemoveSpend('${p.id}','${s.id}')">Remove</button>` : ""}</p>`).join("") : `<p class="small muted">No spend yet.</p>`}
+    ${spends.length ? spends.map((s) => `<p class="small" style="margin:2px 0">${fmtDay(s.date)} &middot; ${esc(bizName(s))} &middot; ${s.kind === "booking" ? "First visit booking" : "Manual entry"} &middot; <strong>${pilotMoney(s.amountCents)}</strong>${s.note ? ` &middot; ${esc(s.note)}` : ""} ${s.kind === "manual" ? `<button class="btn small-btn ghost" onclick="apRemoveSpend('${p.id}','${s.id}')">Remove</button>` : ""}</p>`).join("") : `<p class="small muted">No spend yet.</p>`}
     <div class="form-2col" style="margin-top:10px">
       <div class="field"><label>Manual spend: business</label><select id="ap-spend-biz-${p.id}"><option value="">General (no business)</option>${biz.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select></div>
       <div class="field"><label>Amount ($)</label><input type="number" id="ap-spend-amount-${p.id}" min="0" step="1" placeholder="150"></div>
@@ -49380,7 +49380,7 @@ async function loadStaffRecruiters() {
     ${srInvitePanelHtml(srMarketOptionsHtml((data.markets || []).map((m) => m.name), typedMarket))}
     ${rows.length ? `<div class="table-wrap ct199 panel"><table>
       <tr><th>Recruiter</th><th>Market</th><th>Queued</th><th>Sent (IG/TT/Email)</th><th>Replies+</th><th>Sign-ups</th><th>Approved</th><th>Via link / list</th><th></th></tr>
-      ${rows.map((r) => { const e = r.recruiter; return `<tr><td><strong>${esc(e.name)}</strong><br><span class="muted small">${esc(e.kind)}, src=${esc(e.claimSrc)}</span></td><td>${esc(e.marketName)}</td><td>${r.assigned}</td><td>${r.sends} (${r.sentByChannel.instagram}/${r.sentByChannel.tiktok}/${r.sentByChannel.email})</td><td>${r.replies}</td><td>${r.claimsStarted}</td><td>${r.signupsApproved}</td><td>${r.creditsViaLink} / ${r.creditsViaListMatch}</td><td>${e.kind === "staff" ? `<button class="btn small-btn ghost" onclick="srResend('${e.id}')">Resend invite</button>` : ""}</td></tr>`; }).join("")}
+      ${rows.map((r) => { const e = r.recruiter; return `<tr><td><strong>${esc(e.name)}</strong><br><span class="muted small">${esc(e.kind)} &middot; src=${esc(e.claimSrc)}</span></td><td>${esc(e.marketName)}</td><td>${r.assigned}</td><td>${r.sends} (${r.sentByChannel.instagram}/${r.sentByChannel.tiktok}/${r.sentByChannel.email})</td><td>${r.replies}</td><td>${r.claimsStarted}</td><td>${r.signupsApproved}</td><td>${r.creditsViaLink} / ${r.creditsViaListMatch}</td><td>${e.kind === "staff" ? `<button class="btn small-btn ghost" onclick="srResend('${e.id}')">Resend invite</button>` : ""}</td></tr>`; }).join("")}
     </table></div>` : `<p class="muted">No recruiter seats yet.</p>`}
     ${conflicts.length ? `<div class="panel"><h4 style="margin-top:0">Flagged list matches</h4><p class="small muted">These sign-ups matched a prospect on one recruiter's list but arrived through another recruiter's link, so the link took the credit. Nothing is double-counted; the flag is here so a human can see it.</p>${conflicts.map((c) => `<p class="small">${esc(c.who)} (${esc(c.market)})${handleLabel(c.handle) ? `: ${esc(handleLabel(c.handle))} - ` : ": "}${esc(c.name || "")}</p>`).join("")}</div>` : ""}`;
     const nameEl = document.getElementById("sr-name");
@@ -49695,7 +49695,7 @@ function bdQueueCard(item) {
   return `<div class="card bd-lead-card">
     ${bdFlagBanners(l)}
     <div class="bd-lead-top"><strong class="bd-lead-name">${esc(l.shortName || l.name)}</strong><span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${bdQueueBadge(item.label)}${l.status ? bdStatusBadge(l.status) : ""}${l.stage ? bdStageBadge(l.stage) : ""}${bdWorkClaimBadge(l)}</span></div>
-    <div class="muted small">${esc(l.category || "")}${l.neighborhood ? `, ${esc(l.neighborhood)}` : ""}</div>
+    <div class="muted small">${esc(l.category || "")}${l.neighborhood ? ` · ${esc(l.neighborhood)}` : ""}</div>
     ${item.why ? `<p style="margin:8px 0 0">${esc(item.why)}</p>` : ""}
     ${bdNextLine(l)}
     <div class="bd-card-btns"><button type="button" class="btn" onclick="return bdOpenLead('${l.id}')">Open</button></div>
@@ -49711,8 +49711,8 @@ async function bdShowTrips() {
     if (!trips.length) { slot.innerHTML = `<div class="panel"><p class="muted" style="margin:0">No clusters right now — your book is worked through. Add a lead or check back tomorrow.</p></div>`; return false; }
     slot.innerHTML = trips.map((t) => `
     <div class="panel" style="margin-top:10px">
-      <strong>${esc(t.zone || "")}${t.city ? `, ${esc(t.city)}` : ""}</strong>
-      <p class="muted small" style="margin:4px 0 8px">${t.count} shop${t.count === 1 ? "" : "s"}, ${t.dueCount || 0} follow-ups due, ${t.warmCount || 0} warm intros</p>
+      <strong>${esc(t.zone || "")}${t.city ? ` · ${esc(t.city)}` : ""}</strong>
+      <p class="muted small" style="margin:4px 0 8px">${t.count} shop${t.count === 1 ? "" : "s"} · ${t.dueCount || 0} follow-ups due · ${t.warmCount || 0} warm intros</p>
       ${t.first ? `<p style="margin:0 0 8px">First stop: <strong>${esc(t.first.shortName || t.first.name)}</strong></p>` : ""}
       <div style="display:flex;gap:8px;flex-wrap:wrap">${(t.leads || []).map((l) => `<button type="button" class="btn ghost small-btn" onclick="return bdOpenLead('${l.id}')">${esc(l.shortName || l.name)}</button>`).join("")}</div>
     </div>`).join("");
@@ -49752,7 +49752,7 @@ function bdNextLine(l) {
   if (!l.nextAction) return "";
   const na = l.nextAction;
   const when = na.date ? (l.nextLate ? `<span class="bd-late">${esc(l.nextLate)}</span>` : esc(na.date)) : "when you can";
-  return `<div class="bd-next">${esc(na.type || "Visit")}, ${when}${na.what ? ` — ${esc(na.what)}` : ""}</div>`;
+  return `<div class="bd-next">${esc(na.type || "Visit")} · ${when}${na.what ? ` — ${esc(na.what)}` : ""}</div>`;
 }
 function bdMapsUrl(l) {
   const q = encodeURIComponent([l.name, l.address || "", l.city || ""].filter(Boolean).join(", "));
@@ -49770,14 +49770,14 @@ function bdContactLine(l) {
   const ph = l.phone1 || l.phone2;
   if (ph) bits.push(`<a href="tel:${esc(String(ph).replace(/[^0-9+]/g, ""))}">${esc(ph)}</a>`);
   if (!bits.length) return `<div class="muted small" style="margin-top:4px">Contact info being researched.</div>`;
-  return `<div class="small" style="margin-top:4px">${bits.join(", ")}</div>`;
+  return `<div class="small" style="margin-top:4px">${bits.join(" · ")}</div>`;
 }
 function bdLeadCard(l, opts) {
   const o = opts || {};
   return `<div class="card bd-lead-card" ${o.big ? 'style="padding:18px"' : ""}>
     ${bdFlagBanners(l)}
     <div class="bd-lead-top"><strong class="bd-lead-name">${esc(l.shortName || l.name)}</strong><span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${bdStatusBadge(l.status)}${bdStageBadge(l.stage)}${bdWorkClaimBadge(l)}</span></div>
-    <div class="muted small">${esc(l.category)}${l.subType ? `, ${esc(l.subType)}` : ""}, ${esc(l.neighborhood || "")}</div>
+    <div class="muted small">${esc(l.category)}${l.subType ? ` · ${esc(l.subType)}` : ""} · ${esc(l.neighborhood || "")}</div>
     ${bdContactLine(l)}
     ${l.pendingApproval ? `<div class="bd-pending">Waiting for Jeff to check — you can work it now; it counts once he approves it.</div>` : ""}
     ${bdNextLine(l)}
@@ -49808,8 +49808,8 @@ async function bdLoadHome(el) {
   const queue189 = (d.queue || []).filter((item) => { const l = item.lead || item; return !(l && stopIds189.has(l.id)); });
   const dayLine = stops.length ? `${d.plan.doneCount} of ${d.plan.totalCount} done today` : "No visits planned today";
   el.innerHTML = `
-  <div class="bd-toprow"><strong>${esc(d.rep.marketName)}</strong><span class="muted">${esc(d.rep.firstName)}, ${esc(d.date)}</span></div>
-  <p class="small muted" style="margin:2px 0 8px">Viewing: ${esc(d.rep.marketName)}, Your seat: ${esc(d.rep.repCode || "")}${d.rep.hqSeat ? " (HQ)" : ""}</p>
+  <div class="bd-toprow"><strong>${esc(d.rep.marketName)}</strong><span class="muted">${esc(d.rep.firstName)} · ${esc(d.date)}</span></div>
+  <p class="small muted" style="margin:2px 0 8px">Viewing: ${esc(d.rep.marketName)} · Your seat: ${esc(d.rep.repCode || "")}${d.rep.hqSeat ? " (HQ)" : ""}</p>
   ${bdCitySwitcherHtml()}
   ${bdIsAdminSeller161() ? `<p class="small" style="margin:0 0 10px">You're selling as HQ-JEFF. <button type="button" class="linklike" onclick="return bdGoManage161()">Back to Manage</button></p>` : ""}
   ${offline ? `<p class="bd-offline">You're seeing a saved copy — no signal right now. Anything you log saves on this phone and sends itself later.</p>` : ""}
@@ -49826,14 +49826,14 @@ async function bdLoadHome(el) {
     <p style="margin:10px 0 2px">Businesses on the founding list: <strong>${p.foundingClaimed}</strong></p>
     <p class="muted small" style="margin:0">We open when the founding creator roster is full.</p>
   </section>
-  ${(d.unfinished || []).length ? `<section class="panel"><h3 style="margin-top:0">Finish today's logs</h3><p class="muted small" style="margin:0 0 8px">${d.unfinished.length} visit${d.unfinished.length === 1 ? "" : "s"} started but not logged. They stay here until they're done.</p>${d.unfinished.map((u) => `<button type="button" class="btn ghost small-btn" style="margin:0 6px 6px 0" onclick="return bdOpenLead('${u.leadId}')">Finish the log</button>`).join("")}<p class="small" style="margin:8px 0 0">Today so far: ${d.numbers.visitsThisWeek} visits this week, ${d.numbers.claimedThisMonth} founding spots claimed this month.</p></section>` : ""}
+  ${(d.unfinished || []).length ? `<section class="panel"><h3 style="margin-top:0">Finish today's logs</h3><p class="muted small" style="margin:0 0 8px">${d.unfinished.length} visit${d.unfinished.length === 1 ? "" : "s"} started but not logged. They stay here until they're done.</p>${d.unfinished.map((u) => `<button type="button" class="btn ghost small-btn" style="margin:0 6px 6px 0" onclick="return bdOpenLead('${u.leadId}')">Finish the log</button>`).join("")}<p class="small" style="margin:8px 0 0">Today so far: ${d.numbers.visitsThisWeek} visits this week · ${d.numbers.claimedThisMonth} founding spots claimed this month.</p></section>` : ""}
   <section>
     <h3 class="bd-h">Today's visits</h3>
-    <p class="bd-dayline">${esc(dayLine)}${d.plan.zoneLabel ? `, ${esc(d.plan.zoneLabel)}` : ""}</p>
+    <p class="bd-dayline">${esc(dayLine)}${d.plan.zoneLabel ? ` · ${esc(d.plan.zoneLabel)}` : ""}</p>
     <div class="bd-progress"><span style="width:${stops.length ? Math.round((d.plan.doneCount / Math.max(1, d.plan.totalCount)) * 100) : 0}%"></span></div>
     ${nextUp ? bdLeadCard(nextUp, { big: true }) : `<div class="panel"><p class="muted" style="margin:0">No visits planned. Pick a neighborhood below or see new leads.</p></div>`}
     ${restStops.map((l) => bdLeadCard(l)).join("")}
-    ${(d.plan.clusters || []).length ? `<p class="muted small">Neighborhoods with unvisited shops: ${d.plan.clusters.map((c) => `${esc(c.zone)} (${c.count})`).join(", ")}</p>` : ""}
+    ${(d.plan.clusters || []).length ? `<p class="muted small">Neighborhoods with unvisited shops: ${d.plan.clusters.map((c) => `${esc(c.zone)} (${c.count})`).join(" · ")}</p>` : ""}
   </section>
   ${(d.followUps || []).length ? `<section><h3 class="bd-h">Follow-ups due <span class="badge info">${d.followUps.length}</span></h3>${d.followUps.map((l) => bdLeadCard(l)).join("")}</section>` : ""}
   ${(d.plan.onHold || []).length ? `<section><h3 class="bd-h">On hold <span class="badge info">${d.plan.onHold.length}</span></h3><p class="muted small" style="margin:0 0 8px">These leads are on a category hold. They stay off your route and out of your counts until Jeff clears the hold.</p>${d.plan.onHold.map((l) => bdLeadCard(l)).join("")}</section>` : ""}
@@ -49972,8 +49972,8 @@ function bdContactCard(c, opts) {
   if (c.phone) bits.push(`<a href="tel:${esc(String(c.phone).replace(/[^0-9+]/g, ""))}">${esc(c.phone)}</a>`);
   return `<div class="card bd-lead-card">
     <div class="bd-lead-top"><strong class="bd-lead-name">${esc(c.name || c.business || "No name")}</strong><span class="badge">${c.kind === "second" ? "Second contact" : c.kind === "business" ? "Business" : c.source === "lead" ? "From a lead" : "Added"}</span></div>
-    <div class="muted small">${esc(c.business || "")}${c.role ? `, ${esc(c.role)}` : ""}${c.city ? `, ${esc(c.city)}` : ""}${c.neighborhood ? `, ${esc(c.neighborhood)}` : ""}${o.ownerTag && c.ownerName ? `, ${esc(c.ownerName)}'s book` : ""}</div>
-    ${bits.length ? `<div class="small" style="margin-top:4px">${bits.join(", ")}</div>` : `<div class="muted small" style="margin-top:4px">Contact info being researched.</div>`}
+    <div class="muted small">${esc(c.business || "")}${c.role ? ` · ${esc(c.role)}` : ""}${c.city ? ` · ${esc(c.city)}` : ""}${c.neighborhood ? ` · ${esc(c.neighborhood)}` : ""}${o.ownerTag && c.ownerName ? ` · ${esc(c.ownerName)}'s book` : ""}</div>
+    ${bits.length ? `<div class="small" style="margin-top:4px">${bits.join(" · ")}</div>` : `<div class="muted small" style="margin-top:4px">Contact info being researched.</div>`}
     ${c.notes ? `<p class="small" style="margin:6px 0 0">${esc(c.notes)}</p>` : ""}
     ${!o.ro ? `<div class="bd-card-btns">
       ${c.source === "lead" && c.leadId ? `<button type="button" class="btn ghost" onclick="return bdOpenLead('${c.leadId}')">Open the lead</button>` : ""}
@@ -50015,7 +50015,7 @@ function bdRenderContacts(el) {
   el.innerHTML = `
   <h2>Contacts</h2>
   <p class="muted small" style="margin:4px 0 10px">Your rolodex — everyone you talk to, in one place. Contacts from your leads show up on their own; add anyone else by hand.</p>
-  ${bd.contactSummary ? `<p class="small" style="margin:0 0 10px"><strong>${bd.contactSummary.businesses} businesses</strong>, ${bd.contactSummary.people + bd.contactSummary.secondContacts} people (${bd.contactSummary.people} main contacts + ${bd.contactSummary.secondContacts} second contacts), ${bd.contactSummary.businessContacts} business contacts${bd.contactSummary.added ? `, ${bd.contactSummary.added} added by hand` : ""}</p>` : ""}
+  ${bd.contactSummary ? `<p class="small" style="margin:0 0 10px"><strong>${bd.contactSummary.businesses} businesses</strong> · ${bd.contactSummary.people + bd.contactSummary.secondContacts} people (${bd.contactSummary.people} main contacts + ${bd.contactSummary.secondContacts} second contacts) · ${bd.contactSummary.businessContacts} business contacts${bd.contactSummary.added ? ` · ${bd.contactSummary.added} added by hand` : ""}</p>` : ""}
   <div class="bd-searchrow">
     <input id="bd-ct-q" type="search" placeholder="Find a person or business" value="${esc(bd.contactQ)}" oninput="bdContactSearch(this.value)">
     <button type="button" class="btn" onclick="return bdContactToggleAdd()">Add a contact</button>
@@ -50050,7 +50050,7 @@ function bdOrderPlanLabel(plan) {
   return plan ? `Founding plan — $${plan}/mo` : "Plan not set yet";
 }
 function bdOrderCard(o, opts) {
-  const ow = opts && opts.ownerTag && o.ownerName ? `, ${esc(o.ownerName)}'s book` : "";
+  const ow = opts && opts.ownerTag && o.ownerName ? ` · ${esc(o.ownerName)}'s book` : "";
   return `<div class="card bd-lead-card">
     <div class="bd-lead-top"><strong class="bd-lead-name">${esc(o.businessName || "")}</strong><span class="badge ok">${esc(bdOrderPlanLabel(o.plan))}</span></div>
     <div class="muted small">${esc(o.date || "")}${ow}</div>
@@ -50172,7 +50172,7 @@ function bdRenderLead(el) {
   <div class="card" style="margin-top:8px">
     ${bdFlagBanners(l)}
     <div class="bd-lead-top"><strong class="bd-lead-name">${esc(l.name)}</strong><span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${bdStatusBadge(l.status)}${bdStageBadge(l.stage)}${bdWorkClaimBadge(l)}</span></div>
-    <p class="muted" style="margin:4px 0">${esc(l.category)}${l.subType ? `, ${esc(l.subType)}` : ""}, ${esc(l.neighborhood || "")}${l.address ? `<br>${esc(l.address)}` : ""}</p>
+    <p class="muted" style="margin:4px 0">${esc(l.category)}${l.subType ? ` · ${esc(l.subType)}` : ""} · ${esc(l.neighborhood || "")}${l.address ? `<br>${esc(l.address)}` : ""}</p>
     ${l.pendingApproval ? `<div class="bd-pending">Waiting for Jeff to check — you can work it now; it counts once he approves it.</div>` : ""}
     ${l.championName ? `<p class="small">Introduced by Champion — ${esc(l.championName)}</p>` : ""}
     <p style="margin:8px 0"><strong>Who runs it:</strong> ${l.dmName ? `${esc(l.dmName)}${l.dmRoleLabel ? ` — ${esc(l.dmRoleLabel)}` : ""}` : "Owner — name not on file, ask on your first visit"}${l.secondContact ? `<br><span class="muted small">Also: ${esc(l.secondContact.name)} — ${esc(l.secondContact.roleLabel || "")}</span>` : ""}${l.usuallyHere ? `<br><span class="muted small">Usually here: ${esc(l.usuallyHere)}</span>` : ""}</p>
@@ -50181,7 +50181,7 @@ function bdRenderLead(el) {
     ${bdPlaybookHtml(l)}
     <div class="bd-routes">${routes.join("")}</div>
     ${l.flags.noEmail && !l.email ? `<p class="muted small">No email on file — visit or phone only.</p>` : ""}
-    <p style="margin:10px 0 4px"><strong>Founding spot:</strong> ${l.founding.status === "Confirmed" ? "Claimed — confirmed ✓" : l.founding.status === "Claimed" ? "Claimed — waiting for HQ to confirm" : "Not claimed yet"}${l.founding.planInterest ? `, They're thinking about the $${l.founding.planInterest} plan` : ""}</p>
+    <p style="margin:10px 0 4px"><strong>Founding spot:</strong> ${l.founding.status === "Confirmed" ? "Claimed — confirmed ✓" : l.founding.status === "Claimed" ? "Claimed — waiting for HQ to confirm" : "Not claimed yet"}${l.founding.planInterest ? ` · They're thinking about the $${l.founding.planInterest} plan` : ""}</p>
     <div style="margin:10px 0"><p style="margin:0 0 6px"><strong>Where things stand</strong></p><div class="chip-row">${BD_STATUSES.map((s) => `<button type="button" class="chip ${l.status === s ? "on" : ""}" onclick="return bdSetStatus('${esc(s)}')">${esc(s)}</button>`).join("")}</div></div>
     ${bdNextLine(l)}
     <div class="bd-actions">
@@ -50198,7 +50198,7 @@ function bdRenderLead(el) {
   </div>
   <div class="panel">
     <h3 style="margin-top:0">What's happened here</h3>
-    ${(l.statusHistory && l.statusHistory.length) ? [...l.statusHistory].reverse().map((h) => `<div class="bd-logrow"><span class="muted small">${esc(String(h.at || "").slice(0, 10))}</span> Status set to ${esc(h.status || "")}${h.by && !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(h.by) ? ` <span class="muted small">, ${esc(h.by)}</span>` : ""}</div>`).join("") : ""}
+    ${(l.statusHistory && l.statusHistory.length) ? [...l.statusHistory].reverse().map((h) => `<div class="bd-logrow"><span class="muted small">${esc(String(h.at || "").slice(0, 10))}</span> Status set to ${esc(h.status || "")}${h.by && !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(h.by) ? ` <span class="muted small">· ${esc(h.by)}</span>` : ""}</div>`).join("") : ""}
     ${(bd.logs || []).length ? [...bd.logs].reverse().map((v) => `<div class="bd-logrow"><span class="muted small">${esc(String(v.visitAt || v.createdAt || "").slice(0, 10))}</span> ${v.type === "price_shown" ? "Price was shown" : v.type === "show_session" ? `Show Mode was used (${v.pages || 0} screens)` : `<strong>${esc(v.outcome || "")}</strong>${v.spokeName ? ` — talked to ${esc(v.spokeName)}` : ""}${v.objections && v.objections.length ? `<br><span class="muted small">Pushed back on: ${esc(v.objections.join(", "))}</span>` : ""}`}</div>`).join("") : ((l.statusHistory && l.statusHistory.length) ? "" : `<p class="muted" style="margin:0">Nothing yet. The first visit starts the story.</p>`)}
   </div>`;
   api("GET", bdPath(`/bdev/leads/${l.id}/oneliner`)).then((d) => {
@@ -50259,13 +50259,13 @@ function bdStartLog() {
   const chip = (group, val, label, on) => `<button type="button" class="chip bd-chip ${on ? "on" : ""}" onclick="return bdLogPick('${group}','${esc(val)}')">${esc(label || val)}</button>`;
   slot.innerHTML = `<div class="panel bd-logflow" style="margin-top:10px">
     <h3 style="margin-top:0">Log this visit</h3>
-    <p class="bd-logstep">1, What happened?</p>
+    <p class="bd-logstep">1 · What happened?</p>
     <div class="chip-row">${BD_OUTCOMES.map((o) => chip("outcome", o, o === "Claimed a founding spot" ? "⭐ " + o : o)).join("")}</div>
-    <p class="bd-logstep">2, Who did you talk to?</p>
+    <p class="bd-logstep">2 · Who did you talk to?</p>
     <div class="chip-row">${["Owner", "Manager", "Staff", "No one"].map((s) => chip("spokeWith", s, s === "Owner" && l.dmName ? `Owner — ${l.dmName.split(" ")[0]}` : s)).join("")}</div>
     <input id="bd-log-spokename" placeholder="Their name (if different)" value="${esc(d.spokeName && !l.dmName ? d.spokeName : "")}" style="margin-top:6px">
     <div id="bd-log-interest" hidden>
-      <p class="bd-logstep">3, How interested?</p>
+      <p class="bd-logstep">3 · How interested?</p>
       <div class="chip-row">${["Hot", "Warm", "Cold"].map((s) => chip("interest", s)).join("")}</div>
     </div>
     <div id="bd-log-obj" hidden>
@@ -50414,7 +50414,7 @@ function bdShowScreens() {
       ${c.photoUrl ? `<img class="bd-show-photo" src="${esc(c.photoUrl)}" alt="" onerror="this.remove()">` : `<div class="bd-show-photo bd-show-mono">${esc(String(c.firstName || "?").charAt(0).toUpperCase())}</div>`}
       <div class="bd-show-cmain">
         <div class="bd-show-cname">${esc(c.firstName || c.name)} ${handleLabel(c.handle) ? `<span class="muted">${esc(handleLabel(c.handle))}</span>` : ""}</div>
-        <div class="muted small">${esc(c.categoryLine)}${c.alsoLine ? `, Also in ${esc(mktName)}` : ""}</div>
+        <div class="muted small">${esc(c.categoryLine)}${c.alsoLine ? ` · Also in ${esc(mktName)}` : ""}</div>
         ${c.reachLine ? `<div class="bd-show-reach">${esc(c.reachLine)}</div>` : ""}
         ${c.areaLine ? `<div class="bd-show-reach">${esc(c.areaLine)}</div>` : ""}
       </div>
@@ -50448,7 +50448,7 @@ function bdShowScreens() {
         <p class="muted small">Or scan the code on the card ${esc(d.repFirstName || "your rep")} leaves you and do it on your own phone. No payment today.</p>
         <p id="bsc-msg" class="small"></p>
       </form>` },
-    { title: "Founding plans.", pricing: true, body: `<div class="bd-plans"><div class="bd-plan"><strong>$199</strong><span>a month</span></div><div class="bd-plan"><strong>$349</strong><span>a month</span></div><div class="bd-plan"><strong>$599</strong><span>a month</span></div></div><p>Month to month, $100 off each of your first 3 months.</p><p class="muted">You'd pick your plan when we open — nothing to pay today.</p>` },
+    { title: "Founding plans.", pricing: true, body: `<div class="bd-plans"><div class="bd-plan"><strong>$199</strong><span>a month</span></div><div class="bd-plan"><strong>$349</strong><span>a month</span></div><div class="bd-plan"><strong>$599</strong><span>a month</span></div></div><p>Month to month · $100 off each of your first 3 months.</p><p class="muted">You'd pick your plan when we open — nothing to pay today.</p>` },
   ];
 }
 function bdShowRender() {
@@ -50677,12 +50677,12 @@ async function bdLoadMoney(el) {
   </section>
   <section class="panel">
     <h3 style="margin-top:0">Founding pipeline — not earned yet</h3>
-    ${d.pipeline.length ? d.pipeline.map((p) => `<div class="bd-logrow"><strong>${esc(p.name)}</strong>, ${p.status === "Confirmed" ? "Claimed — confirmed ✓" : "Claimed — waiting for HQ to confirm"}${p.plan ? `, thinking about $${p.plan}/mo` : ", no plan picked yet"}</div>`).join("") : `<p class="muted" style="margin:0">No founding spots claimed yet. The first one starts this list.</p>`}
+    ${d.pipeline.length ? d.pipeline.map((p) => `<div class="bd-logrow"><strong>${esc(p.name)}</strong> · ${p.status === "Confirmed" ? "Claimed — confirmed ✓" : "Claimed — waiting for HQ to confirm"}${p.plan ? ` · thinking about $${p.plan}/mo` : " · no plan picked yet"}</div>`).join("") : `<p class="muted" style="margin:0">No founding spots claimed yet. The first one starts this list.</p>`}
     ${d.pipeline.length ? `<p class="small" style="margin:10px 0 0">If they all activate ${d.pipeline.some((p) => !p.plan) ? "at a typical founding plan" : "on the plans they're thinking about"}, that's about <strong>${money(d.pipelineMonthlyIfActive)}</strong> a month ${d.hqSeat ? "across your book" : "in commission at your 25% rate"}. An estimate — it depends on businesses opening and paying.</p>` : ""}
   </section>
   <section class="panel">
     <h3 style="margin-top:0">My book</h3>
-    ${m.perBusiness.length ? m.perBusiness.map((b) => `<div class="bd-logrow"><strong>${esc(b.businessName)}</strong>, ${esc(b.lane)}${b.plan ? `, $${b.plan}/mo` : ", plan not picked yet"}<br><span class="muted small">${b.windowStart ? `Commission window: started ${esc(b.windowStart)} (12 months)` : "Window not started — starts when this business's first payment is collected"}, Building up: ${money(b.accrued)}</span>${b.championName ? `<br><span class="muted small">Champion intro — a $250 bounty goes to the champion on activation, paid by Magpie, not from your pay.</span>` : ""}</div>`).join("") : `<p class="muted" style="margin:0">No active businesses yet — this fills when ${esc(d.marketName || "Hampton Roads")} opens and your founding list activates.</p>`}
+    ${m.perBusiness.length ? m.perBusiness.map((b) => `<div class="bd-logrow"><strong>${esc(b.businessName)}</strong> · ${esc(b.lane)}${b.plan ? ` · $${b.plan}/mo` : " · plan not picked yet"}<br><span class="muted small">${b.windowStart ? `Commission window: started ${esc(b.windowStart)} (12 months)` : "Window not started — starts when this business's first payment is collected"} · Building up: ${money(b.accrued)}</span>${b.championName ? `<br><span class="muted small">Champion intro — a $250 bounty goes to the champion on activation, paid by Magpie, not from your pay.</span>` : ""}</div>`).join("") : `<p class="muted" style="margin:0">No active businesses yet — this fills when ${esc(d.marketName || "Hampton Roads")} opens and your founding list activates.</p>`}
     ${!d.hqSeat && m.residualCount ? `<p class="small" style="margin:10px 0 0">Other ${esc(d.marketName || "Hampton Roads")} openings (combined): ${m.residualCount} business${m.residualCount === 1 ? "" : "es"} — the 5% residual counts once you're vested.</p>` : ""}
   </section>
   <section class="panel">
@@ -50714,7 +50714,7 @@ function bdRenderMenu(el) {
   <h2>Menu</h2>
   <div class="panel">
     <p style="margin:0 0 4px"><strong>${esc(u.name || "")}</strong></p>
-    <p class="muted" style="margin:0">Biz Dev, ${esc(bdMktName() || seat.marketName || "")}, Your code: <strong>${esc(seat.repCode || "")}</strong></p>
+    <p class="muted" style="margin:0">Biz Dev · ${esc(bdMktName() || seat.marketName || "")} · Your code: <strong>${esc(seat.repCode || "")}</strong></p>
     <p class="muted small">Your claim link: ${esc(location.origin)}/founding-claim?rep=${esc(seat.repCode || "")} — it goes on your printed cards, and every claim through it comes back to you.</p>
   </div>
   ${bd.markets && bd.markets.length > 1 ? `<div class="panel"><h3 style="margin-top:0">Your city</h3><p class="muted small">You sell in more than one city. Everything — home, leads, money — follows the city you pick.</p>${bdCitySwitcherHtml()}</div>` : ""}
@@ -50857,7 +50857,7 @@ function abdRollupHtml(d) {
     <p class="muted small" style="margin:4px 0 0">How every lead in this market is doing, by status. Counts unique businesses, the same basis as the All leads list.</p>
     <div style="margin:8px 0">${abdCountsChips(r.byStatus)}</div>
     ${(r.byCity || []).length ? `<table class="abd-rollup-table"><thead><tr><th>City</th>${BD_STATUSES.map((s) => `<th>${esc(s)}</th>`).join("")}</tr></thead><tbody>${r.byCity.map((c) => `<tr><td data-label="City">${esc(c.city || "")}</td>${BD_STATUSES.map((s) => `<td data-label="${esc(s)}">${Number((c.counts || {})[s] || 0)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : ""}
-    ${(r.byNeighborhood || []).length ? `<div style="margin-top:10px">${r.byNeighborhood.map((n) => { const total = BD_STATUSES.reduce((a, s) => a + Number((n.counts || {})[s] || 0), 0); return `<div class="bd-logrow" style="font-size:13.5px"><strong>${esc(n.neighborhood || "")}</strong> <span class="muted">, ${esc(n.city || "")}, ${total} total</span><div style="margin-top:4px">${abdCountsChips(n.counts)}</div></div>`; }).join("")}</div>` : ""}
+    ${(r.byNeighborhood || []).length ? `<div style="margin-top:10px">${r.byNeighborhood.map((n) => { const total = BD_STATUSES.reduce((a, s) => a + Number((n.counts || {})[s] || 0), 0); return `<div class="bd-logrow" style="font-size:13.5px"><strong>${esc(n.neighborhood || "")}</strong> <span class="muted">· ${esc(n.city || "")} · ${total} total</span><div style="margin-top:4px">${abdCountsChips(n.counts)}</div></div>`; }).join("")}</div>` : ""}
   </div>`).join("");
 }
 function abdPrewarmText(item) {
@@ -50933,7 +50933,7 @@ function abdLeadRowsHtml() {
     return `
       <div class="bd-logrow abd-leadrow">
         <div class="abd-leadline"><strong>${esc(l.name)}</strong> ${bdStatusBadge(l.status)}<button type="button" class="btn ghost small-btn" style="margin-left:8px" onclick="return abdToggleManage('${l.id}')">${open ? "Close" : "Manage"}</button></div>
-        <div class="muted small" style="margin-top:2px">${esc(l.category)}, ${esc(l.neighborhood || "")}${l.city ? `, ${esc(l.city)}` : ""}, ${esc(l.stage)}, ${esc(repName(l.assignedRepId))}${l.source === "Added by rep" ? ", added by the rep" : ""}${l.pendingApproval ? ", ⏳ waiting your check" : ""}${l.founding && l.founding.status === "Claimed" ? ", claimed, unconfirmed" : ""}${l.founding && l.founding.status === "Confirmed" ? ", claimed ✓" : ""}${l.hasPlaybook ? ", has playbook" : ""}${l.workClaim ? `, ${esc(String(l.workClaim.byName || l.workClaim.byRepCode).trim().split(/\s+/)[0] || l.workClaim.byRepCode)} is working it` : ""}</div>
+        <div class="muted small" style="margin-top:2px">${esc(l.category)} · ${esc(l.neighborhood || "")}${l.city ? ` · ${esc(l.city)}` : ""} · ${esc(l.stage)} · ${esc(repName(l.assignedRepId))}${l.source === "Added by rep" ? " · added by the rep" : ""}${l.pendingApproval ? " · ⏳ waiting your check" : ""}${l.founding && l.founding.status === "Claimed" ? " · claimed, unconfirmed" : ""}${l.founding && l.founding.status === "Confirmed" ? " · claimed ✓" : ""}${l.hasPlaybook ? " · has playbook" : ""}${l.workClaim ? ` · ${esc(String(l.workClaim.byName || l.workClaim.byRepCode).trim().split(/\s+/)[0] || l.workClaim.byRepCode)} is working it` : ""}</div>
         ${bdContactLine(l)}
         <span style="display:block;margin-top:6px">
           <select id="abd-status-${l.id}" aria-label="Status for ${esc(l.name)}">${BD_STATUSES.map((s) => `<option value="${esc(s)}" ${l.status === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
@@ -50999,7 +50999,7 @@ function abdPvLeadsList() {
 function abdPvLeadCard(l) {
   return `<div class="card bd-lead-card">
     <div class="bd-lead-top"><strong class="bd-lead-name">${esc(l.shortName || l.name)}</strong><span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${bdStatusBadge(l.status)}${l.stage ? bdStageBadge(l.stage) : ""}${bdWorkClaimBadge(l, { nameOnly: true })}</span></div>
-    <div class="muted small">${esc(l.category || "")}${l.neighborhood ? `, ${esc(l.neighborhood)}` : ""}</div>
+    <div class="muted small">${esc(l.category || "")}${l.neighborhood ? ` · ${esc(l.neighborhood)}` : ""}</div>
     ${bdNextLine(l)}
     <div class="bd-card-btns"><button type="button" class="btn" onclick="return abdPvOpenLead('${l.id}')">Open</button></div>
   </div>`;
@@ -51009,7 +51009,7 @@ function abdPvQueueCard(item) {
   if (!l) return "";
   return `<div class="card bd-lead-card">
     <div class="bd-lead-top"><strong class="bd-lead-name">${esc(l.shortName || l.name)}</strong><span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${bdQueueBadge(item.label)}${bdStatusBadge(l.status)}${l.stage ? bdStageBadge(l.stage) : ""}${bdWorkClaimBadge(l, { nameOnly: true })}</span></div>
-    <div class="muted small">${esc(l.category || "")}${l.neighborhood ? `, ${esc(l.neighborhood)}` : ""}</div>
+    <div class="muted small">${esc(l.category || "")}${l.neighborhood ? ` · ${esc(l.neighborhood)}` : ""}</div>
     ${item.why ? `<p style="margin:8px 0 0">${esc(item.why)}</p>` : ""}
     <div class="bd-card-btns"><button type="button" class="btn" onclick="return abdPvOpenLead('${l.id}')">Open</button></div>
   </div>`;
@@ -51025,7 +51025,7 @@ function abdPvHome() {
   ${((pv.queue && pv.queue.length) || (h.queue && h.queue.length)) ? `<h3 class="bd-h">Your next best doors</h3>${(pv.queue && pv.queue.length ? pv.queue : h.queue).map((item) => abdPvQueueCard(item)).join("")}` : ""}
   ${h.scoreboard ? `<section class="panel"><h3 style="margin-top:0">Your last week, in one look</h3>${(h.scoreboard.lines || []).map((line) => `<p style="margin:6px 0">${esc(line)}</p>`).join("")}<p class="muted small" style="margin:8px 0 0">Week of ${esc(h.scoreboard.weekOf || "")}</p></section>` : ""}
   ${h.progress ? `<section class="panel"><h3 style="margin-top:0">Founding progress</h3><p style="margin:0">Creators: ${h.progress.creators} of ${h.progress.gateLow} approved${h.progress.creators < h.progress.gateLow ? ` — ${h.progress.gateLow - h.progress.creators} to go` : ""}</p><p class="muted small">Businesses on the founding list: ${h.progress.foundingClaimed}</p></section>` : ""}
-  ${h.numbers ? `<section class="panel"><h3 style="margin-top:0">My numbers</h3><p style="margin:0">${h.numbers.claimedThisMonth} founding spots claimed this month, ${h.numbers.visitsThisWeek} visits this week, $${Number(h.numbers.moneyBuilding || 0).toLocaleString()} building up</p></section>` : ""}`;
+  ${h.numbers ? `<section class="panel"><h3 style="margin-top:0">My numbers</h3><p style="margin:0">${h.numbers.claimedThisMonth} founding spots claimed this month · ${h.numbers.visitsThisWeek} visits this week · $${Number(h.numbers.moneyBuilding || 0).toLocaleString()} building up</p></section>` : ""}`;
 }
 function abdPvContacts() {
   const list = (abd.preview && abd.preview.contacts) || [];
@@ -51058,9 +51058,9 @@ function abdPvMoney() {
   const pv = abd.preview; const wrap = (pv && pv.money) || {}; const m = wrap.money || wrap;
   const money = (n) => `$${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
   return `<h3 class="bd-h" style="margin-top:6px">My Money</h3>
-  <section class="panel"><p class="bd-money-big">Money building up: ${money(m.accrued)}</p><p class="muted" style="margin:0">Rate this month: <strong>${m.ratePct != null ? `${m.ratePct}%` : "—"}</strong>, Kept book: ${m.kept != null ? m.kept : "—"}</p></section>
-  ${(wrap.pipeline || []).length ? `<section class="panel"><h3 style="margin-top:0">Founding pipeline — not earned yet</h3>${wrap.pipeline.map((p) => `<div class="bd-logrow"><strong>${esc(p.name)}</strong>, ${esc(p.status || "")}${p.plan ? `, thinking about $${p.plan}/mo` : ""}</div>`).join("")}</section>` : ""}
-  ${(m.perBusiness || []).length ? `<section class="panel"><h3 style="margin-top:0">My book</h3>${m.perBusiness.map((b) => `<div class="bd-logrow"><strong>${esc(b.businessName)}</strong>, ${esc(b.lane || "")}, Building up: ${money(b.accrued)}</div>`).join("")}</section>` : ""}`;
+  <section class="panel"><p class="bd-money-big">Money building up: ${money(m.accrued)}</p><p class="muted" style="margin:0">Rate this month: <strong>${m.ratePct != null ? `${m.ratePct}%` : "—"}</strong> · Kept book: ${m.kept != null ? m.kept : "—"}</p></section>
+  ${(wrap.pipeline || []).length ? `<section class="panel"><h3 style="margin-top:0">Founding pipeline — not earned yet</h3>${wrap.pipeline.map((p) => `<div class="bd-logrow"><strong>${esc(p.name)}</strong> · ${esc(p.status || "")}${p.plan ? ` · thinking about $${p.plan}/mo` : ""}</div>`).join("")}</section>` : ""}
+  ${(m.perBusiness || []).length ? `<section class="panel"><h3 style="margin-top:0">My book</h3>${m.perBusiness.map((b) => `<div class="bd-logrow"><strong>${esc(b.businessName)}</strong> · ${esc(b.lane || "")} · Building up: ${money(b.accrued)}</div>`).join("")}</section>` : ""}`;
 }
 function abdPvRenderBody() {
   const host = document.getElementById("abd-pv-body");
@@ -51097,7 +51097,7 @@ function abdPvLeadDetailHtml() {
   return `<button type="button" class="linklike" onclick="return abdPvBackToList()">← Back</button>
   <div class="card" style="margin-top:8px">
     <div class="bd-lead-top"><strong class="bd-lead-name">${esc(l.name || "")}</strong><span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${bdStatusBadge(l.status)}${l.stage ? bdStageBadge(l.stage) : ""}${bdWorkClaimBadge(l, { nameOnly: true })}</span></div>
-    <p class="muted" style="margin:4px 0">${esc(l.category || "")}${l.subType ? `, ${esc(l.subType)}` : ""}, ${esc(l.neighborhood || "")}${l.address ? `<br>${esc(l.address)}` : ""}</p>
+    <p class="muted" style="margin:4px 0">${esc(l.category || "")}${l.subType ? ` · ${esc(l.subType)}` : ""} · ${esc(l.neighborhood || "")}${l.address ? `<br>${esc(l.address)}` : ""}</p>
     ${l.dmName ? `<p style="margin:8px 0"><strong>Who runs it:</strong> ${esc(l.dmName)}${l.dmRoleLabel ? ` — ${esc(l.dmRoleLabel)}` : ""}</p>` : ""}
     ${l.founding ? `<p style="margin:8px 0"><strong>Founding spot:</strong> ${esc(l.founding.status || "Not claimed yet")}</p>` : ""}
     <button type="button" class="btn" onclick="return abdPvShow()">Show</button>
@@ -51158,24 +51158,24 @@ function abdRender(el) {
       <button type="button" class="btn small-btn" onclick="return abdSetState('${esc(m.marketId)}')">Save state</button></span>
     </div>
     <p class="muted small" style="margin:6px 0 0">Open a market when its founding creator roster is full. Flipping to Open asks you to confirm first.</p>
-    <p class="small" style="margin:8px 0">Gate: <strong>${m.progress.creators} approved creators</strong> of ${m.progress.gateLow} approved${m.progress.creators < m.progress.gateLow ? ` (${m.progress.gateLow - m.progress.creators} to go)` : ""}, weakest: ${Object.entries(m.progress.byBucket).sort((a, b) => a[1].count - b[1].count).map(([k, v]) => `${esc(k)} ${v.count}`).join(", ")}</p>
-    <p class="small muted" style="margin:0">Unique leads ${m.loaded}, touched ${m.touched}, visited ${m.visited}, interested ${m.interested}, claimed ${m.claimed} (confirmed ${m.confirmed}), active ${m.active}</p>
+    <p class="small" style="margin:8px 0">Gate: <strong>${m.progress.creators} approved creators</strong> of ${m.progress.gateLow} approved${m.progress.creators < m.progress.gateLow ? ` (${m.progress.gateLow - m.progress.creators} to go)` : ""} · weakest: ${Object.entries(m.progress.byBucket).sort((a, b) => a[1].count - b[1].count).map(([k, v]) => `${esc(k)} ${v.count}`).join(" · ")}</p>
+    <p class="small muted" style="margin:0">Unique leads ${m.loaded} · touched ${m.touched} · visited ${m.visited} · interested ${m.interested} · claimed ${m.claimed} (confirmed ${m.confirmed}) · active ${m.active}</p>
   </div>`), 3)}
   ${abdRollupHtml(d)}
   ${abdRadar336Html()}
-  ${(d.prewarm && d.prewarm.length) ? `<div class="panel"><strong>Your pre-warm drafts — yours to send</strong><p class="muted small" style="margin:6px 0 10px">Drafts only. Tony never sees these and nothing sends from here — copy one into your own email when you're ready.</p>${d.prewarm.map((item, i) => { const dr = item.draft; const subj = dr && typeof dr === "object" ? (dr.subject || "") : ""; const body = dr && typeof dr === "object" ? (dr.body || dr.text || "") : (dr || ""); const open = !!abd.prewarmOpen[i]; return `<div class="bd-logrow"><strong>${esc(item.business || "")}</strong>${item.toName ? `, for ${esc(item.toName)}` : ""}${subj ? `<div style="margin:4px 0">${esc(subj)}</div>` : ""}<span style="display:block;margin-top:4px"><button type="button" class="btn ghost small-btn" id="abd-prewarm-btn-${i}" onclick="return abdTogglePrewarm(${i})">${open ? "Hide" : "Read"}</button> <button type="button" class="btn ghost small-btn" onclick="return abdCopyPrewarm(${i})">Copy</button></span><pre class="abd-prewarm-body" id="abd-prewarm-body-${i}" style="display:${open ? "" : "none"}">${esc(body)}</pre></div>`; }).join("")}</div>` : ""}
+  ${(d.prewarm && d.prewarm.length) ? `<div class="panel"><strong>Your pre-warm drafts — yours to send</strong><p class="muted small" style="margin:6px 0 10px">Drafts only. Tony never sees these and nothing sends from here — copy one into your own email when you're ready.</p>${d.prewarm.map((item, i) => { const dr = item.draft; const subj = dr && typeof dr === "object" ? (dr.subject || "") : ""; const body = dr && typeof dr === "object" ? (dr.body || dr.text || "") : (dr || ""); const open = !!abd.prewarmOpen[i]; return `<div class="bd-logrow"><strong>${esc(item.business || "")}</strong>${item.toName ? ` · for ${esc(item.toName)}` : ""}${subj ? `<div style="margin:4px 0">${esc(subj)}</div>` : ""}<span style="display:block;margin-top:4px"><button type="button" class="btn ghost small-btn" id="abd-prewarm-btn-${i}" onclick="return abdTogglePrewarm(${i})">${open ? "Hide" : "Read"}</button> <button type="button" class="btn ghost small-btn" onclick="return abdCopyPrewarm(${i})">Copy</button></span><pre class="abd-prewarm-body" id="abd-prewarm-body-${i}" style="display:${open ? "" : "none"}">${esc(body)}</pre></div>`; }).join("")}</div>` : ""}
   <div class="panel">
     <strong>Commission liability</strong>
     <p class="muted small" style="margin:4px 0 0">What Magpie owes reps so far, on paper. Your own seat never adds to this.</p>
     <p class="bd-money-big" style="margin:8px 0 4px">$${Number(d.liability.totalAccrued || 0).toLocaleString()}</p>
-    <p class="small muted" style="margin:0">accrued, unpaid, across ${d.liability.activations} activations</p>
+    <p class="small muted" style="margin:0">accrued, unpaid · across ${d.liability.activations} activations</p>
     <details style="margin-top:8px"><summary class="small" style="cursor:pointer">How the commission math works</summary><p class="small" style="margin:8px 0">Locked math: 25% direct (30% at 25+ kept no-shrink, 35% at 75+), +3 kicker in 5+-activation months, 38% cap, 5% same-market residual post-vesting only, months 1–12 per business, clawback only on refunds inside the 3-month minimum. Blended planning value $326.50/business/mo.</p></details>
-    ${uxCap203((d.liability.perRep || []).map((r) => `<div class="bd-logrow">${esc(repName(r.repId))}, ${esc(r.marketId)}, accrued $${Number(r.accrued).toLocaleString()}, ${r.activations} activations, ${r.vested ? "vested" : "not vested"}</div>`), 6) || `<p class="muted small" style="margin:8px 0 0">No activations yet — pre-launch, liability is $0 by design.</p>`}
+    ${uxCap203((d.liability.perRep || []).map((r) => `<div class="bd-logrow">${esc(repName(r.repId))} · ${esc(r.marketId)} · accrued $${Number(r.accrued).toLocaleString()} · ${r.activations} activations · ${r.vested ? "vested" : "not vested"}</div>`), 6) || `<p class="muted small" style="margin:8px 0 0">No activations yet — pre-launch, liability is $0 by design.</p>`}
   </div>
   <div class="panel">
     <strong>Reps</strong>
     <p class="muted small" style="margin:4px 0 8px">Your sellers. Open any seat to see exactly what that rep sees.</p>
-    ${uxCap203((d.reps || []).map((r) => { const first = String(r.name || "").trim().split(/\s+/)[0] || "rep"; const sb = (d.scoreboards || []).find((x) => x.repId === r.userId); const al = (d.alarmSummary || []).find((x) => x.repId === r.userId); const isMe = state.user && r.userId === state.user.id; const marketsLine = r.hqSeat && (r.markets || []).length > 1 ? `, sells in ${(r.markets || []).map((m) => esc(m.marketName)).join(" + ")}` : `, ${esc(r.marketName)}`; return `<div class="bd-logrow"><strong>${esc(r.name)}</strong>${isMe ? ` <span class="badge info">That's you — HQ seat</span>` : ""}, ${esc(r.email)}${marketsLine}, code ${esc(r.repCode)}, ${esc(r.seatState)}${r.hqSeat ? `, no commission accrues on this seat` : ""}${r.warningMonth ? `, ⚠ warning month ${esc(r.warningMonth)}` : ""}${r.atRisk ? `, ⚠ ${esc(r.atRisk)}` : ""} ${isMe ? `<button type="button" class="btn ghost small-btn" style="margin-left:6px" onclick="return bdGoSell161()">Open Sell mode</button>` : `<button type="button" class="btn ghost small-btn" style="margin-left:6px" onclick="return abdPreviewOpen('${r.userId}')">See ${esc(first)}'s view</button>`}${sb ? `<div class="muted small" style="margin-top:4px">Last week: ${(sb.lines || []).map((line) => esc(line)).join(" ")}</div>` : ""}${al ? `<div class="muted small" style="margin-top:2px">Follow-up pings: ${Number(al.count || 0)} waiting (${esc(al.date || "")})</div>` : ""}</div>`; }), 6) || abdEmpty189("users", "No seats yet", "Assign the first seat with the form just below: an account email and a rep code.", "")}
+    ${uxCap203((d.reps || []).map((r) => { const first = String(r.name || "").trim().split(/\s+/)[0] || "rep"; const sb = (d.scoreboards || []).find((x) => x.repId === r.userId); const al = (d.alarmSummary || []).find((x) => x.repId === r.userId); const isMe = state.user && r.userId === state.user.id; const marketsLine = r.hqSeat && (r.markets || []).length > 1 ? ` · sells in ${(r.markets || []).map((m) => esc(m.marketName)).join(" + ")}` : ` · ${esc(r.marketName)}`; return `<div class="bd-logrow"><strong>${esc(r.name)}</strong>${isMe ? ` <span class="badge info">That's you — HQ seat</span>` : ""} · ${esc(r.email)}${marketsLine} · code ${esc(r.repCode)} · ${esc(r.seatState)}${r.hqSeat ? ` · no commission accrues on this seat` : ""}${r.warningMonth ? ` · ⚠ warning month ${esc(r.warningMonth)}` : ""}${r.atRisk ? ` · ⚠ ${esc(r.atRisk)}` : ""} ${isMe ? `<button type="button" class="btn ghost small-btn" style="margin-left:6px" onclick="return bdGoSell161()">Open Sell mode</button>` : `<button type="button" class="btn ghost small-btn" style="margin-left:6px" onclick="return abdPreviewOpen('${r.userId}')">See ${esc(first)}'s view</button>`}${sb ? `<div class="muted small" style="margin-top:4px">Last week: ${(sb.lines || []).map((line) => esc(line)).join(" ")}</div>` : ""}${al ? `<div class="muted small" style="margin-top:2px">Follow-up pings: ${Number(al.count || 0)} waiting (${esc(al.date || "")})</div>` : ""}</div>`; }), 6) || abdEmpty189("users", "No seats yet", "Assign the first seat with the form just below: an account email and a rep code.", "")}
     <div class="form-2col" style="margin-top:10px">
       <div class="field"><label>Account email</label><input id="abd-seat-email" placeholder="rep@example.com"></div>
       <div class="field"><label>Rep code</label><input id="abd-seat-code" placeholder="HR-TONY"></div>
@@ -51185,22 +51185,22 @@ function abdRender(el) {
   </div>
   ${(d.pendingLeads || []).length ? `<div class="panel" id="abd-panel-leads"><strong>Rep-added leads waiting for your check (${d.pendingLeads.length})</strong>
     <p class="muted small" style="margin:4px 0 8px">Leads your reps added in the field. Approve one and it counts; send it back with one line and they'll see why.</p>
-    ${uxCap203(d.pendingLeads.map((l) => `<div class="bd-logrow"><strong>${esc(l.name)}</strong>, ${esc(l.category)}, ${esc(l.neighborhood || "")}, from ${esc(repName(l.assignedRepId))}
+    ${uxCap203(d.pendingLeads.map((l) => `<div class="bd-logrow"><strong>${esc(l.name)}</strong> · ${esc(l.category)} · ${esc(l.neighborhood || "")} · from ${esc(repName(l.assignedRepId))}
       <span style="display:block;margin-top:6px"><button type="button" class="btn small-btn" onclick="return abdLeadAction('${l.id}','approve')">Approve — it counts</button>
       <input id="abd-rej-${l.id}" placeholder="If not: one line back to the rep" style="width:260px">
       <button type="button" class="btn ghost small-btn" onclick="return abdLeadAction('${l.id}','reject')">Send back</button></span></div>`), 6)}
   </div>` : ""}
   ${abdConfirmableClaims(d).length ? `<div class="panel" id="abd-panel-claims"><strong>Founding claims waiting for HQ confirmation (${abdConfirmableClaims(d).length})</strong>
     <p class="muted small" style="margin:4px 0 8px">A business said yes. Confirm it here and it counts — then HQ emails them.</p>
-    ${abdConfirmableClaims(d).map((c) => `<div class="bd-logrow"><strong>${esc(c.businessName)}</strong>, ${esc(c.contact || "")}, via ${esc(c.matchedVia || "form")}, ${esc(String(c.createdAt).slice(0, 10))} <button type="button" class="btn small-btn" onclick="return abdConfirmClaim('${c.leadId}')">Confirm (then HQ emails them)</button></div>`).join("")}
+    ${abdConfirmableClaims(d).map((c) => `<div class="bd-logrow"><strong>${esc(c.businessName)}</strong> · ${esc(c.contact || "")} · via ${esc(c.matchedVia || "form")} · ${esc(String(c.createdAt).slice(0, 10))} <button type="button" class="btn small-btn" onclick="return abdConfirmClaim('${c.leadId}')">Confirm (then HQ emails them)</button></div>`).join("")}
   </div>` : ""}
   ${(d.escalations || []).length ? `<div class="panel" id="abd-panel-escalations"><strong>Escalations from reps (${d.escalations.length})</strong>
     <p class="muted small" style="margin:4px 0 8px">A rep hit something that's your call. Handle it, then close it here.</p>
-    ${d.escalations.map((e) => `<div class="bd-logrow"><strong>${esc(leadName(e.leadId))}</strong>, ${esc(e.reason)}${e.note ? `, “${esc(e.note)}”` : ""}, ${esc(repName(e.repId))} <button type="button" class="btn ghost small-btn" onclick="return abdEscClose('${e.id}')">Handled</button></div>`).join("")}
+    ${d.escalations.map((e) => `<div class="bd-logrow"><strong>${esc(leadName(e.leadId))}</strong> · ${esc(e.reason)}${e.note ? ` · “${esc(e.note)}”` : ""} · ${esc(repName(e.repId))} <button type="button" class="btn ghost small-btn" onclick="return abdEscClose('${e.id}')">Handled</button></div>`).join("")}
   </div>` : ""}
   ${(d.disputes || []).length ? `<div class="panel" id="abd-panel-unmatched"><strong>Claims that need a match (${d.disputes.length})</strong>
     <p class="muted small" style="margin:4px 0 8px">A claim came in that doesn't match a lead yet. Match it to the right lead and it joins the confirm queue.</p>
-    ${d.disputes.map((c) => `<div class="bd-logrow"><strong>${esc(c.businessName)}</strong>, ${esc(c.contact || "")}, claimed ${esc(String(c.createdAt).slice(0, 10))}
+    ${d.disputes.map((c) => `<div class="bd-logrow"><strong>${esc(c.businessName)}</strong> · ${esc(c.contact || "")} · claimed ${esc(String(c.createdAt).slice(0, 10))}
       <span style="display:block;margin-top:6px"><select id="abd-match-${c.id}">${abd.leads.map((l) => `<option value="${l.id}">${esc(l.name)}</option>`).join("")}</select>
       <button type="button" class="btn small-btn" onclick="return abdMatchClaim('${c.id}')">Match to this lead</button></span></div>`).join("")}
   </div>` : ""}
@@ -51210,7 +51210,7 @@ function abdRender(el) {
   <div class="panel">
     <strong>Do not contact (two-way with outreach)</strong>
     <p class="muted small">A name closed on either side is closed on both. Dashboard-originated entries are exported here for the outreach state merge.</p>
-    ${uxCap203((d.dnc || []).map((r) => `<div class="bd-logrow">${esc(r.label || r.key)} <span class="muted small">, ${esc(r.source || "")}, ${esc(String(r.createdAt).slice(0, 10))}</span> <button type="button" class="linklike" onclick="return abdDncRemove('${esc(r.key)}')">remove</button></div>`), 8) || abdEmpty189("shield", "No one is closed", "Names closed on either side land here. Add the first with the field below.", "")}
+    ${uxCap203((d.dnc || []).map((r) => `<div class="bd-logrow">${esc(r.label || r.key)} <span class="muted small">· ${esc(r.source || "")} · ${esc(String(r.createdAt).slice(0, 10))}</span> <button type="button" class="linklike" onclick="return abdDncRemove('${esc(r.key)}')">remove</button></div>`), 8) || abdEmpty189("shield", "No one is closed", "Names closed on either side land here. Add the first with the field below.", "")}
     <div style="margin-top:8px"><input id="abd-dnc-label" placeholder="Business name to close" style="width:260px"> <button type="button" class="btn small-btn" onclick="return abdDncAdd()">Add + lock matching leads</button></div>
   </div>
   <div class="panel">
@@ -51410,7 +51410,7 @@ async function renderNationalCampaignPage() {
     ${nationalBrandChipHtml(c)}
     <div>
       <h2 style="margin:0">${esc(c.brandName)} <span class="badge info">National brand</span></h2>
-      ${brand.verified ? `<div class="small" style="color:var(--mint-deep)">Verified by Magpie — Magpie verified this brand.</div>` : ""}
+      ${brand.verified ? `<div class="small" style="color:var(--mint-deep)">Verified by Magpie — Magpie checked that this is the real brand behind this campaign.</div>` : ""}
     </div>
   </div>
   <p class="small"><button type="button" class="tlink" onclick="return openBrandProfile('${c.businessId}')">See the brand's profile</button></p>
@@ -51435,7 +51435,7 @@ async function renderNationalCampaignPage() {
   </section>
   ${hand.status === "picked" ? `<section class="wcard" style="margin-top:14px">
     <h3 style="margin-top:0">Your gift</h3>
-    <p class="small muted">Status: ${esc(natFulfillLabel(f ? f.status : "pending"))}${f && f.trackingNumber ? `, Tracking: ${esc(f.trackingNumber)}` : ""}</p>
+    <p class="small muted">Status: ${esc(natFulfillLabel(f ? f.status : "pending"))}${f && f.trackingNumber ? ` · Tracking: ${esc(f.trackingNumber)}` : ""}</p>
     ${f && f.affiliateCode ? `<div class="panel" style="margin:0 0 12px"><strong>Your code and link</strong><p class="small" style="margin:6px 0 0">Your discount code: <strong>${esc(f.affiliateCode)}</strong>${f.affiliateLink ? `<br>Your shopping link: <a href="${esc(f.affiliateLink)}" target="_blank" rel="noopener">${esc(f.affiliateLink)}</a>` : ""}<br>Share both with your posts. When someone buys through them, the brand's store counts that sale as coming from you.${f.ordersAttributed != null ? `<br><strong>So far: ${f.ordersAttributed} orders, $${Number(f.revenueAttributed || 0).toLocaleString("en-US")} in sales, reported by the brand's store.</strong>` : ""}</p></div>` : ""}
     <form onsubmit="return natSaveFulfillment(event, '${c.id}')">
       <label class="nfld178"><span>What you would like (from what the brand offers)</span><input id="nf-picks" value="${esc((f && (f.productPicks || []).join(", ")) || "")}" placeholder="Product names, separated by commas"></label>
@@ -51493,9 +51493,9 @@ async function renderBrandProfilePage() {
       ${b.basedIn ? `<p style="margin:0 0 8px">${esc(b.basedIn)}</p>` : ""}
       ${b.nationalLine ? `<p style="margin:0 0 8px">${esc(b.nationalLine)}</p>` : ""}
       ${b.market ? `<p class="small muted" style="margin:0">A local business in ${esc(b.market)}.</p>` : ""}
-      ${b.verified ? `<p class="small" style="margin:8px 0 0;color:var(--mint-deep)">Verified by Magpie<br><span class="muted">Magpie verified this brand.</span></p>` : ""}
+      ${b.verified ? `<p class="small" style="margin:8px 0 0;color:var(--mint-deep)">Verified by Magpie<br><span class="muted">Magpie checked that this is the real brand behind this campaign.</span></p>` : ""}
     </div>`) : ""}
-    ${b.openCampaigns && b.openCampaigns.length ? k356Section(nx, "Open campaigns on Magpie", b.openCampaigns.map((c) => `<div class="k356-card" style="margin-bottom:10px"><p style="margin:0"><button type="button" class="tlink" onclick="return openNationalCampaign('${c.id}')">${esc(c.title)}</button></p><p class="small muted" style="margin:6px 0 0">${esc(c.whatYouGet)}, raise a hand by ${esc(fmtDay(c.raiseByAt))}</p></div>`).join("")) : ""}
+    ${b.openCampaigns && b.openCampaigns.length ? k356Section(nx, "Open campaigns on Magpie", b.openCampaigns.map((c) => `<div class="k356-card" style="margin-bottom:10px"><p style="margin:0"><button type="button" class="tlink" onclick="return openNationalCampaign('${c.id}')">${esc(c.title)}</button></p><p class="small muted" style="margin:6px 0 0">${esc(c.whatYouGet)} &middot; raise a hand by ${esc(fmtDay(c.raiseByAt))}</p></div>`).join("")) : ""}
     ${b.photos && b.photos.length > 1 ? k356Section(nx, "Photos", k356GalleryHtml(b.photos)) : ""}
     ${k356Section(nx, "Reviews from creators", k378ReviewsInner378(b.reviews, b.reviewSummary, "creator"), { cls: "k378-sec-reviews" })}
     </div>
@@ -51559,7 +51559,7 @@ function natHeadHtml(u) {
   // lives in the verification panel below, not in a paragraph
   // stack under the name.
   const active = businessAccessState(u) === "active";
-  const statusLine = `${active ? "Your account is active" : "Your account is not active yet"}, ${bz.verifiedAt ? "Verified by Magpie" : "Not verified yet"}`;
+  const statusLine = `${active ? "Your account is active" : "Your account is not active yet"} · ${bz.verifiedAt ? "Verified by Magpie" : "Not verified yet"}`;
   return `<div style="display:flex;gap:12px;align-items:center;margin:6px 0 12px">
     ${bz.logoUrl ? `<img src="${esc(bz.logoUrl)}" alt="" style="width:48px;height:48px;flex:none;border-radius:50%;object-fit:cover" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'avatar-initial',textContent:'${esc(initial)}',style:'width:48px;height:48px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:1.1rem'}))">` : `<span class="avatar-initial" style="width:48px;height:48px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:1.1rem">${esc(initial)}</span>`}
     <div style="min-width:0">
@@ -51575,7 +51575,7 @@ function natCampaignRowHtml(c) {
     ${c.status === "awaiting_release" ? `<div class="nat-held191"><strong>With Magpie for review.</strong> Your campaign is not visible to creators yet.</div>` : ""}
     ${c.status === "draft" && c.brandStateLine ? `<div class="nat-held191">${esc(c.brandStateLine)}</div>` : ""}
     <p class="small" style="margin:6px 0"><strong>What creators get:</strong> ${esc(c.whatYouGet || "")}<br><strong>What you ask:</strong> ${esc(c.whatWeAsk || "")}</p>
-    <p class="small muted" style="margin:0 0 8px">${natNoun(c.handCount, "hand")} raised, ${c.pickedCount || 0} of ${c.picksCount || 0} picked${c.invitedCount ? `, ${natNoun(c.invitedCount, "invitation")} waiting on the creator` : ""}, hand-raise deadline ${c.raiseByAt ? esc(fmtDay(c.raiseByAt)) : "not set"}</p>
+    <p class="small muted" style="margin:0 0 8px">${natNoun(c.handCount, "hand")} raised · ${c.pickedCount || 0} of ${c.picksCount || 0} picked${c.invitedCount ? ` · ${natNoun(c.invitedCount, "invitation")} waiting on the creator` : ""} · hand-raise deadline ${c.raiseByAt ? esc(fmtDay(c.raiseByAt)) : "not set"}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="btn small-btn" onclick="return natOpenRaisers('${c.id}')">See who raised a hand</button>
       ${c.status !== "completed" && c.status !== "cancelled" ? `<button type="button" class="btn small-btn" onclick="return natOpenMatches('${c.id}')">See your matches</button>` : ""}
@@ -51847,11 +51847,11 @@ async function natOpenRaisers(id) {
 }
 function natRaiserRowHtml(campaignId, r) {
   const c = r.creator || {};
-  const markets = (c.markets || []).map((m) => `${esc(m.market)}: ${m.localCount != null ? Number(m.localCount).toLocaleString("en-US") : "—"} local followers${m.localPct != null ? ` (${m.localPct}%)` : ""}`).join(", ");
+  const markets = (c.markets || []).map((m) => `${esc(m.market)}: ${m.localCount != null ? Number(m.localCount).toLocaleString("en-US") : "—"} local followers${m.localPct != null ? ` (${m.localPct}%)` : ""}`).join(" · ");
   const f = r.fulfillment;
   return `<div class="panel" style="margin-top:8px">
     <div class="flex-between"><strong>${esc(c.name || "")} ${handleLabel(c.handle) ? `<span class="muted">${esc(handleLabel(c.handle))}</span>` : ""}</strong><span class="badge ${r.status === "picked" ? "ok" : "info"}">${esc({ raised: "Hand raised", picked: "Picked", not_picked: "Not picked", withdrawn: "Withdrew", invited: "Invited, waiting on them", declined: "Passed" }[r.status] || r.status)}</span></div>
-    <p class="small" style="margin:6px 0">${esc((c.categories || []).join(", "))}, ${Number(c.totalAudience || 0).toLocaleString("en-US")} total followers, home market: ${esc(c.homeMarket || "Not listed yet")}</p>
+    <p class="small" style="margin:6px 0">${esc((c.categories || []).join(", "))} · ${Number(c.totalAudience || 0).toLocaleString("en-US")} total followers · home market: ${esc(c.homeMarket || "Not listed yet")}</p>
     ${markets ? `<p class="small muted" style="margin:0 0 6px">Listed in — ${markets} <span>(counts are the creator's own reported numbers)</span></p>` : ""}
     ${!r.eligible ? `<p class="small" style="margin:0 0 6px">Cannot be picked right now: ${esc(r.ineligibleReason)}</p>` : ""}
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -51859,9 +51859,9 @@ function natRaiserRowHtml(campaignId, r) {
       <button type="button" class="btn small-btn ghost" onclick="return natShortlistToggle('${r.creatorId}', ${c.shortlisted ? "false" : "true"}, this)">${c.shortlisted ? "Shortlisted ✓" : "Shortlist"}</button>
     </div>
     ${f ? `<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">
-      <p class="small" style="margin:0 0 6px"><strong>Gift:</strong> ${esc(natFulfillLabel(f.status))}${f.trackingNumber ? `, tracking ${esc(f.trackingNumber)}` : ""}${f.ordersAttributed != null ? `, ${f.ordersAttributed} orders, $${Number(f.revenueAttributed || 0).toLocaleString("en-US")} — reported by your store` : ""}</p>
-      ${f.postLinks && f.postLinks.length ? `<p class="small" style="margin:0 0 6px">Posts: ${f.postLinks.map((x) => `<a href="${esc(x)}" target="_blank" rel="noopener">${esc(x)}</a>`).join(", ")}</p>` : ""}
-      ${f.affiliateCode ? `<p class="small" style="margin:0 0 6px"><strong>Their code:</strong> ${esc(f.affiliateCode)}${f.affiliateLink ? `, <strong>their link:</strong> <a href="${esc(f.affiliateLink)}" target="_blank" rel="noopener">${esc(f.affiliateLink)}</a>` : ""}</p>` : ""}
+      <p class="small" style="margin:0 0 6px"><strong>Gift:</strong> ${esc(natFulfillLabel(f.status))}${f.trackingNumber ? ` · tracking ${esc(f.trackingNumber)}` : ""}${f.ordersAttributed != null ? ` · ${f.ordersAttributed} orders, $${Number(f.revenueAttributed || 0).toLocaleString("en-US")} — reported by your store` : ""}</p>
+      ${f.postLinks && f.postLinks.length ? `<p class="small" style="margin:0 0 6px">Posts: ${f.postLinks.map((x) => `<a href="${esc(x)}" target="_blank" rel="noopener">${esc(x)}</a>`).join(" · ")}</p>` : ""}
+      ${f.affiliateCode ? `<p class="small" style="margin:0 0 6px"><strong>Their code:</strong> ${esc(f.affiliateCode)}${f.affiliateLink ? ` · <strong>their link:</strong> <a href="${esc(f.affiliateLink)}" target="_blank" rel="noopener">${esc(f.affiliateLink)}</a>` : ""}</p>` : ""}
       <span style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center">
         <select id="nf-status-${r.creatorId}">${["pending", "shipped", "delivered", "posted", "reported"].map((s) => `<option value="${s}" ${f.status === s ? "selected" : ""}>${esc(natFulfillLabel(s))}</option>`).join("")}</select>
         <input id="nf-track-${r.creatorId}" placeholder="Tracking number" value="${esc(f.trackingNumber || "")}" style="max-width:180px">
@@ -51899,8 +51899,8 @@ async function natOpenMatches(id) {
           <div style="flex:1;min-width:0">
             <div class="flex-between"><strong>${esc(m.name || "")}</strong><span class="badge ${m.handStatus === "picked" || m.handStatus === "invited" ? "ok" : "info"}">${m.handStatus && m.handStatus !== "none" ? esc(stateLabel[m.handStatus] || m.handStatus) : `Match ${m.score}`}</span></div>
             ${handleLabel(m.handle) ? `<div class="small muted">${esc(handleLabel(m.handle))}</div>` : ""}
-            <p class="small" style="margin:6px 0">${esc((m.categories || []).join(", "))}, ${Number(m.totalAudience || 0).toLocaleString("en-US")} total followers, home market: ${esc(m.homeMarket || "Not listed yet")}${m.affiliateOpen ? `, <strong>Open to affiliate deals</strong>` : ""}</p>
-            ${(m.reasons || []).length ? `<p class="small muted" style="margin:0">Why: ${m.reasons.map(esc).join(", ")}</p>` : ""}
+            <p class="small" style="margin:6px 0">${esc((m.categories || []).join(", "))} · ${Number(m.totalAudience || 0).toLocaleString("en-US")} total followers · home market: ${esc(m.homeMarket || "Not listed yet")}${m.affiliateOpen ? ` · <strong>Open to affiliate deals</strong>` : ""}</p>
+            ${(m.reasons || []).length ? `<p class="small muted" style="margin:0">Why: ${m.reasons.map(esc).join(" · ")}</p>` : ""}
           </div>
         </div>
       </div>`; }).join("") : `<p class="small muted">No creators match this brief yet. Loosen the brief, or check Discover for the full roster.</p>`}
@@ -51983,11 +51983,11 @@ async function loadNatDiscover() {
   } catch (e) { host.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
 }
 function natDiscoverCardHtml(c) {
-  const markets = (c.markets || []).map((m) => `${esc(m.market)}: ${m.localCount != null ? Number(m.localCount).toLocaleString("en-US") : "—"}${m.localPct != null ? ` (${m.localPct}%)` : ""}`).join(", ");
+  const markets = (c.markets || []).map((m) => `${esc(m.market)}: ${m.localCount != null ? Number(m.localCount).toLocaleString("en-US") : "—"}${m.localPct != null ? ` (${m.localPct}%)` : ""}`).join(" · ");
   return `<article class="mirror-card" style="text-align:left">
     <strong>${esc(c.name || "")}</strong> ${handleLabel(c.handle) ? `<span class="muted">${esc(handleLabel(c.handle))}</span>` : ""}
     <p class="small" style="margin:6px 0">${esc((c.categories || []).join(", "))}</p>
-    <p class="small" style="margin:0 0 4px">${Number(c.totalAudience || 0).toLocaleString("en-US")} total followers, home market: ${esc(c.homeMarket || "Not listed yet")}${c.affiliateOpen ? `, <strong>Open to affiliate deals</strong>` : ""}</p>
+    <p class="small" style="margin:0 0 4px">${Number(c.totalAudience || 0).toLocaleString("en-US")} total followers · home market: ${esc(c.homeMarket || "Not listed yet")}${c.affiliateOpen ? ` · <strong>Open to affiliate deals</strong>` : ""}</p>
     ${markets ? `<p class="small muted" style="margin:0 0 8px">Local followers by market — ${markets}</p>` : ""}
     <button type="button" class="btn small-btn ghost" onclick="return natShortlistToggle('${c.creatorId}', ${c.shortlisted ? "false" : "true"}, this)">${c.shortlisted ? "Shortlisted ✓" : "Shortlist"}</button>
   </article>`;
@@ -52002,12 +52002,12 @@ async function loadNatReports() {
       <p class="small" style="margin:10px 0 0">Two views of the same hands. <strong>By home market</strong> counts each creator once, in the market they call home. <strong>By listed market</strong> counts a creator in every market they are listed in, so those numbers add up to more than your creator total.</p>
       <p class="small muted" style="margin:10px 0">${esc(d.resultsLabel)}</p>
       ${(d.campaigns || []).map((c) => `<div class="panel" style="margin-top:10px"><strong>${esc(c.title)}</strong>
-        <p class="small" style="margin:6px 0 0">${natNoun(c.hands, "hand")} raised, ${c.picks} of ${c.picksCount} picked, gifts: ${Object.entries(c.fulfillmentStates || {}).map(([k, v]) => `${esc(natFulfillLabel(k))} ${v}`).join(", ") || "none yet"}${c.attributed && c.attributed.orders ? `<br>${c.attributed.orders} orders, $${Number(c.attributed.revenue || 0).toLocaleString("en-US")} in sales — ${esc(c.attributed.source)}` : ""}</p></div>`).join("") || `<p class="muted">No campaigns yet, so no reports yet.</p>`}
+        <p class="small" style="margin:6px 0 0">${natNoun(c.hands, "hand")} raised · ${c.picks} of ${c.picksCount} picked · gifts: ${Object.entries(c.fulfillmentStates || {}).map(([k, v]) => `${esc(natFulfillLabel(k))} ${v}`).join(", ") || "none yet"}${c.attributed && c.attributed.orders ? `<br>${c.attributed.orders} orders, $${Number(c.attributed.revenue || 0).toLocaleString("en-US")} in sales — ${esc(c.attributed.source)}` : ""}</p></div>`).join("") || `<p class="muted">No campaigns yet, so no reports yet.</p>`}
       <div class="panel" style="margin-top:14px"><strong>${esc(d.homeMarketLabel)}</strong>
-        ${(d.byHomeMarket || []).map((r) => `<div class="ui-row"><span class="k">${esc(r.market)}</span><span class="v">${natNoun(r.hands, "hand")}, ${natNoun(r.picks, "pick")}</span></div>`).join("") || `<p class="small muted">No hands yet.</p>`}
+        ${(d.byHomeMarket || []).map((r) => `<div class="ui-row"><span class="k">${esc(r.market)}</span><span class="v">${natNoun(r.hands, "hand")} · ${natNoun(r.picks, "pick")}</span></div>`).join("") || `<p class="small muted">No hands yet.</p>`}
       </div>
       <div class="panel" style="margin-top:10px"><strong>${esc(d.listedMarketLabel)}</strong>
-        ${(d.byListedMarket || []).map((r) => `<div class="ui-row"><span class="k">${esc(r.market)}</span><span class="v">${natNoun(r.hands, "hand")}, ${natNoun(r.picks, "pick")}</span></div>`).join("") || `<p class="small muted">No hands yet.</p>`}
+        ${(d.byListedMarket || []).map((r) => `<div class="ui-row"><span class="k">${esc(r.market)}</span><span class="v">${natNoun(r.hands, "hand")} · ${natNoun(r.picks, "pick")}</span></div>`).join("") || `<p class="small muted">No hands yet.</p>`}
       </div>`;
   } catch (e) { host.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
 }
@@ -52120,7 +52120,7 @@ function natBrandEditorHtml(u) {
   <form onsubmit="return natSaveBrand(event)" oninput="kit356NatBrandPaint()">
     <h3 style="margin:14px 0 4px">Your brand profile</h3>
     <p class="small muted" style="margin:0 0 10px">This is what a creator sees when they open your brand from a campaign. It is built from what you save here — nothing is invented.</p>
-    ${bz.verifiedAt ? `<p><span class="badge ok">Verified by Magpie</span> <span class="small muted">Magpie verified your brand.</span></p>` : `<p><span class="badge info">Not verified yet</span> <span class="small muted">Campaigns can go out once Magpie verifies your brand.</span></p>`}
+    ${bz.verifiedAt ? `<p><span class="badge ok">Verified by Magpie</span> <span class="small muted">Magpie checked that this is the real brand behind your campaigns.</span></p>` : `<p><span class="badge info">Not verified yet</span> <span class="small muted">Campaigns can go out once Magpie verifies your brand.</span></p>`}
     <label class="nfld178"><span>Brand name (the name creators see)</span><input id="nb-brandname" value="${esc(bz.brandName || "")}"></label>
     <label class="nfld178"><span>Website</span><input id="nb-website" type="text" inputmode="url" autocomplete="url" value="${esc(bz.website || "")}" placeholder="yourbrand.com"></label>
     <p class="small muted" style="margin:-4px 0 10px">Changing your website after verification clears the Verified mark until Magpie checks the new site. That keeps the mark honest.</p>
@@ -52379,7 +52379,7 @@ async function loadAdminNational178() {
     el.innerHTML = `
     <h3 style="margin-top:4px">National accounts</h3>
     <p class="small muted">Brands that reach creators in every market. These numbers live here only — national accounts never count toward any market's launch numbers.</p>
-    <div class="panel"><strong>Roll-up:</strong> ${natNoun(r.accounts, "account")} (${r.verifiedAccounts || 0} verified), ${natNoun(r.campaigns, "campaign")} (${Object.entries(r.campaignsByStatus || {}).map(([k, v]) => `${esc(k)} ${v}`).join(", ") || "none"}), ${natNoun(r.hands, "hand")}, ${natNoun(r.picks, "pick")}</div>
+    <div class="panel"><strong>Roll-up:</strong> ${natNoun(r.accounts, "account")} (${r.verifiedAccounts || 0} verified) · ${natNoun(r.campaigns, "campaign")} (${Object.entries(r.campaignsByStatus || {}).map(([k, v]) => `${esc(k)} ${v}`).join(", ") || "none"}) · ${natNoun(r.hands, "hand")} · ${natNoun(r.picks, "pick")}</div>
     ${adminNatGateHtml191(d.gate || {})}
     ${adminNatQueueHtml191(d.releaseQueue || [])}
     ${(r.staleNoPicks || []).length ? `<div class="panel" style="margin-top:10px"><strong>Needs a close-out:</strong> ${r.staleNoPicks.map((s) => `${esc(s.title)} — deadline passed 14+ days ago, ${natNoun(s.handsWaiting, "hand")} still waiting. <button type="button" class="btn small-btn ghost" onclick="return adminNatCloseCampaign('${s.campaignId}')">Close it</button>`).join("<br>")}</div>` : ""}
@@ -52401,7 +52401,7 @@ async function loadAdminNational178() {
     <h4 style="margin:18px 0 6px">Accounts</h4>
     ${(d.accounts || []).map((a) => `<div class="panel" style="margin-top:8px">
       <div class="flex-between"><strong>${esc(a.brandName)}</strong><span class="badge ${a.verified ? "ok" : "info"}">${a.verified ? "Verified brand" : "Not verified"}</span></div>
-      <p class="small" style="margin:6px 0">${esc(a.email)}, ${a.website ? `<a href="${esc(a.website)}" target="_blank" rel="noopener">${esc(a.websiteHost || a.website)}</a>` : "no website"}, status ${esc(a.status)}, ${a.accessState === "active" ? "activated" : "founding list"}, market: National (sentinel), no plan<br>Focus: ${esc((a.focusMarkets || []).join(", ") || "all markets")}</p>
+      <p class="small" style="margin:6px 0">${esc(a.email)} · ${a.website ? `<a href="${esc(a.website)}" target="_blank" rel="noopener">${esc(a.websiteHost || a.website)}</a>` : "no website"} · status ${esc(a.status)} · ${a.accessState === "active" ? "activated" : "founding list"} · market: National (sentinel) · no plan<br>Focus: ${esc((a.focusMarkets || []).join(", ") || "all markets")}</p>
       ${a.verified ? `<button type="button" class="btn small-btn ghost" onclick="return adminNatUnverify('${a.id}')">Remove verification</button>` : `<span style="display:inline-flex;gap:10px;flex-wrap:wrap;align-items:center"><label><input type="checkbox" id="anv-site-${a.id}"> Website resolves and belongs to the brand</label><label><input type="checkbox" id="anv-name-${a.id}"> Brand name matches the site</label><label><input type="checkbox" id="anv-store-${a.id}"> A real product or store exists there</label><button type="button" class="btn small-btn" onclick="return adminNatVerify('${a.id}')">Verify brand</button></span>`}
     </div>`).join("") || `<p class="muted">No national accounts yet.</p>`}
     <h4 style="margin:18px 0 6px">Convert a market business</h4>
@@ -52414,7 +52414,7 @@ async function loadAdminNational178() {
     <h4 style="margin:18px 0 6px">Campaigns</h4>
     ${(d.campaigns || []).map((c) => `<div class="panel" style="margin-top:8px">
       <div class="flex-between"><strong>${esc(c.title || "Untitled")}</strong><span class="badge info">${esc(c.status === "awaiting_release" ? "Awaiting release" : c.status)}</span></div>
-      <p class="small" style="margin:6px 0">${esc(c.brandName || "")}${c.verified ? ", verified" : ", NOT verified"}, ${natNoun(c.handCount, "hand")}, ${c.pickedCount || 0}/${c.picksCount || 0} picked</p>
+      <p class="small" style="margin:6px 0">${esc(c.brandName || "")}${c.verified ? " · verified" : " · NOT verified"} · ${natNoun(c.handCount, "hand")} · ${c.pickedCount || 0}/${c.picksCount || 0} picked</p>
       ${c.status !== "closed" && c.status !== "completed" && c.status !== "cancelled" ? `<button type="button" class="btn small-btn ghost" onclick="return adminNatCloseCampaign('${c.id}')">Close campaign</button>` : ""}
       <span style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;margin-left:8px"><input id="anr-creator-${c.id}" placeholder="Creator id" style="max-width:150px"><input id="anr-orders-${c.id}" type="number" min="0" placeholder="Orders" style="max-width:90px"><input id="anr-rev-${c.id}" type="number" min="0" step="0.01" placeholder="Revenue" style="max-width:100px"><button type="button" class="btn small-btn ghost" onclick="return adminNatResults('${c.id}')">Enter store-reported results</button></span>
     </div>`).join("") || `<p class="muted">No national campaigns yet.</p>`}`;
@@ -52534,7 +52534,7 @@ function mgrStatusBadge309(status) {
 function mgrOfferState309(o) {
   if (o.state === "waiting") return { label: "Waiting for your decision", cls: "warn" };
   if (o.state === "booked") return { label: "Booked", cls: "ok" };
-  if (o.state === "approved_waiting_creator") return { label: "You approved, waiting on the creator", cls: "info" };
+  if (o.state === "approved_waiting_creator") return { label: "You approved · waiting on the creator", cls: "info" };
   if (o.state === "declined") return { label: "Declined", cls: "" };
   return { label: o.state, cls: "" };
 }
@@ -52647,7 +52647,7 @@ function mgrRosterHtml309(d) {
     const detail = c.status === "invited"
       ? `<div class="mgrc-drow"><span>Status</span><strong>Invited by you</strong></div>
          <div class="mgrc-dnote">They join your roster when they sign up and we link them.</div>`
-      : `<div class="mgrc-drow"><span>Status</span><strong>${esc(c.status === "approved" ? "Approved" : c.status === "pending" ? "In review" : c.status)}${c.pipelineStage ? `, ${esc(c.pipelineStage)}` : ""}</strong></div>
+      : `<div class="mgrc-drow"><span>Status</span><strong>${esc(c.status === "approved" ? "Approved" : c.status === "pending" ? "In review" : c.status)}${c.pipelineStage ? ` · ${esc(c.pipelineStage)}` : ""}</strong></div>
          <div class="mgrc-drow"><span>Local followers</span><strong>${fmtNum(c.localFollowers)} of ${fmtNum(c.totalFollowers)} total${c.localAudiencePct != null ? ` (${c.localAudiencePct}% local)` : ""}</strong></div>
          <div class="mgrc-drow"><span>Platform</span><strong>${esc(c.platformLabel || "")}</strong></div>
          <div class="mgrc-drow"><span>Profile</span><strong>${c.profileComplete ? "Finished" : "Not finished yet"}</strong></div>${Array.isArray(c.readiness) ? `<div class="mgrc-dnote">Page readiness</div>${c.readiness.map((r) => `<div class="mgrc-drow"><span>${esc(r.label)}</span><strong>${r.done ? "Done" : "Still missing"}</strong></div>`).join("")}` : ""}`;
@@ -52668,7 +52668,7 @@ function mgrRosterHtml309(d) {
       ${mgrAva310(c)}
       <span class="mgrc-who">
         <span class="mgrc-name">${esc(c.name || "")}</span>
-        <span class="mgrc-quiet">@${esc(c.handle || "")}, ${esc(c.markets && c.markets.length > 1 ? (c.markets.length <= 3 ? c.markets.join(", ") : `${c.markets.slice(0, 2).join(", ")} +${c.markets.length - 2} more`) : (c.market || ""))}</span>
+        <span class="mgrc-quiet">@${esc(c.handle || "")} · ${esc(c.markets && c.markets.length > 1 ? (c.markets.length <= 3 ? c.markets.join(" · ") : `${c.markets.slice(0, 2).join(" · ")} +${c.markets.length - 2} more`) : (c.market || ""))}</span>
       </span>
       ${mgrInfoBtn310(did, `More about ${c.name || "this creator"}`)}
     </div>
@@ -52700,7 +52700,7 @@ function mgrRosterHtml309(d) {
       <div class="mgrc-bigtile"><div class="mgrc-bignum mgrc-grad">${(d.counts && d.counts.bookingsThisMonth) || 0}</div><div class="mgrc-tile-lab">BOOKINGS THIS MONTH</div></div>
     </div>
   </div>
-  ${rows || `<div class="mgrc-note">No creators yet. Add your roster under <strong>Add creators</strong> and they will appear here as they join.</div>`}
+  ${rows || `<div class="mgrc-card"><div class="mgrc-quiet">No creators yet. Add your roster under <strong>Add creators</strong> and they will appear here as they join.</div></div>`}
   <button class="btn" onclick="return go('dashboard','Invites')">Add creators</button>`;
 }
 
@@ -52750,7 +52750,7 @@ function mgrCreatorHtml309(data) {
       <div class="mgrc-top">
         <span class="mgrc-who">
           <span class="mgrc-name">${esc(b.title || "")}</span>
-          <span class="mgrc-quiet">${esc(b.businessName || "")}, ${esc(b.market || "")}</span>
+          <span class="mgrc-quiet">${esc(b.businessName || "")} · ${esc(b.market || "")}</span>
         </span>
         <span class="mgrc-chip ${b.status === "booked" ? "mgrc-chip-green" : "mgrc-chip-gray"}"><span class="mgrc-dot"></span>${esc(b.status)}</span>
       </div>
@@ -52764,7 +52764,7 @@ function mgrCreatorHtml309(data) {
       ${mgrAva310(c, true)}
       <span class="mgrc-who">
         <span class="mgrc-name mgrc-name-lg">${esc(c.name || "")}</span>
-        <span class="mgrc-quiet">@${esc(c.handle || "")}, ${esc(c.platformLabel || "")}, ${esc(c.market || "")}</span>
+        <span class="mgrc-quiet">@${esc(c.handle || "")} · ${esc(c.platformLabel || "")} · ${esc(c.market || "")}</span>
       </span>
       ${mgrInfoBtn310(aboutId, `About ${c.name || "this creator"}`)}
     </div>
@@ -52778,9 +52778,9 @@ function mgrCreatorHtml309(data) {
     </div>
     <div class="mgrc-detail" id="${aboutId}">
       ${c.bio ? `<div class="mgrc-dnote">${esc(c.bio)}</div>` : ""}
-      ${(c.categories || []).length ? `<div class="mgrc-drow"><span>Categories</span><strong>${esc((c.categories || []).join(", "))}</strong></div>` : ""}
+      ${(c.categories || []).length ? `<div class="mgrc-drow"><span>Categories</span><strong>${esc((c.categories || []).join(" · "))}</strong></div>` : ""}
       <div class="mgrc-drow"><span>Profile</span><strong>${c.profileComplete ? "Finished" : "Not finished yet"}</strong></div>
-      <div class="mgrc-drow"><span>Audience</span><strong>${fmtNum(c.localFollowers)} local followers of ${fmtNum(c.totalFollowers)} total${c.localAudiencePct != null ? `, ${c.localAudiencePct}% of their audience is local` : ""}</strong></div>
+      <div class="mgrc-drow"><span>Audience</span><strong>${fmtNum(c.localFollowers)} local followers of ${fmtNum(c.totalFollowers)} total${c.localAudiencePct != null ? ` · ${c.localAudiencePct}% of their audience is local` : ""}</strong></div>
     </div>
   </div>
   ${Array.isArray(c.readiness) ? `<h3 class="mgrc-sect">Page readiness</h3>
@@ -52789,9 +52789,9 @@ function mgrCreatorHtml309(data) {
     ${c.readiness.map((r) => `<div class="mgrc-drow"><span>${esc(r.label)}</span><strong><span class="mgrc-chip ${r.done ? "mgrc-chip-green" : "mgrc-chip-amber"}"><span class="mgrc-dot"></span>${r.done ? "Done" : "Missing"}</span></strong></div>`).join("")}
   </div>` : ""}
   <h3 class="mgrc-sect">Their offers</h3>
-  ${offers || `<div class="mgrc-note">No offers for this creator yet.</div>`}
+  ${offers || `<div class="mgrc-card"><div class="mgrc-quiet">No offers for this creator yet.</div></div>`}
   <h3 class="mgrc-sect">Their visits</h3>
-  ${bookings || `<div class="mgrc-note">No visits booked yet.</div>`}`;
+  ${bookings || `<div class="mgrc-card"><div class="mgrc-quiet">No visits booked yet.</div></div>`}`;
 }
 
 function mgrOfferRow309(o, withCreator) {
@@ -52806,7 +52806,7 @@ function mgrOfferRow309(o, withCreator) {
       ${mgrBizTile310(o.businessName, o.businessPhotoUrl)}
       <span class="mgrc-who">
         <span class="mgrc-name">${esc(o.title || "")}</span>
-        <span class="mgrc-quiet">${esc(o.businessName || "")}, ${esc(o.market || "")}</span>
+        <span class="mgrc-quiet">${esc(o.businessName || "")} · ${esc(o.market || "")}</span>
       </span>
       ${mgrInfoBtn310(did, `More about this offer`)}
     </div>
@@ -52817,20 +52817,20 @@ function mgrOfferRow309(o, withCreator) {
       <button class="btn small-btn" onclick="return mgrDecide309('${o.id}','approve')">Approve for ${esc((o.creatorName || "them").split(" ")[0])}</button>
       <button class="btn ghost small-btn" onclick="return mgrDecide309('${o.id}','decline')">Decline</button>
     </div>` : ""}
-    ${o.state === "waiting" && o.creatorMode === "monitor" ? `<div class="mgrc-decide"><span class="mgrc-quiet">Waiting on ${esc((o.creatorName || "them").split(" ")[0])}, ${o.ageHrs || 0} hrs</span><button class="btn ghost small-btn" onclick="return mgrNudge311('${o.creatorId}','An offer from ${esc(o.businessName || "a business")} has waited ${o.ageHrs || 0} hrs.')">Nudge</button></div>` : ""}
+    ${o.state === "waiting" && o.creatorMode === "monitor" ? `<div class="mgrc-decide"><span class="mgrc-quiet">Waiting on ${esc((o.creatorName || "them").split(" ")[0])} · ${o.ageHrs || 0} hrs</span><button class="btn ghost small-btn" onclick="return mgrNudge311('${o.creatorId}','An offer from ${esc(o.businessName || "a business")} has waited ${o.ageHrs || 0} hrs.')">Nudge</button></div>` : ""}
     <div class="mgrc-detail" id="${did}">
       <div class="mgrc-drow"><span>State</span><strong>${esc(mgrOfferState309(o).label)}</strong></div>
       ${o.detailLocked ? `<div class="mgrc-dnote">Monitor: the creator runs this account, so you see the highlights only. Full terms are theirs to read.</div>` : `
       ${o.whatComped ? `<div class="mgrc-drow"><span>What you get</span><strong>${esc(o.whatComped)}</strong></div>` : ""}
       ${o.includes && String(o.includes).trim() !== String(o.whatComped || "").trim() ? `<div class="mgrc-drow"><span>Includes</span><strong>${esc(o.includes)}</strong></div>` : ""}
       ${o.experience ? `<div class="mgrc-drow"><span>The visit</span><strong>${esc(o.experience)}</strong></div>` : ""}
-      ${o.businessNeighborhood || o.businessCity ? `<div class="mgrc-drow"><span>Where</span><strong>${esc([...new Map([[o.businessNeighborhood,1],[o.businessCity,1],[o.market,1]].filter(([x]) => x).map(([x]) => [String(x).trim().toLowerCase(), x]))].map(([,x]) => x).join(", "))}</strong></div>` : ""}
+      ${o.businessNeighborhood || o.businessCity ? `<div class="mgrc-drow"><span>Where</span><strong>${esc([...new Map([[o.businessNeighborhood,1],[o.businessCity,1],[o.market,1]].filter(([x]) => x).map(([x]) => [String(x).trim().toLowerCase(), x]))].map(([,x]) => x).join(" · "))}</strong></div>` : ""}
       ${o.paidBrief ? `<div class="mgrc-drow"><span>What to post</span><strong>${esc(o.paidBrief)}</strong></div>` : ""}
       <div class="mgrc-drow"><span>Using the post</span><strong>${o.kind === "paid" ? "Paid booking: one 90-day license rides on the post." : "Comped visit: native share only, no ad use unless they set a license fee."}</strong></div>`}
       ${o.visitWindow ? `<div class="mgrc-drow"><span>When</span><strong>${esc(o.visitWindow)}</strong></div>` : ""}
       ${o.covers ? `<div class="mgrc-drow"><span>Covers</span><strong>${o.covers}</strong></div>` : ""}
-      ${o.createdAt ? `<div class="mgrc-drow"><span>Sent</span><strong>${esc(fmtDay(o.createdAt))}, ${o.ageHrs || 0} hrs ago</strong></div>` : ""}
-      ${o.managerDecision ? `<div class="mgrc-drow"><span>Decided by</span><strong>${esc(o.managerDecision.byName || "Manager")}, ${esc(o.managerDecision.decision || "")}</strong></div>` : ""}
+      ${o.createdAt ? `<div class="mgrc-drow"><span>Sent</span><strong>${esc(fmtDay(o.createdAt))} · ${o.ageHrs || 0} hrs ago</strong></div>` : ""}
+      ${o.managerDecision ? `<div class="mgrc-drow"><span>Decided by</span><strong>${esc(o.managerDecision.byName || "Manager")} · ${esc(o.managerDecision.decision || "")}</strong></div>` : ""}
       ${o.businessId ? `<div class="mgrc-decide"><button class="btn ghost small-btn" onclick="return mgrOpenBusiness311('${o.businessId}')">Business page</button></div>` : ""}
       ${o.state === "approved_waiting_creator" ? `<div class="mgrc-dnote">You approved this. It books as soon as the creator confirms the visit rules once in their own app (honest posts, FTC disclosure, one post or reel and one story that shares it). Only they can confirm those.</div>` : ""}
     </div>
@@ -52844,7 +52844,7 @@ function mgrOffersHtml309(d) {
   return `
   ${wsHead("Offers", { subKey: "mgr-offers" })}
   <div class="mgrc-sectrow"><h3 class="mgrc-sect" style="margin:0">Waiting</h3><span class="mgrc-sectnum mgrc-grad">${waiting.length}</span></div>
-  ${waiting.length ? waiting.map((o) => mgrOfferRow309(o, true)).join("") : `<div class="mgrc-note">${(d.counts && d.counts.roster) ? "Nothing is waiting. New offers for your creators land here." : "Nothing is waiting yet. Offers land here once your creators are live in a market, and Magpie is opening soon."}</div>`}
+  ${waiting.length ? waiting.map((o) => mgrOfferRow309(o, true)).join("") : `<div class="mgrc-card"><div class="mgrc-quiet">${(d.counts && d.counts.roster) ? "Nothing is waiting. New offers for your creators land here." : "Nothing is waiting yet. Offers land here once your creators are live in a market, and Magpie is opening soon."}</div></div>`}
   ${rest.length ? `<h3 class="mgrc-sect">Decided</h3>${rest.map((o) => mgrOfferRow309(o, true)).join("")}` : ""}`;
 }
 
@@ -52950,7 +52950,7 @@ function mgrDiscoverCard433(o) {
   const hero = mgrMoneyHero310(o);
   const did = `mgrd-od-${o.id}`;
   const sid = `mgrd-send-${o.id}`;
-  const where = [...new Map([[o.businessNeighborhood, 1], [o.businessCity, 1], [o.market, 1]].filter(([x]) => x).map(([x]) => [String(x).trim().toLowerCase(), x]))].map(([, x]) => x).join(", ");
+  const where = [...new Map([[o.businessNeighborhood, 1], [o.businessCity, 1], [o.market, 1]].filter(([x]) => x).map(([x]) => [String(x).trim().toLowerCase(), x]))].map(([, x]) => x).join(" · ");
   const fits = o.fits || [];
   const moneyNum433 = o.kind === "coupon" && o.couponSummary ? o.couponSummary.split(",")[0] : hero.num;
   const avatars = fits.slice(0, 4).map((c) => avaHtml122("mgrc-ava mgrc-ava-sm", "mgrc-ava mgrc-ava-sm", c.photoUrl, (c.name || "C").trim().charAt(0).toUpperCase() || "C")).join("");
@@ -53239,7 +53239,7 @@ NAV_LABEL_125.Money = "Money";
 NAV_LABEL_125.Menu = "Menu";
 
 function mgrModeChip311(c) {
-  if (c.seatState === "seat") return `<span class="mgrc-chip mgrc-chip-blue"><span class="mgrc-dot"></span>Seat, not claimed</span>`;
+  if (c.seatState === "seat") return `<span class="mgrc-chip mgrc-chip-blue"><span class="mgrc-dot"></span>Seat · not claimed</span>`;
   return c.managerMode === "full"
     ? `<span class="mgrc-chip mgrc-chip-green"><span class="mgrc-dot"></span>Full run</span>`
     : `<span class="mgrc-chip mgrc-chip-gray"><span class="mgrc-dot"></span>Monitor</span>`;
@@ -53266,12 +53266,12 @@ function mgrHomeHtml311(d, h) {
   const rosterEmpty432 = !((a.creators || 0) > 0);
   const booked = (h.bookedWeek || []).map((b) => `
     <div class="mgrc-card mgrc-visit">
-      <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(b.title || "")}</span><span class="mgrc-quiet">${esc(b.creatorName || "")}, ${esc(b.businessName || "")}</span></span><span class="mgrc-chip mgrc-chip-green"><span class="mgrc-dot"></span>${esc(b.status)}</span></div>
+      <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(b.title || "")}</span><span class="mgrc-quiet">${esc(b.creatorName || "")} · ${esc(b.businessName || "")}</span></span><span class="mgrc-chip mgrc-chip-green"><span class="mgrc-dot"></span>${esc(b.status)}</span></div>
       ${b.visitDate || b.redeemBy ? `<div class="mgrc-visitdate"><span class="mgrc-grad">${esc(b.visitDate || b.redeemBy)}</span><span class="mgrc-tile-lab">VISIT</span></div>` : ""}
     </div>`).join("");
   const stalls = (h.stalls || []).filter((s) => s.idleDays > 0).map((s) => `
     <div class="mgrc-card mgrc-stall">
-      <div class="mgrc-top">${mgrAva310(s.creator)}<span class="mgrc-who"><span class="mgrc-name">${esc(s.creator.name || "")}</span><span class="mgrc-quiet">Profile ${s.profilePct}%, no movement in ${s.idleDays} days</span></span>${mgrInfoBtn310(`mgrc-stall-${s.creator.id}`, "Why this stall")}</div>
+      <div class="mgrc-top">${mgrAva310(s.creator)}<span class="mgrc-who"><span class="mgrc-name">${esc(s.creator.name || "")}</span><span class="mgrc-quiet">Profile ${s.profilePct}% · no movement in ${s.idleDays} days</span></span>${mgrInfoBtn310(`mgrc-stall-${s.creator.id}`, "Why this stall")}</div>
       <div class="mgrc-actions">${mgrModeChip311(s.creator)}${s.mode === "full" ? `<button class="btn mgrc-open" onclick="return mgrOpenCreator309('${s.creator.id}')">Open</button>` : `<button class="btn mgrc-open" onclick="return mgrNudge311('${s.creator.id}','Your profile setup has stalled at ${s.profilePct}%.')">Nudge</button>`}</div>
       <div class="mgrc-detail" id="mgrc-stall-${s.creator.id}"><div class="mgrc-dnote">${s.mode === "full" ? "You run this account: open them and finish the setup yourself." : "They run their own account: a nudge is the move."}</div></div>
     </div>`).join("");
@@ -53305,12 +53305,12 @@ function mgrHomeHtml311(d, h) {
     <div class="mgrc-decide"><button class="btn" onclick="return go('dashboard','Offers')">Open the inbox</button>${n.monitor ? `<button class="btn ghost" onclick="return mgrNudgeAllMonitor311()">Nudge all waiting creators</button>` : ""}</div>
   </div>
   <h3 class="mgrc-sect">Booked this week</h3>
-  ${booked || `<div class="mgrc-note">${rosterEmpty432 ? "No visits booked yet. Bookings start once your creators are live in a market, and Magpie is opening soon." : "No visits booked this week yet."}</div>`}
+  ${booked || `<div class="mgrc-card"><div class="mgrc-quiet">${rosterEmpty432 ? "No visits booked yet. Bookings start once your creators are live in a market, and Magpie is opening soon." : "No visits booked this week yet."}</div></div>`}
   <div class="mgrc-card mgrc-tap312" role="button" tabindex="0" onclick="return go('dashboard','Money')">
     <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Your money</span><span class="mgrc-quiet">$${fmtNum(mo.commissionMonth || 0)} commission this month</span></span><span class="mgrc-chev312 mgrc-chev-static312">›</span></div>
   </div>
   <h3 class="mgrc-sect">Roster health</h3>
-  ${stalls || `<div class="mgrc-note">${rosterEmpty432 ? "No creators on your roster yet. Add your creators and their progress shows here as they get set up." : "Everyone is moving. No stalls."}</div>`}`;
+  ${stalls || `<div class="mgrc-card"><div class="mgrc-quiet">${rosterEmpty432 ? "No creators on your roster yet. Add your creators and their progress shows here as they get set up." : "Everyone is moving. No stalls."}</div></div>`}`;
 }
 async function mgrNudge311(creatorId, context) {
   try { await api("POST", `/manager/creator/${creatorId}/nudge`, { context: context || "" }); showToast("Nudge sent."); }
@@ -53329,7 +53329,7 @@ function mgrMoneyHtml311(h) {
   const mo = h.money || {};
   const rows = (mo.perCreator || []).map((r) => `
     <div class="mgrc-card${r.commission > 0 ? "" : " mgrc-dim312"}">
-      <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(r.name || "")}</span><span class="mgrc-quiet">@${esc(r.handle || "")}, your ${r.commissionPct}%</span></span>${mgrInfoBtn310(`mgrc-money-${r.creatorId}`, "This creator's money")}</div>
+      <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(r.name || "")}</span><span class="mgrc-quiet">@${esc(r.handle || "")} · your ${r.commissionPct}%</span></span>${mgrInfoBtn310(`mgrc-money-${r.creatorId}`, "This creator's money")}</div>
       <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">$${fmtNum(r.commission || 0)}</span> <span class="mgrc-herolab">your commission</span></div>
       <div class="mgrc-detail" id="mgrc-money-${r.creatorId}"><div class="mgrc-drow"><span>Bookings</span><strong>${r.bookings}</strong></div><div class="mgrc-drow"><span>Booked value</span><strong>$${fmtNum(r.gross || 0)}</strong></div><div class="mgrc-drow"><span>Mode</span><strong>${r.mode === "full" ? "Full run" : "Monitor"}</strong></div></div>
     </div>`).join("");
@@ -53341,7 +53341,7 @@ function mgrMoneyHtml311(h) {
     <div class="mgrc-strip">${mgrStatTile310("$" + fmtNum(mo.bookedAhead || 0), "BOOKED AHEAD")}${mgrStatTile310(String((mo.perCreator || []).filter((r) => r.commission > 0).length), "CREATORS EARNING")}</div>
     <div class="mgrc-detail" id="mgrc-money-rule"><div class="mgrc-dnote">Your cut is the rate you set with each creator. Magpie never touches it. Payout states ride on each booking in the creator's Wallet view.</div></div>
   </div>
-  ${rows || `<div class="mgrc-note">No bookings yet, so no commission yet. Your commission lands here with your creators' first bookings.</div>`}`;
+  ${rows || `<div class="mgrc-card"><div class="mgrc-quiet">No bookings yet, so no commission yet. Your commission lands here with your creators' first bookings.</div></div>`}`;
 }
 function mgrMenuHtml311(d) {
   const row = (label, sub, tab) => `<div class="mgrc-card mgrc-tap312" role="button" tabindex="0" onclick="return go('dashboard','${tab}')"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${label}</span><span class="mgrc-quiet">${sub}</span></span><span class="mgrc-chev312 mgrc-chev-static312">›</span></div></div>`;
@@ -53397,7 +53397,7 @@ async function mgrSearchRun311() {
   try {
     const out = await api("GET", `/manager/search?q=${encodeURIComponent(q)}`);
     host.innerHTML = (out.results || []).map((r) => `
-      <div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(r.name || "")}</span><span class="mgrc-quiet">@${esc(r.handle || "")}, ${esc(r.market || "")}</span></span>
+      <div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(r.name || "")}</span><span class="mgrc-quiet">@${esc(r.handle || "")} · ${esc(r.market || "")}</span></span>
       ${r.linkedManagerId ? `<span class="mgrc-chip mgrc-chip-gray"><span class="mgrc-dot"></span>Linked</span>` : r.pendingForYou ? `<span class="mgrc-chip mgrc-chip-amber"><span class="mgrc-dot"></span>Waiting on their tap</span>` : `<button class="btn small-btn" onclick="return mgrLinkRequest311('${r.id}')">Request link</button>`}</div></div>`).join("") || `<div class="mgrc-quiet">Nobody matches that yet.</div>`;
   } catch (e) { if (host) host.innerHTML = `<div class="error-box">${esc(uiErr(e))}</div>`; }
   return false;
@@ -53504,7 +53504,7 @@ function mgrCreatorHead312(c) {
       ${mgrAva310(c, true)}
       <span class="mgrc-who">
         <span class="mgrc-name mgrc-name-lg">${esc((c.name || "").split(" (")[0])}</span>
-        <span class="mgrc-quiet">@${esc(c.handle || "")}, ${esc(c.market || "")}</span>
+        <span class="mgrc-quiet">@${esc(c.handle || "")} · ${esc(c.market || "")}</span>
         <span class="mgrc-modeline312">${full ? "You run this account" : "They run their own account"}</span>
         ${statusWord ? `<span class="mgrc-statusline312"><span class="mgrc-sdot312"></span>${esc(statusWord)}</span>` : ""}
       </span>
@@ -53541,7 +53541,7 @@ function mgrCreatorHtml311(data, full) {
 function mgrCViewHomeMonitor311(data, full) {
   const c = data.creator || {};
   const h = full.highlights || {};
-  const upcoming = (h.upcoming || []).map((b) => `<div class="mgrc-drow"><span>${esc(b.businessName || "")}</span><strong>${esc(b.title || "")}, ${esc(b.status)}</strong></div>`).join("");
+  const upcoming = (h.upcoming || []).map((b) => `<div class="mgrc-drow"><span>${esc(b.businessName || "")}</span><strong>${esc(b.title || "")} · ${esc(b.status)}</strong></div>`).join("");
   return `
   <div class="mgrc-card">
     <div class="mgrc-grid312">
@@ -53552,7 +53552,7 @@ function mgrCViewHomeMonitor311(data, full) {
     </div>
   </div>
   <div class="mgrc-card">
-    <div class="mgrc-hero" style="margin-top:0"><span class="mgrc-heronum mgrc-grad">${h.waitingCount || 0}</span> <span class="mgrc-herolab">offers waiting${h.waitingCount ? `, oldest ${h.oldestWaitHrs} hrs` : ""}</span></div>
+    <div class="mgrc-hero" style="margin-top:0"><span class="mgrc-heronum mgrc-grad">${h.waitingCount || 0}</span> <span class="mgrc-herolab">offers waiting${h.waitingCount ? ` · oldest ${h.oldestWaitHrs} hrs` : ""}</span></div>
     <div class="mgrc-decide">
       <button class="btn" onclick="return mgrNudge311('${c.id}','An offer or your setup needs you.')">Nudge</button>
       <button class="btn ghost" onclick="return mgrAskFullRun311('${c.id}')">Ask for Full run</button>
@@ -53667,11 +53667,11 @@ function mgrCViewOffers311(data, full, mode) {
     <h3 class="mgrc-sect">Find offers</h3>
     ${(full.findOffers || []).map((o) => `
     <div class="mgrc-card mgrc-offer">
-      <div class="mgrc-top">${mgrBizTile310(o.businessName, null)}<span class="mgrc-who"><span class="mgrc-name">${esc(o.title || "")}</span><span class="mgrc-quiet">${esc(o.businessName || "")}, ${esc(o.market || "")}</span></span></div>
+      <div class="mgrc-top">${mgrBizTile310(o.businessName, null)}<span class="mgrc-who"><span class="mgrc-name">${esc(o.title || "")}</span><span class="mgrc-quiet">${esc(o.businessName || "")} · ${esc(o.market || "")}</span></span></div>
       <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">${esc(mgrMoneyHero310(o).num)}</span> <span class="mgrc-herolab">${esc(mgrMoneyHero310(o).lab)}</span></div>
       <div class="mgrc-decide"><button class="btn small-btn" onclick="return mgrApply311('${(data.creator || {}).id}','${o.id}')">Apply</button></div>
-    </div>`).join("") || `<div class="mgrc-note">No open offers in this market yet. Offers open up here when this market launches, and it is coming soon.</div>`}` : "";
-  return `<h3 class="mgrc-sect">Offers</h3>${offers || `<div class="mgrc-note">No offers yet. Offers land here once this creator's market opens.</div>`}${find}`;
+    </div>`).join("") || `<div class="mgrc-card"><div class="mgrc-quiet">No open offers in this market yet. Offers open up here when this market launches, and it is coming soon.</div></div>`}` : "";
+  return `<h3 class="mgrc-sect">Offers</h3>${offers || `<div class="mgrc-card"><div class="mgrc-quiet">No offers yet. Offers land here once this creator's market opens.</div></div>`}${find}`;
 }
 async function mgrApply311(creatorId, offerId) {
   try { await api("POST", `/manager/creator/${creatorId}/apply`, { offerId }); showToast("Applied. It is in their activity feed."); loadManagerCreator311(creatorId); }
@@ -53685,13 +53685,13 @@ function mgrCViewVisits311(data, full, mode) {
     const late = b.postDeadline && !post && Date.parse(b.postDeadline) < Date.now();
     return `
     <div class="mgrc-card mgrc-visit">
-      <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(b.title || "")}</span><span class="mgrc-quiet">${esc(b.businessName || "")}, ${esc(b.market || "")}</span></span><span class="mgrc-chip ${late ? "mgrc-chip-amber" : "mgrc-chip-green"}"><span class="mgrc-dot"></span>${late ? "Post late" : esc(b.status)}</span></div>
+      <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(b.title || "")}</span><span class="mgrc-quiet">${esc(b.businessName || "")} · ${esc(b.market || "")}</span></span><span class="mgrc-chip ${late ? "mgrc-chip-amber" : "mgrc-chip-green"}"><span class="mgrc-dot"></span>${late ? "Post late" : esc(b.status)}</span></div>
       <div class="mgrc-strip">${b.visitDate ? mgrStatTile310(esc(b.visitDate), "VISIT DATE") : ""}${b.redeemBy ? mgrStatTile310(esc(fmtDay(b.redeemBy)), "REDEEM BY") : ""}${b.code ? mgrStatTile310(esc(b.code), "VISIT CODE") : ""}</div>
-      ${b.postDeadline ? `<div class="mgrc-drow"><span>Post deadline</span><strong>${esc(fmtDay(b.postDeadline))}${post ? ", posted" : ""}</strong></div>` : ""}
+      ${b.postDeadline ? `<div class="mgrc-drow"><span>Post deadline</span><strong>${esc(fmtDay(b.postDeadline))}${post ? " · posted" : ""}</strong></div>` : ""}
       ${post ? `<div class="mgrc-drow"><span>Post</span><strong>${esc(post.url)}</strong></div>` : mode === "full" ? `<div class="mgrc-decide"><input type="text" id="postlink-${b.id}" placeholder="Paste the post link they hand you" style="flex:1 1 200px"><button class="btn small-btn" onclick="return mgrPostLink311('${(data.creator || {}).id}','${b.id}')">Save post link</button></div>` : `<div class="mgrc-decide"><button class="btn ghost small-btn" onclick="return mgrNudge311('${(data.creator || {}).id}','A post is due for ${esc(b.title || "your visit")}.')">Nudge</button></div>`}
     </div>`;
   }).join("");
-  return `<h3 class="mgrc-sect">Visits</h3>${cards || `<div class="mgrc-note">No visits booked yet.</div>`}`;
+  return `<h3 class="mgrc-sect">Visits</h3>${cards || `<div class="mgrc-card"><div class="mgrc-quiet">No visits booked yet.</div></div>`}`;
 }
 async function mgrPostLink311(creatorId, bookingId) {
   const el = document.getElementById("postlink-" + bookingId);
@@ -53706,13 +53706,13 @@ function mgrCViewMenu311(data, full, mode) {
     <div class="mgrc-hero"><span class="mgrc-heronum mgrc-grad">$${fmtNum(full.walletHeadline || 0)}</span> <span class="mgrc-herolab">earned so far</span></div></div>`;
   }
   const w = full.wallet || {};
-  const walletRows = (w.rows || []).map((r) => `<div class="mgrc-drow"><span>${esc(r.title || "")}</span><strong>$${fmtNum(r.value || 0)}, they keep $${fmtNum(r.creatorKeeps || 0)}</strong></div>`).join("");
+  const walletRows = (w.rows || []).map((r) => `<div class="mgrc-drow"><span>${esc(r.title || "")}</span><strong>$${fmtNum(r.value || 0)} · they keep $${fmtNum(r.creatorKeeps || 0)}</strong></div>`).join("");
   const threads = (full.threads || []).map((t) => `
     <div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(t.otherBusinessName || t.otherName || "")}</span></span></div>
     ${(t.messages || []).map((m) => `<div class="mgrc-drow"><span>${m.fromId === c.id ? "Creator" : "Business"}</span><strong>${esc(m.body || "")}</strong></div>`).join("")}
     <div class="mgrc-decide"><input type="text" id="msg-${t.otherId}" placeholder="Reply as their manager" style="flex:1 1 200px"><button class="btn small-btn" onclick="return mgrMsgReply311('${c.id}','${t.otherId}')">Reply</button></div></div>`).join("");
   const notes = (full.notifications || []).map((n) => `<div class="mgrc-drow"><span>${esc(fmtDay(n.createdAt))}</span><strong>${esc(n.text || "")}</strong></div>`).join("");
-  const apps = (full.applications || []).map((a) => `<div class="mgrc-drow"><span>${esc(fmtDay(a.createdAt))}</span><strong>Application, ${esc(a.status)}${a.viaManager ? ", by you" : ""}</strong></div>`).join("");
+  const apps = (full.applications || []).map((a) => `<div class="mgrc-drow"><span>${esc(fmtDay(a.createdAt))}</span><strong>Application · ${esc(a.status)}${a.viaManager ? " · by you" : ""}</strong></div>`).join("");
   return `
   <div class="mgrc-card">
     <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Wallet</span></span>${mgrInfoBtn310("mgrc-w-help", "Wallet")}</div>
@@ -53726,7 +53726,7 @@ function mgrCViewMenu311(data, full, mode) {
   </div>
   <div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Invite link</span><span class="mgrc-quiet">${esc((full.referrals || {}).link || "")}</span></span></div></div>
   <h3 class="mgrc-sect">Messages</h3>
-  ${threads || `<div class="mgrc-note">No message threads yet.</div>`}
+  ${threads || `<div class="mgrc-card"><div class="mgrc-quiet">No message threads yet.</div></div>`}
   <h3 class="mgrc-sect">Applications</h3>
   <div class="mgrc-card">${apps || `<div class="mgrc-quiet">No applications yet.</div>`}</div>
   <h3 class="mgrc-sect">Notifications</h3>
@@ -53759,8 +53759,8 @@ function mgrBusinessHtml311(out) {
   const b = out.business || {};
   // Build -312 fix (item 4): dedupe the place line against the About
   // text. When the About already leads with the neighborhood, the
-  // header shows category, city only; otherwise it keeps
-  // neighborhood, city. (Cleaner render chosen: drop the redundant
+  // header shows category · city only; otherwise it keeps
+  // neighborhood · city. (Cleaner render chosen: drop the redundant
   // header segment, keep the About as written — it is data.)
   const hood312 = String(b.neighborhood || "").trim();
   const aboutLeadsHood312 = !!(hood312 && String(b.about || "").toLowerCase().includes(hood312.toLowerCase()));
@@ -53769,7 +53769,7 @@ function mgrBusinessHtml311(out) {
     const t = String(part || "").trim();
     if (t && !placeParts.some((x) => x.toLowerCase() === t.toLowerCase())) placeParts.push(t);
   }
-  const place = placeParts.join(", ");
+  const place = placeParts.join(" · ");
   const stateWord312 = (s) => ({ open: "Open", declined: "Declined", filled: "Filled", booked: "Booked", closed: "Closed" }[String(s || "").toLowerCase()] || (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : ""));
   const creatorName312 = (id) => { const r = ((state.mgrData || {}).roster || []).find((c) => c.id === id); return r ? String(r.name || "").split(" (")[0] : ""; };
   const mini = (o, forLine, stateLine) => { const hero = mgrMoneyHero310(o); return `
@@ -53783,13 +53783,13 @@ function mgrBusinessHtml311(out) {
   return `
   <button type="button" class="mgrc-exit312" onclick="return mgrBizBack311()">← Back</button>
   <div class="mgrc-card">
-    <div class="mgrc-top">${mgrBizTile310(b.businessName, b.photoUrl)}<span class="mgrc-who"><span class="mgrc-name mgrc-name-lg">${esc(b.businessName || "")}</span><span class="mgrc-quiet">${esc(b.category || "")}${place ? `, ${esc(place)}` : ""}</span></span></div>
+    <div class="mgrc-top">${mgrBizTile310(b.businessName, b.photoUrl)}<span class="mgrc-who"><span class="mgrc-name mgrc-name-lg">${esc(b.businessName || "")}</span><span class="mgrc-quiet">${esc(b.category || "")}${place ? ` · ${esc(place)}` : ""}</span></span></div>
     ${b.about ? `<div class="mgrc-dnote" style="margin-top:10px">${esc(b.about)}</div>` : ""}
   </div>
   <h3 class="mgrc-sect">Offers to your creators</h3>
-  ${addressed || `<div class="mgrc-note">None yet.</div>`}
+  ${addressed || `<div class="mgrc-card"><div class="mgrc-quiet">None yet.</div></div>`}
   <h3 class="mgrc-sect">Open to your roster</h3>
-  ${open || `<div class="mgrc-note">None open right now.</div>`}`;
+  ${open || `<div class="mgrc-card"><div class="mgrc-quiet">None open right now.</div></div>`}`;
 }
 
 // ---- creator side: My manager + standing visit-rules tap ----
@@ -53807,7 +53807,7 @@ function myManagerHtml311(d) {
     ? `<div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Visit rules</span><span class="mgrc-quiet">Confirmed once, on file. Every booking rides on it.</span></span><span class="mgrc-chip mgrc-chip-green"><span class="mgrc-dot"></span>On file</span></div></div>`
     : `<div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Visit rules — one tap, once</span><span class="mgrc-quiet">Honest posts, FTC disclosure on every comp, one post or reel and one story that shares it. Confirm once and it covers every booking, including ones your manager approves.</span></span></div><div class="mgrc-decide"><button class="btn" onclick="return crmVisitRules311()">Confirm the visit rules</button></div></div>`;
   const linkReq = d.linkRequest ? `
-    <div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(d.linkRequest.managerName || "A manager")} wants to be your manager</span><span class="mgrc-quiet">${esc(d.linkRequest.agencyName || "")}, Monitor to start: your manager sees highlights, you run everything.</span></span></div>
+    <div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">${esc(d.linkRequest.managerName || "A manager")} wants to be your manager</span><span class="mgrc-quiet">${esc(d.linkRequest.agencyName || "")} · Monitor to start: your manager sees highlights, you run everything.</span></span></div>
     <div class="mgrc-decide"><button class="btn" onclick="return crmLinkAnswer311('confirm')">Yes, link them</button><button class="btn ghost" onclick="return crmLinkAnswer311('decline')">No thanks</button></div></div>` : "";
   const modeReq = d.modeRequest ? `
     <div class="mgrc-card"><div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name">Let ${esc(m ? m.name : "your manager")} run your Magpie?</span><span class="mgrc-quiet">Full run: your manager sets up your profile and decides offers for you. You can take this back any time.</span></span></div>
@@ -53820,7 +53820,7 @@ function myManagerHtml311(d) {
         ${d.mode === "full" ? `<button class="btn ghost" onclick="return crmModeAnswer311('takeback')">Take back Full run</button>` : ""}
         <button class="btn ghost" onclick="return crmModeAnswer311('unlink')">Unlink my manager</button>
       </div>
-    </div>` : `<div class="mgrc-note">No manager linked. If a manager asks, their request lands here and nothing changes unless you tap yes.</div>`;
+    </div>` : `<div class="mgrc-card"><div class="mgrc-quiet">No manager linked. If a manager asks, their request lands here and nothing changes unless you tap yes.</div></div>`;
   const activity = (d.activity || []).map((a) => `<div class="mgrc-drow"><span>${esc(fmtDay(a.at))}</span><strong>${esc(a.text || "")}</strong></div>`).join("");
   return `${wsHead("My manager", { subKey: "cr-mymanager" })}${linkReq}${modeReq}${mgrCard}${rules}
   <h3 class="mgrc-sect">Activity</h3><div class="mgrc-card">${activity || `<div class="mgrc-quiet">Nothing yet.</div>`}</div>`;
@@ -53851,7 +53851,7 @@ async function crmClaimBoot311() {
     const app = document.getElementById("app");
     if (!app) return;
     app.innerHTML = `<div class="wrap"><div class="mgrc-card" style="margin-top:18px">
-      <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name mgrc-name-lg">Claim your Magpie, ${esc((info.creator.name || "").split(" (")[0])}</span><span class="mgrc-quiet">@${esc(info.creator.handle || "")}, ${esc(info.creator.market || "")}</span></span></div>
+      <div class="mgrc-top"><span class="mgrc-who"><span class="mgrc-name mgrc-name-lg">Claim your Magpie, ${esc((info.creator.name || "").split(" (")[0])}</span><span class="mgrc-quiet">@${esc(info.creator.handle || "")} · ${esc(info.creator.market || "")}</span></span></div>
       <div class="mgrc-dnote" style="margin-top:8px">${esc(info.manager.name || "Your manager")} at ${esc(info.manager.agencyName || "")} set up your seat. Set YOUR password here: your manager never sees it and never needs it.</div>
       <div class="mgrc-form">
         <label class="mgrc-flab">Your email <input type="email" id="claim-email" autocomplete="email"></label>
@@ -53957,7 +53957,7 @@ function sc437HeroVal() {
   return { num: sc437Fmt(d.total), label: "TOTAL FOLLOWERS", sub: `across ${d.stackKeys.length || s.platforms.length} connected platform${(d.stackKeys.length || s.platforms.length) === 1 ? "" : "s"}` };
 }
 function sc437PlatLong() { return sc437S.platforms.map((k) => (PLATFORM_LABELS_ALL[k] || k)).join(" + ").toUpperCase(); }
-function sc437PlatShort() { return sc437S.platforms.map((k) => SC437_PLAT_SHORT[k] || k.toUpperCase()).join(", "); }
+function sc437PlatShort() { return sc437S.platforms.map((k) => SC437_PLAT_SHORT[k] || k.toUpperCase()).join(" · "); }
 function sc437NameLines() { return sc437D.name.toUpperCase().split(/\s+/).filter(Boolean); }
 function sc437FoundingOn() { return !!(sc437S.show.founding && sc437D.founding != null); }
 /* Build -446: face-biased photo fit. The old flat cover-crop
@@ -54027,9 +54027,9 @@ function sc437HlHtml() {
   return `<div class="sccv-hl-photo">${sc437PhotoHtml("", 380, 1080, s.format === "story" ? 1024 : 660)}</div><div class="sccv-hl-shade"></div>
     <img class="sccv-hl-logo" src="/assets/logo-white.png" alt="Magpie">
     <div class="sccv-hl-body">
-      <div class="sccv-hl-kicker" style="color:${t.stops[1]}">${sc437FoundingOn() ? "FOUNDING CREATOR" : "MAGPIE CREATOR"}${s.show.city && d.city ? `, ${sc437Esc(d.city.toUpperCase())}` : ""}<span class="sccv-hl-url">magpielocal.com</span></div>
+      <div class="sccv-hl-kicker" style="color:${t.stops[1]}">${sc437FoundingOn() ? "FOUNDING CREATOR" : "MAGPIE CREATOR"}${s.show.city && d.city ? ` &middot; ${sc437Esc(d.city.toUpperCase())}` : ""}<span class="sccv-hl-url">magpielocal.com</span></div>
       <div class="sccv-hl-name">${sc437NameLines().map(sc437Esc).join("<br>")}</div>
-      <div class="sccv-hl-handle">@${sc437Esc(d.handle)}${s.show.city && d.city ? ` <span>, ${sc437Esc(d.city)}</span>` : ""}</div>
+      <div class="sccv-hl-handle">@${sc437Esc(d.handle)}${s.show.city && d.city ? ` <span>&middot; ${sc437Esc(d.city)}</span>` : ""}</div>
       <div class="sccv-hl-rule"></div>
       <div class="sccv-hl-bignum grad">${sc437Esc(hero.num)}</div>
       <div class="sccv-hl-biglabel">${sc437Esc(hero.label)}</div>
@@ -54050,11 +54050,11 @@ function sc437BbHtml() {
   return `<div class="sccv-bb-stage">${s.format === "story" ? `<div class="sccv-bb-topnote">THE OFFICIAL CREATOR CARD</div>` : ""}
     <div class="sccv-bb-card"><div class="sccv-bb-inner">
       <div class="sccv-bb-chead"><img class="sccv-bb-clogo" src="/assets/logo-white.png" alt="Magpie"></div>
-      <div class="sccv-bb-team">${sc437Esc((d.city || "MAGPIE").toUpperCase())}, ${sc437FoundingOn() ? "FOUNDING CREATOR" : "CREATOR"}</div>
+      <div class="sccv-bb-team">${sc437Esc((d.city || "MAGPIE").toUpperCase())} &middot; ${sc437FoundingOn() ? "FOUNDING CREATOR" : "CREATOR"}</div>
       <div class="sccv-bb-frame">${sc437PhotoHtml("", 300, s.format === "story" ? 852 : 850, s.format === "story" ? 520 : 400)}${seal}</div>
-      <div class="sccv-bb-nameplate"><div class="sccv-bb-npname">${sc437Esc(d.name.toUpperCase())}</div><div class="sccv-bb-npsub">@${sc437Esc(d.handle)}${s.show.niche && s.niche ? `, ${sc437Esc(s.niche)}` : ""}</div></div>
+      <div class="sccv-bb-nameplate"><div class="sccv-bb-npname">${sc437Esc(d.name.toUpperCase())}</div><div class="sccv-bb-npsub">@${sc437Esc(d.handle)}${s.show.niche && s.niche ? ` &middot; ${sc437Esc(s.niche)}` : ""}</div></div>
       <div class="sccv-bb-stats">${rowsHtml}</div>
-      <div class="sccv-bb-cfoot"><span class="l">MAGPIE, EST. MMXXVI</span><span class="c">magpielocal.com</span><span class="r">BOOKABLE ON MAGPIE</span></div>
+      <div class="sccv-bb-cfoot"><span class="l">MAGPIE &middot; EST. MMXXVI</span><span class="c">magpielocal.com</span><span class="r">BOOKABLE ON MAGPIE</span></div>
     </div></div></div>`;
 }
 function sc437NnHtml() {
@@ -54070,12 +54070,12 @@ function sc437NnHtml() {
     <div class="sccv-nn-body">
       <div class="sccv-nn-daytag gradbg">PICTURE DAY &rsquo;26</div>
       <div class="sccv-nn-name">${sc437Esc(d.name)}</div>
-      <div class="sccv-nn-handle">@${sc437Esc(d.handle)}${s.show.city && d.city ? ` <span>, ${sc437Esc(d.city)}</span>` : ""}</div>
+      <div class="sccv-nn-handle">@${sc437Esc(d.handle)}${s.show.city && d.city ? ` <span>&middot; ${sc437Esc(d.city)}</span>` : ""}</div>
       ${statsHtml ? `<div class="sccv-nn-stats">${statsHtml}</div>` : ""}
-      <div class="sccv-nn-sub">Most Likely to <b>Get Booked</b>${s.show.niche && s.niche ? `, ${sc437Esc(s.niche)}` : ""}</div>
+      <div class="sccv-nn-sub">Most Likely to <b>Get Booked</b>${s.show.niche && s.niche ? ` &middot; ${sc437Esc(s.niche)}` : ""}</div>
     </div>
     <div class="sccv-nn-url">magpielocal.com</div>
-    ${s.format === "story" ? `<div class="sccv-nn-foot">MAGPIE, FOUNDING CLASS OF 2026</div>` : ""}`;
+    ${s.format === "story" ? `<div class="sccv-nn-foot">MAGPIE &middot; FOUNDING CLASS OF 2026</div>` : ""}`;
 }
 function sc437WrHtml() {
   const s = sc437S, d = sc437D, t = SC437_THEMES[s.theme], hero = sc437HeroVal();
@@ -54088,14 +54088,14 @@ function sc437WrHtml() {
   const rowsHtml = rows.slice(0, 4).map((r) => `<div class="sccv-wr-row"><span class="sl">${sc437Esc(r.l)}</span><span class="sv ${r.txt ? "txt" : ""}">${sc437Esc(r.v)}</span></div>`).join("");
   return `<div class="sccv-wr-topbar"><img class="sccv-wr-logo" src="/assets/logo-white.png" alt="Magpie"><span class="sccv-wr-chip">2026 WRAPPED</span></div>
     <div class="sccv-wr-photocard">${sc437PhotoHtml("", 340, 952, s.format === "story" ? 844 : 520)}
-      <div class="sccv-wr-pname">${sc437NameLines().map(sc437Esc).join("<br>")}<span>@${sc437Esc(d.handle)}${s.show.city && d.city ? `, ${sc437Esc(d.city)}` : ""}</span></div></div>
+      <div class="sccv-wr-pname">${sc437NameLines().map(sc437Esc).join("<br>")}<span>@${sc437Esc(d.handle)}${s.show.city && d.city ? ` &middot; ${sc437Esc(d.city)}` : ""}</span></div></div>
     <div class="sccv-wr-body">
       <div class="sccv-wr-kicker" style="color:${t.stops[1]}">YOUR YEAR IN ONE CARD</div>
       <div class="sccv-wr-bignum grad">${sc437Esc(hero.num)}</div>
       <div class="sccv-wr-biglabel">${sc437Esc(hero.label)}</div>
       ${rowsHtml ? `<div class="sccv-wr-stack">${rowsHtml}</div>` : ""}
     </div>
-    ${s.format === "story" ? `<div class="sccv-wr-burl-story">magpielocal.com</div><div class="sccv-wr-bottom"><div class="sccv-wr-dots"><i></i><i></i><i></i><i></i><i class="on"></i></div><div class="sccv-wr-btag">THE SUMMARY CARD, MAGPIE</div></div>` : `<div class="sccv-wr-burl">magpielocal.com</div>`}`;
+    ${s.format === "story" ? `<div class="sccv-wr-burl-story">magpielocal.com</div><div class="sccv-wr-bottom"><div class="sccv-wr-dots"><i></i><i></i><i></i><i></i><i class="on"></i></div><div class="sccv-wr-btag">THE SUMMARY CARD &middot; MAGPIE</div></div>` : `<div class="sccv-wr-burl">magpielocal.com</div>`}`;
 }
 function sc437SxHtml() {
   const s = sc437S, d = sc437D, t = SC437_THEMES[s.theme];
@@ -54107,7 +54107,7 @@ function sc437SxHtml() {
   const factsHtml = facts.slice(0, 4).map((f) => `<div class="sccv-sx-fact"><div class="fv ${f.small ? "sm" : ""}">${sc437Esc(f.v)}</div><div class="fl">${sc437Esc(f.l)}</div></div>`).join("");
   const burst = (cls, big, small) => {
     const bvBase = s.format === "story" ? 44 : 37;
-    const bvPx = Math.round(bvBase * sc437FitF(big, `${bvBase}px Anton, sans-serif`, (s.format === "story" ? 212 : 180) * 0.62));
+    const bvPx = Math.round(bvBase * sc437FitF(big, `900 ${bvBase}px Fraunces, serif`, (s.format === "story" ? 212 : 180) * 0.62));
     return `<div class="sccv-sx-burst ${cls}" style="background:${t.pop}"><div class="bv" style="font-size:${bvPx}px">${big}</div><div class="bl">${small}</div></div>`;
   };
   const b1 = sc437FoundingOn() ? burst("sccv-sx-b1", `#${d.founding}`, "FOUNDING<br>CREATOR") : (d.reach != null ? burst("sccv-sx-b1", sc437Fmt(d.reach), "LOCAL<br>REACH") : "");
@@ -54205,7 +54205,7 @@ function sc437RenderControls() {
   document.querySelectorAll("#sc437-heroseg button").forEach((b) => b.classList.toggle("sel", b.dataset.hero === s.hero));
   const facts = document.getElementById("sc437-facts");
   if (facts) facts.innerHTML = `
-    <div class="sc437-fact"><span class="fl">NAME</span><span class="fv">${sc437Esc(d.name)}<small>@${sc437Esc(d.handle)}${d.city ? `, ${sc437Esc(d.city)}` : ""}</small></span></div>
+    <div class="sc437-fact"><span class="fl">NAME</span><span class="fv">${sc437Esc(d.name)}<small>@${sc437Esc(d.handle)}${d.city ? ` &middot; ${sc437Esc(d.city)}` : ""}</small></span></div>
     <div class="sc437-fact"><span class="fl">TOTAL FOLLOWERS</span><span class="fv">${sc437Fmt(d.total)}<small>from your connected accounts</small></span></div>
     <div class="sc437-fact"><span class="fl">LOCAL REACH</span><span class="fv">${d.reach != null ? sc437Fmt(d.reach) : "Not set"}<small>${d.reach != null ? `${d.pct}% of your audience is local` : "Connect an account with audience location to set this"}</small></span></div>
     <div class="sc437-fact"><span class="fl">FOUNDING NUMBER</span><span class="fv">${d.founding != null ? `#${d.founding}` : "Not locked yet"}<small>${d.founding != null ? "Yours. It never changes, and only you see it here." : "It locks the moment your founding spot is confirmed."}</small></span></div>`;
@@ -54388,7 +54388,7 @@ function sc437DrawPhoto(ctx, img, x, y, w, h, monoPx) {
   ctx.restore();
 }
 async function sc437FontsReady() {
-  const specs = ["106px Anton", "202px Anton", "218px Anton", "700 25px Inter", "800 29px Inter", "600 37px Inter", "500 26px Inter", "italic 800 112px Inter", "italic 700 34px Inter", "500 29px Inter", "104px Anton", "84px Anton", "44px Anton", "40px Anton", "500 27px Inter"];
+  const specs = ["106px Anton", "202px Anton", "218px Anton", "700 25px Inter", "800 29px Inter", "600 37px Inter", "500 26px Inter", "italic 800 112px Inter", "italic 700 34px Inter", "700 29px Fraunces", "900 104px Fraunces", "italic 900 104px Fraunces", "900 44px Fraunces", "900 40px Fraunces", "italic 27px Fraunces"];
   try { await Promise.all(specs.map((x) => document.fonts.load(x))); } catch (e) {}
 }
 async function sc437Canvas(format) {
@@ -54763,8 +54763,8 @@ function sc437DrawBurst(ctx, cxp, cyp, size, rot, fill, big, l1, l2, bigPx) {
   PTS.forEach((p, i) => { const px = (p[0] - 0.5) * size, py = (p[1] - 0.5) * size; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
   ctx.closePath();
   ctx.fillStyle = fill; ctx.fill();
-  const bp = sc437FitFont(ctx, big, bigPx, size * 0.62, "Anton, sans-serif");
-  sc437T(ctx, big, 0, 6, `${bp}px Anton, sans-serif`, "#ffffff", "center", 0);
+  const bp = sc437FitFont(ctx, big, bigPx, size * 0.62, "Fraunces, serif");
+  sc437T(ctx, big, 0, 6, `900 ${bp}px Fraunces, serif`, "#ffffff", "center", 0);
   sc437T(ctx, l1, 0, 32, "800 17px Inter, sans-serif", "#ffffff", "center", 2);
   sc437T(ctx, l2, 0, 52, "800 17px Inter, sans-serif", "#ffffff", "center", 2);
   ctx.restore();
@@ -54798,10 +54798,10 @@ function sc437DrawSx(ctx, R) {
   sc437T(ctx, `MAGPIE PRESENTS A ${sc437FoundingOn() ? "FOUNDING " : ""}CREATOR`, 540, y + 19, "700 24px Inter, sans-serif", t.deep, "center", 6);
   y += 30 + (feed ? 12 : 18);
   const hSize = feed ? 84 : 104;
-  sc437T(ctx, "The talk", 540, y + hSize * 0.82, `${hSize}px Anton, sans-serif`, "#12294d", "center", 0);
+  sc437T(ctx, "The talk", 540, y + hSize * 0.82, `900 ${hSize}px Fraunces, serif`, "#12294d", "center", 0);
   y += hSize * 1.02;
   const cityTxt = (d.city || "the town") + ".";
-  const fReg = `${hSize}px Anton, sans-serif`, fIt = fReg;
+  const fReg = `900 ${hSize}px Fraunces, serif`, fIt = `italic 900 ${hSize}px Fraunces, serif`;
   const segW = (txt, it) => { ctx.font = it ? fIt : fReg; return ctx.measureText(txt).width; };
   const cityWords = cityTxt.split(/\s+/).filter(Boolean);
   const headLines = [];
@@ -54850,7 +54850,7 @@ function sc437DrawSx(ctx, R) {
     if (/^[,.;:!?)]/.test(w) && words.length) words[words.length - 1].t += w;
     else words.push({ t: w, b: !!r.b });
   }); });
-  const fN = `500 ${feed ? 25 : 29}px Inter, sans-serif`, fB = `800 ${feed ? 25 : 29}px Inter, sans-serif`;
+  const fN = `700 ${feed ? 25 : 29}px Fraunces, serif`, fB = `900 ${feed ? 25 : 29}px Fraunces, serif`;
   ctx.font = fN; const spaceW = ctx.measureText(" ").width;
   const lines = [];
   let cur = [], curW = 0;
@@ -54887,7 +54887,7 @@ function sc437DrawSx(ctx, R) {
     F4.forEach((f, i) => {
       const cxp = X + W * (i + 0.5) / F4.length;
       if (f.small) sc437T(ctx, f.v, cxp, y + 3 + 16 + fvSize * 0.6, `800 ${Math.round(fvSize * 0.55)}px Inter, sans-serif`, "#12294d", "center", 0);
-      else sc437T(ctx, f.v, cxp, y + 3 + 16 + fvSize * 0.82, `${fvSize}px Anton, sans-serif`, "#12294d", "center", 0);
+      else sc437T(ctx, f.v, cxp, y + 3 + 16 + fvSize * 0.82, `900 ${fvSize}px Fraunces, serif`, "#12294d", "center", 0);
       sc437T(ctx, f.l, cxp, y + 3 + 16 + fvSize + 3 + 13, "700 16px Inter, sans-serif", "#5a6a8a", "center", 2.5);
     });
     const factsH = 3 + 16 + fvSize + 3 + 20 + 13 + 3;
@@ -54896,8 +54896,8 @@ function sc437DrawSx(ctx, R) {
   const footH = 98, footY = H - footH;
   ctx.fillStyle = "#12294d"; ctx.fillRect(0, footY, 1080, footH);
   if (R.logos.white) ctx.drawImage(R.logos.white, 64, footY + (footH - 57) / 2, 200, 57);
-  sc437T(ctx, "magpielocal.com", 540, footY + 60, "700 21px Inter, sans-serif", "#ffffff", "center", 2);
-  sc437T(ctx, "Book local first.", 1016, footY + 60, "500 27px Inter, sans-serif", "#ffffff", "right", 0);
+  sc437T(ctx, "magpielocal.com", 540, footY + 60, "700 21px Inter, sans-serif", "#f3e9d2", "center", 2);
+  sc437T(ctx, "Book local first.", 1016, footY + 60, "italic 27px Fraunces, serif", "#f3e9d2", "right", 0);
 }
 
 /* ---------- Share actions ---------- */
