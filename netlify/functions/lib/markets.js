@@ -392,6 +392,34 @@ const MARKETS = [
     cities: ["Wilmington", "Carolina Beach", "Wrightsville Beach", "Kure Beach", "Hampstead", "Leland", "Southport", "Oak Island", "Burgaw", "Castle Hayne", "Murraysville", "Myrtle Grove", "Ogden", "Porters Neck", "Belville", "Navassa", "Winnabow", "Rocky Point", "Surf City", "Topsail Beach", "North Topsail Beach", "Holly Ridge", "Shallotte", "Bolivia", "Wallace"],
   },
   {
+    // Build -508 (Jeff, 2027-01-02): Asheville joins the
+    // roster under the create-the-city rule — a ready
+    // creator is based in Asheville and waiting, so the
+    // market is created (listed, inviting, NOT live) and
+    // her record is set to it after this deploy. Asheville
+    // sits with the North Carolina markets in the standard
+    // US shape: no currency/currencySymbol/paidFloor
+    // fields (the standard USD book and $50 floor apply).
+    // The city list is the genuine Asheville metro
+    // (Buncombe, Henderson, Haywood, Madison and
+    // Transylvania counties). Three names are designed
+    // state-hint ties in the Sarasota/Englewood pattern:
+    // "Hendersonville" and "Fairview" also sit in
+    // Nashville's list (the Tennessee towns) and "Canton"
+    // in Detroit's (the Michigan town) — MARKET_STATES
+    // carries Asheville ["NC"] so the NC hint steers its
+    // towns here and the TN/MI hints steer them home.
+    // Every other town was checked programmatically
+    // against every other market's city list: ZERO
+    // overlap. Asheville starts NOT live like every
+    // unlaunched market.
+    id: "asheville",
+    name: "Asheville",
+    label: "Asheville, North Carolina",
+    country: "United States",
+    cities: ["Asheville", "Hendersonville", "Brevard", "Waynesville", "Black Mountain", "Weaverville", "Mars Hill", "Canton", "Fletcher", "Arden", "Swannanoa", "Candler", "Leicester", "Woodfin", "Biltmore Forest", "Mills River", "Flat Rock", "Etowah", "Clyde", "Lake Junaluska", "Maggie Valley", "Fairview", "Saluda", "Marshall", "Montreat"],
+  },
+  {
     id: "baltimore",
     name: "Baltimore",
     label: "Baltimore, Maryland",
@@ -870,6 +898,11 @@ const MARKETS = [
     cities: ["San Juan", "Bayamón", "Carolina", "Caguas", "Guaynabo", "Toa Baja", "Toa Alta", "Dorado", "Trujillo Alto", "Canóvanas", "Río Grande", "Gurabo", "Vega Baja", "Catano", "Loíza", "Juncos"],
   },
   {
+    // Build -508 (2027-01-02): "Leatherhead" appended at the
+    // end of this list — the Surrey town goes under London
+    // (Jeff approved 2026-12-17 and re-ruled 2027-01-02), so
+    // a Leatherhead sign-up files to London alongside Epsom,
+    // Woking and Sutton.
     // Build -88 (2026-11-02): London is ONE market (Jeff's ruling);
     // this typed list is its full neighbourhood + surrounding-towns
     // set — the race districts (Shoreditch/Spitalfields, Borough–
@@ -890,7 +923,7 @@ const MARKETS = [
     currency: "GBP",
     currencySymbol: "£",
     paidFloor: 40,
-    cities: ["London", "Shoreditch", "Spitalfields", "Borough", "Bankside", "Brixton", "Dalston", "Hackney Central", "Stoke Newington", "Angel", "Islington", "Peckham", "Camden Town", "Tooting", "Greenwich", "Clapham", "Soho", "Covent Garden", "Notting Hill", "Fitzrovia", "Marylebone", "Walthamstow", "Hackney", "Whitechapel", "Bethnal Green", "Hoxton", "Clerkenwell", "Bloomsbury", "Westminster", "Kensington", "Chelsea", "Hammersmith", "Fulham", "Battersea", "Wandsworth", "Putney", "Wimbledon", "Hampstead", "Highgate", "Kilburn", "Willesden", "Acton", "Chiswick", "Dulwich", "Herne Hill", "Streatham", "Balham", "Lewisham", "Deptford", "Stratford", "Isle of Dogs", "Tottenham", "Haringey", "Barnes", "Bermondsey", "Kennington", "Vauxhall", "Stockwell", "Camberwell", "Walworth", "Rotherhithe", "Bow", "Clapton", "Hackney Wick", "Leyton", "Leytonstone", "Forest Gate", "East Ham", "Barking", "Wood Green", "Finsbury Park", "Kentish Town", "West Hampstead", "Golders Green", "Hendon", "Finchley", "Muswell Hill", "Crouch End", "Stamford Hill", "Seven Sisters", "Southgate", "Chingford", "Blackheath", "Brockley", "Forest Hill", "Sydenham", "Crystal Palace", "East Dulwich", "Catford", "Eltham", "Woolwich", "Twickenham", "Kew", "Brentford", "Southall", "Ruislip", "Pinner", "Stanmore", "Edgware", "Barnet", "Mitcham", "Morden", "Croydon", "Bromley", "Romford", "Ilford", "Enfield", "Harrow", "Wembley", "Ealing", "Kingston upon Thames", "Richmond upon Thames", "Hounslow", "Uxbridge", "Watford", "Dartford", "Sutton", "St Albans", "Woking", "Slough", "Beckenham", "Orpington", "Hornchurch", "Dagenham", "Edmonton", "Epsom"],
+    cities: ["London", "Shoreditch", "Spitalfields", "Borough", "Bankside", "Brixton", "Dalston", "Hackney Central", "Stoke Newington", "Angel", "Islington", "Peckham", "Camden Town", "Tooting", "Greenwich", "Clapham", "Soho", "Covent Garden", "Notting Hill", "Fitzrovia", "Marylebone", "Walthamstow", "Hackney", "Whitechapel", "Bethnal Green", "Hoxton", "Clerkenwell", "Bloomsbury", "Westminster", "Kensington", "Chelsea", "Hammersmith", "Fulham", "Battersea", "Wandsworth", "Putney", "Wimbledon", "Hampstead", "Highgate", "Kilburn", "Willesden", "Acton", "Chiswick", "Dulwich", "Herne Hill", "Streatham", "Balham", "Lewisham", "Deptford", "Stratford", "Isle of Dogs", "Tottenham", "Haringey", "Barnes", "Bermondsey", "Kennington", "Vauxhall", "Stockwell", "Camberwell", "Walworth", "Rotherhithe", "Bow", "Clapton", "Hackney Wick", "Leyton", "Leytonstone", "Forest Gate", "East Ham", "Barking", "Wood Green", "Finsbury Park", "Kentish Town", "West Hampstead", "Golders Green", "Hendon", "Finchley", "Muswell Hill", "Crouch End", "Stamford Hill", "Seven Sisters", "Southgate", "Chingford", "Blackheath", "Brockley", "Forest Hill", "Sydenham", "Crystal Palace", "East Dulwich", "Catford", "Eltham", "Woolwich", "Twickenham", "Kew", "Brentford", "Southall", "Ruislip", "Pinner", "Stanmore", "Edgware", "Barnet", "Mitcham", "Morden", "Croydon", "Bromley", "Romford", "Ilford", "Enfield", "Harrow", "Wembley", "Ealing", "Kingston upon Thames", "Richmond upon Thames", "Hounslow", "Uxbridge", "Watford", "Dartford", "Sutton", "St Albans", "Woking", "Slough", "Beckenham", "Orpington", "Hornchurch", "Dagenham", "Edmonton", "Epsom", "Leatherhead"],
   },
   {
     id: "manchester",
@@ -1270,6 +1303,32 @@ const MARKETS = [
     currencySymbol: "kr",
     paidFloor: 300,
     cities: ["Copenhagen", "Frederiksberg", "Gentofte", "Hellerup", "Charlottenlund", "Lyngby", "Gladsaxe", "Søborg", "Herlev", "Ballerup", "Rødovre", "Hvidovre", "Tårnby", "Kastrup", "Dragør", "Albertslund", "Ishøj", "Vallensbæk", "Brøndby", "Høje-Taastrup", "Roskilde", "Køge"],
+  },
+  {
+    // Build -508 (Jeff, 2027-01-02): Oslo joins the roster
+    // under the create-the-city rule — a ready creator is
+    // based in Oslo and waiting, so the market is created
+    // (listed, inviting, NOT live) and her record is set
+    // to it after this deploy. Oslo is the roster's first
+    // Norway market and carries the local-currency shape
+    // (Build -338, Jeff: "All should do local currency"):
+    // NOK, symbol kr (the symbol the DKK book also uses),
+    // paid floor kr 500 — the standard $50 floor at the
+    // krone rate, in line with the €45 / R850 floors. The
+    // NOK founding book (NOK_PLANS, below) mirrors the USD
+    // book at the same rate. The city list is the genuine
+    // greater Oslo commuter belt, checked programmatically
+    // against every other market's city list: ZERO
+    // overlap. Oslo starts NOT live like every unlaunched
+    // market.
+    id: "oslo",
+    name: "Oslo",
+    label: "Oslo, Norway",
+    country: "Norway",
+    currency: "NOK",
+    currencySymbol: "kr",
+    paidFloor: 500,
+    cities: ["Oslo", "Asker", "Bærum", "Sandvika", "Lillestrøm", "Lørenskog", "Kolbotn", "Ski", "Ås", "Drammen", "Jessheim", "Drøbak", "Nesodden", "Nittedal", "Rælingen", "Oppegård", "Langhus", "Kjeller", "Strømmen", "Fjellhamar"],
   },
   {
     id: "mexico-city",
@@ -3049,6 +3108,8 @@ function normalizeMarketName(name) {
 // (Build -460, Jeff, 2026-12-19): the eight India
 // markets INR ₹4,500, from the INR founding book Jeff
 // set himself the same night.
+// (Build -508, Jeff, 2027-01-02): Oslo NOK kr 500,
+// from the NOK founding book added in the same build.
 const DEFAULT_CURRENCY = { code: "USD", symbol: "$", paidFloor: 50 };
 function currencyForMarket(name) {
   if (!name) return { ...DEFAULT_CURRENCY };
@@ -3718,6 +3779,68 @@ const DKK_PLANS = [
     minMonths: 0,
     visitsPerMonth: 20,
     vatNote: "Plus VAT (moms) where it applies.",
+    features: [
+      "Everything in Growth",
+      "20 creator visits a month",
+      "We run the campaigns for you",
+      "Monthly results review with your team",
+    ],
+  },
+];
+// Build -508 (Jeff, 2027-01-02): the Oslo NOK founding
+// price book — the USD founding book (PLANS) carried at
+// the krone rate: kr 2,099/3,699/6,299 plus VAT (mva), a
+// kr 1,050 founding credit (first months kr 1,049/2,649/
+// 5,249), month to month, founding rate held while the
+// plan stays active, unused visits roll one month. Plan
+// ids are the SAME in every book: an id never names two
+// different products, only two currencies of one product.
+// No Stripe prices exist for this book and none may be
+// created from it: Oslo money enters as Recorded-class
+// only.
+const NOK_PLANS = [
+  {
+    id: "self-service",
+    name: "Self-Service",
+    priceMonthly: 2099,
+    foundingCredit: 1050,
+    firstMonthPriceMonthly: 1049,
+    minMonths: 0,
+    visitsPerMonth: 5,
+    vatNote: "Plus VAT (mva) where it applies.",
+    features: [
+      "Book from the ranked local roster",
+      "5 creator visits a month",
+      "Comped visits, or paid at the creator's listed rate",
+      "Counted results on every visit",
+    ],
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceMonthly: 3699,
+    foundingCredit: 1050,
+    firstMonthPriceMonthly: 2649,
+    minMonths: 0,
+    visitsPerMonth: 10,
+    vatNote: "Plus VAT (mva) where it applies.",
+    features: [
+      "Everything in Self-Service",
+      "10 creator visits a month",
+      "Built for paid work and reuse",
+      "License library with renewal tracking",
+      "Priority access to top local creators",
+    ],
+  },
+  {
+    id: "managed",
+    name: "Scale",
+    priceMonthly: 6299,
+    foundingCredit: 1050,
+    firstMonthPriceMonthly: 5249,
+    minMonths: 0,
+    visitsPerMonth: 20,
+    vatNote: "Plus VAT (mva) where it applies.",
     features: [
       "Everything in Growth",
       "20 creator visits a month",
@@ -5572,7 +5695,7 @@ const BND_PLANS = [
     ],
   },
 ];
-const PLAN_BOOK = { USD: PLANS, GBP: GBP_PLANS, NZD: NZD_PLANS, CAD: CAD_PLANS, EUR: EUR_PLANS, DKK: DKK_PLANS, MXN: MXN_PLANS, AUD: AUD_PLANS, HUF: HUF_PLANS, KRW: KRW_PLANS, JPY: JPY_PLANS, AED: AED_PLANS, ZAR: ZAR_PLANS, BRL: BRL_PLANS, COP: COP_PLANS, SGD: SGD_PLANS, INR: INR_PLANS , THB: THB_PLANS, MYR: MYR_PLANS, IDR: IDR_PLANS, VND: VND_PLANS, ILS: ILS_PLANS, EGP: EGP_PLANS, TRY: TRY_PLANS, QAR: QAR_PLANS, MRU: MRU_PLANS, SAR: SAR_PLANS, JOD: JOD_PLANS, OMR: OMR_PLANS, BHD: BHD_PLANS, LBP: LBP_PLANS, PKR: PKR_PLANS, BDT: BDT_PLANS, LKR: LKR_PLANS, NPR: NPR_PLANS, KHR: KHR_PLANS, MMK: MMK_PLANS, LAK: LAK_PLANS, BND: BND_PLANS };
+const PLAN_BOOK = { USD: PLANS, GBP: GBP_PLANS, NZD: NZD_PLANS, CAD: CAD_PLANS, EUR: EUR_PLANS, DKK: DKK_PLANS, NOK: NOK_PLANS, MXN: MXN_PLANS, AUD: AUD_PLANS, HUF: HUF_PLANS, KRW: KRW_PLANS, JPY: JPY_PLANS, AED: AED_PLANS, ZAR: ZAR_PLANS, BRL: BRL_PLANS, COP: COP_PLANS, SGD: SGD_PLANS, INR: INR_PLANS , THB: THB_PLANS, MYR: MYR_PLANS, IDR: IDR_PLANS, VND: VND_PLANS, ILS: ILS_PLANS, EGP: EGP_PLANS, TRY: TRY_PLANS, QAR: QAR_PLANS, MRU: MRU_PLANS, SAR: SAR_PLANS, JOD: JOD_PLANS, OMR: OMR_PLANS, BHD: BHD_PLANS, LBP: LBP_PLANS, PKR: PKR_PLANS, BDT: BDT_PLANS, LKR: LKR_PLANS, NPR: NPR_PLANS, KHR: KHR_PLANS, MMK: MMK_PLANS, LAK: LAK_PLANS, BND: BND_PLANS };
 // London district race (Build -106, Tier 3 item 15b): the five
 // Tier 1 districts from the London launch strategy, each mapped
 // to its component areas exactly as they exist in the London
@@ -5675,6 +5798,11 @@ const MARKET_STATES = {
   charlotte: ["NC", "SC"],
   fayetteville: ["NC"],
   wilmington: ["NC"],
+  // Build -508: Asheville carries ["NC"] so the NC state
+  // hint steers its designed shared-name ties
+  // ("Hendersonville", "Fairview", "Canton") to Asheville;
+  // Nashville's ["TN"] and Detroit's ["MI"] steer them home.
+  asheville: ["NC"],
   baltimore: ["MD"],
   atlanta: ["GA"],
   nashville: ["TN"],
@@ -6057,6 +6185,9 @@ const MARKET_COORDS = {
   "San Francisco": [37.77, -122.42],
   "Sacramento": [38.58, -121.49],
   "Santa Barbara": [34.42, -119.70],
+  // Build -508: coords for the two new markets.
+  "Asheville": [35.59, -82.32],
+  "Oslo": [59.91, 10.75],
   "Seattle": [47.61, -122.33],
   "Tampa": [27.95, -82.46],
   // Build -430: Sarasota's point (the Build -364

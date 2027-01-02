@@ -14010,7 +14010,7 @@ const CLAIM_US_STATES_488 = new Set(["Alabama", "Alaska", "Arizona", "Arkansas",
 const CLAIM_MARKET_COORDS_488 = {
   // United States + Puerto Rico
   "hampton-roads": [36.85, -75.98], "richmond": [37.54, -77.44], "washington-dc": [38.91, -77.04],
-  "raleigh": [35.78, -78.64], "charlotte": [35.23, -80.84], "fayetteville": [35.05, -78.88],
+  "raleigh": [35.78, -78.64], "charlotte": [35.23, -80.84], "fayetteville": [35.05, -78.88], "asheville": [35.59, -82.32],
   "baltimore": [39.29, -76.61], "atlanta": [33.75, -84.39], "nashville": [36.16, -86.78], "austin": [30.27, -97.74],
   "dallas": [32.83, -97.05], "chicago": [41.88, -87.63], "milwaukee": [43.04, -87.91],
   "los-angeles": [34.05, -118.24], "new-york-city": [40.71, -74.01], "boston": [42.36, -71.06],
@@ -14030,7 +14030,7 @@ const CLAIM_MARKET_COORDS_488 = {
   "sheffield": [53.38, -1.47], "newcastle": [54.98, -1.61], "brighton": [50.82, -0.14], "nottingham": [52.95, -1.15],
   "oxford": [51.75, -1.26], "dublin": [53.35, -6.26],
   // Europe
-  "amsterdam": [52.37, 4.90], "copenhagen": [55.68, 12.57], "paris": [48.86, 2.35], "cote-dazur": [43.70, 7.27],
+  "amsterdam": [52.37, 4.90], "copenhagen": [55.68, 12.57], "oslo": [59.91, 10.75], "paris": [48.86, 2.35], "cote-dazur": [43.70, 7.27],
   "barcelona": [41.39, 2.17], "lisbon": [38.72, -9.14], "budapest": [47.50, 19.05], "rome": [41.90, 12.50],
   "milan": [45.46, 9.19], "florence": [43.77, 11.25], "naples": [40.85, 14.27], "bologna": [44.49, 11.34],
   "turin": [45.07, 7.69], "venice": [45.44, 12.32], "athens": [37.98, 23.73], "thessaloniki": [40.64, 22.94],
